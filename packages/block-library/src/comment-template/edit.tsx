@@ -108,7 +108,10 @@ function CommentTemplateInnerBlocks( {
 	firstCommentId,
 	blocks,
 }: CommentTemplateInnerBlocksProps ) {
-	const { children, ...innerBlocksProps } = useInnerBlocksProps( {} );
+	const { children, ...innerBlocksProps } = useInnerBlocksProps(
+		{},
+		{ __unstableDisableLayoutClassNames: true }
+	);
 
 	return (
 		<li { ...innerBlocksProps }>
@@ -231,10 +234,12 @@ const CommentsList = ( {
 export default function CommentTemplateEdit( {
 	clientId,
 	context: { postId },
+	__unstableLayoutClassNames: layoutClassNames,
 }: BlockEditProps< Record< string, unknown > > & {
 	context: CommentTemplateBlockContext;
+	__unstableLayoutClassNames?: string;
 } ) {
-	const blockProps = useBlockProps();
+	const blockProps = useBlockProps( { className: layoutClassNames } );
 
 	const [ activeCommentId, setActiveCommentId ] = useState<
 		number | undefined
