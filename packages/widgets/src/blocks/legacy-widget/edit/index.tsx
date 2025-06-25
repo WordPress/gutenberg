@@ -10,6 +10,7 @@ import {
 	FlexBlock,
 	Spinner as WCSpinner,
 	Placeholder,
+	__experimentalText as Text,
 } from '@wordpress/components';
 import { brush as brushIcon } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
@@ -177,9 +178,12 @@ function NotEmpty( {
 					{ hasPreview === null && mode === 'preview' && (
 						<Placeholder>
 							<WCSpinner />
-							<span className="wp-block-legacy-widget__preview-loading-text">
+							<Text
+								variant="muted"
+								className="wp-block-legacy-widget__preview-loading"
+							>
 								{ __( 'Loading preview…' ) }
-							</span>
+							</Text>
 						</Placeholder>
 					) }
 					{ hasPreview === true && (
