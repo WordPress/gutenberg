@@ -85,6 +85,7 @@ The polling manager runs continuously:
 
 - **Solo editing**: 4000ms interval, queue paused (no updates sent)
 - **With collaborators**: 1000ms interval, queue active
+- **Slower cellular links**: active-tab polling is widened on `3g`, `2g`, and `slow-2g`, capped at 25000ms to stay below the server-side awareness timeout
 
 Each poll cycle:
 
@@ -126,6 +127,7 @@ Awareness state (presence, cursors) is synchronized alongside document updates:
 - **Integrated endpoint**: Awareness travels with each sync request
 - **Automatic expiration**: Clients that haven't polled in 30 seconds are removed
 - **Collaborator detection**: When awareness shows multiple clients, polling speeds up
+- **Network-aware backoff**: Chromium browsers can widen polling when the reported connection type degrades
 
 ## REST API
 
@@ -254,7 +256,7 @@ All CRDT operations happen in the browser via Yjs.
 
 ### Polling Latency
 
-Updates are not instant; there's inherent latency from the polling interval (1000ms with collaborators by default). This is acceptable for document editing but may not suit real-time cursor tracking at high fidelity.
+Updates are not instant; there's inherent latency from the polling interval (1000ms with collaborators by default, slower on constrained connections). This is acceptable for document editing but may not suit real-time cursor tracking at high fidelity.
 
 ### Single Compactor
 

@@ -137,6 +137,38 @@ function simulateVisibilityChange( state: string ) {
 	document.dispatchEvent( new Event( 'visibilitychange' ) );
 }
 
+function mockNetworkConnection(
+	effectiveType: 'slow-2g' | '2g' | '3g' | '4g'
+) {
+	const listeners = new Set< () => void >();
+	const connection = {
+		effectiveType,
+		addEventListener: vi.fn( ( _type: 'change', listener: () => void ) => {
+			listeners.add( listener );
+		} ),
+		removeEventListener: vi.fn(
+			( _type: 'change', listener: () => void ) => {
+				listeners.delete( listener );
+			}
+		),
+	};
+
+	Object.defineProperty( navigator, 'connection', {
+		configurable: true,
+		value: connection,
+	} );
+
+	return {
+		connection,
+		setEffectiveType( nextEffectiveType: typeof effectiveType ) {
+			connection.effectiveType = nextEffectiveType;
+		},
+		dispatchChange() {
+			listeners.forEach( ( listener ) => listener() );
+		},
+	};
+}
+
 async function advancePollingTime( duration: number ) {
 	// The polling callback crosses several awaited request and response stages.
 	// Drain that promise chain before and after moving the fake clock.
@@ -233,6 +265,7 @@ describe( 'polling-manager', () => {
 			configurable: true,
 			get: () => 'visible',
 		} );
+		delete ( navigator as Navigator & { connection?: unknown } ).connection;
 	} );
 
 	it.each( [
@@ -2124,6 +2157,77 @@ describe( 'polling-manager', () => {
 			);
 			expect( beaconsSent.every( ( n ) => n <= 10 ) ).toBe( true );
 			expect( beaconsSent.reduce( ( a, b ) => a + b, 0 ) ).toBe( 21 );
+		} );
+	} );
+
+	describe( 'network-aware polling', () => {
+		it( 'slows active polling on 3g connections', async () => {
+			mockNetworkConnection( '3g' );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 15999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'caps slow-network polling below the awareness timeout', async () => {
+			mockNetworkConnection( 'slow-2g' );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 24999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+		} );
+
+		it( 'reschedules pending polling when the connection changes', async () => {
+			const network = mockNetworkConnection( '4g' );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			network.setEffectiveType( '3g' );
+			network.dispatchChange();
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 12001 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
 		} );
 	} );
 } );

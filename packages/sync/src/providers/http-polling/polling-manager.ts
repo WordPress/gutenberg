@@ -39,6 +39,10 @@ import {
 	postSyncUpdateNonBlocking,
 	rotateWindow,
 } from './utils';
+import {
+	getNetworkAwarePollingInterval,
+	subscribeToNetworkChanges,
+} from './network-info';
 
 const POLLING_MANAGER_ORIGIN = 'polling-manager';
 const HOOK_NAMESPACE = 'core/sync/polling-manager';
@@ -426,10 +430,12 @@ let hasCollaborators = false;
 let isActiveBrowser = 'visible' === document.visibilityState;
 let isPolling = false;
 let isUnloadPending = false;
+let isPollBackoffPending = false;
 let loginSignalCount = 0;
 let pollInterval = POLLING_INTERVAL_IN_MS;
 let pollingTimeoutId: ReturnType< typeof setTimeout > | null = null;
 let syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
+let unsubscribeFromNetworkChanges: ( () => void ) | null = null;
 
 // When more rooms are registered than the server allows per request
 // (MAX_ROOMS_PER_REQUEST), the primary room is sent every poll and the
@@ -661,6 +667,40 @@ function restoreExactUpdates( payload: SyncPayload ): void {
 	}
 }
 
+/**
+ * Calculate the appropriate polling interval based on tab visibility,
+ * collaborator presence, and network conditions.
+ *
+ * @return The polling interval in milliseconds.
+ */
+function getPollIntervalForCurrentState(): number {
+	if ( ! isActiveBrowser ) {
+		return POLLING_INTERVAL_BACKGROUND_TAB_IN_MS;
+	}
+
+	const baseInterval = hasCollaborators
+		? POLLING_INTERVAL_WITH_COLLABORATORS_IN_MS
+		: POLLING_INTERVAL_IN_MS;
+
+	return getNetworkAwarePollingInterval( baseInterval );
+}
+
+/**
+ * Handle changes in network connection type (e.g., switching from WiFi to 3G).
+ * Recalculates and reschedules the next poll with the updated interval.
+ */
+function handleNetworkChange(): void {
+	// Don't interrupt error backoff or in-flight requests
+	if ( isPollBackoffPending || ! pollingTimeoutId ) {
+		return;
+	}
+
+	// Reschedule the next poll with the new network-aware interval
+	clearTimeout( pollingTimeoutId );
+	pollInterval = getPollIntervalForCurrentState();
+	pollingTimeoutId = setTimeout( poll, pollInterval );
+}
+
 function poll(): void {
 	isPolling = true;
 	pollingTimeoutId = null;
@@ -793,14 +833,13 @@ function poll(): void {
 			} );
 
 			// Recalculate polling interval.
-			if ( isActiveBrowser && hasCollaborators ) {
-				pollInterval = POLLING_INTERVAL_WITH_COLLABORATORS_IN_MS;
-			} else if ( isActiveBrowser ) {
-				pollInterval = POLLING_INTERVAL_IN_MS;
-			} else {
-				pollInterval = POLLING_INTERVAL_BACKGROUND_TAB_IN_MS;
-			}
+			pollInterval = getPollIntervalForCurrentState();
+			isPollBackoffPending = false;
 		} catch ( error ) {
+			// The retry delay set below must run its course: a network change
+			// should not reschedule it with a regular polling interval.
+			isPollBackoffPending = true;
+
 			// A 403 response means the user does not have permission to
 			// sync a specific entity. Silently unregister the affected
 			// room(s) and let polling continue for the rest.
@@ -1093,6 +1132,8 @@ function registerRoom( {
 		window.addEventListener( 'pagehide', handlePageHide );
 		document.addEventListener( 'visibilitychange', handleVisibilityChange );
 		addAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE, handleLogin );
+		unsubscribeFromNetworkChanges =
+			subscribeToNetworkChanges( handleNetworkChange ) ?? null;
 		areListenersRegistered = true;
 	}
 
@@ -1135,6 +1176,8 @@ function unregisterRoom(
 			handleVisibilityChange
 		);
 		removeAction( HEARTBEAT_LOGIN_ACTION, HOOK_NAMESPACE );
+		unsubscribeFromNetworkChanges?.();
+		unsubscribeFromNetworkChanges = null;
 		areListenersRegistered = false;
 		hasCheckedConnectionLimit = false;
 		consecutiveFailures = 0;
