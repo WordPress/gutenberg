@@ -41,8 +41,14 @@ import {
 } from './utils';
 import {
 	getNetworkAwarePollingInterval,
+	hasEffectiveConnectionTypeSupport,
 	subscribeToNetworkChanges,
 } from './network-info';
+import {
+	clearSuccessfulPollDurations,
+	getLatencyAwarePollingInterval,
+	recordSuccessfulPollDuration,
+} from './latency-info';
 
 const POLLING_MANAGER_ORIGIN = 'polling-manager';
 const HOOK_NAMESPACE = 'core/sync/polling-manager';
@@ -443,6 +449,14 @@ let unsubscribeFromNetworkChanges: ( () => void ) | null = null;
 // points into the overflow list at the next room to include.
 let roomOverflowOffset = 0;
 
+function getCurrentTimeInMs(): number {
+	if ( typeof performance !== 'undefined' ) {
+		return performance.now();
+	}
+
+	return Date.now();
+}
+
 /**
  * Mark that a page unload has been requested. This fires on
  * `beforeunload` which happens before the browser aborts in-flight
@@ -682,7 +696,11 @@ function getPollIntervalForCurrentState(): number {
 		? POLLING_INTERVAL_WITH_COLLABORATORS_IN_MS
 		: POLLING_INTERVAL_IN_MS;
 
-	return getNetworkAwarePollingInterval( baseInterval );
+	if ( hasEffectiveConnectionTypeSupport() ) {
+		return getNetworkAwarePollingInterval( baseInterval );
+	}
+
+	return getLatencyAwarePollingInterval( baseInterval );
 }
 
 /**
@@ -730,9 +748,18 @@ function poll(): void {
 		} );
 
 		const loginSignalCountAtRequest = loginSignalCount;
+		const hasNetworkInformationSupport =
+			hasEffectiveConnectionTypeSupport();
+		const pollStartedAtInMs = getCurrentTimeInMs();
 
 		try {
 			const { rooms } = await postSyncUpdate( payload );
+
+			if ( ! hasNetworkInformationSupport ) {
+				recordSuccessfulPollDuration(
+					getCurrentTimeInMs() - pollStartedAtInMs
+				);
+			}
 
 			// Emit 'connected' status.
 			consecutiveFailures = 0;
@@ -1183,6 +1210,7 @@ function unregisterRoom(
 		consecutiveFailures = 0;
 		roomOverflowOffset = 0;
 		syncRequestBodySizeLimit = MAX_SYNC_REQUEST_BODY_SIZE_IN_BYTES;
+		clearSuccessfulPollDurations();
 	}
 }
 

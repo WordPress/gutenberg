@@ -169,6 +169,23 @@ function mockNetworkConnection(
 	};
 }
 
+function mockPerformanceNowForPolls(
+	polls: Array< { duration: number; success?: boolean } >
+) {
+	let now = 0;
+	const values = polls.flatMap( ( { duration, success = true } ) => {
+		const start = now;
+		now += duration;
+
+		return success ? [ start, now ] : [ start ];
+	} );
+
+	return vi.spyOn( performance, 'now' ).mockImplementation( () => {
+		const next = values.shift();
+		return undefined === next ? now : next;
+	} );
+}
+
 async function advancePollingTime( duration: number ) {
 	// The polling callback crosses several awaited request and response stages.
 	// Drain that promise chain before and after moving the fake clock.
@@ -187,6 +204,17 @@ const syncResponse = {
 			room: 'test-room',
 			end_cursor: 1,
 			awareness: {},
+			updates: [],
+		},
+	],
+};
+
+const syncResponseWithCollaborators = {
+	rooms: [
+		{
+			room: 'test-room',
+			end_cursor: 1,
+			awareness: { 1: {}, 2: {} },
 			updates: [],
 		},
 	],
@@ -259,6 +287,7 @@ describe( 'polling-manager', () => {
 				sendDisconnectSignal: false,
 			} );
 		}
+		vi.restoreAllMocks();
 		vi.clearAllTimers();
 		vi.useRealTimers();
 		Object.defineProperty( document, 'visibilityState', {
@@ -2161,6 +2190,329 @@ describe( 'polling-manager', () => {
 	} );
 
 	describe( 'network-aware polling', () => {
+		it( 'keeps the base interval until three successful polls exist when network info is unavailable', async () => {
+			mockPerformanceNowForPolls( [
+				{ duration: 600 },
+				{ duration: 600 },
+				{ duration: 600 },
+				{ duration: 600 },
+			] );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 15999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+		} );
+
+		it( 'widens collaborator polling to 10x after three very slow successful polls without network info', async () => {
+			mockPerformanceNowForPolls( [
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 1600 },
+			] );
+			mockPostSyncUpdate.mockResolvedValue(
+				syncResponseWithCollaborators
+			);
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 9999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+		} );
+
+		it( 'returns to the base collaborator interval after three newer fast successful polls', async () => {
+			mockPerformanceNowForPolls( [
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 400 },
+				{ duration: 400 },
+				{ duration: 400 },
+				{ duration: 400 },
+			] );
+			mockPostSyncUpdate.mockResolvedValue(
+				syncResponseWithCollaborators
+			);
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 1000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 9999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 5 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 5 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 6 );
+
+			await advancePollingTime( 999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 6 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 7 );
+		} );
+
+		it( 'uses the Network Information API when available even if successful polls are slow', async () => {
+			mockNetworkConnection( '4g' );
+			mockPerformanceNowForPolls( [
+				{ duration: 2000 },
+				{ duration: 2000 },
+				{ duration: 2000 },
+				{ duration: 2000 },
+			] );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+		} );
+
+		it( 'does not count failed polls toward RTT fallback and keeps the error retry schedule unchanged', async () => {
+			mockPerformanceNowForPolls( [
+				{ duration: 600 },
+				{ duration: 600 },
+				{ duration: 600, success: false },
+				{ duration: 600 },
+				{ duration: 600 },
+			] );
+			mockPostSyncUpdate
+				.mockResolvedValueOnce( syncResponse )
+				.mockResolvedValueOnce( syncResponse )
+				.mockRejectedValueOnce( new Error( 'timeout' ) )
+				.mockResolvedValueOnce( syncResponse )
+				.mockResolvedValueOnce( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 4000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 4000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			// The failed poll uses the first solo retry delay (2s), not an
+			// RTT-widened interval.
+			await advancePollingTime( 1999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			// Only the three successful polls count, so the fallback now
+			// widens the 4s solo interval to 16s.
+			await advancePollingTime( 15999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 5 );
+		} );
+
+		it( 'uses the background-tab interval while hidden even when RTT fallback is active', async () => {
+			mockPerformanceNowForPolls( [
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 1600 },
+			] );
+			const deferred = createDeferred< SyncResponse >();
+			mockPostSyncUpdate
+				.mockResolvedValueOnce( syncResponseWithCollaborators )
+				.mockResolvedValueOnce( syncResponseWithCollaborators )
+				.mockResolvedValueOnce( syncResponseWithCollaborators )
+				.mockReturnValueOnce( deferred.promise )
+				.mockResolvedValue( syncResponseWithCollaborators );
+
+			pollingManager.registerRoom( {
+				room: 'test-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 1000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 1000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 10000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			simulateVisibilityChange( 'hidden' );
+			deferred.resolve( syncResponseWithCollaborators );
+
+			await advancePollingTime( 0 );
+
+			await advancePollingTime( 24999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 5 );
+		} );
+
+		it( 'clears RTT history when the final room unregisters', async () => {
+			mockPerformanceNowForPolls( [
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 1600 },
+				{ duration: 100 },
+				{ duration: 100 },
+			] );
+			mockPostSyncUpdate.mockResolvedValue( syncResponse );
+
+			pollingManager.registerRoom( {
+				room: 'first-room',
+				doc: createMockDoc(),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 0 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 1 );
+
+			await advancePollingTime( 4000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 2 );
+
+			await advancePollingTime( 4000 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			pollingManager.unregisterRoom( 'first-room' );
+
+			pollingManager.registerRoom( {
+				room: 'second-room',
+				doc: createMockDoc( 2 ),
+				awareness: createMockAwareness(),
+				log: vi.fn(),
+				onStatusChange: vi.fn(),
+			} );
+
+			await advancePollingTime( 24999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 3 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			await advancePollingTime( 3999 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 4 );
+
+			await advancePollingTime( 1 );
+			expect( mockPostSyncUpdate ).toHaveBeenCalledTimes( 5 );
+		} );
+
 		it( 'slows active polling on 3g connections', async () => {
 			mockNetworkConnection( '3g' );
 			mockPostSyncUpdate.mockResolvedValue( syncResponse );
