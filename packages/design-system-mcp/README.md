@@ -40,6 +40,21 @@ Add to your MCP client configuration (`mcp.json` or equivalent):
 }
 ```
 
+## Preview bundle
+
+The `preview_composition` tool renders live components inside an MCP client by binding a static [MCP Apps](https://github.com/modelcontextprotocol/ext-apps) resource at `ui://wordpress-design-system/preview` via the tool's `_meta.ui.resourceUri`. Capable hosts (Claude Desktop, Claude Code, ChatGPT Apps, VS Code, etc.) mount it in a sandboxed iframe and pipe each call's composition JSON to the iframe over the MCP Apps bridge — the tool's wire response itself stays a few hundred bytes.
+
+The iframe payload is a pre-built shell shipped under `build-preview/shell.js` + `shell.css`. The JS inlines React, `@wordpress/ui`, `@wordpress/components`, and the MCP Apps SDK; the CSS inlines the design tokens and the `@wordpress/components` stylesheet.
+
+The bundle is produced by `bin/build-preview.mjs`:
+
+- `npm run build:preview` — build it manually (during development).
+- `prepack` — runs automatically before `npm pack` / `npm publish`, so published tarballs always include fresh artifacts.
+
+**Build ordering.** The script resolves dependencies from each package's `build-module/` (and `@wordpress/components`' `build-style/style.css`) output, so it must run **after** the full monorepo build has produced those outputs. `prepack` satisfies this naturally because publishes happen after `npm run build`; during development, run `npm run build` first (or at least build the relevant workspaces) before invoking `npm run build:preview`.
+
+The `@wordpress/ui`, `@wordpress/components`, `@wordpress/theme`, and `@modelcontextprotocol/ext-apps` packages are declared as `devDependencies` — they're required at build time but are fully inlined into the preview artifacts, so installed consumers of this MCP server never pull them into their own `node_modules`.
+
 ## Contributing to this package
 
 This is an individual package that's part of the Gutenberg project. The project is organized as a monorepo. It's made up of multiple self-contained software packages, each with a specific purpose. The packages in this monorepo are published to [npm](https://www.npmjs.com/org/wordpress) and used by [WordPress](https://make.wordpress.org/core/) as well as by the broader JavaScript ecosystem.

@@ -26,6 +26,7 @@
 	"files": [
 		"bin",
 		"build-module",
+		"build-preview",
 		"build-types"
 	],
 	"type": "module",
@@ -40,13 +41,24 @@
 	"bin": {
 		"design-system-mcp": "./bin/design-system-mcp.mjs"
 	},
+	"scripts": {
+		"build:preview": "node ./bin/build-preview.mjs",
+		"prepack": "node ./bin/build-preview.mjs"
+	},
 	"dependencies": {
 		"@cfworker/json-schema": "4.1.1",
 		"@modelcontextprotocol/server": "2.0.0-alpha.2",
 		"zod": "4.3.6"
 	},
 	"devDependencies": {
-		"@types/jest": "^29.5.14"
+		"@modelcontextprotocol/ext-apps": "1.7.0",
+		"@types/jest": "^29.5.14",
+		"@wordpress/components": "file:../components",
+		"@wordpress/theme": "file:../theme",
+		"@wordpress/ui": "file:../ui",
+		"esbuild": "^0.27.2",
+		"react": "^18.0.0",
+		"react-dom": "^18.0.0"
 	},
 	"publishConfig": {
 		"access": "public"
