@@ -7,6 +7,7 @@ import type { CommandConfig } from '@wordpress/commands';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as coreStore } from '@wordpress/core-data';
+import { store as noticesStore } from '@wordpress/notices';
 import {
 	store as editorStore,
 	privateApis as editorPrivateApis,
@@ -67,6 +68,7 @@ const getGlobalStylesToggleWelcomeGuideCommands = () =>
 const getGlobalStylesResetCommands = () =>
 	function useGlobalStylesResetCommands() {
 		const { user, setUser } = useGlobalStyles();
+		const { createSuccessNotice } = useDispatch( noticesStore );
 
 		// Check if there are user customizations that can be reset
 		const canReset =
@@ -86,11 +88,29 @@ const getGlobalStylesResetCommands = () =>
 					icon: isRTL() ? rotateRight : rotateLeft,
 					callback: ( { close } ) => {
 						close();
+
+						// Keep the config that is being replaced so the notice
+						// can put it back.
+						const previousUser = user;
+
 						setUser( { styles: {}, settings: {} } );
+
+						createSuccessNotice( __( 'Custom styles reset.' ), {
+							type: 'snackbar',
+							id: 'global-styles-reset',
+							actions: [
+								{
+									label: __( 'Undo' ),
+									onClick: () => {
+										setUser( previousUser );
+									},
+								},
+							],
+						} );
 					},
 				},
 			];
-		}, [ canReset, setUser ] );
+		}, [ canReset, setUser, user, createSuccessNotice ] );
 
 		return {
 			isLoading: false,
