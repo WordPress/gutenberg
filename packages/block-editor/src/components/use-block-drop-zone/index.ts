@@ -355,7 +355,7 @@ export default function useBlockDropZone( {
 	);
 	const throttled = useThrottle(
 		useCallback(
-			( event: DragEvent, ownerDocument: Document ) => {
+			( event: DragEvent, dropZone: HTMLElement ) => {
 				if ( ! isDragging() ) {
 					// When dragging from the desktop, no drag start event is fired.
 					// So, ensure that the drag state is set when the user drags over a drop zone.
@@ -448,9 +448,19 @@ export default function useBlockDropZone( {
 						isUnmodifiedDefaultBlock:
 							getIsUnmodifiedDefaultBlock( block ),
 						getBoundingClientRect: () => {
-							const blockElement = ownerDocument.getElementById(
-								`block-${ clientId }`
-							);
+							const id = `block-${ clientId }`;
+							let blockElement =
+								dropZone.ownerDocument.getElementById( id );
+							// Block previews reuse ids, so the first match can be outside this drop zone.
+							if (
+								blockElement &&
+								! dropZone.contains( blockElement )
+							) {
+								blockElement =
+									dropZone.querySelector(
+										`#${ CSS.escape( id ) }`
+									) ?? blockElement;
+							}
 							return blockElement
 								? blockElement.getBoundingClientRect()
 								: null;
@@ -601,10 +611,7 @@ export default function useBlockDropZone( {
 			// handled, so get it now and pass it to the throttled function.
 			// https://developer.mozilla.org/en-US/docs/Web/API/Event/currentTarget
 			// The listeners are on the drop zone element.
-			throttled(
-				event,
-				( event.currentTarget as HTMLElement ).ownerDocument
-			);
+			throttled( event, event.currentTarget as HTMLElement );
 		},
 		onDragLeave( event ) {
 			const { ownerDocument } = event.currentTarget as HTMLElement;
