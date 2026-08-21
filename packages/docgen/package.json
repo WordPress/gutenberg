@@ -36,11 +36,11 @@
 		"@babel/parser": "^7.28.6",
 		"@babel/types": "^7.29.7",
 		"comment-parser": "^1.1.1",
+		"mdast-util-gfm": "^0.1.2",
 		"mdast-util-inject": "^1.1.0",
+		"micromark-extension-gfm": "^0.3.3",
 		"optionator": "^0.8.2",
-		"remark": "^10.0.1",
-		"remark-parse": "^6.0.3",
-		"unified": "^7.1.0"
+		"remark": "^13.0.0"
 	},
 	"devDependencies": {
 		"vitest": "^5.1.1"
