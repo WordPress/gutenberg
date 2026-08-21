@@ -1,0 +1,6 @@
+@use "@wordpress/base-styles/z-index" as *;
+
+// The menu stays open behind the media modal, so keep it beneath the modal.
+.modal-open .block-editor-block-settings-menu__popover {
+	z-index: z-index(".block-editor-block-settings-menu__popover");
+}
