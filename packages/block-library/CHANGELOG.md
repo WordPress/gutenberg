@@ -35,6 +35,7 @@
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
 -   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
 -   Tabs: Save the default tab as an `isDefault` attribute on its Tab Panel instead of the Tabs block's `activeTabIndex`, so it stays on the same tab panel when tab panels are moved, duplicated or deleted ([#87156](https://github.com/WordPress/gutenberg/pull/87156)).
+-   Accordion: Avoid unnecessary landmarks for panels ([#82656](https://github.com/WordPress/gutenberg/pull/82656)).
 
 ## 12.4.0 (2026-12-16)
 

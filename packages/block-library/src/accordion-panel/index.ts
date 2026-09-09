@@ -2,6 +2,7 @@ import type { TemplateItem } from '@wordpress/blocks';
 import { contents as icon } from '@wordpress/icons';
 import edit from './edit';
 import save from './save';
+import deprecated from './deprecated';
 import blockJson from './block.json';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
@@ -20,6 +21,7 @@ export const settings: BlockModule< AccordionPanelAttributes >[ 'settings' ] = {
 	template: TEMPLATE,
 	edit,
 	save,
+	deprecated,
 };
 
 export const init = () => initBlock( { name, metadata, settings } );
