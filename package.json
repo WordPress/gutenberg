@@ -101,20 +101,6 @@
 		"stylelint": "^18.1.0",
 		"syncpack": "^15.3.1"
 	},
-	"overrides": {
-		"@y/websocket-server": {
-			"yjs": "npm:@y/y@^14.0.0-rc.7"
-		},
-		"eslint-plugin-import": {
-			"eslint": "^10.0.0"
-		},
-		"eslint-plugin-jsx-a11y": {
-			"eslint": "^10.0.0"
-		},
-		"eslint-plugin-react": {
-			"eslint": "^10.0.0"
-		}
-	},
 	"scripts": {
 		"agents:setup": "npm run --workspace @wordpress/agent-tools setup --",
 		"browse": "npm run browse --workspace @wordpress/e2e-tests-playwright --",
