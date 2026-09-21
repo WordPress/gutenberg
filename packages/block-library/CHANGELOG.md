@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   Navigation: Suppress the overlay of a Navigation block that an overlay template part reaches through a pattern, a synced pattern or a nested template part, instead of opening a second overlay with a nested `<nav>` ([#83267](https://github.com/WordPress/gutenberg/pull/83267)).
 -   Site Logo: Reset block settings and remove media when choosing "Reset all" in the Settings and Media panels ([#88289](https://github.com/WordPress/gutenberg/pull/88289)).
 -   Categories: Remove the unused `isResolvingTaxonomies` read from the taxonomy `useEntityRecords` call ([#88144](https://github.com/WordPress/gutenberg/pull/88144)).
 -   Comment Template: Key comment list items by `commentId` instead of array index ([#88126](https://github.com/WordPress/gutenberg/pull/88126)).
