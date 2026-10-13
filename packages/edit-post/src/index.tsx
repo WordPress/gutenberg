@@ -19,7 +19,9 @@ import {
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import apiFetch from '@wordpress/api-fetch';
+import { getQueryArg } from '@wordpress/url';
 import Layout from './components/layout';
+import { store as editPostStore } from './store';
 import { unlock } from './lock-unlock';
 import type { EditPostSettings } from './components/layout/types';
 
@@ -82,6 +84,14 @@ export function initializeEditor(
 			requireApproval: true,
 			optimizeOnUpload: true,
 		} );
+	}
+
+	// The posts list links here to show a post's new note activity.
+	// `BrowserURL` drops the query arg, so a reload does not reopen it.
+	if ( getQueryArg( window.location.href, 'notes' ) === 'open' ) {
+		dispatch( editPostStore ).openGeneralSidebar(
+			'edit-post/collab-history-sidebar'
+		);
 	}
 
 	dispatch( blocksStore ).reapplyBlockTypeFilters();
