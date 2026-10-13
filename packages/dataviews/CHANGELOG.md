@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   DataViews: Use the `--wpds-color-foreground-content-neutral-strong` token for group headings and item titles ([#88926](https://github.com/WordPress/gutenberg/pull/88926)).
+-   Add the `hierarchyPagination` prop, so a hierarchical table can load each level in batches, with optional "Show N more" counts ([#83320](https://github.com/WordPress/gutenberg/pull/83320)).
 -   Add the `getItemHasChildren`, `expandedItemIds` and `onChangeExpandedItemIds` props, so people can expand and collapse rows in a hierarchical table ([#83316](https://github.com/WordPress/gutenberg/pull/83316)).
 -   Add the `getItemParentId` prop, so a hierarchical table can order and indent rows from parent ids ([#83315](https://github.com/WordPress/gutenberg/pull/83315)).
 -   DataViews: Split the view options popover into Appearance and Properties tabs, with Reset view in a footer that stays visible while the options scroll ([#88729](https://github.com/WordPress/gutenberg/pull/88729)).
