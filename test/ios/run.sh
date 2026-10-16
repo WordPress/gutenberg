@@ -144,6 +144,9 @@ xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShow
 for KEY in KeyboardPrediction KeyboardAutocorrection KeyboardCheckSpelling; do
 	xcrun simctl spawn "$UDID" defaults write com.apple.Preferences "$KEY" -bool false
 done
+# The simulator hides the software keyboard once it has seen a hardware
+# keyboard, and the tests type on the software keyboard.
+xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences AutomaticMinimizationEnabled -bool false
 
 step "Generating the Xcode project"
 ( cd test/ios && xcodegen generate --quiet )
