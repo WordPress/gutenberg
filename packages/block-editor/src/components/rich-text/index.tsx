@@ -435,6 +435,46 @@ function RichTextWrapper(
 		]
 	);
 
+	// Focus follows the selection while focus is inside the canvas or was
+	// lost to the body. Focus placed elsewhere stays. Runs before
+	// `useRichText` applies a selection from the store, which it only does
+	// while the field or its editing host has focus.
+	useLayoutEffect( () => {
+		const element = anchorRef.current;
+
+		// A pointer press outside the field makes it non editable until the
+		// release (see usePreventFocusCapture). Focusing it then
+		// makes the block focus handler drop the text selection.
+		if ( ! isSelected || element?.contentEditable !== 'true' ) {
+			return;
+		}
+
+		const { ownerDocument } = element;
+		// Focus lost to the body of the parent document (a removed toolbar
+		// button) leaves the frame document without focus.
+		const focusedDocument = [
+			ownerDocument,
+			// The field's document has a window.
+			ownerDocument.defaultView!.frameElement?.ownerDocument,
+		].find( ( doc ) => doc?.hasFocus() );
+
+		if ( ! focusedDocument ) {
+			return;
+		}
+
+		const { activeElement, body } = focusedDocument;
+		const canvas =
+			element.parentElement?.closest< HTMLElement >(
+				'[contenteditable]'
+			);
+		// A field inside an editing host cannot hold focus.
+		const target = canvas?.isContentEditable ? canvas : element;
+
+		if ( activeElement === body || canvas?.contains( activeElement ) ) {
+			target.focus();
+		}
+	}, [ selectionStart, selectionEnd, isSelected ] );
+
 	// When the field last changed, or 0 after a format change.
 	const lastChangeRef = useRef( 0 );
 
@@ -478,45 +518,6 @@ function RichTextWrapper(
 			[ identifier, clientId ]
 		),
 	} );
-	// Focus follows the selection while focus is inside the canvas or was
-	// lost to the body. Focus placed elsewhere stays. Runs after
-	// `useRichText` applied the content, so the field is current when its
-	// focus handler applies the selection.
-	useLayoutEffect( () => {
-		const element = anchorRef.current;
-
-		// A pointer press outside the field makes it non editable until the
-		// release (see usePreventFocusCapture). Focusing it then
-		// makes the block focus handler drop the text selection.
-		if ( ! isSelected || element?.contentEditable !== 'true' ) {
-			return;
-		}
-
-		const { ownerDocument } = element;
-		// Focus lost to the body of the parent document (a removed toolbar
-		// button) leaves the frame document without focus.
-		const focusedDocument = [
-			ownerDocument,
-			// The field's document has a window.
-			ownerDocument.defaultView!.frameElement?.ownerDocument,
-		].find( ( doc ) => doc?.hasFocus() );
-
-		if ( ! focusedDocument ) {
-			return;
-		}
-
-		const { activeElement, body } = focusedDocument;
-		const canvas =
-			element.parentElement?.closest< HTMLElement >(
-				'[contenteditable]'
-			);
-		// A field inside an editing host cannot hold focus.
-		const target = canvas?.isContentEditable ? canvas : element;
-
-		if ( activeElement === body || canvas?.contains( activeElement ) ) {
-			target.focus();
-		}
-	}, [ selectionStart, selectionEnd, isSelected ] );
 
 	// One end of a text selection across blocks is in this field: put that
 	// end of the native selection back after rendering, as a field does for
