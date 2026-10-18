@@ -16,6 +16,7 @@ import { store } from '../store';
 import '../directives'; // Registers all the core directives.
 import { renderHTML } from '../render';
 import { hydrateRegions } from '../hydration';
+import { asDangerousHTML } from '../html';
 
 const NS = 'test/outside-island';
 
@@ -436,5 +437,58 @@ describe( 'renderHTML return value', () => {
 				mode: 'before',
 			} )
 		).toBe( false );
+	} );
+} );
+
+describe( 'renderHTML and data-wp-html', () => {
+	const HTML_NS = 'test/outside-island-html';
+	const { state: htmlState } = store( HTML_NS, {
+		state: {
+			get html() {
+				return asDangerousHTML( '<ul data-testid="inside"></ul>' );
+			},
+		},
+	} );
+
+	const setupHtmlIsland = async () => {
+		document.body.innerHTML = `
+			<div data-wp-interactive="${ HTML_NS }">
+				<div data-testid="owner" data-wp-html="state.html"></div>
+			</div>
+		`;
+		await hydrateRegions();
+		await flush();
+		expect( htmlState.html ).toBeDefined();
+		expect(
+			document.querySelector( '[data-testid="inside"]' )
+		).not.toBeNull();
+	};
+
+	it.each( [ 'append', 'prepend', 'inner' ] as const )(
+		'rejects %s into the data-wp-html element, whose content the directive owns',
+		async ( mode ) => {
+			await setupHtmlIsland();
+			const owner = document.querySelector( '[data-testid="owner"]' )!;
+			const before = owner.innerHTML;
+
+			expect( renderHTML( owner, '<p>x</p>', { mode } ) ).toBe( false );
+			await flush();
+			expect( owner.innerHTML ).toBe( before );
+		}
+	);
+
+	it( 'names data-wp-html in the warning for a container inside its content', async () => {
+		// eslint-disable-next-line @wordpress/wp-global-usage
+		( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = true;
+		await setupHtmlIsland();
+
+		expect( renderHTML( '[data-testid="inside"]', '<li>x</li>' ) ).toBe(
+			false
+		);
+		expect( console ).toHaveWarnedWith(
+			expect.stringContaining( 'data-wp-html' )
+		);
+		// eslint-disable-next-line @wordpress/wp-global-usage
+		( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = false;
 	} );
 } );
