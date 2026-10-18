@@ -912,6 +912,27 @@ describe( 'data-wp-key and list identity across modes', () => {
 		expect( state.initCounts ).toEqual( { a: 1, b: 1, z: 1 } );
 	} );
 
+	it( 'unkeyed inner renders the new content with its own context', async () => {
+		// data-wp-context merges a new value into an existing client context
+		// without overwriting it, so reusing the old item by position would
+		// keep showing the old item's data.
+		await setup(
+			'<ul data-testid="list"><li data-wp-context=\'{ "id": "old" }\' data-wp-text="context.id"></li></ul>'
+		);
+		await flush();
+
+		renderHTML(
+			'[data-testid="list"]',
+			'<li data-wp-context=\'{ "id": "new" }\' data-wp-text="context.id"></li>',
+			{ mode: 'inner' }
+		);
+		await flush();
+
+		expect(
+			document.querySelector( '[data-testid="list"]' )
+		).toHaveTextContent( 'new' );
+	} );
+
 	it( 'KNOWN LIMITATION: unkeyed inner reuses the old element and swallows the new content init (no synthetic on inner)', async () => {
 		await setup(
 			`${ unkeyedItem( 'a', 'a' ) }${ unkeyedItem( 'b', 'b' ) }`
