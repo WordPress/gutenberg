@@ -15,14 +15,18 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { store } from '../store';
 import '../directives'; // Registers all the core directives.
 import { renderHTML } from '../render';
+import { hydrateRegions } from '../hydration';
 
 const NS = 'test/outside-island';
 
 const { state } = store( NS, {
-	state: { text: 'initial' },
+	state: { text: 'initial', inits: 0 },
 	actions: {
 		setChanged() {
 			state.text = 'changed';
+		},
+		countInit() {
+			state.inits += 1;
 		},
 	},
 } );
@@ -150,6 +154,23 @@ describe( 'renderHTML outside any island', () => {
 		expect(
 			document.querySelector( '[data-testid="b"]' )?.textContent
 		).toBe( 'changed' );
+	} );
+
+	it( 'hydrates an island from the HTML once when hydrateRegions runs afterwards', async () => {
+		// e.g. a module that calls renderHTML before the page's hydration
+		// reaches the islands, or before hydration starts at all.
+		state.inits = 0;
+		document.body.innerHTML = '<div data-testid="host"></div>';
+		renderHTML(
+			'[data-testid="host"]',
+			`<div data-wp-interactive="${ NS }">
+				<span data-wp-init="actions.countInit"></span>
+			</div>`
+		);
+		await hydrateRegions();
+		await flush();
+
+		expect( state.inits ).toBe( 1 );
 	} );
 } );
 
