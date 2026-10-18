@@ -1,7 +1,6 @@
 import {
 	Fragment,
 	h,
-	hydrate,
 	render,
 	type ComponentChild,
 	type ContainerNode,
@@ -559,10 +558,7 @@ export function renderHTML(
 		};
 		containerElement[ placementMethod[ mode ] ]( ...nodes );
 		for ( const htmlIsland of htmlIslands ) {
-			hydrate(
-				toVdom( htmlIsland ) as VNode,
-				getRegionRootFragment( [ htmlIsland ] ) as ContainerNode
-			);
+			hydrateRegion( htmlIsland );
 		}
 		return;
 	}
