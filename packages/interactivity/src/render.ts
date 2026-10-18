@@ -466,7 +466,8 @@ const spliceIntoTree = (
  * `data-wp-interactive`; otherwise nothing is hydrated and a warning is
  * emitted. Router regions ARE supported — the region signal is written
  * through from the spliced tree. Unsupported (warn + no-op):
- * `data-wp-each-child` content and `<template>` elements.
+ * `data-wp-each-child` content, `<template>` elements, and the content of a
+ * `data-wp-html` element.
  *
  * List identity: items are matched by key — a user `data-wp-key` wins, then
  * the element's `id`, and (in every mode except `append`) an auto-generated
@@ -576,6 +577,25 @@ export function renderHTML(
 			hydrateRegion( htmlIsland );
 		}
 		return true;
+	}
+
+	// `data-wp-html` owns its element's content and writes it outside Preact,
+	// so that content is not in the island tree and cannot take a splice.
+	// `toVdom` ignores `data-wp-html` next to these conflicting directives.
+	const htmlOwner = containerElement.closest(
+		'[data-wp-html]:not([data-wp-text], [data-wp-each], [data-wp-router-region])'
+	);
+	if (
+		htmlOwner &&
+		( htmlOwner !== containerElement ||
+			mode === 'append' ||
+			mode === 'prepend' ||
+			mode === 'inner' )
+	) {
+		warn(
+			'renderHTML(): the container is inside content owned by data-wp-html, which renderHTML cannot change. Use a container outside it, or update the value data-wp-html reads.'
+		);
+		return false;
 	}
 
 	// Build the vdom DETACHED, inheriting the NEAREST island's namespace so

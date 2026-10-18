@@ -798,7 +798,7 @@ const res = await fetch( '/wp-json/my-plugin/v1/posts' );
 renderHTML( '#feed', await res.text() );
 ```
 
-The container can be an element or a CSS selector, and must be inside an island (`[data-wp-interactive]`) or carry its own `data-wp-interactive` attribute. Router regions are supported.
+The container can be an element or a CSS selector, and must be inside an island (`[data-wp-interactive]`) or carry its own `data-wp-interactive` attribute. Router regions are supported. The content of a [`data-wp-html`](#wp-html) element is not: that directive owns it, so a container inside it, or `append`, `prepend` and `inner` on the element itself, are rejected.
 
 `renderHTML()` returns `true` when the content was rendered and `false` when it was rejected, for example when no island is found or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled.
 
