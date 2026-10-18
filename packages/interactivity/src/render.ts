@@ -9,7 +9,7 @@ import {
 import { parseDirectiveValue, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import { getRegionRootFragment, hydrateRegion } from './hydration';
-import { getRegionId, routerRegions } from './directives/router-region';
+import { getRegionId, updateRegion } from './directives/router-region';
 import { warn } from './utils';
 
 /**
@@ -238,10 +238,7 @@ const writeRegionSignal = ( wrapper: any, regionVnode: any ): void => {
 	if ( ! regionId ) {
 		return;
 	}
-	const signal = routerRegions.get( regionId );
-	if ( signal && signal.value ) {
-		signal.value = regionVnode;
-	}
+	updateRegion( regionId, regionVnode );
 };
 
 /**

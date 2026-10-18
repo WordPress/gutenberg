@@ -27,7 +27,7 @@ import '../directives'; // Registers all the core directives.
 import { store } from '../store';
 import { renderHTML } from '../render';
 import { hydrateRegions } from '../hydration';
-import { routerRegions } from '../directives/router-region';
+import { routerRegions, updateRegion } from '../directives/router-region';
 import { Directives } from '../hooks';
 import { toVdom } from '../vdom';
 import { navigationContextSignal } from '../scopes';
@@ -371,6 +371,28 @@ describe( 'renderHTML into a navigated region with other directives', () => {
 		).toBe( 'second' );
 		expect( navigationContextSignal.peek() ).toBeGreaterThan(
 			beforeNavigation
+		);
+	} );
+} );
+
+describe( 'updateRegion', () => {
+	it( 'leaves a region that still shows its server-rendered content alone', async () => {
+		document.body.innerHTML = `<div data-wp-interactive="${ NS }"><div data-testid="region" data-wp-router-region="test-r-update"><p>ssr</p></div></div>`;
+		await hydrateRegions();
+		await flush();
+
+		expect( updateRegion( 'test-r-update', h( 'p', null, 'x' ) ) ).toBe(
+			false
+		);
+		await flush();
+		expect(
+			document.querySelector( '[data-testid="region"]' )?.textContent
+		).toBe( 'ssr' );
+	} );
+
+	it( 'leaves an unknown region alone', () => {
+		expect( updateRegion( 'test-r-missing', h( 'p', null, 'x' ) ) ).toBe(
+			false
 		);
 	} );
 } );

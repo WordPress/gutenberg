@@ -36,6 +36,29 @@ export const routerRegions = new Map<
 export const getRegionId = ( entry: DirectiveEntry ): string =>
 	typeof entry.value === 'string' ? entry.value : ( entry.value as any )?.id;
 
+// Content written by `updateRegion`, which keeps the page's server context.
+const updatedContents = new WeakSet< VNode >();
+
+/**
+ * Replaces the content of a region the router has navigated, without
+ * treating the change as a navigation: the server context is kept. Regions
+ * still showing their server-rendered content, and hidden regions, are left
+ * alone, because their content is not held in the region's signal.
+ *
+ * @param regionId The region ID.
+ * @param content  The new content, in the shape the router stores.
+ * @return Whether the region's content was replaced.
+ */
+export const updateRegion = ( regionId: string, content: VNode ): boolean => {
+	const region = routerRegions.get( regionId );
+	if ( ! region?.value ) {
+		return false;
+	}
+	updatedContents.add( content );
+	region.value = content;
+	return true;
+};
+
 // data-wp-router-region — Router region management.
 directive(
 	'router-region',
@@ -71,7 +94,11 @@ directive(
 		// Triggers an invalidation after the directive data-wp-context has
 		// been evaluated and the value of the server context has changed.
 		useLayoutEffect( () => {
-			if ( vdom && typeof vdom.type !== 'string' ) {
+			if (
+				vdom &&
+				typeof vdom.type !== 'string' &&
+				! updatedContents.has( vdom )
+			) {
 				navigationContextSignal.value =
 					navigationContextSignal.peek() + 1;
 			}
