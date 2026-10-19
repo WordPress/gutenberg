@@ -82,6 +82,29 @@ afterEach( () => {
 /* eslint-enable @wordpress/wp-global-usage */
 
 describe( 'renderHTML (tree-first)', () => {
+	it( 'does not restore a deleted client-context property during an unrelated insertion', async () => {
+		const namespace = 'test/deleted-context';
+		store( namespace, {
+			actions: {
+				remove() {
+					delete getContext< { value?: string } >().value;
+				},
+			},
+		} );
+		document.body.innerHTML = `<section data-wp-interactive="${ namespace }" data-wp-context='{ "value": "initial" }'><button data-wp-on--click="actions.remove">remove</button><span data-wp-text="context.value"></span><div id="context-slot"></div></section>`;
+		await hydrateRegions();
+		await flush();
+		document.querySelector< HTMLButtonElement >( 'button' )!.click();
+		await flush();
+		expect( document.querySelector( 'span' ) ).toHaveTextContent( '' );
+		renderHTML( '#context-slot', '<p>unrelated</p>' );
+		await flush();
+		expect( document.querySelector( 'span' ) ).toHaveTextContent( '' );
+		expect( document.querySelector( '#context-slot' ) ).toHaveTextContent(
+			'unrelated'
+		);
+	} );
+
 	it( 'parses HTML, renders it into the container, and hydrates directives', async () => {
 		await setup( '<div data-testid="feed"></div>' );
 		renderHTML(

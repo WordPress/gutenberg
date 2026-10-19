@@ -11,8 +11,9 @@
  * - Island-root `before`/`after` warn + no-op.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { store } from '../store';
+import { getContext } from '../scopes';
 import '../directives'; // Registers all the core directives.
 import { renderHTML } from '../render';
 import { hydrateRegions } from '../hydration';
@@ -490,5 +491,154 @@ describe( 'renderHTML and data-wp-html', () => {
 		);
 		// eslint-disable-next-line @wordpress/wp-global-usage
 		( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = false;
+	} );
+} );
+
+describe( 'renderHTML lifecycle and directive ownership', () => {
+	const windowListeners = vi.spyOn( window, 'addEventListener' );
+
+	afterEach( () => {
+		for ( const [ event, listener, options ] of windowListeners.mock
+			.calls ) {
+			if ( event.startsWith( 'renderhtml-review-' ) ) {
+				window.removeEventListener( event, listener, options );
+			}
+		}
+		windowListeners.mockClear();
+	} );
+
+	it( 'preserves replacement-root context and mounts its listeners only once across subsequent insertions', async () => {
+		const namespace = 'test/replacement-root-ownership';
+		let inits = 0;
+		let events = 0;
+		store( namespace, {
+			actions: {
+				increment() {
+					getContext< { count: number } >().count += 1;
+				},
+			},
+			callbacks: {
+				init() {
+					inits += 1;
+				},
+				onEvent() {
+					events += 1;
+				},
+			},
+		} );
+		document.body.innerHTML = `<div id="original-root" data-wp-interactive="${ namespace }"></div>`;
+		await hydrateRegions();
+		await flush();
+
+		renderHTML(
+			'#original-root',
+			`<section id="replacement-root" data-wp-interactive="${ namespace }" data-wp-context='{ "count": 0 }' data-wp-init="callbacks.init" data-wp-on-window--renderhtml-review-root="callbacks.onEvent">
+				<button data-wp-on--click="actions.increment" data-wp-text="context.count"></button>
+				<div id="replacement-slot"></div>
+			</section>`,
+			{ mode: 'replace' }
+		);
+		await flush();
+		expect( inits ).toBe( 1 );
+		const button = document.querySelector< HTMLButtonElement >(
+			'#replacement-root button'
+		);
+		expect( button ).not.toBeNull();
+		button!.click();
+		await flush();
+		expect( button ).toHaveTextContent( '1' );
+
+		renderHTML( '#replacement-slot', '<p>inserted</p>' );
+		await flush();
+		window.dispatchEvent( new Event( 'renderhtml-review-root' ) );
+
+		expect( {
+			inits,
+			events,
+			count: document.querySelector( '#replacement-root button' )
+				?.textContent,
+		} ).toEqual( { inits: 1, events: 1, count: '1' } );
+	} );
+
+	it( "disposes listeners in islands removed when replacing a plain host's children", async () => {
+		const namespace = 'test/fallback-island-disposal';
+		let events = 0;
+		store( namespace, {
+			callbacks: {
+				onEvent() {
+					events += 1;
+				},
+			},
+		} );
+		document.body.innerHTML = `<main id="fallback-host"><div id="removed-island" data-wp-interactive="${ namespace }" data-wp-on-window--renderhtml-review-disposal="callbacks.onEvent"></div></main>`;
+		await hydrateRegions();
+		await flush();
+		window.dispatchEvent( new Event( 'renderhtml-review-disposal' ) );
+		expect( events ).toBe( 1 );
+
+		renderHTML(
+			'#fallback-host',
+			`<div data-wp-interactive="${ namespace }">replacement</div>`,
+			{ mode: 'inner' }
+		);
+		await flush();
+		expect( document.querySelector( '#removed-island' ) ).toBeNull();
+		window.dispatchEvent( new Event( 'renderhtml-review-disposal' ) );
+		expect( events ).toBe( 1 );
+	} );
+
+	it.each( [ 'before', 'after', 'replace' ] as const )(
+		'inherits the parent namespace for %s at a nested island root',
+		async ( mode ) => {
+			const parentNamespace = `test/insertion-parent-${ mode }`;
+			const childNamespace = `test/insertion-child-${ mode }`;
+			store( parentNamespace, { state: { label: 'PARENT' } } );
+			store( childNamespace, { state: { label: 'CHILD' } } );
+			document.body.innerHTML = `<div data-wp-interactive="${ parentNamespace }"><section id="nested-island" data-wp-interactive="${ childNamespace }"></section></div>`;
+			await hydrateRegions();
+			await flush();
+
+			renderHTML(
+				'#nested-island',
+				'<p id="inserted-sibling" data-wp-text="state.label"></p>',
+				{ mode }
+			);
+			await flush();
+			expect(
+				document.querySelector( '#inserted-sibling' )
+			).toHaveTextContent( 'PARENT' );
+		}
+	);
+
+	it( 'rejects a template target without changing its content', async () => {
+		const namespace = 'test/template-insertion-guard';
+		store( namespace, { state: {} } );
+		document.body.innerHTML = `<div data-wp-interactive="${ namespace }"><template id="template-target"><b>old</b></template></div>`;
+		await hydrateRegions();
+		await flush();
+
+		expect
+			.soft( renderHTML( '#template-target', '<i>new</i>' ) )
+			.toBe( false );
+		await flush();
+		expect( document.querySelector( '#template-target' )?.innerHTML ).toBe(
+			'<b>old</b>'
+		);
+	} );
+
+	it( 'allows insertion when a suffixed directive makes the parser discard data-wp-html', async () => {
+		const namespace = 'test/html-owner-parser-conflict';
+		store( namespace, { state: { html: null } } );
+		document.body.innerHTML = `<div data-wp-interactive="${ namespace }"><div id="discarded-html-owner" data-wp-html="state.html" data-wp-text--unsupported="state.html"><p>old</p></div></div>`;
+		await hydrateRegions();
+		await flush();
+
+		expect
+			.soft( renderHTML( '#discarded-html-owner', '<b>new</b>' ) )
+			.toBe( true );
+		await flush();
+		expect(
+			document.querySelector( '#discarded-html-owner' )?.textContent
+		).toBe( 'oldnew' );
 	} );
 } );

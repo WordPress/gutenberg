@@ -373,6 +373,29 @@ describe( 'renderHTML into a navigated region with other directives', () => {
 			beforeNavigation
 		);
 	} );
+
+	it( 'does not invalidate the server context when a local replacement remounts a navigated region', async () => {
+		document.body.innerHTML = `<div data-wp-interactive="${ NS }"><main data-testid="region-host">${ regionHtml(
+			'ssr'
+		) }</main></div>`;
+		await hydrateRegions();
+		await flush();
+		navigate();
+		await flush();
+		renderHTML( '[data-testid="region"]', '<p>spliced</p>' );
+		await flush();
+
+		const beforeReplacement = navigationContextSignal.peek();
+		renderHTML( '[data-testid="region-host"]', regionHtml( 'local' ), {
+			mode: 'inner',
+		} );
+		await flush();
+
+		expect(
+			document.querySelector( '[data-testid="region"]' )?.textContent
+		).toBe( 'navigatedspliced' );
+		expect( navigationContextSignal.peek() ).toBe( beforeReplacement );
+	} );
 } );
 
 describe( 'updateRegion', () => {
@@ -394,5 +417,20 @@ describe( 'updateRegion', () => {
 		expect( updateRegion( 'test-r-missing', h( 'p', null, 'x' ) ) ).toBe(
 			false
 		);
+	} );
+
+	it( 'leaves a hidden region alone', async () => {
+		const regionId = 'test-r-update-hidden';
+		document.body.innerHTML = islandHtml( regionId );
+		await hydrateRegions();
+		await flush();
+		const region = routerRegions.get( regionId )!;
+		region.value = null;
+		await flush();
+
+		expect( updateRegion( regionId, h( 'p', null, 'x' ) ) ).toBe( false );
+		await flush();
+		expect( region.peek() ).toBeNull();
+		expect( document.querySelector( '[data-testid="region"]' ) ).toBeNull();
 	} );
 } );
