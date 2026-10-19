@@ -80,7 +80,9 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 				? [ replacement ]
 				: replacement.querySelectorAll( '[data-wp-interactive]' );
 			for ( const island of islands ) {
-				if ( island.parentElement?.closest( '[data-wp-interactive]' ) ) {
+				if (
+					island.parentElement?.closest( '[data-wp-interactive]' )
+				) {
 					continue;
 				}
 				regionRootFragments.set( island, fragment );
@@ -123,13 +125,24 @@ export const hydrateRegions = async () => {
 
 	for ( const node of nodes ) {
 		await splitTask();
-		if ( hydratedRegions.has( node ) ) {
+		if (
+			hydratedRegions.has( node ) ||
+			! node.isConnected ||
+			! node.hasAttribute( 'data-wp-interactive' ) ||
+			node.parentElement?.closest( '[data-wp-interactive]' )
+		) {
 			continue;
 		}
 		const vdom = toVdom( node );
 		await splitTask();
 		// No-op if the island was hydrated on demand during the yield.
-		hydrateRegion( node, vdom );
+		if (
+			node.isConnected &&
+			node.hasAttribute( 'data-wp-interactive' ) &&
+			! node.parentElement?.closest( '[data-wp-interactive]' )
+		) {
+			hydrateRegion( node, vdom );
+		}
 	}
 
 	// Resolve the promise with the fully populated initialVdom after all regions are hydrated.
