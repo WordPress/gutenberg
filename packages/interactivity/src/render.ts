@@ -3,7 +3,7 @@ import {
 	htmlConflictingPrefixes,
 	ownsHtmlContent,
 	parseDirectiveName,
-	parseDirectiveValue,
+	parseIslandNamespace,
 	toVdom,
 } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
@@ -92,24 +92,6 @@ const getTreeIsland = ( element: Element ): Element | null => {
 		island = outer;
 	}
 	return null;
-};
-
-/**
- * Parses an island's `data-wp-interactive` value into its namespace, with
- * the same parser and rules as `toVdom`: a plain string verbatim, an
- * object's `namespace` string, anything else `null`.
- *
- * @param island The island element.
- * @return The island's namespace, or `null`.
- */
-const getIslandNamespace = ( island: Element ): string | null => {
-	const { value } = parseDirectiveValue(
-		island.getAttribute( islandAttribute ) ?? ''
-	);
-	if ( typeof value === 'string' ) {
-		return value;
-	}
-	return typeof value?.namespace === 'string' ? value.namespace : null;
 };
 
 /**
@@ -648,7 +630,9 @@ export function renderHTML(
 			: containerElement;
 	const namespaceIsland = namespaceContainer?.closest( islandSelector );
 	const namespace = namespaceIsland
-		? getIslandNamespace( namespaceIsland )
+		? parseIslandNamespace(
+				namespaceIsland.getAttribute( islandAttribute ) ?? ''
+			)
 		: null;
 	const vdoms = nodes.map( ( node ) => toVdom( node, namespace ) );
 

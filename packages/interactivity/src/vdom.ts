@@ -125,6 +125,21 @@ export function parseDirectiveValue( rawValue: string ): {
 }
 
 /**
+ * Parses a `data-wp-interactive` value into the island's namespace: a plain
+ * string verbatim, an object's `namespace` string, anything else `null`.
+ *
+ * @param rawValue The raw `data-wp-interactive` attribute value.
+ * @return The island's namespace, or `null`.
+ */
+export function parseIslandNamespace( rawValue: string ): string | null {
+	const { value } = parseDirectiveValue( rawValue );
+	if ( typeof value === 'string' ) {
+		return value;
+	}
+	return typeof value?.namespace === 'string' ? value.namespace : null;
+}
+
+/**
  * Recursive function that transforms a DOM tree into vDOM.
  * Directive attributes are interpreted with {@link parseDirectiveValue}.
  *
@@ -200,19 +215,12 @@ export function toVdom(
 						);
 					}
 				}
-				const { namespace, value } =
-					parseDirectiveValue( attributeValue );
 				if ( attributeName === 'data-wp-interactive' ) {
 					island = true;
-					const islandNamespace =
-						// eslint-disable-next-line no-nested-ternary
-						typeof value === 'string'
-							? value
-							: typeof value?.namespace === 'string'
-								? value.namespace
-								: null;
-					namespaces.push( islandNamespace );
+					namespaces.push( parseIslandNamespace( attributeValue ) );
 				} else {
+					const { namespace, value } =
+						parseDirectiveValue( attributeValue );
 					directives.push( [ attributeName, namespace, value ] );
 				}
 				// Directive attributes are never boolean properties, so skip
