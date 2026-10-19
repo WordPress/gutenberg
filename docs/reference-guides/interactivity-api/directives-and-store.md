@@ -804,6 +804,8 @@ The container can be an element or a CSS selector. It can be inside an island (`
 
 The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still connected, is still the intended target, and belongs to the current request before calling `renderHTML()`. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
 
+Inserted markup is temporary: it lasts until a navigation replaces its router region. The router keeps the page as it was first prepared, so returning to a page shows that content without later insertions, as a full reload would. To keep inserted content across navigation, insert it again after the navigation.
+
 ### Modes
 
 The `mode` option controls where the parsed HTML is inserted:
