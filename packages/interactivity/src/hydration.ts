@@ -44,8 +44,9 @@ export const initialVdomPromise = new Promise<
 const hydratedRegions = new WeakSet< Element >();
 
 /**
- * Hydrates a top-level interactive island unless it was already hydrated, and
- * records its initial vDOM for the router.
+ * Hydrates a top-level interactive island and records its initial vDOM for
+ * the router. Does nothing for an island that was already hydrated or that
+ * has an interactive ancestor, whose tree renders it instead.
  *
  * @param node The island element.
  * @param vdom The island's vDOM, if already computed.
@@ -55,7 +56,7 @@ export const hydrateRegion = (
 	node: Element,
 	vdom?: ComponentChild
 ): boolean => {
-	if ( hydratedRegions.has( node ) ) {
+	if ( ! canHydrate( node ) ) {
 		return false;
 	}
 	hydratedRegions.add( node );
@@ -79,9 +80,7 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	const parent = node.parentElement!;
 	const previous = node.previousSibling;
 	render( vdom, fragment );
-	regionRootFragments.delete( node );
-	hydratedRegions.delete( node );
-	initialVdom.delete( node );
+	forgetRegion( node );
 	const replacement = previous ? previous.nextSibling : parent.firstChild;
 	if ( replacement instanceof Element ) {
 		regionRootFragments.set( replacement, fragment );
@@ -97,11 +96,16 @@ export const disposeRegions = ( container: Element ): void => {
 		const fragment = regionRootFragments.get( node );
 		if ( fragment && hydratedRegions.has( node ) ) {
 			render( null, fragment );
-			regionRootFragments.delete( node );
-			hydratedRegions.delete( node );
-			initialVdom.delete( node );
+			forgetRegion( node );
 		}
 	}
+};
+
+// Drops every registration of an island whose renderer no longer drives it.
+const forgetRegion = ( node: Element ): void => {
+	regionRootFragments.delete( node );
+	hydratedRegions.delete( node );
+	initialVdom.delete( node );
 };
 
 /**
@@ -117,19 +121,16 @@ export const hydrateRegions = async () => {
 		'[data-wp-interactive]:not([data-wp-interactive] [data-wp-interactive])'
 	);
 
+	// The document can change during either yield, so eligibility is checked
+	// before parsing and again, inside `hydrateRegion`, after the second one.
 	for ( const node of nodes ) {
 		await splitTask();
-		if (
-			hydratedRegions.has( node ) ||
-			! node.isConnected ||
-			! isOutermostInteractiveIsland( node )
-		) {
+		if ( ! node.isConnected || ! canHydrate( node ) ) {
 			continue;
 		}
 		const vdom = toVdom( node );
 		await splitTask();
-		// No-op if the island was hydrated on demand during the yield.
-		if ( node.isConnected && isOutermostInteractiveIsland( node ) ) {
+		if ( node.isConnected ) {
 			hydrateRegion( node, vdom );
 		}
 	}
@@ -137,6 +138,9 @@ export const hydrateRegions = async () => {
 	// Resolve the promise with the fully populated initialVdom after all regions are hydrated.
 	resolveInitialVdom( initialVdom );
 };
+
+const canHydrate = ( node: Element ): boolean =>
+	! hydratedRegions.has( node ) && isOutermostInteractiveIsland( node );
 
 const isOutermostInteractiveIsland = ( node: Element ): boolean => {
 	return (
