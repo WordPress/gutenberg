@@ -76,6 +76,7 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	let replacement = previous ? previous.nextSibling : parent.firstChild;
 	while ( replacement && replacement !== next ) {
 		if ( replacement instanceof Element ) {
+			regionRootFragments.set( replacement, fragment );
 			const islands = replacement.hasAttribute( 'data-wp-interactive' )
 				? [ replacement ]
 				: replacement.querySelectorAll( '[data-wp-interactive]' );
@@ -87,11 +88,22 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 				}
 				regionRootFragments.set( island, fragment );
 				hydratedRegions.add( island );
-				initialVdom.set( island, vdom );
+				initialVdom.set( island, toVdom( island ) );
 			}
 		}
 		replacement = replacement.nextSibling;
 	}
+};
+
+export const getRegionOwner = ( node: Element ): Element | null => {
+	let candidate: Element | null = node;
+	while ( candidate ) {
+		if ( regionRootFragments.has( candidate ) ) {
+			return candidate;
+		}
+		candidate = candidate.parentElement;
+	}
+	return null;
 };
 
 export const disposeRegions = ( container: Element ): void => {

@@ -798,9 +798,9 @@ const res = await fetch( '/wp-json/my-plugin/v1/posts' );
 renderHTML( '#feed', await res.text() );
 ```
 
-The container can be an element or a CSS selector, and must be inside an island (`[data-wp-interactive]`) or carry its own `data-wp-interactive` attribute. Router regions are supported. The content of a [`data-wp-html`](#wp-html) element is not: that directive owns it, so a container inside it, or `append`, `prepend` and `inner` on the element itself, are rejected.
+The container can be an element or a CSS selector. It can be inside an island (`[data-wp-interactive]`), carry its own `data-wp-interactive` attribute, or receive markup containing islands. Plain wrappers already owned by a replacement fragment use that fragment's renderer. Router regions are supported. The content of a [`data-wp-html`](#wp-html) element is not: that directive owns it, so a container inside it, or `append`, `prepend` and `inner` on the element itself, are rejected.
 
-`renderHTML()` returns `true` when the content was rendered and `false` when it was rejected, for example when no island is found or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled.
+`renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
 
 ### Modes
 
@@ -827,7 +827,7 @@ Safest is to always add a `data-wp-key` to the content you inject with `renderHT
 
 #### Known limitations
 
-- **Unkeyed refreshes remount.** `inner`/`replace` content without `data-wp-key`/`id` never matches the current items, so it mounts fresh (`data-wp-init` runs, client state resets). The same happens to content with a key that matches nothing in the current tree — this includes server-rendered items refreshed with keyed content, and items previously inserted with only an auto-generated key (the auto key is created fresh on every parse, so it can never match an earlier parse's item).
+- **Unkeyed refreshes remount.** `inner`/`replace` content without `data-wp-key`/`id` never matches the current items, so it mounts fresh (`data-wp-init` runs, client state resets, and focus is lost when the focused element is removed). The same happens to content with a key that matches nothing in the current tree — this includes server-rendered items refreshed with keyed content, and items previously inserted with only an auto-generated key (the auto key is created fresh on every parse, so it can never match an earlier parse's item).
 - **Duplicate deliveries are not deduplicated.** If the same entity arrives twice (e.g. a push race), a second copy is rendered — even with a matching `data-wp-key`/`id`. The key distinguishes items; it does not merge duplicates.
 
 ## Values of directives are references to store properties

@@ -14,6 +14,7 @@ import {
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
 	disposeRegions,
+	getRegionOwner,
 	getRegionRootFragment,
 	hydrateRegion,
 	replaceRegion,
@@ -303,11 +304,8 @@ const spliceIntoTree = (
 		return false;
 	}
 
-	// The fragment's root is Preact's artificial Fragment wrapper; the island
-	// vnode is its only child. Locate the container from the island vnode
-	// down so the path is [island, ..., container] — never
-	// includes the wrapper (rebuilding it would nest a Fragment that cannot
-	// type-match the island element, remounting the whole tree).
+	// Unwrap Preact's artificial Fragment when it has one child. A shared
+	// fragment keeps its wrapper in the path so rebuilding preserves siblings.
 	const rootChildren = vdomChildren( root );
 	const treeRoot = rootChildren.length === 1 ? rootChildren[ 0 ] : root;
 	const path = getPathTo( treeRoot, container );
@@ -457,7 +455,11 @@ const spliceIntoTree = (
 			chainElement = current;
 		}
 	}
-	if ( mode === 'replace' && container === island ) {
+	if (
+		( container === island &&
+			( mode === 'replace' || mode === 'before' || mode === 'after' ) ) ||
+		! island.hasAttribute( islandAttribute )
+	) {
 		replaceRegion( island, current );
 	} else {
 		render( current, fragment as ContainerNode );
@@ -483,9 +485,10 @@ const spliceIntoTree = (
  * ```
  *
  * The container can be an element or a CSS selector (no match → throw) and
- * must be inside an island (`[data-wp-interactive]`) or carry its own
- * `data-wp-interactive`; otherwise nothing is hydrated and a warning is
- * emitted. Router regions ARE supported — the region signal is written
+ * can be inside an island (`[data-wp-interactive]`), carry its own
+ * `data-wp-interactive`, or receive markup containing islands. Plain wrappers
+ * already owned by a replacement fragment use that fragment's renderer.
+ * Router regions ARE supported — the region signal is written
  * through from the spliced tree. Unsupported (warn + no-op):
  * `data-wp-each-child` content, `<template>` elements, and the content of a
  * `data-wp-html` element.
@@ -508,7 +511,7 @@ const spliceIntoTree = (
  *                     - `after`: as siblings immediately after the container
  *                     - `inner`: replace the container's children
  *                     - `replace`: replace the container itself
- * @return Whether the content was rendered. `false` means a guard rejected
+ * @return Whether the operation was accepted, including an accepted no-op. `false` means a guard rejected
  *         the call (no island, an unsupported container or mode); the
  *         reason is logged when `SCRIPT_DEBUG` is enabled.
  */
@@ -553,7 +556,8 @@ export function renderHTML(
 		return true;
 	}
 
-	const island = getTreeIsland( containerElement );
+	const island =
+		getTreeIsland( containerElement ) ?? getRegionOwner( containerElement );
 	if ( ! island ) {
 		// No island around the container. If the HTML itself carries
 		// interactive islands, adopt them: place the parsed nodes per `mode`
