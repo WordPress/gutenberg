@@ -75,13 +75,18 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	initialVdom.delete( node );
 	let replacement = previous ? previous.nextSibling : parent.firstChild;
 	while ( replacement && replacement !== next ) {
-		if (
-			replacement instanceof Element &&
-			replacement.hasAttribute( 'data-wp-interactive' )
-		) {
-			regionRootFragments.set( replacement, fragment );
-			hydratedRegions.add( replacement );
-			initialVdom.set( replacement, vdom );
+		if ( replacement instanceof Element ) {
+			const islands = replacement.hasAttribute( 'data-wp-interactive' )
+				? [ replacement ]
+				: replacement.querySelectorAll( '[data-wp-interactive]' );
+			for ( const island of islands ) {
+				if ( island.parentElement?.closest( '[data-wp-interactive]' ) ) {
+					continue;
+				}
+				regionRootFragments.set( island, fragment );
+				hydratedRegions.add( island );
+				initialVdom.set( island, vdom );
+			}
 		}
 		replacement = replacement.nextSibling;
 	}

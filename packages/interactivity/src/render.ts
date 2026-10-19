@@ -216,7 +216,10 @@ const rebuildPathNode = (
 	if ( pathNode.type === Directives ) {
 		return h( Directives, { ...propsWithKey, element: chainElement } );
 	}
-	return h( pathNode.type, { ...propsWithKey, children: [ child ] } );
+	const children = vdomChildren( pathNode ).map( ( previousChild ) =>
+		previousChild === childVNode ? child : previousChild
+	);
+	return h( pathNode.type, { ...propsWithKey, children } );
 };
 
 /**
@@ -305,7 +308,8 @@ const spliceIntoTree = (
 	// down so the path is [island, ..., container] — never
 	// includes the wrapper (rebuilding it would nest a Fragment that cannot
 	// type-match the island element, remounting the whole tree).
-	const treeRoot = vdomChildren( root )[ 0 ] ?? root;
+	const rootChildren = vdomChildren( root );
+	const treeRoot = rootChildren.length === 1 ? rootChildren[ 0 ] : root;
 	const path = getPathTo( treeRoot, container );
 	if ( ! path || path.length === 0 ) {
 		warn(
@@ -344,12 +348,19 @@ const spliceIntoTree = (
 		// element is rendered alone by its chain, so its siblings live at the
 		// chain root's position.
 		let i = path.length - 1;
-		while ( i > 0 && typeof path[ i - 1 ].type === 'function' ) {
+		while (
+			i > 0 &&
+			typeof path[ i - 1 ].type === 'function' &&
+			path[ i - 1 ].type !== Fragment
+		) {
 			i -= 1;
 		}
 		const anchor = path[ i ];
 		const parent = path[ i - 1 ];
-		if ( ! parent || typeof parent.type !== 'string' ) {
+		if (
+			! parent ||
+			( typeof parent.type !== 'string' && parent.type !== Fragment )
+		) {
 			// The container is the tree root: only `replace` is supported.
 			if ( mode === 'replace' ) {
 				const newRoot =
@@ -446,7 +457,11 @@ const spliceIntoTree = (
 			chainElement = current;
 		}
 	}
-	render( current, fragment as ContainerNode );
+	if ( mode === 'replace' && container === island ) {
+		replaceRegion( island, current );
+	} else {
+		render( current, fragment as ContainerNode );
+	}
 	return true;
 };
 
