@@ -88,7 +88,9 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 };
 
 export const disposeRegions = ( container: Element ): void => {
-	for ( const node of container.querySelectorAll( '[data-wp-interactive]' ) ) {
+	for ( const node of container.querySelectorAll(
+		'[data-wp-interactive]'
+	) ) {
 		const fragment = regionRootFragments.get( node );
 		if ( fragment && hydratedRegions.has( node ) ) {
 			render( null, fragment );

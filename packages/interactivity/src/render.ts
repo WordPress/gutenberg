@@ -5,7 +5,12 @@ import {
 	type ComponentChild,
 	type ContainerNode,
 } from 'preact';
-import { parseDirectiveValue, toVdom } from './vdom';
+import {
+	htmlConflictingPrefixes,
+	parseDirectiveName,
+	parseDirectiveValue,
+	toVdom,
+} from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
 	disposeRegions,
@@ -590,9 +595,28 @@ export function renderHTML(
 	// `data-wp-html` owns its element's content and writes it outside Preact,
 	// so that content is not in the island tree and cannot take a splice.
 	// `toVdom` ignores `data-wp-html` next to these conflicting directives.
-	const htmlOwner = containerElement.closest(
-		'[data-wp-html]:not([data-wp-text], [data-wp-each], [data-wp-router-region])'
-	);
+	let htmlOwner: Element | null = containerElement;
+	while ( htmlOwner ) {
+		const directives = htmlOwner
+			.getAttributeNames()
+			.filter( ( name ) => name.startsWith( 'data-wp-' ) )
+			.map( parseDirectiveName );
+		if (
+			directives.some(
+				( entry ) =>
+					entry?.prefix === 'html' &&
+					entry.suffix === null &&
+					entry.uniqueId === null
+			) &&
+			! directives.some(
+				( entry ) =>
+					entry && htmlConflictingPrefixes.includes( entry.prefix )
+			)
+		) {
+			break;
+		}
+		htmlOwner = htmlOwner.parentElement;
+	}
 	if (
 		htmlOwner &&
 		( htmlOwner !== containerElement ||
