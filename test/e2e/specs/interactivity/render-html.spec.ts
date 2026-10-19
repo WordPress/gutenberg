@@ -87,6 +87,87 @@ test.describe( 'renderHTML', () => {
 		await expect( page.getByTestId( 'hydrated' ) ).toHaveText( 'yes' );
 	} );
 
+	test( 'a superseded fragment response cannot overwrite a newer request', async ( {
+		page,
+	} ) => {
+		let releaseResponse!: () => void;
+		const heldResponse = new Promise< void >( ( resolve ) => {
+			releaseResponse = resolve;
+		} );
+		await page.route(
+			'**/test/render-html/v1/fragment',
+			async ( route ) => {
+				await heldResponse;
+				await route.fulfill( {
+					json: '<p data-testid="stale-fragment">old response</p>',
+				} );
+			}
+		);
+		const pendingRequest = page.waitForRequest(
+			'**/test/render-html/v1/fragment'
+		);
+		await page.getByTestId( 'load' ).click();
+		await pendingRequest;
+		await page.getByTestId( 'reload' ).click();
+		await expect( page.getByTestId( 'version' ) ).toHaveText( 'version 2' );
+		const completedResponse = page.waitForResponse(
+			'**/test/render-html/v1/fragment'
+		);
+		releaseResponse();
+		await ( await completedResponse ).finished();
+		await page.evaluate(
+			() =>
+				new Promise( ( resolve ) =>
+					requestAnimationFrame( () =>
+						requestAnimationFrame( resolve )
+					)
+				)
+		);
+		await expect( page.getByTestId( 'stale-fragment' ) ).toHaveCount( 0 );
+		await expect( page.getByTestId( 'version' ) ).toHaveText( 'version 2' );
+	} );
+
+	test( 'a response after navigation cannot commit to the new page', async ( {
+		page,
+	} ) => {
+		await page.getByTestId( 'load-region' ).click();
+		await expect( page.getByTestId( 'region-fragment' ) ).toBeVisible();
+		let releaseResponse!: () => void;
+		const heldResponse = new Promise< void >( ( resolve ) => {
+			releaseResponse = resolve;
+		} );
+		await page.route(
+			'**/test/render-html/v1/fragment',
+			async ( route ) => {
+				await heldResponse;
+				await route.fulfill( {
+					json: '<p data-testid="late-fragment">late response</p>',
+				} );
+			}
+		);
+		const request = page.waitForRequest(
+			'**/test/render-html/v1/fragment'
+		);
+		await page.getByTestId( 'load' ).click();
+		await request;
+		await page.getByTestId( 'nav-region' ).click();
+		await expect( page.getByTestId( 'region-server' ) ).toHaveCount( 1 );
+		const response = page.waitForResponse(
+			'**/test/render-html/v1/fragment'
+		);
+		releaseResponse();
+		await ( await response ).finished();
+		await page.evaluate(
+			() =>
+				new Promise( ( resolve ) =>
+					requestAnimationFrame( () =>
+						requestAnimationFrame( resolve )
+					)
+				)
+		);
+		await expect( page.getByTestId( 'late-fragment' ) ).toHaveCount( 0 );
+	} );
+
 	test( 'fragment carrying data-wp-router-region is swappable on navigation', async ( {
 		page,
 	} ) => {
