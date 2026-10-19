@@ -5,6 +5,7 @@ import { isPlainObject, useLayoutEffect, warn } from '../utils';
 import { PENDING_GETTER } from '../proxies/state';
 import { warnUniqueIdNotSupported } from './utils/warnings';
 import { emptyHTML, isDangerousHTML, getDangerousHTML } from '../html';
+import { ownsHtmlContent } from '../vdom';
 
 /**
  * Checks whether a value is `{ wpServerHtml: true }`, the server's
@@ -58,7 +59,7 @@ directive(
 		}
 
 		// Only supported default entries own the element's content.
-		const active = !! entry && ! entry.uniqueId;
+		const active = !! entry && ownsHtmlContent( entry );
 		// Pending values and the server token representation keep content as-is.
 		const serverHTMLRepresentation = isServerHTMLRepresentation( result );
 		const preserveContent =

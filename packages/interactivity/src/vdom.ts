@@ -10,6 +10,19 @@ const isObject = ( item: unknown ): item is Record< string, unknown > =>
 const invalidCharsRegex = /[^a-z0-9-_]/i;
 export const htmlConflictingPrefixes = [ 'text', 'each', 'router-region' ];
 
+/**
+ * Whether a `data-wp-html` entry owns its element's children. Only the entry
+ * with no suffix and no unique ID is applied by the directive; every other
+ * variant is ignored, so its element's children stay ordinary content.
+ *
+ * @param entry A parsed `data-wp-html` entry.
+ *
+ * @return Whether the entry owns the element's children.
+ */
+export const ownsHtmlContent = (
+	entry: Pick< DirectiveEntry, 'suffix' | 'uniqueId' >
+): boolean => entry.suffix === null && entry.uniqueId === null;
+
 export function parseDirectiveName( directiveName: string ): {
 	prefix: string;
 	suffix: string | null;
@@ -289,9 +302,8 @@ export function toVdom(
 			}
 		}
 
-		const hasDefaultHtmlDirective = props.__directives?.html?.some(
-			( { suffix }: DirectiveEntry ) => suffix === null
-		);
+		const hasDefaultHtmlDirective =
+			props.__directives?.html?.some( ownsHtmlContent );
 
 		if ( props.__directives?.[ 'each-child' ] || hasDefaultHtmlDirective ) {
 			// `data-wp-html` owns this element's content entirely — whether

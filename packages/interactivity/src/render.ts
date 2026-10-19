@@ -7,6 +7,7 @@ import {
 } from 'preact';
 import {
 	htmlConflictingPrefixes,
+	ownsHtmlContent,
 	parseDirectiveName,
 	parseDirectiveValue,
 	toVdom,
@@ -623,9 +624,7 @@ export function renderHTML(
 		if (
 			directives.some(
 				( entry ) =>
-					entry?.prefix === 'html' &&
-					entry.suffix === null &&
-					entry.uniqueId === null
+					entry?.prefix === 'html' && ownsHtmlContent( entry )
 			) &&
 			! directives.some(
 				( entry ) =>
