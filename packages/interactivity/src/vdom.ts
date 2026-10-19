@@ -8,7 +8,6 @@ const currentNamespace = () => namespaces[ namespaces.length - 1 ] ?? null;
 const isObject = ( item: unknown ): item is Record< string, unknown > =>
 	Boolean( item && typeof item === 'object' && item.constructor === Object );
 const invalidCharsRegex = /[^a-z0-9-_]/i;
-export const htmlConflictingPrefixes = [ 'text', 'each', 'router-region' ];
 
 /**
  * Whether a `data-wp-html` entry owns its element's children. Only the entry
@@ -23,7 +22,7 @@ export const ownsHtmlContent = (
 	entry: Pick< DirectiveEntry, 'suffix' | 'uniqueId' >
 ): boolean => entry.suffix === null && entry.uniqueId === null;
 
-export function parseDirectiveName( directiveName: string ): {
+function parseDirectiveName( directiveName: string ): {
 	prefix: string;
 	suffix: string | null;
 	uniqueId: string | null;
@@ -299,9 +298,11 @@ export function toVdom(
 		}
 
 		if ( props.__directives?.html ) {
-			const conflictingPrefixes = htmlConflictingPrefixes.filter(
-				( prefix ) => prefix in props.__directives
-			);
+			const conflictingPrefixes = [
+				'text',
+				'each',
+				'router-region',
+			].filter( ( prefix ) => prefix in props.__directives );
 			if ( conflictingPrefixes.length ) {
 				warn(
 					`The data-wp-html directive was ignored because it conflicts with ${ conflictingPrefixes.map( ( prefix ) => `data-wp-${ prefix }` ).join( ', ' ) }.`

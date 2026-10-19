@@ -1,11 +1,5 @@
 import { h, render, type ComponentChild, type ContainerNode } from 'preact';
-import {
-	htmlConflictingPrefixes,
-	ownsHtmlContent,
-	parseDirectiveName,
-	parseIslandNamespace,
-	toVdom,
-} from './vdom';
+import { parseIslandNamespace, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
 	disposeRegions,
@@ -258,7 +252,7 @@ const spliceIntoTree = (
 	const path = getPathTo( treeRoot, container );
 	if ( ! path || path.length === 0 ) {
 		warn(
-			'renderHTML(): the container could not be located in the island tree. Is it inside a data-wp-each list or a template?'
+			'renderHTML(): the container could not be located in the island tree. Is it inside a data-wp-each list, a template, or content owned by data-wp-html?'
 		);
 		return false;
 	}
@@ -270,6 +264,15 @@ const spliceIntoTree = (
 	if ( mode === 'inner' || mode === 'append' || mode === 'prepend' ) {
 		// Splice into the container's own children.
 		const target = path[ path.length - 1 ];
+		// `toVdom` gives an element whose children `data-wp-html` owns
+		// `dangerouslySetInnerHTML` instead of child vnodes, so Preact would
+		// ignore spliced children.
+		if ( target.props?.dangerouslySetInnerHTML ) {
+			warn(
+				'renderHTML(): the container is inside content owned by data-wp-html, which renderHTML cannot change. Use a container outside it, or update the value data-wp-html reads.'
+			);
+			return false;
+		}
 		const oldChildren = vdomChildren( target );
 		let newChildren: ComponentChild[];
 		if ( mode === 'inner' ) {
@@ -520,42 +523,6 @@ export function renderHTML(
 			hydrateRegion( htmlIsland );
 		}
 		return true;
-	}
-
-	// `data-wp-html` owns its element's content and writes it outside Preact,
-	// so that content is not in the island tree and cannot take a splice.
-	// `toVdom` ignores `data-wp-html` next to these conflicting directives.
-	let htmlOwner: Element | null = containerElement;
-	while ( htmlOwner ) {
-		const directives = htmlOwner
-			.getAttributeNames()
-			.filter( ( name ) => name.startsWith( 'data-wp-' ) )
-			.map( parseDirectiveName );
-		if (
-			directives.some(
-				( entry ) =>
-					entry?.prefix === 'html' && ownsHtmlContent( entry )
-			) &&
-			! directives.some(
-				( entry ) =>
-					entry && htmlConflictingPrefixes.includes( entry.prefix )
-			)
-		) {
-			break;
-		}
-		htmlOwner = htmlOwner.parentElement;
-	}
-	if (
-		htmlOwner &&
-		( htmlOwner !== containerElement ||
-			mode === 'append' ||
-			mode === 'prepend' ||
-			mode === 'inner' )
-	) {
-		warn(
-			'renderHTML(): the container is inside content owned by data-wp-html, which renderHTML cannot change. Use a container outside it, or update the value data-wp-html reads.'
-		);
-		return false;
 	}
 
 	// One renderer drives one island root, so the only operation at a root is
