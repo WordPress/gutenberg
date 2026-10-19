@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
+-   Save failures: When something other than WordPress answers, such as a proxy's error page or the login page, the notice's `details` explain the failure from the HTTP status, instead of showing only the error code or no details at all.
 
 ### Bug Fixes
 
