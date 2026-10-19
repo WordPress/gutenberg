@@ -6,9 +6,10 @@
  *   hydrated via the first-render path (the same path `hydrateRegions`
  *   uses); subsequent splices target the island normally. Without an
  *   island in the HTML, renderHTML warns and does nothing.
- * - Island-root `replace` requires the new content to carry an island, so
- *   the fragment's tree is never orphaned; otherwise warn + no-op.
- * - Island-root `before`/`after` warn + no-op.
+ * - Island-root `replace` requires exactly one island in the new content,
+ *   so one renderer keeps driving one island root; otherwise warn + no-op.
+ * - Island-root `before`/`after` warn + no-op. The full rule is in
+ *   island-root-operations.jsdom.test.ts.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -274,136 +275,6 @@ describe( 'HTML-island fallback honors mode', () => {
 	} );
 } );
 
-describe( 'renderHTML at the island root', () => {
-	it( 'replacing the island root with non-island HTML warns and does nothing', async () => {
-		// eslint-disable-next-line @wordpress/wp-global-usage
-		( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = true;
-		document.body.innerHTML = `
-			<div data-wp-interactive="${ NS }" data-testid="island">
-				<span data-testid="inner" data-wp-text="state.text">initial</span>
-			</div>
-		`;
-		await flush();
-		const islandEl = document.querySelector(
-			'[data-testid="island"]'
-		) as HTMLElement;
-
-		// Replacing the island root with a NON-island element would orphan
-		// the fragment (no island to find on subsequent calls) — must warn
-		// and leave the tree untouched.
-		renderHTML( islandEl, '<p data-testid="p">plain</p>', {
-			mode: 'replace',
-		} );
-		await flush();
-
-		expect( console ).toHaveWarned();
-		// eslint-disable-next-line @wordpress/wp-global-usage
-		( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = false;
-
-		// The tree is untouched and still functional.
-		expect(
-			document.querySelector( '[data-testid="island"]' )
-		).not.toBeNull();
-		expect( document.querySelector( '[data-testid="p"]' ) ).toBeNull();
-	} );
-
-	it( 'replacing the island root with island HTML works and stays interactive', async () => {
-		document.body.innerHTML = `
-			<div data-wp-interactive="${ NS }" data-testid="island">
-				<span data-testid="old" data-wp-text="state.text">initial</span>
-			</div>
-		`;
-		await flush();
-		const islandEl = document.querySelector(
-			'[data-testid="island"]'
-		) as HTMLElement;
-
-		renderHTML(
-			islandEl,
-			`<section data-wp-interactive="${ NS }" data-testid="island2">
-				<span data-testid="txt" data-wp-text="state.text">initial</span>
-			</section>`,
-			{ mode: 'replace' }
-		);
-		await flush();
-
-		// The old island is gone; the new island is in place.
-		expect( document.querySelector( '[data-testid="island"]' ) ).toBeNull();
-		const txt = document.querySelector( '[data-testid="txt"]' );
-		expect( txt ).not.toBeNull();
-		expect( txt?.textContent ).toBe( 'initial' );
-
-		// A subsequent splice inside the NEW island works (not orphaned).
-		renderHTML(
-			'[data-testid="island2"]',
-			'<button data-testid="btn" data-wp-on--click="actions.setChanged">go</button>'
-		);
-		await flush();
-		(
-			document.querySelector( '[data-testid="btn"]' ) as HTMLButtonElement
-		 ).click();
-		await flush();
-		expect( txt?.textContent ).toBe( 'changed' );
-	} );
-
-	it( 'replacing the island root with an island that has other directives works', async () => {
-		// The new root carries data-wp-context, so its vnode is a Directives
-		// wrapper with the attributes in `originalProps`.
-		document.body.innerHTML = `
-			<div data-wp-interactive="${ NS }" data-testid="island">
-				<span data-wp-text="state.text">initial</span>
-			</div>
-		`;
-		await flush();
-
-		renderHTML(
-			'[data-testid="island"]',
-			`<section data-wp-interactive="${ NS }" data-wp-context='{ "label": "ctx" }' data-testid="island2">
-				<span data-testid="txt" data-wp-text="context.label">initial</span>
-			</section>`,
-			{ mode: 'replace' }
-		);
-		await flush();
-
-		expect( document.querySelector( '[data-testid="island"]' ) ).toBeNull();
-		expect(
-			document.querySelector( '[data-testid="txt"]' )?.textContent
-		).toBe( 'ctx' );
-	} );
-
-	it( 'warns and does nothing when inserting before/after the island root', async () => {
-		// eslint-disable-next-line @wordpress/wp-global-usage
-		( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = true;
-		document.body.innerHTML = `
-			<div data-wp-interactive="${ NS }" data-testid="island">
-				<span data-testid="inner">x</span>
-			</div>
-		`;
-		await flush();
-		const islandEl = document.querySelector(
-			'[data-testid="island"]'
-		) as HTMLElement;
-
-		// `before` and `after` share the same island-root guard branch. The
-		// module-level warn dedupe (`logged` in utils.ts) silences a second
-		// IDENTICAL message, so the warn is asserted once and the DOM
-		// outcome (nothing inserted) for both modes. Element-sibling checks:
-		// the multiline template leaves whitespace TEXT nodes around the
-		// island, which are not insertions.
-		renderHTML( islandEl, '<p>plain</p>', { mode: 'before' } );
-		await flush();
-		expect( console ).toHaveWarned();
-		expect( islandEl.previousElementSibling ).toBeNull();
-
-		renderHTML( islandEl, '<p>plain</p>', { mode: 'after' } );
-		await flush();
-		expect( islandEl.nextElementSibling ).toBeNull();
-
-		// eslint-disable-next-line @wordpress/wp-global-usage
-		( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = false;
-	} );
-} );
-
 describe( 'renderHTML return value', () => {
 	it( 'returns true when the content is rendered', async () => {
 		document.body.innerHTML = `<div data-wp-interactive="${ NS }"><div data-testid="feed"></div></div>`;
@@ -507,108 +378,6 @@ describe( 'renderHTML lifecycle and directive ownership', () => {
 		windowListeners.mockClear();
 	} );
 
-	it( 'keeps each replacement island reachable without hydrating it again', async () => {
-		const namespace = 'test/multiple-replacement-roots';
-		let inits = 0;
-		store( namespace, {
-			callbacks: {
-				init() {
-					inits += 1;
-				},
-			},
-		} );
-		document.body.innerHTML = `<div id="multiple-original" data-wp-interactive="${ namespace }"></div>`;
-		await hydrateRegions();
-		await flush();
-		renderHTML(
-			'#multiple-original',
-			`<section id="replacement-first" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section><section id="replacement-second" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section>`,
-			{ mode: 'replace' }
-		);
-		await flush();
-		await hydrateRegions();
-		await flush();
-		expect( inits ).toBe( 2 );
-
-		expect( renderHTML( '#replacement-second', '<p>second</p>' ) ).toBe(
-			true
-		);
-		await flush();
-		expect( renderHTML( '#replacement-first', '<p>first</p>' ) ).toBe(
-			true
-		);
-		await flush();
-		expect(
-			document.querySelector( '#replacement-first' )
-		).toHaveTextContent( 'first' );
-		expect(
-			document.querySelector( '#replacement-second' )
-		).toHaveTextContent( 'second' );
-		expect( inits ).toBe( 2 );
-	} );
-
-	it( 'preserves neighboring islands when replacing one shared replacement root', async () => {
-		const namespace = 'test/shared-root-replacement';
-		let inits = 0;
-		store( namespace, {
-			callbacks: {
-				init() {
-					inits += 1;
-				},
-			},
-		} );
-		document.body.innerHTML = `<div id="shared-original" data-wp-interactive="${ namespace }"></div>`;
-		await hydrateRegions();
-		renderHTML(
-			'#shared-original',
-			`<section id="shared-first" data-wp-interactive="${ namespace }"></section><section id="shared-second" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section>`,
-			{ mode: 'replace' }
-		);
-		await flush();
-		const neighbor = document.querySelector( '#shared-second' );
-		renderHTML(
-			'#shared-first',
-			`<section id="shared-third" data-wp-interactive="${ namespace }"></section>`,
-			{ mode: 'replace' }
-		);
-		await flush();
-		expect( document.querySelector( '#shared-second' ) ).toBe( neighbor );
-		expect( inits ).toBe( 1 );
-		expect( renderHTML( '#shared-third', '<p>third</p>' ) ).toBe( true );
-		await flush();
-		expect( document.querySelector( '#shared-third' ) ).toHaveTextContent(
-			'third'
-		);
-	} );
-
-	it( 'hydrates islands inside plain replacement wrappers only once', async () => {
-		const namespace = 'test/wrapped-replacement';
-		let inits = 0;
-		store( namespace, {
-			callbacks: {
-				init() {
-					inits += 1;
-				},
-			},
-		} );
-		document.body.innerHTML = `<div id="wrapped-original" data-wp-interactive="${ namespace }"></div>`;
-		await hydrateRegions();
-		renderHTML(
-			'#wrapped-original',
-			`<section data-wp-interactive="${ namespace }"></section><div><section id="wrapped-island" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section></div>`,
-			{ mode: 'replace' }
-		);
-		await flush();
-		await hydrateRegions();
-		await flush();
-		expect( inits ).toBe( 1 );
-		expect( renderHTML( '#wrapped-island', '<p>inserted</p>' ) ).toBe(
-			true
-		);
-		await flush();
-		expect( inits ).toBe( 1 );
-	} );
-
 	it( 'skips roots replaced while document hydration is pending', async () => {
 		document.body.innerHTML = `<div id="pending-original" data-wp-interactive="${ NS }"></div>`;
 		const pending = hydrateRegions();
@@ -662,58 +431,6 @@ describe( 'renderHTML lifecycle and directive ownership', () => {
 			expect( text ).toHaveTextContent( 'initial' );
 		}
 	);
-
-	it( 'preserves shared islands outside a cleared plain wrapper', async () => {
-		const namespace = 'test/shared-wrapper-disposal';
-		store( namespace, {} );
-		document.body.innerHTML = `<section id="wrapper-original" data-wp-interactive="${ namespace }"></section>`;
-		await hydrateRegions();
-		renderHTML(
-			'#wrapper-original',
-			`<section id="wrapper-neighbor" data-wp-interactive="${ namespace }"></section><div id="plain-wrapper"><section data-wp-interactive="${ namespace }"></section></div>`,
-			{ mode: 'replace' }
-		);
-		await flush();
-		const neighbor = document.querySelector( '#wrapper-neighbor' );
-		renderHTML(
-			'#plain-wrapper',
-			`<section id="wrapper-new" data-wp-interactive="${ namespace }"></section>`,
-			{ mode: 'inner' }
-		);
-		await flush();
-		expect( document.querySelector( '#wrapper-neighbor' ) ).toBe(
-			neighbor
-		);
-		expect( document.querySelector( '#wrapper-new' ) ).not.toBeNull();
-	} );
-
-	it( 'hydrates islands inserted beside shared replacement roots only once', async () => {
-		const namespace = 'test/shared-sibling-insertion';
-		let inits = 0;
-		store( namespace, {
-			callbacks: {
-				init() {
-					inits += 1;
-				},
-			},
-		} );
-		document.body.innerHTML = `<section id="sibling-original" data-wp-interactive="${ namespace }"></section>`;
-		await hydrateRegions();
-		renderHTML(
-			'#sibling-original',
-			`<section id="sibling-first" data-wp-interactive="${ namespace }"></section><section data-wp-interactive="${ namespace }"></section>`,
-			{ mode: 'replace' }
-		);
-		renderHTML(
-			'#sibling-first',
-			`<div><section data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section></div>`,
-			{ mode: 'before' }
-		);
-		await flush();
-		await hydrateRegions();
-		await flush();
-		expect( inits ).toBe( 1 );
-	} );
 
 	it( 'preserves replacement-root context and mounts its listeners only once across subsequent insertions', async () => {
 		const namespace = 'test/replacement-root-ownership';

@@ -13,7 +13,7 @@ await vi.hoisted( async () => {
 ( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = false;
 /* eslint-enable @wordpress/wp-global-usage */
 
-it( 'restores the cached initial router region after sibling root replacement', async () => {
+it( 'restores the cached initial router region after root replacement', async () => {
 	const namespace = 'test/router-replacement-cache';
 	store( namespace, {} );
 	const initialURL = window.location.href;
@@ -21,7 +21,7 @@ it( 'restores the cached initial router region after sibling root replacement', 
 	const pending = hydrateRegions();
 	renderHTML(
 		'#cache-original',
-		`<section data-wp-interactive="${ namespace }" data-wp-router-region="replacement-cache"><p>initial region</p></section><section data-wp-interactive="${ namespace }">neighbor</section>`,
+		`<section data-wp-interactive="${ namespace }" data-wp-router-region="replacement-cache"><p>initial region</p></section>`,
 		{ mode: 'replace' }
 	);
 	await pending;

@@ -1,0 +1,177 @@
+/**
+ * Operations at an island root: the outermost `data-wp-interactive` element,
+ * which one renderer drives. No renderer drives more than one island root.
+ *
+ * - `replace` with exactly one island element, ignoring whitespace-only text
+ *   and comments, diffs through that island's renderer.
+ * - `before`, `after` and any other `replace` are rejected before rendering:
+ *   they would leave one renderer driving several roots, or markup outside
+ *   every island. Target the island's parent instead.
+ */
+
+import { beforeEach, describe, expect, it } from 'vitest';
+import { store } from '../store';
+import { getContext } from '../scopes';
+import '../directives'; // Registers all the core directives.
+import { renderHTML } from '../render';
+import { hydrateRegions } from '../hydration';
+
+const NS = 'test/island-root-operations';
+let inits = 0;
+
+store( NS, {
+	actions: {
+		increment() {
+			getContext< { count: number } >().count += 1;
+		},
+	},
+	callbacks: {
+		init() {
+			inits += 1;
+		},
+	},
+} );
+
+// Drains preact's effect queue reliably: a macrotask plus two frames.
+const flush = async () => {
+	await new Promise( ( r ) => setTimeout( r, 0 ) );
+	await new Promise( ( r ) => requestAnimationFrame( r ) );
+	await new Promise( ( r ) => requestAnimationFrame( r ) );
+};
+
+// An island with its own counter in client context, counted on init.
+const island = ( id: string, attributes = '' ) =>
+	`<section id="${ id }" data-wp-interactive="${ NS }" data-wp-context='{ "count": 0 }' data-wp-init="callbacks.init" ${ attributes }><button data-wp-on--click="actions.increment" data-wp-text="context.count">0</button></section>`;
+
+const click = ( id: string ) => {
+	document.querySelector< HTMLButtonElement >( `#${ id } button` )!.click();
+};
+
+const count = ( id: string ) =>
+	document.querySelector( `#${ id } button` )?.textContent;
+
+const host = () => document.querySelector( '#host' )!;
+
+/* eslint-disable @wordpress/wp-global-usage */
+const setScriptDebug = ( value: boolean ) => {
+	( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = value;
+};
+/* eslint-enable @wordpress/wp-global-usage */
+
+// Every test starts from a hydrated keyed island whose counter reads 1.
+beforeEach( async () => {
+	setScriptDebug( false );
+	inits = 0;
+	document.body.innerHTML = `<main id="host">${ island(
+		'root',
+		'data-wp-key="root"'
+	) }</main>`;
+	await hydrateRegions();
+	await flush();
+	click( 'root' );
+	await flush();
+} );
+
+describe( 'replace at an island root with one island', () => {
+	it.each( [
+		[ 'no trailing node', '' ],
+		[ 'a trailing newline', '\n' ],
+		[ 'a trailing comment', '<!-- end -->\n' ],
+	] )(
+		'keeps the keyed island element, client context and initialization with %s',
+		async ( _, trailing ) => {
+			const before = document.querySelector( '#root' );
+
+			expect(
+				renderHTML(
+					'#root',
+					island( 'root', 'data-wp-key="root"' ) + trailing,
+					{ mode: 'replace' }
+				)
+			).toBe( true );
+			await flush();
+
+			expect( document.querySelector( '#root' ) ).toBe( before );
+			expect( count( 'root' ) ).toBe( '1' );
+			expect( inits ).toBe( 1 );
+		}
+	);
+
+	it( 'mounts a replacement whose key does not match', async () => {
+		const before = document.querySelector( '#root' );
+
+		expect(
+			renderHTML( '#root', island( 'root', 'data-wp-key="other"' ), {
+				mode: 'replace',
+			} )
+		).toBe( true );
+		await flush();
+
+		expect( document.querySelector( '#root' ) ).not.toBe( before );
+		expect( count( 'root' ) ).toBe( '0' );
+		expect( inits ).toBe( 2 );
+	} );
+} );
+
+describe( 'rejected island root operations', () => {
+	it.each( [
+		[ 'before', 'an island', island( 'inserted' ) ],
+		[ 'after', 'an island', island( 'inserted' ) ],
+		[ 'before', 'plain markup', '<hr id="rule">' ],
+		[ 'after', 'plain markup', '<hr id="rule">' ],
+		[ 'replace', 'two islands', island( 'first' ) + island( 'second' ) ],
+		[
+			'replace',
+			'a wrapped island',
+			`<div>${ island( 'wrapped' ) }</div>`,
+		],
+		[ 'replace', 'plain markup', '<p id="plain">plain</p>' ],
+		[
+			'replace',
+			'an island and an element',
+			island( 'kept' ) + '<p>text</p>',
+		],
+	] as const )(
+		'%s with %s returns false and leaves the island untouched',
+		async ( mode, _, html ) => {
+			const before = host().innerHTML;
+
+			expect( renderHTML( '#root', html, { mode } ) ).toBe( false );
+			await flush();
+
+			expect( host().innerHTML ).toBe( before );
+			expect( count( 'root' ) ).toBe( '1' );
+			expect( inits ).toBe( 1 );
+		}
+	);
+
+	it( 'names the remedy in the warning', async () => {
+		setScriptDebug( true );
+
+		renderHTML( '#root', island( 'first' ) + island( 'second' ), {
+			mode: 'replace',
+		} );
+
+		expect( console ).toHaveWarnedWith(
+			expect.stringContaining( 'parent' )
+		);
+		setScriptDebug( false );
+	} );
+
+	it( 'accepts the same markup at the island parent', async () => {
+		expect(
+			renderHTML( '#host', island( 'first' ) + island( 'second' ), {
+				mode: 'append',
+			} )
+		).toBe( true );
+		await flush();
+		await hydrateRegions();
+		await flush();
+
+		click( 'first' );
+		await flush();
+		expect( count( 'first' ) ).toBe( '1' );
+		expect( count( 'second' ) ).toBe( '0' );
+		expect( count( 'root' ) ).toBe( '1' );
+	} );
+} );
