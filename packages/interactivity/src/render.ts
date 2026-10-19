@@ -164,37 +164,6 @@ const rebuildPathNode = (
 };
 
 /**
- * Mirrors a spliced region element into its router signal (write-through).
- *
- * A splice rebuilds the path through the region's `router-region`
- * `Directives` level, whose render re-runs the callback and re-reads the
- * signal — if it still holds the PRE-splice vnode, the splice is reverted
- * during its own render (a silent no-op). Writing the rebuilt region content
- * into the signal first makes it stick; the signal then mirrors the tree.
- *
- * Only NAVIGATED regions are written (signal holds a vnode). SSR regions
- * (`undefined`) render the tree's children directly; hidden regions (`null`)
- * have no content to splice into.
- *
- * @param wrapper     The rebuilt `Directives` wrapper whose CURRENT priority
- *                    level is the `router-region` directive.
- * @param regionVnode The rebuilt content the wrapper renders — the same
- *                    shape `cloneRouterRegionContent` produces.
- */
-const writeRegionSignal = ( wrapper: any, regionVnode: any ): void => {
-	const entries: any[] = wrapper.props?.directives?.[ 'router-region' ];
-	const entry = entries?.find( isDefaultDirectiveSuffix );
-	if ( ! entry || entry.uniqueId ) {
-		return;
-	}
-	const regionId = getRegionId( entry );
-	if ( ! regionId ) {
-		return;
-	}
-	updateRegion( regionId, regionVnode );
-};
-
-/**
  * Locates (and if needed hydrates) the island tree, then splices the new
  * vnodes into it at the mode described by `mode` relative to `container`,
  * and renders the rebuilt tree.
@@ -350,13 +319,21 @@ const spliceIntoTree = (
 	// rebuild passes a region's `router-region` Directives level, mirror the
 	// rebuilt region content into the signal BEFORE the render — otherwise
 	// the wrapper's re-render re-reads the stale signal and reverts the
-	// splice.
+	// splice. Only navigated regions hold their content in the signal:
+	// `updateRegion` leaves server-rendered (`undefined`) and hidden (`null`)
+	// regions alone.
 	for ( let i = startIdx; i >= 0; i-- ) {
 		if (
 			path[ i ].type === Directives &&
 			path[ i ].props?.priorityLevels?.[ 0 ]?.includes( 'router-region' )
 		) {
-			writeRegionSignal( path[ i ], current );
+			const entry = path[ i ].props.directives?.[ 'router-region' ]?.find(
+				isDefaultDirectiveSuffix
+			);
+			const regionId = entry && ! entry.uniqueId && getRegionId( entry );
+			if ( regionId ) {
+				updateRegion( regionId, current );
+			}
 		}
 		current = rebuildPathNode(
 			path[ i ],

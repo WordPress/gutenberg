@@ -10,9 +10,9 @@
  * diffs it against the just-spliced tree and REMOVES the new content — the
  * splice is reverted DURING the splice's own render (a silent no-op).
  *
- * The fix (`writeRegionSignal` in render.ts) writes the rebuilt region
- * content into the signal before the render, so the signal mirrors the tree
- * and every splice sticks.
+ * `spliceIntoTree` in render.ts writes the rebuilt region content into the
+ * signal through `updateRegion` before the render, so the signal mirrors the
+ * tree and every splice sticks.
  *
  * Signal states: `undefined` (SSR, directive keeps the tree's children),
  * a vnode (navigated, directive renders it), `null` (hidden — a navigation
