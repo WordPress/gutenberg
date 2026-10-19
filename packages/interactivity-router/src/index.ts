@@ -470,10 +470,8 @@ window.addEventListener( 'popstate', async () => {
 			} );
 		}
 
-		batch( () => {
-			state.url = window.location.href;
-			renderPage( page );
-		} );
+		flushSync( () => renderPage( page ) );
+		state.url = window.location.href;
 
 		// Schedule the end write on the next frame, like `navigate()` does, so
 		// directives observe the transition (see the comment on that write).

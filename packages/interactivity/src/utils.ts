@@ -7,6 +7,7 @@ import {
 	type Inputs,
 } from 'preact/hooks';
 import { effect, signal } from '@preact/signals';
+import { options as preactOptions } from 'preact';
 import { getScope, setScope, resetScope } from './scopes';
 import { getNamespace, setNamespace, resetNamespace } from './namespaces';
 
@@ -30,6 +31,16 @@ declare global {
 export interface SyncAwareFunction extends Function {
 	sync?: boolean;
 }
+
+export const flushSync = < Result >( callback: () => Result ): Result => {
+	const scheduler = preactOptions.debounceRendering;
+	preactOptions.debounceRendering = ( commit ) => commit();
+	try {
+		return callback();
+	} finally {
+		preactOptions.debounceRendering = scheduler;
+	}
+};
 
 /**
  * Executes a callback function after the next frame is rendered.

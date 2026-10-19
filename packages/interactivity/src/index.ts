@@ -2,7 +2,6 @@ if ( globalThis.SCRIPT_DEBUG ) {
 	await import( 'preact/debug' );
 }
 import { h, cloneElement, render } from 'preact';
-import { flushSync } from 'preact/compat';
 import { batch } from '@preact/signals';
 import './directives'; // Registers all the core directives.
 import { routerRegions } from './directives/router-region';
@@ -19,6 +18,7 @@ import { parseServerData, populateServerData } from './store';
 import { proxifyState } from './proxies';
 import {
 	afterNextFrame,
+	flushSync,
 	deepReadOnly,
 	navigationSignal,
 	onDOMReady,
