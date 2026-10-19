@@ -7,14 +7,19 @@
  * - `before`, `after` and any other `replace` are rejected before rendering:
  *   they would leave one renderer driving several roots, or markup outside
  *   every island. Target the island's parent instead.
+ * - `replace` is also rejected at a root whose renderer drives other roots
+ *   too, as the router's attached regions do. Rendering inside such a root
+ *   still works.
  */
 
 import { beforeEach, describe, expect, it } from 'vitest';
+import { hydrate } from 'preact';
 import { store } from '../store';
 import { getContext } from '../scopes';
 import '../directives'; // Registers all the core directives.
 import { renderHTML } from '../render';
-import { hydrateRegions } from '../hydration';
+import { getRegionRootFragment, hydrateRegions } from '../hydration';
+import { toVdom } from '../vdom';
 
 const NS = 'test/island-root-operations';
 let inits = 0;
@@ -119,6 +124,8 @@ describe( 'rejected island root operations', () => {
 		[ 'after', 'an island', island( 'inserted' ) ],
 		[ 'before', 'plain markup', '<hr id="rule">' ],
 		[ 'after', 'plain markup', '<hr id="rule">' ],
+		[ 'before', 'empty markup', '' ],
+		[ 'after', 'empty markup', '' ],
 		[ 'replace', 'two islands', island( 'first' ) + island( 'second' ) ],
 		[
 			'replace',
@@ -174,4 +181,87 @@ describe( 'rejected island root operations', () => {
 		expect( count( 'second' ) ).toBe( '0' );
 		expect( count( 'root' ) ).toBe( '1' );
 	} );
+} );
+
+// The router renders the regions it attaches to one parent through one shared
+// renderer, so each of those roots shares that renderer with its neighbors.
+describe( 'island roots that share a renderer', () => {
+	beforeEach( async () => {
+		document.body.innerHTML = `<main id="host">${ island(
+			'first',
+			'data-wp-key="first"'
+		) }${ island( 'second', 'data-wp-key="second"' ) }</main>`;
+		const first = document.querySelector( '#first' )!;
+		const second = document.querySelector( '#second' )!;
+		hydrate(
+			[ toVdom( first ), toVdom( second ) ],
+			getRegionRootFragment( [ first, second ] )
+		);
+		await flush();
+		click( 'second' );
+		await flush();
+	} );
+
+	it.each( [
+		[ 'first', 'a matching' ],
+		[ 'first', 'a different' ],
+		[ 'second', 'a matching' ],
+		[ 'second', 'a different' ],
+	] )(
+		'rejects replacing the %s root with %s key and leaves both roots untouched',
+		async ( target, keyKind ) => {
+			const before = host().innerHTML;
+			const key = keyKind === 'a matching' ? target : 'other';
+
+			expect(
+				renderHTML(
+					`#${ target }`,
+					island( target, `data-wp-key="${ key }"` ),
+					{ mode: 'replace' }
+				)
+			).toBe( false );
+			await flush();
+
+			expect( host().innerHTML ).toBe( before );
+			expect( count( 'second' ) ).toBe( '1' );
+		}
+	);
+
+	it( 'names the remedy in the warning', () => {
+		setScriptDebug( true );
+
+		renderHTML( '#first', island( 'first', 'data-wp-key="first"' ), {
+			mode: 'replace',
+		} );
+
+		expect( console ).toHaveWarnedWith(
+			expect.stringContaining( 'parent' )
+		);
+		setScriptDebug( false );
+	} );
+
+	it.each( [ 'first', 'second' ] )(
+		'still renders inside the %s root without disturbing its neighbor',
+		async ( target ) => {
+			const before = host().innerHTML;
+
+			expect(
+				renderHTML( `#${ target }`, '<span id="inside">inside</span>', {
+					mode: 'append',
+				} )
+			).toBe( true );
+			await flush();
+
+			expect(
+				document.querySelector( `#${ target } > #inside` )
+			).toHaveTextContent( 'inside' );
+			expect(
+				host().innerHTML.replace(
+					/<span id="inside">inside<\/span>/,
+					''
+				)
+			).toBe( before );
+			expect( count( 'second' ) ).toBe( '1' );
+		}
+	);
 } );
