@@ -10,7 +10,10 @@ import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
 	disposeRegions,
 	getRegionRootFragment,
+	getTreeIsland,
 	hydrateRegion,
+	islandAttribute,
+	islandSelector,
 	replaceRegion,
 } from './hydration';
 import { getRegionId, updateRegion } from './directives/router-region';
@@ -41,10 +44,6 @@ const vdomChildren = ( vnode: any ): any[] => vnode?.__k ?? [];
 // on the same property names — NOT as an array.
 const getFragmentRoot = ( fragment: any ): any => fragment?.__k ?? null;
 
-// The attribute that marks an interactive island boundary.
-const islandAttribute = 'data-wp-interactive';
-const islandSelector = `[${ islandAttribute }]`;
-
 // Synthetic-key counter (see spliceIntoTree): monotonically increasing so
 // successive splices never collide; the prefix is reserved so user
 // `data-wp-key` values can never collide with it.
@@ -68,30 +67,6 @@ const applyKeyFallback = ( vnode: any, allowSynthetic: boolean ): void => {
 	if ( allowSynthetic ) {
 		vnode.key = syntheticKeyPrefix + ( syntheticKeyId += 1 );
 	}
-};
-
-/**
- * Returns the OUTERMOST `data-wp-interactive` boundary — the island whose
- * tree owns the element's subtree. `hydrateRegions` only hydrates outermost
- * islands and nested ones render as part of the outer island's tree, so
- * spliced content must go through the outermost tree. Returns `null` if
- * there is no island.
- *
- * @param element The element to locate.
- * @return The outermost island element, or `null`.
- */
-const getTreeIsland = ( element: Element ): Element | null => {
-	let island = element.closest( islandSelector );
-	while ( island ) {
-		// `closest()` includes the element it starts at, so start from the
-		// parent to find the nearest island strictly outside this one.
-		const outer = island.parentElement?.closest( islandSelector ) ?? null;
-		if ( ! outer ) {
-			return island;
-		}
-		island = outer;
-	}
-	return null;
 };
 
 /**
@@ -510,8 +485,7 @@ export function renderHTML(
 				return [ node ];
 			}
 			return Array.from( node.querySelectorAll( islandSelector ) ).filter(
-				( element ) =>
-					! element.parentElement?.closest( islandSelector )
+				( element ) => getTreeIsland( element ) === element
 			);
 		} );
 		if ( ! htmlIslands.length ) {

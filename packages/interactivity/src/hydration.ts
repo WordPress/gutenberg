@@ -7,6 +7,9 @@ import {
 import { toVdom } from './vdom';
 import { createRootFragment, splitTask } from './utils';
 
+export const islandAttribute = 'data-wp-interactive';
+export const islandSelector = `[${ islandAttribute }]`;
+
 // Keep the same root fragment for each interactive region node. A fragment
 // created for several regions is recorded under each of them, so a lookup from
 // any of those regions finds the renderer that drives it.
@@ -90,9 +93,7 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 };
 
 export const disposeRegions = ( container: Element ): void => {
-	for ( const node of container.querySelectorAll(
-		'[data-wp-interactive]'
-	) ) {
+	for ( const node of container.querySelectorAll( islandSelector ) ) {
 		const fragment = regionRootFragments.get( node );
 		if ( fragment && hydratedRegions.has( node ) ) {
 			render( null, fragment );
@@ -118,7 +119,7 @@ const forgetRegion = ( node: Element ): void => {
  */
 export const hydrateRegions = async () => {
 	const nodes = document.querySelectorAll(
-		'[data-wp-interactive]:not([data-wp-interactive] [data-wp-interactive])'
+		`${ islandSelector }:not(${ islandSelector } ${ islandSelector })`
 	);
 
 	// The document can change during either yield, so eligibility is checked
@@ -140,11 +141,26 @@ export const hydrateRegions = async () => {
 };
 
 const canHydrate = ( node: Element ): boolean =>
-	! hydratedRegions.has( node ) && isOutermostInteractiveIsland( node );
+	! hydratedRegions.has( node ) && getTreeIsland( node ) === node;
 
-const isOutermostInteractiveIsland = ( node: Element ): boolean => {
-	return (
-		node.hasAttribute( 'data-wp-interactive' ) &&
-		! node.parentElement?.closest( '[data-wp-interactive]' )
-	);
+/**
+ * Returns the outermost `data-wp-interactive` element at or above `element`:
+ * the island whose renderer owns the element, because nested islands render
+ * as part of their outer island's tree. Returns `null` if there is none.
+ *
+ * @param element The element to locate.
+ * @return The outermost island element, or `null`.
+ */
+export const getTreeIsland = ( element: Element ): Element | null => {
+	let island = element.closest( islandSelector );
+	while ( island ) {
+		// `closest()` includes the element it starts at, so start from the
+		// parent to find the nearest island strictly outside this one.
+		const outer = island.parentElement?.closest( islandSelector ) ?? null;
+		if ( ! outer ) {
+			return island;
+		}
+		island = outer;
+	}
+	return null;
 };
