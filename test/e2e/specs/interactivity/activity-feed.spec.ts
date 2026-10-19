@@ -2,21 +2,17 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
 // How the feed cards are identified in the list markup. The same journey
-// runs for every variant: `data-wp-key` (the user key `renderHTML`
-// prefers), `id` (its fallback), or neither (`none` — synthetic keys only,
-// applied at splice time). The `id`/`none` variants are EXPECTED failures:
-// only `data-wp-key` survives router navigation.
+// runs for every variant: `data-wp-key`, `id` only, or neither (`none`).
+// The `id`/`none` variants are EXPECTED failures: only `data-wp-key`
+// survives router navigation.
 //
 // Why the split: `data-wp-key` is read into `vnode.key` at PARSE time
 // (the `options.vnode` hook in hooks.tsx), so keyed cards are keyed in the
 // tree from hydration AND in the router's re-parse of fetched regions —
 // keys never match across a navigation, so keyed cards remount fresh (init
-// re-runs, context resets). `id` is read ONLY at splice time
-// (`applyKeyFallback` in render.ts): SSR'd cards and router-parsed regions
-// are unkeyed in the tree, so navigation matches them positionally and
-// reuses them (state preserved, no re-init). Within renderHTML splices —
-// the unit tests' world — both fallbacks behave identically; navigation is
-// outside renderHTML, so only parse-time keys survive it.
+// re-runs, context resets). An `id` is not a key, so `id`-only and unkeyed
+// cards are matched by position on navigation and reused (state
+// preserved, no re-init).
 const identities = [ 'data-wp-key', 'id', 'none' ];
 
 // The journey itself, shared by every identity variant: like a post, load

@@ -615,7 +615,7 @@ describe( 'text nodes in mixed content', () => {
 		// Re-render the FIRST fragment (same HTML) via `inner`. Text nodes
 		// carry no key and match positionally, so they survive BY IDENTITY
 		// (recreating them would break caret/selection in live text). The
-		// span has no data-wp-key or id, so it gets a synthetic key and
+		// span has no data-wp-key, so it gets a synthetic key and
 		// mounts fresh. The second fragment (t/tail) is unmounted by the
 		// inner swap.
 		const helloText = parent.childNodes[ 0 ];
@@ -755,11 +755,10 @@ const idNested = (
 describe( 'data-wp-key and list identity across modes', () => {
 	// Preact reconciles a position by KEY when keys are present and by INDEX
 	// when they are not. An unkeyed index-shifting splice (prepend/before/
-	// after) therefore diffs each new vnode against the WRONG old vnode —
-	// the footgun pinned by revision `oop`. renderHTML now keys every new
-	// vnode: a user `data-wp-key` wins, then a unique synthetic key except
-	// for append (see spliceIntoTree), so
-	// the unkeyed variants below assert the FIXED behavior: the new item
+	// after) would therefore diff each new vnode against the WRONG old
+	// vnode. renderHTML keys every new vnode: a user `data-wp-key` wins,
+	// then a unique synthetic key except for append (see spliceIntoTree),
+	// so the unkeyed variants below assert that the new item
 	// mounts fresh (its data-wp-init runs), and preact's skew re-aligns the
 	// existing items to their old partners (element identity + init counts
 	// preserved). The keyed variants remain the baseline; the auto-key gaps
@@ -936,7 +935,7 @@ describe( 'data-wp-key and list identity across modes', () => {
 		renderHTML( bEl, unkeyedItem( 'b2', 'b2' ), { mode: 'replace' } );
 		await flush();
 
-		// The replacement has no data-wp-key or id, so it gets a synthetic
+		// The replacement has no data-wp-key, so it gets a synthetic
 		// key and cannot be matched with the old element by position: it
 		// mounts fresh, with its own context and init. Its siblings keep
 		// their identity.
@@ -998,7 +997,7 @@ describe( 'data-wp-key and list identity across modes', () => {
 		renderHTML( feed, unkeyedItem( 'z', 'z' ), { mode: 'inner' } );
 		await flush();
 
-		// The new content has no data-wp-key or id, so it gets a synthetic
+		// The new content has no data-wp-key, so it gets a synthetic
 		// key: it mounts fresh instead of reusing `a`'s element, and its
 		// data-wp-init runs.
 		expect( feed.children.length ).toBe( 1 );
@@ -1085,7 +1084,7 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 		const bEl = feed.children[ 2 ];
 
 		// Re-fetch of the same three entities, refreshed via inner. None of
-		// this content has a data-wp-key or id, so every item gets a fresh
+		// this content has a data-wp-key, so every item gets a fresh
 		// synthetic key and nothing matches the old items.
 		renderHTML(
 			feed,
@@ -1116,7 +1115,7 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 		const feed = document.querySelector( '[data-wp-interactive]' )!;
 
 		// A race: the same post arrives via push AND initial fetch. The
-		// item has no id, so each delivery gets a fresh SYNTHETIC key —
+		// item has no data-wp-key, so each delivery gets a fresh SYNTHETIC key —
 		// distinctness, not identity: the second delivery mounts as a duplicate.
 		renderHTML( feed, unkeyedItem( 'a', 'a' ), { mode: 'prepend' } );
 		await flush();
@@ -1203,7 +1202,7 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 	it( 'mixed tags (data-wp-key, id, synthetic) coexist in one list with identity preserved', async () => {
 		await setup(
 			`${ item( 'a', 'a', 'a' ) }` + // data-wp-key → key 'a'
-				`${ idItem( 'b', 'b' ) }` + // id → but SSR'd: no key in tree
+				`${ idItem( 'b', 'b' ) }` + // id only → no key in tree
 				`${ unkeyedItem( 'c', 'c' ) }` // neither → no key in tree
 		);
 		await flush();
@@ -1212,8 +1211,8 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 		const bEl = feed.children[ 1 ];
 		const cEl = feed.children[ 2 ];
 
-		// Prepend one item of each tag type (data-wp-key / id /
-		// neither → synthetic). The mixed key types must not collide
+		// Prepend one item of each tag type (data-wp-key / id only →
+		// synthetic / neither → synthetic). The mixed key types must not collide
 		// or absorb each other: preact 10.29 matches key-to-key
 		// (null==null for unkeyed), so distinct tags coexist.
 		renderHTML( feed, unkeyedItem( 'd', 'd' ), { mode: 'prepend' } );

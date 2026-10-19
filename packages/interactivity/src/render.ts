@@ -49,15 +49,12 @@ let syntheticKeyId = 0;
 const syntheticKeyPrefix = 'wpiapi-synthetic-';
 
 // Assigns a key fallback to a top-level vnode being spliced in: a user
-// `data-wp-key` (already on `vnode.key`) wins, then the element's `id` (a
-// stable, server-visible name: refreshed HTML carrying the same id matches
-// the existing item — identity across refreshes, reorders, and duplicate
-// deliveries), then — when allowed — a unique synthetic key so the new item
+// `data-wp-key` (already on `vnode.key`) wins, then — when allowed — a unique
+// synthetic key so the new item
 // mounts fresh instead of being absorbed into the existing item at its
 // index. Absorbing it would swallow the new item's data-wp-init, re-run an
 // existing item's, and keep the existing item's client context, because
 // data-wp-context merges new values without overwriting existing keys.
-// Directive-wrapped vnodes keep their real props in `originalProps`.
 const applyKeyFallback = ( vnode: any, allowSynthetic: boolean ): void => {
 	// Nullish on purpose: preact vnodes may carry key null (no key) or
 	// undefined.
@@ -65,11 +62,7 @@ const applyKeyFallback = ( vnode: any, allowSynthetic: boolean ): void => {
 	if ( vnode.key != null ) {
 		return;
 	}
-	const realProps = vnode.props?.originalProps ?? vnode.props;
-	const id = realProps?.id;
-	if ( typeof id === 'string' && id !== '' ) {
-		vnode.key = id;
-	} else if ( allowSynthetic ) {
+	if ( allowSynthetic ) {
 		vnode.key = syntheticKeyPrefix + ( syntheticKeyId += 1 );
 	}
 };
@@ -266,7 +259,7 @@ const spliceIntoTree = (
 	newVdoms: ComponentChild[]
 ): boolean => {
 	// Key the new top-level vnodes (the direct children of the container).
-	// A user `data-wp-key` wins, then the element's `id`, then a unique
+	// A user `data-wp-key` wins, then a unique
 	// synthetic key so the new item mounts fresh instead of being matched
 	// by position with an existing item. That covers the index-shifting
 	// modes and the `inner`/`replace` swaps, where positional reuse would
@@ -446,12 +439,11 @@ const spliceIntoTree = (
  * `data-wp-each-child` content, `<template>` elements, and the content of a
  * `data-wp-html` element.
  *
- * List identity: items are matched by key — a user `data-wp-key` wins, then
- * the element's `id`, and (in every mode except `append`) an auto-generated
- * key as a last resort, so new content never takes over an existing item's
- * element, state or context. `append` is safe with no keys at all. Give
- * items `data-wp-key` (or rely on `id`) when you need identity across
- * refreshes, reorders, or duplicate deliveries.
+ * List identity uses explicit `data-wp-key` attributes across hydration,
+ * insertion and navigation. An `id` is not a key. In every mode except
+ * `append`, unkeyed inserted items receive unique synthetic keys so that
+ * replacement content mounts fresh and insertion preserves existing items.
+ * Keys preserve identity during reconciliation; they do not deduplicate deliveries.
  *
  * @param container    The element the parsed HTML is inserted into, or a CSS
  *                     selector for it (resolved via `document.querySelector`).

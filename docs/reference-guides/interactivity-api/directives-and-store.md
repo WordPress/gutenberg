@@ -707,9 +707,9 @@ When the list is re-rendered, the Interactivity API will match elements by their
 
 The key only needs to be unique among its **siblings** (the items of the same list). Two elements in different lists may share a key value without issue.
 
-When content is added dynamically with [`renderHTML()`](#renderhtml), elements without `data-wp-key` fall back to their `id` attribute as the key, and — in every mode except `append` — to an auto-generated key, so new content never takes over an existing element.
+When content is added dynamically with [`renderHTML()`](#renderhtml), elements without `data-wp-key` get an auto-generated key in every mode except `append`, so new content never takes over an existing element.
 
-Router navigation matches region content by key too: `data-wp-key` items that don't match anything in the current tree mount fresh, while unkeyed items are matched by position and keep their state. The `id` fallback applies to `renderHTML()` only, so the router does not read `id` as a key.
+Router navigation matches region content by key too: `data-wp-key` items that don't match anything in the current tree mount fresh, while unkeyed items are matched by position and keep their state.
 
 ### `wp-each`
 
@@ -821,18 +821,16 @@ The `mode` option controls where the parsed HTML is inserted:
 
 When the new content contains repeated elements, the Interactivity API matches them against the existing elements by key, so it can decide whether an item is new, reused, or removed:
 
-1. An explicit `data-wp-key` attribute wins.
-2. Otherwise, the element's `id` attribute is used as the key.
-3. In every mode except `append`, items with neither `data-wp-key` nor `id` get an auto-generated key. Inserted content never disrupts existing items (they keep their state and their `data-wp-init` callbacks don't re-run), and content that replaces existing items in `inner` and `replace` mounts fresh, with its own context and `data-wp-init`.
+An explicit `data-wp-key` defines item identity during server hydration, insertion, refresh and router navigation. An `id` attribute does not define a key. Matching explicit keys retain the element and client context without repeating `data-wp-init`; keys that match no current item mount fresh.
 
-`append` is safe without any keys. To keep an item's element and client state across an `inner` or `replace` refresh, the refreshed content must carry the same `data-wp-key` (or `id`) as the current item.
+In every mode except `append`, unkeyed inserted items get auto-generated keys. Insertion preserves existing items, while unkeyed `inner` and `replace` content mounts fresh with its own context and `data-wp-init`. `append` is safe without keys because its new items follow the existing items.
 
-Safest is to always add a `data-wp-key` to the content you inject with `renderHTML()` and to the server-rendered content it joins — the `id` fallback and auto-generated keys are conveniences, not substitutes. Testing is recommended if you rely on the fallbacks.
+Use the same `data-wp-key` on server-rendered content and subsequent markup for the same entity. Router navigation does not assign synthetic insertion keys: unkeyed destination elements can reuse existing elements by position, retaining client context and focus even when their `id` or content differs. Use explicit keys when entity identity matters.
 
 #### Known limitations
 
-- **Unkeyed refreshes remount.** `inner`/`replace` content without `data-wp-key`/`id` never matches the current items, so it mounts fresh (`data-wp-init` runs, client state resets, and focus is lost when the focused element is removed). The same happens to content with a key that matches nothing in the current tree — this includes server-rendered items refreshed with keyed content, and items previously inserted with only an auto-generated key (the auto key is created fresh on every parse, so it can never match an earlier parse's item).
-- **Duplicate deliveries are not deduplicated.** If the same entity arrives twice (e.g. a push race), a second copy is rendered — even with a matching `data-wp-key`/`id`. The key distinguishes items; it does not merge duplicates.
+- **Unkeyed refreshes remount.** `inner`/`replace` content without `data-wp-key` mounts fresh, including content with an `id`. `data-wp-init` runs, client context resets, and focus is lost when the focused element is removed. Auto-generated keys are unique to each insertion and cannot identify an entity across refreshes.
+- **Duplicate deliveries are not deduplicated.** If the same entity arrives twice (e.g. a push race), a second copy is rendered even with a matching `data-wp-key`. The key distinguishes items; it does not merge duplicates.
 
 ## Values of directives are references to store properties
 
