@@ -511,6 +511,10 @@ export function renderHTML(
 			`renderHTML(): no element found for selector "${ container }".`
 		);
 	}
+	if ( containerElement.localName === 'template' ) {
+		warn( 'renderHTML(): template elements are not supported containers.' );
+		return false;
+	}
 
 	// Use a `<template>` to parse the HTML into nodes (same as the browser
 	// would) without triggering side effects like image loading. Use
