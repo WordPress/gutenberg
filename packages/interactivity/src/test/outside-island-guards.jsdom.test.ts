@@ -609,6 +609,20 @@ describe( 'renderHTML lifecycle and directive ownership', () => {
 		expect( inits ).toBe( 1 );
 	} );
 
+	it( 'skips roots replaced while document hydration is pending', async () => {
+		document.body.innerHTML = `<div id="pending-original" data-wp-interactive="${ NS }"></div>`;
+		const pending = hydrateRegions();
+		renderHTML(
+			'#pending-original',
+			`<section id="pending-replacement" data-wp-interactive="${ NS }"></section>`,
+			{ mode: 'replace' }
+		);
+		await expect( pending ).resolves.toBeUndefined();
+		expect(
+			document.querySelector( '#pending-replacement' )
+		).not.toBeNull();
+	} );
+
 	it( 'preserves replacement-root context and mounts its listeners only once across subsequent insertions', async () => {
 		const namespace = 'test/replacement-root-ownership';
 		let inits = 0;
