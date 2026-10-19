@@ -102,10 +102,8 @@ describe( 'router fragment probes (R2-R4)', () => {
 			`<section data-wp-interactive="${ namespace }"><div id="ordering-region" data-wp-interactive="${ namespace }" data-wp-router-region="ordering"><p>origin</p></div></section>`
 		);
 		const href = 'http://localhost/navigation-insertion-order';
-		let inserted = false;
 		const stop = watch( () => {
-			if ( routerState.url === href && ! inserted ) {
-				inserted = true;
+			if ( routerState.url === href ) {
 				renderHTML( '#ordering-region', '<p>inserted</p>' );
 			}
 		} );
