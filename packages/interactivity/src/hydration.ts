@@ -64,44 +64,28 @@ export const hydrateRegion = (
 	return true;
 };
 
+/**
+ * Renders one island in place of a hydrated island through the island's own
+ * renderer, so a matching key keeps the element and its state. An unkeyed
+ * replacement creates a new element, which inherits the registrations.
+ *
+ * @param node The hydrated island element.
+ * @param vdom The vDOM of the single replacement island.
+ */
 export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	const fragment = getRegionRootFragment( node );
 	const parent = node.parentElement!;
 	const previous = node.previousSibling;
-	const next = node.nextSibling;
 	render( vdom, fragment );
 	regionRootFragments.delete( node );
 	hydratedRegions.delete( node );
 	initialVdom.delete( node );
-	let replacement = previous ? previous.nextSibling : parent.firstChild;
-	while ( replacement && replacement !== next ) {
-		if ( replacement instanceof Element ) {
-			regionRootFragments.set( replacement, fragment );
-			const islands = replacement.hasAttribute( 'data-wp-interactive' )
-				? [ replacement ]
-				: replacement.querySelectorAll( '[data-wp-interactive]' );
-			for ( const island of islands ) {
-				if ( ! isOutermostInteractiveIsland( island ) ) {
-					continue;
-				}
-				regionRootFragments.set( island, fragment );
-				hydratedRegions.add( island );
-				initialVdom.set( island, toVdom( island ) );
-			}
-		}
-		replacement = replacement.nextSibling;
+	const replacement = previous ? previous.nextSibling : parent.firstChild;
+	if ( replacement instanceof Element ) {
+		regionRootFragments.set( replacement, fragment );
+		hydratedRegions.add( replacement );
+		initialVdom.set( replacement, toVdom( replacement ) );
 	}
-};
-
-export const getRegionOwner = ( node: Element ): Element | null => {
-	let candidate: Element | null = node;
-	while ( candidate ) {
-		if ( regionRootFragments.has( candidate ) ) {
-			return candidate;
-		}
-		candidate = candidate.parentElement;
-	}
-	return null;
 };
 
 export const disposeRegions = ( container: Element ): void => {

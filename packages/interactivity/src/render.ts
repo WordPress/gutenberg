@@ -1,10 +1,4 @@
-import {
-	Fragment,
-	h,
-	render,
-	type ComponentChild,
-	type ContainerNode,
-} from 'preact';
+import { h, render, type ComponentChild, type ContainerNode } from 'preact';
 import {
 	htmlConflictingPrefixes,
 	ownsHtmlContent,
@@ -15,7 +9,6 @@ import {
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
 	disposeRegions,
-	getRegionOwner,
 	getRegionRootFragment,
 	hydrateRegion,
 	replaceRegion,
@@ -305,8 +298,9 @@ const spliceIntoTree = (
 		return false;
 	}
 
-	// Unwrap Preact's artificial Fragment when it has one child. A shared
-	// fragment keeps its wrapper in the path so rebuilding preserves siblings.
+	// Unwrap Preact's artificial Fragment when it has one child. A fragment
+	// with several roots, such as router regions attached to one parent,
+	// keeps its wrapper in the path so rebuilding preserves siblings.
 	const rootChildren = vdomChildren( root );
 	const treeRoot = rootChildren.length === 1 ? rootChildren[ 0 ] : root;
 	const path = getPathTo( treeRoot, container );
@@ -347,53 +341,16 @@ const spliceIntoTree = (
 		// element is rendered alone by its chain, so its siblings live at the
 		// chain root's position.
 		let i = path.length - 1;
-		while (
-			i > 0 &&
-			typeof path[ i - 1 ].type === 'function' &&
-			path[ i - 1 ].type !== Fragment
-		) {
+		while ( i > 0 && typeof path[ i - 1 ].type === 'function' ) {
 			i -= 1;
 		}
 		const anchor = path[ i ];
 		const parent = path[ i - 1 ];
-		if (
-			! parent ||
-			( typeof parent.type !== 'string' && parent.type !== Fragment )
-		) {
-			// The container is the tree root: only `replace` is supported.
-			if ( mode === 'replace' ) {
-				const newRoot =
-					newVdoms.length === 1
-						? newVdoms[ 0 ]
-						: h( Fragment, null, newVdoms );
-				// Replacing the island root with content that has no island
-				// would ORPHAN the fragment — subsequent renderHTML calls
-				// could not find an island for the container. Warn and leave
-				// the tree untouched.
-				// A vnode with directives is a `Directives` wrapper that keeps
-				// the element's attributes in `originalProps`.
-				const keepsIsland = newVdoms.some( ( v ) => {
-					if ( typeof v !== 'object' || v === null ) {
-						return false;
-					}
-					const props = ( v as any ).props;
-					return (
-						( props?.originalProps ?? props )?.[
-							islandAttribute
-						] !== undefined
-					);
-				} );
-				if ( ! keepsIsland ) {
-					warn(
-						'renderHTML(): replacing the island root with content that has no data-wp-interactive attribute would orphan the tree. The content was not rendered.'
-					);
-					return false;
-				}
-				replaceRegion( island, newRoot );
-				return true;
-			}
-			warn( 'renderHTML(): cannot insert before/after the island root.' );
-			return false;
+		if ( ! parent ) {
+			// The container is the island root, which renderHTML() sends
+			// here only to be replaced by exactly one island.
+			replaceRegion( island, newVdoms[ 0 ] );
+			return true;
 		}
 
 		const parentChildren = vdomChildren( parent );
@@ -456,15 +413,7 @@ const spliceIntoTree = (
 			chainElement = current;
 		}
 	}
-	if (
-		( container === island &&
-			( mode === 'replace' || mode === 'before' || mode === 'after' ) ) ||
-		! island.hasAttribute( islandAttribute )
-	) {
-		replaceRegion( island, current );
-	} else {
-		render( current, fragment as ContainerNode );
-	}
+	render( current, fragment as ContainerNode );
 	return true;
 };
 
@@ -487,8 +436,11 @@ const spliceIntoTree = (
  *
  * The container can be an element or a CSS selector (no match → throw) and
  * can be inside an island (`[data-wp-interactive]`), carry its own
- * `data-wp-interactive`, or receive markup containing islands. Plain wrappers
- * already owned by a replacement fragment use that fragment's renderer.
+ * `data-wp-interactive`, or receive markup containing islands. At an island
+ * root, the only supported operation is `replace` with exactly one
+ * `data-wp-interactive` element (whitespace and comments aside); a matching
+ * `data-wp-key` keeps its element and state. To insert beside an island or
+ * replace it with other markup, target its parent.
  * Router regions ARE supported — the region signal is written
  * through from the spliced tree. Unsupported (warn + no-op):
  * `data-wp-each-child` content, `<template>` elements, and the content of a
@@ -557,8 +509,7 @@ export function renderHTML(
 		return true;
 	}
 
-	const island =
-		getTreeIsland( containerElement ) ?? getRegionOwner( containerElement );
+	const island = getTreeIsland( containerElement );
 	if ( ! island ) {
 		// No island around the container. If the HTML itself carries
 		// interactive islands, adopt them: place the parsed nodes per `mode`
@@ -646,6 +597,41 @@ export function renderHTML(
 			'renderHTML(): the container is inside content owned by data-wp-html, which renderHTML cannot change. Use a container outside it, or update the value data-wp-html reads.'
 		);
 		return false;
+	}
+
+	// One renderer drives one island root, so the only operation at a root is
+	// replacing it with exactly one island. Whitespace-only text and comments
+	// do not count as content.
+	if (
+		containerElement === island &&
+		( mode === 'before' || mode === 'after' || mode === 'replace' )
+	) {
+		if ( mode !== 'replace' ) {
+			warn(
+				'renderHTML(): cannot insert before/after the island root. Target its parent element instead.'
+			);
+			return false;
+		}
+		const significantNodes = nodes.filter(
+			( node ) =>
+				node instanceof Element ||
+				( node.nodeType === Node.TEXT_NODE &&
+					node.textContent?.trim() !== '' )
+		);
+		const [ replacement ] = significantNodes;
+		if (
+			significantNodes.length !== 1 ||
+			! ( replacement instanceof Element ) ||
+			! replacement.hasAttribute( islandAttribute )
+		) {
+			warn(
+				'renderHTML(): an island root can only be replaced by exactly one data-wp-interactive element. To replace it with other markup, target its parent element.'
+			);
+			return false;
+		}
+		return spliceIntoTree( island, containerElement, mode, [
+			toVdom( replacement ),
+		] );
 	}
 
 	// Build the vdom DETACHED, inheriting the NEAREST island's namespace so
