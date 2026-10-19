@@ -623,6 +623,58 @@ describe( 'renderHTML lifecycle and directive ownership', () => {
 		).not.toBeNull();
 	} );
 
+	it( 'preserves shared islands outside a cleared plain wrapper', async () => {
+		const namespace = 'test/shared-wrapper-disposal';
+		store( namespace, {} );
+		document.body.innerHTML = `<section id="wrapper-original" data-wp-interactive="${ namespace }"></section>`;
+		await hydrateRegions();
+		renderHTML(
+			'#wrapper-original',
+			`<section id="wrapper-neighbor" data-wp-interactive="${ namespace }"></section><div id="plain-wrapper"><section data-wp-interactive="${ namespace }"></section></div>`,
+			{ mode: 'replace' }
+		);
+		await flush();
+		const neighbor = document.querySelector( '#wrapper-neighbor' );
+		renderHTML(
+			'#plain-wrapper',
+			`<section id="wrapper-new" data-wp-interactive="${ namespace }"></section>`,
+			{ mode: 'inner' }
+		);
+		await flush();
+		expect( document.querySelector( '#wrapper-neighbor' ) ).toBe(
+			neighbor
+		);
+		expect( document.querySelector( '#wrapper-new' ) ).not.toBeNull();
+	} );
+
+	it( 'hydrates islands inserted beside shared replacement roots only once', async () => {
+		const namespace = 'test/shared-sibling-insertion';
+		let inits = 0;
+		store( namespace, {
+			callbacks: {
+				init() {
+					inits += 1;
+				},
+			},
+		} );
+		document.body.innerHTML = `<section id="sibling-original" data-wp-interactive="${ namespace }"></section>`;
+		await hydrateRegions();
+		renderHTML(
+			'#sibling-original',
+			`<section id="sibling-first" data-wp-interactive="${ namespace }"></section><section data-wp-interactive="${ namespace }"></section>`,
+			{ mode: 'replace' }
+		);
+		renderHTML(
+			'#sibling-first',
+			`<div><section data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section></div>`,
+			{ mode: 'before' }
+		);
+		await flush();
+		await hydrateRegions();
+		await flush();
+		expect( inits ).toBe( 1 );
+	} );
+
 	it( 'preserves replacement-root context and mounts its listeners only once across subsequent insertions', async () => {
 		const namespace = 'test/replacement-root-ownership';
 		let inits = 0;
