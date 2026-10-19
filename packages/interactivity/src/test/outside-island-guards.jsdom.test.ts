@@ -507,6 +507,108 @@ describe( 'renderHTML lifecycle and directive ownership', () => {
 		windowListeners.mockClear();
 	} );
 
+	it( 'keeps each replacement island reachable without hydrating it again', async () => {
+		const namespace = 'test/multiple-replacement-roots';
+		let inits = 0;
+		store( namespace, {
+			callbacks: {
+				init() {
+					inits += 1;
+				},
+			},
+		} );
+		document.body.innerHTML = `<div id="multiple-original" data-wp-interactive="${ namespace }"></div>`;
+		await hydrateRegions();
+		await flush();
+		renderHTML(
+			'#multiple-original',
+			`<section id="replacement-first" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section><section id="replacement-second" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section>`,
+			{ mode: 'replace' }
+		);
+		await flush();
+		await hydrateRegions();
+		await flush();
+		expect( inits ).toBe( 2 );
+
+		expect( renderHTML( '#replacement-second', '<p>second</p>' ) ).toBe(
+			true
+		);
+		await flush();
+		expect( renderHTML( '#replacement-first', '<p>first</p>' ) ).toBe(
+			true
+		);
+		await flush();
+		expect(
+			document.querySelector( '#replacement-first' )
+		).toHaveTextContent( 'first' );
+		expect(
+			document.querySelector( '#replacement-second' )
+		).toHaveTextContent( 'second' );
+		expect( inits ).toBe( 2 );
+	} );
+
+	it( 'preserves neighboring islands when replacing one shared replacement root', async () => {
+		const namespace = 'test/shared-root-replacement';
+		let inits = 0;
+		store( namespace, {
+			callbacks: {
+				init() {
+					inits += 1;
+				},
+			},
+		} );
+		document.body.innerHTML = `<div id="shared-original" data-wp-interactive="${ namespace }"></div>`;
+		await hydrateRegions();
+		renderHTML(
+			'#shared-original',
+			`<section id="shared-first" data-wp-interactive="${ namespace }"></section><section id="shared-second" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section>`,
+			{ mode: 'replace' }
+		);
+		await flush();
+		const neighbor = document.querySelector( '#shared-second' );
+		renderHTML(
+			'#shared-first',
+			`<section id="shared-third" data-wp-interactive="${ namespace }"></section>`,
+			{ mode: 'replace' }
+		);
+		await flush();
+		expect( document.querySelector( '#shared-second' ) ).toBe( neighbor );
+		expect( inits ).toBe( 1 );
+		expect( renderHTML( '#shared-third', '<p>third</p>' ) ).toBe( true );
+		await flush();
+		expect( document.querySelector( '#shared-third' ) ).toHaveTextContent(
+			'third'
+		);
+	} );
+
+	it( 'hydrates islands inside plain replacement wrappers only once', async () => {
+		const namespace = 'test/wrapped-replacement';
+		let inits = 0;
+		store( namespace, {
+			callbacks: {
+				init() {
+					inits += 1;
+				},
+			},
+		} );
+		document.body.innerHTML = `<div id="wrapped-original" data-wp-interactive="${ namespace }"></div>`;
+		await hydrateRegions();
+		renderHTML(
+			'#wrapped-original',
+			`<section data-wp-interactive="${ namespace }"></section><div><section id="wrapped-island" data-wp-interactive="${ namespace }" data-wp-init="callbacks.init"></section></div>`,
+			{ mode: 'replace' }
+		);
+		await flush();
+		await hydrateRegions();
+		await flush();
+		expect( inits ).toBe( 1 );
+		expect( renderHTML( '#wrapped-island', '<p>inserted</p>' ) ).toBe(
+			true
+		);
+		await flush();
+		expect( inits ).toBe( 1 );
+	} );
+
 	it( 'preserves replacement-root context and mounts its listeners only once across subsequent insertions', async () => {
 		const namespace = 'test/replacement-root-ownership';
 		let inits = 0;
