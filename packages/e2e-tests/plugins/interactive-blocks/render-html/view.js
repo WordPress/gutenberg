@@ -4,7 +4,17 @@ import {
 	getElement,
 	withSyncEvent,
 	renderHTML,
+	watch,
 } from '@wordpress/interactivity';
+
+const requestsByTarget = new WeakMap();
+let navigationGeneration = 0;
+const { state: routerState } = store( 'core/router' );
+watch( () => {
+	if ( routerState.navigating ) {
+		navigationGeneration += 1;
+	}
+} );
 
 /*
  * Counter buttons for the slot-based overlapping re-render tests, bound to
@@ -51,14 +61,7 @@ const { state } = store( 'test/render-html', {
 		 * selects the `renderHTML` mode; `data-fragment-url` the endpoint.
 		 */
 		*loadFragment() {
-			const { ref } = getElement();
-			const res = yield fetch( ref.dataset.fragmentUrl );
-			const html = yield res.json();
-			const target = document.querySelector( '[data-testid="target"]' );
-			renderHTML( target, html, {
-				mode: ref.dataset.mode ?? 'append',
-			} );
-			state.isHydrated = 'yes';
+			yield* loadFragment( '[data-testid="target"]' );
 		},
 		/*
 		 * Loads a window-listener node into a SPECIFIC container (the router
@@ -66,16 +69,7 @@ const { state } = store( 'test/render-html', {
 		 * where a navigation must clean up that node's listeners.
 		 */
 		*loadListenerIntoRegion() {
-			const { ref } = getElement();
-			const res = yield fetch( ref.dataset.fragmentUrl );
-			const html = yield res.json();
-			const content = document.querySelector(
-				'[data-testid="region-content"]'
-			);
-			if ( content ) {
-				renderHTML( content, html );
-			}
-			state.isHydrated = 'yes';
+			yield* loadFragment( '[data-testid="region-content"]' );
 		},
 		/*
 		 * Splices a counter button into a container INSIDE the nested island
@@ -122,6 +116,30 @@ const { state } = store( 'test/render-html', {
 		} ),
 	},
 } );
+
+function* loadFragment( selector ) {
+	const target = document.querySelector( selector );
+	if ( ! target ) {
+		return;
+	}
+	const { ref } = getElement();
+	const request = {};
+	const generation = navigationGeneration;
+	requestsByTarget.set( target, request );
+	const response = yield fetch( ref.dataset.fragmentUrl );
+	const html = yield response.json();
+	if (
+		requestsByTarget.get( target ) !== request ||
+		navigationGeneration !== generation ||
+		! target.isConnected ||
+		document.querySelector( selector ) !== target
+	) {
+		return;
+	}
+	if ( renderHTML( target, html, { mode: ref.dataset.mode ?? 'append' } ) ) {
+		state.isHydrated = 'yes';
+	}
+}
 
 /*
  * The NESTED island's own store. The nested island fragment carries

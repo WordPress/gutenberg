@@ -802,6 +802,8 @@ The container can be an element or a CSS selector. It can be inside an island (`
 
 `renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
 
+The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still connected, is still the intended target, and belongs to the current request before calling `renderHTML()`. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
+
 ### Modes
 
 The `mode` option controls where the parsed HTML is inserted:
