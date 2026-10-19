@@ -23,15 +23,18 @@ import { warn } from './utils';
  * parsed to vdom (detached) and spliced into the tree, then `render()` diffs
  * it in. The DOM is created by Preact — never adopted after the fact — so
  * component state survives re-renders and removed content unmounts cleanly.
- * The splice rebuilds only the path from the root to the insertion point,
- * sharing every other vnode by reference (Preact's `_original` bailout),
- * so the cost is O(depth + siblings), not O(island).
+ * The splice rebuilds the path from the root to the insertion point,
+ * sharing other vnodes by reference for Preact's `_original` bailout, and
+ * copies the child arrays along that path.
  */
 
 type Mode = 'append' | 'prepend' | 'before' | 'after' | 'inner' | 'replace';
 
 // Preact internal property accessor: `__k` is a vnode's rendered children
-// (`__e`, read in getPathTo, is its DOM node).
+// (`__e`, read in getPathTo, is its DOM node). These are private Preact
+// fields, so a Preact upgrade must re-run render-tree-first and
+// island-root-operations, and the router's router-fragments and
+// router-replacement-cache tests.
 const vdomChildren = ( vnode: any ): any[] => vnode?.__k ?? [];
 
 // A rendered container (fragment) stores its tree as a single Fragment vnode
@@ -114,9 +117,8 @@ const getIslandNamespace = ( island: Element ): string | null => {
  * rendered `target` (root → container, inclusive) by walking the current
  * rendered tree. Element vnodes are only entered when their DOM node is an
  * ancestor of `target`; component vnodes (Directives, Provider, Fragment)
- * have no DOM node of their own and are always entered. The cost is
- * O(depth × siblings), the same order as the path rebuild that follows,
- * and nothing has to be recorded during regular renders.
+ * have no DOM node of their own and are always entered, so a wide branch of
+ * wrappers is visited in full. Nothing is recorded during regular renders.
  *
  * Because the walk starts at the current root, an element that is in the
  * DOM but not in the tree (e.g. removed by a splice and re-inserted with
