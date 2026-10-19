@@ -2,6 +2,7 @@ if ( globalThis.SCRIPT_DEBUG ) {
 	await import( 'preact/debug' );
 }
 import { h, cloneElement, render } from 'preact';
+import { flushSync } from 'preact/compat';
 import { batch } from '@preact/signals';
 import './directives'; // Registers all the core directives.
 import { routerRegions } from './directives/router-region';
@@ -69,6 +70,7 @@ export const privateApis = (
 			h,
 			cloneElement,
 			render,
+			flushSync,
 			proxifyState,
 			parseServerData,
 			populateServerData,

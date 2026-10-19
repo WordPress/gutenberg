@@ -13,6 +13,7 @@ const {
 	toVdom,
 	parseDirectiveValue,
 	render,
+	flushSync,
 	parseServerData,
 	populateServerData,
 	batch,
@@ -751,13 +752,8 @@ export const { state, actions } = store< Store >( 'core/router', {
 				) {
 					yield importScriptModules( page.scriptModules );
 
-					// The batch keeps `state.url` and `renderPage()` together so
-					// consumers see the URL and the DOM change at once. Derivation
-					// reads whatever scope is ambient at the `navigate()` entry.
+					flushSync( () => renderPage( page ) );
 					batch( () => {
-						// Updates the URL in the state.
-						state.url = href;
-
 						// Updates the navigation status once the new page rendering
 						// has been completed.
 						if ( loadingAnimation ) {
@@ -765,8 +761,7 @@ export const { state, actions } = store< Store >( 'core/router', {
 							navigation.hasFinished = true;
 						}
 
-						// Renders the new page.
-						renderPage( page );
+						state.url = href;
 					} );
 
 					window.history[
