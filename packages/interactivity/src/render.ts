@@ -8,6 +8,7 @@ import {
 import { parseDirectiveValue, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
+	disposeRegions,
 	getRegionRootFragment,
 	hydrateRegion,
 	replaceRegion,
@@ -572,6 +573,9 @@ export function renderHTML(
 			inner: 'replaceChildren',
 			replace: 'replaceWith',
 		};
+		if ( mode === 'inner' || mode === 'replace' ) {
+			disposeRegions( containerElement );
+		}
 		containerElement[ placementMethod[ mode ] ]( ...nodes );
 		for ( const htmlIsland of htmlIslands ) {
 			hydrateRegion( htmlIsland );
