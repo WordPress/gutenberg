@@ -1,4 +1,9 @@
-import { hydrate, type ContainerNode, type ComponentChild } from 'preact';
+import {
+	hydrate,
+	render,
+	type ContainerNode,
+	type ComponentChild,
+} from 'preact';
 import { toVdom } from './vdom';
 import { createRootFragment, splitTask } from './utils';
 
@@ -57,6 +62,29 @@ export const hydrateRegion = (
 	initialVdom.set( node, regionVdom );
 	hydrate( regionVdom, fragment );
 	return true;
+};
+
+export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
+	const fragment = getRegionRootFragment( node );
+	const parent = node.parentElement!;
+	const previous = node.previousSibling;
+	const next = node.nextSibling;
+	render( vdom, fragment );
+	regionRootFragments.delete( node );
+	hydratedRegions.delete( node );
+	initialVdom.delete( node );
+	let replacement = previous ? previous.nextSibling : parent.firstChild;
+	while ( replacement && replacement !== next ) {
+		if (
+			replacement instanceof Element &&
+			replacement.hasAttribute( 'data-wp-interactive' )
+		) {
+			regionRootFragments.set( replacement, fragment );
+			hydratedRegions.add( replacement );
+			initialVdom.set( replacement, vdom );
+		}
+		replacement = replacement.nextSibling;
+	}
 };
 
 /**

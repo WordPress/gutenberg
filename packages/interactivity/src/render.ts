@@ -4,11 +4,14 @@ import {
 	render,
 	type ComponentChild,
 	type ContainerNode,
-	type VNode,
 } from 'preact';
 import { parseDirectiveValue, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
-import { getRegionRootFragment, hydrateRegion } from './hydration';
+import {
+	getRegionRootFragment,
+	hydrateRegion,
+	replaceRegion,
+} from './hydration';
 import { getRegionId, updateRegion } from './directives/router-region';
 import { warn } from './utils';
 
@@ -370,7 +373,7 @@ const spliceIntoTree = (
 					);
 					return false;
 				}
-				render( newRoot as VNode, fragment as ContainerNode );
+				replaceRegion( island, newRoot );
 				return true;
 			}
 			warn( 'renderHTML(): cannot insert before/after the island root.' );
