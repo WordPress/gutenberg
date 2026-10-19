@@ -51,7 +51,7 @@ const updatedContents = new WeakSet< VNode >();
  */
 export const updateRegion = ( regionId: string, content: VNode ): boolean => {
 	const region = routerRegions.get( regionId );
-	if ( ! region?.value ) {
+	if ( ! region?.peek() ) {
 		return false;
 	}
 	updatedContents.add( content );
