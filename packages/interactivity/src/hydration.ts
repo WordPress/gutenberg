@@ -7,7 +7,9 @@ import {
 import { toVdom } from './vdom';
 import { createRootFragment, splitTask } from './utils';
 
-// Keep the same root fragment for each interactive region node.
+// Keep the same root fragment for each interactive region node. A fragment
+// created for several regions is recorded under each of them, so a lookup from
+// any of those regions finds the renderer that drives it.
 const regionRootFragments = new WeakMap();
 export const getRegionRootFragment = (
 	regions: Element | Element[]
@@ -17,10 +19,10 @@ export const getRegionRootFragment = (
 		throw Error( 'The passed region should be an element with a parent.' );
 	}
 	if ( ! regionRootFragments.has( region ) ) {
-		regionRootFragments.set(
-			region,
-			createRootFragment( region.parentElement, regions )
-		);
+		const fragment = createRootFragment( region.parentElement, regions );
+		for ( const node of ( [] as Element[] ).concat( regions ) ) {
+			regionRootFragments.set( node, fragment );
+		}
 	}
 	return regionRootFragments.get( region );
 };

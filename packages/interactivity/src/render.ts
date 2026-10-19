@@ -491,6 +491,16 @@ export function renderHTML(
 		warn( 'renderHTML(): template elements are not supported containers.' );
 		return false;
 	}
+	const island = getTreeIsland( containerElement );
+	if (
+		containerElement === island &&
+		( mode === 'before' || mode === 'after' )
+	) {
+		warn(
+			'renderHTML(): cannot insert before/after the island root. Target its parent element instead.'
+		);
+		return false;
+	}
 
 	// Use a `<template>` to parse the HTML into nodes (same as the browser
 	// would) without triggering side effects like image loading. Use
@@ -509,7 +519,6 @@ export function renderHTML(
 		return true;
 	}
 
-	const island = getTreeIsland( containerElement );
 	if ( ! island ) {
 		// No island around the container. If the HTML itself carries
 		// interactive islands, adopt them: place the parsed nodes per `mode`
@@ -601,14 +610,15 @@ export function renderHTML(
 
 	// One renderer drives one island root, so the only operation at a root is
 	// replacing it with exactly one island. Whitespace-only text and comments
-	// do not count as content.
-	if (
-		containerElement === island &&
-		( mode === 'before' || mode === 'after' || mode === 'replace' )
-	) {
-		if ( mode !== 'replace' ) {
+	// do not count as content. The router renders the regions it attaches to
+	// one parent through one shared renderer, so those roots cannot be
+	// replaced one at a time.
+	if ( containerElement === island && mode === 'replace' ) {
+		// `createRootFragment` lists the regions a fragment was created for.
+		const fragment = getRegionRootFragment( island ) as any;
+		if ( fragment.childNodes.length > 1 ) {
 			warn(
-				'renderHTML(): cannot insert before/after the island root. Target its parent element instead.'
+				'renderHTML(): this island root shares its renderer with neighboring roots, so it cannot be replaced on its own. Target its parent element instead.'
 			);
 			return false;
 		}
