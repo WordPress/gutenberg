@@ -623,6 +623,46 @@ describe( 'renderHTML lifecycle and directive ownership', () => {
 		).not.toBeNull();
 	} );
 
+	it.each( [
+		[ 'first', 'detach' ],
+		[ 'second', 'detach' ],
+		[ 'first', 'remove attribute' ],
+		[ 'second', 'remove attribute' ],
+		[ 'first', 'add ancestor' ],
+		[ 'second', 'add ancestor' ],
+	] )(
+		'rechecks eligibility after the %s yield: %s',
+		async ( yieldPoint, mutation ) => {
+			document.body.innerHTML = `<section data-wp-interactive="${ NS }"><span data-wp-text="state.text">server</span></section>`;
+			const island = document.querySelector( 'section' )!;
+			const text = island.querySelector( 'span' )!;
+			const pending = hydrateRegions();
+			if ( yieldPoint === 'second' ) {
+				await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+			}
+			const wrapper = document.createElement( 'main' );
+			if ( mutation === 'detach' ) {
+				island.remove();
+			} else if ( mutation === 'remove attribute' ) {
+				island.removeAttribute( 'data-wp-interactive' );
+			} else {
+				wrapper.setAttribute( 'data-wp-interactive', NS );
+				island.before( wrapper );
+				wrapper.append( island );
+			}
+			await pending;
+			await flush();
+			expect( text ).toHaveTextContent( 'server' );
+
+			island.setAttribute( 'data-wp-interactive', NS );
+			document.body.append( island );
+			wrapper.remove();
+			await hydrateRegions();
+			await flush();
+			expect( text ).toHaveTextContent( 'initial' );
+		}
+	);
+
 	it( 'preserves shared islands outside a cleared plain wrapper', async () => {
 		const namespace = 'test/shared-wrapper-disposal';
 		store( namespace, {} );

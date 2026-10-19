@@ -127,9 +127,9 @@ export const disposeRegions = ( container: Element ): void => {
  * @return A promise that resolves once all eligible islands are hydrated.
  */
 export const hydrateRegions = async () => {
-	const nodes = [
-		...document.querySelectorAll( `[data-wp-interactive]` ),
-	].filter( isOutermostInteractiveIsland );
+	const nodes = document.querySelectorAll(
+		'[data-wp-interactive]:not([data-wp-interactive] [data-wp-interactive])'
+	);
 
 	for ( const node of nodes ) {
 		await splitTask();
