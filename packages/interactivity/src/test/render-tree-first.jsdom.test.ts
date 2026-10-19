@@ -733,7 +733,7 @@ const unkeyedItem = ( id: string, label: string ) =>
 const idItem = ( id: string, label: string ) =>
 	`<div id="${ id }" data-wp-context='{ "id": "${ id }" }' data-wp-init="actions.initItem">${ label }</div>`;
 
-// Keyed (or id-keyed) item with a nested child that has its own init: used
+// Item with a nested child that has its own init: used
 // to verify that splicing INTO an item's subtree does not remount the item
 // (its key must survive the path rebuild) and does not re-run any init.
 const keyedNested = (
@@ -757,8 +757,8 @@ describe( 'data-wp-key and list identity across modes', () => {
 	// when they are not. An unkeyed index-shifting splice (prepend/before/
 	// after) therefore diffs each new vnode against the WRONG old vnode —
 	// the footgun pinned by revision `oop`. renderHTML now keys every new
-	// vnode: a user `data-wp-key` wins, then the element's `id`, then (for
-	// insertion modes only) a unique synthetic key (see spliceIntoTree), so
+	// vnode: a user `data-wp-key` wins, then a unique synthetic key except
+	// for append (see spliceIntoTree), so
 	// the unkeyed variants below assert the FIXED behavior: the new item
 	// mounts fresh (its data-wp-init runs), and preact's skew re-aligns the
 	// existing items to their old partners (element identity + init counts
@@ -1013,7 +1013,39 @@ describe( 'data-wp-key and list identity across modes', () => {
 // auto-key mechanism cannot fix them (per-parse keys can never match across
 // parses, and a key distinguishes, it does not merge). They pin the gaps so
 // a change in behavior is noticed, not so the behavior is endorsed.
-describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior', () => {
+describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavior', () => {
+	for ( const identity of [ 'data-wp-key', 'id', 'none' ] ) {
+		it( `${ identity } refresh has the documented context, init and focus lifetime`, async () => {
+			const attribute = identity === 'none' ? '' : `${ identity }="card"`;
+			const markup = ( count: number ) =>
+				`<button ${ attribute } data-wp-context='{ "id": "card", "n": ${ count } }' data-wp-init="actions.initItem" data-wp-on--click="actions.bump" data-wp-text="context.n"></button>`;
+			await setup( `<div data-testid="refresh">${ markup( 1 ) }</div>` );
+			await flush();
+			const container = document.querySelector(
+				'[data-testid="refresh"]'
+			)!;
+			const original = container.querySelector( 'button' )!;
+			original.click();
+			original.focus();
+			await flush();
+			expect( original ).toHaveTextContent( '2' );
+			expect( original ).toHaveFocus();
+			renderHTML( container, markup( 9 ), { mode: 'inner' } );
+			await flush();
+			const refreshed = container.querySelector( 'button' )!;
+			expect( refreshed === original ).toBe( identity === 'data-wp-key' );
+			expect( refreshed ).toHaveTextContent(
+				identity === 'data-wp-key' ? '2' : '9'
+			);
+			expect( state.initCounts.card ).toBe(
+				identity === 'data-wp-key' ? 1 : 2
+			);
+			expect( refreshed.ownerDocument.activeElement === refreshed ).toBe(
+				identity === 'data-wp-key'
+			);
+		} );
+	}
+
 	it( 'successive unkeyed splices accumulate with all identities preserved', async () => {
 		await setup(
 			`${ unkeyedItem( 'a', 'a' ) }${ unkeyedItem( 'b', 'b' ) }`
@@ -1040,7 +1072,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		expect( state.initCounts ).toEqual( { a: 1, b: 1, x: 1, y: 1 } );
 	} );
 
-	it( 'KNOWN LIMITATION: inner refresh of id-less items remounts them all (use data-wp-key/id to keep identity)', async () => {
+	it( 'inner refresh of unkeyed items remounts them all (use data-wp-key to keep identity)', async () => {
 		await setup(
 			`${ unkeyedItem( 'a', 'a' ) }${ unkeyedItem( 'b', 'b' ) }`
 		);
@@ -1066,9 +1098,8 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		await flush();
 
 		// Every item mounts fresh, with its own context and init: identity
-		// is lost, but never misattributed to another item's element. This
-		// is the documented reason to put ids (or data-wp-key) on dynamic
-		// list content.
+		// is lost, but never misattributed to another item's element. Use
+		// data-wp-key on dynamic list content that needs stable identity.
 		expect( [ ...feed.children ].map( ( c ) => c.textContent ) ).toEqual( [
 			'new',
 			'a',
@@ -1086,8 +1117,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 
 		// A race: the same post arrives via push AND initial fetch. The
 		// item has no id, so each delivery gets a fresh SYNTHETIC key —
-		// distinctness, not identity: the second delivery mounts as a
-		// duplicate. Ids (or data-wp-key) deduplicate instead (next test).
+		// distinctness, not identity: the second delivery mounts as a duplicate.
 		renderHTML( feed, unkeyedItem( 'a', 'a' ), { mode: 'prepend' } );
 		await flush();
 
@@ -1099,7 +1129,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		expect( state.initCounts.a ).toBe( 2 );
 	} );
 
-	it( 'prepend uses the element id as the key: new item mounts fresh, existing items keep identity', async () => {
+	it( 'prepend gives id-only content a synthetic key and preserves existing items', async () => {
 		await setup( `${ idItem( 'a', 'a' ) }${ idItem( 'b', 'b' ) }` );
 		const feed = document.querySelector( '[data-wp-interactive]' )!;
 		const aEl = feed.children[ 0 ];
@@ -1108,8 +1138,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		renderHTML( feed, idItem( 'new', 'new' ), { mode: 'prepend' } );
 		await flush();
 
-		// The id is used as the key ('new' matches no sibling) — the new
-		// item mounts fresh, and the skew re-aligns the existing items.
+		// The synthetic key distinguishes the new item from existing positions.
 		expect( [ ...feed.children ].map( ( c ) => c.textContent ) ).toEqual( [
 			'new',
 			'a',
@@ -1121,7 +1150,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		expect( state.initCounts ).toEqual( { new: 1, a: 1, b: 1 } );
 	} );
 
-	it( 'id-keyed items survive an inner refresh by identity; unkeyed SSR items remount', async () => {
+	it( 'id-only items remount on inner refresh regardless of how they were inserted', async () => {
 		await setup( `${ idItem( 'a', 'a' ) }${ idItem( 'b', 'b' ) }` );
 		await flush();
 		const feed = document.querySelector( '[data-wp-interactive]' )!;
@@ -1129,11 +1158,8 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		await flush();
 		const xEl = feed.children[ 0 ];
 
-		// Re-fetch of the same three entities, refreshed via inner — all
-		// with ids. The previously spliced `x` is id-keyed in the tree, so
-		// the refreshed `x` matches it: same element, init NOT re-run. The
-		// SSR'd `a`/`b` are unkeyed in the tree, so the id-keyed refreshes
-		// match nothing and mount fresh (init re-runs once).
+		// An id is not a key during hydration or insertion. The refresh
+		// assigns new synthetic keys and mounts every item fresh.
 		renderHTML(
 			feed,
 			`${ idItem( 'x', 'x' ) }${ idItem( 'a', 'a' ) }${ idItem(
@@ -1149,24 +1175,18 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 			'a',
 			'b',
 		] );
-		expect( feed.children[ 0 ] ).toBe( xEl );
-		expect( state.initCounts ).toEqual( { a: 2, b: 2, x: 1 } );
+		expect( feed.children[ 0 ] ).not.toBe( xEl );
+		expect( state.initCounts ).toEqual( { a: 2, b: 2, x: 2 } );
 	} );
 
-	it( 'KNOWN LIMITATION: a duplicate delivery with the same id still duplicates (same-key match orphans the old vnode)', async () => {
+	it( 'a duplicate delivery with the same id renders a separate item', async () => {
 		await setup( `${ idItem( 'a', 'a' ) }${ idItem( 'b', 'b' ) }` );
 		await flush();
 		const feed = document.querySelector( '[data-wp-interactive]' )!;
 		renderHTML( feed, idItem( 'x', 'x' ), { mode: 'prepend' } );
 		await flush();
 
-		// The same entity arrives again via a second splice. The new
-		// delivery DOES match the existing element by id (it is absorbed,
-		// init not re-run), but spliceIntoTree carries the old children by
-		// reference — and the old `x` vnode can no longer match anything
-		// (its slot was taken by the new delivery), so it remounts fresh.
-		// Net result: a duplicate anyway. True dedup would need an upsert
-		// (replace-on-key-collision), which is not implemented.
+		// Each delivery receives its own synthetic key; ids do not deduplicate.
 		renderHTML( feed, idItem( 'x', 'x' ), { mode: 'prepend' } );
 		await flush();
 
@@ -1222,18 +1242,17 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		} );
 	} );
 
-	it( 'KNOWN LIMITATION (partial): mixed-tag refresh — data-wp-key and spliced-id items reuse, SSR-id and id-less items remount', async () => {
+	it( 'mixed-tag refresh retains only explicit data-wp-key identity', async () => {
 		await setup(
 			`${ item( 'a', 'a', 'a' ) }` + // data-wp-key → key 'a' in tree
-				`${ idItem( 'b', 'b' ) }` // SSR'd id → NO key in tree (ids are only read at splice time)
+				`${ idItem( 'b', 'b' ) }` // An id does not declare identity.
 		);
 		await flush();
 		const feed = document.querySelector( '[data-wp-interactive]' )!;
 		const aEl = feed.children[ 0 ];
 		const bEl = feed.children[ 1 ];
 
-		// Splice in one id-keyed item (gets key 'e') and one
-		// id-less item (gets a synthetic key).
+		// Both unkeyed insertions receive synthetic keys.
 		renderHTML( feed, idItem( 'e', 'e' ), { mode: 'prepend' } );
 		renderHTML( feed, unkeyedItem( 'd', 'd' ), { mode: 'prepend' } );
 		await flush();
@@ -1252,17 +1271,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		);
 		await flush();
 
-		// Order/content is correct — but look at the elements:
-		// - e' (id 'e') matches the spliced e (key 'e' in tree):
-		//   element reused, init NOT re-run. ✓
-		// - a' (data-wp-key 'a') matches the SSR'd a (key 'a' in
-		//   tree): element reused, init NOT re-run. ✓
-		// - b' (SSR'd id) has key 'b', but the old b has NO key in
-		//   the tree (SSR ids aren't read at hydration) → no match:
-		//   b' mounts fresh, init re-runs (b: 2). ✗
-		// - d' (id-less) gets a new synthetic key, which can't match
-		//   the old d's synthetic key: d' mounts fresh, init re-runs
-		//   (d: 2). The old d is unmounted. ✗
+		// Only the explicit key matches across parses. Other items mount fresh.
 		expect( [ ...feed.children ].map( ( c ) => c.textContent ) ).toEqual( [
 			'd',
 			'e',
@@ -1270,14 +1279,14 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 			'b',
 		] );
 		expect( feed.children[ 0 ] ).not.toBe( bEl ); // d' mounted fresh
-		expect( feed.children[ 1 ] ).toBe( eEl ); // e' reused e's element
+		expect( feed.children[ 1 ] ).not.toBe( eEl ); // e' mounted fresh
 		expect( feed.children[ 2 ] ).toBe( aEl ); // a' reused a's element
 		expect( feed.children[ 3 ] ).not.toBe( bEl ); // b' mounted fresh
 		expect( state.initCounts ).toEqual( {
 			a: 1,
 			b: 2,
 			d: 2,
-			e: 1,
+			e: 2,
 		} );
 	} );
 
@@ -1320,7 +1329,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		} );
 	} );
 
-	it( 'splicing into an id-keyed spliced item keeps its identity and nested content (no re-init)', async () => {
+	it( 'splicing into a synthetic-keyed item with an id keeps its identity and nested content', async () => {
 		await setup( '<div data-testid="feed"></div>' );
 		const feed = document.querySelector( '[data-testid="feed"]' )!;
 		renderHTML( feed, idNested( 'a', 'a', 'a-child', 'ac' ), {
@@ -1330,8 +1339,7 @@ describe( 'auto-keys (id + synthetic): cross-splice, refresh, and dedup behavior
 		const aEl = feed.children[ 0 ];
 		const childEl = aEl.querySelector( 'span' )!;
 
-		// Same as above, but the key came from the id fallback at splice
-		// time: the Directives wrapper carries the key, and the rebuild
+		// The Directives wrapper carries the synthetic key, and the rebuild
 		// must keep it — otherwise the item remounts and its nested child
 		// re-inits.
 		renderHTML(
