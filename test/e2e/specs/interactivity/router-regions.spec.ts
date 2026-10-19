@@ -577,9 +577,7 @@ test.describe( 'Router regions', () => {
 		page,
 		interactivityUtils: utils,
 	} ) => {
-		await page.goto(
-			utils.getLink( 'router regions - page 1 - attachTo' )
-		);
+		await page.goto( utils.getLink( 'router regions - main - attachTo' ) );
 
 		const bodyLocator = page.locator( 'body' );
 		const regionsLocator = page.locator( '#regions-with-attach-to' );
@@ -599,7 +597,7 @@ test.describe( 'Router regions', () => {
 		// The text of this element is used to check a navigation is completed.
 		const region1Ssr = page.getByTestId( 'region-1-ssr' );
 
-		await expect( region1Ssr ).toHaveText( 'content from page attachTo1' );
+		await expect( region1Ssr ).toHaveText( 'content from page 1' );
 
 		// Navigate to "Page attachTo 1".
 		await page.getByTestId( 'next' ).click();
