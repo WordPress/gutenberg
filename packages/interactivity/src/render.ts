@@ -606,8 +606,14 @@ export function renderHTML(
 	// directives on the new content resolve against the right store (a
 	// container inside a nested island resolves the nested namespace, even
 	// though the content is spliced into the OUTER island's tree).
-	const namespaceIsland = containerElement.closest( islandSelector )!;
-	const namespace = getIslandNamespace( namespaceIsland );
+	const namespaceContainer =
+		mode === 'before' || mode === 'after' || mode === 'replace'
+			? containerElement.parentElement
+			: containerElement;
+	const namespaceIsland = namespaceContainer?.closest( islandSelector );
+	const namespace = namespaceIsland
+		? getIslandNamespace( namespaceIsland )
+		: null;
 	const vdoms = nodes.map( ( node ) => toVdom( node, namespace ) );
 
 	return spliceIntoTree( island, containerElement, mode, vdoms );
