@@ -1,5 +1,5 @@
 import { cloneElement, type VNode } from 'preact';
-import { useLayoutEffect } from 'preact/hooks';
+import { useLayoutEffect, useRef } from 'preact/hooks';
 import { signal, type Signal } from '@preact/signals';
 import {
 	directive,
@@ -7,6 +7,7 @@ import {
 	type DirectiveEntry,
 } from '../hooks';
 import { getScope, navigationContextSignal } from '../scopes';
+import { navigationSignal } from '../utils';
 import {
 	warnSuffixNotSupported,
 	warnUniqueIdNotSupported,
@@ -54,7 +55,6 @@ export const updateRegion = ( regionId: string, content: VNode ): boolean => {
 	if ( ! region?.peek() ) {
 		return false;
 	}
-	updatedContents.add( content );
 	region.value = content;
 	return true;
 };
@@ -94,18 +94,22 @@ directive(
 		// Get the content of this router region.
 		const vdom = routerRegions.get( regionId )!.value;
 
-		// Triggers an invalidation after the directive data-wp-context has
-		// been evaluated and the value of the server context has changed.
+		// A navigation advances this signal; local renderHTML edits do not.
+		// Invalidate the server context once per region and navigation, after
+		// the directive data-wp-context has evaluated the new value.
+		const generation = navigationSignal.value;
+		const acknowledged = useRef< number | undefined >( undefined );
 		useLayoutEffect( () => {
 			if (
 				vdom &&
 				typeof vdom.type !== 'string' &&
-				! updatedContents.has( vdom )
+				acknowledged.current !== generation
 			) {
+				acknowledged.current = generation;
 				navigationContextSignal.value =
 					navigationContextSignal.peek() + 1;
 			}
-		}, [ vdom ] );
+		}, [ vdom, generation ] );
 
 		if ( vdom && typeof vdom.type !== 'string' ) {
 			// The scope needs to be injected.
