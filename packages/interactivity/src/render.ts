@@ -379,7 +379,7 @@ const spliceIntoTree = (
  *
  * @param container    The element the parsed HTML is inserted into, or a CSS
  *                     selector for it (resolved via `document.querySelector`).
- * @param html         The HTML string.
+ * @param html         The trusted HTML string. It is not sanitized.
  * @param options      Options.
  * @param options.mode Where to insert the parsed elements:
  *                     - `append`: as the container's last children (default)
