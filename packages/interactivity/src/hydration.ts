@@ -6,14 +6,25 @@ import {
 } from 'preact';
 import { toVdom } from './vdom';
 import { createRootFragment, splitTask } from './utils';
+import { getRenderedRoot, getRenderedRootElement } from './render-tree';
 
 export const islandAttribute = 'data-wp-interactive';
 export const islandSelector = `[${ islandAttribute }]`;
 
-// Keep the same root fragment for each interactive region node. A fragment
-// created for several regions is recorded under each of them, so a lookup from
-// any of those regions finds the renderer that drives it.
-const regionRootFragments = new WeakMap();
+interface IslandRoot {
+	fragment: ContainerNode;
+	elements: Set< Element >;
+}
+
+// A renderer can drive several roots. Keep its aliases together so transfer
+// and disposal cannot leave a neighboring root pointing at an old renderer.
+const islandRoots = new WeakMap< Element, IslandRoot >();
+
+const registerRoot = ( node: Element, root: IslandRoot ): void => {
+	root.elements.add( node );
+	islandRoots.set( node, root );
+};
+
 export const getRegionRootFragment = (
 	regions: Element | Element[]
 ): ContainerNode => {
@@ -21,13 +32,16 @@ export const getRegionRootFragment = (
 	if ( ! region.parentElement ) {
 		throw Error( 'The passed region should be an element with a parent.' );
 	}
-	if ( ! regionRootFragments.has( region ) ) {
-		const fragment = createRootFragment( region.parentElement, regions );
+	if ( ! islandRoots.has( region ) ) {
+		const root: IslandRoot = {
+			fragment: createRootFragment( region.parentElement, regions ),
+			elements: new Set(),
+		};
 		for ( const node of ( [] as Element[] ).concat( regions ) ) {
-			regionRootFragments.set( node, fragment );
+			registerRoot( node, root );
 		}
 	}
-	return regionRootFragments.get( region );
+	return islandRoots.get( region )!.fragment;
 };
 
 // Initial vDOM regions associated with its DOM element.
@@ -41,11 +55,6 @@ export const initialVdomPromise = new Promise<
 	resolveInitialVdom = resolve;
 } );
 
-// Top-level islands that were already hydrated, either by `hydrateRegions` or
-// on demand (e.g. `renderHTML` targeting an island before `hydrateRegions`
-// reached it).
-const hydratedRegions = new WeakSet< Element >();
-
 /**
  * Hydrates a top-level interactive island and records its initial vDOM for
  * the router. Does nothing for an island that was already hydrated or that
@@ -58,7 +67,6 @@ export const hydrateRegion = ( node: Element, vdom?: ComponentChild ) => {
 	if ( ! canHydrate( node ) ) {
 		return;
 	}
-	hydratedRegions.add( node );
 	const fragment = getRegionRootFragment( node );
 	const regionVdom = vdom ?? toVdom( node );
 	initialVdom.set( node, regionVdom );
@@ -75,23 +83,27 @@ export const hydrateRegion = ( node: Element, vdom?: ComponentChild ) => {
  */
 export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	const fragment = getRegionRootFragment( node );
-	const parent = node.parentElement!;
-	const previous = node.previousSibling;
+	const root = islandRoots.get( node )!;
 	render( vdom, fragment );
 	forgetRegion( node );
-	const replacement = previous ? previous.nextSibling : parent.firstChild;
-	if ( replacement instanceof Element ) {
-		regionRootFragments.set( replacement, fragment );
-		hydratedRegions.add( replacement );
+	const replacement = getRenderedRootElement( fragment );
+	if ( replacement ) {
+		registerRoot( replacement, root );
 		initialVdom.set( replacement, toVdom( replacement ) );
 	}
 };
 
 export const disposeRegions = ( container: Element ): void => {
+	const roots = new Set< IslandRoot >();
 	for ( const node of container.querySelectorAll( islandSelector ) ) {
-		const fragment = regionRootFragments.get( node );
-		if ( fragment && hydratedRegions.has( node ) ) {
-			render( null, fragment );
+		const root = islandRoots.get( node );
+		if ( root && getRenderedRoot( root.fragment ) ) {
+			roots.add( root );
+		}
+	}
+	for ( const root of roots ) {
+		render( null, root.fragment );
+		for ( const node of root.elements ) {
 			forgetRegion( node );
 		}
 	}
@@ -99,8 +111,8 @@ export const disposeRegions = ( container: Element ): void => {
 
 // Drops every registration of an island whose renderer no longer drives it.
 const forgetRegion = ( node: Element ): void => {
-	regionRootFragments.delete( node );
-	hydratedRegions.delete( node );
+	islandRoots.get( node )?.elements.delete( node );
+	islandRoots.delete( node );
 	initialVdom.delete( node );
 };
 
@@ -135,8 +147,15 @@ export const hydrateRegions = async () => {
 	resolveInitialVdom( initialVdom );
 };
 
-const canHydrate = ( node: Element ): boolean =>
-	! hydratedRegions.has( node ) && getTreeIsland( node ) === node;
+const canHydrate = ( node: Element ): boolean => {
+	const root = islandRoots.get( node );
+	// A prepared fragment is not yet hydrated. Conversely, a tree rendered
+	// directly by the router already owns its islands and must not hydrate again.
+	return (
+		! ( root && getRenderedRoot( root.fragment ) ) &&
+		getTreeIsland( node ) === node
+	);
+};
 
 /**
  * Returns the outermost `data-wp-interactive` element at or above `element`:
