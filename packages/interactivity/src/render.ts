@@ -1,4 +1,10 @@
-import { h, render, type ComponentChild, type ContainerNode } from 'preact';
+import {
+	cloneElement,
+	h,
+	render,
+	type ComponentChild,
+	type ContainerNode,
+} from 'preact';
 import { parseIslandNamespace, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
@@ -124,7 +130,16 @@ const rebuildPathNode = (
 	// and resetting its context.
 	const propsWithKey = { ...pathNode.props, key: pathNode.key };
 	if ( pathNode.type === Directives ) {
-		return h( Directives, { ...propsWithKey, element: chainElement } );
+		// Rebuild from the element the wrapper was created with, not from the
+		// rendered one: directives mutate the rendered element's props (`on`
+		// chains onto an existing handler, `style` writes into the object), so
+		// reusing them would stack handlers and freeze style updates.
+		return h( Directives, {
+			...propsWithKey,
+			element: cloneElement( pathNode.props.element, {
+				children: chainElement.props.children,
+			} ),
+		} );
 	}
 	// Replace only the child slot occupied by the rebuilt vnode: the node's
 	// siblings must survive the rebuild.
