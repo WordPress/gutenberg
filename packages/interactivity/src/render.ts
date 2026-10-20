@@ -512,6 +512,15 @@ export function renderHTML(
 		warn( 'renderHTML(): template elements are not supported containers.' );
 		return false;
 	}
+	if (
+		mode === 'replace' &&
+		containerElement.hasAttribute( 'data-wp-router-region' )
+	) {
+		warn(
+			'renderHTML(): router region elements cannot be replaced. Update their contents with inner, or use router navigation to remove the region.'
+		);
+		return false;
+	}
 	const island = getTreeIsland( containerElement );
 	if (
 		containerElement === island &&
