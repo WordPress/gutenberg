@@ -379,8 +379,8 @@ export const createRootFragment = (
 ) => {
 	replaceNode = ( [] as Node[] ).concat( replaceNode );
 	const sibling = replaceNode[ replaceNode.length - 1 ].nextSibling;
-	function insert( child: any, root: any ) {
-		parent.insertBefore( child, root || sibling );
+	function insert( child: any, root?: any ) {
+		return parent.insertBefore( child, root || sibling );
 	}
 	return ( ( parent as any ).__k = {
 		nodeType: 1,
@@ -390,10 +390,10 @@ export const createRootFragment = (
 		insertBefore: insert,
 		appendChild: insert,
 		removeChild( c: Node ) {
-			parent.removeChild( c );
+			return parent.removeChild( c );
 		},
 		contains( c: Node ) {
-			parent.contains( c );
+			return parent.contains( c );
 		},
 	} );
 };
