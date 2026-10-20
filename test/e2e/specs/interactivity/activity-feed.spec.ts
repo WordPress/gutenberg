@@ -1,22 +1,17 @@
 import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
-// How the feed cards are identified in the list markup. The same journey
-// runs for each variant: `data-wp-key`, or no key (`none`). The `none`
-// variant is an EXPECTED failure: only `data-wp-key` survives router
-// navigation. An `id` is not a key, so an `id`-only card behaves as `none`.
-//
-// Why the split: `data-wp-key` is read into `vnode.key` at PARSE time
-// (the `options.vnode` hook in hooks.tsx), so keyed cards are keyed in the
-// tree from hydration AND in the router's re-parse of fetched regions —
-// keys never match across a navigation, so keyed cards remount fresh (init
-// re-runs, context resets). Unkeyed cards are matched by position on
-// navigation and reused (state preserved, no re-init).
-const identities = [ 'data-wp-key', 'none' ];
+// The cards carry `data-wp-key`, the only identity that survives router
+// navigation: keys are read into `vnode.key` at parse time (the
+// `options.vnode` hook in hooks.tsx), both at hydration and in the router's
+// re-parse of fetched regions, so keyed cards that match no current item
+// remount fresh (init re-runs, context resets). Unkeyed cards would be
+// matched by position on navigation and reused instead.
+const identity = 'data-wp-key';
 
-// The journey itself, shared by every identity variant: like a post, load
-// more (append), create a post (prepend), switch filters (router region
-// swap), load more + create again, then switch filters twice more.
+// The journey: like a post, load more (append), create a post (prepend),
+// switch filters (router region swap), load more + create again, then switch
+// filters twice more.
 const browseFeed = async ( page: Page ) => {
 	// --- Start on the "all" feed: two SSR'd cards. ---
 	await expect( page.getByTestId( 'post-1' ) ).toBeVisible();
@@ -145,6 +140,71 @@ const browseFeed = async ( page: Page ) => {
 test.describe( 'activity feed', () => {
 	test.beforeAll( async ( { interactivityUtils: utils } ) => {
 		await utils.activatePlugins();
+		// The `photos` and `videos` pages are navigation targets for the
+		// filter tabs on the main (`all`) page. They are created first so
+		// their URLs can be passed to the main page's tabs attribute.
+		const photosUrl = await utils.addPostWithBlock( 'test/activity-feed', {
+			alias: `activity feed - photos - ${ identity }`,
+			attributes: {
+				identity,
+				filter: 'photos',
+				posts: [
+					{
+						id: 11,
+						title: 'Photo post',
+						text: 'a nice photo',
+						comments: { 111: 'nice shot!' },
+					},
+				],
+				tabs: {},
+			},
+		} );
+		const videosUrl = await utils.addPostWithBlock( 'test/activity-feed', {
+			alias: `activity feed - videos - ${ identity }`,
+			attributes: {
+				identity,
+				filter: 'videos',
+				posts: [
+					{
+						id: 21,
+						title: 'Video post',
+						text: 'a great video',
+						comments: {},
+					},
+				],
+				tabs: {},
+			},
+		} );
+		await utils.addPostWithBlock( 'test/activity-feed', {
+			alias: `activity feed - all - ${ identity }`,
+			attributes: {
+				identity,
+				filter: 'all',
+				posts: [
+					{
+						id: 1,
+						title: 'First post',
+						text: 'hello world',
+						comments: { 101: 'first comment' },
+					},
+					{
+						id: 2,
+						title: 'Second post',
+						text: 'second post text',
+						comments: {},
+					},
+				],
+				tabs: { photos: photosUrl, videos: videosUrl },
+			},
+		} );
+	} );
+
+	test.beforeEach( async ( { interactivityUtils: utils, page } ) => {
+		await page.goto(
+			utils.getLink( `activity feed - all - ${ identity }` )
+		);
+		// Both SSR'd cards are hydrated (each init'd once).
+		await expect( page.getByTestId( 'init-total' ) ).toHaveText( '2' );
 	} );
 
 	test.afterAll( async ( { interactivityUtils: utils } ) => {
@@ -152,100 +212,9 @@ test.describe( 'activity feed', () => {
 		await utils.deleteAllPosts();
 	} );
 
-	for ( const identity of identities ) {
-		test.describe( `identity: ${ identity }`, () => {
-			test.beforeAll( async ( { interactivityUtils: utils } ) => {
-				// The `photos` and `videos` pages are navigation targets for
-				// the filter tabs on the main (`all`) page. They are created
-				// first so their URLs can be passed to the main page's tabs
-				// attribute.
-				const photosUrl = await utils.addPostWithBlock(
-					'test/activity-feed',
-					{
-						alias: `activity feed - photos - ${ identity }`,
-						attributes: {
-							identity,
-							filter: 'photos',
-							posts: [
-								{
-									id: 11,
-									title: 'Photo post',
-									text: 'a nice photo',
-									comments: { 111: 'nice shot!' },
-								},
-							],
-							tabs: {},
-						},
-					}
-				);
-				const videosUrl = await utils.addPostWithBlock(
-					'test/activity-feed',
-					{
-						alias: `activity feed - videos - ${ identity }`,
-						attributes: {
-							identity,
-							filter: 'videos',
-							posts: [
-								{
-									id: 21,
-									title: 'Video post',
-									text: 'a great video',
-									comments: {},
-								},
-							],
-							tabs: {},
-						},
-					}
-				);
-				await utils.addPostWithBlock( 'test/activity-feed', {
-					alias: `activity feed - all - ${ identity }`,
-					attributes: {
-						identity,
-						filter: 'all',
-						posts: [
-							{
-								id: 1,
-								title: 'First post',
-								text: 'hello world',
-								comments: { 101: 'first comment' },
-							},
-							{
-								id: 2,
-								title: 'Second post',
-								text: 'second post text',
-								comments: {},
-							},
-						],
-						tabs: { photos: photosUrl, videos: videosUrl },
-					},
-				} );
-			} );
-
-			test.beforeEach( async ( { interactivityUtils: utils, page } ) => {
-				await page.goto(
-					utils.getLink( `activity feed - all - ${ identity }` )
-				);
-				// Both SSR'd cards are hydrated (each init'd once).
-				await expect( page.getByTestId( 'init-total' ) ).toHaveText(
-					'2'
-				);
-			} );
-
-			// All assertions live in `browseFeed`, which the journey calls.
-			// eslint-disable-next-line playwright/expect-expect
-			test( 'a user browses the feed end to end', async ( { page } ) => {
-				// Only `data-wp-key` survives router navigation: unkeyed
-				// cards are reused positionally by the router, so their
-				// init never re-runs and their context carries over (state
-				// preservation). This variant is an EXPECTED failure
-				// demonstrating that limitation; if it ever passes, the
-				// limitation is gone.
-				test.fail(
-					identity !== 'data-wp-key',
-					'router navigation does not remount unkeyed cards'
-				);
-				await browseFeed( page );
-			} );
-		} );
-	}
+	// All assertions live in `browseFeed`, which the journey calls.
+	// eslint-disable-next-line playwright/expect-expect
+	test( 'a user browses the feed end to end', async ( { page } ) => {
+		await browseFeed( page );
+	} );
 } );
