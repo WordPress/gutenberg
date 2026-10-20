@@ -1465,3 +1465,24 @@ describe( 'context provider value across splices', () => {
 		expect( renders ).toBe( 0 );
 	} );
 } );
+
+describe( 'renderHTML into a disconnected container', () => {
+	it( 'returns false when the container was removed by an earlier swap', async () => {
+		await setup(
+			'<div data-testid="feed"><p data-testid="old">old</p></div>'
+		);
+		const old = document.querySelector( '[data-testid="old"]' )!;
+		renderHTML( '[data-testid="feed"]', '<p>new</p>', { mode: 'inner' } );
+		await flush();
+
+		expect( renderHTML( old, '<span>late</span>' ) ).toBe( false );
+	} );
+
+	it( 'returns false when the container was removed with its island', async () => {
+		await setup( '<div data-testid="feed"></div>' );
+		const feed = document.querySelector( '[data-testid="feed"]' )!;
+		document.querySelector( '[data-wp-interactive]' )!.remove();
+
+		expect( renderHTML( feed, '<span>late</span>' ) ).toBe( false );
+	} );
+} );
