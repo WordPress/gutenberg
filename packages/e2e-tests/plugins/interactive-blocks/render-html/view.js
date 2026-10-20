@@ -131,7 +131,6 @@ function* loadFragment( selector ) {
 	if (
 		requestsByTarget.get( target ) !== request ||
 		navigationGeneration !== generation ||
-		! target.isConnected ||
 		document.querySelector( selector ) !== target
 	) {
 		return;

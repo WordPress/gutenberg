@@ -808,9 +808,9 @@ Some containers are rejected because something else owns their content:
 
 `renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server.
 
-`renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
+`renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found, the container is no longer in the document, or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
 
-The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still connected, is still the intended target, and belongs to the current request before calling `renderHTML()`. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
+The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still the intended target and that the response belongs to the current request before calling `renderHTML()`. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
 
 Inserted markup is temporary: it lasts until a navigation replaces its router region. The router keeps the page as it was first prepared, so returning to a page shows that content without later insertions, as a full reload would. To keep inserted content across navigation, insert it again after the navigation.
 

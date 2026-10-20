@@ -384,9 +384,10 @@ const spliceIntoTree = (
  *                     - `after`: as siblings immediately after the container
  *                     - `inner`: replace the container's children
  *                     - `replace`: replace the container itself
- * @return Whether the operation was accepted, including an accepted no-op. `false` means a guard rejected
- *         the call (no island, an unsupported container or mode); the
- *         reason is logged when `SCRIPT_DEBUG` is enabled.
+ * @return Whether the operation was accepted, including an accepted no-op.
+ *         `false` means a guard rejected the call (no island, a container
+ *         that is not in the document or is unsupported, or an unsupported
+ *         mode); the reason is logged when `SCRIPT_DEBUG` is enabled.
  */
 export function renderHTML(
 	container: Element | string,
@@ -406,6 +407,11 @@ export function renderHTML(
 		throw new Error(
 			`renderHTML(): no element found for selector "${ container }".`
 		);
+	}
+	// A response can arrive after its target left the document.
+	if ( ! containerElement.isConnected ) {
+		warn( 'renderHTML(): the container is not in the document.' );
+		return false;
 	}
 	if ( containerElement.localName === 'template' ) {
 		warn( 'renderHTML(): template elements are not supported containers.' );
