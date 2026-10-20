@@ -385,6 +385,16 @@ export function renderHTML(
 		mode?: RenderHTMLMode;
 	} = {}
 ): boolean {
+	if (
+		! [ 'append', 'prepend', 'before', 'after', 'inner', 'replace' ].includes(
+			mode
+		)
+	) {
+		warn(
+			'renderHTML(): unsupported mode. Use append, prepend, before, after, inner or replace.'
+		);
+		return false;
+	}
 	// Resolve a CSS selector to its element, if one was passed.
 	const containerElement =
 		typeof container === 'string'
