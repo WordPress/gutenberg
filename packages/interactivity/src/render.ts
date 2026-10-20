@@ -237,6 +237,21 @@ const spliceIntoTree = (
 	let start: number;
 	let deleteCount = 0;
 	if ( mode === 'inner' || mode === 'append' || mode === 'prepend' ) {
+		if (
+			path.some(
+				( node ) =>
+					node.type === Directives &&
+					node.props.directives?.text?.some(
+						( entry ) =>
+							isDefaultDirectiveSuffix( entry ) && ! entry.uniqueId
+					)
+			)
+		) {
+			warn(
+				'renderHTML(): data-wp-text owns the container\u2019s content. Update the value data-wp-text reads, or replace the element itself.'
+			);
+			return false;
+		}
 		// `toVdom` gives an element whose children `data-wp-html` owns
 		// `dangerouslySetInnerHTML` instead of child vnodes, so Preact would
 		// ignore spliced children. `data-wp-text` replaces the children on
