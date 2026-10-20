@@ -513,11 +513,13 @@ export function renderHTML(
 		return false;
 	}
 	if (
-		mode === 'replace' &&
-		containerElement.hasAttribute( 'data-wp-router-region' )
+		( mode === 'inner' || mode === 'replace' ) &&
+		( ( mode === 'replace' &&
+			containerElement.hasAttribute( 'data-wp-router-region' ) ) ||
+			containerElement.querySelector( '[data-wp-router-region]' ) )
 	) {
 		warn(
-			'renderHTML(): router region elements cannot be replaced. Update their contents with inner, or use router navigation to remove the region.'
+			'renderHTML(): this operation would remove a router region. Update the region’s contents with inner, or use router navigation to remove it.'
 		);
 		return false;
 	}
