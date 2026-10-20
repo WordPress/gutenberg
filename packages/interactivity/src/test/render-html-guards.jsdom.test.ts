@@ -15,9 +15,10 @@ it.each( [ 'outer', '', 'toString', '__proto__', null, 1 ] )(
 		document.body.innerHTML =
 			'<section id="root" data-wp-interactive="test/render-html-guards">keep</section>';
 		const root = document.querySelector( '#root' )!;
-		// @ts-expect-error JavaScript callers can supply modes outside the TypeScript union.
-		const accepted = renderHTML( root, '<p>replacement</p>', { mode } );
-		expect( accepted ).toBe( false );
+		expect(
+			// @ts-expect-error JavaScript callers can supply modes outside the TypeScript union.
+			renderHTML( root, '<p>replacement</p>', { mode } )
+		).toBe( false );
 		expect( document.querySelector( '#root' ) ).toBe( root );
 		expect( root ).toHaveTextContent( 'keep' );
 	}
