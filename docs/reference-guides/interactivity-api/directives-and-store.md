@@ -804,6 +804,7 @@ Some containers are rejected because something else owns their content:
 
 - **An island root** (an element with `data-wp-interactive` and no interactive ancestor) only accepts `replace` with exactly one `data-wp-interactive` element, ignoring whitespace and comments. A matching `data-wp-key` keeps its element and client state. To insert beside an island, or to replace it with other markup, target its parent element. A router region that the router attaches to a parent alongside other regions cannot be replaced on its own; target the parent instead.
 - **The content of a [`data-wp-html`](#wp-html) element.** The directive owns it, so a container inside it is rejected, and so are `append`, `prepend` and `inner` on the element itself.
+- **The children of a [`data-wp-text`](#wp-text) element.** The directive replaces them on every render, so `append`, `prepend` and `inner` on the element are rejected.
 - **The items of a [`data-wp-each`](#wp-each) list.** The list renders them from its template, so every operation on an item or inside one is rejected. Update the list's state instead.
 
 `renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server.

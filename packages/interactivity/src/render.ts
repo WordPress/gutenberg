@@ -224,10 +224,15 @@ const spliceIntoTree = (
 		const target = path[ path.length - 1 ];
 		// `toVdom` gives an element whose children `data-wp-html` owns
 		// `dangerouslySetInnerHTML` instead of child vnodes, so Preact would
-		// ignore spliced children.
-		if ( target.props?.dangerouslySetInnerHTML ) {
+		// ignore spliced children. `data-wp-text` replaces the children on
+		// every render, and only applies the attribute without a suffix or
+		// unique ID.
+		if (
+			target.props?.dangerouslySetInnerHTML ||
+			container.hasAttribute( 'data-wp-text' )
+		) {
 			warn(
-				'renderHTML(): the container is inside content owned by data-wp-html, which renderHTML cannot change. Use a container outside it, or update the value data-wp-html reads.'
+				'renderHTML(): the container is inside content owned by data-wp-html or data-wp-text, which renderHTML cannot change. Use a container outside it, or update the value the directive reads.'
 			);
 			return false;
 		}
@@ -364,8 +369,9 @@ const spliceIntoTree = (
  * replace it with other markup, target its parent.
  * Router regions ARE supported — the region signal is written
  * through from the spliced tree. Unsupported (warn + no-op): items of a
- * `data-wp-each` list and their content, `<template>` elements, and the
- * content of a `data-wp-html` element.
+ * `data-wp-each` list and their content, `<template>` elements, the
+ * content of a `data-wp-html` element, and the children of a `data-wp-text`
+ * element.
  *
  * List identity uses explicit `data-wp-key` attributes across hydration,
  * insertion and navigation. An `id` is not a key. In every mode except
