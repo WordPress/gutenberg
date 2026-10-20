@@ -1504,3 +1504,66 @@ describe( 'renderHTML with inline event handler attributes', () => {
 		expect( feed ).toBeEmptyDOMElement();
 	} );
 } );
+
+describe( 'renderHTML below elements with directives', () => {
+	const PATH_NS = 'test/tree-first/path-directives';
+	const { state: pathState } = store( PATH_NS, {
+		state: { clicks: 0, color: 'red' },
+		actions: {
+			click() {
+				pathState.clicks += 1;
+			},
+		},
+	} );
+
+	const setupPath = async ( html: string ) => {
+		document.body.innerHTML = `<div data-wp-interactive="${ PATH_NS }">${ html }</div>`;
+		pathState.clicks = 0;
+		pathState.color = 'red';
+		await hydrateRegions();
+		await flush();
+	};
+
+	it( 'runs a data-wp-on handler on the container once per event after appends', async () => {
+		await setupPath(
+			'<ul data-testid="list" data-wp-on--click="actions.click"></ul>'
+		);
+		renderHTML( '[data-testid="list"]', '<li>a</li>' );
+		await flush();
+		renderHTML( '[data-testid="list"]', '<li>b</li>' );
+		await flush();
+
+		document
+			.querySelector< HTMLElement >( '[data-testid="list"]' )!
+			.click();
+		expect( pathState.clicks ).toBe( 1 );
+	} );
+
+	it( 'runs a delegating ancestor data-wp-on handler once per event', async () => {
+		await setupPath(
+			'<section data-wp-on--click="actions.click"><ul data-testid="list"></ul></section>'
+		);
+		renderHTML( '[data-testid="list"]', '<li data-testid="item">a</li>' );
+		await flush();
+
+		document
+			.querySelector< HTMLElement >( '[data-testid="item"]' )!
+			.click();
+		expect( pathState.clicks ).toBe( 1 );
+	} );
+
+	it( 'keeps applying an ancestor data-wp-style after a splice', async () => {
+		await setupPath(
+			'<section data-testid="box" data-wp-style--color="state.color"><ul data-testid="list"></ul></section>'
+		);
+		const box = document.querySelector< HTMLElement >(
+			'[data-testid="box"]'
+		)!;
+		renderHTML( '[data-testid="list"]', '<li>a</li>' );
+		await flush();
+
+		pathState.color = 'blue';
+		await flush();
+		expect( box ).toHaveStyle( { color: 'rgb(0, 0, 255)' } );
+	} );
+} );
