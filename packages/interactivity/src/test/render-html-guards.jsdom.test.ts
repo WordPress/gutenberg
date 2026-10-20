@@ -49,3 +49,24 @@ it.each( [
 	expect( renderHTML( '#slot', '<b>new</b>' ) ).toBe( true );
 	expect( document.querySelector( '#slot' ) ).toHaveTextContent( 'new' );
 } );
+
+it.each( [ 'data-wp-text="state.label"', 'data-wp-html="state.html"' ] )(
+	'allows replacing the owner of %s itself',
+	async ( attribute ) => {
+		const namespace = `test/render-html-owner-${ attribute[ 9 ] }`;
+		store( namespace, {
+			state: { label: 'owned', html: null },
+		} );
+		document.body.innerHTML = `<section data-wp-interactive="${ namespace }"><div id="owner" ${ attribute }>owned</div></section>`;
+		await hydrateRegions();
+		expect(
+			renderHTML( '#owner', '<p id="replacement">new</p>', {
+				mode: 'replace',
+			} )
+		).toBe( true );
+		expect( document.querySelector( '#owner' ) ).toBeNull();
+		expect( document.querySelector( '#replacement' ) ).toHaveTextContent(
+			'new'
+		);
+	}
+);
