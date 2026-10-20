@@ -1,5 +1,4 @@
 import {
-	cloneElement,
 	h,
 	render,
 	type ComponentChild,
@@ -18,6 +17,12 @@ import {
 } from './hydration';
 import { getRegionId, updateRegion } from './directives/router-region';
 import { warn } from './utils';
+import {
+	getRenderedChildren,
+	getRenderedRoot,
+	findPathToElement,
+	rebuildPathNode,
+} from './render-tree';
 
 /**
  * Tree-first dynamic content rendering.
@@ -34,121 +39,12 @@ import { warn } from './utils';
 export type RenderHTMLMode =
 	'append' | 'prepend' | 'before' | 'after' | 'inner' | 'replace';
 
-// Preact internal property accessor: `__k` is a vnode's rendered children
-// (`__e`, read in getPathTo, is its DOM node). These are private Preact
-// fields, so a Preact upgrade must re-run render-tree-first and
-// island-root-operations, and the router's router-fragments and
-// router-replacement-cache tests.
-const vdomChildren = ( vnode: any ): any[] => vnode?.__k ?? [];
-
-// A rendered container (fragment) stores Preact's root Fragment vnode on the
-// same property, and that Fragment always has exactly one child: the island's
-// vnode, or a Fragment for the array of regions the router attaches to one
-// parent.
-const getTreeRoot = ( fragment: any ): any => fragment?.__k?.__k?.[ 0 ] ?? null;
-
 // Synthetic-key counter (see spliceIntoTree): monotonically increasing so
 // successive splices never collide. The prefix is chosen to avoid collisions
 // with the `data-wp-key` values callers normally use; explicit keys are
 // caller-owned and are not checked against it.
 let syntheticKeyId = 0;
 const syntheticKeyPrefix = 'wpiapi-synthetic-';
-
-/**
- * Finds the path of vnodes from the tree root down to the vnode that
- * rendered `target` (root → container, inclusive) by walking the current
- * rendered tree. Element vnodes are only entered when their DOM node is an
- * ancestor of `target`; component vnodes (Directives, Provider, Fragment)
- * have no DOM node of their own and are always entered, so a wide branch of
- * wrappers is visited in full. Nothing is recorded during regular renders.
- *
- * Because the walk starts at the current root, an element that is in the
- * DOM but not in the tree (e.g. removed by a splice and re-inserted with
- * raw DOM calls) is never found.
- *
- * @param root   The tree root vnode (the island vnode).
- * @param target The container element.
- * @return The path of vnodes from the root to the container, or `null`.
- */
-const getPathTo = ( root: any, target: Element ): any[] | null => {
-	const ancestors = new Set< Node >();
-	for ( let node: Node | null = target; node; node = node.parentNode ) {
-		ancestors.add( node );
-	}
-	const reversed: any[] = [];
-	const walk = ( vnode: any ): boolean => {
-		if ( typeof vnode.type === 'string' ) {
-			if ( vnode.__e === target ) {
-				reversed.push( vnode );
-				return true;
-			}
-			if ( ! ancestors.has( vnode.__e ) ) {
-				return false;
-			}
-		} else if ( typeof vnode.type !== 'function' ) {
-			// Text vnodes.
-			return false;
-		}
-		for ( const child of vdomChildren( vnode ) ) {
-			if ( child && walk( child ) ) {
-				reversed.push( vnode );
-				return true;
-			}
-		}
-		return false;
-	};
-	return walk( root ) ? reversed.reverse() : null;
-};
-
-/**
- * Rebuilds a vnode on the path to the insertion point.
- *
- * - `Directives` wrappers: recreated with the rebuilt element as their
- *   `element` prop — re-running the component re-wraps it in the directive /
- *   Provider chain, propagating the change.
- * - Elements and other components (only transparent pass-through wrappers
- *   such as `Provider` or `Fragment` are expected): recreated with the
- *   rebuilt vnode in place of the original one among their children.
- *
- * @param pathNode     The vnode to rebuild.
- * @param child        The rebuilt vnode occupying this node's child slot.
- * @param childVNode   The ORIGINAL vnode at that slot (to locate its index —
- *                     siblings must survive the rebuild).
- * @param chainElement The rebuild of the deepest string vnode in this node's
- *                     rendered chain (the `element` prop for Directives).
- * @return The rebuilt vnode.
- */
-const rebuildPathNode = (
-	pathNode: any,
-	child: any,
-	childVNode: any,
-	chainElement: any
-): any => {
-	// The key must be carried over explicitly (preact reads it only from
-	// props.key, and the original key lives on the vnode itself, not in
-	// props): a keyed node on the path that loses its key cannot match the
-	// old keyed vnode, so it would remount — re-running its data-wp-init
-	// and resetting its context.
-	const propsWithKey = { ...pathNode.props, key: pathNode.key };
-	if ( pathNode.type === Directives ) {
-		// Rebuild from the element the wrapper was created with, not from the
-		// rendered one: directives mutate the rendered element's props (`on`
-		// chains onto an existing handler, `style` writes into the object), so
-		// reusing them would stack handlers and freeze style updates.
-		return h( Directives, {
-			...propsWithKey,
-			element: cloneElement( pathNode.props.element, {
-				children: chainElement.props.children,
-			} ),
-		} );
-	}
-	// Replace only the child slot occupied by the rebuilt vnode: the node's
-	// siblings must survive the rebuild.
-	const children = vdomChildren( pathNode ).map( ( previousChild ) =>
-		previousChild === childVNode ? child : previousChild
-	);
-	return h( pathNode.type, { ...propsWithKey, children } );
-};
 
 /**
  * Locates (and if needed hydrates) the island tree, then splices the new
@@ -190,23 +86,23 @@ const spliceIntoTree = (
 	}
 
 	const fragment = getRegionRootFragment( [ island ] ) as any;
-	let treeRoot = getTreeRoot( fragment );
-	if ( ! treeRoot ) {
+	let root = getRenderedRoot( fragment );
+	if ( ! root ) {
 		// The island has no tree yet (not hydrated): adopt the existing DOM —
 		// the only sanctioned adoption path, a fragment's first render. Going
 		// through `hydrateRegion` marks the island as hydrated, so
 		// `hydrateRegions` skips it instead of hydrating it a second time.
 		hydrateRegion( island );
-		treeRoot = getTreeRoot( fragment );
+		root = getRenderedRoot( fragment );
 	}
-	if ( ! treeRoot ) {
+	if ( ! root ) {
 		warn(
 			'renderHTML(): the island tree could not be found. Is the island hydrated?'
 		);
 		return false;
 	}
 
-	const path = getPathTo( treeRoot, container );
+	const path = findPathToElement( root, container );
 	if ( ! path || path.length === 0 ) {
 		warn(
 			'renderHTML(): the container could not be located in the island tree. Is it inside a data-wp-each list, a template, or content owned by data-wp-html?'
@@ -277,7 +173,7 @@ const spliceIntoTree = (
 			);
 			return false;
 		}
-		const count = vdomChildren( path[ parentIdx ] ).length;
+		const count = getRenderedChildren( path[ parentIdx ] ).length;
 		start = mode === 'append' ? count : 0;
 		deleteCount = mode === 'inner' ? count : 0;
 	} else {
@@ -320,7 +216,7 @@ const spliceIntoTree = (
 			);
 			return false;
 		}
-		const idx = vdomChildren( path[ parentIdx ] ).indexOf(
+		const idx = getRenderedChildren( path[ parentIdx ] ).indexOf(
 			path[ anchorIdx ]
 		);
 		start = mode === 'after' ? idx + 1 : idx;
@@ -328,7 +224,7 @@ const spliceIntoTree = (
 	}
 
 	const parent = path[ parentIdx ];
-	const children = [ ...vdomChildren( parent ) ];
+	const children: ComponentChild[] = [ ...getRenderedChildren( parent ) ];
 	children.splice( start, deleteCount, ...newVdoms );
 	let current = h( parent.type, {
 		...parent.props,
@@ -357,12 +253,19 @@ const spliceIntoTree = (
 				updateRegion( regionId, current );
 			}
 		}
-		current = rebuildPathNode(
+		const rebuilt = rebuildPathNode(
 			path[ i ],
 			current,
 			path[ i + 1 ],
 			chainElement
 		);
+		if ( ! rebuilt ) {
+			warn(
+				'renderHTML(): the container’s renderer does not support this operation.'
+			);
+			return false;
+		}
+		current = rebuilt;
 		if ( typeof path[ i ].type === 'string' ) {
 			chainElement = current;
 		}

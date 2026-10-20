@@ -116,7 +116,8 @@ interface DirectivesProps {
 }
 
 // Main context.
-const context = createContext< any >( {
+// Main context. Exported so `render-tree.ts` can check a wrapper's type.
+export const directiveContext = createContext< any >( {
 	client: Object.create( null ),
 	server: Object.create( null ),
 } );
@@ -390,7 +391,7 @@ export const Directives = ( {
 	// element ref, state and props.
 	const scope = useRef< Scope >( {} as Scope ).current;
 	scope.evaluate = useCallback( getEvaluate( { scope } ), [] );
-	const { client, server } = useContext( context );
+	const { client, server } = useContext( directiveContext );
 	scope.context = client;
 	scope.serverContext = server;
 	/* eslint-disable react-hooks/rules-of-hooks */
@@ -419,7 +420,7 @@ export const Directives = ( {
 		directives,
 		props,
 		element,
-		context,
+		context: directiveContext,
 		evaluate: scope.evaluate,
 	};
 
