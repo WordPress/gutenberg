@@ -257,6 +257,16 @@ describe( 'renderHTML (tree-first)', () => {
 		expect( console ).toHaveWarned();
 	} );
 
+	it( 'rejects unsupported modes without requiring debug logging', async () => {
+		await setup( '<div data-testid="feed">keep</div>' );
+		const target = document.querySelector( '[data-testid="feed"]' )!;
+		const options = { mode: 'outer' };
+		// @ts-expect-error JavaScript callers can pass an unsupported mode.
+		const accepted = renderHTML( target, '<p>new</p>', options );
+		expect( accepted ).toBe( false );
+		expect( target ).toHaveTextContent( 'keep' );
+	} );
+
 	it( 'renders into a container with its own data-wp-interactive (new island)', async () => {
 		document.body.innerHTML = `
 			<div data-wp-interactive="${ NS }" data-testid="widget"></div>
