@@ -2,18 +2,17 @@ import type { Page } from '@playwright/test';
 import { test, expect } from './fixtures';
 
 // How the feed cards are identified in the list markup. The same journey
-// runs for every variant: `data-wp-key`, `id` only, or neither (`none`).
-// The `id`/`none` variants are EXPECTED failures: only `data-wp-key`
-// survives router navigation.
+// runs for each variant: `data-wp-key`, or no key (`none`). The `none`
+// variant is an EXPECTED failure: only `data-wp-key` survives router
+// navigation. An `id` is not a key, so an `id`-only card behaves as `none`.
 //
 // Why the split: `data-wp-key` is read into `vnode.key` at PARSE time
 // (the `options.vnode` hook in hooks.tsx), so keyed cards are keyed in the
 // tree from hydration AND in the router's re-parse of fetched regions —
 // keys never match across a navigation, so keyed cards remount fresh (init
-// re-runs, context resets). An `id` is not a key, so `id`-only and unkeyed
-// cards are matched by position on navigation and reused (state
-// preserved, no re-init).
-const identities = [ 'data-wp-key', 'id', 'none' ];
+// re-runs, context resets). Unkeyed cards are matched by position on
+// navigation and reused (state preserved, no re-init).
+const identities = [ 'data-wp-key', 'none' ];
 
 // The journey itself, shared by every identity variant: like a post, load
 // more (append), create a post (prepend), switch filters (router region
@@ -236,11 +235,11 @@ test.describe( 'activity feed', () => {
 			// eslint-disable-next-line playwright/expect-expect
 			test( 'a user browses the feed end to end', async ( { page } ) => {
 				// Only `data-wp-key` survives router navigation: unkeyed
-				// cards (id or none) are reused positionally by the router,
-				// so their init never re-runs and their context carries
-				// over (state preservation). These variants are
-				// EXPECTED failures demonstrating that limitation; if they
-				// ever pass, the limitation is gone.
+				// cards are reused positionally by the router, so their
+				// init never re-runs and their context carries over (state
+				// preservation). This variant is an EXPECTED failure
+				// demonstrating that limitation; if it ever passes, the
+				// limitation is gone.
 				test.fail(
 					identity !== 'data-wp-key',
 					'router navigation does not remount unkeyed cards'

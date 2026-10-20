@@ -744,13 +744,13 @@ const keyedNested = (
 	childLabel: string
 ) =>
 	`<div data-wp-key="${ key }" data-wp-context='{ "id": "${ id }" }' data-wp-init="actions.initItem">${ label }<span data-wp-context='{ "id": "${ childId }" }' data-wp-init="actions.initItem">${ childLabel }</span></div>`;
-const idNested = (
+const unkeyedNested = (
 	id: string,
 	label: string,
 	childId: string,
 	childLabel: string
 ) =>
-	`<div id="${ id }" data-wp-context='{ "id": "${ id }" }' data-wp-init="actions.initItem">${ label }<span data-wp-context='{ "id": "${ childId }" }' data-wp-init="actions.initItem">${ childLabel }</span></div>`;
+	`<div data-wp-context='{ "id": "${ id }" }' data-wp-init="actions.initItem">${ label }<span data-wp-context='{ "id": "${ childId }" }' data-wp-init="actions.initItem">${ childLabel }</span></div>`;
 
 describe( 'data-wp-key and list identity across modes', () => {
 	// Preact reconciles a position by KEY when keys are present and by INDEX
@@ -1013,7 +1013,7 @@ describe( 'data-wp-key and list identity across modes', () => {
 // parses, and a key distinguishes, it does not merge). They pin the gaps so
 // a change in behavior is noticed, not so the behavior is endorsed.
 describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavior', () => {
-	for ( const identity of [ 'data-wp-key', 'id', 'none' ] ) {
+	for ( const identity of [ 'data-wp-key', 'none' ] ) {
 		it( `${ identity } refresh has the documented context, init and focus lifetime`, async () => {
 			const attribute = identity === 'none' ? '' : `${ identity }="card"`;
 			const markup = ( count: number ) =>
@@ -1128,27 +1128,6 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 		expect( state.initCounts.a ).toBe( 2 );
 	} );
 
-	it( 'prepend gives id-only content a synthetic key and preserves existing items', async () => {
-		await setup( `${ idItem( 'a', 'a' ) }${ idItem( 'b', 'b' ) }` );
-		const feed = document.querySelector( '[data-wp-interactive]' )!;
-		const aEl = feed.children[ 0 ];
-		const bEl = feed.children[ 1 ];
-
-		renderHTML( feed, idItem( 'new', 'new' ), { mode: 'prepend' } );
-		await flush();
-
-		// The synthetic key distinguishes the new item from existing positions.
-		expect( [ ...feed.children ].map( ( c ) => c.textContent ) ).toEqual( [
-			'new',
-			'a',
-			'b',
-		] );
-		expect( feed.children[ 0 ]?.textContent ).toBe( 'new' );
-		expect( feed.children[ 1 ] ).toBe( aEl );
-		expect( feed.children[ 2 ] ).toBe( bEl );
-		expect( state.initCounts ).toEqual( { new: 1, a: 1, b: 1 } );
-	} );
-
 	it( 'id-only items remount on inner refresh regardless of how they were inserted', async () => {
 		await setup( `${ idItem( 'a', 'a' ) }${ idItem( 'b', 'b' ) }` );
 		await flush();
@@ -1178,94 +1157,52 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 		expect( state.initCounts ).toEqual( { a: 2, b: 2, x: 2 } );
 	} );
 
-	it( 'a duplicate delivery with the same id renders a separate item', async () => {
-		await setup( `${ idItem( 'a', 'a' ) }${ idItem( 'b', 'b' ) }` );
-		await flush();
-		const feed = document.querySelector( '[data-wp-interactive]' )!;
-		renderHTML( feed, idItem( 'x', 'x' ), { mode: 'prepend' } );
-		await flush();
-
-		// Each delivery receives its own synthetic key; ids do not deduplicate.
-		renderHTML( feed, idItem( 'x', 'x' ), { mode: 'prepend' } );
-		await flush();
-
-		expect( feed.children.length ).toBe( 4 );
-		expect( [ ...feed.children ].map( ( c ) => c.textContent ) ).toEqual( [
-			'x',
-			'x',
-			'a',
-			'b',
-		] );
-		expect( state.initCounts ).toEqual( { a: 1, b: 1, x: 2 } );
-	} );
-
-	it( 'mixed tags (data-wp-key, id, synthetic) coexist in one list with identity preserved', async () => {
+	it( 'keyed and unkeyed items coexist in one list with identity preserved', async () => {
 		await setup(
 			`${ item( 'a', 'a', 'a' ) }` + // data-wp-key → key 'a'
-				`${ idItem( 'b', 'b' ) }` + // id only → no key in tree
-				`${ unkeyedItem( 'c', 'c' ) }` // neither → no key in tree
+				`${ unkeyedItem( 'c', 'c' ) }` // no key in tree
 		);
 		await flush();
 		const feed = document.querySelector( '[data-wp-interactive]' )!;
 		const aEl = feed.children[ 0 ];
-		const bEl = feed.children[ 1 ];
-		const cEl = feed.children[ 2 ];
+		const cEl = feed.children[ 1 ];
 
-		// Prepend one item of each tag type (data-wp-key / id only →
-		// synthetic / neither → synthetic). The mixed key types must not collide
-		// or absorb each other: preact 10.29 matches key-to-key
-		// (null==null for unkeyed), so distinct tags coexist.
+		// Prepend an unkeyed item (synthetic key) and a keyed one. The mixed
+		// key types must not collide or absorb each other: preact 10.29
+		// matches key-to-key (null==null for unkeyed), so they coexist.
 		renderHTML( feed, unkeyedItem( 'd', 'd' ), { mode: 'prepend' } );
-		renderHTML( feed, idItem( 'e', 'e' ), { mode: 'prepend' } );
 		renderHTML( feed, item( 'f', 'f', 'f' ), { mode: 'prepend' } );
 		await flush();
 
 		expect( [ ...feed.children ].map( ( c ) => c.textContent ) ).toEqual( [
 			'f',
-			'e',
 			'd',
 			'a',
-			'b',
 			'c',
 		] );
-		expect( feed.children[ 3 ] ).toBe( aEl );
-		expect( feed.children[ 4 ] ).toBe( bEl );
-		expect( feed.children[ 5 ] ).toBe( cEl );
-		expect( state.initCounts ).toEqual( {
-			a: 1,
-			b: 1,
-			c: 1,
-			d: 1,
-			e: 1,
-			f: 1,
-		} );
+		expect( feed.children[ 2 ] ).toBe( aEl );
+		expect( feed.children[ 3 ] ).toBe( cEl );
+		expect( state.initCounts ).toEqual( { a: 1, c: 1, d: 1, f: 1 } );
 	} );
 
-	it( 'mixed-tag refresh retains only explicit data-wp-key identity', async () => {
-		await setup(
-			`${ item( 'a', 'a', 'a' ) }` + // data-wp-key → key 'a' in tree
-				`${ idItem( 'b', 'b' ) }` // An id does not declare identity.
-		);
+	it( 'mixed refresh retains only explicit data-wp-key identity', async () => {
+		await setup( `${ item( 'a', 'a', 'a' ) }${ unkeyedItem( 'b', 'b' ) }` );
 		await flush();
 		const feed = document.querySelector( '[data-wp-interactive]' )!;
 		const aEl = feed.children[ 0 ];
 		const bEl = feed.children[ 1 ];
-
-		// Both unkeyed insertions receive synthetic keys.
-		renderHTML( feed, idItem( 'e', 'e' ), { mode: 'prepend' } );
 		renderHTML( feed, unkeyedItem( 'd', 'd' ), { mode: 'prepend' } );
 		await flush();
-		const eEl = feed.children[ 1 ];
+		const dEl = feed.children[ 0 ];
 
-		// Server re-fetch of the same four entities, same order.
-		// Refresh via inner.
+		// Server re-fetch of the same three entities, same order, via inner.
 		renderHTML(
 			feed,
-			`${ unkeyedItem( 'd', 'd' ) }${ idItem( 'e', 'e' ) }${ item(
+			`${ unkeyedItem( 'd', 'd' ) }${ item(
 				'a',
 				'a',
 				'a'
-			) }${ idItem( 'b', 'b' ) }`,
+			) }${ unkeyedItem( 'b', 'b' ) }`,
 			{ mode: 'inner' }
 		);
 		await flush();
@@ -1273,20 +1210,13 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 		// Only the explicit key matches across parses. Other items mount fresh.
 		expect( [ ...feed.children ].map( ( c ) => c.textContent ) ).toEqual( [
 			'd',
-			'e',
 			'a',
 			'b',
 		] );
-		expect( feed.children[ 0 ] ).not.toBe( bEl ); // d' mounted fresh
-		expect( feed.children[ 1 ] ).not.toBe( eEl ); // e' mounted fresh
-		expect( feed.children[ 2 ] ).toBe( aEl ); // a' reused a's element
-		expect( feed.children[ 3 ] ).not.toBe( bEl ); // b' mounted fresh
-		expect( state.initCounts ).toEqual( {
-			a: 1,
-			b: 2,
-			d: 2,
-			e: 2,
-		} );
+		expect( feed.children[ 0 ] ).not.toBe( dEl );
+		expect( feed.children[ 1 ] ).toBe( aEl );
+		expect( feed.children[ 2 ] ).not.toBe( bEl );
+		expect( state.initCounts ).toEqual( { a: 1, b: 2, d: 2 } );
 	} );
 
 	it( 'splicing into a data-wp-key SSR item keeps its identity and nested content (no re-init)', async () => {
@@ -1328,10 +1258,10 @@ describe( 'explicit and synthetic keys: cross-splice, refresh, and dedup behavio
 		} );
 	} );
 
-	it( 'splicing into a synthetic-keyed item with an id keeps its identity and nested content', async () => {
+	it( 'splicing into a synthetic-keyed item keeps its identity and nested content', async () => {
 		await setup( '<div data-testid="feed"></div>' );
 		const feed = document.querySelector( '[data-testid="feed"]' )!;
-		renderHTML( feed, idNested( 'a', 'a', 'a-child', 'ac' ), {
+		renderHTML( feed, unkeyedNested( 'a', 'a', 'a-child', 'ac' ), {
 			mode: 'prepend',
 		} );
 		await flush();
