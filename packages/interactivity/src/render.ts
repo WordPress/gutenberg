@@ -220,7 +220,8 @@ const spliceIntoTree = (
 		path.some(
 			( node ) =>
 				node.type === Directives &&
-				( node.props.directives?.each ||
+				( ( node.props.type === 'template' &&
+					node.props.directives?.each ) ||
 					node.props.directives?.[ 'each-child' ] )
 		)
 	) {
@@ -243,7 +244,8 @@ const spliceIntoTree = (
 					node.type === Directives &&
 					node.props.directives?.text?.some(
 						( entry ) =>
-							isDefaultDirectiveSuffix( entry ) && ! entry.uniqueId
+							isDefaultDirectiveSuffix( entry ) &&
+							! entry.uniqueId
 					)
 			)
 		) {
@@ -401,9 +403,14 @@ export function renderHTML(
 	} = {}
 ): boolean {
 	if (
-		! [ 'append', 'prepend', 'before', 'after', 'inner', 'replace' ].includes(
-			mode
-		)
+		! [
+			'append',
+			'prepend',
+			'before',
+			'after',
+			'inner',
+			'replace',
+		].includes( mode )
 	) {
 		warn(
 			'renderHTML(): unsupported mode. Use append, prepend, before, after, inner or replace.'
