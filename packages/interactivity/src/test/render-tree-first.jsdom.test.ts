@@ -1486,3 +1486,21 @@ describe( 'renderHTML into a disconnected container', () => {
 		expect( renderHTML( feed, '<span>late</span>' ) ).toBe( false );
 	} );
 } );
+
+describe( 'renderHTML with inline event handler attributes', () => {
+	it.each( [
+		'<button onclick="void 0">top level</button>',
+		'<p><img src="" onerror="void 0"></p>',
+	] )( 'rejects %s without rendering it', async ( html ) => {
+		await setup( '<div data-testid="feed"></div>' );
+		const feed = document.querySelector( '[data-testid="feed"]' )!;
+
+		let result: boolean | undefined;
+		expect( () => {
+			result = renderHTML( feed, html );
+		} ).not.toThrow();
+		await flush();
+		expect( result ).toBe( false );
+		expect( feed ).toBeEmptyDOMElement();
+	} );
+} );
