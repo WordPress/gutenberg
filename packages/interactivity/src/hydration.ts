@@ -53,21 +53,16 @@ const hydratedRegions = new WeakSet< Element >();
  *
  * @param node The island element.
  * @param vdom The island's vDOM, if already computed.
- * @return Whether the island was hydrated by this call.
  */
-export const hydrateRegion = (
-	node: Element,
-	vdom?: ComponentChild
-): boolean => {
+export const hydrateRegion = ( node: Element, vdom?: ComponentChild ) => {
 	if ( ! canHydrate( node ) ) {
-		return false;
+		return;
 	}
 	hydratedRegions.add( node );
 	const fragment = getRegionRootFragment( node );
 	const regionVdom = vdom ?? toVdom( node );
 	initialVdom.set( node, regionVdom );
 	hydrate( regionVdom, fragment );
-	return true;
 };
 
 /**

@@ -25,7 +25,8 @@ import { warn } from './utils';
  * copies the child arrays along that path.
  */
 
-type Mode = 'append' | 'prepend' | 'before' | 'after' | 'inner' | 'replace';
+export type RenderHTMLMode =
+	'append' | 'prepend' | 'before' | 'after' | 'inner' | 'replace';
 
 // Preact internal property accessor: `__k` is a vnode's rendered children
 // (`__e`, read in getPathTo, is its DOM node). These are private Preact
@@ -34,34 +35,17 @@ type Mode = 'append' | 'prepend' | 'before' | 'after' | 'inner' | 'replace';
 // router-replacement-cache tests.
 const vdomChildren = ( vnode: any ): any[] => vnode?.__k ?? [];
 
-// A rendered container (fragment) stores its tree as a single Fragment vnode
-// on the same property names — NOT as an array.
-const getFragmentRoot = ( fragment: any ): any => fragment?.__k ?? null;
+// A rendered container (fragment) stores Preact's root Fragment vnode on the
+// same property, and that Fragment always has exactly one child: the island's
+// vnode, or a Fragment for the array of regions the router attaches to one
+// parent.
+const getTreeRoot = ( fragment: any ): any => fragment?.__k?.__k?.[ 0 ] ?? null;
 
 // Synthetic-key counter (see spliceIntoTree): monotonically increasing so
 // successive splices never collide; the prefix is reserved so user
 // `data-wp-key` values can never collide with it.
 let syntheticKeyId = 0;
 const syntheticKeyPrefix = 'wpiapi-synthetic-';
-
-// Assigns a key fallback to a top-level vnode being spliced in: a user
-// `data-wp-key` (already on `vnode.key`) wins, then — when allowed — a unique
-// synthetic key so the new item
-// mounts fresh instead of being absorbed into the existing item at its
-// index. Absorbing it would swallow the new item's data-wp-init, re-run an
-// existing item's, and keep the existing item's client context, because
-// data-wp-context merges new values without overwriting existing keys.
-const applyKeyFallback = ( vnode: any, allowSynthetic: boolean ): void => {
-	// Nullish on purpose: preact vnodes may carry key null (no key) or
-	// undefined.
-	// eslint-disable-next-line eqeqeq
-	if ( vnode.key != null ) {
-		return;
-	}
-	if ( allowSynthetic ) {
-		vnode.key = syntheticKeyPrefix + ( syntheticKeyId += 1 );
-	}
-};
 
 /**
  * Finds the path of vnodes from the tree root down to the vnode that
@@ -112,12 +96,12 @@ const getPathTo = ( root: any, target: Element ): any[] | null => {
 /**
  * Rebuilds a vnode on the path to the insertion point.
  *
- * - String (element) vnodes: recreated with the new children array.
  * - `Directives` wrappers: recreated with the rebuilt element as their
  *   `element` prop — re-running the component re-wraps it in the directive /
  *   Provider chain, propagating the change.
- * - Other components: rebuilt with `children` (best effort — only
- *   transparent pass-through wrappers like `Provider` are expected).
+ * - Elements and other components (only transparent pass-through wrappers
+ *   such as `Provider` or `Fragment` are expected): recreated with the
+ *   rebuilt vnode in place of the original one among their children.
  *
  * @param pathNode     The vnode to rebuild.
  * @param child        The rebuilt vnode occupying this node's child slot.
@@ -139,24 +123,11 @@ const rebuildPathNode = (
 	// old keyed vnode, so it would remount — re-running its data-wp-init
 	// and resetting its context.
 	const propsWithKey = { ...pathNode.props, key: pathNode.key };
-	if ( typeof pathNode.type === 'string' ) {
-		const oldChildren = vdomChildren( pathNode );
-		const idx = oldChildren.indexOf( childVNode );
-		const newChildren = [ ...oldChildren ];
-		if ( idx !== -1 ) {
-			// Replace only the child slot occupied by the rebuilt vnode —
-			// the node's siblings must survive the rebuild.
-			newChildren[ idx ] = child;
-		} else {
-			// Should not happen (the path child is always a rendered child);
-			// fall back to appending.
-			newChildren.push( child );
-		}
-		return h( pathNode.type, { ...propsWithKey, children: newChildren } );
-	}
 	if ( pathNode.type === Directives ) {
 		return h( Directives, { ...propsWithKey, element: chainElement } );
 	}
+	// Replace only the child slot occupied by the rebuilt vnode: the node's
+	// siblings must survive the rebuild.
 	const children = vdomChildren( pathNode ).map( ( previousChild ) =>
 		previousChild === childVNode ? child : previousChild
 	);
@@ -177,7 +148,7 @@ const rebuildPathNode = (
 const spliceIntoTree = (
 	island: Element,
 	container: Element,
-	mode: Mode,
+	mode: RenderHTMLMode,
 	newVdoms: ComponentChild[]
 ): boolean => {
 	// Key the new top-level vnodes (the direct children of the container).
@@ -188,36 +159,37 @@ const spliceIntoTree = (
 	// keep the old item's state, client context and init. Only `append`
 	// needs no synthetic key: its new items land after every existing one.
 	// Text nodes are plain strings and are skipped.
-	const allowSynthetic = mode !== 'append';
-	for ( const vdom of newVdoms ) {
-		if ( ! vdom || typeof vdom !== 'object' ) {
-			continue;
+	// Absorbing a new item into an existing one would swallow the new item's
+	// data-wp-init, re-run the existing item's, and keep its client context,
+	// because data-wp-context merges new values without overwriting
+	// existing keys.
+	if ( mode !== 'append' ) {
+		for ( const vdom of newVdoms as any[] ) {
+			// Nullish on purpose: vnodes carry a `null` or `undefined` key.
+			// eslint-disable-next-line eqeqeq
+			if ( vdom && typeof vdom === 'object' && vdom.key == null ) {
+				vdom.key = syntheticKeyPrefix + ( syntheticKeyId += 1 );
+			}
 		}
-		applyKeyFallback( vdom as any, allowSynthetic );
 	}
 
 	const fragment = getRegionRootFragment( [ island ] ) as any;
-	let root = getFragmentRoot( fragment );
-	if ( ! root ) {
+	let treeRoot = getTreeRoot( fragment );
+	if ( ! treeRoot ) {
 		// The island has no tree yet (not hydrated): adopt the existing DOM —
 		// the only sanctioned adoption path, a fragment's first render. Going
 		// through `hydrateRegion` marks the island as hydrated, so
 		// `hydrateRegions` skips it instead of hydrating it a second time.
 		hydrateRegion( island );
-		root = getFragmentRoot( fragment );
+		treeRoot = getTreeRoot( fragment );
 	}
-	if ( ! root ) {
+	if ( ! treeRoot ) {
 		warn(
 			'renderHTML(): the island tree could not be found. Is the island hydrated?'
 		);
 		return false;
 	}
 
-	// Unwrap Preact's artificial Fragment when it has one child. A fragment
-	// with several roots, such as router regions attached to one parent,
-	// keeps its wrapper in the path so rebuilding preserves siblings.
-	const rootChildren = vdomChildren( root );
-	const treeRoot = rootChildren.length === 1 ? rootChildren[ 0 ] : root;
 	const path = getPathTo( treeRoot, container );
 	if ( ! path || path.length === 0 ) {
 		warn(
@@ -422,7 +394,7 @@ export function renderHTML(
 	{
 		mode = 'append',
 	}: {
-		mode?: Mode;
+		mode?: RenderHTMLMode;
 	} = {}
 ): boolean {
 	// Resolve a CSS selector to its element, if one was passed.
@@ -494,7 +466,7 @@ export function renderHTML(
 		// The mode name IS the native DOM insertion method, except `inner`
 		// (`replaceChildren`) and `replace` (`replaceWith`).
 		const placementMethod: Record<
-			Mode,
+			RenderHTMLMode,
 			| 'append'
 			| 'prepend'
 			| 'before'
