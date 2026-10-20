@@ -16,6 +16,7 @@ const NS = 'test/html-ownership';
 
 store( NS, {
 	state: {
+		text: 'owned text',
 		get html() {
 			return asDangerousHTML( '<i id="applied">applied</i>' );
 		},
@@ -95,4 +96,30 @@ describe( 'renderHTML and data-wp-html child ownership', () => {
 			expect( owner.querySelector( '#inside' ) ).not.toBeNull();
 		}
 	);
+} );
+
+describe( 'renderHTML and data-wp-text child ownership', () => {
+	it.each( [ 'append', 'prepend', 'inner' ] as const )(
+		'rejects %s into an element whose children data-wp-text owns',
+		async ( mode ) => {
+			const owner = await setup( 'data-wp-text="state.text"' );
+			expect( owner.innerHTML ).toBe( 'owned text' );
+
+			expect(
+				renderHTML( owner, '<b id="written">new</b>', { mode } )
+			).toBe( false );
+			await flush();
+			expect( owner.innerHTML ).toBe( 'owned text' );
+		}
+	);
+
+	it( 'still inserts beside an element whose children data-wp-text owns', async () => {
+		const owner = await setup( 'data-wp-text="state.text"' );
+
+		expect(
+			renderHTML( owner, '<b id="beside">new</b>', { mode: 'after' } )
+		).toBe( true );
+		await flush();
+		expect( owner.nextElementSibling?.id ).toBe( 'beside' );
+	} );
 } );
