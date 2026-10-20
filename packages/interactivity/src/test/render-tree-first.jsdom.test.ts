@@ -462,6 +462,90 @@ describe( 'renderHTML (tree-first)', () => {
 		expect( feed?.querySelectorAll( 'li' )[ 1 ]?.textContent ).toBe( 'y' );
 	} );
 
+	describe( 'data-wp-each list items', () => {
+		// The list renders its items from the template on every render, so
+		// markup inserted into or around an item would not stay.
+		const listMarkup = ( serverItems: boolean ) =>
+			'<ul data-testid="list"><template data-wp-each="state.items"><li data-wp-text="context.item"></li></template>' +
+			( serverItems
+				? `<li data-wp-each-child="${ NS }::state.items">x</li><li data-wp-each-child="${ NS }::state.items">y</li>`
+				: '' ) +
+			'</ul>';
+
+		it.each( [
+			[ 'append', 'a server-rendered', true ],
+			[ 'inner', 'a server-rendered', true ],
+			[ 'after', 'a server-rendered', true ],
+			[ 'replace', 'a server-rendered', true ],
+			[ 'append', 'a template-rendered', false ],
+			[ 'inner', 'a template-rendered', false ],
+			[ 'after', 'a template-rendered', false ],
+			[ 'replace', 'a template-rendered', false ],
+		] as const )(
+			'%s on %s item returns false and leaves the list untouched',
+			async ( mode, _, serverItems ) => {
+				await setup( listMarkup( serverItems ) );
+				await flush();
+				const list = document.querySelector( '[data-testid="list"]' )!;
+				const before = list.innerHTML;
+				const firstItem = list.querySelector( 'li' )!;
+
+				expect(
+					renderHTML( firstItem, '<b data-testid="added">added</b>', {
+						mode,
+					} )
+				).toBe( false );
+				await flush();
+
+				expect( list.innerHTML ).toBe( before );
+				expect(
+					document.querySelector( '[data-testid="added"]' )
+				).toBeNull();
+			}
+		);
+
+		// `warn()` logs each message once per page, so one case checks it.
+		it( 'warns that the container is a data-wp-each item', async () => {
+			await setup( listMarkup( true ) );
+			await flush();
+			// eslint-disable-next-line @wordpress/wp-global-usage
+			( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = true;
+
+			renderHTML(
+				document.querySelector( '[data-testid="list"] li' )!,
+				'<b>added</b>'
+			);
+
+			expect( console ).toHaveWarnedWith(
+				expect.stringContaining( 'an item of a data-wp-each list' )
+			);
+			// eslint-disable-next-line @wordpress/wp-global-usage
+			( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = false;
+		} );
+
+		it( 'still accepts markup appended beside the list', async () => {
+			await setup(
+				`<div data-testid="host">${ listMarkup( true ) }</div>`
+			);
+			await flush();
+
+			expect(
+				renderHTML(
+					'[data-testid="host"]',
+					'<p data-testid="added">added</p>'
+				)
+			).toBe( true );
+			await flush();
+
+			expect(
+				document.querySelector( '[data-testid="added"]' )
+			).toHaveTextContent( 'added' );
+			expect(
+				document.querySelectorAll( '[data-testid="list"] li' )
+			).toHaveLength( 2 );
+		} );
+	} );
+
 	it( 'scopes context writes to content with its own data-wp-context, leaving the island unaffected', async () => {
 		await setup(
 			'<div data-wp-context=\'{ "n": 1 }\'>' +
