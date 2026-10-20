@@ -5,7 +5,7 @@
  * implementation must satisfy.
  */
 
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { store } from '../store';
 import { getContext } from '../scopes';
 import '../directives'; // Registers all the core directives.
@@ -68,9 +68,8 @@ const testGlobalThis = globalThis as typeof globalThis & {
 };
 let originalIsGutenbergPlugin: boolean | undefined;
 
-( globalThis as { SCRIPT_DEBUG?: boolean } ).SCRIPT_DEBUG = false;
-
 beforeEach( () => {
+	vi.stubGlobal( 'SCRIPT_DEBUG', false );
 	document.body.innerHTML = '';
 	originalIsGutenbergPlugin = testGlobalThis.IS_GUTENBERG_PLUGIN;
 	testGlobalThis.IS_GUTENBERG_PLUGIN = false;
