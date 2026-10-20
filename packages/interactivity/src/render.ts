@@ -226,6 +226,23 @@ const spliceIntoTree = (
 		return false;
 	}
 
+	// A `data-wp-each` list renders its items from its template on every
+	// render, so markup spliced into, beside or in place of an item would not
+	// stay.
+	if (
+		path.some(
+			( node ) =>
+				node.type === Directives &&
+				( node.props.directives?.each ||
+					node.props.directives?.[ 'each-child' ] )
+		)
+	) {
+		warn(
+			'renderHTML(): the container is an item of a data-wp-each list, which renders its items from its template. Update the list state instead, or use a container outside the list.'
+		);
+		return false;
+	}
+
 	let current: any;
 	let chainElement: any;
 	let startIdx: number;
@@ -374,9 +391,9 @@ const spliceIntoTree = (
  * `data-wp-key` keeps its element and state. To insert beside an island or
  * replace it with other markup, target its parent.
  * Router regions ARE supported — the region signal is written
- * through from the spliced tree. Unsupported (warn + no-op):
- * `data-wp-each-child` content, `<template>` elements, and the content of a
- * `data-wp-html` element.
+ * through from the spliced tree. Unsupported (warn + no-op): items of a
+ * `data-wp-each` list and their content, `<template>` elements, and the
+ * content of a `data-wp-html` element.
  *
  * List identity uses explicit `data-wp-key` attributes across hydration,
  * insertion and navigation. An `id` is not a key. In every mode except

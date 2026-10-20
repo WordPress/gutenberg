@@ -8,7 +8,7 @@
 
 ### New Features
 
--   Add `renderHTML()`, which inserts an HTML string relative to a container and hydrates its directives as part of an interactive island. Template containers and writes into `data-wp-html`-owned content are unsupported. At an island root, replacement accepts exactly one interactive island; target the parent for other replacement markup or sibling insertion ([#81462](https://github.com/WordPress/gutenberg/pull/81462)).
+-   Add `renderHTML()`, which inserts an HTML string relative to a container and hydrates its directives as part of an interactive island. Template containers, `data-wp-each` list items and writes into `data-wp-html`-owned content are unsupported. At an island root, replacement accepts exactly one interactive island; target the parent for other replacement markup or sibling insertion ([#81462](https://github.com/WordPress/gutenberg/pull/81462)).
 
 ### Enhancements
 
