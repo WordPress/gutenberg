@@ -36,3 +36,19 @@ it.each( [ 'append', 'prepend', 'inner' ] as const )(
 		expect( target.querySelector( 'b' ) ).toBeNull();
 	}
 );
+
+it.each( [
+	'data-wp-each="state.items"',
+	'data-wp-text--suffix="state.label"',
+	'data-wp-text---id="state.label"',
+] )(
+	'allows insertion below an ignored directive: %s',
+	async ( attribute ) => {
+		const namespace = `test/render-html-ignored-${ attribute.split( '=' )[ 0 ] }`;
+		store( namespace, { state: { items: [], label: 'unused' } } );
+		document.body.innerHTML = `<section data-wp-interactive="${ namespace }"><div ${ attribute }><div id="slot"></div></div></section>`;
+		await hydrateRegions();
+		expect( renderHTML( '#slot', '<b>new</b>' ) ).toBe( true );
+		expect( document.querySelector( '#slot' ) ).toHaveTextContent( 'new' );
+	}
+);
