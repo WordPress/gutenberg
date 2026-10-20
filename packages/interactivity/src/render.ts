@@ -230,20 +230,20 @@ const spliceIntoTree = (
 		return false;
 	}
 
-	let current: any;
-	let chainElement: any;
-	let startIdx: number;
-
+	// Every mode splices `newVdoms` into the rendered children of one path
+	// node: the container itself for `inner`/`append`/`prepend`, its parent
+	// for `before`/`after`/`replace`.
+	let parentIdx = path.length - 1;
+	let start: number;
+	let deleteCount = 0;
 	if ( mode === 'inner' || mode === 'append' || mode === 'prepend' ) {
-		// Splice into the container's own children.
-		const target = path[ path.length - 1 ];
 		// `toVdom` gives an element whose children `data-wp-html` owns
 		// `dangerouslySetInnerHTML` instead of child vnodes, so Preact would
 		// ignore spliced children. `data-wp-text` replaces the children on
 		// every render, and only applies the attribute without a suffix or
 		// unique ID.
 		if (
-			target.props?.dangerouslySetInnerHTML ||
+			path[ parentIdx ].props?.dangerouslySetInnerHTML ||
 			container.hasAttribute( 'data-wp-text' )
 		) {
 			warn(
@@ -251,78 +251,43 @@ const spliceIntoTree = (
 			);
 			return false;
 		}
-		const oldChildren = vdomChildren( target );
-		let newChildren: ComponentChild[];
-		if ( mode === 'inner' ) {
-			newChildren = newVdoms;
-		} else if ( mode === 'append' ) {
-			newChildren = [ ...oldChildren, ...newVdoms ];
-		} else {
-			newChildren = [ ...newVdoms, ...oldChildren ];
-		}
-		startIdx = path.length - 2;
-		current = h( target.type, {
-			...target.props,
-			key: target.key,
-			children: newChildren,
-		} );
-		chainElement = current;
+		const count = vdomChildren( path[ parentIdx ] ).length;
+		start = mode === 'append' ? count : 0;
+		deleteCount = mode === 'inner' ? count : 0;
 	} else {
-		// before / after / replace: splice into the container's parent's
-		// children, next to the container's rendered chain root. Climb past
-		// component wrappers (Directives/Provider) — a directive-wrapped
-		// element is rendered alone by its chain, so its siblings live at the
-		// chain root's position.
-		let i = path.length - 1;
-		while ( i > 0 && typeof path[ i - 1 ].type === 'function' ) {
-			i -= 1;
+		// Climb past component wrappers (Directives/Provider): a
+		// directive-wrapped element is rendered alone by its chain, so its
+		// siblings live at the chain root's position.
+		let anchorIdx = path.length - 1;
+		while (
+			anchorIdx > 0 &&
+			typeof path[ anchorIdx - 1 ].type === 'function'
+		) {
+			anchorIdx -= 1;
 		}
-		const anchor = path[ i ];
-		const parent = path[ i - 1 ];
-		if ( ! parent ) {
+		if ( anchorIdx === 0 ) {
 			// The container is the island root, which renderHTML() sends
 			// here only to be replaced by exactly one island.
 			replaceRegion( island, newVdoms[ 0 ] );
 			return true;
 		}
-
-		const parentChildren = vdomChildren( parent );
-		const idx = parentChildren.indexOf( anchor );
-		if ( idx === -1 ) {
-			warn(
-				'renderHTML(): could not locate the container among its siblings.'
-			);
-			return false;
-		}
-		let newChildren: ComponentChild[];
-		if ( mode === 'before' ) {
-			newChildren = [
-				...parentChildren.slice( 0, idx ),
-				...newVdoms,
-				...parentChildren.slice( idx ),
-			];
-		} else if ( mode === 'after' ) {
-			newChildren = [
-				...parentChildren.slice( 0, idx + 1 ),
-				...newVdoms,
-				...parentChildren.slice( idx + 1 ),
-			];
-		} else {
-			// replace: replace the anchor.
-			newChildren = [
-				...parentChildren.slice( 0, idx ),
-				...newVdoms,
-				...parentChildren.slice( idx + 1 ),
-			];
-		}
-		startIdx = i - 2;
-		current = h( parent.type, {
-			...parent.props,
-			key: parent.key,
-			children: newChildren,
-		} );
-		chainElement = current;
+		parentIdx = anchorIdx - 1;
+		const idx = vdomChildren( path[ parentIdx ] ).indexOf(
+			path[ anchorIdx ]
+		);
+		start = mode === 'after' ? idx + 1 : idx;
+		deleteCount = mode === 'replace' ? 1 : 0;
 	}
+
+	const parent = path[ parentIdx ];
+	const children = [ ...vdomChildren( parent ) ];
+	children.splice( start, deleteCount, ...newVdoms );
+	let current = h( parent.type, {
+		...parent.props,
+		key: parent.key,
+		children,
+	} );
+	let chainElement = current;
 
 	// Rebuild the path from the insertion point up to the root. When the
 	// rebuild passes a region's `router-region` Directives level, mirror the
@@ -331,7 +296,7 @@ const spliceIntoTree = (
 	// splice. Only navigated regions hold their content in the signal:
 	// `updateRegion` leaves server-rendered (`undefined`) and hidden (`null`)
 	// regions alone.
-	for ( let i = startIdx; i >= 0; i-- ) {
+	for ( let i = parentIdx - 1; i >= 0; i-- ) {
 		if (
 			path[ i ].type === Directives &&
 			path[ i ].props?.priorityLevels?.[ 0 ]?.includes( 'router-region' )
