@@ -807,7 +807,7 @@ Some containers are rejected because something else owns their content:
 - **The children of a [`data-wp-text`](#wp-text) element.** The directive replaces them on every render, so `append`, `prepend` and `inner` on the element are rejected.
 - **The items of a [`data-wp-each`](#wp-each) list.** The list renders them from its template, so every operation on an item or inside one is rejected. Update the list's state instead.
 
-`renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server.
+`renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server. Markup with inline event handler attributes, such as `onclick`, is rejected; use [`data-wp-on`](#wp-on) instead.
 
 `renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found, the container is no longer in the document, or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
 

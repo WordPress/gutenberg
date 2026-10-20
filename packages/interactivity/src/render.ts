@@ -370,8 +370,9 @@ const spliceIntoTree = (
  * Router regions ARE supported — the region signal is written
  * through from the spliced tree. Unsupported (warn + no-op): items of a
  * `data-wp-each` list and their content, `<template>` elements, the
- * content of a `data-wp-html` element, and the children of a `data-wp-text`
- * element.
+ * content of a `data-wp-html` element, the children of a `data-wp-text`
+ * element, and markup with inline event handler attributes such as
+ * `onclick` (use `data-wp-on` instead).
  *
  * List identity uses explicit `data-wp-key` attributes across hydration,
  * insertion and navigation. An `id` is not a key. In every mode except
@@ -443,6 +444,19 @@ export function renderHTML(
 	const nodes = Array.from( template.content.childNodes ) as Array<
 		Element | Text
 	>;
+	// Preact treats every prop whose name starts with `on` as an event
+	// listener and throws while rendering one whose value is a string.
+	const hasInlineHandler = Array.from(
+		template.content.querySelectorAll( '*' )
+	).some( ( element ) =>
+		element.getAttributeNames().some( ( name ) => name.startsWith( 'on' ) )
+	);
+	if ( hasInlineHandler ) {
+		warn(
+			'renderHTML(): inline event handler attributes such as onclick are not supported. Use data-wp-on instead.'
+		);
+		return false;
+	}
 	// Empty HTML has nothing to insert, but `inner` still clears the
 	// container and `replace` still removes it (like `innerHTML = ''` and
 	// `remove()`), e.g. for a server response that clears a list.
