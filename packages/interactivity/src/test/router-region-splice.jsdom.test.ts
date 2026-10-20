@@ -374,7 +374,7 @@ describe( 'renderHTML into a navigated region with other directives', () => {
 		);
 	} );
 
-	it( 'does not invalidate the server context when a local replacement remounts a navigated region', async () => {
+	it( 'rejects replacing a region ancestor without invalidating the server context', async () => {
 		document.body.innerHTML = `<div data-wp-interactive="${ NS }"><main data-testid="region-host">${ regionHtml(
 			'ssr'
 		) }</main></div>`;
@@ -386,9 +386,11 @@ describe( 'renderHTML into a navigated region with other directives', () => {
 		await flush();
 
 		const beforeReplacement = navigationContextSignal.peek();
-		renderHTML( '[data-testid="region-host"]', regionHtml( 'local' ), {
-			mode: 'inner',
-		} );
+		expect(
+			renderHTML( '[data-testid="region-host"]', regionHtml( 'local' ), {
+				mode: 'inner',
+			} )
+		).toBe( false );
 		await flush();
 
 		expect(
