@@ -789,7 +789,7 @@ Inside an interactive region, interactive islands inside server-rendered `data-w
 
 ## `renderHTML()`
 
-The `renderHTML()` function renders an HTML string into the live DOM, processing all Interactivity API directives on it. It is commonly used to add server-rendered content dynamically — for example, prepend a new post to a feed, load more posts appeneded to the bottom, or a filtered list re-rendered in place.
+The `renderHTML()` function renders an HTML string into the live DOM, processing all Interactivity API directives on it. It is commonly used to add server-rendered content dynamically — for example, prepend a new post to a feed, load more posts appended to the bottom, or a filtered list re-rendered in place.
 
 ```js
 import { renderHTML } from '@wordpress/interactivity';
@@ -798,7 +798,15 @@ const res = await fetch( '/wp-json/my-plugin/v1/posts' );
 renderHTML( '#feed', await res.text() );
 ```
 
-The container can be an element or a CSS selector. It can be inside an island (`[data-wp-interactive]`), carry its own `data-wp-interactive` attribute, or receive markup containing islands. At an island root (an element with `data-wp-interactive` and no interactive ancestor), the only supported operation is `replace` with exactly one `data-wp-interactive` element, ignoring whitespace and comments; a matching `data-wp-key` keeps its element and client state. To insert beside an island, or to replace it with other markup, target its parent element. Router regions are supported, except that a region the router attaches to a parent alongside other regions cannot be replaced on its own; target the parent instead. The content of a [`data-wp-html`](#wp-html) element is not: that directive owns it, so a container inside it, or `append`, `prepend` and `inner` on the element itself, are rejected. Nor are the items of a [`data-wp-each`](#wp-each) list: the list renders them from its template, so every operation on an item or inside one is rejected. Update the list's state instead.
+The container can be an element or a CSS selector. It must be inside an island (`[data-wp-interactive]`), be an island itself, or receive markup that contains islands. Router regions are supported.
+
+Some containers are rejected because something else owns their content:
+
+- **An island root** (an element with `data-wp-interactive` and no interactive ancestor) only accepts `replace` with exactly one `data-wp-interactive` element, ignoring whitespace and comments. A matching `data-wp-key` keeps its element and client state. To insert beside an island, or to replace it with other markup, target its parent element. A router region that the router attaches to a parent alongside other regions cannot be replaced on its own; target the parent instead.
+- **The content of a [`data-wp-html`](#wp-html) element.** The directive owns it, so a container inside it is rejected, and so are `append`, `prepend` and `inner` on the element itself.
+- **The items of a [`data-wp-each`](#wp-each) list.** The list renders them from its template, so every operation on an item or inside one is rejected. Update the list's state instead.
+
+`renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server.
 
 `renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
 
@@ -819,7 +827,7 @@ The `mode` option controls where the parsed HTML is inserted:
 
 ### List identity
 
-When the new content contains repeated elements, the Interactivity API matches them against the existing elements by key, so it can decide whether an item is new, reused, or removed:
+When the new content contains repeated elements, the Interactivity API matches them against the existing elements by key, so it can decide whether an item is new, reused, or removed.
 
 An explicit `data-wp-key` defines item identity during server hydration, insertion, refresh and router navigation. An `id` attribute does not define a key. Matching explicit keys retain the element and client context without repeating `data-wp-init`; keys that match no current item mount fresh.
 
