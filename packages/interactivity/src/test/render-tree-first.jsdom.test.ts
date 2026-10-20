@@ -260,9 +260,10 @@ describe( 'renderHTML (tree-first)', () => {
 		await setup( '<div data-testid="feed">keep</div>' );
 		const target = document.querySelector( '[data-testid="feed"]' )!;
 		const options = { mode: 'outer' };
-		// @ts-expect-error JavaScript callers can pass an unsupported mode.
-		const accepted = renderHTML( target, '<p>new</p>', options );
-		expect( accepted ).toBe( false );
+		expect(
+			// @ts-expect-error JavaScript callers can pass an unsupported mode.
+			renderHTML( target, '<p>new</p>', options )
+		).toBe( false );
 		expect( target ).toHaveTextContent( 'keep' );
 	} );
 
