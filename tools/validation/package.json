@@ -30,6 +30,7 @@
 		"@typescript/native": "npm:typescript@^7.0.2",
 		"@wordpress/block-editor": "file:../../packages/block-editor",
 		"@wordpress/blocks": "file:../../packages/blocks",
+		"@wordpress/changelog-tools": "file:../changelogs",
 		"@wordpress/create-block": "file:../../packages/create-block",
 		"@wordpress/element": "file:../../packages/element",
 		"@wordpress/i18n": "file:../../packages/i18n",
