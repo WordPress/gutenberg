@@ -11,6 +11,7 @@
 ### Bug Fixes
 
 -   Playlist Track: Remove the option to hide a track ([#87790](https://github.com/WordPress/gutenberg/pull/87790)).
+-   Gallery: When "Enlarge on click" is enabled, let a click on a caption laid over an image, links in it included, open the lightbox, where the caption is shown in full. A caption long enough to cover the image no longer makes the lightbox impossible to open. Captions that the rounded and bordered styles place under the image are left as they were ([#85381](https://github.com/WordPress/gutenberg/pull/85381)).
 -   Breadcrumbs: Build the parent item the same way as the ancestor items ([#87756](https://github.com/WordPress/gutenberg/pull/87756)).
 -   Breadcrumbs: Leave out ancestor pages the visitor can't view, such as private or draft pages, so their titles aren't shown to logged-out visitors ([#87731](https://github.com/WordPress/gutenberg/pull/87731)).
 -   Terms Query: When the saved taxonomy isn't available in the editor, show it as a disabled "(unavailable)" option instead of showing nothing ([#87724](https://github.com/WordPress/gutenberg/pull/87724)).
