@@ -129,6 +129,59 @@ describe( 'FocalPointPicker', () => {
 		} );
 	} );
 
+	describe( 'position input dragging', () => {
+		it.each( [ 'left', 'top' ] )(
+			'keeps the %s position unchanged when dragging its input horizontally',
+			async ( position ) => {
+				await render(
+					<Picker { ...props } value={ { x: 0.5, y: 0.5 } } />
+				);
+
+				const input = screen.getByRole( 'spinbutton', {
+					name: `Focal point ${ position } position`,
+				} );
+
+				await userEvent.dragAndDrop( input, input, {
+					sourcePosition: { x: 10, y: 20 },
+					targetPosition: { x: 50, y: 20 },
+				} );
+
+				expect( input ).toHaveValue( 50 );
+			}
+		);
+
+		it.each( [
+			[ 'left', 'x' ],
+			[ 'top', 'y' ],
+		] as const )(
+			'increases the %s position when dragging its input upward',
+			async ( position, axis ) => {
+				const onChange = vi.fn();
+				await render(
+					<Picker
+						{ ...props }
+						value={ { x: 0.5, y: 0.5 } }
+						onChange={ onChange }
+					/>
+				);
+
+				const input = screen.getByRole( 'spinbutton', {
+					name: `Focal point ${ position } position`,
+				} );
+
+				await userEvent.dragAndDrop( input, input, {
+					sourcePosition: { x: 10, y: 30 },
+					targetPosition: { x: 10, y: 0 },
+				} );
+
+				expect( onChange ).toHaveBeenCalled();
+				expect( onChange.mock.lastCall![ 0 ][ axis ] ).toBeGreaterThan(
+					0.5
+				);
+			}
+		);
+	} );
+
 	describe( 'resolvePoint handling', () => {
 		it( 'should allow value altering', async () => {
 			const user = userEvent;
