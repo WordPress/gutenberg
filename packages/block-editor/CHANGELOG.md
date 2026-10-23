@@ -14,6 +14,7 @@
 ### Bug Fixes
 
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).
+-   `RichText`: Backticks typed in the Code and Preformatted blocks are no longer transformed into inline code by format input rules, via a new `__unstableDisableFormatInputRules` prop ([#85430](https://github.com/WordPress/gutenberg/pull/85430)).
 -   List View: Open the content popover on the first click on an item, without waiting for the browser to go idle ([#87924](https://github.com/WordPress/gutenberg/pull/87924)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
 -   Edit as HTML: Keep the block HTML visible when the block has a text gradient ([#86370](https://github.com/WordPress/gutenberg/pull/86370)).
