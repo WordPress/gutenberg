@@ -935,7 +935,7 @@
 	},
 	"packages/block-library/src/search/edit.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 1
 		},
 		"no-restricted-syntax": {
 			"count": 1
