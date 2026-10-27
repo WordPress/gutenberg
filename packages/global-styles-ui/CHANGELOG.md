@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   List Bold and Italic in the Elements group of Blocks & Elements, so that the weight of bold text and the style of italic text can be set for the whole site ([#85745](https://github.com/WordPress/gutenberg/pull/85745)).
+
 ## 2.4.0 (2026-12-16)
 
 ### Bug Fixes
