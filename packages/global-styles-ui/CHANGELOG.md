@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   List Bold and Italic in the Elements group of Blocks & Elements, so that the weight of bold text and the style of italic text can be set for the whole site ([#85745](https://github.com/WordPress/gutenberg/pull/85745)).
+
 ### Bug Fixes
 
 -   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
