@@ -13,6 +13,7 @@
 -   Tabs: Give each copy of an anchored Tabs block rendered more than once on a page, such as a synced pattern used twice, its own tab and panel IDs, so the second copy shows its panels ([#86376](https://github.com/WordPress/gutenberg/pull/86376)).
 -   Cover: Apply the duotone filter to a background image wrapped in a `picture` element, as image optimization plugins do ([#86067](https://github.com/WordPress/gutenberg/pull/86067)).
 -   Button: Leave focus where the user clicked when the link editor closes because focus moved elsewhere, instead of moving it back to the button text ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
+-   Term Template: Fall back to the values the editor requests when the markup leaves out `termQuery` keys such as `order`, `orderBy` or `hideEmpty`, instead of logging "Undefined array key" warnings and ordering the terms newest first ([#83161](https://github.com/WordPress/gutenberg/pull/83161)).
 
 ## 12.3.0 (2026-12-02)
 
@@ -227,12 +228,9 @@
 -   Image: Fix the lightbox being impossible to close when its overlay is not a direct child of `<body>` ([#83480](https://github.com/WordPress/gutenberg/pull/83480)).
 -   Image: Stop the lightbox from removing `inert` that a theme set on elements outside the overlay ([#83480](https://github.com/WordPress/gutenberg/pull/83480)).
 -   Image: Show the original image proportions in the lightbox and animate the thumbnail crop during zooming ([#79058](https://github.com/WordPress/gutenberg/pull/79058)).
-
 -   Template Part: Fall back to the theme's template part file and report the error with `wp_trigger_error()` when the customized template part can't be loaded, instead of rendering nothing and logging an `Undefined property: WP_Error::$content` warning ([#83809](https://github.com/WordPress/gutenberg/pull/83809)).
 -   Post Featured Image: Do not wrap the media placeholder in a post link when `isLink` comes from the template, so adding a featured image no longer crashes the editor ([#81584](https://github.com/WordPress/gutenberg/pull/81584)).
 -   Image: Percent-encode the inline SVG in the circle-mask style's `mask-image`, and drop the malformed `;utf8` media type parameter, so audit tools no longer report the data URI as an invalid `url()` value ([#82333](https://github.com/WordPress/gutenberg/pull/82333)).
-
--   Term Template: Fall back to the values the editor requests when the markup leaves out `termQuery` keys such as `order`, `orderBy` or `hideEmpty`, instead of logging "Undefined array key" warnings and ordering the terms newest first ([#83161](https://github.com/WordPress/gutenberg/pull/83161)).
 
 ### Internal
 
