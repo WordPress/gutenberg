@@ -9,7 +9,7 @@
 
 ### Enhancements
 
--   `__EXPERIMENTAL_ELEMENTS`: Add the `strong` and `em` elements, so that bold and italic text can be styled from `theme.json` and Global Styles. Each covers its presentational tag too, `b` and `i` ([#85745](https://github.com/WordPress/gutenberg/pull/85745)).
+-   `__EXPERIMENTAL_ELEMENTS`: Add the `strong` and `em` elements, so that bold and italic text can be styled from `theme.json` and Global Styles. Each covers its presentational tag too, `b` and `i` ([#85748](https://github.com/WordPress/gutenberg/pull/85748)).
 
 ### Bug Fixes
 
