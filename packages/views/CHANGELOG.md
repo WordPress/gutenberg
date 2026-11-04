@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `useViewConfig` returns the `quick_edit_form` configuration, the form of the quick edit drawer ([#85775](https://github.com/WordPress/gutenberg/pull/85775)).
+
 ### Internal
 
 -   `useViewConfig`: Use the public `getViewConfig` selector of `@wordpress/core-data` when it is available, and the private one on older WordPress versions ([#86116](https://github.com/WordPress/gutenberg/pull/86116)).

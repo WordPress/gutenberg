@@ -9,8 +9,10 @@
  * Controller which provides a REST endpoint for retrieving the default
  * view configuration for a given entity type.
  *
- * Extends the 7.2 controller to add an item count to each view list entry.
- * list.
+ * Extends the 7.2 controller to add an item count to each view list entry, to
+ * expose the `quick_edit_form` configuration, the form of the quick edit
+ * drawer, and to add the `config` property of a form field, which passes
+ * settings to the field's control.
  *
  * @since 7.3.0
  *
@@ -21,10 +23,11 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	/**
 	 * Returns the view configuration for the given entity type.
 	 *
-	 * Adds an item count to each view list entry, or `null` when the view's
-	 * total cannot be counted. The counts are added here, after every
-	 * `get_entity_view_config_{$kind}_{$name}` callback has run, so a callback
-	 * that changes a view can't leave it with a stale count.
+	 * Adds the `quick_edit_form` configuration, and an item count to each view
+	 * list entry, or `null` when the view's total cannot be counted. The counts
+	 * are added here, after every `get_entity_view_config_{$kind}_{$name}`
+	 * callback has run, so a callback that changes a view can't leave it with a
+	 * stale count.
 	 *
 	 * @since 7.3.0
 	 *
@@ -32,10 +35,24 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	 * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
 	 */
 	public function get_items( $request ) {
-		$response = parent::get_items( $request );
-		if ( is_wp_error( $response ) ) {
-			return $response;
-		}
+		$kind = $request->get_param( 'kind' );
+		$name = $request->get_param( 'name' );
+
+		$config = gutenberg_get_entity_view_config( $kind, $name );
+		$schema = $this->get_item_schema();
+
+		$response = rest_ensure_response(
+			array(
+				'kind'            => $kind,
+				'name'            => $name,
+				'version'         => Gutenberg_View_Config_Data::LATEST_VERSION,
+				'default_view'    => gutenberg_prepare_json_value_for_client( $config['default_view'], $schema['properties']['default_view'] ),
+				'default_layouts' => gutenberg_prepare_json_value_for_client( $config['default_layouts'], $schema['properties']['default_layouts'] ),
+				'view_list'       => gutenberg_prepare_json_value_for_client( $config['view_list'], $schema['properties']['view_list'] ),
+				'form'            => gutenberg_prepare_json_value_for_client( $config['form'], $schema['properties']['form'] ),
+				'quick_edit_form' => gutenberg_prepare_json_value_for_client( $config['quick_edit_form'] ?? array(), $schema['properties']['quick_edit_form'] ),
+			)
+		);
 
 		// Skip the counting when the request leaves out the view list, such as
 		// the editor's request for the form alone.
@@ -45,8 +62,7 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 
 		$data = $response->get_data();
 		if ( is_array( $data ) && isset( $data['view_list'] ) && is_array( $data['view_list'] ) ) {
-			$name              = $request->get_param( 'name' );
-			$post_type         = 'postType' === $request->get_param( 'kind' ) && is_string( $name ) ? $name : '';
+			$post_type         = 'postType' === $kind && is_string( $name ) ? $name : '';
 			$data['view_list'] = $this->add_counts_to_view_list(
 				$post_type,
 				$data['view_list'],
@@ -84,15 +100,21 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 	 * Retrieves the view configuration schema, conforming to JSON Schema.
 	 *
 	 * Adds the `count` of each entry in the view list, which get_items()
-	 * provides.
+	 * provides, and the `quick_edit_form` property.
 	 *
 	 * @since 7.3.0
 	 *
 	 * @return array<mixed> Item schema data.
 	 */
 	public function get_item_schema() {
-		return array_replace_recursive(
-			parent::get_item_schema(),
+		if ( $this->schema ) {
+			return $this->add_additional_fields_schema( $this->schema );
+		}
+
+		parent::get_item_schema();
+
+		$this->schema = array_replace_recursive(
+			$this->schema,
 			array(
 				'properties' => array(
 					'view_list' => array(
@@ -109,6 +131,37 @@ class Gutenberg_REST_View_Config_Controller_7_3 extends Gutenberg_REST_View_Conf
 				),
 			)
 		);
+
+		$this->schema['properties']['quick_edit_form'] = array(
+			'description' => __( 'Form configuration of the quick edit drawer. Empty when the entity has none, in which case the drawer uses the default form configuration.', 'gutenberg' ),
+			'type'        => 'object',
+			'readonly'    => true,
+			'properties'  => $this->get_form_schema(),
+		);
+
+		return $this->add_additional_fields_schema( $this->schema );
+	}
+
+	/**
+	 * Returns the schema for a form field item (string or object).
+	 *
+	 * @since 7.3.0 Added the `config` property.
+	 *
+	 * @return array Schema for a form field.
+	 */
+	protected function get_form_field_schema() {
+		$schema = parent::get_form_field_schema();
+
+		foreach ( $schema['oneOf'] as $index => $field ) {
+			if ( 'object' === $field['type'] ) {
+				$schema['oneOf'][ $index ]['properties']['config'] = array(
+					'description' => __( 'Settings passed to the field control.', 'gutenberg' ),
+					'type'        => 'object',
+				);
+			}
+		}
+
+		return $schema;
 	}
 
 	/**
