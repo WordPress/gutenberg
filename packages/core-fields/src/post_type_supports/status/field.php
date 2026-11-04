@@ -2,9 +2,9 @@
 /**
  * The status of a post, for every post type but the design ones. Its
  * JavaScript parts (`getValue`, `setValue`, `render`, `Edit`, and
- * `isDisabled`) are in `field.tsx`, next to this file; the render adds the
- * icon of each status, and `Edit` leaves out the statuses that can't be
- * picked.
+ * `isDisabled`) are in `field.tsx`, next to this file; the render and the
+ * `Edit` add the icon of each status, and `Edit` leaves out the statuses
+ * that can't be picked.
  *
  * Custom statuses are not supported, see
  * https://github.com/WordPress/gutenberg/issues/55886.

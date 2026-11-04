@@ -1,6 +1,7 @@
 import { useMemo } from '@wordpress/element';
 import type { DataFormControlProps } from '@wordpress/dataviews';
-import { RadioGroupControl } from '@wordpress/ui';
+import { Icon, RadioGroupControl, SelectControl, Stack } from '@wordpress/ui';
+import { STATUS_ICONS } from './icons';
 import type { PostWithStatus } from './types';
 
 /*
@@ -10,18 +11,37 @@ import type { PostWithStatus } from './types';
  */
 const STATUSES_NOT_EDITABLE = [ 'trash' ];
 
+type StatusItem = {
+	value: string;
+	label: string;
+	description?: string;
+};
+
+function StatusLabel( { item }: { item: StatusItem } ) {
+	const icon = STATUS_ICONS[ item.value ];
+	return (
+		<Stack direction="row" align="center" gap="xs">
+			{ icon && <Icon icon={ icon } size={ 16 } /> }
+			<span>{ item.label }</span>
+		</Stack>
+	);
+}
+
 /*
- * The status control: a radio group of the field's elements, without the
- * statuses that can't be picked.
+ * The status control: a radio group with the description of each status, or,
+ * when a form asks for it with the `compact` setting, a select with the icon
+ * of each status next to its label and its description in the list. Either
+ * leaves out the statuses that can't be picked.
  */
 export default function StatusEdit( {
 	data,
 	field,
 	onChange,
 	hideLabelFromVision,
+	config,
 }: DataFormControlProps< PostWithStatus > ) {
 	const { label, description, elements, getValue, setValue } = field;
-	const items = useMemo(
+	const items: StatusItem[] = useMemo(
 		() =>
 			( elements ?? [] )
 				.filter(
@@ -37,20 +57,68 @@ export default function StatusEdit( {
 				} ) ),
 		[ elements ]
 	);
+	const value = getValue( { item: data } );
+	const disabled = field.isDisabled( { item: data, field } );
+	const onValueChange = ( newValue: string ) =>
+		onChange( setValue( { item: data, value: newValue } ) );
+
+	if ( ! config?.compact ) {
+		return (
+			<RadioGroupControl
+				label={ label }
+				// The control describes itself with plain text only.
+				description={
+					typeof description === 'string' ? description : undefined
+				}
+				hideLabelFromVision={ hideLabelFromVision }
+				items={ items }
+				value={ value ?? '' }
+				onValueChange={ onValueChange }
+				disabled={ disabled }
+			/>
+		);
+	}
+
+	const selectedItem = items.find( ( item ) => item.value === value ) ?? null;
+
 	return (
-		<RadioGroupControl
+		<SelectControl
 			label={ label }
-			// The control describes itself with plain text only.
-			description={
-				typeof description === 'string' ? description : undefined
-			}
 			hideLabelFromVision={ hideLabelFromVision }
 			items={ items }
-			value={ getValue( { item: data } ) ?? '' }
-			onValueChange={ ( value ) =>
-				onChange( setValue( { item: data, value } ) )
+			value={ selectedItem }
+			onValueChange={ ( item ) => {
+				if ( item?.value ) {
+					onValueChange( item.value );
+				}
+			} }
+			disabled={ disabled }
+			// Without a value (a bulk edit), the default trigger shows the
+			// placeholder.
+			trigger={
+				selectedItem ? (
+					<SelectControl.Trigger>
+						<StatusLabel item={ selectedItem } />
+					</SelectControl.Trigger>
+				) : undefined
 			}
-			disabled={ field.isDisabled( { item: data, field } ) }
-		/>
+		>
+			{ items.map( ( item ) => (
+				<SelectControl.Item
+					key={ item.value }
+					value={ item }
+					label={ item.label }
+				>
+					<SelectControl.ItemLabel>
+						<StatusLabel item={ item } />
+					</SelectControl.ItemLabel>
+					{ item.description ? (
+						<SelectControl.ItemDescription>
+							{ item.description }
+						</SelectControl.ItemDescription>
+					) : null }
+				</SelectControl.Item>
+			) ) }
+		</SelectControl>
 	);
 }
