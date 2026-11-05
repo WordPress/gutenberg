@@ -11,12 +11,16 @@ export interface GalleryImageAttribute {
 	caption?: string;
 }
 
+export interface DynamicContentArgs {
+	orderBy?: string;
+	order?: string;
+	// Set by the `core/media-folder` source: the folder the gallery resolves.
+	folderId?: number;
+}
+
 export interface DynamicContentSource {
 	source?: string;
-	args?: {
-		orderBy?: string;
-		order?: string;
-	};
+	args?: DynamicContentArgs;
 }
 
 export interface GalleryLayout {
@@ -108,7 +112,17 @@ export interface DynamicSourceDescriptor {
 	title: string;
 	description: string;
 	emptyMessage: string;
+	// Whether the source resolves against the current post, so it can only be
+	// previewed where there is one.
+	requiresPost?: boolean;
+	// Whether the source is registered at all, e.g. behind an experiment.
+	isAvailable?: () => boolean;
+	// Copy for the folder picker of the `core/media-folder` source.
+	selectFolderLabel?: string;
+	noFolderMessage?: string;
 }
+
+export type DynamicSourceEntry = [ string, DynamicSourceDescriptor ];
 
 export interface DynamicGalleryState {
 	dynamicContent?: DynamicContentSource;
@@ -127,9 +141,16 @@ export interface DynamicGalleryState {
 		fixedHeight: boolean;
 		navigationButtonType: 'icon' | 'text' | 'both';
 	};
-	enableDynamicMode: () => void;
+	// The sources offered in the inspector: those that can resolve here.
+	availableSources: DynamicSourceEntry[];
+	// The sources offered on the block placeholder, which ignores
+	// `requiresPost`.
+	enterableSources: DynamicSourceEntry[];
+	sourceFolderId?: number;
+	enableDynamicMode: ( source: string ) => void;
 	convertToStatic: () => void;
 	setSourceOrder: ( nextOrderby?: string, nextOrder?: string ) => void;
+	setSourceFolderId: ( folderId?: number ) => void;
 }
 
 export interface AppliedSort {
