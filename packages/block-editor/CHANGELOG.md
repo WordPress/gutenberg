@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Experimental
+
+-   Inserter: Behind the `gutenberg-media-folders` experiment, add a folder filter beneath the Media tab's search, with a "New folder" button, an "Add to folder" picker in the footer, and per-item "Add to folder…" and "Remove from folder" actions ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+
 ### New Features
 
 -   Add the Transform panel and its `transform` inspector controls group, for the new transform block support. Rotation is its first control ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
@@ -52,7 +56,6 @@
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
 
 ## 20.1.0 (2026-11-18)
-
 ### Enhancements
 
 -   Grid: Move blocks in an auto grid in four directions and allow explicitly placing children in empty cells ([#86017](https://github.com/WordPress/gutenberg/pull/86017)).

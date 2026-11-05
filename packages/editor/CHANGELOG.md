@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Experimental
+
+-   Media categories: Behind the `gutenberg-media-folders` experiment, supply the inserter with the `wp_media_folder` terms through a private `inserterMediaFolders` setting, and give every core media source a `folder` request filter plus `assignToFolder`/`removeFromFolder` capabilities ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+
 ### New Features
 
 -   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).
@@ -47,7 +51,6 @@
 ### New Features
 
 -   Add `registerCoreBlockBindingsSources` to the public API. It registers the client side of the core block bindings sources ([#86896](https://github.com/WordPress/gutenberg/pull/86896)).
-
 ### Enhancements
 
 -   Media modal: Show the fields registered for attachments on the server as columns and filters. ([#86457](https://github.com/WordPress/gutenberg/pull/86457))

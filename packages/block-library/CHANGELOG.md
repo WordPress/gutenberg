@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Experimental
+
+-   Gallery: Behind the `gutenberg-media-folders` experiment, add `core/media-folder` as a dynamic source, so a gallery can display the images in a media folder ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+
 ### Enhancements
 
 -   Social Icon: Update the Dribbble icon to the current logo ([#87518](https://github.com/WordPress/gutenberg/pull/87518)).
