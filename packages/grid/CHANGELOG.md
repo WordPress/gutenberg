@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `DashboardGrid` and `DashboardLanes` mount tiles after they measure their container, so a tile that reads its span or size when it mounts gets the measured column count instead of one column.
+
 ## 0.13.0 (2026-12-02)
 
 ### Internal
