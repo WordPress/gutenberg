@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `replace`: Insert the new node in place of the replaced node instead of after its parent ([#86861](https://github.com/WordPress/gutenberg/pull/86861)).
+
 ## 5.3.0 (2026-12-02)
 
 ### Internal
