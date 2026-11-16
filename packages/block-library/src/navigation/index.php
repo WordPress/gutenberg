@@ -41,6 +41,33 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
 }
 
 /**
+ * Whether Navigation Menu slugs are enabled.
+ *
+ * Slugs are behind the `gutenberg-navigation-menu-slugs` experiment, and only
+ * in the Gutenberg plugin, which is the only place that experiment can be
+ * switched on. This file is synced to WordPress Core, where this returns
+ * false, so the slug code stays dormant there until the experiment graduates
+ * and this function is removed.
+ *
+ * The check lives here rather than in `lib/experimental/` so that every slug
+ * code path is off without the experiment, and the site behaves exactly as it
+ * did before slugs existed.
+ *
+ * @since 7.3.0
+ *
+ * @return bool Whether Navigation Menu slugs are enabled.
+ */
+function block_core_navigation_are_menu_slugs_enabled() {
+	// The `IS_GUTENBERG_PLUGIN` guard is what lets this Core bound file call
+	// a `gutenberg_` function, see `ForbiddenFunctionsAndClassesSniff`.
+	if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN && function_exists( 'gutenberg_is_experiment_enabled' ) ) {
+		return gutenberg_is_experiment_enabled( 'gutenberg-navigation-menu-slugs' );
+	}
+
+	return false;
+}
+
+/**
  * Returns the custom properties used by the Navigation block for a layout.
  *
  * @since 7.1.0
@@ -341,7 +368,7 @@ class WP_Navigation_Block_Renderer {
 	 * @return WP_Block_List|null Returns the inner blocks for the navigation block, or null if the navigation post is not published.
 	 */
 	private static function get_inner_blocks_from_navigation_post( $attributes ) {
-		$navigation_post = get_post( $attributes['ref'] );
+		$navigation_post = self::get_navigation_post( $attributes );
 		if ( ! isset( $navigation_post ) ) {
 			return new WP_Block_List( array(), $attributes );
 		}
@@ -369,6 +396,98 @@ class WP_Navigation_Block_Renderer {
 		}
 
 		return null;
+	}
+
+	/**
+	 * Whether the navigation block references its menu by slug.
+	 *
+	 * Without Navigation Menu slugs enabled a `slug` is ignored, as it was
+	 * before slugs existed, so the block renders exactly as it did then.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $attributes The block attributes.
+	 * @return bool Whether the block has a slug reference to resolve.
+	 */
+	private static function has_slug_reference( $attributes ) {
+		return ! empty( $attributes['slug'] ) && block_core_navigation_are_menu_slugs_enabled();
+	}
+
+	/**
+	 * Gets the navigation post referenced by the navigation block attributes.
+	 *
+	 * A `slug` reference is portable across sites, so it takes precedence over
+	 * the site specific `ref` post ID when both are present.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $attributes The block attributes.
+	 * @return WP_Post|null The referenced navigation post.
+	 */
+	private static function get_navigation_post( $attributes ) {
+		if ( self::has_slug_reference( $attributes ) ) {
+			return self::get_navigation_post_by_slug( $attributes['slug'] );
+		}
+
+		if ( array_key_exists( 'ref', $attributes ) ) {
+			return get_post( $attributes['ref'] );
+		}
+
+		return null;
+	}
+
+	/**
+	 * Gets a navigation post by slug.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $slug The requested navigation menu slug.
+	 * @return WP_Post|null The resolved navigation post.
+	 */
+	private static function get_navigation_post_by_slug( $slug ) {
+		$slug = sanitize_title( $slug );
+
+		if ( empty( $slug ) ) {
+			return null;
+		}
+
+		return self::query_navigation_post_by_slug( $slug );
+	}
+
+	/**
+	 * Queries a published navigation post by exact slug.
+	 *
+	 * Only published menus resolve, as `ref` has always worked. WordPress keeps
+	 * published slugs unique within a post type, so a slug matches at most one
+	 * published menu. Drafts can share a slug, but they never resolve, so
+	 * nothing here enforces uniqueness.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param string $slug The navigation menu slug.
+	 * @return WP_Post|null The matching navigation post.
+	 */
+	private static function query_navigation_post_by_slug( $slug ) {
+		$query = new WP_Query(
+			array(
+				'post_type'              => 'wp_navigation',
+				'post_status'            => 'publish',
+				'name'                   => $slug,
+				'posts_per_page'         => 1,
+				'no_found_rows'          => true,
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
+			)
+		);
+
+		$navigation_post = $query->have_posts() ? $query->next_post() : null;
+
+		// `name` matching is fuzzy enough that an exact check is still needed.
+		if ( ! $navigation_post || sanitize_title( $navigation_post->post_name ) !== $slug ) {
+			return null;
+		}
+
+		return $navigation_post;
 	}
 
 	/**
@@ -559,13 +678,14 @@ class WP_Navigation_Block_Renderer {
 			defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN &&
 			array_key_exists( '__unstableLocation', $attributes ) &&
 			! array_key_exists( 'ref', $attributes ) &&
+			! self::has_slug_reference( $attributes ) &&
 			! empty( block_core_navigation_get_menu_items_at_location( $attributes['__unstableLocation'] ) )
 		) {
 			$inner_blocks = block_core_navigation_get_inner_blocks_from_unstable_location( $attributes );
 		}
 
 		// Load inner blocks from the navigation post.
-		if ( array_key_exists( 'ref', $attributes ) ) {
+		if ( self::has_slug_reference( $attributes ) || array_key_exists( 'ref', $attributes ) ) {
 			$inner_blocks = self::get_inner_blocks_from_navigation_post( $attributes );
 		}
 
@@ -614,8 +734,8 @@ class WP_Navigation_Block_Renderer {
 		}
 
 		// Load the navigation post.
-		if ( array_key_exists( 'ref', $attributes ) ) {
-			$navigation_post = get_post( $attributes['ref'] );
+		if ( self::has_slug_reference( $attributes ) || array_key_exists( 'ref', $attributes ) ) {
+			$navigation_post = self::get_navigation_post( $attributes );
 			if ( ! isset( $navigation_post ) ) {
 				return $navigation_name;
 			}
