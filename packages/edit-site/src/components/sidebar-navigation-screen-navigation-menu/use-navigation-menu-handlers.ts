@@ -71,7 +71,7 @@ function useSaveNavigationMenu() {
 		__experimentalSaveSpecifiedEntityEdits: saveSpecifiedEntityEdits,
 	} = useDispatch( coreStore );
 
-	const { createSuccessNotice, createErrorNotice } =
+	const { createSuccessNotice, createErrorNotice, createWarningNotice } =
 		useDispatch( noticesStore );
 
 	const handleSave = async (
@@ -97,7 +97,7 @@ function useSaveNavigationMenu() {
 
 		// Attempt to persist.
 		try {
-			await saveSpecifiedEntityEdits(
+			const savedRecord = ( await saveSpecifiedEntityEdits(
 				'postType',
 				postType,
 				postId,
@@ -105,10 +105,32 @@ function useSaveNavigationMenu() {
 				{
 					throwOnError: true,
 				}
-			);
-			createSuccessNotice( __( 'Renamed Navigation Menu' ), {
-				type: 'snackbar',
-			} );
+			) ) as Navigation | undefined;
+
+			// WordPress suffixes a published menu's slug when another menu
+			// already holds it, see `wp_unique_post_slug()`, which would leave
+			// blocks referencing the requested slug pointing at nothing. Say so
+			// rather than reporting a plain success.
+			if (
+				edits.slug &&
+				savedRecord &&
+				savedRecord.slug !== edits.slug
+			) {
+				createWarningNotice(
+					sprintf(
+						/* translators: %s: Navigation Menu slug that was stored instead of the requested one. */
+						__(
+							'That slug was already in use, so this Navigation Menu was saved as "%s".'
+						),
+						savedRecord.slug
+					),
+					{ type: 'snackbar' }
+				);
+			} else {
+				createSuccessNotice( __( 'Renamed Navigation Menu' ), {
+					type: 'snackbar',
+				} );
+			}
 		} catch ( error ) {
 			// Revert to original in case of error.
 			editEntityRecord(
