@@ -29,6 +29,11 @@ function gutenberg_initialize_experiments_settings() {
 					'label'       => __( 'Grid interactivity', 'gutenberg' ),
 					'description' => __( 'Enables enhancements to the Grid block that let you move and resize items in the editor canvas.', 'gutenberg' ),
 				),
+				array(
+					'id'          => 'gutenberg-navigation-menu-slugs',
+					'label'       => __( 'Navigation Menu slugs', 'gutenberg' ),
+					'description' => __( 'Lets a Navigation block reference its Navigation Menu by slug instead of by post ID, so that navigation keeps working when the content moves to another site. (Warning: a block saved with a slug stops resolving if this is switched back off.)', 'gutenberg' ),
+				),
 			),
 		),
 		array(

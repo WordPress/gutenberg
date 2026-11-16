@@ -240,6 +240,7 @@ export interface ClassicMenuRecord {
 export interface NavigationMenuBlockAttributes {
 	[ key: string ]: unknown;
 	ref?: number;
+	slug?: string;
 	textColor?: string;
 	customTextColor?: string;
 	rgbTextColor?: string;
