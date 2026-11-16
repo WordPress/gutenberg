@@ -41,6 +41,8 @@ import { page } from '@wordpress/icons';
 import { createBlock, getBlockSupport } from '@wordpress/blocks';
 import { useInstanceId } from '@wordpress/compose';
 import useNavigationMenu from '../use-navigation-menu';
+import getMenuReferenceAttributes from './get-menu-reference-attributes';
+import type { SelectedNavigationMenu } from './get-menu-reference-attributes';
 import isSlugReferenceEnabled from '../is-slug-reference-enabled';
 import Placeholder from './placeholder';
 import ResponsiveWrapper from './responsive-wrapper';
@@ -297,9 +299,6 @@ function Navigation( {
 	// Without the Navigation Menu slugs experiment a `slug` is ignored, as it
 	// was before slugs existed, so the block behaves exactly as it did then.
 	const slug = isSlugReferenceEnabled() ? attributes.slug : undefined;
-	// A `slug` reference is resolved on the server. The editor cannot
-	// resolve one yet, so this only stops it writing to a block whose
-	// reference it cannot read.
 	const hasNavigationMenuReference = !! ( ref || slug );
 	useLayoutCustomProperties( {
 		clientId,
@@ -307,14 +306,41 @@ function Navigation( {
 		style: attributes.style as UseLayoutCustomPropertiesOptions[ 'style' ],
 	} );
 
-	const setRef = useCallback(
-		( postId: number | undefined ) => {
-			setAttributes( { ref: postId } );
+	// Resolved here rather than where it is first read, because the recursion
+	// check below has to key on the menu a reference resolves to.
+	const {
+		navigationMenu,
+		navigationMenus,
+		hasResolvedNavigationMenus,
+		isNavigationMenuResolved,
+		isNavigationMenuMissing,
+		isNavigationMenuReadOnly,
+		resolvedMenuId,
+		// `undefined` until it resolves, then `true` or `false`. Checked up
+		// front because it decides how menus are loaded.
+		canUserCreateNavigationMenus,
+	} = useNavigationMenu( ref, slug );
+
+	const setNavigationMenuReference = useCallback(
+		( menu?: SelectedNavigationMenu | null ) => {
+			const referenceAttributes = getMenuReferenceAttributes( {
+				menu,
+				ref,
+				slug,
+				resolvedMenuId,
+			} );
+
+			if ( referenceAttributes ) {
+				setAttributes( referenceAttributes );
+			}
 		},
-		[ setAttributes ]
+		[ resolvedMenuId, ref, slug, setAttributes ]
 	);
 
-	const recursionId = `navigationMenu/${ ref }`;
+	// Keyed on the menu a reference resolves to, so that an outer block
+	// referencing a menu by slug and an inner block referencing the same menu
+	// by ID still detect each other.
+	const recursionId = `navigationMenu/${ resolvedMenuId ?? slug ?? ref }`;
 
 	// Skip recursion check when in preview mode.
 	const recursionDetected = useHasRecursion( recursionId );
@@ -377,7 +403,9 @@ function Navigation( {
 	} = useCreateNavigationMenu( clientId );
 
 	const createUntitledEmptyNavigationMenu = async () => {
-		await createNavigationMenu( '' );
+		// A block referencing a menu by slug creates the missing menu under
+		// that slug, so the existing reference resolves without being edited.
+		await createNavigationMenu( '', [], undefined, { slug } );
 	};
 
 	const { hasUncontrolledInnerBlocks, isInnerBlockSelected, innerBlocks } =
@@ -471,18 +499,6 @@ function Navigation( {
 
 	const [ overlayMenuPreview, setOverlayMenuPreview ] = useState( false );
 
-	const {
-		navigationMenu,
-		navigationMenus,
-		hasResolvedNavigationMenus,
-		isNavigationMenuResolved,
-		isNavigationMenuMissing,
-		isNavigationMenuReadOnly,
-		// `undefined` until it resolves, then `true` or `false`. Checked up
-		// front because it decides how menus are loaded.
-		canUserCreateNavigationMenus,
-	} = useNavigationMenu( ref );
-
 	// Each permission is `undefined` until it resolves, then `true` or `false`.
 	// The block only uses them while it or its inner blocks are selected, so
 	// skip the requests until then.
@@ -490,7 +506,7 @@ function Navigation( {
 	const { canUserUpdateNavigationMenu, canUserDeleteNavigationMenu } =
 		useSelect(
 			( select ) => {
-				if ( ! isBlockOrInnerBlockSelected || ! ref ) {
+				if ( ! isBlockOrInnerBlockSelected || ! resolvedMenuId ) {
 					return {};
 				}
 
@@ -498,14 +514,14 @@ function Navigation( {
 				const resource = {
 					kind: 'postType',
 					name: 'wp_navigation',
-					id: ref,
+					id: resolvedMenuId,
 				};
 				return {
 					canUserUpdateNavigationMenu: canUser( 'update', resource ),
 					canUserDeleteNavigationMenu: canUser( 'delete', resource ),
 				};
 			},
-			[ ref, isBlockOrInnerBlockSelected ]
+			[ resolvedMenuId, isBlockOrInnerBlockSelected ]
 		);
 
 	// Preload classic menus only when the user can import one.
@@ -530,16 +546,16 @@ function Navigation( {
 
 	const handleUpdateMenu = useCallback(
 		(
-			menuId: number | undefined,
+			menu?: SelectedNavigationMenu | null,
 			options = { focusNavigationBlock: false }
 		) => {
 			const { focusNavigationBlock } = options;
-			setRef( menuId );
+			setNavigationMenuReference( menu );
 			if ( focusNavigationBlock ) {
 				selectBlock( clientId );
 			}
 		},
-		[ selectBlock, clientId, setRef ]
+		[ selectBlock, clientId, setNavigationMenuReference ]
 	);
 
 	const isEntityAvailable =
@@ -607,10 +623,10 @@ function Navigation( {
 		 */
 
 		__unstableMarkNextChangeAsNotPersistent();
-		setRef( navigationFallbackId );
+		setNavigationMenuReference( { id: navigationFallbackId } );
 	}, [
 		hasNavigationMenuReference,
-		setRef,
+		setNavigationMenuReference,
 		hasUnsavedBlocks,
 		navigationFallbackId,
 		__unstableMarkNextChangeAsNotPersistent,
@@ -626,12 +642,12 @@ function Navigation( {
 	const TagName = isWithinOverlay ? 'div' : 'nav';
 
 	// "placeholder" shown if:
-	// - there is no ref attribute pointing to a Navigation Post.
+	// - there is no ref or slug attribute pointing to a Navigation Post.
 	// - there is no classic menu conversion process in progress.
 	// - there is no menu creation process in progress.
 	// - there are no uncontrolled blocks.
 	const isPlaceholder =
-		! ref &&
+		! hasNavigationMenuReference &&
 		! isCreatingNavigationMenu &&
 		! isConvertingClassicMenu &&
 		hasResolvedNavigationMenus &&
@@ -642,13 +658,17 @@ function Navigation( {
 	// - there is a menu creation process in progress.
 	// - there is a classic menu conversion process in progress.
 	// OR:
-	// - there is a ref attribute pointing to a Navigation Post
+	// - there is a ref or slug attribute pointing to a Navigation Post
 	// - the Navigation Post isn't available (hasn't resolved) yet.
 	const isLoading =
 		! hasResolvedNavigationMenus ||
 		isCreatingNavigationMenu ||
 		isConvertingClassicMenu ||
-		!! ( ref && ! isEntityAvailable && ! isConvertingClassicMenu );
+		!! (
+			hasNavigationMenuReference &&
+			! isEntityAvailable &&
+			! isConvertingClassicMenu
+		);
 
 	const textDecoration = attributes.style?.typography?.textDecoration;
 
@@ -743,7 +763,11 @@ function Navigation( {
 	};
 
 	const onSelectNavigationMenu = ( menuId: number ) => {
-		handleUpdateMenu( menuId );
+		handleUpdateMenu(
+			navigationMenus?.find( ( menu ) => menu.id === menuId ) ?? {
+				id: menuId,
+			}
+		);
 	};
 
 	useEffect( () => {
@@ -754,7 +778,7 @@ function Navigation( {
 		}
 
 		if ( createNavigationMenuIsSuccess ) {
-			handleUpdateMenu( createNavigationMenuPost?.id, {
+			handleUpdateMenu( createNavigationMenuPost, {
 				focusNavigationBlock: true,
 			} );
 
@@ -771,7 +795,7 @@ function Navigation( {
 	}, [
 		createNavigationMenuStatus,
 		createNavigationMenuError,
-		createNavigationMenuPost?.id,
+		createNavigationMenuPost,
 		createNavigationMenuIsError,
 		createNavigationMenuIsSuccess,
 		isCreatingNavigationMenu,
@@ -790,7 +814,7 @@ function Navigation( {
 			showClassicMenuConversionNotice(
 				__( 'Classic menu imported successfully.' )
 			);
-			handleUpdateMenu( createNavigationMenuPost?.id, {
+			handleUpdateMenu( createNavigationMenuPost, {
 				focusNavigationBlock: true,
 			} );
 		}
@@ -805,14 +829,15 @@ function Navigation( {
 		classicMenuConversionError,
 		hideClassicMenuConversionNotice,
 		showClassicMenuConversionNotice,
-		createNavigationMenuPost?.id,
+		createNavigationMenuPost,
 		handleUpdateMenu,
 	] );
 
 	// Tell users on the canvas when they can't edit the menu, so they don't
 	// need the block inspector open to find out.
 	const permissionNotice = getPermissionNotice( {
-		ref,
+		ref: resolvedMenuId,
+		hasMenuReference: hasNavigationMenuReference,
 		isNavigationMenuReadOnly,
 		canUserCreateNavigationMenus,
 	} );
@@ -1042,8 +1067,10 @@ function Navigation( {
 			<>
 				<MenuInspectorControls
 					clientId={ clientId }
-					currentMenuId={ ref }
-					isNavigationMenuMissing={ isNavigationMenuMissing }
+					currentMenuId={ resolvedMenuId }
+					isNavigationMenuMissing={
+						hasNavigationMenuReference && isNavigationMenuMissing
+					}
 					isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
 					onCreateNew={ createUntitledEmptyNavigationMenu }
 					onSelectClassicMenu={ onSelectClassicMenu }
@@ -1087,13 +1114,15 @@ function Navigation( {
 
 	// Show a warning if the selected menu is no longer available.
 	// TODO - the user should be able to select a new one?
-	if ( ref && isNavigationMenuMissing ) {
+	if ( hasNavigationMenuReference && isNavigationMenuMissing ) {
 		return (
 			<>
 				<MenuInspectorControls
 					clientId={ clientId }
-					currentMenuId={ ref }
-					isNavigationMenuMissing={ isNavigationMenuMissing }
+					currentMenuId={ resolvedMenuId }
+					isNavigationMenuMissing={
+						hasNavigationMenuReference && isNavigationMenuMissing
+					}
 					isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
 					onCreateNew={ createUntitledEmptyNavigationMenu }
 					onSelectClassicMenu={ onSelectClassicMenu }
@@ -1140,7 +1169,7 @@ function Navigation( {
 			<TagName { ...blockProps }>
 				<PlaceholderComponent
 					isSelected={ isSelected }
-					currentMenuId={ ref }
+					currentMenuId={ resolvedMenuId }
 					clientId={ clientId }
 					canUserCreateNavigationMenus={
 						canUserCreateNavigationMenus
@@ -1160,8 +1189,10 @@ function Navigation( {
 		<>
 			<MenuInspectorControls
 				clientId={ clientId }
-				currentMenuId={ ref }
-				isNavigationMenuMissing={ isNavigationMenuMissing }
+				currentMenuId={ resolvedMenuId }
+				isNavigationMenuMissing={
+					hasNavigationMenuReference && isNavigationMenuMissing
+				}
 				isManageMenusButtonDisabled={ isManageMenusButtonDisabled }
 				onCreateNew={ createUntitledEmptyNavigationMenu }
 				onSelectClassicMenu={ onSelectClassicMenu }
@@ -1170,7 +1201,11 @@ function Navigation( {
 				blockEditingMode={ blockEditingMode }
 			/>
 			{ blockEditingMode === 'default' && stylingInspectorControls }
-			<EntityProvider kind="postType" type="wp_navigation" id={ ref }>
+			<EntityProvider
+				kind="postType"
+				type="wp_navigation"
+				id={ resolvedMenuId }
+			>
 				<RecursionProvider uniqueId={ recursionId }>
 					{ blockEditingMode === 'contentOnly' &&
 						! isNavigationMenuReadOnly &&

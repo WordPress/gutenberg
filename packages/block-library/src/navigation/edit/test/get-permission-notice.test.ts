@@ -48,4 +48,14 @@ describe( 'getPermissionNotice', () => {
 			} )
 		).toBeUndefined();
 	} );
+
+	it( 'returns nothing for a block that references a menu by slug alone', () => {
+		expect(
+			getPermissionNotice( {
+				hasMenuReference: true,
+				isNavigationMenuReadOnly: false,
+				canUserCreateNavigationMenus: false,
+			} )
+		).toBeUndefined();
+	} );
 } );

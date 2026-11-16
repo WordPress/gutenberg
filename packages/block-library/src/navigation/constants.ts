@@ -30,6 +30,57 @@ export const VIEW_NAVIGATION_MENUS_QUERY = {
 	orderby: 'date',
 };
 
+/**
+ * Asks the server for the Navigation Menus holding an exact slug.
+ *
+ * The loaded menus are capped at 100 and are matched against client side, so
+ * they cannot resolve every slug. This query is only made when they do not
+ * match, see `useNavigationMenu()`.
+ *
+ * The server sanitizes the `slug` parameter, so it matches the menu the front
+ * end renders. WordPress keeps the slug of a published `wp_navigation` post
+ * unique, suffixing it on publish if any other menu holds it, but it leaves
+ * draft slugs alone. So at most one published menu matches, and the page size
+ * only has to leave room for drafts sharing the slug beside it.
+ *
+ * Users who can only view menus cannot ask for drafts, so they get the same
+ * published, view context query as `VIEW_NAVIGATION_MENUS_QUERY`.
+ */
+const EDITABLE_NAVIGATION_MENUS_BY_SLUG_QUERY = {
+	per_page: 10,
+	status: [ 'publish', 'draft' ],
+};
+
+const VIEW_NAVIGATION_MENUS_BY_SLUG_QUERY = {
+	per_page: 10,
+	status: 'publish',
+	context: 'view',
+};
+
+/**
+ * Builds the `getEntityRecords` arguments for the Navigation Menus holding a
+ * slug, so that the query is made and invalidated with the same arguments.
+ *
+ * @param slug         The slug to ask the server for.
+ * @param canEditMenus Whether the user loads menus for editing, and so can
+ *                     ask for drafts.
+ *
+ * @return The `getEntityRecords` arguments.
+ */
+export const getNavigationMenusBySlugArgs = (
+	slug?: string,
+	canEditMenus = true
+): [ string, string, Record< string, unknown > ] => [
+	'postType',
+	'wp_navigation',
+	{
+		...( canEditMenus
+			? EDITABLE_NAVIGATION_MENUS_BY_SLUG_QUERY
+			: VIEW_NAVIGATION_MENUS_BY_SLUG_QUERY ),
+		slug: slug ? [ slug ] : [],
+	},
+];
+
 export const SELECT_NAVIGATION_MENUS_ARGS = [
 	'postType',
 	'wp_navigation',

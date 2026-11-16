@@ -56,7 +56,7 @@ const MainContent = ( {
 		canUserCreateNavigationMenus,
 	} = useNavigationMenu( currentMenuId! );
 
-	if ( currentMenuId && isNavigationMenuMissing ) {
+	if ( isNavigationMenuMissing ) {
 		return (
 			<DeletedNavigationWarning
 				onCreateNew={ onCreateNew }

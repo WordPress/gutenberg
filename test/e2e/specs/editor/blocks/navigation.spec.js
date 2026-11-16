@@ -176,6 +176,207 @@ test.describe( 'Navigation block', () => {
 		} );
 	} );
 
+	test.describe( 'As a user I want to reference a menu by slug', () => {
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.setGutenbergExperiments( [
+				'gutenberg-navigation-menu-slugs',
+			] );
+		} );
+
+		test.afterEach( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllMenus();
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.setGutenbergExperiments( [] );
+		} );
+
+		test( 'renders the menu matching the slug in the editor and on the front of the website', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				slug: 'header',
+				content:
+					'<!-- wp:navigation-link {"label":"Header link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+			await requestUtils.createNavigationMenu( {
+				title: 'Footer Menu',
+				slug: 'footer',
+				content:
+					'<!-- wp:navigation-link {"label":"Footer link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { slug: 'footer' },
+			} );
+
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Footer link"`
+				)
+			).toBeVisible();
+
+			// The slug reference is kept as authored, with no post ID added.
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/navigation',
+					attributes: { slug: 'footer' },
+				},
+			] );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			await expect(
+				page.locator(
+					`role=navigation >> role=link[name="Footer link"i]`
+				)
+			).toBeVisible();
+			await expect(
+				page.locator(
+					`role=navigation >> role=link[name="Header link"i]`
+				)
+			).toBeHidden();
+		} );
+
+		test( 'leaves a menu referenced by post ID referenced that way', async ( {
+			admin,
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			// Every Navigation block saved before slugs existed references its
+			// menu by post ID, and nothing here should rewrite that.
+			const menu = await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				slug: 'header',
+				content:
+					'<!-- wp:navigation-link {"label":"Header link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { ref: menu.id },
+			} );
+
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Header link"`
+				)
+			).toBeVisible();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/navigation',
+					attributes: { ref: menu.id },
+				},
+			] );
+			expect(
+				( await editor.getBlocks() )[ 0 ].attributes.slug
+			).toBeUndefined();
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			await expect(
+				page.locator(
+					`role=navigation >> role=link[name="Header link"i]`
+				)
+			).toBeVisible();
+		} );
+
+		test( 'creates the missing menu under the referenced slug', async ( {
+			admin,
+			editor,
+			requestUtils,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { slug: 'header' },
+			} );
+
+			await editor.canvas
+				.getByRole( 'button', { name: 'Create a new Menu?' } )
+				.click();
+
+			// The block keeps referencing the menu by the slug it was authored
+			// with, rather than switching to a post ID.
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/navigation',
+					attributes: { slug: 'header' },
+				},
+			] );
+
+			await expect
+				.poll( async () => {
+					const menus = await requestUtils.rest( {
+						path: '/wp/v2/navigation',
+						data: { status: [ 'publish', 'draft' ] },
+					} );
+					return menus.map( ( menu ) => menu.slug );
+				} )
+				.toContain( 'header' );
+		} );
+	} );
+
+	test.describe( 'With the Navigation Menu slugs experiment off', () => {
+		test.afterEach( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllMenus();
+		} );
+
+		// Without the experiment the editor ignores a slug, as it did before
+		// slugs existed, so the block behaves like one with no reference and
+		// is given the fallback menu, the most recently created one.
+		test( 'ignores a slug reference, as it did before slugs existed', async ( {
+			admin,
+			editor,
+			requestUtils,
+		} ) => {
+			await requestUtils.createNavigationMenu( {
+				title: 'Header Menu',
+				slug: 'header',
+				content:
+					'<!-- wp:navigation-link {"label":"Header link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+			const fallbackMenu = await requestUtils.createNavigationMenu( {
+				title: 'Footer Menu',
+				slug: 'footer',
+				content:
+					'<!-- wp:navigation-link {"label":"Footer link","type":"custom","url":"http://www.wordpress.org/","kind":"custom"} /-->',
+			} );
+
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/navigation',
+				attributes: { slug: 'header' },
+			} );
+
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Footer link"`
+				)
+			).toBeVisible();
+			await expect(
+				editor.canvas.locator(
+					`role=textbox[name="Navigation link text"i] >> text="Header link"`
+				)
+			).toBeHidden();
+
+			await expect
+				.poll( editor.getEditedPostContent )
+				.toBe( `<!-- wp:navigation {"ref":${ fallbackMenu.id }} /-->` );
+		} );
+	} );
+
 	test.describe( 'As a user I want to create submenus using the navigation block', () => {
 		test( 'create a submenu', async ( {
 			admin,
