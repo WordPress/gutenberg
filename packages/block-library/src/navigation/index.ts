@@ -10,9 +10,13 @@ import blockJson from './block.json';
 import edit from './edit';
 import save from './save';
 import deprecated from './deprecated';
+import { PRELOADED_NAVIGATION_MENUS_QUERY } from './constants';
+import getNavigationMenuBySlug from './get-navigation-menu-by-slug';
+import isSlugReferenceEnabled from './is-slug-reference-enabled';
 import type {
 	EditedNavigationMenuRecord,
 	NavigationMenuBlockAttributes,
+	NavigationMenuRecord,
 } from './types';
 
 const metadata =
@@ -57,7 +61,31 @@ export const settings: BlockModule< NavigationMenuBlockAttributes >[ 'settings' 
 		},
 		edit,
 		save,
-		label: ( { ref } ) => {
+		label: ( { ref, slug: savedSlug } ) => {
+			const slug = isSlugReferenceEnabled() ? savedSlug : undefined;
+
+			// A slug resolves against the Navigation Menus collection, whose
+			// records are returned in the `view` context and so carry a
+			// rendered title rather than the raw title an edited record
+			// carries.
+			if ( slug ) {
+				const navigationMenus = select( coreStore ).getEntityRecords(
+					'postType',
+					'wp_navigation',
+					PRELOADED_NAVIGATION_MENUS_QUERY
+				) as NavigationMenuRecord[] | null;
+				const navigationMenu = getNavigationMenuBySlug(
+					navigationMenus,
+					slug
+				);
+
+				if ( ! navigationMenu?.title?.rendered ) {
+					return;
+				}
+
+				return decodeEntities( navigationMenu.title.rendered );
+			}
+
 			if ( ! ref ) {
 				return;
 			}
