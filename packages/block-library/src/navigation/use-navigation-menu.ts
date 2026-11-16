@@ -1,20 +1,26 @@
 import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { PRELOADED_NAVIGATION_MENUS_QUERY } from './constants';
+import {
+	getNavigationMenusBySlugArgs,
+	PRELOADED_NAVIGATION_MENUS_QUERY,
+} from './constants';
+import getNavigationMenuBySlug, {
+	getQueriedNavigationMenu,
+} from './get-navigation-menu-by-slug';
 import type { NavigationCoreSelect, NavigationMenuRecord } from './types';
 
-export default function useNavigationMenu( ref?: number ) {
-	const {
-		navigationMenu,
-		isNavigationMenuResolved,
-		isNavigationMenuMissing,
-	} = useSelect(
-		( select ) => {
-			return selectExistingMenu( select, ref );
-		},
-		[ ref ]
-	);
-
+/**
+ * Resolves the Navigation Menu referenced by a Navigation block.
+ *
+ * A block may reference a menu either by post ID (`ref`) or by slug (`slug`).
+ * A slug reference is portable across sites, so it wins when both are present.
+ *
+ * @param ref  The referenced Navigation Menu post ID.
+ * @param slug The referenced Navigation Menu slug.
+ *
+ * @return The resolved Navigation Menu and its resolution state.
+ */
+export default function useNavigationMenu( ref?: number, slug?: string ) {
 	const {
 		records: navigationMenus,
 		isResolving: isResolvingNavigationMenus,
@@ -25,14 +31,66 @@ export default function useNavigationMenu( ref?: number ) {
 		PRELOADED_NAVIGATION_MENUS_QUERY
 	);
 
-	const canSwitchNavigationMenu = ref
+	// A slug is resolved against the loaded Navigation Menus, so the menu it
+	// points at is only known once that collection has resolved.
+	const navigationMenuFromCollection = getNavigationMenuBySlug(
+		navigationMenus,
+		slug
+	);
+
+	// That collection is capped at 100 menus, and is matched against with
+	// `cleanForSlug()`, which only approximates `sanitize_title()`. So a slug it
+	// does not match may still match a menu the front of the website renders.
+	// Ask the server for that slug before treating the reference as missing,
+	// since it sanitizes the `slug` parameter the way it sanitized the stored
+	// one.
+	const shouldQueryBySlug =
+		!! slug && hasResolvedNavigationMenus && ! navigationMenuFromCollection;
+
+	const {
+		records: navigationMenusMatchingSlug,
+		hasResolved: hasResolvedNavigationMenusMatchingSlug,
+	} = useEntityRecords< NavigationMenuRecord >(
+		...getNavigationMenusBySlugArgs( slug ),
+		{ enabled: shouldQueryBySlug }
+	);
+
+	const resolvedNavigationMenu =
+		navigationMenuFromCollection ??
+		getQueriedNavigationMenu( navigationMenusMatchingSlug );
+
+	const resolvedMenuId = slug ? resolvedNavigationMenu?.id : ref;
+
+	const {
+		navigationMenu,
+		isNavigationMenuResolved,
+		isNavigationMenuMissing,
+	} = useSelect(
+		( select ) => selectExistingMenu( select, resolvedMenuId ),
+		[ resolvedMenuId ]
+	);
+
+	// A slug that matches no menu is only "missing" once both the Navigation
+	// Menus and the query for the slug have resolved, otherwise the block would
+	// flash a deleted menu warning while they load.
+	const hasUnmatchedSlug = !! slug && ! resolvedMenuId;
+	const hasResolvedSlug =
+		hasResolvedNavigationMenus &&
+		( ! shouldQueryBySlug || hasResolvedNavigationMenusMatchingSlug );
+
+	const canSwitchNavigationMenu = resolvedMenuId
 		? navigationMenus?.length! > 1
 		: navigationMenus?.length! > 0;
 
 	return {
 		navigationMenu,
-		isNavigationMenuResolved,
-		isNavigationMenuMissing,
+		resolvedMenuId,
+		isNavigationMenuResolved: hasUnmatchedSlug
+			? hasResolvedSlug
+			: isNavigationMenuResolved,
+		isNavigationMenuMissing: hasUnmatchedSlug
+			? hasResolvedSlug
+			: isNavigationMenuMissing,
 		navigationMenus,
 		isResolvingNavigationMenus,
 		hasResolvedNavigationMenus,
