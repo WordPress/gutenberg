@@ -8,6 +8,7 @@ import {
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
@@ -25,7 +26,7 @@ type PasteResult =
 	| { type: 'native' }
 	// Handled without inserting anything.
 	| { type: 'none' }
-	| { type: 'replace' | 'split'; blocks: Block[] };
+	| { type: 'replace' | 'split' | 'insert-after'; blocks: Block[] };
 
 /**
  * Whether the DOM selection entirely spans the content of the given block,
@@ -53,6 +54,8 @@ function isBlockEntirelySelected( ownerDocument: Document, clientId: string ) {
 }
 
 export default function useClipboardHandler() {
+	const { areBlocksContiguous } = unlock( useSelect( blockEditorStore ) );
+	const { pasteBlocksAfter } = unlock( useDispatch( blockEditorStore ) );
 	const registry = useRegistry();
 	const {
 		getBlocksByClientId,
@@ -222,6 +225,13 @@ export default function useClipboardHandler() {
 				return { type: 'native' };
 			}
 
+			if (
+				isFullySelected &&
+				! areBlocksContiguous( selectedBlockClientIds )
+			) {
+				return { type: 'insert-after', blocks };
+			}
+
 			const rootClientId = getBlockRootClientId( clientId );
 			const rootBlockName = getBlockName( rootClientId );
 			const newBlocks = getInsertableBlocks(
@@ -278,7 +288,9 @@ export default function useClipboardHandler() {
 
 			event.preventDefault();
 
-			if ( result.type === 'replace' ) {
+			if ( result.type === 'insert-after' ) {
+				pasteBlocksAfter( result.blocks, selectedBlockClientIds );
+			} else if ( result.type === 'replace' ) {
 				replaceBlocks(
 					selectedBlockClientIds,
 					result.blocks,
