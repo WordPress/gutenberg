@@ -3,6 +3,7 @@ import type { Block } from '@wordpress/blocks';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import { focusListItem } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
@@ -31,6 +32,8 @@ export default function useClipboardHandler( {
 	const { flashBlock, removeBlocks, replaceBlocks, insertBlocks } =
 		useDispatch( blockEditorStore );
 	const notifyCopy = useNotifyCopy();
+	const { areBlocksContiguous } = unlock( useSelect( blockEditorStore ) );
+	const { pasteBlocksAfter } = unlock( useDispatch( blockEditorStore ) );
 
 	return useRefEffect( ( node: HTMLElement ) => {
 		const { ownerDocument } = node;
@@ -101,7 +104,7 @@ export default function useClipboardHandler( {
 			}
 		}
 
-		function handlePaste(
+		async function handlePaste(
 			event: ClipboardEvent,
 			selectedBlockClientIds: string[]
 		) {
@@ -122,6 +125,18 @@ export default function useClipboardHandler( {
 						plainText,
 						mode: 'BLOCKS',
 					} ) as Block[] );
+
+			if ( ! areBlocksContiguous( selectedBlockClientIds ) ) {
+				const insertedIds = await pasteBlocksAfter(
+					blocks,
+					selectedBlockClientIds,
+					null
+				);
+				if ( insertedIds?.length ) {
+					updateFocusAndSelection( insertedIds[ 0 ], false );
+				}
+				return;
+			}
 
 			const [ selectedBlockClientId ] = selectedBlockClientIds;
 
