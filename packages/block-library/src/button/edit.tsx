@@ -251,6 +251,7 @@ function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 		context,
 	} = props;
 	const {
+		ariaLabel,
 		tagName,
 		linkTarget,
 		placeholder,
@@ -622,6 +623,16 @@ function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 						}
 					/>
 				) }
+				<TextControl
+					label={ __( 'ARIA label' ) }
+					help={ __(
+						'Describes the button to assistive technology when its visible text is not descriptive enough.'
+					) }
+					value={ ariaLabel || '' }
+					onChange={ ( value ) =>
+						setAttributes( { ariaLabel: value || undefined } )
+					}
+				/>
 			</InspectorControls>
 		</>
 	);
