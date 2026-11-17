@@ -67,6 +67,41 @@ export function isSelectionContiguous( state: State ) {
 }
 
 /**
+ * Checks duplication against each block's own insertion destination.
+ *
+ * @param state     Editor state.
+ * @param clientIds Target block IDs.
+ * @return Whether every target can be duplicated.
+ */
+export function canDuplicateBlocks( state: State, clientIds: string[] ) {
+	return (
+		clientIds.length > 0 &&
+		clientIds.every( ( id ) => {
+			const block = getBlock( state, id );
+			return (
+				!! block &&
+				hasBlockSupport( block.name, 'multiple', true ) &&
+				canInsertBlockType(
+					state,
+					block.name,
+					getBlockRootClientId( state, id )
+				)
+			);
+		} )
+	);
+}
+
+/**
+ * Returns explicit selection membership, or undefined for a range selection.
+ *
+ * @param state Editor state.
+ * @return Explicitly selected client IDs.
+ */
+export function getExplicitSelectionClientIds( state: State ) {
+	return state.selection.selectionClientIds;
+}
+
+/**
  * Checks that every block permits visibility edits.
  *
  * @param state     Editor state.
@@ -86,16 +121,6 @@ export function canEditBlocksVisibility( state: State, clientIds: string[] ) {
 			);
 		} )
 	);
-}
-
-/**
- * Returns explicit selection membership, or undefined for a range selection.
- *
- * @param state Editor state.
- * @return Explicitly selected client IDs.
- */
-export function getExplicitSelectionClientIds( state: State ) {
-	return state.selection.selectionClientIds;
 }
 
 function isViewportAvailable( state: State, viewport: string ) {

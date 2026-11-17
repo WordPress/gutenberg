@@ -1,6 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
 import {
-	hasBlockSupport,
 	store as blocksStore,
 	switchToBlockType,
 	isTemplatePart,
@@ -202,12 +201,11 @@ const getQuickActionsCommands = () =>
 			};
 		}, [] );
 		const {
-			canInsertBlockType,
-			getBlockRootClientId,
 			getBlocksByClientId,
 			canRemoveBlocks,
 			isBlockHiddenAnywhere,
 			canEditBlocksVisibility,
+			canDuplicateBlocks,
 		} = unlock( useSelect( blockEditorStore ) );
 		const { getGroupingBlockName } = useSelect( blocksStore );
 
@@ -256,14 +254,7 @@ const getQuickActionsCommands = () =>
 		}
 
 		const { showViewportModal } = unlock( blockEditorDispatch );
-		const rootClientId = getBlockRootClientId( clientIds[ 0 ] );
-		const canDuplicate = blocks.every( ( block: Block | null ) => {
-			return (
-				!! block &&
-				hasBlockSupport( block.name, 'multiple', true ) &&
-				canInsertBlockType( block.name, rootClientId )
-			);
-		} );
+		const canDuplicate = canDuplicateBlocks( clientIds );
 		const canRemove = canRemoveBlocks( clientIds );
 
 		const commands = [];
