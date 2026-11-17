@@ -15,6 +15,7 @@ import SingleNavigationMenu from '../sidebar-navigation-screen-navigation-menu/s
 import useNavigationMenuHandlers from '../sidebar-navigation-screen-navigation-menu/use-navigation-menu-handlers';
 import { unlock } from '../../lock-unlock';
 import { NAVIGATION_POST_TYPE } from '../../utils/constants';
+import useCanManageNavigationMenus from './use-can-manage-navigation-menus';
 import type {
 	NavMenuItemProps,
 	SidebarNavigationScreenNavigationMenusProps,
@@ -41,6 +42,28 @@ function buildMenuLabel( title: string, id: number, status: string ) {
 }
 
 export default function SidebarNavigationScreenNavigationMenus( {
+	backPath,
+}: SidebarNavigationScreenNavigationMenusProps ) {
+	const canManageNavigationMenus = useCanManageNavigationMenus();
+
+	if ( canManageNavigationMenus === undefined ) {
+		return (
+			<SidebarNavigationScreenWrapper backPath={ backPath }>
+				<WCSpinner className="edit-site-sidebar-navigation-screen-navigation-menus__loading" />
+			</SidebarNavigationScreenWrapper>
+		);
+	}
+
+	if ( ! canManageNavigationMenus ) {
+		return <NavigationMenusPermissionDenied backPath={ backPath } />;
+	}
+
+	return <NavigationMenus backPath={ backPath } />;
+}
+
+// The list includes drafts, which the REST API only returns to users who can
+// edit Navigation Menus, so it's only rendered after the permission check.
+function NavigationMenus( {
 	backPath,
 }: SidebarNavigationScreenNavigationMenusProps ) {
 	const {
@@ -131,6 +154,19 @@ export default function SidebarNavigationScreenNavigationMenus( {
 				) ) }
 			</ItemGroup>
 		</SidebarNavigationScreenWrapper>
+	);
+}
+
+export function NavigationMenusPermissionDenied( {
+	backPath,
+}: SidebarNavigationScreenNavigationMenusProps ) {
+	return (
+		<SidebarNavigationScreenWrapper
+			description={ __(
+				'You do not have permission to manage Navigation Menus.'
+			) }
+			backPath={ backPath }
+		/>
 	);
 }
 
