@@ -112,6 +112,7 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 
 	// WordPress 7.3 compat.
 	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-rest-view-config-controller-7-3.php';
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-rest-navigation-fallback-controller-7-3.php';
 	require __DIR__ . '/compat/wordpress-7.3/rest-api.php';
 
 	// Real-time collaboration.
@@ -159,6 +160,7 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
+require __DIR__ . '/compat/wordpress-7.3/navigation-menu-capabilities.php';
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
