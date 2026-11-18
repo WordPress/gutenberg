@@ -8,7 +8,7 @@ import { useNotifyCopy } from '../../utils/use-notify-copy';
 import { focusListItem } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlocksFromFiles, setClipboardBlocks } from '../writing-flow/utils';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 import type { ListViewSelectBlock } from './types';
 
 // Separate from the writing flow clipboard handler because the list view acts
@@ -28,12 +28,20 @@ export default function useClipboardHandler( {
 		canInsertBlockType,
 		canRemoveBlocks,
 		getSettings,
-	} = useSelect( blockEditorStore );
-	const { flashBlock, removeBlocks, replaceBlocks, insertBlocks } =
-		useDispatch( blockEditorStore );
+		areBlocksContiguous,
+	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+		useSelect( blockEditorStore )
+	);
+	const {
+		flashBlock,
+		removeBlocks,
+		replaceBlocks,
+		insertBlocks,
+		pasteBlocksAfter,
+	} = unlock< BlockEditorThunkArgs[ 'dispatch' ] >(
+		useDispatch( blockEditorStore )
+	);
 	const notifyCopy = useNotifyCopy();
-	const { areBlocksContiguous } = unlock( useSelect( blockEditorStore ) );
-	const { pasteBlocksAfter } = unlock( useDispatch( blockEditorStore ) );
 
 	return useRefEffect( ( node: HTMLElement ) => {
 		const { ownerDocument } = node;
