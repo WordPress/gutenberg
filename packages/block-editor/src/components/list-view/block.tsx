@@ -112,11 +112,11 @@ function ListViewBlock( {
 		canRemoveBlocks,
 		isGroupable,
 		canEditBlocksVisibility,
+		canDuplicateBlocks,
 	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
 		useSelect( blockEditorStore )
 	);
 	const { getGroupingBlockName } = useSelect( blocksStore );
-	const { canDuplicateBlocks } = unlock( useSelect( blockEditorStore ) );
 
 	const pasteStyles = usePasteStyles();
 
