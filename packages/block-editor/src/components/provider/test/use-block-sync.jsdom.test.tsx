@@ -1,6 +1,7 @@
-import { registerBlockType } from '@wordpress/blocks';
+import { createBlock, registerBlockType } from '@wordpress/blocks';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
+import { createRegistry, RegistryProvider } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import type { ComponentType } from 'react';
 import type { Block } from '@wordpress/blocks';
@@ -1274,5 +1275,69 @@ describe( 'useBlockSync hook', () => {
 				caret( clone().clientId, 5 )
 			);
 		} );
+	} );
+
+	it( 'maps every set member through controller cloning and incoming value resets', () => {
+		const registry = createRegistry();
+		registry.register( blockEditorStore );
+		const parent = createBlock( 'test/test-block' );
+		registry.dispatch( blockEditorStore ).resetBlocks( [ parent ] );
+		const external = Array.from( { length: 3 }, () =>
+			createBlock( 'test/test-block' )
+		);
+		let savedSelection: BlockSelectionState | undefined;
+		const onChangeSelection = vi.fn( ( selection: BlockSelectionState ) => {
+			savedSelection = selection;
+		} );
+		const context = {
+			getSelection: () => savedSelection,
+			onChangeSelection,
+		};
+		const view = ( value: Block[] ) => (
+			<RegistryProvider value={ registry }>
+				<SelectionContext.Provider value={ context }>
+					<TestWrapper
+						useSubRegistry={ false }
+						clientId={ parent.clientId }
+						value={ value }
+						onChange={ vi.fn() }
+						onInput={ vi.fn() }
+					/>
+				</SelectionContext.Provider>
+			</RegistryProvider>
+		);
+		const { rerender } = render( view( external ) );
+		const internal = registry
+			.select( blockEditorStore )
+			.getBlockOrder( parent.clientId );
+		act( () => {
+			registry
+				.dispatch( blockEditorStore )
+				.multiSelectSet( [ internal[ 0 ], internal[ 2 ] ], null );
+		} );
+		expect( savedSelection ).toMatchObject( {
+			setSelectionClientIds: [
+				external[ 0 ].clientId,
+				external[ 2 ].clientId,
+			],
+		} );
+		rerender(
+			view(
+				[
+					...external.map( ( block ) => ( {
+						...block,
+						attributes: { foo: 2 },
+					} ) ),
+					createBlock( 'test/test-block' ),
+				]
+			)
+		);
+		const refreshed = registry
+			.select( blockEditorStore )
+			.getBlockOrder( parent.clientId );
+		expect( refreshed[ 0 ] ).not.toBe( internal[ 0 ] );
+		expect(
+			registry.select( blockEditorStore ).getSelectedBlockClientIds()
+		).toEqual( [ refreshed[ 0 ], refreshed[ 2 ] ] );
 	} );
 } );
