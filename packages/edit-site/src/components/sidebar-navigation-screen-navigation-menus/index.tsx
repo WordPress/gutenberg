@@ -4,7 +4,7 @@ import type { Navigation } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
-	__experimentalItemGroup as WCItemGroup,
+	__experimentalItemGroup as ItemGroup,
 	Spinner as WCSpinner,
 } from '@wordpress/components';
 import { navigation } from '@wordpress/icons';
@@ -118,7 +118,7 @@ export default function SidebarNavigationScreenNavigationMenus( {
 
 	return (
 		<SidebarNavigationScreenWrapper backPath={ backPath }>
-			<WCItemGroup className="edit-site-sidebar-navigation-screen-navigation-menus">
+			<ItemGroup className="edit-site-sidebar-navigation-screen-navigation-menus">
 				{ navigationMenus?.map( ( { id, title, status }, index ) => (
 					<NavMenuItem
 						postId={ id }
@@ -129,7 +129,7 @@ export default function SidebarNavigationScreenNavigationMenus( {
 						{ buildMenuLabel( title?.rendered, index + 1, status ) }
 					</NavMenuItem>
 				) ) }
-			</WCItemGroup>
+			</ItemGroup>
 		</SidebarNavigationScreenWrapper>
 	);
 }

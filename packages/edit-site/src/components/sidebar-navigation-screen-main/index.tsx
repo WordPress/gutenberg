@@ -1,4 +1,4 @@
-import { __experimentalItemGroup as WCItemGroup } from '@wordpress/components';
+import { __experimentalItemGroup as ItemGroup } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
 import {
 	layout,
@@ -21,7 +21,7 @@ export function MainSidebarNavigationContent( {
 	isBlockBasedTheme = true,
 }: MainSidebarNavigationContentProps ) {
 	return (
-		<WCItemGroup className="edit-site-sidebar-navigation-screen-main">
+		<ItemGroup className="edit-site-sidebar-navigation-screen-main">
 			<SidebarNavigationItem
 				to="/identity"
 				uid="identity-navigation-item"
@@ -79,7 +79,7 @@ export function MainSidebarNavigationContent( {
 			>
 				{ __( 'Templates' ) }
 			</SidebarNavigationItem>
-		</WCItemGroup>
+		</ItemGroup>
 	);
 }
 
