@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Add `focus.focusable.isFocusable()` to check an individual element using the same rules as `focus.focusable.find()`.
+
 ### Internal
 
 -   Add private helpers that read CSS transforms, and a dependency on `@wordpress/private-apis` ([#87406](https://github.com/WordPress/gutenberg/pull/87406)).
