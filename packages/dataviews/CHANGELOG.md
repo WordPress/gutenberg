@@ -59,6 +59,10 @@
 -   Use the `--wpds-border-width-xs` design token for 1px borders and divider lines ([#87662](https://github.com/WordPress/gutenberg/pull/87662)).
 -   Enforce logical CSS properties in the package's styles with Stylelint ([#87685](https://github.com/WordPress/gutenberg/pull/87685)).
 
+### Internal
+
+-   Re-indent a multi-line selector in the validated form controls styles for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
+
 ## 22.1.0 (2026-11-18)
 
 ### Enhancements
