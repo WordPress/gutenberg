@@ -7,6 +7,10 @@
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 
+### Enhancements
+
+-   List View: Show an appender at the end of every expanded nested list, so items can be added to a submenu or a Buttons block from the List View. An empty container, such as an empty Social Icons block, gets an appender too, unless it shows no appender on the canvas. A nested appender is a plain + that turns blue while hovered or focused. `PrivateListView` can name the top-level one with `appenderLabel` ([#85293](https://github.com/WordPress/gutenberg/pull/85293)).
+
 ### Bug Fixes
 
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
