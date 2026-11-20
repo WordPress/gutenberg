@@ -12,6 +12,7 @@
 -   Block drag chip and canvas stop hint: Use the theme's surface, text, and stroke colors instead of fixed dark colors ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   Block toolbar: Paint the floating toolbar and parent selector with the `Menu` popup surface, and separate groups with inset hairlines. The docked toolbar stays a flat bar. Toolbar popovers, including the link popover, no longer opt into the high-contrast `toolbar` variant. This is the alternative to the menu variant proposed in #83850 ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 -   Position: A template part whose only child block is sticky now sticks in place of that block, including in viewport states ([#88328](https://github.com/WordPress/gutenberg/pull/88328)).
+-   List View: Show an appender at the end of every expanded nested list, so items can be added to a submenu or a Buttons block from the List View. An empty container, such as an empty Social Icons block, gets an appender too, unless it shows no appender on the canvas. A nested appender is a plain + that turns blue while hovered or focused. `PrivateListView` can name the top-level one with `appenderLabel` ([#85293](https://github.com/WordPress/gutenberg/pull/85293)).
 
 ### Bug Fixes
 
