@@ -12,6 +12,7 @@
 
 -   Type Definitions: Add `customFontSize` and `lineHeight` to `TypographySettings`, `gradient` to `GlobalStylesStyles[ 'color' ]`, and `':hover'` state to `GlobalStylesStyles[ 'blocks' ]` ([#87122](https://github.com/WordPress/gutenberg/pull/87122)).
 -   A breakpoint pseudo-state, such as `@mobile` `:hover`, undoes a text gradient set by the default pseudo-state when it sets a box clip or text color ([#86245](https://github.com/WordPress/gutenberg/pull/86245)).
+-   `processCSSNesting`: Treat a nested rule without `&` as `& selector`, matching native CSS nesting, so rules such as `img { … }` in custom CSS are no longer dropped ([#86353](https://github.com/WordPress/gutenberg/pull/86353)).
 
 ### Internal
 
@@ -32,7 +33,6 @@
 
 ### Bug Fixes
 
--   `processCSSNesting`: Treat a nested rule without `&` as `& selector`, matching native CSS nesting, so rules such as `img { … }` in custom CSS are no longer dropped ([#81223](https://github.com/WordPress/gutenberg/issues/81223)).
 -   Layout: Pair the physical `float` on `.alignleft` and `.alignright` with physical margins, so the gap beside a floated block falls between it and the wrapping text in RTL languages instead of against the container edge ([#83520](https://github.com/WordPress/gutenberg/pull/83520)).
 
 ### Internal
