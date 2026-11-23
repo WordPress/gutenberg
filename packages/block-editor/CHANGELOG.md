@@ -48,6 +48,7 @@
 
 ### Bug Fixes
 
+-   Selection: Expand Select All through the nearest common parent when selected blocks have different parents.
 -   Iframe: Don't scroll the editor canvas when clicking a fragment link, such as `#`, in editable text ([#87844](https://github.com/WordPress/gutenberg/pull/87844)).
 -   `ImageSizeControl`, `ResolutionTool`: When the saved image size isn't one of the options, show it as a disabled "(unavailable)" option instead of the first size ([#87754](https://github.com/WordPress/gutenberg/pull/87754)).
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
