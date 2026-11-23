@@ -48,6 +48,7 @@
 
 ### Bug Fixes
 
+-   Block actions: Check Add before and Add after against their own insertion destinations, including configured default blocks.
 -   Selection: Expand Select All through the nearest common parent when selected blocks have different parents.
 -   Iframe: Don't scroll the editor canvas when clicking a fragment link, such as `#`, in editable text ([#87844](https://github.com/WordPress/gutenberg/pull/87844)).
 -   `ImageSizeControl`, `ResolutionTool`: When the saved image size isn't one of the options, show it as a disabled "(unavailable)" option instead of the first size ([#87754](https://github.com/WordPress/gutenberg/pull/87754)).
