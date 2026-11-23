@@ -18,6 +18,7 @@
 
 ### Bug Fixes
 
+-   Drag and drop: Calculate insertion-only moves using document indices and the destination's horizontal, vertical, or RTL layout.
 -   Block actions: Check Add before and Add after against their own insertion destinations, including configured default blocks.
 -   Selection: Expand Select All through the nearest common parent when selected blocks have different parents.
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
