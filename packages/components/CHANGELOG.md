@@ -15,6 +15,7 @@
 
 -   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it ([#87893](https://github.com/WordPress/gutenberg/pull/87893)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
+-   `InputControl`: Fix dragging allowed while disabled ([#87171](https://github.com/WordPress/gutenberg/pull/87171)).
 
 ### Internal
 
