@@ -48,6 +48,7 @@
 
 ### Bug Fixes
 
+-   Drag and drop: Calculate insertion-only moves using document indices and the destination's horizontal, vertical, or RTL layout.
 -   Block actions: Check Add before and Add after against their own insertion destinations, including configured default blocks.
 -   Selection: Expand Select All through the nearest common parent when selected blocks have different parents.
 -   Iframe: Don't scroll the editor canvas when clicking a fragment link, such as `#`, in editable text ([#87844](https://github.com/WordPress/gutenberg/pull/87844)).
