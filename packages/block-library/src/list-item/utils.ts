@@ -1,6 +1,7 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { cloneBlock } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
+import { unlock } from '../lock-unlock';
 import type { ListItemBlockEditorSelect } from './types';
 
 /**
@@ -116,6 +117,14 @@ export function indentListItems( registry: DataRegistry, clientId?: string ) {
 	const clientIds = _hasMultiSelection
 		? getMultiSelectedBlockClientIds()
 		: getSelectedBlockClientIds();
+	// Indentation moves one sibling range under its previous item. Reject other
+	// selections before removing blocks or changing their nesting.
+	if (
+		! clientIds.length ||
+		! unlock( select ).areBlocksContiguous( clientIds )
+	) {
+		return false;
+	}
 
 	if ( clientId === undefined ) {
 		clientId = clientIds[ 0 ];
@@ -192,7 +201,12 @@ export function outdentListItems(
 		clientIds = [ clientIds ];
 	}
 
-	if ( ! clientIds.length ) {
+	// Outdent uses the first and last items to split one source list. A selection
+	// across lists could otherwise include its own destination in that split.
+	if (
+		! clientIds.length ||
+		! unlock( select ).areBlocksContiguous( clientIds )
+	) {
 		return false;
 	}
 
