@@ -8,12 +8,12 @@
 
 ### Enhancements
 
+-   Real-time collaboration: Highlight each selected block, or its nearest visible parent when hidden inside collapsed content.
 -   Code editor: Use the design system focus ring on the title and content fields, and remove the title's doubled focus ring ([#85468](https://github.com/WordPress/gutenberg/pull/85468)).
 -   Use theme colors for the editor header, document bar, save status, publish panel, document outline, and list view sidebar ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 
 ### Bug Fixes
 
--   Collaboration: Show whole-block set selections on the nearest visible ancestor when their contents are collapsed.
 -   `DocumentOutline`: Flag the first heading when it skips a level, such as an H3 straight after the title ([#87632](https://github.com/WordPress/gutenberg/pull/87632)).
 -   Warn when an image uploads without all of its sizes, for example when a multisite site is out of storage space ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep the form to add a term usable after creating a term fails, instead of ignoring every later attempt ([#87498](https://github.com/WordPress/gutenberg/pull/87498)).
@@ -51,7 +51,6 @@
 
 ### Enhancements
 
--   Real-time collaboration: Outline each block selected by another user without highlighting unselected blocks between them.
 -   Media modal: Show the fields registered for attachments on the server as columns and filters. ([#86457](https://github.com/WordPress/gutenberg/pull/86457))
 -   Notes: Add one note to several selected blocks, or to text selected across them ([#86051](https://github.com/WordPress/gutenberg/pull/86051)).
 -   Style revisions: Compare the selected revision with the current version side by side, as a visual preview or as a code diff of the styles and settings, with a header naming each ([#85288](https://github.com/WordPress/gutenberg/pull/85288)).
