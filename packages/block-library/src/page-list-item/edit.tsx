@@ -50,10 +50,7 @@ export default function PageListItemEdit( {
 		className: 'wp-block-pages-list__item',
 	} as Record< string, unknown > );
 
-	// The Page List generates its items, so nothing can be added to them.
-	const innerBlocksProps = useInnerBlocksProps( blockProps, {
-		renderAppender: false,
-	} );
+	const innerBlocksProps = useInnerBlocksProps( blockProps );
 
 	return (
 		<li
