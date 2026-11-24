@@ -112,7 +112,6 @@ export default function NavigationMenuContent( {
 					blockSettingsMenu={ LeafMoreMenu }
 					showAppender
 					showInnerBlockAppenders
-					appenderLabel={ __( 'Add menu item' ) }
 					additionalBlockContent={ SidebarNavigationLinkUI }
 					showContentPopover
 					isExpanded
