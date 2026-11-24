@@ -35,7 +35,7 @@ type Story = StoryObj< typeof meta >;
 
 export const Default: Story = {
 	args: {
-		title: 'Page title',
+		title: 'Settings',
 		showSidebarToggle: false,
 		hasPadding: true,
 		children: <Text>Page content here</Text>,
@@ -44,8 +44,8 @@ export const Default: Story = {
 
 export const WithSubtitle: Story = {
 	args: {
-		title: 'Page title',
-		subTitle: 'All of the subtitle text you need goes here.',
+		title: 'Settings',
+		subTitle: 'Manage how your site looks and works.',
 		showSidebarToggle: false,
 		hasPadding: true,
 		children: <Text>Page content here</Text>,
@@ -56,12 +56,12 @@ export const WithBreadcrumbs: Story = {
 	decorators: [ withRouter ],
 	args: {
 		showSidebarToggle: false,
-		ariaLabel: 'Level 1 breadcrumb',
+		ariaLabel: 'Privacy',
 		breadcrumbs: (
 			<Breadcrumbs
 				items={ [
-					{ label: 'Root breadcrumb', to: '/connectors' },
-					{ label: 'Level 1 breadcrumb' },
+					{ label: 'Settings', to: '/settings' },
+					{ label: 'Privacy' },
 				] }
 			/>
 		),
@@ -72,7 +72,7 @@ export const WithBreadcrumbs: Story = {
 
 export const WithVisual: Story = {
 	args: {
-		title: 'Page title',
+		title: 'Settings',
 		visual: <Icon icon={ wordpress } size={ 24 } />,
 		showSidebarToggle: false,
 		hasPadding: true,
@@ -85,12 +85,12 @@ export const WithVisualAndBreadcrumbs: Story = {
 	args: {
 		visual: <Icon icon={ wordpress } size={ 24 } />,
 		showSidebarToggle: false,
-		ariaLabel: 'Level 1 breadcrumb',
+		ariaLabel: 'Privacy',
 		breadcrumbs: (
 			<Breadcrumbs
 				items={ [
-					{ label: 'Root breadcrumb', to: '/connectors' },
-					{ label: 'Level 1 breadcrumb' },
+					{ label: 'Settings', to: '/settings' },
+					{ label: 'Privacy' },
 				] }
 			/>
 		),
@@ -107,7 +107,7 @@ export const WithVisualAndBreadcrumbs: Story = {
  */
 export const WithImageVisual: Story = {
 	args: {
-		title: 'Page title',
+		title: 'Profile',
 		visual: (
 			<img
 				src="https://secure.gravatar.com/avatar/c0ccdd53794779bcc07fcae7b79c4d80?s=48&r=g&d=mm"
@@ -124,13 +124,13 @@ export const WithBreadcrumbsAndSubtitle: Story = {
 	decorators: [ withRouter ],
 	args: {
 		showSidebarToggle: false,
-		subTitle: 'All of the subtitle text you need goes here.',
-		ariaLabel: 'Level 1 breadcrumb',
+		subTitle: 'Choose how your site collects and shares visitor data.',
+		ariaLabel: 'Privacy',
 		breadcrumbs: (
 			<Breadcrumbs
 				items={ [
-					{ label: 'Root breadcrumb', to: '/connectors' },
-					{ label: 'Level 1 breadcrumb' },
+					{ label: 'Settings', to: '/settings' },
+					{ label: 'Privacy' },
 				] }
 			/>
 		),
@@ -141,7 +141,7 @@ export const WithBreadcrumbsAndSubtitle: Story = {
 
 export const WithoutHeader: Story = {
 	args: {
-		ariaLabel: 'Page title',
+		ariaLabel: 'Settings',
 		showSidebarToggle: false,
 		hasPadding: true,
 		children: <Text>Page content here</Text>,
@@ -150,8 +150,8 @@ export const WithoutHeader: Story = {
 
 export const WithTitleAndBadges: Story = {
 	args: {
-		title: 'Page title',
-		badges: <Badge intent="informational">Status</Badge>,
+		title: 'Discussion',
+		badges: <Badge intent="informational">New</Badge>,
 		showSidebarToggle: false,
 		hasPadding: true,
 		children: <Text>Page content here</Text>,
@@ -162,12 +162,12 @@ export const WithBreadcrumbsAndBadges: Story = {
 	decorators: [ withRouter ],
 	args: {
 		showSidebarToggle: false,
-		ariaLabel: 'Level 1 breadcrumb',
+		ariaLabel: 'Privacy Policy',
 		breadcrumbs: (
 			<Breadcrumbs
 				items={ [
-					{ label: 'Root breadcrumb', to: '/connectors' },
-					{ label: 'Level 1 breadcrumb' },
+					{ label: 'Pages', to: '/pages' },
+					{ label: 'Privacy Policy' },
 				] }
 			/>
 		),
@@ -179,7 +179,7 @@ export const WithBreadcrumbsAndBadges: Story = {
 
 export const WithActions: Story = {
 	args: {
-		title: 'Page title',
+		title: 'Settings',
 		actions: (
 			<>
 				<Button size="compact" variant="outline">
@@ -203,7 +203,7 @@ export const WithActions: Story = {
  */
 export const WithInteractiveNavigation: Story = {
 	render: function Render( args ) {
-		const [ currentHref, setCurrentHref ] = useState( '/overview' );
+		const [ currentHref, setCurrentHref ] = useState( '/settings/general' );
 		const link = useCallback(
 			( {
 				href,
@@ -230,10 +230,10 @@ export const WithInteractiveNavigation: Story = {
 				components={ { link } }
 				navigation={ {
 					items: [
-						{ label: 'Overview', href: '/overview' },
-						{ label: 'Products', href: '/products' },
-						{ label: 'Orders', href: '/orders' },
-						{ label: 'Customers', href: '/customers' },
+						{ label: 'General', href: '/settings/general' },
+						{ label: 'Writing', href: '/settings/writing' },
+						{ label: 'Reading', href: '/settings/reading' },
+						{ label: 'Discussion', href: '/settings/discussion' },
 					],
 					currentHref,
 				} }
@@ -241,7 +241,7 @@ export const WithInteractiveNavigation: Story = {
 		);
 	},
 	args: {
-		title: 'Analytics',
+		title: 'Settings',
 		showSidebarToggle: false,
 		hasPadding: true,
 		children: <Text>Page content here</Text>,
@@ -255,15 +255,15 @@ export const WithNavigation: Story = {
 export const WithNavigationAndActions: Story = {
 	...WithInteractiveNavigation,
 	args: {
-		title: 'Analytics',
-		subTitle: 'Review key metrics to understand performance.',
+		title: 'Settings',
+		subTitle: 'Manage how your site looks and works.',
 		actions: (
 			<>
 				<Button size="compact" variant="outline">
-					Export
+					Cancel
 				</Button>
 				<Button size="compact" variant="solid">
-					Add widget
+					Save
 				</Button>
 			</>
 		),
@@ -277,25 +277,23 @@ export const FullHeader: Story = {
 	decorators: [ withRouter ],
 	args: {
 		visual: <Icon icon={ wordpress } size={ 24 } />,
-		subTitle: 'All of the subtitle text you need goes here.',
-		ariaLabel: 'Level 1 breadcrumb',
+		subTitle: 'Choose how your site collects and shares visitor data.',
+		ariaLabel: 'Privacy',
 		breadcrumbs: (
 			<Breadcrumbs
 				items={ [
-					{ label: 'Root breadcrumb', to: '/connectors' },
-					{ label: 'Level 1 breadcrumb' },
+					{ label: 'Settings', to: '/settings' },
+					{ label: 'Privacy' },
 				] }
 			/>
 		),
-		badges: <Badge intent="informational">Status</Badge>,
+		badges: <Badge intent="informational">Policy published</Badge>,
 		navigation: {
 			items: [
-				{ label: 'Overview', href: '/overview' },
-				{ label: 'Products', href: '/products' },
-				{ label: 'Orders', href: '/orders' },
-				{ label: 'Customers', href: '/customers' },
+				{ label: 'Settings', href: '/settings/privacy' },
+				{ label: 'Policy Guide', href: '/settings/privacy/guide' },
 			],
-			currentHref: '/overview',
+			currentHref: '/settings/privacy',
 		},
 		actions: (
 			<>
