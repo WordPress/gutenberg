@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add `focus.focusable.isFocusable()` to check an individual element using the same rules as `focus.focusable.find()`.
+-   Add `focus.focusable.isFocusable()` to check whether an individual element is focusable.
 
 ### Enhancements
 

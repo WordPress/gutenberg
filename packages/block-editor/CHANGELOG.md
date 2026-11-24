@@ -4,16 +4,20 @@
 
 ### New Features
 
+-   Selection: Add non-contiguous block selection in the canvas and List View, including keyboard selection and the `multiSelectSet` action.
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 
 ### Enhancements
 
+-   Support dragging, duplicating, and pasting with non-contiguous block selections across different parents.
+-   `moveBlocksToPosition` and `canMoveBlocks`: Support non-contiguous blocks and blocks from different parents, including requests containing parents and their descendants.
 -   Block drag chip and canvas stop hint: Use the theme's surface, text, and stroke colors instead of fixed dark colors ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   Block toolbar: Paint the floating toolbar and parent selector with the `Menu` popup surface, and separate groups with inset hairlines. The docked toolbar stays a flat bar. Toolbar popovers, including the link popover, no longer opt into the high-contrast `toolbar` variant. This is the alternative to the menu variant proposed in #83850 ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Bug Fixes
 
+-   `canMoveBlock`: Prevent moving blocks with a disabled editing mode.
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).
 -   List View: Open the content popover on the first click on an item, without waiting for the browser to go idle ([#87924](https://github.com/WordPress/gutenberg/pull/87924)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
@@ -48,11 +52,6 @@
 
 ### Bug Fixes
 
--   Selection: Restore surviving selected controlled blocks when a remote change deletes the selection start block.
--   Selection: Preserve form-control activation when modifier-clicking associated labels or their contents.
--   Drag and drop: Calculate insertion-only moves using document indices and the destination's horizontal, vertical, or RTL layout.
--   Block actions: Check Add before and Add after against their own insertion destinations, including configured default blocks.
--   Selection: Expand Select All through the nearest common parent when selected blocks have different parents.
 -   Iframe: Don't scroll the editor canvas when clicking a fragment link, such as `#`, in editable text ([#87844](https://github.com/WordPress/gutenberg/pull/87844)).
 -   `ImageSizeControl`, `ResolutionTool`: When the saved image size isn't one of the options, show it as a disabled "(unavailable)" option instead of the first size ([#87754](https://github.com/WordPress/gutenberg/pull/87754)).
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
@@ -92,11 +91,6 @@
 
 ### Enhancements
 
--   Movement: Ignore descendant client IDs when an ancestor's ID is also supplied to movement selectors or actions.
--   `moveBlocksToPosition`: Support moving non-contiguous blocks and blocks from different parents together in document order.
--   `canMoveBlocks`: Check movement permission for non-contiguous and cross-parent blocks independently of mover restrictions.
--   Drag and drop: Move non-contiguous selected blocks together at the destination in the canvas and List View, preserving block IDs and supporting one-step undo across source parents.
--   Selection: Add Cmd/Ctrl-click selection in the canvas and List View, Space-key toggling in List View, and the `multiSelectSet` action for selecting blocks across different parents. Duplicate each group of adjacent selected siblings after the originals, and paste after non-contiguous selections without replacing selected blocks.
 -   Grid: Move blocks in an auto grid in four directions and allow explicitly placing children in empty cells ([#86017](https://github.com/WordPress/gutenberg/pull/86017)).
 -   Grid: Use square cells in manual placement mode and automatically adjust block spans and add rows to fit blocks of varying sizes as their content grows, behind the grid interactivity experiment ([#85811](https://github.com/WordPress/gutenberg/pull/85811)).
 -   Grid: Show the toolbars of blocks in a manual placement grid over the grid, behind the grid interactivity experiment. ([#85868](https://github.com/WordPress/gutenberg/pull/85868)).
@@ -107,9 +101,6 @@
 
 ### Bug Fixes
 
--   `canMoveBlock`: Return false for blocks with a disabled editing mode, even when movement is explicitly unlocked.
--   Selection: Preserve nested disclosure and focusable custom controls when modifier-clicking in the canvas.
--   Selection: Select parents instead of their descendants before checking that selected blocks belong to the same entity. After blocks change, keep selected blocks in the entity containing the selection start block, or the first selected block in document order if that block is no longer selected.
 -   Writing flow: Leave Tab with Ctrl, Cmd or Alt to the browser, so Ctrl+Shift+Tab no longer moves focus from the canvas to the "Editor canvas" stop ([#87011](https://github.com/WordPress/gutenberg/pull/87011)).
 -   `receiveBlocks`: Include the received blocks in `getBlocks()` and their client IDs in `getBlockOrder()`, instead of an `undefined` entry ([#85818](https://github.com/WordPress/gutenberg/pull/85818)).
 -   Inserter: Count inserts of blocks that match no variation toward the block's default variation, so blocks such as Group, Cover, File and Search can appear in Most used ([#86929](https://github.com/WordPress/gutenberg/pull/86929)).

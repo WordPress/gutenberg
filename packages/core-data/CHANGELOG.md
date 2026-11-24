@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Real-time collaboration: Preserve non-contiguous block selections through undo and redo and share them with other users.
 -   Add `is_block_theme` to the `Theme` entity type. The REST API already returns it ([#88080](https://github.com/WordPress/gutenberg/pull/88080)).
 -   `useEntityRecord`: Make the `recordId` argument optional for keyless entities, such as `root/site` ([#88262](https://github.com/WordPress/gutenberg/pull/88262)).
 
@@ -19,7 +20,6 @@
 
 ### Bug Fixes
 
--   Real-time collaboration: Save selected block client IDs through undo/redo and share each selected block with other users without including unselected blocks between them.
 -   Footnotes: Skip items in the `footnotes` post meta that aren't footnotes, such as `null`, instead of throwing, which stopped the post from saving ([#86715](https://github.com/WordPress/gutenberg/pull/86715)).
 -   Preserve the local selection when a deferred edit merges with a remote change, including when the edit selects another block ([#86991](https://github.com/WordPress/gutenberg/pull/86991)).
 -   Persist the collaborative document when an autosave promotes an auto-draft to a draft, so a collaborator joining a post that was never saved manually no longer replaces the live content ([#85792](https://github.com/WordPress/gutenberg/pull/85792)).
