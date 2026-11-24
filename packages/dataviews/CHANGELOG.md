@@ -19,6 +19,7 @@
 
 -   Remove the unused `uuid` dependency ([#87981](https://github.com/WordPress/gutenberg/pull/87981)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   Re-indent a multi-line selector in the validated form controls styles for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
 
 ## 22.2.0 (2026-12-02)
 
@@ -58,10 +59,6 @@
 -   Use logical CSS properties instead of physical ones such as `left` and `margin-right` ([#87663](https://github.com/WordPress/gutenberg/pull/87663)).
 -   Use the `--wpds-border-width-xs` design token for 1px borders and divider lines ([#87662](https://github.com/WordPress/gutenberg/pull/87662)).
 -   Enforce logical CSS properties in the package's styles with Stylelint ([#87685](https://github.com/WordPress/gutenberg/pull/87685)).
-
-### Internal
-
--   Re-indent a multi-line selector in the validated form controls styles for `@stylistic/stylelint-plugin` 6 ([#87149](https://github.com/WordPress/gutenberg/pull/87149)).
 
 ## 22.1.0 (2026-11-18)
 
