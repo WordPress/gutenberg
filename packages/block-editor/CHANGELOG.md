@@ -50,7 +50,7 @@
 -   Block toolbar: Return focus to the block with Tab or Escape after a toolbar action replaces the block's element, such as changing a heading's level ([#87360](https://github.com/WordPress/gutenberg/pull/87360)).
 -   RichText: Pasting formatted text into text with the same kind of format, such as bold into bold or one text color into another, no longer nests the tags ([#73912](https://github.com/WordPress/gutenberg/pull/73912)).
 -   Restore drops into specific Canvas cells and support dragging multiple selected blocks into or within a Canvas ([#86998](https://github.com/WordPress/gutenberg/pull/86998)).
--   Inner block controllers rendering one entity, such as two Template Parts on the same slug or two Navigation blocks on the same menu, no longer split typing in one of them into an undo level per character, lose keystrokes, or move the selection into the other one. A controller now updates its existing clones in place when only attributes changed, and a history-ignored change to other blocks no longer ends a typing run ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
+-   Inner block controllers rendering the same entity, such as two Navigation blocks on the same menu, two Post Content blocks, or two Template Parts on the same slug, no longer move the selection into each other, lose keystrokes, or split typing in one of them into an undo level per character ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
 
 ### Internal
 
