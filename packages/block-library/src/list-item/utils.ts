@@ -117,8 +117,9 @@ export function indentListItems( registry: DataRegistry, clientId?: string ) {
 	const clientIds = _hasMultiSelection
 		? getMultiSelectedBlockClientIds()
 		: getSelectedBlockClientIds();
-	// Indentation moves one sibling range under its previous item. Reject other
-	// selections before removing blocks or changing their nesting.
+	// Indentation moves one sibling range under its previous item.
+	// Reject non-contiguous selections, since there will be gaps or blocks
+	// from different lists.
 	if (
 		! clientIds.length ||
 		! unlock( select ).areBlocksContiguous( clientIds )
@@ -137,7 +138,7 @@ export function indentListItems( registry: DataRegistry, clientId?: string ) {
 		return false;
 	}
 
-	const rootClientId = getBlockRootClientId( clientId );
+	const rootClientId = getBlockRootClientId( clientId )!;
 	// Read the selection before the move: creating a nested list removes and
 	// re-inserts the items, which drops it.
 	const selectionStart = getSelectionStart();
@@ -201,8 +202,9 @@ export function outdentListItems(
 		clientIds = [ clientIds ];
 	}
 
-	// Outdent uses the first and last items to split one source list. A selection
-	// across lists could otherwise include its own destination in that split.
+	// Outdent uses the first and last items to split one source list.
+	// Reject non-contiguous selections, since there will be gaps or blocks
+	// from different lists.
 	if (
 		! clientIds.length ||
 		! unlock( select ).areBlocksContiguous( clientIds )
