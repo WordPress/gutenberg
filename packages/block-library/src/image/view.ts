@@ -833,14 +833,30 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					return;
 				}
 
+				const imageRef = state.selectedImage!.imageRef!;
 				let {
 					naturalWidth,
 					naturalHeight,
 					offsetWidth: originalWidth,
 					offsetHeight: originalHeight,
-				} = state.selectedImage!.imageRef!;
-				let { x: screenPosX, y: screenPosY } =
-					state.selectedImage!.imageRef!.getBoundingClientRect();
+				} = imageRef;
+				// A transform turns, moves or scales the figure around its centre,
+				// which its bounding box keeps, so place the image from there.
+				const figure =
+					( imageRef.offsetParent as HTMLElement | null ) ?? imageRef;
+				const figureRect = figure.getBoundingClientRect();
+				const figureCenterX = figureRect.x + figureRect.width / 2;
+				const figureCenterY = figureRect.y + figureRect.height / 2;
+				let screenPosX =
+					figureCenterX -
+					figure.offsetWidth / 2 +
+					figure.clientLeft +
+					imageRef.offsetLeft;
+				let screenPosY =
+					figureCenterY -
+					figure.offsetHeight / 2 +
+					figure.clientTop +
+					imageRef.offsetTop;
 
 				// Natural ratio of the image clicked to open the lightbox.
 				const naturalRatio = naturalWidth / naturalHeight;
@@ -965,6 +981,17 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				screenPosX -= cropX * containerScale;
 				screenPosY -= cropY * containerScale;
 
+				// A scale grows the figure around its centre, so the zoom starts
+				// from the scaled image.
+				const figureScale =
+					parseFloat( window.getComputedStyle( figure ).scale ) || 1;
+				screenPosX =
+					figureCenterX +
+					( screenPosX - figureCenterX ) * figureScale;
+				screenPosY =
+					figureCenterY +
+					( screenPosY - figureCenterY ) * figureScale;
+
 				state.overlayStyles = `
 					--wp--lightbox-initial-top-position: ${ screenPosY }px;
 					--wp--lightbox-initial-left-position: ${ screenPosX }px;
@@ -979,7 +1006,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					--wp--lightbox-thumbnail-height: ${
 						hasCroppedSource ? thumbnailHeight : containerHeight
 					}px;
-					--wp--lightbox-scale: ${ containerScale };
+					--wp--lightbox-scale: ${ containerScale * figureScale };
 					--wp--lightbox-scrollbar-width: ${
 						window.innerWidth - document.documentElement.clientWidth
 					}px;
