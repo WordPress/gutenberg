@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Selection: Add non-contiguous block selection in the canvas and List View, including keyboard selection and the `multiSelectSet` action.
+-   Selection: Add non-contiguous block selection in the canvas and List View, including keyboard selection and the `multiSelectSet` action ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Add the Transform panel and its `transform` inspector controls group, for the new transform block support. Rotation is its first control ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add `getTransformClassesAndStyles()`, for blocks that apply transform styles to an inner element ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add an Offset control with X and Y axes to the Transform panel, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
@@ -12,8 +12,8 @@
 
 ### Enhancements
 
--   Support dragging, duplicating, and pasting with non-contiguous block selections across different parents.
--   `moveBlocksToPosition` and `canMoveBlocks`: Support non-contiguous blocks and blocks from different parents, including requests containing parents and their descendants.
+-   Support dragging, duplicating, and pasting with non-contiguous block selections across different parents ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+-   `moveBlocksToPosition` and `canMoveBlocks`: Support non-contiguous blocks and blocks from different parents, including requests containing parents and their descendants ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Use theme colors for inserter tiles, pattern previews, inspector panels, the tabbed sidebar, the List View hover state, and the block toolbar surface and icon ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 -   List View: Mount a row's Options menu on first hover or focus. A custom `blockSettingsMenu` must render its toggle on its first render ([#87265](https://github.com/WordPress/gutenberg/pull/87265)).
 -   List View: Keep only the first and last rows of the whole list mounted outside the render window, not those of every expanded branch ([#87266](https://github.com/WordPress/gutenberg/pull/87266)).
@@ -21,7 +21,7 @@
 
 ### Bug Fixes
 
--   `canMoveBlock`: Prevent moving blocks with a disabled editing mode.
+-   `canMoveBlock`: Prevent moving blocks with a disabled editing mode ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
 -   List View: Use the theme's brand colors for selected labels, anchor badges and action focus rings. When design tokens are loaded, setting `--wp-admin-theme-color` alone no longer changes the selected row's fill ([#87177](https://github.com/WordPress/gutenberg/pull/87177)).
 -   Block tools: Ignore keyboard shortcuts and Escape to exit pattern editing during IME composition ([#87355](https://github.com/WordPress/gutenberg/pull/87355)).
