@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   List: Disable indent and outdent for non-contiguous selections or selections spanning different lists.
+-   List: Disable indent and outdent for non-contiguous selections or selections spanning different lists ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 -   Accordion Heading: Use the `text-decoration-line` longhand instead of the `text-decoration` shorthand for the title's hover underline, so it no longer resets the text decoration style, color and thickness a theme sets ([#75354](https://github.com/WordPress/gutenberg/pull/75354)).
