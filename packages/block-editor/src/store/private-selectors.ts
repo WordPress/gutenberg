@@ -206,18 +206,14 @@ export function canMoveBlocksToPosition(
 }
 
 /**
- * Returns the selected block client IDs for a selection made with multiSelectSet,
- * including when the selected blocks are adjacent.
- *
- * Returns undefined for no selection, a single selected block, a text selection,
- * or a selection made with multiSelect. Use getSelectedBlockClientIds to get
- * selected block client IDs regardless of how the selection was made.
+ * Checks whether a list of block IDs defines the multi-selection rather than a range.
+ * The blocks can be adjacent or non-contiguous.
  *
  * @param state Editor state.
- * @return Selected block client IDs, or undefined when no selection made with multiSelectSet is stored.
+ * @return Whether the selection is defined by block IDs.
  */
-export function getSetSelectionClientIds( state: State ) {
-	return state.selection.setSelectionClientIds;
+export function hasPerBlockMultiSelection( state: State ) {
+	return !! state.selection.selectionClientIds;
 }
 
 /**

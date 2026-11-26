@@ -108,7 +108,7 @@ export interface WPBlockSelection {
 export interface WPSelection {
 	selectionEnd: WPBlockSelection;
 	selectionStart: WPBlockSelection;
-	setSelectionClientIds?: string[];
+	selectionClientIds?: string[];
 	initialPosition?: number | null;
 }
 
@@ -140,7 +140,7 @@ export type SelectionNone = {
 	type: SelectionType.None;
 	// Newer clients outline each selected block. Older clients ignore this field
 	// rather than highlighting unselected blocks between the selected blocks.
-	setSelection?: SelectionWholeBlock[];
+	selectedBlocks?: SelectionWholeBlock[];
 };
 
 export type SelectionCursor = {

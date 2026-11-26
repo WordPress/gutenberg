@@ -533,8 +533,8 @@ export interface BlocksState {
 export interface SelectionState {
 	selectionStart: BlockSelection;
 	selectionEnd: BlockSelection;
-	/** Selected block client IDs from multiSelectSet, omitted for zero/one block, text, and range selections. */
-	setSelectionClientIds?: string[];
+	/** Selected block client IDs from multiSelectClientIds, omitted for zero/one block, text, and range selections. */
+	selectionClientIds?: string[];
 }
 
 /**
@@ -680,7 +680,7 @@ export type Action =
 			initialPosition?: InitialPosition;
 	  }
 	| {
-			type: 'MULTI_SELECT_SET';
+			type: 'MULTI_SELECT_CLIENT_IDS';
 			clientIds: string[];
 			selectionStart: BlockSelection;
 			selectionEnd: BlockSelection;
@@ -741,7 +741,7 @@ export type Action =
 			selectionStart: BlockSelection;
 			selectionEnd: BlockSelection;
 			initialPosition?: InitialPosition;
-			setSelectionClientIds?: string[];
+			selectionClientIds?: string[];
 	  }
 	| { type: 'RESET_ZOOM_LEVEL' }
 	| {

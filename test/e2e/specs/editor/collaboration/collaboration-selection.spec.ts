@@ -11,14 +11,14 @@ test.describe( 'Collaboration - Selection Rendering', () => {
 		await requestUtils.resetPreferences();
 	} );
 
-	test( 'preserves non-contiguous sets through remote edits, undo/redo, and remote highlighting @firefox @webkit', async ( {
+	test( 'preserves non-contiguous selections through remote edits, undo/redo, and remote highlighting @firefox @webkit', async ( {
 		collaborationUtils,
 		requestUtils,
 		editor,
 		page,
 	} ) => {
 		const post = await requestUtils.createPost( {
-			title: 'Collaborative set selection',
+			title: 'Collaborative non-contiguous selection',
 			status: 'draft',
 			date_gmt: new Date().toISOString(),
 			content: [ 'A', 'B', 'C', 'D', 'E' ]
@@ -36,9 +36,11 @@ test.describe( 'Collaboration - Selection Rendering', () => {
 			const clientIds = selectors.getBlockOrder();
 			window.wp.data
 				.dispatch( 'core/block-editor' )
-				.multiSelectSet(
-					[ clientIds[ 0 ], clientIds[ 2 ], clientIds[ 4 ] ],
-					null
+				.resetSelection(
+					{ clientId: clientIds[ 0 ] },
+					{ clientId: clientIds[ 4 ] },
+					null,
+					[ clientIds[ 0 ], clientIds[ 2 ], clientIds[ 4 ] ]
 				);
 			return clientIds;
 		} );
@@ -50,7 +52,12 @@ test.describe( 'Collaboration - Selection Rendering', () => {
 		await page.evaluate( ( clientIds ) => {
 			window.wp.data
 				.dispatch( 'core/block-editor' )
-				.multiSelectSet( [ clientIds[ 0 ], clientIds[ 4 ] ], null );
+				.resetSelection(
+					{ clientId: clientIds[ 0 ] },
+					{ clientId: clientIds[ 4 ] },
+					null,
+					[ clientIds[ 0 ], clientIds[ 4 ] ]
+				);
 		}, ids );
 		await expect( remoteHighlights ).toHaveText( [ 'A', 'E' ] );
 		await page2.evaluate( () => {

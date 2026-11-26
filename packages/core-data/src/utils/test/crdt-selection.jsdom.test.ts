@@ -24,7 +24,7 @@ describe( 'collaborative set restoration', () => {
 	} );
 	afterEach( () => dispatch( blockEditorStore ).resetBlocks( [] ) );
 
-	test( 'preserves range restoration when setSelectionClientIds is absent', () => {
+	test( 'preserves range restoration when selectionClientIds is absent', () => {
 		const blocks = Array.from( { length: 3 }, () =>
 			createBlock( 'test/history-selection' )
 		);
@@ -90,7 +90,7 @@ describe( 'collaborative set restoration', () => {
 				history.updateSelection( {
 					selectionStart: { clientId: ids[ 4 ] },
 					selectionEnd: { clientId: ids[ 0 ] },
-					setSelectionClientIds: [ ids[ 0 ], ids[ 2 ], ids[ 4 ] ],
+					selectionClientIds: [ ids[ 0 ], ids[ 2 ], ids[ 4 ] ],
 				} );
 				restoreSelection( history.getSelectionHistory(), doc );
 				expect(

@@ -25,7 +25,7 @@ import { unlock } from '../../lock-unlock';
 import { setClipboardBlocks } from '../../components/writing-flow/utils';
 import useOnBlockDrop from '../../components/use-on-block-drop';
 
-describe( 'block selection with multiSelectSet', () => {
+describe( 'block selection with multiSelectClientIds', () => {
 	let registry: ReturnType< typeof createRegistry >;
 	let blocks: Block[];
 	beforeAll( () => {
@@ -57,7 +57,7 @@ describe( 'block selection with multiSelectSet', () => {
 			blocks[ 0 ].clientId,
 			blocks[ 2 ].clientId,
 		];
-		registry.dispatch( store ).multiSelectSet( ids );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[ ids[ 1 ], ids[ 2 ], ids[ 0 ] ]
 		);
@@ -175,7 +175,10 @@ describe( 'block selection with multiSelectSet', () => {
 				.updateBlockListSettings( parent.clientId, {} )
 		);
 		const ids = blocks.map( ( block ) => block.clientId );
-		registry.dispatch( store ).multiSelectSet( [ ids[ 0 ], ids[ 2 ] ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			ids[ 0 ],
+			ids[ 2 ],
+		] );
 		await registry
 			.dispatch( store )
 			.moveBlocksToPosition(
@@ -824,10 +827,14 @@ describe( 'block selection with multiSelectSet', () => {
 			blocks[ 4 ].clientId,
 			sixthCell.clientId,
 		];
-		registry.dispatch( store ).multiSelectSet( rectangle, null, {
-			selectionStartClientId: blocks[ 2 ].clientId,
-			selectionEndClientId: blocks[ 4 ].clientId,
-		} );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds(
+			rectangle,
+			null,
+			{
+				selectionStartClientId: blocks[ 2 ].clientId,
+				selectionEndClientId: blocks[ 4 ].clientId,
+			}
+		);
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			rectangle
 		);
@@ -838,7 +845,7 @@ describe( 'block selection with multiSelectSet', () => {
 			registry.select( store ).getMultiSelectedBlocksEndClientId()
 		).toBe( blocks[ 4 ].clientId );
 		const ids = [ ...rectangle, extraCell.clientId ];
-		registry.dispatch( store ).multiSelectSet( ids );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			ids
 		);
@@ -862,7 +869,7 @@ describe( 'block selection with multiSelectSet', () => {
 				false
 			);
 		registry.dispatch( store ).clearSelectedBlock();
-		registry.dispatch( store ).multiSelectSet( ids );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[]
 		);
@@ -870,12 +877,16 @@ describe( 'block selection with multiSelectSet', () => {
 
 	it( 'ignores duplicate and missing client IDs and supports zero or one selected block', () => {
 		const id = blocks[ 0 ].clientId;
-		registry.dispatch( store ).multiSelectSet( [ id, 'missing', id ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			id,
+			'missing',
+			id,
+		] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[ id ]
 		);
 		expect( registry.select( store ).hasMultiSelection() ).toBe( false );
-		registry.dispatch( store ).multiSelectSet( [] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[]
 		);
@@ -888,8 +899,8 @@ describe( 'block selection with multiSelectSet', () => {
 		actions.setHasControlledInnerBlocks( parent.clientId, true );
 		actions.replaceInnerBlocks( parent.clientId, blocks, false );
 		const ids = blocks.slice( 0, 2 ).map( ( block ) => block.clientId );
-		actions.multiSelectSet( ids );
-		actions.multiSelectSet( [ ...ids, parent.clientId ] );
+		unlock( actions ).multiSelectClientIds( ids );
+		unlock( actions ).multiSelectClientIds( [ ...ids, parent.clientId ] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[ parent.clientId ]
 		);
@@ -904,7 +915,11 @@ describe( 'block selection with multiSelectSet', () => {
 			actions.updateBlockListSettings( parent.clientId, {} );
 			actions.setHasControlledInnerBlocks( parent.clientId, true );
 			const ids = blocks.map( ( block ) => block.clientId );
-			actions.multiSelectSet( [ ids[ 0 ], ids[ 2 ], ids[ 4 ] ] );
+			unlock( actions ).multiSelectClientIds( [
+				ids[ 0 ],
+				ids[ 2 ],
+				ids[ 4 ],
+			] );
 			const moved = selectionPosition === 'start' ? ids[ 0 ] : ids[ 4 ];
 			actions.moveBlocksToPosition( [ moved ], '', parent.clientId, 0 );
 			expect(
@@ -933,7 +948,7 @@ describe( 'block selection with multiSelectSet', () => {
 			blocks[ 1 ].clientId,
 			blocks[ 4 ].clientId,
 		];
-		actions.multiSelectSet( ids );
+		unlock( actions ).multiSelectClientIds( ids );
 		actions.setHasControlledInnerBlocks( parent.clientId, true );
 		expect( registry.select( store ).getBlock( ids[ 0 ] ) ).toBeNull();
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
@@ -1002,8 +1017,8 @@ describe( 'block selection with multiSelectSet', () => {
 			[]
 		);
 		expect(
-			unlock( registry.select( store ) ).getSetSelectionClientIds()
-		).toBeUndefined();
+			unlock( registry.select( store ) ).hasPerBlockMultiSelection()
+		).toBe( false );
 	} );
 
 	it( 'rejects selecting blocks from different entities without changing the existing selection', () => {
@@ -1017,8 +1032,8 @@ describe( 'block selection with multiSelectSet', () => {
 			false
 		);
 		const ids = blocks.map( ( block ) => block.clientId );
-		actions.multiSelectSet( [ ids[ 0 ], ids[ 1 ] ] );
-		actions.multiSelectSet( [ ids[ 0 ], ids[ 4 ] ] );
+		unlock( actions ).multiSelectClientIds( [ ids[ 0 ], ids[ 1 ] ] );
+		unlock( actions ).multiSelectClientIds( [ ids[ 0 ], ids[ 4 ] ] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			ids.slice( 0, 2 )
 		);
@@ -1031,13 +1046,11 @@ describe( 'block selection with multiSelectSet', () => {
 			blocks.slice( 0, 2 )
 		);
 		registry.dispatch( store ).resetBlocks( [ parent, blocks[ 2 ] ] );
-		registry
-			.dispatch( store )
-			.multiSelectSet( [
-				blocks[ 0 ].clientId,
-				parent.clientId,
-				blocks[ 2 ].clientId,
-			] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			blocks[ 0 ].clientId,
+			parent.clientId,
+			blocks[ 2 ].clientId,
+		] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			[ parent.clientId, blocks[ 2 ].clientId ]
 		);
@@ -1049,7 +1062,7 @@ describe( 'block selection with multiSelectSet', () => {
 			blocks[ 2 ].clientId,
 			blocks[ 4 ].clientId,
 		];
-		registry.dispatch( store ).multiSelectSet( ids, null, {
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids, null, {
 			selectionStartClientId: ids[ 2 ],
 			selectionEndClientId: ids[ 1 ],
 		} );
@@ -1066,9 +1079,11 @@ describe( 'block selection with multiSelectSet', () => {
 
 	it( 'updates selected client IDs after block removal, replacement, reset, and reordering', () => {
 		const ids = blocks.map( ( block ) => block.clientId );
-		registry
-			.dispatch( store )
-			.multiSelectSet( [ ids[ 0 ], ids[ 2 ], ids[ 4 ] ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			ids[ 0 ],
+			ids[ 2 ],
+			ids[ 4 ],
+		] );
 		registry
 			.dispatch( store )
 			.moveBlocksToPosition( [ ids[ 4 ] ], '', '', 0 );
@@ -1092,7 +1107,7 @@ describe( 'block selection with multiSelectSet', () => {
 
 	it( 'reports multiple selected blocks when selection start and end match', () => {
 		const ids = [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ];
-		registry.dispatch( store ).multiSelectSet( ids, null, {
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids, null, {
 			selectionStartClientId: ids[ 0 ],
 			selectionEndClientId: ids[ 0 ],
 		} );
@@ -1115,11 +1130,11 @@ describe( 'block selection with multiSelectSet', () => {
 	} );
 
 	it.each( [ 'clear', 'single', 'range', 'text', 'restore' ] )(
-		'clears setSelectionClientIds for a %s selection request',
+		'clears selectionClientIds for a %s selection request',
 		( request ) => {
 			const ids = blocks.map( ( block ) => block.clientId );
 			const actions = registry.dispatch( store );
-			actions.multiSelectSet( [ ids[ 0 ], ids[ 2 ] ] );
+			unlock( actions ).multiSelectClientIds( [ ids[ 0 ], ids[ 2 ] ] );
 			switch ( request ) {
 				case 'clear':
 					actions.clearSelectedBlock();
@@ -1141,8 +1156,8 @@ describe( 'block selection with multiSelectSet', () => {
 					break;
 			}
 			expect(
-				unlock( registry.select( store ) ).getSetSelectionClientIds()
-			).toBeUndefined();
+				unlock( registry.select( store ) ).hasPerBlockMultiSelection()
+			).toBe( false );
 			let expected = [ ids[ 0 ] ];
 			if ( request === 'clear' ) {
 				expected = [];
@@ -1159,7 +1174,7 @@ describe( 'block selection with multiSelectSet', () => {
 		'respects insertion selection flags (%s)',
 		( updateSelection ) => {
 			const ids = [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ];
-			registry.dispatch( store ).multiSelectSet( ids );
+			unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 			const inserted = createBlock( 'core/test-selection' );
 			registry
 				.dispatch( store )
@@ -1176,7 +1191,7 @@ describe( 'block selection with multiSelectSet', () => {
 			const parent = createBlock( 'core/test-selection', {}, blocks );
 			registry.dispatch( store ).resetBlocks( [ parent ] );
 			const ids = [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ];
-			registry.dispatch( store ).multiSelectSet( ids );
+			unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 			const inserted = createBlock( 'core/test-selection' );
 			registry
 				.dispatch( store )
@@ -1191,41 +1206,42 @@ describe( 'block selection with multiSelectSet', () => {
 		}
 	);
 
-	it( 'distinguishes multiSelectSet from multiSelect when the same adjacent blocks are selected', () => {
+	it( 'distinguishes per-block multi-selection from a range of the same adjacent blocks', () => {
 		const ids = blocks.slice( 0, 3 ).map( ( block ) => block.clientId );
-		registry.dispatch( store ).multiSelectSet( ids );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect(
-			unlock( registry.select( store ) ).getSetSelectionClientIds()
-		).toEqual( ids );
+			unlock( registry.select( store ) ).hasPerBlockMultiSelection()
+		).toBe( true );
 		registry.dispatch( store ).multiSelect( ids[ 0 ], ids[ 2 ] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
 			ids
 		);
 		expect(
-			unlock( registry.select( store ) ).getSetSelectionClientIds()
-		).toBeUndefined();
+			unlock( registry.select( store ) ).hasPerBlockMultiSelection()
+		).toBe( false );
 	} );
 
 	it( 'restricts unsupported operations for non-contiguous selections', () => {
 		const ids = [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ];
-		registry.dispatch( store ).multiSelectSet( ids );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect(
 			unlock( registry.select( store ) ).isSelectionContiguous()
 		).toBe( false );
 		expect( registry.select( store ).isGroupable( ids ) ).toBe( false );
 	} );
 
-	it( 'retains ordinary operations when multiSelectSet selects contiguous blocks', () => {
+	it( 'retains ordinary operations when multiSelectClientIds selects contiguous blocks', () => {
 		const ids = [ blocks[ 0 ].clientId, blocks[ 1 ].clientId ];
-		registry.dispatch( store ).multiSelectSet( ids );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect(
 			unlock( registry.select( store ) ).isSelectionContiguous()
 		).toBe( true );
 		expect( registry.select( store ).canMoveBlocks( ids ) ).toBe( true );
 		// A separate single-block command is not blocked by the global selection.
-		registry
-			.dispatch( store )
-			.multiSelectSet( [ ids[ 0 ], blocks[ 4 ].clientId ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			ids[ 0 ],
+			blocks[ 4 ].clientId,
+		] );
 		expect( registry.select( store ).canMoveBlocks( [ ids[ 1 ] ] ) ).toBe(
 			true
 		);
@@ -1263,9 +1279,12 @@ describe( 'block selection with multiSelectSet', () => {
 				.updateBlockListSettings( parent.clientId, {} );
 		}
 		const ids = blocks.map( ( block ) => block.clientId );
-		registry
-			.dispatch( store )
-			.multiSelectSet( [ ids[ 0 ], ids[ 2 ], ids[ 3 ], ids[ 4 ] ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			ids[ 0 ],
+			ids[ 2 ],
+			ids[ 3 ],
+			ids[ 4 ],
+		] );
 		const notifications: string[][] = [];
 		const unsubscribe = registry.subscribe( () => {
 			notifications.push(
@@ -1327,9 +1346,10 @@ describe( 'block selection with multiSelectSet', () => {
 			.dispatch( store )
 			.updateBlockListSettings( parent.clientId, {} );
 		// Click order and focus do not decide the insertion destination.
-		registry
-			.dispatch( store )
-			.multiSelectSet( [ blocks[ 3 ].clientId, blocks[ 0 ].clientId ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			blocks[ 3 ].clientId,
+			blocks[ 0 ].clientId,
+		] );
 		const clipboard = [
 			createBlock( 'core/test-selection' ),
 			createBlock( 'core/test-selection' ),
@@ -1357,9 +1377,10 @@ describe( 'block selection with multiSelectSet', () => {
 	} );
 
 	it( 'leaves content unchanged when the paste destination rejects insertion', async () => {
-		registry
-			.dispatch( store )
-			.multiSelectSet( [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			blocks[ 0 ].clientId,
+			blocks[ 2 ].clientId,
+		] );
 		registry.dispatch( store ).updateSettings( { templateLock: 'all' } );
 		const before = registry.select( store ).getBlocks();
 		const selection = registry.select( store ).getSelectedBlockClientIds();
@@ -1382,9 +1403,10 @@ describe( 'block selection with multiSelectSet', () => {
 			createBlock( 'core/test-selection', {}, blocks.slice( 3 ) ),
 		];
 		registry.dispatch( store ).resetBlocks( parents );
-		registry
-			.dispatch( store )
-			.multiSelectSet( [ blocks[ 4 ].clientId, blocks[ 1 ].clientId ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			blocks[ 4 ].clientId,
+			blocks[ 1 ].clientId,
+		] );
 		const clipboard = new Map< string, string >();
 		const event = {
 			clipboardData: {
@@ -1412,7 +1434,10 @@ describe( 'block selection with multiSelectSet', () => {
 		registry
 			.dispatch( store )
 			.updateBlockAttributes( ids[ 1 ], { lock: { remove: true } } );
-		registry.dispatch( store ).multiSelectSet( [ ids[ 1 ], ids[ 4 ] ] );
+		unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+			ids[ 1 ],
+			ids[ 4 ],
+		] );
 		registry
 			.dispatch( store )
 			.removeBlocks(

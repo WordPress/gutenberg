@@ -71,7 +71,8 @@ interface MockBlockEditorOverrides {
 	getBlockName?: string;
 	getSelectionStart?: Mock;
 	getSelectionEnd?: Mock;
-	getSetSelectionClientIds?: Mock;
+	getSelectedBlockClientIds?: Mock;
+	hasPerBlockMultiSelection?: Mock;
 }
 
 type SeededRandom = {
@@ -162,6 +163,7 @@ function mockBlockEditorStore( overrides: MockBlockEditorOverrides = {} ) {
 			overrides.getSelectionStart ?? vi.fn().mockReturnValue( {} ),
 		getSelectionEnd:
 			overrides.getSelectionEnd ?? vi.fn().mockReturnValue( {} ),
+		getSelectedBlockClientIds: overrides.getSelectedBlockClientIds,
 		getSelectedBlocksInitialCaretPosition: vi.fn().mockReturnValue( null ),
 		getBlockIndex: vi.fn().mockReturnValue( 0 ),
 		getBlockRootClientId: vi.fn().mockReturnValue( '' ),
@@ -171,7 +173,7 @@ function mockBlockEditorStore( overrides: MockBlockEditorOverrides = {} ) {
 		getBlocks,
 	};
 	lock( selectors, {
-		getSetSelectionClientIds: overrides.getSetSelectionClientIds,
+		hasPerBlockMultiSelection: overrides.hasPerBlockMultiSelection,
 	} );
 	( select as Mock ).mockReturnValue( selectors );
 
@@ -371,11 +373,13 @@ describe( 'PostEditorAwareness', () => {
 		] );
 		const start = { clientId: 'local-1' };
 		const end = { clientId: 'local-3' };
-		const getSetSelectionClientIds = vi.fn().mockReturnValue( undefined );
+		const hasPerBlockMultiSelection = vi.fn().mockReturnValue( false );
+		const getSelectedBlockClientIds = vi.fn();
 		mockBlockEditorStore( {
 			getSelectionStart: vi.fn().mockReturnValue( start ),
 			getSelectionEnd: vi.fn().mockReturnValue( end ),
-			getSetSelectionClientIds,
+			getSelectedBlockClientIds,
+			hasPerBlockMultiSelection,
 		} );
 		( select as Mock )().getBlockIndex.mockImplementation(
 			( id: string ) => Number( id.slice( -1 ) ) - 1
@@ -388,7 +392,8 @@ describe( 'PostEditorAwareness', () => {
 		);
 		awareness.setUp();
 		try {
-			getSetSelectionClientIds.mockReturnValue( [
+			hasPerBlockMultiSelection.mockReturnValue( true );
+			getSelectedBlockClientIds.mockReturnValue( [
 				'local-1',
 				'local-3',
 			] );
@@ -402,7 +407,7 @@ describe( 'PostEditorAwareness', () => {
 						selectionStart: { clientId: 'block-1' },
 						selectionEnd: { clientId: 'block-3' },
 						initialPosition: null,
-						setSelectionClientIds: [ 'block-1', 'block-3' ],
+						selectionClientIds: [ 'block-1', 'block-3' ],
 					},
 				},
 				{ undoIgnore: true }
@@ -415,12 +420,12 @@ describe( 'PostEditorAwareness', () => {
 				awareness.getLocalState()?.editorState?.selection
 			).toMatchObject( {
 				type: SelectionType.None,
-				setSelection: [
+				selectedBlocks: [
 					{ clientId: 'block-1' },
 					{ clientId: 'block-3' },
 				],
 			} );
-			getSetSelectionClientIds.mockReturnValue( [
+			getSelectedBlockClientIds.mockReturnValue( [
 				'local-1',
 				'local-2',
 				'local-3',
@@ -433,7 +438,7 @@ describe( 'PostEditorAwareness', () => {
 			expect(
 				awareness.getLocalState()?.editorState?.selection
 			).toMatchObject( {
-				setSelection: [
+				selectedBlocks: [
 					{ clientId: 'block-1' },
 					{ clientId: 'block-2' },
 					{ clientId: 'block-3' },

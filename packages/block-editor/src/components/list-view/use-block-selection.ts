@@ -19,7 +19,7 @@ import { unlock } from '../../lock-unlock';
 
 export default function useBlockSelection() {
 	const { toggleBlockSelection } = unlock( useDispatch( blockEditorStore ) );
-	const { getSetSelectionClientIds } = unlock(
+	const { hasPerBlockMultiSelection } = unlock(
 		useSelect( blockEditorStore )
 	);
 	const { clearSelectedBlock, multiSelect, selectBlock } =
@@ -133,7 +133,7 @@ export default function useBlockSelection() {
 					endTarget,
 					startParents,
 					endParents,
-					!! getSetSelectionClientIds()
+					hasPerBlockMultiSelection()
 				);
 				await multiSelect( start, end, null );
 			}
@@ -194,7 +194,7 @@ export default function useBlockSelection() {
 			multiSelect,
 			selectBlock,
 			toggleBlockSelection,
-			getSetSelectionClientIds,
+			hasPerBlockMultiSelection,
 		]
 	);
 

@@ -8,6 +8,7 @@ import {
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import { unlock } from '../../lock-unlock';
 import { indentListItems, outdentListItems } from '../utils';
 
 describe( 'list indentation selection', () => {
@@ -69,7 +70,7 @@ describe( 'list indentation selection', () => {
 				[ items[ 2 ].clientId, otherItem.clientId ],
 				[ items[ 1 ].clientId, items[ 3 ].clientId ],
 			] ) {
-				actions.multiSelectSet( selectedIds );
+				unlock( actions ).multiSelectClientIds( selectedIds );
 				const before = registry.select( blockEditorStore ).getBlocks();
 				expect( move( registry ) ).toBe( false );
 				expect(

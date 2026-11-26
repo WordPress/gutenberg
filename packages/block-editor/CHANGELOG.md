@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Selection: Add non-contiguous block selection in the canvas and List View, including keyboard selection and the `multiSelectSet` action ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+-   Selection: Add non-contiguous block selection in the canvas and List View, including keyboard selection ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Add the Transform panel and its `transform` inspector controls group, for the new transform block support. Rotation is its first control ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add `getTransformClassesAndStyles()`, for blocks that apply transform styles to an inner element ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add an Offset control with X and Y axes to the Transform panel, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).

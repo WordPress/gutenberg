@@ -1585,13 +1585,15 @@ export function selection(
 	action: Action
 ) {
 	switch ( action.type ) {
-		case 'MULTI_SELECT_SET':
-			const setSelection = {
+		case 'MULTI_SELECT_CLIENT_IDS':
+			const nextPerBlockSelection = {
 				selectionStart: action.selectionStart,
 				selectionEnd: action.selectionEnd,
-				setSelectionClientIds: action.clientIds,
+				selectionClientIds: action.clientIds,
 			};
-			return fastDeepEqual( state, setSelection ) ? state : setSelection;
+			return fastDeepEqual( state, nextPerBlockSelection )
+				? state
+				: nextPerBlockSelection;
 		case 'SELECTION_CHANGE':
 			if ( action.clientId ) {
 				return {
@@ -1617,8 +1619,8 @@ export function selection(
 			return {
 				selectionStart,
 				selectionEnd,
-				...( action.setSelectionClientIds
-					? { setSelectionClientIds: action.setSelectionClientIds }
+				...( action.selectionClientIds
+					? { selectionClientIds: action.selectionClientIds }
 					: {} ),
 			};
 		case 'MULTI_SELECT':
@@ -1636,8 +1638,8 @@ export function selection(
 
 			return nextSelection;
 		case 'RESET_BLOCKS':
-			if ( state.setSelectionClientIds ) {
-				// Keep the selected client IDs for withSetSelection to check against
+			if ( state.selectionClientIds ) {
+				// Keep the selected client IDs for withSelectionReconciliation to check against
 				// the updated blocks, including blocks nested inside action.blocks.
 				return state;
 			}
@@ -1668,38 +1670,38 @@ export function selection(
 			}
 			break;
 		case 'REMOVE_BLOCKS':
-			if ( state.setSelectionClientIds ) {
-				// withSetSelection removes client IDs for deleted blocks, including
+			if ( state.selectionClientIds ) {
+				// withSelectionReconciliation removes client IDs for deleted blocks, including
 				// blocks deleted along with their parent.
 				return state;
 			}
 			break;
 		case 'REPLACE_BLOCKS':
-			if ( ! state.setSelectionClientIds ) {
+			if ( ! state.selectionClientIds ) {
 				break;
 			}
 			// Select the replacement blocks in place of the replaced blocks.
-			// withSetSelection can remove deleted IDs, but cannot determine
+			// withSelectionReconciliation can remove deleted IDs, but cannot determine
 			// which new blocks replace selected blocks from the updated tree alone.
 			if (
 				! action.clientIds.some( ( id ) =>
-					state.setSelectionClientIds!.includes( id )
+					state.selectionClientIds!.includes( id )
 				)
 			) {
 				return state;
 			}
 			return {
 				...state,
-				setSelectionClientIds: [
-					...state.setSelectionClientIds.filter(
+				selectionClientIds: [
+					...state.selectionClientIds.filter(
 						( id ) => ! action.clientIds.includes( id )
 					),
 					...action.blocks.map( ( block ) => block.clientId ),
 				],
 			};
 		case 'SELECT_BLOCK':
-			if ( state.setSelectionClientIds ) {
-				// Selecting one block clears setSelectionClientIds even when
+			if ( state.selectionClientIds ) {
+				// Selecting one block clears selectionClientIds even when
 				// selectionStart and selectionEnd already refer to that block.
 				return {
 					selectionStart: selectionHelper(
@@ -1873,7 +1875,7 @@ export function initialPosition(
 	} else if (
 		[
 			'MULTI_SELECT',
-			'MULTI_SELECT_SET',
+			'MULTI_SELECT_CLIENT_IDS',
 			'SELECT_BLOCK',
 			'RESET_SELECTION',
 			'INSERT_BLOCKS',
@@ -3551,19 +3553,21 @@ function withAutomaticChangeReset( reducer: Reducer< State > ) {
 }
 
 /**
- * Higher-order reducer that updates setSelectionClientIds after block or selection changes.
+ * Higher-order reducer that updates selectionClientIds after block or selection changes.
  * Removes IDs for missing blocks and descendants of selected blocks, sorts IDs
  * in document order, and keeps the selected blocks within one entity.
  *
  * @param reducer Original state reducer.
  * @return Reducer that also updates the selected client IDs and selection start/end.
  */
-function withSetSelection( reducer: Reducer< State > ): Reducer< State > {
+function withSelectionReconciliation(
+	reducer: Reducer< State >
+): Reducer< State > {
 	return ( state, action ) => {
 		const nextState = reducer( state, action );
 		const current = nextState.selection;
 		if (
-			! current.setSelectionClientIds ||
+			! current.selectionClientIds ||
 			( state?.blocks.order === nextState.blocks.order &&
 				state.blocks.controlledInnerBlocks ===
 					nextState.blocks.controlledInnerBlocks &&
@@ -3571,7 +3575,7 @@ function withSetSelection( reducer: Reducer< State > ): Reducer< State > {
 		) {
 			return nextState;
 		}
-		const uniqueIds = new Set( current.setSelectionClientIds );
+		const uniqueIds = new Set( current.selectionClientIds );
 		let orderedIds: string[] = [];
 		const controlledParentsByClientId = new Map< string, string >();
 		const collectSelectedClientIds = (
@@ -3632,7 +3636,7 @@ function withSetSelection( reducer: Reducer< State > ): Reducer< State > {
 				? {
 						selectionStart,
 						selectionEnd,
-						setSelectionClientIds: orderedIds,
+						selectionClientIds: orderedIds,
 					}
 				: {
 						selectionStart: orderedIds.length
@@ -3650,6 +3654,6 @@ function withSetSelection( reducer: Reducer< State > ): Reducer< State > {
 
 export default pipe(
 	withDerivedBlockEditingModes,
-	withSetSelection,
+	withSelectionReconciliation,
 	withAutomaticChangeReset
 )( combinedReducers ) as Reducer< State >;

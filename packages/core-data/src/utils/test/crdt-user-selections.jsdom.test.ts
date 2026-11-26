@@ -558,14 +558,17 @@ describe( 'getSelectionState', () => {
 		const start = { clientId: 'block-1' };
 		const end = { clientId: 'block-3' };
 		const first = getSelectionState( start, end, testDoc, {
-			setSelectionClientIds: [ 'block-1', 'missing', 'block-3' ],
+			selectionClientIds: [ 'block-1', 'missing', 'block-3' ],
 		} );
 		expect( first ).toMatchObject( {
 			type: SelectionType.None,
-			setSelection: [ { clientId: 'block-1' }, { clientId: 'block-3' } ],
+			selectedBlocks: [
+				{ clientId: 'block-1' },
+				{ clientId: 'block-3' },
+			],
 		} );
 		const second = getSelectionState( start, end, testDoc, {
-			setSelectionClientIds: [ 'block-1', 'block-2', 'block-3' ],
+			selectionClientIds: [ 'block-1', 'block-2', 'block-3' ],
 		} );
 		expect( areSelectionsStatesEqual( first, second ) ).toBe( false );
 		expect(
@@ -575,7 +578,7 @@ describe( 'getSelectionState', () => {
 			areSelectionsStatesEqual(
 				first,
 				getSelectionState( start, end, testDoc, {
-					setSelectionClientIds: [ 'block-1', 'block-3' ],
+					selectionClientIds: [ 'block-1', 'block-3' ],
 				} )
 			)
 		).toBe( true );
@@ -596,11 +599,11 @@ describe( 'getSelectionState', () => {
 			{ clientId: 'block-1' },
 			{ clientId: 'block-2' },
 			testDoc,
-			{ setSelectionClientIds: [ 'block-1', 'block-2' ] }
+			{ selectionClientIds: [ 'block-1', 'block-2' ] }
 		);
 		expect( result ).toMatchObject( {
 			type: SelectionType.None,
-			setSelection: [ { clientId: 'block-1' } ],
+			selectedBlocks: [ { clientId: 'block-1' } ],
 		} );
 	} );
 
