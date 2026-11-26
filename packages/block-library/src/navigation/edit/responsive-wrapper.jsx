@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { close, Icon } from '@wordpress/icons';
-import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { getColorClassName } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
@@ -102,16 +101,16 @@ export default function ResponsiveWrapper( {
 	return (
 		<>
 			{ ! isOpen && (
-				<Button
-					__next40pxDefaultSize
+				<button
+					type="button"
 					aria-haspopup="true"
-					aria-label={ hasIcon && __( 'Open menu' ) }
+					aria-label={ hasIcon ? __( 'Open menu' ) : undefined }
 					className={ openButtonClasses }
 					onClick={ handleToggleClick }
 				>
 					{ hasIcon && <OverlayMenuIcon icon={ icon } /> }
 					{ ! hasIcon && __( 'Menu' ) }
-				</Button>
+				</button>
 			) }
 
 			<div
@@ -124,15 +123,17 @@ export default function ResponsiveWrapper( {
 					tabIndex="-1"
 				>
 					<div { ...dialogProps }>
-						<Button
-							__next40pxDefaultSize
+						<button
+							type="button"
 							className="wp-block-navigation__responsive-container-close"
-							aria-label={ hasIcon && __( 'Close menu' ) }
+							aria-label={
+								hasIcon ? __( 'Close menu' ) : undefined
+							}
 							onClick={ () => onToggle( false ) }
 						>
 							{ hasIcon && <Icon icon={ close } /> }
 							{ ! hasIcon && __( 'Close' ) }
-						</Button>
+						</button>
 						<div
 							className="wp-block-navigation__responsive-container-content"
 							id={ `${ modalId }-content` }
