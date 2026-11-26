@@ -9,6 +9,7 @@ import {
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
+import { unlock } from '../../../lock-unlock';
 import { store } from '../../../store';
 import useClickSelection from '../use-click-selection';
 import useMultiSelection from '../use-multi-selection';
@@ -250,19 +251,17 @@ describe( 'non-contiguous canvas selection', () => {
 		}
 	);
 
-	it( 'returns from multiSelectSet to ordinary click and Shift-range selection', () => {
+	it( 'returns from multiSelectClientIds to ordinary click and Shift-range selection', () => {
 		render(
 			<RegistryProvider value={ registry }>
 				<Canvas blocks={ blocks } />
 			</RegistryProvider>
 		);
 		act( () => {
-			registry
-				.dispatch( store )
-				.multiSelectSet( [
-					blocks[ 0 ].clientId,
-					blocks[ 2 ].clientId,
-				] );
+			unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+				blocks[ 0 ].clientId,
+				blocks[ 2 ].clientId,
+			] );
 		} );
 		fireEvent.mouseDown( screen.getByText( 'Block 3' ), {
 			shiftKey: true,
@@ -271,12 +270,10 @@ describe( 'non-contiguous canvas selection', () => {
 			blocks.map( ( block ) => block.clientId )
 		);
 		act( () => {
-			registry
-				.dispatch( store )
-				.multiSelectSet( [
-					blocks[ 0 ].clientId,
-					blocks[ 2 ].clientId,
-				] );
+			unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+				blocks[ 0 ].clientId,
+				blocks[ 2 ].clientId,
+			] );
 		} );
 		fireEvent.mouseDown( screen.getByText( 'Block 1' ) );
 		expect( registry.select( store ).getSelectedBlockClientId() ).toBe(
@@ -292,12 +289,10 @@ describe( 'non-contiguous canvas selection', () => {
 		];
 		act( () => {
 			registry.dispatch( store ).resetBlocks( parents );
-			registry
-				.dispatch( store )
-				.multiSelectSet( [
-					blocks[ 0 ].clientId,
-					blocks[ 2 ].clientId,
-				] );
+			unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+				blocks[ 0 ].clientId,
+				blocks[ 2 ].clientId,
+			] );
 		} );
 		fireEvent.mouseDown( screen.getByText( 'Block 3' ), {
 			shiftKey: true,
@@ -320,12 +315,10 @@ describe( 'non-contiguous canvas selection', () => {
 		document.getSelection()!.addRange( range );
 		act( () => {
 			// null is the external-focus contract used by List View.
-			registry
-				.dispatch( store )
-				.multiSelectSet(
-					[ blocks[ 0 ].clientId, blocks[ 2 ].clientId ],
-					null
-				);
+			unlock( registry.dispatch( store ) ).multiSelectClientIds(
+				[ blocks[ 0 ].clientId, blocks[ 2 ].clientId ],
+				null
+			);
 		} );
 		expect( document.getSelection()!.rangeCount ).toBe( 0 );
 		expect( control ).toHaveFocus();

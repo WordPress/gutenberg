@@ -6,6 +6,7 @@ import { useState } from '@wordpress/element';
 import type { ComponentType } from 'react';
 import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
+import { unlock } from '../../../lock-unlock';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
@@ -1315,12 +1316,15 @@ describe( 'useBlockSync hook', () => {
 				.select( blockEditorStore )
 				.getBlockOrder( parent.clientId );
 			act( () => {
-				registry
-					.dispatch( blockEditorStore )
-					.multiSelectSet( [ internal[ 0 ], internal[ 2 ] ], null );
+				unlock(
+					registry.dispatch( blockEditorStore )
+				).multiSelectClientIds(
+					[ internal[ 0 ], internal[ 2 ] ],
+					null
+				);
 			} );
 			expect( savedSelection ).toMatchObject( {
-				setSelectionClientIds: [
+				selectionClientIds: [
 					external[ 0 ].clientId,
 					external[ 2 ].clientId,
 				],

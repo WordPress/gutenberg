@@ -539,7 +539,7 @@ export function getSelectedBlockCount( state: State ) {
  * @return {boolean} Whether a single block is selected.
  */
 export function hasSelectedBlock( state: State ) {
-	if ( state.selection.setSelectionClientIds ) {
+	if ( state.selection.selectionClientIds ) {
 		return false;
 	}
 	const { selectionStart, selectionEnd } = state.selection;
@@ -879,8 +879,8 @@ function getSelectionNestingAncestor( state: State ) {
  */
 export const getSelectedBlockClientIds = createSelector(
 	( state: State ) => {
-		if ( state.selection.setSelectionClientIds ) {
-			return state.selection.setSelectionClientIds;
+		if ( state.selection.selectionClientIds ) {
+			return state.selection.selectionClientIds;
 		}
 		const { selectionStart, selectionEnd } = state.selection;
 
@@ -922,7 +922,7 @@ export const getSelectedBlockClientIds = createSelector(
 	( state: State ) => [
 		state.blocks.order,
 		state.blocks.parents,
-		state.selection.setSelectionClientIds,
+		state.selection.selectionClientIds,
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
 	]
@@ -937,8 +937,8 @@ export const getSelectedBlockClientIds = createSelector(
  * @return {Array} Multi-selected block client IDs.
  */
 export function getMultiSelectedBlockClientIds( state: State ) {
-	if ( state.selection.setSelectionClientIds ) {
-		return state.selection.setSelectionClientIds;
+	if ( state.selection.selectionClientIds ) {
+		return state.selection.selectionClientIds;
 	}
 	const { selectionStart, selectionEnd } = state.selection;
 
@@ -1051,7 +1051,7 @@ export const isAncestorMultiSelected = createSelector(
 	},
 	( state: State ) => [
 		state.blocks.order,
-		state.selection.setSelectionClientIds,
+		state.selection.selectionClientIds,
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
 	]
@@ -1133,7 +1133,7 @@ export function __unstableIsFullySelected( state: State ) {
  * @return {boolean} Whether the selection is collapsed.
  */
 export function __unstableIsSelectionCollapsed( state: State ) {
-	if ( state.selection.setSelectionClientIds ) {
+	if ( state.selection.selectionClientIds ) {
 		return false;
 	}
 	const selectionAnchor = getSelectionStart( state );
@@ -1167,7 +1167,7 @@ export function __unstableIsSelectionMergeable(
 	state: State,
 	isForward?: boolean
 ) {
-	if ( state.selection.setSelectionClientIds ) {
+	if ( state.selection.selectionClientIds ) {
 		return false;
 	}
 	const selectionAnchor = getSelectionStart( state );
@@ -1489,8 +1489,8 @@ export function isBlockWithinSelection( state: State, clientId: string ) {
  * @return {boolean} Whether multi-selection has been made.
  */
 export function hasMultiSelection( state: State ) {
-	if ( state.selection.setSelectionClientIds ) {
-		return state.selection.setSelectionClientIds.length > 1;
+	if ( state.selection.selectionClientIds ) {
+		return state.selection.selectionClientIds.length > 1;
 	}
 	const { selectionStart, selectionEnd } = state.selection;
 	return selectionStart.clientId !== selectionEnd.clientId;

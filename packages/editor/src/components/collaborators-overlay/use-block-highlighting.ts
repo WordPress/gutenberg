@@ -148,7 +148,7 @@ export function useBlockHighlighting(
 				return (
 					( selType === SelectionType.None &&
 						Array.isArray(
-							userState.editorState?.selection?.setSelection
+							userState.editorState?.selection?.selectedBlocks
 						) ) ||
 					selType === SelectionType.WholeBlock ||
 					selType === SelectionType.SelectionInMultipleBlocks ||
@@ -168,13 +168,13 @@ export function useBlockHighlighting(
 				if (
 					selection.type === SelectionType.WholeBlock ||
 					( selection.type === SelectionType.None &&
-						Array.isArray( selection.setSelection ) )
+						Array.isArray( selection.selectedBlocks ) )
 				) {
 					const collaborator = describeCollaborator( userState );
 					const blockSelections =
 						selection.type === SelectionType.WholeBlock
 							? [ selection ]
-							: selection.setSelection;
+							: selection.selectedBlocks;
 					return blockSelections.flatMap(
 						( blockSelection: unknown ) => {
 							if (

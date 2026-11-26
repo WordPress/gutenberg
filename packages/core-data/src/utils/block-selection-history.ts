@@ -34,7 +34,7 @@ export type YSelection = YRelativeSelection | YBlockSelection;
 export type YFullSelection = {
 	start: YSelection;
 	end: YSelection;
-	setSelectionClientIds?: string[];
+	selectionClientIds?: string[];
 };
 
 export interface YSelectionHistory {
@@ -96,10 +96,10 @@ export function createBlockSelectionHistory(
 		return {
 			start,
 			end,
-			...( newSelection.setSelectionClientIds
+			...( newSelection.selectionClientIds
 				? {
-						setSelectionClientIds: [
-							...newSelection.setSelectionClientIds,
+						selectionClientIds: [
+							...newSelection.selectionClientIds,
 						],
 					}
 				: {} ),
@@ -126,7 +126,7 @@ export function createBlockSelectionHistory(
 	 */
 	const addToHistory = ( yFullSelection: YFullSelection ): void => {
 		// The selected client IDs can change without selection start/end changing.
-		// A selection with setSelectionClientIds also differs from a range without it.
+		// A selection with selectionClientIds also differs from a range without it.
 		const startClientId = yFullSelection.start.clientId;
 		const endClientId = yFullSelection.end.clientId;
 
@@ -135,8 +135,8 @@ export function createBlockSelectionHistory(
 				entry.start.clientId === startClientId &&
 				entry.end.clientId === endClientId &&
 				deepEqual(
-					entry.setSelectionClientIds,
-					yFullSelection.setSelectionClientIds
+					entry.selectionClientIds,
+					yFullSelection.selectionClientIds
 				);
 
 			return ! isSameBlockCombination;

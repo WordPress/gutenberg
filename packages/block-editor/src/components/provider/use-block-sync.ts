@@ -100,12 +100,11 @@ function restoreSelectionIds(
 		selectionStart: restoreClientId( selectionStart ),
 		selectionEnd: restoreClientId( selectionEnd ),
 		initialPosition,
-		...( selectionState.setSelectionClientIds
+		...( selectionState.selectionClientIds
 			? {
-					setSelectionClientIds:
-						selectionState.setSelectionClientIds.map(
-							( id ) => mapping.internalToExternal.get( id ) ?? id
-						),
+					selectionClientIds: selectionState.selectionClientIds.map(
+						( id ) => mapping.internalToExternal.get( id ) ?? id
+					),
 				}
 			: {} ),
 	};
@@ -221,8 +220,9 @@ export default function useBlockSync( {
 		getSelectionEnd,
 		getBlockParents,
 		areInnerBlocksControlled,
+		getSelectedBlockClientIds,
 	} = registry.select( blockEditorStore );
-	const { getSetSelectionClientIds } = unlock(
+	const { hasPerBlockMultiSelection } = unlock(
 		registry.select( blockEditorStore )
 	);
 
@@ -253,7 +253,7 @@ export default function useBlockSync( {
 		const selection = getSelection();
 		if (
 			( ! selection?.selectionStart?.clientId &&
-				! selection?.setSelectionClientIds?.length ) ||
+				! selection?.selectionClientIds?.length ) ||
 			selection === appliedSelectionRef.current
 		) {
 			return;
@@ -262,7 +262,7 @@ export default function useBlockSync( {
 		const startClientId = selection.selectionStart?.clientId;
 		// Re-cloning replaces all internal IDs. Restore the selected blocks that
 		// still map to this controller even when the original selection start was deleted.
-		const setSelectionClientIds = selection.setSelectionClientIds?.flatMap(
+		const selectionClientIds = selection.selectionClientIds?.flatMap(
 			( id ) => {
 				if ( clientId ) {
 					const mappedId =
@@ -278,8 +278,8 @@ export default function useBlockSync( {
 		// the external ID appears in their clone mapping.
 		// The root controller (no clientId) owns it if the block
 		// exists directly in the store.
-		const isOurs = setSelectionClientIds
-			? setSelectionClientIds.length > 0
+		const isOurs = selectionClientIds
+			? selectionClientIds.length > 0
 			: !! startClientId &&
 				( clientId
 					? idMappingRef.current.externalToInternal.has(
@@ -315,7 +315,7 @@ export default function useBlockSync( {
 				// The store accepts an unset selection end.
 				convert( selection.selectionEnd ) ?? {},
 				selection.initialPosition,
-				setSelectionClientIds
+				selectionClientIds
 			);
 			isRestoringSelectionRef.current = false;
 		}
@@ -611,7 +611,9 @@ export default function useBlockSync( {
 		let previousAreBlocksDifferent = false;
 		let prevSelectionStart = getSelectionStart();
 		let prevSelectionEnd = getSelectionEnd();
-		let prevSetSelectionClientIds = getSetSelectionClientIds();
+		let prevSelectionClientIds = hasPerBlockMultiSelection()
+			? getSelectedBlockClientIds()
+			: undefined;
 
 		subscribedRef.current = true;
 		const unsubscribe = registry.subscribe( () => {
@@ -657,16 +659,18 @@ export default function useBlockSync( {
 			// Check if selection changed.
 			const newSelectionStart = getSelectionStart();
 			const newSelectionEnd = getSelectionEnd();
-			const newSetSelectionClientIds = getSetSelectionClientIds();
+			const newSelectionClientIds = hasPerBlockMultiSelection()
+				? getSelectedBlockClientIds()
+				: undefined;
 			const selectionChanged =
 				newSelectionStart !== prevSelectionStart ||
 				newSelectionEnd !== prevSelectionEnd ||
-				newSetSelectionClientIds !== prevSetSelectionClientIds;
+				newSelectionClientIds !== prevSelectionClientIds;
 
 			if ( selectionChanged ) {
 				prevSelectionStart = newSelectionStart;
 				prevSelectionEnd = newSelectionEnd;
-				prevSetSelectionClientIds = newSetSelectionClientIds;
+				prevSelectionClientIds = newSelectionClientIds;
 			}
 
 			if ( blocksChanged || selectionChanged ) {
@@ -687,10 +691,10 @@ export default function useBlockSync( {
 						const selectionInfo = {
 							selectionStart: newSelectionStart,
 							selectionEnd: newSelectionEnd,
-							...( newSetSelectionClientIds
+							...( newSelectionClientIds
 								? {
-										setSelectionClientIds:
-											newSetSelectionClientIds,
+										selectionClientIds:
+											newSelectionClientIds,
 									}
 								: {} ),
 							initialPosition:
@@ -748,10 +752,10 @@ export default function useBlockSync( {
 							const selectionInfo = {
 								selectionStart: newSelectionStart,
 								selectionEnd: newSelectionEnd,
-								...( newSetSelectionClientIds
+								...( newSelectionClientIds
 									? {
-											setSelectionClientIds:
-												newSetSelectionClientIds,
+											selectionClientIds:
+												newSelectionClientIds,
 										}
 									: {} ),
 								initialPosition:
@@ -776,7 +780,12 @@ export default function useBlockSync( {
 			subscribedRef.current = false;
 			unsubscribe();
 		};
-	}, [ registry, clientId, getSetSelectionClientIds ] );
+	}, [
+		registry,
+		clientId,
+		getSelectedBlockClientIds,
+		hasPerBlockMultiSelection,
+	] );
 
 	useEffect( () => {
 		return () => {

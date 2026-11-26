@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Selection: Add non-contiguous block selection in the canvas and List View, including keyboard selection and the `multiSelectSet` action ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+-   Selection: Add non-contiguous block selection in the canvas and List View, including keyboard selection ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 

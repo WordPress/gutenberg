@@ -14,6 +14,7 @@ import {
 	registerBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import { unlock } from '../../../lock-unlock';
 import { store } from '../../../store';
 import useSelectAll from '../use-select-all';
 
@@ -61,12 +62,10 @@ describe( 'Select All with different block parents', () => {
 			registry
 				.dispatch( store )
 				.resetBlocks( nested ? [ container ] : groups );
-			registry
-				.dispatch( store )
-				.multiSelectSet( [
-					blocks[ 0 ].clientId,
-					blocks[ 2 ].clientId,
-				] );
+			unlock( registry.dispatch( store ) ).multiSelectClientIds( [
+				blocks[ 0 ].clientId,
+				blocks[ 2 ].clientId,
+			] );
 			render(
 				<RegistryProvider value={ registry }>
 					<Canvas />
