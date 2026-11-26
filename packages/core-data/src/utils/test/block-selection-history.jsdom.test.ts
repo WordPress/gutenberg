@@ -107,17 +107,17 @@ describe( 'BlockSelectionHistory', () => {
 		};
 		history.updateSelection( {
 			...selection,
-			setSelectionClientIds: [ 'block-1', 'block-3' ],
+			selectionClientIds: [ 'block-1', 'block-3' ],
 		} );
 		history.updateSelection( {
 			...selection,
-			setSelectionClientIds: [ 'block-1', 'block-2', 'block-3' ],
+			selectionClientIds: [ 'block-1', 'block-2', 'block-3' ],
 		} );
 		history.updateSelection( selection );
 		expect(
 			history
 				.getSelectionHistory()
-				.map( ( entry ) => entry.setSelectionClientIds )
+				.map( ( entry ) => entry.selectionClientIds )
 		).toEqual( [
 			undefined,
 			[ 'block-1', 'block-2', 'block-3' ],

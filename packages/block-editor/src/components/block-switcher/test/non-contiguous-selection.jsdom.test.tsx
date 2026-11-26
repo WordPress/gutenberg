@@ -10,6 +10,7 @@ import {
 	store as blocksStore,
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
+import { unlock } from '../../../lock-unlock';
 import { store } from '../../../store';
 import { BlockSwitcher } from '..';
 
@@ -94,7 +95,9 @@ describe( 'BlockSwitcher with non-contiguous selections', () => {
 			);
 			const selected = [ blocks[ 0 ], blocks[ 2 ] ];
 			const clientIds = selected.map( ( block ) => block.clientId );
-			registry.dispatch( store ).multiSelectSet( clientIds );
+			unlock( registry.dispatch( store ) ).multiSelectClientIds(
+				clientIds
+			);
 			const rootClientId = registry
 				.select( store )
 				.getBlockRootClientId( clientIds[ 0 ] );

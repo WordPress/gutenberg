@@ -72,11 +72,12 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 		const {
 			getSelectionStart,
 			getSelectionEnd,
+			getSelectedBlockClientIds,
 			getSelectedBlocksInitialCaretPosition,
 		} = select( blockEditorStore );
 		// Older block-editor versions only report selection start and end.
-		// Keep that behavior when getSetSelectionClientIds is unavailable.
-		const { getSetSelectionClientIds } = unlock(
+		// Keep that behavior when hasPerBlockMultiSelection is unavailable.
+		const { hasPerBlockMultiSelection } = unlock(
 			select( blockEditorStore )
 		);
 
@@ -85,7 +86,9 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 		// An empty selection is `{}`, which the selection helpers check for.
 		let selectionStart = getSelectionStart() as WPBlockSelection;
 		let selectionEnd = getSelectionEnd() as WPBlockSelection;
-		let setSelectionClientIds = getSetSelectionClientIds?.();
+		let selectionClientIds = hasPerBlockMultiSelection?.()
+			? getSelectedBlockClientIds()
+			: undefined;
 		let localCursorTimeout: NodeJS.Timeout | null = null;
 
 		// During rapid selection changes (e.g. undo restoring content and
@@ -104,12 +107,14 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			// An empty selection is `{}`, see above.
 			const newSelectionStart = getSelectionStart() as WPBlockSelection;
 			const newSelectionEnd = getSelectionEnd() as WPBlockSelection;
-			const newSetSelectionClientIds = getSetSelectionClientIds?.();
+			const newSelectionClientIds = hasPerBlockMultiSelection?.()
+				? getSelectedBlockClientIds()
+				: undefined;
 
 			if (
 				newSelectionStart === selectionStart &&
 				newSelectionEnd === selectionEnd &&
-				newSetSelectionClientIds === setSelectionClientIds
+				newSelectionClientIds === selectionClientIds
 			) {
 				return;
 			}
@@ -125,7 +130,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 
 			selectionStart = newSelectionStart;
 			selectionEnd = newSelectionEnd;
-			setSelectionClientIds = newSetSelectionClientIds;
+			selectionClientIds = newSelectionClientIds;
 
 			// Typically selection position is only persisted after typing in a block, which
 			// can cause selection position to be reset by other users making block updates.
@@ -135,7 +140,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 				selectionStart,
 				selectionEnd,
 				initialPosition,
-				setSelectionClientIds
+				selectionClientIds
 			);
 
 			// We receive two selection changes in quick succession
@@ -151,8 +156,8 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 				// Compute direction across the full debounce window.
 				const selectionStateOptions: {
 					selectionDirection?: SelectionDirection;
-					setSelectionClientIds?: string[];
-				} = { setSelectionClientIds };
+					selectionClientIds?: string[];
+				} = { selectionClientIds };
 
 				if ( selectionBeforeDebounce ) {
 					selectionStateOptions.selectionDirection =
@@ -186,16 +191,16 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 	/**
 	 * Update the entity record with the current collaborator's selection.
 	 *
-	 * @param selectionStart        - The start position of the selection.
-	 * @param selectionEnd          - The end position of the selection.
-	 * @param initialPosition       - The initial position of the selection.
-	 * @param setSelectionClientIds - Selected block client IDs from multiSelectSet, omitted for text and range selections.
+	 * @param selectionStart     - The start position of the selection.
+	 * @param selectionEnd       - The end position of the selection.
+	 * @param initialPosition    - The initial position of the selection.
+	 * @param selectionClientIds - Selected block client IDs from multiSelectClientIds, omitted for text and range selections.
 	 */
 	private async updateSelectionInEntityRecord(
 		selectionStart: WPBlockSelection,
 		selectionEnd: WPBlockSelection,
 		initialPosition: number | null | undefined,
-		setSelectionClientIds?: string[]
+		selectionClientIds?: string[]
 	): Promise< void > {
 		// Send an entityRecord `selection` update if we have a selection.
 		//
@@ -205,8 +210,8 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 		//
 		// Manually adding an edit for each movement ensures that other user's changes to the document will
 		// not cause the local user's selection to reset to the last local change location.
-		let selectionFields: { setSelectionClientIds?: string[] } = {};
-		if ( setSelectionClientIds ) {
+		let selectionFields: { selectionClientIds?: string[] } = {};
+		if ( selectionClientIds ) {
 			// useBlockSync clones client IDs for controlled inner blocks. Save the
 			// client IDs from this entity's Yjs document, not the editor's cloned IDs.
 			const blocks = getRootMap< YPostRecord >(
@@ -217,7 +222,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 				return;
 			}
 			const mapping = new Map< string, string >();
-			for ( const id of setSelectionClientIds ) {
+			for ( const id of selectionClientIds ) {
 				const path = getBlockPathForLocalClientId( id, true );
 				const block = path && findBlockByPath( path, blocks );
 				const entityClientId = block?.get( 'clientId' );
@@ -230,14 +235,14 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			if (
 				! start ||
 				! end ||
-				mapping.size !== setSelectionClientIds.length
+				mapping.size !== selectionClientIds.length
 			) {
 				return;
 			}
 			selectionStart = { clientId: start };
 			selectionEnd = { clientId: end };
 			selectionFields = {
-				setSelectionClientIds: [ ...mapping.values() ],
+				selectionClientIds: [ ...mapping.values() ],
 			};
 		}
 		const edits = {

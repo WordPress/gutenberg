@@ -54,12 +54,12 @@ export enum SelectionDirection {
  * differ between the block-editor store and the Yjs document (e.g. in "Show
  * Template" mode).
  *
- * @param selectionStart                - The start position of the selection
- * @param selectionEnd                  - The end position of the selection
- * @param yDoc                          - The Yjs document
- * @param options                       - Optional parameters
- * @param options.selectionDirection    - The direction of the selection (forward or backward)
- * @param options.setSelectionClientIds - Selected block client IDs from multiSelectSet, omitted for text and range selections.
+ * @param selectionStart             - The start position of the selection
+ * @param selectionEnd               - The end position of the selection
+ * @param yDoc                       - The Yjs document
+ * @param options                    - Optional parameters
+ * @param options.selectionDirection - The direction of the selection (forward or backward)
+ * @param options.selectionClientIds - Selected block client IDs from multiSelectClientIds, omitted for text and range selections.
  * @return The SelectionState
  */
 export function getSelectionState(
@@ -68,7 +68,7 @@ export function getSelectionState(
 	yDoc: Y.Doc,
 	options?: {
 		selectionDirection?: SelectionDirection;
-		setSelectionClientIds?: string[];
+		selectionClientIds?: string[];
 	}
 ): SelectionState {
 	const { selectionDirection } = options ?? {};
@@ -84,15 +84,15 @@ export function getSelectionState(
 		// Case 1: No selection, or no blocks in the document.
 		return noSelection;
 	}
-	if ( options?.setSelectionClientIds ) {
-		const setSelection: SelectionWholeBlock[] = [];
-		for ( const id of options.setSelectionClientIds ) {
+	if ( options?.selectionClientIds ) {
+		const selectedBlocks: SelectionWholeBlock[] = [];
+		for ( const id of options.selectionClientIds ) {
 			const path = getBlockPathForLocalClientId( id, true );
 			const block = path && findBlockByPath( path, yBlocks );
 			const blockPosition =
 				path && createRelativePositionForBlockPath( path, yBlocks );
 			if ( block && blockPosition ) {
-				setSelection.push( {
+				selectedBlocks.push( {
 					type: SelectionType.WholeBlock,
 					blockPosition,
 					clientId: block.get( 'clientId' ),
@@ -100,8 +100,8 @@ export function getSelectionState(
 			}
 		}
 		// Older clients treat SelectionType.None as no selection and ignore
-		// setSelection, rather than highlighting unselected blocks between them.
-		return { type: SelectionType.None, setSelection };
+		// selectedBlocks, rather than highlighting unselected blocks between them.
+		return { type: SelectionType.None, selectedBlocks };
 	}
 
 	// When the page initially loads, selectionStart can contain an empty object `{}`.
@@ -398,12 +398,12 @@ export function areSelectionsStatesEqual(
 
 	switch ( selection1.type ) {
 		case SelectionType.None:
-			// setSelection comes from another client and may contain invalid data.
+			// selectedBlocks comes from another client and may contain invalid data.
 			// Compare the values here; useBlockHighlighting checks each block
 			// selection before resolving its position and displaying an outline.
 			return deepEqual(
-				selection1.setSelection,
-				( selection2 as SelectionNone ).setSelection
+				selection1.selectedBlocks,
+				( selection2 as SelectionNone ).selectedBlocks
 			);
 
 		case SelectionType.Cursor:

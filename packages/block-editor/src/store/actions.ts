@@ -103,10 +103,10 @@ export const validateBlocksToTemplate =
  * Returns an action object used in signalling that selection state should be
  * reset to the specified selection.
  *
- * @param {WPBlockSelection} selectionStart        The selection start.
- * @param {WPBlockSelection} selectionEnd          The selection end.
- * @param {0|-1|null}        initialPosition       Initial block position.
- * @param {string[]}         setSelectionClientIds Selected block client IDs, omitted for text and range selections.
+ * @param {WPBlockSelection} selectionStart     The selection start.
+ * @param {WPBlockSelection} selectionEnd       The selection end.
+ * @param {0|-1|null}        initialPosition    Initial block position.
+ * @param {string[]}         selectionClientIds Selected block client IDs, omitted for text and range selections.
  *
  * @return {Object} Action object.
  */
@@ -114,14 +114,14 @@ export function resetSelection(
 	selectionStart: BlockSelection,
 	selectionEnd: BlockSelection,
 	initialPosition?: InitialPosition,
-	setSelectionClientIds?: string[]
+	selectionClientIds?: string[]
 ) {
 	return {
 		type: 'RESET_SELECTION',
 		selectionStart,
 		selectionEnd,
 		initialPosition,
-		...( setSelectionClientIds ? { setSelectionClientIds } : {} ),
+		...( selectionClientIds ? { selectionClientIds } : {} ),
 	};
 }
 
@@ -353,95 +353,6 @@ export const multiSelect =
 						// @ts-expect-error `%s` formats the number too.
 						blockCount
 					),
-			'assertive'
-		);
-	};
-
-/**
- * Selects a set of whole blocks, including blocks with different ordinary parents.
- *
- * Client IDs are stored in document order. Selection start and end preserve the
- * order of selection: selecting E then adding B stores [B, E], with selection
- * start E and selection end B. Shift-selection extends from selection start;
- * selection end does not track keyboard focus.
- *
- * By default, selection start and end use the first and last valid input IDs.
- * If either ID is not in the selected client IDs, withSetSelection uses the
- * first or last selected block in document order instead. Matching
- * selection start and end IDs do not imply that only one block is selected.
- *
- * @param clientIds                      Block client IDs to select.
- * @param initialPosition                Initial caret position, or null to retain focus outside the canvas.
- * @param options                        Optional selection start and end blocks.
- * @param options.selectionStartClientId Client ID of the block where the selection starts.
- * @param options.selectionEndClientId   Client ID of the block where the selection ends.
- */
-export const multiSelectSet =
-	(
-		clientIds: string[],
-		initialPosition: InitialPosition = 0,
-		{
-			selectionStartClientId,
-			selectionEndClientId,
-		}: {
-			selectionStartClientId?: string;
-			selectionEndClientId?: string;
-		} = {}
-	) =>
-	( { select, dispatch }: BlockEditorThunkArgs ) => {
-		const uniqueIds = [ ...new Set( clientIds ) ].filter(
-			( id ) =>
-				select.getBlock( id ) &&
-				select.getBlockEditingMode( id ) !== 'disabled'
-		);
-		// Remove IDs whose parent is selected before checking controlled parents.
-		// Selecting a controlled parent includes its contents, not a separate
-		// selection inside the entity that stores those contents.
-		const selectedClientIds = filterOutChildClientIds(
-			uniqueIds,
-			select.getBlockParents
-		);
-		// Controlled inner blocks are saved in a separate entity with its own
-		// client IDs and undo history. Selected blocks can have different parents,
-		// but must belong to the same entity.
-		const getControlledParentClientId = ( id: string ) =>
-			select
-				.getBlockParents( id, true )
-				.find( ( parent ) =>
-					select.areInnerBlocksControlled( parent )
-				) ?? '';
-		const controlledParentClientId = selectedClientIds.length
-			? getControlledParentClientId( selectedClientIds[ 0 ] )
-			: '';
-		if (
-			selectedClientIds.some(
-				( id ) =>
-					getControlledParentClientId( id ) !==
-					controlledParentClientId
-			)
-		) {
-			return;
-		}
-		dispatch( {
-			type: 'MULTI_SELECT_SET',
-			clientIds: selectedClientIds,
-			selectionStart: {
-				clientId: selectionStartClientId ?? uniqueIds[ 0 ],
-			},
-			selectionEnd: {
-				clientId:
-					selectionEndClientId ?? uniqueIds[ uniqueIds.length - 1 ],
-			},
-			initialPosition,
-		} );
-		const count = select.getSelectedBlockCount();
-		speak(
-			sprintf(
-				/* translators: %s: number of selected blocks */
-				_n( '%s block selected.', '%s blocks selected.', count ),
-				// @ts-expect-error `%s` formats the number too.
-				count
-			),
 			'assertive'
 		);
 	};
@@ -2172,7 +2083,7 @@ export const duplicateBlocks =
 			}
 			if ( updateSelection && clonedIds.length > 1 ) {
 				// Select only the copies, not originals in the gaps between them.
-				dispatch.multiSelectSet( clonedIds );
+				dispatch.multiSelectClientIds( clonedIds );
 			}
 		} );
 		return clonedIds;

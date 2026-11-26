@@ -52,7 +52,7 @@ describe( 'collapsed whole-block highlighting', () => {
 								? whole
 								: {
 										type: SelectionType.None,
-										setSelection: [
+										selectedBlocks: [
 											whole,
 											{
 												type: SelectionType.WholeBlock,

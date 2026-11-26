@@ -34,7 +34,7 @@ export default function useClickSelection() {
 		canMoveBlocks,
 		getSelectedBlockClientIds,
 		canHostEditableRoot,
-		getSetSelectionClientIds,
+		hasPerBlockMultiSelection,
 		getBlockParents,
 	} = unlock( useSelect( blockEditorStore ) );
 	return useRefEffect< HTMLElement >(
@@ -165,7 +165,7 @@ export default function useClickSelection() {
 					event.shiftKey &&
 					clickedClientId &&
 					startClientId &&
-					getSetSelectionClientIds()
+					hasPerBlockMultiSelection()
 				) {
 					event.preventDefault();
 					event.stopPropagation();
@@ -360,7 +360,7 @@ export default function useClickSelection() {
 			canHostEditableRoot,
 			multiSelect,
 			toggleBlockSelection,
-			getSetSelectionClientIds,
+			hasPerBlockMultiSelection,
 			getBlockParents,
 		]
 	);

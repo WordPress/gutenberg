@@ -13,7 +13,7 @@ function selector( select: SelectFunction ) {
 		getSelectedBlockClientId,
 		getSelectedBlocksInitialCaretPosition,
 		__unstableIsFullySelected,
-		getSetSelectionClientIds,
+		hasPerBlockMultiSelection,
 	} = unlock( select( blockEditorStore ) );
 
 	return {
@@ -23,7 +23,7 @@ function selector( select: SelectFunction ) {
 		selectedBlockClientId: getSelectedBlockClientId(),
 		initialPosition: getSelectedBlocksInitialCaretPosition(),
 		isFullSelection: __unstableIsFullySelected(),
-		isSetSelection: !! getSetSelectionClientIds(),
+		hasPerBlockMultiSelection: hasPerBlockMultiSelection(),
 	};
 }
 
@@ -35,7 +35,7 @@ export default function useMultiSelection() {
 		hasMultiSelection,
 		selectedBlockClientId,
 		isFullSelection,
-		isSetSelection,
+		hasPerBlockMultiSelection,
 	} = useSelect( selector, [] );
 
 	/**
@@ -55,7 +55,7 @@ export default function useMultiSelection() {
 				// intervening blocks, but must not take focus from List View either.
 				const nativeSelection = defaultView!.getSelection();
 				if (
-					isSetSelection &&
+					hasPerBlockMultiSelection &&
 					nativeSelection?.anchorNode &&
 					node.contains( nativeSelection.anchorNode )
 				) {
@@ -102,7 +102,7 @@ export default function useMultiSelection() {
 			selectedBlockClientId,
 			initialPosition,
 			isFullSelection,
-			isSetSelection,
+			hasPerBlockMultiSelection,
 		]
 	);
 }

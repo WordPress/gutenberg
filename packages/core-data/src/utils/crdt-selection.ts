@@ -137,8 +137,8 @@ function convertYFullSelectionToWPSelection(
 	ydoc: Y.Doc
 ): WPSelection | null {
 	const { start, end } = yFullSelection;
-	if ( yFullSelection.setSelectionClientIds ) {
-		const selectedClientIds = yFullSelection.setSelectionClientIds.filter(
+	if ( yFullSelection.selectionClientIds ) {
+		const selectedClientIds = yFullSelection.selectionClientIds.filter(
 			( id ) => findBlockByClientIdInDoc( id, ydoc )
 		);
 		if ( ! selectedClientIds.length ) {
@@ -146,10 +146,10 @@ function convertYFullSelectionToWPSelection(
 		}
 		return {
 			// Keep selection start and end until resetSelection is dispatched.
-			// withSetSelection replaces missing IDs using the current document order.
+			// withSelectionReconciliation replaces missing IDs using the current document order.
 			selectionStart: { clientId: start.clientId },
 			selectionEnd: { clientId: end.clientId },
-			setSelectionClientIds: selectedClientIds,
+			selectionClientIds: selectedClientIds,
 		};
 	}
 	const startBlock = findBlockByClientIdInDoc( start.clientId, ydoc );
@@ -224,7 +224,7 @@ export function restoreSelection(
 
 	const { resetSelection } = dispatch( blockEditorStore );
 	const { selectionStart, selectionEnd } = selectionToRestore;
-	if ( selectionToRestore.setSelectionClientIds ) {
+	if ( selectionToRestore.selectionClientIds ) {
 		// History stores client IDs from the entity's Yjs document. In template
 		// mode, map selected blocks that still exist to the editor's cloned IDs.
 		const selectors = select( blockEditorStore );
@@ -232,7 +232,7 @@ export function restoreSelection(
 			unlock( selectors ).getBlocksByName( 'core/post-content' );
 		const blocks = selectors.getBlocks( postContentId ?? '' );
 		const mapping = new Map< string, string >();
-		for ( const id of selectionToRestore.setSelectionClientIds ) {
+		for ( const id of selectionToRestore.selectionClientIds ) {
 			const block = findBlockByClientIdInDoc( id, ydoc );
 			const path = block instanceof Y.Map && getBlockPathInYdoc( block );
 			const localId = path && resolveBlockClientIdByPath( path, blocks );
@@ -293,7 +293,7 @@ export function restoreSelection(
 		}
 	} else {
 		// Case 3: Preserve the existing range-history behavior by selecting only
-		// selectionEnd. Selections with setSelectionClientIds are restored above.
+		// selectionEnd. Selections with selectionClientIds are restored above.
 		resetSelection( selectionEnd, selectionEnd, 0 );
 	}
 }
