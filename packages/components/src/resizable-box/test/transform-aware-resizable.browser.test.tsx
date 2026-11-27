@@ -1,6 +1,12 @@
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import ResizableBox from '..';
+import { measureGain } from '../utils';
+
+vi.mock( import( '../utils' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
+	return { ...actual, measureGain: vi.fn( actual.measureGain ) };
+} );
 
 function nextFrame() {
 	return new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
@@ -159,6 +165,18 @@ describe( 'TransformAwareResizable', () => {
 		window.dispatchEvent( new MouseEvent( 'mouseup' ) );
 		expect(
 			Math.abs( end.y + end.height / 2 - ( start.clientY + 22 ) )
+		).toBeLessThanOrEqual( 2 );
+	} );
+
+	it( 'keeps following the pointer after one low gain inside a growing rotated parent', async () => {
+		placeBottomHandle();
+		// Like a centred image that re-centres a render late.
+		vi.mocked( measureGain ).mockReturnValueOnce( 0 );
+		const { container } = await renderBox( { rotate: '90deg' } );
+		const end = await dragBottomHandle( container, -60, 0 );
+		const handle = getBottomHandle( container ).getBoundingClientRect();
+		expect(
+			Math.abs( handle.x + handle.width / 2 - end.clientX )
 		).toBeLessThanOrEqual( 2 );
 	} );
 } );

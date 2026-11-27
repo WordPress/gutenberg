@@ -25,6 +25,7 @@ type TransformedDrag = {
 	frame?: number;
 	settles: number;
 	isSettling: boolean;
+	lowGains: number;
 	cannotFollow?: boolean;
 };
 
@@ -34,6 +35,9 @@ type TransformedDrag = {
 const MIN_GAIN = 0.2;
 const MAX_GAIN = 2;
 const MAX_SETTLES = 10;
+// One sample can catch a consumer's re-render half done, such as a centred
+// image moving back to the centre, so a low gain must repeat.
+const LOW_GAINS_TO_STOP_FOLLOWING = 2;
 
 // An ancestor that grows with a scaled-down box moves the handle by up to the
 // unscaled growth, so the gain can reach 1 / scale of a dragged axis, with
@@ -83,6 +87,7 @@ export class TransformAwareResizable extends Resizable {
 				handleElement: event.currentTarget,
 				gain: 1,
 				maxGain: getMaxGain( matrix, direction ),
+				lowGains: 0,
 				settles: 0,
 				isSettling: false,
 			};
@@ -143,9 +148,15 @@ export class TransformAwareResizable extends Resizable {
 				}
 			);
 			if ( gain !== undefined && gain < MIN_GAIN ) {
-				drag.cannotFollow = true;
-			} else if ( gain !== undefined && gain <= drag.maxGain ) {
-				drag.gain = gain;
+				drag.lowGains++;
+				if ( drag.lowGains >= LOW_GAINS_TO_STOP_FOLLOWING ) {
+					drag.cannotFollow = true;
+				}
+			} else if ( gain !== undefined ) {
+				drag.lowGains = 0;
+				if ( gain <= drag.maxGain ) {
+					drag.gain = gain;
+				}
 			}
 		}
 		drag.last = { size, handle };
