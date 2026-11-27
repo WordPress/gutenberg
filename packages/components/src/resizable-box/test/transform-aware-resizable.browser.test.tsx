@@ -22,7 +22,8 @@ function getBottomHandle( container: HTMLElement ) {
 async function dragBottomHandle(
 	container: HTMLElement,
 	deltaX: number,
-	deltaY: number
+	deltaY: number,
+	{ release = 'after settling' } = {}
 ) {
 	const handle = getBottomHandle( container );
 	const rect = handle.getBoundingClientRect();
@@ -41,8 +42,10 @@ async function dragBottomHandle(
 	await nextFrame();
 	window.dispatchEvent( new MouseEvent( 'mousemove', end ) );
 	// Let the transformed drag settle so the handle catches up.
-	for ( let frame = 0; frame < 30; frame++ ) {
-		await nextFrame();
+	if ( release === 'after settling' ) {
+		for ( let frame = 0; frame < 30; frame++ ) {
+			await nextFrame();
+		}
 	}
 	window.dispatchEvent( new MouseEvent( 'mouseup', end ) );
 	return end;
@@ -200,5 +203,22 @@ describe( 'TransformAwareResizable', () => {
 		window.dispatchEvent( new MouseEvent( 'mouseup' ) );
 		expect( onResizeStop ).toHaveBeenCalledTimes( 1 );
 		expect( onResizeStop.mock.calls[ 0 ][ 3 ].height ).toBeCloseTo( 40, 0 );
+	} );
+
+	it( 'keeps the handle under the pointer when released straight after one move', async () => {
+		const { container, onResizeStop } = await renderBox( {
+			rotate: '90deg',
+		} );
+		const end = await dragBottomHandle( container, -60, 0, {
+			release: 'at once',
+		} );
+		for ( let frame = 0; frame < 30; frame++ ) {
+			await nextFrame();
+		}
+		const handle = getBottomHandle( container ).getBoundingClientRect();
+		expect( onResizeStop ).toHaveBeenCalledTimes( 1 );
+		expect(
+			Math.abs( handle.x + handle.width / 2 - end.clientX )
+		).toBeLessThanOrEqual( 2 );
 	} );
 } );
