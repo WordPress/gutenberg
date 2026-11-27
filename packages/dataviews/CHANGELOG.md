@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
+-   Replace the "Cancel" icon button of the bulk actions toolbar with a "Clear selection" text button, right after the actions instead of at the far end of the toolbar. When the text doesn't fit, it's an icon with a tooltip instead. Tests that find it by "Cancel" need updating ([#87232](https://github.com/WordPress/gutenberg/pull/87232)).
 
 ### Bug Fixes
 
@@ -26,7 +27,6 @@
 -   Add `aria-haspopup="dialog"` to the triggers of actions that open a modal (`RenderModal`) ([#87231](https://github.com/WordPress/gutenberg/pull/87231)).
 -   Keep selected and hovered rows and grid cards, table header buttons, title links, and DataForm panel fields in neutral colors instead of switching to the brand color, and mark the selected item of the list layout with a gray line and selected grid cards with a dark ring. The ring around a selected grid card is drawn outside the preview, so it stays visible on any image. Filter options now match the `Select` and `Menu` items in `@wordpress/ui`, with a check mark for the selected options ([#87452](https://github.com/WordPress/gutenberg/pull/87452)).
 -   Draw the focus rings of item titles and table thumbnails like the other DataViews focus rings, in place of the admin theme color shadow and the browser default ring ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
--   Rename the "Cancel" button of the bulk actions toolbar to "Clear selection" and move it from the far end of the toolbar to right after the actions. From the `large` breakpoint up it shows as text; below that it stays an icon. Tests that find it by "Cancel" need updating ([#87232](https://github.com/WordPress/gutenberg/pull/87232)).
 
 ### Bug Fixes
 
