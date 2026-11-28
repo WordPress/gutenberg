@@ -101,7 +101,7 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 /**
  * Returns the binding request of a bound block: what it asks its block bindings
  * source for `innerBlocks`. That is the source, the arguments of the binding,
- * the context the source uses, and the attributes of the block.
+ * the context the source uses, and the name and attributes of the block.
  *
  * Two bound blocks with the same binding request get the same inner blocks
  * from the source, whatever the order of its keys.
@@ -121,7 +121,7 @@ function gutenberg_block_bindings_get_inner_blocks_request( $source_name, $sourc
 			$context[ $context_name ] = $block_instance->context[ $context_name ];
 		}
 	}
-	$request = array( $source_name, $source_args, $context, $block_instance->attributes );
+	$request = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
 	wp_recursive_ksort( $request );
 	return $request;
 }
@@ -467,9 +467,9 @@ function gutenberg_block_bindings_find_sole_inner_container_closer( $tokens, $op
  * before the block renders them.
  *
  * Runs on the value that `WP_Block::process_block_bindings()` resolves for
- * `innerBlocks`, and returns null so that it never becomes an attribute. Only
- * a binding in the block's own metadata replaces them, not the one the
- * `__default` binding expands to.
+ * `innerBlocks`, after the other filters of the value, and returns null so
+ * that it never becomes an attribute. Only a binding in the block's own
+ * metadata replaces them, not the one the `__default` binding expands to.
  *
  * Not while the inner blocks the source supplied for the same binding request
  * render: the block then keeps its own inner blocks. This way sources whose
@@ -564,4 +564,4 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 
 	return null;
 }
-add_filter( 'block_bindings_source_value', 'gutenberg_block_bindings_replace_inner_blocks', 10, 5 );
+add_filter( 'block_bindings_source_value', 'gutenberg_block_bindings_replace_inner_blocks', PHP_INT_MAX, 5 );
