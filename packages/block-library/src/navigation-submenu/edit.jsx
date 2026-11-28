@@ -13,6 +13,7 @@ import {
 	useBlockEditingMode,
 	store as blockEditorStore,
 	getColorClassName,
+	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
 import { isURL, prependHTTP } from '@wordpress/url';
 import { useState, useEffect, useRef } from '@wordpress/element';
@@ -95,7 +96,7 @@ export default function NavigationSubmenuEdit( {
 		allowTextUpdate: true,
 	} );
 
-	const { __unstableMarkNextChangeAsNotPersistent, replaceBlock } =
+	const { __unstableMarkNextChangeAsNotPersistent, replaceBlocks } =
 		useDispatch( blockEditorStore );
 	const [ isLinkOpen, setIsLinkOpen ] = useState( false );
 	// Use internal state instead of a ref to make sure that the component
@@ -109,7 +110,6 @@ export default function NavigationSubmenuEdit( {
 	const {
 		parentCount,
 		isParentOfSelectedBlock,
-		isImmediateParentOfSelectedBlock,
 		hasChildren,
 		selectedBlockHasChildren,
 		onlyDescendantIsEmptyLink,
@@ -150,10 +150,6 @@ export default function NavigationSubmenuEdit( {
 					clientId,
 					true
 				),
-				isImmediateParentOfSelectedBlock: hasSelectedInnerBlock(
-					clientId,
-					false
-				),
 				hasChildren: !! getBlockCount( clientId ),
 				selectedBlockHasChildren: !! selectedBlockChildren?.length,
 				onlyDescendantIsEmptyLink: _onlyDescendantIsEmptyLink,
@@ -188,11 +184,9 @@ export default function NavigationSubmenuEdit( {
 	 * The hook shouldn't be necessary but due to a focus loss happening
 	 * when selecting a suggestion in the link popover, we force close on block unselection.
 	 */
-	useEffect( () => {
-		if ( ! isSelected ) {
-			setIsLinkOpen( false );
-		}
-	}, [ isSelected ] );
+	if ( ! isSelected && isLinkOpen ) {
+		setIsLinkOpen( false );
+	}
 
 	// If the LinkControl popover is open and the URL has changed, close the LinkControl and focus the label text.
 	useEffect( () => {
@@ -256,12 +250,21 @@ export default function NavigationSubmenuEdit( {
 		parentCount >= maxNestingLevel
 			? ALLOWED_BLOCKS.filter(
 					( blockName ) => blockName !== 'core/navigation-submenu'
-			  )
+				)
 			: ALLOWED_BLOCKS;
 
+	// Shadow serialization is skipped so the shadow lands on the dropdown, not the item.
+	const shadowProps = getShadowClassesAndStyles( attributes );
 	const navigationChildBlockProps =
 		getNavigationChildBlockProps( innerBlocksColors );
-	const innerBlocksProps = useInnerBlocksProps( navigationChildBlockProps, {
+	const submenuBlockProps = {
+		...navigationChildBlockProps,
+		style: {
+			...navigationChildBlockProps.style,
+			...shadowProps.style,
+		},
+	};
+	const innerBlocksProps = useInnerBlocksProps( submenuBlockProps, {
 		allowedBlocks,
 		defaultBlock: DEFAULT_BLOCK,
 		directInsert: true,
@@ -271,21 +274,32 @@ export default function NavigationSubmenuEdit( {
 		// see: https://github.com/WordPress/gutenberg/pull/34615.
 		__experimentalCaptureToolbars: true,
 
-		renderAppender:
-			isSelected ||
-			( isImmediateParentOfSelectedBlock &&
-				! selectedBlockHasChildren ) ||
-			// Show the appender while dragging to allow inserting element between item and the appender.
-			hasChildren
-				? InnerBlocks.ButtonBlockAppender
-				: false,
+		// Show the dropdown appender whenever the submenu has items, also
+		// while dragging to allow inserting element between item and the
+		// appender. An empty submenu falls back to the button appender.
+		renderAppender: hasChildren
+			? InnerBlocks.DefaultBlockAppender
+			: isSelected && InnerBlocks.ButtonBlockAppender,
 	} );
 
 	const ParentElement = openSubmenusOnClick ? 'button' : 'a';
 
 	function transformToLink() {
-		const newLinkBlock = createBlock( 'core/navigation-link', attributes );
-		replaceBlock( clientId, newLinkBlock );
+		// The link keeps the submenu's client ID, so List View keeps the
+		// item's row and anything focused in it.
+		const newLinkBlock = {
+			...createBlock( 'core/navigation-link', attributes ),
+			clientId,
+		};
+		// Only a selected submenu passes focus on to the link. Otherwise the
+		// replacement would focus whichever block is selected, pulling focus
+		// out of List View when the last item is removed there.
+		replaceBlocks(
+			clientId,
+			newLinkBlock,
+			undefined,
+			isSelected ? 0 : null
+		);
 	}
 
 	useEffect( () => {

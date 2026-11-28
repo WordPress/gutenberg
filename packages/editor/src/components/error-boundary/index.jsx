@@ -1,6 +1,6 @@
 import { Component } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
-// eslint-disable-next-line @wordpress/use-recommended-components -- The fallback UI renders outside the editor's notice system.
+import { speak } from '@wordpress/a11y';
+import { __, _x } from '@wordpress/i18n';
 import { Card, CollapsibleCard, Notice, Stack, Text } from '@wordpress/ui';
 import { select } from '@wordpress/data';
 import { useCopyToClipboard } from '@wordpress/compose';
@@ -17,6 +17,15 @@ function getContent() {
 		// application.
 		return select( editorStore ).getEditedPostContent();
 	} catch {}
+}
+
+function getErrorNotice() {
+	return {
+		title: __( 'The editor has crashed' ),
+		description: __(
+			'An unknown error occurred. Reload your browser to try again, or copy the error to report the problem or search.'
+		),
+	};
 }
 
 // A boundary catches whatever was thrown, which is not always an `Error`.
@@ -135,24 +144,32 @@ class ErrorBoundary extends Component {
 		this.state = {
 			error: null,
 			componentStack: null,
+			content: undefined,
 		};
 	}
 
 	componentDidCatch( error, errorInfo ) {
+		const { title, description } = getErrorNotice();
+		speak( `${ title }. ${ description }`, 'assertive' );
 		this.setState( { componentStack: errorInfo?.componentStack } );
 		doAction( 'editor.ErrorBoundary.errorLogged', error, errorInfo );
 	}
 
 	static getDerivedStateFromError( error ) {
-		return { error };
+		// Read the content now, while rendering. Once the crashed tree
+		// unmounts, the editor provider clears the current post, so
+		// `componentDidCatch` would be too late.
+		return { error, content: getContent() };
 	}
 
 	render() {
-		const { error, componentStack } = this.state;
+		const { error, componentStack, content } = this.state;
 		const { canCopyContent = false } = this.props;
 		if ( ! error ) {
 			return this.props.children;
 		}
+
+		const { title, description } = getErrorNotice();
 
 		return (
 			<Stack
@@ -161,17 +178,11 @@ class ErrorBoundary extends Component {
 				gap="lg"
 			>
 				<Notice.Root intent="error">
-					<Notice.Title>
-						{ __( 'The editor has crashed' ) }
-					</Notice.Title>
-					<Notice.Description>
-						{ __(
-							'An unknown error occurred. Reload your browser to try again, or copy the error to report the problem or search.'
-						) }
-					</Notice.Description>
+					<Notice.Title>{ title }</Notice.Title>
+					<Notice.Description>{ description }</Notice.Description>
 					<Notice.Actions>
 						{ canCopyContent && (
-							<CopyButton text={ getContent }>
+							<CopyButton text={ content }>
 								{ __( 'Copy contents' ) }
 							</CopyButton>
 						) }
@@ -181,7 +192,7 @@ class ErrorBoundary extends Component {
 								getErrorReport( error, componentStack )
 							}
 						>
-							{ __( 'Copy error' ) }
+							{ _x( 'Copy error', 'button label' ) }
 						</CopyButton>
 					</Notice.Actions>
 				</Notice.Root>

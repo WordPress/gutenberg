@@ -4,13 +4,13 @@ import { forwardRef } from '@wordpress/element';
 import { Portal } from './portal';
 import { Positioner } from './positioner';
 import { renderSlotWithChildren } from '../../../utils/render-slot-with-children';
-import itemPopupStyles from '../../../utils/css/item-popup.module.css';
+import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
 import { getItemPopupWidthClassName } from '../../../utils/css/item-popup';
 import type { ComboboxPopupProps } from './types';
 
 export const Popup = forwardRef< HTMLDivElement, ComboboxPopupProps >(
-	function Popup(
-		{ className, portal, positioner, popupWidth, ...restProps },
+	function UnforwardedPopup(
+		{ className, portal, positioner, width, ...restProps },
 		ref
 	) {
 		const popupContent = (
@@ -18,7 +18,8 @@ export const Popup = forwardRef< HTMLDivElement, ComboboxPopupProps >(
 				ref={ ref }
 				className={ clsx(
 					itemPopupStyles.popup,
-					getItemPopupWidthClassName( popupWidth ),
+					itemPopupStyles[ 'fixed-width-presets' ],
+					getItemPopupWidthClassName( width ),
 					className
 				) }
 				{ ...restProps }

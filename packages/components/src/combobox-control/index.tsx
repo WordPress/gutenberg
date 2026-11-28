@@ -207,9 +207,20 @@ function ComboboxControl( props: ComboboxControlProps ) {
 					preventDefault = true;
 					break;
 				case 'Escape':
+					// Only consume Escape while the control is expanded (the
+					// suggestions list is shown, or results are loading), so
+					// that a parent dialog (e.g. `Modal`, `Popover`) can close
+					// when the control is already collapsed. The first Escape
+					// always ends the search and restores the selected label,
+					// whether or not the results have arrived. Also stop
+					// propagation then, because some dialogs (e.g. the
+					// `@wordpress/ui` `Dialog`) do not check `defaultPrevented`.
+					if ( isExpanded ) {
+						preventDefault = true;
+						event.stopPropagation();
+					}
 					setIsExpanded( false );
 					setSelectedSuggestion( null );
-					preventDefault = true;
 					break;
 				default:
 					break;
@@ -258,10 +269,14 @@ function ComboboxControl( props: ComboboxControlProps ) {
 
 	// Stop propagation of the keydown event when pressing Enter on the Reset
 	// button to prevent calling the onKeydown callback on the container div
-	// element which actually sets the selected suggestion.
+	// element which actually sets the selected suggestion. Let Escape
+	// propagate, so that a parent dialog (e.g. `Modal`) can close.
 	const handleResetStopPropagation: React.KeyboardEventHandler<
 		HTMLButtonElement
 	> = ( event ) => {
+		if ( event.code === 'Escape' ) {
+			return;
+		}
 		event.stopPropagation();
 	};
 
@@ -293,12 +308,14 @@ function ComboboxControl( props: ComboboxControlProps ) {
 							matchingSuggestions.length
 						),
 						matchingSuggestions.length
-				  )
+					)
 				: __( 'No results.' );
 
 			speak( message, 'polite' );
 		}
 	}, [ matchingSuggestions, isExpanded ] );
+
+	const isSuggestionsListVisible = isExpanded && ! isLoading;
 
 	// Disable reason: There is no appropriate role which describes the
 	// input container intended accessible usability.
@@ -329,7 +346,7 @@ function ComboboxControl( props: ComboboxControlProps ) {
 								onFocus={ onFocus }
 								onBlur={ onBlur }
 								onClick={ onClick }
-								isExpanded={ isExpanded }
+								isExpanded={ isSuggestionsListVisible }
 								selectedSuggestionIndex={ getIndexOfMatchingSuggestion(
 									selectedSuggestion,
 									matchingSuggestions
@@ -338,7 +355,7 @@ function ComboboxControl( props: ComboboxControlProps ) {
 								aria-describedby={
 									help
 										? // TODO: Refactor `TokenInput` to not use hardcoded IDs.
-										  `components-form-token-input-${ instanceId }__help`
+											`components-form-token-input-${ instanceId }__help`
 										: undefined
 								}
 							/>
@@ -354,7 +371,7 @@ function ComboboxControl( props: ComboboxControlProps ) {
 							/>
 						) }
 					</Flex>
-					{ isExpanded && ! isLoading && (
+					{ isSuggestionsListVisible && (
 						<SuggestionsList
 							instanceId={ instanceId }
 							// The empty string for `value` here is not actually used, but is

@@ -36,7 +36,7 @@ function showAutosaveExistsNotice( {
 						? {
 								onClick: () =>
 									setCurrentRevisionId( autosaveId ),
-						  }
+							}
 						: { url: autosave.editLink } ),
 				},
 			],

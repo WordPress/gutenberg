@@ -12,9 +12,8 @@ import { chevronDown } from '@wordpress/icons';
 import * as Card from '../card';
 import * as Collapsible from '../collapsible';
 import { Icon } from '../icon';
-import styles from './style.module.css';
+import styles from './style.module.scss';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
-import focusStyles from '../utils/css/focus.module.scss';
 import { HeaderDescriptionIdContext } from './context';
 import type { HeaderProps } from './types';
 
@@ -25,9 +24,12 @@ import type { HeaderProps } from './types';
  *
  * Defaults to a `<div>` wrapper around the trigger. Since the right heading
  * level depends on the surrounding document outline, the consumer is
- * expected to opt in to heading semantics. Pass `render` to wrap the
- * trigger in a heading (e.g. `render={ <h2 /> }`), following the W3C APG
- * accordion pattern (heading wraps button).
+ * expected to opt in to heading semantics. Pass `role="heading"` and
+ * `aria-level` (e.g. `role="heading" aria-level={ 2 }`) to expose the
+ * wrapper as a heading around the trigger, following the W3C APG accordion
+ * pattern (heading wraps button). Avoid rendering the wrapper as a native
+ * `<h1>`–`<h6>` element: the trigger is a `<div>`, which a native heading
+ * can't contain.
  *
  * Avoid placing interactive elements (buttons, links, inputs) inside the
  * header, since the entire area is clickable and their events will bubble
@@ -142,13 +144,7 @@ export const Header = forwardRef< HTMLDivElement, HeaderProps >(
 								<div
 									className={ clsx(
 										styles[ 'header-trigger-wrapper' ],
-										defenseStyles.div,
-										// While the interactive trigger element is the whole header,
-										// the focus ring will be displayed only on the icon to visually
-										// emulate it being the button.
-										focusStyles[
-											'outset-ring--focus-parent-visible'
-										]
+										defenseStyles.div
 									) }
 								>
 									<Icon
