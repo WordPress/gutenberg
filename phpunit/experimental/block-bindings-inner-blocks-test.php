@@ -724,6 +724,41 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
+	public function test_binding_of_another_block_type_with_the_same_request_inside_the_value_resolves() {
+		register_block_type( 'test/host-a' );
+		register_block_type( 'test/host-b' );
+		$add_inner_blocks = static function ( $supported_attributes, $block_type ) {
+			return in_array( $block_type, array( 'test/host-a', 'test/host-b' ), true ) ? array( 'innerBlocks' ) : $supported_attributes;
+		};
+		add_filter( 'block_bindings_supported_attributes', $add_inner_blocks, 10, 2 );
+		$this->value_callback = static function ( $source_args, $block_instance ) {
+			if ( 'test/host-b' === $block_instance->name ) {
+				return '<!-- wp:paragraph --><p>From B</p><!-- /wp:paragraph -->';
+			}
+			return '<!-- wp:test/host-b {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-test-host-b"><!-- wp:paragraph --><p>Nested own</p><!-- /wp:paragraph --></div><!-- /wp:test/host-b -->';
+		};
+		$output               = do_blocks( '<!-- wp:test/host-a {"metadata":{"bindings":{"innerBlocks":{"source":"' . self::SOURCE . '"}}}} --><div class="wp-block-test-host-a"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div><!-- /wp:test/host-a -->' );
+		remove_filter( 'block_bindings_supported_attributes', $add_inner_blocks );
+
+		$this->assertStringContainsString( '>From B</p>', $output );
+		$this->assertStringNotContainsString( 'Nested own', $output );
+		$this->assertStringNotContainsString( 'Default', $output );
+	}
+
+	public function test_source_value_filter_with_the_default_priority_replaces_the_supplied_inner_blocks() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$replace     = static function ( $value, $source_name, $source_args, $block_instance, $attribute_name ) {
+			return 'innerBlocks' === $attribute_name ? '<!-- wp:paragraph --><p>Filtered</p><!-- /wp:paragraph -->' : $value;
+		};
+		add_filter( 'block_bindings_source_value', $replace, 10, 5 );
+		$output = $this->render_group();
+		remove_filter( 'block_bindings_source_value', $replace );
+
+		$this->assertStringContainsString( '>Filtered</p>', $output );
+		$this->assertStringNotContainsString( 'One', $output );
+		$this->assertStringNotContainsString( 'Default', $output );
+	}
+
 	public function test_column_supports_inner_blocks_bindings() {
 		$this->assertContains( 'innerBlocks', get_block_bindings_supported_attributes( 'core/column' ) );
 		$this->assertContains( 'innerBlocks', get_block_bindings_supported_attributes( 'core/group' ) );
