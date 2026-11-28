@@ -191,6 +191,14 @@ class Gutenberg_REST_Revision_Restore_Controller_7_3 extends WP_REST_Controller 
 			);
 		}
 
+		if ( $this->is_locked_by_another_user( $parent_post ) ) {
+			return new WP_Error(
+				'rest_post_locked',
+				__( 'The revision could not be restored because someone else is currently editing this post.', 'gutenberg' ),
+				array( 'status' => WP_Http::LOCKED )
+			);
+		}
+
 		$latest_before = wp_get_latest_revision_id_and_total_count( $parent_post->ID );
 
 		$result = wp_restore_post_revision( $revision->ID );
@@ -220,6 +228,30 @@ class Gutenberg_REST_Revision_Restore_Controller_7_3 extends WP_REST_Controller 
 		$item_request->set_param( 'context', 'edit' );
 
 		return rest_ensure_response( $this->parent_controller->prepare_item_for_response( $item, $item_request ) );
+	}
+
+	/**
+	 * Whether another user holds the edit lock of a post, as the classic
+	 * revisions screen checks before it restores.
+	 *
+	 * With real-time collaboration several users edit a post at once while one
+	 * of them holds the lock, so the lock does not stop a restore there.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param WP_Post $post The post to restore.
+	 * @return bool Whether another user is editing the post.
+	 */
+	protected function is_locked_by_another_user( WP_Post $post ): bool {
+		if ( wp_is_collaboration_enabled() && ! wp_is_post_type_collaboration_disabled( $post->post_type ) ) {
+			return false;
+		}
+
+		if ( ! function_exists( 'wp_check_post_lock' ) ) {
+			require_once ABSPATH . 'wp-admin/includes/post.php';
+		}
+
+		return (bool) wp_check_post_lock( $post->ID );
 	}
 
 	/**

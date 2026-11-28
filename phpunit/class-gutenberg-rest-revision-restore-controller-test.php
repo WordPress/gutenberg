@@ -325,6 +325,55 @@ class Gutenberg_REST_Revision_Restore_Controller_Test extends WP_UnitTestCase {
 		$this->assertSame( 'Updated content', $this->get_content( $this->post_id ) );
 	}
 
+	public function test_does_not_restore_while_another_user_is_editing(): void {
+		$revision = $this->get_original_revision();
+		update_post_meta( $this->post_id, '_edit_lock', time() . ':' . self::$contributor_id );
+		add_filter( 'wp_is_post_type_collaboration_disabled', '__return_true' );
+
+		$response = $this->restore( $revision->ID );
+
+		$this->assertSame( 423, $response->get_status() );
+		$this->assertSame( 'rest_post_locked', $this->get_response_value( $response, 'code' ) );
+		$this->assertSame( 'Updated content', $this->get_content( $this->post_id ) );
+		$this->assertSame( array(), $this->restore_calls );
+	}
+
+	public function test_restores_while_the_current_user_holds_the_lock(): void {
+		$revision = $this->get_original_revision();
+		update_post_meta( $this->post_id, '_edit_lock', time() . ':' . self::$admin_id );
+
+		$response = $this->restore( $revision->ID );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Original content', $this->get_content( $this->post_id ) );
+	}
+
+	public function test_restores_after_the_lock_of_another_user_expired(): void {
+		$revision = $this->get_original_revision();
+		update_post_meta( $this->post_id, '_edit_lock', ( time() - DAY_IN_SECONDS ) . ':' . self::$contributor_id );
+
+		$response = $this->restore( $revision->ID );
+
+		$this->assertSame( 200, $response->get_status() );
+	}
+
+	public function test_restores_while_another_user_is_editing_with_collaboration(): void {
+		$revision = $this->get_original_revision();
+		update_post_meta( $this->post_id, '_edit_lock', time() . ':' . self::$contributor_id );
+		add_filter(
+			'pre_option_gutenberg-experiments',
+			static function (): array {
+				return array( 'gutenberg-real-time-collaboration' => true );
+			},
+			20
+		);
+
+		$response = $this->restore( $revision->ID );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'Original content', $this->get_content( $this->post_id ) );
+	}
+
 	public function test_restores_a_template_revision(): void {
 		$original_content = '<!-- wp:paragraph --><p>Original template</p><!-- /wp:paragraph -->';
 		$template_post_id = $this->create_post(
