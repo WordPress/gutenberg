@@ -331,18 +331,12 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 							? { ...bound, readOnly: true }
 							: bound;
 					}
-					if ( field.id === 'status' ) {
-						return {
-							...field,
-							elements: field.elements.filter(
-								( element ) => element.value !== 'trash'
-							),
-							// A status change is an editorial decision the
-							// suggestion layer has no way to hold as pending,
-							// so Suggest mode shows it without offering to
-							// change it. See issue #73411 (F-15).
-							readOnly: isSuggesting,
-						};
+					// A status change is an editorial decision the suggestion
+					// layer has no way to hold as pending, so Suggest mode
+					// shows it without offering to change it. See issue
+					// #73411 (F-15).
+					if ( field.id === 'status' && isSuggesting ) {
+						return { ...field, readOnly: true };
 					}
 					/*
 					 * Every other post setting is read-only while suggesting:
@@ -432,7 +426,8 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		 * that doesn't go through that control - a different layout, a
 		 * plugin-supplied field config - from writing the status anyway. The
 		 * whole call is dropped rather than the one key, because the co-dependent
-		 * `date` and `password` edits below are derived from the status.
+		 * `date` and `password` edits that come with it are derived from the
+		 * status.
 		 */
 		if (
 			isSuggesting &&
@@ -442,22 +437,6 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 			)
 		) {
 			return;
-		}
-
-		if (
-			baseEdits.status &&
-			baseEdits.status !== 'future' &&
-			record?.status === 'future' &&
-			new Date( record.date ) > new Date()
-		) {
-			baseEdits.date = null;
-		}
-		if (
-			baseEdits.status &&
-			baseEdits.status === 'private' &&
-			record?.password
-		) {
-			baseEdits.password = '';
 		}
 
 		/*
