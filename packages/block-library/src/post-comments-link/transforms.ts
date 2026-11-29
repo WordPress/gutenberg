@@ -1,11 +1,13 @@
 import { createBlock } from '@wordpress/blocks';
+import type { BlockModule, StyledBlockAttributes } from '../utils/types';
 
-const transforms = {
+const transforms: NonNullable< BlockModule[ 'settings' ] >[ 'transforms' ] = {
 	to: [
 		{
 			type: 'block',
 			blocks: [ 'core/post-comments-count' ],
-			transform: ( { style } ) => {
+			transform: ( attributes ) => {
+				const { style } = attributes as StyledBlockAttributes;
 				const textAlign = style?.typography?.textAlign;
 				return createBlock( 'core/post-comments-count', {
 					...( textAlign && {

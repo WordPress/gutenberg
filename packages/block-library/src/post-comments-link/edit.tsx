@@ -3,8 +3,13 @@ import { useSelect } from '@wordpress/data';
 import { __, sprintf, _n } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
 import { usePostCommentsCount } from '../utils/hooks';
+import type { PostCommentsLinkBlockContext } from './types';
 
-function PostCommentsLinkEdit( { context } ) {
+function PostCommentsLinkEdit( {
+	context,
+}: {
+	context: PostCommentsLinkBlockContext;
+} ) {
 	const { postType, postId } = context;
 	const { totalItems: commentsCount } = usePostCommentsCount( postId );
 
@@ -14,15 +19,15 @@ function PostCommentsLinkEdit( { context } ) {
 		( select ) =>
 			select( coreStore ).getEditedEntityRecord(
 				'postType',
-				postType,
-				postId
-			),
+				postType!,
+				postId!
+			) as unknown as { link?: string } | undefined,
 		[ postType, postId ]
 	);
 
-	let commentsText;
+	let commentsText: string | undefined;
 	if ( commentsCount !== null ) {
-		const commentsNumber = parseInt( commentsCount );
+		const commentsNumber = parseInt( commentsCount as unknown as string );
 
 		if ( commentsNumber === 0 ) {
 			commentsText = __( 'No comments' );

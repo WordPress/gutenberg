@@ -28,8 +28,8 @@ const CommentsFormPlaceholder = () => {
 					<textarea
 						id={ `comment-${ instanceId }` }
 						name="comment"
-						cols="45"
-						rows="8"
+						cols={ 45 }
+						rows={ 8 }
 						readOnly
 					/>
 				</p>
@@ -41,7 +41,9 @@ const CommentsFormPlaceholder = () => {
 							'wp-block-button__link',
 							__experimentalGetElementClassName( 'button' )
 						) }
-						label={ __( 'Post Comment' ) }
+						{ ...( {
+							label: __( 'Post Comment' ),
+						} as Record< string, unknown > ) }
 						value={ __( 'Post Comment' ) }
 						aria-disabled="true"
 					/>
@@ -51,26 +53,37 @@ const CommentsFormPlaceholder = () => {
 	);
 };
 
-const CommentsForm = ( { postId, postType } ) => {
+const CommentsForm = ( {
+	postId,
+	postType,
+}: {
+	postId?: number;
+	postType?: string;
+} ) => {
 	const [ commentStatus, setCommentStatus ] = useEntityProp(
 		'postType',
-		postType,
+		postType!,
 		'comment_status',
-		postId
+		postId as unknown as string | undefined
 	);
 
 	const isSiteEditor = postType === undefined || postId === undefined;
 
 	const defaultCommentStatus = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getSettings()
-				.__experimentalDiscussionSettings?.defaultCommentStatus,
+			(
+				select( blockEditorStore ).getSettings() as {
+					__experimentalDiscussionSettings?: {
+						defaultCommentStatus?: string;
+					};
+				}
+			 ).__experimentalDiscussionSettings?.defaultCommentStatus,
 		[]
 	);
 
 	const postTypeSupportsComments = useSelect( ( select ) =>
 		postType
-			? !! select( coreStore ).getPostType( postType )?.supports.comments
+			? !! select( coreStore ).getPostType( postType )?.supports?.comments
 			: false
 	);
 
