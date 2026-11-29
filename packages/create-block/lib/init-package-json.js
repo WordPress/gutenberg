@@ -12,6 +12,7 @@ module.exports = async ( {
 	version,
 	wpEnv,
 	wpScripts,
+	typescript,
 	npmDependencies,
 	npmDevDependencies,
 	customScripts,
@@ -99,6 +100,7 @@ module.exports = async ( {
 								? 'wp-scripts start --webpack-copy-php'
 								: 'wp-scripts start' ) + ' --blocks-manifest',
 					} ),
+					...( typescript && { typecheck: 'tsc' } ),
 					...( wpEnv && { env: 'wp-env' } ),
 					...customScripts,
 				},
