@@ -13,9 +13,8 @@
  * When merged to Core, the supported attributes go in
  * `get_block_bindings_supported_attributes()` (`wp-includes/block-bindings.php`),
  * the editor settings in `get_block_editor_settings()`
- * (`wp-includes/block-editor.php`), and the rest in private methods of
- * `WP_Block` (`wp-includes/class-wp-block.php`) that
- * `WP_Block::process_block_bindings()` and `WP_Block::render()` call.
+ * (`wp-includes/block-editor.php`), and the rest stays as these functions,
+ * hooked the same way, in `wp-includes/block-bindings/inner-blocks.php`.
  *
  * @package gutenberg
  */
@@ -99,21 +98,22 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 }
 
 /**
- * Returns the binding request of a bound block: what it asks its block bindings
- * source for `innerBlocks`. That is the source, the arguments of the binding,
- * the context the source uses, and the name and attributes of the block.
+ * Returns the block bindings source call of a bound block: what it asks its
+ * block bindings source for `innerBlocks`. That is the source, the arguments of
+ * the binding, the context the source uses, and the name and attributes of the
+ * block.
  *
- * Two bound blocks with the same binding request get the same inner blocks
- * from the source, whatever the order of its keys.
+ * Two bound blocks with the same block bindings source call get the same inner
+ * blocks from the source, whatever the order of its keys.
  *
  * @since 7.3.0
  *
  * @param string   $source_name    The name of the source.
  * @param array    $source_args    The arguments of the binding.
  * @param WP_Block $block_instance The block instance.
- * @return array The binding request.
+ * @return array The block bindings source call.
  */
-function gutenberg_block_bindings_get_inner_blocks_request( $source_name, $source_args, $block_instance ) {
+function gutenberg_block_bindings_get_inner_blocks_source_call( $source_name, $source_args, $block_instance ) {
 	$source  = get_block_bindings_source( $source_name );
 	$context = array();
 	foreach ( $source ? (array) $source->uses_context : array() as $context_name ) {
@@ -121,26 +121,26 @@ function gutenberg_block_bindings_get_inner_blocks_request( $source_name, $sourc
 			$context[ $context_name ] = $block_instance->context[ $context_name ];
 		}
 	}
-	$request = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
-	wp_recursive_ksort( $request );
-	return $request;
+	$source_call = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
+	wp_recursive_ksort( $source_call );
+	return $source_call;
 }
 
 /**
- * Returns whether the inner blocks a source supplied for the given binding
- * request are rendering.
+ * Returns whether the inner blocks a source supplied for the given block
+ * bindings source call are rendering.
  *
  * @since 7.3.0
  *
- * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their binding requests.
+ * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their block bindings source calls.
  *
- * @param array $request The binding request, as `gutenberg_block_bindings_get_inner_blocks_request()` returns it.
- * @return bool Whether supplied inner blocks for the binding request are rendering.
+ * @param array $source_call The block bindings source call, as `gutenberg_block_bindings_get_inner_blocks_source_call()` returns it.
+ * @return bool Whether supplied inner blocks for the block bindings source call are rendering.
  */
-function gutenberg_block_bindings_is_rendering_inner_blocks_request( $request ) {
+function gutenberg_block_bindings_is_rendering_inner_blocks_source_call( $source_call ) {
 	global $gutenberg_block_bindings_rendering_inner_blocks;
 	foreach ( (array) $gutenberg_block_bindings_rendering_inner_blocks as $rendering ) {
-		if ( $rendering['request'] === $request ) {
+		if ( $rendering['source_call'] === $source_call ) {
 			return true;
 		}
 	}
@@ -157,15 +157,13 @@ function gutenberg_block_bindings_is_rendering_inner_blocks_request( $request ) 
  * A block that throws while it renders never reaches this filter, so it stays
  * tracked. If something catches the exception and goes on rendering, every
  * bound block after it counts as nested for the rest of the page load: the
- * same request keeps its own inner blocks, and once the budget is spent, so
+ * same source call keeps its own inner blocks, and once the budget is spent, so
  * does every other bound block on the page. Nothing loops or renders
- * unsanitized because of it. No hook runs after a block throws; once the
- * feature lands in Core, WP_Block::render() should stop tracking the block in
- * a `finally` block instead.
+ * unsanitized because of it. No hook runs after a block throws.
  *
  * @since 7.3.0
  *
- * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their binding requests.
+ * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their block bindings source calls.
  *
  * @param string   $block_content The rendered block.
  * @param array    $parsed_block  The parsed block.
@@ -471,12 +469,12 @@ function gutenberg_block_bindings_find_sole_inner_container_closer( $tokens, $op
  * that it never becomes an attribute. Only a binding in the block's own
  * metadata replaces them, not the one the `__default` binding expands to.
  *
- * Not while the inner blocks the source supplied for the same binding request
- * render: the block then keeps its own inner blocks. This way sources whose
- * values bind each other's, directly or through content that loads as it
- * renders, like the menu of a Navigation block, can't render forever. Bindings
- * that ask a source something else still resolve, inside supplied inner blocks
- * too.
+ * Not while the inner blocks the source supplied for the same block bindings
+ * source call render: the block then keeps its own inner blocks. This way
+ * sources whose values bind each other's, directly or through content that
+ * loads as it renders, like the menu of a Navigation block, can't render
+ * forever. Bindings that ask a source something else still resolve, inside
+ * supplied inner blocks too.
  *
  * Nor when the block doesn't accept one of the top-level supplied blocks: it
  * then keeps its own inner blocks.
@@ -490,7 +488,7 @@ function gutenberg_block_bindings_find_sole_inner_container_closer( $tokens, $op
  *
  * @since 7.3.0
  *
- * @global array[] $gutenberg_block_bindings_rendering_inner_blocks    The bound blocks whose supplied inner blocks are rendering, with their binding requests.
+ * @global array[] $gutenberg_block_bindings_rendering_inner_blocks    The bound blocks whose supplied inner blocks are rendering, with their block bindings source calls.
  * @global int     $gutenberg_block_bindings_inner_blocks_budget_spent How many bound blocks got inner blocks from a source inside the ones supplied to the outermost bound block rendering.
  *
  * @param mixed    $value          The value of the source.
@@ -512,8 +510,8 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 		return null;
 	}
 
-	$request = gutenberg_block_bindings_get_inner_blocks_request( $source_name, $source_args, $block_instance );
-	if ( gutenberg_block_bindings_is_rendering_inner_blocks_request( $request ) ) {
+	$source_call = gutenberg_block_bindings_get_inner_blocks_source_call( $source_name, $source_args, $block_instance );
+	if ( gutenberg_block_bindings_is_rendering_inner_blocks_source_call( $source_call ) ) {
 		return null;
 	}
 
@@ -559,7 +557,7 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	$gutenberg_block_bindings_inner_blocks_budget_spent = $is_nested ? (int) $gutenberg_block_bindings_inner_blocks_budget_spent + 1 : 0;
 	$gutenberg_block_bindings_rendering_inner_blocks[]  = array(
 		'bound_block' => $block_instance,
-		'request'     => $request,
+		'source_call' => $source_call,
 	);
 
 	return null;
