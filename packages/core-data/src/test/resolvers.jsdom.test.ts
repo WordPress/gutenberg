@@ -32,6 +32,16 @@ function thunkArgs( args: Record< string, unknown > ): CoreDataThunkArgs {
 	return args as unknown as CoreDataThunkArgs;
 }
 
+function mockEntityConfig< T extends { kind: string; name: string } >(
+	configs: T[]
+) {
+	return vi.fn( ( kind: string, name: string ) =>
+		configs.find(
+			( config ) => config.kind === kind && config.name === name
+		)
+	);
+}
+
 /**
  * Types a mocked sync manager, which provides only what the resolvers use.
  *
@@ -57,7 +67,7 @@ describe( 'getEntityRecord', () => {
 		},
 	];
 	const registry = { batch: ( callback: () => void ) => callback() };
-	const resolveSelect = { getEntitiesConfig: vi.fn( () => ENTITIES ) };
+	const resolveSelect = { getEntityConfig: mockEntityConfig( ENTITIES ) };
 
 	let dispatch: DispatchMock<
 		| 'receiveFetchedEntityRecords'
@@ -387,7 +397,7 @@ describe( 'getEntityRecord', () => {
 		];
 
 		const resolveSelectWithSync = {
-			getEntitiesConfig: vi.fn( () => ENTITIES_WITH_SYNC ),
+			getEntityConfig: mockEntityConfig( ENTITIES_WITH_SYNC ),
 			getEditedEntityRecord: vi.fn(),
 		};
 
@@ -428,7 +438,7 @@ describe( 'getEntityRecord', () => {
 			json: () => Promise.resolve( POST_RECORD ),
 		};
 		const resolveSelectWithSync = {
-			getEntitiesConfig: vi.fn( () => [
+			getEntityConfig: mockEntityConfig( [
 				{
 					name: 'post',
 					kind: 'postType',
@@ -477,7 +487,7 @@ describe( 'getEntityRecord', () => {
 		];
 
 		const resolveSelectWithSync = {
-			getEntitiesConfig: vi.fn( () => ENTITIES_WITH_SYNC ),
+			getEntityConfig: mockEntityConfig( ENTITIES_WITH_SYNC ),
 		};
 		const selectWithoutCollaboration = {
 			...select,
@@ -526,7 +536,7 @@ describe( 'getEntityRecord', () => {
 		];
 
 		const resolveSelectWithSync = {
-			getEntitiesConfig: vi.fn( () => ENTITIES_WITH_SYNC ),
+			getEntityConfig: mockEntityConfig( ENTITIES_WITH_SYNC ),
 			getEditedEntityRecord: vi.fn(),
 		};
 
@@ -572,7 +582,7 @@ describe( 'getEntityRecord', () => {
 		];
 
 		const resolveSelectWithSync = {
-			getEntitiesConfig: vi.fn( () => ENTITIES_WITH_SYNC ),
+			getEntityConfig: mockEntityConfig( ENTITIES_WITH_SYNC ),
 			getEditedEntityRecord: vi.fn(),
 		};
 
@@ -622,7 +632,7 @@ describe( 'getEntityRecord', () => {
 		];
 
 		const resolveSelectWithSync = {
-			getEntitiesConfig: vi.fn( () => ENTITIES_WITH_SYNC ),
+			getEntityConfig: mockEntityConfig( ENTITIES_WITH_SYNC ),
 		};
 
 		apiFetchMock.mockImplementation( () => POST_RESPONSE );
@@ -672,7 +682,7 @@ describe( 'getEntityRecords', () => {
 		},
 	];
 	const registry = { batch: ( callback: () => void ) => callback() };
-	const resolveSelect = { getEntitiesConfig: vi.fn( () => ENTITIES ) };
+	const resolveSelect = { getEntityConfig: mockEntityConfig( ENTITIES ) };
 
 	beforeEach( async () => {
 		apiFetchMock.mockReset();
@@ -976,9 +986,7 @@ describe( 'taxonomy pagination', () => {
 
 	it( 'should make paginated API calls with parse: false', async () => {
 		const resolveSelect = {
-			getEntitiesConfig: vi
-				.fn()
-				.mockResolvedValue( loadedTaxonomyEntities ),
+			getEntityConfig: mockEntityConfig( loadedTaxonomyEntities ),
 		};
 
 		apiFetchMock.mockResolvedValueOnce( [
@@ -999,9 +1007,7 @@ describe( 'taxonomy pagination', () => {
 
 	it( 'should extract pagination metadata from headers', async () => {
 		const resolveSelect = {
-			getEntitiesConfig: vi
-				.fn()
-				.mockResolvedValue( loadedTaxonomyEntities ),
+			getEntityConfig: mockEntityConfig( loadedTaxonomyEntities ),
 		};
 
 		const mockResponse = {
@@ -1099,7 +1105,7 @@ describe( 'canUser', () => {
 			baseURLParams: { context: 'edit' },
 		},
 	];
-	const resolveSelect = { getEntitiesConfig: vi.fn( () => ENTITIES ) };
+	const resolveSelect = { getEntityConfig: mockEntityConfig( ENTITIES ) };
 
 	let dispatch: DispatchMock< 'receiveUserPermissions' >;
 	beforeEach( async () => {
