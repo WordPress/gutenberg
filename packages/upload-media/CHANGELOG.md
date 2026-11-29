@@ -6,6 +6,14 @@
 
 -   Add JPEG XL (JXL) support. A JXL upload keeps its format, and its sub-sizes are generated as JXL client-side via vips. The vips-jxl.wasm module is loaded lazily on first use, keeping it out of the default bundle ([#77584](https://github.com/WordPress/gutenberg/pull/77584)).
 
+### Bug Fixes
+
+-   Keep an image whose sub-sizes a multisite storage limit rejected, instead of deleting it, and list uploads that are missing sub-sizes so the editor can warn about them ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
+
+### Internal
+
+-   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
+
 ## 0.45.0 (2026-11-18)
 
 ### New Features
