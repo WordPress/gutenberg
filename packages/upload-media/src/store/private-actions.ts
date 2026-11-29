@@ -32,7 +32,8 @@ import {
 	DEFAULT_VIDEO_SIZE_THRESHOLD,
 } from './constants';
 import { StubFile } from '../stub-file';
-import { ErrorCode, UploadError } from '../upload-error';
+import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
+import { getIncompleteUploadMessage } from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsResizeImage,
@@ -58,6 +59,7 @@ import type {
 	AddAction,
 	AdditionalData,
 	AddOperationsAction,
+	AddWarningAction,
 	Attachment,
 	BatchId,
 	CacheBlobUrlAction,
@@ -2385,6 +2387,26 @@ export function finalizeItem( id: QueueItemId ) {
 				);
 				return;
 			}
+		}
+
+		// The attachment is kept, but a file it should have is missing.
+		// Nothing else reports that: the item's own callbacks see a success.
+		if ( item.subSizeError ) {
+			const code = isStorageLimitError( item.subSizeError )
+				? ErrorCode.STORAGE_LIMIT_REACHED
+				: ErrorCode.GENERAL;
+			dispatch< AddWarningAction >( {
+				type: Type.AddWarning,
+				warning: {
+					id,
+					code,
+					// A HEIC upload's source file is the converted JPEG.
+					message: getIncompleteUploadMessage(
+						code,
+						( item.originalHeicFile ?? item.sourceFile ).name
+					),
+				},
+			} );
 		}
 
 		dispatch.finishOperation( id, updates );
