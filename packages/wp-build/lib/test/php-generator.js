@@ -1,6 +1,8 @@
+import { readdirSync, readFileSync } from 'fs';
 import { mkdtemp, mkdir, rm, writeFile } from 'fs/promises';
 import { tmpdir } from 'os';
 import path from 'path';
+import { fileURLToPath } from 'url';
 import { describe, expect, it } from 'vitest';
 import {
 	getPhpReplacements,
@@ -62,6 +64,42 @@ describe( 'getPhpReplacements', () => {
 	} );
 } );
 
+const TEMPLATES_DIR = path.join(
+	path.dirname( fileURLToPath( import.meta.url ) ),
+	'..',
+	'..',
+	'templates'
+);
+
+const PAGE_REPLACEMENTS = {
+	'{{PAGE_SLUG}}': 'example',
+	'{{PAGE_SLUG_UNDERSCORE}}': 'example',
+	'{{PREFIX}}': 'wp',
+	'{{CAPABILITY}}': 'edit_theme_options',
+};
+
+describe( 'PHP templates', () => {
+	// A fragment is inserted into another generated file, which has the check.
+	const fileTemplates = readdirSync( TEMPLATES_DIR ).filter(
+		( name ) =>
+			name.endsWith( '.php.template' ) &&
+			readFileSync( path.join( TEMPLATES_DIR, name ), 'utf8' ).startsWith(
+				'<?php'
+			)
+	);
+
+	it.each( fileTemplates )(
+		'%s exits right after its file header when accessed directly',
+		async ( templateName ) => {
+			const generated = await generateTemplate( templateName, {} );
+			const endOfFileHeader = generated.indexOf( ' */\n' ) + 4;
+			expect( generated.slice( endOfFileHeader ) ).toMatch(
+				/^\nif \( ! defined\( 'ABSPATH' \) \) \{\n\texit;\n\}\n/
+			);
+		}
+	);
+} );
+
 describe( 'page-wp-admin.php template', () => {
 	it( 'retains the Core Boot compatibility class on the mount element', async () => {
 		const generatedPage = await generateTemplate(
@@ -79,12 +117,10 @@ describe( 'page-wp-admin.php template', () => {
 
 describe( 'page.php template', () => {
 	it( 'guards the admin_init interceptor with authentication and the configured capability', async () => {
-		const generatedPage = await generateTemplate( 'page.php.template', {
-			'{{PAGE_SLUG}}': 'example',
-			'{{PAGE_SLUG_UNDERSCORE}}': 'example',
-			'{{PREFIX}}': 'wp',
-			'{{CAPABILITY}}': 'edit_theme_options',
-		} );
+		const generatedPage = await generateTemplate(
+			'page.php.template',
+			PAGE_REPLACEMENTS
+		);
 
 		const interceptor = generatedPage.slice(
 			generatedPage.indexOf( 'function wp_example_intercept_render()' )
