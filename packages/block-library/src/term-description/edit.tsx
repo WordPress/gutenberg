@@ -6,7 +6,7 @@ import type { TermDescriptionBlockContext } from './types';
 
 export default function TermDescriptionEdit( {
 	context: { termId, taxonomy },
-}: BlockEditProps< Record< string, unknown > > & {
+}: BlockEditProps & {
 	context: TermDescriptionBlockContext;
 } ) {
 	const { termDescription } = useTermDescription( termId, taxonomy );
