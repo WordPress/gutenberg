@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useRef, useState } from '@wordpress/element';
+import { useLayoutEffect, useRef, useState } from '@wordpress/element';
 import { useViewportMatch } from '@wordpress/compose';
 import { __experimentalUseSlot as useSlot } from '@wordpress/components';
 import { useShortcut } from '@wordpress/keyboard-shortcuts';
@@ -30,8 +30,37 @@ import {
 	usePickNote,
 } from './hooks';
 import PostTypeSupportCheck from '../post-type-support-check';
-import { CanvasMargin } from '../visual-editor/canvas-margin';
+import { CanvasMargin, FULL_TIER } from '../visual-editor/canvas-margin';
 import { unlock } from '../../lock-unlock';
+
+/**
+ * Whether the canvas margin only has room for minimized notes. Mirrors the
+ * container query in `style.scss`, for state CSS can't expose.
+ *
+ * @param {Object}   slotRef Ref to the canvas margin slot.
+ * @param {?Element} fill    The notes in the margin; the slot exists once they mount.
+ * @return {boolean} Whether the margin is in its compact tier.
+ */
+function useIsCanvasMarginCompact( slotRef, fill ) {
+	const [ isCompact, setIsCompact ] = useState( false );
+
+	useLayoutEffect( () => {
+		// The slot's parent is the box the container query measures.
+		const container = slotRef?.current?.parentElement;
+		if ( ! fill || ! container ) {
+			return;
+		}
+		const update = () =>
+			setIsCompact( container.clientWidth < FULL_TIER.minCanvasWidth );
+		const { ResizeObserver } = container.ownerDocument.defaultView;
+		const observer = new ResizeObserver( update );
+		observer.observe( container );
+		update();
+		return () => observer.disconnect();
+	}, [ slotRef, fill ] );
+
+	return isCompact;
+}
 
 function NotesSidebar( { postId, drafts } ) {
 	const sidebarRef = useRef( null );
@@ -97,6 +126,13 @@ function NotesSidebar( { postId, drafts } ) {
 	// "All notes" lists the same threads, so floating notes yield to it.
 	const showFloatingNotes =
 		hasFloatingNotes && ! areNotesHidden && ! isAllNotesSidebarOpen;
+	const [ floatingNotesElement, setFloatingNotesElement ] = useState( null );
+	const isCanvasMarginCompact = useIsCanvasMarginCompact(
+		canvasMarginRef,
+		floatingNotesElement
+	);
+	const areNotesMinimized =
+		notesDisplayMode === 'minimized' || isCanvasMarginCompact;
 
 	function focusNote( {
 		targetClientIds,
@@ -206,6 +242,7 @@ function NotesSidebar( { postId, drafts } ) {
 			{ showFloatingNotes && (
 				<CanvasMargin.Fill>
 					<div
+						ref={ setFloatingNotesElement }
 						role="region"
 						aria-label={ __( 'Notes' ) }
 						className={ clsx( 'editor-collab-sidebar-overlay', {
@@ -217,6 +254,7 @@ function NotesSidebar( { postId, drafts } ) {
 								notes={ unresolvedNotes }
 								sidebarRef={ sidebarRef }
 								isFloating
+								isMinimized={ areNotesMinimized }
 							/>
 						</NoteDraftsContext.Provider>
 					</div>

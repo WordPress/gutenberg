@@ -1290,7 +1290,7 @@ test.describe( 'Block Notes: floating notes', () => {
 				.click();
 			await expect( getThreadToggle( thread ) ).toHaveAttribute(
 				'aria-expanded',
-				'true'
+				'false'
 			);
 			await expect( content ).toBeHidden();
 			// The hidden note text still reaches screen readers.
@@ -1301,9 +1301,68 @@ test.describe( 'Block Notes: floating notes', () => {
 			// The focused thread expands, and no longer repeats its note text.
 			await thread.click();
 			await expect( content ).toBeVisible();
+			await expect( getThreadToggle( thread ) ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
 			await expect(
 				getThreadToggle( thread )
 			).toHaveAccessibleDescription( '' );
+		} );
+
+		test( 'describes a minimized thread by its note while the note is edited', async ( {
+			editor,
+			page,
+			blockNoteUtils,
+		} ) => {
+			await blockNoteUtils.insertBlockWithNote( {
+				content: 'Testing block notes',
+				note: 'A note under edit',
+			} );
+			const thread = getThread( page, 'A note under edit' );
+
+			await blockNoteUtils.clickNotesMenuItem( 'Minimize notes' );
+			await thread.click();
+			await blockNoteUtils.clickBlockNoteActionMenuItem( 'Edit' );
+			await expect(
+				thread.getByRole( 'textbox', { name: /^Edit note/ } )
+			).toBeVisible();
+
+			// Leave the thread without saving, so it minimizes.
+			await editor.canvas
+				.getByRole( 'textbox', { name: 'Add title' } )
+				.click();
+			await expect( getThreadToggle( thread ) ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+			await expect(
+				getThreadToggle( thread )
+			).toHaveAccessibleDescription( 'A note under edit' );
+		} );
+
+		test( 'collapses a thread selected from its block with one click', async ( {
+			editor,
+			page,
+			blockNoteUtils,
+		} ) => {
+			await blockNoteUtils.insertBlockWithNote( {
+				content: 'Testing block notes',
+				note: 'A note to collapse',
+			} );
+			const toggle = getThreadToggle(
+				getThread( page, 'A note to collapse' )
+			);
+			await blockNoteUtils.deselect();
+			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
+
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Paragraph' } )
+				.click();
+			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'true' );
+
+			await toggle.click();
+			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
 		} );
 
 		test( 'reflects the room for notes in the menu', async ( {

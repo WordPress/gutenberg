@@ -32,6 +32,7 @@ export function Notes( {
 	notes,
 	sidebarRef,
 	isFloating = false,
+	isMinimized = false,
 	filters = DEFAULT_NOTES_FILTERS,
 } ) {
 	const { onDiscard } = useNoteActions();
@@ -283,6 +284,7 @@ export function Notes( {
 									? {
 											y: notePositions[ thread.id ],
 											height: heights[ thread.id ],
+											isMinimized,
 											registerThread,
 											unregisterThread,
 										}

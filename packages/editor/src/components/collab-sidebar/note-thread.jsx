@@ -104,9 +104,14 @@ export function NoteThread( {
 	const contentId = `note-thread-${ note.id }-content`;
 	const noteContentId = `note-${ note.id }-text`;
 	const isKeyboardTabbingRef = useRef( false );
-	const wasPressedUnfocusedRef = useRef( false );
+	const wasExpandedOnPressRef = useRef( false );
 	// Minimized threads expand only while focused, not on block selection.
 	const [ hasFocus, setHasFocus ] = useState( false );
+	// Mirrors `minimized-threads` in `style.scss`.
+	const isMinimized =
+		!! floating?.isMinimized && ! ( isSelected && hasFocus );
+	// Whether the replies show, which selection alone doesn't tell.
+	const isExpanded = isSelected && ! isMinimized;
 
 	const registerThread = floating?.registerThread;
 	const unregisterThread = floating?.unregisterThread;
@@ -226,16 +231,15 @@ export function NoteThread( {
 	function onToggleNote( event ) {
 		// The thread's own click handler would select it again.
 		event.stopPropagation();
-		// A keyboard click has no press to go by.
-		const wasPressedUnfocused =
-			event.detail > 0 && wasPressedUnfocusedRef.current;
 		if ( ! isSelected ) {
 			onSelectNote();
 			return;
 		}
-		// A selected floating thread can still be minimized, until focused.
-		// Pressing it focuses it, so go by the state before the press.
-		if ( isFloating && ( wasPressedUnfocused || ! hasFocus ) ) {
+		// Pressing a minimized thread focuses it, which expands it before the
+		// click, so go by the state at the press. A keyboard click has none.
+		const wasExpanded =
+			event.detail > 0 ? wasExpandedOnPressRef.current : isExpanded;
+		if ( ! wasExpanded ) {
 			focusNoteThread( note.id, sidebarRef.current );
 			return;
 		}
@@ -337,17 +341,15 @@ export function NoteThread( {
 				note={ note }
 				contentId={ noteContentId }
 				toggleProps={ {
-					'aria-expanded': isSelected,
+					'aria-expanded': isExpanded,
 					'aria-controls': contentId,
 					// Collapsed, the toggle takes the note as its description:
-					// minimized floating threads hide the note text, and stay
-					// minimized until focused.
-					'aria-describedby':
-						! isSelected || ( isFloating && ! hasFocus )
-							? noteContentId
-							: undefined,
+					// minimized floating threads hide the note text.
+					'aria-describedby': ! isExpanded
+						? noteContentId
+						: undefined,
 					onPointerDown: () => {
-						wasPressedUnfocusedRef.current = ! hasFocus;
+						wasExpandedOnPressRef.current = isExpanded;
 					},
 					onClick: onToggleNote,
 				} }

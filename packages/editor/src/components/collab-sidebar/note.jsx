@@ -137,29 +137,41 @@ export function Note( {
 	let body;
 	if ( actionState === 'edit' ) {
 		body = (
-			<NoteForm
-				onSubmit={ async ( value ) => {
-					const saved = await onEditNote( note, {
-						content: value,
-					} );
-					// Keep the form open on failure so the edit isn't lost.
-					if ( saved ) {
-						handleCancel();
-					}
-					return saved;
-				} }
-				onCancel={ handleCancel }
-				note={ note }
-				labels={ {
-					submit: _x( 'Update', 'verb' ),
-					input: sprintf(
-						// translators: %1$s: note identifier, %2$s: author name.
-						__( 'Edit note %1$s by %2$s' ),
-						note.id,
-						note.author_name
-					),
-				} }
-			/>
+			<>
+				{ /* Still describes the thread's toggle while the form is open. */ }
+				{ contentId && (
+					<div
+						id={ contentId }
+						hidden
+						dangerouslySetInnerHTML={ {
+							__html: note?.content?.rendered ?? '',
+						} }
+					/>
+				) }
+				<NoteForm
+					onSubmit={ async ( value ) => {
+						const saved = await onEditNote( note, {
+							content: value,
+						} );
+						// Keep the form open on failure so the edit isn't lost.
+						if ( saved ) {
+							handleCancel();
+						}
+						return saved;
+					} }
+					onCancel={ handleCancel }
+					note={ note }
+					labels={ {
+						submit: _x( 'Update', 'verb' ),
+						input: sprintf(
+							// translators: %1$s: note identifier, %2$s: author name.
+							__( 'Edit note %1$s by %2$s' ),
+							note.id,
+							note.author_name
+						),
+					} }
+				/>
+			</>
 		);
 	} else {
 		let content;
