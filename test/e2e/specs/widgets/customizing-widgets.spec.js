@@ -661,6 +661,7 @@ test.describe( 'Widgets Customizer', () => {
 		await expect( welcomeGuideHeading ).toBeHidden();
 
 		await page
+			.locator( '.customize-widgets-header' )
 			.getByRole( 'button', { name: 'Options', exact: true } )
 			.click();
 		// The welcome guide is not a preference, so the item is a plain menu
@@ -720,10 +721,9 @@ test.describe( 'Widgets Customizer', () => {
 		const inserterToggle = documentTools.getByRole( 'button', {
 			name: 'Add block',
 		} );
-		const optionsToggle = page.getByRole( 'button', {
-			name: 'Options',
-			exact: true,
-		} );
+		const optionsToggle = page
+			.locator( '.customize-widgets-header' )
+			.getByRole( 'button', { name: 'Options', exact: true } );
 
 		await undoButton.focus();
 		await expect( undoButton ).toBeFocused();
