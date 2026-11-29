@@ -1,17 +1,20 @@
+import type { TemplateItem } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { accordion as icon } from '@wordpress/icons';
 import edit from './edit';
 import save from './save';
 import metadata from './block.json';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
+import type { AccordionAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-const TEMPLATE = [ [ 'core/accordion-item' ] ];
+const TEMPLATE: TemplateItem[] = [ [ 'core/accordion-item' ] ];
 
-export const settings = {
+export const settings: BlockModule< AccordionAttributes >[ 'settings' ] = {
 	icon,
 	example: {
 		innerBlocks: [
@@ -49,4 +52,9 @@ export const settings = {
 	save,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata: metadata as BlockModule< AccordionAttributes >[ 'metadata' ],
+		settings,
+	} );

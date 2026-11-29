@@ -1,16 +1,19 @@
+import type { TemplateItem } from '@wordpress/blocks';
 import { contents as icon } from '@wordpress/icons';
 import edit from './edit';
 import save from './save';
 import metadata from './block.json';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
+import type { AccordionPanelAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-const TEMPLATE = [ [ 'core/paragraph', {} ] ];
+const TEMPLATE: TemplateItem[] = [ [ 'core/paragraph', {} ] ];
 
-export const settings = {
+export const settings: BlockModule< AccordionPanelAttributes >[ 'settings' ] = {
 	icon,
 	template: TEMPLATE,
 	edit,

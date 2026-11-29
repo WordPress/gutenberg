@@ -1,3 +1,4 @@
+import type { BlockSaveProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import {
 	useBlockProps,
@@ -5,10 +6,14 @@ import {
 	RichText,
 	getTypographyClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { AccordionHeadingAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< AccordionHeadingAttributes > ) {
 	const { level, title, iconPosition, showIcon } = attributes;
-	const TagName = 'h' + ( level || 3 );
+	const TagName = ( 'h' + ( level || 3 ) ) as
+		'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 	const typographyProps = getTypographyClassesAndStyles( attributes );
 
 	const blockProps = useBlockProps.save( {

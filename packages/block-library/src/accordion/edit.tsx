@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	useBlockProps,
 	useInnerBlocksProps,
@@ -20,6 +21,7 @@ import {
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { createBlock } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { AccordionAttributes } from './types';
 
 const ACCORDION_BLOCK_NAME = 'core/accordion-item';
 const ACCORDION_HEADING_BLOCK_NAME = 'core/accordion-heading';
@@ -38,7 +40,7 @@ export default function Edit( {
 	clientId,
 	setAttributes,
 	isSelected: isSingleSelected,
-} ) {
+}: BlockEditProps< AccordionAttributes > ) {
 	const registry = useRegistry();
 	const { getBlockOrder, getBlockName } = useSelect( blockEditorStore );
 	const blockProps = useBlockProps( {
@@ -69,14 +71,14 @@ export default function Edit( {
 	/**
 	 * Update all child Accordion Heading blocks with a new heading level
 	 * based on the accordion group setting.
-	 * @param {number} newHeadingLevel The new heading level to set
+	 * @param newHeadingLevel The new heading level to set
 	 */
-	const updateHeadingLevel = ( newHeadingLevel ) => {
+	const updateHeadingLevel = ( newHeadingLevel: number ) => {
 		const innerBlockClientIds = getBlockOrder( clientId );
 
 		// Get the Accordion Heading block of each Accordion Item block, leaving
 		// out the Accordion Panel block, which has no heading level.
-		const accordionHeaderClientIds = [];
+		const accordionHeaderClientIds: string[] = [];
 		innerBlockClientIds.forEach( ( contentClientId ) => {
 			const headerClientIds = getBlockOrder( contentClientId ).filter(
 				( childClientId ) =>
@@ -184,7 +186,9 @@ export default function Edit( {
 								label={ __( 'Icon Position' ) }
 								value={ iconPosition }
 								onChange={ ( value ) => {
-									setAttributes( { iconPosition: value } );
+									setAttributes( {
+										iconPosition: value as string,
+									} );
 								} }
 							>
 								<ToggleGroupControlOption

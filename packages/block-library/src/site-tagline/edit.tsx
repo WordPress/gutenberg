@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore, useEntityProp } from '@wordpress/core-data';
 import {
@@ -9,8 +10,11 @@ import {
 import { __ } from '@wordpress/i18n';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { SiteTaglineAttributes } from './types';
 
-export default function SiteTaglineEdit( props ) {
+export default function SiteTaglineEdit(
+	props: BlockEditProps< SiteTaglineAttributes >
+) {
 	useDeprecatedTextAlign( props );
 
 	const { attributes, setAttributes, insertBlocksAfter } = props;
@@ -25,17 +29,20 @@ export default function SiteTaglineEdit( props ) {
 	);
 	// Users who cannot edit the site settings cannot read them either, so the
 	// tagline comes from the base entity instead.
-	const [ tagline, setTagline ] = useEntityProp(
+	const [ tagline, setTagline ] = useEntityProp< string >(
 		'root',
 		canUserEdit ? 'site' : '__unstableBase',
 		'description',
 		undefined
 	);
 
-	const TagName = level === 0 ? 'p' : `h${ level }`;
+	const TagName = ( level === 0 ? 'p' : `h${ level }` ) as
+		'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 	const blockProps = useBlockProps( {
 		className:
-			! canUserEdit && ! tagline && 'wp-block-site-tagline__placeholder',
+			! canUserEdit && ! tagline
+				? 'wp-block-site-tagline__placeholder'
+				: undefined,
 	} );
 
 	const siteTaglineContent = canUserEdit ? (
@@ -51,7 +58,7 @@ export default function SiteTaglineEdit( props ) {
 				insertBlocksAfter
 					? () =>
 							insertBlocksAfter(
-								createBlock( getDefaultBlockName() )
+								createBlock( getDefaultBlockName()! )
 							)
 					: undefined
 			}

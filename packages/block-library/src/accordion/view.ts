@@ -1,4 +1,5 @@
 import { store, getContext, getElement } from '@wordpress/interactivity';
+import type { AccordionContext } from './types';
 
 // Whether the hash has been handled for the current page load.
 // This is used to prevent the hash from being handled multiple times.
@@ -9,14 +10,14 @@ const { actions } = store(
 	{
 		state: {
 			get isOpen() {
-				const { id, accordionItems } = getContext();
+				const { id, accordionItems } = getContext< AccordionContext >();
 				const accordionItem = accordionItems.find(
 					( item ) => item.id === id
 				);
 				return accordionItem ? accordionItem.isOpen : false;
 			},
 			get isHidden() {
-				const { id, accordionItems } = getContext();
+				const { id, accordionItems } = getContext< AccordionContext >();
 				const accordionItem = accordionItems.find(
 					( item ) => item.id === id
 				);
@@ -25,7 +26,7 @@ const { actions } = store(
 		},
 		actions: {
 			toggle: () => {
-				const context = getContext();
+				const context = getContext< AccordionContext >();
 				const { id, autoclose, accordionItems } = context;
 				const accordionItem = accordionItems.find(
 					( item ) => item.id === id
@@ -49,7 +50,7 @@ const { actions } = store(
 					return;
 				}
 
-				const context = getContext();
+				const context = getContext< AccordionContext >();
 				const { id, accordionItems, autoclose } = context;
 				const targetElement = document.querySelector( ':target' );
 
@@ -87,7 +88,7 @@ const { actions } = store(
 				}, 0 );
 			},
 			handleBeforeMatch: () => {
-				const context = getContext();
+				const context = getContext< AccordionContext >();
 				const { id, autoclose, accordionItems } = context;
 				const accordionItem = accordionItems.find(
 					( item ) => item.id === id
@@ -106,7 +107,7 @@ const { actions } = store(
 		},
 		callbacks: {
 			initAccordionItems: () => {
-				const context = getContext();
+				const context = getContext< AccordionContext >();
 				const { id, openByDefault, accordionItems } = context;
 				accordionItems.push( {
 					id,
