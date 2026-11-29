@@ -51,7 +51,7 @@
 		"@wordpress/interactivity": "file:../interactivity"
 	},
 	"devDependencies": {
-		"vitest": "^5.0.5"
+		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
 		"access": "public"
