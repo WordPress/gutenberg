@@ -62,6 +62,8 @@ async function deleteStyleBookNotes( requestUtils: RequestUtils ) {
 test.describe( 'Style Book notes', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
+		// Notes outlive a theme switch, so an earlier run can have left some.
+		await deleteStyleBookNotes( requestUtils );
 	} );
 
 	test.afterEach( async ( { requestUtils } ) => {
@@ -521,6 +523,7 @@ test.describe( 'Style Book notes', () => {
 		// Notes live on the per-theme global styles record, so another theme
 		// starts clean.
 		await requestUtils.activateTheme( 'twentytwentyfour' );
+		await deleteStyleBookNotes( requestUtils );
 		await openStyleBook( { admin, page, theme: 'twentytwentyfour' } );
 		await expect(
 			styleBookFrame( page ).getByRole( 'button', {
