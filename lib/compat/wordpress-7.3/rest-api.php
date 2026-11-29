@@ -145,3 +145,17 @@ function gutenberg_get_autosaves_by_author( $dispatch_result, $request, $route, 
 	return rest_ensure_response( $response );
 }
 add_filter( 'rest_dispatch_request', 'gutenberg_get_autosaves_by_author', 10, 4 );
+
+/**
+ * Registers the View Config REST API routes.
+ *
+ * Replaces the 7.2 registration so the route is served by the 7.3 controller.
+ *
+ * @return void
+ */
+function gutenberg_register_view_config_controller_endpoints_7_3() {
+	$view_config_controller = new Gutenberg_REST_View_Config_Controller_7_3();
+	$view_config_controller->register_routes();
+}
+remove_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoints_7_2', PHP_INT_MAX );
+add_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoints_7_3', PHP_INT_MAX );
