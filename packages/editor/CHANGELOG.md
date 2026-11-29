@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   Warn when an image uploads without all of its sizes, for example when a multisite site is out of storage space ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep the form to add a term usable after creating a term fails, instead of ignoring every later attempt ([#87498](https://github.com/WordPress/gutenberg/pull/87498)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep categories checked while a new one is being created, and match category names containing HTML entities when searching or adding ([#87517](https://github.com/WordPress/gutenberg/pull/87517)).
 -   Notes: Keep note forms open when Escape is pressed during IME composition ([#87352](https://github.com/WordPress/gutenberg/pull/87352)).
@@ -53,7 +54,6 @@
 
 ### Bug Fixes
 
--   Warn when an image uploads without all of its sizes, for example when a multisite site is out of storage space ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 -   Editor canvas: Keep the canvas in place while scrolling a selected or inserted block into view ([#87007](https://github.com/WordPress/gutenberg/pull/87007)).
 -   Use matching theme-aware colors for pressed document-tool buttons ([#86684](https://github.com/WordPress/gutenberg/pull/86684)).
 -   Notes: Include an Embed block in a note that spans text on both sides of it ([#86669](https://github.com/WordPress/gutenberg/pull/86669)).
