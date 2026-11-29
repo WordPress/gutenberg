@@ -11,6 +11,10 @@ import { dateI18n, getSettings as getDateSettings } from '@wordpress/date';
 import isTemplateRevertable from './utils/is-template-revertable';
 import { buildRevisionsPageQuery } from './private-selectors';
 import {
+	reloadEditor,
+	setRestoredRevisionNotice,
+} from '../utils/restored-revision-notice';
+import {
 	getDeviceTypeByCanvasWidth,
 	VIEWPORT_STATE_BY_DEVICE_TYPE,
 } from '../utils/device-type';
@@ -886,12 +890,111 @@ function shouldSaveBeforeRestore( select, edits ) {
 }
 
 /**
- * Restore a revision by replacing the current content with the revision's content
- * and auto-saving.
+ * Name of the lock that stops saves and autosaves while a restore runs.
+ */
+const RESTORE_REVISION_LOCK = 'restore-revision';
+
+/**
+ * Returns the fields the editor compares to tell what a restore changes.
+ *
+ * @param {Object} revision The revision.
+ * @return {Object} The revision's title, content, excerpt, and meta.
+ */
+function getRestorableFields( revision ) {
+	const fields = { content: revision.content.raw };
+	if ( revision.title?.raw !== undefined ) {
+		fields.title = revision.title.raw;
+	}
+	if ( revision.excerpt?.raw !== undefined ) {
+		fields.excerpt = revision.excerpt.raw;
+	}
+	if ( revision.meta !== undefined ) {
+		fields.meta = revision.meta;
+	}
+	return fields;
+}
+
+/**
+ * Restores a revision on the server and replaces what the editor shows with
+ * the restored post.
+ *
+ * @param {Object}        thunkArgs           The thunk arguments.
+ * @param {Object}        thunkArgs.dispatch  The editor store actions.
+ * @param {Object}        thunkArgs.registry  The data registry.
+ * @param {Object}        post                The post being restored.
+ * @param {Object}        post.entityConfig   The entity config of the post type.
+ * @param {string}        post.postType       The post type.
+ * @param {number|string} post.postId         The post ID.
+ * @param {Object}        post.revisionFields The fields the revisions view shows.
+ * @param {number}        revisionId          The ID of the revision to restore.
+ * @return {Promise<boolean>} Whether the revision was restored.
+ */
+async function restoreRevisionOnServer(
+	{ dispatch, registry },
+	{ entityConfig, postType, postId, revisionFields },
+	revisionId
+) {
+	// A save during the request would write the content the restore is
+	// replacing over the restored post.
+	dispatch.lockPostSaving( RESTORE_REVISION_LOCK );
+	dispatch.lockPostAutosaving( RESTORE_REVISION_LOCK );
+	try {
+		const restoredPost = await apiFetch( {
+			path: `${ entityConfig.getRevisionsUrl(
+				postId,
+				revisionId
+			) }/restore`,
+			method: 'POST',
+		} );
+
+		registry
+			.dispatch( coreStore )
+			.receiveEntityRecords(
+				'postType',
+				postType,
+				restoredPost,
+				undefined,
+				true
+			);
+
+		// Drop the unsaved edits to the restored fields, so the editor shows
+		// the restored post. Going through an edit also shares the restored
+		// content with collaborators. Unsaved edits to other fields, and to
+		// meta that is not revisioned, are kept.
+		const restoredEdits = { blocks: undefined };
+		for ( const field of [ 'title', 'content', 'excerpt' ] ) {
+			if ( revisionFields[ field ] !== undefined ) {
+				restoredEdits[ field ] =
+					restoredPost[ field ]?.raw ?? restoredPost[ field ];
+			}
+		}
+		if ( revisionFields.meta !== undefined && restoredPost.meta ) {
+			restoredEdits.meta = Object.fromEntries(
+				Object.keys( revisionFields.meta )
+					.filter( ( key ) => key in restoredPost.meta )
+					.map( ( key ) => [ key, restoredPost.meta[ key ] ] )
+			);
+		}
+		dispatch.editPost( restoredEdits, { undoIgnore: true } );
+		return true;
+	} catch {
+		return false;
+	} finally {
+		dispatch.unlockPostSaving( RESTORE_REVISION_LOCK );
+		dispatch.unlockPostAutosaving( RESTORE_REVISION_LOCK );
+	}
+}
+
+/**
+ * Restore a revision on the server, then show the restored post in the editor.
+ *
+ * The server restores with `wp_restore_post_revision()`, like the classic
+ * revisions screen, so the `wp_restore_post_revision` action fires and all
+ * revisioned meta is restored, not only the meta shown in REST.
  *
  * For unpublished posts, the current content is saved first so that it is kept
  * as a revision. Otherwise content that only exists in the editor or in an
- * autosave could be lost when the restored revision is saved.
+ * autosave could be lost when the revision is restored.
  *
  * @param {number} revisionId The revision ID to restore.
  */
@@ -906,46 +1009,39 @@ export const restoreRevision =
 			.getEntityConfig( 'postType', postType );
 		const revisionKey = entityConfig?.revisionKey || 'id';
 
+		// The _fields parameter matches the query used by getRevisions so
+		// the result is served from cache without an extra API call.
+		const revisionQuery = {
+			context: 'edit',
+			_fields: [
+				...new Set( [
+					'id',
+					'date',
+					'modified',
+					'author',
+					'meta',
+					'title',
+					'excerpt',
+					'content.raw',
+					revisionKey,
+				] ),
+			].join(),
+		};
+
 		// Use resolveSelect to ensure the revision is fetched if not yet
-		// in the store. The _fields parameter matches the query used by
-		// getRevisions so the result is served from cache without an
-		// extra API call.
+		// in the store.
 		const revision = await registry
 			.resolveSelect( coreStore )
-			.getRevision( 'postType', postType, postId, revisionId, {
-				context: 'edit',
-				_fields: [
-					...new Set( [
-						'id',
-						'date',
-						'modified',
-						'author',
-						'meta',
-						'title',
-						'excerpt',
-						'content.raw',
-						revisionKey,
-					] ),
-				].join(),
-			} );
+			.getRevision(
+				'postType',
+				postType,
+				postId,
+				revisionId,
+				revisionQuery
+			);
 
-		if ( ! revision ) {
+		if ( ! revision || ! entityConfig?.getRevisionsUrl ) {
 			return;
-		}
-
-		// Build the edits object with all restorable fields from the revision.
-		const edits = {
-			blocks: undefined,
-			content: revision.content.raw,
-		};
-		if ( revision.title?.raw !== undefined ) {
-			edits.title = revision.title.raw;
-		}
-		if ( revision.excerpt?.raw !== undefined ) {
-			edits.excerpt = revision.excerpt.raw;
-		}
-		if ( revision.meta !== undefined ) {
-			edits.meta = revision.meta;
 		}
 
 		// A save that is already in progress would make the save below a
@@ -955,12 +1051,15 @@ export const restoreRevision =
 			return;
 		}
 
+		// The fields of the revision that the editor shows.
+		const revisionFields = getRestorableFields( revision );
+
 		// Save the current content first so that it is stored as a revision
 		// and the restore can be undone. Only do this when neither the saved
 		// nor the edited status is public, so that unsaved edits are not
 		// published. A post that can't be saved has no title, content, or
 		// excerpt to keep.
-		if ( shouldSaveBeforeRestore( select, edits ) ) {
+		if ( shouldSaveBeforeRestore( select, revisionFields ) ) {
 			await dispatch.savePost();
 			if ( didSaveFail( select ) ) {
 				registry.dispatch( noticesStore ).createErrorNotice(
@@ -979,22 +1078,6 @@ export const restoreRevision =
 			}
 		}
 
-		// Keep the saved fields that the restore replaces, so it can be undone.
-		const previousFields = {
-			title: select.getCurrentPostAttribute( 'title' ),
-			content: select.getCurrentPostAttribute( 'content' ),
-			excerpt: select.getCurrentPostAttribute( 'excerpt' ),
-		};
-		if ( edits.meta !== undefined ) {
-			const savedMeta = select.getCurrentPostAttribute( 'meta' ) ?? {};
-			previousFields.meta = Object.fromEntries(
-				Object.keys( edits.meta ).map( ( key ) => [
-					key,
-					savedMeta[ key ],
-				] )
-			);
-		}
-
 		// Check again, as an autosave may have started during the save above.
 		// Nothing has been changed yet, so it is safe to stop here.
 		if ( select.isSavingPost() ) {
@@ -1002,28 +1085,64 @@ export const restoreRevision =
 			return;
 		}
 
-		// Apply edits and save.
-		dispatch.editPost( edits );
+		// Keep the saved fields that the restore replaces, and the revision
+		// that holds them, so the restore can be undone.
+		const previous = {
+			revisionId: select.getCurrentPostLastRevisionId(),
+			fields: {
+				title: select.getCurrentPostAttribute( 'title' ),
+				content: select.getCurrentPostAttribute( 'content' ),
+				excerpt: select.getCurrentPostAttribute( 'excerpt' ),
+			},
+		};
+		if ( revisionFields.meta !== undefined ) {
+			const savedMeta = select.getCurrentPostAttribute( 'meta' ) ?? {};
+			previous.fields.meta = Object.fromEntries(
+				Object.keys( revisionFields.meta ).map( ( key ) => [
+					key,
+					savedMeta[ key ],
+				] )
+			);
+		}
+
+		const restoreOnServer = ( id ) =>
+			restoreRevisionOnServer(
+				{ dispatch, registry },
+				{ entityConfig, postType, postId, revisionFields },
+				id
+			);
+
+		if ( ! ( await restoreOnServer( revisionId ) ) ) {
+			registry.dispatch( noticesStore ).createErrorNotice(
+				__(
+					'The revision could not be restored. Your content has not been changed.'
+				),
+				// Revisions mode does not show inline notices, so use
+				// a snackbar.
+				{
+					type: 'snackbar',
+					explicitDismiss: true,
+					id: 'editor-revision-restore-failed',
+				}
+			);
+			return;
+		}
+
+		// Classic meta boxes are rendered and saved by PHP, and would submit
+		// the values they hold on the next save, over the restored ones. Load
+		// the editor again so they show what was restored.
+		if ( select.getEditorSettings().reloadOnRevisionRestore ) {
+			setRestoredRevisionNotice( {
+				postType,
+				postId,
+				date: revision.date,
+			} );
+			reloadEditor();
+			return;
+		}
 
 		// Exit revisions mode.
 		dispatch.setCurrentRevisionId( null );
-
-		// Save the post to persist the restored revision.
-		await dispatch.savePost();
-		if ( didSaveFail( select ) ) {
-			// The restored content is only in the editor. If the post was
-			// saved above, it is now newer than the autosave, and the autosave
-			// can be deleted the next time the editor loads.
-			registry
-				.dispatch( noticesStore )
-				.createErrorNotice(
-					__(
-						'The revision was restored in the editor but could not be saved. Save the post before leaving this page to keep the restored content.'
-					),
-					{ id: 'editor-revision-restore-failed' }
-				);
-			return;
-		}
 
 		// The saved post is now newer than any autosave, so the
 		// autosave notice is stale.
@@ -1050,9 +1169,15 @@ export const restoreRevision =
 				return;
 			}
 
-			dispatch.editPost( { blocks: undefined, ...previousFields } );
-			await dispatch.savePost();
-			if ( didSaveFail( select ) ) {
+			if ( ! ( await restoreOnServer( previous.revisionId ) ) ) {
+				registry
+					.dispatch( noticesStore )
+					.createErrorNotice(
+						__(
+							'The restore could not be undone. Your content has not been changed.'
+						),
+						{ id: 'editor-revision-restore-failed' }
+					);
 				return;
 			}
 
@@ -1064,9 +1189,35 @@ export const restoreRevision =
 				} );
 		};
 
+		// Undoing restores the revision that held the post before the restore.
+		// Offer it when the restore changed something and that revision
+		// matches what was saved, which it does unless the post was last
+		// changed without a revision being stored.
+		let canUndo =
+			!! previous.revisionId &&
+			previous.revisionId !== revisionId &&
+			hasContentToReplace( previous.fields, revisionFields );
+		if ( canUndo ) {
+			const previousRevision = await registry
+				.resolveSelect( coreStore )
+				.getRevision(
+					'postType',
+					postType,
+					postId,
+					previous.revisionId,
+					revisionQuery
+				)
+				.catch( () => null );
+			canUndo =
+				!! previousRevision &&
+				! hasContentToReplace(
+					previous.fields,
+					getRestorableFields( previousRevision )
+				);
+		}
+
 		// Show success notice, with an Undo action when there is something
 		// to undo.
-		const canUndo = hasContentToReplace( previousFields, edits );
 		registry.dispatch( noticesStore ).createSuccessNotice(
 			sprintf(
 				/* translators: %s: Date and time of the revision. */

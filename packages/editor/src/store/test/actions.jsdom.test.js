@@ -11,6 +11,10 @@ import warning from '@wordpress/warning';
 import { store as editorStore } from '..';
 import * as actions from '../actions';
 import { unlock } from '../../lock-unlock';
+import {
+	reloadEditor,
+	setRestoredRevisionNotice,
+} from '../../utils/restored-revision-notice';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
@@ -19,6 +23,12 @@ vi.mock( import( '@wordpress/a11y' ), () => ( {
 } ) );
 
 vi.mock( import( '@wordpress/warning' ) );
+
+vi.mock( import( '../../utils/restored-revision-notice' ), () => ( {
+	reloadEditor: vi.fn(),
+	setRestoredRevisionNotice: vi.fn(),
+	takeRestoredRevisionNotice: vi.fn(),
+} ) );
 
 const postId = 44;
 
@@ -1165,9 +1175,12 @@ describe( 'Post actions', () => {
 
 	describe( 'restoreRevision()', () => {
 		const revisionId = 12;
+		const previousRevisionId = 11;
 
 		// Remove the filters added by tests, including when a test fails.
 		afterEach( () => {
+			vi.mocked( reloadEditor ).mockClear();
+			vi.mocked( setRestoredRevisionNotice ).mockClear();
 			removeFilter( 'editor.preSavePost', 'test/stop-save' );
 			removeFilter( 'editor.preSavePost', 'test/hold-save' );
 		} );
@@ -1184,22 +1197,45 @@ describe( 'Post actions', () => {
 
 		/**
 		 * Sets up a registry with the given post open in the editor, and
-		 * records the data sent with each save.
+		 * records the data sent with each save and the path of each restore.
 		 *
-		 * @param {Object}                   post             The post to edit.
-		 * @param {Object}                   [options]        Options.
-		 * @param {Object}                   [options.edits]  Unsaved edits to apply to the post.
-		 * @param {(data: Object) => Object} [options.onSave] Handles a save request. Returns the response.
-		 * @return {Object} The registry and the data sent with each save.
+		 * @param {Object}                   post                The post to edit.
+		 * @param {Object}                   [options]           Options.
+		 * @param {Object}                   [options.edits]     Unsaved edits to apply to the post.
+		 * @param {(data: Object) => Object} [options.onSave]    Handles a save request. Returns the response.
+		 * @param {() => Object}             [options.onRestore] Handles a restore request. Returns the response.
+		 * @param {Object}                   [options.revisions] Other revisions the server holds, by ID.
+		 * @return {Object} The registry, the data sent with each save, and the path of each restore.
 		 */
-		function setUpRestore( post, { edits, onSave } = {} ) {
+		function setUpRestore(
+			post,
+			{ edits, onSave, onRestore, revisions = {} } = {}
+		) {
 			const savedData = [];
+			const restoreRequests = [];
+			const allRevisions = { ...revisions, [ revisionId ]: revision };
+			let savedPost = post;
 
 			apiFetch.setFetchHandler( async ( options ) => {
 				const method = getMethod( options );
 				const { path, data } = options;
+				const [ , id, action ] =
+					path.match(
+						new RegExp(
+							`^/wp/v2/posts/${ postId }/revisions/(\\d+)(/restore)?`
+						)
+					) ?? [];
 
-				if (
+				if ( method === 'POST' && action === '/restore' ) {
+					// Drop the locale the editor adds to every request.
+					restoreRequests.push( path.split( '?' )[ 0 ] );
+					if ( onRestore ) {
+						return onRestore();
+					}
+					const { title, content, excerpt } = allRevisions[ id ];
+					savedPost = { ...savedPost, title, content, excerpt };
+					return savedPost;
+				} else if (
 					method === 'PUT' &&
 					path.startsWith( `/wp/v2/posts/${ postId }` )
 				) {
@@ -1207,14 +1243,10 @@ describe( 'Post actions', () => {
 					if ( onSave ) {
 						return onSave( data );
 					}
-					return { ...post, ...data };
-				} else if (
-					method === 'GET' &&
-					path.startsWith(
-						`/wp/v2/posts/${ postId }/revisions/${ revisionId }`
-					)
-				) {
-					return revision;
+					savedPost = { ...savedPost, ...data };
+					return savedPost;
+				} else if ( method === 'GET' && allRevisions[ id ] ) {
+					return allRevisions[ id ];
 				} else if (
 					method === 'GET' &&
 					path.startsWith( '/wp/v2/types/post' )
@@ -1236,10 +1268,23 @@ describe( 'Post actions', () => {
 				.receiveEntityRecords( 'postType', 'post', post );
 			registry.dispatch( editorStore ).setupEditor( post, edits );
 
-			return { registry, savedData };
+			return { registry, savedData, restoreRequests };
 		}
 
-		it( 'saves the current content of a draft before restoring a revision', async () => {
+		/**
+		 * Returns the notice shown after a restore.
+		 *
+		 * @param {Object} registry The data registry.
+		 * @return {Object|undefined} The notice.
+		 */
+		function getRestoredNotice( registry ) {
+			return registry
+				.select( noticesStore )
+				.getNotices()
+				.find( ( notice ) => notice.id === 'editor-revision-restored' );
+		}
+
+		it( 'saves the current content of a draft, then restores the revision on the server', async () => {
 			const post = {
 				id: postId,
 				type: 'post',
@@ -1248,25 +1293,35 @@ describe( 'Post actions', () => {
 				excerpt: '',
 				status: 'draft',
 			};
-			const { registry, savedData } = setUpRestore( post, {
-				edits: { content: 'unsaved content' },
-			} );
+			const { registry, savedData, restoreRequests } = setUpRestore(
+				post,
+				{ edits: { content: 'unsaved content' } }
+			);
 
 			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
 				revisionId
 			);
 
-			expect( savedData ).toHaveLength( 2 );
+			// The restore is not sent as a save of the revision's fields.
+			expect( savedData ).toHaveLength( 1 );
 			expect( savedData[ 0 ] ).toMatchObject( {
 				content: 'unsaved content',
 			} );
-			expect( savedData[ 1 ] ).toMatchObject( {
-				title: 'Autosaved title',
-				content: 'autosaved content',
-			} );
+			expect( restoreRequests ).toEqual( [
+				`/wp/v2/posts/${ postId }/revisions/${ revisionId }/restore`,
+			] );
 			expect(
 				registry.select( editorStore ).getEditedPostContent()
 			).toBe( 'autosaved content' );
+			expect(
+				registry.select( editorStore ).getEditedPostAttribute( 'title' )
+			).toBe( 'Autosaved title' );
+			expect( registry.select( editorStore ).isEditedPostDirty() ).toBe(
+				false
+			);
+			expect( registry.select( editorStore ).isPostSavingLocked() ).toBe(
+				false
+			);
 		} );
 
 		it( 'does not save first for a published post', async () => {
@@ -1278,18 +1333,51 @@ describe( 'Post actions', () => {
 				excerpt: '',
 				status: 'publish',
 			};
-			const { registry, savedData } = setUpRestore( post, {
-				edits: { content: 'unsaved content' },
+			const { registry, savedData, restoreRequests } = setUpRestore(
+				post,
+				{ edits: { content: 'unsaved content' } }
+			);
+
+			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
+				revisionId
+			);
+
+			expect( savedData ).toHaveLength( 0 );
+			expect( restoreRequests ).toHaveLength( 1 );
+			expect(
+				registry.select( editorStore ).getEditedPostContent()
+			).toBe( 'autosaved content' );
+		} );
+
+		it( 'keeps unsaved edits to fields the restore does not replace', async () => {
+			const post = {
+				id: postId,
+				type: 'post',
+				title: 'Saved title',
+				content: 'saved content',
+				excerpt: '',
+				status: 'publish',
+				featured_media: 0,
+			};
+			const { registry } = setUpRestore( post, {
+				edits: { content: 'unsaved content', featured_media: 7 },
 			} );
 
 			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
 				revisionId
 			);
 
-			expect( savedData ).toHaveLength( 1 );
-			expect( savedData[ 0 ] ).toMatchObject( {
-				content: 'autosaved content',
-			} );
+			expect(
+				registry.select( editorStore ).getEditedPostContent()
+			).toBe( 'autosaved content' );
+			expect(
+				registry
+					.select( editorStore )
+					.getEditedPostAttribute( 'featured_media' )
+			).toBe( 7 );
+			expect( registry.select( editorStore ).isEditedPostDirty() ).toBe(
+				true
+			);
 		} );
 
 		it( 'does not restore the revision when saving the current content fails', async () => {
@@ -1301,21 +1389,25 @@ describe( 'Post actions', () => {
 				excerpt: '',
 				status: 'draft',
 			};
-			const { registry, savedData } = setUpRestore( post, {
-				edits: { content: 'unsaved content' },
-				onSave: () => {
-					throw {
-						code: 'test_save_failure',
-						message: 'Details from server.',
-					};
-				},
-			} );
+			const { registry, savedData, restoreRequests } = setUpRestore(
+				post,
+				{
+					edits: { content: 'unsaved content' },
+					onSave: () => {
+						throw {
+							code: 'test_save_failure',
+							message: 'Details from server.',
+						};
+					},
+				}
+			);
 
 			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
 				revisionId
 			);
 
 			expect( savedData ).toHaveLength( 1 );
+			expect( restoreRequests ).toHaveLength( 0 );
 			expect(
 				registry.select( editorStore ).getEditedPostContent()
 			).toBe( 'unsaved content' );
@@ -1340,9 +1432,10 @@ describe( 'Post actions', () => {
 				excerpt: '',
 				status: 'draft',
 			};
-			const { registry, savedData } = setUpRestore( post, {
-				edits: { content: 'unsaved content' },
-			} );
+			const { registry, savedData, restoreRequests } = setUpRestore(
+				post,
+				{ edits: { content: 'unsaved content' } }
+			);
 			addFilter( 'editor.preSavePost', 'test/stop-save', () => {
 				throw new Error( 'Stopped by a filter.' );
 			} );
@@ -1352,6 +1445,7 @@ describe( 'Post actions', () => {
 			);
 
 			expect( savedData ).toHaveLength( 0 );
+			expect( restoreRequests ).toHaveLength( 0 );
 			expect(
 				registry.select( editorStore ).getEditedPostContent()
 			).toBe( 'unsaved content' );
@@ -1363,7 +1457,7 @@ describe( 'Post actions', () => {
 			).toContain( 'editor-revision-restore-failed' );
 		} );
 
-		it( 'keeps the restored content in the editor when saving the restored revision fails', async () => {
+		it( 'leaves the content unchanged when the restore fails', async () => {
 			const post = {
 				id: postId,
 				type: 'post',
@@ -1372,49 +1466,162 @@ describe( 'Post actions', () => {
 				excerpt: '',
 				status: 'draft',
 			};
-			const { registry, savedData } = setUpRestore( post, {
-				edits: { content: 'unsaved content' },
-				onSave: ( data ) => {
-					// Let the save of the current content succeed, and fail
-					// the save of the restored revision.
-					if ( savedData.length === 1 ) {
-						return { ...post, ...data };
-					}
-					throw {
-						code: 'test_save_failure',
-						message: 'Details from server.',
-					};
-				},
-			} );
+			const { registry, savedData, restoreRequests } = setUpRestore(
+				post,
+				{
+					edits: { content: 'unsaved content' },
+					onRestore: () => {
+						throw {
+							code: 'test_restore_failure',
+							message: 'Details from server.',
+						};
+					},
+				}
+			);
 			registry
 				.dispatch( noticesStore )
 				.createWarningNotice( 'There is an autosave.', {
 					id: 'autosave-exists',
 				} );
+			unlock( registry.dispatch( editorStore ) ).setCurrentRevisionId(
+				revisionId
+			);
 
 			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
 				revisionId
 			);
 
-			expect( savedData ).toHaveLength( 2 );
+			expect( savedData ).toHaveLength( 1 );
+			expect( restoreRequests ).toHaveLength( 1 );
 			expect(
 				registry.select( editorStore ).getEditedPostContent()
-			).toBe( 'autosaved content' );
-			expect( registry.select( editorStore ).isEditedPostDirty() ).toBe(
-				true
+			).toBe( 'unsaved content' );
+			expect( registry.select( editorStore ).isPostSavingLocked() ).toBe(
+				false
 			);
+			// The editor stays in revisions mode, which only shows snackbars.
+			expect(
+				unlock( registry.select( editorStore ) ).getCurrentRevisionId()
+			).toBe( revisionId );
 
 			const allNotices = registry.select( noticesStore ).getNotices();
 			const noticeIds = allNotices.map( ( notice ) => notice.id );
-			// The editor has left revisions mode by now, so the notice is
-			// shown inline where it stays in view.
 			expect(
 				allNotices.find(
 					( notice ) => notice.id === 'editor-revision-restore-failed'
 				)
-			).toMatchObject( { type: 'default' } );
+			).toMatchObject( { type: 'snackbar', explicitDismiss: true } );
 			expect( noticeIds ).toContain( 'autosave-exists' );
 			expect( noticeIds ).not.toContain( 'editor-revision-restored' );
+		} );
+
+		it( 'undoes a restore by restoring the revision that held the post before it', async () => {
+			const post = {
+				id: postId,
+				type: 'post',
+				title: 'Saved title',
+				content: 'saved content',
+				excerpt: '',
+				status: 'publish',
+				_links: {
+					'predecessor-version': [ { id: previousRevisionId } ],
+				},
+			};
+			const { registry, savedData, restoreRequests } = setUpRestore(
+				post,
+				{
+					revisions: {
+						[ previousRevisionId ]: {
+							id: previousRevisionId,
+							title: { raw: 'Saved title' },
+							excerpt: { raw: '' },
+							content: { raw: 'saved content' },
+						},
+					},
+				}
+			);
+
+			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
+				revisionId
+			);
+			const [ undo ] = getRestoredNotice( registry ).actions;
+			expect( undo.label ).toBe( 'Undo' );
+
+			await undo.onClick();
+
+			expect( savedData ).toHaveLength( 0 );
+			expect( restoreRequests ).toEqual( [
+				`/wp/v2/posts/${ postId }/revisions/${ revisionId }/restore`,
+				`/wp/v2/posts/${ postId }/revisions/${ previousRevisionId }/restore`,
+			] );
+			expect(
+				registry.select( editorStore ).getEditedPostContent()
+			).toBe( 'saved content' );
+			expect(
+				registry
+					.select( noticesStore )
+					.getNotices()
+					.map( ( notice ) => notice.id )
+			).toContain( 'editor-revision-restore-undone' );
+		} );
+
+		it( 'does not offer to undo when no revision holds the post as it was saved', async () => {
+			const post = {
+				id: postId,
+				type: 'post',
+				title: 'Saved title',
+				content: 'saved content',
+				excerpt: '',
+				status: 'publish',
+				_links: {
+					'predecessor-version': [ { id: previousRevisionId } ],
+				},
+			};
+			const { registry } = setUpRestore( post, {
+				revisions: {
+					[ previousRevisionId ]: {
+						id: previousRevisionId,
+						title: { raw: 'Saved title' },
+						excerpt: { raw: '' },
+						content: { raw: 'older content' },
+					},
+				},
+			} );
+
+			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
+				revisionId
+			);
+
+			expect( getRestoredNotice( registry ).actions ).toEqual( [] );
+		} );
+
+		it( 'loads the editor again after a restore when classic meta boxes are present', async () => {
+			const post = {
+				id: postId,
+				type: 'post',
+				title: 'Saved title',
+				content: 'saved content',
+				excerpt: '',
+				status: 'publish',
+			};
+			const { registry, restoreRequests } = setUpRestore( post );
+			registry
+				.dispatch( editorStore )
+				.updateEditorSettings( { reloadOnRevisionRestore: true } );
+
+			await unlock( registry.dispatch( editorStore ) ).restoreRevision(
+				revisionId
+			);
+
+			expect( restoreRequests ).toHaveLength( 1 );
+			// The notice is shown by the page that loads next.
+			expect( setRestoredRevisionNotice ).toHaveBeenCalledWith( {
+				postType: 'post',
+				postId,
+				date: revision.date,
+			} );
+			expect( reloadEditor ).toHaveBeenCalledTimes( 1 );
+			expect( getRestoredNotice( registry ) ).toBeUndefined();
 		} );
 
 		it( 'does not restore the revision while the post is saving', async () => {
@@ -1426,9 +1633,10 @@ describe( 'Post actions', () => {
 				excerpt: '',
 				status: 'draft',
 			};
-			const { registry, savedData } = setUpRestore( post, {
-				edits: { content: 'unsaved content' },
-			} );
+			const { registry, savedData, restoreRequests } = setUpRestore(
+				post,
+				{ edits: { content: 'unsaved content' } }
+			);
 
 			// Hold the save open before its request is sent.
 			let finishSave;
@@ -1450,6 +1658,7 @@ describe( 'Post actions', () => {
 				revisionId
 			);
 
+			expect( restoreRequests ).toHaveLength( 0 );
 			expect(
 				registry.select( editorStore ).getEditedPostContent()
 			).toBe( 'unsaved content' );
