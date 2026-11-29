@@ -346,6 +346,39 @@ describe( 'summarizeOperations', () => {
 		expect( lines ).toEqual( [ { label: 'Add:', value: '“new text”' } ] );
 	} );
 
+	it( 'names the formatting an added text carries', () => {
+		const lines = summarizeOperations( [
+			{
+				type: 'inline-suggestion',
+				attribute: 'content',
+				suggestionType: 'add',
+				text: 'new text',
+				textBeforeHTML: 'new text',
+				textAfterHTML:
+					'<strong>new</strong> <a href="https://example.org/">text</a>',
+			},
+		] );
+		expect( lines ).toEqual( [
+			{ label: 'Add:', value: '“new text”' },
+			{ label: 'Add formatting:', value: 'bold, link' },
+			{ label: 'Link:', value: 'https://example.org/' },
+		] );
+	} );
+
+	it( 'leaves out formatting an added text inherits', () => {
+		const lines = summarizeOperations( [
+			{
+				type: 'inline-suggestion',
+				attribute: 'content',
+				suggestionType: 'add',
+				text: 'new text',
+				textBeforeHTML: '<strong>new text</strong>',
+				textAfterHTML: '<strong>new text</strong>',
+			},
+		] );
+		expect( lines ).toEqual( [ { label: 'Add:', value: '“new text”' } ] );
+	} );
+
 	it( 'summarizes an inline-suggestion del op as "Delete: <text>"', () => {
 		const lines = summarizeOperations( [
 			{
@@ -358,6 +391,33 @@ describe( 'summarizeOperations', () => {
 		expect( lines ).toEqual( [
 			{ label: 'Delete:', value: '“old text”' },
 		] );
+	} );
+
+	it( 'summarizes a type-over as one Replace line', () => {
+		expect(
+			summarizeOperations( [
+				{
+					type: 'inline-suggestion',
+					attribute: 'content',
+					suggestionType: 'replace',
+					text: 'my',
+					deletedText: 'your',
+				},
+			] )
+		).toEqual( [ { label: 'Replace:', value: '“your” → “my”' } ] );
+	} );
+
+	it( 'summarizes a type-over whose new text was backspaced away as Delete', () => {
+		expect(
+			summarizeOperations( [
+				{
+					type: 'inline-suggestion',
+					attribute: 'content',
+					suggestionType: 'replace',
+					deletedText: 'your',
+				},
+			] )
+		).toEqual( [ { label: 'Delete:', value: '“your”' } ] );
 	} );
 
 	it( 'summarizes an inline-suggestion format op with its direction', () => {
@@ -990,5 +1050,157 @@ describe( 'summarizeOperations', () => {
 				},
 			] )
 		).toEqual( [ { label: 'Change:', value: 'style' } ] );
+	} );
+
+	it( 'summarizes a post title suggestion as before and after', () => {
+		expect(
+			summarizeOperations( [
+				{
+					type: 'post-attribute-set',
+					attribute: 'title',
+					before: 'Old title',
+					after: 'New title',
+				},
+			] )
+		).toEqual( [
+			{ label: 'Title:', value: '“Old title” → “New title”' },
+		] );
+	} );
+
+	it( 'quotes only the proposed title when the post had none', () => {
+		expect(
+			summarizeOperations( [
+				{
+					type: 'post-attribute-set',
+					attribute: 'title',
+					before: '',
+					after: 'Fresh title',
+				},
+			] )
+		).toEqual( [ { label: 'Title:', value: '“Fresh title”' } ] );
+	} );
+
+	describe( 'Image block size and file', () => {
+		const set = ( attribute: string, before: any, after: any ) => ( {
+			type: 'attribute-set',
+			attribute,
+			before,
+			after,
+		} );
+		const summarizeImage = ( operations: any[] ) =>
+			summarizeOperations( operations, { blockName: 'core/image' } );
+
+		it( 'reads a drag resize as one change', () => {
+			expect(
+				summarizeImage( [
+					set( 'width', null, '348px' ),
+					set( 'height', null, 'auto' ),
+					set( 'aspectRatio', null, '0.6667528104406254' ),
+				] )
+			).toEqual( [
+				{ label: 'Change:', value: 'image resized to 348px wide' },
+			] );
+		} );
+
+		it( 'states both dimensions when both are set', () => {
+			expect(
+				summarizeImage( [
+					set( 'width', null, '300px' ),
+					set( 'height', null, '200px' ),
+					set( 'scale', null, 'cover' ),
+				] )
+			).toEqual( [
+				{
+					label: 'Change:',
+					value: 'image resized to 300px × 200px, scale default → cover',
+				},
+			] );
+		} );
+
+		it( 'names the height when only the height is set', () => {
+			expect( summarizeImage( [ set( 'height', null, 200 ) ] ) ).toEqual(
+				[ { label: 'Change:', value: 'image resized to 200px tall' } ]
+			);
+		} );
+
+		it( 'reads removed dimensions as a reset', () => {
+			expect(
+				summarizeImage( [
+					set( 'width', '348px', null ),
+					set( 'height', 'auto', null ),
+					set( 'aspectRatio', '0.6667528104406254', null ),
+				] )
+			).toEqual( [
+				{
+					label: 'Change:',
+					value: 'image reset to its original size',
+				},
+			] );
+		} );
+
+		it( 'keeps an aspect ratio the author picked', () => {
+			expect(
+				summarizeImage( [
+					set( 'width', null, '348px' ),
+					set( 'height', null, 'auto' ),
+					set( 'aspectRatio', null, '16/9' ),
+				] )
+			).toEqual( [
+				{
+					label: 'Change:',
+					value: 'image resized to 348px wide, aspect ratio default → 16/9',
+				},
+			] );
+		} );
+
+		it( 'reads a crop or rotation as an edited image', () => {
+			expect(
+				summarizeImage( [
+					set( 'id', 4, 14 ),
+					set(
+						'url',
+						'https://example.org/uploads/photo.jpeg',
+						'https://example.org/uploads/photo-edited.jpeg'
+					),
+				] )
+			).toEqual( [ { label: 'Change:', value: 'image edited' } ] );
+			expect(
+				summarizeImage( [
+					set( 'id', 14, 18 ),
+					set(
+						'url',
+						'https://example.org/uploads/photo-edited.jpeg',
+						'https://example.org/uploads/photo-edited-1.jpeg'
+					),
+				] )
+			).toEqual( [ { label: 'Change:', value: 'image edited' } ] );
+		} );
+
+		it( 'reads a different file as a replaced image', () => {
+			expect(
+				summarizeImage( [
+					set( 'id', 4, 9 ),
+					set(
+						'url',
+						'https://example.org/uploads/photo.jpeg',
+						'https://example.org/uploads/other.jpeg'
+					),
+					set( 'alt', '', 'Another photo' ),
+				] )
+			).toEqual( [
+				{
+					label: 'Change:',
+					value: 'image replaced, alt default → Another photo',
+				},
+			] );
+		} );
+
+		it( 'leaves the same attributes of other blocks as they were', () => {
+			expect(
+				summarizeOperations( [ set( 'width', null, '50%' ) ], {
+					blockName: 'core/column',
+				} )
+			).toEqual( [ { label: 'Change:', value: 'width default → 50%' } ] );
+		} );
 	} );
 } );

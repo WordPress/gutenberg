@@ -17,6 +17,8 @@
 
 ### Bug Fixes
 
+-   Suggestion mode: Paint the screen-reader announcements that bracket an inline suggestion marker, so its state reaches assistive technology rather than being carried by color and text decoration alone ([#81663](https://github.com/WordPress/gutenberg/pull/81663)).
+-   Suggestion mode: show both authors on an addition nested in another author's addition: the inner run takes its author's color as a background and drops its underline below the outer author's ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
 -   List View: Use the theme's brand colors for selected labels, anchor badges and action focus rings. When design tokens are loaded, setting `--wp-admin-theme-color` alone no longer changes the selected row's fill ([#87177](https://github.com/WordPress/gutenberg/pull/87177)).
 -   Block tools: Ignore keyboard shortcuts and Escape to exit pattern editing during IME composition ([#87355](https://github.com/WordPress/gutenberg/pull/87355)).
 -   Undo: Placing the caret in an empty post or container no longer creates an undo level or marks the post as having unsaved changes ([#87340](https://github.com/WordPress/gutenberg/pull/87340)).
