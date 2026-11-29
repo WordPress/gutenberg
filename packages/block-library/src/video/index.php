@@ -130,6 +130,8 @@ function render_block_core_video( array $attributes, string $content ): string {
  *
  * @param array                 $metadata Attachment metadata for the block's image.
  * @param WP_HTML_Tag_Processor $p        Processor positioned on the VIDEO tag.
+ *
+ * @phpstan-param array<string, mixed> $metadata
  */
 function block_core_video_add_live_photo_directives( array $metadata, WP_HTML_Tag_Processor $p ): void {
 	if ( empty( $metadata['animated_video'] ) ) {
