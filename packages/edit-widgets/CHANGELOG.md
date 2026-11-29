@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Migrate the Options menu to `Menu` from `@wordpress/ui`, and remove the `EditWidgetsToolsMoreMenuGroup` slot ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+
 ### Bug Fixes
 
 -   Save widget areas in sequence so overlapping requests cannot move widgets to Inactive Widgets ([#87445](https://github.com/WordPress/gutenberg/pull/87445)).
