@@ -11,7 +11,7 @@
 
 ### Bug Fixes
 
--   `registerBlockType`: Make the `settings` properties optional when the first argument is a block name, since `block.json` metadata registered on the server provides them ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+-   `registerBlockType`: Make the `settings` properties optional when the first argument is a block name, since `block.json` metadata registered on the server provides them ([#87623](https://github.com/WordPress/gutenberg/pull/87623)).
 -   `BlockEditProps`: Add the `name` prop passed to a block's `edit` component ([#87485](https://github.com/WordPress/gutenberg/pull/87485)).
 -   `BlockConfiguration`: Type `example.attributes` as `Partial< Attributes >` instead of the `BlockType` attribute schema ([#87543](https://github.com/WordPress/gutenberg/pull/87543)).
 -   `BlockVariation`: Type `attributes` as `Partial< Attributes >` ([#87551](https://github.com/WordPress/gutenberg/pull/87551)).
