@@ -724,7 +724,7 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Default', $output );
 	}
 
-	public function test_binding_of_another_block_type_with_the_same_request_inside_the_value_resolves() {
+	public function test_binding_of_another_block_type_with_the_same_source_call_inside_the_value_resolves() {
 		register_block_type( 'test/host-a' );
 		register_block_type( 'test/host-b' );
 		$add_inner_blocks = static function ( $supported_attributes, $block_type ) {
