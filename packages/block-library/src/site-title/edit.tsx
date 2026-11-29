@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore, useEntityProp } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
@@ -17,8 +18,11 @@ import {
 import { decodeEntities } from '@wordpress/html-entities';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { SiteTitleAttributes } from './types';
 
-export default function SiteTitleEdit( props ) {
+export default function SiteTitleEdit(
+	props: BlockEditProps< SiteTitleAttributes >
+) {
 	useDeprecatedTextAlign( props );
 
 	const { attributes, setAttributes } = props;
@@ -33,7 +37,7 @@ export default function SiteTitleEdit( props ) {
 	);
 	// Users who cannot edit the site settings cannot read them either, so the
 	// title comes from the base entity instead.
-	const [ title, setSiteTitle ] = useEntityProp(
+	const [ title, setSiteTitle ] = useEntityProp< string >(
 		'root',
 		canUserEdit ? 'site' : '__unstableBase',
 		canUserEdit ? 'title' : 'name',
@@ -41,10 +45,13 @@ export default function SiteTitleEdit( props ) {
 	);
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const blockEditingMode = useBlockEditingMode();
-	const TagName = level === 0 ? 'p' : `h${ level }`;
+	const TagName = ( level === 0 ? 'p' : `h${ level }` ) as
+		'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 	const blockProps = useBlockProps( {
 		className:
-			! canUserEdit && ! title && 'wp-block-site-title__placeholder',
+			! canUserEdit && ! title
+				? 'wp-block-site-title__placeholder'
+				: undefined,
 	} );
 
 	const siteTitleContent = canUserEdit ? (
@@ -72,12 +79,12 @@ export default function SiteTitleEdit( props ) {
 					href="#site-title-pseudo-link"
 					onClick={ ( event ) => event.preventDefault() }
 				>
-					{ decodeEntities( title ) ||
+					{ decodeEntities( title! ) ||
 						__( 'Site Title placeholder' ) }
 				</a>
 			) : (
 				<span>
-					{ decodeEntities( title ) ||
+					{ decodeEntities( title! ) ||
 						__( 'Site Title placeholder' ) }
 				</span>
 			) }

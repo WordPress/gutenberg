@@ -1,7 +1,9 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { SiteTitleAttributes } from './types';
 
-const v2 = {
+const v2: BlockDeprecation< SiteTitleAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -69,9 +71,9 @@ const v2 = {
 			width: true,
 			style: true,
 		},
-	},
+	} as BlockSupports,
 	migrate: migrateTextAlign,
-	isEligible( attributes ) {
+	isEligible( attributes: SiteTitleAttributes ) {
 		return (
 			!! attributes.textAlign ||
 			!! attributes.className?.match(
@@ -82,7 +84,7 @@ const v2 = {
 	save: () => null,
 };
 
-const v1 = {
+const v1: BlockDeprecation< SiteTitleAttributes > = {
 	attributes: {
 		level: {
 			type: 'number',
@@ -120,13 +122,13 @@ const v1 = {
 			__experimentalFontWeight: true,
 			__experimentalLetterSpacing: true,
 		},
-	},
+	} as BlockSupports,
 	save() {
 		return null;
 	},
 	migrate: migrateFontFamily,
-	isEligible( { style } ) {
-		return style?.typography?.fontFamily;
+	isEligible( { style }: SiteTitleAttributes ) {
+		return !! style?.typography?.fontFamily;
 	},
 };
 
