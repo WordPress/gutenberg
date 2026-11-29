@@ -3487,8 +3487,9 @@ test.describe( 'Block Notes', () => {
 
 			await lockPost( requestUtils );
 
+			// The post has unresolved notes, so the form floats beside the canvas.
 			await page
-				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'region', { name: 'Notes', exact: true } )
 				.getByRole( 'button', { name: 'Add note', exact: true } )
 				.click();
 
