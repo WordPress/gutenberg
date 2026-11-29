@@ -98,56 +98,6 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 }
 
 /**
- * Returns the block bindings source call of a bound block: what it asks its
- * block bindings source for `innerBlocks`. That is the source, the arguments of
- * the binding, the context the source uses, and the name and attributes of the
- * block.
- *
- * Two bound blocks with the same block bindings source call get the same inner
- * blocks from the source, whatever the order of its keys.
- *
- * @since 7.3.0
- *
- * @param string   $source_name    The name of the source.
- * @param array    $source_args    The arguments of the binding.
- * @param WP_Block $block_instance The block instance.
- * @return array The block bindings source call.
- */
-function gutenberg_block_bindings_get_inner_blocks_source_call( $source_name, $source_args, $block_instance ) {
-	$source  = get_block_bindings_source( $source_name );
-	$context = array();
-	foreach ( $source ? (array) $source->uses_context : array() as $context_name ) {
-		if ( array_key_exists( $context_name, $block_instance->context ) ) {
-			$context[ $context_name ] = $block_instance->context[ $context_name ];
-		}
-	}
-	$source_call = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
-	wp_recursive_ksort( $source_call );
-	return $source_call;
-}
-
-/**
- * Returns whether the inner blocks a source supplied for the given block
- * bindings source call are rendering.
- *
- * @since 7.3.0
- *
- * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their block bindings source calls.
- *
- * @param array $source_call The block bindings source call, as `gutenberg_block_bindings_get_inner_blocks_source_call()` returns it.
- * @return bool Whether supplied inner blocks for the block bindings source call are rendering.
- */
-function gutenberg_block_bindings_is_rendering_inner_blocks_source_call( $source_call ) {
-	global $gutenberg_block_bindings_rendering_inner_blocks;
-	foreach ( (array) $gutenberg_block_bindings_rendering_inner_blocks as $rendering ) {
-		if ( $rendering['source_call'] === $source_call ) {
-			return true;
-		}
-	}
-	return false;
-}
-
-/**
  * Stops tracking a block whose supplied inner blocks were rendering, once the
  * block itself has rendered.
  *
@@ -377,26 +327,6 @@ function gutenberg_block_bindings_split_at_wrapper_closer( $html ) {
 		return null;
 	}
 
-	$closer_index = gutenberg_block_bindings_find_wrapper_closer( $tokens );
-	if ( null === $closer_index ) {
-		return null;
-	}
-	$before = implode( '', array_column( array_slice( $tokens, 0, $closer_index ), 'html' ) );
-	$after  = implode( '', array_column( array_slice( $tokens, $closer_index ), 'html' ) );
-	return array( $before, $after );
-}
-
-/**
- * Finds the closing tag of the wrapper element among the tokens of a block's
- * content: the last element of the content, or the legacy inner container of
- * a Group block when it is all that element holds.
- *
- * @since 7.3.0
- *
- * @param array[] $tokens The tokens, each with its HTML, its depth, and whether it opens an element, closes one, opens a legacy inner container, or is whitespace.
- * @return int|null The index of the closing tag, or null if no element wraps the content.
- */
-function gutenberg_block_bindings_find_wrapper_closer( $tokens ) {
 	$wrapper_depth = null;
 	foreach ( $tokens as $token ) {
 		if ( $token['is_opener'] ) {
@@ -418,46 +348,28 @@ function gutenberg_block_bindings_find_wrapper_closer( $tokens ) {
 		return null;
 	}
 
-	$opener_index = $closer_index;
-	while ( ! $tokens[ $opener_index ]['is_opener'] || $tokens[ $opener_index ]['depth'] !== $wrapper_depth ) {
-		--$opener_index;
+	$index = $closer_index;
+	while ( ! $tokens[ $index ]['is_opener'] || $tokens[ $index ]['depth'] !== $wrapper_depth ) {
+		--$index;
 	}
-
-	$inner_container_closer_index = gutenberg_block_bindings_find_sole_inner_container_closer( $tokens, $opener_index, $closer_index, $wrapper_depth );
-	return $inner_container_closer_index ?? $closer_index;
-}
-
-/**
- * Finds the closing tag of the legacy inner container of a Group block, when
- * the container is all that the wrapper element holds, whitespace aside.
- *
- * @since 7.3.0
- *
- * @param array[] $tokens        The tokens of the block's content.
- * @param int     $opener_index  The index of the wrapper's opening tag.
- * @param int     $closer_index  The index of the wrapper's closing tag.
- * @param int     $wrapper_depth The depth of the wrapper's opening tag.
- * @return int|null The index of the container's closing tag, or null if the wrapper holds anything else.
- */
-function gutenberg_block_bindings_find_sole_inner_container_closer( $tokens, $opener_index, $closer_index, $wrapper_depth ) {
-	$index = $opener_index + 1;
-	while ( $index < $closer_index && $tokens[ $index ]['is_whitespace'] ) {
+	do {
 		++$index;
-	}
-	if ( $index >= $closer_index || ! $tokens[ $index ]['is_inner_container'] ) {
-		return null;
-	}
+	} while ( $index < $closer_index && $tokens[ $index ]['is_whitespace'] );
 
-	while ( $index < $closer_index && ! ( $tokens[ $index ]['is_closer'] && $tokens[ $index ]['depth'] === $wrapper_depth ) ) {
-		++$index;
-	}
-	$inner_container_closer_index = $index;
-	for ( ++$index; $index < $closer_index; ++$index ) {
-		if ( ! $tokens[ $index ]['is_whitespace'] ) {
-			return null;
+	$split_index = $closer_index;
+	if ( $index < $closer_index && $tokens[ $index ]['is_inner_container'] ) {
+		while ( $index < $closer_index && ! ( $tokens[ $index ]['is_closer'] && $tokens[ $index ]['depth'] === $wrapper_depth ) ) {
+			++$index;
+		}
+		$after_container = array_slice( $tokens, $index + 1, max( 0, $closer_index - $index - 1 ) );
+		if ( $index < $closer_index && ! in_array( false, array_column( $after_container, 'is_whitespace' ), true ) ) {
+			$split_index = $index;
 		}
 	}
-	return $inner_container_closer_index < $closer_index ? $inner_container_closer_index : null;
+
+	$before = implode( '', array_column( array_slice( $tokens, 0, $split_index ), 'html' ) );
+	$after  = implode( '', array_column( array_slice( $tokens, $split_index ), 'html' ) );
+	return array( $before, $after );
 }
 
 /**
@@ -470,11 +382,14 @@ function gutenberg_block_bindings_find_sole_inner_container_closer( $tokens, $op
  * metadata replaces them, not the one the `__default` binding expands to.
  *
  * Not while the inner blocks the source supplied for the same block bindings
- * source call render: the block then keeps its own inner blocks. This way
- * sources whose values bind each other's, directly or through content that
- * loads as it renders, like the menu of a Navigation block, can't render
- * forever. Bindings that ask a source something else still resolve, inside
- * supplied inner blocks too.
+ * source call render: the block then keeps its own inner blocks. A block
+ * bindings source call is the source, the arguments of the binding, the
+ * context the source uses, and the name and attributes of the block. Its keys
+ * are sorted, so two calls that differ only in the order of their keys are the
+ * same call. This way sources whose values bind each other's, directly or
+ * through content that loads as it renders, like the menu of a Navigation
+ * block, can't render forever. Bindings that ask a source something else
+ * still resolve, inside supplied inner blocks too.
  *
  * Nor when the block doesn't accept one of the top-level supplied blocks: it
  * then keeps its own inner blocks.
@@ -510,9 +425,19 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 		return null;
 	}
 
-	$source_call = gutenberg_block_bindings_get_inner_blocks_source_call( $source_name, $source_args, $block_instance );
-	if ( gutenberg_block_bindings_is_rendering_inner_blocks_source_call( $source_call ) ) {
-		return null;
+	$source  = get_block_bindings_source( $source_name );
+	$context = array();
+	foreach ( $source ? (array) $source->uses_context : array() as $context_name ) {
+		if ( array_key_exists( $context_name, $block_instance->context ) ) {
+			$context[ $context_name ] = $block_instance->context[ $context_name ];
+		}
+	}
+	$source_call = array( $source_name, $source_args, $context, $block_instance->name, $block_instance->attributes );
+	wp_recursive_ksort( $source_call );
+	foreach ( (array) $gutenberg_block_bindings_rendering_inner_blocks as $rendering ) {
+		if ( $rendering['source_call'] === $source_call ) {
+			return null;
+		}
 	}
 
 	$is_nested = ! empty( $gutenberg_block_bindings_rendering_inner_blocks );
