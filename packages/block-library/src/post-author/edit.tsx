@@ -23,7 +23,9 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { useMemo, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { store as blocksStore } from '@wordpress/blocks';
+import type { Post, User } from '@wordpress/core-data';
 import { SelectControl } from '@wordpress/ui';
 import { recreateWithRecommendedBlocks } from './utils';
 import {
@@ -31,6 +33,7 @@ import {
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
 import { unlock } from '../lock-unlock';
+import type { PostAuthorAttributes, PostAuthorBlockContext } from './types';
 
 const { InspectorControlsLastItem } = unlock( blockEditorPrivateApis );
 
@@ -41,13 +44,19 @@ const AUTHORS_QUERY = {
 	context: 'view',
 };
 
-function AuthorCombobox( { value, onChange } ) {
+function AuthorCombobox( {
+	value,
+	onChange,
+}: {
+	value?: User | null;
+	onChange: ( nextAuthorId: string | number | null | undefined ) => void;
+} ) {
 	const [ filterValue, setFilterValue ] = useState( '' );
 	const { authors, isLoading } = useSelect(
 		( select ) => {
 			const { getUsers, isResolving } = select( coreStore );
 
-			const query = { ...AUTHORS_QUERY };
+			const query: Record< string, unknown > = { ...AUTHORS_QUERY };
 			if ( filterValue ) {
 				query.search = filterValue;
 				query.search_columns = [ 'name' ];
@@ -74,7 +83,7 @@ function AuthorCombobox( { value, onChange } ) {
 			( fetchedAuthor ) => value?.id === fetchedAuthor.value
 		);
 
-		let currentAuthor = [];
+		let currentAuthor: { value: number; label: string }[] = [];
 		if ( foundAuthor < 0 && value ) {
 			currentAuthor = [
 				{
@@ -97,9 +106,14 @@ function AuthorCombobox( { value, onChange } ) {
 	return (
 		<ComboboxControl
 			label={ __( 'Author' ) }
-			options={ authorOptions }
-			value={ value?.id }
-			onFilterValueChange={ debounce( setFilterValue, 300 ) }
+			options={
+				authorOptions as unknown as { value: string; label: string }[]
+			}
+			value={ value?.id as unknown as string | undefined }
+			onFilterValueChange={ debounce(
+				setFilterValue as ( ...args: unknown[] ) => void,
+				300
+			) }
 			onChange={ onChange }
 			allowReset={ false }
 			isLoading={ isLoading }
@@ -113,6 +127,8 @@ function PostAuthorEdit( {
 	attributes,
 	setAttributes,
 	clientId,
+}: BlockEditProps< PostAuthorAttributes > & {
+	context: PostAuthorBlockContext;
 } ) {
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -124,9 +140,10 @@ function PostAuthorEdit( {
 				select( coreStore );
 			const currentPost = getEditedEntityRecord(
 				'postType',
-				postType,
-				postId
-			);
+				postType!,
+				postId!
+			) as unknown as
+				( Post & { _links?: Record< string, unknown > } ) | undefined;
 			const authorId = currentPost?.author;
 
 			return {
@@ -134,7 +151,7 @@ function PostAuthorEdit( {
 					? getUser( authorId, { context: 'view' } )
 					: null,
 				supportsAuthor:
-					getPostType( postType )?.supports?.author ?? false,
+					getPostType( postType! )?.supports?.author ?? false,
 				canAssignAuthor: currentPost?._links?.[
 					'wp:action-assign-author'
 				]
@@ -160,7 +177,7 @@ function PostAuthorEdit( {
 		linkTarget,
 		avatarSize,
 	} = attributes;
-	const avatarSizes = [];
+	const avatarSizes: { value: string; label: string }[] = [];
 	const authorName = authorDetails?.name || __( 'Post Author' );
 	if ( authorDetails?.avatar_urls ) {
 		Object.keys( authorDetails.avatar_urls ).forEach( ( size ) => {
@@ -177,8 +194,10 @@ function PostAuthorEdit( {
 		} ),
 	} );
 
-	const handleSelect = ( nextAuthorId ) => {
-		editEntityRecord( 'postType', postType, postId, {
+	const handleSelect = (
+		nextAuthorId: string | number | null | undefined
+	) => {
+		editEntityRecord( 'postType', postType!, postId!, {
 			author: nextAuthorId,
 		} );
 	};
@@ -369,8 +388,10 @@ function PostAuthorEdit( {
 						<img
 							width={ avatarSize }
 							src={
-								authorDetails?.avatar_urls?.[ avatarSize ] ||
-								defaultAvatar
+								(
+									authorDetails?.avatar_urls as
+										Record< number, string > | undefined
+								 )?.[ avatarSize ] || defaultAvatar
 							}
 							alt={
 								authorDetails?.name || __( 'Default Avatar' )
@@ -407,7 +428,7 @@ function PostAuthorEdit( {
 						<p
 							className="wp-block-post-author__bio"
 							dangerouslySetInnerHTML={ {
-								__html: authorDetails?.description,
+								__html: authorDetails?.description!,
 							} }
 						/>
 					) }

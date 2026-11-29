@@ -645,7 +645,7 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/avatar/edit.jsx": {
+	"packages/block-library/src/avatar/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		},
@@ -3364,7 +3364,7 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/post-author-name/edit.jsx": {
+	"packages/block-library/src/post-author-name/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		},
@@ -3390,7 +3390,7 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/post-author/edit.jsx": {
+	"packages/block-library/src/post-author/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 3
 		},
