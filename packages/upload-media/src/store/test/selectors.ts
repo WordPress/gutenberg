@@ -299,6 +299,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings,
 			};
@@ -318,6 +319,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings,
 			};

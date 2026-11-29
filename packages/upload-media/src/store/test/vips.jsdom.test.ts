@@ -455,9 +455,9 @@ describe( 'vips utilities', () => {
 		const MB = 1024 * 1024;
 
 		beforeEach( async () => {
-			// Load the vips module, then start from a fresh budget.
-			mockCancelOperations.mockResolvedValue( false );
-			await vipsCancelOperations( 'item-1' );
+			// An image operation loads the vips module; then start from a fresh budget.
+			mockCompressImage.mockResolvedValue( new ArrayBuffer( 5 ) );
+			await vipsCompressImage( 'item-1', jpegFile );
 			maybeRecycleVipsWorker( false, 1024 * MB );
 			mockTerminateVipsWorker.mockClear();
 		} );
