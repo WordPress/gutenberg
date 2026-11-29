@@ -131,6 +131,7 @@ const {
 	TransformPanel: StylesTransformPanel,
 	ImageSettingsPanel,
 	AdvancedPanel: StylesAdvancedPanel,
+	ToolsPanelPopoverPropsContext,
 } = unlock( blockEditorPrivateApis );
 
 interface ScreenBlockProps {
@@ -216,13 +217,11 @@ function ScreenBlock( {
 	);
 
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
+	const { dropdown: dropdownPopoverProps } = useContext(
+		ToolsPanelPopoverPropsContext
+	);
 	const dropdownMenuProps = ! isMobileViewport
-		? {
-				popoverProps: {
-					placement: 'left-start' as const,
-					offset: 259,
-				},
-			}
+		? { popoverProps: dropdownPopoverProps }
 		: {};
 
 	const [ userSettings ] = useSetting( '', name, 'user' );
