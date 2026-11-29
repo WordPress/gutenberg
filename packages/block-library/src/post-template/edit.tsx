@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { Block, BlockEditProps } from '@wordpress/blocks';
 import { memo, useMemo, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
@@ -12,7 +13,9 @@ import {
 } from '@wordpress/block-editor';
 import { Spinner as WCSpinner, ToolbarGroup } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Post, Taxonomy } from '@wordpress/core-data';
 import { list, grid } from '@wordpress/icons';
+import type { PostTemplateAttributes, PostTemplateBlockContext } from './types';
 
 // The Post Template's layout attribute arranges the post items, not the
 // blocks of the template, which always stack vertically inside each post
@@ -20,7 +23,11 @@ import { list, grid } from '@wordpress/icons';
 // grid controls) doesn't follow the post items' grid.
 const INNER_BLOCKS_LAYOUT = { type: 'default' };
 
-function PostTemplateInnerBlocks( { classList } ) {
+function PostTemplateInnerBlocks( {
+	classList,
+}: {
+	classList?: string | string[];
+} ) {
 	const innerBlocksProps = useInnerBlocksProps(
 		{ className: clsx( 'wp-block-post', classList ) },
 		{
@@ -37,6 +44,12 @@ function PostTemplateBlockPreview( {
 	classList,
 	isHidden,
 	setActiveBlockContextId,
+}: {
+	blocks: Block[];
+	blockContextId: number;
+	classList?: string | string[];
+	isHidden: boolean;
+	setActiveBlockContextId: ( id: number ) => void;
 } ) {
 	const blockPreviewProps = useBlockPreview( {
 		blocks,
@@ -103,13 +116,17 @@ export default function PostTemplateEdit( {
 	},
 	attributes: { layout },
 	__unstableLayoutClassNames,
+}: BlockEditProps< PostTemplateAttributes > & {
+	context: PostTemplateBlockContext;
+	__unstableLayoutClassNames?: string;
 } ) {
 	const {
 		type: layoutType,
 		columnCount = 3,
 		minimumColumnWidth,
 	} = layout || {};
-	const [ activeBlockContextId, setActiveBlockContextId ] = useState();
+	const [ activeBlockContextId, setActiveBlockContextId ] =
+		useState< number >();
 	const { posts, blocks } = useSelect(
 		( select ) => {
 			const { getEntityRecords, getTaxonomies } = select( coreStore );
@@ -117,22 +134,22 @@ export default function PostTemplateEdit( {
 			const templateCategory =
 				inherit &&
 				templateSlug?.startsWith( 'category-' ) &&
-				getEntityRecords( 'taxonomy', 'category', {
+				( getEntityRecords( 'taxonomy', 'category', {
 					context: 'view',
 					per_page: 1,
 					_fields: [ 'id' ],
 					slug: templateSlug.replace( 'category-', '' ),
-				} );
+				} ) as { id: number }[] | null );
 			const templateTag =
 				inherit &&
 				templateSlug?.startsWith( 'tag-' ) &&
-				getEntityRecords( 'taxonomy', 'post_tag', {
+				( getEntityRecords( 'taxonomy', 'post_tag', {
 					context: 'view',
 					per_page: 1,
 					_fields: [ 'id' ],
 					slug: templateSlug.replace( 'tag-', '' ),
-				} );
-			const query = {
+				} ) as { id: number }[] | null );
+			const query: Record< string, unknown > = {
 				offset: offset || 0,
 				order,
 				orderby: orderBy,
@@ -143,23 +160,25 @@ export default function PostTemplateEdit( {
 					type: postType,
 					per_page: -1,
 					context: 'view',
-				} );
+				} ) as Taxonomy[] | null;
 				// Build REST API parameters from taxonomy terms, e.g.
 				// `category`, `tags_exclude`.
-				const buildTaxQuery = ( terms, suffix = '' ) => {
-					return Object.entries( terms || {} ).reduce(
-						( accumulator, [ taxonomySlug, termIds ] ) => {
-							const taxonomy = taxonomies?.find(
-								( { slug } ) => slug === taxonomySlug
-							);
-							if ( taxonomy?.rest_base && termIds?.length ) {
-								accumulator[ taxonomy.rest_base + suffix ] =
-									termIds;
-							}
-							return accumulator;
-						},
-						{}
-					);
+				const buildTaxQuery = (
+					terms: Record< string, number[] > | undefined,
+					suffix = ''
+				) => {
+					return Object.entries( terms || {} ).reduce<
+						Record< string, number[] >
+					>( ( accumulator, [ taxonomySlug, termIds ] ) => {
+						const taxonomy = taxonomies?.find(
+							( { slug } ) => slug === taxonomySlug
+						);
+						if ( taxonomy?.rest_base && termIds?.length ) {
+							accumulator[ taxonomy.rest_base + suffix ] =
+								termIds;
+						}
+						return accumulator;
+					}, {} );
 				};
 				const builtTaxQuery = buildTaxQuery( taxQuery.include );
 				if ( taxQuery.exclude ) {
@@ -193,7 +212,10 @@ export default function PostTemplateEdit( {
 			}
 			if ( excludeCurrent && postId ) {
 				if ( query.exclude ) {
-					query.exclude = [ ...query.exclude, postId ];
+					query.exclude = [
+						...( query.exclude as number[] ),
+						postId,
+					];
 				} else {
 					query.exclude = [ postId ];
 				}
@@ -203,12 +225,12 @@ export default function PostTemplateEdit( {
 			 * Handle cases where sticky is set to `exclude` or `only`.
 			 * Which works as a `post__in/post__not_in` query for sticky posts.
 			 */
-			if ( [ 'exclude', 'only' ].includes( sticky ) ) {
+			if ( sticky && [ 'exclude', 'only' ].includes( sticky ) ) {
 				query.sticky = sticky === 'only';
 			}
 
 			// Empty string represents the default behavior of including sticky posts.
-			if ( [ '', 'ignore' ].includes( sticky ) ) {
+			if ( sticky !== undefined && [ '', 'ignore' ].includes( sticky ) ) {
 				// Remove any leftover sticky query parameter.
 				delete query.sticky;
 				query.ignore_sticky = sticky === 'ignore';
@@ -220,7 +242,7 @@ export default function PostTemplateEdit( {
 				// Change the post-type if needed.
 				if ( templateSlug?.startsWith( 'archive-' ) ) {
 					query.postType = templateSlug.replace( 'archive-', '' );
-					currentPostType = query.postType;
+					currentPostType = query.postType as string;
 				} else if ( templateCategory ) {
 					query.categories = templateCategory[ 0 ]?.id;
 				} else if ( templateTag ) {
@@ -242,7 +264,7 @@ export default function PostTemplateEdit( {
 				posts: getEntityRecords( 'postType', usedPostType, {
 					...query,
 					...restQueryArgs,
-				} ),
+				} ) as ( Post & { class_list?: string[] } )[] | null,
 				blocks: getBlocks( clientId ),
 			};
 		},
@@ -297,7 +319,11 @@ export default function PostTemplateEdit( {
 		return <p { ...blockProps }> { __( 'No results found.' ) }</p>;
 	}
 
-	const setDisplayLayout = ( newDisplayLayout ) =>
+	const setDisplayLayout = (
+		newDisplayLayout: Partial<
+			NonNullable< PostTemplateAttributes[ 'layout' ] >
+		>
+	) =>
 		setAttributes( {
 			layout: { ...layout, ...newDisplayLayout },
 		} );

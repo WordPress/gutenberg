@@ -13,11 +13,15 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { PostTitleAttributes, PostTitleBlockContext } from './types';
+
+type HeadingTagName = 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 export default function PostTitleEdit( {
 	attributes: {
@@ -31,8 +35,10 @@ export default function PostTitleEdit( {
 	},
 	setAttributes,
 	context: { postType, postId, queryId },
+}: BlockEditProps< PostTitleAttributes > & {
+	context: PostTitleBlockContext;
 } ) {
-	const TagName = level === 0 ? 'p' : `h${ level }`;
+	const TagName = ( level === 0 ? 'p' : `h${ level }` ) as HeadingTagName;
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
 	const userCanEdit = useSelect(
 		( select ) => {
@@ -49,7 +55,7 @@ export default function PostTitleEdit( {
 			}
 			return select( coreStore ).canUser( 'update', {
 				kind: 'postType',
-				name: postType,
+				name: postType!,
 				id: postId,
 			} );
 		},
@@ -57,11 +63,20 @@ export default function PostTitleEdit( {
 	);
 	const [ rawTitle = '', setTitle, fullTitle ] = useEntityProp(
 		'postType',
-		postType,
+		postType!,
 		'title',
-		postId
-	);
-	const [ link ] = useEntityProp( 'postType', postType, 'link', postId );
+		postId as unknown as string | undefined
+	) as [
+		string | undefined,
+		( value: string ) => void,
+		{ rendered?: string } | undefined,
+	];
+	const [ link ] = useEntityProp(
+		'postType',
+		postType!,
+		'link',
+		postId as unknown as string | undefined
+	) as [ string | undefined, unknown, unknown ];
 	const blockProps = useBlockProps();
 	const blockEditingMode = useBlockEditingMode();
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -100,7 +115,9 @@ export default function PostTitleEdit( {
 					target={ linkTarget }
 					rel={ rel }
 					placeholder={
-						! rawTitle.length ? __( '(no title)' ) : null
+						! rawTitle.length
+							? __( '(no title)' )
+							: ( null as unknown as string )
 					}
 					value={ rawTitle }
 					onChange={ setTitle }
@@ -213,7 +230,9 @@ export default function PostTitleEdit( {
 												),
 												{
 													a: (
-														<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel" />
+														<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel">
+															{ null }
+														</ExternalLink>
 													),
 												}
 											) }
