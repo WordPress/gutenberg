@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Server timing MU-plugin for e2e tests.
  *

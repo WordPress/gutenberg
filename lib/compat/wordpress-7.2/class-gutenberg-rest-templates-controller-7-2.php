@@ -1,5 +1,4 @@
 <?php
-
 /**
  * REST API: Gutenberg_REST_Templates_Controller_7_2 class
  *

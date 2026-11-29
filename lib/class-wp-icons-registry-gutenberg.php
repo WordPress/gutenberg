@@ -1,5 +1,4 @@
 <?php
-
 /**
  * Icons registry support.
  *

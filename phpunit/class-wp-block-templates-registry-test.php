@@ -2,7 +2,6 @@
 /**
  * Test WP_Block_Templates_Registry class.
  *
- *
  * @package gutenberg
  * @covers WP_Block_Templates_Registry
  */
