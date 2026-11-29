@@ -6,11 +6,8 @@ export interface TermNameAttributes extends Record< string, unknown > {
 	levelOptions?: number[];
 }
 
-export interface TermNameDeprecatedV1Attributes extends StyledBlockAttributes {
-	level?: number;
-	isLink?: boolean;
-	levelOptions?: number[];
-}
+export type TermNameDeprecatedV1Attributes = TermNameAttributes &
+	StyledBlockAttributes;
 
 export interface TermNameBlockContext {
 	termId?: string | number;
