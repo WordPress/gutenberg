@@ -808,6 +808,11 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 
 			$emoji_key = trim( $raw_content );
 
+			/*
+			 * An exact match against the fixed list is the only validation. If the
+			 * set widens (any code point, grapheme clusters, slugs), parse and
+			 * validate the key here.
+			 */
 			if ( ! in_array( $emoji_key, self::get_note_reaction_keys(), true ) ) {
 				return new WP_Error(
 					'rest_comment_invalid_reaction',
@@ -1299,7 +1304,11 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 			$slug    = $row->comment_content;
 			$key     = $note_id . ':' . $slug;
 
-			// Only curated emoji keys are summarized.
+			/*
+			 * Only curated emoji keys are summarized. The exact match is also the
+			 * only check on stored content, so a wider set needs the key parsed
+			 * and validated here.
+			 */
 			if ( ! in_array( $slug, $allowed_keys, true ) ) {
 				continue;
 			}
