@@ -16,13 +16,12 @@ const TEMPLATE: TemplateItem[] = [
 	[ 'core/comments-pagination-next' ],
 ];
 
-export const settings: BlockModule< CommentsPaginationAttributes >[ 'settings' ] & {
-	template: TemplateItem[];
-} = {
-	icon,
-	template: TEMPLATE,
-	edit,
-	save,
-};
+export const settings: BlockModule< CommentsPaginationAttributes >[ 'settings' ] =
+	{
+		icon,
+		template: TEMPLATE,
+		edit,
+		save,
+	};
 
 export const init = () => initBlock( { name, metadata, settings } );
