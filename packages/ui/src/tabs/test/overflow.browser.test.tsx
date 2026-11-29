@@ -94,4 +94,45 @@ describe( 'Tabs.List overflow fade', () => {
 			tablist.parentElement?.clientWidth
 		);
 	} );
+
+	it( 'scrolls when the list is inside a narrower block container', async () => {
+		await render(
+			<Tabs.Root defaultValue="one">
+				<div style={ { width: 150 } }>
+					<Tabs.List>
+						<Tabs.Tab value="one">
+							<span
+								style={ {
+									display: 'inline-block',
+									width: 100,
+								} }
+							>
+								One
+							</span>
+						</Tabs.Tab>
+						<Tabs.Tab value="two">
+							<span
+								style={ {
+									display: 'inline-block',
+									width: 100,
+								} }
+							>
+								Two
+							</span>
+						</Tabs.Tab>
+					</Tabs.List>
+				</div>
+				<Tabs.Panel value="one">One panel</Tabs.Panel>
+				<Tabs.Panel value="two">Two panel</Tabs.Panel>
+			</Tabs.Root>
+		);
+		const tablist = screen.getByRole( 'tablist' );
+
+		await waitFor( () => {
+			expect( tablist ).toHaveClass( styles[ 'is-scrolling' ] );
+		} );
+		expect( tablist.parentElement?.scrollWidth ).toBe(
+			tablist.parentElement?.clientWidth
+		);
+	} );
 } );

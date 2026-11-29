@@ -27,7 +27,8 @@
 
 				width: fit-content;
 
-				/* Let the list shrink in a flex container so the tabs scroll. */
+				/* Keep the list within its container so the tabs scroll. */
+				max-width: 100%;
 				min-width: 0;
 
 				/* Paint outside the list when the tabs fit. Shadows and outlines
