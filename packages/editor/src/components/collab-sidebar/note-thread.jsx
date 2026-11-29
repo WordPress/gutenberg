@@ -117,7 +117,8 @@ export function NoteThread( {
 	const [ hasFocus, setHasFocus ] = useState( false );
 
 	// Selecting a thread reads it, unless it stays a minimized pill. A layout
-	// effect, so a reply arriving in the open thread never paints a dot.
+	// effect, so a reply arriving in the open thread never paints a dot. The
+	// height re-runs it when a selected pill expands through CSS alone.
 	useLayoutEffect( () => {
 		if ( ! isUnseen || ! isSelected ) {
 			return;
@@ -130,7 +131,15 @@ export function NoteThread( {
 		if ( isExpanded ) {
 			markNoteSeen( note.id );
 		}
-	}, [ isUnseen, isSelected, hasFocus, isFloating, markNoteSeen, note.id ] );
+	}, [
+		isUnseen,
+		isSelected,
+		hasFocus,
+		isFloating,
+		floating?.height,
+		markNoteSeen,
+		note.id,
+	] );
 
 	const registerThread = floating?.registerThread;
 	const unregisterThread = floating?.unregisterThread;

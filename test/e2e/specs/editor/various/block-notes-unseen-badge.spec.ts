@@ -367,6 +367,47 @@ test.describe( 'Notes: unseen badge', () => {
 		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
 	} );
 
+	test( 'clears a selected minimized thread that expands without a click', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const postId = await createPostWithNotes( requestUtils, [
+			{ author: collaboratorId, content: 'First question' },
+		] );
+		await page.setViewportSize( { width: 1500, height: 900 } );
+		await admin.editPost( postId );
+		await page.evaluate( () =>
+			window.wp.data
+				.dispatch( 'core/preferences' )
+				.set( 'core', 'notesDisplayMode', 'minimized' )
+		);
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Close Settings' } )
+			.click();
+
+		const thread = page
+			.getByRole( 'region', { name: 'Notes' } )
+			.getByRole( 'treeitem', { name: /First question/ } );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.click();
+		await expect( thread ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect( thread.locator( 'time' ) ).toBeHidden();
+		await expect( thread ).toHaveAccessibleName( /, new activity$/ );
+
+		// Leaving minimized mode expands the selected pill through CSS alone.
+		await page.evaluate( () =>
+			window.wp.data
+				.dispatch( 'core/preferences' )
+				.set( 'core', 'notesDisplayMode', 'full' )
+		);
+		await expect( thread.locator( 'time' ) ).toBeVisible();
+		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
+	} );
+
 	test( 'starting a note of your own does not clear the badge', async ( {
 		admin,
 		page,
