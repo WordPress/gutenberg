@@ -134,9 +134,12 @@ export function NoteThread( {
 	const { selectNote } = unlock( useDispatch( editorStore ) );
 	const { getSelectedNote } = unlock( useSelect( editorStore ) );
 	const relatedBlockElement = useBlockElement( note.blockClientId );
-	const setBlockHighlight = useEvent( ( isHighlighted ) =>
-		toggleBlockHighlight( note.blockClientId, isHighlighted )
-	);
+	const setBlockHighlight = useEvent( ( isHighlighted ) => {
+		// A note without a block would store `undefined` as the highlighted block.
+		if ( note.blockClientId ) {
+			toggleBlockHighlight( note.blockClientId, isHighlighted );
+		}
+	} );
 	const debouncedSetBlockHighlight = useDebounce( setBlockHighlight, 50 );
 	const floatingRef = useRef( null );
 	const isKeyboardTabbingRef = useRef( false );
