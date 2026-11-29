@@ -733,8 +733,9 @@ export interface BlockType<
 export interface BlockDeprecation<
 	NewAttributes extends Record< string, unknown > = Record< string, unknown >,
 	OldAttributes extends Record< string, unknown > = Record< string, unknown >,
-> extends Partial<
-	Pick< BlockType< OldAttributes >, 'attributes' | 'save' | 'supports' >
+> extends Pick<
+	BlockType< OldAttributes >,
+	'attributes' | 'save' | 'supports'
 > {
 	/**
 	 * A function which, given the attributes and inner blocks of the

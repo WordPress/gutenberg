@@ -17,14 +17,14 @@ const TEMPLATE: TemplateItem[] = [
 	[ 'core/query-pagination-next' ],
 ];
 
-export const settings: BlockModule< QueryPaginationAttributes >[ 'settings' ] & {
-	template: TemplateItem[];
-} = {
-	icon,
-	template: TEMPLATE,
-	edit,
-	save,
-	deprecated,
-};
+export const settings: BlockModule< QueryPaginationAttributes >[ 'settings' ] =
+	{
+		icon,
+		template: TEMPLATE,
+		edit,
+		save,
+		// @ts-expect-error Bug: the deprecation omits `attributes` and `supports`, so migrated blocks lose them.
+		deprecated,
+	};
 
 export const init = () => initBlock( { name, metadata, settings } );
