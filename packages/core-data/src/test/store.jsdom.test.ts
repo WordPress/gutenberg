@@ -320,6 +320,50 @@ describe( 'getEntityRecord', () => {
 		expect( triggerFetch ).toHaveBeenCalledTimes( 3 );
 	} );
 
+	it( 'requests the full record again after a direct receipt, even when a `_fields` request finished first', async () => {
+		addLoaderlessEntities();
+		const savedPost = {
+			...createTestPost( 1 ),
+			content: { raw: 'Saved', rendered: 'Saved' },
+		};
+
+		const { requested: requestedFull, deliver: deliverFull } =
+			holdNextResponse();
+		const fullRequest = registry
+			.resolveSelect( coreDataStore )
+			.getEntityRecord( 'test', 'post', 1 );
+		await requestedFull;
+
+		const { requested: requestedFields, deliver: deliverFields } =
+			holdNextResponse();
+		const fieldsRequest = registry
+			.resolveSelect( coreDataStore )
+			.getEntityRecord( 'test', 'post', 1, { _fields: 'id,title' } );
+		await requestedFields;
+
+		// The record is saved while both requests are in flight, and the
+		// `_fields` response lands before the full one.
+		registry
+			.dispatch( coreDataStore )
+			.receiveEntityRecords( 'test', 'post', savedPost );
+		deliverFields( { id: 1, title: savedPost.title } );
+		await fieldsRequest;
+
+		apiFetchMock.mockImplementationOnce( () => ( {
+			json: () => Promise.resolve( savedPost ),
+			headers: { get: () => null },
+		} ) );
+		deliverFull( createTestPost( 1 ) );
+		await fullRequest;
+
+		expect(
+			registry
+				.select( coreDataStore )
+				.getEntityRecord( 'test', 'post', 1 )
+		).toEqual( savedPost );
+		expect( triggerFetch ).toHaveBeenCalledTimes( 3 );
+	} );
+
 	it( 'ignores a late response to the same query with its keys in another order', async () => {
 		addLoaderlessEntities();
 		const { requested: requestedStale, deliver: deliverStale } =
