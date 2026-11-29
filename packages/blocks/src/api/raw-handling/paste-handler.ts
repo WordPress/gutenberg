@@ -109,7 +109,17 @@ export function pasteHandler( {
 	// If we detect block delimiters in HTML, parse entirely as blocks.
 	if ( mode !== 'INLINE' ) {
 		// Check plain text if there is no HTML.
-		const content = HTML ? HTML : plainText;
+		let content = HTML ? HTML : plainText;
+
+		// Code editors such as VS Code copy block markup as highlighted code,
+		// with the markup escaped in the HTML. Use the plain text when it
+		// starts with block markup that the HTML doesn't have.
+		if (
+			content.indexOf( '<!-- wp:' ) === -1 &&
+			plainText.trimStart().startsWith( '<!-- wp:' )
+		) {
+			content = plainText;
+		}
 
 		if ( content.indexOf( '<!-- wp:' ) !== -1 ) {
 			const parseResult = parse( content );

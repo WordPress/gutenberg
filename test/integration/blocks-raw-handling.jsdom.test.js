@@ -449,6 +449,35 @@ describe( 'Blocks raw handling', () => {
 		expect( console ).toHaveLogged();
 	} );
 
+	it( 'should prefer gutenberg content in HTML over plain text', () => {
+		const block = '<!-- wp:latest-posts /-->';
+		expect(
+			serialize(
+				pasteHandler( {
+					HTML: block,
+					plainText: '<!-- wp:separator /-->',
+					mode: 'AUTO',
+				} )
+			)
+		).toBe( block );
+		expect( console ).toHaveLogged();
+	} );
+
+	it( 'should not paste gutenberg content from plain text that only mentions it', () => {
+		const filtered = pasteHandler( {
+			HTML: '<p>Start with &lt;!-- wp:paragraph --&gt; and end.</p><p>Second.</p>',
+			plainText: 'Start with <!-- wp:paragraph --> and end.\n\nSecond.',
+			mode: 'AUTO',
+		} )
+			.map( getBlockContent )
+			.join( '' );
+
+		expect( filtered ).toBe(
+			'<p>Start with &lt;!-- wp:paragraph --&gt; and end.</p><p>Second.</p>'
+		);
+		expect( console ).toHaveLogged();
+	} );
+
 	it( 'should handle transforms that return an array of blocks', () => {
 		const transformed = pasteHandler( {
 			HTML: '<p>P1 P2</p>',
@@ -519,6 +548,7 @@ describe( 'Blocks raw handling', () => {
 			'slack-quote',
 			'slack-paragraphs',
 			'mixed-content',
+			'vscode',
 		].forEach( ( type ) => {
 			it( type, () => {
 				const HTML = readFile(
