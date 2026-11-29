@@ -290,6 +290,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
 					mediaUpload: vi.fn(),
@@ -467,6 +468,7 @@ describe( 'selectors', () => {
 				] as QueueItem[],
 				queueStatus: 'active',
 				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
 					mediaUpload: vi.fn(),
