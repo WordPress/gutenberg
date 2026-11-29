@@ -13,10 +13,9 @@ function ScreenCSS() {
 	const [ style, setStyle ] = useStyle( '', undefined, 'user', false );
 	// Merged (theme.json + user) styles, previewed when there's no local override.
 	const [ inheritedStyle ] = useStyle( '', undefined, 'merged', false );
-	// Compare against theme-default CSS so Reset remains available when the
-	// user has cleared CSS to an empty string while the theme provides one.
-	const [ themeStyle ] = useStyle( '', undefined, 'base', false );
-	const canReset = inheritedStyle?.css !== themeStyle?.css;
+	// Reset is available whenever the user has saved their own CSS, even if it
+	// is empty or matches the theme CSS, since it still overrides the theme.
+	const canReset = typeof style?.css === 'string';
 
 	return (
 		<>

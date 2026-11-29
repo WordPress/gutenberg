@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { getBlockType } from '@wordpress/blocks';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useContext, useMemo, useState } from '@wordpress/element';
@@ -208,18 +209,15 @@ function ScreenBlock( {
 	const baseValue = hasSelectedState ? baseStyle : undefined;
 	const inheritedStyleWithResolvedBackground =
 		useStyleWithResolvedBackground( inheritedStyle );
-	const [ themeStyle ] = useStyle(
-		prefix,
-		name,
-		'base',
-		false,
-		hasSelectedState ? stateParam : undefined
-	);
 
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const { dropdown: dropdownPopoverProps } = useContext(
 		ToolsPanelPopoverPropsContext
-	);
+	) as {
+		dropdown: NonNullable<
+			ComponentProps< typeof ToolsPanel >[ 'dropdownMenuProps' ]
+		>[ 'popoverProps' ];
+	};
 	const dropdownMenuProps = ! isMobileViewport
 		? { popoverProps: dropdownPopoverProps }
 		: {};
@@ -496,9 +494,7 @@ function ScreenBlock( {
 					<ToolsPanelItem
 						label={ __( 'Additional CSS' ) }
 						isShownByDefault
-						hasValue={ () =>
-							inheritedStyle?.css !== themeStyle?.css
-						}
+						hasValue={ () => typeof style?.css === 'string' }
 						onDeselect={ () => {
 							const { css: _css, ...rest } = style ?? {};
 							setStyle( rest );
