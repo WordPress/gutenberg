@@ -78,6 +78,9 @@ function TermTemplateBlockPreview( {
 // Prevent re-rendering of the block preview when the terms data changes.
 const MemoizedTermTemplateBlockPreview = memo( TermTemplateBlockPreview );
 
+/**
+ * The Term Template block's edit component.
+ */
 export default function TermTemplateEdit( {
 	clientId,
 	attributes: { layout },
