@@ -6,6 +6,7 @@ import {
 	type State,
 	type UploadWarning,
 } from './types';
+import { isVipsOperation } from './utils';
 
 /**
  * Returns all items currently being uploaded.
@@ -204,6 +205,23 @@ export function getPendingImageProcessing( state: State ): QueueItem[] {
 			item.currentOperation !== OperationType.ResizeCrop &&
 			item.currentOperation !== OperationType.Rotate
 		);
+	} );
+}
+
+/**
+ * Returns items whose next operation runs in the vips worker but has not
+ * started. They may be waiting for the worker to be recycled.
+ *
+ * @param state Upload state.
+ *
+ * @return Items pending a vips operation.
+ */
+export function getPendingVipsOperations( state: State ): QueueItem[] {
+	return state.queue.filter( ( item ) => {
+		const nextOperation = Array.isArray( item.operations?.[ 0 ] )
+			? item.operations[ 0 ][ 0 ]
+			: item.operations?.[ 0 ];
+		return ! item.currentOperation && isVipsOperation( nextOperation );
 	} );
 }
 

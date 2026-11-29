@@ -23,6 +23,8 @@ import { unlock } from '../../lock-unlock';
 import {
 	isVipsWorkerRecycleDue,
 	maybeRecycleVipsWorker,
+	vipsConvertImageFormat,
+	vipsGetUltraHdrInfo,
 	vipsResizeImage,
 } from '../utils';
 
@@ -47,11 +49,17 @@ vi.mock(
 			vipsRotateImage: vi.fn(),
 			vipsHasTransparency: vi.fn( () => Promise.resolve( false ) ),
 			vipsConvertImageFormat: vi.fn(),
+			vipsGetUltraHdrInfo: vi.fn(),
 			terminateVipsWorker: vi.fn(),
 			maybeRecycleVipsWorker: vi.fn( () => false ),
 			isVipsWorkerRecycleDue: vi.fn( () => false ),
-			isVipsOperation: vi.fn(
-				( operation?: string ) => operation === 'RESIZE_CROP'
+			isVipsOperation: vi.fn( ( operation?: string ) =>
+				[
+					'RESIZE_CROP',
+					'ROTATE',
+					'TRANSCODE_IMAGE',
+					'DETECT_ULTRAHDR',
+				].includes( operation ?? '' )
 			),
 		} ) as unknown as typeof import( '../utils' )
 );
@@ -255,6 +263,74 @@ describe( 'processItem re-entrancy', () => {
 			jpegFile.size
 		);
 	} );
+
+	it.each( [
+		[
+			OperationType.TranscodeImage,
+			[ OperationType.TranscodeImage, { outputFormat: 'webp' } ],
+		],
+		[ OperationType.DetectUltraHdr, OperationType.DetectUltraHdr ],
+	] as const )(
+		'holds a new %s operation until a due worker recycle has happened',
+		async ( operationType, operation ) => {
+			unlock( registry.dispatch( uploadStore ) ).updateSettings( {
+				mediaUpload: createStalledMediaUpload(),
+			} );
+
+			let finishResize: ( file: File ) => void = () => {};
+			( vipsResizeImage as Mock ).mockReturnValueOnce(
+				new Promise< File >( ( resolve ) => {
+					finishResize = resolve;
+				} )
+			);
+			( vipsConvertImageFormat as Mock ).mockReturnValue(
+				new Promise( () => {} )
+			);
+			( vipsGetUltraHdrInfo as Mock ).mockReturnValue(
+				new Promise( () => {} )
+			);
+
+			await unlock( registry.dispatch( uploadStore ) ).addItem( {
+				file: jpegFile,
+				operations: [
+					[
+						OperationType.ResizeCrop,
+						{ resize: { width: 5, height: 5 } },
+					],
+					OperationType.Upload,
+				],
+			} );
+
+			// The budget is spent while the resize is still running, so
+			// the operation waits for the worker to drain.
+			( isVipsWorkerRecycleDue as Mock ).mockReturnValue( true );
+			await unlock( registry.dispatch( uploadStore ) ).addItem( {
+				file: otherJpegFile,
+				operations: [ operation, OperationType.Upload ],
+			} );
+			const getWaitingItem = () =>
+				unlock( registry.select( uploadStore ) ).getAllItems()[ 1 ];
+			expect( getWaitingItem().currentOperation ).toBeUndefined();
+
+			// The resize finishes, the idle worker is recycled, and the
+			// waiting operation starts in the fresh worker.
+			( maybeRecycleVipsWorker as Mock ).mockImplementationOnce( () => {
+				( isVipsWorkerRecycleDue as Mock ).mockReturnValue( false );
+				return true;
+			} );
+			finishResize(
+				new File( [ 'foo' ], 'example-5x5.jpg', {
+					type: 'image/jpeg',
+				} )
+			);
+
+			await vi.waitFor( () => {
+				expect( getWaitingItem().currentOperation ).toBe(
+					operationType
+				);
+			} );
+		}
+	);
 
 	describe( 'retries', () => {
 		beforeEach( () => {

@@ -257,8 +257,12 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 
 		// A concurrency slot just freed up. Kick any items that were
 		// waiting in the queue, mirroring finishOperation's behavior.
+		if ( wasRecycled ) {
+			for ( const pending of select.getPendingVipsOperations() ) {
+				dispatch.processItem( pending.id );
+			}
+		}
 		if (
-			wasRecycled ||
 			currentOperation === OperationType.ResizeCrop ||
 			currentOperation === OperationType.Rotate
 		) {

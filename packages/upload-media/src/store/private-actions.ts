@@ -365,15 +365,16 @@ export function processItem( id: QueueItemId ) {
 			if ( activeCount >= settings.maxConcurrentImageProcessing ) {
 				return;
 			}
+		}
 
-			// Let the worker drain so it can be recycled before it runs
-			// out of memory. finishOperation() resumes the queue.
-			if (
-				isVipsWorkerRecycleDue() &&
-				select.hasActiveVipsOperations()
-			) {
-				return;
-			}
+		// Let the worker drain so it can be recycled before it runs out of
+		// memory. finishOperation() resumes the queue.
+		if (
+			isVipsOperation( operation ) &&
+			isVipsWorkerRecycleDue() &&
+			select.hasActiveVipsOperations()
+		) {
+			return;
 		}
 
 		/*
@@ -670,8 +671,12 @@ export function finishOperation(
 		 * waiting in the queue due to the image processing concurrency limit.
 		 * Trigger processing for them.
 		 */
+		if ( wasRecycled ) {
+			for ( const pendingItem of select.getPendingVipsOperations() ) {
+				dispatch.processItem( pendingItem.id );
+			}
+		}
 		if (
-			wasRecycled ||
 			previousOperation === OperationType.ResizeCrop ||
 			previousOperation === OperationType.Rotate
 		) {
