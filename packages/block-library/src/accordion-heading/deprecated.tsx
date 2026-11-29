@@ -1,11 +1,13 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import {
 	useBlockProps,
 	__experimentalGetSpacingClassesAndStyles as getSpacingClassesAndStyles,
 	RichText,
 	getTypographyClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { AccordionHeadingAttributes } from './types';
 
-const v1 = {
+const v1: BlockDeprecation< AccordionHeadingAttributes > = {
 	attributes: {
 		openByDefault: {
 			type: 'boolean',
@@ -73,10 +75,12 @@ const v1 = {
 		},
 		shadow: true,
 		visibility: false,
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
-		const { level, title, iconPosition, showIcon } = attributes;
-		const TagName = 'h' + ( level || 3 );
+		const { level, title, iconPosition, showIcon } =
+			attributes as AccordionHeadingAttributes;
+		const TagName = ( 'h' + ( level || 3 ) ) as
+			'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 		const blockProps = useBlockProps.save();
 		const spacingProps = getSpacingClassesAndStyles( attributes );
@@ -114,7 +118,7 @@ const v1 = {
 	},
 };
 
-const v2 = {
+const v2: BlockDeprecation< AccordionHeadingAttributes > = {
 	attributes: {
 		openByDefault: {
 			type: 'boolean',
@@ -187,10 +191,12 @@ const v2 = {
 		shadow: true,
 		visibility: false,
 		lock: false,
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
-		const { level, title, iconPosition, showIcon } = attributes;
-		const TagName = 'h' + ( level || 3 );
+		const { level, title, iconPosition, showIcon } =
+			attributes as AccordionHeadingAttributes;
+		const TagName = ( 'h' + ( level || 3 ) ) as
+			'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 		const typographyProps = getTypographyClassesAndStyles( attributes );
 
 		const blockProps = useBlockProps.save();
@@ -234,7 +240,7 @@ const v2 = {
 	},
 };
 
-const v3 = {
+const v3: BlockDeprecation< AccordionHeadingAttributes > = {
 	attributes: {
 		openByDefault: {
 			type: 'boolean',
@@ -307,10 +313,12 @@ const v3 = {
 		shadow: true,
 		visibility: false,
 		lock: false,
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
-		const { level, title, iconPosition, showIcon } = attributes;
-		const TagName = 'h' + ( level || 3 );
+		const { level, title, iconPosition, showIcon } =
+			attributes as AccordionHeadingAttributes;
+		const TagName = ( 'h' + ( level || 3 ) ) as
+			'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 		const typographyProps = getTypographyClassesAndStyles( attributes );
 
 		const blockProps = useBlockProps.save();
