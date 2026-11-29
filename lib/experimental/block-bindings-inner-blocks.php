@@ -3,25 +3,22 @@
  * Inner blocks bindings: a block bindings source supplies the inner blocks of a
  * Group or Column block, through `metadata.bindings.innerBlocks`.
  *
- * The value is serialized block markup, which replaces the inner blocks of the
- * block. An empty string leaves it without inner blocks. Without a value, the
- * block keeps its own inner blocks.
- *
- * Any other block gets the same when it adds `innerBlocks` through the
+ * Block markup replaces the fallback inner blocks, the ones saved inside the
+ * block. An empty string leaves the block empty. Any other value renders the
+ * fallback inner blocks. Other blocks opt in by adding `innerBlocks` through the
  * `block_bindings_supported_attributes` filter.
  *
- * When merged to Core, the supported attributes go in
- * `get_block_bindings_supported_attributes()` (`wp-includes/block-bindings.php`),
- * the editor settings in `get_block_editor_settings()`
- * (`wp-includes/block-editor.php`), and the rest stays as these functions,
- * hooked the same way, in `wp-includes/block-bindings/inner-blocks.php`.
+ * In Core, the supported attributes go in
+ * `get_block_bindings_supported_attributes()`, the editor settings in
+ * `get_block_editor_settings()`, and the rest in
+ * `wp-includes/block-bindings/inner-blocks.php`.
  *
  * @package gutenberg
  */
 
 /**
- * Adds `innerBlocks` to the attributes that block bindings support on the Group
- * and Column blocks, so that Core resolves its binding.
+ * Adds `innerBlocks` to the attributes block bindings support on the Group and
+ * Column blocks.
  *
  * @since 7.3.0
  *
@@ -38,8 +35,8 @@ function gutenberg_block_bindings_add_inner_blocks_support( $supported_attribute
 add_filter( 'block_bindings_supported_attributes', 'gutenberg_block_bindings_add_inner_blocks_support', 10, 2 );
 
 /**
- * Keeps `innerBlocks` out of the attributes the editor offers to bind on the
- * Group and Column blocks: the editor doesn't render inner blocks bindings yet.
+ * Keeps the editor from offering `innerBlocks` bindings on the Group and Column
+ * blocks, since it doesn't render them yet.
  *
  * @since 7.3.0
  *
@@ -47,9 +44,6 @@ add_filter( 'block_bindings_supported_attributes', 'gutenberg_block_bindings_add
  * @return array The block editor settings.
  */
 function gutenberg_block_bindings_remove_inner_blocks_from_editor( $settings ) {
-	if ( ! isset( $settings['__experimentalBlockBindingsSupportedAttributes'] ) || ! is_array( $settings['__experimentalBlockBindingsSupportedAttributes'] ) ) {
-		return $settings;
-	}
 	foreach ( array( 'core/group', 'core/column' ) as $block_type ) {
 		if ( ! isset( $settings['__experimentalBlockBindingsSupportedAttributes'][ $block_type ] ) ) {
 			continue;
@@ -66,13 +60,8 @@ function gutenberg_block_bindings_remove_inner_blocks_from_editor( $settings ) {
 add_filter( 'block_editor_settings_all', 'gutenberg_block_bindings_remove_inner_blocks_from_editor' );
 
 /**
- * Determines whether the value of a block bindings source supplies inner
- * blocks.
- *
- * Serialized block markup supplies them, and an empty string supplies none.
- * Markup supplies them when the first block delimiter the block parser finds,
- * after any whitespace, opens a block. Any other value, like the plain text of
- * a field, leaves the block with its own inner blocks.
+ * Determines whether a source value supplies inner blocks: an empty string, or
+ * markup whose first block delimiter, after any whitespace, opens a block.
  *
  * @since 7.3.0
  *
@@ -98,22 +87,16 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 }
 
 /**
- * Stops tracking a block whose supplied inner blocks were rendering, once the
- * block itself has rendered.
+ * Stops tracking a bound block, and the ones rendering inside it, once it has
+ * rendered.
  *
- * The blocks still rendering inside it, if any, stopped with it, so they are
- * forgotten along with it.
- *
- * A block that throws while it renders never reaches this filter, so it stays
- * tracked. If something catches the exception and goes on rendering, every
- * bound block after it counts as nested for the rest of the page load: the
- * same source call keeps its own inner blocks, and once the budget is spent, so
- * does every other bound block on the page. Nothing loops or renders
- * unsanitized because of it. No hook runs after a block throws.
+ * A block that throws never reaches this filter and stays tracked. If something
+ * catches the exception, later bound blocks count as nested for the rest of the
+ * page load. Nothing loops or renders unsanitized because of it.
  *
  * @since 7.3.0
  *
- * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their block bindings source calls.
+ * @global array[] $gutenberg_block_bindings_rendering_inner_blocks The bound blocks whose supplied inner blocks are rendering, with their source calls.
  *
  * @param string   $block_content The rendered block.
  * @param array    $parsed_block  The parsed block.
@@ -133,13 +116,10 @@ function gutenberg_block_bindings_forget_rendered_inner_blocks( $block_content, 
 add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_blocks', 10, 3 );
 
 /**
- * Parses the inner blocks a block bindings source supplies.
+ * Parses the inner blocks a source supplies.
  *
- * The markup never went through the filters that sanitize post content on
- * save, and the user who supplied it may not be allowed unfiltered HTML, so by
- * default it is sanitized as on save, attributes of its blocks included. Its
- * embeds are expanded as the embeds of the content were, before its blocks
- * render.
+ * The markup never went through the sanitizing on save, so it is sanitized with
+ * `wp_kses_post()`. Embeds expand as in post content.
  *
  * @since 7.3.0
  *
@@ -155,18 +135,9 @@ function gutenberg_block_bindings_parse_bound_inner_blocks( $markup, $source_nam
 	global $wp_embed;
 
 	/**
-	 * Filters whether the inner blocks a block bindings source supplies are
-	 * sanitized before they render.
-	 *
-	 * By default the markup is sanitized as the post content of a user without
-	 * the `unfiltered_html` capability, since the user who supplied it is
-	 * unknown: `wp_kses_post()` removes the HTML that user may not publish, in
-	 * the attributes of the blocks included. A source whose markup comes from
-	 * trusted code, not from users, may keep it as supplied. Custom CSS is
-	 * removed from the blocks either way.
-	 *
-	 * Sanitizing keeps the block delimiters that `serialize_blocks()` writes,
-	 * which escapes the characters `wp_kses_post()` rewrites inside comments.
+	 * Filters whether the inner blocks a source supplies are sanitized with
+	 * `wp_kses_post()`. A source whose markup comes from code, not from users,
+	 * may return false. Custom CSS is removed either way.
 	 *
 	 * @since 7.3.0
 	 *
@@ -183,21 +154,19 @@ function gutenberg_block_bindings_parse_bound_inner_blocks( $markup, $source_nam
 		$markup = $wp_embed->autoembed( $markup );
 	}
 
-	return gutenberg_block_bindings_prepare_bound_inner_blocks( parse_blocks( $markup ) );
+	return gutenberg_block_bindings_strip_custom_css( parse_blocks( $markup ) );
 }
 
 /**
- * Prepares the blocks a source supplies, and their inner blocks, to render.
- *
- * Removes their custom CSS, which only users who can edit CSS may add:
- * whoever supplied the value is unknown.
+ * Removes the custom CSS of the supplied blocks and their inner blocks. Only
+ * users who can edit CSS may add it, and the author of the value is unknown.
  *
  * @since 7.3.0
  *
  * @param array[] $blocks The parsed blocks.
  * @return array[] The parsed blocks.
  */
-function gutenberg_block_bindings_prepare_bound_inner_blocks( $blocks ) {
+function gutenberg_block_bindings_strip_custom_css( $blocks ) {
 	foreach ( $blocks as &$block ) {
 		if ( isset( $block['attrs']['style'] ) ) {
 			$block['attrs']['style'] = gutenberg_strip_custom_css_from_style_array( $block['attrs']['style'] );
@@ -205,69 +174,24 @@ function gutenberg_block_bindings_prepare_bound_inner_blocks( $blocks ) {
 				unset( $block['attrs']['style'] );
 			}
 		}
-
-		$block['innerBlocks'] = gutenberg_block_bindings_prepare_bound_inner_blocks( $block['innerBlocks'] );
+		$block['innerBlocks'] = gutenberg_block_bindings_strip_custom_css( $block['innerBlocks'] );
 	}
 	return $blocks;
 }
 
 /**
- * Determines whether the bound block accepts the top-level blocks a source
- * supplies.
+ * Returns the inner content of a block with slots for the given number of inner
+ * blocks.
  *
- * A block fails when the `allowedBlocks` of the bound block's type or
- * attributes leaves it out, or when its own `parent` or `ancestor` leaves out
- * the bound block. HTML outside any block counts as a Classic block
- * (`core/freeform`), unless it is only whitespace. Inner blocks of the
- * supplied blocks are not checked.
- *
- * @since 7.3.0
- *
- * @param array[]  $blocks         The parsed blocks.
- * @param WP_Block $block_instance The bound block.
- * @return bool Whether every block is allowed.
- */
-function gutenberg_block_bindings_are_inner_blocks_allowed( $blocks, $block_instance ) {
-	$allowed_lists = array(
-		$block_instance->block_type->allowed_blocks ?? null,
-		$block_instance->attributes['allowedBlocks'] ?? null,
-	);
-	foreach ( $blocks as $block ) {
-		$block_name = $block['blockName'] ?? 'core/freeform';
-		if ( null === $block['blockName'] && '' === trim( $block['innerHTML'] ) ) {
-			continue;
-		}
-		foreach ( $allowed_lists as $allowed_blocks ) {
-			if ( is_array( $allowed_blocks ) && ! in_array( $block_name, $allowed_blocks, true ) ) {
-				return false;
-			}
-		}
-		$block_type = WP_Block_Type_Registry::get_instance()->get_registered( $block_name );
-		if ( ! $block_type ) {
-			continue;
-		}
-		foreach ( array( $block_type->parent, $block_type->ancestor ) as $allowed_parents ) {
-			if ( is_array( $allowed_parents ) && ! in_array( $block_instance->name, $allowed_parents, true ) ) {
-				return false;
-			}
-		}
-	}
-	return true;
-}
-
-/**
- * Returns the inner content of a block with slots for the given number of
- * inner blocks.
- *
- * The slots replace the block's own inner blocks and the HTML between them. A
- * block without inner blocks gets them before the closing tag of the element
- * that wraps its content.
+ * The slots replace the fallback inner blocks and the HTML between them. A block
+ * without any gets them before the closing tag of its wrapper, the last
+ * top-level element of its markup.
  *
  * @since 7.3.0
  *
  * @param array $inner_content The inner content of the block.
  * @param int   $count         The number of inner blocks.
- * @return array|null The inner content, or null if there's no element to put
+ * @return array|null The inner content, or null if there's no wrapper to put
  *                    the inner blocks in.
  */
 function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, $count ) {
@@ -278,133 +202,55 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 	$slots     = array_fill( 0, $count, null );
 	$own_slots = array_keys( $inner_content, null, true );
 	if ( $own_slots ) {
-		$before_first_slot = array_slice( $inner_content, 0, $own_slots[0] );
-		$after_last_slot   = array_slice( $inner_content, end( $own_slots ) + 1 );
-		return array_merge( $before_first_slot, $slots, $after_last_slot );
+		return array_merge( array_slice( $inner_content, 0, $own_slots[0] ), $slots, array_slice( $inner_content, end( $own_slots ) + 1 ) );
 	}
 
-	$wrapper_parts = gutenberg_block_bindings_split_at_wrapper_closer( implode( '', $inner_content ) );
-	if ( null === $wrapper_parts ) {
-		return null;
-	}
-	return array_merge( array( $wrapper_parts[0] ), $slots, array( $wrapper_parts[1] ) );
-}
-
-/**
- * Splits the HTML of the element that wraps a block's content before the
- * element's closing tag.
- *
- * The wrapper is the last element of the HTML. When all it holds is the inner
- * container of a Group block saved before WordPress 5.8, the split happens
- * before the closing tag of the container, where the block's own inner blocks
- * would be.
- *
- * @since 7.3.0
- *
- * @param string $html The HTML of the wrapper element.
- * @return string[]|null The HTML before the closing tag and the HTML from it,
- *                       or null if the HTML has no wrapper element to split.
- */
-function gutenberg_block_bindings_split_at_wrapper_closer( $html ) {
-	$processor = WP_HTML_Processor::create_fragment( $html );
+	$processor = WP_HTML_Processor::create_fragment( implode( '', $inner_content ) );
 	if ( null === $processor ) {
 		return null;
 	}
-
-	$tokens = array();
-	while ( $processor->next_token() ) {
-		$is_opener = '#tag' === $processor->get_token_type() && ! $processor->is_tag_closer();
-		$tokens[]  = array(
-			'html'               => $processor->serialize_token(),
-			'depth'              => $processor->get_current_depth(),
-			'is_opener'          => $is_opener,
-			'is_closer'          => '#tag' === $processor->get_token_type() && $processor->is_tag_closer(),
-			'is_inner_container' => $is_opener && $processor->has_class( 'wp-block-group__inner-container' ),
-			'is_whitespace'      => '#text' === $processor->get_token_type() && '' === trim( $processor->get_modifiable_text() ),
-		);
-	}
-	if ( null !== $processor->get_last_error() || $processor->paused_at_incomplete_token() ) {
-		return null;
-	}
-
+	$tokens        = array();
 	$wrapper_depth = null;
-	foreach ( $tokens as $token ) {
-		if ( $token['is_opener'] ) {
-			$wrapper_depth = $token['depth'];
-			break;
+	$closer_index  = null;
+	while ( $processor->next_token() ) {
+		$tokens[] = $processor->serialize_token();
+		if ( '#tag' !== $processor->get_token_type() ) {
+			continue;
+		}
+		if ( null === $wrapper_depth && ! $processor->is_tag_closer() ) {
+			$wrapper_depth = $processor->get_current_depth();
+		} elseif ( $processor->is_tag_closer() && $processor->get_current_depth() === $wrapper_depth - 1 ) {
+			$closer_index = count( $tokens ) - 1;
 		}
 	}
-	if ( null === $wrapper_depth ) {
+	if ( null === $closer_index || null !== $processor->get_last_error() || $processor->paused_at_incomplete_token() ) {
 		return null;
 	}
 
-	$closer_index = null;
-	foreach ( $tokens as $index => $token ) {
-		if ( $token['is_closer'] && $token['depth'] === $wrapper_depth - 1 ) {
-			$closer_index = $index;
-		}
-	}
-	if ( null === $closer_index ) {
-		return null;
-	}
-
-	$index = $closer_index;
-	while ( ! $tokens[ $index ]['is_opener'] || $tokens[ $index ]['depth'] !== $wrapper_depth ) {
-		--$index;
-	}
-	do {
-		++$index;
-	} while ( $index < $closer_index && $tokens[ $index ]['is_whitespace'] );
-
-	$split_index = $closer_index;
-	if ( $index < $closer_index && $tokens[ $index ]['is_inner_container'] ) {
-		while ( $index < $closer_index && ! ( $tokens[ $index ]['is_closer'] && $tokens[ $index ]['depth'] === $wrapper_depth ) ) {
-			++$index;
-		}
-		$after_container = array_slice( $tokens, $index + 1, max( 0, $closer_index - $index - 1 ) );
-		if ( $index < $closer_index && ! in_array( false, array_column( $after_container, 'is_whitespace' ), true ) ) {
-			$split_index = $index;
-		}
-	}
-
-	$before = implode( '', array_column( array_slice( $tokens, 0, $split_index ), 'html' ) );
-	$after  = implode( '', array_column( array_slice( $tokens, $split_index ), 'html' ) );
-	return array( $before, $after );
+	$before = implode( '', array_slice( $tokens, 0, $closer_index ) );
+	$after  = implode( '', array_slice( $tokens, $closer_index ) );
+	return array_merge( array( $before ), $slots, array( $after ) );
 }
 
 /**
- * Replaces the inner blocks of a block with the ones its source supplies,
- * before the block renders them.
+ * Replaces the inner blocks of a bound block with the ones its source supplies.
  *
- * Runs on the value that `WP_Block::process_block_bindings()` resolves for
- * `innerBlocks`, after the other filters of the value, and returns null so
- * that it never becomes an attribute. Only a binding in the block's own
- * metadata replaces them, not the one the `__default` binding expands to.
+ * Runs last on the value `WP_Block::process_block_bindings()` resolves for
+ * `innerBlocks`, and returns null so it never becomes an attribute. Only the
+ * block's own binding counts, not the one `__default` expands to.
  *
- * Not while the inner blocks the source supplied for the same block bindings
- * source call render: the block then keeps its own inner blocks. A block
- * bindings source call is the source, the arguments of the binding, the
- * context the source uses, and the name and attributes of the block. Its keys
- * are sorted, so two calls that differ only in the order of their keys are the
- * same call. This way sources whose values bind each other's, directly or
- * through content that loads as it renders, like the menu of a Navigation
- * block, can't render forever. Bindings that ask a source something else
- * still resolve, inside supplied inner blocks too.
- *
- * Nor when the block doesn't accept one of the top-level supplied blocks: it
- * then keeps its own inner blocks.
- *
- * Only within a budget, though: whoever writes a value writes the arguments of
- * the bindings inside it, and a value whose bindings ask for it again with
- * other arguments would otherwise render once for every order they can nest
- * in. The budget counts every bound block that gets inner blocks inside the
- * ones supplied to the outermost bound block, at any depth. Once it is spent,
- * a bound block inside supplied inner blocks keeps its own.
+ * The block renders its fallback inner blocks when the inner blocks supplied
+ * for the same source call are rendering, so sources that supply each other's
+ * markup can't loop forever. A source call is the source, the arguments of the
+ * binding, the context the source uses, and the name and attributes of the
+ * block, with its keys sorted. Other nested bindings resolve, up to 100 bound
+ * blocks inside the outermost one, since a value could otherwise ask for itself
+ * again with other arguments in every order.
  *
  * @since 7.3.0
  *
- * @global array[] $gutenberg_block_bindings_rendering_inner_blocks    The bound blocks whose supplied inner blocks are rendering, with their block bindings source calls.
- * @global int     $gutenberg_block_bindings_inner_blocks_budget_spent How many bound blocks got inner blocks from a source inside the ones supplied to the outermost bound block rendering.
+ * @global array[] $gutenberg_block_bindings_rendering_inner_blocks    The bound blocks whose supplied inner blocks are rendering, with their source calls.
+ * @global int     $gutenberg_block_bindings_inner_blocks_budget_spent How many bound blocks got inner blocks inside the outermost one.
  *
  * @param mixed    $value          The value of the source.
  * @param string   $source_name    The name of the source.
@@ -441,31 +287,11 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 	}
 
 	$is_nested = ! empty( $gutenberg_block_bindings_rendering_inner_blocks );
-	if ( $is_nested ) {
-		/**
-		 * Filters the inner blocks bindings budget: how many bound blocks may
-		 * get inner blocks from a source inside the inner blocks a source
-		 * supplied to one bound block.
-		 *
-		 * The budget counts bound blocks at every depth below that block, and
-		 * siblings alike, rather than levels of nesting. It keeps a value from
-		 * rendering without bound through bindings that ask for it again with
-		 * other arguments or context.
-		 *
-		 * @since 7.3.0
-		 *
-		 * @param int $budget The number of bound blocks. Default 100.
-		 */
-		$budget = (int) apply_filters( 'block_bindings_inner_blocks_budget', 100 );
-		if ( (int) $gutenberg_block_bindings_inner_blocks_budget_spent >= $budget ) {
-			return null;
-		}
-	}
-
-	$blocks = gutenberg_block_bindings_parse_bound_inner_blocks( $value, $source_name, $source_args, $block_instance );
-	if ( ! gutenberg_block_bindings_are_inner_blocks_allowed( $blocks, $block_instance ) ) {
+	if ( $is_nested && (int) $gutenberg_block_bindings_inner_blocks_budget_spent >= 100 ) {
 		return null;
 	}
+
+	$blocks        = gutenberg_block_bindings_parse_bound_inner_blocks( $value, $source_name, $source_args, $block_instance );
 	$inner_content = gutenberg_block_bindings_get_inner_content_with_slots( $block_instance->parsed_block['innerContent'] ?? null, count( $blocks ) );
 	if ( null === $inner_content ) {
 		return null;
