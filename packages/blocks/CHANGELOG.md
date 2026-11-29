@@ -16,6 +16,7 @@
 -   `BlockVariation`: Type `attributes` as `Partial< Attributes >` ([#87551](https://github.com/WordPress/gutenberg/pull/87551)).
 -   `BlockExampleInnerBlock`: Type `attributes` as `Record< string, unknown >` instead of the `BlockType` attribute schema ([#87585](https://github.com/WordPress/gutenberg/pull/87585)).
 -   `SpacingProps`: Accept `AxialDirection[]` for `margin` and `padding` ([#87596](https://github.com/WordPress/gutenberg/pull/87596)).
+-   `BlockExampleInnerBlock`: Make `attributes` optional ([#87616](https://github.com/WordPress/gutenberg/pull/87616)).
 -   `BlockDeprecation`: Make `save` optional for dynamic block deprecations ([#87600](https://github.com/WordPress/gutenberg/pull/87600)).
 
 ### Internal
