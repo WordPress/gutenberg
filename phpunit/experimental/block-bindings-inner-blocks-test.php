@@ -548,6 +548,22 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'One', $output );
 	}
 
+	public function test_value_is_skipped_when_the_markup_is_not_supported_by_the_html_api() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$markup      = '<div class="wp-block-group"></div><table><div>Tail</div></table>';
+		$output      = render_block(
+			array(
+				'blockName'    => 'core/group',
+				'attrs'        => array( 'metadata' => array( 'bindings' => array( 'innerBlocks' => array( 'source' => self::SOURCE ) ) ) ),
+				'innerBlocks'  => array(),
+				'innerHTML'    => $markup,
+				'innerContent' => array( $markup ),
+			)
+		);
+		$this->assertStringContainsString( '<div>Tail</div></table>', $output );
+		$this->assertStringNotContainsString( 'One', $output );
+	}
+
 	public function test_value_replaces_the_inner_blocks_of_a_block_that_adds_inner_blocks_bindings() {
 		register_block_type( 'test/host' );
 		$add_inner_blocks = static function ( $supported_attributes, $block_type ) {
