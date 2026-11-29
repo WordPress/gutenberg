@@ -1,4 +1,5 @@
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { CommentReplyLinkAttributes } from './types';
 
 const v1 = {
 	attributes: {
@@ -12,6 +13,11 @@ const v1 = {
 		color: {
 			gradients: true,
 			link: true,
+			text: false,
+		},
+		spacing: {
+			margin: true,
+			padding: true,
 		},
 		typography: {
 			fontSize: true,
@@ -29,16 +35,13 @@ const v1 = {
 			width: true,
 			style: true,
 		},
-		spacing: {
-			padding: [ 'horizontal', 'vertical' ],
-		},
 		html: false,
 	},
 	save() {
 		return null;
 	},
 	migrate: migrateTextAlign,
-	isEligible( attributes ) {
+	isEligible( attributes: CommentReplyLinkAttributes ) {
 		return (
 			!! attributes.textAlign ||
 			!! attributes.className?.match(
