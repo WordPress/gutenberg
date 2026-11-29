@@ -205,10 +205,7 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 		return array_merge( array_slice( $inner_content, 0, $own_slots[0] ), $slots, array_slice( $inner_content, end( $own_slots ) + 1 ) );
 	}
 
-	$processor = WP_HTML_Processor::create_fragment( implode( '', $inner_content ) );
-	if ( null === $processor ) {
-		return null;
-	}
+	$processor     = WP_HTML_Processor::create_fragment( implode( '', $inner_content ) );
 	$tokens        = array();
 	$wrapper_depth = null;
 	$closer_index  = null;
