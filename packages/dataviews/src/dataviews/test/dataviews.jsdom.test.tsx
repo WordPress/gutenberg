@@ -1162,10 +1162,14 @@ describe( 'DataViews component', () => {
 				/>
 			);
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 0 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
 			).not.toHaveAttribute( 'data-disabled' );
 			expect(
-				screen.getByRole( 'checkbox', { name: data[ 1 ].title } )
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 1 ].title }`,
+				} )
 			).toHaveAttribute( 'data-disabled' );
 		} );
 
