@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   Paste handling: paste block markup copied from code editors such as VS Code as blocks, instead of as escaped code ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
+-   Paste handling: paste block markup copied from code editors such as VS Code as blocks, instead of as escaped code ([#87628](https://github.com/WordPress/gutenberg/pull/87628)).
 
 ## 17.1.0 (2026-11-04)
 
