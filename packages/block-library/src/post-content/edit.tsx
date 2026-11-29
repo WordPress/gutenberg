@@ -295,7 +295,6 @@ export default function PostContentEdit( {
 						context={ context }
 						parentLayout={ parentLayout }
 						layoutClassNames={ layoutClassNames }
-						tagName={ tagName as TagNameType }
 					/>
 				) : (
 					<Placeholder layoutClassNames={ layoutClassNames } />
