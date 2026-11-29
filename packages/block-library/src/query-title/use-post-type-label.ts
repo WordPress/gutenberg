@@ -21,12 +21,11 @@ export function usePostTypeLabel( contextPostType?: string ) {
 		( select ) => {
 			const { getPostType } = select( coreStore );
 			const postTypeSlug = contextPostType || currentPostType;
-			const postType = getPostType( postTypeSlug! ) as
-				{ labels?: { singular_name?: string } } | undefined;
+			const postType = getPostType( postTypeSlug! );
 
 			// Return the singular name of the post type
 			return {
-				postTypeLabel: postType ? postType.labels?.singular_name : '',
+				postTypeLabel: postType ? postType.labels.singular_name : '',
 			};
 		},
 		[ contextPostType, currentPostType ]

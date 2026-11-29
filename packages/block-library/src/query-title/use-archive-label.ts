@@ -8,7 +8,6 @@ export function useArchiveLabel() {
 		// declaring @wordpress/editor as a dependency, we must access its
 		// store by string.
 		// The solution here is to split WP specific blocks from generic blocks.
-
 		const { getCurrentPostId, getCurrentPostType, getCurrentTemplateId } =
 			// eslint-disable-next-line @wordpress/data-no-store-string-literals
 			select( 'core/editor' ) as {
@@ -72,10 +71,8 @@ export function useArchiveLabel() {
 			let archiveTypeLabel: string | undefined;
 			let archiveNameLabel: string | undefined;
 			if ( taxonomy ) {
-				archiveTypeLabel = (
-					getTaxonomy( taxonomy ) as
-						{ labels?: { singular_name?: string } } | undefined
-				 )?.labels?.singular_name;
+				archiveTypeLabel =
+					getTaxonomy( taxonomy )?.labels?.singular_name;
 			}
 			if ( term ) {
 				const records = getEntityRecords< { name: string } >(
