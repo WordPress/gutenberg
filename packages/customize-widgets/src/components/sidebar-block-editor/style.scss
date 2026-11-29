@@ -6,7 +6,7 @@
 .customize-widgets-header + .block-editor-block-contextual-toolbar {
 	// Offset the customizer's sidebar padding, like the header.
 	margin-inline: -$grid-unit-15;
-	width: calc(100% + #{ $grid-unit-30 });
+	width: auto;
 }
 
 // stylelint-disable selector-class-pattern -- WordPress Customizer control class names use underscores by convention.
