@@ -15,13 +15,39 @@
  *
  * Note: The settings that are WP version specific should be handled inside the `compat` directory.
  *
- * @param array $settings Existing block editor settings.
+ * @param array                        $settings             Existing block editor settings.
+ * @param WP_Block_Editor_Context|null $block_editor_context The current block editor context.
  *
  * @return array New block editor settings.
  */
-function gutenberg_get_block_editor_settings( $settings ) {
+function gutenberg_get_block_editor_settings( $settings, $block_editor_context = null ) {
 	$global_styles = array();
-	$presets       = array(
+	$theme_styles  = get_block_editor_theme_styles();
+
+	/*
+	 * A classic theme without theme.json or editor styles has no base font in
+	 * the post editor, so add the default editor styles first. They are typed
+	 * 'theme' so that turning off "Use theme styles" still swaps the canvas to
+	 * the default editor styles alone.
+	 */
+	if (
+		$block_editor_context instanceof WP_Block_Editor_Context &&
+		'core/edit-post' === $block_editor_context->name &&
+		! wp_theme_has_theme_json() &&
+		empty( $theme_styles )
+	) {
+		foreach ( $settings['defaultEditorStyles'] ?? array() as $default_style ) {
+			$global_styles[] = array_merge(
+				$default_style,
+				array(
+					'__unstableType' => 'theme',
+					'isGlobalStyles' => false,
+				)
+			);
+		}
+	}
+
+	$presets = array(
 		array(
 			'css'            => 'variables',
 			'__unstableType' => 'presets',
@@ -69,7 +95,7 @@ function gutenberg_get_block_editor_settings( $settings ) {
 		'isGlobalStyles' => true,
 	);
 
-	$settings['styles'] = array_merge( $global_styles, get_block_editor_theme_styles() );
+	$settings['styles'] = array_merge( $global_styles, $theme_styles );
 
 	$settings['__experimentalFeatures'] = gutenberg_get_global_settings();
 	// These settings may need to be updated based on data coming from theme.json sources.
@@ -123,4 +149,4 @@ function gutenberg_get_block_editor_settings( $settings ) {
 
 	return $settings;
 }
-add_filter( 'block_editor_settings_all', 'gutenberg_get_block_editor_settings', 0 );
+add_filter( 'block_editor_settings_all', 'gutenberg_get_block_editor_settings', 0, 2 );
