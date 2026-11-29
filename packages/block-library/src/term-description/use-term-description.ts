@@ -1,4 +1,10 @@
-import { store as coreStore, useEntityProp } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	useEntityProp,
+	type Term,
+	type Updatable,
+	type WpTemplate,
+} from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 
 /**
@@ -7,16 +13,15 @@ import { useSelect } from '@wordpress/data';
  * This hook prioritizes context-provided termId and taxonomy, but falls back to
  * template-based detection when no context is available.
  *
- * @param {string|number} termId   The term ID from context
- * @param {string}        taxonomy The taxonomy name from context
+ * @param termId   The term ID from context
+ * @param taxonomy The taxonomy name from context
  */
-export function useTermDescription( termId, taxonomy ) {
-	const [ description, setDescription, fullDescription ] = useEntityProp(
-		'taxonomy',
-		taxonomy,
-		'description',
-		termId
-	);
+export function useTermDescription(
+	termId?: string | number,
+	taxonomy?: string
+) {
+	const [ description, setDescription, fullDescription ] =
+		useEntityProp< string >( 'taxonomy', taxonomy!, 'description', termId );
 
 	// Fallback approach: Parse template slug when no context is available.
 	const templateBasedData = useTemplateBasedTermData();
@@ -27,7 +32,10 @@ export function useTermDescription( termId, taxonomy ) {
 		hasContext,
 		setDescription,
 		termDescription: hasContext
-			? fullDescription?.rendered || description || ''
+			? ( fullDescription as { rendered?: string } | undefined )
+					?.rendered ||
+				description ||
+				''
 			: templateBasedData,
 	};
 }
@@ -40,20 +48,26 @@ export function useTermDescription( termId, taxonomy ) {
 function useTemplateBasedTermData() {
 	const templateSlug = useSelect( ( select ) => {
 		// Access core/editor by string to avoid @wordpress/editor dependency.
-		// eslint-disable-next-line @wordpress/data-no-store-string-literals
 		const { getCurrentPostId, getCurrentPostType, getCurrentTemplateId } =
-			select( 'core/editor' );
+			// eslint-disable-next-line @wordpress/data-no-store-string-literals
+			select( 'core/editor' ) as {
+				getCurrentPostId: () => string | number | null;
+				getCurrentPostType: () => string | null;
+				getCurrentTemplateId: () => string | null;
+			};
 		const currentPostType = getCurrentPostType();
 		const templateId =
 			getCurrentTemplateId() ||
 			( currentPostType === 'wp_template' ? getCurrentPostId() : null );
 
 		return templateId
-			? select( coreStore ).getEditedEntityRecord(
-					'postType',
-					'wp_template',
-					templateId
-				)?.slug
+			? (
+					select( coreStore ).getEditedEntityRecord(
+						'postType',
+						'wp_template',
+						templateId
+					) as Updatable< WpTemplate > | undefined
+				 )?.slug
 			: null;
 	}, [] );
 
@@ -61,8 +75,8 @@ function useTemplateBasedTermData() {
 		/^(category|tag|taxonomy-([^-]+))$|^(((category|tag)|taxonomy-([^-]+))-(.+))$/
 	);
 
-	let taxonomy;
-	let termSlug;
+	let taxonomy: string | undefined;
+	let termSlug: string | undefined;
 
 	if ( taxonomyMatches ) {
 		// If it's for all taxonomies of a type (e.g., category, tag).
@@ -90,10 +104,14 @@ function useTemplateBasedTermData() {
 
 			const { getEntityRecords } = select( coreStore );
 
-			const termRecords = getEntityRecords( 'taxonomy', taxonomy, {
-				slug: termSlug,
-				per_page: 1,
-			} );
+			const termRecords = getEntityRecords< Term >(
+				'taxonomy',
+				taxonomy,
+				{
+					slug: termSlug,
+					per_page: 1,
+				}
+			);
 
 			if ( termRecords && termRecords[ 0 ] ) {
 				return termRecords[ 0 ].description || '';
