@@ -9,6 +9,7 @@ import {
 } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import {
 	store as blockEditorStore,
 	privateApis as blockEditorPrivateApis,
@@ -311,13 +312,13 @@ export function NoteThread( {
 					isKeyboardTabbingRef.current = false;
 				}
 			} }
-			onKeyDown={ ( event ) => {
+			onKeyDown={ withIgnoreIMEEvents( ( event ) => {
 				if ( event.key === 'Tab' ) {
 					isKeyboardTabbingRef.current = true;
 				} else {
 					onKeyDown( event );
 				}
-			} }
+			} ) }
 			// No `aria-label`: screen readers handle one on a list item
 			// inconsistently, so the thread is announced from its content.
 			// Keyboard users expand it through the root note's toggle; the
