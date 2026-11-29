@@ -25,7 +25,7 @@ export default function Edit( {
 					) }
 				>
 					<TextControl
-						// @ts-expect-error Bug: commentId may be undefined when rendered.
+						// @ts-expect-error Bug: `commentId` is always falsy here; the field should read `commentIdInput`.
 						value={ commentId }
 						onChange={ ( val ) =>
 							setCommentIdInput( parseInt( val ) )
