@@ -49,8 +49,8 @@
 	// pressed pill needs its own fill.
 	&[aria-pressed="true"] {
 		@media (forced-colors: active) {
-			background-color: SelectedItem;
-			color: SelectedItemText;
+			background-color: Highlight;
+			color: HighlightText;
 
 			// A resolved note's pills stay in the disabled `GrayText`.
 			&[data-disabled] {
