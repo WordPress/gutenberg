@@ -84,4 +84,13 @@ class Gutenberg_Block_Editor_Settings_Test extends WP_UnitTestCase {
 
 		$this->assertNotContains( $settings['defaultEditorStyles'][0]['css'], array_column( $settings['styles'], 'css' ) );
 	}
+
+	public function test_settings_endpoint_skips_default_editor_styles_for_classic_theme_without_editor_styles() {
+		switch_theme( 'default' );
+
+		// The /wp-block-editor/v1/settings endpoint uses the post editor's name without a post.
+		$settings = get_block_editor_settings( array(), new WP_Block_Editor_Context( array( 'name' => 'core/edit-post' ) ) );
+
+		$this->assertNotContains( $settings['defaultEditorStyles'][0]['css'], array_column( $settings['styles'], 'css' ) );
+	}
 }

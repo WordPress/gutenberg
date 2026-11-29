@@ -28,11 +28,14 @@ function gutenberg_get_block_editor_settings( $settings, $block_editor_context =
 	 * A classic theme without theme.json or editor styles has no base font in
 	 * the post editor, so add the default editor styles first. They are typed
 	 * 'theme' so that turning off "Use theme styles" still swaps the canvas to
-	 * the default editor styles alone.
+	 * the default editor styles alone. The post check leaves out the
+	 * /wp-block-editor/v1/settings endpoint, which uses the same context name
+	 * without a post.
 	 */
 	if (
 		$block_editor_context instanceof WP_Block_Editor_Context &&
 		'core/edit-post' === $block_editor_context->name &&
+		$block_editor_context->post instanceof WP_Post &&
 		! wp_theme_has_theme_json() &&
 		empty( $theme_styles )
 	) {
