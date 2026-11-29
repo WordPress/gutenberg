@@ -5354,29 +5354,8 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/term-name/deprecated.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/term-name/edit.jsx": {
+	"packages/block-library/src/term-name/edit.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/term-name/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/term-name/use-term-name.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
