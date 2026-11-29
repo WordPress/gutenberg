@@ -348,6 +348,15 @@ test.describe( 'Block Notes', () => {
 			'Resolved',
 			'Note to resolve.',
 		] );
+
+		// The "Resolved" label is not a list item of its own; the first
+		// resolved thread carries it.
+		await expect(
+			sidebar
+				.getByRole( 'list', { name: 'All notes' } )
+				.getByRole( 'listitem' )
+		).toHaveCount( 3 );
+		await expect( resolvedThread ).toContainText( 'Resolved' );
 	} );
 
 	test( 'can search and filter notes in the "All notes" sidebar', async ( {

@@ -266,7 +266,9 @@ export function Notes( {
 								justify="center"
 								gap="sm"
 								className="editor-collab-sidebar-panel__status-separator"
-								role="listitem"
+								// Not a list item, or it would count as a note. The
+								// first resolved thread carries the label instead.
+								aria-hidden="true"
 							>
 								<Text variant="heading-sm" render={ <p /> }>
 									{ __( 'Resolved' ) }
@@ -276,6 +278,11 @@ export function Notes( {
 						<NoteThread
 							note={ thread }
 							focusThreadOrAdjacent={ focusThreadOrAdjacent }
+							label={
+								index === firstResolvedIndex
+									? __( 'Resolved' )
+									: undefined
+							}
 							isSelected={ selectedNote === thread.id }
 							expandReplies={ expandReplies }
 							sidebarRef={ sidebarRef }

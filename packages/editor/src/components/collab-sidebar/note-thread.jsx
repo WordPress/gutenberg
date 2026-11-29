@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { useContext, useEffect, useRef, useState } from '@wordpress/element';
 import { Button } from '@wordpress/components';
-import { Stack } from '@wordpress/ui';
+import { Stack, VisuallyHidden } from '@wordpress/ui';
 import {
 	useDebounce,
 	useEvent,
@@ -80,6 +80,7 @@ function NoteReply( { note, onEditNote, onAddReply, onCancel } ) {
 
 export function NoteThread( {
 	note,
+	label,
 	focusThreadOrAdjacent,
 	isSelected,
 	expandReplies = false,
@@ -332,6 +333,7 @@ export function NoteThread( {
 			// leaves the thread, which deselects it.
 			tabIndex={ -1 }
 		>
+			{ label && <VisuallyHidden>{ label }</VisuallyHidden> }
 			{ ! note.blockClientId && (
 				<p className="editor-collab-sidebar-panel__deleted-block-notice">
 					{ __( 'Original block deleted.' ) }
