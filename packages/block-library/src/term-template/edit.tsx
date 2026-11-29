@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import { ToolbarGroup } from '@wordpress/components';
 import { list, grid } from '@wordpress/icons';
@@ -12,7 +13,13 @@ import {
 	useInnerBlocksProps,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { useEntityRecords } from '@wordpress/core-data';
+import { useEntityRecords, type Term } from '@wordpress/core-data';
+import type {
+	TermTemplateAttributes,
+	TermTemplateBlockContext,
+	TermTemplateBlockPreviewProps,
+	TermTemplateInnerBlocksProps,
+} from './types';
 
 // The Term Template's layout attribute arranges the term items, not the
 // blocks of the template, which always stack vertically inside each term
@@ -20,7 +27,9 @@ import { useEntityRecords } from '@wordpress/core-data';
 // grid controls) doesn't follow the term items' grid.
 const INNER_BLOCKS_LAYOUT = { type: 'default' };
 
-function TermTemplateInnerBlocks( { classList } ) {
+function TermTemplateInnerBlocks( {
+	classList,
+}: TermTemplateInnerBlocksProps ) {
 	const innerBlocksProps = useInnerBlocksProps(
 		{ className: clsx( 'wp-block-term', classList ) },
 		{
@@ -37,7 +46,7 @@ function TermTemplateBlockPreview( {
 	classList,
 	isHidden,
 	setActiveBlockContextId,
-} ) {
+}: TermTemplateBlockPreviewProps ) {
 	const blockPreviewProps = useBlockPreview( {
 		blocks,
 		props: {
@@ -69,6 +78,9 @@ function TermTemplateBlockPreview( {
 // Prevent re-rendering of the block preview when the terms data changes.
 const MemoizedTermTemplateBlockPreview = memo( TermTemplateBlockPreview );
 
+/**
+ * The Term Template block's edit component.
+ */
 export default function TermTemplateEdit( {
 	clientId,
 	attributes: { layout },
@@ -85,11 +97,16 @@ export default function TermTemplateEdit( {
 		} = {},
 	},
 	__unstableLayoutClassNames,
+}: BlockEditProps< TermTemplateAttributes > & {
+	context: TermTemplateBlockContext;
+	__unstableLayoutClassNames?: string;
 } ) {
 	const { type: layoutType, columnCount = 3 } = layout || {};
-	const [ activeBlockContextId, setActiveBlockContextId ] = useState();
+	const [ activeBlockContextId, setActiveBlockContextId ] = useState<
+		number | undefined
+	>();
 
-	const queryArgs = {
+	const queryArgs: Record< string, unknown > = {
 		hide_empty: hideEmpty,
 		order,
 		orderby: orderBy,
@@ -112,9 +129,9 @@ export default function TermTemplateEdit( {
 		queryArgs.order = 'asc';
 	}
 
-	const { records: terms } = useEntityRecords(
+	const { records: terms } = useEntityRecords< Term >(
 		'taxonomy',
-		taxonomy,
+		taxonomy!,
 		queryArgs
 	);
 
@@ -150,7 +167,10 @@ export default function TermTemplateEdit( {
 		return <p { ...blockProps }> { __( 'No terms found.' ) }</p>;
 	}
 
-	const setDisplayLayout = ( newDisplayLayout ) =>
+	const setDisplayLayout = ( newDisplayLayout: {
+		type: string;
+		columnCount?: number;
+	} ) =>
 		setAttributes( ( prevAttributes ) => ( {
 			layout: { ...prevAttributes.layout, ...newDisplayLayout },
 		} ) );
