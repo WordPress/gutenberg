@@ -18,9 +18,7 @@ const TEMPLATE: TemplateItem[] = [
 	[ 'core/comment-edit-link' ],
 ];
 
-export const settings: BlockModule[ 'settings' ] & {
-	template: TemplateItem[];
-} = {
+export const settings: BlockModule[ 'settings' ] = {
 	icon,
 	template: TEMPLATE,
 	edit,
