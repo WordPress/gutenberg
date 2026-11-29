@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import {
 	useBlockProps,
@@ -13,13 +14,14 @@ import {
 } from '@wordpress/components';
 import clsx from 'clsx';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { AccordionItemAttributes } from './types';
 
 export default function Edit( {
 	attributes,
 	clientId,
 	setAttributes,
 	isSelected: isSingleSelected,
-} ) {
+}: BlockEditProps< AccordionItemAttributes > ) {
 	const { openByDefault } = attributes;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const { isSelected } = useSelect(

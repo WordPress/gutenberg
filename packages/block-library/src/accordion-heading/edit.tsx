@@ -1,3 +1,5 @@
+import type { CSSProperties } from 'react';
+import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
@@ -10,15 +12,26 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useDispatch } from '@wordpress/data';
+import type {
+	AccordionHeadingAttributes,
+	AccordionHeadingBlockContext,
+} from './types';
 
-export default function Edit( { attributes, setAttributes, context } ) {
+export default function Edit( {
+	attributes,
+	setAttributes,
+	context,
+}: BlockEditProps< AccordionHeadingAttributes > & {
+	context: AccordionHeadingBlockContext;
+} ) {
 	const { title } = attributes;
 	const {
 		'core/accordion-icon-position': iconPosition,
 		'core/accordion-show-icon': showIcon,
 		'core/accordion-heading-level': headingLevel,
 	} = context;
-	const TagName = 'h' + headingLevel;
+	const TagName = ( 'h' + headingLevel ) as
+		'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 
@@ -41,7 +54,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 	const [ fluidTypographySettings, layout ] = useSettings(
 		'typography.fluid',
 		'layout'
-	);
+	) as [ boolean | undefined, { wideSize?: string } | undefined ];
 	const typographyProps = useTypographyProps( attributes, {
 		typography: {
 			fluid: fluidTypographySettings,
@@ -65,7 +78,7 @@ export default function Edit( { attributes, setAttributes, context } ) {
 			<button
 				className="wp-block-accordion-heading__toggle"
 				style={ spacingProps.style }
-				tabIndex="-1"
+				tabIndex={ -1 }
 			>
 				{ showIcon && iconPosition === 'left' && (
 					<span
@@ -86,10 +99,13 @@ export default function Edit( { attributes, setAttributes, context } ) {
 					}
 					placeholder={ __( 'Accordion title' ) }
 					className="wp-block-accordion-heading__toggle-title"
-					style={ {
-						letterSpacing: typographyProps.style.letterSpacing,
-						textDecoration: typographyProps.style.textDecoration,
-					} }
+					style={
+						{
+							letterSpacing: typographyProps.style.letterSpacing,
+							textDecoration:
+								typographyProps.style.textDecoration,
+						} as CSSProperties
+					}
 				/>
 				{ showIcon && iconPosition === 'right' && (
 					<span

@@ -1,3 +1,5 @@
+import type { ReactElement } from 'react';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { useBlockProps, BlockControls } from '@wordpress/block-editor';
 import { ToolbarDropdownMenu } from '@wordpress/components';
@@ -9,8 +11,21 @@ import {
 	numberInAngleBrackets,
 } from './icons';
 import { useTermCount } from './use-term-count';
+import type {
+	BracketType,
+	TermCountAttributes,
+	TermCountBlockContext,
+} from './types';
 
-const BRACKET_TYPES = {
+const BRACKET_TYPES: Record<
+	BracketType,
+	{
+		label: string;
+		icon: ReactElement;
+		before?: string;
+		after?: string;
+	}
+> = {
 	none: { label: __( 'No brackets' ), icon: bareNumber },
 	round: {
 		label: __( 'Round brackets' ),
@@ -42,6 +57,8 @@ export default function TermCountEdit( {
 	attributes,
 	setAttributes,
 	context: { termId, taxonomy },
+}: BlockEditProps< TermCountAttributes > & {
+	context: TermCountBlockContext;
 } ) {
 	const { bracketType } = attributes;
 	const term = useTermCount( termId, taxonomy );
@@ -57,12 +74,12 @@ export default function TermCountEdit( {
 			isActive: bracketType === type,
 			icon,
 			onClick: () => {
-				setAttributes( { bracketType: type } );
+				setAttributes( { bracketType: type as BracketType } );
 			},
 		} )
 	);
 
-	const formatTermCount = ( count, type ) => {
+	const formatTermCount = ( count: string | number, type: BracketType ) => {
 		const { before = '', after = '' } = BRACKET_TYPES[ type ] || {};
 		return `${ before }${ count }${ after }`;
 	};

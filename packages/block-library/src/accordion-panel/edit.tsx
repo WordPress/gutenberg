@@ -1,11 +1,23 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	useBlockProps,
 	useInnerBlocksProps,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
+import type {
+	AccordionPanelAttributes,
+	AccordionPanelBlockContext,
+} from './types';
 
-export default function Edit( { attributes, context, clientId, isSelected } ) {
+export default function Edit( {
+	attributes,
+	context,
+	clientId,
+	isSelected,
+}: BlockEditProps< AccordionPanelAttributes > & {
+	context: AccordionPanelBlockContext;
+} ) {
 	const { allowedBlocks, templateLock } = attributes;
 	const openByDefault = context[ 'core/accordion-open-by-default' ];
 	const { hasSelection } = useSelect(
@@ -23,7 +35,7 @@ export default function Edit( { attributes, context, clientId, isSelected } ) {
 			return {
 				hasSelection:
 					isBlockSelected( rootClientId ) ||
-					hasSelectedInnerBlock( rootClientId, true ),
+					hasSelectedInnerBlock( rootClientId!, true ),
 			};
 		},
 		[ clientId, isSelected, openByDefault ]
