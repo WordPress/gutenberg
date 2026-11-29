@@ -671,7 +671,8 @@ class Tests_Notes_Locking extends WP_UnitTestCase {
 			'Expected edit_others_posts alone not to be enough to lock a product.'
 		);
 
-		$user->add_cap( 'edit_others_products' );
+		// `$user` is not the instance `wp_set_current_user()` created, so a capability added to it now would not be seen.
+		wp_get_current_user()->add_cap( 'edit_others_products' );
 		$this->assertSame( 200, $lock()->get_status(), 'Expected edit_others_products to allow the lock.' );
 
 		unregister_post_type( 'gutenberg_product' );
