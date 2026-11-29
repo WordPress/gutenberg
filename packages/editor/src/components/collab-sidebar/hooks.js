@@ -57,7 +57,6 @@ import { getThreadLayout } from './utils/layout';
 import {
 	getLatestNoteActivity,
 	getUnseenNoteIds,
-	hasUnseenNoteActivity,
 	setNotesLastSeen,
 } from './utils/unseen';
 
@@ -267,20 +266,20 @@ export function useUnseenNotes( { postId, notes, flaggedNotes } ) {
 		() => ( notes ?? [] ).filter( ( thread ) => thread.status === 'hold' ),
 		[ notes ]
 	);
-	const hasUnseenNotes = useMemo(
-		() => hasUnseenNoteActivity( openNotes, lastSeen, currentUserId ),
+	const unseenIds = useMemo(
+		() => getUnseenNoteIds( openNotes, lastSeen, currentUserId ),
 		[ openNotes, lastSeen, currentUserId ]
 	);
+	const hasUnseenNotes = unseenIds.length > 0;
 
 	// Collects the unseen threads before `lastSeen` advances past them.
 	useEffect( () => {
-		const ids = getUnseenNoteIds( openNotes, lastSeen, currentUserId );
 		setFlaggedNoteIds( ( current ) =>
-			ids.every( ( id ) => current.has( id ) )
+			unseenIds.every( ( id ) => current.has( id ) )
 				? current
-				: new Set( [ ...current, ...ids ] )
+				: new Set( [ ...current, ...unseenIds ] )
 		);
-	}, [ openNotes, lastSeen, currentUserId, setFlaggedNoteIds ] );
+	}, [ unseenIds, setFlaggedNoteIds ] );
 	// A flagged thread loses its dot once it's resolved or deleted.
 	const unseenNoteIds = useMemo(
 		() =>
