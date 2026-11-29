@@ -27,7 +27,7 @@ export default function QueryTotalEdit( {
 
 	const buttonPositionControls = [
 		{
-			role: 'menuitemradio' as const,
+			role: 'menuitemradio',
 			title: __( 'Total results' ),
 			isActive: displayType === 'total-results',
 			icon: resultsFound,
@@ -36,7 +36,7 @@ export default function QueryTotalEdit( {
 			},
 		},
 		{
-			role: 'menuitemradio' as const,
+			role: 'menuitemradio',
 			title: __( 'Range display' ),
 			isActive: displayType === 'range-display',
 			icon: displayingResults,
