@@ -13,6 +13,11 @@ const require = createRequire( import.meta.url );
 
 const ES5_BLOCK = path.join( ROOT, 'example-static-es5' );
 const STATIC_BLOCK = path.join( ROOT, 'example-static' );
+/*
+ * Scaffolded inside this workspace, so `tsc` resolves `@wordpress/*` types to
+ * the local packages declared in its `devDependencies`.
+ */
+const TYPESCRIPT_BLOCK = path.join( __dirname, 'example-typescript' );
 
 /*
  * `npm` is a `.cmd` shim on Windows that only resolves through the shell. Only
@@ -82,6 +87,7 @@ const WP_CREATE_BLOCK = resolveBin(
 	'wp-create-block'
 );
 const WP_SCRIPTS = resolveBin( '@wordpress/scripts', 'wp-scripts' );
+const TSC = resolveBin( '@typescript/native', 'tsc' );
 
 /**
  * Execute `wp-create-block` and exit on failure.
@@ -94,12 +100,39 @@ function wpCreateBlock( args, options = {} ) {
 }
 
 /**
- * Execute a `wp-scripts` command inside the static block directory.
+ * Execute a `wp-scripts` command inside a block directory.
  *
+ * @param {string}    cwd  Block directory.
  * @param {...string} args Command arguments forwarded to `wp-scripts`.
  */
-function wpScripts( ...args ) {
-	run( process.execPath, [ WP_SCRIPTS, ...args ], { cwd: STATIC_BLOCK } );
+function wpScripts( cwd, ...args ) {
+	run( process.execPath, [ WP_SCRIPTS, ...args ], { cwd } );
+}
+
+/*
+ * Write an ESLint flat config that extends wp-scripts' default config but
+ * uses the monorepo's custom import resolver. Local @wordpress/* packages
+ * export paths pointing to built files (build-module/), but we haven't run
+ * a build. The custom resolver maps these to source files (src/) instead.
+ *
+ * @param {string} cwd Block directory.
+ */
+function writeESLintConfig( cwd ) {
+	const resolverPath = path.join( ROOT, 'tools/eslint/import-resolver.cjs' );
+	fs.writeFileSync(
+		path.join( cwd, 'eslint.config.cjs' ),
+		`const defaultConfig = require( '@wordpress/scripts/config/eslint.config.cjs' );
+
+module.exports = [
+	...defaultConfig,
+	{
+		settings: {
+			'import/resolver': ${ JSON.stringify( resolverPath ) },
+		},
+	},
+];
+`
+	);
 }
 
 /**
@@ -154,6 +187,7 @@ function expectFileCount( dir, label, maxDepth, expected ) {
 function cleanup() {
 	fs.rmSync( ES5_BLOCK, { recursive: true, force: true } );
 	fs.rmSync( STATIC_BLOCK, { recursive: true, force: true } );
+	fs.rmSync( TYPESCRIPT_BLOCK, { recursive: true, force: true } );
 }
 
 process.on( 'exit', cleanup );
@@ -184,34 +218,13 @@ expectFileCount(
 	7
 );
 
-/*
- * Write an ESLint flat config that extends wp-scripts' default config but
- * uses the monorepo's custom import resolver. Local @wordpress/* packages
- * export paths pointing to built files (build-module/), but we haven't run
- * a build. The custom resolver maps these to source files (src/) instead.
- */
-fs.writeFileSync(
-	path.join( STATIC_BLOCK, 'eslint.config.cjs' ),
-	`const defaultConfig = require( '@wordpress/scripts/config/eslint.config.cjs' );
-
-module.exports = [
-	...defaultConfig,
-	{
-		settings: {
-			'import/resolver': require.resolve(
-				'../tools/eslint/import-resolver.cjs'
-			),
-		},
-	},
-];
-`
-);
+writeESLintConfig( STATIC_BLOCK );
 
 status( 'Formatting files...' );
-wpScripts( 'format' );
+wpScripts( STATIC_BLOCK, 'format' );
 
 status( 'Building block...' );
-wpScripts( 'build' );
+wpScripts( STATIC_BLOCK, 'build' );
 
 status( 'Verifying build...' );
 expectFileCount(
@@ -222,14 +235,67 @@ expectFileCount(
 );
 
 status( 'Linting CSS files...' );
-wpScripts( 'lint-style' );
+wpScripts( STATIC_BLOCK, 'lint-style' );
 
 // Ensure monorepo prelint:js scripts have run (e.g., build design tokens for ESLint).
 status( 'Running prelint:js...' );
 run( 'npm', [ 'run', 'prelint:js' ], { cwd: ROOT, shell: NEEDS_SHELL } );
 
 status( 'Linting JavaScript files...' );
-wpScripts( 'lint-js' );
+wpScripts( STATIC_BLOCK, 'lint-js' );
 
 status( 'Creating a plugin zip file...' );
-wpScripts( 'plugin-zip' );
+wpScripts( STATIC_BLOCK, 'plugin-zip' );
+
+// Third test block.
+status( 'Scaffolding Example TypeScript block...' );
+wpCreateBlock( [ 'example-typescript', '--typescript', '--no-wp-scripts' ], {
+	cwd: __dirname,
+} );
+
+status( 'Verifying project...' );
+expectFileCount( TYPESCRIPT_BLOCK, 'the project root', 1, 6 );
+expectFileCount(
+	path.join( TYPESCRIPT_BLOCK, 'src' ),
+	'the `src` directory',
+	2,
+	8
+);
+
+writeESLintConfig( TYPESCRIPT_BLOCK );
+
+status( 'Formatting files...' );
+wpScripts( TYPESCRIPT_BLOCK, 'format' );
+
+status( 'Building block...' );
+wpScripts( TYPESCRIPT_BLOCK, 'build' );
+
+status( 'Verifying build...' );
+expectFileCount(
+	path.join( TYPESCRIPT_BLOCK, 'build' ),
+	'the `build` directory',
+	2,
+	9
+);
+
+status( 'Linting TypeScript files...' );
+wpScripts( TYPESCRIPT_BLOCK, 'lint-js' );
+
+// Type checking needs the declarations of the packages the block imports.
+status( 'Building types of the imported packages...' );
+run(
+	'npm',
+	[
+		'run',
+		'typecheck',
+		'--',
+		'packages/blocks/tsconfig.build.json',
+		'packages/block-editor/tsconfig.build.json',
+		'packages/i18n/tsconfig.build.json',
+		'--noCheck',
+	],
+	{ cwd: ROOT, shell: NEEDS_SHELL }
+);
+
+status( 'Type checking TypeScript files...' );
+run( process.execPath, [ TSC ], { cwd: TYPESCRIPT_BLOCK } );
