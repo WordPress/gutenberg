@@ -5,11 +5,14 @@ import { flushSync, useId, useRef, useState } from '@wordpress/element';
 import { Button, Fieldset, Stack } from '@wordpress/ui';
 import {
 	FilePickerError,
+	formatFileSize,
 	getExtension,
 	isolate,
 	SelectedFile,
 } from './selected-file';
 import { importPattern, useSnackbars } from './file-picker-preview';
+
+const MAX_FILE_SIZE = 1024 * 1024;
 
 export function FilePickerButton() {
 	const [ file, setFile ] = useState< File >();
@@ -101,6 +104,15 @@ export function FilePickerButton() {
 									);
 									return;
 								}
+								// Reading a file loads all of it, so check its
+								// size before the import reads it.
+								if ( chosen.size > MAX_FILE_SIZE ) {
+									snackbars.hide();
+									setError(
+										`Couldn’t use ${ isolate( chosen.name ) }. Choose a file up to ${ formatFileSize( MAX_FILE_SIZE ) }.`
+									);
+									return;
+								}
 								setFile( chosen );
 								setError( '' );
 								speak( `${ chosen.name } selected.` );
@@ -136,7 +148,7 @@ export function FilePickerButton() {
 						) }
 					</Stack>
 					<Fieldset.Description id={ descriptionId }>
-						A JSON file exported from another site.
+						{ `A JSON file exported from another site, up to ${ formatFileSize( MAX_FILE_SIZE ) }.` }
 					</Fieldset.Description>
 					<FilePickerError id={ errorId } message={ error } />
 				</Fieldset.Root>

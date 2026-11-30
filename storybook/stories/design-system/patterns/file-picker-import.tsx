@@ -1,8 +1,10 @@
 import { FormFileUpload } from '@wordpress/components';
 import { useId, useState } from '@wordpress/element';
 import { Button, Stack } from '@wordpress/ui';
-import { FilePickerError, isolate } from './selected-file';
+import { FilePickerError, formatFileSize, isolate } from './selected-file';
 import { importPattern, useSnackbars } from './file-picker-preview';
+
+const MAX_FILE_SIZE = 1024 * 1024;
 
 export function FilePickerImport() {
 	const [ isImporting, setIsImporting ] = useState( false );
@@ -34,9 +36,19 @@ export function FilePickerImport() {
 				onChange={ ( { currentTarget } ) => {
 					const file = currentTarget.files?.[ 0 ];
 					currentTarget.value = '';
-					if ( file ) {
-						importFile( file );
+					if ( ! file ) {
+						return;
 					}
+					// Reading a file loads all of it, so check its size before
+					// the import reads it.
+					if ( file.size > MAX_FILE_SIZE ) {
+						snackbars.hide();
+						setError(
+							`Couldn’t import ${ isolate( file.name ) }. Choose a file up to ${ formatFileSize( MAX_FILE_SIZE ) }.`
+						);
+						return;
+					}
+					importFile( file );
 				} }
 				render={ ( { openFileDialog } ) => (
 					<Button
