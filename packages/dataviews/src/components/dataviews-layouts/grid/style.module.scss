@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/mixins" as base-styles;
 @use "../../../styles/mixins" as *;
 @use "../utils/grid-items.module" as *;
 
@@ -42,7 +43,7 @@
 				inset: 0;
 				border-radius: var(--wpds-border-radius-md);
 				pointer-events: none;
-				@include outset-ring-focus;
+				@include base-styles.outset-ring__focus();
 				// Keep the focus ring inside the card.
 				outline-offset: calc(-1 * var(--wpds-border-width-focus));
 			}

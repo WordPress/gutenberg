@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/mixins" as base-styles;
 @use "../../styles/mixins" as *;
 
 .dataviews-filters__button {
@@ -136,7 +137,7 @@
 		}
 
 		&:focus-visible {
-			@include outset-ring-focus;
+			@include base-styles.outset-ring__focus();
 		}
 
 		.dataviews-filters__summary-filter-text-name {
@@ -187,7 +188,7 @@
 		}
 
 		&:focus-visible {
-			@include outset-ring-focus;
+			@include base-styles.outset-ring__focus();
 		}
 	}
 }
@@ -274,7 +275,7 @@
 		}
 
 		&:focus {
-			@include outset-ring-focus;
+			@include base-styles.outset-ring__focus();
 			border-color: var(--wpds-color-stroke-interactive-neutral);
 			box-shadow: none;
 		}

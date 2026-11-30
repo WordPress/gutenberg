@@ -26,12 +26,6 @@
 	}
 }
 
-// Focus ring drawn outside of an element.
-@mixin outset-ring-focus {
-	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
-	outline-offset: var(--wpds-border-width-focus);
-}
-
 // Focus style of links that are reset to look like plain text.
 @mixin link-reset-focus {
 	&:focus {

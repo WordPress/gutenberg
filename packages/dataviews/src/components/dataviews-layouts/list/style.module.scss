@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/mixins" as base-styles;
 @use "../../../styles/mixins" as *;
 
 // Square media (thumbnail) size per density. The compact density uses the
@@ -124,7 +125,7 @@ div.dataviews-view-list {
 				content: "";
 				inset: var(--wpds-border-width-focus);
 				border-radius: var(--wpds-border-radius-sm);
-				@include outset-ring-focus;
+				@include base-styles.outset-ring__focus();
 				// Keep the focus ring inside the item.
 				outline-offset: calc(-1 * var(--wpds-border-width-focus));
 			}
