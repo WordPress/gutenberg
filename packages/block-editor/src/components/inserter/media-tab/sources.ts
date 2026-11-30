@@ -24,7 +24,7 @@ export type MediaSourceGroup = {
 // TODO: Openverse also searches audio. An audio category for it, grouped here
 // with `openverse`, would make "Audio" and "Openverse" a combination, and the
 // same goes for the audio attached to a post. Both are left as improvements
-// for later: until then those sources show as unavailable for audio.
+// for later: until then those sources aren't offered for audio.
 const getSourceGroups = () => [
 	{
 		name: LIBRARY_SOURCE,
@@ -82,12 +82,12 @@ export function getMediaSources(
 
 /**
  * Works out what the tab browses from the media type and the source last
- * chosen. The two filters combine: the media type comes first, and a source
- * is available when it has media of that type.
+ * chosen. The two filters combine: the media type comes first, and the
+ * sources offered are the ones that have media of that type.
  *
- * Every source stays in the list whatever the media type, so the list doesn't
- * change under the reader: the ones without that type are disabled. A choice
- * that is no longer available falls back to the first one that is.
+ * A source without that type is left out, as a pattern source without
+ * patterns is in the Patterns tab, so no choice leads to an empty list. A
+ * choice that is no longer available falls back to the first one that is.
  *
  * @param sources        The sources, as `getMediaSources` returns them.
  * @param selectedType   The media type last chosen.
@@ -121,11 +121,9 @@ export function getMediaSelection(
 		) ?? sources.find( hasMediaType );
 	return {
 		mediaTypes,
-		sourceOptions: sources.map( ( candidate ) => ( {
-			name: candidate.name,
-			label: candidate.label,
-			disabled: ! hasMediaType( candidate ),
-		} ) ),
+		sourceOptions: sources
+			.filter( hasMediaType )
+			.map( ( { name, label } ) => ( { name, label } ) ),
 		source,
 		category: mediaType ? source?.categories[ mediaType ] : undefined,
 	};

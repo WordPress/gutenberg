@@ -4,8 +4,6 @@ import { Select, Stack } from '@wordpress/ui';
 export type FilterOption< Value extends string = string > = {
 	value: Value;
 	label: string;
-	/** Listed, but not available with what the other filters have selected. */
-	disabled?: boolean;
 };
 
 type FilterSelectProps< Value extends string > = {
@@ -50,11 +48,7 @@ export function FilterSelect< Value extends string = string >( {
 			/>
 			<Select.Popup width="content">
 				{ options.map( ( option ) => (
-					<Select.Item
-						key={ option.value }
-						value={ option.value }
-						disabled={ option.disabled }
-					>
+					<Select.Item key={ option.value } value={ option.value }>
 						<Select.ItemLabel>{ option.label }</Select.ItemLabel>
 					</Select.Item>
 				) ) }

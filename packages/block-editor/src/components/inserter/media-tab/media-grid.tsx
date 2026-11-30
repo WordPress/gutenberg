@@ -190,10 +190,9 @@ export default function MediaGrid( {
 	const hasFilters = hasMediaTypes || hasSources;
 	const sourceOptions = useMemo(
 		() =>
-			( sources ?? [] ).map( ( { name, label, disabled } ) => ( {
+			( sources ?? [] ).map( ( { name, label } ) => ( {
 				value: name,
 				label,
-				disabled,
 			} ) ),
 		[ sources ]
 	);

@@ -103,27 +103,18 @@ describe( 'getMediaSelection', () => {
 		).toBe( openverse );
 	} );
 
-	it( 'lists every source, and disables the ones without the media type', () => {
+	it( 'offers only the sources that have the media type', () => {
 		expect(
 			getMediaSelection( sources, 'image', LIBRARY_SOURCE ).sourceOptions
 		).toEqual( [
-			{ name: LIBRARY_SOURCE, label: 'Media library', disabled: false },
-			{
-				name: 'attached-media',
-				label: 'Attached media',
-				disabled: false,
-			},
-			{ name: 'openverse', label: 'Openverse', disabled: false },
-			{ name: 'my-plugin', label: 'My plugin', disabled: false },
+			{ name: LIBRARY_SOURCE, label: 'Media library' },
+			{ name: 'attached-media', label: 'Attached media' },
+			{ name: 'openverse', label: 'Openverse' },
+			{ name: 'my-plugin', label: 'My plugin' },
 		] );
 		expect(
 			getMediaSelection( sources, 'audio', LIBRARY_SOURCE ).sourceOptions
-		).toEqual( [
-			{ name: LIBRARY_SOURCE, label: 'Media library', disabled: false },
-			{ name: 'attached-media', label: 'Attached media', disabled: true },
-			{ name: 'openverse', label: 'Openverse', disabled: true },
-			{ name: 'my-plugin', label: 'My plugin', disabled: true },
-		] );
+		).toEqual( [ { name: LIBRARY_SOURCE, label: 'Media library' } ] );
 	} );
 
 	it( 'falls back to an available source when the chosen one lacks the media type', () => {
