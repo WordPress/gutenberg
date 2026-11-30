@@ -140,7 +140,7 @@ describe( 'useThemeProviderStyles', () => {
 		it( 'keeps white legacy accent text when it fits the legacy accent', () => {
 			const { result } = renderHook( () =>
 				useThemeProviderStyles( {
-					color: { primary: '#007cba', background: '#aaa' },
+					color: { primary: '#d63638', background: '#222524' },
 				} )
 			);
 			const styles = result.current.themeProviderStyles;
@@ -195,7 +195,8 @@ describe( 'useThemeProviderStyles', () => {
 				background: '#222222',
 			} );
 			expect( result.current.themeProviderStyles ).toHaveProperty(
-				'--wp-admin-theme-color'
+				'--wp-admin-theme-color',
+				'#abcdef'
 			);
 			expect( result.current.themeProviderStyles ).toHaveProperty(
 				'--wpds-color-background-interactive-brand-strong',
@@ -218,16 +219,15 @@ describe( 'useThemeProviderStyles', () => {
 		} );
 
 		it.each( [
-			// Light and dark backgrounds.
-			DEFAULT_SEED_COLORS.background,
-			'#544769',
+			// A light seed on a light background.
+			{ primary: '#a3b745', background: DEFAULT_SEED_COLORS.background },
+			// A mid-lightness seed on a dark background.
+			{ primary: '#916745', background: '#5b534d' },
 		] )(
-			'darkens a seed too light for white text on %s',
-			( background ) => {
+			'uses the brand text color when the seed $primary lacks contrast on $background',
+			( { primary, background } ) => {
 				const { result } = renderHook( () =>
-					useThemeProviderStyles( {
-						color: { primary: '#a3b745', background },
-					} )
+					useThemeProviderStyles( { color: { primary, background } } )
 				);
 				const styles = result.current.themeProviderStyles as Record<
 					string,
@@ -235,10 +235,18 @@ describe( 'useThemeProviderStyles', () => {
 				>;
 				const accent = styles[ '--wp-admin-theme-color' ];
 
-				expect( getContrast( accent, '#fff' ) ).toBeGreaterThanOrEqual(
-					4.5
+				expect( accent ).toBe(
+					styles[ '--wpds-color-foreground-interactive-brand' ]
 				);
-				expect( getContrast( accent, '#fff' ) ).toBeLessThan( 5 );
+				for ( const surface of [
+					'--wpds-color-background-surface-neutral',
+					'--wpds-color-background-surface-neutral-strong',
+					'--wpds-color-background-surface-neutral-weak',
+				] ) {
+					expect(
+						getContrast( accent, styles[ surface ] )
+					).toBeGreaterThanOrEqual( 3 );
+				}
 			}
 		);
 

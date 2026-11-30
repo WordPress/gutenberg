@@ -190,7 +190,7 @@ The callback reports failures from the generated ramp checks and a defined set o
 
 The contrast warnings also cover the focus-ring color and the resting and active strong brand fills against all three neutral surfaces and the brand surface at a 3:1 minimum. Menus can use a solid brand fill to indicate keyboard focus, so a contrasting ring color alone is not enough. The primary ramp adjusts its fills and focus ring when these constraints are not met, and moves its seed when the text on its fills or its active state still falls short. Brand text targets 4.5:1 on the three neutral surfaces and the brand surface. These checks use the final generated colors after these adjustments. Unresolved pairs still produce warnings.
 
-For example, with the default primary `#3858e9` and background `#1e1e1e`, the primary fill adjusts to `#4367f9` so the brand fills and focus ring meet the checked 3:1 targets. The supplied primary seed remains available through the resolved provider settings and legacy admin color variables. Legacy consumers often put white text on `--wp-admin-theme-color`, so a seed too light for white text at 4.5:1 is darkened in that variable, keeping its hue, until white text meets 4.5:1.
+For example, with the default primary `#3858e9` and background `#1e1e1e`, the primary fill adjusts to `#4367f9` so the brand fills and focus ring meet the checked 3:1 targets. The supplied primary seed remains available through the resolved provider settings. The legacy `--wp-admin-theme-color` variable keeps the seed when it has at least 3:1 contrast against the three neutral surfaces. Otherwise, as in this example, it uses the brand text color (`--wpds-color-foreground-interactive-brand`).
 
 ### TypeScript props and warnings
 
