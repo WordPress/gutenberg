@@ -51,6 +51,27 @@ test.describe( 'Block Notes', () => {
 		await expect( form ).toBeFocused();
 	} );
 
+	test( 'skips the new note list item when tabbing back from its form', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Testing block notes' },
+		} );
+		const form = page.getByRole( 'textbox', {
+			name: 'New note',
+			exact: true,
+		} );
+		const newNote = page.getByRole( 'listitem' ).filter( { has: form } );
+
+		await editor.clickBlockOptionsMenuItem( 'Add note' );
+		await expect( form ).toBeFocused();
+		await page.keyboard.press( 'Shift+Tab' );
+		await expect( form ).not.toBeFocused();
+		await expect( newNote ).not.toBeFocused();
+	} );
+
 	test( 'shows the toolbar button once the post has a note', async ( {
 		editor,
 		page,

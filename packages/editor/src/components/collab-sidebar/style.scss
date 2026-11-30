@@ -117,8 +117,8 @@
 	}
 }
 
-// A thread only holds focus itself after a click, which needs no ring.
-.editor-collab-sidebar-panel__add-note:focus,
+// A thread or new note only holds focus itself after a click, which needs
+// no ring.
 .editor-collab-sidebar-panel__thread:has(.editor-collab-sidebar-panel__thread-toggle:focus-visible) {
 	outline: var(--wp-admin-border-width-focus) solid var(--wp-admin-theme-color);
 	outline-offset: calc((-1 * var(--wp-admin-border-width-focus)));

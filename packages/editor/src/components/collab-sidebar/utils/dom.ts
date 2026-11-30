@@ -167,12 +167,13 @@ export function focusNoteThread(
 	container: HTMLElement | null | undefined,
 	additionalSelector?: string
 ): Promise< void > {
-	// A saved thread takes focus through its disclosure toggle.
+	// A saved thread takes focus through its disclosure toggle, a new note
+	// through its text field.
 	const selector =
 		additionalSelector ??
 		( noteId && noteId !== 'new'
 			? '.editor-collab-sidebar-panel__thread-toggle'
-			: undefined );
+			: '[role="textbox"]' );
 	return findNoteThread( noteId, container, selector ).then( ( element ) => {
 		if ( ! element ) {
 			return;

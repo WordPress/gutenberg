@@ -75,7 +75,9 @@ export function AddNote( { clientIds, floating } ) {
 			floating={ floating }
 			className="editor-collab-sidebar-panel__add-note is-selected"
 			gap="md"
-			tabIndex={ 0 }
+			// Out of the Tab order: it has no name, and its text field
+			// takes focus.
+			tabIndex={ -1 }
 			role="listitem"
 			{ ...focusOutside }
 		>
