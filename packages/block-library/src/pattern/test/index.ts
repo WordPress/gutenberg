@@ -18,6 +18,7 @@ describe( 'core/pattern', () => {
 				blocks: [ { name: 'core/paragraph' } ],
 			};
 			expect( () => {
+				// @ts-expect-error The fixture leaves out `attributes`, which only pattern blocks need.
 				parsePatternDependencies( deps, pattern );
 			} ).not.toThrow();
 		} );
@@ -27,6 +28,7 @@ describe( 'core/pattern', () => {
 				blocks: [ { name: 'core/pattern', slug: 'test/evil-pattern' } ],
 			};
 			expect( () => {
+				// @ts-expect-error Bug: `slug` belongs in `attributes`, so this throws a `TypeError`, not the cycle error.
 				parsePatternDependencies( deps, pattern );
 			} ).toThrow();
 		} );

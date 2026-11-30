@@ -10,7 +10,7 @@ import {
 import { store as coreStore } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useParsePatternDependencies } from './recursion-detector';
-import type { ParsedPattern, PatternAttributes } from './types';
+import type { PatternAttributes } from './types';
 
 const PatternEdit = ( {
 	attributes,
@@ -21,7 +21,7 @@ const PatternEdit = ( {
 		( select ) =>
 			select( blockEditorStore ).__experimentalGetParsedPattern(
 				attributes.slug!
-			) as ParsedPattern | undefined,
+			),
 		[ attributes.slug ]
 	);
 

@@ -22,24 +22,19 @@ import {
 } from '@wordpress/block-editor';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { getBlockBindingsSource, parse } from '@wordpress/blocks';
-import type { Block, BlockEditProps } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import EditOriginalInspectorButton from '../utils/edit-original-inspector-button';
-import type { BlockAttributes } from './types';
+import type {
+	PatternRecord,
+	ReusableBlockControlProps,
+	ReusableBlockEditProps,
+} from './types';
 
 const { useLayoutClasses } = unlock( blockEditorPrivateApis );
 const { isOverridableBlock } = unlock( patternsPrivateApis );
 
 const fullAlignments = [ 'full', 'wide', 'left', 'right' ];
-
-interface PatternRecord {
-	blocks?: Block[];
-	content?: string | ( () => string ) | { raw?: string };
-}
-
-interface ReusableBlockEditProps extends BlockEditProps< BlockAttributes > {
-	__unstableParentLayout?: { type?: string };
-}
 
 const useInferredLayout = (
 	blocks: Block[],
@@ -114,13 +109,7 @@ function ReusableBlockControl( {
 	hasContent,
 	handleEditOriginal,
 	resetContent,
-}: {
-	recordId?: number;
-	canOverrideBlocks?: boolean;
-	hasContent: boolean;
-	handleEditOriginal?: () => void;
-	resetContent: () => void;
-} ) {
+}: ReusableBlockControlProps ) {
 	const canUserEdit = useSelect(
 		( select ) =>
 			!! select( coreStore ).canUser( 'update', {
@@ -178,14 +167,14 @@ function ReusableBlockEdit( {
 				select( coreStore ).hasEntityRecord(
 					'postType',
 					'wp_block',
-					ref!
+					ref
 				)
 			) {
 				return {
 					record: select( coreStore ).getEditedEntityRecord(
 						'postType',
 						'wp_block',
-						ref!
+						ref
 					) as PatternRecord | undefined,
 					isResolving: false,
 				};
@@ -256,8 +245,10 @@ function ReusableBlockEdit( {
 
 	const canOverrideBlocks = useMemo( () => {
 		const supportedBlockTypes = Object.keys( supportedBlockTypesRaw );
-		const hasOverridableBlocks = ( _blocks?: Block[] ): boolean =>
-			!! _blocks?.some( ( block ) => {
+		const hasOverridableBlocks = (
+			_blocks?: Block[]
+		): boolean | undefined =>
+			_blocks?.some( ( block ) => {
 				if (
 					supportedBlockTypes.includes( block.name ) &&
 					isOverridableBlock( block )

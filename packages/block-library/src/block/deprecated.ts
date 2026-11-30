@@ -1,18 +1,9 @@
 import type { BlockDeprecation } from '@wordpress/blocks';
-import type { BlockAttributes } from './types';
-
-interface LegacyContentEntry {
-	values?: Record< string, unknown >;
-}
-
-interface V2BlockAttributes extends Record< string, unknown > {
-	ref?: number;
-	content?: Record< string, LegacyContentEntry >;
-}
-
-interface V1BlockAttributes extends BlockAttributes {
-	overrides?: Record< string, unknown >;
-}
+import type {
+	BlockAttributes,
+	V1BlockAttributes,
+	V2BlockAttributes,
+} from './types';
 
 const isObject = ( obj: unknown ): obj is Record< string, unknown > =>
 	typeof obj === 'object' && ! Array.isArray( obj ) && obj !== null;

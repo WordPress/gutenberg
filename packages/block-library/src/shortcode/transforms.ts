@@ -1,18 +1,9 @@
 import { removep, autop } from '@wordpress/autop';
 import { getBlockTransforms, rawHandler } from '@wordpress/blocks';
-import type {
-	BlockTransform,
-	BlockType,
-	NormalizedBlockTransform,
-} from '@wordpress/blocks';
+import type { BlockConfiguration, BlockTransform } from '@wordpress/blocks';
 import { next } from '@wordpress/shortcode';
 import type { ShortcodeAttrs } from '@wordpress/shortcode';
-import type { ShortcodeAttributes } from './types';
-
-type ShortcodeTransform = Extract<
-	NormalizedBlockTransform,
-	{ type: 'shortcode' }
->;
+import type { ShortcodeAttributes, ShortcodeTransform } from './types';
 
 const getShortcodeFromTransforms = () =>
 	getBlockTransforms( 'from' ).filter(
@@ -40,7 +31,7 @@ const isSingleShortcode = (
 	);
 };
 
-const transforms: BlockType< ShortcodeAttributes >[ 'transforms' ] = {
+const transforms: BlockConfiguration< ShortcodeAttributes >[ 'transforms' ] = {
 	from: [
 		{
 			type: 'shortcode',
@@ -69,7 +60,7 @@ const transforms: BlockType< ShortcodeAttributes >[ 'transforms' ] = {
 	// shortcode tag the block actually contains.
 	get to() {
 		return getShortcodeFromTransforms().map( ( fromTransform ) => ( {
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ fromTransform.blockName ],
 			isMatch: ( { text = '' }: ShortcodeAttributes ) => {
 				return ( [] as string[] )

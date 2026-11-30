@@ -10,9 +10,7 @@
  * @see packages/block-editor/src/components/recursion-provider/README.md
  */
 import { useRegistry } from '@wordpress/data';
-import type { PatternDependencyInput } from './types';
-
-type PatternParser = ( pattern: PatternDependencyInput ) => void;
+import type { PatternDependencyInput, PatternParser } from './types';
 
 /**
  * Naming is hard.
@@ -78,7 +76,7 @@ export function parsePatternDependencies(
 			queue.unshift( innerBlock );
 		}
 		if ( block.name === 'core/pattern' ) {
-			registerDependency( deps, name, block.attributes!.slug! );
+			registerDependency( deps, name, block.attributes.slug! );
 		}
 	}
 }
