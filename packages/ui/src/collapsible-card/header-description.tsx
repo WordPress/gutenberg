@@ -16,11 +16,10 @@ const DEFAULT_TAG = <div />;
  *
  * The content is visually rendered but marked `aria-hidden` so that
  * assistive technologies consume it only through the `aria-describedby`
- * relationship on the trigger, avoiding double announcements. Keep it
- * short, since it is read as plain text.
+ * relationship on the trigger, avoiding double announcements.
  *
  * Don't place interactive elements (links, buttons, inputs) or rich content
- * in the description, since it is part of the header's toggle button. Place
+ * in the description, since it is part of the header's button. Place
  * longer explanations and links at the start of `CollapsibleCard.Content`.
  */
 export const HeaderDescription = forwardRef<
