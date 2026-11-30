@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { Block } from '@wordpress/blocks';
 import { useMediaCategories } from './hooks';
+import { getMediaSelection, getMediaSources, LIBRARY_SOURCE } from './sources';
 import { getBlockAndPreviewFromMedia } from './utils';
 import { MediaCategoryPanel } from './media-panel';
 import MediaLibraryButton from './media-library-button';
@@ -10,25 +11,12 @@ import type { MediaCategory, MediaType } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
 
-// The categories that together make up the media library: one per media type,
-// chosen in the "Media type" filter rather than as separate sources.
-// Everything else a category can be — the post's attached images, Openverse,
-// anything a plugin registers with `registerInserterMediaCategory` — is a
-// source of its own, listed in the "Source" filter in the order it was
-// registered and however many there are. So a source is not a category: this
-// set collapses into the one "Media library" source.
-// TODO: `InserterMediaCategory` has no notion of grouping, so this matches by
-// name. A `group` property on the registration API would do this properly.
-const LIBRARY_CATEGORIES = [ 'images', 'videos', 'audio' ];
-
-const LIBRARY_SOURCE = 'media-library';
 const DEFAULT_MEDIA_TYPE: MediaType = 'image';
 
 /**
  * The inserter's Media tab: one search, and below it a filter for the media
- * type when browsing the library and a filter for the source. The selection
- * resolves to a single registered category, which the panel below fetches and
- * renders.
+ * type and a filter for the source. The two combine into a single registered
+ * category, which the panel below fetches and renders.
  */
 function MediaTab( {
 	rootClientId,
@@ -88,60 +76,28 @@ function MediaTab( {
 		[ mediaCategories ]
 	);
 
-	const { libraryCategories, sources } = useMemo( () => {
-		const library = categories.filter( ( category ) =>
-			LIBRARY_CATEGORIES.includes( category.name )
-		);
-		return {
-			libraryCategories: library,
-			sources: [
-				...( library.length
-					? [ { name: LIBRARY_SOURCE, label: __( 'Media library' ) } ]
-					: [] ),
-				...categories
-					.filter(
-						( category ) =>
-							! LIBRARY_CATEGORIES.includes( category.name )
-					)
-					.map( ( { name, label } ) => ( { name, label } ) ),
-			],
-		};
-	}, [ categories ] );
+	const sources = useMemo(
+		() => getMediaSources( categories ),
+		[ categories ]
+	);
 
+	// What the filters last asked for. What is browsed is worked out below,
+	// since a selection can stop being available: the sources are derived
+	// from what the editor can insert and what has items, and a source is
+	// only available for the media types it has.
 	const [ sourceName, setSourceName ] = useState( LIBRARY_SOURCE );
 	const [ mediaType, setMediaType ] =
 		useState< MediaType >( DEFAULT_MEDIA_TYPE );
-	// Kept here rather than in the panel so a term survives switching tab or
-	// source: the tab has one search box, so it should hold one term.
+	// Kept here rather than in the panel so a term survives switching media
+	// type or source: the tab has one search box, so it should hold one term.
 	const [ search, setSearch ] = useState( '' );
 
-	// The source list is derived from what the editor can insert and what has
-	// items, so a selection can stop being available.
-	const activeSource =
-		sources.find( ( source ) => source.name === sourceName ) ??
-		sources[ 0 ];
-	const isLibrary = activeSource?.name === LIBRARY_SOURCE;
-
-	const mediaTypes = useMemo(
-		() =>
-			isLibrary
-				? libraryCategories.map( ( category ) => ( {
-						value: category.mediaType,
-						label: category.label,
-					} ) )
-				: [],
-		[ isLibrary, libraryCategories ]
+	const { mediaTypes, sourceOptions, source, category } = useMemo(
+		() => getMediaSelection( sources, mediaType, sourceName ),
+		[ sources, mediaType, sourceName ]
 	);
 
-	const category = isLibrary
-		? ( libraryCategories.find(
-				( candidate ) => candidate.mediaType === mediaType
-			) ?? libraryCategories[ 0 ] )
-		: categories.find(
-				( candidate ) => candidate.name === activeSource?.name
-			);
-
-	if ( ! category ) {
+	if ( ! category || ! source ) {
 		// Before the categories resolve there is nothing to show yet, which
 		// isn't the same as having nothing to show.
 		return hasResolved ? <InserterNoResults /> : null;
@@ -156,8 +112,8 @@ function MediaTab( {
 			mediaTypes={ mediaTypes }
 			mediaType={ category.mediaType }
 			onChangeMediaType={ setMediaType }
-			sources={ sources }
-			source={ activeSource.name }
+			sources={ sourceOptions }
+			source={ source.name }
 			onChangeSource={ setSourceName }
 			footer={
 				<MediaLibraryButton

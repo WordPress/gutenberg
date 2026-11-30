@@ -35,12 +35,14 @@ export type MediaItem = {
 };
 
 /**
- * Where the tab's media comes from: the media library, the post's attached
- * images, or any other registered category such as Openverse.
+ * Where the tab's media comes from: the media library, the media attached to
+ * the post, or any other registered category such as Openverse.
  */
 export type MediaSource = {
 	name: string;
 	label: string;
+	/** Set when the source has no media of the selected media type. */
+	disabled?: boolean;
 };
 
 export interface MediaCategoryPanelProps {
