@@ -1149,7 +1149,13 @@ export function sideloadItem( id: QueueItemId ) {
 			return;
 		}
 
-		// If the resized file exceeds maxUploadFileSize, cancel with a user-facing error
+		// If the resized file exceeds maxUploadFileSize, cancel with a user-facing error.
+		//
+		// On multisite, maxUploadFileSize is also capped by the site's remaining
+		// storage quota, so a file skipped here may be out of space rather than
+		// oversized. Both cases surface as SIZE_ABOVE_LIMIT because they cannot be
+		// told apart here, so the notice may name the upload limit when storage is
+		// the real cause.
 		try {
 			validateFileSize(
 				item.file,
