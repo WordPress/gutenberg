@@ -61,27 +61,28 @@ const PATTERNS_PER_PAGE = 20;
 const GRID_LAYOUT = { previewSize: 230 } as const;
 const DEFAULT_LAYOUTS = { grid: { layout: GRID_LAYOUT } };
 
-// Where patterns come from, from the farthest from the person editing to the
-// closest. A source is always selected, so there is no "All" option. The
-// patterns that themes and plugins register are one source, whatever
-// registered them, and the default one. The last option is not a place of its
-// own: it is the part of the site's patterns that the current user made.
+// Where patterns come from, from the closest to the person editing to the
+// farthest. A source is always selected, so there is no "All" option, and the
+// site's own patterns are the default one. The first option is not a place
+// of its own: it is the part of the site's patterns that the current user
+// made. The patterns that themes and plugins register are one source,
+// whatever registered them.
 const getSourceOptions = () => [
 	{
-		value: INSERTER_PATTERN_TYPES.directory,
-		label: __( 'Pattern Directory' ),
-	},
-	{
-		value: INSERTER_PATTERN_TYPES.theme,
-		label: __( 'Theme & Plugins' ),
+		value: MY_PATTERNS_SOURCE,
+		label: __( 'My patterns' ),
 	},
 	{
 		value: INSERTER_PATTERN_TYPES.user,
 		label: __( 'Site patterns' ),
 	},
 	{
-		value: MY_PATTERNS_SOURCE,
-		label: __( 'My patterns' ),
+		value: INSERTER_PATTERN_TYPES.theme,
+		label: __( 'Theme & Plugins' ),
+	},
+	{
+		value: INSERTER_PATTERN_TYPES.directory,
+		label: __( 'Pattern Directory' ),
 	},
 ];
 
@@ -225,7 +226,7 @@ export default function PatternsGrid( {
 	// What the filters last asked for. What is shown is worked out below,
 	// since a selection can stop being available.
 	const [ selectedSource, setSelectedSource ] = useState< string >(
-		INSERTER_PATTERN_TYPES.theme
+		INSERTER_PATTERN_TYPES.user
 	);
 	const [ selectedCategory, setSelectedCategory ] = useState<
 		string | undefined
@@ -252,7 +253,8 @@ export default function PatternsGrid( {
 		};
 	}, [ allPatterns, categories ] );
 
-	// The default source is "Theme & Plugins", or the first one with patterns.
+	// The default source is "Site patterns". On a site without patterns of
+	// its own it is the first one with patterns, "Theme & Plugins".
 	const source: string | undefined = (
 		sources.find( ( { value } ) => value === selectedSource ) ??
 		sources[ 0 ]

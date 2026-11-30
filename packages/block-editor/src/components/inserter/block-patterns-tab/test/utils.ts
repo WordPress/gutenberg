@@ -78,17 +78,17 @@ describe( 'getCategoriesBySource', () => {
 		).toEqual( [ 'banner' ] );
 	} );
 
-	it( 'offers the sources in a fixed order, from the farthest to the closest', () => {
+	it( 'offers the sources in a fixed order, from the closest to the farthest', () => {
 		const categoriesBySource = getCategoriesBySource(
 			[ myPattern, sitePattern, themeHero, directoryGallery ],
 			categories
 		);
 
 		expect( [ ...categoriesBySource.keys() ] ).toEqual( [
-			INSERTER_PATTERN_TYPES.directory,
-			INSERTER_PATTERN_TYPES.theme,
-			INSERTER_PATTERN_TYPES.user,
 			MY_PATTERNS_SOURCE,
+			INSERTER_PATTERN_TYPES.user,
+			INSERTER_PATTERN_TYPES.theme,
+			INSERTER_PATTERN_TYPES.directory,
 		] );
 	} );
 
@@ -113,8 +113,8 @@ describe( 'getCategoriesBySource', () => {
 		);
 
 		expect( [ ...categoriesBySource.keys() ] ).toEqual( [
-			INSERTER_PATTERN_TYPES.theme,
 			INSERTER_PATTERN_TYPES.user,
+			INSERTER_PATTERN_TYPES.theme,
 		] );
 	} );
 
@@ -125,8 +125,8 @@ describe( 'getCategoriesBySource', () => {
 		);
 
 		expect( [ ...categoriesBySource.keys() ] ).toEqual( [
-			INSERTER_PATTERN_TYPES.theme,
 			INSERTER_PATTERN_TYPES.user,
+			INSERTER_PATTERN_TYPES.theme,
 		] );
 	} );
 
@@ -137,8 +137,8 @@ describe( 'getCategoriesBySource', () => {
 		);
 
 		expect( [ ...categoriesBySource.keys() ] ).toEqual( [
-			INSERTER_PATTERN_TYPES.directory,
 			INSERTER_PATTERN_TYPES.user,
+			INSERTER_PATTERN_TYPES.directory,
 		] );
 	} );
 

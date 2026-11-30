@@ -186,13 +186,13 @@ export function isPatternInCategory(
  */
 export const MY_PATTERNS_SOURCE = 'currentUser';
 
-// The sources in the order they are offered: from the farthest from the person
-// editing to the closest.
+// The sources in the order they are offered: from the closest to the person
+// editing to the farthest.
 const PATTERN_SOURCES = [
-	INSERTER_PATTERN_TYPES.directory,
-	INSERTER_PATTERN_TYPES.theme,
-	INSERTER_PATTERN_TYPES.user,
 	MY_PATTERNS_SOURCE,
+	INSERTER_PATTERN_TYPES.user,
+	INSERTER_PATTERN_TYPES.theme,
+	INSERTER_PATTERN_TYPES.directory,
 ];
 
 /**
