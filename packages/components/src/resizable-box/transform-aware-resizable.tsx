@@ -29,16 +29,22 @@ type TransformedDrag = {
 };
 
 // Below the minimum, the handle cannot follow the pointer, like one on a
-// block turned 180deg. Above the maximum is a measuring glitch.
+// block turned 180deg. Above the maximum, for an unscaled box, is a measuring
+// glitch.
 const MIN_GAIN = 0.2;
 const MAX_GAIN = 2;
 const MAX_SETTLES = 10;
 
 // An ancestor that grows with a scaled-down box moves the handle by up to the
-// unscaled growth, so the gain can reach 1 / scale.
-function getMaxGain( matrix: LinearTransform ) {
+// unscaled growth, so the gain can reach 1 / scale of a dragged axis, with
+// MAX_GAIN as a margin. A transform-origin far outside the box can still beat
+// this cap and make the handle overshoot.
+function getMaxGain( matrix: LinearTransform, direction: HandleDirection ) {
 	const scale = getAxisScale( matrix );
-	return MAX_GAIN / Math.min( 1, scale.x, scale.y );
+	const [ x, y ] = getHandleVector( direction );
+	return (
+		MAX_GAIN / Math.min( 1, x ? scale.x : Infinity, y ? scale.y : Infinity )
+	);
 }
 
 /**
@@ -76,7 +82,7 @@ export class TransformAwareResizable extends Resizable {
 				matrix,
 				handleElement: event.currentTarget,
 				gain: 1,
-				maxGain: getMaxGain( matrix ),
+				maxGain: getMaxGain( matrix, direction ),
 				settles: 0,
 				isSettling: false,
 			};

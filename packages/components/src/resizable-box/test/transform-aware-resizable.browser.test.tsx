@@ -116,4 +116,49 @@ describe( 'TransformAwareResizable', () => {
 			expect( Math.abs( overshoot ) ).toBeLessThanOrEqual( 2 );
 		}
 	);
+
+	it( 'keeps the handle under the pointer when only the other axis is scaled', async () => {
+		placeBottomHandle();
+		const { container } = await render(
+			<div style={ { padding: 200 } }>
+				<div style={ { scale: '0.1 1' } }>
+					<div className="content-above" />
+					<ResizableBox defaultSize={ { width: 200, height: 200 } } />
+				</div>
+			</div>
+		);
+		const handle = getBottomHandle( container );
+		const rect = handle.getBoundingClientRect();
+		const start = {
+			clientX: rect.x + rect.width / 2,
+			clientY: rect.y + rect.height / 2,
+		};
+		handle.dispatchEvent(
+			new MouseEvent( 'mousedown', { ...start, bubbles: true } )
+		);
+		await nextFrame();
+		const move = ( deltaY: number ) =>
+			window.dispatchEvent(
+				new MouseEvent( 'mousemove', {
+					clientX: start.clientX,
+					clientY: start.clientY + deltaY,
+				} )
+			);
+		move( 1 );
+		// Render the 1px growth, then grow the content above before the
+		// next measurement, so the handle moves 16px for 1px of growth.
+		await new Promise( ( resolve ) => setTimeout( resolve ) );
+		(
+			container.querySelector( '.content-above' ) as HTMLElement
+		 ).style.height = '15px';
+		move( 22 );
+		for ( let frame = 0; frame < 30; frame++ ) {
+			await nextFrame();
+		}
+		const end = getBottomHandle( container ).getBoundingClientRect();
+		window.dispatchEvent( new MouseEvent( 'mouseup' ) );
+		expect(
+			Math.abs( end.y + end.height / 2 - ( start.clientY + 22 ) )
+		).toBeLessThanOrEqual( 2 );
+	} );
 } );
