@@ -126,8 +126,11 @@ function render_block_core_cover( $attributes, $content ) {
 				// Build the iframe HTML that will replace the figure. The server
 				// renders the autoplaying source, and the view script swaps in the
 				// one without autoplay for a visitor who prefers reduced motion.
+				// The video is decorative, so the iframe is inert: neither it nor
+				// the player inside it can be focused or reached by assistive
+				// technology.
 				$iframe_html = sprintf(
-					'<div class="wp-block-cover__video-background wp-block-cover__embed-background" data-wp-interactive="core/cover" data-wp-context=\'%s\'><iframe src="%s" data-wp-bind--src="state.videoSrc" title="Background video" frameborder="0" allow="autoplay; fullscreen"></iframe></div>',
+					'<div class="wp-block-cover__video-background wp-block-cover__embed-background" data-wp-interactive="core/cover" data-wp-context=\'%s\'><iframe src="%s" data-wp-bind--src="state.videoSrc" title="Background video" inert frameborder="0" allow="autoplay; fullscreen"></iframe></div>',
 					esc_attr(
 						wp_json_encode(
 							array(
