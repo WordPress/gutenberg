@@ -226,11 +226,7 @@ export const format = {
 
 					fnBlock = createBlock( 'core/footnotes' );
 
-					insertBlock(
-						fnBlock,
-						undefined,
-						rootClientId ?? undefined
-					);
+					insertBlock( fnBlock, undefined, rootClientId );
 				}
 
 				selectionChange( fnBlock.clientId, id!, 0, 0 );
