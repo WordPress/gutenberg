@@ -610,7 +610,7 @@ function FlexLayoutJustifyContentControl( {
 			value={ selectedOption }
 			isItemEqualToValue={ ( item, value ) => item.value === value.value }
 			onValueChange={ ( selectedItem ) => {
-				if ( selectedItem ) {
+				if ( selectedItem && selectedItem.value !== null ) {
 					onJustificationChange( selectedItem.value );
 				}
 			} }
