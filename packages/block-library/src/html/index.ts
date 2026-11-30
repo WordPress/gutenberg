@@ -26,10 +26,4 @@ export const settings: BlockModule< HtmlAttributes >[ 'settings' ] = {
 	transforms,
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< HtmlAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );

@@ -1,3 +1,5 @@
+import type { SerializeContentSections } from './types';
+
 /**
  * Parses content string into separate HTML, CSS, and JS sections.
  *
@@ -57,11 +59,7 @@ export function serializeContent( {
 	html = '',
 	css = '',
 	js = '',
-}: {
-	html?: string;
-	css?: string;
-	js?: string;
-} ) {
+}: SerializeContentSections ) {
 	const parts = [];
 
 	// Add CSS if present

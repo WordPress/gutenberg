@@ -10,7 +10,7 @@ import type { QuoteAttributes } from './types';
 const transforms = {
 	from: [
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/verse' ],
 			transform: ( { content }: { content?: string } ) => {
 				return createBlock( 'core/quote', {}, [
@@ -19,7 +19,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/pullquote' ],
 			transform: ( {
 				value,
@@ -50,7 +50,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'prefix' as const,
+			type: 'prefix',
 			prefix: '>',
 			transform: ( content: string ) =>
 				createBlock( 'core/quote', {}, [
@@ -58,7 +58,7 @@ const transforms = {
 				] ),
 		},
 		{
-			type: 'raw' as const,
+			type: 'raw',
 			schema: () => ( {
 				blockquote: {
 					children: '*',
@@ -85,7 +85,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			isMultiBlock: true,
 			blocks: [ '*' ],
 			isMatch: ( _attributes: unknown, blocks: Block[] ) => {
@@ -111,7 +111,7 @@ const transforms = {
 	],
 	to: [
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/pullquote' ],
 			isMatch: ( _attributes: unknown, block: Block ) => {
 				return block.innerBlocks.every(
@@ -136,7 +136,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/verse' ],
 			isMatch: ( _attributes: unknown, block: Block ) => {
 				return block.innerBlocks.every( ( innerBlock ) => {
@@ -174,7 +174,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/paragraph' ],
 			isMatch: ( { citation }: QuoteAttributes, block: Block ) => {
 				const innerBlocks = block.innerBlocks;
@@ -216,7 +216,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/group' ],
 			transform: (
 				{ citation, anchor }: QuoteAttributes,

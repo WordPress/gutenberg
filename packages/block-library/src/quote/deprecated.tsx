@@ -2,17 +2,7 @@ import clsx from 'clsx';
 import { createBlock, parseWithAttributeSchema } from '@wordpress/blocks';
 import type { Block, BlockDeprecation } from '@wordpress/blocks';
 import { InnerBlocks, RichText, useBlockProps } from '@wordpress/block-editor';
-import type { QuoteAttributes } from './types';
-
-interface DeprecatedQuoteAttributes {
-	value?: string;
-	citation?: string;
-	textAlign?: string;
-	align?: string;
-	className?: string;
-	style?: number | Record< string, unknown >;
-	[ key: string ]: unknown;
-}
+import type { DeprecatedQuoteAttributes, QuoteAttributes } from './types';
 
 export const migrateToQuoteV2 = (
 	attributes: DeprecatedQuoteAttributes
@@ -53,7 +43,7 @@ const migrateTextAlign = (
 	const { align, ...rest } = attributes;
 	// Check if there are valid alignments stored in the old attribute
 	// and assign them to the new attribute name.
-	const migratedAttributes = TEXT_ALIGN_OPTIONS.includes( align || '' )
+	const migratedAttributes = TEXT_ALIGN_OPTIONS.includes( align! )
 		? { ...rest, textAlign: align }
 		: attributes;
 
@@ -130,7 +120,7 @@ const v4: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 		QuoteAttributes,
 		DeprecatedQuoteAttributes
 	>[ 'supports' ],
-	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align || '' ),
+	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align! ),
 	save( { attributes } ) {
 		const { align, citation } = attributes;
 		const className = clsx( {
@@ -332,7 +322,7 @@ const v0: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 	},
 
 	migrate( attributes ) {
-		if ( ! isNaN( parseInt( String( attributes.style ) ) ) ) {
+		if ( ! isNaN( parseInt( attributes.style as unknown as string ) ) ) {
 			const { style, ...restAttributes } = attributes;
 			return migrateTextAlign( ...migrateToQuoteV2( restAttributes ) );
 		}

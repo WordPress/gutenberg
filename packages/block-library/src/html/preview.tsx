@@ -6,6 +6,7 @@ import {
 import { SandBox } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
+import type { HTMLEditPreviewProps } from './types';
 
 // Default styles used to unset some of the styles
 // that might be inherited from the editor style.
@@ -21,10 +22,7 @@ const DEFAULT_STYLES = `
 export default function HTMLEditPreview( {
 	content,
 	isSelected,
-}: {
-	content: string;
-	isSelected?: boolean;
-} ) {
+}: HTMLEditPreviewProps ) {
 	const settingStyles = useSelect(
 		( select ) => select( blockEditorStore ).getSettings().styles,
 		[]

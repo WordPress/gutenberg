@@ -16,3 +16,13 @@ export interface QuoteAttributes extends StyledBlockAttributes {
 	 */
 	textAlign?: string;
 }
+
+export interface DeprecatedQuoteAttributes {
+	value?: string;
+	citation?: string;
+	textAlign?: string;
+	align?: string;
+	className?: string;
+	style?: number | Record< string, unknown >;
+	[ key: string ]: unknown;
+}

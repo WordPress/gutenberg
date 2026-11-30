@@ -6,7 +6,7 @@ import type { HtmlAttributes } from './types';
 const transforms = {
 	from: [
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/code' ],
 			transform: ( { content: html }: { content?: string } ) => {
 				// The code block may output HTML formatting, so convert it

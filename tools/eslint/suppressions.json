@@ -1639,16 +1639,6 @@
 			"count": 5
 		}
 	},
-	"packages/block-library/src/html/test/index.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/html/test/utils.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/icon/components/custom-inserter/icon-grid.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3425,11 +3415,6 @@
 	},
 	"packages/block-library/src/quote/edit.tsx": {
 		"no-restricted-syntax": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/quote/test/migrate.jsdom.test.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
