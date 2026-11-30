@@ -1,10 +1,32 @@
 const {
 	TRANSLATION_FUNCTIONS,
-	REGEXP_SPRINTF_PLACEHOLDER,
 	getTextContentFromNode,
 	getTranslateFunctionName,
 	getTranslateFunctionArgs,
 } = require( '../utils' );
+const {
+	getSprintfPlaceholders,
+} = require( '../utils/get-sprintf-placeholders' );
+
+/**
+ * Returns a string without its sprintf placeholders. Escaped percent signs,
+ * such as `%%`, are kept, since they are text.
+ *
+ * @param {string} string String.
+ *
+ * @return {string} String without placeholders.
+ */
+function removePlaceholders( string ) {
+	let result = '';
+	let lastIndex = 0;
+
+	for ( const { start, end } of getSprintfPlaceholders( string ) ) {
+		result += string.slice( lastIndex, start );
+		lastIndex = end;
+	}
+
+	return result + string.slice( lastIndex );
+}
 
 module.exports = {
 	meta: {
@@ -37,11 +59,7 @@ module.exports = {
 						continue;
 					}
 
-					const modifiedString = argumentString
-						.replace( /%%/g, 'VALID_ESCAPED_PERCENTAGE_SIGN' )
-						.replace( REGEXP_SPRINTF_PLACEHOLDER, '' );
-
-					if ( modifiedString.length > 0 ) {
+					if ( removePlaceholders( argumentString ).length > 0 ) {
 						continue;
 					}
 

@@ -1,29 +1,26 @@
 const {
 	TRANSLATION_FUNCTIONS,
-	REGEXP_SPRINTF_PLACEHOLDER,
 	getTranslateFunctionName,
 	getTranslateFunctionArgs,
 	getTextContentFromNode,
 } = require( '../utils' );
 const { REGEXP_COMMENT_PLACEHOLDER } = require( '../utils/constants' );
+const {
+	getSprintfPlaceholders,
+} = require( '../utils/get-sprintf-placeholders' );
 
 /**
  * Extracts placeholders from a string.
  *
  * @param {string} str - The string to extract placeholders from.
- * @return {string[]} An array of objects representing the placeholders found in the string.
+ * @return {string[]} The key of each placeholder: its position, its name, or the placeholder itself.
  */
 function extractPlaceholders( str ) {
-	const matches = [];
-	let match;
-	REGEXP_SPRINTF_PLACEHOLDER.lastIndex = 0;
-
-	while ( ( match = REGEXP_SPRINTF_PLACEHOLDER.exec( str ) ) !== null ) {
-		const index = match[ 3 ]; // from %1$s
-		const name = match[ 5 ]; // from %(name)s
-		matches.push( index ?? name ?? match[ 0 ] );
-	}
-	return matches;
+	return getSprintfPlaceholders( str ).map( ( { position, name, raw } ) =>
+		// The key is `1` for `%1$s`, `name` for `%(name)s`, and the
+		// placeholder itself for unordered placeholders, such as `%s`.
+		position !== null ? String( position ) : ( name ?? raw )
+	);
 }
 
 /**
@@ -96,11 +93,11 @@ module.exports = {
 					return;
 				}
 
-				const hasPlaceholders = candidates.some( ( candidate ) =>
-					REGEXP_SPRINTF_PLACEHOLDER.test( candidate )
+				const hasPlaceholders = candidates.some(
+					( candidate ) =>
+						typeof candidate === 'string' &&
+						getSprintfPlaceholders( candidate ).length > 0
 				);
-				// See https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/RegExp/test#Using_test()_on_a_regex_with_the_global_flag.
-				REGEXP_SPRINTF_PLACEHOLDER.lastIndex = 0;
 
 				if ( ! hasPlaceholders ) {
 					return;
@@ -154,8 +151,11 @@ module.exports = {
 					if ( /translators:\s*\S+/i.test( commentText ) ) {
 						const keysInComment =
 							extractTranslatorKeys( commentText );
-						const placeholdersUsed =
-							candidates.flatMap( extractPlaceholders );
+						const placeholdersUsed = candidates
+							.filter(
+								( candidate ) => typeof candidate === 'string'
+							)
+							.flatMap( extractPlaceholders );
 
 						const keysInCommentArr = [ ...keysInComment.keys() ];
 

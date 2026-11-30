@@ -1,9 +1,11 @@
 const {
-	REGEXP_SPRINTF_PLACEHOLDER,
 	getTextContentFromNode,
 	getTranslateFunctionName,
 	getTranslateFunctionArgs,
 } = require( '../utils' );
+const {
+	getSprintfPlaceholders,
+} = require( '../utils/get-sprintf-placeholders' );
 
 const PLURAL_FUNCTIONS = new Set( [ '_n', '_nx' ] );
 
@@ -12,7 +14,7 @@ const REGEXP_SELF_CLOSING_TAG = /<[a-zA-Z][\w-]*\s*\/>/;
 function hasPlaceholder( string ) {
 	return (
 		REGEXP_SELF_CLOSING_TAG.test( string ) ||
-		null !== string.replace( /%%/g, '' ).match( REGEXP_SPRINTF_PLACEHOLDER )
+		getSprintfPlaceholders( string ).length > 0
 	);
 }
 
