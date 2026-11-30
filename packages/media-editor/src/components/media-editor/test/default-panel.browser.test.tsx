@@ -85,22 +85,22 @@ afterEach( async () => {
 } );
 
 describe( 'MediaEditor default panel', () => {
-	it( 'opens an image on Crop by default', async () => {
+	it( 'opens an image on Details by default', async () => {
 		await setup();
-
-		expect(
-			await screen.findByRole( 'tab', { name: 'Crop' } )
-		).toHaveAttribute( 'aria-selected', 'true' );
-		expect( getTabNames() ).toEqual( [ 'Crop', 'Details' ] );
-	} );
-
-	it( 'opens an image on Details first when `defaultPanel` is details', async () => {
-		await setup( { defaultPanel: 'details' } );
 
 		expect(
 			await screen.findByRole( 'tab', { name: 'Details' } )
 		).toHaveAttribute( 'aria-selected', 'true' );
 		expect( getTabNames() ).toEqual( [ 'Details', 'Crop' ] );
+	} );
+
+	it( 'opens an image on Crop first when `defaultPanel` is crop', async () => {
+		await setup( { defaultPanel: 'crop' } );
+
+		expect(
+			await screen.findByRole( 'tab', { name: 'Crop' } )
+		).toHaveAttribute( 'aria-selected', 'true' );
+		expect( getTabNames() ).toEqual( [ 'Crop', 'Details' ] );
 	} );
 
 	it( 'opens on Details and keeps the tab order when no tab matches `defaultPanel`', async () => {

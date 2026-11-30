@@ -158,7 +158,7 @@ export interface MediaEditorProps {
 	 * Below `small`, or when no tab has this id, the sidebar opens on
 	 * Details.
 	 *
-	 * @default 'crop'
+	 * @default 'details'
 	 */
 	defaultPanel?: string;
 }
@@ -690,7 +690,7 @@ function MediaEditorContent( {
 	noticesClassName = 'media-editor__snackbar',
 	noticesPortalElement,
 	shouldCloseOnEsc = false,
-	defaultPanel = CROP_PANEL,
+	defaultPanel = DETAILS_PANEL,
 }: MediaEditorProps ) {
 	const session = useMediaEditor();
 	// Width decides whether the settings panel docks beside the canvas or

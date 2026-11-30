@@ -282,7 +282,6 @@ function MediaEditorRoute() {
 				}
 			} }
 			onEditOriginal={ openAttachment }
-			defaultPanel="details"
 			renderFrame={ ( {
 				children,
 				isImage,
