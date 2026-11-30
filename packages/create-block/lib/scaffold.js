@@ -92,8 +92,9 @@ module.exports = async (
 		wpEnv,
 		typescript: !! typescript,
 		npmDependencies,
+		// First, so a version that the template pins wins.
 		npmDevDependencies: typescript
-			? [ ...( npmDevDependencies ?? [] ), 'typescript', '@types/react' ]
+			? [ 'typescript', '@types/react', ...( npmDevDependencies ?? [] ) ]
 			: npmDevDependencies,
 		customScripts,
 		folderName: folderName.replace( /\$slug/g, slug ),
