@@ -415,9 +415,6 @@ function useGridVisualizerDropZone(
 			row: number;
 		};
 	} | null >( null );
-	const { stopDragging, hideInsertionPoint } = unlock(
-		useDispatch( blockEditorStore )
-	);
 	const commitDrop = useManualGridDrop( gridClientId, gridInfo.numColumns );
 	useEffect( () => {
 		if ( ! isDragging ) {
@@ -643,11 +640,7 @@ function useGridVisualizerDropZone(
 		onDragEnter: highlightDrop,
 		onDragOver: highlightDrop,
 		onDragLeave: clearHighlight,
-		onDragEnd() {
-			clearHighlight();
-			stopDragging();
-			hideInsertionPoint();
-		},
+		onDragEnd: clearHighlight,
 		onDrop( event ) {
 			const drop = getDrop( event );
 			setHighlightedItems( null );
