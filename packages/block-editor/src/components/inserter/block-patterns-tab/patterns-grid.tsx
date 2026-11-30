@@ -6,7 +6,9 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf } from '@wordpress/i18n';
+import { speak } from '@wordpress/a11y';
+import { useDebounce } from '@wordpress/compose';
 import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { getScrollContainer } from '@wordpress/dom';
@@ -210,8 +212,9 @@ export default function PatternsGrid( {
 
 	// The sources with patterns, and the categories each of them fills. A
 	// source without patterns isn't offered, and a category is offered only
-	// under the sources that have patterns in it, so no choice leads to an
-	// empty list.
+	// under the sources that have patterns in it, so neither of the two
+	// leads to an empty list. The type can: a source may have no synced
+	// patterns, or none in the selected category.
 	const { sources, categoriesBySource } = useMemo( () => {
 		const bySource = getCategoriesBySource( allPatterns, categories );
 		return {
@@ -315,7 +318,8 @@ export default function PatternsGrid( {
 	);
 
 	// Start from the top whenever the results change (another page, filter
-	// or search), rather than wherever the previous ones were scrolled to. It runs once the new results are in place, so nothing they do while
+	// or search), rather than wherever the previous ones were scrolled to.
+	// It runs once the new results are in place, so nothing they do while
 	// rendering moves the list again. The patterns scroll inside the panel, in
 	// whichever element around the grid does the scrolling. `scrollTo` is
 	// guarded because jsdom leaves it undefined.
@@ -325,6 +329,23 @@ export default function PatternsGrid( {
 		);
 		getScrollContainer( grid ?? panelRef.current )?.scrollTo?.( 0, 0 );
 	}, [ currentPage, category, source, syncStatus, search ] );
+
+	// Tell screen readers how many patterns a search finds, as the search
+	// the inserter's tabs used to share did.
+	const debouncedSpeak = useDebounce( speak, 500 );
+	const resultCount = patterns.length;
+	useEffect( () => {
+		if ( ! search ) {
+			return;
+		}
+		debouncedSpeak(
+			sprintf(
+				/* translators: %d: number of results. */
+				_n( '%d result found.', '%d results found.', resultCount ),
+				resultCount
+			)
+		);
+	}, [ search, resultCount, debouncedSpeak ] );
 
 	// The pager is the only part of the view that changes: the search and the
 	// filters are controls of the tab, above the grid.

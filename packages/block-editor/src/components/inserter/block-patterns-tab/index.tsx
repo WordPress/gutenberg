@@ -24,7 +24,9 @@ function BlockPatternsTab( {
 }: BlockPatternsTabProps ) {
 	const [ showPatternsExplorer, setShowPatternsExplorer ] = useState( false );
 
-	const categories = usePatternCategories( rootClientId );
+	// The categories are options of a select here, not buttons, so their
+	// number isn't announced.
+	const categories = usePatternCategories( rootClientId, 'all', false );
 
 	const isResolvingPatterns = useSelect(
 		( select ) =>

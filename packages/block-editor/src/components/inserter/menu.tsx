@@ -45,7 +45,6 @@ function InserterMenu(
 		showMostUsedBlocks,
 		__experimentalFilterValue = '',
 		shouldFocusBlock = true,
-		onPatternCategorySelection,
 		onClose,
 		__experimentalInitialTab,
 		__experimentalInitialCategory,
@@ -196,12 +195,12 @@ function InserterMenu(
 		[ onToggleInsertionPoint, setHoveredItem ]
 	);
 
+	// Kept for the patterns explorer, which opens on the selected category.
 	const onClickPatternCategory = useCallback(
 		( patternCategory: PatternCategory | undefined ) => {
 			setSelectedPatternCategory( patternCategory );
-			onPatternCategorySelection?.();
 		},
-		[ setSelectedPatternCategory, onPatternCategorySelection ]
+		[ setSelectedPatternCategory ]
 	);
 
 	const [ isScrolled, setIsScrolled ] = useState( false );
@@ -267,7 +266,6 @@ function InserterMenu(
 						}
 						showBlockDirectory
 						shouldFocusBlock={ shouldFocusBlock }
-						prioritizePatterns={ selectedTab === 'patterns' }
 					/>
 				) }
 			</>
