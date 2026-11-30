@@ -139,17 +139,10 @@ div.dataviews-view-list {
 		overflow: hidden;
 		@include dataviews-focus-ring-room;
 		// The field should be in front of the main button in case it has a link/button.
+		// Its room for focus rings, like the rest of the field, then takes
+		// clicks that would otherwise reach the main button.
 		&:has(a, button) {
 			z-index: 1;
-			// Only in front where the links and buttons are, so that the rest of
-			// the field, including its room for focus rings, still reaches the
-			// main button.
-			pointer-events: none;
-
-			a,
-			button {
-				pointer-events: auto;
-			}
 		}
 	}
 
