@@ -6985,14 +6985,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/post-actions/actions.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-actions/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
