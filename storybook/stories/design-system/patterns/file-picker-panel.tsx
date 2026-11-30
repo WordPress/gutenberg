@@ -1,7 +1,13 @@
 import type { RefObject } from 'react';
 import { speak } from '@wordpress/a11y';
 import { DropZone, FormFileUpload } from '@wordpress/components';
-import { createRef, useId, useRef, useState } from '@wordpress/element';
+import {
+	createRef,
+	flushSync,
+	useId,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { upload } from '@wordpress/icons';
 import { Button, Card, EmptyState, Stack, Text } from '@wordpress/ui';
 import {
@@ -37,16 +43,26 @@ export function FilePickerPanel() {
 			file,
 			removeRef: createRef< HTMLButtonElement >(),
 		} ) );
-		setEntries( ( current ) => [ ...current, ...added ] );
-		setError(
-			rejected.length
-				? `Couldn’t add ${ rejected
-						.map( ( file ) => file.name )
-						.join(
-							', '
-						) }. Choose .ttf, .otf, .woff, or .woff2 files.`
-				: ''
-		);
+		const chooseHadFocus =
+			chooseRef.current ===
+			chooseRef.current?.ownerDocument.activeElement;
+		// The first font replaces the empty state, and the button in it. Render
+		// the list now, so focus can move to the button below it.
+		flushSync( () => {
+			setEntries( ( current ) => [ ...current, ...added ] );
+			setError(
+				rejected.length
+					? `Couldn’t add ${ rejected
+							.map( ( file ) => file.name )
+							.join(
+								', '
+							) }. Choose .ttf, .otf, .woff, or .woff2 files.`
+					: ''
+			);
+		} );
+		if ( chooseHadFocus ) {
+			chooseRef.current?.focus();
+		}
 		if ( fonts.length ) {
 			speak(
 				fonts.length === 1
@@ -59,47 +75,43 @@ export function FilePickerPanel() {
 	function removeEntry( entry: Entry ) {
 		const index = entries.indexOf( entry );
 		const remaining = entries.filter( ( item ) => item !== entry );
-		setEntries( remaining );
-		setError( '' );
+		// Removing the last font brings back the empty state, and the button in
+		// it. Render it now, so focus can move to that button.
+		flushSync( () => {
+			setEntries( remaining );
+			setError( '' );
+		} );
 		speak( `${ entry.file.name } removed.` );
 		const next = remaining[ index ] ?? remaining[ index - 1 ];
 		( next ? next.removeRef.current : chooseRef.current )?.focus();
 	}
 
+	const chooseButton = (
+		<FormFileUpload
+			multiple
+			accept={ FONT_EXTENSIONS.join( ',' ) }
+			onChange={ ( { currentTarget } ) => {
+				addFiles( Array.from( currentTarget.files ?? [] ) );
+				currentTarget.value = '';
+			} }
+			render={ ( { openFileDialog } ) => (
+				<Button
+					ref={ chooseRef }
+					variant="outline"
+					tone="neutral"
+					aria-describedby={ error ? errorId : undefined }
+					onClick={ openFileDialog }
+				>
+					Choose files…
+				</Button>
+			) }
+		/>
+	);
+
 	return (
 		<Card.Root className={ styles[ 'drop-target' ] }>
 			<Card.Header>
-				<Stack
-					direction="row"
-					align="center"
-					justify="space-between"
-					gap="sm"
-				>
-					<Card.Title render={ <h3 /> }>Fonts</Card.Title>
-					{ /*
-					 * The button stays in the header, so it keeps focus when
-					 * the empty state gives way to the list.
-					 */ }
-					<FormFileUpload
-						multiple
-						accept={ FONT_EXTENSIONS.join( ',' ) }
-						onChange={ ( { currentTarget } ) => {
-							addFiles( Array.from( currentTarget.files ?? [] ) );
-							currentTarget.value = '';
-						} }
-						render={ ( { openFileDialog } ) => (
-							<Button
-								ref={ chooseRef }
-								variant="outline"
-								tone="neutral"
-								aria-describedby={ error ? errorId : undefined }
-								onClick={ openFileDialog }
-							>
-								Choose files…
-							</Button>
-						) }
-					/>
-				</Stack>
+				<Card.Title render={ <h3 /> }>Fonts</Card.Title>
 			</Card.Header>
 			<Card.Content>
 				<Stack direction="column" gap="md">
@@ -125,9 +137,19 @@ export function FilePickerPanel() {
 									</li>
 								) ) }
 							</Stack>
-							<Text variant="body-sm" className={ styles.weak }>
-								Drop more font files anywhere in this panel.
-							</Text>
+							<Stack
+								direction="column"
+								align="flex-start"
+								gap="sm"
+							>
+								{ chooseButton }
+								<Text
+									variant="body-sm"
+									className={ styles.weak }
+								>
+									Drop more font files anywhere in this panel.
+								</Text>
+							</Stack>
 						</>
 					) : (
 						// `EmptyState` limits its own width, so center it in the
@@ -143,6 +165,9 @@ export function FilePickerPanel() {
 									choose them. Supported formats: .ttf, .otf,
 									.woff, and .woff2.
 								</EmptyState.Description>
+								<EmptyState.Actions>
+									{ chooseButton }
+								</EmptyState.Actions>
 							</EmptyState.Root>
 						</Stack>
 					) }

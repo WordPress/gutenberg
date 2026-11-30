@@ -94,14 +94,14 @@ The upload here is simulated, and the first try for each PDF fails, so you can t
 
 ## Panel drop target
 
-When a whole panel or dialog accepts files, put the `DropZone` in the panel's container, so a file dropped anywhere in it is added. The Font Library and the media dialog work this way. An `EmptyState` explains what to drop, and a button in the panel's header opens the picker.
+When a whole panel or dialog accepts files, put the `DropZone` in the panel's container, so a file dropped anywhere in it is added. The Font Library and the media dialog work this way. An `EmptyState` explains what to drop, and the button in its actions opens the picker. When files arrive, list them, with the button below the list.
 
 <Canvas
 	of={ FilePickerPanelStories.PanelDropTarget }
 	source={ { code: FilePickerPanelSource, language: 'tsx', type: 'code' } }
 />
 
-Keep the button in the same place when files arrive. If it moved from the empty state to the header, it would lose focus as soon as the first file was added.
+- **Keep focus on the button when it moves.** The first file replaces the empty state, and the button in it, and removing the last file brings it back. Render the change with `flushSync()`, then focus the button that replaced the one that had focus. Otherwise focus falls back to the page.
 
 ## Import on choose
 
