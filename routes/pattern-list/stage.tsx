@@ -14,14 +14,16 @@ import type {
 	Field,
 	SupportedLayouts,
 } from '@wordpress/dataviews';
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import {
 	Button,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useMemo, useCallback, useState } from '@wordpress/element';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { privateApis as patternPrivateApis } from '@wordpress/patterns';
 import { __ } from '@wordpress/i18n';
 import { unlock } from '@wordpress/routes-lock-unlock';
@@ -32,7 +34,7 @@ import usePatterns, { useAugmentPatternsWithPermissions } from './use-patterns';
 import type { NormalizedPattern } from './use-patterns';
 import ImportPatternButton from './import-pattern-button';
 // Unlock WordPress private APIs
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
+const { usePostActions, usePostFields } = unlock( coreDataPrivateApis );
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 const { PATTERN_TYPES, CreatePatternModal } = unlock( patternPrivateApis );
 /**

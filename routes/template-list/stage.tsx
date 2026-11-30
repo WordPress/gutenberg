@@ -15,15 +15,14 @@ import {
 import { privateApis as componentsPrivateApis } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useMemo, useCallback } from '@wordpress/element';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { __ } from '@wordpress/i18n';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import type { ViewListEntry, ViewOverrides } from './view-utils';
 import { previewField } from './fields/preview';
 import AddNewTemplate from './add-new-template';
 // Unlock WordPress private APIs
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
-const { useEntityRecordsWithPermissions } = unlock( corePrivateApis );
+const { usePostActions, usePostFields, useEntityRecordsWithPermissions } =
+	unlock( corePrivateApis );
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 /**
  * Style dependencies

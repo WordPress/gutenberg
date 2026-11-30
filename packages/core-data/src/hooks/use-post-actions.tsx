@@ -1,12 +1,30 @@
 import { useDispatch } from '@wordpress/data';
 import { useMemo, useEffect } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
-import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
-import { unlock } from '../../lock-unlock';
+import { useEntityActions } from './use-entity-actions';
+import type { EntityAction } from './use-entity-actions';
 
-const { useEntityActions } = unlock( coreDataPrivateApis );
-
-export function usePostActions( { postType, onActionPerformed, context } ) {
+/**
+ * Returns the actions of a post type, and shows a notice when they could not
+ * be loaded.
+ *
+ * @param props                   The post type, and how to filter the actions.
+ * @param props.postType          The post type.
+ * @param props.onActionPerformed Called after an action is performed, with
+ *                                its id and the items it was performed on.
+ * @param props.context           The context to keep the actions of, such as
+ *                                `list`. Actions without a context are kept.
+ * @return The actions, empty until they load.
+ */
+export function usePostActions( {
+	postType,
+	onActionPerformed,
+	context,
+}: {
+	postType: string;
+	onActionPerformed?: ( actionId: string, items: any[] ) => void;
+	context?: string;
+} ): EntityAction[] {
 	const { actions: defaultActions, error } = useEntityActions( {
 		kind: 'postType',
 		name: postType,
@@ -53,10 +71,10 @@ export function usePostActions( { postType, onActionPerformed, context } ) {
 					const existingCallback = actions[ i ].callback;
 					actions[ i ] = {
 						...actions[ i ],
-						callback: ( items, argsObject ) => {
+						callback: ( items: any[], argsObject: any ) => {
 							existingCallback( items, {
 								...argsObject,
-								onActionPerformed: ( _items ) => {
+								onActionPerformed: ( _items: any[] ) => {
 									if ( argsObject?.onActionPerformed ) {
 										argsObject.onActionPerformed( _items );
 									}
@@ -73,11 +91,11 @@ export function usePostActions( { postType, onActionPerformed, context } ) {
 					const ExistingRenderModal = actions[ i ].RenderModal;
 					actions[ i ] = {
 						...actions[ i ],
-						RenderModal: ( props ) => {
+						RenderModal: ( props: any ) => {
 							return (
 								<ExistingRenderModal
 									{ ...props }
-									onActionPerformed={ ( _items ) => {
+									onActionPerformed={ ( _items: any[] ) => {
 										if ( props.onActionPerformed ) {
 											props.onActionPerformed( _items );
 										}

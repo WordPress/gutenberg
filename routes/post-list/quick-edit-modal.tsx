@@ -1,6 +1,9 @@
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { store as coreDataStore } from '@wordpress/core-data';
+import {
+	store as coreDataStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
 import type { Form } from '@wordpress/dataviews';
 import {
@@ -15,7 +18,8 @@ import { loadEditorAssets } from '@wordpress/lazy-editor';
 import { inertValue } from '@wordpress/react-inert-value';
 import { unlock } from '@wordpress/routes-lock-unlock';
 
-const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
+const { usePostFields } = unlock( coreDataPrivateApis );
+const { PostCardPanel } = unlock( editorPrivateApis );
 
 /*
  * The featured image field opens the WordPress media modal, which needs the

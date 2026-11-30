@@ -8,7 +8,6 @@ import { __ } from '@wordpress/i18n';
 import { useView, useViewConfig } from '@wordpress/views';
 import { DataViews } from '@wordpress/dataviews';
 import { Button } from '@wordpress/components';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { getActiveViewOverrides, type ViewOverrides } from './view-utils';
 import { useEditNavigationAction } from './actions/edit-navigation';
@@ -16,8 +15,8 @@ import { AddNavigationModal } from './add-navigation';
 import './style.scss';
 
 // Unlock WordPress private APIs
-const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
+const { useEntityRecordsWithPermissions, usePostActions, usePostFields } =
+	unlock( coreDataPrivateApis );
 
 const NAVIGATION_POST_TYPE = 'wp_navigation';
 

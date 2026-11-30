@@ -19,7 +19,6 @@ import {
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { useMemo, useCallback, useState } from '@wordpress/element';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import type { WpTemplatePart } from '@wordpress/core-data';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { unlock } from '@wordpress/routes-lock-unlock';
@@ -31,8 +30,8 @@ import {
 } from './view-utils';
 import { previewField } from './fields/preview';
 // Unlock WordPress private APIs
-const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
+const { useEntityRecordsWithPermissions, usePostActions, usePostFields } =
+	unlock( coreDataPrivateApis );
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 const { CreateTemplatePartModal } = unlock( patternsPrivateApis );
 /**

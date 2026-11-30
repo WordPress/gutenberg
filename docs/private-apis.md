@@ -203,6 +203,8 @@ Private exports:
 - `useEntityActions`
 - `useEntityFields`
 - `useEntityRecordsWithPermissions`
+- `usePostActions`
+- `usePostFields`
 
 ### `core` store
 

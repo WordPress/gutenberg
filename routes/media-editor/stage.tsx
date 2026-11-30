@@ -1,9 +1,11 @@
 import type { KeyboardEvent, ReactNode } from 'react';
 import { Breadcrumbs, Page } from '@wordpress/admin-ui';
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import type { Action } from '@wordpress/dataviews';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { useCallback, useMemo } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
@@ -27,7 +29,7 @@ import {
 } from './navigation';
 import './style.scss';
 
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
+const { usePostActions, usePostFields } = unlock( coreDataPrivateApis );
 const { MediaEditor } = unlock( mediaEditorPrivateApis );
 const { useCanGoBack } = unlock( routePrivateApis );
 
