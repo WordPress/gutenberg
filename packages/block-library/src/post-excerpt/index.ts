@@ -17,10 +17,4 @@ export const settings: BlockModule< PostExcerptAttributes >[ 'settings' ] = {
 	deprecated,
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as BlockModule< PostExcerptAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );

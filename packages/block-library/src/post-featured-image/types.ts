@@ -7,7 +7,7 @@ export interface PostFeaturedImageAttributes {
 	height?: string;
 	scale?: string;
 	sizeSlug?: string;
-	rel?: string;
+	rel: string;
 	linkTarget?: string;
 	overlayColor?: string;
 	customOverlayColor?: string;

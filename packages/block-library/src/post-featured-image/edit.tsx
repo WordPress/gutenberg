@@ -384,14 +384,12 @@ export default function PostFeaturedImageEdit( {
 										),
 										{
 											a: (
-												<ExternalLink
-													href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel"
-													children=""
-												/>
+												// @ts-expect-error `createInterpolateElement` fills in the children.
+												<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel" />
 											),
 										}
 									) }
-									value={ rel ?? '' }
+									value={ rel }
 									onChange={ ( newRel ) =>
 										setAttributes( { rel: newRel } )
 									}

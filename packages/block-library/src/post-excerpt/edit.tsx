@@ -40,17 +40,16 @@ export default function PostExcerptEditor(
 
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
 	const userCanEdit = useCanEditEntity( 'postType', postType!, postId! );
-	const [ rawExcerpt, setExcerpt, fullExcerpt ] = useEntityProp< string >(
+	const [
+		rawExcerpt,
+		setExcerpt,
+		{ rendered: renderedExcerpt, protected: isProtected } = {},
+	] = useEntityProp< string, { rendered?: string; protected?: boolean } >(
 		'postType',
 		postType!,
 		'excerpt',
 		postId
 	);
-	const { rendered: renderedExcerpt, protected: isProtected } =
-		( fullExcerpt ?? {} ) as {
-			rendered?: string;
-			protected?: boolean;
-		};
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 

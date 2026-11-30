@@ -153,8 +153,10 @@ function Controls( {
 					imageDimensions?.[ featuredImageSizeSlug ]?.width ?? 0,
 				defaultImageHeight:
 					imageDimensions?.[ featuredImageSizeSlug ]?.height ?? 0,
-				imageSizes: settings.imageSizes as
-					{ name: string; slug: string }[] | undefined,
+				imageSizes: settings.imageSizes as {
+					name: string;
+					slug: string;
+				}[],
 				categoriesList: getEntityRecords(
 					'taxonomy',
 					'category',
@@ -169,7 +171,7 @@ function Controls( {
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const imageSizeOptions = ( imageSizes ?? [] )
+	const imageSizeOptions = imageSizes
 		.filter( ( { slug } ) => slug !== 'full' )
 		.map( ( { name, slug } ) => ( {
 			value: slug,
@@ -202,7 +204,8 @@ function Controls( {
 		} );
 		// We do nothing if the category is not selected
 		// from suggestions.
-		if ( allCategories.includes( null as unknown as QueryCategory ) ) {
+		// @ts-expect-error Bug: lookups give `undefined`, not `null`, and the check above already returns for those.
+		if ( allCategories.includes( null ) ) {
 			return;
 		}
 		setAttributes( {
@@ -400,8 +403,8 @@ function Controls( {
 									setAttributes( newAttrs );
 								} }
 								slug={ featuredImageSizeSlug }
-								width={ featuredImageSizeWidth ?? undefined }
-								height={ featuredImageSizeHeight ?? undefined }
+								width={ featuredImageSizeWidth }
+								height={ featuredImageSizeHeight }
 								imageWidth={ defaultImageWidth }
 								imageHeight={ defaultImageHeight }
 								imageSizeOptions={ imageSizeOptions }
@@ -496,7 +499,7 @@ function Controls( {
 						order !== 'desc' ||
 						orderBy !== 'date' ||
 						postsToShow !== 5 ||
-						( categories?.length ?? 0 ) > 0 ||
+						categories?.length! > 0 ||
 						!! selectedAuthor
 					}
 					label={ __( 'Sort and filter' ) }
