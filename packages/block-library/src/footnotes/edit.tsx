@@ -1,24 +1,28 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import { BlockIcon, RichText, useBlockProps } from '@wordpress/block-editor';
 import { useEntityProp } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
 import { Placeholder } from '@wordpress/components';
 import { formatListNumbered as icon } from '@wordpress/icons';
+import type { FootnoteItem, FootnotesContext } from './types';
 
-const isFootnote = ( footnote ) =>
-	typeof footnote?.id === 'string' && footnote.id !== '';
+const isFootnote = ( footnote: unknown ): footnote is FootnoteItem =>
+	typeof ( footnote as FootnoteItem | null )?.id === 'string' &&
+	( footnote as FootnoteItem ).id !== '';
 
-export default function FootnotesEdit( { context: { postType, postId } } ) {
-	const [ meta, updateMeta ] = useEntityProp(
-		'postType',
-		postType,
-		'meta',
-		postId
-	);
+export default function FootnotesEdit( {
+	context: { postType, postId },
+}: BlockEditProps & {
+	context: FootnotesContext;
+} ) {
+	const [ meta, updateMeta ] = useEntityProp<
+		{ footnotes?: string; [ key: string ]: unknown } | undefined
+	>( 'postType', postType!, 'meta', postId );
 	const footnotesSupported = 'string' === typeof meta?.footnotes;
 	// The meta is a string that something else may have written, so it can be
 	// malformed or hold something other than an array. Treat anything
 	// unreadable as no footnotes and fall through to the placeholder below.
-	let parsed;
+	let parsed: unknown;
 	try {
 		parsed = JSON.parse( meta?.footnotes || '[]' );
 	} catch {
@@ -70,7 +74,10 @@ export default function FootnotesEdit( { context: { postType, postId } } ) {
 						// focus the rich text element since it's only 1px wide when
 						// empty.
 						if ( event.target === event.currentTarget ) {
-							event.target.firstElementChild.focus();
+							(
+								event.currentTarget
+									.firstElementChild as HTMLElement
+							 ).focus();
 							event.preventDefault();
 						}
 					} }
@@ -83,8 +90,8 @@ export default function FootnotesEdit( { context: { postType, postId } } ) {
 						// To do: figure out why the browser is not scrolling
 						// into view when it receives focus.
 						onFocus={ ( event ) => {
-							if ( ! event.target.textContent.trim() ) {
-								event.target.scrollIntoView();
+							if ( ! event.currentTarget.textContent!.trim() ) {
+								event.currentTarget.scrollIntoView();
 							}
 						} }
 						onChange={ ( nextFootnote ) => {

@@ -4,12 +4,14 @@ import initBlock from '../utils/init-block';
 import metadata from './block.json';
 import edit from './edit';
 import save from './save';
+import type { BlockModule } from '../utils/types';
+import type { HomeLinkAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< HomeLinkAttributes >[ 'settings' ] = {
 	icon: home,
 
 	edit,

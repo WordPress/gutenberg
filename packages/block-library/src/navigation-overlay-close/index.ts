@@ -4,21 +4,24 @@ import { isWithinNavigationOverlay } from '../utils/is-within-overlay';
 import edit from './edit';
 import metadata from './block.json';
 import icon from './icon';
+import type { BlockModule } from '../utils/types';
+import type { NavigationOverlayCloseAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
-	icon,
-	edit,
-};
+export const settings: BlockModule< NavigationOverlayCloseAttributes >[ 'settings' ] =
+	{
+		icon,
+		edit,
+	};
 
 export const init = () => {
 	addFilter(
 		'blockEditor.__unstableCanInsertBlockType',
 		'core/navigation-overlay-close/restrict-to-overlay-template-parts',
-		( canInsert, blockType ) => {
+		( canInsert: boolean, blockType: { name: string } ) => {
 			if ( blockType.name !== 'core/navigation-overlay-close' ) {
 				return canInsert;
 			}
