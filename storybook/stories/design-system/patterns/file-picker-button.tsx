@@ -26,6 +26,8 @@ export function FilePickerButton() {
 			chooseRef.current?.focus();
 			return;
 		}
+		// The import takes a while, and people can move on meanwhile.
+		const focusedOnSubmit = event.currentTarget.ownerDocument.activeElement;
 		setIsImporting( true );
 		setError( '' );
 		let title;
@@ -39,8 +41,13 @@ export function FilePickerButton() {
 				);
 			} );
 			// The file needs replacing, so move focus to the button that
-			// chooses another, as for any invalid field.
-			chooseRef.current?.focus();
+			// chooses another, as for any invalid field. Leave focus alone if
+			// people moved it elsewhere, and let the live region say why.
+			if (
+				focusedOnSubmit === focusedOnSubmit?.ownerDocument.activeElement
+			) {
+				chooseRef.current?.focus();
+			}
 			return;
 		}
 		// The row is about to go. If its remove button has focus, move focus
