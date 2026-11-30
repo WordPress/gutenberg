@@ -9,6 +9,16 @@
 -   Add the `scale` style property, for the `transform.scale` block support ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
 -   Export the `TemplateItem` type ([#87140](https://github.com/WordPress/gutenberg/pull/87140)).
 
+### Bug Fixes
+
+-   `BlockEditProps`: Add the `name` prop passed to a block's `edit` component ([#87485](https://github.com/WordPress/gutenberg/pull/87485)).
+-   `BlockConfiguration`: Type `example.attributes` as `Partial< Attributes >` instead of the `BlockType` attribute schema ([#87543](https://github.com/WordPress/gutenberg/pull/87543)).
+-   `BlockVariation`: Type `attributes` as `Partial< Attributes >` ([#87551](https://github.com/WordPress/gutenberg/pull/87551)).
+-   `BlockExampleInnerBlock`: Type `attributes` as `Record< string, unknown >` instead of the `BlockType` attribute schema ([#87585](https://github.com/WordPress/gutenberg/pull/87585)).
+-   `SpacingProps`: Accept `AxialDirection[]` for `margin` and `padding` ([#87596](https://github.com/WordPress/gutenberg/pull/87596)).
+-   `BlockExampleInnerBlock`: Make `attributes` optional ([#87616](https://github.com/WordPress/gutenberg/pull/87616)).
+-   `BlockDeprecation`: Make `save` optional for dynamic block deprecations ([#87600](https://github.com/WordPress/gutenberg/pull/87600)).
+
 ### Internal
 
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
