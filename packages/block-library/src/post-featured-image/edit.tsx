@@ -1,3 +1,5 @@
+import type { CSSProperties, ReactNode } from 'react';
+import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import { isBlobURL } from '@wordpress/blob';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
@@ -38,19 +40,33 @@ import Overlay from './overlay';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { unlock } from '../lock-unlock';
 import { getDimensionResetAttributes } from '../utils/style-state';
+import type {
+	AttachmentMedia,
+	PostFeaturedImageAttributes,
+	PostFeaturedImageContext,
+} from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'image' ];
 const { ResolutionTool } = unlock( blockEditorPrivateApis );
 
-const hasDimensionValue = ( value ) =>
+const hasDimensionValue = ( value: string | undefined ): value is string =>
 	value !== undefined && value !== null && value !== '';
 const DEFAULT_MEDIA_SIZE_SLUG = 'full';
 
-function FeaturedImageResolutionTool( { image, value, onChange } ) {
+function FeaturedImageResolutionTool( {
+	image,
+	value,
+	onChange,
+}: {
+	image?: AttachmentMedia;
+	value?: string;
+	onChange: ( nextSizeSlug: string ) => void;
+} ) {
 	const { imageSizes } = useSelect( ( select ) => {
 		const { getSettings } = select( blockEditorStore );
 		return {
-			imageSizes: getSettings().imageSizes,
+			imageSizes: getSettings().imageSizes as
+				{ name: string; slug: string }[] | undefined,
 		};
 	}, [] );
 
@@ -79,6 +95,8 @@ export default function PostFeaturedImageEdit( {
 	attributes,
 	setAttributes,
 	context: { postId, postType: postTypeSlug, queryId },
+}: BlockEditProps< PostFeaturedImageAttributes > & {
+	context: PostFeaturedImageContext;
 } ) {
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
 	const {
@@ -92,20 +110,20 @@ export default function PostFeaturedImageEdit( {
 		linkTarget,
 		useFirstImageFromPost,
 	} = attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState();
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >();
 
-	const [ storedFeaturedImage, setFeaturedImage ] = useEntityProp(
+	const [ storedFeaturedImage, setFeaturedImage ] = useEntityProp< number >(
 		'postType',
-		postTypeSlug,
+		postTypeSlug!,
 		'featured_media',
 		postId
 	);
 
 	// Fallback to post content if no featured image is set.
 	// This is needed for the "Use first image from post" option.
-	const [ postContent ] = useEntityProp(
+	const [ postContent ] = useEntityProp< string >(
 		'postType',
-		postTypeSlug,
+		postTypeSlug!,
 		'content',
 		postId
 	);
@@ -121,7 +139,7 @@ export default function PostFeaturedImageEdit( {
 
 		const imageOpener =
 			/<!--\s+wp:(?:core\/)?image\s+(?<attrs>{(?:(?:[^}]+|}+(?=})|(?!}\s+\/?-->).)*)?}\s+)?-->/.exec(
-				postContent
+				postContent || ''
 			);
 		const imageId =
 			imageOpener?.groups?.attrs &&
@@ -142,17 +160,24 @@ export default function PostFeaturedImageEdit( {
 			const { getSelectedBlockStyleState, hasSelectedBlockStyleState } =
 				select( blockEditorStore );
 			return {
-				media:
-					featuredImage &&
-					getEntityRecord( 'postType', 'attachment', featuredImage, {
-						context: 'view',
-					} ),
-				postType: postTypeSlug && getPostType( postTypeSlug ),
-				postPermalink: getEditedEntityRecord(
-					'postType',
-					postTypeSlug,
-					postId
-				)?.link,
+				media: ( featuredImage
+					? getEntityRecord(
+							'postType',
+							'attachment',
+							featuredImage,
+							{
+								context: 'view',
+							}
+						)
+					: undefined ) as AttachmentMedia | undefined,
+				postType: postTypeSlug ? getPostType( postTypeSlug ) : null,
+				postPermalink: (
+					getEditedEntityRecord(
+						'postType',
+						postTypeSlug!,
+						postId!
+					) as { link?: string } | undefined
+				 )?.link,
 				selectedStyleState: getSelectedBlockStyleState( clientId ),
 				hasSelectedStyleState: hasSelectedBlockStyleState( clientId ),
 			};
@@ -161,20 +186,31 @@ export default function PostFeaturedImageEdit( {
 	);
 
 	const mediaUrl =
-		media?.media_details?.sizes?.[ sizeSlug ]?.source_url ||
-		media?.source_url;
+		( sizeSlug
+			? media?.media_details?.sizes?.[ sizeSlug ]?.source_url
+			: undefined ) || media?.source_url;
 
 	const blockProps = useBlockProps( {
 		className: clsx( {
 			'is-transient': temporaryURL,
 		} ),
 	} );
-	const borderProps = useBorderProps( attributes );
-	const shadowProps = getShadowClassesAndStyles( attributes );
+	const styleAttributes = attributes as Parameters<
+		typeof useBorderProps
+	>[ 0 ];
+	const borderProps = useBorderProps( styleAttributes );
+	const shadowProps = getShadowClassesAndStyles( styleAttributes );
 	const blockEditingMode = useBlockEditingMode();
 	const aspectRatioStyle = aspectRatio === 'auto' ? undefined : aspectRatio;
 
-	const placeholder = ( content ) => {
+	const defaultHeight = hasDimensionValue( width ) ? 'auto' : undefined;
+	const defaultWidth = aspectRatio ? '100%' : undefined;
+	const dimensionHeight = hasDimensionValue( height )
+		? height
+		: defaultHeight;
+	const dimensionWidth = hasDimensionValue( width ) ? width : defaultWidth;
+
+	const placeholder = ( content?: ReactNode ) => {
 		return (
 			<Placeholder
 				className={ clsx(
@@ -184,12 +220,8 @@ export default function PostFeaturedImageEdit( {
 				withIllustration
 				style={ {
 					aspectRatio: aspectRatioStyle,
-					height: hasDimensionValue( height )
-						? height
-						: hasDimensionValue( width ) && 'auto',
-					width: hasDimensionValue( width )
-						? width
-						: !! aspectRatio && '100%',
+					height: dimensionHeight,
+					width: dimensionWidth,
 					...borderProps.style,
 					...shadowProps.style,
 				} }
@@ -199,7 +231,7 @@ export default function PostFeaturedImageEdit( {
 		);
 	};
 
-	const onSelectImage = ( value ) => {
+	const onSelectImage = ( value: { id?: number; url?: string } ) => {
 		if ( value?.id ) {
 			setFeaturedImage( value.id );
 		}
@@ -222,13 +254,13 @@ export default function PostFeaturedImageEdit( {
 
 	// Reset temporary url when media is available.
 	if ( mediaUrl && temporaryURL ) {
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	const onUploadError = ( message ) => {
+	const onUploadError = ( message: string ) => {
 		createErrorNotice( message, { type: 'snackbar' } );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	};
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -352,6 +384,7 @@ export default function PostFeaturedImageEdit( {
 										),
 										{
 											a: (
+												// @ts-expect-error `createInterpolateElement` fills in the children.
 												<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel" />
 											),
 										}
@@ -412,15 +445,16 @@ export default function PostFeaturedImageEdit( {
 	}
 
 	const label = __( 'Add a featured image' );
-	const imageStyles = {
+	const imageStyles: CSSProperties = {
 		...borderProps.style,
 		...shadowProps.style,
 		aspectRatio: aspectRatioStyle,
-		height: hasDimensionValue( height )
-			? height
-			: hasDimensionValue( width ) && 'auto',
-		width: hasDimensionValue( width ) ? width : !! aspectRatio && '100%',
-		objectFit: !! ( height || aspectRatio ) && scale,
+		height: dimensionHeight,
+		width: dimensionWidth,
+		objectFit:
+			height || aspectRatio
+				? ( scale as CSSProperties[ 'objectFit' ] )
+				: undefined,
 	};
 
 	/**

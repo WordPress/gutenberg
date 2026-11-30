@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import {
 	RangeControl,
 	__experimentalToolsPanelItem as ToolsPanelItem,
@@ -10,6 +11,18 @@ import {
 } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import type { OverlayColorValue, PostFeaturedImageAttributes } from './types';
+
+interface OverlayControlsProps {
+	clientId: string;
+	attributes: PostFeaturedImageAttributes;
+	setAttributes: ( attrs: Partial< PostFeaturedImageAttributes > ) => void;
+}
+
+interface OverlayControlsInnerProps extends OverlayControlsProps {
+	overlayColor: OverlayColorValue;
+	setOverlayColor: ( color: string | undefined ) => void;
+}
 
 const Overlay = ( {
 	clientId,
@@ -17,7 +30,7 @@ const Overlay = ( {
 	setAttributes,
 	overlayColor,
 	setOverlayColor,
-} ) => {
+}: OverlayControlsInnerProps ) => {
 	const { dimRatio } = attributes;
 	const { gradientValue, setGradient } = useGradient();
 	const colorGradientSettings = useMultipleOriginColorsAndGradients();
@@ -80,4 +93,4 @@ const Overlay = ( {
 
 export default compose( [
 	withColors( { overlayColor: 'background-color' } ),
-] )( Overlay );
+] )( Overlay ) as ComponentType< OverlayControlsProps >;

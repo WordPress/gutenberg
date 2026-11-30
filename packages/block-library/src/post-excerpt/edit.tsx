@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { useMemo } from '@wordpress/element';
@@ -20,12 +21,17 @@ import {
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { PostExcerptAttributes, PostExcerptContext } from './types';
 
 const ELLIPSIS = '…';
 
-export default function PostExcerptEditor( props ) {
+export default function PostExcerptEditor(
+	props: BlockEditProps< PostExcerptAttributes > & {
+		context: PostExcerptContext;
+	}
+) {
 	const {
-		attributes: { moreText, showMoreOnNewLine, excerptLength },
+		attributes: { moreText, showMoreOnNewLine, excerptLength = 55 },
 		setAttributes,
 		isSelected,
 		context: { postId, postType, queryId },
@@ -33,12 +39,17 @@ export default function PostExcerptEditor( props ) {
 	useDeprecatedTextAlign( props );
 
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
-	const userCanEdit = useCanEditEntity( 'postType', postType, postId );
+	const userCanEdit = useCanEditEntity( 'postType', postType!, postId! );
 	const [
 		rawExcerpt,
 		setExcerpt,
 		{ rendered: renderedExcerpt, protected: isProtected } = {},
-	] = useEntityProp( 'postType', postType, 'excerpt', postId );
+	] = useEntityProp< string, { rendered?: string; protected?: boolean } >(
+		'postType',
+		postType!,
+		'excerpt',
+		postId
+	);
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -56,7 +67,7 @@ export default function PostExcerptEditor( props ) {
 			if ( postType === 'page' ) {
 				return true;
 			}
-			return !! select( coreStore ).getPostType( postType )?.supports
+			return !! select( coreStore ).getPostType( postType! )?.supports
 				?.excerpt;
 		},
 		[ postType ]
@@ -78,7 +89,10 @@ export default function PostExcerptEditor( props ) {
 	 * enter 'characters_excluding_spaces' or 'characters_including_spaces'. Otherwise, enter 'words'.
 	 * Do not translate into your own language.
 	 */
-	const wordCountType = _x( 'words', 'Word count type. Do not translate!' );
+	const wordCountType: string = _x(
+		'words',
+		'Word count type. Do not translate!'
+	);
 
 	/**
 	 * When excerpt is editable, strip the html tags from
@@ -242,8 +256,8 @@ export default function PostExcerptEditor( props ) {
 							onChange={ ( value ) => {
 								setAttributes( { excerptLength: value } );
 							} }
-							min="10"
-							max="100"
+							min={ 10 }
+							max={ 100 }
 						/>
 					</ToolsPanelItem>
 				</ToolsPanel>
