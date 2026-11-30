@@ -147,7 +147,7 @@ if ( ! function_exists( '_wp_add_entity_action_modules_to_editor_script' ) ) {
  *
  * The editors read them from the `wp/v2/entity-actions` route as they load,
  * see `useEntityActions()` in
- * packages/editor/src/dataviews/entity-actions-loader.ts. The post editor
+ * packages/core-data/src/hooks/use-entity-actions.ts. The post editor
  * reads those of the edited post in its actions menu. The site editor reads
  * those of the edited post, if any, and of the post types of the screen it
  * opens on, whose lists show the actions of their items. A path must match

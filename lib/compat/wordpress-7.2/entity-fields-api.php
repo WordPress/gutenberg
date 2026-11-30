@@ -158,9 +158,9 @@ if ( ! function_exists( '_wp_add_entity_field_modules_to_editor_script' ) ) {
 	 * Declares the script modules of the entity fields as dependencies of the
 	 * editor script, see _wp_add_entity_modules_to_editor_script().
 	 *
-	 * The fields are loaded by the editor package, see
-	 * packages/editor/src/dataviews/store/private-resolvers.ts, which means any
-	 * screen that wants to use this mechanism needs to load the editor script.
+	 * The fields are loaded by the core data package, see `getEntityFields` in
+	 * packages/core-data/src/resolvers.ts. Their modules are declared on the
+	 * editor script, so a screen that uses them needs to load the editor script.
 	 *
 	 * When called by the `admin_footer` action, `$scripts` is the hook suffix of
 	 * the page and the global registry is used. In other scenarios (tests), the
@@ -211,8 +211,8 @@ if ( ! function_exists( 'wp_register_entity_field_collection' ) ) {
 /**
  * Preloads the fields of the post types the editors list.
  *
- * The editors read them from the `wp/v2/entity-fields` route, see `useFields`
- * in packages/editor/src/dataviews/fields-loader/index.ts. The post editor
+ * The editors read them from the `wp/v2/entity-fields` route, see
+ * `useEntityFields` in packages/core-data/src/hooks/use-entity-fields.ts. The post editor
  * reads those of the edited post in the post summary of its inspector. The
  * site editor reads those of the edited post, if any, and of the post types of
  * the screen it opens on. A path must match the request of the

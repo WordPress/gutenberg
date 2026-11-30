@@ -54,7 +54,7 @@ function MediaUploadModalWithPostContext( props ) {
 	const fields = useSelect(
 		( select ) =>
 			props.isOpen
-				? unlock( select( editorStore ) ).getEntityFields(
+				? unlock( select( coreStore ) ).getEntityFields(
 						'postType',
 						'attachment'
 					)

@@ -1,16 +1,4 @@
-import type { Field } from '@wordpress/dataviews';
-
-/**
- * The fields registered on the server for an entity, as the
- * `/wp/v2/entity-fields` route returns them and the private `getFieldsConfig`
- * selector of the core data store holds them.
- */
-export type FieldsConfig = {
-	kind: string;
-	name: string;
-	fields: Array< { id: string } & Record< string, any > >;
-	script_modules: Array< { id: string; fields: string[] } >;
-};
+import type { EntityField, FieldsConfig } from '../private-selectors';
 
 /**
  * The JavaScript parts of the fields a script module provides, keyed by field
@@ -18,10 +6,7 @@ export type FieldsConfig = {
  * It is the shape of the default export of a script module registered along
  * with fields on the server.
  */
-type FieldsScriptParts< Item > = Record<
-	string,
-	Partial< Omit< Field< Item >, 'id' > >
->;
+type FieldsScriptParts = Record< string, Record< string, unknown > >;
 
 type ModuleImporter = ( id: string ) => Promise< unknown >;
 
@@ -46,16 +31,16 @@ function importModule( id: string ) {
  * @param importer How to import a script module by id.
  * @return The fields, in the server order.
  */
-export async function resolveFieldsConfig< Item >(
+export async function resolveFieldsConfig(
 	config: FieldsConfig,
 	importer: ModuleImporter = importModule
-): Promise< Field< Item >[] > {
+): Promise< EntityField[] > {
 	const modules = config.script_modules ?? [];
 	const results = await Promise.allSettled(
 		modules.map( ( { id } ) => importer( id ) )
 	);
 
-	const partsById = new Map< string, FieldsScriptParts< Item >[ string ] >();
+	const partsById = new Map< string, FieldsScriptParts[ string ] >();
 	results.forEach( ( result, index ) => {
 		const { id: moduleId, fields: fieldIds } = modules[ index ];
 		if ( result.status === 'rejected' ) {
@@ -67,8 +52,7 @@ export async function resolveFieldsConfig< Item >(
 			return;
 		}
 		const parts =
-			( result.value as { default?: FieldsScriptParts< Item > } )
-				?.default ?? {};
+			( result.value as { default?: FieldsScriptParts } )?.default ?? {};
 		for ( const fieldId of fieldIds ?? [] ) {
 			if ( parts[ fieldId ] ) {
 				partsById.set( fieldId, {
@@ -84,6 +68,6 @@ export async function resolveFieldsConfig< Item >(
 			( {
 				...field,
 				...partsById.get( field.id ),
-			} ) as Field< Item >
+			} ) as EntityField
 	);
 }

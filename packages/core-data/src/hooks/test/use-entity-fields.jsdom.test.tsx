@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { createRegistry, RegistryProvider } from '@wordpress/data';
-import { store as coreStore } from '@wordpress/core-data';
-import { resolveFieldsConfig, useFields } from '..';
-import { store as editorStore } from '../../../store';
-import { unlock } from '../../../lock-unlock';
+import { store as coreStore } from '../..';
+import { useEntityFields } from '../use-entity-fields';
+import { resolveFieldsConfig } from '../../utils/resolve-fields-config';
+import { unlock } from '../../lock-unlock';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
@@ -122,17 +122,16 @@ describe( 'resolveFieldsConfig', () => {
 	} );
 } );
 
-describe( 'useFields', () => {
+describe( 'useEntityFields', () => {
 	function createRegistryWithStores() {
 		const registry = createRegistry();
 		registry.register( coreStore );
-		registry.register( editorStore );
 		return registry;
 	}
 
-	function renderUseFields( registry = createRegistryWithStores() ) {
+	function renderUseEntityFields( registry = createRegistryWithStores() ) {
 		return renderHook(
-			() => useFields( { kind: 'postType', name: 'page' } ),
+			() => useEntityFields( { kind: 'postType', name: 'page' } ),
 			{
 				wrapper: ( { children } ) => (
 					<RegistryProvider value={ registry }>
@@ -146,7 +145,7 @@ describe( 'useFields', () => {
 	it( 'returns the fields once they load', async () => {
 		vi.mocked( apiFetch ).mockResolvedValue( SERVER_CONFIG );
 
-		const { result } = renderUseFields();
+		const { result } = renderUseEntityFields();
 
 		expect( result.current ).toEqual( { fields: [], isLoading: true } );
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
@@ -169,7 +168,7 @@ describe( 'useFields', () => {
 		};
 		vi.mocked( apiFetch ).mockRejectedValue( restError );
 
-		const { result } = renderUseFields();
+		const { result } = renderUseEntityFields();
 
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 		expect( result.current.fields ).toEqual( [] );
@@ -184,7 +183,7 @@ describe( 'useFields', () => {
 		// A `Response`, as `parse: false` rejects with, carries no message.
 		vi.mocked( apiFetch ).mockRejectedValue( { status: 500 } );
 
-		const { result } = renderUseFields();
+		const { result } = renderUseEntityFields();
 
 		await waitFor( () => expect( result.current.isLoading ).toBe( false ) );
 		expect( result.current.error?.message ).toBe(
@@ -198,9 +197,9 @@ describe( 'useFields', () => {
 
 		// A route loader resolves the selector before the screen renders.
 		const loaded = await unlock(
-			registry.resolveSelect( editorStore )
+			registry.resolveSelect( coreStore )
 		).getEntityFields( 'postType', 'page' );
-		const { result } = renderUseFields( registry );
+		const { result } = renderUseEntityFields( registry );
 
 		expect( result.current.isLoading ).toBe( false );
 		expect( result.current.fields ).toBe( loaded );

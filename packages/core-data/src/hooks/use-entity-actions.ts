@@ -1,36 +1,15 @@
-/**
- * Loads the actions registered on the server for an entity.
- *
- * It mirrors `useFields` of the fields loader
- * (https://github.com/WordPress/gutenberg/pull/84323), and is temporary: it
- * lives in the editor, which every screen showing actions loads, until the
- * place of the fields loader settles. Then it moves next to `useFields`.
- */
-
 import { useSelect } from '@wordpress/data';
-import { store as coreStore } from '@wordpress/core-data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import type { Action } from '@wordpress/dataviews';
+import { store as coreStore } from '../';
 import { unlock } from '../lock-unlock';
+import type { EntityActionsConfig } from '../private-selectors';
 
 /**
- * The actions registered on the server for an entity, as returned by the
- * `/wp/v2/entity-actions` route.
+ * An action of an entity: its server data, with the JavaScript parts of its
+ * script modules merged in. It is a DataViews `Action`.
  */
-export interface EntityActionsConfig {
-	kind: string;
-	name: string;
-	/**
-	 * The serializable part of each action, in registration order.
-	 */
-	actions: Array< { id: string } & Record< string, any > >;
-	/**
-	 * The script modules providing the JavaScript parts of the actions, in
-	 * registration order, with the ids of the actions each provides.
-	 */
-	script_modules: Array< { id: string; actions: string[] } >;
-}
+export type EntityAction = { id: string } & Record< string, any >;
 
 /**
  * The JavaScript parts of the actions a script module provides, keyed by
@@ -44,7 +23,7 @@ type EntityActionsScriptParts = Record< string, Record< string, unknown > >;
 
 type ModuleImporter = ( id: string ) => Promise< unknown >;
 
-const EMPTY_ACTIONS: Action< any >[] = [];
+const EMPTY_ACTIONS: EntityAction[] = [];
 
 function importModule( id: string ) {
 	return import( /* webpackIgnore: true */ /* @vite-ignore */ id );
@@ -95,10 +74,10 @@ function toError( value: unknown ): Error {
  * @param importer How to import a script module by id.
  * @return The actions, in the server order.
  */
-export async function resolveEntityActionsConfig< Item >(
+export async function resolveEntityActionsConfig(
 	config: EntityActionsConfig,
 	importer: ModuleImporter = importModule
-): Promise< Action< Item >[] > {
+): Promise< EntityAction[] > {
 	const modules = config.script_modules ?? [];
 	const results = await Promise.allSettled(
 		modules.map( ( { id } ) => importer( id ) )
@@ -140,7 +119,7 @@ export async function resolveEntityActionsConfig< Item >(
 			id: definition.id,
 		};
 		if ( action.callback || action.RenderModal ) {
-			return [ action as Action< Item > ];
+			return [ action as EntityAction ];
 		}
 		if ( ! failedIds.has( action.id ) ) {
 			// eslint-disable-next-line no-console
@@ -158,12 +137,12 @@ export async function resolveEntityActionsConfig< Item >(
  */
 const resolvedEntityActionsConfigs = new WeakMap<
 	EntityActionsConfig,
-	Promise< Action< any >[] >
+	Promise< EntityAction[] >
 >();
 
-function getResolvedActions< Item >(
+function getResolvedActions(
 	config: EntityActionsConfig
-): Promise< Action< Item >[] > {
+): Promise< EntityAction[] > {
 	let resolved = resolvedEntityActionsConfigs.get( config );
 	if ( ! resolved ) {
 		resolved = resolveEntityActionsConfig( config );
@@ -185,14 +164,14 @@ function getResolvedActions< Item >(
  * @return The actions, in the server order (empty until they load), and the
  *         error when they could not be requested.
  */
-export function useEntityActions< Item = any >( {
+export function useEntityActions( {
 	kind,
 	name,
 }: {
 	kind: string;
 	name: string;
 } ): {
-	actions: Action< Item >[];
+	actions: EntityAction[];
 	error?: Error;
 } {
 	const { config, error } = useSelect(
@@ -214,7 +193,7 @@ export function useEntityActions< Item = any >( {
 
 	const [ resolved, setResolved ] = useState< {
 		config: EntityActionsConfig;
-		actions: Action< Item >[];
+		actions: EntityAction[];
 	} >();
 
 	const normalizedError = useMemo(
@@ -227,7 +206,7 @@ export function useEntityActions< Item = any >( {
 			return;
 		}
 		let isCurrent = true;
-		getResolvedActions< Item >( config ).then( ( actions ) => {
+		getResolvedActions( config ).then( ( actions ) => {
 			if ( isCurrent ) {
 				setResolved( { config, actions } );
 			}

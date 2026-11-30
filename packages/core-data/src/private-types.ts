@@ -6,7 +6,11 @@ import type { ThunkArgs } from '@wordpress/data';
 import type { ConnectionStatus } from '@wordpress/sync';
 import type { HistoryRecord } from '@wordpress/undo-manager';
 import type * as ET from './entity-types';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
+import type {
+	EntityActionsConfig,
+	EntityField,
+	FieldsConfig,
+} from './private-selectors';
 import type {
 	ItemId,
 	QueriedDataState,
@@ -116,6 +120,12 @@ export type Action =
 			kind: string;
 			name: string;
 			config: EntityActionsConfig;
+	  }
+	| {
+			type: 'RECEIVE_ENTITY_FIELDS';
+			kind: string;
+			name: string;
+			fields: EntityField[];
 	  }
 	| {
 			type: 'RECEIVE_FIELDS_CONFIG';
