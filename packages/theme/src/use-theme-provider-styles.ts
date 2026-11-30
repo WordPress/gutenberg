@@ -242,8 +242,8 @@ function generateThemeProviderColors(
 	return {
 		styles: generateStyles( {
 			primary: seeds.primary,
-			// The ramp can move the painted surface away from the seed, so
-			// scale the shadows for the surface itself.
+			// The ramp can move the neutral surface color away from the seed,
+			// so scale the shadows for that color.
 			surface: bgRamp.ramp.surface2,
 			colorEntries,
 		} ),

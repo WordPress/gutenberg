@@ -179,7 +179,7 @@ Pair the parts by the kind of surface:
 - Keep the stroke on floating surfaces. A black shadow has little left to darken on a dark background, so there the lighter stroke separates the surface.
 - When a backdrop is shown, it already separates the surface. Make the stroke `transparent` instead of removing it, so the surface keeps the same size.
 - Forced-colors mode removes box shadows. Keep a border or outline in `CanvasText` so the edge of the surface stays visible.
-- The shadow tokens assume that the surface sits on the background of its `ThemeProvider`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
+- The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
 
 ## Intentional omissions
 

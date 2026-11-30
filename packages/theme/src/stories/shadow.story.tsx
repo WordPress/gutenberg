@@ -104,8 +104,8 @@ const Levels = ( {
 );
 
 /**
- * The provider scales the shadows for the neutral surface it paints, which
- * the background ramp can move away from the seed.
+ * The provider scales the shadows for its neutral surface color, which the
+ * background ramp can move away from the seed.
  *
  * @param background Background seed.
  */
@@ -176,8 +176,8 @@ const WithBackgroundPicker = ( { strokes }: Args ) => {
 
 /**
  * The `--wpds-shadow-*` tokens are four black layers per level. Their
- * opacity is scaled for the surface that the `ThemeProvider` background seed
- * paints, so the shadow darkens it by about the same perceived amount as on
+ * opacity is scaled for the `ThemeProvider`'s neutral surface color, so the
+ * shadow darkens that color by about the same perceived amount as it darkens
  * white, up to a cap. Near black, the stroke separates the surface instead.
  */
 export const Default: StoryObj< Args > = {

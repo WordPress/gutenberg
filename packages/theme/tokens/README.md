@@ -16,7 +16,7 @@ The design system follows the [Design Tokens Format Module](https://www.designto
 | `border.json`     | Border radius and width values                                                                                                   |
 | `motion.json`     | Animation durations and easing curves                                                                                            |
 | `cursor.json`     | Cursor values for interactive controls                                                                                           |
-| `shadow.json`     | Box shadows for raised surfaces, with their values on the default background                                                     |
+| `shadow.json`     | Box shadows for raised surfaces, with their values for the default background seed                                               |
 
 `ThemeProvider` recomputes the shadow tokens at runtime from `SHADOW_LEVELS` in `src/shadow.ts`, which holds the same layers. When you change a shadow in `shadow.json`, change `SHADOW_LEVELS` to match. `src/test/shadow.test.ts` fails when the two disagree.
 

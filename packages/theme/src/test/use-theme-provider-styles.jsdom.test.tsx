@@ -177,8 +177,8 @@ describe( 'useThemeProviderStyles', () => {
 			);
 		} );
 
-		it( 'scales the shadows for the painted surface, not the seed', () => {
-			// Both seeds paint the same neutral surface, `#9d9d9d`.
+		it( 'scales the shadows for the neutral surface color, not the seed', () => {
+			// Both seeds generate the same neutral surface color, `#9d9d9d`.
 			const expected = Object.fromEntries( shadowTokensCSS( '#9d9d9d' ) )[
 				'--wpds-shadow-md'
 			];
