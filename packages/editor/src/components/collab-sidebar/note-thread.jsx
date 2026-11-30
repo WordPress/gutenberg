@@ -111,7 +111,8 @@ export function NoteThread( {
 	// Mirrors `minimized-threads` in `style.scss`.
 	const isMinimized =
 		!! floating?.isMinimized && ! ( isSelected && hasFocus );
-	// Whether the replies show, which selection alone doesn't tell.
+	// Whether the thread is open for replies, which selection alone doesn't
+	// tell. Search shows every reply but leaves the thread closed.
 	const isExpanded = isSelected && ! isMinimized;
 
 	const registerThread = floating?.registerThread;
@@ -231,7 +232,9 @@ export function NoteThread( {
 		// Pressing a minimized thread focuses it, which expands it before the
 		// click, so go by the state at the press. A keyboard click has none.
 		const wasExpanded =
-			event.detail > 0 ? wasExpandedOnPressRef.current : isExpanded;
+			floating?.isMinimized && event.detail > 0
+				? wasExpandedOnPressRef.current
+				: isExpanded;
 		if ( ! wasExpanded ) {
 			focusNoteThread( note.id, sidebarRef.current );
 			return;
