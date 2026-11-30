@@ -172,7 +172,7 @@ test.describe( 'Navigating the block hierarchy', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( '## Hello, hello' );
 
-		// Open list view and return to the first block.
+		// Open List View and move focus back to the first block in the canvas.
 		await pageUtils.pressKeys( 'access+o' );
 		await expect(
 			page.getByRole( 'treegrid', {
@@ -180,7 +180,7 @@ test.describe( 'Navigating the block hierarchy', () => {
 			} )
 		).toBeVisible();
 		await page.keyboard.press( 'ArrowUp' );
-		await page.keyboard.press( 'Space' );
+		await page.keyboard.press( 'Enter' );
 
 		// Replace its contents.
 		await pageUtils.pressKeys( 'primary+a' );
