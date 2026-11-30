@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { ADMIN_THEME_COLORS, getAdminThemeColors } from '../index';
 
-// WCAG contrast of white text on a `#rrggbb` color.
-function getWhiteContrast( hex: string ) {
-	const [ r, g, b ] = [ 1, 3, 5 ].map( ( i ) => {
-		const c = parseInt( hex.slice( i, i + 2 ), 16 ) / 255;
-		return c <= 0.04045 ? c / 12.92 : ( ( c + 0.055 ) / 1.055 ) ** 2.4;
+// WCAG contrast between two `#rrggbb` colors.
+function getContrast( a: string, b: string ) {
+	const [ la, lb ] = [ a, b ].map( ( hex ) => {
+		const [ r, g, c ] = [ 1, 3, 5 ].map( ( i ) => {
+			const v = parseInt( hex.slice( i, i + 2 ), 16 ) / 255;
+			return v <= 0.04045 ? v / 12.92 : ( ( v + 0.055 ) / 1.055 ) ** 2.4;
+		} );
+		return 0.2126 * r + 0.7152 * g + 0.0722 * c;
 	} );
-	return 1.05 / ( 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05 );
+	return ( Math.max( la, lb ) + 0.05 ) / ( Math.min( la, lb ) + 0.05 );
 }
 
 // Legacy consumers put white text on `--wp-admin-theme-color`, which
@@ -16,9 +19,22 @@ describe( 'ADMIN_THEME_COLORS', () => {
 	it.each( [ ...ADMIN_THEME_COLORS ] )(
 		'keeps white text readable on the %s primary color',
 		( _scheme, { primary } ) => {
-			expect( getWhiteContrast( primary ) ).toBeGreaterThanOrEqual( 4.5 );
+			expect( getContrast( primary, '#ffffff' ) ).toBeGreaterThanOrEqual(
+				4.5
+			);
 		}
 	);
+
+	// The Global Styles shadow controls draw it as text on `#f0f0f0`. The
+	// Ectoplasm primary should not read worse there than the former `#646c3e`.
+	it( 'keeps the Ectoplasm primary readable as text on the panel background', () => {
+		expect(
+			getContrast(
+				ADMIN_THEME_COLORS.get( 'ectoplasm' )!.primary,
+				'#f0f0f0'
+			)
+		).toBeGreaterThanOrEqual( getContrast( '#646c3e', '#f0f0f0' ) );
+	} );
 } );
 
 describe( 'getAdminThemeColors', () => {

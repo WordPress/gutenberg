@@ -243,7 +243,7 @@ const SAMPLE_COMBINATIONS = [
 		label: 'Ectoplasm',
 		source: 'WordPress admin scheme',
 		background: '#544769',
-		primary: '#697900',
+		primary: '#606e00',
 	},
 	{
 		label: 'Ocean',

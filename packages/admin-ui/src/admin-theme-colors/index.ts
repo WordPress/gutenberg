@@ -16,9 +16,10 @@ const DEFAULT_THEME_COLORS: AdminThemeColors = {
  * they derive (`--wpds-color-background-surface-neutral-weak`) stays close to
  * Core's `$base-color` for those schemes. Ectoplasm's background is tuned the
  * same way to Core's original `#523f6d`. Its primary keeps the hue of Core's
- * original `#a3b745` lime, dark enough for white text: legacy consumers put
- * white text on `--wp-admin-theme-color`, which takes the primary unchanged.
- * The brand fill on the sidebar still comes out close to the original lime.
+ * original `#a3b745` lime, but is at least as dark as the previous `#646c3e`:
+ * legacy consumers draw `--wp-admin-theme-color`, which takes the primary
+ * unchanged, under white text and as text on light surfaces. The brand fill on
+ * the sidebar still comes out close to the original lime.
  *
  * The Modern, Fresh and Midnight backgrounds are dark enough for the brand
  * fill to keep a white label at the required contrast, on the fill and on its
@@ -31,7 +32,7 @@ export const ADMIN_THEME_COLORS = new Map< string, AdminThemeColors >( [
 	[ 'coffee', { primary: '#916745', background: '#5b534d' } ],
 	[ 'ocean', { primary: '#567958', background: '#5f787f' } ],
 	[ 'blue', { primary: '#437aa8', background: '#24567e' } ],
-	[ 'ectoplasm', { primary: '#697900', background: '#544769' } ],
+	[ 'ectoplasm', { primary: '#606e00', background: '#544769' } ],
 	[ 'sunrise', { primary: '#ad631e', background: '#933330' } ],
 	[ 'light', { primary: '#007cba', background: '#eaeeed' } ],
 ] );
