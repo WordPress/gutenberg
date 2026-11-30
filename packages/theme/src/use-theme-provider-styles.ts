@@ -19,11 +19,7 @@ import {
 	type RampResult,
 } from './color-ramps/index.ts';
 import { getColorString, getContrast } from './color-ramps/lib/color-utils.ts';
-import {
-	MINIMUM_NON_TEXT_CONTRAST,
-	MINIMUM_TEXT_CONTRAST,
-	NEUTRAL_CONTRAST_SURFACES,
-} from './semantic-color-contrast-pairs.ts';
+import { MINIMUM_TEXT_CONTRAST } from './semantic-color-contrast-pairs.ts';
 import { DEFAULT_RAMPS } from './color-ramps/lib/default-ramps.ts';
 import type { ThemeProviderProps } from './types.ts';
 import {
@@ -180,30 +176,6 @@ function colorTokensCSS(
 	return entries;
 }
 
-/**
- * Returns the color for the legacy `--wp-admin-theme-color` variable. Its
- * consumers draw it as a stroke or as text on the neutral surfaces, so a seed
- * with less than 3:1 contrast on any of them is swapped for the brand text
- * color, which meets the text target there.
- *
- * @param seed        The primary seed.
- * @param bgRamp      The background ramp.
- * @param primaryRamp The primary ramp.
- * @return The legacy accent color.
- */
-function getLegacyAccent(
-	seed: string,
-	bgRamp: RampResult,
-	primaryRamp: RampResult
-): string {
-	const fitsSurfaces = Object.values( NEUTRAL_CONTRAST_SURFACES ).every(
-		( step ) =>
-			getContrast( seed, bgRamp.ramp[ step ] ) >=
-			MINIMUM_NON_TEXT_CONTRAST
-	);
-	return fitsSurfaces ? seed : primaryRamp.ramp.fgSurface3;
-}
-
 function generateStyles( {
 	primary,
 	colorEntries,
@@ -264,11 +236,7 @@ function generateThemeProviderColors(
 
 	return {
 		styles: generateStyles( {
-			primary: getLegacyAccent(
-				seeds.primary,
-				bgRamp,
-				computedColorRamps.get( 'primary' )!
-			),
+			primary: seeds.primary,
 			colorEntries,
 		} ),
 		warnings: collectThemeProviderColorWarnings(

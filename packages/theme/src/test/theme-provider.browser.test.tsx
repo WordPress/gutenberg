@@ -98,7 +98,7 @@ describe( 'ThemeProvider', () => {
 	it( 'keeps legacy accent text readable when the brand fill moves away from the seed', async () => {
 		await render(
 			<ThemeProvider
-				color={ { primary: '#d63638', background: '#222524' } }
+				color={ { primary: DEFAULT_PRIMARY, background: '#1e1e1e' } }
 			>
 				<span>Legacy accent</span>
 			</ThemeProvider>
@@ -106,7 +106,7 @@ describe( 'ThemeProvider', () => {
 
 		const child = screen.getByText( 'Legacy accent' );
 		const accent = readProp( child, '--wp-components-color-accent' );
-		expect( accent ).toBe( '#d63638' );
+		expect( accent ).toBe( DEFAULT_PRIMARY );
 		expect( readProp( child, BRAND_BG ) ).not.toBe( accent );
 		expect(
 			getContrast(
