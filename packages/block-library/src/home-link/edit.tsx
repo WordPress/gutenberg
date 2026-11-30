@@ -150,7 +150,7 @@ export default function HomeEdit( {
 											postId: frontPageId,
 											postType: 'page',
 										} );
-									} else if ( frontPageTemplateId ) {
+									} else {
 										onNavigateToEntityRecord( {
 											postId: frontPageTemplateId,
 											postType: 'wp_template',
