@@ -165,6 +165,9 @@ async function dev() {
 		await exec( 'node', [
 			path.join( __dirname, 'packages/build-vendors.mjs' ),
 		] );
+		await exec( 'node', [
+			path.join( __dirname, 'packages/build-polyfill.mjs' ),
+		] );
 
 		const setupTime = Date.now() - startTime;
 		console.log(

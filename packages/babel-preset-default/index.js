@@ -1,6 +1,6 @@
 const browserslist = require( 'browserslist' );
-const exclusions = require( './polyfill-exclusions' );
-const inclusions = require( './polyfill-inclusions' );
+const exclusions = require( '@wordpress/polyfill/exclusions' );
+const inclusions = require( '@wordpress/polyfill/inclusions' );
 const replacePolyfills = require( './replace-polyfills' );
 
 module.exports = ( api ) => {

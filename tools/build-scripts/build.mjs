@@ -148,6 +148,9 @@ async function build() {
 		await exec( 'node', [
 			path.join( __dirname, 'packages/build-vendors.mjs' ),
 		] );
+		await exec( 'node', [
+			path.join( __dirname, 'packages/build-polyfill.mjs' ),
+		] );
 
 		console.log( '\n📦 Building packages (production mode)...' );
 		await exec( 'wp-build', process.argv.slice( 2 ), {
