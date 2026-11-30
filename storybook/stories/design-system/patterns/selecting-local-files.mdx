@@ -115,7 +115,9 @@ When choosing a file is the whole task, start the work as soon as the picker clo
 
 A snackbar confirms the import, as on the Patterns screen. An error stays below the button until the next try, because a snackbar can disappear before people read it. Check the file's size before reading it: `file.text()` loads the whole file, so a large file chosen by mistake can stall the page. Pick a limit that fits the file, such as 1 MB for a pattern, and state it below the button, linked with `aria-describedby`.
 
-The preview keeps its own snackbar list and a stand-in for the import request. A WordPress screen uses its existing snackbar region and its real request.
+Tell a problem with the file from a failed request. A file that can't be read, or isn't a pattern, needs another file, so the error asks for one. Choosing a file again also fixes a file that couldn't be read. A failed request keeps the file, so the error asks people to try again.
+
+The preview keeps its own snackbar list, and a stand-in for the request that saves the pattern. A WordPress screen uses its existing snackbar region and its real request.
 
 <Source code={ FilePickerPreviewSource } language="tsx" />
 

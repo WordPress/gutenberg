@@ -5,9 +5,9 @@
 
 /*
  * The snackbars sit below the example, in the page flow, so a long one never
- * covers the controls.
+ * covers the controls. The repeated class outweighs the list's own position.
  */
-.snackbars:global(.components-snackbar-list) {
+.snackbars.snackbars {
 	position: static;
 }
 

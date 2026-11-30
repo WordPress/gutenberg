@@ -10,7 +10,7 @@ import {
 	isolate,
 	SelectedFile,
 } from './selected-file';
-import { importPattern, useSnackbars } from './file-picker-preview';
+import { readPattern, savePattern, useSnackbars } from './file-picker-preview';
 
 const MAX_FILE_SIZE = 1024 * 1024;
 
@@ -39,14 +39,12 @@ export function FilePickerButton() {
 		const focusedOnSubmit = event.currentTarget.ownerDocument.activeElement;
 		setIsImporting( true );
 		setError( '' );
-		let title;
-		try {
-			title = await importPattern( file );
-		} catch {
+		const pattern = await readPattern( file );
+		if ( ! pattern ) {
 			flushSync( () => {
 				setIsImporting( false );
 				setError(
-					`Couldn’t import ${ isolate( file.name ) }. Choose a pattern exported as JSON.`
+					`Couldn’t read ${ isolate( file.name ) } as a pattern. Choose a pattern exported as JSON.`
 				);
 			} );
 			// The file needs replacing, so move focus to the button that
@@ -57,6 +55,14 @@ export function FilePickerButton() {
 			) {
 				chooseRef.current?.focus();
 			}
+			return;
+		}
+		try {
+			await savePattern( pattern );
+		} catch {
+			// The file is fine, so keep it, and let people try again.
+			setIsImporting( false );
+			setError( `Couldn’t import ${ isolate( file.name ) }. Try again.` );
 			return;
 		}
 		// The row is about to go. If its remove button has focus, move focus
@@ -71,7 +77,7 @@ export function FilePickerButton() {
 		if ( removeHadFocus ) {
 			chooseRef.current?.focus();
 		}
-		snackbars.show( `Imported “${ title }” from JSON.` );
+		snackbars.show( `Imported “${ pattern.title }” from JSON.` );
 	}
 
 	return (

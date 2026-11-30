@@ -246,6 +246,11 @@
 	color: var(--wpds-color-foreground-interactive-neutral-weak);
 }
 
+/* The hover background is darker, so weaker text is too, to keep its contrast. */
+.choose:not([data-disabled]):hover .weak {
+	color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+}
+
 .choose[data-disabled] .weak {
 	color: inherit;
 }

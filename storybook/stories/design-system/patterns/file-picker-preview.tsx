@@ -42,29 +42,41 @@ export function useSnackbars() {
 	return { show, hide, list };
 }
 
+type Pattern = { title: string; content: string };
+
 /**
- * Reads a pattern exported as JSON and returns its title, after a delay that
- * stands in for the request that would save it.
+ * Reads a pattern exported as JSON, and checks its fields like the Patterns
+ * screen does before it saves a pattern. Returns `undefined` when the file
+ * can't be read or isn't a pattern.
  *
  * @param file The chosen file.
  */
-export async function importPattern( file: File ) {
-	const [ text ] = await Promise.all( [
-		file.text(),
-		new Promise( ( resolve ) => setTimeout( resolve, 1500 ) ),
-	] );
-	// `JSON.parse()` throws for a file that isn't JSON. Then check the fields
-	// like the Patterns screen does before it saves a pattern.
-	const data = JSON.parse( text );
-	if (
-		data?.__file !== 'wp_block' ||
-		typeof data.title !== 'string' ||
-		typeof data.content !== 'string' ||
-		! data.title ||
-		! data.content ||
-		( data.syncStatus && typeof data.syncStatus !== 'string' )
-	) {
-		throw new Error( 'Not a pattern file.' );
+export async function readPattern( file: File ) {
+	try {
+		const data = JSON.parse( await file.text() );
+		if (
+			data?.__file === 'wp_block' &&
+			typeof data.title === 'string' &&
+			typeof data.content === 'string' &&
+			data.title &&
+			data.content &&
+			( ! data.syncStatus || typeof data.syncStatus === 'string' )
+		) {
+			return data as Pattern;
+		}
+	} catch {
+		// A file that can't be read, or isn't JSON, isn't a pattern either.
 	}
-	return data.title as string;
+	return undefined;
+}
+
+/**
+ * Stands in for the request that saves a pattern.
+ *
+ * @param pattern The pattern to save.
+ */
+export function savePattern( pattern: Pattern ) {
+	return new Promise< Pattern >( ( resolve ) =>
+		setTimeout( () => resolve( pattern ), 1500 )
+	);
 }
