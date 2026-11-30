@@ -185,22 +185,23 @@ export default function useData< Item >( {
 			};
 		} );
 
-		// Once loaded, a record missing from the positions shownData covers,
-		// or past the end of the dataset, was removed rather than scrolled away.
 		const lastShownPosition = basePosition + shownData.length - 1;
-		const isRemoved = ( position: number ) =>
-			! isLoading &&
-			( ( position >= basePosition && position <= lastShownPosition ) ||
-				position > paginationInfo.totalItems );
 
-		// Remove duplicates and removed records from prev
-		const prevWithoutDuplicates = prev.filter(
-			( record ) =>
-				! shownDataIds.has( getItemId( record ) ) &&
-				! isRemoved(
-					( record as Item & { position: number } ).position
-				)
-		);
+		// Keep the previous records that are still in the data: drop the ones
+		// shownData replaces, and, once loaded, the ones that were removed.
+		const prevWithoutDuplicates = prev.filter( ( record ) => {
+			if ( shownDataIds.has( getItemId( record ) ) ) {
+				return false;
+			}
+			if ( isLoading ) {
+				return true;
+			}
+			const { position } = record as Item & { position: number };
+			const isInsideShownWindow =
+				position >= basePosition && position <= lastShownPosition;
+			const isPastTheEnd = position > paginationInfo.totalItems;
+			return ! isInsideShownWindow && ! isPastTheEnd;
+		} );
 
 		if ( newRecords.length === 0 ) {
 			allLoadedRecordsRef.current = prevWithoutDuplicates;

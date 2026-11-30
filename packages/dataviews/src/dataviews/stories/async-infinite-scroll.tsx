@@ -1,8 +1,9 @@
 import { useState, useMemo, useEffect } from '@wordpress/element';
+import { trash } from '@wordpress/icons';
 import DataViews from '../index';
 import { LAYOUT_GRID, LAYOUT_LIST, LAYOUT_TABLE } from '../../constants';
 import filterSortAndPaginate from '../../utils/filter-sort-and-paginate';
-import type { View } from '../../types';
+import type { Action, View } from '../../types';
 import { actions, data as fixtureData, fields } from './fixtures';
 
 // The fixtures only contain ~50 rows; repeat them (with unique ids) so there
@@ -43,13 +44,14 @@ const AsyncInfiniteScroll = () => {
 
 	// The "server": how many rows have been delivered so far, and whether a
 	// request for the current window is in flight.
+	const [ items, setItems ] = useState( data );
 	const [ loadedCount, setLoadedCount ] = useState( PAGE );
 	const [ isLoading, setIsLoading ] = useState( false );
 
 	const startPosition = view.startPosition ?? 1;
 	const perPage = view.perPage ?? PAGE;
 	// Rows required to fill the window the hook is currently asking for.
-	const needed = Math.min( startPosition - 1 + perPage, data.length );
+	const needed = Math.min( startPosition - 1 + perPage, items.length );
 
 	useEffect( () => {
 		if ( needed <= loadedCount ) {
@@ -64,8 +66,8 @@ const AsyncInfiniteScroll = () => {
 	}, [ needed, loadedCount ] );
 
 	const loadedData = useMemo(
-		() => data.slice( 0, loadedCount ),
-		[ loadedCount ]
+		() => items.slice( 0, loadedCount ),
+		[ items, loadedCount ]
 	);
 	const { data: shownData, paginationInfo } = useMemo(
 		() => filterSortAndPaginate( loadedData, view, fields ),
@@ -74,8 +76,32 @@ const AsyncInfiniteScroll = () => {
 	// Report the true server total (not just what's loaded) so infinite scroll
 	// keeps requesting until the dataset is exhausted.
 	const serverPaginationInfo = useMemo(
-		() => ( { ...paginationInfo, totalItems: data.length } ),
-		[ paginationInfo ]
+		() => ( { ...paginationInfo, totalItems: items.length } ),
+		[ paginationInfo, items.length ]
+	);
+
+	// Deleting removes the items from the "server", like a real backend would.
+	const storyActions = useMemo< Action< ( typeof data )[ number ] >[] >(
+		() => [
+			{
+				id: 'delete',
+				label: 'Delete',
+				icon: trash,
+				supportsBulk: true,
+				callback: ( deleted ) => {
+					const deletedIds = new Set(
+						deleted.map( ( item ) => item.id )
+					);
+					setItems( ( current ) =>
+						current.filter(
+							( item ) => ! deletedIds.has( item.id )
+						)
+					);
+				},
+			},
+			...actions.filter( ( action ) => action.id !== 'delete' ),
+		],
+		[]
 	);
 
 	return (
@@ -94,7 +120,7 @@ const AsyncInfiniteScroll = () => {
 				fields={ fields }
 				onChangeView={ setView }
 				isLoading={ isLoading }
-				actions={ actions }
+				actions={ storyActions }
 				defaultLayouts={ {
 					[ LAYOUT_TABLE ]: true,
 					[ LAYOUT_GRID ]: true,
