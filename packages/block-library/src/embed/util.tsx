@@ -33,8 +33,7 @@ export const getEmbedInfoByProvider = (
 		return;
 	}
 
-	// Embed variations declare `patterns` and icon descriptors, which
-	// `BlockVariation` doesn't.
+	// Embed variations declare `patterns`, which `BlockVariation` doesn't.
 	return (
 		getBlockVariations( DEFAULT_EMBED_BLOCK ) as
 			EmbedVariation[] | undefined
@@ -66,8 +65,7 @@ export const matchesPatterns = (
 export const findMoreSuitableBlock = (
 	url: string
 ): EmbedVariation | undefined =>
-	// Embed variations declare `patterns` and icon descriptors, which
-	// `BlockVariation` doesn't.
+	// Embed variations declare `patterns`, which `BlockVariation` doesn't.
 	(
 		getBlockVariations( DEFAULT_EMBED_BLOCK ) as
 			EmbedVariation[] | undefined

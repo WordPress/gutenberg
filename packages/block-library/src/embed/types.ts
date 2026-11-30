@@ -22,16 +22,9 @@ export interface EmbedAttributes extends Record< string, unknown > {
 
 /**
  * An embed provider variation, which also declares the URL patterns it
- * matches and may use an icon with colors.
+ * matches.
  */
-export interface EmbedVariation extends Omit<
-	BlockVariation< EmbedAttributes >,
-	'icon'
-> {
-	/**
-	 * An icon helping to visualize the variation.
-	 */
-	icon?: BlockTypeIcon;
+export interface EmbedVariation extends BlockVariation< EmbedAttributes > {
 	/**
 	 * The regular expressions matching the URLs the variation embeds.
 	 */

@@ -23,11 +23,7 @@ import { embedContentIcon } from './icons';
 import EmbedLoading from './embed-loading';
 import EmbedPlaceholder from './embed-placeholder';
 import EmbedPreview from './embed-preview';
-import type {
-	EmbedAttributes,
-	EmbedEditProps,
-	EmbedPreviewData,
-} from './types';
+import type { EmbedEditProps, EmbedPreviewData } from './types';
 
 const EmbedEdit = ( props: EmbedEditProps ) => {
 	const {
@@ -177,10 +173,7 @@ const EmbedEdit = ( props: EmbedEditProps ) => {
 		}
 
 		const hasChanges = Object.keys( mergedAttributes ).some(
-			( key ) =>
-				// `Object.keys` returns the keys of the merged attributes.
-				mergedAttributes[ key as keyof EmbedAttributes ] !==
-				attributes[ key as keyof EmbedAttributes ]
+			( key ) => mergedAttributes[ key ] !== attributes[ key ]
 		);
 
 		if ( hasChanges ) {

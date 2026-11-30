@@ -1,5 +1,4 @@
 import { __, sprintf } from '@wordpress/i18n';
-import type { BlockVariation } from '@wordpress/blocks';
 import {
 	embedContentIcon,
 	embedAudioIcon,
@@ -360,5 +359,4 @@ variations.forEach( ( variation ) => {
 		variationAttributes.providerNameSlug;
 } );
 
-// `BlockVariation` doesn't accept the icon descriptors embed variations use.
-export default variations as BlockVariation[];
+export default variations;
