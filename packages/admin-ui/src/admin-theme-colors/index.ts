@@ -17,9 +17,9 @@ const DEFAULT_THEME_COLORS: AdminThemeColors = {
  * Core's `$base-color` for those schemes. The Ectoplasm seeds use Core's
  * original colors, with the background tuned the same way.
  *
- * The Modern, Fresh and Midnight backgrounds are the lightest that let the
- * brand fill keep a white label at the required contrast, on the fill and on
- * its active state. Fresh and Midnight also need a slightly darker primary.
+ * The Modern, Fresh and Midnight backgrounds are dark enough for the brand
+ * fill to keep a white label at the required contrast, on the fill and on its
+ * active state. Fresh and Midnight also need a slightly darker primary.
  */
 export const ADMIN_THEME_COLORS = new Map< string, AdminThemeColors >( [
 	[ 'modern', DEFAULT_THEME_COLORS ],

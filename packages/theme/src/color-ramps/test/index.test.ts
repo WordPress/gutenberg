@@ -262,7 +262,7 @@ describe( 'buildRamps', () => {
 	);
 
 	it.each( [
-		// The "Modern" and "Light" admin backgrounds.
+		// The former "Modern" and the "Light" admin backgrounds.
 		'#222524',
 		'#eaeeed',
 		// Near-white seeds whose tint is barely perceptible.
