@@ -10,7 +10,7 @@
 
 ### Bug Fixes
 
--   `ThemeProvider`: The legacy `--wp-admin-theme-color` variable uses the brand text color when the primary seed has less than 3:1 contrast against the neutral surfaces, so legacy accents stay visible ([#87673](https://github.com/WordPress/gutenberg/pull/87673)).
+-   `ThemeProvider`: Darken the legacy `--wp-admin-theme-color` variable when the primary seed is too light for white text at 4.5:1, since legacy consumers put white text on it ([#87673](https://github.com/WordPress/gutenberg/pull/87673)).
 -   Use the WCAG sRGB luminance coefficients when checking generated colors against contrast thresholds ([#87174](https://github.com/WordPress/gutenberg/pull/87174)).
 
 ### Internal
