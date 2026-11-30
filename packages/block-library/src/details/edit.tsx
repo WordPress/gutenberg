@@ -15,15 +15,21 @@ import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { withIgnoreIMEEvents } from '@wordpress/keycodes';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { DetailsAttributes } from './types';
 
-function DetailsEdit( { attributes, setAttributes, clientId } ) {
+function DetailsEdit( {
+	attributes,
+	setAttributes,
+	clientId,
+}: BlockEditProps< DetailsAttributes > ) {
 	const { name, showContent, summary, allowedBlocks, placeholder } =
 		attributes;
 	const blockProps = useBlockProps();
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
 		__experimentalCaptureToolbars: true,
-		allowedBlocks,
+		allowedBlocks: allowedBlocks as string[] | undefined,
 	} );
 	const [ isOpen, setIsOpen ] = useState( showContent );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -35,7 +41,9 @@ function DetailsEdit( { attributes, setAttributes, clientId } ) {
 		[ clientId ]
 	);
 
-	const handleSummaryKeyDown = ( event ) => {
+	const handleSummaryKeyDown = (
+		event: React.KeyboardEvent< HTMLElement >
+	) => {
 		if ( event.key === 'Enter' && ! event.shiftKey ) {
 			setIsOpen( ( prevIsOpen ) => ! prevIsOpen );
 			event.preventDefault();
@@ -43,7 +51,9 @@ function DetailsEdit( { attributes, setAttributes, clientId } ) {
 	};
 
 	// Prevent spacebar from toggling <details> while typing.
-	const handleSummaryKeyUp = ( event ) => {
+	const handleSummaryKeyUp = (
+		event: React.KeyboardEvent< HTMLElement >
+	) => {
 		if ( event.key === ' ' ) {
 			event.preventDefault();
 		}
@@ -98,8 +108,10 @@ function DetailsEdit( { attributes, setAttributes, clientId } ) {
 			<details
 				{ ...innerBlocksProps }
 				open={ isOpen || hasSelectedInnerBlock }
-				onToggle={ ( event ) => setIsOpen( event.target.open ) }
-				name={ name || '' }
+				onToggle={ ( event ) =>
+					setIsOpen( ( event.target as HTMLDetailsElement ).open )
+				}
+				{ ...( { name: name || '' } as unknown as object ) }
 			>
 				<summary
 					onKeyDown={ withIgnoreIMEEvents( handleSummaryKeyDown ) }

@@ -4,7 +4,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { rawHandler, serialize } from '@wordpress/blocks';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 
-const ConvertToBlocksButton = ( { clientId } ) => {
+const ConvertToBlocksButton = ( { clientId }: { clientId: string } ) => {
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 	const block = useSelect(
 		( select ) => {
@@ -17,8 +17,8 @@ const ConvertToBlocksButton = ( { clientId } ) => {
 		<ToolbarButton
 			onClick={ () =>
 				replaceBlocks(
-					block.clientId,
-					rawHandler( { HTML: serialize( block ) } )
+					block!.clientId,
+					rawHandler( { HTML: serialize( block! ) } )
 				)
 			}
 		>

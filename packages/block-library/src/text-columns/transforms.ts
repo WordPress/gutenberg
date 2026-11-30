@@ -1,11 +1,18 @@
 import { createBlock } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
+import type { TextColumnsAttributes } from './types';
 
-const transforms = {
+const transforms: BlockType< TextColumnsAttributes >[ 'transforms' ] = {
 	to: [
 		{
 			type: 'block',
 			blocks: [ 'core/columns' ],
-			transform: ( { className, columns, content, width } ) =>
+			transform: ( {
+				className,
+				columns,
+				content,
+				width,
+			}: TextColumnsAttributes ) =>
 				createBlock(
 					'core/columns',
 					{
@@ -26,6 +33,6 @@ const transforms = {
 				),
 		},
 	],
-};
+} as unknown as BlockType< TextColumnsAttributes >[ 'transforms' ];
 
 export default transforms;

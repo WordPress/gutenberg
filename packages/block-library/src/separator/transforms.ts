@@ -3,11 +3,13 @@ import {
 	getBlockVariations,
 	getDefaultBlockName,
 } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
+import type { SeparatorAttributes } from './types';
 
 const transforms = {
 	from: [
 		{
-			type: 'input',
+			type: 'input' as const,
 			regExp: /^-{3,}$/,
 			transform: () => {
 				// Check for default variation to apply default variation attributes.
@@ -20,12 +22,12 @@ const transforms = {
 						'core/separator',
 						defaultVariation?.attributes ?? {}
 					),
-					createBlock( getDefaultBlockName() ),
+					createBlock( getDefaultBlockName()! ),
 				];
 			},
 		},
 		{
-			type: 'raw',
+			type: 'raw' as const,
 			selector: 'hr',
 			schema: {
 				hr: {},
@@ -34,15 +36,15 @@ const transforms = {
 	],
 	to: [
 		{
-			type: 'block',
+			type: 'block' as const,
 			blocks: [ 'core/spacer' ], // Transform to Spacer.
-			transform: ( { anchor } ) => {
+			transform: ( { anchor }: { anchor?: string } ) => {
 				return createBlock( 'core/spacer', {
 					anchor: anchor || undefined,
 				} );
 			},
 		},
 	],
-};
+} as unknown as BlockType< SeparatorAttributes >[ 'transforms' ];
 
 export default transforms;
