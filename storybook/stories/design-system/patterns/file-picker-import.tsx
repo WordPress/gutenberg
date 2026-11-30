@@ -1,7 +1,7 @@
 import { FormFileUpload } from '@wordpress/components';
 import { useId, useState } from '@wordpress/element';
 import { Button, Stack } from '@wordpress/ui';
-import { FilePickerError } from './selected-file';
+import { FilePickerError, isolate } from './selected-file';
 import { importPattern, useSnackbars } from './file-picker-preview';
 
 export function FilePickerImport() {
@@ -20,7 +20,7 @@ export function FilePickerImport() {
 			snackbars.show( `Imported “${ title }” from JSON.` );
 		} catch {
 			setError(
-				`Couldn’t import ${ file.name }. Choose a pattern exported as JSON.`
+				`Couldn’t import ${ isolate( file.name ) }. Choose a pattern exported as JSON.`
 			);
 		} finally {
 			setIsImporting( false );

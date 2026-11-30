@@ -3,7 +3,12 @@ import { speak } from '@wordpress/a11y';
 import { FormFileUpload } from '@wordpress/components';
 import { flushSync, useId, useRef, useState } from '@wordpress/element';
 import { Button, Fieldset, Stack } from '@wordpress/ui';
-import { FilePickerError, getExtension, SelectedFile } from './selected-file';
+import {
+	FilePickerError,
+	getExtension,
+	isolate,
+	SelectedFile,
+} from './selected-file';
 import { importPattern, useSnackbars } from './file-picker-preview';
 
 export function FilePickerButton() {
@@ -12,6 +17,7 @@ export function FilePickerButton() {
 	const [ isImporting, setIsImporting ] = useState( false );
 	const chooseRef = useRef< HTMLButtonElement >( null );
 	const removeRef = useRef< HTMLButtonElement >( null );
+	const descriptionId = useId();
 	const errorId = useId();
 	const snackbars = useSnackbars();
 
@@ -37,7 +43,7 @@ export function FilePickerButton() {
 			flushSync( () => {
 				setIsImporting( false );
 				setError(
-					`Couldn’t import ${ file.name }. Choose a pattern exported as JSON.`
+					`Couldn’t import ${ isolate( file.name ) }. Choose a pattern exported as JSON.`
 				);
 			} );
 			// The file needs replacing, so move focus to the button that
@@ -91,7 +97,7 @@ export function FilePickerButton() {
 								) {
 									snackbars.hide();
 									setError(
-										`Couldn’t use ${ chosen.name }. Choose a JSON file.`
+										`Couldn’t use ${ isolate( chosen.name ) }. Choose a JSON file.`
 									);
 									return;
 								}
@@ -106,7 +112,9 @@ export function FilePickerButton() {
 									tone="neutral"
 									disabled={ isImporting }
 									aria-describedby={
-										error ? errorId : undefined
+										error
+											? `${ descriptionId } ${ errorId }`
+											: descriptionId
 									}
 									onClick={ openFileDialog }
 								>
@@ -121,16 +129,13 @@ export function FilePickerButton() {
 								disabled={ isImporting }
 								onRemove={ () => {
 									speak( `${ file.name } removed.` );
-									flushSync( () => {
-										setFile( undefined );
-										setError( '' );
-									} );
+									flushSync( () => setFile( undefined ) );
 									chooseRef.current?.focus();
 								} }
 							/>
 						) }
 					</Stack>
-					<Fieldset.Description>
+					<Fieldset.Description id={ descriptionId }>
 						A JSON file exported from another site.
 					</Fieldset.Description>
 					<FilePickerError id={ errorId } message={ error } />

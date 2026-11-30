@@ -3,7 +3,12 @@ import { FormFileUpload } from '@wordpress/components';
 import { flushSync, useId, useRef, useState } from '@wordpress/element';
 import { chevronDown, media, upload } from '@wordpress/icons';
 import { Button, Dialog, Fieldset, Icon, Menu, Stack } from '@wordpress/ui';
-import { FilePickerError, FileSummary, SelectedFile } from './selected-file';
+import {
+	FilePickerError,
+	FileSummary,
+	isolate,
+	SelectedFile,
+} from './selected-file';
 import styles from './file-picker.module.css';
 import previewStyles from './file-picker-preview.module.css';
 
@@ -24,12 +29,15 @@ export function FilePickerMenu() {
 	const [ isLibraryOpen, setIsLibraryOpen ] = useState( false );
 	const triggerRef = useRef< HTMLButtonElement >( null );
 	const [ error, setError ] = useState( '' );
+	const descriptionId = useId();
 	const errorId = useId();
 
 	function choose( chosen: File ) {
 		// `accept` only filters the picker, so check the file.
 		if ( ! chosen.type.startsWith( 'image/' ) ) {
-			setError( `Couldn’t use ${ chosen.name }. Choose an image.` );
+			setError(
+				`Couldn’t use ${ isolate( chosen.name ) }. Choose an image.`
+			);
 			return;
 		}
 		setFile( chosen );
@@ -65,7 +73,9 @@ export function FilePickerMenu() {
 										tone="neutral"
 										className={ styles.select }
 										aria-describedby={
-											error ? errorId : undefined
+											error
+												? `${ descriptionId } ${ errorId }`
+												: descriptionId
 										}
 									/>
 								}
@@ -99,10 +109,7 @@ export function FilePickerMenu() {
 								file={ file }
 								onRemove={ () => {
 									speak( `${ file.name } removed.` );
-									flushSync( () => {
-										setFile( undefined );
-										setError( '' );
-									} );
+									flushSync( () => setFile( undefined ) );
 									triggerRef.current?.focus();
 								} }
 							/>
@@ -110,7 +117,7 @@ export function FilePickerMenu() {
 					</Stack>
 				) }
 			/>
-			<Fieldset.Description>
+			<Fieldset.Description id={ descriptionId }>
 				Choose an image from the Media Library, or upload one.
 			</Fieldset.Description>
 			<FilePickerError id={ errorId } message={ error } />

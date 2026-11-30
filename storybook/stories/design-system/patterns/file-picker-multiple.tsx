@@ -15,6 +15,7 @@ import {
 	FilePickerError,
 	formatFileSize,
 	getExtension,
+	isolate,
 	SelectedFile,
 } from './selected-file';
 import styles from './file-picker.module.css';
@@ -41,6 +42,7 @@ export function FilePickerMultiple() {
 	const [ entries, setEntries ] = useState< Entry[] >( [] );
 	const [ error, setError ] = useState( '' );
 	const chooseRef = useRef< HTMLButtonElement >( null );
+	const descriptionId = useId();
 	const errorId = useId();
 	const isFull = entries.length >= MAX_FILES;
 
@@ -77,7 +79,7 @@ export function FilePickerMultiple() {
 		} ) );
 		setEntries( [ ...entries, ...newEntries ] );
 		const names = ( files: File[] ) =>
-			files.map( ( file ) => file.name ).join( ', ' );
+			files.map( ( file ) => isolate( file.name ) ).join( ', ' );
 		const messages = [];
 		if ( wrongType.length ) {
 			messages.push(
@@ -109,10 +111,7 @@ export function FilePickerMultiple() {
 		const remaining = entries.filter( ( item ) => item !== entry );
 		// Render the change first, so the button that gets focus already has
 		// its new name, such as "Add files".
-		flushSync( () => {
-			setEntries( remaining );
-			setError( '' );
-		} );
+		flushSync( () => setEntries( remaining ) );
 		speak( `${ entry.file.name } removed.` );
 		// Move focus to the next file, or the previous one when the last file
 		// was removed. Without files left, focus the button that adds them.
@@ -162,7 +161,11 @@ export function FilePickerMultiple() {
 								variant="unstyled"
 								className={ styles.choose }
 								disabled={ isFull }
-								aria-describedby={ error ? errorId : undefined }
+								aria-describedby={
+									error
+										? `${ descriptionId } ${ errorId }`
+										: descriptionId
+								}
 								onClick={ openFileDialog }
 							>
 								<Stack
@@ -184,7 +187,7 @@ export function FilePickerMultiple() {
 				/>
 				<DropZone label="Drop to add files" onFilesDrop={ addFiles } />
 			</Stack>
-			<Fieldset.Description>
+			<Fieldset.Description id={ descriptionId }>
 				{ `Drop up to ${ MAX_FILES } PDF, JPEG, or PNG files here, or choose them. Each file can be up to ${ formatFileSize( MAX_FILE_SIZE ) }.` }
 			</Fieldset.Description>
 			<FilePickerError id={ errorId } message={ error } />

@@ -21,6 +21,17 @@ export function createId() {
 	return String( lastId );
 }
 
+/**
+ * Isolates a filename's direction inside a message string, which can't hold
+ * a `<bdi>`. On a right-to-left page, `123 - report.png` then keeps its order,
+ * and its characters don't mix with the rest of the message.
+ *
+ * @param name The filename.
+ */
+export function isolate( name: string ) {
+	return `\u2068${ name }\u2069`;
+}
+
 const KB_IN_BYTES = 1024;
 const MB_IN_BYTES = 1024 * KB_IN_BYTES;
 

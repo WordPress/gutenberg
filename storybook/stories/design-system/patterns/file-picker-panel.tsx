@@ -14,6 +14,7 @@ import {
 	createId,
 	FilePickerError,
 	getExtension,
+	isolate,
 	SelectedFile,
 } from './selected-file';
 import styles from './file-picker.module.css';
@@ -53,7 +54,7 @@ export function FilePickerPanel() {
 			setError(
 				rejected.length
 					? `Couldn’t add ${ rejected
-							.map( ( file ) => file.name )
+							.map( ( file ) => isolate( file.name ) )
 							.join(
 								', '
 							) }. Choose .ttf, .otf, .woff, or .woff2 files.`
@@ -77,10 +78,7 @@ export function FilePickerPanel() {
 		const remaining = entries.filter( ( item ) => item !== entry );
 		// Removing the last font brings back the empty state, and the button
 		// in it. Render it first, so focus can move to that button.
-		flushSync( () => {
-			setEntries( remaining );
-			setError( '' );
-		} );
+		flushSync( () => setEntries( remaining ) );
 		speak( `${ entry.file.name } removed.` );
 		const next = remaining[ index ] ?? remaining[ index - 1 ];
 		( next ? next.removeRef.current : chooseRef.current )?.focus();

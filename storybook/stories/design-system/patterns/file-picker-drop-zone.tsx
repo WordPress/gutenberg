@@ -12,7 +12,12 @@ import {
 	Text,
 	VisuallyHidden,
 } from '@wordpress/ui';
-import { FilePickerError, FileSummary, getExtension } from './selected-file';
+import {
+	FilePickerError,
+	FileSummary,
+	getExtension,
+	isolate,
+} from './selected-file';
 import styles from './file-picker.module.css';
 
 /**
@@ -34,6 +39,7 @@ export function FilePickerDropZone( { disabled = false } ) {
 	const [ file, setFile ] = useState< File >();
 	const [ error, setError ] = useState( '' );
 	const chooseRef = useRef< HTMLButtonElement >( null );
+	const descriptionId = useId();
 	const errorId = useId();
 
 	function chooseFiles( files: File[] ) {
@@ -53,7 +59,9 @@ export function FilePickerDropZone( { disabled = false } ) {
 			chosen.type !== 'image/png' &&
 			getExtension( chosen.name ).toLowerCase() !== '.png'
 		) {
-			setError( `Couldn’t use ${ chosen.name }. Choose a PNG image.` );
+			setError(
+				`Couldn’t use ${ isolate( chosen.name ) }. Choose a PNG image.`
+			);
 			return;
 		}
 		setFile( chosen );
@@ -69,10 +77,7 @@ export function FilePickerDropZone( { disabled = false } ) {
 		// The remove button goes away, so move focus back to the drop area.
 		// Render the change first, so the picker button has its new name,
 		// "Add an image", when it gets focus.
-		flushSync( () => {
-			setFile( undefined );
-			setError( '' );
-		} );
+		flushSync( () => setFile( undefined ) );
 		chooseRef.current?.focus();
 	}
 
@@ -107,7 +112,11 @@ export function FilePickerDropZone( { disabled = false } ) {
 							variant="unstyled"
 							className={ styles.choose }
 							disabled={ disabled }
-							aria-describedby={ error ? errorId : undefined }
+							aria-describedby={
+								error
+									? `${ descriptionId } ${ errorId }`
+									: descriptionId
+							}
 							onClick={ openFileDialog }
 						>
 							{ file ? (
@@ -155,7 +164,7 @@ export function FilePickerDropZone( { disabled = false } ) {
 					onFilesDrop={ chooseFiles }
 				/>
 			) }
-			<Fieldset.Description>
+			<Fieldset.Description id={ descriptionId }>
 				Drop one PNG here, or choose a file.
 			</Fieldset.Description>
 			<FilePickerError id={ errorId } message={ error } />

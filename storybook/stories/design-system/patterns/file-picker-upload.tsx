@@ -23,6 +23,7 @@ import {
 	createId,
 	FilePickerError,
 	getExtension,
+	isolate,
 	SelectedFile,
 } from './selected-file';
 import styles from './file-picker.module.css';
@@ -49,6 +50,7 @@ export function FilePickerUpload() {
 	const announcements = useRef< string[] >( [] );
 	const announceTimerRef = useRef< number >( undefined );
 	const [ error, setError ] = useState( '' );
+	const descriptionId = useId();
 	const errorId = useId();
 
 	useEffect( () => {
@@ -117,7 +119,7 @@ export function FilePickerUpload() {
 		setError(
 			rejected.length
 				? `Couldn’t add ${ rejected
-						.map( ( file ) => file.name )
+						.map( ( file ) => isolate( file.name ) )
 						.join( ', ' ) }. Choose images or PDF files.`
 				: ''
 		);
@@ -268,7 +270,11 @@ export function FilePickerUpload() {
 								ref={ chooseRef }
 								variant="unstyled"
 								className={ styles.choose }
-								aria-describedby={ error ? errorId : undefined }
+								aria-describedby={
+									error
+										? `${ descriptionId } ${ errorId }`
+										: descriptionId
+								}
 								onClick={ openFileDialog }
 							>
 								<Stack
@@ -292,7 +298,7 @@ export function FilePickerUpload() {
 				/>
 				<DropZone label="Drop to upload" onFilesDrop={ addFiles } />
 			</Stack>
-			<Fieldset.Description>
+			<Fieldset.Description id={ descriptionId }>
 				Drop photos or PDFs here, or choose them. Each file uploads as
 				soon as you add it.
 			</Fieldset.Description>
