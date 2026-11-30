@@ -12,7 +12,7 @@ const isFootnote = ( footnote: unknown ): footnote is FootnoteItem =>
 
 export default function FootnotesEdit( {
 	context: { postType, postId },
-}: BlockEditProps< Record< string, unknown > > & {
+}: BlockEditProps & {
 	context: FootnotesContext;
 } ) {
 	const [ meta, updateMeta ] = useEntityProp<
