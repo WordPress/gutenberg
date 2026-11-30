@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `getAdminThemeColors`: Darken the Modern, Fresh, and Midnight backgrounds, and the Fresh and Midnight primary colors, so the brand fill keeps a white label in the sidebar. Ectoplasm returns to its original Core colors, with a dark label ([#PRNUM](https://github.com/WordPress/gutenberg/pull/PRNUM)).
+-   `getAdminThemeColors`: Darken the Modern, Fresh, and Midnight backgrounds, and the Fresh and Midnight primary colors, so the brand fill keeps a white label in the sidebar. Ectoplasm returns to its original Core colors, with a dark label ([#87673](https://github.com/WordPress/gutenberg/pull/87673)).
 
 ### Bug Fixes
 
