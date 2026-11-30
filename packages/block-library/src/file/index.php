@@ -19,7 +19,14 @@ function render_block_core_file( $attributes, $content ) {
 	// Leave out a download button without text, which would be a link without
 	// an accessible name.
 	$processor = new class( $content ) extends WP_HTML_Tag_Processor {
-		/** Returns the span of a bookmark. */
+		/**
+		 * Returns the span of a bookmark.
+		 *
+		 * @since 7.3.0
+		 *
+		 * @param string $name Bookmark name.
+		 * @return WP_HTML_Span The bookmark's span.
+		 */
 		public function block_core_file_get_bookmark_span( $name ) {
 			return $this->bookmarks[ $name ];
 		}
