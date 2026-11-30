@@ -34,10 +34,5 @@ export const init = () => {
 		}
 	);
 
-	return initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< NavigationOverlayCloseAttributes >[ 'metadata' ],
-		settings,
-	} );
+	return initBlock( { name, metadata, settings } );
 };
