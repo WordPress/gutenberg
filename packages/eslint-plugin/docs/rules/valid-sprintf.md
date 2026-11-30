@@ -1,10 +1,8 @@
 # Enforce valid sprintf usage (valid-sprintf)
 
-[`sprintf`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/i18n/README.md#api) must be called with a valid format string with at least one placeholder, and with a valid set of placeholder substitute values: one for each argument the placeholders read.
+[`sprintf`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/i18n/README.md#api) must be called with a valid format string with at least one placeholder, and with a valid set of placeholder substitute values: one for each argument the placeholders read. A format string with more than one placeholder must use ordered placeholders, such as `%1$s` and `%2$s`, so translators can change their order. The singular and plural strings of `_n()` and `_nx()` must use the same placeholders, in any order.
 
 A single array literal is read as the list of values, as in `sprintf( format, [ a, b ] )`. Any other single value, such as a variable, counts as one value. The number of values is not checked when the format string uses named placeholders, such as `%(name)s`, or when values are spread, as in `sprintf( format, ...values )`.
-
-In format strings that are not translated, mixing ordered placeholders such as `%1$s` with unordered ones such as `%s` is reported. Unordered placeholders in translatable format strings are reported by [`i18n-ordered-placeholders`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-ordered-placeholders.md).
 
 ## Rule details
 
@@ -21,6 +19,8 @@ sprintf( _n( '%s', '' ), 'substitute' );
 sprintf( _n( '%s', '%s %s' ), 'substitute' );
 sprintf( __( '%1$s and %2$s' ), 'substitute' );
 sprintf( __( '%s' ), 'substitute', 'extra' );
+sprintf( __( '%s of %s' ), 'first', 'second' );
+sprintf( _n( '%s block', '%d blocks', count ), count );
 ```
 
 Examples of **correct** code for this rule:

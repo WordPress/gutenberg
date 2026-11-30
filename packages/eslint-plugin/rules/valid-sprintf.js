@@ -38,6 +38,25 @@ function getArgumentCount( args ) {
 	return args.length;
 }
 
+/**
+ * Returns a sorted list of keys identifying the argument and conversion type
+ * of each placeholder, so that `%1$d %2$s` and `%2$s %1$d` compare as equal.
+ *
+ * @param {import('../utils/get-sprintf-placeholders').SprintfPlaceholder[]} placeholders Placeholders.
+ *
+ * @return {string[]} Sorted keys.
+ */
+function getPlaceholderKeys( placeholders ) {
+	const { positions } = getSprintfArgumentPositions( placeholders );
+
+	return placeholders
+		.map(
+			( { name, type }, index ) =>
+				`${ name ?? positions[ index ] }:${ type }`
+		)
+		.sort();
+}
+
 module.exports = {
 	meta: {
 		type: 'problem',
@@ -53,7 +72,9 @@ module.exports = {
 			placeholderMismatch:
 				'sprintf format string options must have the same number of placeholders',
 			noOrderedPlaceholders:
-				'Multiple sprintf placeholders should be ordered. Mix of ordered and non-ordered placeholders found.',
+				'Multiple sprintf placeholders should be ordered, such as %1$s and %2$s, so translators can change their order.',
+			pluralPlaceholderMismatch:
+				'The singular and plural strings should use the same placeholders. Found {{ singular }} in the singular and {{ plural }} in the plural.',
 			argumentCountMismatch:
 				'sprintf format string expects {{ expected }} placeholder value argument(s), but {{ actual }} given',
 		},
@@ -93,7 +114,6 @@ module.exports = {
 				}
 
 				let candidates;
-				let isTranslation = false;
 				switch ( args[ 0 ].type ) {
 					case 'Literal':
 						candidates = [ args[ 0 ].value ].filter( ( arg ) => {
@@ -104,7 +124,6 @@ module.exports = {
 						break;
 
 					case 'CallExpression':
-						isTranslation = true;
 						const argFunctionName = getTranslateFunctionName(
 							args[ 0 ].callee
 						);
@@ -175,12 +194,10 @@ module.exports = {
 				}
 
 				for ( const placeholders of placeholderLists ) {
-					// `i18n-ordered-placeholders` reports unordered
-					// placeholders in translatable strings, wherever they
-					// are used.
+					// Translators cannot reorder unordered placeholders, as in
+					// `'%s of %s'`.
 					if (
-						! isTranslation &&
-						placeholders.some( ( { isOrdered } ) => isOrdered ) &&
+						placeholders.length > 1 &&
 						placeholders.some( ( { isOrdered } ) => ! isOrdered )
 					) {
 						context.report( {
@@ -199,6 +216,32 @@ module.exports = {
 						} );
 						return;
 					}
+				}
+
+				// The singular and plural strings of `_n()` and `_nx()` are
+				// formatted with the same arguments, so they should read the
+				// same arguments, with the same types, in any order.
+				const [ firstKeys, ...otherKeys ] =
+					placeholderLists.map( getPlaceholderKeys );
+				const mismatchIndex = otherKeys.findIndex(
+					( keys ) => keys.join() !== firstKeys.join()
+				);
+
+				if ( mismatchIndex !== -1 ) {
+					const format = ( placeholders ) =>
+						placeholders.map( ( { raw } ) => raw ).join( ', ' );
+
+					context.report( {
+						node,
+						messageId: 'pluralPlaceholderMismatch',
+						data: {
+							singular: format( placeholderLists[ 0 ] ),
+							plural: format(
+								placeholderLists[ mismatchIndex + 1 ]
+							),
+						},
+					} );
+					return;
 				}
 
 				const actual = getArgumentCount( args.slice( 1 ) );

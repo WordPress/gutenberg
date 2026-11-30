@@ -11,7 +11,7 @@
  * @type {RegExp}
  */
 const REGEXP_PLACEHOLDER =
-	/%(?:(\d+)\$|\(([$_a-zA-Z][$_a-zA-Z0-9]*)\))?([ +0#-]*)\d*(\.(?:\d+|\*))?(?:ll|[lhqL])?([cduxXefgsp%])/g;
+	/%(?:(\d+)\$|\(([$_a-zA-Z][$_a-zA-Z0-9]*)\))?[ +0#-]*\d*(\.(?:\d+|\*))?(?:ll|[lhqL])?([cduxXefgsp%])/g;
 
 /**
  * @typedef {Object} SprintfPlaceholder
@@ -24,8 +24,6 @@ const REGEXP_PLACEHOLDER =
  * @property {string}  type             Conversion type, such as `s` or `d`.
  * @property {boolean} isOrdered        Whether the placeholder has a position or a name.
  * @property {boolean} hasStarPrecision Whether the precision is read from an argument, as in `%.*f`.
- * @property {boolean} hasSpaceFlag     Whether the placeholder has a space flag, as in `% d`. Plain
- *                                      text such as "50% done" reads as one.
  */
 
 /**
@@ -39,7 +37,7 @@ function getSprintfPlaceholders( string ) {
 	const placeholders = [];
 
 	for ( const match of string.matchAll( REGEXP_PLACEHOLDER ) ) {
-		const [ raw, position, name, flags, precision, type ] = match;
+		const [ raw, position, name, precision, type ] = match;
 
 		if ( type === '%' ) {
 			continue;
@@ -54,7 +52,6 @@ function getSprintfPlaceholders( string ) {
 			type,
 			isOrdered: position !== undefined || name !== undefined,
 			hasStarPrecision: precision === '.*',
-			hasSpaceFlag: flags.includes( ' ' ),
 		} );
 	}
 

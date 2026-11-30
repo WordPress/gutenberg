@@ -53,28 +53,13 @@ sprintf(
 			code: `i18n.sprintf( '%s', 'substitute' )`,
 		},
 		{
-			// Unordered placeholders in translatable strings are reported
-			// by `i18n-ordered-placeholders` instead.
-			code: `
-sprintf(
-	/* translators: 1: number of blocks. 2: average rating. */
-	_n(
-		'This author has %d block, with an average rating of %d.',
-		'This author has %d blocks, with an average rating of %d.',
-		authorBlockCount
-	),
-	authorBlockCount,
-	authorBlockRating
-);`,
-		},
-		{
 			code: `sprintf( '%1$s, %2$s and %1$s', 'foo', 'bar' )`,
 		},
 		{
-			code: `sprintf( __( '%s and %s' ), [ 'foo', 'bar' ] )`,
+			code: `sprintf( __( '%1$s and %2$s' ), [ 'foo', 'bar' ] )`,
 		},
 		{
-			code: `sprintf( __( '%s and %s' ), ...values )`,
+			code: `sprintf( __( '%1$s and %2$s' ), ...values )`,
 		},
 		{
 			code: `sprintf( _n( '%d item', plural, n ), n )`,
@@ -86,8 +71,7 @@ sprintf(
 			code: `sprintf( __( 'Progress: %%%d' ), a )`,
 		},
 		{
-			// Ordering does not matter in strings that are not translated.
-			code: `sprintf( '%s %s', a, b )`,
+			code: `sprintf( _n( '%1$d block in %2$s', 'In %2$s: %1$d blocks', count ), count, site )`,
 		},
 		{
 			code: `sprintf( __( '%s' ), value )`,
@@ -167,7 +151,7 @@ sprintf(
 			errors: [ { messageId: 'noOrderedPlaceholders' } ],
 		},
 		{
-			code: `sprintf( __( '%s and %s' ), 'foo' )`,
+			code: `sprintf( __( '%1$s and %2$s' ), 'foo' )`,
 			errors: [
 				{
 					messageId: 'argumentCountMismatch',
@@ -207,7 +191,7 @@ sprintf(
 			],
 		},
 		{
-			code: `sprintf( __( '%s and %s' ), [ 'foo' ] )`,
+			code: `sprintf( __( '%1$s and %2$s' ), [ 'foo' ] )`,
 			errors: [
 				{
 					messageId: 'argumentCountMismatch',
@@ -236,6 +220,37 @@ sprintf(
 		{
 			code: `sprintf( 'Save 20% %s', a )`,
 			errors: [ { messageId: 'noPlaceholders' } ],
+		},
+		{
+			code: `
+sprintf(
+	/* translators: 1: number of blocks. 2: average rating. */
+	_n(
+		'This author has %d block, with an average rating of %d.',
+		'This author has %d blocks, with an average rating of %d.',
+		authorBlockCount
+	),
+	authorBlockCount,
+	authorBlockRating
+);`,
+			errors: [ { messageId: 'noOrderedPlaceholders' } ],
+		},
+		{
+			code: `sprintf( '%s %s', a, b )`,
+			errors: [ { messageId: 'noOrderedPlaceholders' } ],
+		},
+		{
+			code: `sprintf( _n( '%s block', '%d blocks', count ), count )`,
+			errors: [
+				{
+					messageId: 'pluralPlaceholderMismatch',
+					data: { singular: '%s', plural: '%d' },
+				},
+			],
+		},
+		{
+			code: `sprintf( _nx( '%1$d block in %2$s', '%1$d blocks in %3$s', count, 'context' ), count, site )`,
+			errors: [ { messageId: 'pluralPlaceholderMismatch' } ],
 		},
 		{
 			code: `i18n.sprintf()`,

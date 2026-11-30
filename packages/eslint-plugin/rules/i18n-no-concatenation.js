@@ -56,8 +56,31 @@ const INLINE_ELEMENTS = new Set( [
 	'time',
 	'u',
 	'var',
-	'ExternalLink',
 ] );
+
+/**
+ * Components that render inline elements by default, such as links. More can
+ * be added with the `inlineComponents` option.
+ *
+ * @type {string[]}
+ */
+const DEFAULT_INLINE_COMPONENTS = [ 'ExternalLink' ];
+
+/**
+ * Matches a string that is a file extension, such as `.zip`, which is joined
+ * to a translated file name without forming a sentence.
+ *
+ * @type {RegExp}
+ */
+const REGEXP_FILE_EXTENSION = /^\.[a-z0-9]{1,5}$/i;
+
+/**
+ * Matches text with a letter or digit, as opposed to punctuation or symbols
+ * only, such as the `*` marking a required field.
+ *
+ * @type {RegExp}
+ */
+const REGEXP_WORD_CHARACTER = /[\p{L}\p{N}]/u;
 
 /**
  * Returns whether a node evaluates to a translated string.
@@ -67,7 +90,22 @@ const INLINE_ELEMENTS = new Set( [
  * @return {boolean} Whether the node is translated.
  */
 function isTranslated( node ) {
-	if ( ! node || node.type !== 'CallExpression' ) {
+	if ( ! node ) {
+		return false;
+	}
+
+	// `condition ? __( 'A' ) : __( 'B' )` and `condition && __( 'A' )`.
+	if ( node.type === 'ConditionalExpression' ) {
+		return (
+			isTranslated( node.consequent ) && isTranslated( node.alternate )
+		);
+	}
+
+	if ( node.type === 'LogicalExpression' ) {
+		return isTranslated( node.right );
+	}
+
+	if ( node.type !== 'CallExpression' ) {
 		return false;
 	}
 
@@ -105,7 +143,11 @@ function hasNoText( string ) {
  */
 function isStringWithoutText( node ) {
 	if ( node.type === 'Literal' ) {
-		return typeof node.value === 'string' && hasNoText( node.value );
+		return (
+			typeof node.value === 'string' &&
+			( hasNoText( node.value ) ||
+				REGEXP_FILE_EXTENSION.test( node.value ) )
+		);
 	}
 
 	if ( node.type === 'TemplateLiteral' ) {
@@ -126,6 +168,22 @@ function isStringWithoutText( node ) {
  * @return {?string} The singular, or for plurals the plural, string.
  */
 function getTranslatedText( node ) {
+	if ( node.type === 'ConditionalExpression' ) {
+		const consequent = getTranslatedText( node.consequent );
+		const alternate = getTranslatedText( node.alternate );
+		// Only treat the text as known when both branches end the same way.
+		return consequent !== null &&
+			alternate !== null &&
+			REGEXP_SENTENCE_END.test( consequent.trim() ) ===
+				REGEXP_SENTENCE_END.test( alternate.trim() )
+			? alternate
+			: null;
+	}
+
+	if ( node.type === 'LogicalExpression' ) {
+		return getTranslatedText( node.right );
+	}
+
 	const functionName = getTranslateFunctionName( node.callee );
 
 	if ( TRANSLATED_WRAPPER_FUNCTIONS.has( functionName ) ) {
@@ -172,23 +230,105 @@ function getJsxElementName( node ) {
 }
 
 /**
- * Returns whether a JSX child contains a translated expression or text.
+ * Returns whether an expression may evaluate to an element, such as an icon,
+ * rather than to text.
  *
- * @param {Object} node JSX child node.
+ * @param {Object} node Expression node.
  *
- * @return {boolean} Whether the node contains text.
+ * @return {boolean} Whether the expression may be an element.
  */
-function containsText( node ) {
+function mayBeElement( node ) {
+	switch ( node.type ) {
+		case 'JSXElement':
+		case 'JSXFragment':
+			return true;
+		case 'ConditionalExpression':
+			return (
+				mayBeElement( node.consequent ) ||
+				mayBeElement( node.alternate )
+			);
+		case 'LogicalExpression':
+			return mayBeElement( node.left ) || mayBeElement( node.right );
+		case 'Identifier':
+		case 'MemberExpression':
+		case 'CallExpression':
+		case 'ChainExpression':
+		case 'TSNonNullExpression':
+		case 'TSAsExpression':
+			// Without type information, a variable or call may hold either. A
+			// name like `icon`, `children` or `BlockIcon` usually holds
+			// elements.
+			const name = getExpressionName( node );
+			return (
+				name === null ||
+				/^[A-Z]/.test( name ) ||
+				REGEXP_ELEMENT_NAME.test( name )
+			);
+		default:
+			return false;
+	}
+}
+
+/**
+ * Matches names that usually hold elements rather than text, such as `icon`,
+ * `children`, `toolbarIcon` or `renderToolbar()`.
+ *
+ * @type {RegExp}
+ */
+const REGEXP_ELEMENT_NAME =
+	/(?:^children$|^render|icon$|element$|elements$|component$|components$|button$|buttons$|link$|links$|badge$|spinner$|image$|preview$|content$|actions?$|control$|controls$)/i;
+
+/**
+ * Returns the name an expression refers to, such as `count` for `count`,
+ * `item.count` or `getCount()`.
+ *
+ * @param {Object} node Expression node.
+ *
+ * @return {?string} Name.
+ */
+function getExpressionName( node ) {
+	switch ( node.type ) {
+		case 'Identifier':
+			return node.name;
+		case 'MemberExpression':
+			return node.computed ? null : getExpressionName( node.property );
+		case 'CallExpression':
+			return getExpressionName( node.callee );
+		case 'ChainExpression':
+			return getExpressionName( node.expression );
+		case 'TSNonNullExpression':
+		case 'TSAsExpression':
+			return getExpressionName( node.expression );
+		default:
+			return null;
+	}
+}
+
+/**
+ * Returns whether a JSX child holds text with a letter or digit, a translated
+ * string, or an inline element containing either.
+ *
+ * @param {Object}      node             JSX child node.
+ * @param {Set<string>} inlineComponents Names of inline elements.
+ *
+ * @return {boolean} Whether the node contains words.
+ */
+function containsWords( node, inlineComponents ) {
 	if ( node.type === 'JSXText' ) {
-		return !! node.value.trim();
+		return REGEXP_WORD_CHARACTER.test( node.value );
 	}
 
 	if ( node.type === 'JSXExpressionContainer' ) {
 		return isTranslated( node.expression );
 	}
 
-	if ( node.type === 'JSXElement' || node.type === 'JSXFragment' ) {
-		return node.children.some( containsText );
+	if ( node.type === 'JSXElement' ) {
+		return (
+			inlineComponents.has( getJsxElementName( node ) ) &&
+			node.children.some( ( child ) =>
+				containsWords( child, inlineComponents )
+			)
+		);
 	}
 
 	return false;
@@ -196,32 +336,47 @@ function containsText( node ) {
 
 /**
  * Splits the children of a JSX element or fragment into runs of inline
- * content, each read as one piece of text, keeping only the children that
- * contribute text: translated expressions, text, and inline elements
- * containing either. Other elements, such as `<br />` or `<p>`, end a run.
+ * content, each read as one piece of text. A run keeps the children that
+ * contribute to the text: translated expressions, text, values such as
+ * `{ count }`, and inline elements containing words. Elements that are not
+ * inline, such as `<br />` or `<p>`, end a run. Expressions that may be
+ * elements, such as `{ icon }`, are left out.
  *
- * @param {Object[]} children JSX child nodes.
+ * @param {Object[]}    children         JSX child nodes.
+ * @param {Set<string>} inlineComponents Names of inline elements.
  *
  * @return {Object[][]} Runs of text children.
  */
-function getInlineRuns( children ) {
+function getInlineRuns( children, inlineComponents ) {
 	const runs = [ [] ];
 
 	for ( const child of children ) {
-		if ( child.type === 'JSXElement' ) {
-			if ( ! INLINE_ELEMENTS.has( getJsxElementName( child ) ) ) {
-				runs.push( [] );
+		const run = runs[ runs.length - 1 ];
+
+		if ( child.type === 'JSXText' ) {
+			if ( child.value.trim() ) {
+				run.push( child );
+			}
+		} else if ( child.type === 'JSXExpressionContainer' ) {
+			const { expression } = child;
+
+			if ( expression.type === 'JSXEmptyExpression' ) {
 				continue;
 			}
-		} else if (
-			child.type === 'JSXExpressionContainer' &&
-			child.expression.type === 'JSXElement'
-		) {
-			continue;
-		}
 
-		if ( containsText( child ) ) {
-			runs[ runs.length - 1 ].push( child );
+			if ( isTranslated( expression ) ) {
+				run.push( child );
+			} else if ( isStringWithoutText( expression ) ) {
+				continue;
+			} else if ( ! mayBeElement( expression ) ) {
+				run.push( child );
+			}
+		} else if ( child.type === 'JSXElement' ) {
+			if ( ! inlineComponents.has( getJsxElementName( child ) ) ) {
+				runs.push( [] );
+			} else if ( containsWords( child, inlineComponents ) ) {
+				run.push( child );
+			}
 		}
 	}
 
@@ -248,18 +403,71 @@ function endsSentence( node ) {
 	return text !== null && REGEXP_SENTENCE_END.test( text.trim() );
 }
 
+/**
+ * Returns whether a JSX child is rendered only under a condition, as in
+ * `{ isEmpty && __( 'Empty' ) }`. Two such children next to each other are
+ * usually alternatives, not pieces of one sentence.
+ *
+ * @param {Object} node JSX child node.
+ *
+ * @return {boolean} Whether the node is conditional.
+ */
+function isConditional( node ) {
+	return (
+		node.type === 'JSXExpressionContainer' &&
+		node.expression.type === 'LogicalExpression' &&
+		node.expression.operator === '&&'
+	);
+}
+
+/**
+ * Returns whether two neighboring pieces of a run read as one sentence.
+ *
+ * @param {Object} previous Previous JSX child.
+ * @param {Object} current  JSX child.
+ *
+ * @return {boolean} Whether the pieces are combined.
+ */
+function isCombined( previous, current ) {
+	return (
+		! endsSentence( previous ) &&
+		! ( isConditional( previous ) && isConditional( current ) )
+	);
+}
+
 module.exports = {
 	meta: {
 		type: 'suggestion',
-		schema: [],
+		schema: [
+			{
+				type: 'object',
+				properties: {
+					inlineComponents: {
+						type: 'array',
+						items: { type: 'string' },
+						uniqueItems: true,
+					},
+				},
+				additionalProperties: false,
+			},
+		],
 		messages: {
 			concatenated:
 				'Translatable strings should not be combined with other text. Use a single translatable string with placeholders, and sprintf() or createInterpolateElement(), instead.',
 		},
 	},
 	create( context ) {
+		const inlineComponents = new Set( [
+			...INLINE_ELEMENTS,
+			...DEFAULT_INLINE_COMPONENTS,
+			...( context.options[ 0 ]?.inlineComponents ?? [] ),
+		] );
+
 		function checkJsxChildren( node ) {
-			for ( const run of getInlineRuns( node.children ) ) {
+			for ( const run of getInlineRuns(
+				node.children,
+				inlineComponents
+			) ) {
 				const translated = run.find(
 					( child ) =>
 						child.type === 'JSXExpressionContainer' &&
@@ -270,12 +478,12 @@ module.exports = {
 					continue;
 				}
 
-				const isCombined = run.some(
-					( child, index ) =>
-						index > 0 && ! endsSentence( run[ index - 1 ] )
-				);
-
-				if ( isCombined ) {
+				if (
+					run.some(
+						( child, index ) =>
+							index > 0 && isCombined( run[ index - 1 ], child )
+					)
+				) {
 					context.report( {
 						node: translated,
 						messageId: 'concatenated',

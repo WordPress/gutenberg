@@ -68,6 +68,30 @@ ruleTester.run( 'i18n-no-concatenation', rule, {
 			code: `<p>{ _n( 'One block selected.', '%d blocks selected.', count ) } <a href={ url }>{ __( 'Clear' ) }</a></p>`,
 		},
 		{
+			code: `<label>{ __( 'Name' ) } <span className="required">*</span></label>`,
+		},
+		{
+			code: `<Button>{ icon } { __( 'Save' ) }</Button>`,
+		},
+		{
+			code: `<Button><Icon icon={ plus } />{ __( 'Add' ) }</Button>`,
+		},
+		{
+			code: `<div>{ isEmpty && __( 'Empty template part' ) }{ ! isEmpty && __( 'Empty pattern' ) }</div>`,
+		},
+		{
+			code: `<p>{ __( 'Total' ) }{ ' ' }</p>`,
+		},
+		{
+			code: `<p>{ __( 'Saved.' ) } { count }</p>`,
+		},
+		{
+			code: `downloadBlob( __( 'patterns-export' ) + '.zip', blob )`,
+		},
+		{
+			code: `<p>{ __( 'Hello' ) } <MyLink>{ __( 'world' ) }</MyLink></p>`,
+		},
+		{
 			code: `<p>{ createInterpolateElement( __( 'Read <a>more</a>' ), { a: <a href={ url } /> } ) }</p>`,
 		},
 	],
@@ -118,6 +142,27 @@ ruleTester.run( 'i18n-no-concatenation', rule, {
 		},
 		{
 			code: `<p>{ __( 'Hello.' ) }<br />{ __( 'Read' ) } <a href={ url }>{ __( 'more' ) }</a></p>`,
+			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			code: `<p>{ __( 'Total:' ) } { count }</p>`,
+			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			code: `<p>{ __( 'File' ) }: <b>{ fileName }</b></p>`,
+			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			code: `<p>{ isNew ? __( 'Created' ) : __( 'Updated' ) } { date }</p>`,
+			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			code: `<p>{ __( 'Hello' ) } <MyLink>{ __( 'world' ) }</MyLink></p>`,
+			options: [ { inlineComponents: [ 'MyLink' ] } ],
+			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			code: `__( 'There was an error.' ) + error.message`,
 			errors: [ { messageId: 'concatenated' } ],
 		},
 		{
