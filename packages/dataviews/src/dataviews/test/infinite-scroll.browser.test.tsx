@@ -54,7 +54,10 @@ describe( 'DataViews browser scrolling', () => {
 		);
 		expect( layoutContainer ).toBeInstanceOf( HTMLDivElement );
 
+		// The layout styles let the container grow to fill DataViews, so fix its
+		// size to make it scroll.
 		Object.assign( layoutContainer!.style, {
+			flex: 'none',
 			height: '40px',
 			overflow: 'auto',
 		} );
