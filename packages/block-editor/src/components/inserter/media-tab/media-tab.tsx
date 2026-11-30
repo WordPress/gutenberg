@@ -11,11 +11,12 @@ import type { MediaCategory, MediaType } from './types';
 const ALLOWED_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
 
 // The categories that together make up the media library: one per media type,
-// shown as tabs rather than as separate sources. Everything else a category
-// can be — the post's attached images, Openverse, anything a plugin registers
-// with `registerInserterMediaCategory` — is a source of its own, listed in the
-// menu in the order it was registered and however many there are. So a source
-// is not a category: this set collapses into the one "Media library" source.
+// chosen in the menu beside the search rather than as separate sources.
+// Everything else a category can be — the post's attached images, Openverse,
+// anything a plugin registers with `registerInserterMediaCategory` — is a
+// source of its own, listed in the "Source" filter in the order it was
+// registered and however many there are. So a source is not a category: this
+// set collapses into the one "Media library" source.
 // TODO: `InserterMediaCategory` has no notion of grouping, so this matches by
 // name. A `group` property on the registration API would do this properly.
 const LIBRARY_CATEGORIES = [ 'images', 'videos', 'audio' ];
@@ -24,9 +25,10 @@ const LIBRARY_SOURCE = 'media-library';
 const DEFAULT_MEDIA_TYPE: MediaType = 'image';
 
 /**
- * The inserter's Media tab: one search, a menu to choose the source, and a tab
- * per media type when browsing the library. The selection resolves to a single
- * registered category, which the panel below fetches and renders.
+ * The inserter's Media tab: one search, a menu beside it to choose the media
+ * type when browsing the library, and a filter to choose the source. The
+ * selection resolves to a single registered category, which the panel below
+ * fetches and renders.
  */
 function MediaTab( {
 	rootClientId,

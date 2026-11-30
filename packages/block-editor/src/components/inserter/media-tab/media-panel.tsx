@@ -21,8 +21,9 @@ import type { MediaCategoryPanelProps, MediaItem } from './types';
 //   `.dataviews-view-grid__row` and add the grid's `row-gap`.
 // - Chrome, 381px: everything else stacked around the grid, from the editor
 //   header down to the footer button. Measure `window.innerHeight` minus the
-//   grid's height, on the library tabs: they carry the most chrome, so other
-//   sources under-fill rather than overshoot into a scrollbar.
+//   grid's height, with the row of filters showing: it carries the most
+//   chrome, so a tab without it under-fills rather than overshoot into a
+//   scrollbar.
 //
 // Either number drifting leaves a page over- or under-filled by a row. The
 // largest entry is the tallest window worth planning for, not an API limit.

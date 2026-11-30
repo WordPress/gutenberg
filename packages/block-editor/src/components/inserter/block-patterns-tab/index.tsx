@@ -12,9 +12,9 @@ import { unlock } from '../../../lock-unlock';
 import type { BlockPatternsTabProps } from '../types';
 
 /**
- * The inserter's Patterns tab: one sidebar with a search, a settings menu, the
- * pattern categories as tabs and the patterns of the selected one, starting on
- * "All". It browses like the Media tab.
+ * The inserter's Patterns tab: one sidebar with a search, a row of filters
+ * (source, category and, for the site's own patterns, type) and the patterns
+ * they leave, starting on every category. It browses like the Media tab.
  */
 function BlockPatternsTab( {
 	onSelectCategory,
