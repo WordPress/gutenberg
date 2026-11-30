@@ -3,6 +3,8 @@ import {
 	getBlockVariations,
 	getDefaultBlockName,
 } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
+import type { SeparatorAttributes } from './types';
 
 const transforms = {
 	from: [
@@ -20,7 +22,7 @@ const transforms = {
 						'core/separator',
 						defaultVariation?.attributes ?? {}
 					),
-					createBlock( getDefaultBlockName() ),
+					createBlock( getDefaultBlockName()! ),
 				];
 			},
 		},
@@ -36,13 +38,13 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/spacer' ], // Transform to Spacer.
-			transform: ( { anchor } ) => {
+			transform: ( { anchor }: { anchor?: string } ) => {
 				return createBlock( 'core/spacer', {
 					anchor: anchor || undefined,
 				} );
 			},
 		},
 	],
-};
+} as unknown as BlockType< SeparatorAttributes >[ 'transforms' ];
 
 export default transforms;

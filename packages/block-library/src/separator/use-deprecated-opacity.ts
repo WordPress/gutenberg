@@ -1,10 +1,12 @@
 import { useEffect, useState } from '@wordpress/element';
 import { usePrevious } from '@wordpress/compose';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { SeparatorAttributes } from './types';
 
 export default function useDeprecatedOpacity(
-	opacity,
-	currentColor,
-	setAttributes
+	opacity: string,
+	currentColor: string | undefined,
+	setAttributes: BlockEditProps< SeparatorAttributes >[ 'setAttributes' ]
 ) {
 	const [ deprecatedOpacityWithNoColor, setDeprecatedOpacityWithNoColor ] =
 		useState( false );

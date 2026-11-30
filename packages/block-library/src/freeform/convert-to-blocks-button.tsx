@@ -3,8 +3,9 @@ import { ToolbarButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { rawHandler, serialize } from '@wordpress/blocks';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { ConvertToBlocksButtonProps } from './types';
 
-const ConvertToBlocksButton = ( { clientId } ) => {
+const ConvertToBlocksButton = ( { clientId }: ConvertToBlocksButtonProps ) => {
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 	const block = useSelect(
 		( select ) => {
@@ -17,8 +18,8 @@ const ConvertToBlocksButton = ( { clientId } ) => {
 		<ToolbarButton
 			onClick={ () =>
 				replaceBlocks(
-					block.clientId,
-					rawHandler( { HTML: serialize( block ) } )
+					block!.clientId,
+					rawHandler( { HTML: serialize( block! ) } )
 				)
 			}
 		>

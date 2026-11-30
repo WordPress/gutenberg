@@ -5,8 +5,17 @@ import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { fullscreen } from '@wordpress/icons';
 import { useViewportMatch } from '@wordpress/compose';
+import type {
+	ClassicEditProps,
+	ModalAuxiliaryActionsProps,
+	ModalEditProps,
+	TinyMCEEditor,
+} from './types';
 
-function ModalAuxiliaryActions( { onClick, isModalFullScreen } ) {
+function ModalAuxiliaryActions( {
+	onClick,
+	isModalFullScreen,
+}: ModalAuxiliaryActionsProps ) {
 	// 'small' to match the rules in editor.scss.
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	if ( isMobileViewport ) {
@@ -28,29 +37,31 @@ function ModalAuxiliaryActions( { onClick, isModalFullScreen } ) {
 	);
 }
 
-function ClassicEdit( props ) {
+function ClassicEdit( props: ClassicEditProps ) {
 	const styles = useSelect(
 		( select ) => select( store ).getSettings().styles
 	);
 	useEffect( () => {
-		const { baseURL, suffix, settings } = window.wpEditorL10n.tinymce;
+		const { baseURL, suffix, settings } = window.wpEditorL10n!.tinymce;
 
-		window.tinymce.EditorManager.overrideDefaults( {
+		window.tinymce!.EditorManager.overrideDefaults( {
 			base_url: baseURL,
 			suffix,
 		} );
 
-		window.wp.oldEditor.initialize( props.id, {
+		window.wp!.oldEditor.initialize( props.id, {
 			tinymce: {
 				...settings,
-				setup( editor ) {
+				setup( editor: TinyMCEEditor ) {
 					editor.on( 'init', () => {
 						const doc = editor.getDoc();
-						styles.forEach( ( { css } ) => {
-							const styleEl = doc.createElement( 'style' );
-							styleEl.innerHTML = css;
-							doc.head.appendChild( styleEl );
-						} );
+						( styles as Array< { css: string } > ).forEach(
+							( { css } ) => {
+								const styleEl = doc.createElement( 'style' );
+								styleEl.innerHTML = css;
+								doc.head.appendChild( styleEl );
+							}
+						);
 
 						// TinyMCE uses Escape to move focus from its toolbar back to the editor.
 						editor
@@ -66,14 +77,19 @@ function ClassicEdit( props ) {
 		} );
 
 		return () => {
-			window.wp.oldEditor.remove( props.id );
+			window.wp!.oldEditor.remove( props.id );
 		};
 	}, [] );
 
 	return <textarea { ...props } />;
 }
 
-export default function ModalEdit( { clientId, content, onClose, onChange } ) {
+export default function ModalEdit( {
+	clientId,
+	content,
+	onClose,
+	onChange,
+}: ModalEditProps ) {
 	const [ isModalFullScreen, setIsModalFullScreen ] = useState( false );
 	const id = `editor-${ clientId }`;
 
@@ -114,7 +130,7 @@ export default function ModalEdit( { clientId, content, onClose, onChange } ) {
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => {
-							onChange( window.wp.oldEditor.getContent( id ) );
+							onChange( window.wp!.oldEditor.getContent( id ) );
 							onClose();
 						} }
 					>

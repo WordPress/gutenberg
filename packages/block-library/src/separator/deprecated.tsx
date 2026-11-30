@@ -1,7 +1,15 @@
 import clsx from 'clsx';
 import { getColorClassName, useBlockProps } from '@wordpress/block-editor';
+import type { BlockDeprecation } from '@wordpress/blocks';
+import type {
+	DeprecatedSeparatorAttributes,
+	SeparatorAttributes,
+} from './types';
 
-const v1 = {
+const v1: BlockDeprecation<
+	SeparatorAttributes,
+	DeprecatedSeparatorAttributes
+> = {
 	attributes: {
 		color: {
 			type: 'string',
@@ -22,8 +30,8 @@ const v1 = {
 
 		const className = clsx( {
 			'has-text-color has-background': color || customColor,
-			[ backgroundClass ]: backgroundClass,
-			[ colorClass ]: colorClass,
+			[ backgroundClass! ]: backgroundClass,
+			[ colorClass! ]: colorClass,
 		} );
 
 		const style = {

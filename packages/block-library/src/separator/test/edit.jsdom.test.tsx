@@ -1,28 +1,40 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import { useBlockProps } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import SeparatorEdit from '../edit';
+import type { SeparatorAttributes } from '../types';
 
-vi.mock( import( '@wordpress/block-editor' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	useBlockProps: vi.fn(),
-} ) );
+vi.mock( import( '@wordpress/block-editor' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
+	return {
+		...actual,
+		useBlockProps: Object.assign( vi.fn(), {
+			save: actual.useBlockProps.save,
+		} ),
+	};
+} );
 
-const defaultAttributes = {
+const defaultAttributes: SeparatorAttributes = {
 	backgroundColor: undefined,
 	opacity: 'alpha-channel',
 	style: {},
 	className: '',
 	tagName: 'hr',
 };
-const defaultProps = {
+const defaultProps: BlockEditProps< SeparatorAttributes > = {
+	name: 'core/separator',
+	clientId: 'client-id',
+	isSelected: false,
+	context: {},
+	className: '',
 	attributes: defaultAttributes,
 	setAttributes: vi.fn(),
 };
 
 describe( 'Separator block edit method', () => {
 	beforeEach( () => {
-		useBlockProps.mockClear();
+		vi.mocked( useBlockProps ).mockClear();
 	} );
 
 	test( 'should add the has-alpha-channel-opacity class and no inline styles by default', () => {
