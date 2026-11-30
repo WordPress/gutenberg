@@ -48,7 +48,7 @@ The variables below are the SCSS tokens that `@wordpress/components` and the edi
 
 ### Elevation tokens
 
-Each value is meant to be used as a `box-shadow`. Each variable has a matching `--wpds-shadow-*` token in `@wordpress/theme`. The token has the same value on a light background, and `ThemeProvider` strengthens it on darker backgrounds. Prefer the token in new code.
+Each value is meant to be used as a `box-shadow`. Each variable has a matching `--wpds-shadow-*` token in `@wordpress/theme`. The token has the same value on the default background, and `ThemeProvider` strengthens it on darker backgrounds. Prefer the token in new code.
 
 | Variable             | Design token       | Value                                                                                                                               |
 | -------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
