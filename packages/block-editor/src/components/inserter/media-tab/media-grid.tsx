@@ -201,10 +201,13 @@ export default function MediaGrid( {
 			{
 				label: __( 'Source' ),
 				options: onChangeSource
-					? ( sources ?? [] ).map( ( { name, label } ) => ( {
-							value: name,
-							label,
-						} ) )
+					? ( sources ?? [] ).map(
+							( { name, label, disabled } ) => ( {
+								value: name,
+								label,
+								disabled,
+							} )
+						)
 					: [],
 				value: source,
 				onChange: ( nextSource: string ) =>

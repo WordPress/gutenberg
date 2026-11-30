@@ -44,6 +44,11 @@ export type MediaItem = {
 export type MediaSource = {
 	name: string;
 	label: string;
+	/**
+	 * Listed but not a choice, because the source doesn't hold the media type
+	 * selected.
+	 */
+	disabled?: boolean;
 };
 
 export interface MediaCategoryPanelProps {

@@ -114,7 +114,11 @@ function MediaTab( {
 						( category ) =>
 							! LIBRARY_CATEGORIES.includes( category.name )
 					)
-					.map( ( { name, label } ) => ( { name, label } ) ),
+					.map( ( { name, label, mediaType } ) => ( {
+						name,
+						label,
+						mediaType,
+					} ) ),
 			],
 		};
 	}, [ categories ] );
@@ -154,6 +158,26 @@ function MediaTab( {
 				( candidate ) => candidate.name === activeSource?.name
 			);
 
+	// While browsing the media library, where the type is a choice, a source
+	// that only holds another type stays listed and can't be chosen: with
+	// "Audio" selected, a source of images is disabled. Choosing its type
+	// brings it back, so a source whose type the library doesn't offer is
+	// never disabled, or there would be no way to reach it.
+	const selectedMediaType = category?.mediaType;
+	const menuSources = useMemo( () => {
+		const libraryMediaTypes = libraryCategories.map(
+			( candidate ) => candidate.mediaType
+		);
+		return sources.map( ( source ) => ( {
+			...source,
+			disabled:
+				isLibrary &&
+				'mediaType' in source &&
+				source.mediaType !== selectedMediaType &&
+				libraryMediaTypes.includes( source.mediaType ),
+		} ) );
+	}, [ sources, libraryCategories, isLibrary, selectedMediaType ] );
+
 	if ( ! category ) {
 		// Before the categories resolve there is nothing to show yet, which
 		// isn't the same as having nothing to show.
@@ -169,7 +193,7 @@ function MediaTab( {
 			mediaTypes={ mediaTypes }
 			mediaType={ category.mediaType }
 			onChangeMediaType={ setMediaType }
-			sources={ sources }
+			sources={ menuSources }
 			source={ activeSource.name }
 			onChangeSource={ setSourceName }
 			footer={
