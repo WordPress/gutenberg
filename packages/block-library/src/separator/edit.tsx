@@ -8,14 +8,19 @@ import {
 import { HorizontalRule } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
+import type { BlockEditProps } from '@wordpress/blocks';
 import useDeprecatedOpacity from './use-deprecated-opacity';
+import type { HtmlElementControlProps, SeparatorAttributes } from './types';
 
 const HTML_ELEMENT_ITEMS = [
 	{ label: __( 'Default (<hr>)' ), value: 'hr' },
 	{ label: '<div>', value: 'div' },
 ];
 
-const HtmlElementControl = ( { tagName = 'hr', setAttributes } ) => {
+const HtmlElementControl = ( {
+	tagName = 'hr',
+	setAttributes,
+}: HtmlElementControlProps ) => {
 	const selectedItem =
 		HTML_ELEMENT_ITEMS.find( ( item ) => item.value === tagName ) ??
 		HTML_ELEMENT_ITEMS[ 0 ];
@@ -25,7 +30,9 @@ const HtmlElementControl = ( { tagName = 'hr', setAttributes } ) => {
 			label={ __( 'HTML element' ) }
 			value={ selectedItem }
 			onValueChange={ ( item ) =>
-				setAttributes( { tagName: item?.value ?? 'hr' } )
+				setAttributes( {
+					tagName: ( item?.value as 'hr' | 'div' ) ?? 'hr',
+				} )
 			}
 			items={ HTML_ELEMENT_ITEMS }
 			description={
@@ -41,22 +48,33 @@ const HtmlElementControl = ( { tagName = 'hr', setAttributes } ) => {
 	);
 };
 
-export default function SeparatorEdit( { attributes, setAttributes } ) {
+export default function SeparatorEdit( {
+	attributes,
+	setAttributes,
+}: BlockEditProps< SeparatorAttributes > ) {
 	const { backgroundColor, opacity, style, tagName } = attributes;
-	const colorProps = useColorProps( attributes );
-	const currentColor = colorProps?.style?.backgroundColor;
-	const hasCustomColor = !! style?.color?.background;
+	const colorProps = useColorProps(
+		attributes as unknown as Parameters< typeof useColorProps >[ 0 ]
+	);
+	const currentColor = colorProps?.style?.backgroundColor as
+		string | undefined;
+	const hasCustomColor = !! (
+		style as { color?: { background?: string } } | undefined
+	 )?.color?.background;
 
 	useDeprecatedOpacity( opacity, currentColor, setAttributes );
 
 	// The dots styles uses text for the dots, to change those dots color is
 	// using color, not backgroundColor.
-	const colorClass = getColorClassName( 'color', backgroundColor );
+	const colorClass = getColorClassName(
+		'color',
+		backgroundColor as string | undefined
+	);
 
 	const className = clsx(
 		{
 			'has-text-color': backgroundColor || currentColor,
-			[ colorClass ]: colorClass,
+			[ colorClass! ]: colorClass,
 			'has-css-opacity': opacity === 'css',
 			'has-alpha-channel-opacity': opacity === 'alpha-channel',
 		},
@@ -67,7 +85,7 @@ export default function SeparatorEdit( { attributes, setAttributes } ) {
 		color: currentColor,
 		backgroundColor: currentColor,
 	};
-	const Wrapper = tagName === 'hr' ? HorizontalRule : tagName;
+	const Wrapper = ( tagName === 'hr' ? HorizontalRule : tagName ) as 'div';
 
 	return (
 		<>

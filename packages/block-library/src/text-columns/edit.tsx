@@ -8,8 +8,13 @@ import {
 	useBlockProps,
 } from '@wordpress/block-editor';
 import deprecated from '@wordpress/deprecated';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { TextColumnsAttributes } from './types';
 
-export default function TextColumnsEdit( { attributes, setAttributes } ) {
+export default function TextColumnsEdit( {
+	attributes,
+	setAttributes,
+}: BlockEditProps< TextColumnsAttributes > ) {
 	const { width, content, columns } = attributes;
 
 	deprecated( 'The Text Columns block', {

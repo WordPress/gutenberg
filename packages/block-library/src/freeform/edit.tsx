@@ -15,9 +15,11 @@ import {
 import { useState, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { classic } from '@wordpress/icons';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import ConvertToBlocksButton from './convert-to-blocks-button';
 import ModalEdit from './modal';
+import type { FreeformAttributes } from './types';
 
 const { SafeRawHTML } = unlock( blockEditorPrivateApis );
 
@@ -25,10 +27,10 @@ export default function FreeformEdit( {
 	attributes,
 	setAttributes,
 	clientId,
-} ) {
+}: BlockEditProps< FreeformAttributes > ) {
 	const { content } = attributes;
 	const [ isOpen, setOpen ] = useState( false );
-	const editButtonRef = useRef( null );
+	const editButtonRef = useRef< HTMLButtonElement | null >( null );
 
 	const canRemove = useSelect(
 		( select ) => select( blockEditorStore ).canRemoveBlock( clientId ),

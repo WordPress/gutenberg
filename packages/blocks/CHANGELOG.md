@@ -19,6 +19,7 @@
 -   `BlockExampleInnerBlock`: Make `attributes` optional ([#87616](https://github.com/WordPress/gutenberg/pull/87616)).
 -   `BlockDeprecation`: Make `save` optional for dynamic block deprecations ([#87600](https://github.com/WordPress/gutenberg/pull/87600)).
 -   `BlockVariation`: Type `icon` as `BlockTypeIcon`, so it accepts icon descriptors ([#87557](https://github.com/WordPress/gutenberg/pull/87557)).
+-   `BlockConfiguration`: Allow `getEditWrapperProps` to return `undefined` ([#87654](https://github.com/WordPress/gutenberg/pull/87654)).
 
 ### Internal
 
