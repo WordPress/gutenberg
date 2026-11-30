@@ -4,16 +4,20 @@ import { __ } from '@wordpress/i18n';
 import { store as blocksStore } from '@wordpress/blocks';
 import { Path, SVG, Button, Placeholder } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
+import type {
+	GroupPlaceHolderProps,
+	ShouldShowPlaceholderProps,
+} from './types';
 
 /**
  * Returns a custom variation icon.
  *
- * @param {string} name The block variation name.
+ * @param name The block variation name.
  *
- * @return {React.JSX.Element} The SVG element.
+ * @return The SVG element.
  */
 const getGroupPlaceholderIcons = ( name = 'group' ) => {
-	const icons = {
+	const icons: Record< string, React.JSX.Element > = {
 		group: (
 			<SVG
 				xmlns="http://www.w3.org/2000/svg"
@@ -61,12 +65,12 @@ const getGroupPlaceholderIcons = ( name = 'group' ) => {
 /**
  * A custom hook to tell the Group block whether to show the variation placeholder.
  *
- * @param {Object}  props                  Arguments to pass to hook.
- * @param {Object}  [props.attributes]     The block's attributes.
- * @param {string}  [props.usedLayoutType] The block's current layout type.
- * @param {boolean} [props.hasInnerBlocks] Whether the block has inner blocks.
+ * @param props                  Arguments to pass to hook.
+ * @param [props.attributes]     The block's attributes.
+ * @param [props.usedLayoutType] The block's current layout type.
+ * @param [props.hasInnerBlocks] Whether the block has inner blocks.
  *
- * @return {[boolean, Function]} A state value and setter function.
+ * @return A state value and setter function.
  */
 export function useShouldShowPlaceHolder( {
 	attributes = {
@@ -77,7 +81,10 @@ export function useShouldShowPlaceHolder( {
 	},
 	usedLayoutType = '',
 	hasInnerBlocks = false,
-} ) {
+}: ShouldShowPlaceholderProps ): [
+	boolean,
+	React.Dispatch< React.SetStateAction< boolean > >,
+] {
 	const { style, backgroundColor, textColor, fontSize } = attributes;
 	/*
 	 * Shows the placeholder when no known styles are set,
@@ -114,13 +121,13 @@ export function useShouldShowPlaceHolder( {
 /**
  * Display group variations if none is selected.
  *
- * @param {Object}   props          Component props.
- * @param {string}   props.name     The block's name.
- * @param {Function} props.onSelect Function to set block's attributes.
+ * @param props          Component props.
+ * @param props.name     The block's name.
+ * @param props.onSelect Function to set block's attributes.
  *
- * @return {React.JSX.Element}                The placeholder.
+ * @return The placeholder.
  */
-function GroupPlaceHolder( { name, onSelect } ) {
+function GroupPlaceHolder( { name, onSelect }: GroupPlaceHolderProps ) {
 	const variations = useSelect(
 		( select ) => select( blocksStore ).getBlockVariations( name, 'block' ),
 		[ name ]
@@ -151,7 +158,7 @@ function GroupPlaceHolder( { name, onSelect } ) {
 					className="wp-block-group-placeholder__variations"
 					aria-label={ __( 'Block variations' ) }
 				>
-					{ variations.map( ( variation ) => (
+					{ variations!.map( ( variation ) => (
 						<li key={ variation.name }>
 							<Button
 								__next40pxDefaultSize

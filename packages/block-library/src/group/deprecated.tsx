@@ -5,8 +5,12 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
+import type { BlockDeprecation } from '@wordpress/blocks';
+import type { DeprecatedGroupAttributes, GroupAttributes } from './types';
 
-const migrateAttributes = ( attributes ) => {
+const migrateAttributes = (
+	attributes: DeprecatedGroupAttributes
+): GroupAttributes => {
 	if ( ! attributes.tagName ) {
 		attributes = {
 			...attributes,
@@ -15,9 +19,11 @@ const migrateAttributes = ( attributes ) => {
 	}
 
 	if ( ! attributes.customTextColor && ! attributes.customBackgroundColor ) {
-		return attributes;
+		return attributes as GroupAttributes;
 	}
-	const style = { color: {} };
+	const style: { color: { text?: string; background?: string } } = {
+		color: {},
+	};
 	if ( attributes.customTextColor ) {
 		style.color.text = attributes.customTextColor;
 	}
@@ -31,10 +37,13 @@ const migrateAttributes = ( attributes ) => {
 	return {
 		...restAttributes,
 		style,
-	};
+	} as GroupAttributes;
 };
 
-const deprecated = [
+const deprecated: BlockDeprecation<
+	GroupAttributes,
+	DeprecatedGroupAttributes
+>[] = [
 	// Version with default layout.
 	{
 		attributes: {
@@ -95,15 +104,19 @@ const deprecated = [
 				},
 			},
 			layout: true,
-		},
-		save( { attributes: { tagName: Tag } } ) {
+		} as unknown as BlockDeprecation< GroupAttributes >[ 'supports' ],
+		save( { attributes: { tagName } } ) {
+			const Tag = tagName as 'div';
 			return (
 				<Tag { ...useInnerBlocksProps.save( useBlockProps.save() ) } />
 			);
 		},
 		isEligible: ( { layout } ) =>
-			layout?.inherit ||
-			( layout?.contentSize && layout?.type !== 'constrained' ),
+			!! (
+				layout?.inherit ||
+				( layout?.contentSize && layout?.type !== 'constrained' )
+			),
+		// @ts-expect-error Returns `undefined` when there is no layout to migrate.
 		migrate: ( attributes ) => {
 			const { layout = null } = attributes;
 			if ( layout?.inherit || layout?.contentSize ) {
@@ -113,7 +126,7 @@ const deprecated = [
 						...layout,
 						type: 'constrained',
 					},
-				};
+				} as GroupAttributes;
 			}
 		},
 	},
@@ -145,13 +158,14 @@ const deprecated = [
 		},
 		save( { attributes } ) {
 			const { tagName: Tag } = attributes;
+			const TagComponent = Tag as 'div';
 
 			return (
-				<Tag { ...useBlockProps.save() }>
+				<TagComponent { ...useBlockProps.save() }>
 					<div className="wp-block-group__inner-container">
 						<InnerBlocks.Content />
 					</div>
-				</Tag>
+				</TagComponent>
 			);
 		},
 	},

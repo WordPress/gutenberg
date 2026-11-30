@@ -1,18 +1,20 @@
 import { __ } from '@wordpress/i18n';
 import { group as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
 import metadata from './block.json';
 import save from './save';
 import transforms from './transforms';
 import variations from './variations';
+import type { GroupAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< GroupAttributes >[ 'settings' ] = {
 	icon,
 	example: {
 		attributes: {
@@ -78,4 +80,10 @@ export const settings = {
 	variations,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< GroupAttributes >[ 'metadata' ],
+		settings,
+	} );
