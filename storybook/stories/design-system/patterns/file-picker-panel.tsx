@@ -32,6 +32,7 @@ export function FilePickerPanel() {
 	const [ entries, setEntries ] = useState< Entry[] >( [] );
 	const [ error, setError ] = useState( '' );
 	const chooseRef = useRef< HTMLButtonElement >( null );
+	const descriptionId = useId();
 	const errorId = useId();
 
 	function addFiles( files: File[] ) {
@@ -97,7 +98,11 @@ export function FilePickerPanel() {
 					ref={ chooseRef }
 					variant="outline"
 					tone="neutral"
-					aria-describedby={ error ? errorId : undefined }
+					aria-describedby={
+						error
+							? `${ descriptionId } ${ errorId }`
+							: descriptionId
+					}
 					onClick={ openFileDialog }
 				>
 					Choose files…
@@ -142,10 +147,13 @@ export function FilePickerPanel() {
 							>
 								{ chooseButton }
 								<Text
+									id={ descriptionId }
 									variant="body-sm"
 									className={ styles.weak }
 								>
 									Drop more font files anywhere in this panel.
+									Supported formats: .ttf, .otf, .woff, and
+									.woff2.
 								</Text>
 							</Stack>
 						</>
@@ -158,7 +166,7 @@ export function FilePickerPanel() {
 								<EmptyState.Title render={ <h4 /> }>
 									Upload fonts
 								</EmptyState.Title>
-								<EmptyState.Description>
+								<EmptyState.Description id={ descriptionId }>
 									Drop font files anywhere in this panel, or
 									choose them. Supported formats: .ttf, .otf,
 									.woff, and .woff2.

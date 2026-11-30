@@ -72,7 +72,7 @@ Set `multiple` on `FormFileUpload` and show each file in its own row, above the 
 - **Add the valid files and list the rejected ones.** One wrong file shouldn't block the others. Say why each file was rejected: its type, its size, or the limit on the number of files. Keep the message while people remove files to make room.
 - **State the limits up front.** Put the number of files and the size limit in the description. When the field is full, disable the button and say so in its label, such as "5 of 5 files added". An otherwise valid file dropped on a full field gets the limit message.
 - **Show the whole filename.** Don't cut a long name with an ellipsis. A tooltip can't bring the rest back on a touch screen, and two files with the same start then look the same. Let the name wrap, and let it break inside a word, because filenames often have no spaces. A long name makes only its own row taller.
-- **Keep a filename in its own direction.** Wrap it in `<bdi>`, so a name such as `123 - report.png` keeps its order on a right-to-left page. In a message string, such as an error, wrap it with `isolate()`.
+- **Keep a filename in its own direction.** Wrap it in `<bdi>`, so a name such as `123 - report.png` keeps its order on a right-to-left page. In a string that is shown, such as an error or a button's label, which `IconButton` also shows in its tooltip, wrap it with `isolate()`. A `speak()` message isn't shown, so it doesn't need it.
 - **Show the file type below the name.** The type and size sit on their own line, so people can tell `report.pdf` from `report.png` at a glance. Every row has the same layout, whatever the length of its name, and the thumbnail and the remove button line up with the first line of the name.
 - **Give each row its own key.** The same file can be chosen twice, so don't derive the key from the filename.
 
@@ -95,7 +95,7 @@ The upload here is simulated, and the first try for each PDF fails, so you can t
 
 ## Panel drop target
 
-When a whole panel or dialog accepts files, put the `DropZone` in the panel's container, so a file dropped anywhere in it is added. The Font Library and the media dialog work this way. An `EmptyState` explains what to drop, and the button in its actions opens the picker. When files arrive, list them, with the button below the list.
+When a whole panel or dialog accepts files, put the `DropZone` in the panel's container, so a file dropped anywhere in it is added. The Font Library and the media dialog work this way. An `EmptyState` explains what to drop, and the button in its actions opens the picker. When files arrive, list them, with the button below the list and the supported formats below it. In both states, link the text with the formats to the button with `aria-describedby`.
 
 <Canvas
 	of={ FilePickerPanelStories.PanelDropTarget }

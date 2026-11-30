@@ -220,7 +220,7 @@ export function FilePickerUpload() {
 									showDetails={ upload.status !== 'failed' }
 									removeLabel={
 										upload.status === 'uploading'
-											? `Cancel upload of ${ upload.file.name }`
+											? `Cancel upload of ${ isolate( upload.file.name ) }`
 											: undefined
 									}
 									progress={

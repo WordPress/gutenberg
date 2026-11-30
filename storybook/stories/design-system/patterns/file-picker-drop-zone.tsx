@@ -147,7 +147,7 @@ export function FilePickerDropZone( { disabled = false } ) {
 							<IconButton
 								className={ styles.remove }
 								icon={ closeSmall }
-								label={ `Remove ${ file.name }` }
+								label={ `Remove ${ isolate( file.name ) }` }
 								variant="minimal"
 								tone="neutral"
 								size="small"

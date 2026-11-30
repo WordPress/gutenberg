@@ -22,9 +22,10 @@ export function createId() {
 }
 
 /**
- * Isolates a filename's direction inside a message string, which can't hold
- * a `<bdi>`. On a right-to-left page, `123 - report.png` then keeps its order,
- * and its characters don't mix with the rest of the message.
+ * Isolates a filename's direction inside a string that is shown, such as an
+ * error or a button's label in its tooltip, which can't hold a `<bdi>`. On a
+ * right-to-left page, `123 - report.png` then keeps its order, and its
+ * characters don't mix with the rest of the text.
  *
  * @param name The filename.
  */
@@ -226,7 +227,7 @@ export const SelectedFile = forwardRef<
 				ref={ ref }
 				className={ styles.remove }
 				icon={ closeSmall }
-				label={ removeLabel ?? `Remove ${ file.name }` }
+				label={ removeLabel ?? `Remove ${ isolate( file.name ) }` }
 				variant="minimal"
 				tone="neutral"
 				size="small"
