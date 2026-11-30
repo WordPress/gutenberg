@@ -41,6 +41,14 @@ const DEFAULT_QUERY = {
 	context: 'view',
 };
 
+/**
+ * The assigned terms are requested in groups of at most this many IDs, the most
+ * the REST API returns in one page. A request that fits in one page gets no
+ * link to a next page: that link repeats every requested ID in a much longer
+ * form, which servers reject as too long for a post with many terms.
+ */
+const MAX_TERMS_PER_REQUEST = 100;
+
 const CREATE_TERM_VALUE = '__create__';
 const PENDING_TERM_PREFIX = '__pending__:';
 let pendingTermId = 0;
@@ -63,6 +71,68 @@ const isSameTermName = ( nameA, nameB ) =>
 const hasTermName = ( terms, name ) =>
 	terms.some( ( term ) => isSameTermName( term.label, name ) );
 const isPendingTerm = ( item ) => item.value.startsWith( PENDING_TERM_PREFIX );
+
+/**
+ * Builds the queries for the terms assigned to the post, one for each group of
+ * at most `MAX_TERMS_PER_REQUEST` IDs.
+ *
+ * @param {number[]|undefined} termIds The assigned term IDs.
+ *
+ * @return {Object[]} The queries.
+ */
+function getAssignedTermsQueries( termIds ) {
+	if ( ! termIds?.length ) {
+		return EMPTY_ARRAY;
+	}
+
+	// Sort ids so reordering alone doesn't produce new query keys and re-fetch.
+	const sortedIds = termIds.toSorted( ( a, b ) => a - b );
+	const queries = [];
+	for (
+		let index = 0;
+		index < sortedIds.length;
+		index += MAX_TERMS_PER_REQUEST
+	) {
+		queries.push( {
+			...DEFAULT_QUERY,
+			include: sortedIds
+				.slice( index, index + MAX_TERMS_PER_REQUEST )
+				.join( ',' ),
+			per_page: MAX_TERMS_PER_REQUEST,
+		} );
+	}
+	return queries;
+}
+
+/**
+ * Compares term names in the standard Unicode order, which the database
+ * collation WordPress uses by default sorts them in too. It's fixed rather than
+ * the browser's language, which can order letters differently: Swedish puts
+ * "Å" after "Z", for example.
+ */
+const termNameCollator = new Intl.Collator( 'en' );
+
+/**
+ * Merges the terms of each assigned terms query. A single query keeps the
+ * order the REST API returns them in, by name. Several are sorted by name
+ * again, as they would be in one response.
+ *
+ * @param {Array<Object[]|null>} termGroups The terms of each query, `null` for
+ *                                          one that has none.
+ *
+ * @return {Object[]} The terms.
+ */
+function mergeTermGroups( termGroups ) {
+	if ( termGroups.length < 2 ) {
+		return termGroups[ 0 ] ?? EMPTY_ARRAY;
+	}
+
+	return termGroups
+		.flatMap( ( termGroup ) => termGroup ?? EMPTY_ARRAY )
+		.sort( ( termA, termB ) =>
+			termNameCollator.compare( termA.name, termB.name )
+		);
+}
 
 function parseTermNames( input ) {
 	const names = [];
@@ -98,19 +168,11 @@ export function FlatTermSelector( { slug } ) {
 		useDispatch( editorStore );
 	const { saveEntityRecord } = useDispatch( coreStore );
 	const { createErrorNotice } = useDispatch( noticesStore );
-	const {
-		terms,
-		termIds,
-		taxonomy,
-		hasAssignAction,
-		hasCreateAction,
-		hasResolvedTerms,
-	} = useSelect(
+	const { termIds, taxonomy, hasAssignAction, hasCreateAction } = useSelect(
 		( select ) => {
 			const { getCurrentPost, getEditedPostAttribute } =
 				select( editorStore );
-			const { getEntityRecords, getEntityRecord, hasFinishedResolution } =
-				select( coreStore );
+			const { getEntityRecord } = select( coreStore );
 			const post = getCurrentPost();
 			const _taxonomy = getEntityRecord( 'root', 'taxonomy', slug );
 			const _termIds = _taxonomy
@@ -130,31 +192,44 @@ export function FlatTermSelector( { slug } ) {
 				};
 			}
 
-			const query = {
-				...DEFAULT_QUERY,
-				// Sort ids so reordering alone doesn't produce a new query key and re-fetch.
-				include: _termIds?.length
-					? _termIds.toSorted( ( a, b ) => a - b ).join( ',' )
-					: undefined,
-				per_page: -1,
-			};
-
 			return {
 				hasCreateAction: canCreate,
 				hasAssignAction: canAssign,
 				taxonomy: _taxonomy,
 				termIds: _termIds,
-				terms: _termIds?.length
-					? getEntityRecords( 'taxonomy', slug, query )
-					: EMPTY_ARRAY,
-				hasResolvedTerms: hasFinishedResolution( 'getEntityRecords', [
-					'taxonomy',
-					slug,
-					query,
-				] ),
 			};
 		},
 		[ slug ]
+	);
+
+	const assignedTermsQueries = useMemo(
+		() => getAssignedTermsQueries( termIds ),
+		[ termIds ]
+	);
+	// Returned as an array of each query's terms, so the result stays the same
+	// while none of them changes.
+	const termGroups = useSelect(
+		( select ) =>
+			assignedTermsQueries.map( ( query ) =>
+				select( coreStore ).getEntityRecords( 'taxonomy', slug, query )
+			),
+		[ slug, assignedTermsQueries ]
+	);
+	const hasResolvedTerms = useSelect(
+		( select ) =>
+			assignedTermsQueries.length > 0 &&
+			assignedTermsQueries.every( ( query ) =>
+				select( coreStore ).hasFinishedResolution( 'getEntityRecords', [
+					'taxonomy',
+					slug,
+					query,
+				] )
+			),
+		[ slug, assignedTermsQueries ]
+	);
+	const terms = useMemo(
+		() => mergeTermGroups( termGroups ),
+		[ termGroups ]
 	);
 
 	// Update terms state only after the selectors are resolved.
@@ -376,12 +451,35 @@ export function FlatTermSelector( { slug } ) {
 		// Optimistically update term values.
 		// The selector will always re-fetch terms later.
 		setValues( newValues );
-		onUpdateTerms(
-			// Terms that are still being created have no id to assign yet.
-			newValues
-				.filter( ( item ) => ! isPendingTerm( item ) )
-				.map( itemToTermId )
+
+		// Only the terms added or removed here change, so assigned terms that
+		// aren't shown, for example because they couldn't be loaded, are kept.
+		// Terms that are still being created have no id to assign yet.
+		const shownTerms = values.filter( ( item ) => ! isPendingTerm( item ) );
+		const nextShownTerms = newValues.filter(
+			( item ) => ! isPendingTerm( item )
 		);
+		const hasTerm = ( termItems, item ) =>
+			termItems.some( ( other ) => isSameTerm( other, item ) );
+		const removedTermIds = shownTerms
+			.filter( ( item ) => ! hasTerm( nextShownTerms, item ) )
+			.map( itemToTermId );
+		const addedTermIds = nextShownTerms
+			.filter( ( item ) => ! hasTerm( shownTerms, item ) )
+			.map( itemToTermId );
+		const assignedTermIds =
+			registry
+				.select( editorStore )
+				.getEditedPostAttribute( taxonomy.rest_base ) ?? EMPTY_ARRAY;
+
+		onUpdateTerms( [
+			...assignedTermIds.filter(
+				( termId ) => ! removedTermIds.includes( termId )
+			),
+			...addedTermIds.filter(
+				( termId ) => ! assignedTermIds.includes( termId )
+			),
+		] );
 	}
 
 	function appendTerm( newTerm ) {
