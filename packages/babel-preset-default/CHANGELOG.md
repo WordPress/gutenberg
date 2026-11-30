@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Move the lists of the features to polyfill to the new `@wordpress/polyfill` package. The preset polyfills the same features, and keeps shipping the same `build/polyfill.js` and `build/polyfill.min.js`, now built by the Gutenberg build ([#87665](https://github.com/WordPress/gutenberg/pull/87665)).
+
 ## 10.3.0 (2026-12-02)
 
 ### Internal
