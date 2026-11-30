@@ -76,18 +76,15 @@ test.describe( 'Block Elements panel drill down', () => {
 
 		// Verify saved block attributes have no nested elements keys.
 		const [ block ] = await editor.getBlocks();
-		expect( block.attributes.style?.elements?.link?.typography ).toEqual( {
+		const linkStyle = (
+			block.attributes.style as Record< string, any > | undefined
+		 )?.elements?.link;
+		expect( linkStyle?.typography ).toEqual( {
 			textDecoration: 'none',
 		} );
-		expect(
-			block.attributes.style?.elements?.link?.[ ':hover' ]?.color?.text
-		).toBeTruthy();
-		expect(
-			block.attributes.style?.elements?.link?.elements
-		).toBeUndefined();
-		expect(
-			block.attributes.style?.elements?.link?.[ ':hover' ]?.elements
-		).toBeUndefined();
+		expect( linkStyle?.[ ':hover' ]?.color?.text ).toBeTruthy();
+		expect( linkStyle?.elements ).toBeUndefined();
+		expect( linkStyle?.[ ':hover' ]?.elements ).toBeUndefined();
 
 		// Clicking Back returns to the Block Inspector root with Elements visible.
 		await settings

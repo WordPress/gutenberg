@@ -19,15 +19,16 @@ test.describe( 'Link color in themes', () => {
 
 		await editor.openDocumentSettingsSidebar();
 
-		await page.getByRole( 'button', { name: 'Elements options' } ).click();
-
-		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Link, show' } )
-			.click();
-
-		await page
-			.getByRole( 'region', { name: 'Editor settings' } )
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings
 			.getByRole( 'button', { name: 'Link', exact: true } )
+			.click();
+		await settings
+			.getByRole( 'heading', { name: 'Typography' } )
+			.locator( '../..' )
+			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
 
 		await page
