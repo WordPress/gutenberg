@@ -1,4 +1,4 @@
-@use "../../../dataviews/style" as *;
+@use "../../../styles/mixins" as *;
 
 .dataviews-view-activity {
 	margin: 0 0 auto;
@@ -36,8 +36,8 @@
 				cursor: var(--wpds-cursor-control);
 
 				&:focus-visible {
-					outline: var(--wp-admin-border-width-focus) solid var(--wpds-color-stroke-focus);
-					outline-offset: var(--wp-admin-border-width-focus);
+					outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+					outline-offset: var(--wpds-border-width-focus);
 					border-radius: var(--wpds-border-radius-sm);
 				}
 			}

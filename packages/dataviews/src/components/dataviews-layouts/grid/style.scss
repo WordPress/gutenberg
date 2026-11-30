@@ -1,6 +1,5 @@
-@use "@wordpress/base-styles/mixins" as *;
-@use "../utils/grid-items.scss" as *;
-@use "../../../dataviews/style" as *;
+@use "../../../styles/mixins" as *;
+@use "../utils/grid-items" as *;
 
 .dataviews-view-grid {
 	padding: 0 var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
@@ -43,7 +42,7 @@
 				inset: 0;
 				border-radius: var(--wpds-border-radius-md);
 				pointer-events: none;
-				@include outset-ring__focus();
+				@include outset-ring-focus;
 				// Keep the focus ring inside the card.
 				outline-offset: calc(-1 * var(--wpds-border-width-focus));
 			}
@@ -87,7 +86,7 @@
 				inset 0 0 0 var(--wpds-border-width-sm) var(--wpds-color-background-surface-neutral-strong);
 		}
 		.dataviews-view-grid__media:focus::after {
-			box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) var(--wpds-color-stroke-focus);
+			box-shadow: inset 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-focus);
 		}
 	}
 
@@ -116,7 +115,7 @@
 			inset-inline-start: 0;
 			width: 100%;
 			height: 100%;
-			box-shadow: inset 0 0 0 var(--wpds-border-width-xs) rgba(0, 0, 0, 0.1);
+			box-shadow: inset 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral-weak);
 			border-radius: var(--wpds-border-radius-md);
 			pointer-events: none;
 		}
@@ -145,8 +144,8 @@
 
 	.dataviews-view-grid__fields {
 		position: relative;
-		font-size: 12px;
-		line-height: 16px;
+		font-size: var(--wpds-typography-font-size-sm);
+		line-height: var(--wpds-typography-line-height-xs);
 
 		&:not(:empty) {
 			padding: 0 0 var(--wpds-dimension-padding-md);

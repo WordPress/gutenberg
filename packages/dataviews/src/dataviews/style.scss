@@ -1,14 +1,4 @@
-@use "@wordpress/base-styles/mixins" as *;
-
-@mixin dataviews-refreshing {
-	opacity: 0.5;
-	pointer-events: none;
-
-	@media not (prefers-reduced-motion) {
-		opacity: 1;
-		animation: dataviews-pulse 1s ease-in-out infinite;
-	}
-}
+@use "../styles/mixins" as *;
 
 .dataviews-wrapper,
 .dataviews-picker-wrapper {
@@ -65,17 +55,6 @@
 	@include dataviews-refreshing();
 }
 
-@keyframes dataviews-pulse {
-	0%,
-	100% {
-		opacity: 1;
-	}
-
-	50% {
-		opacity: 0.5;
-	}
-}
-
 .dataviews-loading-more {
 	text-align: center;
 
@@ -112,7 +91,7 @@
 		&:hover {
 			color: var(--wpds-color-foreground-interactive-brand);
 		}
-		@include link-reset();
+		@include link-reset-focus;
 	}
 
 	button.components-button.is-link {
@@ -136,7 +115,7 @@
 	&:hover {
 		color: var(--wpds-color-foreground-interactive-brand);
 	}
-	@include link-reset();
+	@include link-reset-focus;
 }
 
 .dataviews__view-actions--infinite-scroll {

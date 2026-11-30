@@ -1,7 +1,6 @@
-@use "@wordpress/base-styles/z-index" as *;
 
 .dataviews-action-modal {
-	z-index: z-index(".dataviews-action-modal");
+	z-index: 1000001; // Keep in sync with `@wordpress/base-styles` z-index map.
 }
 
 // TODO: the way forward here would be to use the new unstyle button coming

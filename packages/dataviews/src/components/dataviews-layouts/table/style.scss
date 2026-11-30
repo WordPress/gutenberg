@@ -1,23 +1,23 @@
-@use "@wordpress/base-styles/mixins" as *;
-@use "../../../dataviews/style" as *;
+@use "../../../styles/mixins" as *;
 
 // Width of the cells at the edges of the table that cover the columns
 // scrolling under them, while there are more columns to scroll to. It matches
 // the padding at the ends of the rows, which the cells take the place of, so
 // that the columns do not move.
-$scroll-fade-size: var(--wpds-dimension-padding-2xl);
 
 // Without actions, the cell at the end of the rows is wider, so that a vertical
 // scrollbar over the edge of the table (overlay scrollbars take no space) does
 // not cut the columns off before they fade out. The cell at the start keeps the
 // padding of the components above the table, so the first column lines up with
 // them.
-$scroll-fade-end-size: var(--wpds-dimension-padding-3xl);
 
 // Width of the fade itself, over the columns next to a covering cell.
-$scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 
 .dataviews-view-table {
+	// See the comments above for what each size is for.
+	--dataviews-view-table-scroll-fade-size: var(--wpds-dimension-padding-2xl);
+	--dataviews-view-table-scroll-fade-end-size: var(--wpds-dimension-padding-3xl);
+	--dataviews-view-table-scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	width: 100%;
 	text-indent: 0;
 	border-color: inherit;
@@ -64,9 +64,9 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 				content: "";
 				position: absolute;
 				inset-block: 0;
-				inset-inline-start: calc(-1 * #{$scroll-fade-ramp});
-				width: calc(#{$scroll-fade-ramp} + #{$scroll-fade-size});
-				background-image: linear-gradient(to var(--dataviews-view-table-fade-to-end), transparent, var(--dataviews-view-table-row-background) #{$scroll-fade-ramp});
+				inset-inline-start: calc(-1 * var(--dataviews-view-table-scroll-fade-ramp));
+				width: calc(var(--dataviews-view-table-scroll-fade-ramp) + var(--dataviews-view-table-scroll-fade-size));
+				background-image: linear-gradient(to var(--dataviews-view-table-fade-to-end), transparent, var(--dataviews-view-table-row-background) var(--dataviews-view-table-scroll-fade-ramp));
 				pointer-events: none;
 			}
 
@@ -75,7 +75,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 				content: "";
 				position: absolute;
 				inset-block: 0;
-				inset-inline-start: $scroll-fade-size;
+				inset-inline-start: var(--dataviews-view-table-scroll-fade-size);
 				width: var(--wpds-border-width-xs);
 				background-color: var(--wpds-color-stroke-surface-neutral-weak);
 			}
@@ -187,7 +187,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 			background-color: inherit;
 			padding-top: var(--wpds-dimension-padding-sm);
 			padding-bottom: var(--wpds-dimension-padding-sm);
-			font-size: 11px;
+			font-size: var(--wpds-typography-font-size-xs);
 			text-transform: uppercase;
 			font-weight: var(--wpds-typography-font-weight-emphasis);
 
@@ -248,7 +248,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	}
 	.dataviews-view-table-header-button {
 		padding: var(--wpds-dimension-padding-xs) var(--wpds-dimension-padding-sm);
-		font-size: 11px;
+		font-size: var(--wpds-typography-font-size-xs);
 		text-transform: uppercase;
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 
@@ -308,12 +308,12 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	// the cell types to outrank the padding of the first and last columns.
 	tr > td.dataviews-view-table__actions-column,
 	tr > th.dataviews-view-table__actions-column {
-		padding-inline: calc(#{$scroll-fade-size} + var(--wpds-dimension-padding-md)) var(--wpds-dimension-padding-2xl);
+		padding-inline: calc(var(--dataviews-view-table-scroll-fade-size) + var(--wpds-dimension-padding-md)) var(--wpds-dimension-padding-2xl);
 	}
 
 	&.has-compact-density tr > td.dataviews-view-table__actions-column,
 	&.has-compact-density tr > th.dataviews-view-table__actions-column {
-		padding-inline-start: calc(#{$scroll-fade-size} + var(--wpds-dimension-padding-sm));
+		padding-inline-start: calc(var(--dataviews-view-table-scroll-fade-size) + var(--wpds-dimension-padding-sm));
 	}
 
 	// Sticky cells at the edges of each row cover the columns scrolling under
@@ -325,9 +325,9 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		content: "";
 		display: table-cell;
 		position: sticky;
-		width: $scroll-fade-size;
+		width: var(--dataviews-view-table-scroll-fade-size);
 		// Keeps the width against the shrink-to-fit width of the columns.
-		min-width: $scroll-fade-size;
+		min-width: var(--dataviews-view-table-scroll-fade-size);
 		padding: 0;
 		pointer-events: none;
 		// The side of the cell at the edge of the row, see below.
@@ -344,8 +344,8 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	&:not(.has-actions) tr::after {
 		--dataviews-view-table-fade-edge: var(--dataviews-view-table-fade-to-end);
 		inset-inline-end: 0;
-		width: $scroll-fade-end-size;
-		min-width: $scroll-fade-end-size;
+		width: var(--dataviews-view-table-scroll-fade-end-size);
+		min-width: var(--dataviews-view-table-scroll-fade-end-size);
 	}
 
 	// Each cell draws its share of the line between rows, so a fade can hide
@@ -363,7 +363,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	// `has-columns-before` and `has-columns-after` classes tell, the cell at
 	// the edge of the rows covers the columns scrolling under it, in the row's
 	// background, and fades out the columns next to it over
-	// `$scroll-fade-ramp`. Doubled in width from the edge of the row, its
+	// `--dataviews-view-table-scroll-fade-ramp`. Doubled in width from the edge of the row, its
 	// outer half covers its own space, and its inner half holds the ramp,
 	// which needs the cell to be at least as wide as the ramp. The cell also
 	// hides its share of the row line, so the lines fade out with the
@@ -376,7 +376,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 	// above, to outrank them.
 	&.has-columns-before tr::before,
 	&.has-columns-after:not(.has-actions) tr::after {
-		background-image: linear-gradient(to var(--dataviews-view-table-fade-edge), transparent calc(50% - #{$scroll-fade-ramp} / 2), var(--dataviews-view-table-row-background) 50%);
+		background-image: linear-gradient(to var(--dataviews-view-table-fade-edge), transparent calc(50% - var(--dataviews-view-table-scroll-fade-ramp) / 2), var(--dataviews-view-table-row-background) 50%);
 		background-size: auto;
 		transform: scaleX(2);
 	}
@@ -411,7 +411,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		inset-inline-start: 0;
 		width: 100%;
 		height: 100%;
-		box-shadow: inset 0 0 0 var(--wpds-border-width-xs) rgba(0, 0, 0, 0.1);
+		box-shadow: inset 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral-weak);
 		border-radius: var(--wpds-border-radius-md);
 	}
 }

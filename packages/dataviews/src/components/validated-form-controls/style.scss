@@ -1,18 +1,9 @@
-%red-focus-ring {
-	--focus-color: var(--wpds-color-stroke-interactive-error);
-}
-
-%red-error-border {
-	@extend %red-focus-ring;
-
-	border-color: var(--wpds-color-stroke-interactive-error);
-}
-
 .dataviews-validated-control {
 	// For components based on InputBase
 	&:has(:is(input, select):invalid[data-validity-visible]) {
 		.components-input-control__backdrop {
-			@extend %red-error-border;
+			--focus-color: var(--wpds-color-stroke-interactive-error);
+			border-color: var(--wpds-color-stroke-interactive-error);
 		}
 	}
 
@@ -20,7 +11,8 @@
 	.components-combobox-control__suggestions-container {
 		&:has(input:invalid[data-validity-visible]) {
 			&:not(:has([aria-expanded="true"])) {
-				@extend %red-error-border;
+				--focus-color: var(--wpds-color-stroke-interactive-error);
+				border-color: var(--wpds-color-stroke-interactive-error);
 			}
 		}
 	}
@@ -34,12 +26,13 @@
 		.components-form-token-field__input-container:not(
 			:has([aria-expanded="true"])
 		) {
-		@extend %red-error-border;
+		--focus-color: var(--wpds-color-stroke-interactive-error);
+		border-color: var(--wpds-color-stroke-interactive-error);
 	}
 
 	// For ToggleGroupControl
 	&:has(input[type="radio"]:invalid[data-validity-visible]) {
-		@extend %red-focus-ring;
+		--focus-color: var(--wpds-color-stroke-interactive-error);
 	}
 }
 

@@ -10,8 +10,8 @@
 		}
 
 		.dataviews-view-picker-activity__item[data-active-item="true"] {
-			outline: 2px solid var(--wpds-color-stroke-focus);
-			outline-offset: -2px;
+			outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+			outline-offset: calc(-1 * var(--wpds-border-width-focus));
 		}
 	}
 
@@ -31,8 +31,8 @@
 
 		// Selection outline only renders in Windows High Contrast mode.
 		&.is-selected {
-			outline: 3px solid transparent;
-			outline-offset: -2px;
+			outline: calc(var(--wpds-border-width-focus) + var(--wpds-border-width-xs)) solid transparent;
+			outline-offset: calc(-1 * var(--wpds-border-width-focus));
 		}
 
 		&.is-compact {

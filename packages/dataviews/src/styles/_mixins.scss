@@ -1,0 +1,49 @@
+// Shared mixins for the CSS modules of this package. This file must not output
+// any CSS on its own: each module that uses it gets its own copy of what the
+// mixin prints, so that loading one module never loads the styles of another.
+
+// Dims the content of a layout while new data loads, pulsing unless the user
+// prefers reduced motion. The keyframes are printed with the mixin so that each
+// CSS module has a local copy of them.
+@mixin dataviews-refreshing {
+	opacity: 0.5;
+	pointer-events: none;
+
+	@media not (prefers-reduced-motion) {
+		opacity: 1;
+		animation: dataviews-pulse 1s ease-in-out infinite;
+	}
+
+	@keyframes dataviews-pulse {
+		0%,
+		100% {
+			opacity: 1;
+		}
+
+		50% {
+			opacity: 0.5;
+		}
+	}
+}
+
+// Focus ring drawn outside of an element.
+@mixin outset-ring-focus {
+	outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+	outline-offset: var(--wpds-border-width-focus);
+}
+
+// Focus style of links that are reset to look like plain text.
+@mixin link-reset-focus {
+	&:focus {
+		box-shadow: 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-focus);
+		border-radius: var(--wpds-border-radius-sm);
+	}
+}
+
+// Medium body text.
+@mixin body-medium {
+	font-family: var(--wpds-typography-font-family-body);
+	font-weight: var(--wpds-typography-font-weight-default);
+	font-size: var(--wpds-typography-font-size-md);
+	line-height: var(--wpds-typography-line-height-sm);
+}

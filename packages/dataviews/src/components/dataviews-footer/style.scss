@@ -1,4 +1,4 @@
-@use "../../dataviews/style" as *;
+@use "../../styles/mixins" as *;
 
 .dataviews-footer__item-count {
 	color: var(--wpds-color-foreground-content-neutral);
