@@ -1067,6 +1067,75 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			} );
 		} );
 
+		test( 'keeps the line in place while a nested + shrinks back', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			// The button grows and shrinks only with motion allowed.
+			await page.emulateMedia( { reducedMotion: 'no-preference' } );
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			const appenderRow = listView.locator(
+				'.block-editor-list-view-appender-row[aria-level="3"]'
+			);
+			const addButton = appenderRow.getByRole( 'button', {
+				name: 'Add to Nested Submenu',
+				exact: true,
+			} );
+			await addButton.hover();
+			await expect(
+				appenderRow.locator( '.list-view-appender__label' )
+			).toHaveCSS( 'opacity', '1' );
+
+			// Each frame, until the button is back to the size of the +, note
+			// how wide it is and where its line runs.
+			const frames = addButton.evaluate(
+				( button ) =>
+					new Promise( ( resolve ) => {
+						const result = [];
+						const view = button.ownerDocument.defaultView;
+						const noteFrame = () => {
+							const { left, width } =
+								button.getBoundingClientRect();
+							result.push( {
+								width,
+								lineX:
+									left +
+									parseFloat(
+										view.getComputedStyle(
+											button,
+											'::before'
+										).left
+									),
+							} );
+							if ( width > 24 || result.length < 2 ) {
+								view.requestAnimationFrame( noteFrame );
+							} else {
+								resolve( result );
+							}
+						};
+						noteFrame();
+					} )
+			);
+			await page.mouse.move( 0, 0 );
+			const notes = await frames;
+
+			// The button shrank over several frames.
+			expect(
+				notes.filter( ( { width } ) => width > 24 && width < 100 )
+					.length
+			).toBeGreaterThan( 0 );
+			// The line stayed where it was while hovered.
+			for ( const { lineX } of notes ) {
+				expect( Math.abs( lineX - notes[ 0 ].lineX ) ).toBeLessThan(
+					1
+				);
+			}
+		} );
+
 		test( 'shows no appender in an empty Social Icons block locked against editing', async ( {
 			admin,
 			page,
