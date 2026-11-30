@@ -17,6 +17,7 @@
 -   Keep hiding empty badge fields in the `grid` and `pickerGrid` layouts with the updated `Badge` from `@wordpress/ui` ([#87074](https://github.com/WordPress/gutenberg/pull/87074)).
 -   Add a ring around the selection checkbox in the `grid` and `pickerGrid` layouts, so it stays visible on any preview ([#87223](https://github.com/WordPress/gutenberg/pull/87223)).
 -   List layout: The up and down arrow keys on an item's actions button move focus to the adjacent row when one item ID is a prefix of another, such as `1` and `12`, instead of jumping to the wrong row ([#84541](https://github.com/WordPress/gutenberg/pull/84541)).
+-   Keep the focus ring of the active item whole in the `pickerGrid` and `pickerTable` layouts, where the scroll container clipped it, and show a single focus ring on grid previews ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 
 ### Internal
 
@@ -31,7 +32,7 @@
 -   Update the `@ariakit/react` dependency to 0.4.44 ([#87650](https://github.com/WordPress/gutenberg/pull/87650)).
 -   Use logical CSS properties instead of physical ones such as `left` and `margin-right` ([#87663](https://github.com/WordPress/gutenberg/pull/87663)).
 -   Use the `--wpds-border-width-xs` design token for 1px borders and divider lines ([#87662](https://github.com/WordPress/gutenberg/pull/87662)).
--   Use the `outset-ring__focus` mixin and the `--wpds-border-width-focus` design token for focus rings ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
+-   Use the `outset-ring__focus` mixin from `@wordpress/base-styles` for focus rings ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 
 ## 22.1.0 (2026-11-18)
 
