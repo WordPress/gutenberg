@@ -90,7 +90,7 @@ export default function FootnotesEdit( {
 						// To do: figure out why the browser is not scrolling
 						// into view when it receives focus.
 						onFocus={ ( event ) => {
-							if ( ! event.currentTarget.textContent?.trim() ) {
+							if ( ! event.currentTarget.textContent!.trim() ) {
 								event.currentTarget.scrollIntoView();
 							}
 						} }
