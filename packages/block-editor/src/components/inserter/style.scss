@@ -408,6 +408,15 @@ $media-grid-loading-min-height: 500px;
 		background-color: transparent;
 	}
 
+	// Previews keep their own height in both tabs. Boxing them into one
+	// shape, as the grid does by default, would crop or shrink what they
+	// show and leave empty bands around it. The grid only takes preset
+	// ratios and sets its own on the element, so this overrides the
+	// property itself.
+	.dataviews-view-grid .dataviews-view-grid__media {
+		aspect-ratio: auto;
+	}
+
 	.block-editor-inserter__media-grid__search {
 		flex-shrink: 0;
 		// Matches `.block-editor-inserter__search`, so the field sits where
@@ -470,14 +479,14 @@ $media-grid-loading-min-height: 500px;
 	.block-editor-inserter__media-grid__preview {
 		position: relative;
 		width: 100%;
-		height: 100%;
 
+		// As tall as the media itself. The `width` and `height` attributes,
+		// where the source gives them, hold that room while it loads.
 		img,
 		video {
 			display: block;
 			width: 100%;
-			height: 100%;
-			object-fit: contain;
+			height: auto;
 		}
 	}
 
@@ -485,8 +494,7 @@ $media-grid-loading-min-height: 500px;
 	.block-editor-inserter__media-grid__file-preview {
 		box-sizing: border-box;
 		width: 100%;
-		height: 100%;
-		padding: 0 $grid-unit-20;
+		padding: $grid-unit-30 $grid-unit-20;
 		color: $gray-700;
 		text-align: center;
 		container-type: inline-size;
@@ -530,12 +538,6 @@ $media-grid-loading-min-height: 500px;
 // The Patterns tab shares the panel styles of the Media tab above, so the two
 // tabs browse alike. What follows is only what differs for patterns.
 .block-editor-inserter__patterns-panel {
-	// Pattern previews keep their own height: boxing them into one shape, as
-	// the grid does for media, would crop or shrink what they show.
-	.dataviews-view-grid .dataviews-view-grid__media {
-		aspect-ratio: auto;
-	}
-
 	.block-editor-inserter__patterns-grid__preview {
 		width: 100%;
 	}
