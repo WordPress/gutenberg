@@ -62,9 +62,9 @@
 			border-radius: var(--wpds-border-radius-md);
 			pointer-events: none;
 			@include outset-ring__focus();
-			// Keep the focus ring inside the card, so that the scroll container
-			// doesn't clip it.
-			outline-offset: calc(-1 * var(--wpds-border-width-focus));
+			// Inside the card, past the selection ring of the preview, so that the
+			// ring stays distinct from it and the scroll container doesn't clip it.
+			outline-offset: calc(-1 * (var(--wpds-border-width-sm) + var(--wpds-border-width-focus)));
 		}
 	}
 
