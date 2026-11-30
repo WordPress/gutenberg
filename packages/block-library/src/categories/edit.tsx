@@ -236,7 +236,7 @@ export default function CategoriesEdit( {
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
-					{ taxonomies?.length > 0 && (
+					{ !! taxonomies?.length && (
 						<ToolsPanelItem
 							hasValue={ () => {
 								return taxonomySlug !== 'category';
