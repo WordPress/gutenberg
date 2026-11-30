@@ -10,15 +10,14 @@
  * @see packages/block-editor/src/components/recursion-provider/README.md
  */
 import { useRegistry } from '@wordpress/data';
+import type { PatternDependencyInput, PatternParser } from './types';
 
 /**
  * Naming is hard.
  *
  * @see useParsePatternDependencies
- *
- * @type {WeakMap<Object, Function>}
  */
-const cachedParsers = new WeakMap();
+const cachedParsers = new WeakMap< object, PatternParser >();
 
 /**
  * Hook used by PatternEdit to parse block patterns. It returns a function that
@@ -33,22 +32,22 @@ const cachedParsers = new WeakMap();
  *
  * @see parsePatternDependencies
  *
- * @return {Function} A function to parse block patterns.
+ * @return A function to parse block patterns.
  */
-export function useParsePatternDependencies() {
+export function useParsePatternDependencies(): PatternParser {
 	const registry = useRegistry();
 
 	// Instead of caching maps, go straight to the point and cache bound
 	// functions. Each of those functions is bound to a different Map that will
 	// keep track of patterns in the context of the given registry.
 	if ( ! cachedParsers.has( registry ) ) {
-		const deps = new Map();
+		const deps = new Map< string, Set< string > >();
 		cachedParsers.set(
 			registry,
 			parsePatternDependencies.bind( null, deps )
 		);
 	}
-	return cachedParsers.get( registry );
+	return cachedParsers.get( registry )!;
 }
 
 /**
@@ -59,22 +58,25 @@ export function useParsePatternDependencies() {
  *
  * EXPORTED FOR TESTING PURPOSES ONLY.
  *
- * @param {Map<string, Set<string>>} deps           Map of pattern dependencies.
- * @param {Object}                   pattern        Pattern.
- * @param {string}                   pattern.name   Pattern name.
- * @param {Array}                    pattern.blocks Pattern's block list.
+ * @param  deps           Map of pattern dependencies.
+ * @param  pattern        Pattern.
+ * @param  pattern.name   Pattern name.
+ * @param  pattern.blocks Pattern's block list.
  *
  * @throws {Error} If a circular dependency is detected.
  */
-export function parsePatternDependencies( deps, { name, blocks } ) {
+export function parsePatternDependencies(
+	deps: Map< string, Set< string > >,
+	{ name, blocks }: PatternDependencyInput
+) {
 	const queue = [ ...blocks ];
 	while ( queue.length ) {
-		const block = queue.shift();
+		const block = queue.shift()!;
 		for ( const innerBlock of block.innerBlocks ?? [] ) {
 			queue.unshift( innerBlock );
 		}
 		if ( block.name === 'core/pattern' ) {
-			registerDependency( deps, name, block.attributes.slug );
+			registerDependency( deps, name, block.attributes.slug! );
 		}
 	}
 }
@@ -85,17 +87,21 @@ export function parsePatternDependencies( deps, { name, blocks } ) {
  *
  * EXPORTED FOR TESTING PURPOSES ONLY.
  *
- * @param {Map<string, Set<string>>} deps Map of pattern dependencies.
- * @param {string}                   a    Slug for pattern A.
- * @param {string}                   b    Slug for pattern B.
+ * @param  deps Map of pattern dependencies.
+ * @param  a    Slug for pattern A.
+ * @param  b    Slug for pattern B.
  *
  * @throws {Error} If a circular dependency is detected.
  */
-export function registerDependency( deps, a, b ) {
+export function registerDependency(
+	deps: Map< string, Set< string > >,
+	a: string,
+	b: string
+) {
 	if ( ! deps.has( a ) ) {
 		deps.set( a, new Set() );
 	}
-	deps.get( a ).add( b );
+	deps.get( a )!.add( b );
 	if ( hasCycle( deps, a ) ) {
 		throw new TypeError(
 			`Pattern ${ a } has a circular dependency and cannot be rendered.`
@@ -108,17 +114,17 @@ export function registerDependency( deps, a, b ) {
  * This will be determined by running a depth-first search on the current state
  * of the graph represented by `patternDependencies`.
  *
- * @param {Map<string, Set<string>>} deps           Map of pattern dependencies.
- * @param {string}                   slug           Pattern slug.
- * @param {Set<string>}              [visitedNodes] Set to track visited nodes in the graph.
- * @param {Set<string>}              [currentPath]  Set to track and backtrack graph paths.
- * @return {boolean} Whether any cycle was found.
+ * @param deps           Map of pattern dependencies.
+ * @param slug           Pattern slug.
+ * @param [visitedNodes] Set to track visited nodes in the graph.
+ * @param [currentPath]  Set to track and backtrack graph paths.
+ * @return Whether any cycle was found.
  */
 function hasCycle(
-	deps,
-	slug,
-	visitedNodes = new Set(),
-	currentPath = new Set()
+	deps: Map< string, Set< string > >,
+	slug: string,
+	visitedNodes = new Set< string >(),
+	currentPath = new Set< string >()
 ) {
 	visitedNodes.add( slug );
 	currentPath.add( slug );

@@ -3,15 +3,17 @@ import { store as coreStore } from '@wordpress/core-data';
 import { select } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import metadata from './block.json';
 import edit from './edit';
 import deprecated from './deprecated';
+import type { BlockAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< BlockAttributes >[ 'settings' ] = {
 	deprecated,
 	edit,
 	icon,
@@ -25,10 +27,15 @@ export const settings = {
 		// Match the block's edit component: use the `edit` record only once
 		// it's loaded, so reading the label doesn't request it.
 		const title = hasEntityRecord( 'postType', 'wp_block', ref )
-			? getEditedEntityRecord( 'postType', 'wp_block', ref )?.title
-			: getEntityRecord( 'postType', 'wp_block', ref, {
-					context: 'view',
-				} )?.title?.raw;
+			? (
+					getEditedEntityRecord( 'postType', 'wp_block', ref ) as
+						{ title?: string } | undefined
+				 )?.title
+			: (
+					getEntityRecord( 'postType', 'wp_block', ref, {
+						context: 'view',
+					} ) as { title?: { raw?: string } } | undefined
+				 )?.title?.raw;
 		if ( ! title ) {
 			return;
 		}
