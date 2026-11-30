@@ -24,9 +24,9 @@
 		[data-active-item="true"] {
 			@include outset-ring__focus();
 			// Keep the focus ring inside the row, so that the scroll container
-			// doesn't clip it. The sticky cells at the ends of the row still
-			// cover the ends of its top edge.
-			outline-offset: calc(-1 * var(--wpds-border-width-focus));
+			// doesn't clip it, and below the line above the row, which the
+			// sticky cells at the ends of the row paint over it.
+			outline-offset: calc(-1 * (var(--wpds-border-width-focus) + var(--wpds-border-width-xs)));
 		}
 	}
 
