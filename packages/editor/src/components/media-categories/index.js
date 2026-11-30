@@ -332,7 +332,7 @@ const getAttachedImagesCategory = ( postId, typeLabel ) =>
 	createCoreMediaCategory( {
 		name: 'attached-images',
 		labels: {
-			name: __( 'Attached images' ),
+			name: __( 'Attached media' ),
 			search_items: __( 'Search attachments' ),
 		},
 		mediaType: 'image',

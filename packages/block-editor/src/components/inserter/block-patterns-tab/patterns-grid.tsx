@@ -321,7 +321,7 @@ export default function PatternsGrid( {
 					className="block-editor-inserter__media-grid__search"
 				>
 					<MediaSearch
-						label={ __( 'Search' ) }
+						label={ __( 'Search patterns' ) }
 						defaultValue={ search }
 						onChange={ onChangeSearch }
 					/>

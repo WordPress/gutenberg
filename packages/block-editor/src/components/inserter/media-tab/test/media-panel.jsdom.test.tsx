@@ -68,7 +68,7 @@ vi.mock( import( '../../../media-upload/check' ), () => ( {
 
 const baseCategory = {
 	name: 'attached-images',
-	labels: { name: 'Attached images', search_items: 'Search attachments' },
+	labels: { name: 'Attached media', search_items: 'Search attachments' },
 	mediaType: 'image',
 	fetch: vi.fn(),
 	attach: vi.fn(),
