@@ -90,8 +90,15 @@
 			outline: var(--wpds-border-width-xs) solid var(--wpds-color-foreground-interactive-neutral);
 			outline-offset: var(--wpds-border-width-sm);
 		}
-		.dataviews-view-grid__media:focus::after {
-			box-shadow: inset 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-focus);
+		.dataviews-view-grid__media:focus {
+			// The overlay below draws the focus ring, above the selection ring.
+			outline: none;
+
+			&::after {
+				@include outset-ring__focus();
+				// Keep the focus ring inside the preview, which clips its overflow.
+				outline-offset: calc(-1 * var(--wpds-border-width-focus));
+			}
 		}
 	}
 

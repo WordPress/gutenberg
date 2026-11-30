@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/mixins" as *;
 @use "../utils/grid-items.scss" as *;
 
 .dataviews-view-picker-grid {
@@ -45,9 +46,6 @@
 			outline: var(--wpds-border-width-xs) solid var(--wpds-color-foreground-interactive-neutral);
 			outline-offset: var(--wpds-border-width-sm);
 		}
-		.dataviews-view-picker-grid__media:focus::after {
-			box-shadow: inset 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-focus);
-		}
 	}
 
 	&:focus-visible {
@@ -57,8 +55,16 @@
 			outline: none;
 		}
 
-		[data-active-item="true"] {
-			outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+		[data-active-item="true"]::after {
+			content: "";
+			position: absolute;
+			inset: 0;
+			border-radius: var(--wpds-border-radius-md);
+			pointer-events: none;
+			@include outset-ring__focus();
+			// Keep the focus ring inside the card, so that the scroll container
+			// doesn't clip it.
+			outline-offset: calc(-1 * var(--wpds-border-width-focus));
 		}
 	}
 
