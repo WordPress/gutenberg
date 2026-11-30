@@ -221,14 +221,6 @@ export function NoteThread( {
 		setBlockHighlight( false );
 	}
 
-	function onThreadClick( event ) {
-		// Clicks in portaled UI, like the link popover, bubble here too.
-		if ( ! event.currentTarget.contains( event.target ) ) {
-			return;
-		}
-		onSelectNote();
-	}
-
 	function onToggleNote( event ) {
 		// The thread's own click handler would select it again.
 		event.stopPropagation();
@@ -307,7 +299,7 @@ export function NoteThread( {
 			} ) }
 			id={ `note-thread-${ note.id }` }
 			gap="md"
-			onClick={ onThreadClick }
+			onClick={ onSelectNote }
 			onMouseEnter={ onMouseEnter }
 			onMouseLeave={ onMouseLeave }
 			{ ...focusOutside }
