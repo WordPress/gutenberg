@@ -22,7 +22,12 @@ import {
 } from '@wordpress/blocks';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
-import type { ColumnsAttributes } from './types';
+import type {
+	ColumnInspectorControlsProps,
+	ColumnsAttributes,
+	ColumnsEditContainerProps,
+	ColumnsPlaceholderProps,
+} from './types';
 
 const DEFAULT_BLOCK = {
 	name: 'core/column',
@@ -31,10 +36,7 @@ const DEFAULT_BLOCK = {
 function ColumnInspectorControls( {
 	setAttributes,
 	isStackedOnMobile,
-}: {
-	setAttributes: BlockEditProps< ColumnsAttributes >[ 'setAttributes' ];
-	isStackedOnMobile: boolean;
-} ) {
+}: ColumnInspectorControlsProps ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	return (
@@ -75,11 +77,7 @@ function ColumnsEditContainer( {
 	attributes,
 	setAttributes,
 	clientId,
-}: {
-	attributes: ColumnsAttributes;
-	setAttributes: BlockEditProps< ColumnsAttributes >[ 'setAttributes' ];
-	clientId: string;
-} ) {
+}: ColumnsEditContainerProps ) {
 	const { isStackedOnMobile, verticalAlignment, templateLock } = attributes;
 	const registry = useRegistry();
 	const { getBlockOrder } = useSelect( blockEditorStore );
@@ -160,11 +158,7 @@ function Placeholder( {
 	clientId,
 	name,
 	setAttributes,
-}: {
-	clientId: string;
-	name: string;
-	setAttributes: BlockEditProps< ColumnsAttributes >[ 'setAttributes' ];
-} ) {
+}: ColumnsPlaceholderProps ) {
 	const { blockType, variations } = useSelect(
 		( select ) => {
 			const { getBlockVariations, getBlockType } = select( blocksStore );

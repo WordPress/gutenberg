@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import type { StyledBlockAttributes } from '../utils/types';
 
 export interface ColumnAttributes extends StyledBlockAttributes {
@@ -17,4 +18,13 @@ export interface ColumnAttributes extends StyledBlockAttributes {
 	 * Names of the blocks allowed as inner blocks, added by the `allowedBlocks` block support.
 	 */
 	allowedBlocks?: string[];
+}
+
+export interface V1ColumnAttributes extends Omit< ColumnAttributes, 'width' > {
+	width?: number;
+}
+
+export interface ColumnInspectorControlsProps {
+	width?: string | number;
+	setAttributes: BlockEditProps< ColumnAttributes >[ 'setAttributes' ];
 }

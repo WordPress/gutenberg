@@ -20,15 +20,12 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
-import type { ColumnAttributes } from './types';
+import type { ColumnAttributes, ColumnInspectorControlsProps } from './types';
 
 function ColumnInspectorControls( {
 	width,
 	setAttributes,
-}: {
-	width?: string | number;
-	setAttributes: BlockEditProps< ColumnAttributes >[ 'setAttributes' ];
-} ) {
+}: ColumnInspectorControlsProps ) {
 	const [ availableUnits ] = useSettings( 'spacing.units' );
 	const units = useCustomUnits( {
 		availableUnits: ( availableUnits as string[] | undefined ) || [

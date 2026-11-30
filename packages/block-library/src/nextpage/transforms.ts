@@ -9,8 +9,8 @@ const transforms: BlockType[ 'transforms' ] = {
 				'wp-block': { attributes: [ 'data-block' ] },
 			},
 			isMatch: ( node ) =>
-				node instanceof HTMLElement &&
-				node.dataset.block === 'core/nextpage',
+				( node as HTMLElement ).dataset &&
+				( node as HTMLElement ).dataset.block === 'core/nextpage',
 			transform() {
 				return createBlock( 'core/nextpage', {} );
 			},

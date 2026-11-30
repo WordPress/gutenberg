@@ -14,15 +14,27 @@ import {
 	metadata as columnMetadata,
 	settings as columnSettings,
 } from '../../column';
-import {
-	metadata as groupMetadata,
-	settings as groupSettings,
-} from '../../group';
-
 describe( 'transforms', () => {
-	beforeAll( () => {
-		registerBlockType( columnsMetadata, columnsSettings );
-		registerBlockType( columnMetadata, columnSettings );
+	beforeAll( async () => {
+		const groupModule = '../../group';
+		const { metadata: groupMetadata, settings: groupSettings } =
+			await import( groupModule );
+		registerBlockType(
+			columnsMetadata as unknown as Parameters<
+				typeof registerBlockType
+			>[ 0 ],
+			columnsSettings as unknown as Parameters<
+				typeof registerBlockType
+			>[ 1 ]
+		);
+		registerBlockType(
+			columnMetadata as unknown as Parameters<
+				typeof registerBlockType
+			>[ 0 ],
+			columnSettings as unknown as Parameters<
+				typeof registerBlockType
+			>[ 1 ]
+		);
 		registerBlockType( groupMetadata, groupSettings );
 		registerBlockType( 'core/paragraph', {
 			apiVersion: 3,
@@ -31,7 +43,7 @@ describe( 'transforms', () => {
 					type: 'string',
 				},
 			},
-			save: () => {},
+			save: () => null,
 			category: 'text',
 			title: 'Paragraph',
 		} );
@@ -66,7 +78,7 @@ describe( 'transforms', () => {
 			block,
 			'core/group',
 			'group-grid'
-		);
+		)!;
 
 		expect( transformedBlocks[ 0 ] ).toMatchObject( {
 			name: 'core/group',
@@ -123,7 +135,7 @@ describe( 'transforms', () => {
 			block,
 			'core/group',
 			'group-grid'
-		);
+		)!;
 
 		expect(
 			transformedBlocks[ 0 ].innerBlocks.map( ( innerBlock ) => ( {
@@ -166,7 +178,7 @@ describe( 'transforms', () => {
 			block,
 			'core/group',
 			'group-row'
-		);
+		)!;
 
 		expect( transformedBlocks[ 0 ] ).toMatchObject( {
 			name: 'core/group',
@@ -241,7 +253,7 @@ describe( 'transforms', () => {
 			block,
 			'core/group',
 			'group-row'
-		);
+		)!;
 
 		expect(
 			transformedBlocks[ 0 ].innerBlocks.map( ( innerBlock ) => ( {
@@ -305,7 +317,7 @@ describe( 'transforms', () => {
 				block,
 				'core/group',
 				variationName
-			);
+			)!;
 
 			expect(
 				transformedBlocks[ 0 ].innerBlocks.map( ( innerBlock ) => ( {
@@ -338,7 +350,7 @@ describe( 'transforms', () => {
 				block,
 				'core/group',
 				variationName
-			);
+			)!;
 
 			expect( transformedBlocks[ 0 ].innerBlocks[ 0 ] ).toMatchObject( {
 				name: 'core/group',
@@ -372,7 +384,7 @@ describe( 'transforms', () => {
 				block,
 				'core/group',
 				variationName
-			);
+			)!;
 
 			expect( transformedBlocks[ 0 ].innerBlocks[ 0 ] ).toMatchObject( {
 				name: 'core/group',
@@ -405,7 +417,7 @@ describe( 'transforms', () => {
 				block,
 				'core/group',
 				variationName
-			);
+			)!;
 			const transformedColumn = transformedBlocks[ 0 ].innerBlocks[ 0 ];
 
 			expect( transformedColumn ).toMatchObject( {
@@ -448,11 +460,16 @@ describe( 'transforms', () => {
 			block,
 			'core/group',
 			'group-row'
-		);
+		)!;
 
 		expect(
 			transformedBlocks[ 0 ].innerBlocks.map(
-				( innerBlock ) => innerBlock.attributes.style.layout
+				( innerBlock ) =>
+					(
+						innerBlock.attributes.style as {
+							layout?: Record< string, unknown >;
+						}
+					 ).layout
 			)
 		).toEqual( [
 			{
@@ -464,7 +481,11 @@ describe( 'transforms', () => {
 			{ selfStretch: 'fill' },
 		] );
 		expect(
-			transformedBlocks[ 0 ].innerBlocks[ 0 ].attributes.style.color
+			(
+				transformedBlocks[ 0 ].innerBlocks[ 0 ].attributes.style as {
+					color?: Record< string, unknown >;
+				}
+			 ).color
 		).toEqual( { text: '#123456' } );
 	} );
 
@@ -485,11 +506,16 @@ describe( 'transforms', () => {
 			block,
 			'core/group',
 			'group-row'
-		);
+		)!;
 
 		expect(
 			transformedBlocks[ 0 ].innerBlocks.map(
-				( innerBlock ) => innerBlock.attributes.style.layout
+				( innerBlock ) =>
+					(
+						innerBlock.attributes.style as {
+							layout?: Record< string, unknown >;
+						}
+					 ).layout
 			)
 		).toEqual( [
 			{ selfStretch: 'fixed', flexSize: '33.33%' },
@@ -522,7 +548,7 @@ describe( 'transforms', () => {
 			]
 		);
 
-		const transformedBlocks = switchToBlockType( block, 'core/columns' );
+		const transformedBlocks = switchToBlockType( block, 'core/columns' )!;
 
 		expect( transformedBlocks[ 0 ] ).toMatchObject( {
 			name: 'core/columns',
@@ -533,7 +559,7 @@ describe( 'transforms', () => {
 		} );
 		expect( transformedBlocks[ 0 ].attributes ).not.toHaveProperty(
 			'layout'
-		);
+		)!;
 		expect( transformedBlocks[ 0 ].innerBlocks ).toHaveLength( 2 );
 		expect( transformedBlocks[ 0 ].innerBlocks[ 0 ] ).toMatchObject( {
 			name: 'core/column',
@@ -596,7 +622,7 @@ describe( 'transforms', () => {
 			]
 		);
 
-		const transformedBlocks = switchToBlockType( block, 'core/columns' );
+		const transformedBlocks = switchToBlockType( block, 'core/columns' )!;
 
 		expect(
 			transformedBlocks[ 0 ].innerBlocks.map(
@@ -629,9 +655,9 @@ describe( 'transforms', () => {
 				createBlock( 'core/paragraph', { content: 'One' } ),
 				createBlock( 'core/paragraph', { content: 'Two' } ),
 			]
-		);
+		)!;
 
-		const transformedBlocks = switchToBlockType( block, 'core/columns' );
+		const transformedBlocks = switchToBlockType( block, 'core/columns' )!;
 
 		expect( transformedBlocks[ 0 ] ).toMatchObject( {
 			name: 'core/columns',
@@ -641,7 +667,7 @@ describe( 'transforms', () => {
 		} );
 		expect( transformedBlocks[ 0 ].attributes ).not.toHaveProperty(
 			'layout'
-		);
+		)!;
 		expect( transformedBlocks[ 0 ].innerBlocks ).toHaveLength( 3 );
 		expect( transformedBlocks[ 0 ].innerBlocks ).toEqual( [
 			expect.objectContaining( {

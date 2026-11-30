@@ -2,19 +2,7 @@ import clsx from 'clsx';
 import { createBlock } from '@wordpress/blocks';
 import type { Block, BlockDeprecation } from '@wordpress/blocks';
 import { InnerBlocks, getColorClassName } from '@wordpress/block-editor';
-import type { ColumnsAttributes } from './types';
-
-interface DeprecatedColumnsAttributes extends Omit<
-	ColumnsAttributes,
-	'isStackedOnMobile'
-> {
-	isStackedOnMobile?: boolean;
-	columns?: number;
-	customTextColor?: string;
-	customBackgroundColor?: string;
-	textColor?: string;
-	backgroundColor?: string;
-}
+import type { ColumnsAttributes, DeprecatedColumnsAttributes } from './types';
 
 /**
  * Given an HTML string for a deprecated columns inner block, returns the
@@ -28,9 +16,6 @@ interface DeprecatedColumnsAttributes extends Omit<
 function getDeprecatedLayoutColumn(
 	originalContent: string | undefined
 ): number | undefined {
-	if ( ! originalContent ) {
-		return undefined;
-	}
 	const fn = getDeprecatedLayoutColumn as typeof getDeprecatedLayoutColumn & {
 		doc?: Document;
 	};
@@ -42,7 +27,7 @@ function getDeprecatedLayoutColumn(
 
 	let columnMatch;
 
-	doc.body.innerHTML = originalContent;
+	doc.body.innerHTML = originalContent!;
 	for ( const classListItem of ( doc.body.firstChild as Element )
 		.classList ) {
 		if (
@@ -159,7 +144,7 @@ const deprecated: BlockDeprecation<
 			// its subsequent migration, optimize for the `false` condition
 			// by performing a naive, inaccurate pass at inner blocks.
 			const isFastPassEligible = innerBlocks.some( ( innerBlock ) =>
-				/layout-column-\d+/.test( innerBlock.originalContent || '' )
+				/layout-column-\d+/.test( innerBlock.originalContent! )
 			);
 
 			if ( ! isFastPassEligible ) {

@@ -1,11 +1,7 @@
 import clsx from 'clsx';
 import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
 import { InnerBlocks } from '@wordpress/block-editor';
-import type { ColumnAttributes } from './types';
-
-interface V1ColumnAttributes extends Omit< ColumnAttributes, 'width' > {
-	width?: number;
-}
+import type { ColumnAttributes, V1ColumnAttributes } from './types';
 
 const deprecated: BlockDeprecation< ColumnAttributes, V1ColumnAttributes >[] = [
 	{

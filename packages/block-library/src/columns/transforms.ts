@@ -5,38 +5,11 @@ import {
 	getBlockType,
 } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
-import type { ColumnsAttributes } from './types';
-
-interface GroupLayoutAttributes {
-	type?: string;
-	columnCount?: number;
-	verticalAlignment?: string;
-	orientation?: string;
-}
-
-interface GroupBlockAttributes extends Record< string, unknown > {
-	layout?: GroupLayoutAttributes;
-}
-
-interface MediaTextBlockAttributes extends Record< string, unknown > {
-	align?: string;
-	backgroundColor?: string;
-	textColor?: string;
-	style?: Record< string, unknown >;
-	mediaAlt?: string;
-	mediaId?: number;
-	mediaPosition?: string;
-	mediaSizeSlug?: string;
-	mediaType?: string;
-	mediaUrl?: string;
-	mediaWidth: number;
-	verticalAlignment?: string;
-	href?: string;
-	linkClass?: string;
-	linkDestination?: string;
-	linkTarget?: string;
-	rel?: string;
-}
+import type {
+	ColumnsAttributes,
+	GroupBlockAttributes,
+	MediaTextBlockAttributes,
+} from './types';
 
 const MAXIMUM_SELECTED_BLOCKS = 6;
 const COLUMN_VERTICAL_ALIGNMENTS = [ 'top', 'center', 'bottom' ];
@@ -243,7 +216,7 @@ const getRowInnerBlocks = ( innerBlocks: Block[] ) => {
 const transforms = {
 	from: [
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/group' ],
 			priority: 1,
 			transform: (
@@ -265,7 +238,7 @@ const transforms = {
 				layout!.columnCount! > 0,
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/group' ],
 			priority: 1,
 			transform: (
@@ -289,7 +262,7 @@ const transforms = {
 				layout?.type === 'flex' && layout?.orientation !== 'vertical',
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			isMultiBlock: true,
 			blocks: [ '*' ],
 			__experimentalConvert: ( blocks: Block[] ) => {
@@ -340,7 +313,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/media-text' ],
 			priority: 1,
 			transform: (
@@ -406,7 +379,7 @@ const transforms = {
 	],
 	to: [
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/group' ],
 			variationName: 'group-row',
 			transform: (
@@ -436,7 +409,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/group' ],
 			variationName: 'group-grid',
 			transform: (

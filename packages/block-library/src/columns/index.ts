@@ -1,4 +1,3 @@
-import type { BlockDeprecation } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { columns as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
@@ -75,8 +74,7 @@ export const settings: BlockModule< ColumnsAttributes >[ 'settings' ] = {
 			},
 		],
 	},
-	deprecated:
-		deprecated as unknown as BlockDeprecation< ColumnsAttributes >[],
+	deprecated,
 	edit,
 	save,
 	transforms,

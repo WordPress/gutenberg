@@ -10,8 +10,8 @@ const transforms: BlockType< MoreAttributes >[ 'transforms' ] = {
 				'wp-block': { attributes: [ 'data-block' ] },
 			},
 			isMatch: ( node ) =>
-				node instanceof HTMLElement &&
-				node.dataset.block === 'core/more',
+				( node as HTMLElement ).dataset &&
+				( node as HTMLElement ).dataset.block === 'core/more',
 			transform( node ) {
 				const { customText, noTeaser } = ( node as HTMLElement )
 					.dataset;
