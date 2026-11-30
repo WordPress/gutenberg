@@ -1307,6 +1307,8 @@ test.describe( 'Block Notes: floating notes', () => {
 			await editor.canvas
 				.getByRole( 'document', { name: 'Block: Paragraph' } )
 				.click();
+			// Selection has no ARIA state of its own while minimized.
+			await expect( thread ).toHaveClass( /is-selected/ );
 			await expect( getThreadToggle( thread ) ).toHaveAttribute(
 				'aria-expanded',
 				'false'
