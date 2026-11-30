@@ -568,13 +568,17 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 
 			await test.step( 'a submenu appender is a plain + that turns blue on hover, the menu appender is a filled +', async () => {
 				const transparent = 'rgba(0, 0, 0, 0)';
-				// The submenu's appender is named "Add page", like the menu's,
-				// but shows only its icon, with no fill.
+				// The submenu's appender is named for the submenu, and shows
+				// only its icon, with no fill, until it is hovered or focused.
 				const submenuAppender = listView
 					.getByRole( 'row', { level: 2 } )
-					.getByRole( 'button', { name: 'Add page' } );
+					.getByRole( 'button', {
+						name: 'Add to Top Level Item 1',
+					} );
 				await expect( submenuAppender ).toHaveCount( 1 );
-				await expect( submenuAppender ).toHaveText( '' );
+				await expect(
+					submenuAppender.locator( '.list-view-appender__outline' )
+				).toBeHidden();
 				await expect( submenuAppender ).toHaveCSS(
 					'background-color',
 					transparent
@@ -614,10 +618,10 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			} );
 
 			await test.step( 'the submenu appender adds a link inside the submenu', async () => {
-				// The nested appender row comes before the top-level one.
 				await listView
-					.getByRole( 'button', { name: 'Add page' } )
-					.first()
+					.getByRole( 'button', {
+						name: 'Add to Top Level Item 1',
+					} )
 					.click();
 
 				// The Link UI opens for the new item, as it does at the top level.
@@ -784,7 +788,9 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			// Hovering a + leaves the color of its line as it was.
 			await listView
 				.getByRole( 'row', { level: 2 } )
-				.getByRole( 'button', { name: 'Add page' } )
+				.getByRole( 'button', {
+					name: 'Add to Top Level Item 1',
+				} )
 				.hover();
 			expect( ( await lines() )[ 1 ].color ).toBe( before[ 1 ].color );
 
@@ -831,11 +837,10 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			);
 
 			// The Buttons block is expanded, so its appender is there without
-			// selecting anything. It is a plain +, named for what it adds.
+			// selecting anything. It is named for the block it adds to.
 			const appender = listView.getByRole( 'button', {
-				name: 'Add Button',
+				name: 'Add to Buttons',
 			} );
-			await expect( appender ).toHaveText( '' );
 			await appender.click();
 
 			// The new Button follows the first one inside the Buttons block.
@@ -945,6 +950,121 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					} )
 					.getByRole( 'link' )
 			).toBeFocused();
+		} );
+
+		test( 'turns a nested + into a button that names the block it adds to while hovered or focused', async ( {
+			admin,
+			page,
+			requestUtils,
+			linkControl,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			const appenderRow = listView.locator(
+				'.block-editor-list-view-appender-row[aria-level="3"]'
+			);
+			// Named for the block it adds to, so the appenders of different
+			// lists can be told apart.
+			const addButton = appenderRow.getByRole( 'button', {
+				name: 'Add to Nested Submenu',
+				exact: true,
+			} );
+			const outline = appenderRow.locator(
+				'.list-view-appender__outline'
+			);
+			const itemRow = listView.getByRole( 'row', {
+				name: 'Nested Item',
+			} );
+			const rowBelow = listView.getByRole( 'gridcell', {
+				name: 'Top Level Item 2',
+				exact: true,
+			} );
+			await expect( addButton ).toBeVisible();
+			await page.mouse.move( 0, 0 );
+			await expect( outline ).toBeHidden();
+			const rowBelowBefore = await rowBelow.boundingBox();
+
+			await test.step( 'while hovered', async () => {
+				await addButton.hover();
+				await expect( outline ).toBeVisible();
+				await expect( outline ).toHaveText( 'Add to Nested Submenu' );
+				// The button shows its name, so it has no tooltip, which
+				// would cover the rows below.
+				const hasTooltip = await expect( page.getByRole( 'tooltip' ) )
+					.toBeVisible( { timeout: 1500 } )
+					.then(
+						() => true,
+						() => false
+					);
+				expect( hasTooltip ).toBe( false );
+
+				// The + stands where the new item's icon will go, inside the
+				// outline, and the name lines up with the titles of the items
+				// above.
+				const box = await outline.boundingBox();
+				const plus = await addButton.locator( 'svg' ).boundingBox();
+				const label = await outline
+					.locator( '.list-view-appender__label' )
+					.boundingBox();
+				const itemIcon = await itemRow
+					.locator( '.block-editor-block-icon' )
+					.boundingBox();
+				const itemTitle = await itemRow
+					.locator(
+						'.block-editor-list-view-block-select-button__title'
+					)
+					.boundingBox();
+				for ( const [ actual, expected ] of [
+					[ box.x + 4, itemIcon.x ],
+					[
+						plus.x + plus.width / 2,
+						itemIcon.x + itemIcon.width / 2,
+					],
+					[ label.x, itemTitle.x ],
+				] ) {
+					expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
+						1
+					);
+				}
+
+				// It opens in the appender's own row, so no row moves.
+				expect( await rowBelow.boundingBox() ).toEqual(
+					rowBelowBefore
+				);
+
+				await page.mouse.move( 0, 0 );
+				await expect( outline ).toBeHidden();
+			} );
+
+			await test.step( 'while focused', async () => {
+				await itemRow.getByRole( 'link' ).focus();
+				await page.keyboard.press( 'ArrowDown' );
+				await expect( addButton ).toBeFocused();
+				await expect( outline ).toBeVisible();
+				await page.keyboard.press( 'ArrowUp' );
+				await expect( outline ).toBeHidden();
+			} );
+
+			await test.step( 'its name adds the item too', async () => {
+				await addButton.hover();
+				await outline.locator( '.list-view-appender__label' ).click();
+				await expect(
+					linkControl.getLinkControlSearch()
+				).toBeFocused();
+				await expect(
+					listView.getByRole( 'gridcell', {
+						name: 'Nested Submenu',
+						exact: true,
+					} )
+				).toBeVisible();
+				await expect(
+					listView
+						.getByRole( 'gridcell' )
+						.filter( { hasText: 'Block 2 of 2, Level 3.' } )
+				).toBeVisible();
+			} );
 		} );
 
 		test( 'shows no appender in an empty Social Icons block locked against editing', async ( {
@@ -1255,7 +1375,14 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 		const listView = page.getByRole( 'treegrid', {
 			name: 'Block navigation structure',
 		} );
-		const row = listView.getByRole( 'row', { name: 'Existing Item' } );
+		// The submenu's appender row is named for the item too, so match the
+		// item's own cell.
+		const row = listView.getByRole( 'row' ).filter( {
+			has: page.getByRole( 'gridcell', {
+				name: 'Existing Item',
+				exact: true,
+			} ),
+		} );
 
 		await test.step( 'a link becomes a submenu holding the new link', async () => {
 			await row.hover();
@@ -1306,7 +1433,14 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 		const listView = page.getByRole( 'treegrid', {
 			name: 'Block navigation structure',
 		} );
-		const row = listView.getByRole( 'row', { name: 'Existing Item' } );
+		// The submenu's appender row is named for the item too, so match the
+		// item's own cell.
+		const row = listView.getByRole( 'row' ).filter( {
+			has: page.getByRole( 'gridcell', {
+				name: 'Existing Item',
+				exact: true,
+			} ),
+		} );
 		const optionsButton = row.getByRole( 'button', { name: 'Options' } );
 		const addSubmenuLink = page.getByRole( 'menuitem', {
 			name: 'Add submenu link',
