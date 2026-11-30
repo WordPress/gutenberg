@@ -73,12 +73,11 @@ export default function FootnotesEdit( {
 						// When clicking on the list item (not on descendants),
 						// focus the rich text element since it's only 1px wide when
 						// empty.
-						if (
-							event.target === event.currentTarget &&
-							event.currentTarget.firstElementChild instanceof
-								HTMLElement
-						) {
-							event.currentTarget.firstElementChild.focus();
+						if ( event.target === event.currentTarget ) {
+							(
+								event.currentTarget
+									.firstElementChild as HTMLElement
+							 ).focus();
 							event.preventDefault();
 						}
 					} }
