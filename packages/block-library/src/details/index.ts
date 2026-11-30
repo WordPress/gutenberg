@@ -47,7 +47,7 @@ export const settings: BlockModule< DetailsAttributes >[ 'settings' ] = {
 		const customName = (
 			attributes?.metadata as { name?: string } | undefined
 		 )?.name;
-		const hasSummary = ( summary?.trim().length ?? 0 ) > 0;
+		const hasSummary = ( summary?.trim().length as number ) > 0;
 
 		// In the list view, use the block's summary as the label.
 		// If the summary is empty, fall back to the default label.

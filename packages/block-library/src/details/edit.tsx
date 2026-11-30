@@ -111,7 +111,7 @@ function DetailsEdit( {
 				onToggle={ ( event ) =>
 					setIsOpen( ( event.target as HTMLDetailsElement ).open )
 				}
-				{ ...( { name: name || '' } as unknown as object ) }
+				name={ name || '' }
 			>
 				<summary
 					onKeyDown={ withIgnoreIMEEvents( handleSummaryKeyDown ) }

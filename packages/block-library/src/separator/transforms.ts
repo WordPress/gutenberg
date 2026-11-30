@@ -9,7 +9,7 @@ import type { SeparatorAttributes } from './types';
 const transforms = {
 	from: [
 		{
-			type: 'input' as const,
+			type: 'input',
 			regExp: /^-{3,}$/,
 			transform: () => {
 				// Check for default variation to apply default variation attributes.
@@ -27,7 +27,7 @@ const transforms = {
 			},
 		},
 		{
-			type: 'raw' as const,
+			type: 'raw',
 			selector: 'hr',
 			schema: {
 				hr: {},
@@ -36,7 +36,7 @@ const transforms = {
 	],
 	to: [
 		{
-			type: 'block' as const,
+			type: 'block',
 			blocks: [ 'core/spacer' ], // Transform to Spacer.
 			transform: ( { anchor }: { anchor?: string } ) => {
 				return createBlock( 'core/spacer', {

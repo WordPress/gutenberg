@@ -10,7 +10,7 @@ import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import useDeprecatedOpacity from './use-deprecated-opacity';
-import type { SeparatorAttributes } from './types';
+import type { HtmlElementControlProps, SeparatorAttributes } from './types';
 
 const HTML_ELEMENT_ITEMS = [
 	{ label: __( 'Default (<hr>)' ), value: 'hr' },
@@ -20,10 +20,7 @@ const HTML_ELEMENT_ITEMS = [
 const HtmlElementControl = ( {
 	tagName = 'hr',
 	setAttributes,
-}: {
-	tagName?: 'hr' | 'div';
-	setAttributes: BlockEditProps< SeparatorAttributes >[ 'setAttributes' ];
-} ) => {
+}: HtmlElementControlProps ) => {
 	const selectedItem =
 		HTML_ELEMENT_ITEMS.find( ( item ) => item.value === tagName ) ??
 		HTML_ELEMENT_ITEMS[ 0 ];

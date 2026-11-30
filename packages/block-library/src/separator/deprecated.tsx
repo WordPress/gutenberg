@@ -1,17 +1,10 @@
 import clsx from 'clsx';
 import { getColorClassName, useBlockProps } from '@wordpress/block-editor';
 import type { BlockDeprecation } from '@wordpress/blocks';
-import type { SeparatorAttributes } from './types';
-
-interface DeprecatedSeparatorAttributes extends Omit<
+import type {
+	DeprecatedSeparatorAttributes,
 	SeparatorAttributes,
-	'opacity' | 'tagName'
-> {
-	color?: string;
-	customColor?: string;
-	opacity?: string;
-	tagName?: 'hr' | 'div';
-}
+} from './types';
 
 const v1: BlockDeprecation<
 	SeparatorAttributes,

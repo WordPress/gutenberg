@@ -3495,14 +3495,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/separator/test/edit.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/separator/use-deprecated-opacity.ts": {
 		"no-restricted-syntax": {
 			"count": 2

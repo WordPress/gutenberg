@@ -5,14 +5,17 @@ import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { fullscreen } from '@wordpress/icons';
 import { useViewportMatch } from '@wordpress/compose';
+import type {
+	ClassicEditProps,
+	ModalAuxiliaryActionsProps,
+	ModalEditProps,
+	TinyMCEEditor,
+} from './types';
 
 function ModalAuxiliaryActions( {
 	onClick,
 	isModalFullScreen,
-}: {
-	onClick: () => void;
-	isModalFullScreen: boolean;
-} ) {
+}: ModalAuxiliaryActionsProps ) {
 	// 'small' to match the rules in editor.scss.
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	if ( isMobileViewport ) {
@@ -34,45 +37,7 @@ function ModalAuxiliaryActions( {
 	);
 }
 
-interface TinyMCEEditor {
-	on: ( event: string, callback: () => void ) => void;
-	getDoc: () => Document;
-	getContainer: () => HTMLElement;
-}
-
-declare global {
-	interface Window {
-		wpEditorL10n?: {
-			tinymce: {
-				baseURL: string;
-				suffix: string;
-				settings: Record< string, unknown >;
-			};
-		};
-		tinymce?: {
-			EditorManager: {
-				overrideDefaults: ( options: {
-					base_url: string;
-					suffix: string;
-				} ) => void;
-			};
-		};
-		wp?: {
-			oldEditor: {
-				initialize: (
-					id: string,
-					options: Record< string, unknown >
-				) => void;
-				remove: ( id: string ) => void;
-				getContent: ( id: string ) => string;
-			};
-		};
-	}
-}
-
-function ClassicEdit(
-	props: React.TextareaHTMLAttributes< HTMLTextAreaElement > & { id: string }
-) {
+function ClassicEdit( props: ClassicEditProps ) {
 	const styles = useSelect(
 		( select ) => select( store ).getSettings().styles
 	);
@@ -124,12 +89,7 @@ export default function ModalEdit( {
 	content,
 	onClose,
 	onChange,
-}: {
-	clientId: string;
-	content?: string;
-	onClose: () => void;
-	onChange: ( content: string ) => void;
-} ) {
+}: ModalEditProps ) {
 	const [ isModalFullScreen, setIsModalFullScreen ] = useState( false );
 	const id = `editor-${ clientId }`;
 
