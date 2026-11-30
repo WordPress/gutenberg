@@ -695,7 +695,8 @@ svg {
 			gap: 0;
 			// The name is laid out in the outline, so the + keeps its place.
 			padding: 0;
-			transition: flex-basis 0.16s cubic-bezier(0.4, 0, 1, 1);
+			// It shrinks back once the outline has faded out.
+			transition: flex-basis 0s 0.16s;
 			@include reduce-motion("transition");
 
 			// The line stays with the + while the button grows and shrinks.
@@ -707,18 +708,15 @@ svg {
 			// The outline shows focus instead.
 			&:focus {
 				box-shadow: none;
-			}
-
-			&:focus-visible .list-view-appender__outline {
-				border: var(--wp-admin-border-width-focus) solid var(--wp-admin-theme-color);
+				outline: none;
 			}
 		}
 
 		.list-view-appender:has(.block-editor-inserter__toggle:is(:hover, :focus)) {
+			// It grows at once, so the outline fades in at its full size.
 			.block-editor-inserter__toggle {
 				flex-basis: 100%;
-				transition: flex-basis 0.24s cubic-bezier(0.2, 0, 0, 1);
-				@include reduce-motion("transition");
+				transition: none;
 
 				// The line turns across to the outline, not into it.
 				&::after {
@@ -740,6 +738,19 @@ svg {
 				transition: opacity 0.2s ease-out 0.06s;
 				@include reduce-motion("transition");
 			}
+		}
+
+		// Focus shows the outline and the name at once.
+		.list-view-appender:has(.block-editor-inserter__toggle:focus) {
+			.list-view-appender__outline,
+			.list-view-appender__label {
+				transition: none;
+			}
+		}
+
+		// Keyboard focus turns the outline solid, in the color of a focus ring.
+		.list-view-appender:has(.block-editor-inserter__toggle:focus-visible) .list-view-appender__outline {
+			border: var(--wp-admin-border-width-focus) solid var(--wpds-color-stroke-focus);
 		}
 	}
 
