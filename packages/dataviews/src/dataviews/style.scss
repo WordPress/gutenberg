@@ -166,7 +166,11 @@
 	position: sticky;
 	top: 0;
 	z-index: 2; // Ensure it appears above dataview items when scrolling.
-	background-color: var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong));
+	// The DataViews background over an opaque surface, so that items don't show
+	// through while they scroll under it, even with a translucent background.
+	background:
+		linear-gradient(var(--wp-dataviews-color-background, transparent), var(--wp-dataviews-color-background, transparent)),
+		var(--wpds-color-background-surface-neutral-strong);
 }
 
 /**

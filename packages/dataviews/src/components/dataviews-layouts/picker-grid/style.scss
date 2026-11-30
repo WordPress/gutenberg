@@ -1,6 +1,5 @@
 @use "@wordpress/base-styles/mixins" as *;
 @use "../utils/grid-items.scss" as *;
-@use "../../../dataviews/style" as *;
 
 .dataviews-view-picker-grid {
 	// When grouped, the density class is on the parent Composite,
@@ -31,7 +30,6 @@
 			overflow: hidden;
 			align-content: center;
 			text-align: start;
-			@include dataviews-focus-ring-room;
 
 			&--clickable {
 				width: fit-content;
