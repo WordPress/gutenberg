@@ -18,6 +18,7 @@ import { renderHook } from '@testing-library/react';
 import { type ReactNode } from 'react';
 import { ThemeProvider } from '../theme-provider';
 import { useThemeProviderStyles } from '../use-theme-provider-styles';
+import { getContrast } from '../color-ramps/lib/color-utils';
 import { DEFAULT_SEED_COLORS } from '../color-ramps';
 
 describe( 'useThemeProviderStyles', () => {
@@ -139,7 +140,7 @@ describe( 'useThemeProviderStyles', () => {
 		it( 'keeps white legacy accent text when it fits the legacy accent', () => {
 			const { result } = renderHook( () =>
 				useThemeProviderStyles( {
-					color: { primary: '#007cba', background: '#aaa' },
+					color: { primary: '#d63638', background: '#222524' },
 				} )
 			);
 			const styles = result.current.themeProviderStyles;
@@ -207,19 +208,51 @@ describe( 'useThemeProviderStyles', () => {
 	describe( 'legacy wp-admin / wp-components bridge', () => {
 		it( 'derives the wp-admin theme color from the primary seed', () => {
 			const { result } = renderHook( () =>
-				useThemeProviderStyles( { color: { primary: '#1e90ff' } } )
+				useThemeProviderStyles( { color: { primary: '#1067cc' } } )
 			);
 			const styles = result.current.themeProviderStyles;
 
-			expect( styles[ '--wp-admin-theme-color' ] ).toBe( '#1e90ff' );
+			expect( styles[ '--wp-admin-theme-color' ] ).toBe( '#1067cc' );
 			expect( styles[ '--wp-admin-theme-color--rgb' ] ).toBe(
-				'30, 144, 255'
+				'16, 103, 204'
 			);
 		} );
 
+		it.each( [
+			// A light seed on a light background.
+			{ primary: '#a3b745', background: DEFAULT_SEED_COLORS.background },
+			// A mid-lightness seed on a dark background.
+			{ primary: '#916745', background: '#5b534d' },
+		] )(
+			'uses the brand text color when the seed $primary lacks contrast on $background',
+			( { primary, background } ) => {
+				const { result } = renderHook( () =>
+					useThemeProviderStyles( { color: { primary, background } } )
+				);
+				const styles = result.current.themeProviderStyles as Record<
+					string,
+					string
+				>;
+				const accent = styles[ '--wp-admin-theme-color' ];
+
+				expect( accent ).toBe(
+					styles[ '--wpds-color-foreground-interactive-brand' ]
+				);
+				for ( const surface of [
+					'--wpds-color-background-surface-neutral',
+					'--wpds-color-background-surface-neutral-strong',
+					'--wpds-color-background-surface-neutral-weak',
+				] ) {
+					expect(
+						getContrast( accent, styles[ surface ] )
+					).toBeGreaterThanOrEqual( 3 );
+				}
+			}
+		);
+
 		it( 'aliases the wp-components colors onto the wp-admin and semantic tokens', () => {
 			const { result } = renderHook( () =>
-				useThemeProviderStyles( { color: { primary: '#1e90ff' } } )
+				useThemeProviderStyles( { color: { primary: '#1067cc' } } )
 			);
 			const styles = result.current.themeProviderStyles;
 
