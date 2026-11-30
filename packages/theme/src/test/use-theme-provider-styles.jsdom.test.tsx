@@ -19,6 +19,7 @@ import { type ReactNode } from 'react';
 import { ThemeProvider } from '../theme-provider';
 import { useThemeProviderStyles } from '../use-theme-provider-styles';
 import { DEFAULT_SEED_COLORS } from '../color-ramps';
+import { shadowTokensCSS } from '../shadow';
 
 describe( 'useThemeProviderStyles', () => {
 	describe( 'resolvedSettings', () => {
@@ -177,20 +178,21 @@ describe( 'useThemeProviderStyles', () => {
 		} );
 
 		it( 'scales the shadows for the painted surface, not the seed', () => {
-			// Both seeds paint the same neutral surface.
-			const styles = [ '#777777', '#999999' ].map(
-				( background ) =>
-					renderHook( () =>
-						useThemeProviderStyles( { color: { background } } )
-					).result.current.themeProviderStyles
-			);
+			// Both seeds paint the same neutral surface, `#9d9d9d`.
+			const expected = Object.fromEntries( shadowTokensCSS( '#9d9d9d' ) )[
+				'--wpds-shadow-md'
+			];
 
-			expect(
-				styles[ 0 ][ '--wpds-color-background-surface-neutral' ]
-			).toBe( styles[ 1 ][ '--wpds-color-background-surface-neutral' ] );
-			expect( styles[ 0 ][ '--wpds-shadow-md' ] ).toBe(
-				styles[ 1 ][ '--wpds-shadow-md' ]
-			);
+			for ( const background of [ '#777777', '#999999' ] ) {
+				const styles = renderHook( () =>
+					useThemeProviderStyles( { color: { background } } )
+				).result.current.themeProviderStyles;
+
+				expect(
+					styles[ '--wpds-color-background-surface-neutral' ]
+				).toBe( '#9d9d9d' );
+				expect( styles[ '--wpds-shadow-md' ] ).toBe( expected );
+			}
 		} );
 
 		it( 're-emits inherited color tokens so portaled subtrees can re-apply them', () => {
