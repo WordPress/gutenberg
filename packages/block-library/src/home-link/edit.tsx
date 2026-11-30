@@ -152,7 +152,7 @@ export default function HomeEdit( {
 										} );
 									} else {
 										onNavigateToEntityRecord( {
-											postId: frontPageTemplateId,
+											postId: frontPageTemplateId!,
 											postType: 'wp_template',
 										} );
 									}
