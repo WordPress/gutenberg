@@ -10,7 +10,9 @@ import {
 	useBlockProps,
 } from '@wordpress/block-editor';
 import { getDefaultBlockName, createBlock } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { MoreAttributes } from './types';
 
 const DEFAULT_TEXT = __( 'Read more' );
 
@@ -18,7 +20,7 @@ export default function MoreEdit( {
 	attributes: { customText, noTeaser },
 	insertBlocksAfter,
 	setAttributes,
-} ) {
+}: BlockEditProps< MoreAttributes > ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	return (
@@ -73,7 +75,7 @@ export default function MoreEdit( {
 						insertBlocksAfter
 							? () =>
 									insertBlocksAfter(
-										createBlock( getDefaultBlockName() )
+										createBlock( getDefaultBlockName()! )
 									)
 							: undefined
 					}

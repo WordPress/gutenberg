@@ -1,6 +1,7 @@
 import { createBlock } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 
-const transforms = {
+const transforms: BlockType[ 'transforms' ] = {
 	from: [
 		{
 			type: 'raw',
@@ -8,7 +9,8 @@ const transforms = {
 				'wp-block': { attributes: [ 'data-block' ] },
 			},
 			isMatch: ( node ) =>
-				node.dataset && node.dataset.block === 'core/nextpage',
+				( node as HTMLElement ).dataset &&
+				( node as HTMLElement ).dataset.block === 'core/nextpage',
 			transform() {
 				return createBlock( 'core/nextpage', {} );
 			},

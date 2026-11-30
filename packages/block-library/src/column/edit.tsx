@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	InnerBlocks,
 	BlockControls,
@@ -19,11 +20,21 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { sprintf, __ } from '@wordpress/i18n';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { ColumnAttributes, ColumnInspectorControlsProps } from './types';
 
-function ColumnInspectorControls( { width, setAttributes } ) {
+function ColumnInspectorControls( {
+	width,
+	setAttributes,
+}: ColumnInspectorControlsProps ) {
 	const [ availableUnits ] = useSettings( 'spacing.units' );
 	const units = useCustomUnits( {
-		availableUnits: availableUnits || [ '%', 'px', 'em', 'rem', 'vw' ],
+		availableUnits: ( availableUnits as string[] | undefined ) || [
+			'%',
+			'px',
+			'em',
+			'rem',
+			'vw',
+		],
 	} );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	return (
@@ -46,7 +57,7 @@ function ColumnInspectorControls( { width, setAttributes } ) {
 					value={ width || '' }
 					onChange={ ( nextWidth ) => {
 						nextWidth =
-							0 > parseFloat( nextWidth ) ? '0' : nextWidth;
+							0 > parseFloat( nextWidth! ) ? '0' : nextWidth;
 						setAttributes( { width: nextWidth } );
 					} }
 					units={ units }
@@ -59,22 +70,16 @@ function ColumnInspectorControls( { width, setAttributes } ) {
 /**
  * Renders the `core/column` block in the editor.
  *
- * @param {Object}         props                                Component props.
- * @param {Object}         props.attributes                     Block attributes.
- * @param {string}         [props.attributes.verticalAlignment] Vertical alignment of the column, one of `top`, `center`, `bottom` or `stretch`. Setting it resets the alignment on the parent Columns block.
- * @param {string|number}  [props.attributes.width]             Column width, used as its `flex-basis`. A number is treated as a percentage, for content saved before the attribute became a CSS length.
- * @param {string|boolean} [props.attributes.templateLock]      Template lock applied to the inner blocks, one of `all`, `insert`, `contentOnly` or `false`.
- * @param {string[]}       [props.attributes.allowedBlocks]     Names of the blocks allowed as inner blocks, added by the `allowedBlocks` block support.
- * @param {Function}       props.setAttributes                  Callback for updating block attributes.
- * @param {string}         props.clientId                       Client ID of the block.
+ * @param props Component props.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
-function ColumnEdit( {
-	attributes: { verticalAlignment, width, templateLock, allowedBlocks },
-	setAttributes,
-	clientId,
-} ) {
+function ColumnEdit( props: BlockEditProps< ColumnAttributes > ) {
+	const {
+		attributes: { verticalAlignment, width, templateLock, allowedBlocks },
+		setAttributes,
+		clientId,
+	} = props;
 	const classes = clsx( 'block-core-columns', {
 		[ `is-vertically-aligned-${ verticalAlignment }` ]: verticalAlignment,
 	} );
@@ -96,18 +101,19 @@ function ColumnEdit( {
 
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 
-	const updateAlignment = ( value ) => {
+	const updateAlignment = ( value: string | undefined ) => {
 		// Update own alignment.
 		setAttributes( { verticalAlignment: value } );
 		// Reset parent Columns block.
-		updateBlockAttributes( rootClientId, {
+		updateBlockAttributes( rootClientId!, {
 			verticalAlignment: null,
 		} );
 	};
 
 	const widthWithUnit = Number.isFinite( width ) ? width + '%' : width;
 	// State, not a ref, so that the element is there on the next render.
-	const [ dropZoneElement, setDropZoneElement ] = useState( null );
+	const [ dropZoneElement, setDropZoneElement ] =
+		useState< HTMLElement | null >( null );
 	const blockProps = useBlockProps( {
 		ref: setDropZoneElement,
 		className: classes,
@@ -120,7 +126,7 @@ function ColumnEdit( {
 	const label = sprintf(
 		/* translators: 1: Block label (i.e. "Block: Column"), 2: Position of the selected block, 3: Total number of sibling blocks of the same type */
 		__( '%1$s (%2$d of %3$d)' ),
-		blockProps[ 'aria-label' ],
+		blockProps[ 'aria-label' ] as string,
 		currentColumnPosition,
 		columnsCount
 	);
@@ -143,7 +149,10 @@ function ColumnEdit( {
 			<BlockControls>
 				<BlockVerticalAlignmentToolbar
 					onChange={ updateAlignment }
-					value={ verticalAlignment }
+					value={
+						verticalAlignment as
+							'top' | 'center' | 'bottom' | 'stretch' | undefined
+					}
 					controls={ [ 'top', 'center', 'bottom', 'stretch' ] }
 				/>
 			</BlockControls>

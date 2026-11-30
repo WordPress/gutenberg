@@ -5,6 +5,7 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
+import type { IconType } from '@wordpress/components';
 import {
 	InspectorControls,
 	useInnerBlocksProps,
@@ -19,13 +20,23 @@ import {
 	createBlocksFromInnerBlocksTemplate,
 	store as blocksStore,
 } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type {
+	ColumnInspectorControlsProps,
+	ColumnsAttributes,
+	ColumnsEditContainerProps,
+	ColumnsPlaceholderProps,
+} from './types';
 
 const DEFAULT_BLOCK = {
 	name: 'core/column',
 };
 
-function ColumnInspectorControls( { setAttributes, isStackedOnMobile } ) {
+function ColumnInspectorControls( {
+	setAttributes,
+	isStackedOnMobile,
+}: ColumnInspectorControlsProps ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	return (
@@ -62,7 +73,11 @@ function ColumnInspectorControls( { setAttributes, isStackedOnMobile } ) {
 	);
 }
 
-function ColumnsEditContainer( { attributes, setAttributes, clientId } ) {
+function ColumnsEditContainer( {
+	attributes,
+	setAttributes,
+	clientId,
+}: ColumnsEditContainerProps ) {
 	const { isStackedOnMobile, verticalAlignment, templateLock } = attributes;
 	const registry = useRegistry();
 	const { getBlockOrder } = useSelect( blockEditorStore );
@@ -89,9 +104,17 @@ function ColumnsEditContainer( { attributes, setAttributes, clientId } ) {
 	 * based on whatever alignment is passed in. This allows change to parent
 	 * to override anything set on a individual column basis.
 	 *
-	 * @param {string} newVerticalAlignment The vertical alignment setting.
+	 * @param newVerticalAlignment The vertical alignment setting.
 	 */
-	function updateAlignment( newVerticalAlignment ) {
+	function updateAlignment(
+		newVerticalAlignment:
+			| 'top'
+			| 'center'
+			| 'bottom'
+			| 'stretch'
+			| 'space-between'
+			| undefined
+	) {
 		const innerBlockClientIds = getBlockOrder( clientId );
 
 		// Update own and child Column block vertical alignments.
@@ -109,7 +132,15 @@ function ColumnsEditContainer( { attributes, setAttributes, clientId } ) {
 			<BlockControls>
 				<BlockVerticalAlignmentToolbar
 					onChange={ updateAlignment }
-					value={ verticalAlignment }
+					value={
+						verticalAlignment as
+							| 'top'
+							| 'center'
+							| 'bottom'
+							| 'stretch'
+							| 'space-between'
+							| undefined
+					}
 				/>
 			</BlockControls>
 			<InspectorControls>
@@ -123,7 +154,11 @@ function ColumnsEditContainer( { attributes, setAttributes, clientId } ) {
 	);
 }
 
-function Placeholder( { clientId, name, setAttributes } ) {
+function Placeholder( {
+	clientId,
+	name,
+	setAttributes,
+}: ColumnsPlaceholderProps ) {
 	const { blockType, variations } = useSelect(
 		( select ) => {
 			const { getBlockVariations, getBlockType } = select( blocksStore );
@@ -141,19 +176,21 @@ function Placeholder( { clientId, name, setAttributes } ) {
 	return (
 		<div { ...blockProps }>
 			<__experimentalBlockVariationPicker
-				icon={ blockType?.icon?.src }
+				icon={ ( blockType?.icon as { src?: IconType } )?.src }
 				label={ blockType?.title }
-				variations={ variations }
+				variations={ variations! }
 				instructions={ __( 'Divide into columns. Select a layout:' ) }
 				onSelect={ ( nextVariation ) => {
-					if ( nextVariation.attributes ) {
+					if ( nextVariation?.attributes ) {
 						setAttributes( nextVariation.attributes );
 					}
-					if ( nextVariation.innerBlocks ) {
+					if ( nextVariation?.innerBlocks ) {
 						replaceInnerBlocks(
 							clientId,
 							createBlocksFromInnerBlocksTemplate(
-								nextVariation.innerBlocks
+								nextVariation.innerBlocks as Parameters<
+									typeof createBlocksFromInnerBlocksTemplate
+								>[ 0 ]
 							),
 							true
 						);
@@ -171,18 +208,11 @@ function Placeholder( { clientId, name, setAttributes } ) {
  * renders the columns container. Every prop is forwarded to whichever of the two
  * is rendered.
  *
- * @param {Object}         props                                Component props.
- * @param {string}         props.clientId                       Client ID of the block.
- * @param {string}         props.name                           Block name, used to look up the variations offered by the picker.
- * @param {Object}         props.attributes                     Block attributes.
- * @param {string}         [props.attributes.verticalAlignment] Vertical alignment applied to the block and to every child Column block.
- * @param {boolean}        [props.attributes.isStackedOnMobile] Whether the columns stack on small viewports. Defaults to `true`.
- * @param {string|boolean} [props.attributes.templateLock]      Template lock applied to the inner blocks, one of `all`, `insert`, `contentOnly` or `false`.
- * @param {Function}       props.setAttributes                  Callback for updating block attributes.
+ * @param props Component props.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
-const ColumnsEdit = ( props ) => {
+const ColumnsEdit = ( props: BlockEditProps< ColumnsAttributes > ) => {
 	const { clientId } = props;
 	const hasInnerBlocks = useSelect(
 		( select ) =>
