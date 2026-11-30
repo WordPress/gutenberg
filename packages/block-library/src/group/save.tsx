@@ -5,8 +5,5 @@ import type { GroupAttributes } from './types';
 export default function save( {
 	attributes: { tagName: Tag },
 }: BlockSaveProps< GroupAttributes > ) {
-	const TagComponent = Tag as 'div';
-	return (
-		<TagComponent { ...useInnerBlocksProps.save( useBlockProps.save() ) } />
-	);
+	return <Tag { ...useInnerBlocksProps.save( useBlockProps.save() ) } />;
 }

@@ -23,7 +23,7 @@ function getMinimumColumnWidth( layout: GroupLayout ): string | undefined {
 }
 
 const canvasTransform = {
-	type: 'block' as const,
+	type: 'block',
 	blocks: [ 'core/group' ],
 	variationName: 'group-canvas',
 	isMatch: ( attributes: Record< string, unknown > ) => {
@@ -60,7 +60,7 @@ const canvasTransform = {
 };
 
 const gridTransform = {
-	type: 'block' as const,
+	type: 'block',
 	blocks: [ 'core/group' ],
 	variationName: 'group-grid',
 	isMatch: ( attributes: Record< string, unknown > ) => {
