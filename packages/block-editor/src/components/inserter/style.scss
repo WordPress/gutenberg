@@ -540,6 +540,13 @@ $media-grid-loading-min-height: 500px;
 		width: 100%;
 	}
 
+	// The synced icon keeps its size beside a long name, and takes the
+	// colour synced patterns have across the editor.
+	.block-editor-inserter__patterns-grid__synced-icon {
+		flex-shrink: 0;
+		color: var(--wp-block-synced-color);
+	}
+
 	// Holds the place of a preview until it renders.
 	.block-editor-inserter__patterns-grid__placeholder {
 		min-height: $grid-unit-80 + $grid-unit-40;

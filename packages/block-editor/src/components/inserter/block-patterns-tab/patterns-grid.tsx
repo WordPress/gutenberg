@@ -14,7 +14,8 @@ import type { Block } from '@wordpress/blocks';
 import { getScrollContainer } from '@wordpress/dom';
 import { DataViews } from '@wordpress/dataviews';
 import type { Field, View } from '@wordpress/dataviews';
-import { Stack } from '@wordpress/ui';
+import { symbol } from '@wordpress/icons';
+import { Icon, Stack, VisuallyHidden } from '@wordpress/ui';
 import BlockPreview from '../../block-preview';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
 import { searchItems } from '../../../utils/search-ranking';
@@ -176,6 +177,32 @@ function PatternPreview( {
 }
 
 /**
+ * The name of a pattern, shown under its preview. A synced pattern of the
+ * site has the synced icon before its name, as in the list this grid
+ * replaces.
+ */
+function PatternTitle( { pattern }: { pattern: BlockPattern } ) {
+	const isSynced =
+		pattern.type === INSERTER_PATTERN_TYPES.user && ! pattern.syncStatus;
+	return (
+		<Stack
+			direction="row"
+			align="center"
+			gap="sm"
+			className="block-editor-inserter__patterns-grid__title"
+		>
+			{ isSynced && (
+				<Icon
+					icon={ symbol }
+					className="block-editor-inserter__patterns-grid__synced-icon"
+				/>
+			) }
+			<span>{ pattern.title ?? pattern.name }</span>
+		</Stack>
+	);
+}
+
+/**
  * The Patterns tab body: the search, a row of filters, the patterns in a grid
  * and a pager below. The Media tab is laid out the same way, so the two tabs
  * browse alike: a source is always selected, with one of them as the default,
@@ -285,8 +312,10 @@ export default function PatternsGrid( {
 			fields: [],
 			titleField: 'title',
 			mediaField: 'preview',
-			showTitle: false,
+			descriptionField: 'description',
+			showTitle: true,
 			showMedia: true,
+			showDescription: true,
 			layout: GRID_LAYOUT,
 		} ),
 		[ currentPage, search ]
@@ -304,11 +333,27 @@ export default function PatternsGrid( {
 				enableSorting: false,
 			},
 			{
-				// Hidden from the card but used as its accessible name.
+				// Shown under the preview, and the name of the card.
 				id: 'title',
 				label: __( 'Title' ),
 				type: 'text',
 				getValue: ( { item } ) => item.title ?? item.name,
+				render: ( { item } ) => <PatternTitle pattern={ item } />,
+				enableSorting: false,
+				enableGlobalSearch: false,
+				filterBy: false,
+			},
+			{
+				// Kept for screen readers only, as in the list this grid
+				// replaces: it is in the card, but not on screen.
+				id: 'description',
+				label: __( 'Description' ),
+				type: 'text',
+				getValue: ( { item } ) => item.description ?? '',
+				render: ( { item } ) =>
+					item.description ? (
+						<VisuallyHidden>{ item.description }</VisuallyHidden>
+					) : null,
 				enableSorting: false,
 				enableGlobalSearch: false,
 				filterBy: false,
