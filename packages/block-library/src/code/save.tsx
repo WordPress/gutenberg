@@ -17,13 +17,7 @@ export default function save( {
 					escape(
 						typeof attributes.content === 'string'
 							? attributes.content
-							: (
-									attributes.content as unknown as {
-										toHTMLString: ( opts: {
-											preserveWhiteSpace: boolean;
-										} ) => string;
-									}
-								 ).toHTMLString( {
+							: attributes.content.toHTMLString( {
 									preserveWhiteSpace: true,
 								} )
 					) as string

@@ -6,11 +6,6 @@ export interface VerseAttributes extends StyledBlockAttributes {
 	 * Content of the verse block.
 	 */
 	content?: string;
-
-	/**
-	 * Text alignment.
-	 */
-	textAlign?: string;
 }
 
 export interface VerseEditProps extends BlockEditProps< VerseAttributes > {
