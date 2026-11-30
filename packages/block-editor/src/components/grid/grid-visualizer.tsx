@@ -349,14 +349,10 @@ function GridVisualizerCell( {
 	column,
 	row,
 	children,
-	className,
 }: GridVisualizerCellProps ) {
 	return (
 		<div
-			className={ clsx(
-				'block-editor-grid-visualizer__cell',
-				className
-			) }
+			className="block-editor-grid-visualizer__cell"
 			style={ {
 				gridColumn: column,
 				gridRow: row,

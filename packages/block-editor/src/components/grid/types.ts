@@ -138,7 +138,6 @@ export interface GridVisualizerGridProps {
 export interface GridVisualizerCellProps {
 	color: string;
 	children?: ReactNode;
-	className?: string | false;
 	column?: number;
 	row?: number;
 }
