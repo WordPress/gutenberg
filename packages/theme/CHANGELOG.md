@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add `--wpds-shadow-xs`, `--wpds-shadow-sm`, `--wpds-shadow-md`, and `--wpds-shadow-lg` tokens. On white they match the `$elevation-*` shadows in `@wordpress/base-styles`. `ThemeProvider` strengthens them on darker background seeds so they look about equally strong on any background, up to 5× on the darkest backgrounds ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
+-   Add `--wpds-shadow-xs`, `--wpds-shadow-sm`, `--wpds-shadow-md`, and `--wpds-shadow-lg` tokens. On white they match the `$elevation-*` shadows in `@wordpress/base-styles`. `ThemeProvider` strengthens them as the surface it paints gets darker, up to 5× on the darkest backgrounds ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 
 ### Enhancements
 

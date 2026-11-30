@@ -177,8 +177,8 @@ const WithBackgroundPicker = ( { strokes }: Args ) => {
 /**
  * The `--wpds-shadow-*` tokens are four black layers per level. Their
  * opacity is scaled for the surface that the `ThemeProvider` background seed
- * paints, so the shadow darkens every surface by about the same perceived
- * amount.
+ * paints, so the shadow darkens it by about the same perceived amount as on
+ * white, up to a cap. Near black, the stroke separates the surface instead.
  */
 export const Default: StoryObj< Args > = {
 	render: ( args ) => <WithBackgroundPicker { ...args } />,

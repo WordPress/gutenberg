@@ -69,14 +69,14 @@ Each value is meant to be used as a `box-shadow`. Each variable has a matching `
 
 Each value is meant to be used as a `border-radius`.
 
-| Variable          | Value    | Applied to                                                   |
-| ----------------- | -------- | ------------------------------------------------------------ |
-| `$radius-x-small` | `1px`    | Elements like buttons nested within primitives like inputs.  |
-| `$radius-small`   | `2px`    | Most primitives.                                             |
-| `$radius-medium`  | `4px`    | Containers with smaller padding, such as menus and popovers. |
-| `$radius-large`   | `8px`    | Containers with larger padding, such as cards and modals.    |
-| `$radius-full`    | `9999px` | Pills.                                                       |
-| `$radius-round`   | `50%`    | Circles and ovals.                                           |
+| Variable          | Value    | Applied to                                                     |
+| ----------------- | -------- | -------------------------------------------------------------- |
+| `$radius-x-small` | `1px`    | Elements like buttons nested within primitives like inputs.    |
+| `$radius-small`   | `2px`    | Most primitives.                                               |
+| `$radius-medium`  | `4px`    | Containers with smaller padding, such as menus and popovers.   |
+| `$radius-large`   | `8px`    | Containers with larger padding, such as cards and modals.      |
+| `$radius-full`    | `9999px` | Pills.                                                         |
+| `$radius-round`   | `50%`    | Circles and ovals.                                             |
 
 ```scss
 @use '@wordpress/base-styles/variables';

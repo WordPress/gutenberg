@@ -44,20 +44,20 @@ Example:
 			"space": {
 				// ...
 				"80": {
-					"$value": { "value": 40, "unit": "px" },
-				},
+					"$value": { "value": 40, "unit": "px" }
+				}
 				// ...
-			},
+			}
 		},
 		"size": {
 			// ...
 			"lg": {
 				"$value": "{wpds-dimension.primitive.space.80}",
-				"$description": "Default size for buttons and inputs",
-			},
+				"$description": "Default size for buttons and inputs"
+			}
 			// ...
-		},
-	},
+		}
+	}
 }
 ```
 
@@ -87,11 +87,11 @@ npm run --workspace @wordpress/theme build
 
 The generator applies `wpds.resolver.json` to produce seven complete Figma-compatible token files under `packages/theme/prebuilt/figma/`. Radius and width use separate collections so designers can choose corner radius and pixel density independently.
 
-| Collection    | Files relative to `packages/theme/prebuilt/figma/`                                         | Default mode | Variables                                                           |
-| ------------- | ------------------------------------------------------------------------------------------ | ------------ | ------------------------------------------------------------------- |
-| Border radius | `radius/none.json`, `radius/subtle.json`, `radius/moderate.json`, `radius/pronounced.json` | `subtle`     | `wpds-border/radius/{xs,sm,md,lg,xl}`                               |
-| Border width  | `width/standard.json`, `width/high-dpi.json`                                               | `high-dpi`   | `wpds-border/width/{xs,sm,md,lg,focus}`                             |
-| Typography    | `typography/typography.json`                                                               | `typography` | `wpds-typography/{font-family,font-weight,font-size,line-height}/*` |
+| Collection    | Files relative to `packages/theme/prebuilt/figma/`                                         | Default mode | Variables                               |
+| ------------- | ------------------------------------------------------------------------------------------ | ------------ | --------------------------------------- |
+| Border radius | `radius/none.json`, `radius/subtle.json`, `radius/moderate.json`, `radius/pronounced.json` | `subtle`     | `wpds-border/radius/{xs,sm,md,lg,xl}`   |
+| Border width  | `width/standard.json`, `width/high-dpi.json`                                               | `high-dpi`   | `wpds-border/width/{xs,sm,md,lg,focus}` |
+| Typography | `typography/typography.json` | `typography` | `wpds-typography/{font-family,font-weight,font-size,line-height}/*` |
 
 Each file includes every token in its collection, with values, types, descriptions, and per-token Figma scope metadata. The token hierarchy determines the variable names, and aliases remain references.
 
