@@ -1,40 +1,69 @@
 import clsx from 'clsx';
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockDeprecation } from '@wordpress/blocks';
 import { InnerBlocks, getColorClassName } from '@wordpress/block-editor';
+import type { ColumnsAttributes } from './types';
+
+interface DeprecatedColumnsAttributes extends Omit<
+	ColumnsAttributes,
+	'isStackedOnMobile'
+> {
+	isStackedOnMobile?: boolean;
+	columns?: number;
+	customTextColor?: string;
+	customBackgroundColor?: string;
+	textColor?: string;
+	backgroundColor?: string;
+}
 
 /**
  * Given an HTML string for a deprecated columns inner block, returns the
  * column index to which the migrated inner block should be assigned. Returns
  * undefined if the inner block was not assigned to a column.
  *
- * @param {string} originalContent Deprecated Columns inner block HTML.
+ * @param originalContent Deprecated Columns inner block HTML.
  *
- * @return {number | undefined} Column to which inner block is to be assigned.
+ * @return Column to which inner block is to be assigned.
  */
-function getDeprecatedLayoutColumn( originalContent ) {
-	let { doc } = getDeprecatedLayoutColumn;
+function getDeprecatedLayoutColumn(
+	originalContent: string | undefined
+): number | undefined {
+	if ( ! originalContent ) {
+		return undefined;
+	}
+	const fn = getDeprecatedLayoutColumn as typeof getDeprecatedLayoutColumn & {
+		doc?: Document;
+	};
+	let { doc } = fn;
 	if ( ! doc ) {
 		doc = document.implementation.createHTMLDocument( '' );
-		getDeprecatedLayoutColumn.doc = doc;
+		fn.doc = doc;
 	}
 
 	let columnMatch;
 
 	doc.body.innerHTML = originalContent;
-	for ( const classListItem of doc.body.firstChild.classList ) {
+	for ( const classListItem of ( doc.body.firstChild as Element )
+		.classList ) {
 		if (
 			( columnMatch = classListItem.match( /^layout-column-(\d+)$/ ) )
 		) {
 			return Number( columnMatch[ 1 ] ) - 1;
 		}
 	}
+
+	return undefined;
 }
 
-const migrateCustomColors = ( attributes ) => {
+const migrateCustomColors = (
+	attributes: DeprecatedColumnsAttributes
+): ColumnsAttributes => {
 	if ( ! attributes.customTextColor && ! attributes.customBackgroundColor ) {
-		return attributes;
+		return attributes as ColumnsAttributes;
 	}
-	const style = { color: {} };
+	const style: { color: { text?: string; background?: string } } = {
+		color: {},
+	};
 	if ( attributes.customTextColor ) {
 		style.color.text = attributes.customTextColor;
 	}
@@ -52,7 +81,10 @@ const migrateCustomColors = ( attributes ) => {
 	};
 };
 
-export default [
+const deprecated: BlockDeprecation<
+	ColumnsAttributes,
+	DeprecatedColumnsAttributes
+>[] = [
 	{
 		attributes: {
 			verticalAlignment: {
@@ -91,8 +123,8 @@ export default [
 			const className = clsx( {
 				'has-background': backgroundColor || customBackgroundColor,
 				'has-text-color': textColor || customTextColor,
-				[ backgroundClass ]: backgroundClass,
-				[ textClass ]: textClass,
+				[ backgroundClass! ]: backgroundClass,
+				[ textClass! ]: textClass,
 				[ `are-vertically-aligned-${ verticalAlignment }` ]:
 					verticalAlignment,
 			} );
@@ -127,7 +159,7 @@ export default [
 			// its subsequent migration, optimize for the `false` condition
 			// by performing a naive, inaccurate pass at inner blocks.
 			const isFastPassEligible = innerBlocks.some( ( innerBlock ) =>
-				/layout-column-\d+/.test( innerBlock.originalContent )
+				/layout-column-\d+/.test( innerBlock.originalContent || '' )
 			);
 
 			if ( ! isFastPassEligible ) {
@@ -143,22 +175,26 @@ export default [
 			);
 		},
 		migrate( attributes, innerBlocks ) {
-			const columns = innerBlocks.reduce( ( accumulator, innerBlock ) => {
-				const { originalContent } = innerBlock;
+			const columns = innerBlocks.reduce< Block[][] >(
+				( accumulator, innerBlock ) => {
+					const { originalContent } = innerBlock;
 
-				let columnIndex = getDeprecatedLayoutColumn( originalContent );
-				if ( columnIndex === undefined ) {
-					columnIndex = 0;
-				}
+					let columnIndex =
+						getDeprecatedLayoutColumn( originalContent );
+					if ( columnIndex === undefined ) {
+						columnIndex = 0;
+					}
 
-				if ( ! accumulator[ columnIndex ] ) {
-					accumulator[ columnIndex ] = [];
-				}
+					if ( ! accumulator[ columnIndex ] ) {
+						accumulator[ columnIndex ] = [];
+					}
 
-				accumulator[ columnIndex ].push( innerBlock );
+					accumulator[ columnIndex ].push( innerBlock );
 
-				return accumulator;
-			}, [] );
+					return accumulator;
+				},
+				[]
+			);
 
 			const migratedInnerBlocks = columns.map( ( columnBlocks ) =>
 				createBlock( 'core/column', {}, columnBlocks )
@@ -193,12 +229,12 @@ export default [
 		},
 		migrate( attributes, innerBlocks ) {
 			const { columns, ...restAttributes } = attributes;
-			attributes = {
+			const migratedAttributes: ColumnsAttributes = {
 				...restAttributes,
 				isStackedOnMobile: true,
 			};
 
-			return [ attributes, innerBlocks ];
+			return [ migratedAttributes, innerBlocks ];
 		},
 		save( { attributes } ) {
 			const { verticalAlignment, columns } = attributes;
@@ -216,3 +252,5 @@ export default [
 		},
 	},
 ];
+
+export default deprecated;

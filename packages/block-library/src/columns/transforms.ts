@@ -4,6 +4,39 @@ import {
 	createBlocksFromInnerBlocksTemplate,
 	getBlockType,
 } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
+import type { ColumnsAttributes } from './types';
+
+interface GroupLayoutAttributes {
+	type?: string;
+	columnCount?: number;
+	verticalAlignment?: string;
+	orientation?: string;
+}
+
+interface GroupBlockAttributes extends Record< string, unknown > {
+	layout?: GroupLayoutAttributes;
+}
+
+interface MediaTextBlockAttributes extends Record< string, unknown > {
+	align?: string;
+	backgroundColor?: string;
+	textColor?: string;
+	style?: Record< string, unknown >;
+	mediaAlt?: string;
+	mediaId?: number;
+	mediaPosition?: string;
+	mediaSizeSlug?: string;
+	mediaType?: string;
+	mediaUrl?: string;
+	mediaWidth: number;
+	verticalAlignment?: string;
+	href?: string;
+	linkClass?: string;
+	linkDestination?: string;
+	linkTarget?: string;
+	rel?: string;
+}
 
 const MAXIMUM_SELECTED_BLOCKS = 6;
 const COLUMN_VERTICAL_ALIGNMENTS = [ 'top', 'center', 'bottom' ];
@@ -11,10 +44,14 @@ const ROW_VERTICAL_ALIGNMENTS = [ ...COLUMN_VERTICAL_ALIGNMENTS, 'stretch' ];
 const FLEX_SIZE_LAYOUT_VALUES = [ 'fixed', 'fixedNoShrink' ];
 const DEFAULT_COLUMN_LAYOUT = { type: 'default' };
 
-const getObjectValue = ( value ) =>
-	value && typeof value === 'object' && ! Array.isArray( value ) ? value : {};
+const getObjectValue = ( value: unknown ): Record< string, unknown > =>
+	value && typeof value === 'object' && ! Array.isArray( value )
+		? ( value as Record< string, unknown > )
+		: {};
 
-const getGroupAttributes = ( attributes ) => {
+const getGroupAttributes = (
+	attributes: unknown
+): Record< string, unknown > => {
 	const groupAttributeDefinitions = getBlockType( 'core/group' )?.attributes;
 	if ( ! groupAttributeDefinitions ) {
 		return {};
@@ -28,7 +65,7 @@ const getGroupAttributes = ( attributes ) => {
 	);
 };
 
-const getColumnWidth = ( width ) => {
+const getColumnWidth = ( width: unknown ): string | undefined => {
 	if ( Number.isFinite( width ) ) {
 		return `${ width }%`;
 	}
@@ -38,7 +75,10 @@ const getColumnWidth = ( width ) => {
 	return undefined;
 };
 
-const getColumnBlocksFromGrid = ( innerBlocks, columnCount ) => {
+const getColumnBlocksFromGrid = (
+	innerBlocks: Block[],
+	columnCount: number
+) => {
 	const columnWidth = +( 100 / columnCount ).toFixed( 2 );
 	const innerBlocksTemplate = Array.from(
 		{ length: columnCount },
@@ -52,20 +92,26 @@ const getColumnBlocksFromGrid = ( innerBlocks, columnCount ) => {
 		]
 	);
 
-	return createBlocksFromInnerBlocksTemplate( innerBlocksTemplate );
+	return createBlocksFromInnerBlocksTemplate(
+		innerBlocksTemplate as Parameters<
+			typeof createBlocksFromInnerBlocksTemplate
+		>[ 0 ]
+	);
 };
 
-const getColumnBlocksFromRow = ( innerBlocks ) =>
+const getColumnBlocksFromRow = ( innerBlocks: Block[] ) =>
 	innerBlocks.map( ( innerBlock ) => {
 		const style = getObjectValue( innerBlock?.attributes?.style );
 		const { selfStretch, flexSize, ...remainingLayout } = getObjectValue(
 			style.layout
 		);
-		const columnWidth = FLEX_SIZE_LAYOUT_VALUES.includes( selfStretch )
+		const columnWidth = FLEX_SIZE_LAYOUT_VALUES.includes(
+			selfStretch as string
+		)
 			? getColumnWidth( flexSize )
 			: undefined;
 
-		const updatedStyle = { ...style };
+		const updatedStyle: Record< string, unknown > = { ...style };
 		if ( Object.keys( remainingLayout ).length ) {
 			updatedStyle.layout = remainingLayout;
 		} else {
@@ -84,7 +130,7 @@ const getColumnBlocksFromRow = ( innerBlocks ) =>
 		);
 	} );
 
-const getGridInnerBlocks = ( innerBlocks ) =>
+const getGridInnerBlocks = ( innerBlocks: Block[] ) =>
 	innerBlocks.flatMap( ( column ) => {
 		const columnInnerBlocks = column.innerBlocks || [];
 		const {
@@ -122,7 +168,7 @@ const getGridInnerBlocks = ( innerBlocks ) =>
 		return columnInnerBlocks;
 	} );
 
-const getRowInnerBlocks = ( innerBlocks ) => {
+const getRowInnerBlocks = ( innerBlocks: Block[] ) => {
 	const columnWidths = innerBlocks.map( ( column ) => {
 		return getColumnWidth( column?.attributes?.width );
 	} );
@@ -197,34 +243,40 @@ const getRowInnerBlocks = ( innerBlocks ) => {
 const transforms = {
 	from: [
 		{
-			type: 'block',
+			type: 'block' as const,
 			blocks: [ 'core/group' ],
 			priority: 1,
-			transform: ( attributes, innerBlocks ) => {
+			transform: (
+				attributes: GroupBlockAttributes,
+				innerBlocks: Block[]
+			) => {
 				const { layout, ...rest } = attributes;
-				const { columnCount } = layout;
+				const { columnCount } = layout!;
 
 				return createBlock(
 					'core/columns',
 					rest,
-					getColumnBlocksFromGrid( innerBlocks, columnCount )
+					getColumnBlocksFromGrid( innerBlocks, columnCount! )
 				);
 			},
-			isMatch: ( { layout } ) =>
+			isMatch: ( { layout }: GroupBlockAttributes ) =>
 				layout?.type === 'grid' &&
 				Number.isInteger( layout?.columnCount ) &&
-				layout.columnCount > 0,
+				layout!.columnCount! > 0,
 		},
 		{
-			type: 'block',
+			type: 'block' as const,
 			blocks: [ 'core/group' ],
 			priority: 1,
-			transform: ( attributes, innerBlocks ) => {
+			transform: (
+				attributes: GroupBlockAttributes,
+				innerBlocks: Block[]
+			) => {
 				const { layout, ...rest } = attributes;
 				const verticalAlignment = COLUMN_VERTICAL_ALIGNMENTS.includes(
-					layout?.verticalAlignment
+					layout?.verticalAlignment as string
 				)
-					? layout.verticalAlignment
+					? layout!.verticalAlignment
 					: undefined;
 
 				return createBlock(
@@ -233,14 +285,14 @@ const transforms = {
 					getColumnBlocksFromRow( innerBlocks )
 				);
 			},
-			isMatch: ( { layout } ) =>
+			isMatch: ( { layout }: GroupBlockAttributes ) =>
 				layout?.type === 'flex' && layout?.orientation !== 'vertical',
 		},
 		{
-			type: 'block',
+			type: 'block' as const,
 			isMultiBlock: true,
 			blocks: [ '*' ],
-			__experimentalConvert: ( blocks ) => {
+			__experimentalConvert: ( blocks: Block[] ) => {
 				const columnWidth = +( 100 / blocks.length ).toFixed( 2 );
 				const innerBlocksTemplate = blocks.map(
 					( { name, attributes, innerBlocks, innerContent } ) => [
@@ -259,10 +311,17 @@ const transforms = {
 				return createBlock(
 					'core/columns',
 					{},
-					createBlocksFromInnerBlocksTemplate( innerBlocksTemplate )
+					createBlocksFromInnerBlocksTemplate(
+						innerBlocksTemplate as Parameters<
+							typeof createBlocksFromInnerBlocksTemplate
+						>[ 0 ]
+					)
 				);
 			},
-			isMatch: ( { length: selectedBlocksLength }, blocks ) => {
+			isMatch: (
+				{ length: selectedBlocksLength }: Record< string, unknown >[],
+				blocks: Block[]
+			) => {
 				// If a user is trying to transform a single Columns block, skip
 				// the transformation. Enabling this functiontionality creates
 				// nested Columns blocks resulting in an unintuitive user experience.
@@ -281,10 +340,13 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block',
+			type: 'block' as const,
 			blocks: [ 'core/media-text' ],
 			priority: 1,
-			transform: ( attributes, innerBlocks ) => {
+			transform: (
+				attributes: MediaTextBlockAttributes,
+				innerBlocks: Block[]
+			) => {
 				const {
 					align,
 					backgroundColor,
@@ -333,20 +395,27 @@ const transforms = {
 						style,
 						verticalAlignment,
 					},
-					createBlocksFromInnerBlocksTemplate( innerBlocksTemplate )
+					createBlocksFromInnerBlocksTemplate(
+						innerBlocksTemplate as Parameters<
+							typeof createBlocksFromInnerBlocksTemplate
+						>[ 0 ]
+					)
 				);
 			},
 		},
 	],
 	to: [
 		{
-			type: 'block',
+			type: 'block' as const,
 			blocks: [ 'core/group' ],
 			variationName: 'group-row',
-			transform: ( attributes, innerBlocks ) => {
+			transform: (
+				attributes: ColumnsAttributes,
+				innerBlocks: Block[]
+			) => {
 				const { verticalAlignment } = attributes;
 				const rowVerticalAlignment = ROW_VERTICAL_ALIGNMENTS.includes(
-					verticalAlignment
+					verticalAlignment as string
 				)
 					? verticalAlignment
 					: 'stretch';
@@ -367,10 +436,13 @@ const transforms = {
 			},
 		},
 		{
-			type: 'block',
+			type: 'block' as const,
 			blocks: [ 'core/group' ],
 			variationName: 'group-grid',
-			transform: ( attributes, innerBlocks ) => {
+			transform: (
+				attributes: ColumnsAttributes,
+				innerBlocks: Block[]
+			) => {
 				const columnCount = innerBlocks.length;
 				return createBlock(
 					'core/group',
@@ -388,8 +460,8 @@ const transforms = {
 			},
 		},
 	],
-	ungroup: ( attributes, innerBlocks ) =>
+	ungroup: ( _attributes: ColumnsAttributes, innerBlocks: Block[] ) =>
 		innerBlocks.flatMap( ( innerBlock ) => innerBlock.innerBlocks ),
-};
+} as unknown as BlockType< ColumnsAttributes >[ 'transforms' ];
 
 export default transforms;

@@ -1,7 +1,11 @@
 import clsx from 'clsx';
 import { useInnerBlocksProps, useBlockProps } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { ColumnsAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< ColumnsAttributes > ) {
 	const { isStackedOnMobile, verticalAlignment } = attributes;
 
 	const className = clsx( {

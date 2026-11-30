@@ -1,7 +1,13 @@
 import clsx from 'clsx';
+import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
 import { InnerBlocks } from '@wordpress/block-editor';
+import type { ColumnAttributes } from './types';
 
-const deprecated = [
+interface V1ColumnAttributes extends Omit< ColumnAttributes, 'width' > {
+	width?: number;
+}
+
+const deprecated: BlockDeprecation< ColumnAttributes, V1ColumnAttributes >[] = [
 	{
 		attributes: {
 			verticalAlignment: {
@@ -11,10 +17,10 @@ const deprecated = [
 				type: 'number',
 				min: 0,
 				max: 100,
-			},
+			} as BlockAttribute,
 		},
 		isEligible( { width } ) {
-			return isFinite( width );
+			return isFinite( width! );
 		},
 		migrate( attributes ) {
 			return {

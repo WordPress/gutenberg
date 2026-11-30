@@ -1,14 +1,12 @@
 import { Path, SVG } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-
-/** @typedef {import('@wordpress/blocks').WPBlockVariation} WPBlockVariation */
+import type { BlockVariation } from '@wordpress/blocks';
+import type { ColumnsAttributes } from './types';
 
 /**
  * Template option choices for predefined columns layouts.
- *
- * @type {WPBlockVariation[]}
  */
-const variations = [
+const variations: BlockVariation< ColumnsAttributes >[] = [
 	{
 		name: 'one-column-full',
 		title: __( '100' ),

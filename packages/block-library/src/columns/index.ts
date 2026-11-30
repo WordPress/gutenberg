@@ -1,18 +1,21 @@
+import type { BlockDeprecation } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { columns as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
 import metadata from './block.json';
 import save from './save';
 import variations from './variations';
 import transforms from './transforms';
+import type { ColumnsAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< ColumnsAttributes >[ 'settings' ] = {
 	icon,
 	variations,
 	example: {
@@ -72,10 +75,17 @@ export const settings = {
 			},
 		],
 	},
-	deprecated,
+	deprecated:
+		deprecated as unknown as BlockDeprecation< ColumnsAttributes >[],
 	edit,
 	save,
 	transforms,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< ColumnsAttributes >[ 'metadata' ],
+		settings,
+	} );
