@@ -1,4 +1,5 @@
 import { createBlobURL } from '@wordpress/blob';
+import { RichText } from '@wordpress/block-editor';
 import { createBlock } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -89,16 +90,19 @@ const transforms = {
 			transform: ( attributes ) => {
 				// Audio/Video use `src`, Image uses `url`.
 				const href = attributes.src ?? attributes.url;
-				return createBlock( 'core/file', {
+				const block = createBlock( 'core/file', {
 					href,
-					fileName:
-						attributes.caption ||
-						escapeEditableHTML( getFilename( href ) ?? '' ),
+					fileName: RichText.isEmpty( attributes.caption )
+						? escapeEditableHTML( getFilename( href ) ?? '' )
+						: attributes.caption,
 					textLinkHref: href,
 					id: attributes.id,
 					anchor: attributes.anchor,
 					downloadButtonText,
 				} );
+				// Link the download button to the file name, as `onSelectFile` does.
+				block.attributes.fileId = `wp-block-file--media-${ block.clientId }`;
+				return block;
 			},
 		},
 	],
