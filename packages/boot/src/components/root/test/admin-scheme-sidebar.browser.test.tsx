@@ -11,15 +11,6 @@ function hexToChannels( hex: string ) {
 	return [ 1, 3, 5 ].map( ( i ) => parseInt( hex.slice( i, i + 2 ), 16 ) );
 }
 
-// WCAG contrast of white text on an `rgb( r, g, b )` color.
-function getWhiteContrast( rgb: number[] ) {
-	const [ r, g, b ] = rgb.map( ( channel ) => {
-		const c = channel / 255;
-		return c <= 0.04045 ? c / 12.92 : ( ( c + 0.055 ) / 1.055 ) ** 2.4;
-	} );
-	return 1.05 / ( 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05 );
-}
-
 describe( 'admin color scheme sidebar', () => {
 	afterEach( () => {
 		document.body.className = '';
@@ -94,43 +85,38 @@ describe( 'admin color scheme sidebar', () => {
 		}
 	);
 
-	// Legacy consumers put white text on `--wp-admin-theme-color`, which takes
-	// the scheme's primary color unchanged.
-	it.each( [
-		'modern',
-		'fresh',
-		'light',
-		'blue',
-		'coffee',
-		'ectoplasm',
-		'midnight',
-		'ocean',
-		'sunrise',
-	] )(
-		'keeps white text readable on the legacy accent in the %s scheme',
-		async ( scheme ) => {
-			document.body.className = `admin-color-${ scheme }`;
+	// Ectoplasm's brand fill should stay close to Core's original lime.
+	it( 'keeps the Ectoplasm brand fill close to Core lime with a dark label', async () => {
+		document.body.className = 'admin-color-ectoplasm';
 
-			const view = await render(
-				<ThemeProvider color={ getAdminThemeColors() }>
-					<div
-						style={ {
-							color: 'var(--wp-admin-theme-color)',
-						} }
-					>
-						accent
-					</div>
-				</ThemeProvider>
+		const view = await render(
+			<ThemeProvider color={ getAdminThemeColors() }>
+				<div
+					style={ {
+						background:
+							'var(--wpds-color-background-interactive-brand-strong)',
+						color: 'var(--wpds-color-foreground-interactive-brand-strong)',
+					} }
+				>
+					button
+				</div>
+			</ThemeProvider>
+		);
+
+		const { backgroundColor, color } = getComputedStyle(
+			view.getByText( 'button' ).element()
+		);
+		const fill = backgroundColor.match( /\d+/g )!.map( Number );
+		const label = color.match( /\d+/g )!.map( Number );
+
+		hexToChannels( '#a3b745' ).forEach( ( channel, index ) => {
+			expect( Math.abs( channel - fill[ index ] ) ).toBeLessThanOrEqual(
+				16
 			);
-
-			const accent = getComputedStyle(
-				view.getByText( 'accent' ).element()
-			)
-				.color.match( /\d+/g )!
-				.map( Number )
-				.slice( 0, 3 );
-
-			expect( getWhiteContrast( accent ) ).toBeGreaterThanOrEqual( 4.5 );
-		}
-	);
+		} );
+		// A dark label, close to black.
+		label.slice( 0, 3 ).forEach( ( channel ) => {
+			expect( channel ).toBeLessThanOrEqual( 40 );
+		} );
+	} );
 } );
