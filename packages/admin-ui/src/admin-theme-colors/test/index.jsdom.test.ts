@@ -16,7 +16,7 @@ describe( 'getAdminThemeColors', () => {
 
 		expect( getAdminThemeColors() ).toEqual( {
 			primary: '#3858e9',
-			background: '#222524',
+			background: '#121514',
 		} );
 	} );
 
@@ -25,7 +25,7 @@ describe( 'getAdminThemeColors', () => {
 
 		expect( getAdminThemeColors() ).toEqual( {
 			primary: '#3858e9',
-			background: '#222524',
+			background: '#121514',
 		} );
 	} );
 } );

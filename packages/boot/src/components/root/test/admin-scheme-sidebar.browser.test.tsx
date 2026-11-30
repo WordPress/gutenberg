@@ -17,10 +17,11 @@ describe( 'admin color scheme sidebar', () => {
 	} );
 
 	// The sidebar should stay close to the `$base-color` of the Core scheme in
-	// WordPress 7.1 and later.
+	// WordPress 7.1 and later. Ectoplasm follows its original Core colors.
 	it.each( [
 		{ scheme: 'blue', core: '#245278' },
 		{ scheme: 'sunrise', core: '#8a312d' },
+		{ scheme: 'ectoplasm', core: '#523f6d' },
 	] )(
 		'matches the Core sidebar color in the $scheme scheme',
 		async ( { scheme, core } ) => {
@@ -44,6 +45,36 @@ describe( 'admin color scheme sidebar', () => {
 				expect(
 					Math.abs( channel - actual[ index ] )
 				).toBeLessThanOrEqual( TOLERANCE );
+			} );
+		}
+	);
+
+	it.each( [ 'modern', 'fresh', 'midnight' ] )(
+		'keeps a white label on the brand fill in the %s scheme',
+		async ( scheme ) => {
+			document.body.className = `admin-color-${ scheme }`;
+
+			const view = await render(
+				<ThemeProvider color={ getAdminThemeColors() }>
+					<div
+						style={ {
+							color: 'var(--wpds-color-foreground-interactive-brand-strong)',
+						} }
+					>
+						label
+					</div>
+				</ThemeProvider>
+			);
+
+			const label = getComputedStyle(
+				view.getByText( 'label' ).element()
+			)
+				.color.match( /\d+/g )!
+				.map( Number );
+
+			// A light label, close to white.
+			label.slice( 0, 3 ).forEach( ( channel ) => {
+				expect( channel ).toBeGreaterThanOrEqual( 230 );
 			} );
 		}
 	);

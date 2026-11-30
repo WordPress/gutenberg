@@ -25,7 +25,7 @@ const SIDEBAR_THEME_PRESETS = [
 	{
 		id: 'fresh',
 		title: 'Fresh',
-		colors: { primary: '#3858e9', background: '#25292b' },
+		colors: { primary: '#006daa', background: '#121618' },
 	},
 	{
 		id: 'blue',
@@ -35,7 +35,7 @@ const SIDEBAR_THEME_PRESETS = [
 	{
 		id: 'ectoplasm',
 		title: 'Ectoplasm',
-		colors: { primary: '#646c3e', background: '#4f386e' },
+		colors: { primary: '#a3b745', background: '#54456b' },
 	},
 ] as const;
 

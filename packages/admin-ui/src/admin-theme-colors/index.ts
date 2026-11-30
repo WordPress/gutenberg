@@ -5,7 +5,7 @@ type AdminThemeColors = {
 
 const DEFAULT_THEME_COLORS: AdminThemeColors = {
 	primary: '#3858e9',
-	background: '#222524',
+	background: '#121514',
 };
 
 /*
@@ -14,16 +14,21 @@ const DEFAULT_THEME_COLORS: AdminThemeColors = {
  *
  * The Blue and Sunrise background seeds are tuned so that the sidebar color
  * they derive (`--wpds-color-background-surface-neutral-weak`) stays close to
- * Core's `$base-color` for those schemes.
+ * Core's `$base-color` for those schemes. The Ectoplasm seeds use Core's
+ * original colors, with the background tuned the same way.
+ *
+ * The Modern, Fresh and Midnight backgrounds are the lightest that let the
+ * brand fill keep a white label at the required contrast, on the fill and on
+ * its active state. Fresh and Midnight also need a slightly darker primary.
  */
 export const ADMIN_THEME_COLORS = new Map< string, AdminThemeColors >( [
 	[ 'modern', DEFAULT_THEME_COLORS ],
-	[ 'fresh', { primary: '#007cba', background: '#25292b' } ],
-	[ 'midnight', { primary: '#cf4339', background: '#3d4042' } ],
+	[ 'fresh', { primary: '#006daa', background: '#121618' } ],
+	[ 'midnight', { primary: '#bf332b', background: '#111416' } ],
 	[ 'coffee', { primary: '#916745', background: '#5b534d' } ],
 	[ 'ocean', { primary: '#567958', background: '#5f787f' } ],
 	[ 'blue', { primary: '#437aa8', background: '#24567e' } ],
-	[ 'ectoplasm', { primary: '#646c3e', background: '#4f386e' } ],
+	[ 'ectoplasm', { primary: '#a3b745', background: '#54456b' } ],
 	[ 'sunrise', { primary: '#ad631e', background: '#933330' } ],
 	[ 'light', { primary: '#007cba', background: '#eaeeed' } ],
 ] );
