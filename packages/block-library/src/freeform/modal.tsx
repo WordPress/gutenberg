@@ -55,13 +55,13 @@ function ClassicEdit( props: ClassicEditProps ) {
 				setup( editor: TinyMCEEditor ) {
 					editor.on( 'init', () => {
 						const doc = editor.getDoc();
-						(
-							styles as Array< { css: string } > | undefined
-						 )?.forEach( ( { css } ) => {
-							const styleEl = doc.createElement( 'style' );
-							styleEl.innerHTML = css;
-							doc.head.appendChild( styleEl );
-						} );
+						( styles as Array< { css: string } > ).forEach(
+							( { css } ) => {
+								const styleEl = doc.createElement( 'style' );
+								styleEl.innerHTML = css;
+								doc.head.appendChild( styleEl );
+							}
+						);
 
 						// TinyMCE uses Escape to move focus from its toolbar back to the editor.
 						editor

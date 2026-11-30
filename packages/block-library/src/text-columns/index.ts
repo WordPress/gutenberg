@@ -12,14 +12,12 @@ export { metadata, name };
 
 export const settings: BlockModule< TextColumnsAttributes >[ 'settings' ] = {
 	transforms,
-	getEditWrapperProps(
-		attributes
-	): Record< string, string | number | boolean > {
+	getEditWrapperProps( attributes ) {
 		const { width } = attributes;
 		if ( 'wide' === width || 'full' === width ) {
 			return { 'data-align': width };
 		}
-		return {};
+		return undefined;
 	},
 	edit,
 	save,
@@ -28,7 +26,6 @@ export const settings: BlockModule< TextColumnsAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< TextColumnsAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );

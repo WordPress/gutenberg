@@ -2,7 +2,7 @@ import { createBlock } from '@wordpress/blocks';
 import type { BlockType } from '@wordpress/blocks';
 import type { TextColumnsAttributes } from './types';
 
-const transforms: BlockType< TextColumnsAttributes >[ 'transforms' ] = {
+const transforms = {
 	to: [
 		{
 			type: 'block',

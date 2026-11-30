@@ -45,10 +45,10 @@ export default function separatorSave( {
 	};
 	return (
 		<Tag
-			{ ...( useBlockProps.save( {
+			{ ...useBlockProps.save( {
 				className,
 				style: styles,
-			} ) as unknown as Record< string, unknown > ) }
+			} ) }
 		/>
 	);
 }

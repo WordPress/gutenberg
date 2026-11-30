@@ -2,7 +2,7 @@ import { createBlock, cloneSanitizedBlock } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
 import type { DetailsAttributes } from './types';
 
-const transforms: BlockType< DetailsAttributes >[ 'transforms' ] = {
+const transforms = {
 	from: [
 		{
 			type: 'block',

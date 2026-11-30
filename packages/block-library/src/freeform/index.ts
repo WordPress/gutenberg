@@ -19,7 +19,6 @@ export const settings: BlockModule< FreeformAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< FreeformAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
