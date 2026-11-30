@@ -1,0 +1,40 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as UsageGuidelinesStories from './usage-guidelines.story';
+
+<Meta of={ UsageGuidelinesStories } />
+
+# CollapsibleCard usage guidelines
+
+## The header is a button
+
+`CollapsibleCard.Header` renders one large toggle button. The header's text is the button's accessible name, and `CollapsibleCard.HeaderDescription` is its accessible description (`aria-describedby`). The description is marked `aria-hidden`, so it is not part of the name and screen readers do not announce it twice.
+
+The header says what the section is, and optionally what state it is in. Everything else goes in `CollapsibleCard.Content`.
+
+### ❌ Don't
+
+-   **Put interactive elements in the header.** A button can't contain links, buttons, or inputs. This applies to `HeaderDescription` too. Calling `stopPropagation()` on a nested link stops the card from toggling, but the link is still inside a button, so assistive technologies don't expose it as a link.
+-   **Put rich content in the header.** The children of a button are [presentational](https://www.w3.org/TR/wai-aria-1.2/#button). Screen readers read them as plain text, so headings, lists, and links lose their meaning.
+-   **Write long headers.** Screen readers announce the name and the description every time focus moves to a header. A full sentence on every card in a list is a lot to listen to.
+
+### ✅ Do
+
+-   **Keep the title short.** Use a few words that identify the section.
+-   **Use `HeaderDescription` for a short status or value.** For example, an "On" badge, a count, or the current value of the main setting. Keep it static text.
+
+<Canvas of={ UsageGuidelinesStories.HeaderWithStatus } />
+
+## Put explanations and links in the content
+
+If a section needs an explanation or a "Learn more" link, put it at the start of `CollapsibleCard.Content`.
+
+<Canvas of={ UsageGuidelinesStories.IntroductionInContent } />
+
+## Choose a heading level
+
+The header is not a heading by default. In a page with a document outline, pass `role="heading"` and an `aria-level` that fits the outline. See the [With heading story](?path=/story/design-system-components-collapsiblecard--with-heading).
+
+## References
+
+-   [WAI-ARIA APG: Accordion pattern](https://www.w3.org/WAI/ARIA/apg/patterns/accordion/)
+-   [WAI-ARIA 1.2: `button` role](https://www.w3.org/TR/wai-aria-1.2/#button), including "Children Presentational: True"

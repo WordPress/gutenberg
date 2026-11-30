@@ -31,11 +31,21 @@ import type { HeaderProps } from './types';
  * `<h1>`–`<h6>` element: the trigger is a `<div>`, which a native heading
  * can't contain.
  *
- * Avoid placing interactive elements (buttons, links, inputs) inside the
- * header, since the entire area is clickable and their events will bubble
- * to trigger the collapse toggle.
+ * The trigger is a button. Its text content is the button's accessible
+ * name, and any `CollapsibleCard.HeaderDescription` is its accessible
+ * description. As a result:
  *
- * Place full-bleed media in `CollapsibleCard.Content`, not the header.
+ * - Don't place interactive elements (links, buttons, inputs) in the header.
+ *   A button can't contain them, and stopping event propagation doesn't
+ *   change that.
+ * - Don't place rich content (headings, lists, paragraphs) in the header.
+ *   Assistive technologies read a button's content as plain text.
+ * - Keep it short. Screen readers announce the name and description each
+ *   time the header receives focus.
+ *
+ * Use the header to say what the section is, and optionally its state.
+ * Place everything else, including links and full-bleed media, in
+ * `CollapsibleCard.Content`.
  */
 export const Header = forwardRef< HTMLDivElement, HeaderProps >(
 	function CollapsibleCardHeader(

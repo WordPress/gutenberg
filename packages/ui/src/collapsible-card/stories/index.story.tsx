@@ -27,7 +27,7 @@ export default meta;
 type Story = StoryObj< typeof CollapsibleCard.Root >;
 
 /**
- * A collapsible card that is open by default.
+ * A collapsible card that starts collapsed.
  */
 export const Default: Story = {
 	args: {
@@ -49,7 +49,7 @@ export const Default: Story = {
 };
 
 /**
- * A collapsible card that starts collapsed.
+ * A collapsible card that starts expanded, using `defaultOpen`.
  */
 export const InitiallyOpened: Story = {
 	// `defaultOpen` (uncontrolled) and `open` (controlled) should not be
@@ -60,11 +60,11 @@ export const InitiallyOpened: Story = {
 		defaultOpen: true,
 		children: [
 			<CollapsibleCard.Header key="header">
-				<Card.Title>Collapsed by default</Card.Title>
+				<Card.Title>Expanded by default</Card.Title>
 			</CollapsibleCard.Header>,
 			<CollapsibleCard.Content key="content">
 				<Text render={ <p /> }>
-					This content was hidden until you expanded it.
+					This content is visible until you collapse the card.
 				</Text>
 			</CollapsibleCard.Content>,
 		],
@@ -187,9 +187,11 @@ export const WithHeading: Story = {
 };
 
 /**
- * A collapsible card with a `HeaderDescription` that provides
- * supplementary information (e.g. status, summary) as an `aria-describedby`
- * relationship.
+ * A collapsible card with a `HeaderDescription` that provides a short
+ * status or summary value as an `aria-describedby` relationship. Keep the
+ * description short and free of links or other interactive elements. See
+ * the usage guidelines for what belongs in the header and what belongs in
+ * the content.
  */
 export const WithHeaderDescription: Story = {
 	argTypes: {
