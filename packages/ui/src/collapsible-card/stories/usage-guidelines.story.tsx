@@ -30,7 +30,7 @@ export const HeaderWithStatus: Story = {
 					<Stack justify="space-between" align="center">
 						<Card.Title>Comments</Card.Title>
 						<CollapsibleCard.HeaderDescription>
-							<Badge intent="stable">On</Badge>
+							<Badge>On</Badge>
 						</CollapsibleCard.HeaderDescription>
 					</Stack>
 				</CollapsibleCard.Header>
