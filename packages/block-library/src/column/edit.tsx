@@ -139,7 +139,7 @@ function ColumnEdit( props: BlockEditProps< ColumnAttributes > ) {
 			templateLock,
 			allowedBlocks,
 			renderAppender: hasChildBlocks
-				? undefined
+				? false
 				: InnerBlocks.ButtonBlockAppender,
 		}
 	);

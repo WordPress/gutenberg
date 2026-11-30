@@ -14,11 +14,13 @@ import {
 	metadata as columnMetadata,
 	settings as columnSettings,
 } from '../../column';
+import {
+	metadata as groupMetadata,
+	settings as groupSettings,
+} from '../../group';
+
 describe( 'transforms', () => {
-	beforeAll( async () => {
-		const groupModule = '../../group';
-		const { metadata: groupMetadata, settings: groupSettings } =
-			await import( groupModule );
+	beforeAll( () => {
 		registerBlockType(
 			columnsMetadata as unknown as Parameters<
 				typeof registerBlockType
@@ -35,7 +37,14 @@ describe( 'transforms', () => {
 				typeof registerBlockType
 			>[ 1 ]
 		);
-		registerBlockType( groupMetadata, groupSettings );
+		registerBlockType(
+			groupMetadata as unknown as Parameters<
+				typeof registerBlockType
+			>[ 0 ],
+			groupSettings as unknown as Parameters<
+				typeof registerBlockType
+			>[ 1 ]
+		);
 		registerBlockType( 'core/paragraph', {
 			apiVersion: 3,
 			attributes: {
@@ -43,7 +52,7 @@ describe( 'transforms', () => {
 					type: 'string',
 				},
 			},
-			save: () => null,
+			save: () => {},
 			category: 'text',
 			title: 'Paragraph',
 		} );
