@@ -228,6 +228,7 @@ function VideoEdit( {
 					<MediaControl
 						mediaId={ id }
 						mediaUrl={ src }
+						mediaType="video"
 						filename={ getFilename( src ) }
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectVideo }
