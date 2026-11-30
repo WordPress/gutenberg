@@ -66,7 +66,13 @@ const variations = [
 		name: 'group-stack',
 		title: __( 'Stack' ),
 		description: __( 'Arrange blocks vertically.' ),
-		attributes: { layout: { type: 'flex', orientation: 'vertical' } },
+		attributes: {
+			layout: {
+				type: 'flex',
+				flexWrap: 'nowrap',
+				orientation: 'vertical',
+			},
+		},
 		scope: [ 'block', 'inserter', 'transform' ],
 		isActive: [ 'layout.type', 'layout.orientation' ],
 		icon: stack,
