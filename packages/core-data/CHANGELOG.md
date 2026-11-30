@@ -16,6 +16,7 @@
 
 ### Internal
 
+-   Add the private `useGlobalStyles`, `useStyle` and `useSetting` hooks, moved from `@wordpress/editor` ([#87705](https://github.com/WordPress/gutenberg/pull/87705)).
 -   Remove the `memize` dependency ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 
