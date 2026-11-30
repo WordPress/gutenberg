@@ -133,7 +133,7 @@ export interface BlockVariation<
 	/**
 	 * An icon helping to visualize the variation.
 	 */
-	icon?: Icon;
+	icon?: BlockTypeIcon;
 	/**
 	 * Indicates whether the current variation is
 	 * the default one. Defaults to `false`.
