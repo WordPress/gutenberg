@@ -142,7 +142,7 @@ export interface BlockVariation<
 	/**
 	 * Values which override block attributes.
 	 */
-	attributes?: Attributes;
+	attributes?: Partial< Attributes >;
 	/**
 	 * Initial configuration of nested blocks.
 	 */
@@ -450,8 +450,11 @@ export type NormalizedBlockTransform<
  *
  * @see BlockType.example
  */
-export type BlockExampleInnerBlock = Partial< BlockType > &
-	Pick< BlockType, 'name' | 'attributes' > & {
+export type BlockExampleInnerBlock = Partial<
+	Omit< BlockType, 'attributes' >
+> &
+	Pick< BlockType, 'name' > & {
+		attributes?: Record< string, unknown >;
 		innerBlocks?: BlockExampleInnerBlock[];
 	};
 
@@ -730,10 +733,10 @@ export interface BlockType<
 export interface BlockDeprecation<
 	NewAttributes extends Record< string, unknown > = Record< string, unknown >,
 	OldAttributes extends Record< string, unknown > = Record< string, unknown >,
-> extends Pick<
-	BlockType< OldAttributes >,
-	'attributes' | 'save' | 'supports'
-> {
+>
+	extends
+		Pick< BlockType< OldAttributes >, 'attributes' | 'supports' >,
+		Partial< Pick< BlockType< OldAttributes >, 'save' > > {
 	/**
 	 * A function which, given the attributes and inner blocks of the
 	 * parsed block, returns true if the deprecation can handle the
@@ -1139,14 +1142,14 @@ export interface SpacingProps {
 	 *
 	 * (default) false
 	 */
-	margin: boolean | CSSDirection[];
+	margin: boolean | CSSDirection[] | AxialDirection[];
 
 	/**
 	 * Enable padding control UI for all or specified element directions.
 	 *
 	 * (default) false
 	 */
-	padding: boolean | CSSDirection[];
+	padding: boolean | CSSDirection[] | AxialDirection[];
 
 	/**
 	 * Whether to skip the serialization to HTML markup.
