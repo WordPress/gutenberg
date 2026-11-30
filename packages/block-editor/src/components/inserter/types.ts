@@ -129,27 +129,6 @@ export interface PatternsPaging {
 
 export type PatternsScrollContainerRef = RefObject< HTMLElement | null >;
 
-/**
- * A category the inserter tabs and navigation list.
- */
-export interface InserterTabCategory {
-	name: string;
-	label?: ReactNode;
-}
-
-export interface CategoryTabsProps< T extends InserterTabCategory > {
-	categories: T[];
-	selectedCategory?: T | null;
-	onSelectCategory: ( category: T | undefined ) => void;
-	children?: ReactNode;
-}
-
-export interface MobileTabNavigationProps< T extends InserterTabCategory > {
-	categories: T[];
-	children: ( category: T ) => ReactNode;
-	screenClassName?: string;
-}
-
 export interface BlockPatternsTabProps {
 	onSelectCategory: ( category: PatternCategory | undefined ) => void;
 	selectedCategory?: PatternCategory | null;
@@ -230,6 +209,11 @@ export interface InserterMenuProps {
 	showMostUsedBlocks?: boolean;
 	__experimentalFilterValue?: string;
 	shouldFocusBlock?: boolean;
+	/**
+	 * No longer called. It let the editor make room for the panel that a
+	 * pattern category used to open beside the inserter, and the Patterns
+	 * tab is a single panel now.
+	 */
 	onPatternCategorySelection?: () => void;
 	onClose?: () => void;
 	__experimentalInitialTab?: string;

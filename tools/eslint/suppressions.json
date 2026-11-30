@@ -417,11 +417,6 @@
 			"count": 2
 		}
 	},
-	"packages/block-editor/src/components/inserter/category-tabs/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/block-editor/src/components/inserter/media-tab/media-grid.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -430,11 +425,6 @@
 	"packages/block-editor/src/components/inserter/media-tab/media-panel.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
-		}
-	},
-	"packages/block-editor/src/components/inserter/mobile-tab-navigation.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 6
 		}
 	},
 	"packages/block-editor/src/components/inspector-controls-tabs/index.tsx": {
