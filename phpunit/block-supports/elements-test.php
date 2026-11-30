@@ -453,6 +453,26 @@ class WP_Block_Supports_Elements_Test extends WP_UnitTestCase {
 					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h5\{font-size:1rem;\}' .
 					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h6\{font-size:0.875rem;\}$/',
 			),
+			'element transform styles are not applied'   => array(
+				'color_settings'  => array(
+					'button'  => true,
+					'link'    => true,
+					'heading' => true,
+				),
+				'elements_styles' => array(
+					'button'  => array( 'transform' => array( 'rotate' => '10deg' ) ),
+					'link'    => array(
+						'color'     => $color_styles,
+						'transform' => array( 'rotate' => '10deg' ),
+						':hover'    => array( 'transform' => array( 'rotate' => '20deg' ) ),
+					),
+					'heading' => array( 'transform' => array( 'rotate' => '10deg' ) ),
+					'h1'      => array( 'transform' => array( 'rotate' => '10deg' ) ),
+					'h2'      => array( 'transform' => array( 'translate' => array( 'x' => '10px' ) ) ),
+					'h3'      => array( 'transform' => array( 'scale' => 2 ) ),
+				),
+				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\)' . $color_css_rules . '$/',
+			),
 		);
 	}
 

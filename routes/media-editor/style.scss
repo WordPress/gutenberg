@@ -16,13 +16,12 @@
 	overflow: hidden;
 	background-color: var(--wpds-color-background-surface-neutral-strong);
 
-	// The page has no footer under the editor, so the body would otherwise
-	// run to the bottom edge. Scoped to the route: the modal has its own
-	// footer supplying this gap.
-	.media-editor__body {
-		margin-bottom: 0;
-
-		@include break-small() {
+	// The page has no footer under the editor, so the canvas would otherwise
+	// run to the bottom edge. Set on the canvas column rather than the body,
+	// so the sidebar still runs to the bottom of the page. Scoped to the
+	// route: the modal has its own footer supplying this gap.
+	@include break-small() {
+		.media-editor__content {
 			margin-bottom: $grid-unit-30;
 		}
 	}
@@ -78,6 +77,29 @@
 // rather than pushing the file details out of the header.
 .media-editor-route nav:has(h1) {
 	min-width: 0;
+}
+
+// From `small` up, center the title between History and the header actions,
+// as in the block editor's header.
+.media-editor-route__title {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+
+	@include break-small() {
+		flex: 1;
+		justify-content: center;
+	}
+}
+
+// Lets the header's start cluster grow, so the title has room to center.
+// `Page` has no class for the cluster, so it's selected by its child. If
+// `Page` changes how it renders `breadcrumbs`, the title falls back to the
+// start. A start or center slot on `Page` would replace this.
+.media-editor-route :has(> .media-editor-route__title) {
+	@include break-small() {
+		flex: 1;
+	}
 }
 
 // File type and size beside the title. Hidden below `small`, where the header

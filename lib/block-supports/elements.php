@@ -43,6 +43,28 @@ function gutenberg_has_element_styles( $styles ) {
 }
 
 /**
+ * Removes transform styles from an element style object and its pseudo
+ * selector styles, as transforms are for blocks only.
+ *
+ * @param mixed $element_style Element style object.
+ * @return mixed Element style object without transform styles.
+ */
+function gutenberg_remove_element_transform_styles( $element_style ) {
+	if ( ! is_array( $element_style ) ) {
+		return $element_style;
+	}
+
+	unset( $element_style['transform'] );
+	foreach ( $element_style as $key => $value ) {
+		if ( is_string( $key ) && str_starts_with( $key, ':' ) && is_array( $value ) ) {
+			unset( $element_style[ $key ]['transform'] );
+		}
+	}
+
+	return $element_style;
+}
+
+/**
  * Determines whether an elements class name should be added to the block.
  *
  * @param array $block   Block object.
@@ -84,7 +106,7 @@ function gutenberg_should_add_elements_class_name( $block, $options ) {
 		foreach ( $group['elements'] as $element_name ) {
 			if (
 				isset( $elements_style_attributes[ $element_name ] ) &&
-				gutenberg_has_element_styles( $elements_style_attributes[ $element_name ] )
+				gutenberg_has_element_styles( gutenberg_remove_element_transform_styles( $elements_style_attributes[ $element_name ] ) )
 			) {
 				return true;
 			}
@@ -131,6 +153,10 @@ function gutenberg_render_elements_support_styles( $parsed_block ) {
 
 	if ( ! $element_block_styles ) {
 		return $parsed_block;
+	}
+
+	if ( is_array( $element_block_styles ) ) {
+		$element_block_styles = array_map( 'gutenberg_remove_element_transform_styles', $element_block_styles );
 	}
 
 	$skip_link_color_serialization         = wp_should_skip_block_supports_serialization( $block_type, 'color', 'link' );
