@@ -26,6 +26,13 @@ function DetailsEdit( { attributes, setAttributes, clientId } ) {
 		allowedBlocks,
 	} );
 	const [ isOpen, setIsOpen ] = useState( showContent );
+	// Open or close the block when "Open by default" changes, such as from the
+	// settings or on undo. Clicking the summary still toggles it freely.
+	const [ prevShowContent, setPrevShowContent ] = useState( showContent );
+	if ( showContent !== prevShowContent ) {
+		setPrevShowContent( showContent );
+		setIsOpen( showContent );
+	}
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	// Check if the inner blocks are selected.
