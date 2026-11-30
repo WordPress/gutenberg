@@ -168,4 +168,37 @@ describe( 'TransformAwareResizable', () => {
 			Math.abs( handle.x + handle.width / 2 - end.clientX )
 		).toBeLessThanOrEqual( 2 );
 	} );
+
+	it( 'maps the pointer into the box axes when the handle cannot follow', async () => {
+		// Turned 180deg inside a growing parent, the handle stays put.
+		const { container, onResizeStop } = await renderBox( {
+			rotate: '180deg',
+		} );
+		const handle = getBottomHandle( container );
+		const rect = handle.getBoundingClientRect();
+		const start = {
+			clientX: rect.x + rect.width / 2,
+			clientY: rect.y + rect.height / 2,
+		};
+		handle.dispatchEvent(
+			new MouseEvent( 'mousedown', { ...start, bubbles: true } )
+		);
+		await nextFrame();
+		for ( let move = 1; move <= 4; move++ ) {
+			window.dispatchEvent(
+				new MouseEvent( 'mousemove', {
+					clientX: start.clientX,
+					clientY: start.clientY - 10 * move,
+				} )
+			);
+			await nextFrame();
+			await nextFrame();
+		}
+		for ( let frame = 0; frame < 30; frame++ ) {
+			await nextFrame();
+		}
+		window.dispatchEvent( new MouseEvent( 'mouseup' ) );
+		expect( onResizeStop ).toHaveBeenCalledTimes( 1 );
+		expect( onResizeStop.mock.calls[ 0 ][ 3 ].height ).toBeCloseTo( 40, 0 );
+	} );
 } );
