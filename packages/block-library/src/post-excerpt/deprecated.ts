@@ -1,6 +1,8 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { PostExcerptAttributes } from './types';
 
-const v1 = {
+const v1: BlockDeprecation< PostExcerptAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -63,12 +65,12 @@ const v1 = {
 				style: true,
 			},
 		},
-	},
+	} as BlockSupports,
 	save() {
 		return null;
 	},
 	migrate: migrateTextAlign,
-	isEligible( attributes ) {
+	isEligible( attributes: PostExcerptAttributes ) {
 		return (
 			!! attributes.textAlign ||
 			!! attributes.className?.match(

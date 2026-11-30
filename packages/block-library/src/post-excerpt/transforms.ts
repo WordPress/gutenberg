@@ -1,6 +1,6 @@
-import { createBlock } from '@wordpress/blocks';
+import { createBlock, type BlockConfiguration } from '@wordpress/blocks';
 
-const transforms = {
+const transforms: BlockConfiguration[ 'transforms' ] = {
 	from: [
 		{
 			type: 'block',

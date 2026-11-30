@@ -1,3 +1,5 @@
+import type { ComponentProps, SyntheticEvent } from 'react';
+import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import {
 	Placeholder,
@@ -41,6 +43,12 @@ import {
 	DEFAULT_EXCERPT_LENGTH,
 } from './constants';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type {
+	LatestPostRecord,
+	LatestPostsAttributes,
+	LatestPostsCategory,
+	LatestPostsLayout,
+} from './types';
 
 /**
  * Module Constants
@@ -78,8 +86,8 @@ const imageAlignmentOptions = [
 	},
 ];
 
-function getFeaturedImageDetails( post, size ) {
-	const image = post._embedded?.[ 'wp:featuredmedia' ]?.[ '0' ];
+function getFeaturedImageDetails( post: LatestPostRecord, size: string ) {
+	const image = post._embedded?.[ 'wp:featuredmedia' ]?.[ 0 ];
 
 	return {
 		url:
@@ -89,13 +97,27 @@ function getFeaturedImageDetails( post, size ) {
 	};
 }
 
-function getCurrentAuthor( post ) {
+function getCurrentAuthor( post: LatestPostRecord ) {
 	return post._embedded?.author?.[ 0 ];
 }
 
-function Controls( { attributes, setAttributes } ) {
+type QueryControlsProps = ComponentProps< typeof QueryControls >;
+type QueryCategory = NonNullable<
+	Extract<
+		QueryControlsProps,
+		{ selectedCategories?: unknown }
+	>[ 'selectedCategories' ]
+>[ number ];
+
+function Controls( {
+	attributes,
+	setAttributes,
+}: {
+	attributes: LatestPostsAttributes;
+	setAttributes: ( attrs: Partial< LatestPostsAttributes > ) => void;
+} ) {
 	const {
-		postsToShow,
+		postsToShow = 5,
 		order,
 		orderBy,
 		categories,
@@ -105,9 +127,9 @@ function Controls( { attributes, setAttributes } ) {
 		displayPostContent,
 		displayPostDate,
 		displayAuthor,
-		excerptLength,
+		excerptLength = DEFAULT_EXCERPT_LENGTH,
 		featuredImageAlign,
-		featuredImageSizeSlug,
+		featuredImageSizeSlug = 'thumbnail',
 		featuredImageSizeWidth,
 		featuredImageSizeHeight,
 		addLinkToFeaturedImage,
@@ -122,21 +144,24 @@ function Controls( { attributes, setAttributes } ) {
 		( select ) => {
 			const { getEntityRecords, getUsers } = select( coreStore );
 			const settings = select( blockEditorStore ).getSettings();
+			const imageDimensions = settings.imageDimensions as
+				| Record< string, { width?: number; height?: number } >
+				| undefined;
 
 			return {
 				defaultImageWidth:
-					settings.imageDimensions?.[ featuredImageSizeSlug ]
-						?.width ?? 0,
+					imageDimensions?.[ featuredImageSizeSlug ]?.width ?? 0,
 				defaultImageHeight:
-					settings.imageDimensions?.[ featuredImageSizeSlug ]
-						?.height ?? 0,
-				imageSizes: settings.imageSizes,
+					imageDimensions?.[ featuredImageSizeSlug ]?.height ?? 0,
+				imageSizes: settings.imageSizes as
+					{ name: string; slug: string }[] | undefined,
 				categoriesList: getEntityRecords(
 					'taxonomy',
 					'category',
 					CATEGORIES_LIST_QUERY
-				),
-				authorList: getUsers( USERS_LIST_QUERY ),
+				) as QueryCategory[] | null,
+				authorList: getUsers( USERS_LIST_QUERY ) as
+					{ id: number; name: string }[] | null,
 			};
 		},
 		[ featuredImageSizeSlug ]
@@ -144,18 +169,23 @@ function Controls( { attributes, setAttributes } ) {
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const imageSizeOptions = imageSizes
+	const imageSizeOptions = ( imageSizes ?? [] )
 		.filter( ( { slug } ) => slug !== 'full' )
 		.map( ( { name, slug } ) => ( {
 			value: slug,
 			label: name,
 		} ) );
 	const categorySuggestions =
-		categoriesList?.reduce( ( accumulator, category ) => {
-			accumulator[ category.name ] = category;
-			return accumulator;
-		}, {} ) ?? {};
-	const selectCategories = ( tokens ) => {
+		categoriesList?.reduce< Record< string, QueryCategory > >(
+			( accumulator, category ) => {
+				accumulator[ category.name ] = category;
+				return accumulator;
+			},
+			{}
+		) ?? {};
+	const selectCategories = (
+		tokens: ( string | { id?: number; value?: string } )[]
+	) => {
 		const hasNoSuggestion = tokens.some(
 			( token ) =>
 				typeof token === 'string' && ! categorySuggestions[ token ]
@@ -172,10 +202,12 @@ function Controls( { attributes, setAttributes } ) {
 		} );
 		// We do nothing if the category is not selected
 		// from suggestions.
-		if ( allCategories.includes( null ) ) {
-			return false;
+		if ( allCategories.includes( null as unknown as QueryCategory ) ) {
+			return;
 		}
-		setAttributes( { categories: allCategories } );
+		setAttributes( {
+			categories: allCategories as LatestPostsCategory[],
+		} );
 	};
 
 	return (
@@ -355,7 +387,8 @@ function Controls( { attributes, setAttributes } ) {
 						>
 							<ImageSizeControl
 								onChange={ ( value ) => {
-									const newAttrs = {};
+									const newAttrs: Partial< LatestPostsAttributes > =
+										{};
 									if ( value.hasOwnProperty( 'width' ) ) {
 										newAttrs.featuredImageSizeWidth =
 											value.width;
@@ -367,8 +400,8 @@ function Controls( { attributes, setAttributes } ) {
 									setAttributes( newAttrs );
 								} }
 								slug={ featuredImageSizeSlug }
-								width={ featuredImageSizeWidth }
-								height={ featuredImageSizeHeight }
+								width={ featuredImageSizeWidth ?? undefined }
+								height={ featuredImageSizeHeight ?? undefined }
 								imageWidth={ defaultImageWidth }
 								imageHeight={ defaultImageHeight }
 								imageSizeOptions={ imageSizeOptions }
@@ -402,7 +435,7 @@ function Controls( { attributes, setAttributes } ) {
 									setAttributes( {
 										featuredImageAlign:
 											value !== 'none'
-												? value
+												? String( value )
 												: undefined,
 									} )
 								}
@@ -463,7 +496,7 @@ function Controls( { attributes, setAttributes } ) {
 						order !== 'desc' ||
 						orderBy !== 'date' ||
 						postsToShow !== 5 ||
-						categories?.length > 0 ||
+						( categories?.length ?? 0 ) > 0 ||
 						!! selectedAuthor
 					}
 					label={ __( 'Sort and filter' ) }
@@ -479,7 +512,8 @@ function Controls( { attributes, setAttributes } ) {
 					isShownByDefault
 				>
 					<QueryControls
-						{ ...{ order, orderBy } }
+						order={ order as QueryControlsProps[ 'order' ] }
+						orderBy={ orderBy as QueryControlsProps[ 'orderBy' ] }
 						numberOfItems={ postsToShow }
 						onOrderChange={ ( value ) =>
 							setAttributes( { order: value } )
@@ -492,7 +526,9 @@ function Controls( { attributes, setAttributes } ) {
 						}
 						categorySuggestions={ categorySuggestions }
 						onCategoryChange={ selectCategories }
-						selectedCategories={ categories }
+						selectedCategories={
+							categories as QueryCategory[] | undefined
+						}
 						onAuthorChange={ ( value ) =>
 							setAttributes( {
 								selectedAuthor:
@@ -512,11 +548,13 @@ export default function LatestPostsEdit( {
 	attributes,
 	setAttributes,
 	__unstableLayoutClassNames,
+}: BlockEditProps< LatestPostsAttributes > & {
+	__unstableLayoutClassNames?: string;
 } ) {
 	const instanceId = useInstanceId( LatestPostsEdit );
 
 	const {
-		postsToShow,
+		postsToShow = 5,
 		order,
 		orderBy,
 		categories,
@@ -529,9 +567,9 @@ export default function LatestPostsEdit( {
 		layout,
 		postLayout,
 		columns,
-		excerptLength,
+		excerptLength = DEFAULT_EXCERPT_LENGTH,
 		featuredImageAlign,
-		featuredImageSizeSlug,
+		featuredImageSizeSlug = 'thumbnail',
 		featuredImageSizeWidth,
 		featuredImageSizeHeight,
 		addLinkToFeaturedImage,
@@ -565,7 +603,7 @@ export default function LatestPostsEdit( {
 					'postType',
 					'post',
 					latestPostsQuery
-				),
+				) as LatestPostRecord[] | null,
 			};
 		},
 		[ postsToShow, order, orderBy, categories, selectedAuthor ]
@@ -573,7 +611,7 @@ export default function LatestPostsEdit( {
 
 	// If a user clicks to a link prevent redirection and show a warning.
 	const { createWarningNotice } = useDispatch( noticeStore );
-	const showRedirectionPreventedNotice = ( event ) => {
+	const showRedirectionPreventedNotice = ( event: SyntheticEvent ) => {
 		event.preventDefault();
 		createWarningNotice( __( 'Links are disabled in the editor.' ), {
 			id: `block-library/core/latest-posts/redirection-prevented/${ instanceId }`,
@@ -625,7 +663,7 @@ export default function LatestPostsEdit( {
 			? latestPosts.slice( 0, postsToShow )
 			: latestPosts;
 
-	const setDisplayLayout = ( newDisplayLayout ) =>
+	const setDisplayLayout = ( newDisplayLayout: LatestPostsLayout ) =>
 		setAttributes( {
 			layout: { ...layout, ...newDisplayLayout },
 			postLayout: undefined,
@@ -687,8 +725,8 @@ export default function LatestPostsEdit( {
 							src={ imageSourceUrl }
 							alt={ featuredImageAlt }
 							style={ {
-								maxWidth: featuredImageSizeWidth,
-								maxHeight: featuredImageSizeHeight,
+								maxWidth: featuredImageSizeWidth ?? undefined,
+								maxHeight: featuredImageSizeHeight ?? undefined,
 							} }
 						/>
 					);

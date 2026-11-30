@@ -3,6 +3,7 @@ import { __experimentalUseCustomUnits as useCustomUnits } from '@wordpress/compo
 import {
 	privateApis as blockEditorPrivateApis,
 	useSettings,
+	type BlockStyleState,
 } from '@wordpress/block-editor';
 import {
 	getActiveDimensionValue,
@@ -10,6 +11,7 @@ import {
 	getStyleStateKey,
 } from '../utils/style-state';
 import { unlock } from '../lock-unlock';
+import type { AttachmentMedia, PostFeaturedImageAttributes } from './types';
 
 const { DimensionsTool } = unlock( blockEditorPrivateApis );
 
@@ -40,13 +42,22 @@ const scaleOptions = [
 	},
 ];
 
+interface DimensionControlsProps {
+	clientId: string;
+	attributes: PostFeaturedImageAttributes;
+	setAttributes: ( attrs: Partial< PostFeaturedImageAttributes > ) => void;
+	media?: AttachmentMedia;
+	selectedStyleState?: BlockStyleState;
+	hasSelectedStyleState?: boolean;
+}
+
 const DimensionControls = ( {
 	clientId,
 	attributes,
 	setAttributes,
 	selectedStyleState,
 	hasSelectedStyleState = false,
-} ) => {
+}: DimensionControlsProps ) => {
 	const { style } = attributes;
 	const selectedStyleStateKey = getStyleStateKey( selectedStyleState );
 	const activeAspectRatio = getActiveDimensionValue( {
@@ -77,10 +88,18 @@ const DimensionControls = ( {
 
 	const [ availableUnits ] = useSettings( 'spacing.units' );
 	const units = useCustomUnits( {
-		availableUnits: availableUnits || [ 'px', '%', 'vw', 'em', 'rem' ],
+		availableUnits: ( availableUnits as string[] | undefined ) || [
+			'px',
+			'%',
+			'vw',
+			'em',
+			'rem',
+		],
 	} );
 
-	const setDimensionAttributes = ( nextDimensions ) => {
+	const setDimensionAttributes = (
+		nextDimensions: Record< string, string | undefined >
+	) => {
 		const nextImageDimensions = {
 			...nextDimensions,
 			width:

@@ -1,4 +1,17 @@
+import type {
+	BlockAttribute,
+	BlockDeprecation,
+	BlockSupports,
+} from '@wordpress/blocks';
 import metadata from './block.json';
+import type { LatestPostsAttributes, LatestPostsCategory } from './types';
+
+interface LegacyLatestPostsAttributes extends Omit<
+	LatestPostsAttributes,
+	'categories'
+> {
+	categories?: LatestPostsCategory[] | string;
+}
 
 const currentSupports = {
 	anchor: true,
@@ -52,7 +65,7 @@ const currentSupports = {
 	interactivity: {
 		clientNavigation: true,
 	},
-};
+} as BlockSupports;
 
 const legacyLayoutAttributes = {
 	postLayout: {
@@ -65,12 +78,14 @@ const legacyLayoutAttributes = {
 	},
 };
 
-const migrateCategories = ( oldAttributes ) => {
+const migrateCategories = (
+	oldAttributes: LegacyLatestPostsAttributes
+): LatestPostsAttributes => {
 	if (
 		! oldAttributes.categories ||
 		'string' !== typeof oldAttributes.categories
 	) {
-		return oldAttributes;
+		return oldAttributes as LatestPostsAttributes;
 	}
 
 	// This needs the full category object, not just the ID.
@@ -80,7 +95,9 @@ const migrateCategories = ( oldAttributes ) => {
 	};
 };
 
-const migratePostLayout = ( oldAttributes ) => {
+const migratePostLayout = (
+	oldAttributes: LatestPostsAttributes
+): LatestPostsAttributes => {
 	const { postLayout, columns, ...attributesWithoutLegacyLayout } =
 		oldAttributes;
 
@@ -92,15 +109,20 @@ const migratePostLayout = ( oldAttributes ) => {
 		...attributesWithoutLegacyLayout,
 		layout: {
 			type: postLayout === 'grid' ? 'grid' : 'default',
-			...( postLayout === 'grid' && columns && { columnCount: columns } ),
+			...( postLayout === 'grid' && columns
+				? { columnCount: columns }
+				: {} ),
 		},
 	};
 };
 
-export default [
+const deprecated: BlockDeprecation<
+	LatestPostsAttributes,
+	LegacyLatestPostsAttributes
+>[] = [
 	{
 		attributes: {
-			...metadata.attributes,
+			...( metadata.attributes as Record< string, BlockAttribute > ),
 			...legacyLayoutAttributes,
 			categories: {
 				type: [ 'array', 'string' ],
@@ -109,12 +131,12 @@ export default [
 		supports: currentSupports,
 		migrate: ( oldAttributes ) =>
 			migratePostLayout( migrateCategories( oldAttributes ) ),
-		isEligible: ( { postLayout } ) => postLayout,
+		isEligible: ( { postLayout } ) => !! postLayout,
 		save: () => null,
 	},
 	{
 		attributes: {
-			...metadata.attributes,
+			...( metadata.attributes as Record< string, BlockAttribute > ),
 			categories: {
 				type: 'string',
 			},
@@ -125,7 +147,9 @@ export default [
 		},
 		migrate: migrateCategories,
 		isEligible: ( { categories } ) =>
-			categories && 'string' === typeof categories,
+			!! categories && 'string' === typeof categories,
 		save: () => null,
 	},
 ];
+
+export default deprecated;

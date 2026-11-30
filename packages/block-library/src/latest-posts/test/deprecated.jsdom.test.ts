@@ -26,11 +26,14 @@ describe( 'Latest Posts deprecations', () => {
 	} );
 
 	it( 'migrates legacy grid layout attributes to layout support attributes', () => {
-		const migratedAttributes = deprecated[ 0 ].migrate( {
-			postLayout: 'grid',
-			columns: 4,
-			postsToShow: 3,
-		} );
+		const migratedAttributes = deprecated[ 0 ].migrate!(
+			{
+				postLayout: 'grid',
+				columns: 4,
+				postsToShow: 3,
+			},
+			[]
+		);
 
 		expect( migratedAttributes ).toEqual( {
 			layout: {
@@ -42,11 +45,14 @@ describe( 'Latest Posts deprecations', () => {
 	} );
 
 	it( 'migrates legacy grid layout attributes using the legacy columns default', () => {
-		const migratedAttributes = deprecated[ 0 ].migrate( {
-			postLayout: 'grid',
-			columns: deprecated[ 0 ].attributes.columns.default,
-			postsToShow: 3,
-		} );
+		const migratedAttributes = deprecated[ 0 ].migrate!(
+			{
+				postLayout: 'grid',
+				columns: deprecated[ 0 ].attributes!.columns!.default as number,
+				postsToShow: 3,
+			},
+			[]
+		);
 
 		expect( migratedAttributes ).toEqual( {
 			layout: {
@@ -130,11 +136,14 @@ describe( 'Latest Posts deprecations', () => {
 	} );
 
 	it( 'preserves the legacy categories migration while migrating layout', () => {
-		const migratedAttributes = deprecated[ 0 ].migrate( {
-			categories: '7',
-			postLayout: 'grid',
-			columns: 2,
-		} );
+		const migratedAttributes = deprecated[ 0 ].migrate!(
+			{
+				categories: '7',
+				postLayout: 'grid',
+				columns: 2,
+			},
+			[]
+		);
 
 		expect( migratedAttributes ).toEqual( {
 			categories: [ { id: 7 } ],

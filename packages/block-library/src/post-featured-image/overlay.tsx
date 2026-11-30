@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import clsx from 'clsx';
 import {
 	withColors,
@@ -7,13 +8,26 @@ import {
 } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
 import { dimRatioToClass } from './utils';
+import type { OverlayColorValue, PostFeaturedImageAttributes } from './types';
 
-const Overlay = ( { attributes, overlayColor } ) => {
+interface OverlayProps {
+	attributes: PostFeaturedImageAttributes;
+	setAttributes?: ( attrs: Partial< PostFeaturedImageAttributes > ) => void;
+	clientId?: string;
+}
+
+interface OverlayInnerProps extends OverlayProps {
+	overlayColor: OverlayColorValue;
+}
+
+const Overlay = ( { attributes, overlayColor }: OverlayInnerProps ) => {
 	const { dimRatio } = attributes;
 	const { gradientClass, gradientValue } = __experimentalUseGradient();
 	const colorGradientSettings = useMultipleOriginColorsAndGradients();
 
-	const borderProps = useBorderProps( attributes );
+	const borderProps = useBorderProps(
+		attributes as Parameters< typeof useBorderProps >[ 0 ]
+	);
 	const overlayStyles = {
 		backgroundColor: overlayColor.color,
 		backgroundImage: gradientValue,
@@ -31,10 +45,14 @@ const Overlay = ( { attributes, overlayColor } ) => {
 				'wp-block-post-featured-image__overlay',
 				dimRatioToClass( dimRatio ),
 				{
-					[ overlayColor.class ]: overlayColor.class,
+					...( overlayColor.class
+						? { [ overlayColor.class ]: overlayColor.class }
+						: {} ),
 					'has-background-dim': dimRatio !== undefined,
 					'has-background-gradient': gradientValue,
-					[ gradientClass ]: gradientClass,
+					...( gradientClass
+						? { [ gradientClass ]: gradientClass }
+						: {} ),
 				},
 				borderProps.className
 			) }
@@ -45,4 +63,4 @@ const Overlay = ( { attributes, overlayColor } ) => {
 
 export default compose( [
 	withColors( { overlayColor: 'background-color' } ),
-] )( Overlay );
+] )( Overlay ) as ComponentType< OverlayProps >;
