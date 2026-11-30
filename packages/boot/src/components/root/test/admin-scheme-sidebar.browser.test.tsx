@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { getAdminThemeColors } from '@wordpress/admin-ui';
 import { ThemeProvider } from '@wordpress/theme';
@@ -53,9 +53,13 @@ describe( 'admin color scheme sidebar', () => {
 		'keeps a white label on the brand fill in the %s scheme',
 		async ( scheme ) => {
 			document.body.className = `admin-color-${ scheme }`;
+			const onColorWarnings = vi.fn();
 
 			const view = await render(
-				<ThemeProvider color={ getAdminThemeColors() }>
+				<ThemeProvider
+					color={ getAdminThemeColors() }
+					onColorWarnings={ onColorWarnings }
+				>
 					<div
 						style={ {
 							color: 'var(--wpds-color-foreground-interactive-brand-strong)',
@@ -76,6 +80,8 @@ describe( 'admin color scheme sidebar', () => {
 			label.slice( 0, 3 ).forEach( ( channel ) => {
 				expect( channel ).toBeGreaterThanOrEqual( 230 );
 			} );
+			// The label meets its contrast targets on the fill and its active state.
+			expect( onColorWarnings ).toHaveBeenCalledWith( [] );
 		}
 	);
 } );
