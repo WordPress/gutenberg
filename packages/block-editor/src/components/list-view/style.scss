@@ -698,6 +698,12 @@ svg {
 			transition: flex-basis 0.16s cubic-bezier(0.4, 0, 1, 1);
 			@include reduce-motion("transition");
 
+			// The line stays with the + while the button grows and shrinks.
+			&::before,
+			&::after {
+				left: #{$icon-size * 0.5 - $grid-unit-30};
+			}
+
 			// The outline shows focus instead.
 			&:focus {
 				box-shadow: none;
@@ -713,12 +719,6 @@ svg {
 				flex-basis: 100%;
 				transition: flex-basis 0.24s cubic-bezier(0.2, 0, 0, 1);
 				@include reduce-motion("transition");
-
-				// The line stays with the + as the button grows.
-				&::before,
-				&::after {
-					left: #{$icon-size * 0.5 - $grid-unit-30};
-				}
 
 				// The line turns across to the outline, not into it.
 				&::after {
