@@ -1,7 +1,23 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import fallbacks from '../../prebuilt/js/design-token-fallbacks.mjs';
 import { DEFAULT_SEED_COLORS } from '../color-ramps';
-import { shadowTokensCSS, getShadowScale } from '../shadow';
+import { SHADOW_LEVELS, shadowTokensCSS, getShadowScale } from '../shadow';
+
+type SourceLayer = {
+	color: { components: number[]; alpha: number };
+	offsetX: { value: number };
+	offsetY: { value: number };
+	blur: { value: number };
+	spread: { value: number };
+};
+
+const shadowSource: Record< string, { $value?: SourceLayer[] } > = JSON.parse(
+	readFileSync(
+		new URL( '../../tokens/shadow.json', import.meta.url ),
+		'utf8'
+	)
+)[ 'wpds-shadow' ];
 
 /**
  * The token build shortens hex colors where it can (`#ffffff00` → `#fff0`),
@@ -17,6 +33,42 @@ const expandHex = ( value: string ) =>
 	);
 
 describe( 'shadow', () => {
+	it( 'uses the same layers as the token source', () => {
+		const sourceLevels = Object.fromEntries(
+			Object.entries( shadowSource ).flatMap( ( [ level, token ] ) =>
+				token.$value
+					? [
+							[
+								level,
+								token.$value.map( ( layer ) => ( {
+									// The runtime only writes black layers with no x offset or spread.
+									color: layer.color.components,
+									offsetX: layer.offsetX.value,
+									spread: layer.spread.value,
+									offsetY: layer.offsetY.value,
+									blur: layer.blur.value,
+									opacity: layer.color.alpha,
+								} ) ),
+							],
+						]
+					: []
+			)
+		);
+		const runtimeLevels = Object.fromEntries(
+			Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
+				level,
+				layers.map( ( layer ) => ( {
+					color: [ 0, 0, 0 ],
+					offsetX: 0,
+					spread: 0,
+					...layer,
+				} ) ),
+			] )
+		);
+
+		expect( runtimeLevels ).toEqual( sourceLevels );
+	} );
+
 	it( 'matches the static shadow tokens for the default background', () => {
 		const staticShadowTokens = Object.entries( fallbacks )
 			.filter( ( [ name ] ) => name.startsWith( '--wpds-shadow-' ) )
