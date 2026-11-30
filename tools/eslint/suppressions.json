@@ -9492,12 +9492,12 @@
 			"count": 1
 		}
 	},
-	"routes/styles/canvas.tsx": {
+	"routes/styles/editor-canvas.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		}
 	},
-	"routes/styles/stage.tsx": {
+	"routes/styles/editor-stage.tsx": {
 		"@wordpress/no-non-module-stylesheet-imports": {
 			"count": 1
 		},
