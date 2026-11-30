@@ -7,6 +7,7 @@ import {
 	Menu,
 } from '@wordpress/ui';
 import type { NormalizedFilter, View } from '../../types';
+import { cx } from '../../utils/class-names';
 
 interface AddFilterProps {
 	filters: NormalizedFilter[];
@@ -75,7 +76,7 @@ function AddFilter(
 					<Button
 						accessibleWhenDisabled
 						size="compact"
-						className="dataviews-filters-button"
+						className={ cx( 'dataviews-filters-button' ) }
 						variant="tertiary"
 						ref={ ref }
 					/>

@@ -1,14 +1,14 @@
 .dataviews-validated-control {
 	// For components based on InputBase
 	&:has(:is(input, select):invalid[data-validity-visible]) {
-		.components-input-control__backdrop {
+		:global(.components-input-control__backdrop) {
 			--focus-color: var(--wpds-color-stroke-interactive-error);
 			border-color: var(--wpds-color-stroke-interactive-error);
 		}
 	}
 
 	// For ComboboxControl
-	.components-combobox-control__suggestions-container {
+	:global(.components-combobox-control__suggestions-container) {
 		&:has(input:invalid[data-validity-visible]) {
 			&:not(:has([aria-expanded="true"])) {
 				--focus-color: var(--wpds-color-stroke-interactive-error);
@@ -23,7 +23,7 @@
 
 	// For FormTokenField
 	&:has(input:invalid[data-validity-visible])
-		.components-form-token-field__input-container:not(
+		:global(.components-form-token-field__input-container):not(
 			:has([aria-expanded="true"])
 		) {
 		--focus-color: var(--wpds-color-stroke-interactive-error);

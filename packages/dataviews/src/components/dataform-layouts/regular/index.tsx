@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { useContext, useMemo } from '@wordpress/element';
 import {
 	__experimentalHeading as Heading,
@@ -14,12 +13,16 @@ import DataFormContext from '../../dataform-context';
 import { canRenderField } from '../can-render-field';
 import { DataFormLayout } from '../data-form-layout';
 import { DEFAULT_LAYOUT } from '../normalize-form';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 function Header( { title }: { title: string } ) {
 	return (
 		<Stack
 			direction="column"
-			className="dataforms-layouts-regular__header"
+			className={ cx( 'dataforms-layouts-regular__header' ) }
 			gap="lg"
 		>
 			<Stack direction="row" align="center">
@@ -79,11 +82,11 @@ export default function FormRegularField< Item >( {
 		return (
 			<Stack
 				direction="row"
-				className="dataforms-layouts-regular__field"
+				className={ cx( 'dataforms-layouts-regular__field' ) }
 				gap="sm"
 			>
 				<div
-					className={ clsx(
+					className={ cx(
 						'dataforms-layouts-regular__field-label',
 						`dataforms-layouts-regular__field-label--label-position-${ labelPosition }`
 					) }
@@ -92,7 +95,11 @@ export default function FormRegularField< Item >( {
 						{ fieldDefinition.label }
 					</BaseControl.VisualLabel>
 				</div>
-				<div className="dataforms-layouts-regular__field-control">
+				<div
+					className={ cx(
+						'dataforms-layouts-regular__field-control'
+					) }
+				>
 					{ fieldDefinition.readOnly === true ? (
 						<fieldDefinition.render
 							item={ data }
@@ -117,7 +124,7 @@ export default function FormRegularField< Item >( {
 	}
 
 	return (
-		<div className="dataforms-layouts-regular__field">
+		<div className={ cx( 'dataforms-layouts-regular__field' ) }>
 			{ fieldDefinition.readOnly === true ? (
 				<>
 					<>

@@ -1,6 +1,7 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import type { NormalizedFilter, View } from '../../types';
+import { cx } from '../../utils/class-names';
 
 interface ResetFilterProps {
 	filters: NormalizedFilter[];
@@ -30,7 +31,7 @@ export default function ResetFilter( {
 			accessibleWhenDisabled
 			size="compact"
 			variant="tertiary"
-			className="dataviews-filters__reset-button"
+			className={ cx( 'dataviews-filters__reset-button' ) }
 			onClick={ () => {
 				onChangeView( {
 					...view,

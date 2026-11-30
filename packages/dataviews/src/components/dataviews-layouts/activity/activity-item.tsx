@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { useRef, useContext, useMemo } from '@wordpress/element';
 import { useRegistry } from '@wordpress/data';
 import { useViewportMatch } from '@wordpress/compose';
@@ -7,6 +6,7 @@ import ItemActions, { PrimaryActions } from '../../dataviews-item-actions';
 import DataViewsContext from '../../dataviews-context';
 import { ItemClickWrapper } from '../utils/item-click-wrapper';
 import type { NormalizedField, ViewActivityProps } from '../../../types';
+import { cx } from '../../../utils/class-names';
 
 function ActivityItem< Item >(
 	props: ViewActivityProps< Item > & {
@@ -70,10 +70,10 @@ function ActivityItem< Item >(
 		) : null;
 
 	const renderedMediaField = (
-		<div className="dataviews-view-activity__item-type-icon">
+		<div className={ cx( 'dataviews-view-activity__item-type-icon' ) }>
 			{ mediaContent || (
 				<span
-					className="dataviews-view-activity__item-bullet"
+					className={ cx( 'dataviews-view-activity__item-bullet' ) }
 					aria-hidden="true"
 				/>
 			) }
@@ -102,7 +102,7 @@ function ActivityItem< Item >(
 			aria-setsize={
 				infiniteScrollEnabled ? paginationInfo.totalItems : undefined
 			}
-			className={ clsx(
+			className={ cx(
 				'dataviews-view-activity__item',
 				density === 'compact' && 'is-compact',
 				density === 'balanced' && 'is-balanced',
@@ -114,7 +114,7 @@ function ActivityItem< Item >(
 					direction="column"
 					gap="xs"
 					align="center"
-					className="dataviews-view-activity__item-type"
+					className={ cx( 'dataviews-view-activity__item-type' ) }
 				>
 					{ renderedMediaField }
 				</Stack>
@@ -122,7 +122,7 @@ function ActivityItem< Item >(
 					direction="column"
 					gap={ verticalGap }
 					align="flex-start"
-					className="dataviews-view-activity__item-content"
+					className={ cx( 'dataviews-view-activity__item-content' ) }
 				>
 					{ renderedTitleField && (
 						<ItemClickWrapper
@@ -130,32 +130,50 @@ function ActivityItem< Item >(
 							isItemClickable={ isItemClickable }
 							onClickItem={ onClickItem }
 							renderItemLink={ renderItemLink }
-							className="dataviews-view-activity__item-title"
+							className={ cx(
+								'dataviews-view-activity__item-title'
+							) }
 						>
 							{ renderedTitleField }
 						</ItemClickWrapper>
 					) }
 					{ showDescription && descriptionField && (
-						<div className="dataviews-view-activity__item-description">
+						<div
+							className={ cx(
+								'dataviews-view-activity__item-description'
+							) }
+						>
 							<descriptionField.render
 								item={ item }
 								field={ descriptionField }
 							/>
 						</div>
 					) }
-					<div className="dataviews-view-activity__item-fields">
+					<div
+						className={ cx(
+							'dataviews-view-activity__item-fields'
+						) }
+					>
 						{ otherFields.map( ( field ) => (
 							<div
 								key={ field.id }
-								className="dataviews-view-activity__item-field"
+								className={ cx(
+									'dataviews-view-activity__item-field'
+								) }
 							>
 								<VisuallyHidden
-									className="dataviews-view-activity__item-field-label"
+									className={ cx(
+										'dataviews-view-activity__item-field-label'
+									) }
 									render={ <span /> }
 								>
 									{ field.label }
 								</VisuallyHidden>
-								<span className="dataviews-view-activity__item-field-value">
+								<span
+									className={ cx(
+										'dataviews-view-activity__item-field-value'
+									) }
+								>
 									<field.render
 										item={ item }
 										field={ field }
@@ -179,7 +197,11 @@ function ActivityItem< Item >(
 					( isMobileViewport &&
 						// At the same time, only show the menu if there are actions to show.
 						eligibleActions.length > 0 ) ) && (
-					<div className="dataviews-view-activity__item-actions">
+					<div
+						className={ cx(
+							'dataviews-view-activity__item-actions'
+						) }
+					>
 						<ItemActions
 							item={ item }
 							actions={ eligibleActions }

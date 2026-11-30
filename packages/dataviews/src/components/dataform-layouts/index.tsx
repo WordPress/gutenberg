@@ -5,6 +5,10 @@ import FormPanelField from './panel';
 import FormCardField from './card';
 import FormRowField from './row';
 import FormDetailsField from './details';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 const FORM_FIELD_LAYOUTS = [
 	{
@@ -13,7 +17,7 @@ const FORM_FIELD_LAYOUTS = [
 		wrapper: ( { children }: { children: React.ReactNode } ) => (
 			<Stack
 				direction="column"
-				className="dataforms-layouts__wrapper"
+				className={ cx( 'dataforms-layouts__wrapper' ) }
 				gap="lg"
 			>
 				{ children }
@@ -26,7 +30,7 @@ const FORM_FIELD_LAYOUTS = [
 		wrapper: ( { children }: { children: React.ReactNode } ) => (
 			<Stack
 				direction="column"
-				className="dataforms-layouts__wrapper"
+				className={ cx( 'dataforms-layouts__wrapper' ) }
 				gap="md"
 			>
 				{ children }
@@ -39,7 +43,7 @@ const FORM_FIELD_LAYOUTS = [
 		wrapper: ( { children }: { children: React.ReactNode } ) => (
 			<Stack
 				direction="column"
-				className="dataforms-layouts__wrapper"
+				className={ cx( 'dataforms-layouts__wrapper' ) }
 				gap="xl"
 			>
 				{ children }
@@ -58,10 +62,10 @@ const FORM_FIELD_LAYOUTS = [
 		} ) => (
 			<Stack
 				direction="column"
-				className="dataforms-layouts__wrapper"
+				className={ cx( 'dataforms-layouts__wrapper' ) }
 				gap="lg"
 			>
-				<div className="dataforms-layouts-row__field">
+				<div className={ cx( 'dataforms-layouts-row__field' ) }>
 					<Stack
 						direction="row"
 						gap="lg"

@@ -3,9 +3,12 @@ import { useContext } from '@wordpress/element';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import DataViewsContext from '../dataviews-context';
-import { VIEW_LAYOUTS } from '../dataviews-layouts';
 import { useDelayedLoading } from '../../hooks/use-delayed-loading';
 import type { ViewBaseProps } from '../../types';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 type DataViewsLayoutProps = {
 	className?: string;
@@ -29,6 +32,7 @@ export default function DataViewsLayout( { className }: DataViewsLayoutProps ) {
 		isItemClickable,
 		renderItemLink,
 		defaultLayouts,
+		layouts,
 		containerRef,
 		empty = <p>{ __( 'No results' ) }</p>,
 	} = useContext( DataViewsContext );
@@ -46,7 +50,7 @@ export default function DataViewsLayout( { className }: DataViewsLayoutProps ) {
 		}
 		// If the initial data load takes more than 200ms, show the loading state.
 		return (
-			<div className="dataviews-loading">
+			<div className={ cx( 'dataviews-loading' ) }>
 				<p>
 					<WCSpinner />
 				</p>
@@ -54,12 +58,15 @@ export default function DataViewsLayout( { className }: DataViewsLayoutProps ) {
 		);
 	}
 
-	const ViewComponent = VIEW_LAYOUTS.find(
+	const ViewComponent = layouts.find(
 		( v ) => v.type === view.type && defaultLayouts[ v.type ]
 	)?.component as ComponentType< ViewBaseProps< any > >;
 
 	return (
-		<div className="dataviews-layout__container" ref={ containerRef }>
+		<div
+			className={ cx( 'dataviews-layout__container' ) }
+			ref={ containerRef }
+		>
 			<ViewComponent
 				className={ className }
 				actions={ actions }

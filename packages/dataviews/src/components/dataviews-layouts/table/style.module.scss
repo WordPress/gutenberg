@@ -123,18 +123,18 @@
 			border-bottom: 0;
 		}
 
-		.dataviews-item-actions .components-button:not(.dataviews-all-actions-button) {
+		.dataviews-item-actions :global(.components-button):not(.dataviews-all-actions-button) {
 			opacity: 0;
 		}
 
 		@media (hover: none) {
 			// Show quick-actions on devices that do not support hover.
-			.dataviews-item-actions .components-button:not(.dataviews-all-actions-button) {
+			.dataviews-item-actions :global(.components-button):not(.dataviews-all-actions-button) {
 				opacity: 1;
 			}
 		}
 
-		&.is-selected {
+		&:global(.is-selected) {
 			--dataviews-view-table-row-background: var(--wpds-color-background-interactive-brand-weak-active);
 			background-color: var(--dataviews-view-table-row-background);
 			color: var(--wpds-color-foreground-content-neutral);
@@ -147,9 +147,9 @@
 
 		// Show action buttons on hover/focus for all rows
 		&:focus-within,
-		&.is-hovered,
+		&:global(.is-hovered),
 		&:hover {
-			.dataviews-item-actions .components-button:not(.dataviews-all-actions-button) {
+			.dataviews-item-actions :global(.components-button):not(.dataviews-all-actions-button) {
 				opacity: 1;
 			}
 		}
@@ -242,7 +242,7 @@
 			}
 		}
 
-		.components-v-stack > .dataviews-view-table__cell-content-wrapper:not(:first-child) {
+		:global(.components-v-stack) > .dataviews-view-table__cell-content-wrapper:not(:first-child) {
 			min-height: 0;
 		}
 	}
@@ -276,7 +276,7 @@
 
 
 	// Density style overrides.
-	&.has-compact-density {
+	&:global(.has-compact-density) {
 		thead th:has(.dataviews-view-table-header-button) {
 			padding-inline: 0;
 		}
@@ -286,15 +286,15 @@
 		}
 	}
 
-	&.has-comfortable-density {
+	&:global(.has-comfortable-density) {
 		td,
 		th {
 			padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-md);
 		}
 	}
 
-	&.has-compact-density,
-	&.has-comfortable-density {
+	&:global(.has-compact-density),
+	&:global(.has-comfortable-density) {
 		td,
 		th {
 			&.dataviews-view-table__checkbox-column {
@@ -311,8 +311,8 @@
 		padding-inline: calc(var(--dataviews-view-table-scroll-fade-size) + var(--wpds-dimension-padding-md)) var(--wpds-dimension-padding-2xl);
 	}
 
-	&.has-compact-density tr > td.dataviews-view-table__actions-column,
-	&.has-compact-density tr > th.dataviews-view-table__actions-column {
+	&:global(.has-compact-density) tr > td.dataviews-view-table__actions-column,
+	&:global(.has-compact-density) tr > th.dataviews-view-table__actions-column {
 		padding-inline-start: calc(var(--dataviews-view-table-scroll-fade-size) + var(--wpds-dimension-padding-sm));
 	}
 
@@ -321,7 +321,7 @@
 	// to scroll to on their side. With actions, the sticky actions column
 	// covers the end instead.
 	tr::before,
-	&:not(.has-actions) tr::after {
+	&:not(:global(.has-actions)) tr::after {
 		content: "";
 		display: table-cell;
 		position: sticky;
@@ -341,7 +341,7 @@
 		z-index: 1;
 	}
 
-	&:not(.has-actions) tr::after {
+	&:not(:global(.has-actions)) tr::after {
 		--dataviews-view-table-fade-edge: var(--dataviews-view-table-fade-to-end);
 		inset-inline-end: 0;
 		width: var(--dataviews-view-table-scroll-fade-end-size);
@@ -353,7 +353,7 @@
 	// under it then fade out along with their content.
 	tbody tr > *,
 	tbody tr::before,
-	&:not(.has-actions) tbody tr::after {
+	&:not(:global(.has-actions)) tbody tr::after {
 		background-image: linear-gradient(var(--dataviews-view-table-row-stroke), var(--dataviews-view-table-row-stroke));
 		background-repeat: no-repeat;
 		background-size: 100% var(--wpds-border-width-xs);
@@ -374,15 +374,15 @@
 	// Firefox misplaces the mask of a sticky cell while scrolling, and Chrome
 	// does not paint box shadows on table cells. These rules follow the ones
 	// above, to outrank them.
-	&.has-columns-before tr::before,
-	&.has-columns-after:not(.has-actions) tr::after {
+	&:global(.has-columns-before) tr::before,
+	&:global(.has-columns-after):not(:global(.has-actions)) tr::after {
 		background-image: linear-gradient(to var(--dataviews-view-table-fade-edge), transparent calc(50% - var(--dataviews-view-table-scroll-fade-ramp) / 2), var(--dataviews-view-table-row-background) 50%);
 		background-size: auto;
 		transform: scaleX(2);
 	}
 
-	&.has-columns-after .dataviews-view-table__actions-column::before,
-	&.has-columns-after .dataviews-view-table__actions-column::after {
+	&:global(.has-columns-after) .dataviews-view-table__actions-column::before,
+	&:global(.has-columns-after) .dataviews-view-table__actions-column::after {
 		opacity: 1;
 	}
 }
@@ -423,7 +423,7 @@
 // covered too; ratios wider than ~17/9 at this height are clipped by the base
 // rule's `max-width` rather than allowed to crowd out the title. Views
 // without `aspectRatio` keep the base sizing above, unchanged.
-.dataviews-view-table.has-media-aspect-ratio .dataviews-column-primary__media {
+.dataviews-view-table:global(.has-media-aspect-ratio) .dataviews-column-primary__media {
 	height: var(--wpds-dimension-size-md);
 	aspect-ratio: var(--wp-dataviews-media-aspect-ratio, 1/1);
 	// Release the base rule's `min-width`: it equals the fixed height, so for
@@ -458,7 +458,7 @@
 	width: 1%;
 }
 
-.dataviews-view-table.is-refreshing {
+.dataviews-view-table:global(.is-refreshing) {
 	@include dataviews-refreshing();
 }
 
@@ -478,7 +478,7 @@
 		min-height: 0;
 	}
 
-	&.is-refreshing {
+	&:global(.is-refreshing) {
 		// Keep covered headers behind an opaque surface while the toolbar fades.
 		&::before {
 			content: "";

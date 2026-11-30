@@ -33,15 +33,15 @@
 	.dataviews-view-table__row {
 		cursor: var(--wpds-cursor-control);
 
-		&.is-selected {
+		&:global(.is-selected) {
 			background-color: var(--wpds-color-background-interactive-brand-weak-active);
 		}
 
-		&.is-hovered {
+		&:global(.is-hovered) {
 			background-color: var(--wpds-color-background-interactive-brand-weak-active);
 		}
 
-		&.is-selected.is-hovered {
+		&:global(.is-selected):global(.is-hovered) {
 			background-color: var(--wpds-color-background-interactive-brand-weak-active);
 		}
 	}

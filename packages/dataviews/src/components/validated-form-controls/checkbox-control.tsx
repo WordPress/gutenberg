@@ -6,6 +6,7 @@ import {
 	ControlWithError,
 } from '@wordpress/ui';
 import type { ValidatedControlProps } from './types';
+import { cx } from '../../utils/class-names';
 
 type CheckboxControlProps = React.ComponentProps< typeof WCCheckboxControl >;
 
@@ -26,7 +27,7 @@ const UnforwardedValidatedCheckboxControl = (
 
 	return (
 		<ControlWithError
-			className="dataviews-validated-control"
+			className={ cx( 'dataviews-validated-control' ) }
 			required={ required }
 			markWhenOptional={ markWhenOptional }
 			ref={ mergedRefs }

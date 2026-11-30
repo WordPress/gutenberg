@@ -33,7 +33,7 @@ div.dataviews-view-list {
 			gap: var(--wpds-dimension-gap-xs);
 			white-space: nowrap;
 
-			.components-button {
+			:global(.components-button) {
 				position: relative;
 				z-index: 1;
 			}
@@ -49,7 +49,7 @@ div.dataviews-view-list {
 			}
 		}
 
-		&:where(.is-selected, .is-hovered, :focus-within) {
+		&:where(:global(.is-selected), :global(.is-hovered), :focus-within) {
 			.dataviews-view-list__item-actions > :not(:last-child) {
 				flex-basis: min-content;
 				width: auto;
@@ -66,7 +66,7 @@ div.dataviews-view-list {
 			}
 		}
 
-		&.is-selected.is-selected {
+		&:global(.is-selected):global(.is-selected) {
 			border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-brand);
 
 			& + div[role="row"],
@@ -75,9 +75,9 @@ div.dataviews-view-list {
 			}
 		}
 
-		&:not(.is-selected) {
+		&:not(:global(.is-selected)) {
 			&:hover,
-			&.is-hovered,
+			&:global(.is-hovered),
 			&:focus-within {
 				background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 
@@ -90,10 +90,10 @@ div.dataviews-view-list {
 
 	}
 
-	div[role="row"].is-selected,
-	div[role="row"].is-selected:focus-within,
-	div[role="article"].is-selected,
-	div[role="article"].is-selected:focus-within {
+	div[role="row"]:global(.is-selected),
+	div[role="row"]:global(.is-selected):focus-within,
+	div[role="article"]:global(.is-selected),
+	div[role="article"]:global(.is-selected):focus-within {
 		.dataviews-view-list__item-wrapper {
 			background-color: var(--wpds-color-background-interactive-brand-weak-active);
 			color: var(--wpds-color-foreground-content-neutral);
@@ -208,7 +208,7 @@ div.dataviews-view-list {
 	}
 
 	// Density style overrides.
-	&.has-compact-density {
+	&:global(.has-compact-density) {
 		div[role="row"] {
 			.dataviews-view-list__item-wrapper {
 				padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-2xl);
@@ -240,7 +240,7 @@ div.dataviews-view-list {
 		}
 	}
 
-	&.has-comfortable-density {
+	&:global(.has-comfortable-density) {
 		div[role="row"] {
 			.dataviews-view-list__item-wrapper {
 				padding: var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
@@ -272,7 +272,7 @@ div.dataviews-view-list {
 		}
 	}
 
-	&.is-refreshing {
+	&:global(.is-refreshing) {
 		@include dataviews-refreshing();
 	}
 }
@@ -281,6 +281,6 @@ div.dataviews-view-list {
 	font-size: var(--wpds-typography-font-size-lg);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	color: var(--wpds-color-foreground-content-neutral);
-	margin: 0 0 var(--wpds-dimension-gap-lg) 0;
+	margin: 0 0 var(--wpds-dimension-gap-lg);
 	padding: 0 var(--wpds-dimension-padding-2xl);
 }

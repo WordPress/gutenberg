@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import clsx from 'clsx';
 import {
 	Button,
 	CheckboxControl as WCCheckboxControl,
@@ -14,6 +13,10 @@ import type { SetSelection } from '../../types/private';
 import type { Action } from '../../types';
 import getFooterMessage from '../../utils/get-footer-message';
 import getActionLabel from '../../utils/get-action-label';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 const EMPTY_ARRAY: [] = [];
 
@@ -188,7 +191,7 @@ function PickerBulkSelectionInfo() {
 	return (
 		<Stack
 			direction="row"
-			className="dataviews-picker-footer__bulk-selection"
+			className={ cx( 'dataviews-picker-footer__bulk-selection' ) }
 			gap="md"
 			align="center"
 		>
@@ -202,7 +205,9 @@ function PickerBulkSelectionInfo() {
 					disableSelectAll={ !! view.infiniteScrollEnabled }
 				/>
 			) }
-			<span className="dataviews-bulk-actions-footer__item-count">
+			<span
+				className={ cx( 'dataviews-bulk-actions-footer__item-count' ) }
+			>
 				{ message }
 			</span>
 		</Stack>
@@ -228,9 +233,7 @@ export function PickerActions( { className }: { className?: string } ) {
 	}
 
 	return (
-		<div
-			className={ clsx( 'dataviews-picker-footer__actions', className ) }
-		>
+		<div className={ cx( 'dataviews-picker-footer__actions', className ) }>
 			<ActionButtons
 				actions={ actions }
 				items={ selectedItems }
@@ -290,7 +293,7 @@ export function DataViewsPickerFooter( {
 			direction="row"
 			justify="space-between"
 			align="center"
-			className={ clsx( 'dataviews-footer', className ) }
+			className={ cx( 'dataviews-footer', className ) }
 			gap="sm"
 		>
 			{ children ?? (

@@ -11,6 +11,7 @@ import { Stack } from '@wordpress/ui';
 import type { NormalizedField } from '../../types';
 import DataViewsContext from '../dataviews-context';
 import getHideableFields from '../../utils/get-hideable-fields';
+import { cx } from '../../utils/class-names';
 
 function FieldItem( {
 	field,
@@ -27,7 +28,7 @@ function FieldItem( {
 				<div style={ { height: 24, width: 24 } }>
 					{ isVisible && <WCIcon icon={ check } /> }
 				</div>
-				<span className="dataviews-view-config__label">
+				<span className={ cx( 'dataviews-view-config__label' ) }>
 					{ field.label }
 				</span>
 			</Stack>
@@ -91,7 +92,7 @@ export function PropertiesSection( {
 		totalVisibleFields === 1 && visibleLockedFields.length === 1;
 
 	return (
-		<Stack direction="column" className="dataviews-field-control">
+		<Stack direction="column" className={ cx( 'dataviews-field-control' ) }>
 			{ showLabel && (
 				<BaseControl.VisualLabel>
 					{ __( 'Properties' ) }
@@ -99,7 +100,7 @@ export function PropertiesSection( {
 			) }
 			<Stack
 				direction="column"
-				className="dataviews-view-config__properties"
+				className={ cx( 'dataviews-view-config__properties' ) }
 			>
 				<ItemGroup isBordered isSeparated size="medium">
 					{ lockedFields.map( ( { field, isVisibleFlag } ) => {

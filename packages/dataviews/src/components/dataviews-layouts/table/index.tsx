@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import type { ComponentProps, CSSProperties, ReactElement } from 'react';
 import { __, sprintf, isRTL } from '@wordpress/i18n';
 import {
@@ -44,6 +43,10 @@ import getTableColumns from '../utils/get-table-columns';
 import useSelectionProps from '../utils/use-selection-props';
 import { PropertiesSection } from '../../dataviews-view-config/properties-section';
 import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 function getEffectiveAlign(
 	explicitAlign: 'start' | 'center' | 'end' | undefined,
@@ -104,7 +107,7 @@ function TableColumnField< Item >( {
 		return null;
 	}
 
-	const className = clsx( 'dataviews-view-table__cell-content-wrapper', {
+	const className = cx( 'dataviews-view-table__cell-content-wrapper', {
 		'dataviews-view-table__cell-align-end': align === 'end',
 		'dataviews-view-table__cell-align-center': align === 'center',
 	} );
@@ -155,7 +158,7 @@ function TableRow< Item >( {
 
 	return (
 		<tr
-			className={ clsx( 'dataviews-view-table__row', {
+			className={ cx( 'dataviews-view-table__row', {
 				'is-selected': hasPossibleBulkAction && isSelected,
 				'has-bulk-actions': hasPossibleBulkAction,
 			} ) }
@@ -183,8 +186,12 @@ function TableRow< Item >( {
 			} }
 		>
 			{ hasBulkActions && (
-				<td className="dataviews-view-table__checkbox-column">
-					<div className="dataviews-view-table__cell-content-wrapper">
+				<td className={ cx( 'dataviews-view-table__checkbox-column' ) }>
+					<div
+						className={ cx(
+							'dataviews-view-table__cell-content-wrapper'
+						) }
+					>
 						<DataViewsSelectionCheckbox
 							item={ item }
 							selection={ selection }
@@ -246,7 +253,7 @@ function TableRow< Item >( {
 				// intercepting click events from ItemActions.
 
 				<td
-					className="dataviews-view-table__actions-column"
+					className={ cx( 'dataviews-view-table__actions-column' ) }
 					onClick={ ( e ) => e.stopPropagation() }
 				>
 					<ItemActions item={ item } actions={ actions } />
@@ -450,7 +457,7 @@ function ViewTable< Item >( {
 	if ( ! hasData && ! isActionInProgress ) {
 		return (
 			<div
-				className={ clsx( 'dataviews-no-results', {
+				className={ cx( 'dataviews-no-results', {
 					'is-refreshing': isDelayedLoading,
 				} ) }
 				id={ tableNoticeId }
@@ -464,7 +471,7 @@ function ViewTable< Item >( {
 		<>
 			{ ( hasBulkActions || isActionInProgress ) && (
 				<div
-					className={ clsx(
+					className={ cx(
 						'dataviews-view-table__bulk-actions-overlay',
 						{
 							'is-refreshing':
@@ -485,7 +492,7 @@ function ViewTable< Item >( {
 				</div>
 			) }
 			<table
-				className={ clsx( 'dataviews-view-table', className, {
+				className={ cx( 'dataviews-view-table', className, {
 					[ `has-${ view.layout?.density }-density` ]:
 						view.layout?.density &&
 						[ 'compact', 'comfortable' ].includes(
@@ -506,17 +513,29 @@ function ViewTable< Item >( {
 			>
 				<colgroup>
 					{ /* The column of the fade cell at the start of each row. */ }
-					<col className="dataviews-view-table__col-scroll-fade" />
+					<col
+						className={ cx(
+							'dataviews-view-table__col-scroll-fade'
+						) }
+					/>
 					{ hasBulkActions && (
-						<col className="dataviews-view-table__col-checkbox" />
+						<col
+							className={ cx(
+								'dataviews-view-table__col-checkbox'
+							) }
+						/>
 					) }
 					{ hasPrimaryColumn && (
-						<col className="dataviews-view-table__col-first-data" />
+						<col
+							className={ cx(
+								'dataviews-view-table__col-first-data'
+							) }
+						/>
 					) }
 					{ columns.map( ( column, index ) => (
 						<col
 							key={ `col-${ column }` }
-							className={ clsx(
+							className={ cx(
 								`dataviews-view-table__col-${ column }`,
 								{
 									'dataviews-view-table__col-expand':
@@ -527,7 +546,11 @@ function ViewTable< Item >( {
 						/>
 					) ) }
 					{ !! actions?.length && (
-						<col className="dataviews-view-table__col-actions" />
+						<col
+							className={ cx(
+								'dataviews-view-table__col-actions'
+							) }
+						/>
 					) }
 				</colgroup>
 				{ contextMenuAnchor && (
@@ -541,16 +564,18 @@ function ViewTable< Item >( {
 				) }
 				<thead
 					ref={ tableHeaderRefs }
-					className={ clsx( {
+					className={ cx( {
 						'dataviews-view-table__thead--stuck':
 							hasVerticalScrollStart,
 					} ) }
 					onContextMenu={ handleHeaderContextMenu }
 				>
-					<tr className="dataviews-view-table__row">
+					<tr className={ cx( 'dataviews-view-table__row' ) }>
 						{ hasBulkActions && (
 							<th
-								className="dataviews-view-table__checkbox-column"
+								className={ cx(
+									'dataviews-view-table__checkbox-column'
+								) }
 								scope="col"
 								onContextMenu={ handleHeaderContextMenu }
 							>
@@ -663,8 +688,16 @@ function ViewTable< Item >( {
 							);
 						} ) }
 						{ !! actions?.length && (
-							<th className="dataviews-view-table__actions-column">
-								<span className="dataviews-view-table-header">
+							<th
+								className={ cx(
+									'dataviews-view-table__actions-column'
+								) }
+							>
+								<span
+									className={ cx(
+										'dataviews-view-table-header'
+									) }
+								>
 									{ __( 'Actions' ) }
 								</span>
 							</th>
@@ -676,10 +709,16 @@ function ViewTable< Item >( {
 					Array.from( dataByGroup.entries() ).map(
 						( [ groupName, groupItems ] ) => (
 							<tbody key={ `group-${ groupName }` }>
-								<tr className="dataviews-view-table__group-header-row">
+								<tr
+									className={ cx(
+										'dataviews-view-table__group-header-row'
+									) }
+								>
 									<td
 										colSpan={ columnCount }
-										className="dataviews-view-table__group-header-cell"
+										className={ cx(
+											'dataviews-view-table__group-header-cell'
+										) }
 									>
 										{ view.groupBy?.showLabel === false
 											? groupName
@@ -777,8 +816,11 @@ function ViewTable< Item >( {
 				) }
 			</table>
 			{ isInfiniteScroll && isLoading && (
-				<div className="dataviews-loading" id={ tableNoticeId }>
-					<p className="dataviews-loading-more">
+				<div
+					className={ cx( 'dataviews-loading' ) }
+					id={ tableNoticeId }
+				>
+					<p className={ cx( 'dataviews-loading-more' ) }>
 						<WCSpinner />
 					</p>
 				</div>

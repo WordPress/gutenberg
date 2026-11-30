@@ -19,6 +19,7 @@ import { DEFAULT_LAYOUT } from '../normalize-form';
 import SummaryButton from './summary-button';
 import useRevealValidity from '../../../hooks/use-reveal-validity';
 import useFieldFromFormField from './utils/use-field-from-form-field';
+import { cx } from '../../../utils/class-names';
 
 function DropdownHeader( {
 	title,
@@ -30,7 +31,7 @@ function DropdownHeader( {
 	return (
 		<Stack
 			direction="column"
-			className="dataforms-layouts-panel__dropdown-header"
+			className={ cx( 'dataforms-layouts-panel__dropdown-header' ) }
 			gap="lg"
 		>
 			<Stack direction="row" gap="sm" align="center">
@@ -129,10 +130,12 @@ function PanelDropdown< Item >( {
 	return (
 		<div
 			ref={ setPopoverAnchor }
-			className="dataforms-layouts-panel__field-dropdown-anchor"
+			className={ cx( 'dataforms-layouts-panel__field-dropdown-anchor' ) }
 		>
 			<Dropdown
-				contentClassName="dataforms-layouts-panel__field-dropdown"
+				contentClassName={ cx(
+					'dataforms-layouts-panel__field-dropdown'
+				) }
 				popoverProps={ popoverProps }
 				focusOnMount={ false }
 				onToggle={ ( willOpen ) => {

@@ -6,6 +6,7 @@ import {
 	ControlWithError,
 } from '@wordpress/ui';
 import type { ValidatedControlProps } from './types';
+import { cx } from '../../utils/class-names';
 
 type NumberControlProps = React.ComponentProps< typeof NumberControl >;
 
@@ -25,7 +26,7 @@ const UnforwardedValidatedNumberControl = (
 
 	return (
 		<ControlWithError
-			className="dataviews-validated-control"
+			className={ cx( 'dataviews-validated-control' ) }
 			required={ required }
 			markWhenOptional={ markWhenOptional }
 			customValidity={ customValidity }

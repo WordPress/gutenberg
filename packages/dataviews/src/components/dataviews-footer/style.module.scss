@@ -21,7 +21,7 @@
 	// Ensure the footer stays above the scrolling content, independent of DOM order.
 	z-index: 1;
 
-	.is-refreshing {
+	:global(.is-refreshing) {
 		@include dataviews-refreshing();
 	}
 }

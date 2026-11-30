@@ -5,6 +5,7 @@ import {
 	ControlWithError,
 } from '@wordpress/ui';
 import type { ValidatedControlProps } from './types';
+import { cx } from '../../utils/class-names';
 
 type FormTokenFieldProps = React.ComponentProps< typeof FormTokenField >;
 
@@ -27,11 +28,13 @@ const UnforwardedValidatedFormTokenField = (
 
 	return (
 		<div
-			className="dataviews-validated-control__wrapper-with-error-delegate"
+			className={ cx(
+				'dataviews-validated-control__wrapper-with-error-delegate'
+			) }
 			ref={ forwardedRef }
 		>
 			<ControlWithError
-				className="dataviews-validated-control"
+				className={ cx( 'dataviews-validated-control' ) }
 				required={ required }
 				markWhenOptional={ markWhenOptional }
 				customValidity={ customValidity }
@@ -41,7 +44,9 @@ const UnforwardedValidatedFormTokenField = (
 				<FormTokenField { ...restProps } />
 			</ControlWithError>
 			<input
-				className="dataviews-validated-control__error-delegate"
+				className={ cx(
+					'dataviews-validated-control__error-delegate'
+				) }
 				type="text"
 				ref={ validityTargetRef }
 				required={ required }

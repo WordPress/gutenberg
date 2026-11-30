@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import clsx from 'clsx';
 import { Button } from '@wordpress/components';
 import {
 	createInterpolateElement,
@@ -12,6 +11,10 @@ import { next, previous } from '@wordpress/icons';
 import { Input, Select, Stack } from '@wordpress/ui';
 import DataViewsContext from '../dataviews-context';
 import type { View } from '../../types';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 /**
  * Above this many pages the page select gives way to a number input. A list
@@ -58,7 +61,7 @@ function PageNumberInput( {
 
 	return (
 		<Input
-			className="dataviews-pagination__page-input"
+			className={ cx( 'dataviews-pagination__page-input' ) }
 			type="number"
 			size="compact"
 			min={ 1 }
@@ -117,7 +120,7 @@ export function DataViewsPageSelect( { className }: { className?: string } ) {
 			justify="flex-start"
 			align="center"
 			gap="xs"
-			className={ clsx( 'dataviews-pagination__page-select', className ) }
+			className={ cx( 'dataviews-pagination__page-select', className ) }
 		>
 			{ createInterpolateElement(
 				sprintf(
@@ -151,7 +154,9 @@ export function DataViewsPageSelect( { className }: { className?: string } ) {
 							} }
 						>
 							<Select.Trigger
-								className="dataviews-pagination__page-select-trigger"
+								className={ cx(
+									'dataviews-pagination__page-select-trigger'
+								) }
 								size="small"
 								variant="minimal"
 								aria-label={ __( 'Current page' ) }
@@ -198,7 +203,7 @@ export function DataViewsPageNavigation( {
 			direction="row"
 			gap="xs"
 			align="center"
-			className={ clsx(
+			className={ cx(
 				'dataviews-pagination__page-navigation',
 				className
 			) }
@@ -252,7 +257,7 @@ export function DataViewsPagination( {
 	return (
 		<Stack
 			direction="row"
-			className={ clsx( 'dataviews-pagination', className ) }
+			className={ cx( 'dataviews-pagination', className ) }
 			justify="end"
 			align="center"
 			gap="xl"

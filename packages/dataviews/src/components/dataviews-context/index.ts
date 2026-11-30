@@ -9,6 +9,7 @@ import type {
 } from '../../types';
 import type { SetSelection } from '../../types/private';
 import { LAYOUT_TABLE } from '../../constants';
+import type { DataViewsLayoutDefinition } from '../dataviews-layouts/types';
 
 type DataViewsContextType< Item > = {
 	view: View;
@@ -38,6 +39,7 @@ type DataViewsContextType< Item > = {
 	containerRef: React.RefObject< HTMLDivElement | null >;
 	resizeObserverRef: React.Ref< HTMLDivElement | null >;
 	defaultLayouts: NormalizedSupportedLayouts;
+	layouts: DataViewsLayoutDefinition[];
 	filters: NormalizedFilter[];
 	isShowingFilter: boolean;
 	setIsShowingFilter: ( value: boolean ) => void;
@@ -69,6 +71,7 @@ const DataViewsContext = createContext< DataViewsContextType< any > >( {
 	containerRef: createRef(),
 	resizeObserverRef: () => {},
 	defaultLayouts: { list: {}, grid: {}, table: {} },
+	layouts: [],
 	filters: [],
 	isShowingFilter: false,
 	setIsShowingFilter: () => {},

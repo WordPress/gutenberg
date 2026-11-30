@@ -5,6 +5,7 @@ import { __, _x } from '@wordpress/i18n';
 import { AddFilterMenu } from './add-filter';
 import DataViewsContext from '../dataviews-context';
 import type { View } from '../../types';
+import { cx } from '../../utils/class-names';
 
 function FiltersToggle() {
 	const {
@@ -55,7 +56,7 @@ function FiltersToggle() {
 	const buttonComponent = (
 		<Button
 			ref={ buttonRef }
-			className="dataviews-filters__visibility-toggle"
+			className={ cx( 'dataviews-filters__visibility-toggle' ) }
 			size="compact"
 			icon={ funnel }
 			disabled={ hasPrimaryOrLockedFilters }
@@ -66,7 +67,9 @@ function FiltersToggle() {
 		/>
 	);
 	return (
-		<div className="dataviews-filters__container-visibility-toggle">
+		<div
+			className={ cx( 'dataviews-filters__container-visibility-toggle' ) }
+		>
 			{ ! hasVisibleFilters ? (
 				<AddFilterMenu
 					filters={ filters }
@@ -107,7 +110,7 @@ function FilterVisibilityToggle( {
 		<>
 			{ children }
 			{ !! filtersCount && (
-				<span className="dataviews-filters-toggle__count">
+				<span className={ cx( 'dataviews-filters-toggle__count' ) }>
 					{ filtersCount }
 				</span>
 			) }

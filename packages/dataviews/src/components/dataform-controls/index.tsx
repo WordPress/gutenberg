@@ -21,6 +21,10 @@ import array from './array';
 import color from './color';
 import password from './password';
 import hasElements from '../../field-types/utils/has-elements';
+import { registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 interface FormControls {
 	[ key: string ]: ComponentType< DataFormControlProps< any > >;

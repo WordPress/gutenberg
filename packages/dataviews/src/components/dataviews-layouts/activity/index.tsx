@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { inertValue } from '@wordpress/react-inert-value';
 import { Stack } from '@wordpress/ui';
@@ -7,6 +6,10 @@ import getDataByGroup from '../utils/get-data-by-group';
 import ActivityGroup from './activity-group';
 import ActivityItems from './activity-items';
 import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 export default function ViewActivity< Item >(
 	props: ViewActivityProps< Item >
@@ -27,7 +30,7 @@ export default function ViewActivity< Item >(
 	if ( ! hasData ) {
 		return (
 			<div
-				className={ clsx( 'dataviews-no-results', {
+				className={ cx( 'dataviews-no-results', {
 					'is-refreshing': isDelayedLoading,
 				} ) }
 			>
@@ -37,7 +40,7 @@ export default function ViewActivity< Item >(
 	}
 
 	const isInert = ! isInfiniteScroll && !! isLoading;
-	const wrapperClassName = clsx( 'dataviews-view-activity', className, {
+	const wrapperClassName = cx( 'dataviews-view-activity', className, {
 		'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
 	} );
 
@@ -86,7 +89,7 @@ export default function ViewActivity< Item >(
 				<ActivityItems< Item > { ...props } />
 			</div>
 			{ isInfiniteScroll && isLoading && (
-				<p className="dataviews-loading-more">
+				<p className={ cx( 'dataviews-loading-more' ) }>
 					<WCSpinner />
 				</p>
 			) }

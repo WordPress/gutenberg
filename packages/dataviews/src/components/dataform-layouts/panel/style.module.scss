@@ -24,7 +24,7 @@
 		align-items: center;
 	}
 
-	&:not(.is-disabled):hover {
+	&:not(:global(.is-disabled)):hover {
 		color: var(--wpds-color-foreground-interactive-brand);
 
 		.dataforms-layouts-panel__field-trigger-icon {
@@ -37,7 +37,7 @@
 		}
 	}
 
-	&.is-disabled {
+	&:global(.is-disabled) {
 		cursor: default;
 
 		.dataforms-layouts-panel__field-control {
@@ -84,7 +84,7 @@
 .dataforms-layouts-panel__field-dropdown-anchor {
 	width: 100%;
 
-	.components-dropdown {
+	:global(.components-dropdown) {
 		width: 100%;
 	}
 }
@@ -103,13 +103,13 @@
 	hyphens: auto;
 	color: var(--wpds-color-foreground-content-neutral-weak);
 
-	.components-base-control__label {
+	:global(.components-base-control__label) {
 		display: inline;
 		margin-bottom: 0;
 		line-height: inherit;
 	}
 
-	&.has-error {
+	&:global(.has-error) {
 		color: var(--wpds-color-foreground-content-error-weak);
 	}
 }
@@ -196,7 +196,7 @@
 	grid-column: 2;
 }
 
-.dataforms-layouts-panel__field-dropdown .components-popover__content {
+.dataforms-layouts-panel__field-dropdown :global(.components-popover__content) {
 	min-width: 320px;
 	padding: var(--wpds-dimension-padding-lg);
 }
@@ -209,6 +209,6 @@
 	margin-top: var(--wpds-dimension-gap-lg);
 }
 
-.components-popover.components-dropdown__content.dataforms-layouts-panel__field-dropdown {
+:global(.components-popover):global(.components-dropdown__content).dataforms-layouts-panel__field-dropdown {
 	z-index: 159990; // Keep in sync with `@wordpress/base-styles` z-index map.
 }

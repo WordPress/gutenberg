@@ -15,6 +15,7 @@ import { useCallback } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import type { DataFormControlProps } from '../../types';
 import getCustomValidity from './utils/get-custom-validity';
+import { cx } from '../../utils/class-names';
 
 const ColorPickerDropdown = ( {
 	color,
@@ -29,7 +30,7 @@ const ColorPickerDropdown = ( {
 
 	return (
 		<Dropdown
-			className="dataviews-controls__color-picker-dropdown"
+			className={ cx( 'dataviews-controls__color-picker-dropdown' ) }
 			popoverProps={ { resize: false } }
 			renderToggle={ ( { onToggle } ) => (
 				<Button

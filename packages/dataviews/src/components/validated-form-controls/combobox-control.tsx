@@ -6,6 +6,7 @@ import {
 	ControlWithError,
 } from '@wordpress/ui';
 import type { ValidatedControlProps } from './types';
+import { cx } from '../../utils/class-names';
 
 type ComboboxControlProps = React.ComponentProps< typeof ComboboxControl >;
 
@@ -46,7 +47,7 @@ const UnforwardedValidatedComboboxControl = (
 	return (
 		// TODO: Bug - Missing value error is not cleared immediately on change, waits for blur.
 		<ControlWithError
-			className="dataviews-validated-control"
+			className={ cx( 'dataviews-validated-control' ) }
 			required={ required }
 			markWhenOptional={ markWhenOptional }
 			ref={ mergedRefs }

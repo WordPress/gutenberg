@@ -14,6 +14,7 @@ import { Checkbox, Radio, RadioGroup, VisuallyHidden } from '@wordpress/ui';
 import { getCurrentValue } from './utils';
 import type { Filter, NormalizedFilter, View, Option } from '../../types';
 import useElements from '../../hooks/use-elements';
+import { cx } from '../../utils/class-names';
 
 interface SearchWidgetProps {
 	view: View;
@@ -58,7 +59,7 @@ const MultiSelectionOption = ( { selected }: { selected: boolean } ) => (
 		readOnly
 		aria-hidden
 		tabIndex={ -1 }
-		className="dataviews-filters__selection-indicator"
+		className={ cx( 'dataviews-filters__selection-indicator' ) }
 	/>
 );
 
@@ -68,7 +69,11 @@ const SingleSelectionOption = ( { selected }: { selected: boolean } ) => (
 		readOnly
 		aria-hidden
 		tabIndex={ -1 }
-		render={ <span className="dataviews-filters__selection-indicator" /> }
+		render={
+			<span
+				className={ cx( 'dataviews-filters__selection-indicator' ) }
+			/>
+		}
 	>
 		<Radio value="selected" tabIndex={ -1 } />
 	</RadioGroup>
@@ -99,7 +104,7 @@ function ListBox( { view, filter, onChangeView }: SearchWidgetProps ) {
 			activeId={ activeCompositeId }
 			setActiveId={ setActiveCompositeId }
 			role="listbox"
-			className="dataviews-filters__search-widget-listbox"
+			className={ cx( 'dataviews-filters__search-widget-listbox' ) }
 			aria-label={ sprintf(
 				/* translators: List of items for a filter. 1: Filter name. e.g.: "List of: Author". */
 				__( 'List of: %1$s' ),
@@ -132,7 +137,9 @@ function ListBox( { view, filter, onChangeView }: SearchWidgetProps ) {
 								<div
 									aria-label={ element.label }
 									role="option"
-									className="dataviews-filters__search-widget-listitem"
+									className={ cx(
+										'dataviews-filters__search-widget-listitem'
+									) }
 								/>
 							}
 							onClick={ () => {
@@ -193,7 +200,9 @@ function ListBox( { view, filter, onChangeView }: SearchWidgetProps ) {
 						/>
 					) }
 					<span
-						className="dataviews-filters__search-widget-listitem-value"
+						className={ cx(
+							'dataviews-filters__search-widget-listitem-value'
+						) }
 						title={ element.label }
 					>
 						{ element.label }
@@ -252,21 +261,33 @@ function ComboboxList( { view, filter, onChangeView }: SearchWidgetProps ) {
 			} }
 			setValue={ setSearchValue }
 		>
-			<div className="dataviews-filters__search-widget-filter-combobox__wrapper">
+			<div
+				className={ cx(
+					'dataviews-filters__search-widget-filter-combobox__wrapper'
+				) }
+			>
 				<VisuallyHidden render={ <Ariakit.ComboboxLabel /> }>
 					{ __( 'Search items' ) }
 				</VisuallyHidden>
 				<Ariakit.Combobox
 					autoSelect="always"
 					placeholder={ __( 'Search' ) }
-					className="dataviews-filters__search-widget-filter-combobox__input"
+					className={ cx(
+						'dataviews-filters__search-widget-filter-combobox__input'
+					) }
 				/>
-				<div className="dataviews-filters__search-widget-filter-combobox__icon">
+				<div
+					className={ cx(
+						'dataviews-filters__search-widget-filter-combobox__icon'
+					) }
+				>
 					<WCIcon icon={ search } />
 				</div>
 			</div>
 			<Ariakit.ComboboxList
-				className="dataviews-filters__search-widget-filter-combobox-list"
+				className={ cx(
+					'dataviews-filters__search-widget-filter-combobox-list'
+				) }
 				alwaysVisible
 			>
 				{ matches.map( ( element ) => {
@@ -275,7 +296,9 @@ function ComboboxList( { view, filter, onChangeView }: SearchWidgetProps ) {
 							resetValueOnSelect={ false }
 							key={ element.value }
 							value={ element.value }
-							className="dataviews-filters__search-widget-listitem"
+							className={ cx(
+								'dataviews-filters__search-widget-listitem'
+							) }
 							hideOnClick={ false }
 							setValueOnClick={ false }
 							focusOnHover
@@ -293,15 +316,23 @@ function ComboboxList( { view, filter, onChangeView }: SearchWidgetProps ) {
 								/>
 							) }
 							<span
-								className="dataviews-filters__search-widget-listitem-value"
+								className={ cx(
+									'dataviews-filters__search-widget-listitem-value'
+								) }
 								title={ element.label }
 							>
 								<Ariakit.ComboboxItemValue
-									className="dataviews-filters__search-widget-filter-combobox-item-value"
+									className={ cx(
+										'dataviews-filters__search-widget-filter-combobox-item-value'
+									) }
 									value={ element.label }
 								/>
 								{ !! element.description && (
-									<span className="dataviews-filters__search-widget-listitem-description">
+									<span
+										className={ cx(
+											'dataviews-filters__search-widget-listitem-description'
+										) }
+									>
 										{ element.description }
 									</span>
 								) }
@@ -323,7 +354,11 @@ export default function SearchWidget( props: SearchWidgetProps ) {
 
 	if ( isLoading ) {
 		return (
-			<div className="dataviews-filters__search-widget-no-elements">
+			<div
+				className={ cx(
+					'dataviews-filters__search-widget-no-elements'
+				) }
+			>
 				<WCSpinner />
 			</div>
 		);
@@ -331,7 +366,11 @@ export default function SearchWidget( props: SearchWidgetProps ) {
 
 	if ( elements.length === 0 ) {
 		return (
-			<div className="dataviews-filters__search-widget-no-elements">
+			<div
+				className={ cx(
+					'dataviews-filters__search-widget-no-elements'
+				) }
+			>
 				{ __( 'No elements found' ) }
 			</div>
 		);

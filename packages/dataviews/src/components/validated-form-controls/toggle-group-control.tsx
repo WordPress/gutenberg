@@ -6,6 +6,7 @@ import {
 	ControlWithError,
 } from '@wordpress/ui';
 import type { ValidatedControlProps } from './types';
+import { cx } from '../../utils/class-names';
 
 type ToggleGroupControlProps = React.ComponentProps<
 	typeof ToggleGroupControl
@@ -32,9 +33,13 @@ const UnforwardedValidatedToggleGroupControl = (
 	const nameAttr = useId();
 
 	return (
-		<div className="dataviews-validated-control__wrapper-with-error-delegate">
+		<div
+			className={ cx(
+				'dataviews-validated-control__wrapper-with-error-delegate'
+			) }
+		>
 			<ControlWithError
-				className="dataviews-validated-control"
+				className={ cx( 'dataviews-validated-control' ) }
 				required={ required }
 				markWhenOptional={ markWhenOptional }
 				customValidity={ customValidity }
@@ -44,7 +49,9 @@ const UnforwardedValidatedToggleGroupControl = (
 				<ToggleGroupControl ref={ mergedRef } { ...restProps } />
 			</ControlWithError>
 			<input
-				className="dataviews-validated-control__error-delegate"
+				className={ cx(
+					'dataviews-validated-control__error-delegate'
+				) }
 				type="radio"
 				ref={ validityTargetRef }
 				required={ required }

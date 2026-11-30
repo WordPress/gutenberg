@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import clsx from 'clsx';
 import { Spinner as WCSpinner, Composite } from '@wordpress/components';
 import { useContext, useMemo, useRef } from '@wordpress/element';
 import { useInstanceId } from '@wordpress/compose';
@@ -16,6 +15,10 @@ import type {
 	ViewPickerActivity as ViewPickerActivityType,
 	ViewPickerActivityProps,
 } from '../../../types';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 function isDefined< T >( item: T | undefined ): item is T {
 	return !! item;
@@ -67,10 +70,14 @@ function PickerActivityItem< Item >( {
 		) : null;
 
 	const renderedMediaField = (
-		<div className="dataviews-view-picker-activity__item-type-icon">
+		<div
+			className={ cx( 'dataviews-view-picker-activity__item-type-icon' ) }
+		>
 			{ mediaContent || (
 				<span
-					className="dataviews-view-picker-activity__item-bullet"
+					className={ cx(
+						'dataviews-view-picker-activity__item-bullet'
+					) }
 					aria-hidden="true"
 				/>
 			) }
@@ -108,7 +115,7 @@ function PickerActivityItem< Item >( {
 			aria-posinset={ posinset }
 			aria-setsize={ setsize }
 			aria-selected={ isSelected }
-			className={ clsx(
+			className={ cx(
 				'dataviews-view-picker-activity__item',
 				density === 'compact' && 'is-compact',
 				density === 'balanced' && 'is-balanced',
@@ -123,7 +130,9 @@ function PickerActivityItem< Item >( {
 					direction="column"
 					gap="xs"
 					align="center"
-					className="dataviews-view-picker-activity__item-type"
+					className={ cx(
+						'dataviews-view-picker-activity__item-type'
+					) }
 				>
 					{ renderedMediaField }
 				</Stack>
@@ -131,31 +140,53 @@ function PickerActivityItem< Item >( {
 					direction="column"
 					gap={ verticalGap }
 					align="flex-start"
-					className="dataviews-view-picker-activity__item-content"
+					className={ cx(
+						'dataviews-view-picker-activity__item-content'
+					) }
 				>
 					{ renderedTitleField && (
-						<div className="dataviews-view-picker-activity__item-title">
+						<div
+							className={ cx(
+								'dataviews-view-picker-activity__item-title'
+							) }
+						>
 							{ renderedTitleField }
 						</div>
 					) }
 					{ renderedDescriptionField && (
-						<div className="dataviews-view-picker-activity__item-description">
+						<div
+							className={ cx(
+								'dataviews-view-picker-activity__item-description'
+							) }
+						>
 							{ renderedDescriptionField }
 						</div>
 					) }
-					<div className="dataviews-view-picker-activity__item-fields">
+					<div
+						className={ cx(
+							'dataviews-view-picker-activity__item-fields'
+						) }
+					>
 						{ otherFields.map( ( field ) => (
 							<div
 								key={ field.id }
-								className="dataviews-view-picker-activity__item-field"
+								className={ cx(
+									'dataviews-view-picker-activity__item-field'
+								) }
 							>
 								<VisuallyHidden
 									render={ <span /> }
-									className="dataviews-view-picker-activity__item-field-label"
+									className={ cx(
+										'dataviews-view-picker-activity__item-field-label'
+									) }
 								>
 									{ field.label }
 								</VisuallyHidden>
-								<span className="dataviews-view-picker-activity__item-field-value">
+								<span
+									className={ cx(
+										'dataviews-view-picker-activity__item-field-value'
+									) }
+								>
 									<field.render
 										item={ item }
 										field={ field }
@@ -190,10 +221,12 @@ function PickerActivityGroup< Item >( {
 			direction="column"
 			role="group"
 			aria-labelledby={ headerId }
-			className="dataviews-view-picker-activity-group"
+			className={ cx( 'dataviews-view-picker-activity-group' ) }
 		>
 			<h3
-				className="dataviews-view-picker-activity-group__header"
+				className={ cx(
+					'dataviews-view-picker-activity-group__header'
+				) }
 				id={ headerId }
 			>
 				{ showLabel
@@ -283,7 +316,7 @@ export default function ViewPickerActivity< Item >( {
 	if ( ! hasData ) {
 		return (
 			<div
-				className={ clsx( {
+				className={ cx( {
 					'dataviews-loading': isLoading,
 					'dataviews-no-results': ! isLoading,
 				} ) }
@@ -313,10 +346,7 @@ export default function ViewPickerActivity< Item >( {
 						<Stack direction="column" gap="sm" />
 					) : undefined
 				}
-				className={ clsx(
-					'dataviews-view-picker-activity',
-					className
-				) }
+				className={ cx( 'dataviews-view-picker-activity', className ) }
 			>
 				{ isGrouped && dataByGroup
 					? Array.from( dataByGroup.entries() ).map(
@@ -339,7 +369,7 @@ export default function ViewPickerActivity< Item >( {
 					: data.map( renderItem ) }
 			</Composite>
 			{ isLoading && (
-				<p className="dataviews-loading-more">
+				<p className={ cx( 'dataviews-loading-more' ) }>
 					<WCSpinner />
 				</p>
 			) }

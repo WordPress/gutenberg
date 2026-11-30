@@ -19,6 +19,7 @@ import getCustomValidity from './utils/get-custom-validity';
 import getCalendarLocale from './utils/get-calendar-locale';
 import getTimezoneDescription from './utils/get-timezone-description';
 import parseDateTime from '../../field-types/utils/parse-date-time';
+import { cx } from '../../utils/class-names';
 
 const formatDateTime = ( value?: string ): string => {
 	if ( ! value ) {
@@ -230,7 +231,7 @@ export default function DateTime< Item >( {
 	if ( operator === OPERATOR_IN_THE_PAST || operator === OPERATOR_OVER ) {
 		return (
 			<RelativeDateControl
-				className="dataviews-controls__datetime"
+				className={ cx( 'dataviews-controls__datetime' ) }
 				data={ data }
 				field={ field }
 				onChange={ onChange }

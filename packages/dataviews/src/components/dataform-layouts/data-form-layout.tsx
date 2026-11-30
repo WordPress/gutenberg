@@ -8,9 +8,14 @@ import type {
 } from '../../types';
 import { getFormFieldLayout } from './index';
 import DataFormContext from '../dataform-context';
+import { cx } from '../../utils/class-names';
 
 const DEFAULT_WRAPPER = ( { children }: { children: React.ReactNode } ) => (
-	<Stack direction="column" className="dataforms-layouts__wrapper" gap="lg">
+	<Stack
+		direction="column"
+		className={ cx( 'dataforms-layouts__wrapper' ) }
+		gap="lg"
+	>
 		{ children }
 	</Stack>
 );

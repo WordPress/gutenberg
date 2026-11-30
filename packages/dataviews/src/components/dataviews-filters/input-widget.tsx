@@ -9,6 +9,7 @@ import type {
 	NormalizedRules,
 } from '../../types';
 import { getCurrentValue } from './utils';
+import { cx } from '../../utils/class-names';
 
 interface UserInputWidgetProps {
 	view: View;
@@ -115,7 +116,7 @@ export default function InputWidget( {
 
 	return (
 		<Flex
-			className="dataviews-filters__user-input-widget"
+			className={ cx( 'dataviews-filters__user-input-widget' ) }
 			gap={ 2.5 }
 			direction="column"
 		>

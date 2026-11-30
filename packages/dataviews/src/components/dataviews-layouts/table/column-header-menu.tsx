@@ -20,6 +20,7 @@ import type {
 import DataViewsContext from '../../dataviews-context';
 import getHideableFields from '../../../utils/get-hideable-fields';
 import getTableColumns from '../utils/get-table-columns';
+import { cx } from '../../../utils/class-names';
 
 interface HeaderMenuProps< Item > {
 	fieldId: string;
@@ -116,7 +117,7 @@ const _HeaderMenu = forwardRef( function HeaderMenu< Item >(
 				render={
 					<Button
 						size="compact"
-						className="dataviews-view-table-header-button"
+						className={ cx( 'dataviews-view-table-header-button' ) }
 						ref={ ref }
 						variant="tertiary"
 						aria-hidden={ isCovered || undefined }

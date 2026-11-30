@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import type { RefObject } from 'react';
 import { Dropdown, FlexItem, Icon as WCIcon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
@@ -17,6 +16,7 @@ import type {
 	View,
 } from '../../types';
 import useElements from '../../hooks/use-elements';
+import { cx } from '../../utils/class-names';
 
 const ENTER = 'Enter';
 const SPACE = ' ';
@@ -79,10 +79,16 @@ function OperatorSelector( {
 				direction="row"
 				gap="sm"
 				justify="flex-start"
-				className="dataviews-filters__summary-operators-container"
+				className={ cx(
+					'dataviews-filters__summary-operators-container'
+				) }
 				align="center"
 			>
-				<FlexItem className="dataviews-filters__summary-operators-filter-name">
+				<FlexItem
+					className={ cx(
+						'dataviews-filters__summary-operators-filter-name'
+					) }
+				>
 					{ filter.name }
 				</FlexItem>
 
@@ -150,7 +156,9 @@ function OperatorSelector( {
 						size="small"
 						variant="minimal"
 						aria-label={ __( 'Conditions' ) }
-						className="dataviews-filters__summary-operators-filter-select"
+						className={ cx(
+							'dataviews-filters__summary-operators-filter-select'
+						) }
 						style={ { minWidth: 0 } }
 					/>
 					<Select.Popup width="content">
@@ -272,19 +280,23 @@ export default function Filter( {
 	return (
 		<Dropdown
 			defaultOpen={ openedFilter === filter.field }
-			className="dataviews-filters__summary-chip-dropdown"
-			contentClassName="dataviews-filters__summary-popover"
+			className={ cx( 'dataviews-filters__summary-chip-dropdown' ) }
+			contentClassName={ cx( 'dataviews-filters__summary-popover' ) }
 			popoverProps={ { placement: 'bottom-start', role: 'dialog' } }
 			onClose={ () => {
 				toggleRef.current?.focus();
 			} }
 			renderToggle={ ( { isOpen, onToggle } ) => (
-				<div className="dataviews-filters__summary-chip-container">
+				<div
+					className={ cx(
+						'dataviews-filters__summary-chip-container'
+					) }
+				>
 					<Tooltip.Root>
 						<Tooltip.Trigger
 							render={
 								<div
-									className={ clsx(
+									className={ cx(
 										'dataviews-filters__summary-chip',
 										{
 											'has-reset': canResetOrRemove,
@@ -336,7 +348,7 @@ export default function Filter( {
 							<Tooltip.Trigger
 								render={
 									<button
-										className={ clsx(
+										className={ cx(
 											'dataviews-filters__summary-chip-remove',
 											{ 'has-values': hasValues }
 										) }

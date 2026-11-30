@@ -2,6 +2,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { createInterpolateElement } from '@wordpress/element';
 import { Stack } from '@wordpress/ui';
 import type { NormalizedField } from '../../../types';
+import { cx } from '../../../utils/class-names';
 
 interface ActivityGroupProps< Item > {
 	groupName: string;
@@ -40,9 +41,9 @@ export default function ActivityGroup< Item >( {
 		<Stack
 			key={ groupName }
 			direction="column"
-			className="dataviews-view-activity__group"
+			className={ cx( 'dataviews-view-activity__group' ) }
 		>
-			<h3 className="dataviews-view-activity__group-header">
+			<h3 className={ cx( 'dataviews-view-activity__group-header' ) }>
 				{ groupHeader }
 			</h3>
 			{ children }

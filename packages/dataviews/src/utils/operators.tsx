@@ -34,11 +34,32 @@ import {
 	OPERATOR_OVER,
 	OPERATOR_STARTS_WITH,
 } from '../constants';
+import { cx } from './class-names';
 
-const filterTextWrappers = {
-	Name: <span className="dataviews-filters__summary-filter-text-name" />,
-	Value: <span className="dataviews-filters__summary-filter-text-value" />,
-};
+// Built on first use, not when the module loads, so that the class names of the
+// filters CSS module are registered by then.
+let filterTextWrappersCache: Record< string, React.ReactElement > | undefined;
+function getFilterTextWrappers() {
+	if ( ! filterTextWrappersCache ) {
+		filterTextWrappersCache = {
+			Name: (
+				<span
+					className={ cx(
+						'dataviews-filters__summary-filter-text-name'
+					) }
+				/>
+			),
+			Value: (
+				<span
+					className={ cx(
+						'dataviews-filters__summary-filter-text-value'
+					) }
+				/>
+			),
+		};
+	}
+	return filterTextWrappersCache;
+}
 
 /**
  * Reduces a value and the value it is compared against to numbers. The filter
@@ -103,7 +124,7 @@ const isNoneOperatorDefinition = {
 				filter.name,
 				activeElements.map( ( element ) => element.label ).join( ', ' )
 			),
-			filterTextWrappers
+			getFilterTextWrappers()
 		),
 	filter: ( ( item, field, filterValue ) => {
 		if ( ! filterValue?.length ) {
@@ -152,7 +173,7 @@ const OPERATORS: {
 						.map( ( element ) => element.label )
 						.join( ', ' )
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( ! filterValue?.length ) {
@@ -193,7 +214,7 @@ const OPERATORS: {
 						.map( ( element ) => element.label )
 						.join( ', ' )
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( ! filterValue?.length ) {
@@ -230,7 +251,7 @@ const OPERATORS: {
 					activeElements[ 0 ].label[ 0 ],
 					activeElements[ 0 ].label[ 1 ]
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if (
@@ -287,7 +308,7 @@ const OPERATORS: {
 					filter.name,
 					`${ activeElements[ 0 ].value.value } ${ activeElements[ 0 ].value.unit }`
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if (
@@ -319,7 +340,7 @@ const OPERATORS: {
 					filter.name,
 					`${ activeElements[ 0 ].value.value } ${ activeElements[ 0 ].value.unit }`
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if (
@@ -351,7 +372,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			return (
@@ -373,7 +394,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			return filterValue !== field.getValue( { item } );
@@ -392,7 +413,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -419,7 +440,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -446,7 +467,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -473,7 +494,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -498,7 +519,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -526,7 +547,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -556,7 +577,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -586,7 +607,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -614,7 +635,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -647,7 +668,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -678,7 +699,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -709,7 +730,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {
@@ -737,7 +758,7 @@ const OPERATORS: {
 					filter.name,
 					activeElements[ 0 ].label
 				),
-				filterTextWrappers
+				getFilterTextWrappers()
 			),
 		filter( item, field, filterValue ) {
 			if ( filterValue === undefined ) {

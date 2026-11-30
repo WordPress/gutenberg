@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { Button } from '@wordpress/components';
 import { sprintf, _x } from '@wordpress/i18n';
 import { pencil } from '@wordpress/icons';
@@ -12,6 +11,7 @@ import type {
 import getLabelClassName from './utils/get-label-classname';
 import FieldLabelContent from './field-label-content';
 import getFirstValidationError from './utils/get-first-validation-error';
+import { cx } from '../../../utils/class-names';
 
 function SummaryValue< Item >( {
 	item,
@@ -27,7 +27,7 @@ function SummaryValue< Item >( {
 	}
 
 	const placeholder = (
-		<span className="dataforms-layouts-panel__field-placeholder">
+		<span className={ cx( 'dataforms-layouts-panel__field-placeholder' ) }>
 			{ field.placeholder }
 		</span>
 	);
@@ -42,7 +42,7 @@ function SummaryValue< Item >( {
 	// render output, and the styles show it only when that output is empty.
 	return (
 		<>
-			<span className="dataforms-layouts-panel__field-value">
+			<span className={ cx( 'dataforms-layouts-panel__field-value' ) }>
 				<field.render item={ item } field={ field } />
 			</span>
 			{ placeholder }
@@ -77,7 +77,7 @@ export default function SummaryButton< Item >( {
 	const showError = touched && !! errorMessage;
 	const labelClassName = getLabelClassName( labelPosition, showError );
 
-	const className = clsx(
+	const className = cx(
 		'dataforms-layouts-panel__field-trigger',
 		`dataforms-layouts-panel__field-trigger--label-${ labelPosition }`,
 		{
@@ -126,7 +126,7 @@ export default function SummaryButton< Item >( {
 			) }
 			<span
 				id={ `${ controlId }` }
-				className="dataforms-layouts-panel__field-control"
+				className={ cx( 'dataforms-layouts-panel__field-control' ) }
 			>
 				{ summaryFields.length > 1 ? (
 					<span
@@ -166,7 +166,9 @@ export default function SummaryButton< Item >( {
 			</span>
 			{ ! disabled && (
 				<Button
-					className="dataforms-layouts-panel__field-trigger-icon"
+					className={ cx(
+						'dataforms-layouts-panel__field-trigger-icon'
+					) }
 					label={ ariaLabel }
 					icon={ pencil }
 					size="small"

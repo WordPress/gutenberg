@@ -47,6 +47,7 @@ import type {
 	NormalizedField,
 } from '../../types';
 import getCustomValidity from './utils/get-custom-validity';
+import { cx } from '../../utils/class-names';
 
 type DateRange = [ string, string ] | undefined;
 
@@ -389,7 +390,7 @@ function CalendarDateControl< Item >( {
 		>
 			<BaseControl
 				id={ id }
-				className="dataviews-controls__date"
+				className={ cx( 'dataviews-controls__date' ) }
 				label={ displayLabel }
 				help={ description }
 				hideLabelFromVision={ hideLabelFromVision }
@@ -406,7 +407,9 @@ function CalendarDateControl< Item >( {
 							const isSelected = selectedPresetId === preset.id;
 							return (
 								<Button
-									className="dataviews-controls__date-preset"
+									className={ cx(
+										'dataviews-controls__date-preset'
+									) }
 									key={ preset.id }
 									variant="tertiary"
 									isPressed={ isSelected }
@@ -422,7 +425,9 @@ function CalendarDateControl< Item >( {
 							);
 						} ) }
 						<Button
-							className="dataviews-controls__date-preset"
+							className={ cx(
+								'dataviews-controls__date-preset'
+							) }
 							variant="tertiary"
 							isPressed={ ! selectedPresetId }
 							size="small"
@@ -644,7 +649,7 @@ function CalendarDateRangeControl< Item >( {
 		>
 			<BaseControl
 				id={ id }
-				className="dataviews-controls__date"
+				className={ cx( 'dataviews-controls__date' ) }
 				label={ displayLabel }
 				help={ description }
 				hideLabelFromVision={ hideLabelFromVision }
@@ -661,7 +666,9 @@ function CalendarDateRangeControl< Item >( {
 							const isSelected = selectedPresetId === preset.id;
 							return (
 								<Button
-									className="dataviews-controls__date-preset"
+									className={ cx(
+										'dataviews-controls__date-preset'
+									) }
 									key={ preset.id }
 									variant="tertiary"
 									isPressed={ isSelected }
@@ -677,7 +684,9 @@ function CalendarDateRangeControl< Item >( {
 							);
 						} ) }
 						<Button
-							className="dataviews-controls__date-preset"
+							className={ cx(
+								'dataviews-controls__date-preset'
+							) }
 							variant="tertiary"
 							isPressed={ ! selectedPresetId }
 							size="small"
@@ -693,7 +702,9 @@ function CalendarDateRangeControl< Item >( {
 						direction="row"
 						gap="sm"
 						justify="space-between"
-						className="dataviews-controls__date-range-inputs"
+						className={ cx(
+							'dataviews-controls__date-range-inputs'
+						) }
 					>
 						<WCInputControl
 							ref={ fromInputRef }
@@ -754,7 +765,7 @@ export default function DateControl< Item >( {
 	if ( operator === OPERATOR_IN_THE_PAST || operator === OPERATOR_OVER ) {
 		return (
 			<RelativeDateControl
-				className="dataviews-controls__date"
+				className={ cx( 'dataviews-controls__date' ) }
 				data={ data }
 				field={ field }
 				onChange={ onChange }

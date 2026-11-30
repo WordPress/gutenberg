@@ -1,6 +1,6 @@
 import type { ComponentPropsWithoutRef } from 'react';
 import { forwardRef } from '@wordpress/element';
-import clsx from 'clsx';
+import { cx } from '../../../utils/class-names';
 
 export const GridItems = forwardRef<
 	HTMLDivElement,
@@ -12,7 +12,7 @@ export const GridItems = forwardRef<
 	return (
 		<div
 			ref={ ref }
-			className={ clsx( 'dataviews-view-grid-items', className ) }
+			className={ cx( 'dataviews-view-grid-items', className ) }
 			style={ {
 				gridTemplateColumns:
 					previewSize &&

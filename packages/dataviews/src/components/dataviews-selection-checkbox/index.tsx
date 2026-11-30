@@ -2,6 +2,10 @@ import { Checkbox } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
 import type { SetSelection } from '../../types/private';
 import type { NormalizedField } from '../../types';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 // This class is also used elsewhere to detect the selection checkbox.
 export const SELECTION_CHECKBOX_CLASS = 'dataviews-selection-checkbox';
@@ -38,7 +42,7 @@ export default function DataViewsSelectionCheckbox< Item >( {
 
 	return (
 		<Checkbox
-			className={ SELECTION_CHECKBOX_CLASS }
+			className={ cx( SELECTION_CHECKBOX_CLASS ) }
 			aria-label={ selectionLabel }
 			aria-disabled={ disabled }
 			checked={ checked }

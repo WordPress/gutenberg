@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { memo, useContext, useRef } from '@wordpress/element';
 import { Stack } from '@wordpress/ui';
 import Filter from './filter';
@@ -6,6 +5,7 @@ import { default as AddFilter } from './add-filter';
 import ResetFilters from './reset-filters';
 import useFilters from './use-filters';
 import DataViewsContext from '../dataviews-context';
+import { cx } from '../../utils/class-names';
 
 function Filters( { className }: { className?: string } ) {
 	const { fields, view, onChangeView, openedFilter, setOpenedFilter } =
@@ -58,7 +58,7 @@ function Filters( { className }: { className?: string } ) {
 			justify="flex-start"
 			gap="sm"
 			wrap="wrap"
-			className={ clsx( 'dataviews-filters__summary', className ) }
+			className={ cx( 'dataviews-filters__summary', className ) }
 		>
 			{ filterComponents }
 		</Stack>

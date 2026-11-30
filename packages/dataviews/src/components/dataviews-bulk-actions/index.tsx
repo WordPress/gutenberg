@@ -21,6 +21,10 @@ import type { SetSelection } from '../../types/private';
 import type { ActionTriggerProps } from '../dataviews-item-actions';
 import getFooterMessage from '../../utils/get-footer-message';
 import getActionLabel from '../../utils/get-action-label';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 export function hasAPossibleBulkAction< Item >(
 	actions: Action< Item >[],
@@ -235,7 +239,7 @@ function renderBulkActionsContent< Item >(
 ) {
 	const clearSelection = selectedItems.length > 0 && (
 		<IconButton
-			className="dataviews-bulk-actions__clear"
+			className={ cx( 'dataviews-bulk-actions__clear' ) }
 			variant="minimal"
 			tone="neutral"
 			size="compact"
@@ -263,7 +267,7 @@ function renderBulkActionsContent< Item >(
 	return (
 		<Stack
 			direction="row"
-			className="dataviews-bulk-actions"
+			className={ cx( 'dataviews-bulk-actions' ) }
 			gap="md"
 			align="center"
 			justify="start"
@@ -288,7 +292,11 @@ function renderBulkActionsContent< Item >(
 				) }
 			</Field.Root>
 			{ !! selection.length && (
-				<span className="dataviews-bulk-actions-footer__item-count">
+				<span
+					className={ cx(
+						'dataviews-bulk-actions-footer__item-count'
+					) }
+				>
 					{ getFooterMessage(
 						selection.length,
 						data.length,
@@ -299,7 +307,7 @@ function renderBulkActionsContent< Item >(
 			) }
 			<Stack
 				direction="row"
-				className="dataviews-bulk-actions__actions"
+				className={ cx( 'dataviews-bulk-actions__actions' ) }
 				gap="md"
 				justify="start"
 			>

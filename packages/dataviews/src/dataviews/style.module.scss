@@ -6,7 +6,7 @@
 	flex-grow: 1;
 	min-height: 0;
 	box-sizing: border-box;
-	scroll-padding-bottom: 64px;
+	scroll-padding-block-end: 64px;
 	container: dataviews-wrapper / inline-size;
 	display: flex;
 	flex-direction: column;
@@ -51,7 +51,7 @@
 	}
 }
 
-.dataviews-no-results.is-refreshing {
+.dataviews-no-results:global(.is-refreshing) {
 	@include dataviews-refreshing();
 }
 
@@ -94,7 +94,7 @@
 		@include link-reset-focus;
 	}
 
-	button.components-button.is-link {
+	button:global(.components-button):global(.is-link) {
 		text-decoration: none;
 		font-weight: inherit;
 		text-overflow: ellipsis;
@@ -128,8 +128,8 @@
 /**
  * When DataViews are placed within cards, apply a consistent top padding.
  */
-.components-card__body:has(> .dataviews-wrapper),
-.components-card__body:has(> .dataviews-picker-wrapper) {
+:global(.components-card__body):has(> .dataviews-wrapper),
+:global(.components-card__body):has(> .dataviews-picker-wrapper) {
 	padding: var(--wpds-dimension-padding-sm) 0 0;
 	overflow: hidden; // Prevent cells with white backgrounds overflowing the card
 }

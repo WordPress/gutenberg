@@ -3,6 +3,7 @@ import { useEffect, useRef, memo, useContext } from '@wordpress/element';
 import { SearchControl } from '@wordpress/components';
 import { useDebouncedInput } from '@wordpress/compose';
 import DataViewsContext from '../dataviews-context';
+import { cx } from '../../utils/class-names';
 
 interface SearchProps {
 	label?: string;
@@ -37,7 +38,7 @@ const DataViewsSearch = memo( function Search( { label }: SearchProps ) {
 	const searchLabel = label || __( 'Search' );
 	return (
 		<SearchControl
-			className="dataviews-search"
+			className={ cx( 'dataviews-search' ) }
 			onChange={ setSearch }
 			value={ search }
 			label={ searchLabel }

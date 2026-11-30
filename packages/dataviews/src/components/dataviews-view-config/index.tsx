@@ -19,25 +19,28 @@ import {
 	Stack,
 } from '@wordpress/ui';
 import { SORTING_DIRECTIONS, sortIcons, sortLabels } from '../../constants';
-import { VIEW_LAYOUTS } from '../dataviews-layouts';
 import type { View } from '../../types';
 import DataViewsContext from '../dataviews-context';
 import { PropertiesSection } from './properties-section';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 const DATAVIEWS_CONFIG_POPOVER_PROPS = {
-	className: 'dataviews-config__popover',
+	className: cx( 'dataviews-config__popover' ),
 	placement: 'bottom-end',
 	offset: 9,
 } as const;
 
 export function ViewTypeMenu() {
-	const { view, onChangeView, defaultLayouts } =
+	const { view, onChangeView, defaultLayouts, layouts } =
 		useContext( DataViewsContext );
 	const availableLayouts = Object.keys( defaultLayouts );
 	if ( availableLayouts.length <= 1 ) {
 		return null;
 	}
-	const activeView = VIEW_LAYOUTS.find( ( v ) => view.type === v.type );
+	const activeView = layouts.find( ( v ) => view.type === v.type );
 	return (
 		<Menu.Root>
 			<Menu.Trigger
@@ -75,7 +78,7 @@ export function ViewTypeMenu() {
 					} }
 				>
 					{ availableLayouts.map( ( layout ) => {
-						const config = VIEW_LAYOUTS.find(
+						const config = layouts.find(
 							( v ) => v.type === layout
 						);
 						if ( ! config ) {
@@ -162,7 +165,7 @@ function SortDirectionControl() {
 	}
 	return (
 		<ToggleGroupControl
-			className="dataviews-view-config__sort-direction"
+			className={ cx( 'dataviews-view-config__sort-direction' ) }
 			isBlock
 			label={ __( 'Order' ) }
 			value={ value }
@@ -262,7 +265,7 @@ function ResetViewButton() {
 			size="compact"
 			disabled={ isDisabled }
 			accessibleWhenDisabled
-			className="dataviews-view-config__reset-button"
+			className={ cx( 'dataviews-view-config__reset-button' ) }
 			onClick={ () => {
 				if ( typeof onReset === 'function' ) {
 					onReset();
@@ -275,12 +278,12 @@ function ResetViewButton() {
 }
 
 export function DataviewsViewConfigDropdown() {
-	const { view, onReset } = useContext( DataViewsContext );
+	const { view, onReset, layouts } = useContext( DataViewsContext );
 	const popoverId = useInstanceId(
 		_DataViewsViewConfig,
 		'dataviews-view-config-dropdown'
 	);
-	const activeLayout = VIEW_LAYOUTS.find(
+	const activeLayout = layouts.find(
 		( layout ) => layout.type === view.type
 	);
 	const isModified = typeof onReset === 'function';
@@ -293,7 +296,11 @@ export function DataviewsViewConfigDropdown() {
 			} }
 			renderToggle={ ( { onToggle, isOpen } ) => {
 				return (
-					<div className="dataviews-view-config__toggle-wrapper">
+					<div
+						className={ cx(
+							'dataviews-view-config__toggle-wrapper'
+						) }
+					>
 						<Button
 							size="compact"
 							icon={ cog }
@@ -306,7 +313,11 @@ export function DataviewsViewConfigDropdown() {
 							aria-controls={ popoverId }
 						/>
 						{ isModified && (
-							<span className="dataviews-view-config__modified-indicator" />
+							<span
+								className={ cx(
+									'dataviews-view-config__modified-indicator'
+								) }
+							/>
 						) }
 					</div>
 				);
@@ -314,22 +325,26 @@ export function DataviewsViewConfigDropdown() {
 			renderContent={ () => (
 				<DropdownContentWrapper
 					paddingSize="medium"
-					className="dataviews-config__popover-content-wrapper"
+					className={ cx(
+						'dataviews-config__popover-content-wrapper'
+					) }
 				>
 					<Stack
 						direction="column"
-						className="dataviews-view-config"
+						className={ cx( 'dataviews-view-config' ) }
 						gap="xl"
 					>
 						<Stack
 							direction="row"
 							justify="space-between"
 							align="center"
-							className="dataviews-view-config__header"
+							className={ cx( 'dataviews-view-config__header' ) }
 						>
 							<Heading
 								level={ 2 }
-								className="dataviews-settings-section__title"
+								className={ cx(
+									'dataviews-settings-section__title'
+								) }
 							>
 								{ __( 'Appearance' ) }
 							</Heading>
@@ -339,7 +354,9 @@ export function DataviewsViewConfigDropdown() {
 							<Stack
 								direction="row"
 								gap="sm"
-								className="dataviews-view-config__sort-controls"
+								className={ cx(
+									'dataviews-view-config__sort-controls'
+								) }
 							>
 								<SortFieldControl />
 								<SortDirectionControl />

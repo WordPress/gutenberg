@@ -22,6 +22,7 @@ import useFormValidity from '../../../hooks/use-form-validity';
 import useRevealValidity from '../../../hooks/use-reveal-validity';
 import DataFormContext from '../../dataform-context';
 import useFieldFromFormField from './utils/use-field-from-form-field';
+import { cx } from '../../../utils/class-names';
 
 function ModalContent< Item >( {
 	data,
@@ -97,7 +98,7 @@ function ModalContent< Item >( {
 
 	return (
 		<Modal
-			className="dataforms-layouts-panel__modal"
+			className={ cx( 'dataforms-layouts-panel__modal' ) }
 			onRequestClose={ onClose }
 			isFullScreen={ false }
 			title={ fieldLabel }
@@ -130,7 +131,7 @@ function ModalContent< Item >( {
 			</div>
 			<Stack
 				direction="row"
-				className="dataforms-layouts-panel__modal-footer"
+				className={ cx( 'dataforms-layouts-panel__modal-footer' ) }
 				gap="md"
 			>
 				<Spacer style={ { flex: 1 } } />

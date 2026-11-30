@@ -11,11 +11,11 @@
 		transition: padding ease-out 0.1s;
 	}
 
-	&.has-compact-density {
+	&:global(.has-compact-density) {
 		gap: var(--wpds-dimension-gap-lg);
 	}
 
-	&.has-comfortable-density {
+	&:global(.has-comfortable-density) {
 		gap: var(--wpds-dimension-gap-2xl);
 	}
 }

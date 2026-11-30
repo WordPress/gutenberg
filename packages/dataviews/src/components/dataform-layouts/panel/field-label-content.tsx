@@ -1,6 +1,7 @@
 import { Icon as WCIcon } from '@wordpress/components';
 import { error as errorIcon } from '@wordpress/icons';
 import { VisuallyHidden } from '@wordpress/ui';
+import { cx } from '../../../utils/class-names';
 
 function FieldLabelContent( {
 	showError,
@@ -18,7 +19,11 @@ function FieldLabelContent( {
 	}
 
 	return (
-		<span className="dataforms-layouts-panel__field-label-error-content">
+		<span
+			className={ cx(
+				'dataforms-layouts-panel__field-label-error-content'
+			) }
+		>
 			<WCIcon icon={ errorIcon } size={ 16 } />
 			<VisuallyHidden id={ errorId }>{ errorMessage }</VisuallyHidden>
 			{ fieldLabel }

@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { __, sprintf } from '@wordpress/i18n';
 import { Spinner as WCSpinner, Composite } from '@wordpress/components';
 import {
@@ -26,6 +25,13 @@ import getTableColumns from '../utils/get-table-columns';
 import useSelectionProps from '../utils/use-selection-props';
 import type { SelectionProps } from '../utils/use-selection-props';
 import { useIntersectionObserver } from '../utils/use-infinite-scroll';
+import { cx, registerStyles } from '../../../utils/class-names';
+import tableStyles from '../table/style.module.scss';
+import styles from './style.module.scss';
+
+registerStyles( styles );
+
+registerStyles( tableStyles );
 
 interface TableColumnFieldProps< Item > {
 	fields: NormalizedField< Item >[];
@@ -61,7 +67,7 @@ function TableColumnField< Item >( {
 		return null;
 	}
 
-	const className = clsx( 'dataviews-view-table__cell-content-wrapper', {
+	const className = cx( 'dataviews-view-table__cell-content-wrapper', {
 		'dataviews-view-table__cell-align-end': align === 'end',
 		'dataviews-view-table__cell-align-center': align === 'center',
 	} );
@@ -120,7 +126,7 @@ function TableRow< Item >( {
 			ref={ elementRef }
 			render={ ( { children, ...props } ) => (
 				<tr
-					className={ clsx( 'dataviews-view-table__row', {
+					className={ cx( 'dataviews-view-table__row', {
 						'is-selected': isSelected,
 						'is-hovered': isHovered,
 					} ) }
@@ -154,11 +160,15 @@ function TableRow< Item >( {
 			} }
 		>
 			<td
-				className="dataviews-view-table__checkbox-column"
+				className={ cx( 'dataviews-view-table__checkbox-column' ) }
 				// eslint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role
 				role="presentation"
 			>
-				<div className="dataviews-view-table__cell-content-wrapper">
+				<div
+					className={ cx(
+						'dataviews-view-table__cell-content-wrapper'
+					) }
+				>
 					<DataViewsSelectionCheckbox
 						item={ item }
 						selection={ selection }
@@ -314,7 +324,7 @@ function ViewPickerTable< Item >( {
 	return (
 		<>
 			<table
-				className={ clsx(
+				className={ cx(
 					'dataviews-view-table',
 					'dataviews-view-picker-table',
 					className,
@@ -332,10 +342,14 @@ function ViewPickerTable< Item >( {
 			>
 				<thead role="presentation">
 					<tr
-						className="dataviews-view-table__row"
+						className={ cx( 'dataviews-view-table__row' ) }
 						role="presentation"
 					>
-						<th className="dataviews-view-table__checkbox-column">
+						<th
+							className={ cx(
+								'dataviews-view-table__checkbox-column'
+							) }
+						>
 							{ isMultiselect && (
 								<BulkSelectionCheckbox
 									selection={ selection }
@@ -415,7 +429,9 @@ function ViewPickerTable< Item >( {
 								render={ <tbody role="group" /> }
 							>
 								<tr
-									className="dataviews-view-table__group-header-row"
+									className={ cx(
+										'dataviews-view-table__group-header-row'
+									) }
 									role="presentation"
 								>
 									<td
@@ -424,7 +440,9 @@ function ViewPickerTable< Item >( {
 											( hasPrimaryColumn ? 1 : 0 ) +
 											1
 										}
-										className="dataviews-view-table__group-header-cell"
+										className={ cx(
+											'dataviews-view-table__group-header-cell'
+										) }
 										// eslint-disable-next-line jsx-a11y/no-interactive-element-to-noninteractive-role
 										role="presentation"
 									>
@@ -504,7 +522,7 @@ function ViewPickerTable< Item >( {
 				) }
 			</table>
 			<div
-				className={ clsx( {
+				className={ cx( {
 					'dataviews-loading': isLoading,
 					'dataviews-no-results': ! hasData && ! isLoading,
 				} ) }
@@ -519,7 +537,7 @@ function ViewPickerTable< Item >( {
 						empty
 					) ) }
 				{ hasData && isLoading && (
-					<p className="dataviews-loading-more">
+					<p className={ cx( 'dataviews-loading-more' ) }>
 						<WCSpinner />
 					</p>
 				) }

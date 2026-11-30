@@ -13,6 +13,10 @@ import {
 import { kebabCase } from '@wordpress/kebab-case';
 import type { Action, ActionModal as ActionModalType } from '../../types';
 import getActionLabel from '../../utils/get-action-label';
+import { cx, registerStyles } from '../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 export interface ActionTriggerProps< Item > {
 	action: Action< Item >;
@@ -112,9 +116,11 @@ export function ActionModal< Item >( {
 			onRequestClose={ closeModal }
 			focusOnMount={ action.modalFocusOnMount ?? true }
 			size={ action.modalSize || 'medium' }
-			overlayClassName={ `dataviews-action-modal dataviews-action-modal__${ kebabCase(
-				action.id
-			) }` }
+			overlayClassName={ cx(
+				`dataviews-action-modal dataviews-action-modal__${ kebabCase(
+					action.id
+				) }`
+			) }
 		>
 			<action.RenderModal items={ items } closeModal={ closeModal } />
 		</Modal>
@@ -205,7 +211,7 @@ export default function ItemActions< Item >( {
 		<Stack
 			direction="row"
 			justify="flex-end"
-			className="dataviews-item-actions"
+			className={ cx( 'dataviews-item-actions' ) }
 			style={ {
 				flexShrink: 0,
 				width: 'auto',
@@ -250,7 +256,7 @@ function CompactItemActions< Item >( {
 							icon={ moreVertical }
 							label={ __( 'Actions' ) }
 							accessibleWhenDisabled
-							className="dataviews-all-actions-button"
+							className={ cx( 'dataviews-all-actions-button' ) }
 						/>
 					}
 				/>

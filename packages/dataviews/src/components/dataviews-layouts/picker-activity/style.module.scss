@@ -24,18 +24,18 @@
 
 		// Selected and hovered rows share the same tint (like the table picker),
 		// keeping selection legible even for bullet-only items.
-		&.is-selected,
+		&:global(.is-selected),
 		&:hover {
 			background-color: var(--wpds-color-background-interactive-brand-weak-active);
 		}
 
 		// Selection outline only renders in Windows High Contrast mode.
-		&.is-selected {
+		&:global(.is-selected) {
 			outline: calc(var(--wpds-border-width-focus) + var(--wpds-border-width-xs)) solid transparent;
 			outline-offset: calc(-1 * var(--wpds-border-width-focus));
 		}
 
-		&.is-compact {
+		&:global(.is-compact) {
 			.dataviews-view-picker-activity__item-type {
 				width: var(--wpds-dimension-padding-md);
 
@@ -52,7 +52,7 @@
 			}
 		}
 
-		&.is-balanced {
+		&:global(.is-balanced) {
 			.dataviews-view-picker-activity__item-type {
 				width: var(--wpds-dimension-size-sm);
 
@@ -70,7 +70,7 @@
 			}
 		}
 
-		&.is-comfortable {
+		&:global(.is-comfortable) {
 			.dataviews-view-picker-activity__item-type {
 				width: var(--wpds-dimension-size-md);
 
@@ -88,8 +88,8 @@
 			}
 		}
 
-		&.is-comfortable,
-		&.is-balanced {
+		&:global(.is-comfortable),
+		&:global(.is-balanced) {
 			.dataviews-view-picker-activity__item-bullet {
 				width: calc(var(--wpds-dimension-size-4xs) + 1px);
 				height: calc(var(--wpds-dimension-size-4xs) + 1px);
@@ -191,7 +191,7 @@
 		font-size: var(--wpds-typography-font-size-lg);
 		font-weight: var(--wpds-typography-font-weight-emphasis);
 		color: var(--wpds-color-foreground-content-neutral-weak);
-		margin: 0 0 var(--wpds-dimension-gap-sm) 0;
+		margin: 0 0 var(--wpds-dimension-gap-sm);
 		padding: 0;
 		padding-inline-start: var(--wpds-dimension-padding-2xl);
 	}

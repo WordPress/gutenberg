@@ -5,7 +5,7 @@
 	line-height: var(--wpds-typography-line-height-sm);
 }
 
-.dataviews-config__popover.is-expanded .dataviews-config__popover-content-wrapper {
+.dataviews-config__popover:global(.is-expanded) .dataviews-config__popover-content-wrapper {
 	overflow-y: scroll;
 	height: 100%;
 	.dataviews-view-config {
@@ -13,7 +13,7 @@
 	}
 }
 
-.dataviews-view-config__sort-direction .components-toggle-group-control-option-base {
+.dataviews-view-config__sort-direction :global(.components-toggle-group-control-option-base) {
 	text-transform: uppercase;
 }
 
@@ -31,7 +31,7 @@
 	grid-column: span 8;
 }
 
-.dataviews-settings-section__content .is-divided-in-two {
+.dataviews-settings-section__content :global(.is-divided-in-two) {
 	display: contents;
 	& > * {
 		grid-column: span 4;

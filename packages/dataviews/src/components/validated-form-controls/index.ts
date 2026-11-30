@@ -1,4 +1,8 @@
+import { registerStyles } from '../../utils/class-names';
 export { ValidatedCheckboxControl } from './checkbox-control';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 export { ValidatedComboboxControl } from './combobox-control';
 export { ValidatedFormTokenField } from './form-token-field';
 export { ValidatedNumberControl } from './number-control';

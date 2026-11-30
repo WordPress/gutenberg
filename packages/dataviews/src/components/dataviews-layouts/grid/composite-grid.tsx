@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import type {
 	ComponentProps,
 	ReactElement,
@@ -38,6 +37,7 @@ import {
 	useIntersectionObserver,
 	usePlaceholdersNeeded,
 } from '../utils/use-infinite-scroll';
+import { cx } from '../../../utils/class-names';
 
 function chunk< T >( array: T[], size: number ): T[][] {
 	const chunks: T[][] = [];
@@ -126,7 +126,9 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 		const isSelected = selection.includes( id );
 
 		const mediaPlaceholder = (
-			<span className="dataviews-view-grid__media-placeholder" />
+			<span
+				className={ cx( 'dataviews-view-grid__media-placeholder' ) }
+			/>
 		);
 		const rendersMediaField = showMedia && mediaField?.render;
 		const renderedMediaField = rendersMediaField ? (
@@ -171,7 +173,7 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 				ref={ setRefs }
 				aria-setsize={ setsize }
 				aria-posinset={ posinset }
-				className={ clsx(
+				className={ cx(
 					props.className,
 					'dataviews-view-grid__row__gridcell',
 					'dataviews-view-grid__card',
@@ -185,7 +187,7 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 					isItemClickable={ isItemClickable }
 					onClickItem={ onClickItem }
 					renderItemLink={ renderItemLink }
-					className={ clsx( 'dataviews-view-grid__media', {
+					className={ cx( 'dataviews-view-grid__media', {
 						'dataviews-view-grid__media--placeholder':
 							! rendersMediaField,
 					} ) }
@@ -204,7 +206,9 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 					/>
 				) }
 				{ !! actions?.length && (
-					<div className="dataviews-view-grid__media-actions">
+					<div
+						className={ cx( 'dataviews-view-grid__media-actions' ) }
+					>
 						<ItemActions
 							item={ item }
 							actions={ actions }
@@ -213,13 +217,17 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 					</div>
 				) }
 				{ showTitle && (
-					<div className="dataviews-view-grid__title-actions">
+					<div
+						className={ cx( 'dataviews-view-grid__title-actions' ) }
+					>
 						<ItemClickWrapper
 							item={ item }
 							isItemClickable={ isItemClickable }
 							onClickItem={ onClickItem }
 							renderItemLink={ renderItemLink }
-							className="dataviews-view-grid__title-field dataviews-title-field"
+							className={ cx(
+								'dataviews-view-grid__title-field dataviews-title-field'
+							) }
 							{ ...titleA11yProps }
 							title={
 								titleField?.getValueFormatted( {
@@ -242,7 +250,9 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 					{ !! badgeFields?.length && (
 						<Stack
 							direction="row"
-							className="dataviews-view-grid__badge-fields"
+							className={ cx(
+								'dataviews-view-grid__badge-fields'
+							) }
 							gap="sm"
 							wrap="wrap"
 							align="top"
@@ -253,7 +263,9 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 									/* @ts-expect-error `Badge` is text-only, but a badge field renders whatever its `render` returns. */
 									<Badge
 										key={ field.id }
-										className="dataviews-view-grid__field-value"
+										className={ cx(
+											'dataviews-view-grid__field-value'
+										) }
 									>
 										<field.render
 											item={ item }
@@ -267,13 +279,15 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 					{ !! regularFields?.length && (
 						<Stack
 							direction="column"
-							className="dataviews-view-grid__fields"
+							className={ cx( 'dataviews-view-grid__fields' ) }
 							gap="xs"
 						>
 							{ regularFields.map( ( field ) => {
 								return (
 									<Flex
-										className="dataviews-view-grid__field"
+										className={ cx(
+											'dataviews-view-grid__field'
+										) }
 										key={ field.id }
 										gap={ 1 }
 										justify="flex-start"
@@ -285,7 +299,11 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 											<Tooltip.Root>
 												<Tooltip.Trigger
 													render={
-														<FlexItem className="dataviews-view-grid__field-name">
+														<FlexItem
+															className={ cx(
+																'dataviews-view-grid__field-name'
+															) }
+														>
 															{ field.header }
 														</FlexItem>
 													}
@@ -295,7 +313,9 @@ const GridItem = forwardRef< HTMLDivElement, GridItemProps< any > >(
 												</Tooltip.Popup>
 											</Tooltip.Root>
 											<FlexItem
-												className="dataviews-view-grid__field-value"
+												className={ cx(
+													'dataviews-view-grid__field-value'
+												) }
 												style={ { maxHeight: 'none' } }
 											>
 												<field.render
@@ -432,7 +452,7 @@ export default function CompositeGrid< Item >( {
 					<Composite
 						render={
 							<GridItems
-								className={ clsx(
+								className={ cx(
 									'dataviews-view-grid-infinite-scroll',
 									className,
 									{
@@ -465,7 +485,9 @@ export default function CompositeGrid< Item >( {
 											{ ...props }
 											direction="column"
 											role="article"
-											className="dataviews-view-grid__row__gridcell dataviews-view-grid__card dataviews-view-grid__placeholder"
+											className={ cx(
+												'dataviews-view-grid__row__gridcell dataviews-view-grid__card dataviews-view-grid__placeholder'
+											) }
 										/>
 									) }
 									aria-hidden
@@ -538,7 +560,7 @@ export default function CompositeGrid< Item >( {
 					<Composite
 						role="grid"
 						style={ gridStyle }
-						className={ clsx( 'dataviews-view-grid', className, {
+						className={ cx( 'dataviews-view-grid', className, {
 							[ `has-${ view.layout?.density }-density` ]:
 								view.layout?.density &&
 								[ 'compact', 'comfortable' ].includes(
@@ -564,7 +586,9 @@ export default function CompositeGrid< Item >( {
 											__( 'Row %d' ),
 											i + 1
 										) }
-										className="dataviews-view-grid__row"
+										className={ cx(
+											'dataviews-view-grid__row'
+										) }
 										style={ {
 											gridTemplateColumns: `repeat( ${ gridColumns }, minmax(0, 1fr) )`,
 										} }

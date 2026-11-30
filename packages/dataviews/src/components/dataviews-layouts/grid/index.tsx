@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -15,6 +14,10 @@ import {
 } from '../../dataviews-bulk-actions';
 import CompositeGrid from './composite-grid';
 import { useDelayedLoading } from '../../../hooks/use-delayed-loading';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 function ViewGrid< Item >( {
 	actions,
@@ -66,7 +69,7 @@ function ViewGrid< Item >( {
 	if ( ! hasData && ! isActionInProgress ) {
 		return (
 			<div
-				className={ clsx( 'dataviews-no-results', {
+				className={ cx( 'dataviews-no-results', {
 					'is-refreshing': isDelayedLoading,
 				} ) }
 			>
@@ -75,7 +78,7 @@ function ViewGrid< Item >( {
 		);
 	}
 	const gridProps = {
-		className: clsx( className, {
+		className: cx( className, {
 			'is-refreshing': ! isInfiniteScroll && isDelayedLoading,
 		} ),
 		inert: ! isInfiniteScroll && !! isLoading,
@@ -95,7 +98,9 @@ function ViewGrid< Item >( {
 		<>
 			{ ( hasBulkActions || isActionInProgress ) && (
 				<div
-					className="dataviews-view-grid__bulk-actions-header"
+					className={ cx(
+						'dataviews-view-grid__bulk-actions-header'
+					) }
 					inert={ inertValue( !! isLoading ) }
 				>
 					<BulkActionToolbar
@@ -118,7 +123,11 @@ function ViewGrid< Item >( {
 									key={ groupName }
 									gap="sm"
 								>
-									<h3 className="dataviews-view-grid__group-header">
+									<h3
+										className={ cx(
+											'dataviews-view-grid__group-header'
+										) }
+									>
 										{ view.groupBy?.showLabel === false
 											? groupName
 											: sprintf(
@@ -150,7 +159,7 @@ function ViewGrid< Item >( {
 				)
 			}
 			{ isInfiniteScroll && isLoading && (
-				<p className="dataviews-loading-more">
+				<p className={ cx( 'dataviews-loading-more' ) }>
 					<WCSpinner />
 				</p>
 			) }

@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { useInstanceId, usePrevious } from '@wordpress/compose';
 import { Button, Spinner as WCSpinner, Composite } from '@wordpress/components';
 import {
@@ -33,6 +32,10 @@ import getDataByGroup from '../utils/get-data-by-group';
 import useSelectionProps from '../utils/use-selection-props';
 import type { SelectionProps } from '../utils/use-selection-props';
 import getActionLabel from '../../../utils/get-action-label';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 interface ListViewItemProps< Item > {
 	view: ViewListType;
@@ -190,7 +193,7 @@ function ListItem< Item >( {
 
 	const renderedMediaField =
 		showMedia && mediaField?.render ? (
-			<div className="dataviews-view-list__media-wrapper">
+			<div className={ cx( 'dataviews-view-list__media-wrapper' ) }>
 				<mediaField.render
 					item={ item }
 					field={ mediaField }
@@ -212,7 +215,7 @@ function ListItem< Item >( {
 		<Stack
 			direction="row"
 			gap="md"
-			className="dataviews-view-list__item-actions"
+			className={ cx( 'dataviews-view-list__item-actions' ) }
 		>
 			{ primaryAction && (
 				<PrimaryActionGridCell
@@ -284,7 +287,7 @@ function ListItem< Item >( {
 				/>
 			}
 			role={ infiniteScrollEnabled ? 'article' : 'row' }
-			className={ clsx( {
+			className={ cx( {
 				'is-selected': isSelected,
 				'is-hovered': isHovered,
 			} ) }
@@ -293,7 +296,7 @@ function ListItem< Item >( {
 		>
 			<Stack
 				direction="row"
-				className="dataviews-view-list__item-wrapper"
+				className={ cx( 'dataviews-view-list__item-wrapper' ) }
 			>
 				<div role="gridcell">
 					<Composite.Item
@@ -301,7 +304,7 @@ function ListItem< Item >( {
 						aria-pressed={ isSelected }
 						aria-labelledby={ labelId }
 						aria-describedby={ descriptionId }
-						className="dataviews-view-list__item"
+						className={ cx( 'dataviews-view-list__item' ) }
 						{ ...selectionProps }
 					/>
 				</div>
@@ -316,11 +319,13 @@ function ListItem< Item >( {
 					<Stack
 						direction="column"
 						gap="xs"
-						className="dataviews-view-list__field-wrapper"
+						className={ cx( 'dataviews-view-list__field-wrapper' ) }
 					>
 						<Stack direction="row" align="center">
 							<div
-								className="dataviews-title-field dataviews-view-list__title-field"
+								className={ cx(
+									'dataviews-title-field dataviews-view-list__title-field'
+								) }
 								id={ labelId }
 							>
 								{ renderedTitleField }
@@ -328,7 +333,9 @@ function ListItem< Item >( {
 							{ usedActions }
 						</Stack>
 						{ renderDescription && (
-							<div className="dataviews-view-list__field">
+							<div
+								className={ cx( 'dataviews-view-list__field' ) }
+							>
 								<descriptionField.render
 									item={ item }
 									field={ descriptionField }
@@ -336,21 +343,29 @@ function ListItem< Item >( {
 							</div>
 						) }
 						<div
-							className="dataviews-view-list__fields"
+							className={ cx( 'dataviews-view-list__fields' ) }
 							id={ descriptionId }
 						>
 							{ otherFields.map( ( field ) => (
 								<div
 									key={ field.id }
-									className="dataviews-view-list__field"
+									className={ cx(
+										'dataviews-view-list__field'
+									) }
 								>
 									<VisuallyHidden
-										className="dataviews-view-list__field-label"
+										className={ cx(
+											'dataviews-view-list__field-label'
+										) }
 										render={ <span /> }
 									>
 										{ field.label }
 									</VisuallyHidden>
-									<span className="dataviews-view-list__field-value">
+									<span
+										className={ cx(
+											'dataviews-view-list__field-value'
+										) }
+									>
 										<field.render
 											item={ item }
 											field={ field }
@@ -551,7 +566,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 		isInfiniteScroll &&
 		( view.startPosition ?? 1 ) + ( view.perPage ?? 0 ) <
 			paginationInfo.totalItems;
-	const listClassName = clsx( 'dataviews-view-list', className, {
+	const listClassName = cx( 'dataviews-view-list', className, {
 		[ `has-${ view.layout?.density }-density` ]:
 			view.layout?.density &&
 			[ 'compact', 'comfortable' ].includes( view.layout.density ),
@@ -568,7 +583,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 	if ( ! hasData ) {
 		return (
 			<div
-				className={ clsx( 'dataviews-no-results', {
+				className={ cx( 'dataviews-no-results', {
 					'is-refreshing': isDelayedLoading,
 				} ) }
 			>
@@ -582,14 +597,18 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 		return (
 			<Composite
 				{ ...compositeProps }
-				className="dataviews-view-list__group"
+				className={ cx( 'dataviews-view-list__group' ) }
 				role="grid"
 			>
 				<Stack direction="column" gap="lg" className={ listClassName }>
 					{ Array.from( dataByGroup.entries() ).map(
 						( [ groupName, groupItems ] ) => (
 							<Stack direction="column" key={ groupName }>
-								<h3 className="dataviews-view-list__group-header">
+								<h3
+									className={ cx(
+										'dataviews-view-list__group-header'
+									) }
+								>
 									{ view.groupBy?.showLabel === false
 										? groupName
 										: sprintf(
@@ -675,7 +694,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 				// scroll position doesn't bounce. Hidden, and silent to a11y,
 				// while idle.
 				<p
-					className="dataviews-loading-more"
+					className={ cx( 'dataviews-loading-more' ) }
 					aria-hidden={ ! isLoading }
 				>
 					<WCSpinner />

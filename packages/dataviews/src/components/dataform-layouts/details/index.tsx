@@ -21,6 +21,10 @@ import { DEFAULT_LAYOUT } from '../normalize-form';
 import getValidationMessage from '../get-validation-message';
 import useRevealValidity from '../../../hooks/use-reveal-validity';
 import ValidationBadge from '../validation-badge';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 export default function FormDetailsField< Item >( {
 	data,
@@ -129,15 +133,17 @@ export default function FormDetailsField< Item >( {
 	return (
 		<details
 			ref={ detailsRef }
-			className="dataforms-layouts-details__details"
+			className={ cx( 'dataforms-layouts-details__details' ) }
 			{ ...focusOutsideProps }
 		>
-			<summary className="dataforms-layouts-details__summary">
+			<summary className={ cx( 'dataforms-layouts-details__summary' ) }>
 				<Stack
 					direction="row"
 					align="center"
 					gap="md"
-					className="dataforms-layouts-details__summary-content"
+					className={ cx(
+						'dataforms-layouts-details__summary-content'
+					) }
 				>
 					{ summaryContent }
 					{ touched && <ValidationBadge validity={ validity } /> }
@@ -145,7 +151,7 @@ export default function FormDetailsField< Item >( {
 			</summary>
 			<div
 				ref={ contentRef }
-				className="dataforms-layouts-details__content"
+				className={ cx( 'dataforms-layouts-details__content' ) }
 				onFocus={ handleContentFocus }
 			>
 				<DataFormLayout

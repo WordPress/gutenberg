@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import type { ReactNode } from 'react';
 import {
 	Spinner as WCSpinner,
@@ -28,6 +27,10 @@ import {
 	useIntersectionObserver,
 	usePlaceholdersNeeded,
 } from '../utils/use-infinite-scroll';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 interface GridItemProps< Item > {
 	view: ViewPickerGridType;
@@ -99,14 +102,14 @@ function GridItem< Item >( {
 			role="option"
 			aria-posinset={ posinset }
 			aria-setsize={ setsize }
-			className={ clsx( 'dataviews-view-picker-grid__card', {
+			className={ cx( 'dataviews-view-picker-grid__card', {
 				'is-selected': isSelected,
 			} ) }
 			aria-selected={ isSelected }
 			{ ...selectionProps }
 		>
 			{ showMedia && renderedMediaField && (
-				<div className="dataviews-view-picker-grid__media">
+				<div className={ cx( 'dataviews-view-picker-grid__media' ) }>
 					{ renderedMediaField }
 				</div>
 			) }
@@ -126,9 +129,15 @@ function GridItem< Item >( {
 				<Stack
 					direction="row"
 					justify="space-between"
-					className="dataviews-view-picker-grid__title-actions"
+					className={ cx(
+						'dataviews-view-picker-grid__title-actions'
+					) }
 				>
-					<div className="dataviews-view-picker-grid__title-field dataviews-title-field">
+					<div
+						className={ cx(
+							'dataviews-view-picker-grid__title-field dataviews-title-field'
+						) }
+					>
 						{ renderedTitleField }
 					</div>
 				</Stack>
@@ -143,7 +152,9 @@ function GridItem< Item >( {
 				{ !! badgeFields?.length && (
 					<Stack
 						direction="row"
-						className="dataviews-view-picker-grid__badge-fields"
+						className={ cx(
+							'dataviews-view-picker-grid__badge-fields'
+						) }
 						gap="sm"
 						wrap="wrap"
 						align="top"
@@ -154,7 +165,9 @@ function GridItem< Item >( {
 								/* @ts-expect-error `Badge` is text-only, but a badge field renders whatever its `render` returns. */
 								<Badge
 									key={ field.id }
-									className="dataviews-view-picker-grid__field-value"
+									className={ cx(
+										'dataviews-view-picker-grid__field-value'
+									) }
 								>
 									<field.render
 										item={ item }
@@ -168,13 +181,15 @@ function GridItem< Item >( {
 				{ !! regularFields?.length && (
 					<Stack
 						direction="column"
-						className="dataviews-view-picker-grid__fields"
+						className={ cx( 'dataviews-view-picker-grid__fields' ) }
 						gap="xs"
 					>
 						{ regularFields.map( ( field ) => {
 							return (
 								<Flex
-									className="dataviews-view-picker-grid__field"
+									className={ cx(
+										'dataviews-view-picker-grid__field'
+									) }
 									key={ field.id }
 									gap={ 1 }
 									justify="flex-start"
@@ -183,11 +198,17 @@ function GridItem< Item >( {
 									direction="row"
 								>
 									<>
-										<FlexItem className="dataviews-view-picker-grid__field-name">
+										<FlexItem
+											className={ cx(
+												'dataviews-view-picker-grid__field-name'
+											) }
+										>
 											{ field.header }
 										</FlexItem>
 										<FlexItem
-											className="dataviews-view-picker-grid__field-value"
+											className={ cx(
+												'dataviews-view-picker-grid__field-value'
+											) }
 											style={ { maxHeight: 'none' } }
 										>
 											<field.render
@@ -230,7 +251,7 @@ function GridGroup< Item >( {
 			aria-labelledby={ headerId }
 		>
 			<h3
-				className="dataviews-view-picker-grid-group__header"
+				className={ cx( 'dataviews-view-picker-grid-group__header' ) }
 				id={ headerId }
 			>
 				{ showLabel
@@ -351,7 +372,7 @@ function ViewPickerGrid< Item >( {
 						orientation="horizontal"
 						role="listbox"
 						aria-multiselectable={ isMultiselect }
-						className={ clsx(
+						className={ cx(
 							'dataviews-view-picker-grid',
 							className,
 							{
@@ -441,7 +462,7 @@ function ViewPickerGrid< Item >( {
 					<Composite
 						render={
 							<GridItems
-								className={ clsx(
+								className={ cx(
 									'dataviews-view-picker-grid',
 									className,
 									{
@@ -482,7 +503,9 @@ function ViewPickerGrid< Item >( {
 									role="option"
 									aria-hidden
 									tabIndex={ -1 }
-									className="dataviews-view-picker-grid__card dataviews-view-picker-grid__placeholder"
+									className={ cx(
+										'dataviews-view-picker-grid__card dataviews-view-picker-grid__placeholder'
+									) }
 								/>
 							)
 						) }
@@ -521,7 +544,7 @@ function ViewPickerGrid< Item >( {
 				// Render empty state.
 				! hasData && (
 					<div
-						className={ clsx( {
+						className={ cx( {
 							'dataviews-loading': isLoading,
 							'dataviews-no-results': ! isLoading,
 						} ) }
@@ -537,7 +560,7 @@ function ViewPickerGrid< Item >( {
 				)
 			}
 			{ hasData && isLoading && (
-				<p className="dataviews-loading-more">
+				<p className={ cx( 'dataviews-loading-more' ) }>
 					<WCSpinner />
 				</p>
 			) }

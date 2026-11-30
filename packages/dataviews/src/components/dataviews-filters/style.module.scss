@@ -23,7 +23,7 @@
 	font-size: var(--wpds-typography-font-size-md);
 	line-height: var(--wpds-typography-line-height-sm);
 
-	.components-popover__content {
+	:global(.components-popover__content) {
 		width: 100%;
 		min-width: 230px;
 		max-width: 250px;
@@ -33,7 +33,7 @@
 	// A custom field control can be wider than the default ones: let the
 	// popover grow to the control's narrowest width, rather than overflow.
 	// Text that wraps or truncates (help text, the filter name) doesn't count.
-	.components-popover__content:has(.dataviews-filters__user-input-widget) {
+	:global(.components-popover__content):has(.dataviews-filters__user-input-widget) {
 		width: min-content;
 		min-width: 230px;
 		max-width: none;
@@ -43,8 +43,8 @@
 		}
 	}
 
-	&.components-dropdown__content {
-		.components-popover__content {
+	&:global(.components-dropdown__content) {
+		:global(.components-popover__content) {
 			padding: 0;
 		}
 	}
@@ -106,15 +106,15 @@
 		align-items: center;
 		box-sizing: border-box;
 
-		&.is-not-clickable {
+		&:global(.is-not-clickable) {
 			cursor: default;
 		}
 
-		&.has-reset {
+		&:global(.has-reset) {
 			padding-inline-end: calc(var(--wpds-dimension-size-sm) + var(--wpds-dimension-padding-sm));
 		}
 
-		&:hover:not(&.is-not-clickable),
+		&:hover:not(&:global(.is-not-clickable)),
 		&:focus-visible,
 		&[aria-expanded="true"] {
 			color: var(--wpds-color-foreground-interactive-neutral);
@@ -122,12 +122,12 @@
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 		}
 
-		&.has-values {
+		&:global(.has-values) {
 			color: var(--wpds-color-foreground-interactive-brand);
 			background: var(--wpds-color-background-interactive-brand-weak);
 			border-color: var(--wpds-color-stroke-interactive-brand);
 
-			&:hover:not(&.is-not-clickable),
+			&:hover:not(&:global(.is-not-clickable)),
 			&[aria-expanded="true"] {
 				color: var(--wpds-color-foreground-interactive-brand-active);
 				background: var(--wpds-color-background-interactive-brand-weak-active);
@@ -177,7 +177,7 @@
 			}
 		}
 
-		&.has-values {
+		&:global(.has-values) {
 			svg {
 				color: var(--wpds-color-foreground-interactive-brand);
 			}
@@ -355,7 +355,7 @@
 .dataviews-filters__user-input-widget {
 	padding: var(--wpds-dimension-padding-lg);
 
-	.components-input-control__prefix {
+	:global(.components-input-control__prefix) {
 		padding-inline-start: var(--wpds-dimension-padding-sm);
 	}
 }

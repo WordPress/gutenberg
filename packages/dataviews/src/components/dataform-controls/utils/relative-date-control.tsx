@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import {
 	BaseControl,
 	__experimentalNumberControl as NumberControl,
@@ -8,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { SelectControl, Stack } from '@wordpress/ui';
 import { OPERATOR_IN_THE_PAST, OPERATOR_OVER } from '../../../constants';
 import type { DataFormControlProps } from '../../../types';
+import { cx } from '../../../utils/class-names';
 
 type VALID_OPERATORS = 'inThePast' | 'over';
 
@@ -79,14 +79,16 @@ export default function RelativeDateControl< Item >( {
 	return (
 		<BaseControl
 			id={ id }
-			className={ clsx( className, 'dataviews-controls__relative-date' ) }
+			className={ cx( className, 'dataviews-controls__relative-date' ) }
 			label={ label }
 			hideLabelFromVision={ hideLabelFromVision }
 			help={ description }
 		>
 			<Stack direction="row" gap="sm">
 				<NumberControl
-					className="dataviews-controls__relative-date-number"
+					className={ cx(
+						'dataviews-controls__relative-date-number'
+					) }
 					spinControls="none"
 					min={ 1 }
 					step={ 1 }
@@ -95,7 +97,7 @@ export default function RelativeDateControl< Item >( {
 					disabled={ disabled }
 				/>
 				<SelectControl
-					className="dataviews-controls__relative-date-unit"
+					className={ cx( 'dataviews-controls__relative-date-unit' ) }
 					label={ __( 'Unit' ) }
 					value={ selectedUnitItem }
 					items={ options }

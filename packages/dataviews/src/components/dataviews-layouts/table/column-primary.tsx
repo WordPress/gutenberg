@@ -2,6 +2,7 @@ import type { ComponentProps, ReactElement } from 'react';
 import { Stack } from '@wordpress/ui';
 import type { MediaAspectRatio, NormalizedField } from '../../../types';
 import { ItemClickWrapper } from '../utils/item-click-wrapper';
+import { cx } from '../../../utils/class-names';
 
 function ColumnPrimary< Item >( {
 	item,
@@ -51,7 +52,9 @@ function ColumnPrimary< Item >( {
 					isItemClickable={ isItemClickable }
 					onClickItem={ onClickItem }
 					renderItemLink={ renderItemLink }
-					className="dataviews-view-table__cell-content-wrapper dataviews-column-primary__media"
+					className={ cx(
+						'dataviews-view-table__cell-content-wrapper dataviews-column-primary__media'
+					) }
 					aria-label={
 						isItemClickable( item ) &&
 						( !! onClickItem || !! renderItemLink ) &&
@@ -70,7 +73,9 @@ function ColumnPrimary< Item >( {
 			<Stack
 				direction="column"
 				align="flex-start"
-				className="dataviews-view-table__primary-column-content"
+				className={ cx(
+					'dataviews-view-table__primary-column-content'
+				) }
 			>
 				{ titleField && (
 					<ItemClickWrapper
@@ -78,10 +83,16 @@ function ColumnPrimary< Item >( {
 						isItemClickable={ isItemClickable }
 						onClickItem={ onClickItem }
 						renderItemLink={ renderItemLink }
-						className="dataviews-view-table__cell-content-wrapper dataviews-title-field"
+						className={ cx(
+							'dataviews-view-table__cell-content-wrapper dataviews-title-field'
+						) }
 					>
 						{ level !== undefined && level > 0 && (
-							<span className="dataviews-view-table__level">
+							<span
+								className={ cx(
+									'dataviews-view-table__level'
+								) }
+							>
 								{ Array( level ).fill( '—' ).join( ' ' ) }&nbsp;
 							</span>
 						) }

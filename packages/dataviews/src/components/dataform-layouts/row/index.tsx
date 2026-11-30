@@ -9,12 +9,16 @@ import type {
 import { DataFormLayout } from '../data-form-layout';
 import { DEFAULT_LAYOUT } from '../normalize-form';
 import { getFormFieldLayout } from '..';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 function Header( { title }: { title: string } ) {
 	return (
 		<Stack
 			direction="column"
-			className="dataforms-layouts-row__header"
+			className={ cx( 'dataforms-layouts-row__header' ) }
 			gap="lg"
 		>
 			<Stack direction="row" align="center">
@@ -47,7 +51,7 @@ export default function FormRowField< Item >( {
 		};
 
 		return (
-			<div className="dataforms-layouts-row__field">
+			<div className={ cx( 'dataforms-layouts-row__field' ) }>
 				{ ! hideLabelFromVision && field.label && (
 					<Header title={ field.label } />
 				) }
@@ -62,7 +66,9 @@ export default function FormRowField< Item >( {
 						{ ( FieldLayout, childField, childFieldValidity ) => (
 							<div
 								key={ childField.id }
-								className="dataforms-layouts-row__field-control"
+								className={ cx(
+									'dataforms-layouts-row__field-control'
+								) }
 								style={ layout.styles[ childField.id ] }
 							>
 								<FieldLayout
@@ -88,7 +94,7 @@ export default function FormRowField< Item >( {
 
 	return (
 		<>
-			<div className="dataforms-layouts-row__field-control">
+			<div className={ cx( 'dataforms-layouts-row__field-control' ) }>
 				<RegularLayout
 					data={ data }
 					field={ field }

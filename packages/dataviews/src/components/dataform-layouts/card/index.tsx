@@ -25,6 +25,10 @@ import getValidationMessage from '../get-validation-message';
 import { getSummaryFields } from '../get-summary-fields';
 import useRevealValidity from '../../../hooks/use-reveal-validity';
 import ValidationBadge from '../validation-badge';
+import { cx, registerStyles } from '../../../utils/class-names';
+import styles from './style.module.scss';
+
+registerStyles( styles );
 
 function isSummaryFieldVisible< Item >(
 	summaryField: NormalizedField< Item >,
@@ -113,7 +117,9 @@ function HeaderContent< Item >( {
 		<>
 			{ hasBadge && <ValidationBadge validity={ validity } /> }
 			{ hasSummary && (
-				<div className="dataforms-layouts-card__field-summary">
+				<div
+					className={ cx( 'dataforms-layouts-card__field-summary' ) }
+				>
 					{ visibleSummaryFields.map( ( summaryField ) => (
 						<summaryField.render
 							key={ summaryField.id }
@@ -130,14 +136,18 @@ function HeaderContent< Item >( {
 		<Stack
 			align="center"
 			justify="space-between"
-			className="dataforms-layouts-card__field-header-content"
+			className={ cx( 'dataforms-layouts-card__field-header-content' ) }
 		>
 			<Card.Title render={ HeadingTag && <HeadingTag /> }>
 				{ label }
 			</Card.Title>
 			{ description &&
 				( layout.isCollapsible ? (
-					<CollapsibleCard.HeaderDescription className="dataforms-layouts-card__field-header-content-description">
+					<CollapsibleCard.HeaderDescription
+						className={ cx(
+							'dataforms-layouts-card__field-header-content-description'
+						) }
+					>
 						{ description }
 					</CollapsibleCard.HeaderDescription>
 				) : (
@@ -148,7 +158,9 @@ function HeaderContent< Item >( {
 					<Text
 						render={ <div /> }
 						variant="body-md"
-						className="dataforms-layouts-card__field-header-content-description"
+						className={ cx(
+							'dataforms-layouts-card__field-header-content-description'
+						) }
 					>
 						{ description }
 					</Text>
@@ -180,7 +192,11 @@ function BodyContent< Item >( {
 		return (
 			<>
 				{ field.description && (
-					<div className="dataforms-layouts-card__field-description">
+					<div
+						className={ cx(
+							'dataforms-layouts-card__field-description'
+						) }
+					>
 						{ field.description }
 					</div>
 				) }
@@ -344,7 +360,7 @@ export default function FormCardField< Item >( {
 	if ( withHeader && isCollapsible ) {
 		return (
 			<CollapsibleCard.Root
-				className="dataforms-layouts-card__field"
+				className={ cx( 'dataforms-layouts-card__field' ) }
 				open={ isOpen }
 				onOpenChange={ handleOpenChange }
 				{ ...focusOutsideProps }
@@ -364,7 +380,7 @@ export default function FormCardField< Item >( {
 
 	return (
 		<Card.Root
-			className="dataforms-layouts-card__field"
+			className={ cx( 'dataforms-layouts-card__field' ) }
 			{ ...focusOutsideProps }
 		>
 			{ withHeader && <Card.Header>{ headerContent }</Card.Header> }
