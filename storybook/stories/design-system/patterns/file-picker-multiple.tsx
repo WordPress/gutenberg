@@ -1,7 +1,13 @@
 import type { RefObject } from 'react';
 import { speak } from '@wordpress/a11y';
 import { DropZone, FormFileUpload } from '@wordpress/components';
-import { createRef, useId, useRef, useState } from '@wordpress/element';
+import {
+	createRef,
+	flushSync,
+	useId,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { plus } from '@wordpress/icons';
 import { Button, Fieldset, Icon, Stack, Text } from '@wordpress/ui';
 import {
@@ -101,8 +107,12 @@ export function FilePickerMultiple() {
 	function removeEntry( entry: Entry ) {
 		const index = entries.indexOf( entry );
 		const remaining = entries.filter( ( item ) => item !== entry );
-		setEntries( remaining );
-		setError( '' );
+		// Render the change first, so the button that gets focus already has
+		// its new name, such as "Add files".
+		flushSync( () => {
+			setEntries( remaining );
+			setError( '' );
+		} );
 		speak( `${ entry.file.name } removed.` );
 		// Move focus to the next file, or the previous one when the last file
 		// was removed. Without files left, focus the button that adds them.

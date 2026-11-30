@@ -132,7 +132,9 @@ export function FileSummary( { file }: { file: File } ) {
 		>
 			<FileThumbnail file={ file } />
 			<span className={ styles.text }>
-				<Text className={ styles.name }>{ file.name }</Text>
+				<Text className={ styles.name }>
+					<bdi>{ file.name }</bdi>
+				</Text>
 				<span className={ styles.trailing }>
 					<FileDetails file={ file } />
 				</span>
@@ -198,7 +200,7 @@ export const SelectedFile = forwardRef<
 						progress ? styles.weak : ''
 					}` }
 				>
-					{ file.name }
+					<bdi>{ file.name }</bdi>
 				</Text>
 				<div className={ styles.trailing }>
 					{ progress }

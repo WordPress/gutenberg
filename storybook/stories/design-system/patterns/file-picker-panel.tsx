@@ -46,8 +46,8 @@ export function FilePickerPanel() {
 		const chooseHadFocus =
 			chooseRef.current ===
 			chooseRef.current?.ownerDocument.activeElement;
-		// The first font replaces the empty state, and the button in it. Render
-		// the list now, so focus can move to the button below it.
+		// The first font replaces the empty state, and the button in it.
+		// Render the list first, so focus can move to the button below it.
 		flushSync( () => {
 			setEntries( ( current ) => [ ...current, ...added ] );
 			setError(
@@ -75,8 +75,8 @@ export function FilePickerPanel() {
 	function removeEntry( entry: Entry ) {
 		const index = entries.indexOf( entry );
 		const remaining = entries.filter( ( item ) => item !== entry );
-		// Removing the last font brings back the empty state, and the button in
-		// it. Render it now, so focus can move to that button.
+		// Removing the last font brings back the empty state, and the button
+		// in it. Render it first, so focus can move to that button.
 		flushSync( () => {
 			setEntries( remaining );
 			setError( '' );

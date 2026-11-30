@@ -54,7 +54,7 @@ Lay the field out like other form fields: the label, then the drop area, then th
 - **Name the picker button after its action.** When it shows a file, put a visually hidden "Replace" before the file, so its accessible name is "Replace cover.png PNG 812 KB". An `aria-label` would hide the type and size from assistive technology.
 - **Mark the field the way the rest of the form does.** Add "(Required)" to required fields, or "(Optional)" when the form marks optional fields instead, in the legend's own style.
 
-A `Fieldset` groups the drop area and the remove button under one legend. A disabled fieldset disables the buttons and the hidden input natively, but each `Button` also needs its own `disabled` prop to look disabled. Remove the `DropZone` and stop a dropped file from opening in the browser tab.
+A `Fieldset` groups the drop area and the remove button under one legend. `Fieldset.Description` describes the whole group, so screen readers read it when focus enters the field. Don't repeat it in the picker button's `aria-describedby`, or it's read twice. A disabled fieldset disables the buttons and the hidden input natively, but each `Button` also needs its own `disabled` prop to look disabled. Remove the `DropZone` and stop a dropped file from opening in the browser tab.
 
 <Canvas of={ FilePickerDropZoneStories.Disabled } sourceState="none" />
 
@@ -71,7 +71,7 @@ Set `multiple` on `FormFileUpload` and show each file in its own row, above the 
 - **Move focus after a removal.** Focus the next row's remove button, the previous one when the last row was removed, or the picker button when the list is empty.
 - **Add the valid files and list the rejected ones.** One wrong file shouldn't block the others. Say why each file was rejected: its type, its size, or the limit on the number of files.
 - **State the limits up front.** Put the number of files and the size limit in the description. When the field is full, disable the button and say so in its label, such as "5 of 5 files added". An otherwise valid file dropped on a full field gets the limit message.
-- **Show the whole filename.** Don't cut a long name with an ellipsis. A tooltip can't bring the rest back on a touch screen, and two files with the same start then look the same. Let the name wrap, and let it break inside a word, because filenames often have no spaces. A long name makes only its own row taller.
+- **Show the whole filename.** Don't cut a long name with an ellipsis. Wrap it in `<bdi>`, so a name such as `123 - report.png` keeps its order on a right-to-left page. A tooltip can't bring the rest back on a touch screen, and two files with the same start then look the same. Let the name wrap, and let it break inside a word, because filenames often have no spaces. A long name makes only its own row taller.
 - **Show the file type below the name.** The type and size sit on their own line, so people can tell `report.pdf` from `report.png` at a glance. Every row has the same layout, whatever the length of its name, and the thumbnail and the remove button line up with the first line of the name.
 - **Give each row its own key.** The same file can be chosen twice, so don't derive the key from the filename.
 
@@ -101,7 +101,7 @@ When a whole panel or dialog accepts files, put the `DropZone` in the panel's co
 	source={ { code: FilePickerPanelSource, language: 'tsx', type: 'code' } }
 />
 
-- **Keep focus on the button when it moves.** The first file replaces the empty state, and the button in it, and removing the last file brings it back. Render the change with `flushSync()`, then focus the button that replaced the one that had focus. Otherwise focus falls back to the page.
+- **Keep focus on the button when it moves.** The first file replaces the empty state, and the button in it, and removing the last file brings it back. Focus the new button when the old one had focus. Otherwise focus falls back to the page.
 
 ## Import on choose
 
@@ -164,5 +164,5 @@ The drop area is a control, so it uses the same neutral interactive tokens as an
 - **Check every file.** Validate type, size, and count in the handler, for files from the picker and from a drop. These checks give quick feedback, and the server still checks every file it receives.
 - **Clear the input after reading it.** Otherwise choosing the same file again does nothing.
 - **Announce changes.** Use `speak()` when a file is added, removed, uploaded, or fails, and put errors in a live region beside the field.
-- **Move focus after the change renders.** When focus moves to a button that the change renames or brings in, render the change with `flushSync()` first. The button then has its new name when it gets focus.
+- **Render the change, then move focus.** Wrap the state updates in `flushSync()`, then call `focus()`. The element that gets focus then exists, and has its new name, description, and state.
 - **Keep the `File` for later.** If a separate button submits the form, keep the chosen `File` in state and pass it to the submit handler.

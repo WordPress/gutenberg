@@ -166,9 +166,12 @@ export function FilePickerUpload() {
 		const index = uploads.indexOf( upload );
 		const remaining = uploads.filter( ( item ) => item !== upload );
 		// A timer may have updated the list since this render, so filter the
-		// latest state.
-		setUploads( ( current ) =>
-			current.filter( ( item ) => item.id !== upload.id )
+		// latest state. Render the change first, so the button that gets
+		// focus already has its new name, such as "Add files".
+		flushSync( () =>
+			setUploads( ( current ) =>
+				current.filter( ( item ) => item.id !== upload.id )
+			)
 		);
 		announce(
 			upload.status === 'uploading'

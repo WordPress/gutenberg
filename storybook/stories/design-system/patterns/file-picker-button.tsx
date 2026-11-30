@@ -1,7 +1,7 @@
 import type { FormEvent } from 'react';
 import { speak } from '@wordpress/a11y';
 import { FormFileUpload } from '@wordpress/components';
-import { useId, useRef, useState } from '@wordpress/element';
+import { flushSync, useId, useRef, useState } from '@wordpress/element';
 import { Button, Fieldset, Stack } from '@wordpress/ui';
 import { FilePickerError, getExtension, SelectedFile } from './selected-file';
 import { importPattern, useSnackbars } from './file-picker-preview';
@@ -20,35 +20,42 @@ export function FilePickerButton() {
 		// Hide an earlier confirmation, so it isn't read as this result.
 		snackbars.hide();
 		if ( ! file ) {
-			setError( 'Choose a pattern file to import.' );
+			// Render the error before moving focus, so the button is
+			// described by it when it gets focus.
+			flushSync( () => setError( 'Choose a pattern file to import.' ) );
 			chooseRef.current?.focus();
 			return;
 		}
 		setIsImporting( true );
 		setError( '' );
+		let title;
 		try {
-			const title = await importPattern( file );
-			snackbars.show( `Imported “${ title }” from JSON.` );
-			// The row is about to go. If its remove button has focus, move
-			// focus to the button that chooses a file.
-			if (
-				removeRef.current &&
-				removeRef.current ===
-					removeRef.current.ownerDocument.activeElement
-			) {
-				chooseRef.current?.focus();
-			}
-			setFile( undefined );
+			title = await importPattern( file );
 		} catch {
-			setError(
-				`Couldn’t import ${ file.name }. Choose a pattern exported as JSON.`
-			);
+			flushSync( () => {
+				setIsImporting( false );
+				setError(
+					`Couldn’t import ${ file.name }. Choose a pattern exported as JSON.`
+				);
+			} );
 			// The file needs replacing, so move focus to the button that
 			// chooses another, as for any invalid field.
 			chooseRef.current?.focus();
-		} finally {
-			setIsImporting( false );
+			return;
 		}
+		// The row is about to go. If its remove button has focus, move focus
+		// to the button that chooses a file.
+		const removeHadFocus =
+			removeRef.current ===
+			removeRef.current?.ownerDocument.activeElement;
+		flushSync( () => {
+			setIsImporting( false );
+			setFile( undefined );
+		} );
+		if ( removeHadFocus ) {
+			chooseRef.current?.focus();
+		}
+		snackbars.show( `Imported “${ title }” from JSON.` );
 	}
 
 	return (
@@ -107,8 +114,10 @@ export function FilePickerButton() {
 								disabled={ isImporting }
 								onRemove={ () => {
 									speak( `${ file.name } removed.` );
-									setFile( undefined );
-									setError( '' );
+									flushSync( () => {
+										setFile( undefined );
+										setError( '' );
+									} );
 									chooseRef.current?.focus();
 								} }
 							/>

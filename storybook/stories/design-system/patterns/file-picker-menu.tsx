@@ -1,6 +1,6 @@
 import { speak } from '@wordpress/a11y';
 import { FormFileUpload } from '@wordpress/components';
-import { useId, useRef, useState } from '@wordpress/element';
+import { flushSync, useId, useRef, useState } from '@wordpress/element';
 import { chevronDown, media, upload } from '@wordpress/icons';
 import { Button, Dialog, Fieldset, Icon, Menu, Stack } from '@wordpress/ui';
 import { FilePickerError, FileSummary, SelectedFile } from './selected-file';
@@ -99,8 +99,10 @@ export function FilePickerMenu() {
 								file={ file }
 								onRemove={ () => {
 									speak( `${ file.name } removed.` );
-									setFile( undefined );
-									setError( '' );
+									flushSync( () => {
+										setFile( undefined );
+										setError( '' );
+									} );
 									triggerRef.current?.focus();
 								} }
 							/>
