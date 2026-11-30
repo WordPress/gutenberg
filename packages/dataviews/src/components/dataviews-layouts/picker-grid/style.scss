@@ -2,12 +2,6 @@
 @use "../utils/grid-items.scss" as *;
 
 .dataviews-view-picker-grid {
-	// Room above the first row for the focus ring of its cards, which the
-	// scroll container would clip otherwise. Grouped grids start with a header.
-	&.dataviews-view-grid-items {
-		padding-block-start: calc(2 * var(--wpds-border-width-focus));
-	}
-
 	// When grouped, the density class is on the parent Composite,
 	// and the gap is on child .dataviews-view-grid-items elements.
 	&.has-compact-density .dataviews-view-grid-items {
@@ -19,6 +13,9 @@
 	}
 
 	.dataviews-view-picker-grid__card {
+		// Keep the focus ring in view when keyboard navigation scrolls the card
+		// into view.
+		scroll-margin-block: calc(2 * var(--wpds-border-width-focus));
 		height: 100%;
 		justify-content: flex-start;
 		position: relative;
