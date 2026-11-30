@@ -46,7 +46,7 @@
 			outline-offset: var(--wpds-border-width-sm);
 		}
 		.dataviews-view-picker-grid__media:focus::after {
-			box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) var(--wpds-color-stroke-focus);
+			box-shadow: inset 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-focus);
 		}
 	}
 
@@ -58,7 +58,7 @@
 		}
 
 		[data-active-item="true"] {
-			outline: 2px solid var(--wpds-color-stroke-focus);
+			outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
 		}
 	}
 

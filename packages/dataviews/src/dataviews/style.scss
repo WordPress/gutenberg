@@ -113,7 +113,10 @@
 			color: var(--wpds-color-foreground-interactive-neutral-active);
 			text-decoration: underline;
 		}
-		@include link-reset();
+		&:focus {
+			@include outset-ring__focus();
+			border-radius: var(--wpds-border-radius-sm);
+		}
 	}
 
 	button.components-button.is-link {
@@ -139,7 +142,10 @@
 		color: var(--wpds-color-foreground-interactive-neutral-active);
 		text-decoration: underline;
 	}
-	@include link-reset();
+	&:focus {
+		@include outset-ring__focus();
+		border-radius: var(--wpds-border-radius-sm);
+	}
 }
 
 .dataviews__view-actions--infinite-scroll {

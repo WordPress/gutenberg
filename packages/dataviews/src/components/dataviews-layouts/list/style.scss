@@ -124,7 +124,7 @@ div.dataviews-view-list {
 			&::before {
 				position: absolute;
 				content: "";
-				inset: var(--wp-admin-border-width-focus);
+				inset: var(--wpds-border-width-focus);
 				border-radius: var(--wpds-border-radius-sm);
 				@include outset-ring__focus();
 				// Keep the focus ring inside the item.

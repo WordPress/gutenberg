@@ -91,7 +91,7 @@
 			outline-offset: var(--wpds-border-width-sm);
 		}
 		.dataviews-view-grid__media:focus::after {
-			box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) var(--wpds-color-stroke-focus);
+			box-shadow: inset 0 0 0 var(--wpds-border-width-focus) var(--wpds-color-stroke-focus);
 		}
 	}
 

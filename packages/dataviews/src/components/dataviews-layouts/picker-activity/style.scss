@@ -1,3 +1,5 @@
+@use "@wordpress/base-styles/mixins" as *;
+
 .dataviews-view-picker-activity {
 	margin: 0;
 	padding: 0;
@@ -10,8 +12,9 @@
 		}
 
 		.dataviews-view-picker-activity__item[data-active-item="true"] {
-			outline: 2px solid var(--wpds-color-stroke-focus);
-			outline-offset: -2px;
+			@include outset-ring__focus();
+			// Keep the focus ring inside the item.
+			outline-offset: calc(-1 * var(--wpds-border-width-focus));
 		}
 	}
 
