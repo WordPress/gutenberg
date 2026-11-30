@@ -532,7 +532,7 @@ These are the CSS Custom Properties that can be used to tweak the appearance of 
 
 `--wp-dataviews-color-background`: sets the background color.
 
-Focus rings and other design system colors are generated for the default background, and may lose contrast against a different one. When you change the background, also wrap `DataViews` in a [`ThemeProvider`](https://github.com/WordPress/gutenberg/tree/HEAD/packages/theme#theme-provider) from `@wordpress/theme` with the same color as `color.background`. It adjusts the generated colors, including the focus ring, to keep their contrast.
+Focus rings and other design system colors are generated for the default background, and can lose contrast against a different one. To change the background, prefer wrapping `DataViews` in a [`ThemeProvider`](https://github.com/WordPress/gutenberg/tree/HEAD/packages/theme#theme-provider) from `@wordpress/theme` with your color as `color.background`, and leave this property unset: `DataViews` then uses the surface the provider generates, and the provider keeps the focus ring and other colors in contrast with it. If you set this property instead, check that the focus ring color, `--wpds-color-stroke-focus`, has at least 3:1 contrast against your background.
 
 ### Composition modes
 
