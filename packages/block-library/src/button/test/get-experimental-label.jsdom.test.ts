@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { settings } from '..';
 
 describe( 'Button block __experimentalLabel', () => {
-	const { __experimentalLabel: getLabel } = settings;
+	const getLabel = settings!.__experimentalLabel!;
 
 	it( 'returns custom name when metadata.name exists', () => {
 		const attributes = {

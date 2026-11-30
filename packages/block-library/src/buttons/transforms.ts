@@ -1,6 +1,8 @@
 import { createBlock } from '@wordpress/blocks';
 import { __unstableCreateElement as createElement } from '@wordpress/rich-text';
 import { getTransformedAttributes } from '../utils/get-transformed-attributes';
+import type { BlockModule } from '../utils/types';
+import type { ButtonsAttributes } from './types';
 
 const transforms = {
 	from: [
@@ -8,7 +10,7 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/button' ],
-			transform: ( buttons ) =>
+			transform: ( buttons: Record< string, unknown >[] ) =>
 				// Creates the buttons block.
 				createBlock(
 					'core/buttons',
@@ -24,7 +26,9 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph' ],
-			transform: ( buttons ) =>
+			transform: (
+				buttons: { content?: string; [ key: string ]: unknown }[]
+			) =>
 				// Creates the buttons block.
 				createBlock(
 					'core/buttons',
@@ -32,7 +36,7 @@ const transforms = {
 					// Loop the selected buttons.
 					buttons.map( ( attributes ) => {
 						const { content } = attributes;
-						const element = createElement( document, content );
+						const element = createElement( document, content! );
 						// Remove any HTML tags.
 						const text = element.innerText || '';
 						// Get first url.
@@ -53,11 +57,11 @@ const transforms = {
 						} );
 					} )
 				),
-			isMatch: ( paragraphs ) => {
+			isMatch: ( paragraphs: { content?: string }[] ) => {
 				return paragraphs.every( ( attributes ) => {
 					const element = createElement(
 						document,
-						attributes.content
+						attributes.content!
 					);
 					const text = element.innerText || '';
 					const links = element.querySelectorAll( 'a' );
@@ -68,4 +72,6 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as NonNullable<
+	BlockModule< ButtonsAttributes >[ 'settings' ]
+>[ 'transforms' ];

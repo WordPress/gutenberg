@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { BlockSaveProps } from '@wordpress/blocks';
 import {
 	RichText,
 	useBlockProps,
@@ -9,8 +10,11 @@ import {
 	__experimentalGetElementClassName,
 	getTypographyClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { ButtonAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< ButtonAttributes > ) {
 	const {
 		tagName,
 		type,

@@ -1,10 +1,14 @@
 import clsx from 'clsx';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
+import type { ButtonsAttributes, ButtonsDeprecatedAttributes } from './types';
 
 /**
- * @param {Object} attributes Block's attributes.
+ * @param attributes Block's attributes.
  */
-const migrateWithLayout = ( attributes ) => {
+const migrateWithLayout = (
+	attributes: ButtonsDeprecatedAttributes
+): ButtonsAttributes => {
 	if ( !! attributes.layout ) {
 		return attributes;
 	}
@@ -27,7 +31,7 @@ const migrateWithLayout = ( attributes ) => {
 	return updatedAttributes;
 };
 
-const deprecated = [
+const deprecated: BlockDeprecation< ButtonsAttributes >[] = [
 	{
 		attributes: {
 			contentJustification: {
@@ -49,11 +53,18 @@ const deprecated = [
 					blockGap: true,
 				},
 			},
-		},
-		isEligible: ( { contentJustification, orientation } ) =>
+		} as BlockSupports,
+		isEligible: ( {
+			contentJustification,
+			orientation,
+		}: ButtonsDeprecatedAttributes ) =>
 			!! contentJustification || !! orientation,
 		migrate: migrateWithLayout,
-		save( { attributes: { contentJustification, orientation } } ) {
+		save( {
+			attributes: { contentJustification, orientation },
+		}: {
+			attributes: ButtonsDeprecatedAttributes;
+		} ) {
 			return (
 				<div
 					{ ...useBlockProps.save( {
@@ -69,11 +80,12 @@ const deprecated = [
 			);
 		},
 	},
+	// @ts-expect-error Deprecation omits `attributes`.
 	{
 		supports: {
 			align: [ 'center', 'left', 'right' ],
 			anchor: true,
-		},
+		} as BlockSupports,
 		save() {
 			return (
 				<div>
@@ -81,10 +93,10 @@ const deprecated = [
 				</div>
 			);
 		},
-		isEligible( { align } ) {
-			return align && [ 'center', 'left', 'right' ].includes( align );
+		isEligible( { align }: ButtonsDeprecatedAttributes ) {
+			return !! align && [ 'center', 'left', 'right' ].includes( align );
 		},
-		migrate( attributes ) {
+		migrate( attributes: ButtonsDeprecatedAttributes ) {
 			return migrateWithLayout( {
 				...attributes,
 				align: undefined,

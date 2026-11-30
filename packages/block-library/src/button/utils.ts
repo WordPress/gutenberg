@@ -1,26 +1,26 @@
 /**
  * Returns whether the given width value is a percentage.
  *
- * @param {string} width - The width value.
- * @return {boolean} True if the width is a percentage value.
+ * @param width - The width value.
+ * @return True if the width is a percentage value.
  */
-export function isPercentageWidth( width ) {
+export function isPercentageWidth( width?: string | null ) {
 	return typeof width === 'string' && width.endsWith( '%' );
 }
 
 /**
  * Returns the width classes for the button based on the width attribute.
  *
- * @param {string} width - The width value (e.g., '25%', '50%', '75%', '100%', or custom value).
- * @return {Object} Object with width-related class names as keys and true as values.
+ * @param width - The width value (e.g., '25%', '50%', '75%', '100%', or custom value).
+ * @return Object with width-related class names as keys and true as values.
  */
-export function getWidthClasses( width ) {
+export function getWidthClasses( width?: string | null ) {
 	if ( ! width ) {
 		return {};
 	}
 
 	if ( isPercentageWidth( width ) ) {
-		const legacyWidthClasses = {
+		const legacyWidthClasses: Record< string, string > = {
 			'25%': 'wp-block-button__width-25',
 			'50%': 'wp-block-button__width-50',
 			'75%': 'wp-block-button__width-75',
