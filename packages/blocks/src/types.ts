@@ -133,7 +133,7 @@ export interface BlockVariation<
 	/**
 	 * An icon helping to visualize the variation.
 	 */
-	icon?: Icon;
+	icon?: BlockTypeIcon;
 	/**
 	 * Indicates whether the current variation is
 	 * the default one. Defaults to `false`.
@@ -706,7 +706,7 @@ export interface BlockType<
 	 */
 	getEditWrapperProps?: (
 		attrs: Attributes
-	) => Record< string, string | number | boolean >;
+	) => Record< string, string | number | boolean > | undefined;
 	/**
 	 * A function that defines how new attributes are merged with existing ones.
 	 */
