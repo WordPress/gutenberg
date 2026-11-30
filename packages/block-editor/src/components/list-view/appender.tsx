@@ -1,9 +1,9 @@
-import type { Block } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
 import { useInstanceId } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
 import { useSelect } from '@wordpress/data';
 import { forwardRef, useEffect } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { store as blockEditorStore } from '../../store';
 import useBlockDisplayTitle from '../block-title/use-block-display-title';
 import { useInsertedBlockClientId, useListViewContext } from './context';
@@ -18,10 +18,14 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		const insertedBlockClientId = useInsertedBlockClientId();
 
 		const instanceId = useInstanceId( Appender );
-		const { directInsert, hideInserter } = useSelect(
+		const { directInsert, hideInserter, onlyBlockTitle } = useSelect(
 			( select ) => {
-				const { getBlockListSettings, getTemplateLock, isZoomOut } =
-					unlock( select( blockEditorStore ) );
+				const {
+					getAllowedBlocks,
+					getBlockListSettings,
+					getTemplateLock,
+					isZoomOut,
+				} = unlock( select( blockEditorStore ) );
 
 				const settings = getBlockListSettings( clientId );
 				const directInsertValue = settings?.directInsert || false;
@@ -33,12 +37,19 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 					( !! templateLock && templateLock !== 'contentOnly' ) ||
 					isZoomOut();
 
+				const allowedBlocks =
+					nestingLevel > 1 ? getAllowedBlocks( clientId ) : null;
+
 				return {
 					directInsert: directInsertValue,
 					hideInserter: hideInserterValue,
+					onlyBlockTitle:
+						allowedBlocks?.length === 1
+							? ( allowedBlocks[ 0 ] as BlockType ).title
+							: undefined,
 				};
 			},
-			[ clientId ]
+			[ clientId, nestingLevel ]
 		);
 
 		const blockTitle = useBlockDisplayTitle( {
@@ -72,18 +83,25 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 
 		const descriptionId = `list-view-appender__${ instanceId }`;
 		// A nested appender is named for the block it adds to, so the
-		// appenders of different lists can be told apart. While hovered or
+		// appenders of different lists can be told apart, or, when its list
+		// takes only one kind of block, for that block. While hovered or
 		// focused it opens into an outline of the new block's row that shows
 		// the name, so it needs no tooltip.
-		const nestedLabel =
-			nestingLevel > 1
-				? sprintf(
-						/* translators: %s: The name of the block that the new block is added to. */
-						__( 'Add to %s' ),
-						// `sprintf` formats any value for `%s`.
-						blockTitle as string
-					)
-				: undefined;
+		let nestedLabel;
+		if ( nestingLevel > 1 && onlyBlockTitle ) {
+			nestedLabel = sprintf(
+				// translators: %s: the name of the block when there is only one
+				_x( 'Add %s', 'directly add the only allowed block' ),
+				onlyBlockTitle.toLowerCase()
+			);
+		} else if ( nestingLevel > 1 ) {
+			nestedLabel = sprintf(
+				/* translators: %s: The name of the block that the new block is added to. */
+				__( 'Add to %s' ),
+				// `sprintf` formats any value for `%s`.
+				blockTitle as string
+			);
+		}
 		const description = sprintf(
 			/* translators: 1: The name of the block. 2: The numerical position of the block. 3: The level of nesting for the block. */
 			__( 'Append to %1$s block at position %2$d, Level %3$d' ),
