@@ -837,10 +837,16 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			);
 
 			// The Buttons block is expanded, so its appender is there without
-			// selecting anything. It is named for the block it adds to.
+			// selecting anything. A Buttons block takes only Buttons, so the
+			// appender is named for the block it adds, and shows that name.
 			const appender = listView.getByRole( 'button', {
-				name: 'Add to Buttons',
+				name: 'Add button',
+				exact: true,
 			} );
+			await appender.hover();
+			await expect(
+				appender.locator( '.list-view-appender__outline' )
+			).toHaveText( 'Add button' );
 			await appender.click();
 
 			// The new Button follows the first one inside the Buttons block.
@@ -874,10 +880,18 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				.poll( () => appenderLevels( listView ) )
 				.toEqual( [ 2, 1 ] );
 
+			// A Social Icons block takes only Social Icons, so the appender is
+			// named for the block it adds, and shows that name.
 			const appender = listView
 				.getByRole( 'row', { level: 2 } )
-				.getByRole( 'button', { name: /^Add / } );
+				.getByRole( 'button', {
+					name: 'Add social icon',
+					exact: true,
+				} );
 			await appender.focus();
+			await expect(
+				appender.locator( '.list-view-appender__outline' )
+			).toHaveText( 'Add social icon' );
 			await page.keyboard.press( 'Enter' );
 			await page.getByRole( 'option', { name: 'WordPress' } ).click();
 
