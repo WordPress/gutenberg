@@ -20,7 +20,7 @@ div.dataviews-view-list {
 	div[role="row"],
 	div[role="article"] {
 		margin: 0;
-		border-top: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
+		border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
 
 		.dataviews-view-list__item-wrapper {
 			position: relative;
@@ -69,11 +69,11 @@ div.dataviews-view-list {
 		}
 
 		&.is-selected.is-selected {
-			border-top: 1px solid var(--wpds-color-stroke-surface-brand);
+			border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-brand);
 
 			& + div[role="row"],
 			& + div[role="article"] {
-				border-top: 1px solid var(--wpds-color-stroke-surface-brand);
+				border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-brand);
 			}
 		}
 
