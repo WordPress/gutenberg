@@ -1,9 +1,16 @@
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
+import type { PostTerm, TaxonomySummary } from './types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: PostTerm[] = [];
 
-export default function usePostTerms( { postId, term } ) {
+export default function usePostTerms( {
+	postId,
+	term,
+}: {
+	postId?: number;
+	term: TaxonomySummary;
+} ) {
 	const { slug } = term;
 
 	return useSelect(
@@ -18,19 +25,21 @@ export default function usePostTerms( { postId, term } ) {
 			}
 
 			const { getEntityRecords, isResolving } = select( coreStore );
-			const taxonomyArgs = [
-				'taxonomy',
-				slug,
-				{
-					post: postId,
-					per_page: -1,
-					context: 'view',
-				},
-			];
-			const terms = getEntityRecords( ...taxonomyArgs );
+			const taxonomyArgs: [ string, string, Record< string, unknown > ] =
+				[
+					'taxonomy',
+					slug!,
+					{
+						post: postId,
+						per_page: -1,
+						context: 'view',
+					},
+				];
+			const terms = getEntityRecords( ...taxonomyArgs ) as
+				PostTerm[] | null;
 
 			return {
-				postTerms: terms,
+				postTerms: terms ?? EMPTY_ARRAY,
 				isLoading: isResolving( 'getEntityRecords', taxonomyArgs ),
 				hasPostTerms: !! terms?.length,
 			};

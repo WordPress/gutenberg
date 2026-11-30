@@ -1,6 +1,8 @@
+import type { BlockVariation } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
+import type { PostDateAttributes } from './types';
 
-const variations = [
+const variations: BlockVariation< PostDateAttributes >[] = [
 	{
 		name: 'post-date',
 		title: __( 'Post Date' ),

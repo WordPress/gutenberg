@@ -1,7 +1,9 @@
+import type { BlockVariation } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { time, wordCount } from '@wordpress/icons';
+import type { PostTimeToReadAttributes } from './types';
 
-const variations = [
+const variations: BlockVariation< PostTimeToReadAttributes >[] = [
 	{
 		name: 'time-to-read',
 		title: __( 'Time to Read' ),

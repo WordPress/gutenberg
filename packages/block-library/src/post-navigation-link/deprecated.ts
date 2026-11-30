@@ -1,43 +1,43 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { PostNavigationLinkAttributes } from './types';
 
-const v1 = {
+const v1: BlockDeprecation< PostNavigationLinkAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
 		},
-		term: {
+		type: {
 			type: 'string',
+			default: 'next',
 		},
-		separator: {
+		label: {
 			type: 'string',
-			default: ', ',
-		},
-		prefix: {
-			type: 'string',
-			default: '',
 			role: 'content',
 		},
-		suffix: {
+		showTitle: {
+			type: 'boolean',
+			default: false,
+		},
+		linkLabel: {
+			type: 'boolean',
+			default: false,
+		},
+		arrow: {
+			type: 'string',
+			default: 'none',
+		},
+		taxonomy: {
 			type: 'string',
 			default: '',
-			role: 'content',
 		},
 	},
 	supports: {
 		anchor: true,
+		reusable: false,
 		html: false,
 		color: {
-			gradients: true,
 			link: true,
-			__experimentalDefaultControls: {
-				background: true,
-				text: true,
-				link: true,
-			},
-		},
-		spacing: {
-			margin: true,
-			padding: true,
 		},
 		typography: {
 			fontSize: true,
@@ -55,21 +55,9 @@ const v1 = {
 		interactivity: {
 			clientNavigation: true,
 		},
-		__experimentalBorder: {
-			radius: true,
-			color: true,
-			width: true,
-			style: true,
-			__experimentalDefaultControls: {
-				radius: true,
-				color: true,
-				width: true,
-				style: true,
-			},
-		},
-	},
+	} as BlockSupports,
 	migrate: migrateTextAlign,
-	isEligible( attributes ) {
+	isEligible( attributes: PostNavigationLinkAttributes ) {
 		return (
 			!! attributes.textAlign ||
 			!! attributes.className?.match(

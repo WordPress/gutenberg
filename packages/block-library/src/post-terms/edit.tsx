@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	InspectorControls,
 	useBlockProps,
@@ -11,6 +12,11 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
 import usePostTerms from './use-post-terms';
+import type {
+	PostTermsAttributes,
+	PostTermsContext,
+	TaxonomySummary,
+} from './types';
 
 // Allowed formats for the prefix and suffix fields.
 const ALLOWED_FORMATS = [
@@ -29,6 +35,8 @@ export default function PostTermsEdit( {
 	isSelected,
 	setAttributes,
 	insertBlocksAfter,
+}: BlockEditProps< PostTermsAttributes > & {
+	context: PostTermsContext;
 } ) {
 	const { term, separator, prefix, suffix } = attributes;
 	const { postId, postType } = context;
@@ -36,11 +44,13 @@ export default function PostTermsEdit( {
 	const selectedTerm = useSelect(
 		( select ) => {
 			if ( ! term ) {
-				return {};
+				return {} as TaxonomySummary;
 			}
 			const { getTaxonomy } = select( coreStore );
-			const taxonomy = getTaxonomy( term );
-			return taxonomy?.visibility?.publicly_queryable ? taxonomy : {};
+			const taxonomy = getTaxonomy( term ) as TaxonomySummary | undefined;
+			return taxonomy?.visibility?.publicly_queryable
+				? taxonomy
+				: ( {} as TaxonomySummary );
 		},
 		[ term ]
 	);
@@ -84,7 +94,7 @@ export default function PostTermsEdit( {
 					/>
 				) }
 				{ ( ! hasPost || ! term ) && (
-					<span>{ blockInformation.title }</span>
+					<span>{ blockInformation!.title }</span>
 				) }
 				{ hasPost &&
 					! isLoading &&
@@ -130,7 +140,9 @@ export default function PostTermsEdit( {
 							insertBlocksAfter
 								? () =>
 										insertBlocksAfter(
-											createBlock( getDefaultBlockName() )
+											createBlock(
+												getDefaultBlockName()!
+											)
 										)
 								: undefined
 						}

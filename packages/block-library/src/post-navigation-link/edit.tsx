@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import {
 	__experimentalToggleGroupControl as ToggleGroupControl,
@@ -21,15 +22,28 @@ import { __, _x } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type {
+	PostNavigationLinkAttributes,
+	PostNavigationLinkContext,
+} from './types';
 
 export default function PostNavigationLinkEdit( {
 	context: { postType },
 	attributes,
 	setAttributes,
+}: BlockEditProps< PostNavigationLinkAttributes > & {
+	context: PostNavigationLinkContext;
 } ) {
-	const { type, label, showTitle, linkLabel, arrow, taxonomy } = attributes;
+	const {
+		type,
+		label,
+		showTitle,
+		linkLabel,
+		arrow = 'none',
+		taxonomy,
+	} = attributes;
 	const isNext = type === 'next';
-	let placeholder = isNext ? __( 'Next' ) : __( 'Previous' );
+	let placeholder: string = isNext ? __( 'Next' ) : __( 'Previous' );
 
 	const arrowMap = {
 		none: '',
@@ -55,11 +69,14 @@ export default function PostNavigationLinkEdit( {
 	 * wrapper the front end renders when there is no adjacent post. The editor
 	 * always renders the link, so they always apply here.
 	 */
-	const backgroundProps = useBackgroundProps( attributes );
-	const borderProps = useBorderProps( attributes );
-	const dimensionsProps = getDimensionsClassesAndStyles( attributes );
-	const shadowProps = getShadowClassesAndStyles( attributes );
-	const spacingProps = getSpacingClassesAndStyles( attributes );
+	const styleAttributes = attributes as Parameters<
+		typeof useBorderProps
+	>[ 0 ];
+	const backgroundProps = useBackgroundProps( styleAttributes );
+	const borderProps = useBorderProps( styleAttributes );
+	const dimensionsProps = getDimensionsClassesAndStyles( styleAttributes );
+	const shadowProps = getShadowClassesAndStyles( styleAttributes );
+	const spacingProps = getSpacingClassesAndStyles( styleAttributes );
 	const blockProps = useBlockProps( {
 		className: clsx( backgroundProps.className, borderProps.className ),
 		style: {
@@ -115,7 +132,7 @@ export default function PostNavigationLinkEdit( {
 					<ToolsPanelItem
 						label={ __( 'Display the title as a link' ) }
 						isShownByDefault
-						hasValue={ () => showTitle }
+						hasValue={ () => !! showTitle }
 						onDeselect={ () =>
 							setAttributes( { showTitle: false } )
 						}
@@ -167,7 +184,9 @@ export default function PostNavigationLinkEdit( {
 							label={ __( 'Arrow' ) }
 							value={ arrow }
 							onChange={ ( value ) => {
-								setAttributes( { arrow: value } );
+								setAttributes( {
+									arrow: value as PostNavigationLinkAttributes[ 'arrow' ],
+								} );
 							} }
 							help={ __(
 								'A decorative arrow for the next and previous link.'
@@ -212,7 +231,7 @@ export default function PostNavigationLinkEdit( {
 					onValueChange={ ( item ) =>
 						item &&
 						setAttributes( {
-							taxonomy: item.value,
+							taxonomy: item.value!,
 						} )
 					}
 					description={ __(
