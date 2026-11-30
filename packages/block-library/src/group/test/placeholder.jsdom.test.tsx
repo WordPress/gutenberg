@@ -3,8 +3,10 @@ import { render } from '@testing-library/react';
 import { useShouldShowPlaceHolder } from '../placeholder';
 
 describe( 'useShouldShowPlaceHolder', () => {
-	function renderTestComponent( ...props ) {
-		let returnVal = [];
+	function renderTestComponent(
+		...props: Parameters< typeof useShouldShowPlaceHolder >
+	) {
+		let returnVal: unknown[] = [];
 		function TestComponent() {
 			returnVal = returnVal.concat(
 				useShouldShowPlaceHolder( ...props )

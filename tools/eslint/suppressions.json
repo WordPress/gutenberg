@@ -1501,14 +1501,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/group/test/placeholder.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/heading/autogenerate-anchors.js": {
 		"gutenberg/use-typescript": {
 			"count": 1

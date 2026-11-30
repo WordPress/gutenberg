@@ -3,13 +3,10 @@ import type { BlockSaveProps } from '@wordpress/blocks';
 import type { GroupAttributes } from './types';
 
 export default function save( {
-	attributes: { tagName: Tag = 'div' },
+	attributes: { tagName: Tag },
 }: BlockSaveProps< GroupAttributes > ) {
+	const TagComponent = Tag as 'div';
 	return (
-		<Tag
-			{ ...useInnerBlocksProps.save(
-				useBlockProps.save() as unknown as Record< string, unknown >
-			) }
-		/>
+		<TagComponent { ...useInnerBlocksProps.save( useBlockProps.save() ) } />
 	);
 }

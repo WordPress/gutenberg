@@ -1,15 +1,6 @@
 import { createBlock, cloneSanitizedBlock } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
-import type { GroupAttributes } from './types';
-
-interface GroupLayout {
-	type?: string;
-	isManualPlacement?: boolean;
-	columnCount?: number;
-	minimumColumnWidth?: string;
-	rowCount?: number;
-	[ key: string ]: unknown;
-}
+import type { GroupAttributes, GroupLayout } from './types';
 
 function getLayout( attributes: Record< string, unknown > ): GroupLayout {
 	const { layout } = attributes;
@@ -19,9 +10,7 @@ function getLayout( attributes: Record< string, unknown > ): GroupLayout {
 }
 
 function getColumnCount( layout: GroupLayout ): number | undefined {
-	return typeof layout.columnCount === 'number' &&
-		Number.isInteger( layout.columnCount ) &&
-		layout.columnCount > 0
+	return Number.isInteger( layout.columnCount ) && layout.columnCount! > 0
 		? layout.columnCount
 		: undefined;
 }
@@ -108,11 +97,14 @@ const gridTransform = {
 const transforms = {
 	from: [
 		{
-			type: 'block' as const,
+			type: 'block',
 			isMultiBlock: true,
 			blocks: [ '*' ],
 			__experimentalConvert( blocks: Block[] ) {
-				const alignments = [ 'wide', 'full' ];
+				const alignments: Array< string | undefined > = [
+					'wide',
+					'full',
+				];
 
 				// Determine the widest setting of all the blocks to be grouped
 				const widestAlignment = blocks.reduce< string | undefined >(
@@ -120,8 +112,8 @@ const transforms = {
 						const { align } = block.attributes as {
 							align?: string;
 						};
-						return alignments.indexOf( align || '' ) >
-							alignments.indexOf( accumulator || '' )
+						return alignments.indexOf( align ) >
+							alignments.indexOf( accumulator )
 							? align
 							: accumulator;
 					},

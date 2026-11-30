@@ -14,11 +14,10 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
-import type { BlockEditProps } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import { MIN_SPACER_SIZE } from './constants';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
-import type { SpacerAttributes } from './types';
+import type { DimensionInputProps, SpacerControlsProps } from './types';
 
 const { useSpacingSizes } = unlock( blockEditorPrivateApis );
 
@@ -27,20 +26,17 @@ function DimensionInput( {
 	onChange,
 	isResizing,
 	value = '',
-}: {
-	label: string;
-	onChange: ( val?: string ) => void;
-	isResizing: boolean;
-	value?: string;
-} ) {
+}: DimensionInputProps ) {
 	const inputId = useInstanceId( UnitControl, 'block-spacer-height-input' );
 	const spacingSizes = useSpacingSizes();
-	const [ spacingUnits ] = useSettings( 'spacing.units' );
+	const [ spacingUnits ] = useSettings( 'spacing.units' ) as [
+		string[] | undefined,
+	];
 	// In most contexts the spacer size cannot meaningfully be set to a
 	// percentage, since this is relative to the parent container. This
 	// unit is disabled from the UI.
-	const availableUnits = ( spacingUnits as string[] | undefined )
-		? ( spacingUnits as string[] ).filter( ( unit ) => unit !== '%' )
+	const availableUnits = spacingUnits
+		? spacingUnits.filter( ( unit ) => unit !== '%' )
 		: [ 'px', 'em', 'rem', 'vw', 'vh' ];
 
 	const units = useCustomUnits( {
@@ -51,11 +47,9 @@ function DimensionInput( {
 	// Force the unit to update to `px` when the Spacer is being resized.
 	const [ parsedQuantity, parsedUnit ] =
 		parseQuantityAndUnitFromRawValue( value );
-	const computedValue = (
-		isValueSpacingPreset( value )
-			? value
-			: [ parsedQuantity, isResizing ? 'px' : parsedUnit ].join( '' )
-	) as string;
+	const computedValue = isValueSpacingPreset( value )
+		? value
+		: [ parsedQuantity, isResizing ? 'px' : parsedUnit ].join( '' );
 
 	return (
 		<>
@@ -78,11 +72,10 @@ function DimensionInput( {
 						} }
 						label={ label }
 						sides={ [ 'all' ] }
-						{ ...( {
-							units,
-							allowReset: false,
-							splitOnAxis: false,
-						} as unknown as object ) }
+						// @ts-expect-error SpacingSizesControl ignores these props.
+						units={ units }
+						allowReset={ false }
+						splitOnAxis={ false }
 						showSideInLabel={ false }
 					/>
 				</div>
@@ -97,13 +90,7 @@ export default function SpacerControls( {
 	height,
 	width,
 	isResizing,
-}: {
-	setAttributes: BlockEditProps< SpacerAttributes >[ 'setAttributes' ];
-	orientation?: string;
-	height?: string;
-	width?: string;
-	isResizing: boolean;
-} ) {
+}: SpacerControlsProps ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	return (

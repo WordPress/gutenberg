@@ -6,20 +6,7 @@ import {
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
 import type { BlockDeprecation } from '@wordpress/blocks';
-import type { GroupAttributes } from './types';
-
-interface DeprecatedGroupAttributes extends Partial< GroupAttributes > {
-	customTextColor?: string;
-	customBackgroundColor?: string;
-	textColor?: string;
-	backgroundColor?: string;
-	layout?: {
-		type?: string;
-		inherit?: boolean;
-		contentSize?: string;
-		[ key: string ]: unknown;
-	};
-}
+import type { DeprecatedGroupAttributes, GroupAttributes } from './types';
 
 const migrateAttributes = (
 	attributes: DeprecatedGroupAttributes
@@ -118,16 +105,10 @@ const deprecated: BlockDeprecation<
 			},
 			layout: true,
 		} as unknown as BlockDeprecation< GroupAttributes >[ 'supports' ],
-		save( { attributes: { tagName: Tag = 'div' } } ) {
+		save( { attributes: { tagName } } ) {
+			const Tag = tagName as 'div';
 			return (
-				<Tag
-					{ ...useInnerBlocksProps.save(
-						useBlockProps.save() as unknown as Record<
-							string,
-							unknown
-						>
-					) }
-				/>
+				<Tag { ...useInnerBlocksProps.save( useBlockProps.save() ) } />
 			);
 		},
 		isEligible: ( { layout } ) =>
@@ -135,19 +116,18 @@ const deprecated: BlockDeprecation<
 				layout?.inherit ||
 				( layout?.contentSize && layout?.type !== 'constrained' )
 			),
+		// @ts-expect-error Returns `undefined` when there is no layout to migrate.
 		migrate: ( attributes ) => {
 			const { layout = null } = attributes;
 			if ( layout?.inherit || layout?.contentSize ) {
 				return {
 					...attributes,
-					tagName: attributes.tagName || 'div',
 					layout: {
 						...layout,
 						type: 'constrained',
 					},
 				} as GroupAttributes;
 			}
-			return attributes as GroupAttributes;
 		},
 	},
 	// Version of the block with the double div.
@@ -177,16 +157,11 @@ const deprecated: BlockDeprecation<
 			},
 		},
 		save( { attributes } ) {
-			const { tagName: Tag = 'div' } = attributes;
+			const { tagName: Tag } = attributes;
 			const TagComponent = Tag as 'div';
 
 			return (
-				<TagComponent
-					{ ...( useBlockProps.save() as unknown as Record<
-						string,
-						unknown
-					> ) }
-				>
+				<TagComponent { ...useBlockProps.save() }>
 					<div className="wp-block-group__inner-container">
 						<InnerBlocks.Content />
 					</div>

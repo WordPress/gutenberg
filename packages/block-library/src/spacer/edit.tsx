@@ -10,24 +10,16 @@ import {
 import { ResizableBox } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
-import type { BlockEditProps } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import SpacerControls from './controls';
 import { MIN_SPACER_SIZE } from './constants';
-import type { SpacerAttributes } from './types';
+import type {
+	ResizableSpacerProps,
+	SpacerAttributes,
+	SpacerEditProps,
+} from './types';
 
 const { useSpacingSizes } = unlock( blockEditorPrivateApis );
-
-interface ResizableSpacerProps {
-	orientation?: string;
-	onResizeStart: ( nextVal: string ) => void;
-	onResize: ( nextVal: string ) => void;
-	onResizeStop: ( nextVal: string ) => void;
-	isSelected: boolean;
-	isResizing: boolean;
-	setIsResizing: ( val: boolean ) => void;
-	[ key: string ]: unknown;
-}
 
 const ResizableSpacer = ( {
 	orientation,
@@ -84,15 +76,6 @@ const ResizableSpacer = ( {
 	);
 };
 
-interface SpacerEditProps extends BlockEditProps< SpacerAttributes > {
-	toggleSelection: ( val: boolean ) => void;
-	__unstableParentLayout?: {
-		orientation?: string;
-		type?: string;
-		default?: { type?: string };
-	};
-}
-
 const SpacerEdit = ( {
 	attributes,
 	isSelected,
@@ -123,10 +106,9 @@ const SpacerEdit = ( {
 			: parentOrientation || ( orientation as string | undefined );
 	const { height, width, style: blockStyle = {} } = attributes;
 
-	const { layout = {} } =
-		( blockStyle as {
-			layout?: { selfStretch?: string; flexSize?: string };
-		} ) || {};
+	const { layout = {} } = blockStyle as {
+		layout?: { selfStretch?: string; flexSize?: string };
+	};
 	const { selfStretch, flexSize } = layout;
 
 	const spacingSizes = useSpacingSizes();

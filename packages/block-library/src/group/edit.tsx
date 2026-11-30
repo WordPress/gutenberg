@@ -12,16 +12,25 @@ import { __ } from '@wordpress/i18n';
 import type { BlockEditProps, BlockVariation } from '@wordpress/blocks';
 import GroupPlaceHolder, { useShouldShowPlaceHolder } from './placeholder';
 import { unlock } from '../lock-unlock';
-import type { GroupAttributes } from './types';
+import type { GroupAttributes, GroupEditControlsProps } from './types';
 
 const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
-function GroupEditControls( props: {
-	tagName: string;
-	onSelectTagName: ( value?: string ) => void;
-	clientId: string;
-} ) {
-	const { tagName, onSelectTagName, clientId } = props;
+/**
+ * Render inspector controls for the Group block.
+ *
+ * @param props                 Component props.
+ * @param props.tagName         The HTML tag name.
+ * @param props.onSelectTagName onChange function for the SelectControl.
+ * @param props.clientId        The client ID of the current block.
+ *
+ * @return The control group.
+ */
+function GroupEditControls( {
+	tagName,
+	onSelectTagName,
+	clientId,
+}: GroupEditControlsProps ) {
 	return (
 		<InspectorControls group="advanced">
 			<HTMLElementControl
@@ -68,7 +77,7 @@ function GroupEdit( {
 	} = attributes;
 
 	// Layout settings.
-	const { type = 'default' } = ( layout as { type?: string } ) || {};
+	const { type = 'default' } = layout as { type?: string };
 	const layoutSupportEnabled =
 		themeSupportsLayout || type === 'flex' || type === 'grid';
 
@@ -115,9 +124,7 @@ function GroupEdit( {
 	const selectVariation = (
 		nextVariation: BlockVariation< GroupAttributes >
 	) => {
-		if ( nextVariation.attributes ) {
-			setAttributes( nextVariation.attributes );
-		}
+		setAttributes( nextVariation.attributes! );
 		selectBlock( clientId, -1 );
 		setShowPlaceholder( false );
 	};
@@ -129,7 +136,7 @@ function GroupEdit( {
 			<GroupEditControls
 				tagName={ TagName }
 				onSelectTagName={ ( value ) =>
-					setAttributes( { tagName: value || 'div' } )
+					setAttributes( { tagName: value } )
 				}
 				clientId={ clientId }
 			/>

@@ -1,14 +1,6 @@
 import { useBlockProps } from '@wordpress/block-editor';
 import type { BlockDeprecation } from '@wordpress/blocks';
-import type { SpacerAttributes } from './types';
-
-interface DeprecatedSpacerAttributes extends Omit<
-	SpacerAttributes,
-	'height' | 'width'
-> {
-	height?: number | string;
-	width?: number | string;
-}
+import type { DeprecatedSpacerAttributes, SpacerAttributes } from './types';
 
 const deprecated: BlockDeprecation<
 	SpacerAttributes,
