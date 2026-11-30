@@ -2,6 +2,7 @@ import type { MouseEvent, ReactNode } from 'react';
 import clsx from 'clsx';
 import {
 	Placeholder,
+	Spinner as WCSpinner,
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
@@ -18,7 +19,7 @@ import { pin } from '@wordpress/icons';
 import { useEntityRecords } from '@wordpress/core-data';
 import type { Taxonomy, Term } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
-import { SelectControl, VisuallyHidden, Spinner } from '@wordpress/ui';
+import { SelectControl, VisuallyHidden } from '@wordpress/ui';
 import { store as noticeStore } from '@wordpress/notices';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
@@ -356,7 +357,7 @@ export default function CategoriesEdit( {
 			</InspectorControls>
 			{ isResolving && (
 				<Placeholder icon={ pin } label={ __( 'Terms' ) }>
-					<Spinner />
+					<WCSpinner />
 				</Placeholder>
 			) }
 			{ ! isResolving && categories?.length === 0 && (

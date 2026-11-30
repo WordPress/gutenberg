@@ -13,10 +13,11 @@ import {
 	__experimentalTruncate as Truncate,
 	Dropdown,
 	Placeholder,
+	Spinner as WCSpinner,
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	Button,
 } from '@wordpress/components';
-import { VisuallyHidden, Spinner } from '@wordpress/ui';
+import { VisuallyHidden } from '@wordpress/ui';
 import { reset as resetIcon } from '@wordpress/icons';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
@@ -274,7 +275,7 @@ function BackgroundControlsPanel( {
 function LoadingSpinner() {
 	return (
 		<Placeholder className="block-editor-global-styles-background-panel__loading">
-			<Spinner />
+			<WCSpinner />
 		</Placeholder>
 	);
 }

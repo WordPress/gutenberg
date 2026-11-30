@@ -1,8 +1,11 @@
 import clsx from 'clsx';
 import { useRefEffect } from '@wordpress/compose';
 import { useEffect, useState } from '@wordpress/element';
-import { Disabled, Placeholder } from '@wordpress/components';
-import { Spinner } from '@wordpress/ui';
+import {
+	Disabled,
+	Placeholder,
+	Spinner as WCSpinner,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import apiFetch from '@wordpress/api-fetch';
 
@@ -117,7 +120,7 @@ export default function Preview( {
 			*/ }
 			{ isVisible && ! isLoaded && (
 				<Placeholder>
-					<Spinner />
+					<WCSpinner />
 				</Placeholder>
 			) }
 			<div

@@ -1,10 +1,11 @@
 import { diffLines } from 'diff';
 import clsx from 'clsx';
+import { Spinner as WCSpinner } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
-import { VisuallyHidden, Spinner } from '@wordpress/ui';
+import { VisuallyHidden } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import { buildRevisionsPageQuery } from '../../store/private-selectors';
 import { unlock } from '../../lock-unlock';
@@ -284,7 +285,7 @@ export function RevisionsCodeDiff( {
 	if ( ! revision || isPreviousRevisionLoading ) {
 		return (
 			<div className="editor-revisions-canvas__loading">
-				<Spinner />
+				<WCSpinner />
 			</div>
 		);
 	}

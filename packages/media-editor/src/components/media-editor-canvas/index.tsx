@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useCallback, useEffect, useState } from '@wordpress/element';
-import { Spinner } from '@wordpress/ui';
+import { Spinner as WCSpinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { ImageEditorCanvas } from '@wordpress/image-editor';
 import { useMediaEditorContext } from '../media-editor-provider';
@@ -115,7 +115,7 @@ export default function MediaEditorCanvas( {
 		<div className="media-editor-canvas">
 			{ status === 'loading' && (
 				<div className="media-editor-canvas__spinner">
-					<Spinner />
+					<WCSpinner />
 				</div>
 			) }
 			{ /*

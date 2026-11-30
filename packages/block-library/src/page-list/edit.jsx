@@ -11,6 +11,7 @@ import {
 } from '@wordpress/block-editor';
 import {
 	ToolbarButton,
+	Spinner as WCSpinner,
 	Notice as WCNotice,
 	ComboboxControl,
 	Button,
@@ -18,7 +19,6 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalConfirmDialog as ConfirmDialog,
 } from '@wordpress/components';
-import { Spinner } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
 import { useMemo, useState, useEffect } from '@wordpress/element';
 import { useEntityRecords } from '@wordpress/core-data';
@@ -64,7 +64,7 @@ function BlockContent( {
 		return (
 			<div { ...blockProps }>
 				<div className="wp-block-page-list__loading-indicator-container">
-					<Spinner className="wp-block-page-list__loading-indicator" />
+					<WCSpinner className="wp-block-page-list__loading-indicator" />
 				</div>
 			</div>
 		);

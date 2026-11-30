@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { speak } from '@wordpress/a11y';
-import { Button } from '@wordpress/components';
+import { Button, Spinner as WCSpinner } from '@wordpress/components';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { useEffect, useState } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
@@ -11,7 +11,7 @@ import {
 	error as errorIcon,
 	folder,
 } from '@wordpress/icons';
-import { EmptyState, Spinner } from '@wordpress/ui';
+import { EmptyState } from '@wordpress/ui';
 import { useMediaEditorContext } from '../media-editor-provider';
 import type { Media } from '../media-editor-provider';
 import { getMediaTypeFromMimeType } from '../../utils';
@@ -330,7 +330,7 @@ export default function MediaPreview( props: MediaPreviewProps ) {
 		>
 			{ previewType === 'image' && loadingState === 'loading' && (
 				<div className="media-editor-preview__spinner">
-					<Spinner />
+					<WCSpinner />
 				</div>
 			) }
 			<MediaPreviewContent

@@ -5,11 +5,12 @@ import {
 	MenuGroup,
 	MenuItem,
 	Modal,
+	Spinner as WCSpinner,
 	__experimentalConfirmDialog as ConfirmDialog,
 	__unstableAnimatePresence as AnimatePresence,
 	__unstableMotion as motion,
 } from '@wordpress/components';
-import { Stack, Tabs, VisuallyHidden, Spinner } from '@wordpress/ui';
+import { Stack, Tabs, VisuallyHidden } from '@wordpress/ui';
 import { useReducedMotion, useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -1067,7 +1068,7 @@ function MediaEditorContent( {
 			<div className="media-editor">
 				{ ! media ? (
 					<div className="media-editor__loading">
-						<Spinner />
+						<WCSpinner />
 					</div>
 				) : (
 					<div

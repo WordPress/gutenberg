@@ -5,8 +5,12 @@ import {
 	InspectorControls,
 	BlockIcon,
 } from '@wordpress/block-editor';
-import { Flex, FlexBlock, Placeholder } from '@wordpress/components';
-import { Spinner } from '@wordpress/ui';
+import {
+	Flex,
+	FlexBlock,
+	Spinner as WCSpinner,
+	Placeholder,
+} from '@wordpress/components';
 import { brush as brushIcon } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
 import { useState, useCallback } from '@wordpress/element';
@@ -132,7 +136,7 @@ function NotEmpty( {
 	if ( ! hasResolvedWidgetType ) {
 		return (
 			<Placeholder>
-				<Spinner />
+				<WCSpinner />
 			</Placeholder>
 		);
 	}
@@ -172,7 +176,7 @@ function NotEmpty( {
 				<>
 					{ hasPreview === null && mode === 'preview' && (
 						<Placeholder>
-							<Spinner />
+							<WCSpinner />
 						</Placeholder>
 					) }
 					{ hasPreview === true && (

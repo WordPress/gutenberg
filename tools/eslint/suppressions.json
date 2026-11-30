@@ -55,6 +55,9 @@
 		}
 	},
 	"packages/block-directory/src/components/downloadable-block-list-item/index.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -223,7 +226,7 @@
 	},
 	"packages/block-editor/src/components/background-image-control/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 4
+			"count": 5
 		}
 	},
 	"packages/block-editor/src/components/block-allowed-blocks/allowed-blocks-control.tsx": {
@@ -425,6 +428,16 @@
 		}
 	},
 	"packages/block-editor/src/components/inserter/category-tabs/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/inserter/media-tab/media-grid.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/inserter/media-tab/media-panel.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		}
@@ -637,6 +650,11 @@
 			"count": 1
 		}
 	},
+	"packages/block-library/src/block/edit.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
 	"packages/block-library/src/breadcrumbs/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 4
@@ -761,7 +779,7 @@
 	},
 	"packages/block-library/src/categories/edit.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
+			"count": 2
 		}
 	},
 	"packages/block-library/src/columns/edit.tsx": {
@@ -1360,6 +1378,9 @@
 		}
 	},
 	"packages/block-library/src/icon/components/custom-inserter/index.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -1518,7 +1539,7 @@
 	},
 	"packages/block-library/src/latest-posts/edit.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 3
 		}
 	},
 	"packages/block-library/src/list-item/edit.jsx": {
@@ -2070,7 +2091,7 @@
 	},
 	"packages/block-library/src/navigation/edit/index.jsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 3
 		},
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2110,6 +2131,9 @@
 		}
 	},
 	"packages/block-library/src/navigation/edit/menu-inspector-controls.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -2219,6 +2243,9 @@
 		}
 	},
 	"packages/block-library/src/navigation/edit/overlay-preview.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -2441,7 +2468,7 @@
 	},
 	"packages/block-library/src/page-list/edit.jsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
+			"count": 2
 		},
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3810,6 +3837,11 @@
 			"count": 1
 		}
 	},
+	"packages/block-library/src/template-part/edit/placeholder.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
 	"packages/block-library/src/template-part/edit/selection-modal.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -3968,7 +4000,7 @@
 	},
 	"packages/block-library/src/utils/media-control.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 3
 		}
 	},
 	"packages/block-library/src/utils/poster-image.tsx": {
@@ -4063,6 +4095,11 @@
 	},
 	"packages/block-serialization-default-parser/test/index.js": {
 		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"packages/boot/src/components/canvas/index.tsx": {
+		"@wordpress/use-recommended-components": {
 			"count": 1
 		}
 	},
@@ -7294,6 +7331,9 @@
 		}
 	},
 	"packages/editor/src/components/post-publish-panel/maybe-upload-media.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -7357,6 +7397,9 @@
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-canvas.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -7365,6 +7408,9 @@
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-code-diff.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -7381,6 +7427,9 @@
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-slider.jsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -8743,7 +8792,7 @@
 	},
 	"packages/fields/src/components/media-edit/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 4
+			"count": 5
 		},
 		"no-restricted-imports": {
 			"count": 1
@@ -9091,9 +9140,24 @@
 			"count": 1
 		}
 	},
+	"packages/media-editor/src/components/media-editor-canvas/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/media-editor/src/components/media-editor/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
 	"packages/media-editor/src/components/media-form/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 2
+		}
+	},
+	"packages/media-editor/src/components/media-preview/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
 		}
 	},
 	"packages/media-editor/src/lock-unlock.ts": {
@@ -9118,7 +9182,7 @@
 	},
 	"packages/media-utils/src/components/media-edit/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 4
+			"count": 5
 		},
 		"react-hooks/refs": {
 			"count": 7
@@ -9229,7 +9293,17 @@
 	},
 	"packages/widgets/src/blocks/legacy-widget/edit/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 2
+			"count": 3
+		}
+	},
+	"packages/widgets/src/blocks/legacy-widget/edit/preview.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/widgets/src/blocks/legacy-widget/edit/widget-type-selector.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
 		}
 	},
 	"packages/workflow/src/components/workflow-menu.tsx": {
@@ -9318,7 +9392,7 @@
 			"count": 1
 		},
 		"@wordpress/use-recommended-components": {
-			"count": 1
+			"count": 2
 		}
 	},
 	"routes/media-editor/stage.tsx": {

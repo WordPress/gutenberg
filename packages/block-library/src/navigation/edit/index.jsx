@@ -28,11 +28,11 @@ import {
 	ToggleControl,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
+	Spinner as WCSpinner,
 	Notice as WCNotice,
 	ToolbarButton,
 	ToolbarGroup,
 } from '@wordpress/components';
-import { Spinner } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import { page } from '@wordpress/icons';
@@ -1141,7 +1141,7 @@ function Navigation( {
 					>
 						{ isLoading && ! isHiddenByDefault && (
 							<div className="wp-block-navigation__loading-indicator-container">
-								<Spinner className="wp-block-navigation__loading-indicator" />
+								<WCSpinner className="wp-block-navigation__loading-indicator" />
 							</div>
 						) }
 

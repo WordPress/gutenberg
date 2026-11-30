@@ -19,7 +19,6 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
-import { Spinner } from '@wordpress/ui';
 import { useViewportMatch } from '@wordpress/compose';
 import {
 	BlockControls,
@@ -684,7 +683,7 @@ export default function LogoEdit( {
 				>
 					{ isLoading && (
 						<span className="components-placeholder__preview">
-							<Spinner />
+							<WCSpinner />
 						</span>
 					) }
 				</Placeholder>
