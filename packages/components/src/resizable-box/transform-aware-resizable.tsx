@@ -36,7 +36,8 @@ const MIN_GAIN = 0.2;
 const MAX_GAIN = 2;
 const MAX_SETTLES = 10;
 // One sample can catch a consumer's re-render half done, such as a centred
-// image moving back to the centre, so a low gain must repeat.
+// image moving back to the centre, so a low gain must repeat. A render late
+// by two samples still switches to the fallback and overshoots.
 const LOW_GAINS_TO_STOP_FOLLOWING = 2;
 
 // An ancestor that grows with a scaled-down box moves the handle by up to the
