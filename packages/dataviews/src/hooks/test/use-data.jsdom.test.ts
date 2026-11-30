@@ -478,6 +478,84 @@ describe( 'useData', () => {
 			} );
 		} );
 
+		describe( 'items removed from the data', () => {
+			const view = {
+				type: 'table',
+				infiniteScrollEnabled: true,
+				startPosition: 1,
+			} as View;
+			const ids = ( data: TestItem[] ) => data.map( ( item ) => item.id );
+
+			it( 'drops an item that is missing from the refreshed window', () => {
+				const { result, rerender } = renderHook(
+					( { data } ) =>
+						useData( {
+							view,
+							data,
+							getItemId,
+							paginationInfo: defaultPaginationInfo,
+						} ),
+					{
+						initialProps: {
+							data: [ { id: 1 }, { id: 2 }, { id: 3 } ],
+						},
+					}
+				);
+
+				rerender( { data: [ { id: 1 }, { id: 3 } ] } );
+
+				expect( ids( result.current.data ) ).toEqual( [ 1, 3 ] );
+			} );
+
+			it( 'drops items past the end of the dataset', () => {
+				const { result, rerender } = renderHook(
+					( { data, totalItems } ) =>
+						useData( {
+							view,
+							data,
+							getItemId,
+							paginationInfo: { totalItems, totalPages: 1 },
+						} ),
+					{
+						initialProps: {
+							data: [ { id: 1 }, { id: 2 }, { id: 3 } ],
+							totalItems: 3,
+						},
+					}
+				);
+
+				rerender( { data: [ { id: 1 }, { id: 2 } ], totalItems: 2 } );
+				expect( ids( result.current.data ) ).toEqual( [ 1, 2 ] );
+
+				rerender( { data: [], totalItems: 0 } );
+				expect( result.current.data ).toEqual( [] );
+			} );
+
+			it( 'keeps items while the data is loading', () => {
+				const { result, rerender } = renderHook(
+					( { data, totalItems, isLoading } ) =>
+						useData( {
+							view,
+							data,
+							getItemId,
+							isLoading,
+							paginationInfo: { totalItems, totalPages: 1 },
+						} ),
+					{
+						initialProps: {
+							data: [ { id: 1 }, { id: 2 }, { id: 3 } ],
+							totalItems: 3,
+							isLoading: false,
+						},
+					}
+				);
+
+				rerender( { data: [], totalItems: 0, isLoading: true } );
+
+				expect( ids( result.current.data ) ).toEqual( [ 1, 2, 3 ] );
+			} );
+		} );
+
 		describe( 'view changes', () => {
 			it( 'resets data when search changes', () => {
 				const initialData: TestItem[] = [ { id: 1 }, { id: 2 } ];
