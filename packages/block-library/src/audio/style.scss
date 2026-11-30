@@ -3,6 +3,11 @@
 .wp-block-audio {
 	// This block has customizable padding, border-box makes that more predictable.
 	box-sizing: border-box;
+	// A block that shrinks to fit its content (a float, or an item in a Row or
+	// Stack) gives the full-width player no width, so it would collapse. Keep
+	// the browser's native 300px player width, but never wider than the
+	// container, so the page does not scroll horizontally.
+	min-width: min(300px, 100%);
 	// Supply caption styles to audio blocks, even if the theme hasn't opted in.
 	// Reason being: the new markup, <figcaptions>, are not likely to be styled in the majority of existing themes,
 	// so we supply the styles so as to not appear broken or unstyled in those themes.
@@ -14,13 +19,4 @@
 	audio {
 		width: 100%;
 	}
-}
-
-// A floated block shrinks to fit its content, so the full-width player would
-// collapse. Restore the browser's native 300px player width on the block, and
-// let it shrink in a narrower container so the page does not scroll
-// horizontally. Zero specificity lets themes set their own width.
-:where(.wp-block-audio.alignleft, .wp-block-audio.alignright) {
-	width: 300px;
-	max-width: 100%;
 }
