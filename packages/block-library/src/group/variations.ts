@@ -1,5 +1,7 @@
 import { __, _x } from '@wordpress/i18n';
 import { group, row, stack, grid, layout } from '@wordpress/icons';
+import type { BlockVariation } from '@wordpress/blocks';
+import type { GroupAttributes } from './types';
 
 const example = {
 	innerBlocks: [
@@ -42,7 +44,7 @@ const example = {
 	],
 };
 
-const variations = [
+const variations: BlockVariation< GroupAttributes >[] = [
 	{
 		name: 'group',
 		title: __( 'Group' ),

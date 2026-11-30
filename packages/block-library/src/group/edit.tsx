@@ -9,22 +9,28 @@ import {
 } from '@wordpress/block-editor';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import type { BlockEditProps, BlockVariation } from '@wordpress/blocks';
 import GroupPlaceHolder, { useShouldShowPlaceHolder } from './placeholder';
 import { unlock } from '../lock-unlock';
+import type { GroupAttributes, GroupEditControlsProps } from './types';
 
 const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
 /**
  * Render inspector controls for the Group block.
  *
- * @param {Object}   props                 Component props.
- * @param {string}   props.tagName         The HTML tag name.
- * @param {Function} props.onSelectTagName onChange function for the SelectControl.
- * @param {string}   props.clientId        The client ID of the current block.
+ * @param props                 Component props.
+ * @param props.tagName         The HTML tag name.
+ * @param props.onSelectTagName onChange function for the SelectControl.
+ * @param props.clientId        The client ID of the current block.
  *
- * @return {React.JSX.Element}                The control group.
+ * @return The control group.
  */
-function GroupEditControls( { tagName, onSelectTagName, clientId } ) {
+function GroupEditControls( {
+	tagName,
+	onSelectTagName,
+	clientId,
+}: GroupEditControlsProps ) {
 	return (
 		<InspectorControls group="advanced">
 			<HTMLElementControl
@@ -45,7 +51,12 @@ function GroupEditControls( { tagName, onSelectTagName, clientId } ) {
 	);
 }
 
-function GroupEdit( { attributes, name, setAttributes, clientId } ) {
+function GroupEdit( {
+	attributes,
+	name,
+	setAttributes,
+	clientId,
+}: BlockEditProps< GroupAttributes > ) {
 	const { hasInnerBlocks, themeSupportsLayout } = useSelect(
 		( select ) => {
 			const { getBlock, getSettings } = select( blockEditorStore );
@@ -66,12 +77,13 @@ function GroupEdit( { attributes, name, setAttributes, clientId } ) {
 	} = attributes;
 
 	// Layout settings.
-	const { type = 'default' } = layout;
+	const { type = 'default' } = layout as { type?: string };
 	const layoutSupportEnabled =
 		themeSupportsLayout || type === 'flex' || type === 'grid';
 
 	// State, not a ref, so that the element is there on the next render.
-	const [ dropZoneElement, setDropZoneElement ] = useState( null );
+	const [ dropZoneElement, setDropZoneElement ] =
+		useState< HTMLElement | null >( null );
 	const blockProps = useBlockProps( { ref: setDropZoneElement } );
 
 	const [ showPlaceholder, setShowPlaceholder ] = useShouldShowPlaceHolder( {
@@ -81,7 +93,8 @@ function GroupEdit( { attributes, name, setAttributes, clientId } ) {
 	} );
 
 	// Default to the regular appender being rendered.
-	let renderAppender;
+	let renderAppender:
+		typeof InnerBlocks.ButtonBlockAppender | false | undefined;
 	if ( showPlaceholder ) {
 		// In the placeholder state, ensure the appender is not rendered.
 		// This is needed because `...innerBlocksProps` is used in the placeholder
@@ -101,18 +114,22 @@ function GroupEdit( { attributes, name, setAttributes, clientId } ) {
 		{
 			dropZoneElement,
 			templateLock,
-			allowedBlocks,
+			allowedBlocks: allowedBlocks as string[] | undefined,
 			renderAppender,
 		}
 	);
 
 	const { selectBlock } = useDispatch( blockEditorStore );
 
-	const selectVariation = ( nextVariation ) => {
-		setAttributes( nextVariation.attributes );
+	const selectVariation = (
+		nextVariation: BlockVariation< GroupAttributes >
+	) => {
+		setAttributes( nextVariation.attributes! );
 		selectBlock( clientId, -1 );
 		setShowPlaceholder( false );
 	};
+
+	const TagNameComponent = TagName as 'div';
 
 	return (
 		<>
@@ -133,14 +150,14 @@ function GroupEdit( { attributes, name, setAttributes, clientId } ) {
 				</div>
 			) }
 			{ layoutSupportEnabled && ! showPlaceholder && (
-				<TagName { ...innerBlocksProps } />
+				<TagNameComponent { ...innerBlocksProps } />
 			) }
 			{ /* Ideally this is not needed but it's there for backward compatibility reason
 				to keep this div for themes that might rely on its presence */ }
 			{ ! layoutSupportEnabled && ! showPlaceholder && (
-				<TagName { ...blockProps }>
+				<TagNameComponent { ...blockProps }>
 					<div { ...innerBlocksProps } />
-				</TagName>
+				</TagNameComponent>
 			) }
 		</>
 	);

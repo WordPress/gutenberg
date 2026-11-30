@@ -3,10 +3,10 @@ import { pipe } from '@wordpress/compose';
 /**
  * Escapes ampersands, shortcodes, and links.
  *
- * @param {string} content The content of a code block.
- * @return {string} The given content with some characters escaped.
+ * @param content The content of a code block.
+ * @return The given content with some characters escaped.
  */
-export function escape( content ) {
+export function escape( content: string ) {
 	return pipe(
 		escapeOpeningSquareBrackets,
 		escapeProtocolInIsolatedUrls
@@ -21,12 +21,12 @@ export function escape( content ) {
  * This function replicates the escaping of HTML tags, where a tag like
  * <strong> becomes &lt;strong>.
  *
- * @param {string} content The content of a code block.
- * @return {string} The given content with its opening shortcode characters
+ * @param content The content of a code block.
+ * @return The given content with its opening shortcode characters
  *                  converted into their HTML entity counterpart
  *                  (i.e. [ => &#91;)
  */
-function escapeOpeningSquareBrackets( content ) {
+function escapeOpeningSquareBrackets( content: string ) {
 	return content.replace( /\[/g, '&#91;' );
 }
 
@@ -40,11 +40,11 @@ function escapeOpeningSquareBrackets( content ) {
  *
  * See https://github.com/WordPress/wordpress-develop/blob/5.1.1/src/wp-includes/class-wp-embed.php#L403
  *
- * @param {string} content The content of a code block.
- * @return {string} The given content with its ampersands converted into
+ * @param content The content of a code block.
+ * @return The given content with its ampersands converted into
  *                  their HTML entity counterpart (i.e. & => &amp;)
  */
-function escapeProtocolInIsolatedUrls( content ) {
+function escapeProtocolInIsolatedUrls( content: string ) {
 	return content.replace(
 		/^(\s*https?:)\/\/([^\s<>"]+\s*)$/m,
 		'$1&#47;&#47;$2'

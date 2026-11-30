@@ -1,17 +1,19 @@
 import { __ } from '@wordpress/i18n';
 import { verse as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
 import metadata from './block.json';
 import save from './save';
 import transforms from './transforms';
+import type { VerseAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< VerseAttributes >[ 'settings' ] = {
 	icon,
 	example: {
 		attributes: {

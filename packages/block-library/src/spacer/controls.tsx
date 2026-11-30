@@ -17,13 +17,21 @@ import { useInstanceId } from '@wordpress/compose';
 import { unlock } from '../lock-unlock';
 import { MIN_SPACER_SIZE } from './constants';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { DimensionInputProps, SpacerControlsProps } from './types';
 
 const { useSpacingSizes } = unlock( blockEditorPrivateApis );
 
-function DimensionInput( { label, onChange, isResizing, value = '' } ) {
+function DimensionInput( {
+	label,
+	onChange,
+	isResizing,
+	value = '',
+}: DimensionInputProps ) {
 	const inputId = useInstanceId( UnitControl, 'block-spacer-height-input' );
 	const spacingSizes = useSpacingSizes();
-	const [ spacingUnits ] = useSettings( 'spacing.units' );
+	const [ spacingUnits ] = useSettings( 'spacing.units' ) as [
+		string[] | undefined,
+	];
 	// In most contexts the spacer size cannot meaningfully be set to a
 	// percentage, since this is relative to the parent container. This
 	// unit is disabled from the UI.
@@ -64,6 +72,7 @@ function DimensionInput( { label, onChange, isResizing, value = '' } ) {
 						} }
 						label={ label }
 						sides={ [ 'all' ] }
+						// @ts-expect-error SpacingSizesControl ignores these props.
 						units={ units }
 						allowReset={ false }
 						splitOnAxis={ false }
@@ -81,7 +90,7 @@ export default function SpacerControls( {
 	height,
 	width,
 	isResizing,
-} ) {
+}: SpacerControlsProps ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	return (

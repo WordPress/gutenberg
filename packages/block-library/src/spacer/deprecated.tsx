@@ -1,6 +1,11 @@
 import { useBlockProps } from '@wordpress/block-editor';
+import type { BlockDeprecation } from '@wordpress/blocks';
+import type { DeprecatedSpacerAttributes, SpacerAttributes } from './types';
 
-const deprecated = [
+const deprecated: BlockDeprecation<
+	SpacerAttributes,
+	DeprecatedSpacerAttributes
+>[] = [
 	{
 		attributes: {
 			height: {
@@ -16,7 +21,10 @@ const deprecated = [
 			return {
 				...attributes,
 				width: width !== undefined ? `${ width }px` : undefined,
-				height: height !== undefined ? `${ height }px` : undefined,
+				height:
+					height !== undefined
+						? `${ height }px`
+						: ( undefined as unknown as string ),
 			};
 		},
 		save( { attributes } ) {

@@ -1,16 +1,20 @@
 import { __ } from '@wordpress/i18n';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
+import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { VerseEditProps } from './types';
 
-export default function PreformattedEdit( {
-	attributes,
-	mergeBlocks,
-	setAttributes,
-	onRemove,
-	insertBlocksAfter,
-	style,
-} ) {
+export default function VerseEdit( props: VerseEditProps ) {
+	const {
+		attributes,
+		setAttributes,
+		mergeBlocks,
+		onRemove,
+		insertBlocksAfter,
+		style,
+	} = props;
 	const { content } = attributes;
+	useDeprecatedTextAlign( props );
 	const blockProps = useBlockProps( { style } );
 
 	return (
@@ -24,9 +28,9 @@ export default function PreformattedEdit( {
 					content: nextContent,
 				} );
 			} }
+			aria-label={ __( 'Poetry text' ) }
+			placeholder={ __( 'Write poetry…' ) }
 			onRemove={ onRemove }
-			aria-label={ __( 'Preformatted text' ) }
-			placeholder={ __( 'Write preformatted text…' ) }
 			onMerge={ mergeBlocks }
 			{ ...blockProps }
 			__unstablePastePlainText
@@ -34,7 +38,7 @@ export default function PreformattedEdit( {
 				insertBlocksAfter
 					? () =>
 							insertBlocksAfter(
-								createBlock( getDefaultBlockName() )
+								createBlock( getDefaultBlockName()! )
 							)
 					: undefined
 			}
