@@ -3,6 +3,7 @@ import { useRefEffect } from '@wordpress/compose';
 import { privateApis as richTextPrivateApis } from '@wordpress/rich-text';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
 import {
 	hasBlockSupport,
 	createBlock,
@@ -13,7 +14,12 @@ import { unlock } from '../lock-unlock';
 
 const { subscribeOwnedListener } = unlock( richTextPrivateApis );
 
-export function useOnEnter( props ) {
+interface UseOnEnterProps {
+	clientId: string;
+	content?: string;
+}
+
+export function useOnEnter( props: UseOnEnterProps ) {
 	const { batch } = useRegistry();
 	const { moveBlocksToPosition, replaceBlocks, selectionChange } =
 		useDispatch( blockEditorStore );
@@ -24,11 +30,21 @@ export function useOnEnter( props ) {
 		getBlockName,
 		getBlock,
 		canInsertBlockType,
-	} = useSelect( blockEditorStore );
+	} = useSelect( blockEditorStore ) as {
+		getBlockRootClientId: ( clientId: string ) => string | null;
+		getBlockIndex: ( clientId: string ) => number;
+		getBlockOrder: ( clientId: string ) => string[];
+		getBlockName: ( clientId: string ) => string | null;
+		getBlock: ( clientId: string ) => Block | null;
+		canInsertBlockType: (
+			blockName: string,
+			rootClientId: string | null
+		) => boolean;
+	};
 	const propsRef = useRef( props );
 	propsRef.current = props;
-	return useRefEffect( ( element ) => {
-		function onBeforeInput( event ) {
+	return useRefEffect( ( element: HTMLElement ) => {
+		function onBeforeInput( event: InputEvent ) {
 			if ( event.defaultPrevented ) {
 				return;
 			}
@@ -40,15 +56,16 @@ export function useOnEnter( props ) {
 			const { content, clientId } = propsRef.current;
 
 			// The paragraph should be empty.
-			if ( content.length ) {
+			if ( content?.length ) {
 				return;
 			}
 
 			const wrapperClientId = getBlockRootClientId( clientId );
 
 			if (
+				! wrapperClientId ||
 				! hasBlockSupport(
-					getBlockName( wrapperClientId ),
+					getBlockName( wrapperClientId ) ?? '',
 					'__experimentalOnEnter',
 					false
 				)
@@ -61,11 +78,12 @@ export function useOnEnter( props ) {
 
 			// If it is the last block, exit.
 			if ( position === order.length - 1 ) {
-				let newWrapperClientId = wrapperClientId;
+				let newWrapperClientId: string | null = wrapperClientId;
 
 				while (
+					newWrapperClientId !== null &&
 					! canInsertBlockType(
-						getBlockName( clientId ),
+						getBlockName( clientId )!,
 						getBlockRootClientId( newWrapperClientId )
 					)
 				) {
@@ -78,15 +96,15 @@ export function useOnEnter( props ) {
 					moveBlocksToPosition(
 						[ clientId ],
 						wrapperClientId,
-						getBlockRootClientId( newWrapperClientId ),
+						getBlockRootClientId( newWrapperClientId ) ?? '',
 						getBlockIndex( newWrapperClientId ) + 1
 					);
 				}
 				return;
 			}
 
-			const defaultBlockName = getDefaultBlockName();
-			const wrapperBlockName = getBlockName( wrapperClientId );
+			const defaultBlockName = getDefaultBlockName()!;
+			const wrapperBlockName = getBlockName( wrapperClientId )!;
 			const grandparentClientId = getBlockRootClientId( wrapperClientId );
 
 			if (
@@ -99,7 +117,7 @@ export function useOnEnter( props ) {
 			event.preventDefault();
 
 			// If it is in the middle, split the block in two.
-			const wrapperBlock = getBlock( wrapperClientId );
+			const wrapperBlock = getBlock( wrapperClientId )!;
 			const head = cloneBlock( {
 				...wrapperBlock,
 				innerBlocks: wrapperBlock.innerBlocks.slice( 0, position ),

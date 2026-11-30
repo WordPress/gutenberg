@@ -1,30 +1,41 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { create, join, toHTMLString } from '@wordpress/rich-text';
+import type { PullQuoteAttributes } from './types';
 
-const transforms = {
+const transforms: BlockConfiguration[ 'transforms' ] = {
 	from: [
 		{
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph' ],
 			transform: ( attributes ) => {
+				const typedAttributes = attributes as Array< {
+					content?: string;
+				} > & {
+					anchor?: string;
+				};
 				return createBlock( 'core/pullquote', {
 					value: toHTMLString( {
 						value: join(
-							attributes.map( ( { content } ) =>
+							typedAttributes.map( ( { content } ) =>
 								create( { html: content } )
 							),
 							'\n'
 						),
 					} ),
-					anchor: attributes.anchor,
+					anchor: typedAttributes.anchor,
 				} );
 			},
 		},
 		{
 			type: 'block',
 			blocks: [ 'core/heading' ],
-			transform: ( { content, anchor } ) => {
+			transform: ( attributes ) => {
+				const { content, anchor } = attributes as {
+					content?: string;
+					anchor?: string;
+				};
 				return createBlock( 'core/pullquote', {
 					value: content,
 					anchor,
@@ -36,8 +47,9 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/paragraph' ],
-			transform: ( { value, citation } ) => {
-				const paragraphs = [];
+			transform: ( attributes ) => {
+				const { value, citation } = attributes as PullQuoteAttributes;
+				const paragraphs: Block[] = [];
 				if ( value ) {
 					paragraphs.push(
 						createBlock( 'core/paragraph', {
@@ -63,7 +75,8 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/heading' ],
-			transform: ( { value, citation } ) => {
+			transform: ( attributes ) => {
+				const { value, citation } = attributes as PullQuoteAttributes;
 				// If there is no pullquote content, use the citation as the
 				// content of the resulting heading. A nonexistent citation
 				// will result in an empty heading.

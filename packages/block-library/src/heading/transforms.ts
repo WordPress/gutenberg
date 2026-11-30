@@ -1,9 +1,22 @@
 import { createBlock, getBlockAttributes } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
 import { getLevelFromHeadingNodeName } from './shared';
 import { getTransformedAttributes } from '../utils/get-transformed-attributes';
+import type { HeadingAttributes } from './types';
 
-const transforms = {
+interface HeadingTransformAttributes {
+	content?: string;
+	anchor?: string;
+	style?: {
+		typography?: {
+			textAlign?: string;
+		};
+	};
+	[ key: string ]: unknown;
+}
+
+const transforms: BlockConfiguration[ 'transforms' ] = {
 	from: [
 		{
 			type: 'block',
@@ -27,28 +40,30 @@ const transforms = {
 				variationName: `h${ level }`,
 			} ) ),
 			transform: ( attributes ) =>
-				attributes.map( ( _attributes ) => {
-					const { content, anchor, style } = _attributes;
-					const textAlign = style?.typography?.textAlign;
-					return createBlock( 'core/heading', {
-						...getTransformedAttributes(
-							_attributes,
-							'core/heading',
-							( { content: contentBinding } ) => ( {
-								content: contentBinding,
-							} )
-						),
-						content,
-						anchor,
-						...( textAlign && {
-							style: {
-								typography: {
-									textAlign,
+				( attributes as HeadingTransformAttributes[] ).map(
+					( _attributes ) => {
+						const { content, anchor, style } = _attributes;
+						const textAlign = style?.typography?.textAlign;
+						return createBlock( 'core/heading', {
+							...getTransformedAttributes(
+								_attributes,
+								'core/heading',
+								( { content: contentBinding } ) => ( {
+									content: contentBinding,
+								} )
+							),
+							content,
+							anchor,
+							...( textAlign && {
+								style: {
+									typography: {
+										textAlign,
+									},
 								},
-							},
-						} ),
-					} );
-				} ),
+							} ),
+						} );
+					}
+				),
 		},
 		{
 			type: 'raw',
@@ -71,8 +86,8 @@ const transforms = {
 				const attributes = getBlockAttributes(
 					'core/heading',
 					node.outerHTML
-				);
-				const { textAlign } = node.style || {};
+				) as HeadingAttributes;
+				const { textAlign } = ( node as HTMLElement ).style || {};
 
 				attributes.level = getLevelFromHeadingNodeName( node.nodeName );
 
@@ -94,9 +109,9 @@ const transforms = {
 			},
 		},
 		...[ 1, 2, 3, 4, 5, 6 ].map( ( level ) => ( {
-			type: 'prefix',
+			type: 'prefix' as const,
 			prefix: Array( level + 1 ).join( '#' ),
-			transform( content ) {
+			transform( content: string ) {
 				return createBlock( 'core/heading', {
 					level,
 					content,
@@ -104,7 +119,7 @@ const transforms = {
 			},
 		} ) ),
 		...[ 1, 2, 3, 4, 5, 6 ].map( ( level ) => ( {
-			type: 'enter',
+			type: 'enter' as const,
 			regExp: new RegExp( `^/(h|H)${ level }$` ),
 			transform: () => createBlock( 'core/heading', { level } ),
 		} ) ),
@@ -133,27 +148,29 @@ const transforms = {
 				},
 			],
 			transform: ( attributes ) =>
-				attributes.map( ( _attributes ) => {
-					const { content, style } = _attributes;
-					const textAlign = style?.typography?.textAlign;
-					return createBlock( 'core/paragraph', {
-						...getTransformedAttributes(
-							_attributes,
-							'core/paragraph',
-							( { content: contentBinding } ) => ( {
-								content: contentBinding,
-							} )
-						),
-						content,
-						...( textAlign && {
-							style: {
-								typography: {
-									textAlign,
+				( attributes as HeadingTransformAttributes[] ).map(
+					( _attributes ) => {
+						const { content, style } = _attributes;
+						const textAlign = style?.typography?.textAlign;
+						return createBlock( 'core/paragraph', {
+							...getTransformedAttributes(
+								_attributes,
+								'core/paragraph',
+								( { content: contentBinding } ) => ( {
+									content: contentBinding,
+								} )
+							),
+							content,
+							...( textAlign && {
+								style: {
+									typography: {
+										textAlign,
+									},
 								},
-							},
-						} ),
-					} );
-				} ),
+							} ),
+						} );
+					}
+				),
 		},
 	],
 };

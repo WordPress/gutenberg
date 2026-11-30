@@ -15,12 +15,21 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { getBlockSupport } from '@wordpress/blocks';
 import { formatLTR } from '@wordpress/icons';
 import { useOnEnter } from './use-enter';
 import useDeprecatedAlign from './deprecated-attributes';
+import type {
+	DropCapControlProps,
+	ParagraphAttributes,
+	ParagraphRTLControlProps,
+} from './types';
 
-function ParagraphRTLControl( { direction, setDirection } ) {
+function ParagraphRTLControl( {
+	direction,
+	setDirection,
+}: ParagraphRTLControlProps ) {
 	return (
 		<ToolbarButton
 			icon={ formatLTR }
@@ -33,11 +42,16 @@ function ParagraphRTLControl( { direction, setDirection } ) {
 	);
 }
 
-function hasDropCapDisabled( align ) {
+function hasDropCapDisabled( align?: string ) {
 	return align === ( isRTL() ? 'left' : 'right' ) || align === 'center';
 }
 
-function DropCapControl( { clientId, attributes, setAttributes, name } ) {
+function DropCapControl( {
+	clientId,
+	attributes,
+	setAttributes,
+	name,
+}: DropCapControlProps ) {
 	// Please do not add a useSelect call to the paragraph block unconditionally.
 	// Every useSelect added to a (frequently used) block will degrade load
 	// and type performance. By moving it within InspectorControls, the subscription is
@@ -45,7 +59,11 @@ function DropCapControl( { clientId, attributes, setAttributes, name } ) {
 	const [ isDropCapFeatureEnabled ] = useSettings( 'typography.dropCap' );
 	const hasSelectedStyleState = useSelect(
 		( select ) => {
-			const { hasSelectedBlockStyleState } = select( blockEditorStore );
+			const { hasSelectedBlockStyleState } = select(
+				blockEditorStore
+			) as {
+				hasSelectedBlockStyleState: ( id: string ) => boolean;
+			};
 
 			return hasSelectedBlockStyleState( clientId );
 		},
@@ -59,7 +77,7 @@ function DropCapControl( { clientId, attributes, setAttributes, name } ) {
 
 	const textAlign = style?.typography?.textAlign;
 
-	let helpText;
+	let helpText: string;
 	if ( hasDropCapDisabled( textAlign ) ) {
 		helpText = __( 'Not available for aligned text.' );
 	} else if ( dropCap ) {
@@ -72,7 +90,7 @@ function DropCapControl( { clientId, attributes, setAttributes, name } ) {
 		name,
 		'typography.defaultControls.dropCap',
 		false
-	);
+	) as boolean;
 
 	return (
 		<InspectorControls group="typography">
@@ -105,7 +123,7 @@ function ParagraphBlock( {
 	clientId,
 	isSelected: isSingleSelected,
 	name,
-} ) {
+}: BlockEditProps< ParagraphAttributes > ) {
 	const { content, direction, dropCap, placeholder, style } = attributes;
 	const textAlign = style?.typography?.textAlign;
 	useDeprecatedAlign( attributes.align, style, setAttributes );

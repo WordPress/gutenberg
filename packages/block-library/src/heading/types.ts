@@ -1,0 +1,26 @@
+export type HeadingTagName = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
+
+export type HeadingAttributes = {
+	content?: string;
+	level: number;
+	levelOptions?: number[];
+	placeholder?: string;
+	anchor?: string;
+	style?: {
+		typography?: {
+			textAlign?: string;
+		};
+		[ key: string ]: unknown;
+	};
+	metadata?: {
+		name?: string;
+	};
+};
+
+export type DeprecatedHeadingAttributes = Partial< HeadingAttributes > & {
+	align?: string;
+	textAlign?: string;
+	textColor?: string;
+	customTextColor?: string;
+	className?: string;
+};

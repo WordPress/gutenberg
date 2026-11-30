@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useEffect } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
@@ -8,8 +9,13 @@ import {
 } from '@wordpress/block-editor';
 import { generateAnchor, setAnchor } from './autogenerate-anchors';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { HeadingAttributes, HeadingTagName } from './types';
 
-function HeadingEdit( props ) {
+function HeadingEdit(
+	props: BlockEditProps< HeadingAttributes > & {
+		style?: React.CSSProperties;
+	}
+) {
 	const {
 		attributes,
 		setAttributes,
@@ -20,13 +26,18 @@ function HeadingEdit( props ) {
 	} = props;
 	useDeprecatedTextAlign( props );
 	const { content, level, placeholder, anchor } = attributes;
-	const tagName = 'h' + level;
+	const tagName = ( 'h' + level ) as HeadingTagName;
 	const blockProps = useBlockProps( {
 		style,
 	} );
 
 	const { canGenerateAnchors } = useSelect( ( select ) => {
-		const { getGlobalBlockCount, getSettings } = select( blockEditorStore );
+		const { getGlobalBlockCount, getSettings } = select(
+			blockEditorStore
+		) as {
+			getGlobalBlockCount: ( blockName: string ) => number;
+			getSettings: () => { generateAnchors?: boolean };
+		};
 		const settings = getSettings();
 
 		return {
@@ -36,8 +47,11 @@ function HeadingEdit( props ) {
 		};
 	}, [] );
 
-	const { __unstableMarkNextChangeAsNotPersistent } =
-		useDispatch( blockEditorStore );
+	const { __unstableMarkNextChangeAsNotPersistent } = useDispatch(
+		blockEditorStore
+	) as {
+		__unstableMarkNextChangeAsNotPersistent: () => void;
+	};
 
 	// Initially set anchor for headings that have content but no anchor set.
 	// This is used when transforming a block to heading, or for legacy anchors.
@@ -50,10 +64,10 @@ function HeadingEdit( props ) {
 			// This side-effect should not create an undo level.
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
-				anchor: generateAnchor( clientId, content ),
+				anchor: generateAnchor( clientId, content ) ?? undefined,
 			} );
 		}
-		setAnchor( clientId, anchor );
+		setAnchor( clientId, anchor ?? null );
 
 		// Remove anchor map when block unmounts.
 		return () => setAnchor( clientId, null );
@@ -66,15 +80,15 @@ function HeadingEdit( props ) {
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
 
-	const onContentChange = ( value ) => {
-		const newAttrs = { content: value };
+	const onContentChange = ( value: string ) => {
+		const newAttrs: Partial< HeadingAttributes > = { content: value };
 		if (
 			canGenerateAnchors &&
 			( ! anchor ||
 				! value ||
-				generateAnchor( clientId, content ) === anchor )
+				generateAnchor( clientId, content! ) === anchor )
 		) {
-			newAttrs.anchor = generateAnchor( clientId, value );
+			newAttrs.anchor = generateAnchor( clientId, value ) ?? undefined;
 		}
 		setAttributes( newAttrs );
 	};

@@ -6,13 +6,19 @@ import {
 	RichText,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
 import { isRTL } from '@wordpress/i18n';
+import type {
+	DeprecatedParagraphAttributes,
+	ParagraphAttributes,
+	ParagraphStyle,
+} from './types';
 
 const supports = {
 	className: false,
 };
 
-const blockAttributes = {
+const blockAttributes: Record< string, BlockAttribute > = {
 	align: {
 		type: 'string',
 	},
@@ -47,7 +53,9 @@ const blockAttributes = {
 	},
 };
 
-const migrateCustomColorsAndFontSizes = ( attributes ) => {
+const migrateCustomColorsAndFontSizes = (
+	attributes: DeprecatedParagraphAttributes
+) => {
 	if (
 		! attributes.customTextColor &&
 		! attributes.customBackgroundColor &&
@@ -55,15 +63,15 @@ const migrateCustomColorsAndFontSizes = ( attributes ) => {
 	) {
 		return attributes;
 	}
-	const style = {};
+	const style: ParagraphStyle = {};
 	if ( attributes.customTextColor || attributes.customBackgroundColor ) {
 		style.color = {};
 	}
 	if ( attributes.customTextColor ) {
-		style.color.text = attributes.customTextColor;
+		style.color!.text = attributes.customTextColor;
 	}
 	if ( attributes.customBackgroundColor ) {
-		style.color.background = attributes.customBackgroundColor;
+		style.color!.background = attributes.customBackgroundColor;
 	}
 	if ( attributes.customFontSize ) {
 		style.typography = { fontSize: attributes.customFontSize };
@@ -82,7 +90,7 @@ const migrateCustomColorsAndFontSizes = ( attributes ) => {
 	};
 };
 
-const migrateTextAlign = ( attributes ) => {
+const migrateTextAlign = ( attributes: DeprecatedParagraphAttributes ) => {
 	const { align, ...restAttributes } = attributes;
 	if ( ! align ) {
 		return attributes;
@@ -93,7 +101,7 @@ const migrateTextAlign = ( attributes ) => {
 			...attributes.style,
 			typography: {
 				...attributes.style?.typography,
-				textAlign: align,
+				textAlign: align as React.CSSProperties[ 'textAlign' ],
 			},
 		},
 	};
@@ -101,11 +109,15 @@ const migrateTextAlign = ( attributes ) => {
 
 const { style, ...restBlockAttributes } = blockAttributes;
 
-const deprecated = [
+const deprecated: BlockDeprecation<
+	ParagraphAttributes,
+	DeprecatedParagraphAttributes
+>[] = [
 	// Version with `align` attribute.
 	{
 		supports: {
 			className: false,
+			// @ts-expect-error `color` accepts boolean in legacy block versions.
 			color: true,
 			typography: {
 				fontSize: true,
@@ -218,9 +230,13 @@ const deprecated = [
 				'has-background': backgroundColor || customBackgroundColor,
 				'has-drop-cap': dropCap,
 				[ `has-text-align-${ align }` ]: align,
-				[ fontSizeClass ]: fontSizeClass,
-				[ textClass ]: textClass,
-				[ backgroundClass ]: backgroundClass,
+				...( fontSizeClass
+					? { [ fontSizeClass ]: fontSizeClass }
+					: {} ),
+				...( textClass ? { [ textClass ]: textClass } : {} ),
+				...( backgroundClass
+					? { [ backgroundClass ]: backgroundClass }
+					: {} ),
 			} );
 
 			const styles = {
@@ -286,9 +302,13 @@ const deprecated = [
 				'has-text-color': textColor || customTextColor,
 				'has-background': backgroundColor || customBackgroundColor,
 				'has-drop-cap': dropCap,
-				[ fontSizeClass ]: fontSizeClass,
-				[ textClass ]: textClass,
-				[ backgroundClass ]: backgroundClass,
+				...( fontSizeClass
+					? { [ fontSizeClass ]: fontSizeClass }
+					: {} ),
+				...( textClass ? { [ textClass ]: textClass } : {} ),
+				...( backgroundClass
+					? { [ backgroundClass ]: backgroundClass }
+					: {} ),
 			} );
 
 			const styles = {
@@ -297,7 +317,7 @@ const deprecated = [
 					: customBackgroundColor,
 				color: textClass ? undefined : customTextColor,
 				fontSize: fontSizeClass ? undefined : customFontSize,
-				textAlign: align,
+				textAlign: align as React.CSSProperties[ 'textAlign' ],
 			};
 
 			return (
@@ -358,9 +378,13 @@ const deprecated = [
 				[ `align${ width }` ]: width,
 				'has-background': backgroundColor || customBackgroundColor,
 				'has-drop-cap': dropCap,
-				[ fontSizeClass ]: fontSizeClass,
-				[ textClass ]: textClass,
-				[ backgroundClass ]: backgroundClass,
+				...( fontSizeClass
+					? { [ fontSizeClass ]: fontSizeClass }
+					: {} ),
+				...( textClass ? { [ textClass ]: textClass } : {} ),
+				...( backgroundClass
+					? { [ backgroundClass ]: backgroundClass }
+					: {} ),
 			} );
 
 			const styles = {
@@ -369,7 +393,7 @@ const deprecated = [
 					: customBackgroundColor,
 				color: textClass ? undefined : customTextColor,
 				fontSize: fontSizeClass ? undefined : customFontSize,
-				textAlign: align,
+				textAlign: align as React.CSSProperties[ 'textAlign' ],
 			};
 
 			return (
@@ -409,7 +433,7 @@ const deprecated = [
 				backgroundColor,
 				color: textColor,
 				fontSize,
-				textAlign: align,
+				textAlign: align as React.CSSProperties[ 'textAlign' ],
 			};
 
 			return (
@@ -426,7 +450,7 @@ const deprecated = [
 				migrateTextAlign( {
 					...attributes,
 					customFontSize: Number.isFinite( attributes.fontSize )
-						? attributes.fontSize
+						? ( attributes.fontSize as number )
 						: undefined,
 					customTextColor:
 						attributes.textColor &&
@@ -453,7 +477,7 @@ const deprecated = [
 			},
 		},
 		save( { attributes } ) {
-			return <RawHTML>{ attributes.content }</RawHTML>;
+			return <RawHTML>{ attributes.content ?? '' }</RawHTML>;
 		},
 		migrate: ( attributes ) => attributes,
 	},

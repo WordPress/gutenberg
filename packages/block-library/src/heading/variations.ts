@@ -1,3 +1,4 @@
+import type { BlockVariation } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	headingLevel1,
@@ -7,6 +8,7 @@ import {
 	headingLevel5,
 	headingLevel6,
 } from '@wordpress/icons';
+import type { HeadingAttributes } from './types';
 
 const LEVEL_ICONS = [
 	headingLevel1,
@@ -17,7 +19,7 @@ const LEVEL_ICONS = [
 	headingLevel6,
 ];
 
-const variations = [
+const variations: BlockVariation< HeadingAttributes >[] = [
 	...[ 1, 2, 3, 4, 5, 6 ].map( ( level ) => ( {
 		name: `h${ level }`,
 		title: sprintf(
@@ -30,9 +32,10 @@ const variations = [
 		),
 		icon: LEVEL_ICONS[ level - 1 ],
 		attributes: { level },
-		scope: [ 'block', 'transform' ],
+		scope: [ 'block', 'transform' ] as ( 'block' | 'transform' )[],
 		keywords: [ `h${ level }` ],
-		isActive: ( blockAttributes ) => blockAttributes.level === level,
+		isActive: ( blockAttributes: HeadingAttributes ) =>
+			blockAttributes.level === level,
 		shortcut: {
 			name: `core/block-editor/transform-to-heading-${ level }`,
 			description: sprintf(
@@ -41,7 +44,7 @@ const variations = [
 				level
 			),
 			keyCombination: {
-				modifier: 'access',
+				modifier: 'access' as const,
 				character: `${ level }`,
 			},
 		},
