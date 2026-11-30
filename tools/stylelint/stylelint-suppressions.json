@@ -92,7 +92,7 @@
 			"count": 2
 		},
 		"logical-css/require-logical-properties": {
-			"count": 9
+			"count": 5
 		},
 		"declaration-property-max-values": {
 			"count": 1
@@ -411,7 +411,7 @@
 	},
 	"packages/block-library/src/post-featured-image/editor.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 9
+			"count": 5
 		}
 	},
 	"packages/block-library/src/post-featured-image/style.scss": {
@@ -514,7 +514,7 @@
 	},
 	"packages/block-library/src/table/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 8
+			"count": 2
 		}
 	},
 	"packages/block-library/src/table/theme.scss": {
@@ -547,7 +547,7 @@
 			"count": 1
 		},
 		"logical-css/require-logical-properties": {
-			"count": 10
+			"count": 8
 		}
 	},
 	"packages/block-library/src/video/editor.scss": {
@@ -620,11 +620,6 @@
 			"count": 2
 		}
 	},
-	"packages/components/src/dropdown/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 1
-		}
-	},
 	"packages/components/src/form-toggle/style.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 1
@@ -658,7 +653,7 @@
 	},
 	"packages/components/src/modal/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 10
+			"count": 9
 		},
 		"declaration-property-max-values": {
 			"count": 1
@@ -669,7 +664,7 @@
 			"count": 2
 		},
 		"logical-css/require-logical-properties": {
-			"count": 4
+			"count": 3
 		},
 		"declaration-property-max-values": {
 			"count": 1
@@ -722,11 +717,6 @@
 		}
 	},
 	"packages/components/src/tooltip/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/dataviews/style.scss": {
 		"logical-css/require-logical-properties": {
 			"count": 1
 		}
@@ -867,7 +857,7 @@
 	},
 	"packages/block-editor/src/components/block-manager/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 2
+			"count": 1
 		},
 		"declaration-property-max-values": {
 			"count": 1
@@ -967,7 +957,7 @@
 			"count": 2
 		},
 		"logical-css/require-logical-properties": {
-			"count": 9
+			"count": 6
 		},
 		"declaration-property-max-values": {
 			"count": 2
@@ -991,7 +981,7 @@
 	},
 	"packages/block-editor/src/components/media-replace-flow/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 4
+			"count": 3
 		}
 	},
 	"packages/block-editor/src/components/multi-selection-inspector/style.scss": {
@@ -1177,7 +1167,7 @@
 	},
 	"packages/editor/src/components/editor-interface/style.scss": {
 		"logical-css/require-logical-properties": {
-			"count": 3
+			"count": 2
 		}
 	},
 	"packages/editor/src/components/document-outline/style.scss": {
@@ -1330,11 +1320,6 @@
 		},
 		"declaration-property-max-values": {
 			"count": 3
-		}
-	},
-	"packages/edit-widgets/src/components/notices/style.scss": {
-		"logical-css/require-logical-properties": {
-			"count": 1
 		}
 	},
 	"packages/edit-widgets/src/components/secondary-sidebar/style.scss": {
