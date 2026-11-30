@@ -482,12 +482,6 @@ $media-grid-loading-min-height: 500px;
 		&:has(+ .block-editor-inserter__filter-row) {
 			padding-bottom: $grid-unit-15;
 		}
-
-		// Takes the room left beside the media type menu.
-		.block-editor-inserter__media-grid__search-control {
-			flex: 1;
-			min-width: 0;
-		}
 	}
 
 	// The filters take the sidebar's gutter, like the search field above and

@@ -428,18 +428,13 @@ export default function PatternsGrid( {
 				}
 				empty={ <InserterNoResults /> }
 			>
-				<Stack
-					direction="row"
-					align="center"
-					gap="sm"
-					className="block-editor-inserter__media-grid__search"
-				>
+				<div className="block-editor-inserter__media-grid__search">
 					<MediaSearch
-						label={ __( 'Search' ) }
+						label={ __( 'Search patterns' ) }
 						defaultValue={ search }
 						onChange={ onChangeSearch }
 					/>
-				</Stack>
+				</div>
 				{ hasFilters && (
 					<FilterRow>
 						{ hasSources && source && (

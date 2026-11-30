@@ -11,7 +11,7 @@ import type { MediaCategory, MediaType } from './types';
 const ALLOWED_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
 
 // The categories that together make up the media library: one per media type,
-// chosen in the menu beside the search rather than as separate sources.
+// chosen in the "Media type" filter rather than as separate sources.
 // Everything else a category can be — the post's attached images, Openverse,
 // anything a plugin registers with `registerInserterMediaCategory` — is a
 // source of its own, listed in the "Source" filter in the order it was
@@ -25,10 +25,10 @@ const LIBRARY_SOURCE = 'media-library';
 const DEFAULT_MEDIA_TYPE: MediaType = 'image';
 
 /**
- * The inserter's Media tab: one search, a menu beside it to choose the media
- * type when browsing the library, and a filter to choose the source. The
- * selection resolves to a single registered category, which the panel below
- * fetches and renders.
+ * The inserter's Media tab: one search, and below it a filter for the media
+ * type when browsing the library and a filter for the source. The selection
+ * resolves to a single registered category, which the panel below fetches and
+ * renders.
  */
 function MediaTab( {
 	rootClientId,

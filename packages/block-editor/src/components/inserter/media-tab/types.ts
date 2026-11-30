@@ -48,7 +48,7 @@ export interface MediaCategoryPanelProps {
 	category: MediaCategory;
 	search: string;
 	onChangeSearch: ( search: string ) => void;
-	/** Fewer than two renders no media type menu. */
+	/** Fewer than two offers no choice of media type. */
 	mediaTypes?: { value: MediaType; label: string }[];
 	mediaType: MediaType;
 	onChangeMediaType?: ( mediaType: MediaType ) => void;

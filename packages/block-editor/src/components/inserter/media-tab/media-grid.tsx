@@ -8,7 +8,6 @@ import { Stack } from '@wordpress/ui';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
 import { FilterRow, FilterSelect } from '../filter-row';
 import MediaSearch from './media-search';
-import MediaTypeMenu from './media-type-menu';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
 import type { MediaItem, MediaSource, MediaType } from './types';
 
@@ -28,19 +27,17 @@ type MediaGridProps = {
 	onChangeSearch: ( search: string ) => void;
 	searchLabel: string;
 
-	// Media type, chosen in the menu beside the search input.
+	// Filters, in the row below the search: the media type, then the source.
 	/**
-	 * Fewer than two renders no menu, since there is nothing to switch
-	 * between.
+	 * Fewer than two offers no choice of media type, since there is nothing
+	 * to switch between.
 	 */
 	mediaTypes?: { value: MediaType; label: string }[];
 	mediaType: MediaType;
 	onChangeMediaType?: ( mediaType: MediaType ) => void;
-
-	// Source, chosen in the row of filters below the search.
 	/**
-	 * Fewer than two offers no choice, since there is nothing to switch
-	 * between.
+	 * Fewer than two offers no choice of source, since there is nothing to
+	 * switch between.
 	 */
 	sources?: MediaSource[];
 	source?: string;
@@ -159,8 +156,8 @@ function getItemRange( {
 }
 
 /**
- * The media panel body: the search with the media type menu beside it, a row
- * of filters, a DataViews grid and a pager below. The grid and the pager are
+ * The media panel body: the search, a row of filters (the media type and the
+ * source), a DataViews grid and a pager below. The grid and the pager are
  * composed from the DataViews sub-components, so the view config, layout
  * switcher and bulk toolbar are left out. The Patterns tab is laid out the
  * same way, so the two tabs browse alike.
@@ -190,6 +187,7 @@ export default function MediaGrid( {
 }: MediaGridProps ) {
 	const hasMediaTypes = !! mediaTypes && mediaTypes.length > 1;
 	const hasSources = !! sources && sources.length > 1 && !! source;
+	const hasFilters = hasMediaTypes || hasSources;
 	const sourceOptions = useMemo(
 		() =>
 			( sources ?? [] ).map( ( { name, label } ) => ( {
@@ -244,9 +242,8 @@ export default function MediaGrid( {
 	);
 
 	// The panel owns the page, so changes are forwarded to it rather than
-	// stored here. The search, the media type and the source are controls
-	// above the grid, not the view, so paging is the only thing `DataViews`
-	// changes.
+	// stored here. The search and the filters are controls above the grid,
+	// not the view, so paging is the only thing `DataViews` changes.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
 			const nextPage = nextView.page ?? 1;
@@ -286,33 +283,31 @@ export default function MediaGrid( {
 			onClickItem={ onClickItem }
 			empty={ empty }
 		>
-			<Stack
-				direction="row"
-				align="center"
-				gap="sm"
-				className="block-editor-inserter__media-grid__search"
-			>
+			<div className="block-editor-inserter__media-grid__search">
 				<MediaSearch
 					label={ searchLabel }
 					defaultValue={ search }
 					onChange={ onChangeSearch }
 				/>
-				{ hasMediaTypes && onChangeMediaType && (
-					<MediaTypeMenu
-						mediaTypes={ mediaTypes }
-						value={ mediaType }
-						onChange={ onChangeMediaType }
-					/>
-				) }
-			</Stack>
-			{ hasSources && onChangeSource && (
+			</div>
+			{ hasFilters && (
 				<FilterRow>
-					<FilterSelect
-						label={ __( 'Source' ) }
-						options={ sourceOptions }
-						value={ source }
-						onChange={ onChangeSource }
-					/>
+					{ hasMediaTypes && onChangeMediaType && (
+						<FilterSelect
+							label={ __( 'Media type' ) }
+							options={ mediaTypes }
+							value={ mediaType }
+							onChange={ onChangeMediaType }
+						/>
+					) }
+					{ hasSources && onChangeSource && (
+						<FilterSelect
+							label={ __( 'Source' ) }
+							options={ sourceOptions }
+							value={ source }
+							onChange={ onChangeSource }
+						/>
+					) }
 				</FilterRow>
 			) }
 			<DataViews.Layout className="block-editor-inserter__media-grid" />
