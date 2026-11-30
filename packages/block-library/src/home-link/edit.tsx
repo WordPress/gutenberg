@@ -1,3 +1,5 @@
+import type { MouseEvent } from 'react';
+import type { BlockEditProps } from '@wordpress/blocks';
 import clsx from 'clsx';
 import {
 	InspectorControls,
@@ -19,10 +21,18 @@ import { store as coreStore } from '@wordpress/core-data';
 import { external } from '@wordpress/icons';
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { HomeLinkAttributes, HomeLinkContext } from './types';
 
-const preventDefault = ( event ) => event.preventDefault();
+const preventDefault = ( event: MouseEvent< HTMLAnchorElement > ) =>
+	event.preventDefault();
 
-export default function HomeEdit( { attributes, setAttributes, context } ) {
+export default function HomeEdit( {
+	attributes,
+	setAttributes,
+	context,
+}: BlockEditProps< HomeLinkAttributes > & {
+	context: HomeLinkContext;
+} ) {
 	const {
 		homeUrl,
 		onNavigateToEntityRecord,
@@ -33,14 +43,19 @@ export default function HomeEdit( { attributes, setAttributes, context } ) {
 			select( coreStore );
 
 		// Site index.
-		const baseUrl = getEntityRecord( 'root', '__unstableBase' )?.home;
+		const baseUrl = (
+			getEntityRecord( 'root', '__unstableBase' ) as
+				{ home?: string } | undefined
+		 )?.home;
 
 		// Front-page data (only available if the user can read site settings).
 		const canReadSettings = canUser( 'read', {
 			kind: 'root',
 			name: 'site',
 		} );
-		const site = canReadSettings ? getEntityRecord( 'root', 'site' ) : null;
+		const site = (
+			canReadSettings ? getEntityRecord( 'root', 'site' ) : null
+		) as { show_on_front?: string; page_on_front?: number } | null;
 		const resolvedFrontPageId =
 			site?.show_on_front === 'page' ? site?.page_on_front : null;
 
@@ -51,9 +66,13 @@ export default function HomeEdit( { attributes, setAttributes, context } ) {
 
 		return {
 			homeUrl: baseUrl,
-			onNavigateToEntityRecord:
-				select( blockEditorStore ).getSettings()
-					.onNavigateToEntityRecord,
+			onNavigateToEntityRecord: select( blockEditorStore ).getSettings()
+				.onNavigateToEntityRecord as
+				| ( ( args: {
+						postId: number | string;
+						postType: string;
+				  } ) => void )
+				| undefined,
 			frontPageId: resolvedFrontPageId,
 			frontPageTemplateId: resolvedFrontPageTemplateId,
 		};
@@ -131,7 +150,7 @@ export default function HomeEdit( { attributes, setAttributes, context } ) {
 											postId: frontPageId,
 											postType: 'page',
 										} );
-									} else {
+									} else if ( frontPageTemplateId ) {
 										onNavigateToEntityRecord( {
 											postId: frontPageTemplateId,
 											postType: 'wp_template',

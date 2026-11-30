@@ -9,9 +9,15 @@ import {
 } from '@wordpress/block-editor';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
-import { createBlock, store as blocksStore } from '@wordpress/blocks';
+import {
+	createBlock,
+	store as blocksStore,
+	type Block,
+} from '@wordpress/blocks';
+import type { RichTextValue } from '@wordpress/rich-text';
 import { unlock } from '../lock-unlock';
 import { name as FOOTNOTES_BLOCK_NAME } from './';
+import type { FootnotesContext } from './types';
 
 export const formatName = 'core/footnote';
 
@@ -23,17 +29,20 @@ const SYNCED_PATTERN_BLOCK_NAME = 'core/block';
  * Finds the first footnotes block in the post content, searching breadth
  * first. Inner blocks of synced patterns are not searched.
  *
- * @param {Function} getBlocks             The block editor's `getBlocks` selector.
- * @param {string}   [postContentClientId] Client ID of the post content block, if
- *                                         there is one.
- * @return {?Object} The footnotes block, or `null` if there is none.
+ * @param getBlocks           The block editor's `getBlocks` selector.
+ * @param postContentClientId Client ID of the post content block, if
+ *                            there is one.
+ * @return The footnotes block, or `null` if there is none.
  */
-function findFootnotesBlock( getBlocks, postContentClientId ) {
+function findFootnotesBlock(
+	getBlocks: ( rootClientId?: string ) => Block[],
+	postContentClientId?: string
+): Block | null {
 	// When called with a post content block, getBlocks will return
 	// the block with controlled inner blocks included.
 	const queue = [ ...getBlocks( postContentClientId ) ];
 	while ( queue.length ) {
-		const block = queue.shift();
+		const block = queue.shift()!;
 		if ( block.name === FOOTNOTES_BLOCK_NAME ) {
 			return block;
 		}
@@ -57,6 +66,11 @@ export const format = {
 		onChange,
 		isObjectActive,
 		context: { postType, postId },
+	}: {
+		value: RichTextValue;
+		onChange: ( value: RichTextValue ) => void;
+		isObjectActive: boolean;
+		context: FootnotesContext;
 	} ) {
 		const registry = useRegistry();
 		const {
@@ -86,9 +100,9 @@ export const format = {
 
 				const entityRecord = select( coreDataStore ).getEntityRecord(
 					'postType',
-					postType,
-					postId
-				);
+					postType!,
+					postId!
+				) as { meta?: { footnotes?: string } } | undefined;
 
 				if ( 'string' !== typeof entityRecord?.meta?.footnotes ) {
 					return false;
@@ -154,9 +168,9 @@ export const format = {
 
 		function onClick() {
 			registry.batch( () => {
-				let id;
+				let id: string | undefined;
 				if ( isObjectActive ) {
-					const object = value.replacements[ value.start ];
+					const object = value.replacements[ value.start! ];
 					id = object?.attributes?.[ 'data-fn' ];
 				} else {
 					// The ID doubles as the anchor target of the footnote link.
@@ -176,11 +190,14 @@ export const format = {
 						value.end,
 						value.end
 					);
-					newValue.start = newValue.end - 1;
+					newValue.start = newValue.end! - 1;
 					onChange( newValue );
 				}
 
 				const selectedClientId = getSelectedBlockClientId();
+				if ( ! selectedClientId ) {
+					return;
+				}
 
 				/*
 				 * Attempts to find a common parent post content block.
@@ -200,7 +217,8 @@ export const format = {
 				// When there is no footnotes block in the post, create one and
 				// insert it at the bottom.
 				if ( ! fnBlock ) {
-					let rootClientId = getBlockRootClientId( selectedClientId );
+					let rootClientId: string | null =
+						getBlockRootClientId( selectedClientId );
 
 					while (
 						rootClientId &&
@@ -211,10 +229,14 @@ export const format = {
 
 					fnBlock = createBlock( 'core/footnotes' );
 
-					insertBlock( fnBlock, undefined, rootClientId );
+					insertBlock(
+						fnBlock,
+						undefined,
+						rootClientId ?? undefined
+					);
 				}
 
-				selectionChange( fnBlock.clientId, id, 0, 0 );
+				selectionChange( fnBlock.clientId, id!, 0, 0 );
 			} );
 		}
 

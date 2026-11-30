@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	InspectorControls,
 	useBlockProps,
@@ -12,11 +13,12 @@ import {
 import { __ } from '@wordpress/i18n';
 import { Icon, close } from '@wordpress/icons';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { NavigationOverlayCloseAttributes } from './types';
 
 export default function NavigationOverlayCloseEdit( {
 	attributes,
 	setAttributes,
-} ) {
+}: BlockEditProps< NavigationOverlayCloseAttributes > ) {
 	const { displayMode, text } = attributes;
 	const showIcon = displayMode === 'icon' || displayMode === 'both';
 	const showText = displayMode === 'text' || displayMode === 'both';
@@ -50,7 +52,10 @@ export default function NavigationOverlayCloseEdit( {
 							label={ __( 'Display Mode' ) }
 							value={ displayMode }
 							onChange={ ( value ) =>
-								setAttributes( { displayMode: value } )
+								setAttributes( {
+									displayMode:
+										value as NavigationOverlayCloseAttributes[ 'displayMode' ],
+								} )
 							}
 							isBlock
 						>
