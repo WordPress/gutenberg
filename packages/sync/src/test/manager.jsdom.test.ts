@@ -1650,6 +1650,38 @@ describe( 'SyncManager', () => {
 		} );
 	} );
 
+	it( 'only updates a collection when a peer saves a record', async () => {
+		const first = createSyncManager();
+		const second = createSyncManager();
+		const refetchRecords = vi.fn( async () => {} );
+		const handlers = { onStatusChange: vi.fn(), refetchRecords };
+		const objectType = 'taxonomy/wp_pattern_category';
+		const clock = vi.spyOn( Date, 'now' ).mockReturnValue( 1000 );
+
+		await first.loadCollection( mockSyncConfig, objectType, handlers );
+		await second.loadCollection( mockSyncConfig, objectType, handlers );
+		const [ firstDoc, secondDoc ] = mockProviderCreator.mock.calls.map(
+			( [ { ydoc } ] ) => ydoc
+		);
+		for ( const doc of [ firstDoc, secondDoc ] ) {
+			expect(
+				Y.decodeStateVector( Y.encodeStateVector( doc ) ).size
+			).toBe( 0 );
+		}
+
+		clock.mockReturnValue( 2000 );
+		first.update( objectType, '1', {}, LOCAL_EDITOR_ORIGIN, {
+			isSave: true,
+		} );
+		await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+		expect( refetchRecords ).not.toHaveBeenCalled();
+		Y.applyUpdate( secondDoc, Y.encodeStateAsUpdate( firstDoc ) );
+		expect( refetchRecords ).toHaveBeenCalledTimes( 1 );
+
+		first.unloadAll();
+		second.unloadAll();
+	} );
+
 	describe( 'shouldSync', () => {
 		it( 'skips loading entity when shouldSync returns false', async () => {
 			const manager = createSyncManager();

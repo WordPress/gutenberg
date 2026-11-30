@@ -8,6 +8,7 @@
 
 ### Bug Fixes
 
+-   Avoid adding a Yjs history entry each time an editor opens a synced collection.
 -   Apply a deferred local update before a remote change that arrives first, so the update does not overwrite the remote change ([#86991](https://github.com/WordPress/gutenberg/pull/86991)).
 
 ## 3.2.0 (2026-11-18)

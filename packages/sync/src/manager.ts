@@ -514,9 +514,6 @@ export function createSyncManager( debug = false ): SyncManager {
 		// Attach observers.
 		stateMap.observe( onStateMapUpdate );
 		hasObserversAttached = true;
-
-		// Initialize the Yjs document with the necessary CRDT state.
-		initializeYjsDoc( ydoc );
 	}
 
 	/**
