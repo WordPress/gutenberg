@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
-import { Spinner as WCSpinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { useCallback, useMemo, useRef, useState } from '@wordpress/element';
 import { usePrevious } from '@wordpress/compose';
 import { getScrollContainer } from '@wordpress/dom';
@@ -175,7 +175,7 @@ export function MediaCategoryPanel( {
 								{ 'is-replacing-results': isSwitchingSource }
 							) }
 						>
-							<WCSpinner />
+							<Spinner />
 						</div>
 					) : (
 						<InserterNoResults>{ emptyMessage }</InserterNoResults>

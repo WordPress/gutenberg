@@ -1,10 +1,10 @@
 import {
 	PanelBody,
 	Button,
-	Spinner as WCSpinner,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
 } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
 import {
@@ -241,7 +241,7 @@ export default function MaybeUploadMediaPanel() {
 					} ) }
 				</AnimatePresence>
 				{ isUploading || isAnimating ? (
-					<WCSpinner />
+					<Spinner />
 				) : (
 					<Button
 						size="compact"

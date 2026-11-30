@@ -2,11 +2,11 @@ import {
 	Button,
 	DropZone,
 	FlexBlock,
-	Spinner as WCSpinner,
 	__experimentalItemGroup as ItemGroup,
 	__experimentalHStack as HStack,
 	__experimentalTruncate as Truncate,
 } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import {
 	MediaReplaceFlow,
 	store as blockEditorStore,
@@ -204,7 +204,7 @@ export function MediaControl( {
 				}
 				renderToggle={ ( props ) => (
 					<Button { ...props } __next40pxDefaultSize>
-						{ isUploading ? <WCSpinner /> : props.children }
+						{ isUploading ? <Spinner /> : props.children }
 					</Button>
 				) }
 				onReset={ onReset }

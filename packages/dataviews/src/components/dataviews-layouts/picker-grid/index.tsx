@@ -1,15 +1,10 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import {
-	Spinner as WCSpinner,
-	Flex,
-	FlexItem,
-	Composite,
-} from '@wordpress/components';
+import { Flex, FlexItem, Composite } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useInstanceId } from '@wordpress/compose';
 import { useContext, useRef } from '@wordpress/element';
-import { Badge, Stack } from '@wordpress/ui';
+import { Badge, Stack, Spinner } from '@wordpress/ui';
 import DataViewsSelectionCheckbox from '../../dataviews-selection-checkbox';
 import DataViewsContext from '../../dataviews-context';
 import { useIsMultiselectPicker } from '../../dataviews-picker-footer';
@@ -528,7 +523,7 @@ function ViewPickerGrid< Item >( {
 					>
 						{ isLoading ? (
 							<p>
-								<WCSpinner />
+								<Spinner />
 							</p>
 						) : (
 							empty
@@ -538,7 +533,7 @@ function ViewPickerGrid< Item >( {
 			}
 			{ hasData && isLoading && (
 				<p className="dataviews-loading-more">
-					<WCSpinner />
+					<Spinner />
 				</p>
 			) }
 		</>

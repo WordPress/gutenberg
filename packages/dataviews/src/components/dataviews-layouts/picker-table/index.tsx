@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { __, sprintf } from '@wordpress/i18n';
-import { Spinner as WCSpinner, Composite } from '@wordpress/components';
+import { Composite } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import {
 	useContext,
 	useEffect,
@@ -513,14 +514,14 @@ function ViewPickerTable< Item >( {
 				{ ! hasData &&
 					( isLoading ? (
 						<p>
-							<WCSpinner />
+							<Spinner />
 						</p>
 					) : (
 						empty
 					) ) }
 				{ hasData && isLoading && (
 					<p className="dataviews-loading-more">
-						<WCSpinner />
+						<Spinner />
 					</p>
 				) }
 			</div>

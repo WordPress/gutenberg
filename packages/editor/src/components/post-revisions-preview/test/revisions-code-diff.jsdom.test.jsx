@@ -279,9 +279,7 @@ describe( 'RevisionsCodeDiff', () => {
 			isPreviousRevisionLoading: true,
 		} );
 
-		expect( screen.getByRole( 'presentation' ) ).toHaveClass(
-			'components-spinner'
-		);
+		expect( screen.getByRole( 'presentation' ) ).toBeInTheDocument();
 		expect( screen.queryByRole( 'region' ) ).not.toBeInTheDocument();
 	} );
 

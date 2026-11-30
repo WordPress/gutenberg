@@ -1,12 +1,11 @@
 import clsx from 'clsx';
-import { Spinner as WCSpinner } from '@wordpress/components';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useContext, useEffect } from '@wordpress/element';
 import { addFilter } from '@wordpress/hooks';
 import { store as blocksStore } from '@wordpress/blocks';
 import { sprintf, __ } from '@wordpress/i18n';
-import { VisuallyHidden } from '@wordpress/ui';
+import { VisuallyHidden, Spinner } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 import VisualEditor from '../visual-editor';
@@ -297,7 +296,7 @@ export default function RevisionsCanvas() {
 		</>
 	) : (
 		<div className="editor-revisions-canvas__loading">
-			<WCSpinner />
+			<Spinner />
 		</div>
 	);
 }

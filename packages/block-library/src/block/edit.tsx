@@ -4,10 +4,10 @@ import { useRef, useMemo } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import {
 	Placeholder,
-	Spinner as WCSpinner,
 	ToolbarButton,
 	ToolbarGroup,
 } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import {
 	useInnerBlocksProps,
@@ -309,7 +309,7 @@ function ReusableBlockEdit( {
 	if ( isResolving ) {
 		children = (
 			<Placeholder>
-				<WCSpinner />
+				<Spinner />
 			</Placeholder>
 		);
 	}

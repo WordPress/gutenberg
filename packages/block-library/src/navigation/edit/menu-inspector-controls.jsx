@@ -3,7 +3,8 @@ import {
 	InspectorControls,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { PanelBody, Spinner as WCSpinner } from '@wordpress/components';
+import { PanelBody } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useContext } from '@wordpress/element';
@@ -52,7 +53,7 @@ const MainContent = ( {
 	}
 
 	if ( isLoading ) {
-		return <WCSpinner />;
+		return <Spinner />;
 	}
 
 	const description = navigationMenu

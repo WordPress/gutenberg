@@ -6,7 +6,6 @@ import {
 	QueryControls,
 	RadioControl,
 	RangeControl,
-	Spinner as WCSpinner,
 	ToggleControl,
 	ToolbarGroup,
 	__experimentalToggleGroupControl as ToggleGroupControl,
@@ -14,6 +13,7 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { dateI18n, format, getSettings } from '@wordpress/date';
 import {
@@ -651,7 +651,7 @@ export default function LatestPostsEdit( {
 				{ inspectorControls }
 				<Placeholder icon={ pin } label={ __( 'Latest Posts' ) }>
 					{ ! Array.isArray( latestPosts ) ? (
-						<WCSpinner />
+						<Spinner />
 					) : (
 						__( 'No posts found.' )
 					) }

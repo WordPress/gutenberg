@@ -3,7 +3,6 @@ import {
 	Button,
 	DropZone,
 	Icon as WCIcon,
-	Spinner as WCSpinner,
 	__experimentalText as WCText,
 	__experimentalTruncate as Truncate,
 	__experimentalVStack as VStack,
@@ -39,6 +38,7 @@ import {
 	Tooltip,
 	ValidityIndicator,
 	VisuallyHidden,
+	Spinner,
 } from '@wordpress/ui';
 import { speak } from '@wordpress/a11y';
 import {
@@ -181,7 +181,7 @@ function MediaPickerButton( {
 			{ children }
 			{ isBlob && (
 				<span className="fields__media-edit-picker-button-spinner">
-					<WCSpinner />
+					<Spinner />
 				</span>
 			) }
 			{ ! isUploading && (

@@ -1,10 +1,6 @@
 import { __ } from '@wordpress/i18n';
-import {
-	Modal,
-	SearchControl,
-	Spinner as WCSpinner,
-} from '@wordpress/components';
-import { Stack, Tabs } from '@wordpress/ui';
+import { Modal, SearchControl } from '@wordpress/components';
+import { Stack, Tabs, Spinner } from '@wordpress/ui';
 import { useState, useMemo } from '@wordpress/element';
 import { useDebounce } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
@@ -129,7 +125,7 @@ export default function CustomInserterModal( { onClose, value, onChange } ) {
 									role="status"
 									aria-label={ __( 'Loading…' ) }
 								>
-									<WCSpinner />
+									<Spinner />
 								</div>
 							) : (
 								<IconGrid

@@ -1,15 +1,11 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import {
-	RangeControl,
-	Spinner as WCSpinner,
-	Button,
-} from '@wordpress/components';
+import { RangeControl, Button } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { dateI18n, getSettings as getDateSettings } from '@wordpress/date';
 import { useCallback, useMemo, useRef } from '@wordpress/element';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
-import { Stack } from '@wordpress/ui';
+import { Stack, Spinner } from '@wordpress/ui';
 import { useFocusOnMount } from '@wordpress/compose';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
@@ -145,7 +141,7 @@ export function RevisionsSlider( {
 	const showPagination = totalPages > 1;
 
 	if ( isLoading && ! showPagination ) {
-		return <WCSpinner ref={ loadingRef } />;
+		return <Spinner ref={ loadingRef } />;
 	}
 
 	if ( ! isLoading && ! revisions?.length ) {
@@ -177,7 +173,7 @@ export function RevisionsSlider( {
 
 	const sliderOrSpinner =
 		isLoading || selectedIndex === -1 ? (
-			<WCSpinner ref={ loadingRef } />
+			<Spinner ref={ loadingRef } />
 		) : (
 			<RangeControl
 				ref={ focusOnMountRef }

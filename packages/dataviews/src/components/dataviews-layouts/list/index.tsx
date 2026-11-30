@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useInstanceId, usePrevious } from '@wordpress/compose';
-import { Button, Spinner as WCSpinner, Composite } from '@wordpress/components';
+import { Button, Composite } from '@wordpress/components';
 import {
 	useCallback,
 	useEffect,
@@ -16,6 +16,7 @@ import { inertValue } from '@wordpress/react-inert-value';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
+	Spinner,
 	Stack,
 	VisuallyHidden,
 } from '@wordpress/ui';
@@ -678,7 +679,7 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 					className="dataviews-loading-more"
 					aria-hidden={ ! isLoading }
 				>
-					<WCSpinner />
+					<Spinner />
 				</p>
 			) }
 		</>

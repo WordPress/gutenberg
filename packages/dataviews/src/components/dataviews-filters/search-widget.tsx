@@ -4,13 +4,15 @@ import removeAccents from 'remove-accents';
 import { useInstanceId } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useMemo, useDeferredValue } from '@wordpress/element';
-import {
-	Icon as WCIcon,
-	Composite,
-	Spinner as WCSpinner,
-} from '@wordpress/components';
+import { Icon as WCIcon, Composite } from '@wordpress/components';
 import { search } from '@wordpress/icons';
-import { Checkbox, Radio, RadioGroup, VisuallyHidden } from '@wordpress/ui';
+import {
+	Checkbox,
+	Radio,
+	RadioGroup,
+	VisuallyHidden,
+	Spinner,
+} from '@wordpress/ui';
 import { getCurrentValue } from './utils';
 import type { Filter, NormalizedFilter, View, Option } from '../../types';
 import useElements from '../../hooks/use-elements';
@@ -324,7 +326,7 @@ export default function SearchWidget( props: SearchWidgetProps ) {
 	if ( isLoading ) {
 		return (
 			<div className="dataviews-filters__search-widget-no-elements">
-				<WCSpinner />
+				<Spinner />
 			</div>
 		);
 	}

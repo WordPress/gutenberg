@@ -1,7 +1,5 @@
-import {
-	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	Spinner as WCSpinner,
-} from '@wordpress/components';
+import { __experimentalToggleGroupControlOption as ToggleGroupControlOption } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { useCallback } from '@wordpress/element';
 import type { DataFormControlProps } from '../../types';
 import { ValidatedToggleGroupControl } from '../validated-form-controls';
@@ -32,7 +30,7 @@ export default function ToggleGroup< Item >( {
 	} );
 
 	if ( isLoading ) {
-		return <WCSpinner />;
+		return <Spinner />;
 	}
 
 	if ( elements.length === 0 ) {

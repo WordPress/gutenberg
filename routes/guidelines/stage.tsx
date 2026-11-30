@@ -1,10 +1,8 @@
 import { Page } from '@wordpress/admin-ui';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useState } from '@wordpress/element';
-import {
-	Spinner as WCSpinner,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import './style.scss';
 import GuidelineAccordion from './components/guideline-accordion';
 import GuidelineAccordionForm from './components/guideline-accordion-form';
@@ -35,7 +33,7 @@ function GuidelinesPage() {
 		>
 			{ ! hasLoaded ? (
 				<div className="guidelines__loading">
-					<WCSpinner />
+					<Spinner />
 				</div>
 			) : (
 				<VStack className="guidelines__content">

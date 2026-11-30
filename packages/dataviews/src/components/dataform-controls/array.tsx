@@ -1,4 +1,4 @@
-import { Spinner as WCSpinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { useCallback, useMemo } from '@wordpress/element';
 import type { DataFormControlProps } from '../../types';
 import { ValidatedFormTokenField } from '../validated-form-controls';
@@ -53,7 +53,7 @@ export default function ArrayControl< Item >( {
 	);
 
 	if ( isLoading ) {
-		return <WCSpinner />;
+		return <Spinner />;
 	}
 
 	return (

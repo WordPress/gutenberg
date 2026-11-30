@@ -1,10 +1,8 @@
 import clsx from 'clsx';
 import type { ComponentProps, CSSProperties, ReactElement } from 'react';
 import { __, sprintf, isRTL } from '@wordpress/i18n';
-import {
-	Spinner as WCSpinner,
-	Popover as WCPopover,
-} from '@wordpress/components';
+import { Popover as WCPopover } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { useMergeRefs, useResizeObserver } from '@wordpress/compose';
 import {
 	useContext,
@@ -779,7 +777,7 @@ function ViewTable< Item >( {
 			{ isInfiniteScroll && isLoading && (
 				<div className="dataviews-loading" id={ tableNoticeId }>
 					<p className="dataviews-loading-more">
-						<WCSpinner />
+						<Spinner />
 					</p>
 				</div>
 			) }
