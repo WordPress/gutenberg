@@ -4,10 +4,10 @@ import {
 	getStyle,
 	getSetting,
 } from '@wordpress/global-styles-engine';
-import { store as coreStore } from '@wordpress/core-data';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
-import { unlock } from '../../lock-unlock';
+import { store as coreStore } from '../';
+import { unlock } from '../lock-unlock';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
@@ -22,11 +22,11 @@ function useGlobalStylesUserConfig() {
 				getEditedEntityRecord,
 				hasFinishedResolution,
 				canUser,
-			} = select( coreStore );
+			} = select( coreStore ) as any;
 			const _globalStylesId =
 				select( coreStore ).__experimentalGetCurrentGlobalStylesId();
 
-			let record;
+			let record: any;
 
 			/*
 			 * Ensure that the global styles ID request is complete by testing `_globalStylesId`,
@@ -129,8 +129,8 @@ function useGlobalStylesUserConfig() {
 		 *                                           Otherwise, overwrite the current config with the incoming object.
 		 * @param {Object}          options          Options for editEntityRecord Core selector.
 		 */
-		( callbackOrObject, options = {} ) => {
-			const record = getEditedEntityRecord(
+		( callbackOrObject: any, options = {} ) => {
+			const record: any = getEditedEntityRecord(
 				'root',
 				'globalStyles',
 				globalStylesId
@@ -162,7 +162,7 @@ function useGlobalStylesUserConfig() {
 		[ globalStylesId, editEntityRecord, getEditedEntityRecord ]
 	);
 
-	return [ isReady, config, setConfig ];
+	return [ isReady, config, setConfig ] as const;
 }
 
 /**
@@ -174,7 +174,7 @@ function useGlobalStylesBaseConfig() {
 			select( coreStore ).__experimentalGetCurrentThemeBaseGlobalStyles(),
 		[]
 	);
-	return [ !! baseConfig, baseConfig ];
+	return [ !! baseConfig, baseConfig as any ] as const;
 }
 
 /**
@@ -211,7 +211,7 @@ export function useGlobalStyles() {
  * @param {string=} blockName Optional block name
  * @return {*} Style value
  */
-export function useStyle( path, blockName ) {
+export function useStyle( path: string, blockName?: string ) {
 	const { merged } = useGlobalStyles();
 	return useMemo(
 		() => getStyle( merged, path, blockName ),
@@ -226,7 +226,7 @@ export function useStyle( path, blockName ) {
  * @param {string=} blockName Optional block name
  * @return {*} Setting value
  */
-export function useSetting( path, blockName ) {
+export function useSetting( path: string, blockName?: string ) {
 	const { merged } = useGlobalStyles();
 	return useMemo(
 		() => getSetting( merged, path, blockName ),

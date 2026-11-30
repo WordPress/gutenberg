@@ -1,8 +1,11 @@
 import { Page } from '@wordpress/admin-ui';
 import { __, _x } from '@wordpress/i18n';
 import { privateApis as componentsPrivateApis } from '@wordpress/components';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
-import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
+import {
+	store as coreStore,
+	useEntityRecords,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { FontLibrary } from '@wordpress/global-styles-ui';
@@ -11,7 +14,7 @@ import { unlock } from './lock-unlock';
 import './style.scss';
 
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
-const { useGlobalStyles } = unlock( editorPrivateApis );
+const { useGlobalStyles } = unlock( coreDataPrivateApis );
 
 function FontLibraryPage() {
 	const { records: collections = [] } =
@@ -20,7 +23,6 @@ function FontLibraryPage() {
 		} );
 	const [ activeTab, setActiveTab ] = useState( 'installed-fonts' );
 
-	// Use the useGlobalStyles hook from @wordpress/editor
 	const { base, user, setUser, isReady } = useGlobalStyles();
 
 	// Check user permissions

@@ -201,6 +201,9 @@ Private exports:
 - `getTemplateInfo`
 - `getTemplatePartIcon`
 - `useEntityRecordsWithPermissions`
+- `useGlobalStyles`
+- `useSetting`
+- `useStyle`
 
 ### `core` store
 
