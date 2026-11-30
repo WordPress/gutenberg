@@ -523,66 +523,202 @@ test.describe( 'Description List', () => {
 		] );
 	} );
 
-	test( 'should move to the next item on Enter at the end of an item followed by another', async ( {
-		editor,
-		page,
-	} ) => {
-		await editor.insertBlock( {
-			name: 'core/description-list',
-			innerBlocks: [
-				{
-					name: 'core/description-term',
-					attributes: { content: 'API' },
-				},
-				{
-					name: 'core/description-detail',
-					attributes: {
-						content: 'Application programming interface',
-					},
-				},
-				{
-					name: 'core/description-term',
-					attributes: { content: 'SDK' },
-				},
-				{
-					name: 'core/description-detail',
-					attributes: { content: 'Software development kit' },
-				},
-			],
+	test.describe( 'Enter at the end of an item followed by another', () => {
+		const item = ( name: 'term' | 'detail', content: string ) => ( {
+			name: `core/description-${ name }`,
+			attributes: { content },
 		} );
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Description Detail' } )
-			.filter( { hasText: 'Application programming interface' } )
-			.click();
-		await page.keyboard.press( 'End' );
-		await page.keyboard.press( 'Enter' );
-		await page.keyboard.type( 'Web ' );
 
-		await expect.poll( editor.getBlocks ).toMatchObject( [
-			{
+		const clickDetail = ( editor: Editor, index: number ) =>
+			editor.canvas
+				.getByRole( 'document', { name: 'Block: Description Detail' } )
+				.nth( index )
+				.click();
+
+		test( 'should insert a term and detail after a detail followed by a term', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
 				name: 'core/description-list',
 				innerBlocks: [
-					{
-						name: 'core/description-term',
-						attributes: { content: 'API' },
-					},
-					{
-						name: 'core/description-detail',
-						attributes: {
-							content: 'Application programming interface',
-						},
-					},
-					{
-						name: 'core/description-term',
-						attributes: { content: 'Web SDK' },
-					},
-					{
-						name: 'core/description-detail',
-						attributes: { content: 'Software development kit' },
-					},
+					item( 'term', 'API' ),
+					item( 'detail', 'Application programming interface' ),
+					item( 'term', 'SDK' ),
+					item( 'detail', 'Software development kit' ),
 				],
-			},
-		] );
+			} );
+			await clickDetail( editor, 0 );
+			await page.keyboard.press( 'End' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'CLI' );
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/description-list',
+					innerBlocks: [
+						item( 'term', 'API' ),
+						item( 'detail', 'Application programming interface' ),
+						item( 'term', 'CLI' ),
+						item( 'detail', '' ),
+						item( 'term', 'SDK' ),
+						item( 'detail', 'Software development kit' ),
+					],
+				},
+			] );
+		} );
+
+		test( 'should move into the next detail after a detail followed by a detail', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/description-list',
+				innerBlocks: [
+					item( 'term', 'API' ),
+					item( 'detail', 'Application programming interface' ),
+					item( 'detail', 'Contract' ),
+				],
+			} );
+			await clickDetail( editor, 0 );
+			await page.keyboard.press( 'End' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'Service ' );
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/description-list',
+					innerBlocks: [
+						item( 'term', 'API' ),
+						item( 'detail', 'Application programming interface' ),
+						item( 'detail', 'Service Contract' ),
+					],
+				},
+			] );
+		} );
+
+		test( 'should move into the next term after a term followed by a term', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/description-list',
+				innerBlocks: [
+					item( 'term', 'Color' ),
+					item( 'term', 'Colour' ),
+					item( 'detail', 'A visual property' ),
+				],
+			} );
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Description Term' } )
+				.first()
+				.click();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'UK ' );
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/description-list',
+					innerBlocks: [
+						item( 'term', 'Color' ),
+						item( 'term', 'UK Colour' ),
+						item( 'detail', 'A visual property' ),
+					],
+				},
+			] );
+		} );
+
+		test( 'should remove an unused empty pair and move to the next term', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/description-list',
+				innerBlocks: [
+					item( 'term', 'API' ),
+					item( 'detail', 'Application programming interface' ),
+					item( 'term', 'SDK' ),
+					item( 'detail', 'Software development kit' ),
+				],
+			} );
+			await clickDetail( editor, 0 );
+			await page.keyboard.press( 'End' );
+			// Insert a pair, move into its detail, then leave it unused.
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'Web ' );
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/description-list',
+					innerBlocks: [
+						item( 'term', 'API' ),
+						item( 'detail', 'Application programming interface' ),
+						item( 'term', 'Web SDK' ),
+						item( 'detail', 'Software development kit' ),
+					],
+				},
+			] );
+		} );
+
+		test( 'should keep an empty detail after a populated term and move to the next term', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/description-list',
+				innerBlocks: [
+					item( 'term', 'API' ),
+					item( 'detail', '' ),
+					item( 'term', 'SDK' ),
+					item( 'detail', 'Software development kit' ),
+				],
+			} );
+			await clickDetail( editor, 0 );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'Web ' );
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/description-list',
+					innerBlocks: [
+						item( 'term', 'API' ),
+						item( 'detail', '' ),
+						item( 'term', 'Web SDK' ),
+						item( 'detail', 'Software development kit' ),
+					],
+				},
+			] );
+		} );
+
+		test( 'should undo inserting a term and detail mid-list in one step', async ( {
+			editor,
+			page,
+			pageUtils,
+		} ) => {
+			const innerBlocks = [
+				item( 'term', 'API' ),
+				item( 'detail', 'Application programming interface' ),
+				item( 'term', 'SDK' ),
+				item( 'detail', 'Software development kit' ),
+			];
+			await editor.insertBlock( {
+				name: 'core/description-list',
+				innerBlocks,
+			} );
+			await clickDetail( editor, 0 );
+			await page.keyboard.press( 'End' );
+			await page.keyboard.press( 'Enter' );
+			await pageUtils.pressKeys( 'primary+z' );
+
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( [
+					{ name: 'core/description-list', innerBlocks },
+				] );
+		} );
 	} );
 
 	test( 'should split a term on Enter in the middle', async ( {
@@ -1596,6 +1732,46 @@ test.describe( 'Description List', () => {
 			await expect
 				.poll( editor.getBlocks )
 				.toMatchObject( lockedPair( '' ) );
+		} );
+
+		test( 'should move to the next term mid-list instead of inserting when the ancestor locks all blocks', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.setContent(
+				'<!-- wp:group {"templateLock":"all","layout":{"type":"constrained"}} --><div class="wp-block-group">' +
+					'<!-- wp:description-list --><dl class="wp-block-description-list">' +
+					'<!-- wp:description-term --><dt class="wp-block-description-term">API</dt><!-- /wp:description-term -->' +
+					'<!-- wp:description-detail --><dd class="wp-block-description-detail">Interface</dd><!-- /wp:description-detail -->' +
+					'<!-- wp:description-term --><dt class="wp-block-description-term">SDK</dt><!-- /wp:description-term -->' +
+					'<!-- wp:description-detail --><dd class="wp-block-description-detail">Kit</dd><!-- /wp:description-detail -->' +
+					'</dl><!-- /wp:description-list -->' +
+					'</div><!-- /wp:group -->'
+			);
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Description Detail' } )
+				.first()
+				.click();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'Web ' );
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/group',
+					innerBlocks: [
+						{
+							name: 'core/description-list',
+							innerBlocks: [
+								{ attributes: { content: 'API' } },
+								{ attributes: { content: 'Interface' } },
+								{ attributes: { content: 'Web SDK' } },
+								{ attributes: { content: 'Kit' } },
+							],
+						},
+					],
+				},
+			] );
 		} );
 
 		test( 'should not merge items on Backspace when the ancestor locks all blocks', async ( {

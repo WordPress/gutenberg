@@ -39,7 +39,69 @@ export default function useGuidedEnterAtEnd() {
 		const nextClientId = blockOrder[ blockIndex + 1 ];
 
 		if ( nextClientId ) {
-			selectionChange( nextClientId, 'content', 0, 0 );
+			const focusNext = () =>
+				selectionChange( nextClientId, 'content', 0, 0 );
+
+			// Only a detail that ends its group (the next item is a term) starts
+			// a new entry. A term moves into the detail that follows it, and a
+			// detail followed by another detail moves on, so Enter never changes
+			// which term an existing detail belongs to.
+			if (
+				blockName !== DESCRIPTION_DETAIL ||
+				getBlockName( nextClientId ) !== DESCRIPTION_TERM
+			) {
+				focusNext();
+				return;
+			}
+
+			if (
+				isEmptyRichTextContent(
+					getBlockAttributes( clientId )?.content
+				)
+			) {
+				// Enter in an unused empty pair removes it and moves on to the
+				// next term, as exiting does at the end of the list. An empty
+				// detail after a populated term is kept for the author to fill.
+				const previousClientId = blockOrder[ blockIndex - 1 ];
+				const shouldRemoveEmptyPair =
+					!! previousClientId &&
+					getBlockName( previousClientId ) === DESCRIPTION_TERM &&
+					isEmptyRichTextContent(
+						getBlockAttributes( previousClientId )?.content
+					) &&
+					canRemoveBlocks( [ previousClientId, clientId ] );
+
+				if ( shouldRemoveEmptyPair ) {
+					registry.batch( () => {
+						removeBlocks( [ previousClientId, clientId ], false );
+						focusNext();
+					} );
+					return;
+				}
+				focusNext();
+				return;
+			}
+
+			// When insertion isn't allowed, such as under a lock, move on as
+			// before instead of doing nothing.
+			if (
+				! canInsertBlockType( DESCRIPTION_TERM, rootClientId ) ||
+				! canInsertBlockType( DESCRIPTION_DETAIL, rootClientId )
+			) {
+				focusNext();
+				return;
+			}
+
+			const descriptionTerm = createBlock( DESCRIPTION_TERM );
+			registry.batch( () => {
+				insertBlocks(
+					[ descriptionTerm, createBlock( DESCRIPTION_DETAIL ) ],
+					blockIndex + 1,
+					rootClientId,
+					false
+				);
+				selectionChange( descriptionTerm.clientId, 'content', 0, 0 );
+			} );
 			return;
 		}
 
