@@ -38,6 +38,10 @@ function render_block_core_cover( $attributes, $content ) {
 		// Use WordPress's native oEmbed processing (includes caching).
 		$oembed_html = wp_oembed_get( $url );
 
+		// The saved fallback markup prints the URL as text, so it is removed
+		// when the video can't be embedded.
+		$iframe_html = '';
+
 		if ( $oembed_html ) {
 			// Read the iframe src with the HTML API, which returns the attribute
 			// value decoded, so `&amp;` in the query string becomes `&`.
@@ -138,28 +142,28 @@ function render_block_core_cover( $attributes, $content ) {
 					),
 					esc_url( $iframe_src )
 				);
+			}
+		}
 
-				// Use the HTML API to find and replace the figure.wp-block-embed element.
-				$processor = new WP_HTML_Tag_Processor( $content );
+		// Use the HTML API to find and replace the figure.wp-block-embed element.
+		$processor = new WP_HTML_Tag_Processor( $content );
 
-				if ( $processor->next_tag(
-					array(
-						'tag_name'   => 'FIGURE',
-						'class_name' => 'wp-block-embed',
-					)
-				) ) {
-					// Use regex with PREG_OFFSET_CAPTURE to find the position of the figure element.
-					// This follows the same pattern used for featured image insertion below.
-					$figure_pattern = '/<figure\s+[^>]*\bwp-block-embed\b[^>]*>.*?<\/figure>/is';
-					if ( 1 === preg_match( $figure_pattern, $content, $matches, PREG_OFFSET_CAPTURE ) ) {
-						$figure_start  = $matches[0][1];
-						$figure_length = strlen( $matches[0][0] );
-						$figure_end    = $figure_start + $figure_length;
+		if ( $processor->next_tag(
+			array(
+				'tag_name'   => 'FIGURE',
+				'class_name' => 'wp-block-embed',
+			)
+		) ) {
+			// Use regex with PREG_OFFSET_CAPTURE to find the position of the figure element.
+			// This follows the same pattern used for featured image insertion below.
+			$figure_pattern = '/<figure\s+[^>]*\bwp-block-embed\b[^>]*>.*?<\/figure>/is';
+			if ( 1 === preg_match( $figure_pattern, $content, $matches, PREG_OFFSET_CAPTURE ) ) {
+				$figure_start  = $matches[0][1];
+				$figure_length = strlen( $matches[0][0] );
+				$figure_end    = $figure_start + $figure_length;
 
-						// Replace the figure element with the iframe HTML.
-						$content = substr( $content, 0, $figure_start ) . $iframe_html . substr( $content, $figure_end );
-					}
-				}
+				// Replace the figure with the iframe, or remove it when there is none.
+				$content = substr( $content, 0, $figure_start ) . $iframe_html . substr( $content, $figure_end );
 			}
 		}
 

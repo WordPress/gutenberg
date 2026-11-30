@@ -29,6 +29,7 @@ import {
 	store as blockEditorStore,
 	useBlockEditingMode,
 	useSettings,
+	Warning,
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
@@ -517,6 +518,13 @@ function CoverEdit( {
 	const isVideoBackground = VIDEO_BACKGROUND_TYPE === backgroundType;
 	const isEmbedVideoBackground =
 		EMBED_VIDEO_BACKGROUND_TYPE === backgroundType;
+	// The preview has resolved, as `false` when the URL can't be embedded or
+	// as HTML with no iframe to use as the background.
+	const isEmbedUnavailable =
+		isEmbedVideoBackground &&
+		embedPreview !== undefined &&
+		! isFetchingEmbed &&
+		! embedHtml;
 
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
@@ -956,6 +964,13 @@ function CoverEdit( {
 				) }
 				{ isEmbedVideoBackground && ! embedHtml && isFetchingEmbed && (
 					<WCSpinner />
+				) }
+				{ isEmbedUnavailable && (
+					<Warning className="wp-block-cover__embed-warning">
+						{ __(
+							'This video could not be embedded. Check that it is still public, or replace it.'
+						) }
+					</Warning>
 				) }
 
 				{ showOverlay && (
