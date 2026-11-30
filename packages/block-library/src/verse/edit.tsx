@@ -1,15 +1,10 @@
 import { __ } from '@wordpress/i18n';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
-import type { BlockEditProps } from '@wordpress/blocks';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
-import type { VerseAttributes } from './types';
+import type { VerseEditProps } from './types';
 
-export default function VerseEdit(
-	props: BlockEditProps< VerseAttributes > & {
-		style?: Record< string, unknown >;
-	}
-) {
+export default function VerseEdit( props: VerseEditProps ) {
 	const {
 		attributes,
 		setAttributes,

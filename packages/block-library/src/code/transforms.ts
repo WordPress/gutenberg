@@ -43,8 +43,8 @@ const transforms = {
 			type: 'raw',
 			isMatch: ( node: Node ) =>
 				node.nodeName === 'PRE' &&
-				( node as Element ).children?.length === 1 &&
-				( node as Element ).firstElementChild?.nodeName === 'CODE',
+				( node as Element ).children.length === 1 &&
+				node.firstChild!.nodeName === 'CODE',
 			schema: {
 				pre: {
 					children: {

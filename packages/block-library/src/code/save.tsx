@@ -23,7 +23,7 @@ export default function save( {
 											preserveWhiteSpace: boolean;
 										} ) => string;
 									}
-								 )?.toHTMLString( {
+								 ).toHTMLString( {
 									preserveWhiteSpace: true,
 								} )
 					) as string

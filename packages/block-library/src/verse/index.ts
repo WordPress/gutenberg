@@ -36,10 +36,4 @@ export const settings: BlockModule< VerseAttributes >[ 'settings' ] = {
 	save,
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< VerseAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );

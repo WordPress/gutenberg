@@ -34,10 +34,4 @@ export const settings: BlockModule< PreformattedAttributes >[ 'settings' ] = {
 	},
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< PreformattedAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );
