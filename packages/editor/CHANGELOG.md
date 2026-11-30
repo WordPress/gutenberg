@@ -32,6 +32,7 @@
 
 ### Internal
 
+-   `usePostFields` and `usePostActions` are now those of `@wordpress/core-data` ([#87704](https://github.com/WordPress/gutenberg/pull/87704)).
 -   Read the entity fields and actions from `@wordpress/core-data`, which now loads them ([#87703](https://github.com/WordPress/gutenberg/pull/87703)).
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
