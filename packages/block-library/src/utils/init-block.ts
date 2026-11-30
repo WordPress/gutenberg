@@ -1,11 +1,6 @@
 import { registerBlockType } from '@wordpress/blocks';
-import type { BlockConfiguration, BlockType } from '@wordpress/blocks';
-
-type BlockToRegister = {
-	name: string;
-	metadata: object;
-	settings: object;
-};
+import type { BlockType } from '@wordpress/blocks';
+import type { BlockModule } from './types';
 
 /**
  * Function to register an individual block.
@@ -13,17 +8,14 @@ type BlockToRegister = {
  * @param block The block to be registered.
  *
  * @return The block, if it has been successfully registered;
- *         otherwise `undefined`.
+ *                        otherwise `undefined`.
  */
-export default function initBlock(
-	block?: BlockToRegister
-): BlockType | undefined {
+export default function initBlock<
+	Attributes extends Record< string, unknown > = Record< string, unknown >,
+>( block: BlockModule< Attributes > | undefined ): BlockType | undefined {
 	if ( ! block ) {
 		return;
 	}
 	const { metadata, settings, name } = block;
-	return registerBlockType(
-		{ name, ...metadata } as BlockConfiguration,
-		settings as Partial< BlockConfiguration >
-	);
+	return registerBlockType( { name, ...metadata }, settings );
 }
