@@ -31,6 +31,7 @@
 -   Update the `@ariakit/react` dependency to 0.4.44 ([#87650](https://github.com/WordPress/gutenberg/pull/87650)).
 -   Use logical CSS properties instead of physical ones such as `left` and `margin-right` ([#87663](https://github.com/WordPress/gutenberg/pull/87663)).
 -   Use the `--wpds-border-width-xs` design token for 1px borders and divider lines ([#87662](https://github.com/WordPress/gutenberg/pull/87662)).
+-   Use the `outset-ring__focus` mixin and the `--wpds-border-width-focus` design token for focus rings ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 
 ## 22.1.0 (2026-11-18)
 
