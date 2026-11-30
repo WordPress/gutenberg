@@ -3,6 +3,7 @@ import { speak } from '@wordpress/a11y';
 import { DropZone, FormFileUpload } from '@wordpress/components';
 import {
 	createRef,
+	flushSync,
 	useEffect,
 	useId,
 	useRef,
@@ -146,14 +147,16 @@ export function FilePickerUpload() {
 	}
 
 	function retry( upload: Upload ) {
-		update( upload.id, {
-			status: 'uploading',
-			progress: 0,
-		} );
+		// "Retry" goes away, so move focus to the row's remove button, which
+		// now cancels the upload. Render the change first, so the button has
+		// its new name when it gets focus.
+		flushSync( () =>
+			update( upload.id, {
+				status: 'uploading',
+				progress: 0,
+			} )
+		);
 		start( upload.id, upload.file, false );
-		// The "Retry" button is about to go, so move focus to the row's
-		// remove button, which now cancels the upload. Its new name may not
-		// be read while it has focus, so say what happens.
 		upload.removeRef.current?.focus();
 		announce( `Uploading ${ upload.file.name } again.` );
 	}

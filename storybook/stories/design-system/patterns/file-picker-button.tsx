@@ -43,6 +43,9 @@ export function FilePickerButton() {
 			setError(
 				`Couldn’t import ${ file.name }. Choose a pattern exported as JSON.`
 			);
+			// The file needs replacing, so move focus to the button that
+			// chooses another, as for any invalid field.
+			chooseRef.current?.focus();
 		} finally {
 			setIsImporting( false );
 		}

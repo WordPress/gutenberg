@@ -132,7 +132,7 @@ When people should check their choice before the work starts, or the file is one
 - **End the label with an ellipsis.** The button opens another interface. A drop area's prompt, such as "Add an image", follows the field design and has none.
 - **Clear the input after reading the file.** Then choosing the same file again fires another change. When the picker closes without a selection, keep the previous file.
 - **Check the file type.** `accept` only filters the picker, so people can still choose a PDF here.
-- **Check required files on submit.** Keep the submit button enabled. If no file is chosen, show the error and move focus to "Choose file…". The hidden input can't show the browser's own message, because it can't receive focus.
+- **Check required files on submit.** Keep the submit button enabled. If no file is chosen, or the chosen file can't be used, show the error and move focus to "Choose file…". The hidden input can't show the browser's own message, because it can't receive focus.
 
 ## Media sources
 
@@ -161,7 +161,8 @@ The drop area is a control, so it uses the same neutral interactive tokens as an
 ## Checklist
 
 - **Keep a click target.** Dropping files never replaces a button that people can reach with a keyboard or a single tap.
-- **Check every file.** Validate type, size, and count in the handler, for files from the picker and from a drop.
+- **Check every file.** Validate type, size, and count in the handler, for files from the picker and from a drop. These checks give quick feedback, and the server still checks every file it receives.
 - **Clear the input after reading it.** Otherwise choosing the same file again does nothing.
 - **Announce changes.** Use `speak()` when a file is added, removed, uploaded, or fails, and put errors in a live region beside the field.
+- **Move focus after the change renders.** When focus moves to a button that the change renames or brings in, render the change with `flushSync()` first. The button then has its new name when it gets focus.
 - **Keep the `File` for later.** If a separate button submits the form, keep the chosen `File` in state and pass it to the submit handler.

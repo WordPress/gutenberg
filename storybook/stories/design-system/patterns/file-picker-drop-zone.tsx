@@ -1,7 +1,7 @@
 import type { DragEvent } from 'react';
 import { speak } from '@wordpress/a11y';
 import { DropZone, FormFileUpload } from '@wordpress/components';
-import { useId, useRef, useState } from '@wordpress/element';
+import { flushSync, useId, useRef, useState } from '@wordpress/element';
 import { closeSmall, plus } from '@wordpress/icons';
 import {
 	Button,
@@ -66,9 +66,13 @@ export function FilePickerDropZone( { disabled = false } ) {
 			return;
 		}
 		speak( `${ file.name } removed.` );
-		setFile( undefined );
-		setError( '' );
-		// The remove button is gone, so move focus back to the drop area.
+		// The remove button goes away, so move focus back to the drop area.
+		// Render the change first, so the picker button has its new name,
+		// "Add an image", when it gets focus.
+		flushSync( () => {
+			setFile( undefined );
+			setError( '' );
+		} );
 		chooseRef.current?.focus();
 	}
 
