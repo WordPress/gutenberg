@@ -47,6 +47,11 @@ import type {
 	GalleryMedia,
 } from './types';
 
+const CAPTION_POSITION_OPTIONS = [
+	{ label: _x( 'Overlay', 'Image caption position' ), value: 'overlay' },
+	{ label: __( 'Below image' ), value: 'below' },
+];
+
 const NAVIGATION_BUTTON_TYPE_OPTIONS = [
 	{
 		label: __( 'Icon' ),
@@ -107,6 +112,7 @@ export default function GalleryControls( {
 	const {
 		navigationButtonType,
 		columns,
+		captionPosition,
 		imageCrop,
 		randomOrder,
 		linkTarget,
@@ -432,6 +438,7 @@ export default function GalleryControls( {
 
 		setAttributes( {
 			navigationButtonType: 'icon',
+			captionPosition: 'overlay',
 			...( ! multiGallerySelection && { randomOrder: false } ),
 			...( isFlexLayout && {
 				columns: undefined,
@@ -650,6 +657,33 @@ export default function GalleryControls( {
 						label={ __( 'Crop images to fit' ) }
 						checked={ activeImageCrop }
 						onChange={ toggleImageCrop }
+					/>
+				</ToolsPanelItem>
+			) }
+			{ ! isViewportStyleState && (
+				<ToolsPanelItem
+					isShownByDefault
+					label={ __( 'Image caption position' ) }
+					hasValue={ () => captionPosition === 'below' }
+					onDeselect={ () =>
+						setAttributes( { captionPosition: 'overlay' } )
+					}
+				>
+					<SelectControl
+						label={ __( 'Image caption position' ) }
+						items={ CAPTION_POSITION_OPTIONS }
+						value={
+							CAPTION_POSITION_OPTIONS.find(
+								( item ) => item.value === captionPosition
+							) ?? CAPTION_POSITION_OPTIONS[ 0 ]
+						}
+						onValueChange={ ( item ) => {
+							if ( item ) {
+								setAttributes( {
+									captionPosition: item.value,
+								} );
+							}
+						} }
 					/>
 				</ToolsPanelItem>
 			) }

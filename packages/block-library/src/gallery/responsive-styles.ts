@@ -151,7 +151,7 @@ function getImageCropCSS( selector: string, imageCrop: boolean ): string {
 	const mediaSelector = `${ imageSelector } a,${ imageSelector } img`;
 
 	if ( imageCrop ) {
-		return `${ imageSelector }{align-self:inherit !important;margin-bottom:0 !important;}${ wrapperSelector },${ linkSelector }{display:flex !important;}${ mediaSelector }{width:100% !important;flex:1 0 0% !important;height:100% !important;object-fit:cover !important;}`;
+		return `${ imageSelector }{align-self:inherit !important;margin-bottom:0 !important;}${ wrapperSelector },${ linkSelector }{display:flex !important;}${ mediaSelector }{width:100% !important;flex:var(--wp--gallery-image-crop-flex, 1 0 0%) !important;height:var(--wp--gallery-image-crop-height, 100%) !important;object-fit:cover !important;}`;
 	}
 
 	return `${ imageSelector }{align-self:auto !important;margin-top:0 !important;margin-bottom:auto !important;}${ wrapperSelector }{display:block !important;}${ linkSelector }{display:inline-block !important;}${ mediaSelector }{width:auto !important;flex:0 1 auto !important;height:auto !important;object-fit:fill !important;}`;

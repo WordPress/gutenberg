@@ -87,6 +87,11 @@
 			"selector": ".blocks-gallery-caption",
 			"role": "content"
 		},
+		"captionPosition": {
+			"type": "string",
+			"enum": [ "overlay", "below" ],
+			"default": "overlay"
+		},
 		"imageCrop": {
 			"type": "boolean",
 			"default": true

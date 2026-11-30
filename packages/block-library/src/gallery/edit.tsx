@@ -376,7 +376,8 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 		className: clsx(
 			className,
 			'has-nested-images',
-			`wp-block-gallery-${ clientId }`
+			`wp-block-gallery-${ clientId }`,
+			{ 'has-captions-below': attributes.captionPosition === 'below' }
 		),
 	} );
 
