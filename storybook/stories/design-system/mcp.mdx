@@ -21,6 +21,7 @@ export const SERVER_NAME = 'wordpress-design-system';
 export const PACKAGE_ARGS = [ '-y', '--ignore-scripts', '--min-release-age=2', '@wordpress/design-system-mcp@latest' ];
 export const SERVER_ENTRY = { command: 'npx', args: PACKAGE_ARGS };
 export const VSCODE_URL = `vscode:mcp/install?${ encodeURIComponent( JSON.stringify( { name: SERVER_NAME, ...SERVER_ENTRY } ) ) }`;
+// Raycast does not document the `raycast://mcp/install` deeplink, but it works as of November 2026.
 export const RAYCAST_URL = `raycast://mcp/install?${ encodeURIComponent( JSON.stringify( { name: SERVER_NAME, type: 'stdio', ...SERVER_ENTRY } ) ) }`;
 export const CURSOR_URL = `https://cursor.com/en-US/install-mcp?name=${ SERVER_NAME }&config=${ btoa( JSON.stringify( { command: [ 'npx', ...PACKAGE_ARGS ].join( ' ' ) } ) ) }`;
 
