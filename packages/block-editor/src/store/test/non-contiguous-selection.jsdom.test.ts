@@ -255,7 +255,34 @@ describe( 'block selection with multiSelectClientIds', () => {
 		).toEqual( [ ids[ 0 ] ] );
 	} );
 
-	it.each( [ 'remove-locked', 'disallowed', 'mixed-source' ] )(
+	it( 'moves blocks from two controlled entities into a third, preserving their IDs and document order', async () => {
+		const actions = registry.dispatch( store );
+		const parents = Array.from( { length: 3 }, () =>
+			createBlock( 'core/test-selection' )
+		);
+		const [ sourceA, sourceB, destination ] = parents.map(
+			( parent ) => parent.clientId
+		);
+		actions.resetBlocks( parents );
+		const contents = [
+			blocks.slice( 0, 2 ),
+			blocks.slice( 2, 4 ),
+			blocks.slice( 4 ),
+		];
+		parents.forEach( ( { clientId }, index ) => {
+			actions.updateBlockListSettings( clientId, {} );
+			actions.setHasControlledInnerBlocks( clientId, true );
+			actions.replaceInnerBlocks( clientId, contents[ index ], false );
+		} );
+		const [ a, b, c, d, e ] = blocks.map( ( block ) => block.clientId );
+		await actions.moveBlocksToPosition( [ c, a ], sourceB, destination, 1 );
+		const { getBlockOrder } = registry.select( store );
+		expect( getBlockOrder( sourceA ) ).toEqual( [ b ] );
+		expect( getBlockOrder( sourceB ) ).toEqual( [ d ] );
+		expect( getBlockOrder( destination ) ).toEqual( [ e, a, c ] );
+	} );
+
+	it.each( [ 'remove-locked', 'disallowed' ] )(
 		'rejects %s moves without partial mutation',
 		async ( reason ) => {
 			const parents = [
@@ -279,17 +306,6 @@ describe( 'block selection with multiSelectClientIds', () => {
 					.updateBlockListSettings( parents[ 1 ].clientId, {
 						allowedBlocks: [],
 					} );
-			} else if ( reason === 'mixed-source' ) {
-				registry
-					.dispatch( store )
-					.setHasControlledInnerBlocks( parents[ 1 ].clientId, true );
-				registry
-					.dispatch( store )
-					.replaceInnerBlocks(
-						parents[ 1 ].clientId,
-						blocks.slice( 2 ),
-						false
-					);
 			}
 			const before = registry.select( store ).getBlocks();
 			const selection = registry
@@ -871,7 +887,7 @@ describe( 'block selection with multiSelectClientIds', () => {
 		registry.dispatch( store ).clearSelectedBlock();
 		unlock( registry.dispatch( store ) ).multiSelectClientIds( ids );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
-			[]
+			ids
 		);
 	} );
 
@@ -906,9 +922,9 @@ describe( 'block selection with multiSelectClientIds', () => {
 		);
 	} );
 
-	it.each( [ 'end', 'start' ] )(
-		'keeps selected blocks in the entity containing selectionStart after moving selection %s',
-		( selectionPosition ) => {
+	it.each( [ 0, 4 ] )(
+		'keeps the selection when a selected block at index %i moves into another entity',
+		( movedIndex ) => {
 			const parent = createBlock( 'core/test-selection' );
 			const actions = registry.dispatch( store );
 			actions.resetBlocks( [ ...blocks, parent ] );
@@ -920,7 +936,7 @@ describe( 'block selection with multiSelectClientIds', () => {
 				ids[ 2 ],
 				ids[ 4 ],
 			] );
-			const moved = selectionPosition === 'start' ? ids[ 0 ] : ids[ 4 ];
+			const moved = ids[ movedIndex ];
 			actions.moveBlocksToPosition( [ moved ], '', parent.clientId, 0 );
 			expect(
 				registry.select( store ).getBlockRootClientId( moved )
@@ -928,9 +944,9 @@ describe( 'block selection with multiSelectClientIds', () => {
 			expect(
 				registry.select( store ).getSelectedBlockClientIds()
 			).toEqual(
-				selectionPosition === 'start'
-					? [ ids[ 0 ] ]
-					: [ ids[ 0 ], ids[ 2 ] ]
+				movedIndex === 0
+					? [ ids[ 2 ], ids[ 4 ], moved ]
+					: [ ids[ 0 ], ids[ 2 ], moved ]
 			);
 		}
 	);
@@ -986,7 +1002,7 @@ describe( 'block selection with multiSelectClientIds', () => {
 		}
 	);
 
-	it( 'restores selected blocks from one entity when the selectionStart block is missing', () => {
+	it( 'keeps surviving selected blocks across entities when restoring a selection with a missing start', () => {
 		const parent = createBlock( 'core/test-selection' );
 		const actions = registry.dispatch( store );
 		actions.resetBlocks( [ parent, ...blocks.slice( 2 ) ] );
@@ -1004,13 +1020,13 @@ describe( 'block selection with multiSelectClientIds', () => {
 			[ 'missing', ids[ 0 ], ids[ 1 ], ids[ 4 ] ]
 		);
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
-			ids.slice( 0, 2 )
+			[ ids[ 0 ], ids[ 1 ], ids[ 4 ] ]
 		);
 		expect( registry.select( store ).getBlockSelectionStart() ).toBe(
 			ids[ 0 ]
 		);
 		expect( registry.select( store ).getBlockSelectionEnd() ).toBe(
-			ids[ 1 ]
+			ids[ 4 ]
 		);
 		actions.resetBlocks( [] );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
@@ -1021,21 +1037,25 @@ describe( 'block selection with multiSelectClientIds', () => {
 		).toBe( false );
 	} );
 
-	it( 'rejects selecting blocks from different entities without changing the existing selection', () => {
-		const parent = createBlock( 'core/test-selection' );
+	it( 'selects blocks from two controlled entities without dropping either from the selection', () => {
+		const first = createBlock( 'core/test-selection' );
+		const second = createBlock( 'core/test-selection' );
 		const actions = registry.dispatch( store );
-		actions.resetBlocks( [ parent, ...blocks.slice( 2 ) ] );
-		actions.setHasControlledInnerBlocks( parent.clientId, true );
+		actions.resetBlocks( [ first, second ] );
+		actions.setHasControlledInnerBlocks( first.clientId, true );
+		actions.setHasControlledInnerBlocks( second.clientId, true );
 		actions.replaceInnerBlocks(
-			parent.clientId,
+			first.clientId,
 			blocks.slice( 0, 2 ),
 			false
 		);
-		const ids = blocks.map( ( block ) => block.clientId );
-		unlock( actions ).multiSelectClientIds( [ ids[ 0 ], ids[ 1 ] ] );
-		unlock( actions ).multiSelectClientIds( [ ids[ 0 ], ids[ 4 ] ] );
+		actions.replaceInnerBlocks( second.clientId, blocks.slice( 2 ), false );
+		const firstId = blocks[ 0 ].clientId;
+		const secondId = blocks[ 4 ].clientId;
+		actions.selectBlock( secondId );
+		unlock( actions ).toggleBlockSelection( firstId );
 		expect( registry.select( store ).getSelectedBlockClientIds() ).toEqual(
-			ids.slice( 0, 2 )
+			[ firstId, secondId ]
 		);
 	} );
 

@@ -64,34 +64,10 @@ export const multiSelectClientIds =
 				select.getBlock( id ) &&
 				select.getBlockEditingMode( id ) !== 'disabled'
 		);
-		// Remove IDs whose parent is selected before checking controlled parents.
-		// Selecting a controlled parent includes its contents, not a separate
-		// selection inside the entity that stores those contents.
 		const selectedClientIds = filterOutChildClientIds(
 			uniqueIds,
 			select.getBlockParents
 		);
-		// Controlled inner blocks are saved in a separate entity with its own
-		// client IDs and undo history. Selected blocks can have different parents,
-		// but must belong to the same entity.
-		const getControlledParentClientId = ( id: string ) =>
-			select
-				.getBlockParents( id, true )
-				.find( ( parent ) =>
-					select.areInnerBlocksControlled( parent )
-				) ?? '';
-		const controlledParentClientId = selectedClientIds.length
-			? getControlledParentClientId( selectedClientIds[ 0 ] )
-			: '';
-		if (
-			selectedClientIds.some(
-				( id ) =>
-					getControlledParentClientId( id ) !==
-					controlledParentClientId
-			)
-		) {
-			return;
-		}
 		dispatch( {
 			type: 'MULTI_SELECT_CLIENT_IDS',
 			clientIds: selectedClientIds,

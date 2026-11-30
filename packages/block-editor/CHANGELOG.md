@@ -11,6 +11,7 @@
 ### Enhancements
 
 -   Support dragging, duplicating, and pasting with non-contiguous block selections across different parents ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+-   Allow selecting and dragging blocks from separately saved areas, such as different widget areas ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   `duplicateBlocks`: Accept a single block client ID in the public TypeScript signature ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   `moveBlocksToPosition` and `canMoveBlocks`: Support non-contiguous blocks and blocks from different parents, including requests containing parents and their descendants ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Block drag chip and canvas stop hint: Use the theme's surface, text, and stroke colors instead of fixed dark colors ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
