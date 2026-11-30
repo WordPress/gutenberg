@@ -27,6 +27,8 @@ export function createYjsDoc( documentMeta: DocumentMeta = {} ): CRDTDoc {
 		Object.entries( documentMeta )
 	);
 
+	// IMPORTANT: Do not update the document itself to avoid generating updates
+	// before observers are attached.
 	return new Y.Doc( { meta: metaMap } );
 }
 
