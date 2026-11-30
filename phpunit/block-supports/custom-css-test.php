@@ -14,6 +14,9 @@ class WP_Block_Supports_Custom_CSS_Test extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 		$this->test_block_name = null;
+
+		global $wp_styles;
+		$wp_styles = null;
 	}
 
 	public function tear_down() {
@@ -21,6 +24,10 @@ class WP_Block_Supports_Custom_CSS_Test extends WP_UnitTestCase {
 			unregister_block_type( $this->test_block_name );
 		}
 		$this->test_block_name = null;
+
+		global $wp_styles;
+		$wp_styles = null;
+
 		parent::tear_down();
 	}
 
@@ -791,6 +798,59 @@ class WP_Block_Supports_Custom_CSS_Test extends WP_UnitTestCase {
 			'.' . $class_name,
 			$this->get_enqueued_custom_css(),
 			'The custom CSS stylesheet should contain a rule for the navigation link.'
+		);
+	}
+
+	/**
+	 * Tests that block custom CSS is printed after the block supports styles,
+	 * so it can override layout styles of the same specificity.
+	 *
+	 * @see https://core.trac.wordpress.org/ticket/66846
+	 *
+	 * @covers ::gutenberg_enqueue_block_custom_css
+	 *
+	 * @dataProvider data_custom_css_is_printed_after_block_supports_styles
+	 *
+	 * @param string $theme Theme to switch to.
+	 */
+	public function test_custom_css_is_printed_after_block_supports_styles( $theme ) {
+		switch_theme( $theme );
+
+		$block_content = '<!-- wp:group {"style":{"css":"grid-template-columns: 60% 40%;"},"layout":{"type":"grid","columnCount":2}} --><div class="wp-block-group"></div><!-- /wp:group -->';
+
+		if ( wp_is_block_theme() ) {
+			// Block themes render the blocks before the styles are enqueued.
+			do_blocks( $block_content );
+			do_action( 'wp_enqueue_scripts' );
+			$printed_styles = get_echo( 'wp_print_styles' );
+		} else {
+			// Classic themes render the blocks after the styles are enqueued.
+			do_action( 'wp_enqueue_scripts' );
+			do_blocks( $block_content );
+			$printed_styles = get_echo( 'do_action', array( 'wp_footer' ) );
+		}
+
+		$custom_css_position     = strpos( $printed_styles, 'wp-block-custom-css-inline-css' );
+		$block_supports_position = strpos( $printed_styles, 'core-block-supports-inline-css' );
+
+		$this->assertNotFalse( $custom_css_position, 'The block custom CSS should be printed.' );
+		$this->assertNotFalse( $block_supports_position, 'The block supports styles should be printed.' );
+		$this->assertGreaterThan(
+			$block_supports_position,
+			$custom_css_position,
+			'The block custom CSS should be printed after the block supports styles.'
+		);
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_custom_css_is_printed_after_block_supports_styles() {
+		return array(
+			'block theme'   => array( 'block-theme' ),
+			'classic theme' => array( 'default' ),
 		);
 	}
 }

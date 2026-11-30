@@ -230,9 +230,23 @@ function gutenberg_render_custom_css_support_styles( $parsed_block ) {
 /**
  * Enqueues the block custom CSS styles.
  *
+ * Runs right after {@see gutenberg_enqueue_stored_styles()}, so the custom CSS
+ * is printed after the block supports styles and can override layout styles of
+ * the same specificity.
+ *
  * @since 7.0.0
+ * @since 7.3.0 Enqueued after the block supports styles.
  */
 function gutenberg_enqueue_block_custom_css() {
+	/*
+	 * Classic themes enqueue the block supports styles at `wp_footer`. Enqueuing
+	 * the custom CSS earlier would add it to the queue as soon as it's registered,
+	 * ahead of the block supports styles.
+	 */
+	if ( ! wp_is_block_theme() && doing_action( 'wp_enqueue_scripts' ) ) {
+		return;
+	}
+
 	wp_enqueue_style( 'wp-block-custom-css' );
 }
 
@@ -307,13 +321,14 @@ if ( function_exists( 'wp_render_custom_css_support_styles' ) ) {
 	remove_filter( 'render_block_data', 'wp_render_custom_css_support_styles' );
 }
 if ( function_exists( 'wp_enqueue_block_custom_css' ) ) {
-	remove_action( 'wp_enqueue_scripts', 'wp_enqueue_block_custom_css' );
+	remove_action( 'wp_enqueue_scripts', 'wp_enqueue_block_custom_css', 1 );
 }
 
 // Add Gutenberg filters and action.
 add_filter( 'render_block', 'gutenberg_render_custom_css_class_name', 10, 2 );
 add_filter( 'render_block_data', 'gutenberg_render_custom_css_support_styles', 10, 1 );
-add_action( 'wp_enqueue_scripts', 'gutenberg_enqueue_block_custom_css', 1 );
+add_action( 'wp_enqueue_scripts', 'gutenberg_enqueue_block_custom_css', 11 );
+add_action( 'wp_footer', 'gutenberg_enqueue_block_custom_css', 2 );
 
 /**
  * Registers the style block attribute for block types that support it.
