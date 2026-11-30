@@ -25,8 +25,13 @@ describe( 'getPackageInfo() resolve-miss contract', () => {
 	} );
 
 	it( 'still resolves an installed package that exposes its package.json', () => {
-		const info = getPackageInfo( '@wordpress/build', testDirectory );
+		const info = getPackageInfo(
+			'@wordpress/dependency-extraction-rolldown-plugin',
+			testDirectory
+		);
 
-		expect( info ).toMatchObject( { name: '@wordpress/build' } );
+		expect( info ).toMatchObject( {
+			name: '@wordpress/dependency-extraction-rolldown-plugin',
+		} );
 	} );
 } );

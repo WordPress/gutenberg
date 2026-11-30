@@ -2394,6 +2394,12 @@
 		"parent": "packages"
 	},
 	{
+		"title": "@wordpress/dependency-extraction-rolldown-plugin",
+		"slug": "packages-dependency-extraction-rolldown-plugin",
+		"markdown_source": "../packages/dependency-extraction-rolldown-plugin/README.md",
+		"parent": "packages"
+	},
+	{
 		"title": "@wordpress/dependency-extraction-webpack-plugin",
 		"slug": "packages-dependency-extraction-webpack-plugin",
 		"markdown_source": "../packages/dependency-extraction-webpack-plugin/README.md",

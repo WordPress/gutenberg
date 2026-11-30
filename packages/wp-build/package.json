@@ -42,6 +42,7 @@
 	},
 	"dependencies": {
 		"@wordpress/browserslist-config": "file:../browserslist-config",
+		"@wordpress/dependency-extraction-rolldown-plugin": "file:../dependency-extraction-rolldown-plugin",
 		"@wordpress/style-runtime": "file:../style-runtime",
 		"@wordpress/theme-build-tools": "file:../theme-build-tools",
 		"autoprefixer": "^10.4.21",
