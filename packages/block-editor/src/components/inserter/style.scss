@@ -446,17 +446,20 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// Roughly the search field, a tab bar, two rows of cards and the pager.
-// Above this the panel fills the tab and the results scroll internally;
-// below it the panel keeps this height and the tab panel scrolls instead,
-// rather than everything collapsing.
+// Roughly the search field, the filters, one card and the pager. Above this
+// the panel fills the tab and the results scroll internally; below it the
+// panel keeps this height and the tab panel scrolls instead, rather than
+// everything collapsing.
 $media-panel-min-height: 320px;
 $media-grid-loading-min-height: 500px;
 
 .block-editor-inserter__media-panel {
 	display: flex;
 	flex-direction: column;
-	flex: 1 0 auto;
+	// A page of media or patterns, in a single column, is taller than the
+	// sidebar. The panel takes the height of the tab and the results scroll
+	// inside it, so the search, the filters and the footer stay in place.
+	flex: 1 1 0;
 	min-height: $media-panel-min-height;
 
 	// The panel body is a DataViews grid composed from its sub-components.
@@ -474,41 +477,24 @@ $media-grid-loading-min-height: 500px;
 		// it does on the other tabs.
 		padding: $grid-unit-20;
 
-		// A tab bar below supplies its own separation, so the field sits
-		// closer to it than it would to the grid.
-		&:has(+ .block-editor-inserter__media-grid__tabs) {
-			padding-bottom: 0;
+		// A row of filters below supplies its own separation, so the field
+		// sits closer to it than it would to the grid.
+		&:has(+ .block-editor-inserter__filter-row) {
+			padding-bottom: $grid-unit-15;
 		}
 
-		// Takes the room left beside the source menu.
+		// Takes the room left beside the media type menu.
 		.block-editor-inserter__media-grid__search-control {
 			flex: 1;
 			min-width: 0;
 		}
 	}
 
-	.block-editor-inserter__media-grid__tabs {
-		display: flex;
-		flex-direction: column;
-		flex: 1;
-		min-height: 0;
-	}
-
-	// `Tabs.List` is only as wide as its tabs, so this wrapper carries the
-	// column gutter and the space beneath.
-	.block-editor-inserter__media-grid__tablist {
+	// The filters take the sidebar's gutter, like the search field above and
+	// the grid below, and keep their height while the grid scrolls.
+	.block-editor-inserter__filter-row {
 		flex-shrink: 0;
-		padding: 0 $grid-unit-20;
-		margin-bottom: $grid-unit-15;
-	}
-
-	// The selected tab panel is the grid, so it carries the same fill as
-	// the untabbed layout would.
-	.block-editor-inserter__media-grid__tabs [role="tabpanel"] {
-		display: flex;
-		flex-direction: column;
-		flex: 1;
-		min-height: 0;
+		padding: 0 $grid-unit-20 $grid-unit-15;
 	}
 
 	.dataviews-view-grid {
@@ -520,9 +506,8 @@ $media-grid-loading-min-height: 500px;
 		padding: 0 $grid-unit-20;
 	}
 
-	// Where the placeholder replaces a loaded grid, it reserves roughly a full
-	// page of height so the panel doesn't collapse and grow back. Sized for
-	// the sidebar, where a page is four rows of two square tiles.
+	// Where the placeholder replaces a loaded grid, it reserves height so the
+	// results don't collapse and grow back.
 	.block-editor-inserter__media-grid__loading {
 		display: flex;
 		align-items: center;
@@ -613,6 +598,31 @@ $media-grid-loading-min-height: 500px;
 
 // The "Detach" action's confirmation, rendered inside the DataViews action
 // modal.
+// The Patterns tab shares the panel styles of the Media tab above, so the two
+// tabs browse alike. What follows is only what differs for patterns.
+.block-editor-inserter__patterns-panel {
+	// Pattern previews keep their own height: boxing them into one shape, as
+	// the grid does for media, would crop or shrink what they show.
+	.dataviews-view-grid .dataviews-view-grid__media {
+		aspect-ratio: auto;
+	}
+
+	.block-editor-inserter__patterns-grid__preview {
+		width: 100%;
+	}
+
+	// Holds the place of a preview until it renders.
+	.block-editor-inserter__patterns-grid__placeholder {
+		min-height: $grid-unit-80 + $grid-unit-40;
+		background-color: $gray-100;
+	}
+
+	// The footer already spaces the button from the pager.
+	.block-editor-inserter__patterns-explore-button.components-button {
+		margin-top: 0;
+	}
+}
+
 .block-editor-inserter__media-panel-detach-actions {
 	display: flex;
 	justify-content: flex-end;

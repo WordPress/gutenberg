@@ -4,11 +4,13 @@ import { __, sprintf } from '@wordpress/i18n';
 import { DataViews } from '@wordpress/dataviews';
 import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
-import { Stack, Tabs } from '@wordpress/ui';
+import { Stack } from '@wordpress/ui';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
+import { FilterRow, FilterSelect } from '../filter-row';
 import MediaSearch from './media-search';
+import MediaTypeMenu from './media-type-menu';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
-import type { MediaItem, MediaType } from './types';
+import type { MediaItem, MediaSource, MediaType } from './types';
 
 type MediaGridProps = {
 	// Results.
@@ -25,19 +27,24 @@ type MediaGridProps = {
 	search: string;
 	onChangeSearch: ( search: string ) => void;
 	searchLabel: string;
-	/**
-	 * Rendered beside the search input (the source menu).
-	 */
-	sourceMenu?: ReactNode;
 
-	// Media-type tabs.
+	// Media type, chosen in the menu beside the search input.
 	/**
-	 * Fewer than two renders no tab bar, since there is nothing to switch
+	 * Fewer than two renders no menu, since there is nothing to switch
 	 * between.
 	 */
 	mediaTypes?: { value: MediaType; label: string }[];
 	mediaType: MediaType;
 	onChangeMediaType?: ( mediaType: MediaType ) => void;
+
+	// Source, chosen in the row of filters below the search.
+	/**
+	 * Fewer than two offers no choice, since there is nothing to switch
+	 * between.
+	 */
+	sources?: MediaSource[];
+	source?: string;
+	onChangeSource?: ( source: string ) => void;
 
 	// Grid.
 	/**
@@ -70,10 +77,11 @@ type MediaGridProps = {
 	footer?: ReactNode;
 };
 
-// A 120px minimum gives two columns at the inserter's width (the grid derives
-// its column count from the container width and this size).
+// Wider than half the sidebar, so the grid has a single column, as in the
+// Patterns tab (the grid derives its column count from the container width
+// and this size).
 const GRID_LAYOUT = {
-	previewSize: 120,
+	previewSize: 230,
 	density: 'compact',
 	mediaFit: 'contain',
 } as const;
@@ -151,9 +159,11 @@ function getItemRange( {
 }
 
 /**
- * The redesigned media panel body: a DataViews grid with search above and a
- * pager below, composed from the DataViews sub-components so the view config,
- * layout switcher and bulk toolbar are left out.
+ * The media panel body: the search with the media type menu beside it, a row
+ * of filters, a DataViews grid and a pager below. The grid and the pager are
+ * composed from the DataViews sub-components, so the view config, layout
+ * switcher and bulk toolbar are left out. The Patterns tab is laid out the
+ * same way, so the two tabs browse alike.
  */
 export default function MediaGrid( {
 	mediaList,
@@ -163,7 +173,9 @@ export default function MediaGrid( {
 	search,
 	onChangeSearch,
 	searchLabel,
-	sourceMenu,
+	sources,
+	source,
+	onChangeSource,
 	mediaTypes,
 	mediaType,
 	onChangeMediaType,
@@ -176,6 +188,17 @@ export default function MediaGrid( {
 	onChangePage,
 	footer,
 }: MediaGridProps ) {
+	const hasMediaTypes = !! mediaTypes && mediaTypes.length > 1;
+	const hasSources = !! sources && sources.length > 1 && !! source;
+	const sourceOptions = useMemo(
+		() =>
+			( sources ?? [] ).map( ( { name, label } ) => ( {
+				value: name,
+				label,
+			} ) ),
+		[ sources ]
+	);
+
 	const fields: Field< MediaItem >[] = useMemo(
 		() => [
 			{
@@ -198,6 +221,7 @@ export default function MediaGrid( {
 				getValue: ( { item } ) => getTitle( item ),
 				enableSorting: false,
 				enableGlobalSearch: false,
+				filterBy: false,
 			},
 		],
 		[ mediaType, insertingId ]
@@ -220,8 +244,9 @@ export default function MediaGrid( {
 	);
 
 	// The panel owns the page, so changes are forwarded to it rather than
-	// stored here. Search comes in through `MediaSearch`, not the view, so
-	// paging is the only thing `DataViews` changes.
+	// stored here. The search, the media type and the source are controls
+	// above the grid, not the view, so paging is the only thing `DataViews`
+	// changes.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
 			const nextPage = nextView.page ?? 1;
@@ -240,7 +265,6 @@ export default function MediaGrid( {
 		[ totalItems, totalPages ]
 	);
 	const showPagination = paginationInfo.totalPages > 1;
-	const hasTabs = !! mediaTypes && mediaTypes.length > 1;
 	const hasFooter = showPagination || !! footer;
 	const itemRange = getItemRange( {
 		page,
@@ -273,37 +297,25 @@ export default function MediaGrid( {
 					defaultValue={ search }
 					onChange={ onChangeSearch }
 				/>
-				{ sourceMenu }
+				{ hasMediaTypes && onChangeMediaType && (
+					<MediaTypeMenu
+						mediaTypes={ mediaTypes }
+						value={ mediaType }
+						onChange={ onChangeMediaType }
+					/>
+				) }
 			</Stack>
-			{ hasTabs ? (
-				<Tabs.Root
-					value={ mediaType }
-					onValueChange={ onChangeMediaType }
-					className="block-editor-inserter__media-grid__tabs"
-				>
-					<div className="block-editor-inserter__media-grid__tablist">
-						<Tabs.List variant="minimal">
-							{ mediaTypes.map( ( type ) => (
-								<Tabs.Tab
-									key={ type.value }
-									value={ type.value }
-								>
-									{ type.label }
-								</Tabs.Tab>
-							) ) }
-						</Tabs.List>
-					</div>
-					{ /* One panel per tab, as `Tabs` requires the counts to match.
-					   Only the selected one mounts, so a single grid renders. */ }
-					{ mediaTypes.map( ( type ) => (
-						<Tabs.Panel key={ type.value } value={ type.value }>
-							<DataViews.Layout className="block-editor-inserter__media-grid" />
-						</Tabs.Panel>
-					) ) }
-				</Tabs.Root>
-			) : (
-				<DataViews.Layout className="block-editor-inserter__media-grid" />
+			{ hasSources && onChangeSource && (
+				<FilterRow>
+					<FilterSelect
+						label={ __( 'Source' ) }
+						options={ sourceOptions }
+						value={ source }
+						onChange={ onChangeSource }
+					/>
+				</FilterRow>
 			) }
+			<DataViews.Layout className="block-editor-inserter__media-grid" />
 			{ hasFooter && (
 				<Stack
 					direction="column"

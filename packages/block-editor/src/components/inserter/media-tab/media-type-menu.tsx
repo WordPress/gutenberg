@@ -5,24 +5,20 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
 } from '@wordpress/ui';
-
-export type MediaSource = {
-	name: string;
-	label: string;
-};
+import type { MediaType } from './types';
 
 /**
- * Picks which source the tab browses: the media library, the post's attached
- * images, or any other registered category such as Openverse.
+ * Picks which type of media the tab browses: images, videos, audio or files. It sits
+ * beside the search input, where the tab had its source menu.
  */
-export default function SourceMenu( {
-	sources,
+export default function MediaTypeMenu( {
+	mediaTypes,
 	value,
 	onChange,
 }: {
-	sources: MediaSource[];
-	value: string;
-	onChange: ( name: string ) => void;
+	mediaTypes: { value: MediaType; label: string }[];
+	value: MediaType;
+	onChange: ( mediaType: MediaType ) => void;
 } ) {
 	return (
 		<Menu.Root>
@@ -31,22 +27,22 @@ export default function SourceMenu( {
 					<Button
 						__next40pxDefaultSize
 						icon={ settings }
-						label={ __( 'Media source' ) }
+						label={ __( 'Media type' ) }
 					/>
 				}
 			/>
 			<Menu.Popup>
 				<Menu.RadioGroup
 					value={ value }
-					onValueChange={ ( next: string ) => onChange( next ) }
+					onValueChange={ ( next: MediaType ) => onChange( next ) }
 				>
-					{ sources.map( ( source ) => (
+					{ mediaTypes.map( ( type ) => (
 						<Menu.RadioItem
-							key={ source.name }
-							value={ source.name }
+							key={ type.value }
+							value={ type.value }
 							closeOnClick
 						>
-							<Menu.ItemLabel>{ source.label }</Menu.ItemLabel>
+							<Menu.ItemLabel>{ type.label }</Menu.ItemLabel>
 						</Menu.RadioItem>
 					) ) }
 				</Menu.RadioGroup>
