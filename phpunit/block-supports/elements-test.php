@@ -226,6 +226,26 @@ class WP_Block_Supports_Elements_Test extends WP_UnitTestCase {
 				'block_markup'    => '<p id="anchor">Hello <a href="http://www.wordpress.org/">WordPress</a>!</p>',
 				'expected_markup' => '/^<p class="wp-elements-(?:[a-f0-9]{32}|[0-9]+)" id="anchor">Hello <a href="http:\/\/www.wordpress.org\/">WordPress<\/a>!<\/p>$/',
 			),
+			'non color element styles alone apply class to wrapper' => array(
+				'color_settings'  => array( 'link' => true ),
+				'elements_styles' => array(
+					'link' => array(
+						'typography' => array(
+							'textDecoration' => 'none',
+						),
+					),
+				),
+				'block_markup'    => '<p>Hello <a href="http://www.wordpress.org/">WordPress</a>!</p>',
+				'expected_markup' => '/^<p class="wp-elements-(?:[a-f0-9]{32}|[0-9]+)">Hello <a href="http:\/\/www.wordpress.org\/">WordPress<\/a>!<\/p>$/',
+			),
+			'caption element styles apply class to wrapper' => array(
+				'color_settings'  => array( 'caption' => true ),
+				'elements_styles' => array(
+					'caption' => array( 'color' => $color_styles ),
+				),
+				'block_markup'    => '<figure class="wp-block-image"><img src="test.jpg" /><figcaption>Caption</figcaption></figure>',
+				'expected_markup' => '/^<figure class="wp-block-image wp-elements-(?:[a-f0-9]{32}|[0-9]+)"><img src="test.jpg" \/><figcaption>Caption<\/figcaption><\/figure>$/',
+			),
 		);
 	}
 
@@ -326,33 +346,71 @@ class WP_Block_Supports_Elements_Test extends WP_UnitTestCase {
 				),
 				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-button, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-block-button__link' . $color_css_rules . '$/',
 			),
-			'button hover styles are skipped without a hover selector' => array(
+			'button element styles with pseudo states are applied' => array(
 				'color_settings'  => array( 'button' => true ),
 				'elements_styles' => array(
 					'button' => array(
-						'color'  => $color_styles,
-						':hover' => array( 'color' => $color_styles ),
+						'color'          => $color_styles,
+						':hover'         => array( 'color' => array( 'text' => '#111' ) ),
+						':focus'         => array( 'color' => array( 'text' => '#222' ) ),
+						':focus-visible' => array( 'color' => array( 'text' => '#444' ) ),
+						':active'        => array( 'color' => array( 'text' => '#333' ) ),
 					),
 				),
-				/*
-				 * Only the base button rule should be emitted. The button element
-				 * type has no `hover_selector`, so the `:hover` object must be
-				 * ignored rather than triggering an undefined array key warning.
-				 */
-				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-button, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-block-button__link' . $color_css_rules . '$/',
+				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-button, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-block-button__link' . $color_css_rules .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-button:hover, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-block-button__link:hover\{color:#111;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-button:focus, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-block-button__link:focus\{color:#222;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-button:focus-visible, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-block-button__link:focus-visible\{color:#444;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-button:active, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-block-button__link:active\{color:#333;\}$/',
 			),
-			'link element styles are applied'            => array(
+			'link element styles with pseudo states are applied' => array(
 				'color_settings'  => array( 'link' => true ),
 				'elements_styles' => array(
 					'link' => array(
-						'color'  => $color_styles,
-						':hover' => array(
-							'color' => $color_styles,
-						),
+						'color'          => $color_styles,
+						':hover'         => array( 'color' => array( 'text' => '#111' ) ),
+						':focus'         => array( 'color' => array( 'text' => '#222' ) ),
+						':focus-visible' => array( 'color' => array( 'text' => '#444' ) ),
+						':active'        => array( 'color' => array( 'text' => '#333' ) ),
 					),
 				),
 				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\)' . $color_css_rules .
-					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\):hover' . $color_css_rules . '$/',
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\):hover\{color:#111;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\):focus\{color:#222;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\):focus-visible\{color:#444;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\):active\{color:#333;\}$/',
+			),
+			'caption element styles are applied'         => array(
+				'color_settings'  => array( 'caption' => true ),
+				'elements_styles' => array(
+					'caption' => array( 'color' => $color_styles ),
+				),
+				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) figcaption, .wp-elements-(?:[a-f0-9]{32}|[0-9]+) .wp-element-caption' . $color_css_rules . '$/',
+			),
+			'non color element styles alone generate css rules' => array(
+				'color_settings'  => array( 'link' => true ),
+				'elements_styles' => array(
+					'link' => array(
+						'typography' => array(
+							'textDecoration' => 'none',
+						),
+					),
+				),
+				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) a:where\(:not\(.wp-element-button\)\)\{text-decoration:none;\}$/',
+			),
+			'current parity: non color element styles are skipped when color serialization is skipped' => array(
+				'color_settings'  => array(
+					'link'                            => true,
+					'__experimentalSkipSerialization' => true,
+				),
+				'elements_styles' => array(
+					'link' => array(
+						'typography' => array(
+							'textDecoration' => 'none',
+						),
+					),
+				),
+				'expected_styles' => '/^$/',
 			),
 			'generic heading element styles are applied' => array(
 				'color_settings'  => array( 'heading' => true ),
@@ -377,6 +435,66 @@ class WP_Block_Supports_Elements_Test extends WP_UnitTestCase {
 					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h4' . $color_css_rules .
 					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h5' . $color_css_rules .
 					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h6' . $color_css_rules . '$/',
+			),
+			'non color styles on heading levels generate css rules' => array(
+				'color_settings'  => array( 'heading' => true ),
+				'elements_styles' => array(
+					'h1' => array( 'typography' => array( 'fontSize' => '2rem' ) ),
+					'h2' => array( 'typography' => array( 'fontSize' => '1.5rem' ) ),
+					'h3' => array( 'typography' => array( 'fontSize' => '1.25rem' ) ),
+					'h4' => array( 'typography' => array( 'fontSize' => '1.1rem' ) ),
+					'h5' => array( 'typography' => array( 'fontSize' => '1rem' ) ),
+					'h6' => array( 'typography' => array( 'fontSize' => '0.875rem' ) ),
+				),
+				'expected_styles' => '/^.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h1\{font-size:2rem;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h2\{font-size:1.5rem;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h3\{font-size:1.25rem;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h4\{font-size:1.1rem;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h5\{font-size:1rem;\}' .
+					'.wp-elements-(?:[a-f0-9]{32}|[0-9]+) h6\{font-size:0.875rem;\}$/',
+			),
+		);
+	}
+
+	/**
+	 * Tests gutenberg_has_element_styles() edge cases.
+	 *
+	 * @dataProvider data_has_element_styles
+	 *
+	 * @param mixed $styles   Element styles input.
+	 * @param bool  $expected Expected result.
+	 */
+	public function test_has_element_styles( $styles, $expected ) {
+		$this->assertSame( $expected, gutenberg_has_element_styles( $styles ) );
+	}
+
+	/**
+	 * Data provider for test_has_element_styles.
+	 *
+	 * @return array
+	 */
+	public function data_has_element_styles() {
+		return array(
+			'empty array'         => array( array(), false ),
+			'empty string'        => array( '', false ),
+			'boolean false'       => array( false, false ),
+			'null'                => array( null, false ),
+			'string zero'         => array( '0', true ),
+			'nested empty arrays' => array(
+				array(
+					'color'      => array( 'text' => '' ),
+					'typography' => array(
+						'fontSize'   => null,
+						'lineHeight' => false,
+					),
+				),
+				false,
+			),
+			'nested string zero'  => array(
+				array(
+					'spacing' => array( 'padding' => array( 'top' => '0' ) ),
+				),
+				true,
 			),
 		);
 	}

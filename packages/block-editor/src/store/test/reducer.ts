@@ -47,6 +47,7 @@ import {
 	viewportModalClientIds,
 	selectedBlockStyleState,
 	styleStateViewport,
+	inspectedElement,
 } from '../reducer';
 import { getBlockOrder, getBlocks } from '../selectors';
 import { unlock } from '../../lock-unlock';
@@ -6776,6 +6777,126 @@ describe( 'state', () => {
 				type: 'UNKNOWN_ACTION',
 			} );
 			expect( state ).toBe( currentState );
+		} );
+	} );
+
+	describe( 'inspectedElement', () => {
+		it( 'defaults to null', () => {
+			expect(
+				inspectedElement( undefined, partial< Action >( {} ) )
+			).toBeNull();
+		} );
+
+		it( 'sets and clears the inspected element and scrollTop', () => {
+			const setState = inspectedElement( null, {
+				type: 'SET_INSPECTED_ELEMENT',
+				clientId: 'client-1',
+				element: 'link',
+				scrollTop: 120,
+			} );
+			expect( setState ).toEqual( {
+				clientId: 'client-1',
+				element: 'link',
+				scrollTop: 120,
+			} );
+
+			const cleared = inspectedElement( setState, {
+				type: 'SET_INSPECTED_ELEMENT',
+				clientId: 'client-1',
+				element: null,
+			} );
+			expect( cleared ).toBeNull();
+		} );
+
+		it( 'keeps state when selecting the same block and clears for another block', () => {
+			const current = {
+				clientId: 'client-1',
+				element: 'link',
+				scrollTop: 50,
+			};
+			expect(
+				inspectedElement( current, {
+					type: 'SELECT_BLOCK',
+					clientId: 'client-1',
+				} )
+			).toBe( current );
+
+			expect(
+				inspectedElement( current, {
+					type: 'SELECT_BLOCK',
+					clientId: 'client-2',
+				} )
+			).toBeNull();
+		} );
+
+		it( 'keeps state on unrelated REMOVE_BLOCKS and clears when the inspected block is removed', () => {
+			const current = {
+				clientId: 'client-1',
+				element: 'link',
+			};
+			expect(
+				inspectedElement( current, {
+					type: 'REMOVE_BLOCKS',
+					clientIds: [ 'client-2' ],
+				} )
+			).toBe( current );
+
+			expect(
+				inspectedElement( current, {
+					type: 'REMOVE_BLOCKS',
+					clientIds: [ 'client-1' ],
+				} )
+			).toBeNull();
+		} );
+
+		it( 'keeps state on RESET_BLOCKS when the block still exists and clears otherwise', () => {
+			const current = {
+				clientId: 'client-1',
+				element: 'link',
+			};
+			expect(
+				inspectedElement( current, {
+					type: 'RESET_BLOCKS',
+					blocks: [
+						partial< Block >( {
+							clientId: 'client-1',
+							innerBlocks: [],
+						} ),
+					],
+				} )
+			).toBe( current );
+
+			expect(
+				inspectedElement( current, {
+					type: 'RESET_BLOCKS',
+					blocks: [
+						partial< Block >( {
+							clientId: 'client-2',
+							innerBlocks: [],
+						} ),
+					],
+				} )
+			).toBeNull();
+		} );
+
+		it( 'clears on CLEAR_SELECTED_BLOCK and SET_SELECTED_BLOCK_STYLE_STATE', () => {
+			const current = {
+				clientId: 'client-1',
+				element: 'link',
+			};
+			expect(
+				inspectedElement( current, {
+					type: 'CLEAR_SELECTED_BLOCK',
+				} )
+			).toBeNull();
+
+			expect(
+				inspectedElement( current, {
+					type: 'SET_SELECTED_BLOCK_STYLE_STATE',
+					clientId: 'client-1',
+					value: { pseudo: ':hover' },
+				} )
+			).toBeNull();
 		} );
 	} );
 } );

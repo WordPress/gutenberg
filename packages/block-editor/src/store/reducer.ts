@@ -2441,6 +2441,82 @@ export function requestedInspectorTab(
 }
 
 /**
+ * Reducer tracking the element currently drilled into within the block inspector.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+export function inspectedElement(
+	state: State[ 'inspectedElement' ] = null,
+	action: Action
+) {
+	switch ( action.type ) {
+		case 'SET_INSPECTED_ELEMENT':
+			return action.element
+				? {
+						clientId: action.clientId,
+						element: action.element,
+						scrollTop: action.scrollTop,
+					}
+				: null;
+		case 'SELECT_BLOCK':
+		case 'SELECTION_CHANGE': {
+			const startClientId = action.clientId ?? action.start?.clientId;
+			const endClientId = action.clientId ?? action.end?.clientId;
+
+			if (
+				state?.clientId &&
+				( startClientId !== endClientId ||
+					state.clientId !== startClientId )
+			) {
+				return null;
+			}
+
+			break;
+		}
+		case 'RESET_SELECTION': {
+			if (
+				state?.clientId &&
+				state.clientId !== action.selectionStart?.clientId
+			) {
+				return null;
+			}
+
+			break;
+		}
+		case 'CLEAR_SELECTED_BLOCK':
+		case 'MULTI_SELECT':
+		case 'SET_SELECTED_BLOCK_STYLE_STATE':
+			return null;
+		case 'REMOVE_BLOCKS':
+		case 'REPLACE_BLOCKS': {
+			if (
+				state?.clientId &&
+				action.clientIds?.includes( state.clientId )
+			) {
+				return null;
+			}
+
+			break;
+		}
+		case 'RESET_BLOCKS': {
+			if (
+				state?.clientId &&
+				! getFlattenedClientIds( action.blocks )[ state.clientId ]
+			) {
+				return null;
+			}
+
+			break;
+		}
+	}
+
+	return state;
+}
+
+/**
  * Reducer tracking the selected style state for block style controls.
  *
  * @param state  Current state.
@@ -2626,6 +2702,7 @@ const combinedReducers = combineReducers( {
 	listViewExpandRevision,
 	listViewContentPanelOpen,
 	requestedInspectorTab,
+	inspectedElement,
 	selectedBlockStyleState,
 	styleStateViewport,
 	isResponsiveEditing,

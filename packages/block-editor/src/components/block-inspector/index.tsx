@@ -13,6 +13,7 @@ import {
 	Menu,
 	Text,
 } from '@wordpress/ui';
+import { useElementDrilldown } from './use-element-drilldown';
 import EditContents from './edit-contents';
 import { PrivateBlockInspectorEditOriginal } from './edit-original-slot-fill';
 import SkipToSelectedBlock from '../skip-to-selected-block';
@@ -27,6 +28,7 @@ import InspectorControls from '../inspector-controls';
 import { BlockInspectorPreTabsSlot } from './inspector-pre-tabs-slot-fill';
 import { default as InspectorControlsTabs } from '../inspector-controls-tabs';
 import { SectionStyleControls } from '../inspector-controls-tabs/styles-tab';
+import { ElementScreen } from '../inspector-controls-tabs/element-screen';
 import useInspectorControlsTabs from '../inspector-controls-tabs/use-inspector-controls-tabs';
 import { PrivateInspectorControlsStyleStateAdvanced } from '../inspector-controls/groups';
 import InspectorControlsLastItem from '../inspector-controls/last-item';
@@ -439,6 +441,26 @@ const BlockInspectorSingleBlock = ( {
 	blockStatesEditingEnabled = true,
 }: BlockInspectorSingleBlockProps ) => {
 	const listViewRef = useRef< HTMLDivElement >( null );
+
+	const { inspectedElement, inspectedElementScrollTop } = useSelect(
+		( select ) => {
+			const { getInspectedElement, getInspectedElementScrollTop } =
+				unlock( select( blockEditorStore ) );
+			return {
+				inspectedElement: getInspectedElement( renderedBlockClientId ),
+				inspectedElementScrollTop: getInspectedElementScrollTop(
+					renderedBlockClientId
+				),
+			};
+		},
+		[ renderedBlockClientId ]
+	);
+	const mainInspectorRef = useElementDrilldown(
+		renderedBlockClientId,
+		inspectedElement,
+		inspectedElementScrollTop
+	);
+
 	const hasMultipleTabs = availableTabs?.length > 1;
 	const isEditingStyleState =
 		( hasViewportBlockStyleState( selectedBlockStyleState ) &&
@@ -462,6 +484,7 @@ const BlockInspectorSingleBlock = ( {
 	const {
 		setSelectedBlockStyleState,
 		setSelectedBlockStyleStateCanvasPreview,
+		setInspectedElement,
 	} = unlock( useDispatch( blockEditorStore ) );
 	const onBlockStyleStateChange = ( value: BlockStyleState ) => {
 		setSelectedBlockStyleState( renderedBlockClientId, value );
@@ -471,101 +494,104 @@ const BlockInspectorSingleBlock = ( {
 	};
 
 	return (
-		<div className="block-editor-block-inspector">
-			{ hasParentChildBlockCards && (
+		<>
+			<div
+				ref={ mainInspectorRef }
+				className="block-editor-block-inspector"
+				hidden={ Boolean( inspectedElement ) }
+			>
+				{ hasParentChildBlockCards && (
+					<BlockCard
+						{ ...parentBlockInformation }
+						// `BlockCard` passes the class name to `clsx`.
+						className={
+							( parentBlockInformation?.isSynced &&
+								'is-synced' ) as string
+						}
+						parentClientId={ editedContentOnlySection }
+					/>
+				) }
 				<BlockCard
-					{ ...parentBlockInformation }
-					// `BlockCard` passes the class name to `clsx`.
-					className={
-						( parentBlockInformation?.isSynced &&
-							'is-synced' ) as string
+					{ ...blockInformation }
+					description={
+						showStateBadges
+							? undefined
+							: blockInformation.description
 					}
-					parentClientId={ editedContentOnlySection }
+					allowParentNavigation
+					className={ ( isBlockSynced && 'is-synced' ) as string }
+					isChild={ hasParentChildBlockCards as boolean }
+					clientId={ renderedBlockClientId }
+					controls={
+						blockEditingMode === 'default' &&
+						blockStatesEditingEnabled && (
+							<BlockStatesControl
+								name={ blockName }
+								value={ selectedBlockStyleState }
+								onChange={ onBlockStyleStateChange }
+							>
+								<Menu.Group>
+									<Menu.CheckboxItem
+										checked={ showStateOnCanvas }
+										closeOnClick={ false }
+										// Previewing is only meaningful while a non default pseudo state is selected.
+										disabled={
+											! hasPseudoBlockStyleState(
+												selectedBlockStyleState
+											)
+										}
+										onCheckedChange={
+											onShowStateOnCanvasChange
+										}
+									>
+										<Menu.ItemLabel>
+											{ __( 'Preview on canvas' ) }
+										</Menu.ItemLabel>
+									</Menu.CheckboxItem>
+								</Menu.Group>
+							</BlockStatesControl>
+						)
+					}
 				/>
-			) }
-			<BlockCard
-				{ ...blockInformation }
-				description={
-					showStateBadges ? undefined : blockInformation.description
-				}
-				allowParentNavigation
-				// `BlockCard` passes the class name to `clsx`.
-				className={ ( isBlockSynced && 'is-synced' ) as string }
-				// `BlockCard` only checks whether this is truthy.
-				isChild={ hasParentChildBlockCards as boolean }
-				clientId={ renderedBlockClientId }
-				controls={
-					blockEditingMode === 'default' &&
-					blockStatesEditingEnabled && (
-						<BlockStatesControl
+				{ showStateBadges && (
+					<div className="block-editor-block-inspector__state-badges">
+						<Text
+							variant="body-sm"
+							className="block-editor-block-inspector__state-badges-text"
+						>
+							{
+								/* translators: Instructive text shown before the style state badges in the block inspector, the badges indicate the style states the user is currently editing. */
+								__( 'Editing:' )
+							}
+						</Text>
+						<BlockStateBadges
 							name={ blockName }
 							value={ selectedBlockStyleState }
-							onChange={ onBlockStyleStateChange }
-						>
-							<Menu.Group>
-								<Menu.CheckboxItem
-									checked={ showStateOnCanvas }
-									closeOnClick={ false }
-									// Previewing is only meaningful while a
-									// non-default pseudo state is selected.
-									disabled={
-										! hasPseudoBlockStyleState(
-											selectedBlockStyleState
-										)
-									}
-									onCheckedChange={
-										onShowStateOnCanvasChange
-									}
-								>
-									<Menu.ItemLabel>
-										{ __( 'Preview on canvas' ) }
-									</Menu.ItemLabel>
-								</Menu.CheckboxItem>
-							</Menu.Group>
-						</BlockStatesControl>
-					)
-				}
-			/>
-			{ showStateBadges && (
-				<div className="block-editor-block-inspector__state-badges">
-					<Text
-						variant="body-sm"
-						className="block-editor-block-inspector__state-badges-text"
-					>
-						{
-							/* translators: Instructive text shown before the style state badges in the block inspector; the badges indicate the style states the user is currently editing. */
-							__( 'Editing:' )
-						}
-					</Text>
-					<BlockStateBadges
-						name={ blockName }
-						value={ selectedBlockStyleState }
-						isResponsiveEditing={ isResponsiveEditing }
+							isResponsiveEditing={ isResponsiveEditing }
+						/>
+					</div>
+				) }
+				<ViewportVisibilityInfo clientId={ renderedBlockClientId } />
+				<EditContents clientId={ renderedBlockClientId } />
+				<PrivateBlockInspectorEditOriginal.Slot
+					fillProps={ { clientId: renderedBlockClientId } }
+				/>
+				{ ! isEditingStyleState && (
+					<BlockVariationTransforms
+						blockClientId={ renderedBlockClientId }
 					/>
-				</div>
-			) }
-			<ViewportVisibilityInfo clientId={ renderedBlockClientId } />
-			<EditContents clientId={ renderedBlockClientId } />
-			<PrivateBlockInspectorEditOriginal.Slot
-				fillProps={ { clientId: renderedBlockClientId } }
-			/>
-			{ ! isEditingStyleState && (
-				<BlockVariationTransforms
-					blockClientId={ renderedBlockClientId }
-				/>
-			) }
-			<BlockInspectorPreTabsSlot />
-			{ isEditingStyleState && (
-				<StyleStateInspectorSlots
-					blockName={ blockName }
-					clientId={ renderedBlockClientId }
-					contentClientIds={ contentClientIds }
-					isSectionBlock={ isSectionBlock }
-					selectedBlockStyleState={ selectedBlockStyleState }
-				/>
-			) }
-			{ ! isEditingStyleState && hasMultipleTabs && (
-				<>
+				) }
+				<BlockInspectorPreTabsSlot />
+				{ isEditingStyleState && (
+					<StyleStateInspectorSlots
+						blockName={ blockName }
+						clientId={ renderedBlockClientId }
+						contentClientIds={ contentClientIds }
+						isSectionBlock={ isSectionBlock }
+						selectedBlockStyleState={ selectedBlockStyleState }
+					/>
+				) }
+				{ ! isEditingStyleState && hasMultipleTabs && (
 					<InspectorControlsTabs
 						hasBlockStyles={ hasBlockStyles }
 						clientId={ renderedBlockClientId }
@@ -574,23 +600,37 @@ const BlockInspectorSingleBlock = ( {
 						isSectionBlock={ isSectionBlock }
 						contentClientIds={ contentClientIds }
 					/>
-				</>
+				) }
+				{ ! isEditingStyleState && ! hasMultipleTabs && (
+					<>
+						{ hasBlockStyles && (
+							<BlockStyles clientId={ renderedBlockClientId } />
+						) }
+						<ContentTab contentClientIds={ contentClientIds } />
+						<InspectorControls.Slot group="content" />
+						<InspectorControls.Slot
+							group="list"
+							ref={ listViewRef }
+						/>
+						<ListViewContentPopover listViewRef={ listViewRef } />
+						{ ! isSectionBlock && <StyleInspectorSlots /> }
+					</>
+				) }
+				{ ! isEditingStyleState && <InspectorControlsLastItem.Slot /> }
+				<SkipToSelectedBlock key="back" />
+			</div>
+			{ inspectedElement && (
+				<ElementScreen
+					key={ `${ renderedBlockClientId }-${ inspectedElement }` }
+					blockName={ blockName }
+					clientId={ renderedBlockClientId }
+					element={ inspectedElement }
+					onBack={ () =>
+						setInspectedElement( renderedBlockClientId, null )
+					}
+				/>
 			) }
-			{ ! isEditingStyleState && ! hasMultipleTabs && (
-				<>
-					{ hasBlockStyles && (
-						<BlockStyles clientId={ renderedBlockClientId } />
-					) }
-					<ContentTab contentClientIds={ contentClientIds } />
-					<InspectorControls.Slot group="content" />
-					<InspectorControls.Slot group="list" ref={ listViewRef } />
-					<ListViewContentPopover listViewRef={ listViewRef } />
-					{ ! isSectionBlock && <StyleInspectorSlots /> }
-				</>
-			) }
-			{ ! isEditingStyleState && <InspectorControlsLastItem.Slot /> }
-			<SkipToSelectedBlock key="back" />
-		</div>
+		</>
 	);
 };
 

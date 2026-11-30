@@ -38,6 +38,8 @@ import {
 	shouldRenderBlockListView,
 	getStyleOverrides,
 	canHostEditableRoot,
+	getInspectedElement,
+	getInspectedElementScrollTop,
 } from '../private-selectors';
 import { getBlockEditingMode } from '../selectors';
 import { deviceTypeKey } from '../private-keys';
@@ -2854,6 +2856,40 @@ describe( 'private selectors', () => {
 			after.forEach( ( dependant, index ) => {
 				expect( dependant ).toBe( before[ index ] );
 			} );
+		} );
+	} );
+
+	describe( 'getInspectedElement', () => {
+		it( 'returns the inspected element for the matching block', () => {
+			const state = partial< State >( {
+				inspectedElement: {
+					clientId: 'client-1',
+					element: 'link',
+					scrollTop: 80,
+				},
+			} );
+
+			expect( getInspectedElement( state, 'client-1' ) ).toBe( 'link' );
+			expect( getInspectedElement( state, 'client-2' ) ).toBeNull();
+		} );
+	} );
+
+	describe( 'getInspectedElementScrollTop', () => {
+		it( 'returns the saved scrollTop for the matching block', () => {
+			const state = partial< State >( {
+				inspectedElement: {
+					clientId: 'client-1',
+					element: 'link',
+					scrollTop: 80,
+				},
+			} );
+
+			expect( getInspectedElementScrollTop( state, 'client-1' ) ).toBe(
+				80
+			);
+			expect(
+				getInspectedElementScrollTop( state, 'client-2' )
+			).toBeUndefined();
 		} );
 	} );
 } );

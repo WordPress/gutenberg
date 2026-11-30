@@ -1178,12 +1178,19 @@ export default {
 // any other elements that have been included under a single element type
 // e.g. heading and h1-h6.
 const elementTypes = [
-	{ elementType: 'button' },
-	{ elementType: 'link', pseudo: [ ':hover' ] },
+	{
+		elementType: 'button',
+		pseudo: [ ':hover', ':focus', ':focus-visible', ':active' ],
+	},
+	{
+		elementType: 'link',
+		pseudo: [ ':hover', ':focus', ':focus-visible', ':active' ],
+	},
 	{
 		elementType: 'heading',
 		elements: [ 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ],
 	},
+	{ elementType: 'caption' },
 ];
 
 // Used for generating the instance ID

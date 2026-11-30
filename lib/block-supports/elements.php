@@ -19,6 +19,30 @@ function gutenberg_render_elements_support( $block_content ) {
 }
 
 /**
+ * Helper to determine if an element's style array has non empty definitions.
+ *
+ * @param mixed $styles Style array or value to test.
+ * @return bool True if styles contain actual values.
+ */
+function gutenberg_has_element_styles( $styles ) {
+	if ( ! is_array( $styles ) ) {
+		return null !== $styles && '' !== $styles && false !== $styles;
+	}
+
+	foreach ( $styles as $value ) {
+		if ( is_array( $value ) ) {
+			if ( gutenberg_has_element_styles( $value ) ) {
+				return true;
+			}
+		} elseif ( null !== $value && '' !== $value && false !== $value ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
  * Determines whether an elements class name should be added to the block.
  *
  * @param array $block   Block object.
@@ -27,63 +51,41 @@ function gutenberg_render_elements_support( $block_content ) {
  * @return boolean Whether the block needs an elements class name.
  */
 function gutenberg_should_add_elements_class_name( $block, $options ) {
-	if ( ! isset( $block['attrs']['style']['elements'] ) ) {
+	if ( ! isset( $block['attrs']['style']['elements'] ) || ! is_array( $block['attrs']['style']['elements'] ) ) {
 		return false;
 	}
 
-	$element_color_properties = array(
+	$elements_style_attributes = $block['attrs']['style']['elements'];
+
+	$element_groups = array(
 		'button'  => array(
-			'skip'  => $options['button']['skip'] ?? false,
-			'paths' => array(
-				array( 'button', 'color', 'text' ),
-				array( 'button', 'color', 'background' ),
-				array( 'button', 'color', 'gradient' ),
-			),
+			'skip'     => $options['button']['skip'] ?? false,
+			'elements' => array( 'button' ),
 		),
 		'link'    => array(
-			'skip'  => $options['link']['skip'] ?? false,
-			'paths' => array(
-				array( 'link', 'color', 'text' ),
-				array( 'link', ':hover', 'color', 'text' ),
-			),
+			'skip'     => $options['link']['skip'] ?? false,
+			'elements' => array( 'link' ),
 		),
 		'heading' => array(
-			'skip'  => $options['heading']['skip'] ?? false,
-			'paths' => array(
-				array( 'heading', 'color', 'text' ),
-				array( 'heading', 'color', 'background' ),
-				array( 'heading', 'color', 'gradient' ),
-				array( 'h1', 'color', 'text' ),
-				array( 'h1', 'color', 'background' ),
-				array( 'h1', 'color', 'gradient' ),
-				array( 'h2', 'color', 'text' ),
-				array( 'h2', 'color', 'background' ),
-				array( 'h2', 'color', 'gradient' ),
-				array( 'h3', 'color', 'text' ),
-				array( 'h3', 'color', 'background' ),
-				array( 'h3', 'color', 'gradient' ),
-				array( 'h4', 'color', 'text' ),
-				array( 'h4', 'color', 'background' ),
-				array( 'h4', 'color', 'gradient' ),
-				array( 'h5', 'color', 'text' ),
-				array( 'h5', 'color', 'background' ),
-				array( 'h5', 'color', 'gradient' ),
-				array( 'h6', 'color', 'text' ),
-				array( 'h6', 'color', 'background' ),
-				array( 'h6', 'color', 'gradient' ),
-			),
+			'skip'     => $options['heading']['skip'] ?? false,
+			'elements' => array( 'heading', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ),
+		),
+		'caption' => array(
+			'skip'     => $options['caption']['skip'] ?? false,
+			'elements' => array( 'caption' ),
 		),
 	);
 
-	$elements_style_attributes = $block['attrs']['style']['elements'];
-
-	foreach ( $element_color_properties as $element_config ) {
-		if ( $element_config['skip'] ) {
+	foreach ( $element_groups as $group ) {
+		if ( $group['skip'] ) {
 			continue;
 		}
 
-		foreach ( $element_config['paths'] as $path ) {
-			if ( null !== _wp_array_get( $elements_style_attributes, $path, null ) ) {
+		foreach ( $group['elements'] as $element_name ) {
+			if (
+				isset( $elements_style_attributes[ $element_name ] ) &&
+				gutenberg_has_element_styles( $elements_style_attributes[ $element_name ] )
+			) {
 				return true;
 			}
 		}
@@ -134,9 +136,11 @@ function gutenberg_render_elements_support_styles( $parsed_block ) {
 	$skip_link_color_serialization         = wp_should_skip_block_supports_serialization( $block_type, 'color', 'link' );
 	$skip_heading_color_serialization      = wp_should_skip_block_supports_serialization( $block_type, 'color', 'heading' );
 	$skip_button_color_serialization       = wp_should_skip_block_supports_serialization( $block_type, 'color', 'button' );
+	$skip_caption_color_serialization      = wp_should_skip_block_supports_serialization( $block_type, 'color', 'caption' );
 	$skips_all_element_color_serialization = $skip_link_color_serialization &&
 		$skip_heading_color_serialization &&
-		$skip_button_color_serialization;
+		$skip_button_color_serialization &&
+		$skip_caption_color_serialization;
 
 	if ( $skips_all_element_color_serialization ) {
 		return $parsed_block;
@@ -146,6 +150,7 @@ function gutenberg_render_elements_support_styles( $parsed_block ) {
 		'button'  => array( 'skip' => $skip_button_color_serialization ),
 		'link'    => array( 'skip' => $skip_link_color_serialization ),
 		'heading' => array( 'skip' => $skip_heading_color_serialization ),
+		'caption' => array( 'skip' => $skip_caption_color_serialization ),
 	);
 
 	if ( ! gutenberg_should_add_elements_class_name( $parsed_block, $options ) ) {
@@ -161,19 +166,34 @@ function gutenberg_render_elements_support_styles( $parsed_block ) {
 	// Generate element styles based on selector and store in style engine for enqueuing.
 	$element_types = array(
 		'button'  => array(
-			'selector' => ".$class_name .wp-element-button, .$class_name .wp-block-button__link",
-			'skip'     => $skip_button_color_serialization,
+			'selector'         => ".$class_name .wp-element-button, .$class_name .wp-block-button__link",
+			'pseudo_selectors' => array(
+				':hover'         => ".$class_name .wp-element-button:hover, .$class_name .wp-block-button__link:hover",
+				':focus'         => ".$class_name .wp-element-button:focus, .$class_name .wp-block-button__link:focus",
+				':focus-visible' => ".$class_name .wp-element-button:focus-visible, .$class_name .wp-block-button__link:focus-visible",
+				':active'        => ".$class_name .wp-element-button:active, .$class_name .wp-block-button__link:active",
+			),
+			'skip'             => $skip_button_color_serialization,
 		),
 		'link'    => array(
 			// :where(:not) matches theme.json selector.
-			'selector'       => ".$class_name a:where(:not(.wp-element-button))",
-			'hover_selector' => ".$class_name a:where(:not(.wp-element-button)):hover",
-			'skip'           => $skip_link_color_serialization,
+			'selector'         => ".$class_name a:where(:not(.wp-element-button))",
+			'pseudo_selectors' => array(
+				':hover'         => ".$class_name a:where(:not(.wp-element-button)):hover",
+				':focus'         => ".$class_name a:where(:not(.wp-element-button)):focus",
+				':focus-visible' => ".$class_name a:where(:not(.wp-element-button)):focus-visible",
+				':active'        => ".$class_name a:where(:not(.wp-element-button)):active",
+			),
+			'skip'             => $skip_link_color_serialization,
 		),
 		'heading' => array(
 			'selector' => ".$class_name h1, .$class_name h2, .$class_name h3, .$class_name h4, .$class_name h5, .$class_name h6",
 			'skip'     => $skip_heading_color_serialization,
 			'elements' => array( 'h1', 'h2', 'h3', 'h4', 'h5', 'h6' ),
+		),
+		'caption' => array(
+			'selector' => ".$class_name figcaption, .$class_name .wp-element-caption",
+			'skip'     => $skip_caption_color_serialization,
 		),
 	);
 
@@ -194,14 +214,18 @@ function gutenberg_render_elements_support_styles( $parsed_block ) {
 				)
 			);
 
-			if ( isset( $element_style_object[':hover'], $element_config['hover_selector'] ) ) {
-				gutenberg_style_engine_get_styles(
-					$element_style_object[':hover'],
-					array(
-						'selector' => $element_config['hover_selector'],
-						'context'  => 'block-supports',
-					)
-				);
+			if ( isset( $element_config['pseudo_selectors'] ) ) {
+				foreach ( $element_config['pseudo_selectors'] as $pseudo_state => $pseudo_selector ) {
+					if ( isset( $element_style_object[ $pseudo_state ] ) ) {
+						gutenberg_style_engine_get_styles(
+							$element_style_object[ $pseudo_state ],
+							array(
+								'selector' => $pseudo_selector,
+								'context'  => 'block-supports',
+							)
+						);
+					}
+				}
 			}
 		}
 
