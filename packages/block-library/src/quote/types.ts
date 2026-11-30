@@ -10,11 +10,6 @@ export interface QuoteAttributes extends StyledBlockAttributes {
 	 * Citation text for the quote.
 	 */
 	citation?: string;
-
-	/**
-	 * Text alignment.
-	 */
-	textAlign?: string;
 }
 
 export interface DeprecatedQuoteAttributes {

@@ -12,7 +12,8 @@ export const migrateToQuoteV2 = (
 	return [
 		{
 			...restAttributes,
-		} as DeprecatedQuoteAttributes,
+		},
+		// @ts-expect-error Bug: returns a block, not an array, when `value` is empty.
 		value
 			? (
 					parseWithAttributeSchema( value, {
@@ -29,11 +30,15 @@ export const migrateToQuoteV2 = (
 				 ).map( ( { content } ) =>
 					createBlock( 'core/paragraph', { content } )
 				)
-			: [ createBlock( 'core/paragraph' ) ],
+			: createBlock( 'core/paragraph' ),
 	];
 };
 
-const TEXT_ALIGN_OPTIONS = [ 'left', 'right', 'center' ];
+const TEXT_ALIGN_OPTIONS: Array< string | undefined > = [
+	'left',
+	'right',
+	'center',
+];
 
 // Migrate existing text alignment settings to the renamed attribute.
 const migrateTextAlign = (
@@ -43,7 +48,7 @@ const migrateTextAlign = (
 	const { align, ...rest } = attributes;
 	// Check if there are valid alignments stored in the old attribute
 	// and assign them to the new attribute name.
-	const migratedAttributes = TEXT_ALIGN_OPTIONS.includes( align! )
+	const migratedAttributes = TEXT_ALIGN_OPTIONS.includes( align )
 		? { ...rest, textAlign: align }
 		: attributes;
 

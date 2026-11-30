@@ -47,7 +47,8 @@ export default function HTMLEditModal( {
 		const settings = select( blockEditorStore ).getSettings();
 		return {
 			canUserUseUnfilteredHTML:
-				settings.__experimentalCanUserUseUnfilteredHTML as boolean,
+				settings.__experimentalCanUserUseUnfilteredHTML as
+					boolean | undefined,
 		};
 	}, [] );
 
