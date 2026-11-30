@@ -91,13 +91,18 @@
 			outline-offset: var(--wpds-border-width-sm);
 		}
 		.dataviews-view-grid__media:focus {
-			@include outset-ring__focus();
-			// Inside the preview, past the selection ring, so that the ring stays
-			// distinct from it and the scroll container doesn't clip it.
-			outline-offset: calc(-1 * (var(--wpds-border-width-sm) + var(--wpds-border-width-focus)));
+			// The overlay below draws the focus ring, above the preview's content.
+			outline: none;
 			// Defend against the focus ring from WordPress common.css on `a:focus`,
 			// for links rendered by `renderItemLink`.
 			box-shadow: none;
+
+			&::after {
+				@include outset-ring__focus();
+				// Inside the preview, past the selection ring, so that the ring stays
+				// distinct from it and the scroll container doesn't clip it.
+				outline-offset: calc(-1 * (var(--wpds-border-width-sm) + var(--wpds-border-width-focus)));
+			}
 		}
 	}
 

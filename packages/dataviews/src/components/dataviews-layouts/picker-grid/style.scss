@@ -2,6 +2,12 @@
 @use "../utils/grid-items.scss" as *;
 
 .dataviews-view-picker-grid {
+	// Room above the first row for the focus ring of its cards, which the
+	// scroll container would clip otherwise. Grouped grids start with a header.
+	&.dataviews-view-grid-items {
+		padding-block-start: calc(2 * var(--wpds-border-width-focus));
+	}
+
 	// When grouped, the density class is on the parent Composite,
 	// and the gap is on child .dataviews-view-grid-items elements.
 	&.has-compact-density .dataviews-view-grid-items {
@@ -55,16 +61,8 @@
 			outline: none;
 		}
 
-		[data-active-item="true"]::after {
-			content: "";
-			position: absolute;
-			inset: 0;
-			border-radius: var(--wpds-border-radius-md);
-			pointer-events: none;
+		[data-active-item="true"] {
 			@include outset-ring__focus();
-			// Inside the card, past the selection ring of the preview, so that the
-			// ring stays distinct from it and the scroll container doesn't clip it.
-			outline-offset: calc(-1 * (var(--wpds-border-width-sm) + var(--wpds-border-width-focus)));
 		}
 	}
 
