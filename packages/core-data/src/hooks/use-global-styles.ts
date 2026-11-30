@@ -9,8 +9,6 @@ import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { store as coreStore } from '../';
 import { unlock } from '../lock-unlock';
 
-const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
-
 /**
  * Hook to fetch and manage user global styles config
  */
@@ -142,6 +140,9 @@ function useGlobalStylesUserConfig() {
 				_links: record?._links ?? {},
 			};
 
+			// Unlocked here rather than when core data loads, so that importing
+			// core data doesn't read the block editor's private APIs.
+			const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 			const updatedConfig =
 				typeof callbackOrObject === 'function'
 					? callbackOrObject( currentConfig )
