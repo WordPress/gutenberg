@@ -63,9 +63,16 @@ describe( 'block quick action visibility command', () => {
 		);
 		renderHook( () => useBlockCommands(), { wrapper } );
 
-		const loader = vi
-			.mocked( useCommandLoader )
-			.mock.calls.map( ( [ config ] ) => config )
+		const calls = vi.mocked( useCommandLoader ).mock.calls as [
+			{
+				name: string;
+				hook: ( options: {
+					search: string;
+				} ) => { commands?: { name: string }[] } | undefined;
+			},
+		][];
+		const loader = calls
+			.map( ( [ config ] ) => config )
 			.find(
 				( config ) =>
 					config.name === 'core/block-editor/blockQuickActions'

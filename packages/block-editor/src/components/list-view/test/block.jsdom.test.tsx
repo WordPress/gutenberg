@@ -1,12 +1,4 @@
-import {
-	afterAll,
-	beforeAll,
-	beforeEach,
-	describe,
-	expect,
-	it,
-	vi,
-} from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import { createRegistry, RegistryProvider } from '@wordpress/data';
 import {
@@ -22,6 +14,8 @@ import { isAppleOS } from '@wordpress/keycodes';
 import { store } from '../../../store';
 import { unlock } from '../../../lock-unlock';
 import { PrivateListView } from '../';
+
+globalThis.wpVitest.mockResizeObserver();
 
 const BLOCK_NAME = 'test/visibility-shortcut';
 const VISIBILITY_SHORTCUT = 'core/block-editor/toggle-block-visibility';
@@ -48,13 +42,6 @@ describe( 'List View visibility shortcut', () => {
 	afterAll( () => unregisterBlockType( BLOCK_NAME ) );
 
 	beforeEach( () => {
-		vi.stubGlobal(
-			'ResizeObserver',
-			class {
-				observe() {}
-				disconnect() {}
-			}
-		);
 		registry = createRegistry();
 		for ( const descriptor of [
 			store,
