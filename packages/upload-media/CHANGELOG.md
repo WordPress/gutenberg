@@ -5,6 +5,8 @@
 ### Bug Fixes
 
 -   Skip uploading a generated sub-size that is larger than the site's upload limit, instead of sending a request the server rejects ([#86496](https://github.com/WordPress/gutenberg/pull/86496)).
+-   Keep an image whose sub-sizes a multisite storage limit rejected, instead of deleting it, and list uploads that are missing sub-sizes so the editor can warn about them ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
+
 ### Internal
 
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).

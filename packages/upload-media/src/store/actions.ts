@@ -308,17 +308,23 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 				}
 
 				/*
-				 * A limit rejected the sub-sizes: the site's storage limit,
-				 * or its upload limit for a sub-size larger than the
+				 * A limit rejected the sub-sizes: its upload limit for a sub-size larger than the
 				 * original. The original fit and is already stored, so the
 				 * attachment is kept even when no sub-size made it, as it is
 				 * when the server generates the sub-sizes itself.
 				 */
 				const isLimitFailure =
-					isStorageLimitError( error ) ||
-					isStorageLimitError( parentItem.subSizeError ) ||
 					isSizeAboveLimitError( error ) ||
 					isSizeAboveLimitError( parentItem.subSizeError );
+        /*
+				 * The site's storage limit rejected the sub-sizes. The
+				 * original fit and is already stored, so the attachment is
+				 * kept even when no sub-size made it, as it is when the
+				 * server generates the sub-sizes itself.
+				 */
+				const isOutOfStorage =
+					isStorageLimitError( error ) ||
+					isStorageLimitError( parentItem.subSizeError );
 
 				if ( select.hasPendingItemsByParentId( parentId ) ) {
 					// Other children remain — just notify the parent so
@@ -332,7 +338,8 @@ export function cancelItem( id: QueueItemId, error: Error, silent = false ) {
 				} else if (
 					( parentItem.subSizes && parentItem.subSizes.length > 0 ) ||
 					isOptionalCompanion ||
-					isLimitFailure
+					isLimitFailure ||
+					isOutOfStorage
 				) {
 					/*
 					 * Partial success: at least one child sideload succeeded
