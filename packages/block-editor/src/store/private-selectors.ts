@@ -54,7 +54,7 @@ const { getViewportBreakpoints } = unlock( globalStylesEnginePrivateApis );
 export { getBlockSettings } from './get-block-settings';
 
 /**
- * Checks that every target permits visibility edits, including mixed-parent selections.
+ * Checks that every block permits visibility edits.
  *
  * @param state     Editor state.
  * @param clientIds Blocks whose visibility would change.
