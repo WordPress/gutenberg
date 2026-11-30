@@ -446,17 +446,20 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// Roughly the search field, the filters, two rows of cards and the pager.
-// Above this the panel fills the tab and the results scroll internally;
-// below it the panel keeps this height and the tab panel scrolls instead,
-// rather than everything collapsing.
+// Roughly the search field, the filters, one card and the pager. Above this
+// the panel fills the tab and the results scroll internally; below it the
+// panel keeps this height and the tab panel scrolls instead, rather than
+// everything collapsing.
 $media-panel-min-height: 320px;
 $media-grid-loading-min-height: 500px;
 
 .block-editor-inserter__media-panel {
 	display: flex;
 	flex-direction: column;
-	flex: 1 0 auto;
+	// A page of media or patterns, in a single column, is taller than the
+	// sidebar. The panel takes the height of the tab and the results scroll
+	// inside it, so the search, the filters and the footer stay in place.
+	flex: 1 1 0;
 	min-height: $media-panel-min-height;
 
 	// The panel body is a DataViews grid composed from its sub-components.
@@ -503,9 +506,8 @@ $media-grid-loading-min-height: 500px;
 		padding: 0 $grid-unit-20;
 	}
 
-	// Where the placeholder replaces a loaded grid, it reserves roughly a full
-	// page of height so the panel doesn't collapse and grow back. Sized for
-	// the sidebar, where a page is four rows of two square tiles.
+	// Where the placeholder replaces a loaded grid, it reserves height so the
+	// results don't collapse and grow back.
 	.block-editor-inserter__media-grid__loading {
 		display: flex;
 		align-items: center;
@@ -599,11 +601,6 @@ $media-grid-loading-min-height: 500px;
 // The Patterns tab shares the panel styles of the Media tab above, so the two
 // tabs browse alike. What follows is only what differs for patterns.
 .block-editor-inserter__patterns-panel {
-	// A page of patterns is taller than the sidebar, unlike a page of media.
-	// The panel takes the height of the tab and the patterns scroll inside
-	// it, so the search, the filters and the footer stay in place.
-	flex: 1 1 0;
-
 	// Pattern previews keep their own height: boxing them into one shape, as
 	// the grid does for media, would crop or shrink what they show.
 	.dataviews-view-grid .dataviews-view-grid__media {

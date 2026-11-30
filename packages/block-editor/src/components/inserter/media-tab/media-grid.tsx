@@ -77,10 +77,11 @@ type MediaGridProps = {
 	footer?: ReactNode;
 };
 
-// A 120px minimum gives two columns at the inserter's width (the grid derives
-// its column count from the container width and this size).
+// Wider than half the sidebar, so the grid has a single column, as in the
+// Patterns tab (the grid derives its column count from the container width
+// and this size).
 const GRID_LAYOUT = {
-	previewSize: 120,
+	previewSize: 230,
 	density: 'compact',
 	mediaFit: 'contain',
 } as const;
