@@ -68,9 +68,16 @@
 
 		.dataviews-view-grid__title-field {
 			min-height: var(--wpds-dimension-size-sm); // TODO: Preserve layout when there is no ellipsis button
+			min-width: 0;
 			overflow: hidden;
 			align-content: center;
 			text-align: start;
+
+			// Show the focus ring of a link in the field, drawn outside the link,
+			// which truncates its own text.
+			&:has(a:focus) {
+				overflow: visible;
+			}
 
 			&--clickable {
 				width: fit-content;
@@ -294,6 +301,7 @@
 }
 
 .dataviews-view-grid__bulk-actions-header ~ * :focus {
-	// Keep focused cards and their controls below the sticky bulk toolbar.
-	scroll-margin-top: 52px;
+	// Keep focused cards and their controls, focus rings included, below the
+	// sticky bulk toolbar.
+	scroll-margin-top: calc(52px + 2 * var(--wpds-border-width-focus));
 }
