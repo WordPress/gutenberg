@@ -1,0 +1,60 @@
+import type { __experimentalUseBorderProps as useBorderProps } from '@wordpress/block-editor';
+
+export type TableSectionName = 'head' | 'body' | 'foot';
+
+export type TableCellTag = 'td' | 'th';
+
+export type TableCell = {
+	content: string;
+	tag: TableCellTag;
+	scope?: string;
+	align?: string;
+	colspan?: string;
+	rowspan?: string;
+	testAttr?: string;
+};
+
+export type TableRow = {
+	cells: TableCell[];
+};
+
+export type TableState = {
+	head?: TableRow[];
+	body?: TableRow[];
+	foot?: TableRow[];
+};
+
+export type TableAttributes = {
+	hasFixedLayout: boolean;
+	caption?: string;
+	head: TableRow[];
+	body: TableRow[];
+	foot: TableRow[];
+	style?: Parameters< typeof useBorderProps >[ 0 ][ 'style' ];
+};
+
+export type DeprecatedTableAttributes = Partial< TableAttributes > & {
+	backgroundColor?: string;
+};
+
+export type TableCellLocation = {
+	sectionName: TableSectionName;
+	rowIndex: number;
+	columnIndex: number;
+	type?: 'cell';
+};
+
+export type TableSelection =
+	| {
+			type: 'cell';
+			sectionName: TableSectionName;
+			rowIndex: number;
+			columnIndex: number;
+	  }
+	| {
+			type: 'column';
+			columnIndex: number;
+			colspan?: number;
+			sectionName?: TableSectionName;
+			rowIndex?: number;
+	  };

@@ -1,15 +1,43 @@
+import type {
+	TableCell,
+	TableCellLocation,
+	TableRow,
+	TableSectionName,
+	TableSelection,
+	TableState,
+} from './types';
+
+interface CellPosition {
+	columnIndex: number;
+	colspan: number;
+	rowspan: number;
+}
+
+interface CellCoverage {
+	rowIndex: number;
+	cellIndex: number;
+	start: number;
+	end: number;
+}
+
 const INHERITED_COLUMN_ATTRIBUTES = [ 'align' ];
 
 /**
  * Creates a table state.
  *
- * @param {Object} options
- * @param {number} options.rowCount    Row count for the table to create.
- * @param {number} options.columnCount Column count for the table to create.
+ * @param options
+ * @param options.rowCount    Row count for the table to create.
+ * @param options.columnCount Column count for the table to create.
  *
- * @return {Object} New table state.
+ * @return New table state.
  */
-export function createTable( { rowCount, columnCount } ) {
+export function createTable( {
+	rowCount,
+	columnCount,
+}: {
+	rowCount: number;
+	columnCount: number;
+} ): TableState {
 	return {
 		body: Array.from( { length: rowCount } ).map( () => ( {
 			cells: Array.from( { length: columnCount } ).map( () => ( {
@@ -23,32 +51,37 @@ export function createTable( { rowCount, columnCount } ) {
 /**
  * Returns the first row in the table.
  *
- * @param {Object} state Current table state.
+ * @param state Current table state.
  *
- * @return {Object | undefined} The first table row.
+ * @return The first table row.
  */
-export function getFirstRow( state ) {
+export function getFirstRow( state: TableState ): TableRow | undefined {
 	if ( ! isEmptyTableSection( state.head ) ) {
-		return state.head[ 0 ];
+		return state.head![ 0 ];
 	}
 	if ( ! isEmptyTableSection( state.body ) ) {
-		return state.body[ 0 ];
+		return state.body![ 0 ];
 	}
 	if ( ! isEmptyTableSection( state.foot ) ) {
-		return state.foot[ 0 ];
+		return state.foot![ 0 ];
 	}
+	return undefined;
 }
 
 /**
  * Gets an attribute for a cell.
  *
- * @param {Object} state         Current table state.
- * @param {Object} cellLocation  The location of the cell
- * @param {string} attributeName The name of the attribute to get the value of.
+ * @param state         Current table state.
+ * @param cellLocation  The location of the cell
+ * @param attributeName The name of the attribute to get the value of.
  *
- * @return {*} The attribute value.
+ * @return The attribute value.
  */
-export function getCellAttribute( state, cellLocation, attributeName ) {
+export function getCellAttribute(
+	state: TableState,
+	cellLocation: TableCellLocation,
+	attributeName: keyof TableCell
+): string | undefined {
 	const { sectionName, rowIndex, columnIndex } = cellLocation;
 	return state[ sectionName ]?.[ rowIndex ]?.cells?.[ columnIndex ]?.[
 		attributeName
@@ -58,13 +91,17 @@ export function getCellAttribute( state, cellLocation, attributeName ) {
 /**
  * Returns updated cell attributes after applying the `updateCell` function to the selection.
  *
- * @param {Object}   state      The block attributes.
- * @param {Object}   selection  The selection of cells to update.
- * @param {Function} updateCell A function to update the selected cell attributes.
+ * @param state      The block attributes.
+ * @param selection  The selection of cells to update.
+ * @param updateCell A function to update the selected cell attributes.
  *
- * @return {Object} New table state including the updated cells.
+ * @return New table state including the updated cells.
  */
-export function updateSelectedCell( state, selection, updateCell ) {
+export function updateSelectedCell(
+	state: TableState,
+	selection: TableSelection | undefined,
+	updateCell: ( cell: TableCell ) => TableCell
+): TableState {
 	if ( ! selection ) {
 		return state;
 	}
@@ -73,15 +110,15 @@ export function updateSelectedCell( state, selection, updateCell ) {
 		Object.entries( state ).filter( ( [ key ] ) =>
 			[ 'head', 'body', 'foot' ].includes( key )
 		)
-	);
+	) as Record< TableSectionName, TableRow[] | undefined >;
 	const { sectionName: selectionSectionName, rowIndex: selectionRowIndex } =
 		selection;
 
 	return Object.fromEntries(
 		Object.entries( tableSections ).map( ( [ sectionName, section ] ) => {
 			if (
-				selectionSectionName &&
-				selectionSectionName !== sectionName
+				! section ||
+				( selectionSectionName && selectionSectionName !== sectionName )
 			) {
 				return [ sectionName, section ];
 			}
@@ -103,8 +140,9 @@ export function updateSelectedCell( state, selection, updateCell ) {
 					return {
 						cells: row.cells.map(
 							( cellAttributes, columnIndex ) => {
-								const cellLocation = {
-									sectionName,
+								const cellLocation: TableCellLocation = {
+									sectionName:
+										sectionName as TableSectionName,
 									columnIndex,
 									rowIndex,
 								};
@@ -114,7 +152,10 @@ export function updateSelectedCell( state, selection, updateCell ) {
 											positions[ rowIndex ][
 												columnIndex
 											],
-											selection
+											selection as Extract<
+												TableSelection,
+												{ type: 'column' }
+											>
 										)
 									: isCellSelected( cellLocation, selection );
 
@@ -135,15 +176,18 @@ export function updateSelectedCell( state, selection, updateCell ) {
 /**
  * Returns whether a cell covers any of the logical columns in a column selection.
  *
- * @param {Object} position             The logical position of the cell.
- * @param {number} position.columnIndex The logical column where the cell starts.
- * @param {number} position.colspan     The number of columns the cell covers.
- * @param {Object} selection            A column selection, with the logical
- *                                      `columnIndex` and optional `colspan`.
+ * @param position             The logical position of the cell.
+ * @param position.columnIndex The logical column where the cell starts.
+ * @param position.colspan     The number of columns the cell covers.
+ * @param selection            A column selection, with the logical
+ *                             `columnIndex` and optional `colspan`.
  *
- * @return {boolean} True if the cell is in the selection, false otherwise.
+ * @return True if the cell is in the selection, false otherwise.
  */
-function isCellInColumnSelection( { columnIndex, colspan }, selection ) {
+function isCellInColumnSelection(
+	{ columnIndex, colspan }: { columnIndex: number; colspan: number },
+	selection: Extract< TableSelection, { type: 'column' } >
+): boolean {
 	const start = selection.columnIndex;
 	const end = start + ( selection.colspan ?? 1 );
 
@@ -153,12 +197,15 @@ function isCellInColumnSelection( { columnIndex, colspan }, selection ) {
 /**
  * Returns whether the cell at `cellLocation` is included in the selection `selection`.
  *
- * @param {Object} cellLocation An object containing cell location properties.
- * @param {Object} selection    An object containing selection properties.
+ * @param cellLocation An object containing cell location properties.
+ * @param selection    An object containing selection properties.
  *
- * @return {boolean} True if the cell is selected, false otherwise.
+ * @return True if the cell is selected, false otherwise.
  */
-export function isCellSelected( cellLocation, selection ) {
+export function isCellSelected(
+	cellLocation?: TableCellLocation,
+	selection?: TableSelection
+): boolean {
 	if ( ! cellLocation || ! selection ) {
 		return false;
 	}
@@ -183,24 +230,24 @@ export function isCellSelected( cellLocation, selection ) {
  * Parses a `colspan` or `rowspan` value, falling back to 1 when it's missing
  * or invalid.
  *
- * @param {string|number|undefined} value The span value.
+ * @param value The span value.
  *
- * @return {number} The span as a positive integer.
+ * @return The span as a positive integer.
  */
-function getSpan( value ) {
-	return Math.max( parseInt( value, 10 ) || 1, 1 );
+function getSpan( value: string | number | undefined ): number {
+	return Math.max( parseInt( String( value ), 10 ) || 1, 1 );
 }
 
 /**
  * Returns a copy of the cell with the given rowspan, omitting the attribute
  * when the cell no longer spans multiple rows.
  *
- * @param {Object} cell    The cell attributes.
- * @param {number} rowspan The new rowspan.
+ * @param cell    The cell attributes.
+ * @param rowspan The new rowspan.
  *
- * @return {Object} The updated cell attributes.
+ * @return The updated cell attributes.
  */
-function setCellRowspan( cell, rowspan ) {
+function setCellRowspan( cell: TableCell, rowspan: number ): TableCell {
 	const newCell = { ...cell };
 	if ( rowspan > 1 ) {
 		newCell.rowspan = String( rowspan );
@@ -214,12 +261,12 @@ function setCellRowspan( cell, rowspan ) {
  * Returns a copy of the cell with the given colspan, omitting the attribute
  * when the cell no longer spans multiple columns.
  *
- * @param {Object} cell    The cell attributes.
- * @param {number} colspan The new colspan.
+ * @param cell    The cell attributes.
+ * @param colspan The new colspan.
  *
- * @return {Object} The updated cell attributes.
+ * @return The updated cell attributes.
  */
-function setCellColspan( cell, colspan ) {
+function setCellColspan( cell: TableCell, colspan: number ): TableCell {
 	const newCell = { ...cell };
 	if ( colspan > 1 ) {
 		newCell.colspan = String( colspan );
@@ -232,11 +279,11 @@ function setCellColspan( cell, colspan ) {
 /**
  * Calculates the effective column count in a row, accounting for colspan values.
  *
- * @param {Object} row The row object containing cells.
+ * @param row The row object containing cells.
  *
- * @return {number} The effective column count.
+ * @return The effective column count.
  */
-function getRowColumnCount( row ) {
+function getRowColumnCount( row?: TableRow ): number {
 	if ( ! row?.cells?.length ) {
 		return 0;
 	}
@@ -250,12 +297,15 @@ function getRowColumnCount( row ) {
 /**
  * Gets the cell that covers a specific logical column in a row.
  *
- * @param {Object} row         The row object containing cells.
- * @param {number} columnIndex The logical column index.
+ * @param row         The row object containing cells.
+ * @param columnIndex The logical column index.
  *
- * @return {Object} The cell that covers the specified column, or an empty object.
+ * @return The cell that covers the specified column, or an empty object.
  */
-function getCellAtColumnIndex( row, columnIndex ) {
+function getCellAtColumnIndex(
+	row: TableRow | undefined,
+	columnIndex: number
+): Partial< TableCell > {
 	if ( ! row?.cells?.length ) {
 		return {};
 	}
@@ -282,13 +332,13 @@ function getCellAtColumnIndex( row, columnIndex ) {
  * The rowspan is clamped to the end of the section, since a cell can't span
  * across sections.
  *
- * @param {Array} section The table section.
+ * @param section The table section.
  *
- * @return {Array} For each row, an array with the `columnIndex`, `colspan` and
- *                 `rowspan` of each of its cells.
+ * @return For each row, an array with the `columnIndex`, `colspan` and
+ *         `rowspan` of each of its cells.
  */
-function getSectionCellPositions( section ) {
-	const occupiedColumns = section.map( () => new Set() );
+function getSectionCellPositions( section: TableRow[] ): CellPosition[][] {
+	const occupiedColumns = section.map( () => new Set< number >() );
 
 	return section.map( ( row, rowIndex ) => {
 		let columnIndex = 0;
@@ -320,12 +370,15 @@ function getSectionCellPositions( section ) {
 /**
  * Returns the number of rows a cell covers, clamped to the end of its section.
  *
- * @param {Object} state        Current table state.
- * @param {Object} cellLocation The location of the cell.
+ * @param state        Current table state.
+ * @param cellLocation The location of the cell.
  *
- * @return {number} The cell's rowspan, or 1 when the cell doesn't exist.
+ * @return The cell's rowspan, or 1 when the cell doesn't exist.
  */
-export function getCellRowspan( state, cellLocation ) {
+export function getCellRowspan(
+	state: TableState,
+	cellLocation: TableCellLocation
+): number {
 	const { sectionName, rowIndex, columnIndex } = cellLocation;
 	const section = state[ sectionName ] ?? [];
 	const cell = section[ rowIndex ]?.cells?.[ columnIndex ];
@@ -341,14 +394,16 @@ export function getCellRowspan( state, cellLocation ) {
  * Lists, for every row of a table section, the cells that cover it: the row's
  * own cells and the cells spanning down into it from the rows above.
  *
- * @param {Array} positions Cell positions from `getSectionCellPositions`.
+ * @param positions Cell positions from `getSectionCellPositions`.
  *
- * @return {Array} For each row, an array with the `rowIndex` and `cellIndex`
- *                 of each covering cell, and the logical `start` and `end`
- *                 (exclusive) columns it covers.
+ * @return For each row, an array with the `rowIndex` and `cellIndex`
+ *         of each covering cell, and the logical `start` and `end`
+ *         (exclusive) columns it covers.
  */
-function getSectionCellCoverage( positions ) {
-	const coverage = positions.map( () => [] );
+function getSectionCellCoverage(
+	positions: CellPosition[][]
+): CellCoverage[][] {
+	const coverage: CellCoverage[][] = positions.map( () => [] );
 
 	positions.forEach( ( rowPositions, rowIndex ) => {
 		rowPositions.forEach(
@@ -372,12 +427,15 @@ function getSectionCellCoverage( positions ) {
  * Returns the logical columns covered by a cell, accounting for colspan and
  * rowspan in the table section.
  *
- * @param {Object} state        Current table state.
- * @param {Object} cellLocation The location of the cell.
+ * @param state        Current table state.
+ * @param cellLocation The location of the cell.
  *
- * @return {Object} The logical `columnIndex` where the cell starts, and its `colspan`.
+ * @return The logical `columnIndex` where the cell starts, and its `colspan`.
  */
-export function getCellColumnRange( state, cellLocation ) {
+export function getCellColumnRange(
+	state: TableState,
+	cellLocation: TableCellLocation
+): { columnIndex: number; colspan: number } {
 	const { sectionName, rowIndex, columnIndex } = cellLocation;
 	const positions = getSectionCellPositions( state[ sectionName ] ?? [] );
 	const position = positions[ rowIndex ]?.[ columnIndex ];
@@ -391,15 +449,26 @@ export function getCellColumnRange( state, cellLocation ) {
 /**
  * Inserts a row in the table state.
  *
- * @param {Object} state               Current table state.
- * @param {Object} options
- * @param {string} options.sectionName Section in which to insert the row.
- * @param {number} options.rowIndex    Row index at which to insert the row.
- * @param {number} options.columnCount Column count for the table to create.
+ * @param state               Current table state.
+ * @param options
+ * @param options.sectionName Section in which to insert the row.
+ * @param options.rowIndex    Row index at which to insert the row.
+ * @param options.columnCount Column count for the table to create.
  *
- * @return {Object} New table state.
+ * @return New table state.
  */
-export function insertRow( state, { sectionName, rowIndex, columnCount } ) {
+export function insertRow(
+	state: TableState,
+	{
+		sectionName,
+		rowIndex,
+		columnCount,
+	}: {
+		sectionName: TableSectionName;
+		rowIndex: number;
+		columnCount?: number;
+	}
+): TableState {
 	const firstRow = getFirstRow( state );
 	const cellCount =
 		columnCount === undefined ? getRowColumnCount( firstRow ) : columnCount;
@@ -409,12 +478,12 @@ export function insertRow( state, { sectionName, rowIndex, columnCount } ) {
 		return state;
 	}
 
-	const section = state[ sectionName ];
+	const section = state[ sectionName ]!;
 	const positions = getSectionCellPositions( section );
 
 	// Cells in the rows above that span across the insertion point grow by
 	// one row, and the new row skips the columns they cover.
-	const coveredColumns = new Set();
+	const coveredColumns = new Set< number >();
 	const rowsBefore = section.slice( 0, rowIndex ).map( ( row, index ) => ( {
 		...row,
 		cells: row.cells.map( ( cell, cellIndex ) => {
@@ -455,7 +524,7 @@ export function insertRow( state, { sectionName, rowIndex, columnCount } ) {
 							...inheritedAttributes,
 							content: '',
 							tag: sectionName === 'head' ? 'th' : 'td',
-						};
+						} as TableCell;
 					} )
 					.filter( ( _, index ) => ! coveredColumns.has( index ) ),
 			},
@@ -467,19 +536,25 @@ export function insertRow( state, { sectionName, rowIndex, columnCount } ) {
 /**
  * Deletes a row from the table state.
  *
- * @param {Object} state               Current table state.
- * @param {Object} options
- * @param {string} options.sectionName Section in which to delete the row.
- * @param {number} options.rowIndex    Row index to delete.
+ * @param state               Current table state.
+ * @param options
+ * @param options.sectionName Section in which to delete the row.
+ * @param options.rowIndex    Row index to delete.
  *
- * @return {Object} New table state.
+ * @return New table state.
  */
-export function deleteRow( state, { sectionName, rowIndex } ) {
+export function deleteRow(
+	state: TableState,
+	{
+		sectionName,
+		rowIndex,
+	}: { sectionName: TableSectionName; rowIndex: number }
+): TableState {
 	if ( ! state[ sectionName ] ) {
 		return state;
 	}
 
-	const section = state[ sectionName ];
+	const section = state[ sectionName ]!;
 	const positions = getSectionCellPositions( section );
 
 	// Cells that start in the deleted row and span down move to the next row.
@@ -526,30 +601,33 @@ export function deleteRow( state, { sectionName, rowIndex } ) {
 
 				return row;
 			} )
-			.filter( ( row, index ) => index !== rowIndex ),
+			.filter( ( _row, index ) => index !== rowIndex ),
 	};
 }
 
 /**
  * Inserts a column in the table state.
  *
- * @param {Object} state               Current table state.
- * @param {Object} options
- * @param {number} options.columnIndex Column index at which to insert the column.
+ * @param state               Current table state.
+ * @param options
+ * @param options.columnIndex Column index at which to insert the column.
  *
- * @return {Object} New table state.
+ * @return New table state.
  */
-export function insertColumn( state, { columnIndex } ) {
+export function insertColumn(
+	state: TableState,
+	{ columnIndex }: { columnIndex: number }
+): TableState {
 	const tableSections = Object.fromEntries(
 		Object.entries( state ).filter( ( [ key ] ) =>
 			[ 'head', 'body', 'foot' ].includes( key )
 		)
-	);
+	) as Record< TableSectionName, TableRow[] | undefined >;
 
 	return Object.fromEntries(
 		Object.entries( tableSections ).map( ( [ sectionName, section ] ) => {
 			// Bail early if the table section is empty.
-			if ( isEmptyTableSection( section ) ) {
+			if ( ! section || isEmptyTableSection( section ) ) {
 				return [ sectionName, section ];
 			}
 
@@ -626,23 +704,26 @@ export function insertColumn( state, { columnIndex } ) {
 /**
  * Deletes a column from the table state.
  *
- * @param {Object} state               Current table state.
- * @param {Object} options
- * @param {number} options.columnIndex Column index to delete.
+ * @param state               Current table state.
+ * @param options
+ * @param options.columnIndex Column index to delete.
  *
- * @return {Object} New table state.
+ * @return New table state.
  */
-export function deleteColumn( state, { columnIndex } ) {
+export function deleteColumn(
+	state: TableState,
+	{ columnIndex }: { columnIndex: number }
+): TableState {
 	const tableSections = Object.fromEntries(
 		Object.entries( state ).filter( ( [ key ] ) =>
 			[ 'head', 'body', 'foot' ].includes( key )
 		)
-	);
+	) as Record< TableSectionName, TableRow[] | undefined >;
 
 	return Object.fromEntries(
 		Object.entries( tableSections ).map( ( [ sectionName, section ] ) => {
 			// Bail early if the table section is empty.
-			if ( isEmptyTableSection( section ) ) {
+			if ( ! section || isEmptyTableSection( section ) ) {
 				return [ sectionName, section ];
 			}
 
@@ -678,8 +759,11 @@ export function deleteColumn( state, { columnIndex } ) {
 				if ( isEmptyRow( newSection[ rowIndex ] ) ) {
 					newSection = deleteRow(
 						{ [ sectionName ]: newSection },
-						{ sectionName, rowIndex }
-					)[ sectionName ];
+						{
+							sectionName: sectionName as TableSectionName,
+							rowIndex,
+						}
+					)[ sectionName as TableSectionName ]!;
 				}
 			}
 
@@ -691,12 +775,15 @@ export function deleteColumn( state, { columnIndex } ) {
 /**
  * Toggles the existence of a section.
  *
- * @param {Object} state       Current table state.
- * @param {string} sectionName Name of the section to toggle.
+ * @param state       Current table state.
+ * @param sectionName Name of the section to toggle.
  *
- * @return {Object} New table state.
+ * @return New table state.
  */
-export function toggleSection( state, sectionName ) {
+export function toggleSection(
+	state: TableState,
+	sectionName: TableSectionName
+): TableState {
 	// Section exists, replace it with an empty row to remove it.
 	if ( ! isEmptyTableSection( state[ sectionName ] ) ) {
 		return { [ sectionName ]: [] };
@@ -712,21 +799,21 @@ export function toggleSection( state, sectionName ) {
 /**
  * Determines whether a table section is empty.
  *
- * @param {Object} section Table section state.
+ * @param section Table section state.
  *
- * @return {boolean} True if the table section is empty, false otherwise.
+ * @return True if the table section is empty, false otherwise.
  */
-export function isEmptyTableSection( section ) {
+export function isEmptyTableSection( section?: TableRow[] ): boolean {
 	return ! section || ! section.length || section.every( isEmptyRow );
 }
 
 /**
  * Determines whether a table row is empty.
  *
- * @param {Object} row Table row state.
+ * @param row Table row state.
  *
- * @return {boolean} True if the table section is empty, false otherwise.
+ * @return True if the table section is empty, false otherwise.
  */
-export function isEmptyRow( row ) {
+export function isEmptyRow( row: TableRow ): boolean {
 	return ! ( row.cells && row.cells.length );
 }

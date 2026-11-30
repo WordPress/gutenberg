@@ -1,4 +1,20 @@
 import { useBlockProps } from '@wordpress/block-editor';
+import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
+import type {
+	DeprecatedTableOfContentsAttributes,
+	TableOfContentsAttributes,
+} from './types';
+
+interface DeprecatedHeading {
+	content: string;
+	level: number;
+	link: string | null;
+}
+
+interface DeprecatedNestedHeading {
+	heading: DeprecatedHeading;
+	children: DeprecatedNestedHeading[] | null;
+}
 
 const ENTRY_CLASS_NAME = 'wp-block-table-of-contents__entry';
 
@@ -21,7 +37,7 @@ const attributes = {
 		type: 'boolean',
 		default: true,
 	},
-};
+} satisfies Record< string, BlockAttribute >;
 
 const supports = {
 	anchor: true,
@@ -67,8 +83,10 @@ const supports = {
 	},
 };
 
-function linearToNestedHeadingList( headingList ) {
-	const nestedHeadingList = [];
+function linearToNestedHeadingList(
+	headingList: DeprecatedHeading[]
+): DeprecatedNestedHeading[] {
+	const nestedHeadingList: DeprecatedNestedHeading[] = [];
 
 	headingList.forEach( ( heading, key ) => {
 		if ( heading.content === '' ) {
@@ -103,7 +121,13 @@ function linearToNestedHeadingList( headingList ) {
 	return nestedHeadingList;
 }
 
-function TableOfContentsList( { nestedHeadingList, ordered = true } ) {
+function TableOfContentsList( {
+	nestedHeadingList,
+	ordered = true,
+}: {
+	nestedHeadingList: DeprecatedNestedHeading[];
+	ordered?: boolean;
+} ) {
 	return (
 		<>
 			{ nestedHeadingList.map( ( node, index ) => {
@@ -137,14 +161,21 @@ function TableOfContentsList( { nestedHeadingList, ordered = true } ) {
 	);
 }
 
-const hasOwn = ( object, key ) =>
+const hasOwn = ( object: object, key: string ) =>
 	Object.prototype.hasOwnProperty.call( object, key );
 
-const v1 = {
+const v1: BlockDeprecation<
+	TableOfContentsAttributes,
+	DeprecatedTableOfContentsAttributes
+> = {
 	attributes,
 	supports,
-	isEligible: ( blockAttributes, innerBlocks, { blockNode } = {} ) => {
-		return (
+	isEligible: (
+		blockAttributes,
+		_innerBlocks,
+		{ blockNode }: { blockNode?: Element } = {}
+	) => {
+		return Boolean(
 			hasOwn( blockAttributes, 'headings' ) ||
 			blockNode?.innerHTML?.includes( 'wp-block-table-of-contents' )
 		);

@@ -33,17 +33,19 @@ import { __, sprintf } from '@wordpress/i18n';
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { speak } from '@wordpress/a11y';
 import { Path, SVG } from '@wordpress/primitives';
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	PC_WIDTH_DEFAULT,
 	PX_WIDTH_DEFAULT,
 	MIN_WIDTH,
 	isPercentageUnit,
-} from './utils.js';
+} from './utils';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { SearchAttributes, SearchTagName } from './types';
 
 // Help text describing each wrapper element option. Kept local to the block
 // because the choices and their guidance are specific to the Search block.
-const TAG_NAME_MESSAGES = {
+const TAG_NAME_MESSAGES: Record< SearchTagName, string > = {
 	'': __(
 		'Lets the theme decide. Uses the <search> landmark element if the theme opts in, otherwise a <form>.'
 	),
@@ -55,7 +57,7 @@ const TAG_NAME_MESSAGES = {
 	),
 };
 
-const TAG_NAME_ITEMS = [
+const TAG_NAME_ITEMS: Array< { label: string; value: SearchTagName } > = [
 	{ label: __( 'Default' ), value: '' },
 	{ label: '<search>', value: 'search' },
 	{ label: '<form>', value: 'form' },
@@ -82,6 +84,8 @@ export default function SearchEdit( {
 	toggleSelection,
 	isSelected,
 	clientId,
+}: BlockEditProps< SearchAttributes > & {
+	toggleSelection?: ( isSelectionEnabled: boolean ) => void;
 } ) {
 	const {
 		label,
@@ -99,8 +103,15 @@ export default function SearchEdit( {
 
 	const wasJustInsertedIntoNavigationBlock = useSelect(
 		( select ) => {
-			const { getBlockParentsByBlockName, wasBlockJustInserted } =
-				select( blockEditorStore );
+			const { getBlockParentsByBlockName, wasBlockJustInserted } = select(
+				blockEditorStore
+			) as {
+				getBlockParentsByBlockName: (
+					id: string,
+					blockName: string
+				) => string[];
+				wasBlockJustInserted: ( id: string ) => boolean;
+			};
 			return (
 				!! getBlockParentsByBlockName( clientId, 'core/navigation' )
 					?.length && wasBlockJustInserted( clientId )
@@ -108,8 +119,11 @@ export default function SearchEdit( {
 		},
 		[ clientId ]
 	);
-	const { __unstableMarkNextChangeAsNotPersistent } =
-		useDispatch( blockEditorStore );
+	const { __unstableMarkNextChangeAsNotPersistent } = useDispatch(
+		blockEditorStore
+	) as {
+		__unstableMarkNextChangeAsNotPersistent: () => void;
+	};
 
 	useEffect( () => {
 		if ( wasJustInsertedIntoNavigationBlock ) {
@@ -143,6 +157,8 @@ export default function SearchEdit( {
 		};
 	}
 
+	const borderStyle = borderProps.style as React.CSSProperties | undefined;
+
 	const colorProps = useColorProps( attributes );
 	const backgroundProps = useBackgroundProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
@@ -154,10 +170,10 @@ export default function SearchEdit( {
 	);
 	const typographyProps = useTypographyProps( attributes, {
 		typography: {
-			fluid: fluidTypographySettings,
+			fluid: fluidTypographySettings as boolean | undefined,
 		},
 		layout: {
-			wideSize: layout?.wideSize,
+			wideSize: ( layout as { wideSize?: string } | undefined )?.wideSize,
 		},
 	} );
 	const unitControlInstanceId = useInstanceId( UnitControl );
@@ -167,8 +183,8 @@ export default function SearchEdit( {
 	const hasNoButton = 'no-button' === buttonPosition;
 	const hasOnlyButton = 'button-only' === buttonPosition;
 	const isSearchFieldHidden = hasOnlyButton && ! isSelected;
-	const searchFieldRef = useRef();
-	const buttonRef = useRef();
+	const searchFieldRef = useRef< HTMLInputElement >( null );
+	const buttonRef = useRef< HTMLButtonElement >( null );
 
 	const units = useCustomUnits( {
 		availableUnits: [ '%', 'px' ],
@@ -237,22 +253,20 @@ export default function SearchEdit( {
 			isButtonPositionInside ? undefined : borderProps.className,
 			typographyProps.className
 		);
-		const textFieldStyles = {
+		const textFieldStyles: React.CSSProperties = {
 			...( hasNoButton ? colorProps.style : {} ),
 			...( hasNoButton ? backgroundProps.style : {} ),
 			...( isButtonPositionInside
 				? {
-						borderRadius: borderProps.style?.borderRadius,
-						borderTopLeftRadius:
-							borderProps.style?.borderTopLeftRadius,
-						borderTopRightRadius:
-							borderProps.style?.borderTopRightRadius,
+						borderRadius: borderStyle?.borderRadius,
+						borderTopLeftRadius: borderStyle?.borderTopLeftRadius,
+						borderTopRightRadius: borderStyle?.borderTopRightRadius,
 						borderBottomLeftRadius:
-							borderProps.style?.borderBottomLeftRadius,
+							borderStyle?.borderBottomLeftRadius,
 						borderBottomRightRadius:
-							borderProps.style?.borderBottomRightRadius,
+							borderStyle?.borderBottomRightRadius,
 					}
-				: { ...borderProps.style, ...shadowProps.style } ),
+				: { ...borderStyle, ...shadowProps.style } ),
 			...typographyProps.style,
 			textDecoration: undefined,
 		};
@@ -289,23 +303,21 @@ export default function SearchEdit( {
 			buttonUseIcon ? 'has-icon' : undefined,
 			__experimentalGetElementClassName( 'button' )
 		);
-		const buttonStyles = {
+		const buttonStyles: React.CSSProperties = {
 			...colorProps.style,
 			...backgroundProps.style,
 			...typographyProps.style,
 			...( isButtonPositionInside
 				? {
-						borderRadius: borderProps.style?.borderRadius,
-						borderTopLeftRadius:
-							borderProps.style?.borderTopLeftRadius,
-						borderTopRightRadius:
-							borderProps.style?.borderTopRightRadius,
+						borderRadius: borderStyle?.borderRadius,
+						borderTopLeftRadius: borderStyle?.borderTopLeftRadius,
+						borderTopRightRadius: borderStyle?.borderTopRightRadius,
 						borderBottomLeftRadius:
-							borderProps.style?.borderBottomLeftRadius,
+							borderStyle?.borderBottomLeftRadius,
 						borderBottomRightRadius:
-							borderProps.style?.borderBottomRightRadius,
+							borderStyle?.borderBottomRightRadius,
 					}
-				: { ...borderProps.style, ...shadowProps.style } ),
+				: { ...borderStyle, ...shadowProps.style } ),
 		};
 		return (
 			<>
@@ -400,7 +412,7 @@ export default function SearchEdit( {
 							onValueChange={ ( item ) => {
 								if ( item && item.value !== buttonPosition ) {
 									setAttributes( {
-										buttonPosition: item.value,
+										buttonPosition: item.value!,
 									} );
 								}
 							} }
@@ -457,9 +469,13 @@ export default function SearchEdit( {
 								step={ 1 }
 								onChange={ ( newWidth ) => {
 									const parsedNewWidth =
-										newWidth === ''
+										newWidth === '' ||
+										newWidth === undefined
 											? undefined
-											: parseInt( newWidth, 10 );
+											: parseInt(
+													String( newWidth ),
+													10
+												);
 									setAttributes( {
 										width: parsedNewWidth,
 									} );
@@ -480,6 +496,7 @@ export default function SearchEdit( {
 							<ToggleGroupControl
 								label={ __( 'Percentage Width' ) }
 								value={
+									width !== undefined &&
 									PERCENTAGE_WIDTHS.includes( width ) &&
 									widthUnit === '%'
 										? width
@@ -488,7 +505,7 @@ export default function SearchEdit( {
 								hideLabelFromVision
 								onChange={ ( newWidth ) => {
 									setAttributes( {
-										width: newWidth,
+										width: newWidth as number | undefined,
 										widthUnit: '%',
 									} );
 								} }
@@ -527,7 +544,7 @@ export default function SearchEdit( {
 						if ( ! item || item.value === tagName ) {
 							return;
 						}
-						const { value } = item;
+						const value = item.value as SearchTagName;
 						setAttributes( { tagName: value } );
 						// The help text is updated via aria-describedby, which
 						// is not re-announced while focus remains on the select.
@@ -545,26 +562,24 @@ export default function SearchEdit( {
 		</>
 	);
 
-	const isNonZeroBorderRadius = ( radius ) =>
-		radius !== undefined && parseInt( radius, 10 ) !== 0;
+	const isNonZeroBorderRadius = ( radius: string | number | undefined ) =>
+		radius !== undefined && parseInt( String( radius ), 10 ) !== 0;
 
-	const padBorderRadius = ( radius ) =>
+	const padBorderRadius = ( radius: string | number | undefined ) =>
 		isNonZeroBorderRadius( radius )
 			? `calc(${ radius } + ${ DEFAULT_INNER_PADDING })`
 			: undefined;
 
 	const getWrapperStyles = () => {
-		const styles = isButtonPositionInside
-			? { ...borderProps.style, ...shadowProps.style }
+		const styles: React.CSSProperties = isButtonPositionInside
+			? { ...borderStyle, ...shadowProps.style }
 			: {
-					borderRadius: borderProps.style?.borderRadius,
-					borderTopLeftRadius: borderProps.style?.borderTopLeftRadius,
-					borderTopRightRadius:
-						borderProps.style?.borderTopRightRadius,
-					borderBottomLeftRadius:
-						borderProps.style?.borderBottomLeftRadius,
+					borderRadius: borderStyle?.borderRadius,
+					borderTopLeftRadius: borderStyle?.borderTopLeftRadius,
+					borderTopRightRadius: borderStyle?.borderTopRightRadius,
+					borderBottomLeftRadius: borderStyle?.borderBottomLeftRadius,
 					borderBottomRightRadius:
-						borderProps.style?.borderBottomRightRadius,
+						borderStyle?.borderBottomRightRadius,
 				};
 
 		if ( isButtonPositionInside ) {
@@ -581,7 +596,7 @@ export default function SearchEdit( {
 					borderTopRightRadius,
 					borderBottomLeftRadius,
 					borderBottomRightRadius,
-				} = borderProps.style;
+				} = borderStyle ?? {};
 
 				return {
 					...styles,
@@ -666,28 +681,35 @@ export default function SearchEdit( {
 					// ResizableBox writes these over `style`, and only reads
 					// them as pixel limits while resizing.
 					minWidth={
-						isResizing ? MIN_WIDTH : dimensionsProps.style?.minWidth
+						isResizing
+							? MIN_WIDTH
+							: ( dimensionsProps.style?.minWidth as
+									string | number | undefined )
 					}
 					minHeight={
 						isResizing
 							? undefined
-							: dimensionsProps.style?.minHeight
+							: ( dimensionsProps.style?.minHeight as
+									string | number | undefined )
 					}
 					enable={ getResizableSides() }
-					onResizeStart={ ( event, direction, elt ) => {
+					onResizeStart={ ( _event, _direction, elt ) => {
 						setAttributes( {
-							width: parseInt( elt.offsetWidth, 10 ),
+							width: parseInt( String( elt.offsetWidth ), 10 ),
 							widthUnit: 'px',
 						} );
 						setIsResizing( true );
-						toggleSelection( false );
+						toggleSelection?.( false );
 					} }
-					onResizeStop={ ( event, direction, elt, delta ) => {
+					onResizeStop={ ( _event, _direction, _elt, delta ) => {
 						setAttributes( {
-							width: parseInt( width + delta.width, 10 ),
+							width: parseInt(
+								String( ( width ?? 0 ) + delta.width ),
+								10
+							),
 						} );
 						setIsResizing( false );
-						toggleSelection( true );
+						toggleSelection?.( true );
 					} }
 					showHandle={ isSelected }
 				>

@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	memo,
 	useCallback,
@@ -57,6 +58,12 @@ import {
 } from './state';
 import { Caption } from '../utils/caption';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type {
+	TableAttributes,
+	TableCell,
+	TableSectionName,
+	TableSelection,
+} from './types';
 
 const ALIGNMENT_CONTROLS = [
 	{
@@ -76,19 +83,24 @@ const ALIGNMENT_CONTROLS = [
 	},
 ];
 
-const cellAriaLabel = {
+const cellAriaLabel: Record< TableSectionName, string > = {
 	head: __( 'Header cell text' ),
 	body: __( 'Body cell text' ),
 	foot: __( 'Footer cell text' ),
 };
 
-const placeholder = {
+const placeholder: Partial< Record< TableSectionName, string > > = {
 	head: _x( 'Header label', 'table header' ),
 	foot: _x( 'Footer label', 'table footer' ),
 };
 
-function TSection( { name, ...props } ) {
-	const TagName = `t${ name }`;
+function TSection( {
+	name,
+	...props
+}: {
+	name: TableSectionName;
+} & React.HTMLAttributes< HTMLTableSectionElement > ) {
+	const TagName = `t${ name }` as 'thead' | 'tbody' | 'tfoot';
 	return <TagName { ...props } />;
 }
 
@@ -97,11 +109,16 @@ function TableEdit( {
 	setAttributes,
 	insertBlocksAfter,
 	isSelected: isSingleSelected,
-} ) {
+}: BlockEditProps< TableAttributes > ) {
 	const { hasFixedLayout, head, foot } = attributes;
-	const [ initialRowCount, setInitialRowCount ] = useState( 2 );
-	const [ initialColumnCount, setInitialColumnCount ] = useState( 2 );
-	const [ selectedCell, setSelectedCell ] = useState();
+	const [ initialRowCount, setInitialRowCount ] = useState< number | string >(
+		2
+	);
+	const [ initialColumnCount, setInitialColumnCount ] = useState<
+		number | string
+	>( 2 );
+	const [ selectedCell, setSelectedCell ] =
+		useState< Extract< TableSelection, { type: 'cell' } > >();
 
 	// Mirror of save: `has-link-color` belongs on the figure only.
 	const colorProps = useColorProps( {
@@ -113,7 +130,7 @@ function TableEdit( {
 	const textAlign = attributes?.style?.typography?.textAlign;
 	const blockEditingMode = useBlockEditingMode();
 
-	const tableRef = useRef();
+	const tableRef = useRef< HTMLElement >( null );
 	const [ hasTableCreated, setHasTableCreated ] = useState( false );
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -121,33 +138,33 @@ function TableEdit( {
 	/**
 	 * Updates the initial column count used for table creation.
 	 *
-	 * @param {number} count New initial column count.
+	 * @param count New initial column count.
 	 */
-	function onChangeInitialColumnCount( count ) {
+	function onChangeInitialColumnCount( count: string ) {
 		setInitialColumnCount( count );
 	}
 
 	/**
 	 * Updates the initial row count used for table creation.
 	 *
-	 * @param {number} count New initial row count.
+	 * @param count New initial row count.
 	 */
-	function onChangeInitialRowCount( count ) {
+	function onChangeInitialRowCount( count: string ) {
 		setInitialRowCount( count );
 	}
 
 	/**
 	 * Creates a table based on dimensions in local state.
 	 *
-	 * @param {Object} event Form submit event.
+	 * @param event Form submit event.
 	 */
-	function onCreateTable( event ) {
+	function onCreateTable( event: React.FormEvent< HTMLFormElement > ) {
 		event.preventDefault();
 
 		setAttributes(
 			createTable( {
-				rowCount: parseInt( initialRowCount, 10 ) || 2,
-				columnCount: parseInt( initialColumnCount, 10 ) || 2,
+				rowCount: parseInt( String( initialRowCount ), 10 ) || 2,
+				columnCount: parseInt( String( initialColumnCount ), 10 ) || 2,
 			} )
 		);
 		setHasTableCreated( true );
@@ -163,15 +180,21 @@ function TableEdit( {
 	/**
 	 * Changes the content of the currently selected cell.
 	 *
-	 * @param {Array} content A RichText content value.
+	 * @param content A RichText content value.
 	 */
 	const onChange = useCallback(
-		function ( content ) {
+		function ( content: string ) {
 			if ( ! selectedCell ) {
 				return;
 			}
 
-			setAttributes( ( currentAttributes ) =>
+			(
+				setAttributes as unknown as (
+					updater: (
+						currentAttributes: TableAttributes
+					) => Partial< TableAttributes >
+				) => void
+			 )( ( currentAttributes ) =>
 				updateSelectedCell(
 					currentAttributes,
 					selectedCell,
@@ -188,9 +211,9 @@ function TableEdit( {
 	/**
 	 * Align text within the a column.
 	 *
-	 * @param {string} align The new alignment to apply to the column.
+	 * @param align The new alignment to apply to the column.
 	 */
-	function onChangeColumnAlignment( align ) {
+	function onChangeColumnAlignment( align?: string ) {
 		if ( ! selectedCell ) {
 			return;
 		}
@@ -203,7 +226,7 @@ function TableEdit( {
 			selectedCell
 		);
 		const columnSelection = {
-			type: 'column',
+			type: 'column' as const,
 			columnIndex,
 			colspan,
 		};
@@ -222,11 +245,11 @@ function TableEdit( {
 	/**
 	 * Get the alignment of the currently selected cell.
 	 *
-	 * @return {string | undefined} The new alignment to apply to the column.
+	 * @return The new alignment to apply to the column.
 	 */
-	function getCellAlignment() {
+	function getCellAlignment(): string | undefined {
 		if ( ! selectedCell ) {
-			return;
+			return undefined;
 		}
 
 		return getCellAttribute( attributes, selectedCell, 'align' );
@@ -249,9 +272,9 @@ function TableEdit( {
 	/**
 	 * Inserts a row at the currently selected row index, plus `delta`.
 	 *
-	 * @param {number} delta Offset for selected row index at which to insert.
+	 * @param delta Offset for selected row index at which to insert.
 	 */
-	function onInsertRow( delta ) {
+	function onInsertRow( delta: number ) {
 		if ( ! selectedCell ) {
 			return;
 		}
@@ -304,14 +327,14 @@ function TableEdit( {
 
 		const { sectionName, rowIndex } = selectedCell;
 
-		setSelectedCell();
+		setSelectedCell( undefined );
 		setAttributes( deleteRow( attributes, { sectionName, rowIndex } ) );
 	}
 
 	/**
 	 * Inserts a column at the currently selected column index, plus `delta`.
 	 *
-	 * @param {number} delta Offset for selected column index at which to insert.
+	 * @param delta Offset for selected column index at which to insert.
 	 */
 	function onInsertColumn( delta = 0 ) {
 		if ( ! selectedCell ) {
@@ -384,7 +407,7 @@ function TableEdit( {
 			};
 		}
 
-		setSelectedCell();
+		setSelectedCell( undefined );
 		setAttributes( newAttributes );
 	}
 
@@ -396,20 +419,22 @@ function TableEdit( {
 	if ( isSingleSelected !== prevIsSingleSelected ) {
 		setPrevIsSingleSelected( isSingleSelected );
 		if ( ! isSingleSelected ) {
-			setSelectedCell();
+			setSelectedCell( undefined );
 		}
 	}
 
 	useEffect( () => {
 		if ( hasTableCreated ) {
-			tableRef?.current
-				?.querySelector( 'td div[contentEditable="true"]' )
-				?.focus();
+			(
+				tableRef?.current?.querySelector(
+					'td div[contentEditable="true"]'
+				) as HTMLElement | null
+			 )?.focus();
 			setHasTableCreated( false );
 		}
 	}, [ hasTableCreated ] );
 
-	const sections = [ 'head', 'body', 'foot' ].filter(
+	const sections = ( [ 'head', 'body', 'foot' ] as const ).filter(
 		( name ) => ! isEmptyTableSection( attributes[ name ] )
 	);
 
@@ -541,7 +566,9 @@ function TableEdit( {
 					{ ! isEmpty && (
 						<>
 							<ToolsPanelItem
-								hasValue={ () => head && head.length }
+								hasValue={ () =>
+									Boolean( head && head.length )
+								}
 								label={ __( 'Header section' ) }
 								onDeselect={ () =>
 									setAttributes( { head: [] } )
@@ -555,7 +582,9 @@ function TableEdit( {
 								/>
 							</ToolsPanelItem>
 							<ToolsPanelItem
-								hasValue={ () => foot && foot.length }
+								hasValue={ () =>
+									Boolean( foot && foot.length )
+								}
 								label={ __( 'Footer section' ) }
 								onDeselect={ () =>
 									setAttributes( { foot: [] } )
@@ -585,7 +614,9 @@ function TableEdit( {
 							// the fact the editor rewrites individual border
 							// widths into a shorthand format.
 							'has-individual-borders': hasSplitBorders(
-								attributes?.style?.border
+								attributes?.style?.border as Parameters<
+									typeof hasSplitBorders
+								>[ 0 ]
 							),
 						}
 					) }
@@ -661,12 +692,20 @@ const Cell = memo( function ( {
 	content,
 	onChange,
 	setSelectedCell,
+}: TableCell & {
+	name: TableSectionName;
+	rowIndex: number;
+	columnIndex: number;
+	onChange?: ( content: string ) => void;
+	setSelectedCell: (
+		cell: Extract< TableSelection, { type: 'cell' } >
+	) => void;
 } ) {
 	return (
 		<CellTag
 			scope={ CellTag === 'th' ? scope : undefined }
-			colSpan={ colspan }
-			rowSpan={ rowspan }
+			colSpan={ colspan as unknown as number }
+			rowSpan={ rowspan as unknown as number }
 			className={ clsx(
 				{
 					[ `has-text-align-${ align }` ]: align,

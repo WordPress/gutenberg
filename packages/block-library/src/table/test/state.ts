@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+// @ts-expect-error `deep-freeze` has no type declarations.
 import deepFreeze from 'deep-freeze';
 import {
 	createTable,
@@ -16,6 +17,13 @@ import {
 	isCellSelected,
 	updateSelectedCell,
 } from '../state';
+import type {
+	TableCell,
+	TableRow,
+	TableSectionName,
+	TableSelection,
+	TableState,
+} from '../types';
 
 const table = deepFreeze( {
 	body: [
@@ -23,11 +31,11 @@ const table = deepFreeze( {
 			cells: [
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		},
@@ -35,11 +43,11 @@ const table = deepFreeze( {
 			cells: [
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		},
@@ -52,7 +60,7 @@ const tableWithHead = deepFreeze( {
 			cells: [
 				{
 					content: 'test',
-					tag: 'th',
+					tag: 'th' as const,
 				},
 			],
 		},
@@ -65,7 +73,7 @@ const tableWithFoot = deepFreeze( {
 			cells: [
 				{
 					content: 'test',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		},
@@ -78,11 +86,11 @@ const tableWithContent = deepFreeze( {
 			cells: [
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		},
@@ -90,11 +98,11 @@ const tableWithContent = deepFreeze( {
 			cells: [
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 				{
 					content: 'test',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		},
@@ -107,11 +115,11 @@ const tableWithAttribute = deepFreeze( {
 			cells: [
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		},
@@ -119,12 +127,12 @@ const tableWithAttribute = deepFreeze( {
 			cells: [
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 				{
 					testAttr: 'testVal',
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		},
@@ -135,32 +143,32 @@ const tableWithRowspanHead = deepFreeze( {
 	head: [
 		{
 			cells: [
-				{ content: 'A', tag: 'th', rowspan: '2' },
-				{ content: 'B', tag: 'th', rowspan: '2' },
+				{ content: 'A', tag: 'th' as const, rowspan: '2' },
+				{ content: 'B', tag: 'th' as const, rowspan: '2' },
 				{
 					content: 'Grouped',
-					tag: 'th',
-					align: 'center',
+					tag: 'th' as const,
+					align: 'center' as const,
 					colspan: '2',
 				},
-				{ content: 'E', tag: 'th', rowspan: '2' },
+				{ content: 'E', tag: 'th' as const, rowspan: '2' },
 			],
 		},
 		{
 			cells: [
-				{ content: 'Sub C', tag: 'th' },
-				{ content: 'Sub D', tag: 'th' },
+				{ content: 'Sub C', tag: 'th' as const },
+				{ content: 'Sub D', tag: 'th' as const },
 			],
 		},
 	],
 	body: [
 		{
 			cells: [
-				{ content: 'A1', tag: 'td' },
-				{ content: 'B1', tag: 'td' },
-				{ content: 'C1', tag: 'td' },
-				{ content: 'D1', tag: 'td' },
-				{ content: 'E1', tag: 'td' },
+				{ content: 'A1', tag: 'td' as const },
+				{ content: 'B1', tag: 'td' as const },
+				{ content: 'C1', tag: 'td' as const },
+				{ content: 'D1', tag: 'td' as const },
+				{ content: 'E1', tag: 'td' as const },
 			],
 		},
 	],
@@ -170,12 +178,12 @@ const tableWithTallRowspan = deepFreeze( {
 	body: [
 		{
 			cells: [
-				{ content: 'A', tag: 'td', rowspan: '3' },
-				{ content: 'B', tag: 'td' },
+				{ content: 'A', tag: 'td' as const, rowspan: '3' },
+				{ content: 'B', tag: 'td' as const },
 			],
 		},
-		{ cells: [ { content: 'C', tag: 'td' } ] },
-		{ cells: [ { content: 'D', tag: 'td' } ] },
+		{ cells: [ { content: 'C', tag: 'td' as const } ] },
+		{ cells: [ { content: 'D', tag: 'td' as const } ] },
 	],
 } );
 
@@ -208,7 +216,7 @@ describe( 'getFirstRow', () => {
 describe( 'getCellAttribute', () => {
 	it( 'should get the cell attribute', () => {
 		const cellLocation = {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 1,
 			columnIndex: 1,
 		};
@@ -227,29 +235,29 @@ describe( 'getCellRowspan', () => {
 		body: [
 			{
 				cells: [
-					{ content: '1-A', tag: 'td' },
-					{ content: '1-B', tag: 'td' },
-					{ content: '1-C', tag: 'td' },
+					{ content: '1-A', tag: 'td' as const },
+					{ content: '1-B', tag: 'td' as const },
+					{ content: '1-C', tag: 'td' as const },
 				],
 			},
 			{
 				cells: [
-					{ content: '2-A', tag: 'td' },
-					{ content: 'Merged', tag: 'td', rowspan: '2' },
-					{ content: '2-C', tag: 'td' },
+					{ content: '2-A', tag: 'td' as const },
+					{ content: 'Merged', tag: 'td' as const, rowspan: '2' },
+					{ content: '2-C', tag: 'td' as const },
 				],
 			},
 			{
 				cells: [
-					{ content: '3-A', tag: 'td' },
-					{ content: '3-C', tag: 'td' },
+					{ content: '3-A', tag: 'td' as const },
+					{ content: '3-C', tag: 'td' as const },
 				],
 			},
 			{
 				cells: [
-					{ content: '4-A', tag: 'td' },
-					{ content: '4-B', tag: 'td' },
-					{ content: '4-C', tag: 'td' },
+					{ content: '4-A', tag: 'td' as const },
+					{ content: '4-B', tag: 'td' as const },
+					{ content: '4-C', tag: 'td' as const },
 				],
 			},
 		],
@@ -258,7 +266,7 @@ describe( 'getCellRowspan', () => {
 	it( 'returns the rowspan of a merged cell', () => {
 		expect(
 			getCellRowspan( tableWithMergedBodyCell, {
-				sectionName: 'body',
+				sectionName: 'body' as const,
 				rowIndex: 1,
 				columnIndex: 1,
 			} )
@@ -268,7 +276,7 @@ describe( 'getCellRowspan', () => {
 	it( 'returns 1 for a cell without a rowspan', () => {
 		expect(
 			getCellRowspan( tableWithMergedBodyCell, {
-				sectionName: 'body',
+				sectionName: 'body' as const,
 				rowIndex: 1,
 				columnIndex: 0,
 			} )
@@ -278,7 +286,7 @@ describe( 'getCellRowspan', () => {
 	it( 'clamps the rowspan to the end of the section', () => {
 		expect(
 			getCellRowspan( tableWithTallRowspan, {
-				sectionName: 'body',
+				sectionName: 'body' as const,
 				rowIndex: 0,
 				columnIndex: 0,
 			} )
@@ -289,13 +297,17 @@ describe( 'getCellRowspan', () => {
 					body: [
 						{
 							cells: [
-								{ content: 'A', tag: 'td', rowspan: '5' },
+								{
+									content: 'A',
+									tag: 'td' as const,
+									rowspan: '5',
+								},
 							],
 						},
 						{ cells: [] },
 					],
 				} ),
-				{ sectionName: 'body', rowIndex: 0, columnIndex: 0 }
+				{ sectionName: 'body' as const, rowIndex: 0, columnIndex: 0 }
 			)
 		).toBe( 2 );
 	} );
@@ -303,7 +315,7 @@ describe( 'getCellRowspan', () => {
 	it( 'returns 1 when the cell does not exist', () => {
 		expect(
 			getCellRowspan( tableWithMergedBodyCell, {
-				sectionName: 'head',
+				sectionName: 'head' as const,
 				rowIndex: 0,
 				columnIndex: 0,
 			} )
@@ -313,25 +325,25 @@ describe( 'getCellRowspan', () => {
 	it( 'places a row inserted after the span outside of the merged cell', () => {
 		const rowIndex = 1;
 		const state = insertRow( tableWithMergedBodyCell, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex:
 				rowIndex +
 				getCellRowspan( tableWithMergedBodyCell, {
-					sectionName: 'body',
+					sectionName: 'body' as const,
 					rowIndex,
 					columnIndex: 1,
 				} ),
 		} );
 
-		expect( state.body[ 1 ].cells[ 1 ] ).toEqual( {
+		expect( state.body![ 1 ].cells[ 1 ] ).toEqual( {
 			content: 'Merged',
-			tag: 'td',
+			tag: 'td' as const,
 			rowspan: '2',
 		} );
-		expect( state.body[ 3 ].cells ).toEqual( [
-			{ content: '', tag: 'td' },
-			{ content: '', tag: 'td' },
-			{ content: '', tag: 'td' },
+		expect( state.body![ 3 ].cells ).toEqual( [
+			{ content: '', tag: 'td' as const },
+			{ content: '', tag: 'td' as const },
+			{ content: '', tag: 'td' as const },
 		] );
 	} );
 } );
@@ -342,7 +354,7 @@ describe( 'getCellColumnRange', () => {
 		// because "A" and "B" span down into the row.
 		expect(
 			getCellColumnRange( tableWithRowspanHead, {
-				sectionName: 'head',
+				sectionName: 'head' as const,
 				rowIndex: 1,
 				columnIndex: 0,
 			} )
@@ -350,7 +362,7 @@ describe( 'getCellColumnRange', () => {
 
 		expect(
 			getCellColumnRange( tableWithRowspanHead, {
-				sectionName: 'head',
+				sectionName: 'head' as const,
 				rowIndex: 0,
 				columnIndex: 2,
 			} )
@@ -361,7 +373,7 @@ describe( 'getCellColumnRange', () => {
 describe( 'insertRow', () => {
 	it( 'should insert row', () => {
 		const state = insertRow( tableWithContent, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 2,
 		} );
 
@@ -371,11 +383,11 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -383,11 +395,11 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'test',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -395,11 +407,11 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -411,7 +423,7 @@ describe( 'insertRow', () => {
 
 	it( 'allows the number of columns to be specified', () => {
 		const state = insertRow( tableWithContent, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 2,
 			columnCount: 4,
 		} );
@@ -422,11 +434,11 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -434,11 +446,11 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'test',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -446,19 +458,19 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -474,13 +486,13 @@ describe( 'insertRow', () => {
 				{
 					cells: [
 						{
-							align: 'right',
+							align: 'right' as const,
 							content: 'test',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -488,7 +500,7 @@ describe( 'insertRow', () => {
 		};
 
 		const state = insertRow( tableWithAlignment, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 1,
 		} );
 
@@ -497,26 +509,26 @@ describe( 'insertRow', () => {
 				{
 					cells: [
 						{
-							align: 'right',
+							align: 'right' as const,
 							content: 'test',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
 				{
 					cells: [
 						{
-							align: 'right',
+							align: 'right' as const,
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -531,22 +543,22 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: 'A',
-							tag: 'th',
+							tag: 'th' as const,
 							rowspan: '2',
 						},
 						{
 							content: 'B',
-							tag: 'th',
+							tag: 'th' as const,
 							rowspan: '2',
 						},
 						{
 							content: 'Grouped',
-							tag: 'th',
+							tag: 'th' as const,
 							colspan: '2',
 						},
 						{
 							content: 'E',
-							tag: 'th',
+							tag: 'th' as const,
 							rowspan: '2',
 						},
 					],
@@ -557,23 +569,23 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: 'A1',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'B1',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'C1',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'D1',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'E1',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -581,11 +593,11 @@ describe( 'insertRow', () => {
 		};
 
 		const state = insertRow( tableWithColspan, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 1,
 		} );
 
-		expect( state.body[ 1 ].cells ).toHaveLength( 5 );
+		expect( state.body![ 1 ].cells ).toHaveLength( 5 );
 	} );
 
 	it( 'treats an invalid colspan in the first row as 1', () => {
@@ -594,15 +606,15 @@ describe( 'insertRow', () => {
 				{
 					cells: [
 						{
-							align: 'left',
+							align: 'left' as const,
 							content: 'A',
-							tag: 'td',
+							tag: 'td' as const,
 							colspan: 'abc',
 						},
 						{
-							align: 'right',
+							align: 'right' as const,
 							content: 'B',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -610,20 +622,20 @@ describe( 'insertRow', () => {
 		};
 
 		const state = insertRow( tableWithInvalidColspan, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 1,
 		} );
 
-		expect( state.body[ 1 ].cells ).toEqual( [
+		expect( state.body![ 1 ].cells ).toEqual( [
 			{
-				align: 'left',
+				align: 'left' as const,
 				content: '',
-				tag: 'td',
+				tag: 'td' as const,
 			},
 			{
-				align: 'right',
+				align: 'right' as const,
 				content: '',
-				tag: 'td',
+				tag: 'td' as const,
 			},
 		] );
 	} );
@@ -634,20 +646,20 @@ describe( 'insertRow', () => {
 				{
 					cells: [
 						{
-							align: 'left',
+							align: 'left' as const,
 							content: 'A',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
-							align: 'center',
+							align: 'center' as const,
 							content: 'Grouped',
-							tag: 'th',
+							tag: 'th' as const,
 							colspan: '2',
 						},
 						{
-							align: 'right',
+							align: 'right' as const,
 							content: 'D',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -655,37 +667,37 @@ describe( 'insertRow', () => {
 		};
 
 		const state = insertRow( tableWithAlignmentAndColspan, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 1,
 		} );
 
-		expect( state.body[ 1 ].cells ).toEqual( [
+		expect( state.body![ 1 ].cells ).toEqual( [
 			{
-				align: 'left',
+				align: 'left' as const,
 				content: '',
-				tag: 'td',
+				tag: 'td' as const,
 			},
 			{
-				align: 'center',
+				align: 'center' as const,
 				content: '',
-				tag: 'td',
+				tag: 'td' as const,
 			},
 			{
-				align: 'center',
+				align: 'center' as const,
 				content: '',
-				tag: 'td',
+				tag: 'td' as const,
 			},
 			{
-				align: 'right',
+				align: 'right' as const,
 				content: '',
-				tag: 'td',
+				tag: 'td' as const,
 			},
 		] );
 	} );
 
 	it( 'adds `th` cells to the head', () => {
 		const state = insertRow( tableWithHead, {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			rowIndex: 1,
 		} );
 
@@ -695,7 +707,7 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: 'test',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -703,7 +715,7 @@ describe( 'insertRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -715,8 +727,8 @@ describe( 'insertRow', () => {
 
 	it( 'should have no effect if `columnCount` is not provided and the table has no existing rows', () => {
 		const existingState = { body: {} };
-		const newState = insertRow( existingState, {
-			sectionName: 'body',
+		const newState = insertRow( existingState as TableState, {
+			sectionName: 'body' as const,
 			rowIndex: 0,
 		} );
 
@@ -725,7 +737,7 @@ describe( 'insertRow', () => {
 
 	it( 'should have no effect if `columnCount` is `0`', () => {
 		const state = insertRow( tableWithHead, {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			rowIndex: 1,
 			columnCount: 0,
 		} );
@@ -735,34 +747,42 @@ describe( 'insertRow', () => {
 
 	it( 'extends cells above that span across the inserted row and skips their columns', () => {
 		const state = insertRow( tableWithRowspanHead, {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			rowIndex: 1,
 		} );
 
 		expect( state.head ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'th', rowspan: '3' },
-					{ content: 'B', tag: 'th', rowspan: '3' },
+					{ content: 'A', tag: 'th' as const, rowspan: '3' },
+					{ content: 'B', tag: 'th' as const, rowspan: '3' },
 					{
 						content: 'Grouped',
-						tag: 'th',
-						align: 'center',
+						tag: 'th' as const,
+						align: 'center' as const,
 						colspan: '2',
 					},
-					{ content: 'E', tag: 'th', rowspan: '3' },
+					{ content: 'E', tag: 'th' as const, rowspan: '3' },
 				],
 			},
 			{
 				cells: [
-					{ content: '', tag: 'th', align: 'center' },
-					{ content: '', tag: 'th', align: 'center' },
+					{
+						content: '',
+						tag: 'th' as const,
+						align: 'center' as const,
+					},
+					{
+						content: '',
+						tag: 'th' as const,
+						align: 'center' as const,
+					},
 				],
 			},
 			{
 				cells: [
-					{ content: 'Sub C', tag: 'th' },
-					{ content: 'Sub D', tag: 'th' },
+					{ content: 'Sub C', tag: 'th' as const },
+					{ content: 'Sub D', tag: 'th' as const },
 				],
 			},
 		] );
@@ -770,12 +790,12 @@ describe( 'insertRow', () => {
 
 	it( 'does not extend cells whose rowspan ends before the inserted row', () => {
 		const state = insertRow( tableWithRowspanHead, {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			rowIndex: 2,
 		} );
 
-		expect( state.head[ 0 ] ).toEqual( tableWithRowspanHead.head[ 0 ] );
-		expect( state.head[ 2 ].cells ).toHaveLength( 5 );
+		expect( state.head![ 0 ] ).toEqual( tableWithRowspanHead.head[ 0 ] );
+		expect( state.head![ 2 ].cells ).toHaveLength( 5 );
 	} );
 
 	it( 'skips every column covered by a cell spanning both rows and columns', () => {
@@ -786,28 +806,28 @@ describe( 'insertRow', () => {
 						cells: [
 							{
 								content: 'X',
-								tag: 'td',
+								tag: 'td' as const,
 								colspan: '2',
 								rowspan: '2',
 							},
-							{ content: 'Y', tag: 'td' },
+							{ content: 'Y', tag: 'td' as const },
 						],
 					},
-					{ cells: [ { content: 'Z', tag: 'td' } ] },
+					{ cells: [ { content: 'Z', tag: 'td' as const } ] },
 				],
 			} ),
-			{ sectionName: 'body', rowIndex: 1 }
+			{ sectionName: 'body' as const, rowIndex: 1 }
 		);
 
-		expect( state.body[ 0 ].cells[ 0 ].rowspan ).toBe( '3' );
-		expect( state.body[ 1 ].cells ).toEqual( [
-			{ content: '', tag: 'td' },
+		expect( state.body![ 0 ].cells[ 0 ].rowspan ).toBe( '3' );
+		expect( state.body![ 1 ].cells ).toEqual( [
+			{ content: '', tag: 'td' as const },
 		] );
 	} );
 
 	it( 'should have no effect if the section does not exist in state', () => {
 		const state = insertRow( tableWithHead, {
-			sectionName: 'nonExistentSection',
+			sectionName: 'nonExistentSection' as TableSectionName,
 			rowIndex: 0,
 		} );
 
@@ -827,11 +847,11 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: 'test',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -852,15 +872,15 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -868,15 +888,15 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'test',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -897,11 +917,11 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: 'test',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -918,7 +938,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -938,11 +958,11 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -962,7 +982,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -972,7 +992,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -982,7 +1002,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -999,11 +1019,11 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1013,11 +1033,11 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1027,11 +1047,11 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1048,7 +1068,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '0',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1058,15 +1078,15 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '0',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '1',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '2',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1076,7 +1096,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '0',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1093,7 +1113,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '0',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1103,19 +1123,19 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '0',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '1',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '2',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1125,7 +1145,7 @@ describe( 'insertColumn', () => {
 					cells: [
 						{
 							content: '0',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1143,28 +1163,28 @@ describe( 'insertColumn', () => {
 		expect( state.head ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'th', rowspan: '2' },
-					{ content: 'B', tag: 'th', rowspan: '2' },
+					{ content: 'A', tag: 'th' as const, rowspan: '2' },
+					{ content: 'B', tag: 'th' as const, rowspan: '2' },
 					{
 						content: 'Grouped',
-						tag: 'th',
-						align: 'center',
+						tag: 'th' as const,
+						align: 'center' as const,
 						colspan: '3',
 					},
-					{ content: 'E', tag: 'th', rowspan: '2' },
+					{ content: 'E', tag: 'th' as const, rowspan: '2' },
 				],
 			},
 			{
 				cells: [
-					{ content: 'Sub C', tag: 'th' },
-					{ content: '', tag: 'th' },
-					{ content: 'Sub D', tag: 'th' },
+					{ content: 'Sub C', tag: 'th' as const },
+					{ content: '', tag: 'th' as const },
+					{ content: 'Sub D', tag: 'th' as const },
 				],
 			},
 		] );
-		expect( state.body[ 0 ].cells[ 3 ] ).toEqual( {
+		expect( state.body![ 0 ].cells[ 3 ] ).toEqual( {
 			content: '',
-			tag: 'td',
+			tag: 'td' as const,
 		} );
 	} );
 
@@ -1176,27 +1196,27 @@ describe( 'insertColumn', () => {
 		expect( state.head ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'th', rowspan: '2' },
-					{ content: 'B', tag: 'th', rowspan: '2' },
-					{ content: '', tag: 'th' },
+					{ content: 'A', tag: 'th' as const, rowspan: '2' },
+					{ content: 'B', tag: 'th' as const, rowspan: '2' },
+					{ content: '', tag: 'th' as const },
 					{
 						content: 'Grouped',
-						tag: 'th',
-						align: 'center',
+						tag: 'th' as const,
+						align: 'center' as const,
 						colspan: '2',
 					},
-					{ content: 'E', tag: 'th', rowspan: '2' },
+					{ content: 'E', tag: 'th' as const, rowspan: '2' },
 				],
 			},
 			{
 				cells: [
-					{ content: '', tag: 'th' },
-					{ content: 'Sub C', tag: 'th' },
-					{ content: 'Sub D', tag: 'th' },
+					{ content: '', tag: 'th' as const },
+					{ content: 'Sub C', tag: 'th' as const },
+					{ content: 'Sub D', tag: 'th' as const },
 				],
 			},
 		] );
-		expect( state.body[ 0 ].cells ).toHaveLength( 6 );
+		expect( state.body![ 0 ].cells ).toHaveLength( 6 );
 	} );
 
 	it( 'does not add a cell to rows covered by a cell spanning across the inserted column', () => {
@@ -1207,14 +1227,14 @@ describe( 'insertColumn', () => {
 						cells: [
 							{
 								content: 'X',
-								tag: 'td',
+								tag: 'td' as const,
 								colspan: '2',
 								rowspan: '2',
 							},
-							{ content: 'Y', tag: 'td' },
+							{ content: 'Y', tag: 'td' as const },
 						],
 					},
-					{ cells: [ { content: 'Z', tag: 'td' } ] },
+					{ cells: [ { content: 'Z', tag: 'td' as const } ] },
 				],
 			} ),
 			{ columnIndex: 1 }
@@ -1225,14 +1245,14 @@ describe( 'insertColumn', () => {
 				cells: [
 					{
 						content: 'X',
-						tag: 'td',
+						tag: 'td' as const,
 						colspan: '3',
 						rowspan: '2',
 					},
-					{ content: 'Y', tag: 'td' },
+					{ content: 'Y', tag: 'td' as const },
 				],
 			},
-			{ cells: [ { content: 'Z', tag: 'td' } ] },
+			{ cells: [ { content: 'Z', tag: 'td' as const } ] },
 		] );
 	} );
 } );
@@ -1240,7 +1260,7 @@ describe( 'insertColumn', () => {
 describe( 'deleteRow', () => {
 	it( 'should delete row', () => {
 		const state = deleteRow( tableWithContent, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 0,
 		} );
 
@@ -1250,11 +1270,11 @@ describe( 'deleteRow', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: 'test',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1266,22 +1286,22 @@ describe( 'deleteRow', () => {
 
 	it( 'decrements the rowspan of cells above that span into the deleted row', () => {
 		const state = deleteRow( tableWithRowspanHead, {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			rowIndex: 1,
 		} );
 
 		expect( state.head ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'th' },
-					{ content: 'B', tag: 'th' },
+					{ content: 'A', tag: 'th' as const },
+					{ content: 'B', tag: 'th' as const },
 					{
 						content: 'Grouped',
-						tag: 'th',
-						align: 'center',
+						tag: 'th' as const,
+						align: 'center' as const,
 						colspan: '2',
 					},
-					{ content: 'E', tag: 'th' },
+					{ content: 'E', tag: 'th' as const },
 				],
 			},
 		] );
@@ -1289,35 +1309,35 @@ describe( 'deleteRow', () => {
 
 	it( 'keeps the rowspan of cells above that still span multiple rows', () => {
 		const state = deleteRow( tableWithTallRowspan, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 1,
 		} );
 
 		expect( state.body ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'td', rowspan: '2' },
-					{ content: 'B', tag: 'td' },
+					{ content: 'A', tag: 'td' as const, rowspan: '2' },
+					{ content: 'B', tag: 'td' as const },
 				],
 			},
-			{ cells: [ { content: 'D', tag: 'td' } ] },
+			{ cells: [ { content: 'D', tag: 'td' as const } ] },
 		] );
 	} );
 
 	it( 'moves cells that span down from the deleted row to the next row', () => {
 		const state = deleteRow( tableWithRowspanHead, {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			rowIndex: 0,
 		} );
 
 		expect( state.head ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'th' },
-					{ content: 'B', tag: 'th' },
-					{ content: 'Sub C', tag: 'th' },
-					{ content: 'Sub D', tag: 'th' },
-					{ content: 'E', tag: 'th' },
+					{ content: 'A', tag: 'th' as const },
+					{ content: 'B', tag: 'th' as const },
+					{ content: 'Sub C', tag: 'th' as const },
+					{ content: 'Sub D', tag: 'th' as const },
+					{ content: 'E', tag: 'th' as const },
 				],
 			},
 		] );
@@ -1325,24 +1345,24 @@ describe( 'deleteRow', () => {
 
 	it( 'moves a cell to the next row with its remaining rowspan', () => {
 		const state = deleteRow( tableWithTallRowspan, {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 0,
 		} );
 
 		expect( state.body ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'td', rowspan: '2' },
-					{ content: 'C', tag: 'td' },
+					{ content: 'A', tag: 'td' as const, rowspan: '2' },
+					{ content: 'C', tag: 'td' as const },
 				],
 			},
-			{ cells: [ { content: 'D', tag: 'td' } ] },
+			{ cells: [ { content: 'D', tag: 'td' as const } ] },
 		] );
 	} );
 
 	it( 'should have no effect if the section does not exist in state', () => {
 		const state = deleteRow( tableWithContent, {
-			sectionName: 'nonExistentSection',
+			sectionName: 'nonExistentSection' as TableSectionName,
 			rowIndex: 0,
 		} );
 
@@ -1362,7 +1382,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1370,7 +1390,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: 'test',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1387,7 +1407,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1395,7 +1415,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: 'test',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1419,7 +1439,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1429,7 +1449,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1437,7 +1457,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: 'test',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1447,7 +1467,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1473,11 +1493,11 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1487,7 +1507,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1497,11 +1517,11 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1518,7 +1538,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1528,7 +1548,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1538,7 +1558,7 @@ describe( 'deleteColumn', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1556,16 +1576,20 @@ describe( 'deleteColumn', () => {
 		expect( state.head ).toEqual( [
 			{
 				cells: [
-					{ content: 'A', tag: 'th', rowspan: '2' },
-					{ content: 'B', tag: 'th', rowspan: '2' },
-					{ content: 'Grouped', tag: 'th', align: 'center' },
-					{ content: 'E', tag: 'th', rowspan: '2' },
+					{ content: 'A', tag: 'th' as const, rowspan: '2' },
+					{ content: 'B', tag: 'th' as const, rowspan: '2' },
+					{
+						content: 'Grouped',
+						tag: 'th' as const,
+						align: 'center' as const,
+					},
+					{ content: 'E', tag: 'th' as const, rowspan: '2' },
 				],
 			},
-			{ cells: [ { content: 'Sub C', tag: 'th' } ] },
+			{ cells: [ { content: 'Sub C', tag: 'th' as const } ] },
 		] );
 		expect(
-			state.body[ 0 ].cells.map( ( { content } ) => content )
+			state.body![ 0 ].cells.map( ( { content } ) => content )
 		).toEqual( [ 'A1', 'B1', 'C1', 'E1' ] );
 	} );
 
@@ -1575,11 +1599,11 @@ describe( 'deleteColumn', () => {
 		} );
 
 		// "Sub C" is the first cell of its row, but it is in column 2.
-		expect( state.head[ 1 ] ).toEqual( {
-			cells: [ { content: 'Sub D', tag: 'th' } ],
+		expect( state.head![ 1 ] ).toEqual( {
+			cells: [ { content: 'Sub D', tag: 'th' as const } ],
 		} );
 		expect(
-			state.body[ 0 ].cells.map( ( { content } ) => content )
+			state.body![ 0 ].cells.map( ( { content } ) => content )
 		).toEqual( [ 'A1', 'B1', 'D1', 'E1' ] );
 	} );
 
@@ -1589,18 +1613,18 @@ describe( 'deleteColumn', () => {
 				body: [
 					{
 						cells: [
-							{ content: 'A', tag: 'td', rowspan: '2' },
-							{ content: 'B', tag: 'td' },
+							{ content: 'A', tag: 'td' as const, rowspan: '2' },
+							{ content: 'B', tag: 'td' as const },
 						],
 					},
-					{ cells: [ { content: 'C', tag: 'td' } ] },
+					{ cells: [ { content: 'C', tag: 'td' as const } ] },
 				],
 			} ),
 			{ columnIndex: 1 }
 		);
 
 		expect( state.body ).toEqual( [
-			{ cells: [ { content: 'A', tag: 'td' } ] },
+			{ cells: [ { content: 'A', tag: 'td' as const } ] },
 		] );
 	} );
 } );
@@ -1629,7 +1653,7 @@ describe( 'toggleSection', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1647,12 +1671,12 @@ describe( 'toggleSection', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 							colspan: '2',
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1661,7 +1685,7 @@ describe( 'toggleSection', () => {
 
 		const state = toggleSection( tableWithColspan, 'head' );
 
-		expect( state.head[ 0 ].cells ).toHaveLength( 3 );
+		expect( state.head![ 0 ].cells ).toHaveLength( 3 );
 	} );
 
 	it( 'uses the number of cells in the first row of the body for the added table row', () => {
@@ -1672,15 +1696,15 @@ describe( 'toggleSection', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 						{
 							content: '',
-							tag: 'td',
+							tag: 'td' as const,
 						},
 					],
 				},
@@ -1695,15 +1719,15 @@ describe( 'toggleSection', () => {
 					cells: [
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 						{
 							content: '',
-							tag: 'th',
+							tag: 'th' as const,
 						},
 					],
 				},
@@ -1716,7 +1740,7 @@ describe( 'toggleSection', () => {
 
 describe( 'isEmptyTableSection', () => {
 	it( 'considers a section empty if it has no rows', () => {
-		const tableSection = [];
+		const tableSection: TableRow[] = [];
 		expect( isEmptyTableSection( tableSection ) ).toBe( true );
 	} );
 
@@ -1752,7 +1776,7 @@ describe( 'isEmptyTableSection', () => {
 				cells: [
 					{
 						content: '',
-						tag: 'td',
+						tag: 'td' as const,
 					},
 				],
 			},
@@ -1764,7 +1788,7 @@ describe( 'isEmptyTableSection', () => {
 
 describe( 'isEmptyRow', () => {
 	it( 'considers a row empty if it has undefined cells', () => {
-		expect( isEmptyRow( {} ) ).toBe( true );
+		expect( isEmptyRow( {} as TableRow ) ).toBe( true );
 	} );
 
 	it( 'considers a row empty if it has a zero length array of cells', () => {
@@ -1776,7 +1800,7 @@ describe( 'isEmptyRow', () => {
 			cells: [
 				{
 					content: '',
-					tag: 'td',
+					tag: 'td' as const,
 				},
 			],
 		};
@@ -1787,14 +1811,14 @@ describe( 'isEmptyRow', () => {
 
 describe( 'isCellSelected', () => {
 	it( 'returns false when no cellLocation is provided', () => {
-		const tableSelection = { type: 'table' };
+		const tableSelection = { type: 'table' } as unknown as TableSelection;
 
 		expect( isCellSelected( undefined, tableSelection ) ).toBe( false );
 	} );
 
 	it( 'returns false when no selection is provided', () => {
 		const cellLocation = {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			columnIndex: 0,
 			rowIndex: 0,
 		};
@@ -1805,50 +1829,53 @@ describe( 'isCellSelected', () => {
 	it( `considers only cells with the same columnIndex to be selected when the selection.type is 'column'`, () => {
 		// Valid locations and selections.
 		const headCellLocationA = {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			columnIndex: 0,
 			rowIndex: 0,
 		};
 		const headCellLocationB = {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			columnIndex: 0,
 			rowIndex: 1,
 		};
 		const bodyCellLocationA = {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			columnIndex: 0,
 			rowIndex: 0,
 		};
 		const bodyCellLocationB = {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			columnIndex: 0,
 			rowIndex: 1,
 		};
 		const footCellLocationA = {
-			sectionName: 'foot',
+			sectionName: 'foot' as const,
 			columnIndex: 0,
 			rowIndex: 0,
 		};
 		const footCellLocationB = {
-			sectionName: 'foot',
+			sectionName: 'foot' as const,
 			columnIndex: 0,
 			rowIndex: 1,
 		};
-		const columnSelection = { type: 'column', columnIndex: 0 };
+		const columnSelection: TableSelection = {
+			type: 'column',
+			columnIndex: 0,
+		};
 
 		// Invalid locations and selections.
 		const otherColumnCellLocationA = {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			columnIndex: 1,
 			rowIndex: 0,
 		};
 		const otherColumnCellLocationB = {
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			columnIndex: 2,
 			rowIndex: 0,
 		};
 		const otherColumnCellLocationC = {
-			sectionName: 'foot',
+			sectionName: 'foot' as const,
 			columnIndex: 3,
 			rowIndex: 0,
 		};
@@ -1885,35 +1912,36 @@ describe( 'isCellSelected', () => {
 	it( `considers only cells with the same section, columnIndex and rowIndex to be selected when the selection.type is 'cell'`, () => {
 		// Valid locations and selections.
 		const cellLocation = {
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			columnIndex: 0,
 			rowIndex: 0,
 		};
-		const cellSelection = {
+		const cellSelection: TableSelection = {
 			type: 'cell',
-			sectionName: 'head',
+			sectionName: 'head' as const,
 			rowIndex: 0,
 			columnIndex: 0,
 		};
 
 		// Invalid locations and selections.
-		const otherColumnCellLocation = {
-			sectionName: 'head',
-			columnIndex: 1,
-			rowIndex: 0,
-		};
-		const otherRowCellLocation = {
-			sectionName: 'head',
+		const otherColumnCellLocation: import( '../types' ).TableCellLocation =
+			{
+				sectionName: 'head' as const,
+				columnIndex: 1,
+				rowIndex: 0,
+			};
+		const otherRowCellLocation: import( '../types' ).TableCellLocation = {
+			sectionName: 'head' as const,
 			columnIndex: 0,
 			rowIndex: 1,
 		};
-		const bodyCellLocation = {
-			sectionName: 'body',
+		const bodyCellLocation: import( '../types' ).TableCellLocation = {
+			sectionName: 'body' as const,
 			columnIndex: 0,
 			rowIndex: 0,
 		};
-		const footCellLocation = {
-			sectionName: 'foot',
+		const footCellLocation: import( '../types' ).TableCellLocation = {
+			sectionName: 'foot' as const,
 			columnIndex: 0,
 			rowIndex: 0,
 		};
@@ -1944,9 +1972,9 @@ describe( 'updateSelectedCell', () => {
 	} );
 
 	it( 'returns an unchanged table state if the selection is outside the bounds of the table', () => {
-		const cellSelection = {
+		const cellSelection: TableSelection = {
 			type: 'cell',
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 100,
 			columnIndex: 100,
 		};
@@ -1962,9 +1990,9 @@ describe( 'updateSelectedCell', () => {
 	} );
 
 	it( 'updates only the individual cell when the selection type is `cell`', () => {
-		const cellSelection = {
+		const cellSelection: TableSelection = {
 			type: 'cell',
-			sectionName: 'body',
+			sectionName: 'body' as const,
 			rowIndex: 0,
 			columnIndex: 0,
 		};
@@ -1994,7 +2022,10 @@ describe( 'updateSelectedCell', () => {
 	} );
 
 	it( 'updates every cell in the column when the selection type is `column`', () => {
-		const cellSelection = { type: 'column', columnIndex: 1 };
+		const cellSelection: TableSelection = {
+			type: 'column',
+			columnIndex: 1,
+		};
 		const updated = updateSelectedCell(
 			table,
 			cellSelection,
@@ -2029,12 +2060,22 @@ describe( 'updateSelectedCell', () => {
 	} );
 
 	describe( 'with merged cells', () => {
-		const markSelected = ( cell ) => ( { ...cell, selected: true } );
-		const getSelectedContent = ( state ) =>
-			[ 'head', 'body' ].flatMap( ( sectionName ) =>
-				state[ sectionName ].flatMap( ( row ) =>
+		const markSelected = ( cell: TableCell ) => ( {
+			...cell,
+			selected: true,
+		} );
+		const getSelectedContent = ( state: TableState ) =>
+			( [ 'head', 'body' ] as const ).flatMap( ( sectionName ) =>
+				( state[ sectionName ] ?? [] ).flatMap( ( row ) =>
 					row.cells
-						.filter( ( cell ) => cell.selected )
+						.filter(
+							( cell ) =>
+								(
+									cell as TableCell & {
+										selected?: boolean;
+									}
+								 ).selected
+						)
 						.map( ( cell ) => cell.content )
 				)
 			);

@@ -5,6 +5,13 @@ import {
 	withSyncEvent,
 } from '@wordpress/interactivity';
 
+interface SearchContext {
+	isSearchInputVisible: boolean;
+	ariaLabelCollapsed: string;
+	ariaLabelExpanded: string;
+	inputId: string;
+}
+
 const { actions } = store(
 	'core/search',
 	{
@@ -14,39 +21,44 @@ const { actions } = store(
 					isSearchInputVisible,
 					ariaLabelCollapsed,
 					ariaLabelExpanded,
-				} = getContext();
+				} = getContext< SearchContext >();
 				return isSearchInputVisible
 					? ariaLabelExpanded
 					: ariaLabelCollapsed;
 			},
 			get ariaControls() {
-				const { isSearchInputVisible, inputId } = getContext();
+				const { isSearchInputVisible, inputId } =
+					getContext< SearchContext >();
 				return isSearchInputVisible ? null : inputId;
 			},
 			get type() {
-				const { isSearchInputVisible } = getContext();
+				const { isSearchInputVisible } = getContext< SearchContext >();
 				return isSearchInputVisible ? 'submit' : 'button';
 			},
 			get tabindex() {
-				const { isSearchInputVisible } = getContext();
+				const { isSearchInputVisible } = getContext< SearchContext >();
 				return isSearchInputVisible ? '0' : '-1';
 			},
 		},
 		actions: {
-			openSearchInput: withSyncEvent( ( event ) => {
-				const ctx = getContext();
+			openSearchInput: withSyncEvent( ( event: Event ) => {
+				const ctx = getContext< SearchContext >();
 				const { ref } = getElement();
 				if ( ! ctx.isSearchInputVisible ) {
 					event.preventDefault();
 					ctx.isSearchInputVisible = true;
-					ref.parentElement.querySelector( 'input' ).focus();
+					(
+						ref?.parentElement?.querySelector(
+							'input'
+						) as HTMLElement | null
+					 )?.focus();
 				}
 			} ),
 			closeSearchInput() {
-				const ctx = getContext();
+				const ctx = getContext< SearchContext >();
 				ctx.isSearchInputVisible = false;
 			},
-			handleSearchKeydown: withSyncEvent( ( event ) => {
+			handleSearchKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
 				// Ignore keydown events during IME composition, e.g. an Escape
 				// meant to cancel unconfirmed CJK text. On Safari, the final key
 				// of a composition can have `isComposing: false`, so also check
@@ -58,10 +70,12 @@ const { actions } = store(
 				// If Escape close the menu.
 				if ( event?.key === 'Escape' ) {
 					actions.closeSearchInput();
-					ref.querySelector( 'button' ).focus();
+					(
+						ref?.querySelector( 'button' ) as HTMLElement | null
+					 )?.focus();
 				}
 			} ),
-			handleSearchFocusout: withSyncEvent( ( event ) => {
+			handleSearchFocusout: withSyncEvent( ( event: FocusEvent ) => {
 				const { ref } = getElement();
 				// If focus is outside search form, and in the document, close menu
 				// event.target === The element losing focus
@@ -69,7 +83,7 @@ const { actions } = store(
 				// When focusout is outside the document,
 				// `window.document.activeElement` doesn't change.
 				if (
-					! ref.contains( event.relatedTarget ) &&
+					! ref?.contains( event.relatedTarget as Node | null ) &&
 					event.target !== window.document.activeElement
 				) {
 					actions.closeSearchInput();

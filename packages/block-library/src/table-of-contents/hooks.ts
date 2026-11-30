@@ -1,20 +1,22 @@
+import type { Block } from '@wordpress/blocks';
 import { useEntityBlockEditor, store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { useMemo } from '@wordpress/element';
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
+import type { HeadingData } from './utils';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: HeadingData[] = [];
 
 /**
  * Flattens a block tree in document order, the same order the server walks
  * the post content in.
  *
- * @param {Object[]} blocks Blocks to flatten.
+ * @param blocks Blocks to flatten.
  *
- * @return {Object[]} Flat list of blocks.
+ * @return Flat list of blocks.
  */
-function flattenBlocks( blocks ) {
+function flattenBlocks( blocks: Block[] ): Block[] {
 	return blocks.flatMap( ( block ) => [
 		block,
 		...flattenBlocks( block.innerBlocks ?? [] ),
@@ -22,11 +24,14 @@ function flattenBlocks( blocks ) {
 }
 
 function getLatestHeadings(
-	blocks,
-	clientId,
-	permalink,
-	{ onlyIncludeCurrentPage, maxLevel }
-) {
+	blocks: Block[],
+	clientId: string,
+	permalink: unknown,
+	{
+		onlyIncludeCurrentPage,
+		maxLevel,
+	}: { onlyIncludeCurrentPage?: boolean; maxLevel?: number }
+): HeadingData[] {
 	const allBlocks = flattenBlocks( blocks );
 	const isPaginated = allBlocks.some(
 		( block ) => block.name === 'core/nextpage'
@@ -49,11 +54,11 @@ function getLatestHeadings(
 		}
 	}
 
-	const latestHeadings = [];
+	const latestHeadings: HeadingData[] = [];
 
 	/** The page (of a paginated post) a heading will be part of. */
 	let headingPage = 1;
-	let headingPageLink = null;
+	let headingPageLink: string | null = null;
 
 	if ( typeof permalink === 'string' ) {
 		headingPageLink = isPaginated
@@ -74,7 +79,9 @@ function getLatestHeadings(
 
 			if ( typeof permalink === 'string' ) {
 				headingPageLink = addQueryArgs(
-					removeQueryArgs( permalink, [ 'page' ] ),
+					removeQueryArgs( permalink, [
+						'page',
+					] as unknown as string ),
 					{ page: headingPage }
 				);
 			}
@@ -84,7 +91,11 @@ function getLatestHeadings(
 		// list.
 		else if ( ! onlyIncludeCurrentPage || headingPage === tocPage ) {
 			if ( block.name === 'core/heading' ) {
-				const headingAttributes = block.attributes;
+				const headingAttributes = block.attributes as {
+					content?: string;
+					level: number;
+					anchor?: string;
+				};
 
 				// Skip headings that are deeper than maxLevel
 				if ( maxLevel && headingAttributes.level > maxLevel ) {
@@ -102,7 +113,7 @@ function getLatestHeadings(
 					// which browsers don't display, so leave it out too. Leave
 					// out footnote numbers, which aren't part of the heading text.
 					content: stripHTML(
-						headingAttributes.content
+						( headingAttributes.content ?? '' )
 							.replace( /(<br *\/?>)+/g, ' ' )
 							.replace(
 								/<annotation(\s[^>]*)?>[\s\S]*?<\/annotation>/g,
@@ -114,9 +125,9 @@ function getLatestHeadings(
 							)
 					),
 					level: headingAttributes.level,
-					link: canBeLinked
+					link: ( canBeLinked
 						? `${ headingPageLink }#${ headingAttributes.anchor }`
-						: null,
+						: null ) as string,
 				} );
 			}
 		}
@@ -125,18 +136,26 @@ function getLatestHeadings(
 	return latestHeadings;
 }
 
+interface UseHeadingsOptions {
+	clientId: string;
+	postId?: number;
+	postType?: string;
+	onlyIncludeCurrentPage?: boolean;
+	maxLevel?: number;
+}
+
 /**
  * Returns the headings of the post given by the block context, including
  * unsaved edits.
  *
- * @param {Object}  options
- * @param {string}  options.clientId               Table of Contents block client ID.
- * @param {number}  options.postId                 Post ID from the block context.
- * @param {string}  options.postType               Post type from the block context.
- * @param {boolean} options.onlyIncludeCurrentPage Whether to only include headings from the current page.
- * @param {number}  options.maxLevel               Maximum heading level to include.
+ * @param options
+ * @param options.clientId               Table of Contents block client ID.
+ * @param options.postId                 Post ID from the block context.
+ * @param options.postType               Post type from the block context.
+ * @param options.onlyIncludeCurrentPage Whether to only include headings from the current page.
+ * @param options.maxLevel               Maximum heading level to include.
  *
- * @return {Object[]} Heading data.
+ * @return Heading data.
  */
 export function useHeadings( {
 	clientId,
@@ -144,18 +163,20 @@ export function useHeadings( {
 	postType,
 	onlyIncludeCurrentPage,
 	maxLevel,
-} ) {
-	const [ blocks ] = useEntityBlockEditor( 'postType', postType, {
+}: UseHeadingsOptions ): HeadingData[] {
+	const [ blocks ] = useEntityBlockEditor( 'postType', postType ?? '', {
 		id: postId,
 	} );
 	const permalink = useSelect(
 		( select ) =>
-			postId
-				? select( coreStore ).getEditedEntityRecord(
-						'postType',
-						postType,
-						postId
-					)?.link
+			postId && postType
+				? (
+						select( coreStore ).getEditedEntityRecord(
+							'postType',
+							postType,
+							postId
+						) as { link?: string } | undefined
+					 )?.link
 				: undefined,
 		[ postType, postId ]
 	);
@@ -165,7 +186,7 @@ export function useHeadings( {
 			return EMPTY_ARRAY;
 		}
 
-		return getLatestHeadings( blocks, clientId, permalink, {
+		return getLatestHeadings( blocks as Block[], clientId, permalink, {
 			onlyIncludeCurrentPage,
 			maxLevel,
 		} );
