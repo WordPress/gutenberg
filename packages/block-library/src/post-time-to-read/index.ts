@@ -4,11 +4,13 @@ import metadata from './block.json';
 import edit from './edit';
 import variations from './variations';
 import deprecated from './deprecated';
+import type { BlockModule } from '../utils/types';
+import type { PostTimeToReadAttributes } from './types';
 
 const { name } = metadata;
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< PostTimeToReadAttributes >[ 'settings' ] = {
 	icon,
 	edit,
 	variations,
@@ -16,4 +18,10 @@ export const settings = {
 	deprecated,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata:
+			metadata as BlockModule< PostTimeToReadAttributes >[ 'metadata' ],
+		settings,
+	} );

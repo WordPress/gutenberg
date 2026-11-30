@@ -1,7 +1,9 @@
+import type { BlockVariation } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { next, previous } from '@wordpress/icons';
+import type { PostNavigationLinkAttributes } from './types';
 
-const variations = [
+const variations: BlockVariation< PostNavigationLinkAttributes >[] = [
 	{
 		name: 'post-previous',
 		title: __( 'Previous Post' ),

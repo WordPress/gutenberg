@@ -1,3 +1,5 @@
+import type { KeyboardEvent } from 'react';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import {
@@ -29,8 +31,13 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blocksStore } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { PostDateAttributes, PostDateContext } from './types';
 
-export default function PostDateEdit( props ) {
+export default function PostDateEdit(
+	props: BlockEditProps< PostDateAttributes > & {
+		context: PostDateContext;
+	}
+) {
 	const {
 		attributes,
 		context: { postType: postTypeSlug, queryId },
@@ -44,7 +51,9 @@ export default function PostDateEdit( props ) {
 
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] = useState< HTMLElement | null >(
+		null
+	);
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( { anchor: popoverAnchor } ),
@@ -74,7 +83,8 @@ export default function PostDateEdit( props ) {
 	} = useSelect(
 		( select ) => {
 			const { getPostType, getEntityRecord } = select( coreStore );
-			const siteSettings = getEntityRecord( 'root', 'site' );
+			const siteSettings = getEntityRecord( 'root', 'site' ) as
+				{ date_format?: string; time_format?: string } | undefined;
 			return {
 				siteFormat: siteSettings?.date_format,
 				siteTimeFormat: siteSettings?.time_format,
@@ -139,7 +149,8 @@ export default function PostDateEdit( props ) {
 										currentDate={ datetime }
 										onChange={ ( newDatetime ) =>
 											setAttributes( {
-												datetime: newDatetime,
+												datetime:
+													newDatetime ?? undefined,
 											} )
 										}
 										is12Hour={ is12HourFormat(
@@ -148,12 +159,15 @@ export default function PostDateEdit( props ) {
 										onClose={ onClose }
 										dateOrder={
 											/* translators: Order of day, month, and year. Available formats are 'dmy', 'mdy', and 'ymd'. */
-											_x( 'dmy', 'date order' )
+											_x( 'dmy', 'date order' ) as
+												'dmy' | 'mdy' | 'ymd'
 										}
 									/>
 								) }
 								renderToggle={ ( { isOpen, onToggle } ) => {
-									const openOnArrowDown = ( event ) => {
+									const openOnArrowDown = (
+										event: KeyboardEvent< HTMLButtonElement >
+									) => {
 										if (
 											! isOpen &&
 											event.keyCode === DOWN
@@ -201,7 +215,9 @@ export default function PostDateEdit( props ) {
 							format={ format }
 							defaultFormat={ siteFormat }
 							onChange={ ( nextFormat ) =>
-								setAttributes( { format: nextFormat } )
+								setAttributes( {
+									format: nextFormat ?? undefined,
+								} )
 							}
 						/>
 					</ToolsPanelItem>
@@ -246,14 +262,16 @@ export default function PostDateEdit( props ) {
 /**
  * Checks whether a value can be parsed as a valid date.
  *
- * @param {Date|string|undefined} datetime The value to check.
- * @return {boolean} Whether the value is a valid date.
+ * @param datetime The value to check.
+ * @return Whether the value is a valid date.
  */
-export function isValidDatetime( datetime ) {
+export function isValidDatetime(
+	datetime: Date | string | undefined
+): datetime is Date | string {
 	return !! datetime && ! Number.isNaN( new Date( datetime ).getTime() );
 }
 
-export function is12HourFormat( format ) {
+export function is12HourFormat( format: string ) {
 	// To know if the time format is a 12 hour time, look for any of the 12 hour
 	// format characters: 'a', 'A', 'g', and 'h'. The character must be
 	// unescaped, i.e. not preceded by a '\'. Coincidentally, 'aAgh' is how I

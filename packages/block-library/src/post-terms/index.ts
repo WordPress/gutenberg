@@ -5,11 +5,13 @@ import metadata from './block.json';
 import edit from './edit';
 import enhanceVariations from './hooks';
 import deprecated from './deprecated';
+import type { BlockModule } from '../utils/types';
+import type { PostTermsAttributes } from './types';
 
 const { name } = metadata;
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< PostTermsAttributes >[ 'settings' ] = {
 	icon,
 	edit,
 	deprecated,
@@ -22,5 +24,9 @@ export const init = () => {
 		enhanceVariations
 	);
 
-	return initBlock( { name, metadata, settings } );
+	return initBlock( {
+		name,
+		metadata: metadata as BlockModule< PostTermsAttributes >[ 'metadata' ],
+		settings,
+	} );
 };

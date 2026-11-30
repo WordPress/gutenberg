@@ -1,8 +1,10 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import clsx from 'clsx';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { PostDateAttributes, PostDateMetadata } from './types';
 
-const v4 = {
+const v4: BlockDeprecation< PostDateAttributes > = {
 	attributes: {
 		datetime: {
 			type: 'string',
@@ -64,12 +66,12 @@ const v4 = {
 				style: true,
 			},
 		},
-	},
+	} as BlockSupports,
 	save() {
 		return null;
 	},
 	migrate: migrateTextAlign,
-	isEligible( attributes ) {
+	isEligible( attributes: PostDateAttributes ) {
 		return (
 			!! attributes.textAlign ||
 			!! attributes.className?.match(
@@ -79,7 +81,7 @@ const v4 = {
 	},
 };
 
-const v3 = {
+const v3: BlockDeprecation< PostDateAttributes > = {
 	attributes: {
 		datetime: {
 			type: 'string',
@@ -140,23 +142,18 @@ const v3 = {
 				style: true,
 			},
 		},
-	},
+	} as BlockSupports,
 	save() {
 		return null;
 	},
-	migrate( {
-		metadata: {
+	migrate( { metadata, ...otherAttributes }: PostDateAttributes ) {
+		const {
 			bindings: {
-				datetime: {
-					source,
-					args: { key, ...otherArgs },
-				},
+				datetime: { source, args: { key, ...otherArgs } = {} } = {},
 				...otherBindings
-			},
+			} = {},
 			...otherMetadata
-		},
-		...otherAttributes
-	} ) {
+		} = ( metadata ?? {} ) as PostDateMetadata;
 		// Change the block bindings source argument name from "key" to "field".
 		return migrateTextAlign( {
 			metadata: {
@@ -172,7 +169,7 @@ const v3 = {
 			...otherAttributes,
 		} );
 	},
-	isEligible( attributes ) {
+	isEligible( attributes: PostDateAttributes ) {
 		return (
 			attributes?.metadata?.bindings?.datetime?.source ===
 				'core/post-data' &&
@@ -181,7 +178,7 @@ const v3 = {
 	},
 };
 
-const v2 = {
+const v2: BlockDeprecation< PostDateAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -242,11 +239,16 @@ const v2 = {
 				style: true,
 			},
 		},
-	},
+	} as BlockSupports,
 	save() {
 		return null;
 	},
-	migrate( { className, displayType, metadata, ...otherAttributes } ) {
+	migrate( {
+		className,
+		displayType,
+		metadata,
+		...otherAttributes
+	}: PostDateAttributes ) {
 		if ( displayType === 'date' || displayType === 'modified' ) {
 			if ( displayType === 'modified' ) {
 				className = clsx(
@@ -269,8 +271,9 @@ const v2 = {
 				},
 			} );
 		}
+		return otherAttributes;
 	},
-	isEligible( attributes ) {
+	isEligible( attributes: PostDateAttributes ) {
 		// If there's neither an explicit `datetime` attribute nor a block binding for that attribute,
 		// then we're dealing with an old version of the block.
 		return (
@@ -279,7 +282,7 @@ const v2 = {
 	},
 };
 
-const v1 = {
+const v1: BlockDeprecation< PostDateAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -307,15 +310,15 @@ const v1 = {
 			__experimentalTextTransform: true,
 			__experimentalLetterSpacing: true,
 		},
-	},
+	} as BlockSupports,
 	save() {
 		return null;
 	},
-	migrate( attributes ) {
+	migrate( attributes: PostDateAttributes ) {
 		return migrateTextAlign( migrateFontFamily( attributes ) );
 	},
-	isEligible( { style } ) {
-		return style?.typography?.fontFamily;
+	isEligible( { style }: PostDateAttributes ) {
+		return !! style?.typography?.fontFamily;
 	},
 };
 

@@ -1,3 +1,4 @@
+import type { Block, BlockEditProps } from '@wordpress/blocks';
 import { __, _x, _n, sprintf } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
@@ -10,28 +11,32 @@ import { __unstableSerializeAndClean } from '@wordpress/blocks';
 import { useEntityProp, useEntityBlockEditor } from '@wordpress/core-data';
 import { count as wordCount } from '@wordpress/wordcount';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { PostTimeToReadAttributes, PostTimeToReadContext } from './types';
 
-function PostTimeToReadEdit( { attributes, setAttributes, context } ) {
+function PostTimeToReadEdit( {
+	attributes,
+	setAttributes,
+	context,
+}: BlockEditProps< PostTimeToReadAttributes > & {
+	context: PostTimeToReadContext;
+} ) {
 	const { displayAsRange, displayMode, averageReadingSpeed } = attributes;
 	const { postId, postType } = context;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const [ contentStructure ] = useEntityProp(
-		'postType',
-		postType,
-		'content',
-		postId
-	);
+	const [ contentStructure ] = useEntityProp<
+		string | ( ( args: { blocks: Block[] } ) => string )
+	>( 'postType', postType!, 'content', postId );
 
-	const [ blocks ] = useEntityBlockEditor( 'postType', postType, {
+	const [ blocks ] = useEntityBlockEditor( 'postType', postType!, {
 		id: postId,
 	} );
 
 	const displayString = useMemo( () => {
 		// Replicates the logic found in getEditedPostContent().
-		let content;
+		let content: string | undefined;
 		if ( contentStructure instanceof Function ) {
-			content = contentStructure( { blocks } );
+			content = contentStructure( { blocks: blocks ?? [] } );
 		} else if ( blocks ) {
 			// If we have parsed blocks already, they should be our source of truth.
 			// Parsing applies block deprecations and legacy block conversions that
@@ -49,20 +54,22 @@ function PostTimeToReadEdit( { attributes, setAttributes, context } ) {
 		const wordCountType = _x(
 			'words',
 			'Word count type. Do not translate!'
-		);
+		) as Parameters< typeof wordCount >[ 1 ];
 
 		const totalWords = wordCount( content || '', wordCountType );
+
+		const readingSpeed = averageReadingSpeed ?? 189;
 
 		// Add "time to read" part, if enabled.
 		if ( displayMode === 'time' ) {
 			if ( displayAsRange ) {
 				let maxMinutes = Math.max(
 					1,
-					Math.round( ( totalWords / averageReadingSpeed ) * 1.2 )
+					Math.round( ( totalWords / readingSpeed ) * 1.2 )
 				);
 				const minMinutes = Math.max(
 					1,
-					Math.round( ( totalWords / averageReadingSpeed ) * 0.8 )
+					Math.round( ( totalWords / readingSpeed ) * 0.8 )
 				);
 
 				if ( minMinutes === maxMinutes ) {
@@ -73,17 +80,21 @@ function PostTimeToReadEdit( { attributes, setAttributes, context } ) {
 					'%1$s–%2$s minutes',
 					'Range of minutes to read'
 				);
-				return sprintf( rangeLabel, minMinutes, maxMinutes );
+				return sprintf(
+					rangeLabel,
+					String( minMinutes ),
+					String( maxMinutes )
+				);
 			}
 			const minutesToRead = Math.max(
 				1,
-				Math.round( totalWords / averageReadingSpeed )
+				Math.round( totalWords / readingSpeed )
 			);
 
 			return sprintf(
 				/* translators: %s: the number of minutes to read the post. */
 				_n( '%s minute', '%s minutes', minutesToRead ),
-				minutesToRead
+				String( minutesToRead )
 			);
 		}
 
@@ -101,6 +112,7 @@ function PostTimeToReadEdit( { attributes, setAttributes, context } ) {
 						totalWords.toLocaleString()
 					);
 		}
+		return undefined;
 	}, [
 		contentStructure,
 		blocks,
