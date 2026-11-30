@@ -36,12 +36,15 @@
 			&--clickable {
 				cursor: var(--wpds-cursor-control);
 
-				&:focus-visible {
-					@include outset-ring__focus();
-					border-radius: var(--wpds-border-radius-sm);
+				&:focus {
 					// Defend against the focus ring from WordPress common.css on
 					// `a:focus`, for links rendered by `renderItemLink`.
 					box-shadow: none;
+				}
+
+				&:focus-visible {
+					@include outset-ring__focus();
+					border-radius: var(--wpds-border-radius-sm);
 				}
 			}
 		}

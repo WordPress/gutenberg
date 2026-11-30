@@ -73,9 +73,9 @@
 			align-content: center;
 			text-align: start;
 
-			// Show the focus ring of a link in the field, drawn outside the link,
+			// Show the focus ring of a link or button in the field, drawn outside it,
 			// which truncates its own text.
-			&:has(a:focus) {
+			&:has(:is(a, button):focus) {
 				overflow: visible;
 			}
 
