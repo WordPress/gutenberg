@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Command palette: Does not select the first suggestion by default.
+
 ## 2.2.0 (2026-11-18)
 
 ## 2.1.0 (2026-11-04)

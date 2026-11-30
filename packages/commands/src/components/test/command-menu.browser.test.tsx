@@ -1,10 +1,11 @@
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { dispatch } from '@wordpress/data';
 import { plus } from '@wordpress/icons';
 import { store as commandsStore } from '../../store';
 import { CommandMenu } from '../command-menu';
+import { unlock } from '../../lock-unlock';
 import type { CommandConfig } from '../../store/types';
 
 const NAME = 'test/command';
@@ -73,5 +74,60 @@ describe( 'CommandMenu', () => {
 
 		expect( hasIconClass ).toBe( false );
 		expect( icon ).toBeFalsy();
+	} );
+
+	describe( 'selection', () => {
+		afterEach( () => {
+			unlock( dispatch( commandsStore ) ).setContext( '' );
+		} );
+
+		// A contextual command shows as a suggestion while the search is
+		// empty, like "Reset template" in the site editor.
+		async function openWithSuggestion() {
+			const callback = vi.fn();
+			unlock( dispatch( commandsStore ) ).setContext( 'test-context' );
+			dispatch( commandsStore ).registerCommand( {
+				name: NAME,
+				label: 'Reset test',
+				context: 'test-context',
+				callback,
+			} );
+			dispatch( commandsStore ).open();
+			await render( <CommandMenu /> );
+			return callback;
+		}
+
+		function expectNothingSelected() {
+			expect(
+				document.querySelectorAll( '[aria-selected="true"]' )
+			).toHaveLength( 0 );
+		}
+
+		it( 'does not select a suggestion when opened', async () => {
+			const callback = await openWithSuggestion();
+			await expect
+				.element( page.getByRole( 'option', { name: /^Reset test/ } ) )
+				.toBeVisible();
+
+			expectNothingSelected();
+			await userEvent.keyboard( '{Enter}' );
+			expect( callback ).not.toHaveBeenCalled();
+		} );
+
+		it( 'does not select a suggestion after the search is cleared', async () => {
+			const callback = await openWithSuggestion();
+			const input = page.getByRole( 'combobox' );
+			await userEvent.fill( input, 'Reset' );
+			await expect.element( page.getByText( 'Results' ) ).toBeVisible();
+			await userEvent.clear( input );
+			await expect
+				.element( page.getByText( 'Suggestions' ) )
+				.toBeVisible();
+
+			expectNothingSelected();
+			await expect.element( input ).toHaveFocus();
+			await userEvent.keyboard( '{Enter}' );
+			expect( callback ).not.toHaveBeenCalled();
+		} );
 	} );
 } );
