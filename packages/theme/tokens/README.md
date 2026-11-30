@@ -16,6 +16,9 @@ The design system follows the [Design Tokens Format Module](https://www.designto
 | `border.json`     | Border radius and width values                                                                                                   |
 | `motion.json`     | Animation durations and easing curves                                                                                            |
 | `cursor.json`     | Cursor values for interactive controls                                                                                           |
+| `shadow.json`     | Box shadows for raised surfaces, with their values on the default background                                                     |
+
+`ThemeProvider` recomputes the shadow tokens at runtime from `SHADOW_LEVELS` in `src/shadow.ts`, which holds the same layers. When you change a shadow in `shadow.json`, change `SHADOW_LEVELS` to match. `src/test/shadow.test.ts` fails when the two disagree.
 
 Each JSON file contains both primitive and semantic token definitions in a hierarchical structure. `wpds.resolver.json` composes those base sources with inline corner-radius and pixel-density overrides. The default `subtle` and `standard` contexts are empty, so their values come from `border.json`. These files are the source of truth for the design system and are processed during the build step to generate published assets in `/prebuilt` and internal TypeScript sources in `/src/prebuilt`.
 
@@ -41,20 +44,20 @@ Example:
 			"space": {
 				// ...
 				"80": {
-					"$value": { "value": 40, "unit": "px" }
-				}
+					"$value": { "value": 40, "unit": "px" },
+				},
 				// ...
-			}
+			},
 		},
 		"size": {
 			// ...
 			"lg": {
 				"$value": "{wpds-dimension.primitive.space.80}",
-				"$description": "Default size for buttons and inputs"
-			}
+				"$description": "Default size for buttons and inputs",
+			},
 			// ...
-		}
-	}
+		},
+	},
 }
 ```
 
@@ -84,11 +87,11 @@ npm run --workspace @wordpress/theme build
 
 The generator applies `wpds.resolver.json` to produce seven complete Figma-compatible token files under `packages/theme/prebuilt/figma/`. Radius and width use separate collections so designers can choose corner radius and pixel density independently.
 
-| Collection    | Files relative to `packages/theme/prebuilt/figma/`                                         | Default mode | Variables                               |
-| ------------- | ------------------------------------------------------------------------------------------ | ------------ | --------------------------------------- |
-| Border radius | `radius/none.json`, `radius/subtle.json`, `radius/moderate.json`, `radius/pronounced.json` | `subtle`     | `wpds-border/radius/{xs,sm,md,lg,xl}`   |
-| Border width  | `width/standard.json`, `width/high-dpi.json`                                               | `high-dpi`   | `wpds-border/width/{xs,sm,md,lg,focus}` |
-| Typography | `typography/typography.json` | `typography` | `wpds-typography/{font-family,font-weight,font-size,line-height}/*` |
+| Collection    | Files relative to `packages/theme/prebuilt/figma/`                                         | Default mode | Variables                                                           |
+| ------------- | ------------------------------------------------------------------------------------------ | ------------ | ------------------------------------------------------------------- |
+| Border radius | `radius/none.json`, `radius/subtle.json`, `radius/moderate.json`, `radius/pronounced.json` | `subtle`     | `wpds-border/radius/{xs,sm,md,lg,xl}`                               |
+| Border width  | `width/standard.json`, `width/high-dpi.json`                                               | `high-dpi`   | `wpds-border/width/{xs,sm,md,lg,focus}`                             |
+| Typography    | `typography/typography.json`                                                               | `typography` | `wpds-typography/{font-family,font-weight,font-size,line-height}/*` |
 
 Each file includes every token in its collection, with values, types, descriptions, and per-token Figma scope metadata. The token hierarchy determines the variable names, and aliases remain references.
 

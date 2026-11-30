@@ -335,11 +335,11 @@
 	--wpds-shadow-md:
 		0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008,
 		0px 16px 16px #00000005;
-	/* Shadow for small transient surfaces close to their trigger, such as tooltips. */
+	/* Shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars. */
 	--wpds-shadow-sm:
 		0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008,
 		0px 8px 8px #00000005;
-	/* Shadow for small controls raised slightly above their surface, such as a switch thumb. */
+	/* Shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb. */
 	--wpds-shadow-xs:
 		0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005,
 		0px 4px 4px #00000003;

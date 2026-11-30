@@ -2656,7 +2656,7 @@ export const tokens = /** @type {const} */ ( {
 	},
 	'--wpds-shadow-xs': {
 		$description:
-			'Shadow for small controls raised slightly above their surface, such as a switch thumb.',
+			'Shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb.',
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
@@ -2767,7 +2767,7 @@ export const tokens = /** @type {const} */ ( {
 	},
 	'--wpds-shadow-sm': {
 		$description:
-			'Shadow for small transient surfaces close to their trigger, such as tooltips.',
+			"Shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.",
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:

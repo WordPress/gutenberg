@@ -163,6 +163,24 @@ The interactive state of the element. The default (no modifier) is the idle stat
 | `active`   | Hovered, pressed, or selected state |
 | `disabled` | Unavailable or inoperable state     |
 
+## Raising a surface
+
+Elevation is a pattern, not a token. A raised surface combines tokens for separate CSS properties: a background color, a stroke color with a border width, and a shadow. Each part keeps the naming of its own token type. The shadow is a `shadow` token (`--wpds-shadow-md`), and the stroke stays a `color` token (`--wpds-color-stroke-surface-neutral`). If elevation needs another part later, that part gets a token of its own type and joins this pattern.
+
+Pair the parts by the kind of surface:
+
+| Surface                                | Examples                    | Background                                       | Stroke                                                                                            | Shadow             |
+| -------------------------------------- | --------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------ |
+| Raised slightly above its surroundings | Content frame, switch thumb | The surface's or control's own background        | The control's own stroke, if it has one                                                           | `--wpds-shadow-xs` |
+| Small transient surface                | Tooltip, snackbar           | The surface's own colors                         | None                                                                                              | `--wpds-shadow-sm` |
+| Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-color-background-surface-neutral-strong` | `--wpds-border-width-xs` solid `--wpds-color-stroke-surface-neutral`                              | `--wpds-shadow-md` |
+| Surface above the whole page           | Dialog, drawer              | `--wpds-color-background-surface-neutral-strong` | `--wpds-border-width-xs` solid `--wpds-color-stroke-surface-neutral`, transparent with a backdrop | `--wpds-shadow-lg` |
+
+- Keep the stroke on floating surfaces. A black shadow has little left to darken on a dark background, so there the lighter stroke separates the surface.
+- When a backdrop is shown, it already separates the surface. Make the stroke `transparent` instead of removing it, so the surface keeps the same size.
+- Forced-colors mode removes box shadows. Keep a border or outline in `CanvasText` so the edge of the surface stays visible.
+- The shadow tokens assume that the surface sits on the background of its `ThemeProvider`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
+
 ## Intentional omissions
 
 The semantic token set is role-based, not a complete matrix of every property, target, tone, emphasis, and state combination. A missing combination should stay omitted when it does not map to a supported design-system role.
@@ -351,12 +369,12 @@ The semantic token set is role-based, not a complete matrix of every property, t
 
 ### Shadow
 
-| Variable name      | Description                                                                            |
-| ------------------ | -------------------------------------------------------------------------------------- |
-| `--wpds-shadow-xs` | Shadow for small controls raised slightly above their surface, such as a switch thumb. |
-| `--wpds-shadow-sm` | Shadow for small transient surfaces close to their trigger, such as tooltips.          |
-| `--wpds-shadow-md` | Shadow for floating surfaces anchored to a trigger, such as popovers and menus.        |
-| `--wpds-shadow-lg` | Shadow for surfaces that sit above the whole page, such as dialogs and drawers.        |
+| Variable name      | Description                                                                                              |
+| ------------------ | -------------------------------------------------------------------------------------------------------- |
+| `--wpds-shadow-xs` | Shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb. |
+| `--wpds-shadow-sm` | Shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.       |
+| `--wpds-shadow-md` | Shadow for floating surfaces anchored to a trigger, such as popovers and menus.                          |
+| `--wpds-shadow-lg` | Shadow for surfaces that sit above the whole page, such as dialogs and drawers.                          |
 
 ### Motion
 
