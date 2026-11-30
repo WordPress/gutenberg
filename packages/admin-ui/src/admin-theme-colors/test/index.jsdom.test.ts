@@ -25,16 +25,32 @@ describe( 'ADMIN_THEME_COLORS', () => {
 		}
 	);
 
-	// The Global Styles shadow controls draw it as text on `#f0f0f0`. The
-	// Ectoplasm primary should not read worse there than the former `#646c3e`.
-	it( 'keeps the Ectoplasm primary readable as text on the panel background', () => {
-		expect(
-			getContrast(
-				ADMIN_THEME_COLORS.get( 'ectoplasm' )!.primary,
-				'#f0f0f0'
-			)
-		).toBeGreaterThanOrEqual( getContrast( '#646c3e', '#f0f0f0' ) );
-	} );
+	// Legacy consumers also draw it as text on light surfaces, such as the
+	// Global Styles shadow controls on `#f0f0f0`. No primary should read worse
+	// there than its WordPress 7.1 value.
+	const WORDPRESS_7_1_PRIMARIES: Record< string, string > = {
+		modern: '#3858e9',
+		fresh: '#007cba',
+		midnight: '#cf4339',
+		coffee: '#916745',
+		ocean: '#567958',
+		blue: '#437aa8',
+		ectoplasm: '#646c3e',
+		sunrise: '#ad631e',
+		light: '#007cba',
+	};
+
+	it.each( [ ...ADMIN_THEME_COLORS ] )(
+		'keeps the %s primary color readable as text on light surfaces',
+		( scheme, { primary } ) => {
+			const former = WORDPRESS_7_1_PRIMARIES[ scheme ];
+
+			expect( former ).toBeDefined();
+			expect( getContrast( primary, '#f0f0f0' ) ).toBeGreaterThanOrEqual(
+				getContrast( former, '#f0f0f0' )
+			);
+		}
+	);
 } );
 
 describe( 'getAdminThemeColors', () => {
