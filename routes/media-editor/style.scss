@@ -79,6 +79,29 @@
 	min-width: 0;
 }
 
+// The breadcrumbs and file details. From `small` up they are centered in the
+// space between History and the header actions, as in the block editor's
+// header. Below `small` they stay at the start.
+.media-editor-route__title {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+
+	@include break-small() {
+		flex: 1;
+		justify-content: center;
+	}
+}
+
+// Lets the header's start cluster take the free space, so the title has room
+// to center in. Selected by its child, since `Page` doesn't expose a class
+// for it.
+.media-editor-route :has(> .media-editor-route__title) {
+	@include break-small() {
+		flex: 1;
+	}
+}
+
 // File type and size beside the title. Hidden below `small`, where the header
 // has no room for them.
 .media-editor-route__file-details {
