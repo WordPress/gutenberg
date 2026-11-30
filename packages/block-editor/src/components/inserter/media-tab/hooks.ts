@@ -249,7 +249,7 @@ export function useMediaCategories( rootClientId?: string | null ): {
 			// whose corresponding block type is not allowed to be inserted, based
 			// on the category's `mediaType`. A category that provides an
 			// `emptyMessage` stays in the list even when empty, so it can show
-			// that message (e.g. Attachments, to expose its "Attach" action).
+			// that message.
 			const canInsertMediaType = {
 				image: canInsertImage,
 				video: canInsertVideo,

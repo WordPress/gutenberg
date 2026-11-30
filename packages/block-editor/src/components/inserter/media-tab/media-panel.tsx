@@ -138,9 +138,9 @@ export function MediaCategoryPanel( {
 	const searchLabel = category.labels.search_items || __( 'Search' );
 	const emptyMessage =
 		category.emptyMessage && ! search
-			? // For a source with a custom empty message (e.g. Attachments)
-				// and no active search, an empty result means nothing is
-				// attached yet — clearer than the generic "no results found".
+			? // For a source with a custom empty message and no active
+				// search, an empty result means the source holds nothing
+				// yet — clearer than the generic "no results found".
 				category.emptyMessage
 			: __( 'No results found.' );
 
