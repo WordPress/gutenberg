@@ -57,7 +57,7 @@
 	&:has(+ .dataviews-filters__search-widget-listbox),
 	&:has(+ .dataviews-filters__search-widget-no-elements),
 	&:has(+ .dataviews-filters__user-input-widget) {
-		border-bottom: 1px solid var(--wpds-color-stroke-surface-neutral);
+		border-bottom: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	}
 
 	&:empty {
@@ -197,7 +197,7 @@
 	max-height: 184px;
 	padding: var(--wpds-dimension-padding-xs);
 	overflow: auto;
-	border-top: 1px solid var(--wpds-color-stroke-surface-neutral);
+	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 
 	.dataviews-filters__search-widget-filter-combobox-item-value {
 		[data-user-value] {
