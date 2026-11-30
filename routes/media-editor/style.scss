@@ -79,9 +79,8 @@
 	min-width: 0;
 }
 
-// The breadcrumbs and file details. From `small` up they are centered in the
-// space between History and the header actions, as in the block editor's
-// header. Below `small` they stay at the start.
+// From `small` up, center the title between History and the header actions,
+// as in the block editor's header.
 .media-editor-route__title {
 	display: flex;
 	align-items: center;
@@ -93,9 +92,10 @@
 	}
 }
 
-// Lets the header's start cluster take the free space, so the title has room
-// to center in. Selected by its child, since `Page` doesn't expose a class
-// for it.
+// Lets the header's start cluster grow, so the title has room to center.
+// `Page` has no class for the cluster, so it's selected by its child. If
+// `Page` changes how it renders `breadcrumbs`, the title falls back to the
+// start. A start or center slot on `Page` would replace this.
 .media-editor-route :has(> .media-editor-route__title) {
 	@include break-small() {
 		flex: 1;

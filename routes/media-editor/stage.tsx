@@ -288,11 +288,8 @@ function MediaEditorRoute() {
 				layout,
 				onKeyDown,
 			}: FrameProps ) => {
-				// From `small` up, History sits at the start of the page
-				// header. Below `small` the header already carries the
-				// breadcrumbs, Cancel/Save and the framework's navigation
-				// toggle in a row that does not wrap, so History moves to a
-				// bar under the canvas instead.
+				// Below `small` the header row doesn't wrap and has no room
+				// for History, so it moves to a bar under the canvas.
 				const isNarrow = layout === 'narrow';
 				return (
 					// The keydown handler covers the whole frame, not just the
@@ -309,10 +306,8 @@ function MediaEditorRoute() {
 						<Page
 							className="media-editor-route"
 							ariaLabel={ title }
-							// `Page` has no start or center slots, so History
-							// and the centered title both go through
-							// `breadcrumbs`, which renders after the
-							// navigation toggle.
+							// `Page` has no start or center slot, so History
+							// and the title both go in `breadcrumbs`.
 							breadcrumbs={
 								<>
 									{ ! isNarrow && (
