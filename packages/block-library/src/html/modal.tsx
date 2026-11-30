@@ -24,7 +24,15 @@ import { parseContent, serializeContent } from './utils';
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 const { useNativeUndo } = unlock( blockEditorPrivateApis );
 
-export default function HTMLEditModal( { onRequestClose, content, onUpdate } ) {
+export default function HTMLEditModal( {
+	onRequestClose,
+	content,
+	onUpdate,
+}: {
+	onRequestClose: () => void;
+	content?: string;
+	onUpdate: ( content: string ) => void;
+} ) {
 	// Parse content into separate sections and use as initial state
 	const { html, css, js } = parseContent( content );
 	const [ editedHtml, setEditedHtml ] = useState( html );
@@ -41,8 +49,9 @@ export default function HTMLEditModal( { onRequestClose, content, onUpdate } ) {
 	const { canUserUseUnfilteredHTML } = useSelect( ( select ) => {
 		const settings = select( blockEditorStore ).getSettings();
 		return {
-			canUserUseUnfilteredHTML:
-				settings.__experimentalCanUserUseUnfilteredHTML,
+			canUserUseUnfilteredHTML: Boolean(
+				settings.__experimentalCanUserUseUnfilteredHTML
+			),
 		};
 	}, [] );
 

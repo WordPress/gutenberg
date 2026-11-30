@@ -18,7 +18,13 @@ const DEFAULT_STYLES = `
 	}
 `;
 
-export default function HTMLEditPreview( { content, isSelected } ) {
+export default function HTMLEditPreview( {
+	content,
+	isSelected,
+}: {
+	content: string;
+	isSelected?: boolean;
+} ) {
 	const settingStyles = useSelect(
 		( select ) => select( blockEditorStore ).getSettings().styles,
 		[]
@@ -28,7 +34,10 @@ export default function HTMLEditPreview( { content, isSelected } ) {
 		() => [
 			DEFAULT_STYLES,
 			...transformStyles(
-				( settingStyles ?? [] ).filter( ( style ) => style.css )
+				(
+					( settingStyles as Array< { css: string } > | undefined ) ??
+					[]
+				).filter( ( style ) => style.css )
 			),
 		],
 		[ settingStyles ]
@@ -38,7 +47,7 @@ export default function HTMLEditPreview( { content, isSelected } ) {
 		<>
 			<SandBox
 				html={ content }
-				styles={ styles }
+				styles={ styles as string[] }
 				title={ __( 'Custom HTML Preview' ) }
 				tabIndex={ -1 }
 			/>

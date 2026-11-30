@@ -12,18 +12,20 @@ import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
 import deprecated from '@wordpress/deprecated';
 import { verse } from '@wordpress/icons';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { migrateToQuoteV2 } from './deprecated';
 import { Caption } from '../utils/caption';
+import type { QuoteAttributes } from './types';
 
 /**
  * At the moment, deprecations don't handle create blocks from attributes
  * (like when using CPT templates). For this reason, this hook is necessary
  * to avoid breaking templates using the old quote block format.
  *
- * @param {Object} attributes Block attributes.
- * @param {string} clientId   Block client ID.
+ * @param attributes Block attributes.
+ * @param clientId   Block client ID.
  */
-const useMigrateOnLoad = ( attributes, clientId ) => {
+const useMigrateOnLoad = ( attributes: QuoteAttributes, clientId: string ) => {
 	const registry = useRegistry();
 	const { updateBlockAttributes, replaceInnerBlocks, selectBlock } =
 		useDispatch( blockEditorStore );
@@ -68,7 +70,7 @@ export default function QuoteEdit( {
 	clientId,
 	className,
 	isSelected,
-} ) {
+}: BlockEditProps< QuoteAttributes > ) {
 	const { textAlign, allowedBlocks } = attributes;
 
 	const { hasInnerBlocks } = useSelect(
@@ -91,7 +93,7 @@ export default function QuoteEdit( {
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
 		__experimentalCaptureToolbars: true,
 		renderAppender: hasInnerBlocks ? false : undefined,
-		allowedBlocks,
+		allowedBlocks: allowedBlocks as string[] | undefined,
 	} );
 
 	return (

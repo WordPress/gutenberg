@@ -1,48 +1,70 @@
 import clsx from 'clsx';
 import { createBlock, parseWithAttributeSchema } from '@wordpress/blocks';
+import type { Block, BlockDeprecation } from '@wordpress/blocks';
 import { InnerBlocks, RichText, useBlockProps } from '@wordpress/block-editor';
+import type { QuoteAttributes } from './types';
 
-export const migrateToQuoteV2 = ( attributes ) => {
+interface DeprecatedQuoteAttributes {
+	value?: string;
+	citation?: string;
+	textAlign?: string;
+	align?: string;
+	className?: string;
+	style?: number | Record< string, unknown >;
+	[ key: string ]: unknown;
+}
+
+export const migrateToQuoteV2 = (
+	attributes: DeprecatedQuoteAttributes
+): [ DeprecatedQuoteAttributes, Block[] ] => {
 	const { value, ...restAttributes } = attributes;
 
 	return [
 		{
 			...restAttributes,
-		},
+		} as DeprecatedQuoteAttributes,
 		value
-			? parseWithAttributeSchema( value, {
-					type: 'array',
-					source: 'query',
-					selector: 'p',
-					query: {
-						content: {
-							type: 'string',
-							source: 'html',
+			? (
+					parseWithAttributeSchema( value, {
+						type: 'array',
+						source: 'query',
+						selector: 'p',
+						query: {
+							content: {
+								type: 'string',
+								source: 'html',
+							},
 						},
-					},
-				} ).map( ( { content } ) =>
+					} ) as Array< { content?: string } >
+				 ).map( ( { content } ) =>
 					createBlock( 'core/paragraph', { content } )
 				)
-			: createBlock( 'core/paragraph' ),
+			: [ createBlock( 'core/paragraph' ) ],
 	];
 };
 
 const TEXT_ALIGN_OPTIONS = [ 'left', 'right', 'center' ];
 
 // Migrate existing text alignment settings to the renamed attribute.
-const migrateTextAlign = ( attributes, innerBlocks ) => {
+const migrateTextAlign = (
+	attributes: DeprecatedQuoteAttributes,
+	innerBlocks: Block[]
+): [ QuoteAttributes, Block[] ] => {
 	const { align, ...rest } = attributes;
 	// Check if there are valid alignments stored in the old attribute
 	// and assign them to the new attribute name.
-	const migratedAttributes = TEXT_ALIGN_OPTIONS.includes( align )
+	const migratedAttributes = TEXT_ALIGN_OPTIONS.includes( align || '' )
 		? { ...rest, textAlign: align }
 		: attributes;
 
-	return [ migratedAttributes, innerBlocks ];
+	return [ migratedAttributes as QuoteAttributes, innerBlocks ];
 };
 
 // Migrate the v2 blocks with style === `2`;
-const migrateLargeStyle = ( attributes, innerBlocks ) => {
+const migrateLargeStyle = (
+	attributes: DeprecatedQuoteAttributes,
+	innerBlocks: Block[]
+): [ DeprecatedQuoteAttributes, Block[] ] => {
 	return [
 		{
 			...attributes,
@@ -55,7 +77,7 @@ const migrateLargeStyle = ( attributes, innerBlocks ) => {
 };
 
 // Version before the 'align' attribute was replaced with 'textAlign'.
-const v4 = {
+const v4: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 	attributes: {
 		value: {
 			type: 'string',
@@ -104,8 +126,11 @@ const v4 = {
 				text: true,
 			},
 		},
-	},
-	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align ),
+	} as unknown as BlockDeprecation<
+		QuoteAttributes,
+		DeprecatedQuoteAttributes
+	>[ 'supports' ],
+	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align || '' ),
 	save( { attributes } ) {
 		const { align, citation } = attributes;
 		const className = clsx( {
@@ -123,7 +148,7 @@ const v4 = {
 	migrate: migrateTextAlign,
 };
 
-const v3 = {
+const v3: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 	attributes: {
 		value: {
 			type: 'string',
@@ -159,7 +184,10 @@ const v3 = {
 				fontAppearance: true,
 			},
 		},
-	},
+	} as unknown as BlockDeprecation<
+		QuoteAttributes,
+		DeprecatedQuoteAttributes
+	>[ 'supports' ],
 	save( { attributes } ) {
 		const { align, value, citation } = attributes;
 
@@ -181,7 +209,7 @@ const v3 = {
 	},
 };
 
-const v2 = {
+const v2: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 	attributes: {
 		value: {
 			type: 'string',
@@ -207,7 +235,13 @@ const v2 = {
 		const { align, value, citation } = attributes;
 
 		return (
-			<blockquote style={ { textAlign: align ? align : null } }>
+			<blockquote
+				style={ {
+					textAlign: ( align
+						? align
+						: null ) as React.CSSProperties[ 'textAlign' ],
+				} }
+			>
 				<RichText.Content multiline value={ value } />
 				{ ! RichText.isEmpty( citation ) && (
 					<RichText.Content tagName="cite" value={ citation } />
@@ -217,7 +251,7 @@ const v2 = {
 	},
 };
 
-const v1 = {
+const v1: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 	attributes: {
 		value: {
 			type: 'string',
@@ -258,7 +292,11 @@ const v1 = {
 		return (
 			<blockquote
 				className={ style === 2 ? 'is-large' : '' }
-				style={ { textAlign: align ? align : null } }
+				style={ {
+					textAlign: ( align
+						? align
+						: null ) as React.CSSProperties[ 'textAlign' ],
+				} }
 			>
 				<RichText.Content multiline value={ value } />
 				{ ! RichText.isEmpty( citation ) && (
@@ -269,7 +307,7 @@ const v1 = {
 	},
 };
 
-const v0 = {
+const v0: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 	attributes: {
 		value: {
 			type: 'string',
@@ -294,7 +332,7 @@ const v0 = {
 	},
 
 	migrate( attributes ) {
-		if ( ! isNaN( parseInt( attributes.style ) ) ) {
+		if ( ! isNaN( parseInt( String( attributes.style ) ) ) ) {
 			const { style, ...restAttributes } = attributes;
 			return migrateTextAlign( ...migrateToQuoteV2( restAttributes ) );
 		}
@@ -308,7 +346,11 @@ const v0 = {
 		return (
 			<blockquote
 				className={ `blocks-quote-style-${ style }` }
-				style={ { textAlign: align ? align : null } }
+				style={ {
+					textAlign: ( align
+						? align
+						: null ) as React.CSSProperties[ 'textAlign' ],
+				} }
 			>
 				<RichText.Content multiline value={ value } />
 				{ ! RichText.isEmpty( citation ) && (

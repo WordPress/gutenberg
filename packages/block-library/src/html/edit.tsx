@@ -21,12 +21,17 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { Icon, code, html } from '@wordpress/icons';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import HTMLEditModal from './modal';
+import type { HtmlAttributes } from './types';
 
 const { InnerContent } = unlock( blockEditorPrivateApis );
 
-export default function HTMLEdit( { clientId, attributes } ) {
+export default function HTMLEdit( {
+	clientId,
+	attributes,
+}: BlockEditProps< HtmlAttributes > ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 	const registry = useRegistry();
 	const { updateBlock, replaceInnerBlocks } = useDispatch( blockEditorStore );
@@ -56,7 +61,7 @@ export default function HTMLEdit( { clientId, attributes } ) {
 	// Re-parse the edited content: static HTML becomes the block's
 	// `innerContent` fragments and `<!-- wp:* -->` delimited segments become
 	// inner blocks mounted at their positions within the static markup.
-	const onUpdate = ( nextContent ) => {
+	const onUpdate = ( nextContent: string ) => {
 		if ( nextContent === content ) {
 			return;
 		}
