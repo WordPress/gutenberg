@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Command palette: Does not select the first suggestion by default.
+-   Command palette: Don't select the first suggestion by default ([#87666](https://github.com/WordPress/gutenberg/pull/87666)).
 
 ## 2.2.0 (2026-11-18)
 
