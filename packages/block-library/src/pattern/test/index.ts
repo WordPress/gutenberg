@@ -5,7 +5,7 @@ import {
 } from '../recursion-detector';
 
 describe( 'core/pattern', () => {
-	const deps = new Map();
+	const deps = new Map< string, Set< string > >();
 
 	beforeEach( () => {
 		deps.clear();

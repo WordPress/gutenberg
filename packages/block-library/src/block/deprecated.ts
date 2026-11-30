@@ -1,8 +1,24 @@
-const isObject = ( obj ) =>
+import type { BlockDeprecation } from '@wordpress/blocks';
+import type { BlockAttributes } from './types';
+
+interface LegacyContentEntry {
+	values?: Record< string, unknown >;
+}
+
+interface V2BlockAttributes extends Record< string, unknown > {
+	ref?: number;
+	content?: Record< string, LegacyContentEntry >;
+}
+
+interface V1BlockAttributes extends BlockAttributes {
+	overrides?: Record< string, unknown >;
+}
+
+const isObject = ( obj: unknown ): obj is Record< string, unknown > =>
 	typeof obj === 'object' && ! Array.isArray( obj ) && obj !== null;
 
 // v2: Migrate to a more condensed version of the 'content' attribute attribute.
-const v2 = {
+const v2: BlockDeprecation< BlockAttributes, V2BlockAttributes > = {
 	attributes: {
 		ref: {
 			type: 'number',
@@ -22,12 +38,12 @@ const v2 = {
 	// This could fail in the future if a block ever has binding to a `values` attribute.
 	// Some extra protection is added to ensure `values` is an object, but this only reduces
 	// the likelihood, it doesn't solve it completely.
-	isEligible( { content } ) {
+	isEligible( { content }: V2BlockAttributes ) {
 		return (
 			!! content &&
 			Object.keys( content ).every(
 				( contentKey ) =>
-					content[ contentKey ].values &&
+					!! content[ contentKey ].values &&
 					isObject( content[ contentKey ].values )
 			)
 		);
@@ -49,11 +65,11 @@ const v2 = {
 	 *     }
 	 * }
 	 */
-	migrate( attributes ) {
+	migrate( attributes: V2BlockAttributes ) {
 		const { content, ...retainedAttributes } = attributes;
 
 		if ( content && Object.keys( content ).length ) {
-			const updatedContent = { ...content };
+			const updatedContent: Record< string, unknown > = { ...content };
 
 			for ( const contentKey in content ) {
 				updatedContent[ contentKey ] = content[ contentKey ].values;
@@ -70,7 +86,7 @@ const v2 = {
 };
 
 // v1: Rename the `overrides` attribute to the `content` attribute.
-const v1 = {
+const v1: BlockDeprecation< BlockAttributes, V1BlockAttributes > = {
 	attributes: {
 		ref: {
 			type: 'number',
@@ -86,7 +102,7 @@ const v1 = {
 		renaming: false,
 	},
 	// Force this deprecation to run whenever there's an `overrides` object.
-	isEligible( { overrides } ) {
+	isEligible( { overrides }: V1BlockAttributes ) {
 		return !! overrides;
 	},
 	/*
@@ -103,13 +119,13 @@ const v1 = {
 	 * }
 	 *
 	 */
-	migrate( attributes ) {
+	migrate( attributes: V1BlockAttributes ) {
 		const { overrides, ...retainedAttributes } = attributes;
 
-		const content = {};
+		const content: Record< string, unknown > = {};
 
-		Object.keys( overrides ).forEach( ( id ) => {
-			content[ id ] = overrides[ id ];
+		Object.keys( overrides! ).forEach( ( id ) => {
+			content[ id ] = overrides![ id ];
 		} );
 
 		return {

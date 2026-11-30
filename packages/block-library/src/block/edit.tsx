@@ -22,16 +22,32 @@ import {
 } from '@wordpress/block-editor';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { getBlockBindingsSource, parse } from '@wordpress/blocks';
+import type { Block, BlockEditProps } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import EditOriginalInspectorButton from '../utils/edit-original-inspector-button';
+import type { BlockAttributes } from './types';
 
 const { useLayoutClasses } = unlock( blockEditorPrivateApis );
 const { isOverridableBlock } = unlock( patternsPrivateApis );
 
 const fullAlignments = [ 'full', 'wide', 'left', 'right' ];
 
-const useInferredLayout = ( blocks, parentLayout ) => {
-	const initialInferredAlignmentRef = useRef();
+interface PatternRecord {
+	blocks?: Block[];
+	content?: string | ( () => string ) | { raw?: string };
+}
+
+interface ReusableBlockEditProps extends BlockEditProps< BlockAttributes > {
+	__unstableParentLayout?: { type?: string };
+}
+
+const useInferredLayout = (
+	blocks: Block[],
+	parentLayout?: { type?: string }
+) => {
+	const initialInferredAlignmentRef = useRef< 'full' | null | undefined >(
+		undefined
+	);
 
 	return useMemo( () => {
 		// Exit early if the pattern's blocks haven't loaded yet.
@@ -46,7 +62,7 @@ const useInferredLayout = ( blocks, parentLayout ) => {
 		if ( alignment === undefined ) {
 			const isConstrained = parentLayout?.type === 'constrained';
 			const hasFullAlignment = blocks.some( ( block ) =>
-				fullAlignments.includes( block.attributes.align )
+				fullAlignments.includes( block.attributes.align as string )
 			);
 
 			alignment = isConstrained && hasFullAlignment ? 'full' : null;
@@ -75,7 +91,9 @@ const NOOP = () => {};
 // Wrap the main Edit function for the pattern block with a recursion wrapper
 // that allows short-circuiting rendering as early as possible, before any
 // of the other effects in the block edit have run.
-export default function ReusableBlockEditRecursionWrapper( props ) {
+export default function ReusableBlockEditRecursionWrapper(
+	props: ReusableBlockEditProps
+) {
 	const { ref } = props.attributes;
 	const hasAlreadyRendered = useHasRecursion( ref );
 
@@ -96,6 +114,12 @@ function ReusableBlockControl( {
 	hasContent,
 	handleEditOriginal,
 	resetContent,
+}: {
+	recordId?: number;
+	canOverrideBlocks?: boolean;
+	hasContent: boolean;
+	handleEditOriginal?: () => void;
+	resetContent: () => void;
 } ) {
 	const canUserEdit = useSelect(
 		( select ) =>
@@ -135,8 +159,8 @@ function ReusableBlockControl( {
 	);
 }
 
-const EMPTY_OBJECT = {};
-const EMPTY_ARRAY = [];
+const EMPTY_OBJECT: Record< string, unknown > = {};
+const EMPTY_ARRAY: Block[] = [];
 
 function ReusableBlockEdit( {
 	name,
@@ -144,7 +168,7 @@ function ReusableBlockEdit( {
 	attributes: { ref, content },
 	__unstableParentLayout: parentLayout,
 	setAttributes,
-} ) {
+}: ReusableBlockEditProps ) {
 	const { record, isResolving } = useSelect(
 		( select ) => {
 			// Prefer the `edit` record once it's loaded, for example by "Edit
@@ -154,22 +178,29 @@ function ReusableBlockEdit( {
 				select( coreStore ).hasEntityRecord(
 					'postType',
 					'wp_block',
-					ref
+					ref!
 				)
 			) {
 				return {
 					record: select( coreStore ).getEditedEntityRecord(
 						'postType',
 						'wp_block',
-						ref
-					),
+						ref!
+					) as PatternRecord | undefined,
 					isResolving: false,
 				};
 			}
 			// Otherwise use the `view` record, which every user who can read
 			// the pattern can load, even if they can't edit it.
-			const args = [ 'postType', 'wp_block', ref, { context: 'view' } ];
-			const viewRecord = select( coreStore ).getEntityRecord( ...args );
+			const args: [ string, string, number, { context: string } ] = [
+				'postType',
+				'wp_block',
+				ref!,
+				{ context: 'view' },
+			];
+			const viewRecord = select( coreStore ).getEntityRecord(
+				...args
+			) as PatternRecord | undefined;
 			return {
 				record: viewRecord,
 				// Not `isResolving`: resolution starts after a timeout, so on the
@@ -186,7 +217,10 @@ function ReusableBlockEdit( {
 	);
 	// The `view` record's content is an object with its raw value, the
 	// `edit` record's is the raw value itself.
-	const patternContent = record?.content?.raw ?? record?.content;
+	const patternContent =
+		typeof record?.content === 'object'
+			? record.content?.raw
+			: record?.content;
 	const blocks = useMemo( () => {
 		if ( record?.blocks ) {
 			return record.blocks;
@@ -222,8 +256,8 @@ function ReusableBlockEdit( {
 
 	const canOverrideBlocks = useMemo( () => {
 		const supportedBlockTypes = Object.keys( supportedBlockTypesRaw );
-		const hasOverridableBlocks = ( _blocks ) =>
-			_blocks?.some( ( block ) => {
+		const hasOverridableBlocks = ( _blocks?: Block[] ): boolean =>
+			!! _blocks?.some( ( block ) => {
 				if (
 					supportedBlockTypes.includes( block.name ) &&
 					isOverridableBlock( block )
@@ -257,8 +291,8 @@ function ReusableBlockEdit( {
 	} );
 
 	const handleEditOriginal = () => {
-		onNavigateToEntityRecord( {
-			postId: ref,
+		onNavigateToEntityRecord!( {
+			postId: ref!,
 			postType: 'wp_block',
 		} );
 	};

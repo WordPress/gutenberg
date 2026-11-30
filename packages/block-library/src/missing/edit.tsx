@@ -1,7 +1,9 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { Button } from '@wordpress/components';
 import { createBlock } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useDispatch, useSelect } from '@wordpress/data';
+import type { ReactNode } from 'react';
 import {
 	Warning,
 	useBlockProps,
@@ -9,10 +11,14 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { unlock } from '../lock-unlock';
+import type { MissingAttributes } from './types';
 
 const { SafeRawHTML } = unlock( blockEditorPrivateApis );
 
-export default function MissingEdit( { attributes, clientId } ) {
+export default function MissingEdit( {
+	attributes,
+	clientId,
+}: BlockEditProps< MissingAttributes > ) {
 	const { originalName, originalUndelimitedContent } = attributes;
 	const hasContent = !! originalUndelimitedContent;
 	const { hasFreeformBlock, hasHTMLBlock } = useSelect(
@@ -38,12 +44,12 @@ export default function MissingEdit( { attributes, clientId } ) {
 	function convertToHTML() {
 		replaceBlock(
 			clientId,
-			createBlock( 'core/html', {}, [], [ originalUndelimitedContent ] )
+			createBlock( 'core/html', {}, [], [ originalUndelimitedContent! ] )
 		);
 	}
 
-	const actions = [];
-	let messageHTML;
+	const actions: ReactNode[] = [];
+	let messageHTML: string;
 
 	const convertToHtmlButton = (
 		<Button
@@ -77,7 +83,7 @@ export default function MissingEdit( { attributes, clientId } ) {
 			__(
 				'Your site doesn’t include support for the "%s" block. You can leave it as-is, convert it to custom HTML, or remove it.'
 			),
-			originalName
+			originalName!
 		);
 		actions.push( convertToHtmlButton );
 	} else {
@@ -86,7 +92,7 @@ export default function MissingEdit( { attributes, clientId } ) {
 			__(
 				'Your site doesn’t include support for the "%s" block. You can leave it as-is or remove it.'
 			),
-			originalName
+			originalName!
 		);
 	}
 

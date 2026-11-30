@@ -1,10 +1,22 @@
 import { removep, autop } from '@wordpress/autop';
 import { getBlockTransforms, rawHandler } from '@wordpress/blocks';
+import type {
+	BlockTransform,
+	BlockType,
+	NormalizedBlockTransform,
+} from '@wordpress/blocks';
 import { next } from '@wordpress/shortcode';
+import type { ShortcodeAttrs } from '@wordpress/shortcode';
+import type { ShortcodeAttributes } from './types';
+
+type ShortcodeTransform = Extract<
+	NormalizedBlockTransform,
+	{ type: 'shortcode' }
+>;
 
 const getShortcodeFromTransforms = () =>
 	getBlockTransforms( 'from' ).filter(
-		( transform ) =>
+		( transform ): transform is ShortcodeTransform =>
 			transform.type === 'shortcode' &&
 			transform.blockName !== 'core/shortcode'
 	);
@@ -13,7 +25,11 @@ const getShortcodeFromTransforms = () =>
 // block out) and avoids unmatched shortcodes silently falling back to freeform.
 // The target's own `isMatch` must pass too (e.g. Gallery needs `ids`), as it
 // does on paste; otherwise the transform falls back to a Shortcode block.
-const isSingleShortcode = ( text, tag, isMatch ) => {
+const isSingleShortcode = (
+	text: string,
+	tag: string,
+	isMatch?: ( attrs: ShortcodeAttrs ) => boolean
+) => {
 	const trimmed = text.trim();
 	const match = next( tag, trimmed );
 	return (
@@ -24,7 +40,7 @@ const isSingleShortcode = ( text, tag, isMatch ) => {
 	);
 };
 
-const transforms = {
+const transforms: BlockType< ShortcodeAttributes >[ 'transforms' ] = {
 	from: [
 		{
 			type: 'shortcode',
@@ -53,19 +69,19 @@ const transforms = {
 	// shortcode tag the block actually contains.
 	get to() {
 		return getShortcodeFromTransforms().map( ( fromTransform ) => ( {
-			type: 'block',
+			type: 'block' as const,
 			blocks: [ fromTransform.blockName ],
-			isMatch: ( { text = '' } ) => {
-				return []
+			isMatch: ( { text = '' }: ShortcodeAttributes ) => {
+				return ( [] as string[] )
 					.concat( fromTransform.tag )
 					.some( ( tag ) =>
 						isSingleShortcode( text, tag, fromTransform.isMatch )
 					);
 			},
-			transform: ( { text = '' } ) => {
+			transform: ( { text = '' }: ShortcodeAttributes ) => {
 				return rawHandler( { HTML: `<p>${ text.trim() }</p>` } );
 			},
-		} ) );
+		} ) ) as BlockTransform[];
 	},
 };
 

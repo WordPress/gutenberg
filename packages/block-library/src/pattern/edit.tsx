@@ -1,4 +1,5 @@
 import { cloneBlock } from '@wordpress/blocks';
+import type { Block, BlockEditProps } from '@wordpress/blocks';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { useState, useEffect } from '@wordpress/element';
 import {
@@ -9,14 +10,18 @@ import {
 import { store as coreStore } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useParsePatternDependencies } from './recursion-detector';
+import type { ParsedPattern, PatternAttributes } from './types';
 
-const PatternEdit = ( { attributes, clientId } ) => {
+const PatternEdit = ( {
+	attributes,
+	clientId,
+}: BlockEditProps< PatternAttributes > ) => {
 	const registry = useRegistry();
 	const selectedPattern = useSelect(
 		( select ) =>
 			select( blockEditorStore ).__experimentalGetParsedPattern(
-				attributes.slug
-			),
+				attributes.slug!
+			) as ParsedPattern | undefined,
 		[ attributes.slug ]
 	);
 
@@ -37,7 +42,7 @@ const PatternEdit = ( { attributes, clientId } ) => {
 	const parsePatternDependencies = useParsePatternDependencies();
 
 	// Duplicated in packages/editor/src/components/start-template-options/index.jsx.
-	function injectThemeAttributeInBlockTemplateContent( block ) {
+	function injectThemeAttributeInBlockTemplateContent( block: Block ) {
 		if (
 			block.innerBlocks.find(
 				( innerBlock ) => innerBlock.name === 'core/template-part'
@@ -94,31 +99,35 @@ const PatternEdit = ( { attributes, clientId } ) => {
 				// categories of the pattern to the block's metadata.
 				if (
 					clonedBlocks.length === 1 &&
-					selectedPattern.categories?.length > 0
+					selectedPattern.categories?.length! > 0
 				) {
 					clonedBlocks[ 0 ].attributes = {
 						...clonedBlocks[ 0 ].attributes,
 						metadata: {
-							...clonedBlocks[ 0 ].attributes.metadata,
+							...( clonedBlocks[ 0 ].attributes.metadata as
+								Record< string, unknown > | undefined ),
 							categories: selectedPattern.categories,
 							patternName: selectedPattern.name,
 							name:
-								clonedBlocks[ 0 ].attributes.metadata.name ||
-								selectedPattern.title,
+								(
+									clonedBlocks[ 0 ].attributes.metadata as {
+										name?: string;
+									}
+								 ).name || selectedPattern.title,
 						},
 					};
 				}
-				const rootEditingMode = getBlockEditingMode( rootClientId );
+				const rootEditingMode = getBlockEditingMode( rootClientId! );
 				registry.batch( () => {
 					// Temporarily set the root block to default mode to allow replacing the pattern.
 					// This could happen when the page is disabling edits of non-content blocks.
 					__unstableMarkNextChangeAsNotPersistent();
-					setBlockEditingMode( rootClientId, 'default' );
+					setBlockEditingMode( rootClientId!, 'default' );
 					__unstableMarkNextChangeAsNotPersistent();
 					replaceBlocks( clientId, clonedBlocks );
 					// Restore the root block's original mode.
 					__unstableMarkNextChangeAsNotPersistent();
-					setBlockEditingMode( rootClientId, rootEditingMode );
+					setBlockEditingMode( rootClientId!, rootEditingMode );
 				} );
 			} );
 		}
@@ -142,7 +151,7 @@ const PatternEdit = ( { attributes, clientId } ) => {
 					{ sprintf(
 						// translators: A warning in which %s is the name of a pattern.
 						__( 'Pattern "%s" cannot be rendered inside itself.' ),
-						selectedPattern?.name
+						selectedPattern?.name!
 					) }
 				</Warning>
 			</div>
