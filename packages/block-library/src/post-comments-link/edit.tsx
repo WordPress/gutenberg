@@ -2,6 +2,7 @@ import { useBlockProps } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { __, sprintf, _n } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Post, Updatable } from '@wordpress/core-data';
 import { usePostCommentsCount } from '../utils/hooks';
 import type { PostCommentsLinkBlockContext } from './types';
 
@@ -21,13 +22,13 @@ function PostCommentsLinkEdit( {
 				'postType',
 				postType!,
 				postId!
-			) as unknown as { link?: string } | undefined,
+			) as Updatable< Post > | undefined,
 		[ postType, postId ]
 	);
 
 	let commentsText: string | undefined;
 	if ( commentsCount !== null ) {
-		const commentsNumber = parseInt( commentsCount as unknown as string );
+		const commentsNumber = parseInt( String( commentsCount ) );
 
 		if ( commentsNumber === 0 ) {
 			commentsText = __( 'No comments' );

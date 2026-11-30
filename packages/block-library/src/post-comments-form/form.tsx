@@ -41,9 +41,8 @@ const CommentsFormPlaceholder = () => {
 							'wp-block-button__link',
 							__experimentalGetElementClassName( 'button' )
 						) }
-						{ ...( {
-							label: __( 'Post Comment' ),
-						} as Record< string, unknown > ) }
+						// @ts-expect-error `label` is not an `input` attribute.
+						label={ __( 'Post Comment' ) }
 						value={ __( 'Post Comment' ) }
 						aria-disabled="true"
 					/>
@@ -64,7 +63,7 @@ const CommentsForm = ( {
 		'postType',
 		postType!,
 		'comment_status',
-		postId as unknown as string | undefined
+		postId
 	);
 
 	const isSiteEditor = postType === undefined || postId === undefined;
@@ -83,7 +82,7 @@ const CommentsForm = ( {
 
 	const postTypeSupportsComments = useSelect( ( select ) =>
 		postType
-			? !! select( coreStore ).getPostType( postType )?.supports?.comments
+			? !! select( coreStore ).getPostType( postType )?.supports.comments
 			: false
 	);
 
