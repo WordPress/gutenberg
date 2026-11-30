@@ -1,4 +1,4 @@
-import type { FocusEvent, KeyboardEvent, MouseEvent } from 'react';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import clsx from 'clsx';
 import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
 import {
@@ -10,6 +10,7 @@ import { moreVertical } from '@wordpress/icons';
 import {
 	flushSync,
 	useCallback,
+	useEffect,
 	useMemo,
 	useState,
 	useRef,
@@ -66,10 +67,6 @@ function ListViewBlock( {
 }: ListViewBlockProps ) {
 	const cellRef = useRef< HTMLTableCellElement >( null );
 	const rowRef = useRef< HTMLTableRowElement >( null );
-	// The space a + opens stays open while the + is hovered or focused from
-	// the keyboard. `:hover` still matches during `mouseleave`, so hovering is
-	// tracked here.
-	const isAppenderHoveredRef = useRef( false );
 	const settingsToggleRef = useRef< HTMLButtonElement >( null );
 	const [ isHovered, setIsHovered ] = useState( false );
 	// The settings menu is costly to mount, so a row only gets one once it
@@ -586,6 +583,67 @@ function ListViewBlock( {
 		selectedClientIds,
 	} );
 
+	// The space where the +'s new block will go is open while the + is
+	// hovered or has focus. The listeners are native: a popover the + opens,
+	// such as its inserter, is inside the cell in React's tree but not in the
+	// DOM, and focus that comes back to the + as the link UI closes happens
+	// during a commit, when React does not dispatch events.
+	useEffect( () => {
+		const cell = rowRef.current?.querySelector< HTMLElement >(
+			'.block-editor-list-view-block__appender-cell'
+		);
+		if ( ! cell || ! setBlockAppenderPreview ) {
+			return;
+		}
+		const { ownerDocument } = cell;
+		const { defaultView } = ownerDocument;
+		let reopenTimeout: ReturnType< typeof setTimeout > | undefined;
+		const show = () => setBlockAppenderPreview( { clientId } );
+		const hide = () =>
+			setBlockAppenderPreview( ( current ) =>
+				current.clientId === clientId ? { clientId: null } : current
+			);
+		const onCellMouseLeave = () => {
+			if ( ! cell.contains( ownerDocument.activeElement ) ) {
+				hide();
+			}
+		};
+		const onFocusOut = ( event: FocusEvent ) => {
+			if ( cell.contains( event.relatedTarget as Node | null ) ) {
+				return;
+			}
+			defaultView?.clearTimeout( reopenTimeout );
+			if ( ! cell.matches( ':hover' ) ) {
+				hide();
+			}
+		};
+		// The new block takes the space's place. A block added directly
+		// leaves focus on the +, which then opens the space again for the
+		// next one, unless focus moves on first, as to the link UI.
+		const onClick = () => {
+			setBlockAppenderPreview( { clientId: null, isInstant: true } );
+			defaultView?.clearTimeout( reopenTimeout );
+			reopenTimeout = defaultView?.setTimeout( () => {
+				if ( cell.contains( ownerDocument.activeElement ) ) {
+					show();
+				}
+			}, 250 );
+		};
+		cell.addEventListener( 'mouseenter', show );
+		cell.addEventListener( 'mouseleave', onCellMouseLeave );
+		cell.addEventListener( 'focusin', show );
+		cell.addEventListener( 'focusout', onFocusOut );
+		cell.addEventListener( 'click', onClick );
+		return () => {
+			defaultView?.clearTimeout( reopenTimeout );
+			cell.removeEventListener( 'mouseenter', show );
+			cell.removeEventListener( 'mouseleave', onCellMouseLeave );
+			cell.removeEventListener( 'focusin', show );
+			cell.removeEventListener( 'focusout', onFocusOut );
+			cell.removeEventListener( 'click', onClick );
+		};
+	}, [ clientId, canAppend, isDisabled, setBlockAppenderPreview ] );
+
 	// When switching between rendering modes (such as template preview and content only),
 	// it is possible for a block to temporarily be unavailable. In this case, we should not
 	// render the leaf, to avoid errors further down the tree.
@@ -624,13 +682,6 @@ function ListViewBlock( {
 	);
 
 	const hasRenderedAppender = canAppend && ! isDisabled;
-
-	const showBlockAppenderPreview = () =>
-		setBlockAppenderPreview( { clientId } );
-	const hideBlockAppenderPreview = () =>
-		setBlockAppenderPreview( ( current ) =>
-			current.clientId === clientId ? { clientId: null } : current
-		);
 
 	let colSpan;
 	if ( hasRenderedMovers ) {
@@ -787,44 +838,6 @@ function ListViewBlock( {
 				<TreeGridCell
 					className="block-editor-list-view-block__appender-cell"
 					aria-selected={ !! isSelected }
-					// Hovering the +, or moving to it with the keyboard,
-					// opens a space where its new block will go.
-					onMouseEnter={ () => {
-						isAppenderHoveredRef.current = true;
-						showBlockAppenderPreview();
-					} }
-					onMouseLeave={ ( event: MouseEvent< HTMLElement > ) => {
-						isAppenderHoveredRef.current = false;
-						if (
-							! event.currentTarget.querySelector(
-								':focus-visible'
-							)
-						) {
-							hideBlockAppenderPreview();
-						}
-					} }
-					onFocus={ ( event: FocusEvent< HTMLElement > ) => {
-						if ( event.target.matches( ':focus-visible' ) ) {
-							showBlockAppenderPreview();
-						}
-					} }
-					onBlur={ ( event: FocusEvent< HTMLElement > ) => {
-						if (
-							! isAppenderHoveredRef.current &&
-							! event.currentTarget.contains(
-								event.relatedTarget as Node | null
-							)
-						) {
-							hideBlockAppenderPreview();
-						}
-					} }
-					// The new block takes the space's place.
-					onClick={ () =>
-						setBlockAppenderPreview( {
-							clientId: null,
-							isInstant: true,
-						} )
-					}
 				>
 					{ ( { ref, tabIndex, onFocus } ) => (
 						<BlockAppender

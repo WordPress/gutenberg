@@ -1357,6 +1357,88 @@ test.describe( 'Navigation block - List view editing', () => {
 			} );
 		} );
 
+		test( 'keeps the space open while its + has focus, and closed while a popover it opened does', async ( {
+			editor,
+			page,
+			requestUtils,
+			linkControl,
+		} ) => {
+			const listView = await openListView( {
+				editor,
+				page,
+				requestUtils,
+			} );
+			const preview = listView.locator(
+				'.block-editor-list-view-block-appender-preview'
+			);
+
+			await test.step( "Enter on a submenu's +, then Escape from its link search", async () => {
+				const addButton = listView.getByRole( 'button', {
+					name: 'Add to Top Level Item 2',
+				} );
+				await expect( addButton ).toBeAttached();
+				await listView
+					.getByRole( 'link', { name: 'Top Level Item 2' } )
+					.focus();
+				await page.keyboard.press( 'ArrowRight' );
+				await expect( addButton ).toBeFocused();
+				await expect( preview ).toBeVisible();
+
+				await page.keyboard.press( 'Enter' );
+				await expect( linkControl.getSearchInput() ).toBeFocused();
+				await expect( preview ).toHaveCount( 0 );
+
+				await page.keyboard.press( 'Escape' );
+				await expect( addButton ).toBeFocused();
+				await expect( preview ).toBeVisible();
+				await page.mouse.move( 0, 0 );
+				await expect( preview ).toBeVisible();
+
+				await page.keyboard.press( 'ArrowLeft' );
+				await expect( preview ).toHaveCount( 0 );
+			} );
+
+			await test.step( 'the quick inserter of Social Icons', async () => {
+				const addButton = listView.getByRole( 'button', {
+					name: 'Add to Social Icons',
+				} );
+				await addButton.click();
+				await expect(
+					page.getByRole( 'option', {
+						name: 'WordPress',
+						exact: true,
+					} )
+				).toBeVisible();
+				await expect( preview ).toHaveCount( 0 );
+
+				await page.keyboard.press( 'Escape' );
+				await expect( addButton ).toBeFocused();
+				await page.mouse.move( 0, 0 );
+				await expect( preview ).toBeVisible();
+
+				await page.keyboard.press( 'ArrowLeft' );
+				await expect( preview ).toHaveCount( 0 );
+			} );
+
+			await test.step( 'a Button added from the keyboard, which leaves focus on the +', async () => {
+				const addButton = listView.getByRole( 'button', {
+					name: 'Add to Buttons',
+				} );
+				await listView.getByRole( 'link', { name: 'Buttons' } ).focus();
+				await page.keyboard.press( 'ArrowRight' );
+				await expect( addButton ).toBeFocused();
+				await page.keyboard.press( 'Enter' );
+				await expect(
+					listView
+						.getByRole( 'gridcell' )
+						.filter( { hasText: 'Block 2 of 2, Level 2.' } )
+				).toBeVisible();
+				await expect( addButton ).toBeFocused();
+				// The space opens again, now for the next item.
+				await expect( preview ).toBeVisible();
+			} );
+		} );
+
 		test( 'adds the new item to the end of a collapsed submenu and expands it', async ( {
 			editor,
 			page,
