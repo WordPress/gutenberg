@@ -116,18 +116,45 @@ test.describe( 'List View', () => {
 			attributes: { content: 'Landing', metadata: { name: 'Landing' } },
 		} );
 		const before = await editor.getBlocks( { full: true } );
-		await editor.canvas.getByText( 'Alpha', { exact: true } ).click();
-		await editor.canvas
-			.getByText( 'Charlie', { exact: true } )
-			.click( { modifiers: [ 'ControlOrMeta' ] } );
+		const selectedIds = [
+			before[ 0 ].innerBlocks[ 0 ].clientId,
+			before[ 1 ].innerBlocks[ 0 ].clientId,
+		];
+		// Select in List View because Firefox can focus the parent Group
+		// on the first canvas click into an inner paragraph.
 		await pageUtils.pressKeys( 'access+o' );
 		const tree = page.getByRole( 'treegrid', {
 			name: 'Block navigation structure',
 		} );
-		await expect(
-			tree.getByRole( 'link', { name: 'Container 2', exact: true } )
-		).toHaveAttribute( 'aria-expanded', 'false' );
+		const firstContainer = tree.getByRole( 'link', {
+			name: 'Container 1',
+			exact: true,
+		} );
+		const secondContainer = tree.getByRole( 'link', {
+			name: 'Container 2',
+			exact: true,
+		} );
+		await firstContainer.press( 'ArrowRight' );
+		await secondContainer.press( 'ArrowRight' );
 		const source = tree.getByRole( 'link', { name: 'Alpha', exact: true } );
+		await source.click();
+		await tree
+			.getByRole( 'link', { name: 'Charlie', exact: true } )
+			.press( 'Space' );
+		await secondContainer.press( 'ArrowLeft' );
+		await expect( secondContainer ).toHaveAttribute(
+			'aria-expanded',
+			'false'
+		);
+		await expect
+			.poll( () =>
+				page.evaluate( () =>
+					window.wp.data
+						.select( 'core/block-editor' )
+						.getSelectedBlockClientIds()
+				)
+			)
+			.toEqual( selectedIds );
 		const previousRow = tree.getByRole( 'row' ).filter( {
 			has: page.getByRole( 'link', {
 				name: 'Container 2',
@@ -168,10 +195,6 @@ test.describe( 'List View', () => {
 			'0px'
 		);
 		await page.mouse.up();
-		const selectedIds = [
-			before[ 0 ].innerBlocks[ 0 ].clientId,
-			before[ 1 ].innerBlocks[ 0 ].clientId,
-		];
 		await expect
 			.poll( async () =>
 				( await editor.getBlocks( { full: true } ) ).map(
