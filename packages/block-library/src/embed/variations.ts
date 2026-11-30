@@ -22,10 +22,9 @@ import {
 	embedPocketCastsIcon,
 	embedBlueskyIcon,
 } from './icons';
+import type { EmbedVariation } from './types';
 
-/** @typedef {import('@wordpress/blocks').WPBlockVariation} WPBlockVariation */
-
-function getTitle( providerName ) {
+function getTitle( providerName: string ) {
 	return sprintf(
 		/* translators: %s: provider name */
 		__( '%s Embed' ),
@@ -35,10 +34,8 @@ function getTitle( providerName ) {
 
 /**
  * The embed provider services.
- *
- * @type {WPBlockVariation[]}
  */
-const variations = [
+const variations: EmbedVariation[] = [
 	{
 		name: 'twitter',
 		title: getTitle( 'X' ),
