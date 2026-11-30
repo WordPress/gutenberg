@@ -35,7 +35,7 @@ const SIDEBAR_THEME_PRESETS = [
 	{
 		id: 'ectoplasm',
 		title: 'Ectoplasm',
-		colors: { primary: '#a3b745', background: '#54456b' },
+		colors: { primary: '#a3b745', background: '#544769' },
 	},
 ] as const;
 

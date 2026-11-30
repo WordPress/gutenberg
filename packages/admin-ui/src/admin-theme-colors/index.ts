@@ -28,7 +28,7 @@ export const ADMIN_THEME_COLORS = new Map< string, AdminThemeColors >( [
 	[ 'coffee', { primary: '#916745', background: '#5b534d' } ],
 	[ 'ocean', { primary: '#567958', background: '#5f787f' } ],
 	[ 'blue', { primary: '#437aa8', background: '#24567e' } ],
-	[ 'ectoplasm', { primary: '#a3b745', background: '#54456b' } ],
+	[ 'ectoplasm', { primary: '#a3b745', background: '#544769' } ],
 	[ 'sunrise', { primary: '#ad631e', background: '#933330' } ],
 	[ 'light', { primary: '#007cba', background: '#eaeeed' } ],
 ] );
