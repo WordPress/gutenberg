@@ -27,7 +27,6 @@ import { BlockStyleStateProvider } from '../../../hooks/block-style-state';
 import BlockCard from '../../block-card';
 
 const originalResizeObserver = global.ResizeObserver;
-const originalScrollTo = window.HTMLElement.prototype.scrollTo;
 
 beforeAll( () => {
 	global.ResizeObserver = class {
@@ -35,12 +34,10 @@ beforeAll( () => {
 		unobserve() {}
 		disconnect() {}
 	} as any;
-	window.HTMLElement.prototype.scrollTo = vi.fn();
 } );
 
 afterAll( () => {
 	global.ResizeObserver = originalResizeObserver;
-	window.HTMLElement.prototype.scrollTo = originalScrollTo;
 } );
 
 const mockUpdateBlockAttributes = vi.fn();
