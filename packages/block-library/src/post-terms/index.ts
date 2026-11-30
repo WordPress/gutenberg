@@ -24,9 +24,5 @@ export const init = () => {
 		enhanceVariations
 	);
 
-	return initBlock( {
-		name,
-		metadata: metadata as BlockModule< PostTermsAttributes >[ 'metadata' ],
-		settings,
-	} );
+	return initBlock( { name, metadata, settings } );
 };

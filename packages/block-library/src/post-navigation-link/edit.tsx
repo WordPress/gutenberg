@@ -231,7 +231,7 @@ export default function PostNavigationLinkEdit( {
 					onValueChange={ ( item ) =>
 						item &&
 						setAttributes( {
-							taxonomy: item.value ?? '',
+							taxonomy: item.value!,
 						} )
 					}
 					description={ __(

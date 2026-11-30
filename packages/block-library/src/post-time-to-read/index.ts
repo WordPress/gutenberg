@@ -18,10 +18,4 @@ export const settings: BlockModule< PostTimeToReadAttributes >[ 'settings' ] = {
 	deprecated,
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as BlockModule< PostTimeToReadAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );

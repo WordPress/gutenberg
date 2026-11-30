@@ -149,8 +149,7 @@ export default function PostDateEdit(
 										currentDate={ datetime }
 										onChange={ ( newDatetime ) =>
 											setAttributes( {
-												datetime:
-													newDatetime ?? undefined,
+												datetime: newDatetime,
 											} )
 										}
 										is12Hour={ is12HourFormat(
@@ -215,9 +214,7 @@ export default function PostDateEdit(
 							format={ format }
 							defaultFormat={ siteFormat }
 							onChange={ ( nextFormat ) =>
-								setAttributes( {
-									format: nextFormat ?? undefined,
-								} )
+								setAttributes( { format: nextFormat } )
 							}
 						/>
 					</ToolsPanelItem>
@@ -266,7 +263,7 @@ export default function PostDateEdit(
  * @return Whether the value is a valid date.
  */
 export function isValidDatetime(
-	datetime: Date | string | undefined
+	datetime: Date | string | null | undefined
 ): datetime is Date | string {
 	return !! datetime && ! Number.isNaN( new Date( datetime ).getTime() );
 }

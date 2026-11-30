@@ -16,7 +16,7 @@ export default function enhanceVariations(
 	if ( name !== 'core/post-terms' ) {
 		return settings;
 	}
-	const variations = settings.variations?.map( ( variation ) => ( {
+	const variations = settings.variations!.map( ( variation ) => ( {
 		...variation,
 		...{
 			icon: variationIconMap[ variation.name ] ?? postCategories,

@@ -17,9 +17,4 @@ export const settings: BlockModule< PostDateAttributes >[ 'settings' ] = {
 	variations,
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata: metadata as BlockModule< PostDateAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );

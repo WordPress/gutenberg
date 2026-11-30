@@ -9,14 +9,14 @@ export default function usePostTerms( {
 	term,
 }: {
 	postId?: number;
-	term?: TaxonomySummary;
+	term: TaxonomySummary;
 } ) {
-	const { slug } = term ?? {};
+	const { slug } = term;
 
 	return useSelect(
 		( select ) => {
 			const visible = term?.visibility?.publicly_queryable;
-			if ( ! visible || ! postId || ! slug ) {
+			if ( ! visible || ! postId ) {
 				return {
 					postTerms: EMPTY_ARRAY,
 					isLoading: false,
@@ -28,7 +28,7 @@ export default function usePostTerms( {
 			const taxonomyArgs: [ string, string, Record< string, unknown > ] =
 				[
 					'taxonomy',
-					slug,
+					slug!,
 					{
 						post: postId,
 						per_page: -1,

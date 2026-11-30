@@ -17,8 +17,8 @@ export interface PostDateMetadata {
 }
 
 export interface PostDateAttributes extends StyledBlockAttributes {
-	datetime?: string | Date;
-	format?: string;
+	datetime?: string | Date | null;
+	format?: string | null;
 	isLink?: boolean;
 	className?: string;
 	displayType?: string;

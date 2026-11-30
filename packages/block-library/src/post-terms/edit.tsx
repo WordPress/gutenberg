@@ -94,7 +94,7 @@ export default function PostTermsEdit( {
 					/>
 				) }
 				{ ( ! hasPost || ! term ) && (
-					<span>{ blockInformation?.title }</span>
+					<span>{ blockInformation!.title }</span>
 				) }
 				{ hasPost &&
 					! isLoading &&
@@ -138,15 +138,12 @@ export default function PostTermsEdit( {
 						tagName="span"
 						__unstableOnSplitAtEnd={
 							insertBlocksAfter
-								? () => {
-										const defaultBlockName =
-											getDefaultBlockName();
-										if ( defaultBlockName ) {
-											insertBlocksAfter(
-												createBlock( defaultBlockName )
-											);
-										}
-									}
+								? () =>
+										insertBlocksAfter(
+											createBlock(
+												getDefaultBlockName()!
+											)
+										)
 								: undefined
 						}
 					/>

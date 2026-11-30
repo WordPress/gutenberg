@@ -25,7 +25,7 @@ function PostTimeToReadEdit( {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const [ contentStructure ] = useEntityProp<
-		string | ( ( args: { blocks: Block[] } ) => string )
+		string | ( ( args: { blocks?: Block[] } ) => string )
 	>( 'postType', postType!, 'content', postId );
 
 	const [ blocks ] = useEntityBlockEditor( 'postType', postType!, {
@@ -36,7 +36,7 @@ function PostTimeToReadEdit( {
 		// Replicates the logic found in getEditedPostContent().
 		let content: string | undefined;
 		if ( contentStructure instanceof Function ) {
-			content = contentStructure( { blocks: blocks ?? [] } );
+			content = contentStructure( { blocks } );
 		} else if ( blocks ) {
 			// If we have parsed blocks already, they should be our source of truth.
 			// Parsing applies block deprecations and legacy block conversions that
