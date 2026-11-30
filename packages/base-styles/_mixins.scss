@@ -447,6 +447,7 @@
 		@include admin-scheme(#916745);
 	}
 
+	// Not Ectoplasm's `#a3b745` primary: legacy consumers put white text on this color.
 	body.admin-color-ectoplasm {
 		@include admin-scheme(#646c3e);
 	}
