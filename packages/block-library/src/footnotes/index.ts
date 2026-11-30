@@ -16,10 +16,7 @@ export const settings: BlockModule[ 'settings' ] = {
 };
 
 export const init = () => {
-	registerFormatType(
-		formatName,
-		format as Parameters< typeof registerFormatType >[ 1 ]
-	);
+	registerFormatType( formatName, format );
 	initBlock( {
 		name,
 		metadata: metadata as unknown as BlockModule[ 'metadata' ],
