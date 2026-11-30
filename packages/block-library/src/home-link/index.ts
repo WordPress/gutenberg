@@ -25,10 +25,4 @@ export const settings: BlockModule< HomeLinkAttributes >[ 'settings' ] = {
 	},
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< HomeLinkAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );
