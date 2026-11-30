@@ -176,6 +176,23 @@ describe( 'useThemeProviderStyles', () => {
 			);
 		} );
 
+		it( 'scales the shadows for the painted surface, not the seed', () => {
+			// Both seeds paint the same neutral surface.
+			const styles = [ '#777777', '#999999' ].map(
+				( background ) =>
+					renderHook( () =>
+						useThemeProviderStyles( { color: { background } } )
+					).result.current.themeProviderStyles
+			);
+
+			expect(
+				styles[ 0 ][ '--wpds-color-background-surface-neutral' ]
+			).toBe( styles[ 1 ][ '--wpds-color-background-surface-neutral' ] );
+			expect( styles[ 0 ][ '--wpds-shadow-md' ] ).toBe(
+				styles[ 1 ][ '--wpds-shadow-md' ]
+			);
+		} );
+
 		it( 're-emits inherited color tokens so portaled subtrees can re-apply them', () => {
 			const wrapper = ( { children }: { children: ReactNode } ) => (
 				<ThemeProvider

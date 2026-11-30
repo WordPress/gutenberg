@@ -179,19 +179,19 @@ function colorTokensCSS(
 
 function generateStyles( {
 	primary,
-	background,
+	surface,
 	colorEntries,
 }: {
 	primary: string;
-	background: string;
+	surface: string;
 	colorEntries: Entry[];
 } ): CSSProperties {
 	const styles = Object.fromEntries(
 		[
 			// Semantic color tokens
 			colorEntries,
-			// Shadow tokens, whose shadow opacity follows the background
-			shadowTokensCSS( background ),
+			// Shadow tokens, whose shadow opacity follows the surface they fall on
+			shadowTokensCSS( surface ),
 			// Legacy overrides
 			legacyWpAdminThemeOverridesCSS( primary ),
 			legacyWpComponentsOverridesCSS,
@@ -242,7 +242,9 @@ function generateThemeProviderColors(
 	return {
 		styles: generateStyles( {
 			primary: seeds.primary,
-			background: seeds.background,
+			// The ramp can move the painted surface away from the seed, so
+			// scale the shadows for the surface itself.
+			surface: bgRamp.ramp.surface2,
 			colorEntries,
 		} ),
 		warnings: collectThemeProviderColorWarnings(
