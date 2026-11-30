@@ -1049,14 +1049,16 @@ describe( 'Post actions', () => {
 	} );
 
 	describe( '__unstableSaveForPreview()', () => {
-		it( 'autosaves before the autosaves have loaded', async () => {
-			const post = {
-				id: postId,
-				type: 'post',
-				title: 'bar',
-				content: 'bar',
-				status: 'publish',
-			};
+		const post = {
+			id: postId,
+			type: 'post',
+			title: 'bar',
+			content: 'bar',
+			status: 'publish',
+			link: 'https://example.com/bar',
+		};
+
+		function setup( getAutosaves ) {
 			const postType = {
 				...postTypeEntity,
 				supports: { autosave: true },
@@ -1069,7 +1071,9 @@ describe( 'Post actions', () => {
 				const method = getMethod( options );
 				if ( path.startsWith( `/wp/v2/posts/${ postId }/autosaves` ) ) {
 					requests.push( method );
-					return method === 'POST' ? { ...post, ...data } : [];
+					return method === 'POST'
+						? { ...post, ...data }
+						: getAutosaves();
 				}
 
 				throw {
@@ -1086,9 +1090,25 @@ describe( 'Post actions', () => {
 			registry.dispatch( editorStore ).setupEditor( post, {
 				content: 'new bar',
 			} );
+			return { registry, requests };
+		}
+
+		it( 'autosaves before the autosaves have loaded', async () => {
+			const { registry, requests } = setup( () => [] );
 
 			await registry.dispatch( editorStore ).__unstableSaveForPreview();
 
+			expect( requests ).toEqual( [ 'GET', 'POST' ] );
+		} );
+
+		it( 'previews when the autosaves fail to load', async () => {
+			const { registry, requests } = setup( () => {
+				throw { code: 'error', message: 'Failed.' };
+			} );
+
+			await expect(
+				registry.dispatch( editorStore ).__unstableSaveForPreview()
+			).resolves.toBe( 'https://example.com/bar?preview=true' );
 			expect( requests ).toEqual( [ 'GET', 'POST' ] );
 		} );
 	} );
