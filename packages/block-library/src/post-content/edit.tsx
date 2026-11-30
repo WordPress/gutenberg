@@ -41,16 +41,10 @@ function ReadOnlyContent( {
 	postId?: number;
 	tagName?: TagNameType;
 } ) {
-	const [ , , content ] = useEntityProp(
-		'postType',
-		postType!,
-		'content',
-		postId as unknown as string | undefined
-	) as [
+	const [ , , content ] = useEntityProp<
 		unknown,
-		unknown,
-		{ raw?: string; rendered?: string; protected?: boolean } | undefined,
-	];
+		{ raw?: string; rendered?: string; protected?: boolean }
+	>( 'postType', postType!, 'content', postId );
 	const blockProps = useBlockProps( { className: layoutClassNames } );
 	const blocks = useMemo( () => {
 		return content?.raw ? parse( content.raw ) : [];
@@ -118,7 +112,7 @@ function EditableContent( {
 	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
 		'postType',
 		postType!,
-		{ id: postId as unknown as string | undefined }
+		{ id: postId }
 	);
 
 	// Wait for the entity record before mounting the inner blocks area, so
@@ -272,7 +266,7 @@ export default function PostContentEdit( {
 	__unstableParentLayout?: Record< string, unknown >;
 } ) {
 	const { postId: contextPostId, postType: contextPostType } = context;
-	const hasAlreadyRendered = useHasRecursion( contextPostId! );
+	const hasAlreadyRendered = useHasRecursion( contextPostId );
 
 	if ( contextPostId && contextPostType && hasAlreadyRendered ) {
 		return <RecursionError />;
@@ -289,7 +283,7 @@ export default function PostContentEdit( {
 				onSelectTagName={ handleSelectTagName }
 				clientId={ clientId }
 			/>
-			<RecursionProvider uniqueId={ contextPostId! }>
+			<RecursionProvider uniqueId={ contextPostId }>
 				{ contextPostId && contextPostType ? (
 					<Content
 						context={ context }

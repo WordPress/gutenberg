@@ -61,22 +61,16 @@ export default function PostTitleEdit( {
 		},
 		[ isDescendentOfQueryLoop, postType, postId ]
 	);
-	const [ rawTitle = '', setTitle, fullTitle ] = useEntityProp(
-		'postType',
-		postType!,
-		'title',
-		postId as unknown as string | undefined
-	) as [
-		string | undefined,
-		( value: string ) => void,
-		{ rendered?: string } | undefined,
-	];
-	const [ link ] = useEntityProp(
+	const [ rawTitle = '', setTitle, fullTitle ] = useEntityProp<
+		string,
+		{ rendered?: string }
+	>( 'postType', postType!, 'title', postId );
+	const [ link ] = useEntityProp< string >(
 		'postType',
 		postType!,
 		'link',
-		postId as unknown as string | undefined
-	) as [ string | undefined, unknown, unknown ];
+		postId
+	);
 	const blockProps = useBlockProps();
 	const blockEditingMode = useBlockEditingMode();
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -114,10 +108,9 @@ export default function PostTitleEdit( {
 					href={ link }
 					target={ linkTarget }
 					rel={ rel }
+					// @ts-expect-error `placeholder` is typed `string | undefined`, but trunk passes `null` when there is a title.
 					placeholder={
-						! rawTitle.length
-							? __( '(no title)' )
-							: ( null as unknown as string )
+						! rawTitle.length ? __( '(no title)' ) : null
 					}
 					value={ rawTitle }
 					onChange={ setTitle }
@@ -230,9 +223,8 @@ export default function PostTitleEdit( {
 												),
 												{
 													a: (
-														<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel">
-															{ null }
-														</ExternalLink>
+														// @ts-expect-error `createInterpolateElement` fills in the children.
+														<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel" />
 													),
 												}
 											) }

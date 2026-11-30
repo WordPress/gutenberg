@@ -13,7 +13,7 @@ import {
 } from '@wordpress/block-editor';
 import { Spinner as WCSpinner, ToolbarGroup } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
-import type { Post, Taxonomy } from '@wordpress/core-data';
+import type { Post } from '@wordpress/core-data';
 import { list, grid } from '@wordpress/icons';
 import type { PostTemplateAttributes, PostTemplateBlockContext } from './types';
 
@@ -160,7 +160,7 @@ export default function PostTemplateEdit( {
 					type: postType,
 					per_page: -1,
 					context: 'view',
-				} ) as Taxonomy[] | null;
+				} );
 				// Build REST API parameters from taxonomy terms, e.g.
 				// `category`, `tags_exclude`.
 				const buildTaxQuery = (

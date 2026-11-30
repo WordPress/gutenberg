@@ -1,7 +1,6 @@
 import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
-import type { StyledBlockAttributes } from '../utils/types';
 import type { PostTitleAttributes } from './types';
 
 const v2: BlockDeprecation< PostTitleAttributes > = {
@@ -136,9 +135,10 @@ const v1: BlockDeprecation< PostTitleAttributes > = {
 	},
 	migrate: ( attributes ) =>
 		migrateFontFamily( attributes ) as PostTitleAttributes,
-	isEligible: ( ( { style }: PostTitleAttributes ) =>
-		( style as StyledBlockAttributes[ 'style' ] )?.typography
-			?.fontFamily ) as unknown as BlockDeprecation< PostTitleAttributes >[ 'isEligible' ],
+	isEligible( attributes ) {
+		return !! ( attributes as PostTitleAttributes ).style?.typography
+			?.fontFamily;
+	},
 };
 
 /**

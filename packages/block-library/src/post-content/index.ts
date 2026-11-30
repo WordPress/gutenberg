@@ -6,11 +6,7 @@ import edit from './edit';
 import type { PostContentAttributes } from './types';
 
 const { name } = metadata;
-export { name };
-
-const typedMetadata =
-	metadata as unknown as BlockModule< PostContentAttributes >[ 'metadata' ];
-export { typedMetadata as metadata };
+export { metadata, name };
 
 export const settings: BlockModule< PostContentAttributes >[ 'settings' ] = {
 	icon,
@@ -18,4 +14,9 @@ export const settings: BlockModule< PostContentAttributes >[ 'settings' ] = {
 };
 
 export const init = () =>
-	initBlock( { name, metadata: typedMetadata, settings } );
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< PostContentAttributes >[ 'metadata' ],
+		settings,
+	} );

@@ -7,11 +7,7 @@ import deprecated from './deprecated';
 import type { PostTitleAttributes } from './types';
 
 const { name } = metadata;
-export { name };
-
-const typedMetadata =
-	metadata as unknown as BlockModule< PostTitleAttributes >[ 'metadata' ];
-export { typedMetadata as metadata };
+export { metadata, name };
 
 export const settings: BlockModule< PostTitleAttributes >[ 'settings' ] = {
 	icon,
@@ -20,4 +16,9 @@ export const settings: BlockModule< PostTitleAttributes >[ 'settings' ] = {
 };
 
 export const init = () =>
-	initBlock( { name, metadata: typedMetadata, settings } );
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< PostTitleAttributes >[ 'metadata' ],
+		settings,
+	} );
