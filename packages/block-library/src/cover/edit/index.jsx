@@ -206,7 +206,7 @@ function CoverEdit( {
 	// User can change the featured image outside of the block, but we still
 	// need to update the block when that happens. This effect should only
 	// run when the featured image changes in that case. All other cases are
-	// handled in their respective callbacks.
+	// handled in their respective callbacks. Previews skip it.
 	useEffect( () => {
 		( async () => {
 			if ( ! useFeaturedImage || isPreviewMode ) {
@@ -237,8 +237,8 @@ function CoverEdit( {
 				isUserOverlayColor: currentAttrs.isUserOverlayColor || false,
 			} );
 		} )();
-		// Update the block only when the featured image changes.
-		// The other dependencies are stable references (dispatch actions / setters).
+		// Update when the featured image, useFeaturedImage or the preview mode
+		// changes. The other dependencies are stable references.
 	}, [
 		mediaUrl,
 		__unstableMarkNextChangeAsNotPersistent,
