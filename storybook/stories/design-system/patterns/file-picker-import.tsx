@@ -1,14 +1,16 @@
 import { FormFileUpload } from '@wordpress/components';
 import { useId, useState } from '@wordpress/element';
-import { Button, Stack } from '@wordpress/ui';
+import { Button, Stack, Text } from '@wordpress/ui';
 import { FilePickerError, formatFileSize, isolate } from './selected-file';
 import { importPattern, useSnackbars } from './file-picker-preview';
+import styles from './file-picker.module.css';
 
 const MAX_FILE_SIZE = 1024 * 1024;
 
 export function FilePickerImport() {
 	const [ isImporting, setIsImporting ] = useState( false );
 	const [ error, setError ] = useState( '' );
+	const descriptionId = useId();
 	const errorId = useId();
 	const snackbars = useSnackbars();
 
@@ -56,13 +58,24 @@ export function FilePickerImport() {
 						tone="neutral"
 						loading={ isImporting }
 						loadingAnnouncement="Importing pattern"
-						aria-describedby={ error ? errorId : undefined }
+						aria-describedby={
+							error
+								? `${ descriptionId } ${ errorId }`
+								: descriptionId
+						}
 						onClick={ openFileDialog }
 					>
 						Import pattern from JSON…
 					</Button>
 				) }
 			/>
+			<Text
+				id={ descriptionId }
+				variant="body-sm"
+				className={ styles.weak }
+			>
+				{ `A pattern exported as JSON, up to ${ formatFileSize( MAX_FILE_SIZE ) }.` }
+			</Text>
 			<FilePickerError id={ errorId } message={ error } />
 			{ snackbars.list }
 		</Stack>
