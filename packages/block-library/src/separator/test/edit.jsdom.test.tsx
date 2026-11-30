@@ -5,10 +5,15 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import SeparatorEdit from '../edit';
 import type { SeparatorAttributes } from '../types';
 
-vi.mock( '@wordpress/block-editor', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/block-editor' ) >() ),
-	useBlockProps: vi.fn(),
-} ) );
+vi.mock( import( '@wordpress/block-editor' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
+	return {
+		...actual,
+		useBlockProps: Object.assign( vi.fn(), {
+			save: actual.useBlockProps.save,
+		} ),
+	};
+} );
 
 const defaultAttributes: SeparatorAttributes = {
 	backgroundColor: undefined,

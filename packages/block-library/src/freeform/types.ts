@@ -10,6 +10,10 @@ export interface ModalAuxiliaryActionsProps {
 	isModalFullScreen: boolean;
 }
 
+export interface ConvertToBlocksButtonProps {
+	clientId: string;
+}
+
 export interface TinyMCEEditor {
 	on: ( event: string, callback: () => void ) => void;
 	getDoc: () => Document;
