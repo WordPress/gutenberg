@@ -171,7 +171,7 @@ Pair the parts by the kind of surface:
 
 | Surface                                | Examples                    | Background                                       | Stroke                                                                                            | Shadow             |
 | -------------------------------------- | --------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------ |
-| Raised slightly above its surroundings | Content frame, switch thumb | The surface's or control's own background        | The control's own stroke, if it has one                                                           | `--wpds-shadow-xs` |
+| Raised slightly above its surroundings | Content frame, switch thumb | The surface's or control's own background        | None. A control, such as a switch thumb, keeps its own border                                     | `--wpds-shadow-xs` |
 | Small transient surface                | Tooltip, snackbar           | The surface's own colors                         | None                                                                                              | `--wpds-shadow-sm` |
 | Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-color-background-surface-neutral-strong` | `--wpds-border-width-xs` solid `--wpds-color-stroke-surface-neutral`                              | `--wpds-shadow-md` |
 | Surface above the whole page           | Dialog, drawer              | `--wpds-color-background-surface-neutral-strong` | `--wpds-border-width-xs` solid `--wpds-color-stroke-surface-neutral`, transparent with a backdrop | `--wpds-shadow-lg` |

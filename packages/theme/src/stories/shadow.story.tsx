@@ -8,26 +8,15 @@ import { getShadowScale } from '../shadow';
 const SURFACE_STROKE = 'var(--wpds-color-stroke-surface-neutral)';
 
 /**
- * Each level with an example component, and the stroke color that component
- * draws around its surface, if any.
+ * Each level with example components, and whether those components draw a
+ * surface stroke. A control's own border, like a switch thumb's, isn't part
+ * of elevation, so it isn't shown.
  */
-const LEVELS: { token: string; usage: string; stroke?: string }[] = [
-	{
-		token: '--wpds-shadow-xs',
-		usage: 'Switch thumb',
-		stroke: 'var(--wpds-color-stroke-interactive-neutral)',
-	},
+const LEVELS: { token: string; usage: string; stroke?: boolean }[] = [
+	{ token: '--wpds-shadow-xs', usage: 'Content frame, switch thumb' },
 	{ token: '--wpds-shadow-sm', usage: 'Tooltip' },
-	{
-		token: '--wpds-shadow-md',
-		usage: 'Popover, menu',
-		stroke: SURFACE_STROKE,
-	},
-	{
-		token: '--wpds-shadow-lg',
-		usage: 'Dialog, drawer (no backdrop)',
-		stroke: SURFACE_STROKE,
-	},
+	{ token: '--wpds-shadow-md', usage: 'Popover, menu', stroke: true },
+	{ token: '--wpds-shadow-lg', usage: 'Dialog, drawer', stroke: true },
 ];
 
 type Strokes = 'as used' | 'none' | 'all';
@@ -70,10 +59,10 @@ const Levels = ( {
 			} }
 		>
 			{ LEVELS.map( ( { token, usage, stroke } ) => {
-				const strokeColor = {
+				const hasStroke = {
 					'as used': stroke,
-					none: undefined,
-					all: stroke ?? SURFACE_STROKE,
+					none: false,
+					all: true,
 				}[ strokes ];
 				return (
 					<div
@@ -83,8 +72,8 @@ const Levels = ( {
 							backgroundColor:
 								'var(--wpds-color-background-surface-neutral-strong)',
 							borderRadius: 'var(--wpds-border-radius-md)',
-							border: strokeColor
-								? `var(--wpds-border-width-xs) solid ${ strokeColor }`
+							border: hasStroke
+								? `var(--wpds-border-width-xs) solid ${ SURFACE_STROKE }`
 								: undefined,
 							boxShadow: `var(${ token })`,
 							padding: '1rem',
@@ -126,7 +115,7 @@ const meta: Meta< Args > = {
 			control: 'inline-radio',
 			options: [ 'as used', 'none', 'all' ],
 			description:
-				'Which cards get a stroke. "as used" matches the components: every level but the tooltip has one, and dialogs and drawers hide it when they show a backdrop.',
+				'Which cards get a surface stroke. "as used" matches the components: popovers, menus, dialogs and drawers have one, and hide it when they show a backdrop.',
 		},
 	},
 	parameters: {
