@@ -12,11 +12,11 @@ import { unlock } from '../../lock-unlock';
 
 const { subscribeOwnedListener } = unlock( richTextPrivateApis );
 
-export default function useEnter( clientId ) {
+export default function useEnter( clientId: string ) {
 	const registry = useRegistry();
 	return useRefEffect(
-		( element ) => {
-			function onBeforeInput( event ) {
+		( element: HTMLElement ) => {
+			function onBeforeInput( event: InputEvent ) {
 				if (
 					event.defaultPrevented ||
 					event.inputType !== 'insertParagraph'
@@ -34,7 +34,7 @@ export default function useEnter( clientId ) {
 					registry.dispatch( blockEditorStore );
 
 				const { content } = getBlockAttributes( clientId ) ?? {};
-				if ( content?.length ) {
+				if ( ( content as string | undefined )?.length ) {
 					return;
 				}
 				event.preventDefault();
@@ -45,8 +45,8 @@ export default function useEnter( clientId ) {
 				}
 				// Here we are in top level list so we need to split.
 				const topParentListBlock = getBlock(
-					getBlockRootClientId( clientId )
-				);
+					getBlockRootClientId( clientId )!
+				)!;
 				const blockIndex = getBlockIndex( clientId );
 				const head = cloneBlock( {
 					...topParentListBlock,
@@ -55,7 +55,7 @@ export default function useEnter( clientId ) {
 						blockIndex
 					),
 				} );
-				const middle = createBlock( getDefaultBlockName() );
+				const middle = createBlock( getDefaultBlockName()! );
 				// Last list item might contain a `list` block innerBlock
 				// In that case append remaining innerBlocks blocks.
 				const after = [

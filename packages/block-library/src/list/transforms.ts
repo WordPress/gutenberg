@@ -1,9 +1,16 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { create, split, toHTMLString } from '@wordpress/rich-text';
 import { createListBlockFromDOMElement } from './utils';
+import type { BlockModule } from '../utils/types';
+import type { ListAttributes } from './types';
 
-function getListContentSchema( { phrasingContentSchema } ) {
-	const listContentSchema = {
+function getListContentSchema( {
+	phrasingContentSchema,
+}: {
+	phrasingContentSchema: Record< string, unknown >;
+} ) {
+	const listContentSchema: Record< string, Record< string, unknown > > = {
 		...phrasingContentSchema,
 		ul: {},
 		ol: { attributes: [ 'type', 'start', 'reversed' ] },
@@ -23,7 +30,7 @@ function getListContentSchema( { phrasingContentSchema } ) {
 	return listContentSchema;
 }
 
-function getListContentFlat( blocks ) {
+function getListContentFlat( blocks: Block[] ): unknown[] {
 	return blocks.flatMap( ( { name, attributes, innerBlocks = [] } ) => {
 		if ( name === 'core/list-item' ) {
 			return [ attributes.content, ...getListContentFlat( innerBlocks ) ];
@@ -38,8 +45,13 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph', 'core/heading' ],
-			transform: ( blockAttributes ) => {
-				let childBlocks = [];
+			transform: (
+				blockAttributes: {
+					content?: string;
+					anchor?: string;
+				}[] & { anchor?: string }
+			) => {
+				let childBlocks: Block[] = [];
 				if ( blockAttributes.length > 1 ) {
 					childBlocks = blockAttributes.map( ( { content } ) => {
 						return createBlock( 'core/list-item', { content } );
@@ -48,7 +60,7 @@ const transforms = {
 					const value = create( {
 						html: blockAttributes[ 0 ].content,
 					} );
-					childBlocks = split( value, '\n' ).map( ( result ) => {
+					childBlocks = split( value, '\n' )!.map( ( result ) => {
 						return createBlock( 'core/list-item', {
 							content: toHTMLString( { value: result } ),
 						} );
@@ -66,7 +78,9 @@ const transforms = {
 		{
 			type: 'raw',
 			selector: 'ol,ul',
-			schema: ( args ) => ( {
+			schema: ( args: {
+				phrasingContentSchema: Record< string, unknown >;
+			} ) => ( {
 				ol: getListContentSchema( args ).ol,
 				ul: getListContentSchema( args ).ul,
 			} ),
@@ -75,7 +89,7 @@ const transforms = {
 		...[ '*', '-' ].map( ( prefix ) => ( {
 			type: 'prefix',
 			prefix,
-			transform( content ) {
+			transform( content: string ) {
 				return createBlock( 'core/list', {}, [
 					createBlock( 'core/list-item', { content } ),
 				] );
@@ -84,7 +98,7 @@ const transforms = {
 		...[ '1.', '1)' ].map( ( prefix ) => ( {
 			type: 'prefix',
 			prefix,
-			transform( content ) {
+			transform( content: string ) {
 				return createBlock(
 					'core/list',
 					{
@@ -99,7 +113,10 @@ const transforms = {
 		...[ 'core/paragraph', 'core/heading' ].map( ( block ) => ( {
 			type: 'block',
 			blocks: [ block ],
-			transform: ( _attributes, childBlocks ) => {
+			transform: (
+				_attributes: ListAttributes,
+				childBlocks: Block[]
+			) => {
 				return getListContentFlat( childBlocks ).map( ( content ) =>
 					createBlock( block, {
 						content,
@@ -110,4 +127,6 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as NonNullable<
+	BlockModule< ListAttributes >[ 'settings' ]
+>[ 'transforms' ];

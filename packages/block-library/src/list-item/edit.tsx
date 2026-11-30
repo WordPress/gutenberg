@@ -1,3 +1,4 @@
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	RichText,
 	useBlockProps,
@@ -23,8 +24,9 @@ import {
 	getIndentTarget,
 	getOutdentTarget,
 } from './utils';
+import type { ListItemAttributes } from './types';
 
-export function IndentUI( { clientId } ) {
+export function IndentUI( { clientId }: { clientId: string } ) {
 	const registry = useRegistry();
 	const { canIndent, canOutdent } = useSelect(
 		( select ) => {
@@ -64,7 +66,7 @@ export default function ListItemEdit( {
 	setAttributes,
 	clientId,
 	mergeBlocks,
-} ) {
+}: BlockEditProps< ListItemAttributes > ) {
 	const { placeholder, content } = attributes;
 	const blockProps = useBlockProps();
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
@@ -89,7 +91,7 @@ export default function ListItemEdit( {
 					onChange={ ( nextContent ) =>
 						setAttributes( { content: nextContent } )
 					}
-					value={ content }
+					value={ content as string | undefined }
 					aria-label={ __( 'List text' ) }
 					placeholder={ placeholder || __( 'List' ) }
 					onMerge={ onMerge }

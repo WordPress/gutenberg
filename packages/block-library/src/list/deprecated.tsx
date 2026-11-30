@@ -1,8 +1,10 @@
 import { RichText, InnerBlocks, useBlockProps } from '@wordpress/block-editor';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import { migrateToListV2, migrateTypeToInlineStyle } from './utils';
+import type { ListAttributes } from './types';
 
-const v0 = {
+const v0: BlockDeprecation< ListAttributes > = {
 	attributes: {
 		ordered: {
 			type: 'boolean',
@@ -14,6 +16,7 @@ const v0 = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
+			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
@@ -45,8 +48,8 @@ const v0 = {
 		__unstablePasteTextInline: true,
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
-	},
-	save( { attributes } ) {
+	} as BlockSupports,
+	save( { attributes }: { attributes: ListAttributes } ) {
 		const { ordered, values, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 
@@ -56,13 +59,14 @@ const v0 = {
 			</TagName>
 		);
 	},
-	migrate: migrateFontFamily,
-	isEligible( { style } ) {
-		return style?.typography?.fontFamily;
-	},
+	migrate: ( attributes ) =>
+		migrateFontFamily( attributes ) as ListAttributes,
+	isEligible: ( ( { style }: ListAttributes ) =>
+		style?.typography
+			?.fontFamily ) as unknown as BlockDeprecation< ListAttributes >[ 'isEligible' ],
 };
 
-const v1 = {
+const v1: BlockDeprecation< ListAttributes > = {
 	attributes: {
 		ordered: {
 			type: 'boolean',
@@ -74,6 +78,7 @@ const v1 = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
+			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
@@ -117,8 +122,8 @@ const v1 = {
 		__unstablePasteTextInline: true,
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
-	},
-	save( { attributes } ) {
+	} as BlockSupports,
+	save( { attributes }: { attributes: ListAttributes } ) {
 		const { ordered, values, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 
@@ -132,7 +137,7 @@ const v1 = {
 };
 
 // In #53301 changed to use the inline style instead of type attribute.
-const v2 = {
+const v2: BlockDeprecation< ListAttributes > = {
 	attributes: {
 		ordered: {
 			type: 'boolean',
@@ -144,6 +149,7 @@ const v2 = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
+			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
@@ -196,11 +202,11 @@ const v2 = {
 		__unstablePasteTextInline: true,
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
-	},
-	isEligible( { type } ) {
+	} as BlockSupports,
+	isEligible( { type }: ListAttributes ) {
 		return !! type;
 	},
-	save( { attributes } ) {
+	save( { attributes }: { attributes: ListAttributes } ) {
 		const { ordered, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 		return (
@@ -213,7 +219,7 @@ const v2 = {
 };
 
 // Version without block support 'className: true'.
-const v3 = {
+const v3: BlockDeprecation< ListAttributes > = {
 	attributes: {
 		ordered: {
 			type: 'boolean',
@@ -225,6 +231,7 @@ const v3 = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
+			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
@@ -278,8 +285,8 @@ const v3 = {
 		__experimentalSelector: 'ol,ul',
 		__experimentalOnMerge: 'true',
 		__experimentalSlashInserter: true,
-	},
-	save( { attributes } ) {
+	} as BlockSupports,
+	save( { attributes }: { attributes: ListAttributes } ) {
 		const { ordered, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 		return (
