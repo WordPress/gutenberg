@@ -139,9 +139,9 @@ div.dataviews-view-list {
 		line-height: var(--wpds-typography-line-height-md);
 		overflow: hidden;
 
-		// Show the focus ring of a link or button in the field, drawn outside it,
-		// which truncates its own text.
-		&:has(:is(a, button):focus) {
+		// Show the focus ring of a link or link button in the field, drawn outside
+		// it. `.dataviews-title-field` truncates their text, so they stay in bounds.
+		&:has(a:focus, button.components-button.is-link:focus) {
 			overflow: visible;
 		}
 		// The field should be in front of the main button in case it has a link/button.
