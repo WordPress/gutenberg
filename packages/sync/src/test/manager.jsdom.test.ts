@@ -131,6 +131,44 @@ describe( 'SyncManager', () => {
 			);
 		} );
 
+		it.each( [ undefined, 1 ] )(
+			'reopens a persisted post with version %s without adding a local update',
+			async ( version ) => {
+				const saved = new Y.Doc();
+				saved
+					.getMap( CRDT_RECORD_MAP_KEY )
+					.set( 'title', mockRecord.title );
+				if ( version !== undefined ) {
+					saved
+						.getMap( CRDT_STATE_MAP_KEY )
+						.set( 'version', version );
+				}
+				const serialized = serializeCrdtDoc( saved );
+				mockSyncConfig.getPersistedCRDTDoc = vi.fn( () => serialized );
+
+				const manager = createSyncManager();
+				await manager.load(
+					mockSyncConfig,
+					'postType/post',
+					'123',
+					mockRecord,
+					mockHandlers
+				);
+				const [ { ydoc } ] = mockProviderCreator.mock.calls[ 0 ];
+				expect(
+					ydoc.getMap( CRDT_RECORD_MAP_KEY ).get( 'title' )
+				).toBe( mockRecord.title );
+				expect(
+					ydoc.getMap( CRDT_STATE_MAP_KEY ).get( 'version' )
+				).toBe( version );
+				expect( Y.encodeStateVector( ydoc ) ).toEqual(
+					Y.encodeStateVector( saved )
+				);
+				manager.unloadAll();
+				saved.destroy();
+			}
+		);
+
 		it( 'creates providers for the entity', async () => {
 			const manager = createSyncManager();
 

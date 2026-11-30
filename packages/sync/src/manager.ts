@@ -32,7 +32,6 @@ import { docContainsSnapshot, encodeDocSnapshot } from './crdt-snapshot';
 import {
 	createYjsDoc,
 	deserializeCrdtDoc,
-	initializeYjsDoc,
 	markEntityAsSaved,
 	serializeCrdtDoc,
 } from './utils';
@@ -364,9 +363,6 @@ export function createSyncManager( debug = false ): SyncManager {
 		entityState.canDeferUpdates = providerResults.every(
 			( result ) => true === result.supportsDeferredUpdates
 		);
-
-		// Initialize the Yjs document with the necessary CRDT state.
-		initializeYjsDoc( ydoc );
 
 		// Get and apply the persisted CRDT document, if it exists.
 		// Observers are attached after hydration so the applyUpdateV2 inside

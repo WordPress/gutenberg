@@ -2,11 +2,9 @@ import * as Y from 'yjs';
 import * as buffer from 'lib0/buffer';
 import {
 	CRDT_DOC_META_PERSISTENCE_KEY,
-	CRDT_DOC_VERSION,
 	CRDT_STATE_MAP_KEY,
 	CRDT_STATE_MAP_SAVED_AT_KEY as SAVED_AT_KEY,
 	CRDT_STATE_MAP_SAVED_BY_KEY as SAVED_BY_KEY,
-	CRDT_STATE_MAP_VERSION_KEY as VERSION_KEY,
 } from './config';
 import type { CRDTDoc } from './types';
 
@@ -29,19 +27,7 @@ export function createYjsDoc( documentMeta: DocumentMeta = {} ): CRDTDoc {
 		Object.entries( documentMeta )
 	);
 
-	// IMPORTANT: Do not add update the document itself to avoid generating updates
-	// before observers are attached. Add initial updates in `initializeYjsDoc`.
 	return new Y.Doc( { meta: metaMap } );
-}
-
-/**
- * Initializes a Y.Doc instance with the necessary CRDT state for our use case.
- *
- * @param {Y.Doc} ydoc Y.Doc instance to initialize.
- */
-export function initializeYjsDoc( ydoc: CRDTDoc ): void {
-	const stateMap = ydoc.getMap( CRDT_STATE_MAP_KEY );
-	stateMap.set( VERSION_KEY, CRDT_DOC_VERSION );
 }
 
 /**
