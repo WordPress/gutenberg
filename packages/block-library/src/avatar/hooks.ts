@@ -1,12 +1,12 @@
 import { store as coreStore, useEntityProp } from '@wordpress/core-data';
-import type { Post } from '@wordpress/core-data';
+import type { Post, Updatable } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { useDefaultAvatar } from '../utils/hooks';
 import type { AvatarData } from './types';
 
 function getAvatarSizes( sizes: string[] | null ) {
-	const minSize = sizes ? Number( sizes[ 0 ] ) : 24;
+	const minSize = sizes ? sizes[ 0 ] : 24;
 	const maxSize = sizes ? Number( sizes[ sizes.length - 1 ] ) : 96;
 	const maxSizeBuffer = Math.floor( maxSize * 2.5 );
 	return {
@@ -24,15 +24,15 @@ export function useCommentAvatar( {
 		'root',
 		'comment',
 		'author_avatar_urls',
-		commentId as unknown as string | undefined
+		commentId as number | undefined
 	);
 
-	const [ authorName ] = useEntityProp(
+	const [ authorName ] = useEntityProp< string >(
 		'root',
 		'comment',
 		'author_name',
-		commentId as unknown as string | undefined
-	) as [ string | undefined, unknown, unknown ];
+		commentId as number | undefined
+	);
 	const avatarUrls = avatars ? Object.values( avatars ) : null;
 	const sizes = avatars ? Object.keys( avatars ) : null;
 	const { minSize, maxSize } = getAvatarSizes( sizes );
@@ -66,11 +66,8 @@ export function useUserAvatar( {
 				};
 			}
 			const _authorId = (
-				getEditedEntityRecord(
-					'postType',
-					postType!,
-					postId!
-				) as unknown as Post | undefined
+				getEditedEntityRecord( 'postType', postType!, postId! ) as
+					Updatable< Post > | undefined
 			 )?.author;
 
 			return {

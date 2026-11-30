@@ -14,7 +14,7 @@ export interface AvatarBlockContext {
 
 export interface AvatarData {
 	src: string;
-	minSize: number;
+	minSize: number | string;
 	maxSize: number;
 	alt: string;
 }

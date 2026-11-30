@@ -112,6 +112,7 @@ const AvatarInspectorControls = ( {
 								size: newSize,
 							} )
 						}
+						// @ts-expect-error Bug: `minSize` is an avatar URL key, so it is a string.
 						min={ avatar.minSize }
 						max={ avatar.maxSize }
 						initialPosition={ attributes?.size }
@@ -235,12 +236,8 @@ const ResizableAvatar = ( {
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
 	const doubledSizedSrc = addQueryArgs(
-		(
-			removeQueryArgs as unknown as (
-				url: string,
-				args: string[]
-			) => string
-		 )( avatar?.src, [ 's' ] ),
+		// @ts-expect-error `removeQueryArgs` takes the keys as rest arguments; the array works only because `delete` stringifies it.
+		removeQueryArgs( avatar?.src, [ 's' ] ),
 		{
 			s: attributes?.size * 2,
 		}
@@ -257,9 +254,10 @@ const ResizableAvatar = ( {
 					onResizeStop={ ( event, direction, elt, delta ) => {
 						setAttributes( {
 							size: parseInt(
-								( attributes.size +
-									( delta.height ||
-										delta.width ) ) as unknown as string,
+								String(
+									attributes.size +
+										( delta.height || delta.width )
+								),
 								10
 							),
 						} );

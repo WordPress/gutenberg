@@ -25,7 +25,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __, sprintf } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { store as blocksStore } from '@wordpress/blocks';
-import type { Post, User } from '@wordpress/core-data';
+import type { Post, Updatable, User } from '@wordpress/core-data';
 import { SelectControl } from '@wordpress/ui';
 import { recreateWithRecommendedBlocks } from './utils';
 import {
@@ -142,8 +142,9 @@ function PostAuthorEdit( {
 				'postType',
 				postType!,
 				postId!
-			) as unknown as
-				( Post & { _links?: Record< string, unknown > } ) | undefined;
+			) as
+				| ( Updatable< Post > & { _links?: Record< string, unknown > } )
+				| undefined;
 			const authorId = currentPost?.author;
 
 			return {

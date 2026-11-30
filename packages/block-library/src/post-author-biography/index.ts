@@ -6,10 +6,7 @@ import edit from './edit';
 import deprecated from './deprecated';
 
 const { name } = metadata;
-export { name };
-
-const typedMetadata = metadata as unknown as BlockModule[ 'metadata' ];
-export { typedMetadata as metadata };
+export { metadata, name };
 
 export const settings: BlockModule[ 'settings' ] = {
 	icon,
@@ -18,4 +15,8 @@ export const settings: BlockModule[ 'settings' ] = {
 };
 
 export const init = () =>
-	initBlock( { name, metadata: typedMetadata, settings } );
+	initBlock( {
+		name,
+		metadata: metadata as unknown as BlockModule[ 'metadata' ],
+		settings,
+	} );

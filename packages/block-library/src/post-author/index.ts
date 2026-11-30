@@ -7,11 +7,7 @@ import edit from './edit';
 import type { PostAuthorAttributes } from './types';
 
 const { name } = metadata;
-export { name };
-
-const typedMetadata =
-	metadata as BlockModule< PostAuthorAttributes >[ 'metadata' ];
-export { typedMetadata as metadata };
+export { metadata, name };
 
 export const settings: BlockModule< PostAuthorAttributes >[ 'settings' ] = {
 	icon,
@@ -25,5 +21,4 @@ export const settings: BlockModule< PostAuthorAttributes >[ 'settings' ] = {
 	edit,
 };
 
-export const init = () =>
-	initBlock( { name, metadata: typedMetadata, settings } );
+export const init = () => initBlock( { name, metadata, settings } );

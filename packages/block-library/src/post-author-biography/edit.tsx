@@ -3,7 +3,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
-import type { Post } from '@wordpress/core-data';
+import type { Post, Updatable } from '@wordpress/core-data';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
 import type { StyledBlockAttributes } from '../utils/types';
 import type { PostAuthorBiographyBlockContext } from './types';
@@ -21,11 +21,8 @@ function PostAuthorBiographyEdit(
 		( select ) => {
 			const { getEditedEntityRecord, getUser } = select( coreStore );
 			const _authorId = (
-				getEditedEntityRecord(
-					'postType',
-					postType!,
-					postId!
-				) as unknown as Post | undefined
+				getEditedEntityRecord( 'postType', postType!, postId! ) as
+					Updatable< Post > | undefined
 			 )?.author;
 
 			return {

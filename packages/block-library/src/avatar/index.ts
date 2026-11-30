@@ -6,11 +6,7 @@ import edit from './edit';
 import type { AvatarAttributes } from './types';
 
 const { name } = metadata;
-export { name };
-
-const typedMetadata =
-	metadata as unknown as BlockModule< AvatarAttributes >[ 'metadata' ];
-export { typedMetadata as metadata };
+export { metadata, name };
 
 export const settings: BlockModule< AvatarAttributes >[ 'settings' ] = {
 	icon,
@@ -19,4 +15,9 @@ export const settings: BlockModule< AvatarAttributes >[ 'settings' ] = {
 };
 
 export const init = () =>
-	initBlock( { name, metadata: typedMetadata, settings } );
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< AvatarAttributes >[ 'metadata' ],
+		settings,
+	} );

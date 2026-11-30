@@ -3,7 +3,7 @@ import type { BlockEditProps } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
-import type { Post } from '@wordpress/core-data';
+import type { Post, Updatable } from '@wordpress/core-data';
 import {
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
@@ -32,11 +32,8 @@ function PostAuthorNameEdit(
 			const { getEditedEntityRecord, getUser, getPostType } =
 				select( coreStore );
 			const _authorId = (
-				getEditedEntityRecord(
-					'postType',
-					postType!,
-					postId!
-				) as unknown as Post | undefined
+				getEditedEntityRecord( 'postType', postType!, postId! ) as
+					Updatable< Post > | undefined
 			 )?.author;
 
 			return {

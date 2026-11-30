@@ -8,11 +8,7 @@ import transforms from './transforms';
 import type { PostAuthorNameAttributes } from './types';
 
 const { name } = metadata;
-export { name };
-
-const typedMetadata =
-	metadata as BlockModule< PostAuthorNameAttributes >[ 'metadata' ];
-export { typedMetadata as metadata };
+export { metadata, name };
 
 export const settings: BlockModule< PostAuthorNameAttributes >[ 'settings' ] = {
 	icon,
@@ -21,5 +17,4 @@ export const settings: BlockModule< PostAuthorNameAttributes >[ 'settings' ] = {
 	deprecated,
 };
 
-export const init = () =>
-	initBlock( { name, metadata: typedMetadata, settings } );
+export const init = () => initBlock( { name, metadata, settings } );

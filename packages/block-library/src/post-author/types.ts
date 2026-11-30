@@ -1,5 +1,6 @@
-export interface PostAuthorAttributes {
-	textAlign?: string;
+import type { StyledBlockAttributes } from '../utils/types';
+
+export interface PostAuthorAttributes extends StyledBlockAttributes {
 	avatarSize: number;
 	showAvatar: boolean;
 	showBio?: boolean;
@@ -14,7 +15,6 @@ export interface PostAuthorAttributes {
 		};
 		[ key: string ]: unknown;
 	};
-	[ key: string ]: unknown;
 }
 
 export interface PostAuthorBlockContext {

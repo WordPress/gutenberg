@@ -4,8 +4,8 @@ import type { StyledBlockAttributes } from '../utils/types';
 import type { PostAuthorBiographyDeprecatedV1Attributes } from './types';
 
 const v1: BlockDeprecation<
-	PostAuthorBiographyDeprecatedV1Attributes,
-	StyledBlockAttributes
+	StyledBlockAttributes,
+	PostAuthorBiographyDeprecatedV1Attributes
 > = {
 	attributes: {
 		textAlign: {
@@ -59,7 +59,7 @@ const v1: BlockDeprecation<
 	isEligible( attributes ) {
 		return (
 			!! attributes.textAlign ||
-			!! ( attributes.className as string | undefined )?.match(
+			!! attributes.className?.match(
 				/\bhas-text-align-(left|center|right)\b/
 			)
 		);
