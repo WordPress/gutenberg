@@ -636,6 +636,7 @@ svg {
 	height: $grid-unit-40;
 
 	.list-view-appender {
+		position: relative;
 		display: flex;
 	}
 }
@@ -673,6 +674,105 @@ svg {
 			// Less the cell's 1px, so the + centers under the items' icons.
 			margin-left: ($grid-unit-30 * ( $i + 1 )) - $border-width;
 		}
+	}
+
+	// While hovered or focused, a nested appender grows into a dashed
+	// outline of the row the new block will take, with the + where its icon
+	// will be and the button's name where its title will be. It grows within
+	// its own row, so no row moves.
+	.block-editor-list-view-appender-row:not([aria-level="1"]) {
+		.block-editor-inserter {
+			display: flex;
+			flex: 1;
+			min-width: 0;
+			// The outline stops 4px short of the end of the row.
+			padding-right: $grid-unit-05;
+		}
+
+		.block-editor-inserter__toggle {
+			flex: 0 1 $icon-size;
+			justify-content: flex-start;
+			gap: 0;
+			// The name is laid out in the outline, so the + keeps its place.
+			padding: 0;
+			transition: flex-basis 0.16s cubic-bezier(0.4, 0, 1, 1);
+			@include reduce-motion("transition");
+
+			// The outline shows focus instead.
+			&:focus {
+				box-shadow: none;
+			}
+
+			&:focus-visible .list-view-appender__outline {
+				border: var(--wp-admin-border-width-focus) solid var(--wp-admin-theme-color);
+			}
+		}
+
+		.list-view-appender:has(.block-editor-inserter__toggle:is(:hover, :focus)) {
+			.block-editor-inserter__toggle {
+				flex-basis: 100%;
+				transition: flex-basis 0.24s cubic-bezier(0.2, 0, 0, 1);
+				@include reduce-motion("transition");
+
+				// The line stays with the + as the button grows.
+				&::before,
+				&::after {
+					left: #{$icon-size * 0.5 - $grid-unit-30};
+				}
+
+				// The line turns across to the outline, not into it.
+				&::after {
+					right: calc(100% + #{$grid-unit-05});
+				}
+			}
+
+			.list-view-appender__outline {
+				visibility: visible;
+				border-color: color-mix(in srgb, currentColor 40%, transparent);
+				transition:
+					border-color 0.2s ease-out,
+					visibility 0s;
+				@include reduce-motion("transition");
+			}
+
+			.list-view-appender__label {
+				opacity: 1;
+				transition: opacity 0.2s ease-out 0.06s;
+				@include reduce-motion("transition");
+			}
+		}
+	}
+
+	// The outline sits 4px before the + and 2px above and below it.
+	.list-view-appender__outline {
+		position: absolute;
+		top: $grid-unit-05 * -0.5;
+		bottom: $grid-unit-05 * -0.5;
+		left: -$grid-unit-05;
+		right: 0;
+		display: flex;
+		align-items: center;
+		padding: 0 $grid-unit-10 0 calc(#{$grid-unit-05 * 2 + $icon-size} - #{$border-width});
+		border: $border-width dashed transparent;
+		border-radius: $radius-small;
+		pointer-events: none;
+		visibility: hidden;
+		transition:
+			border-color 0.12s ease-in,
+			visibility 0s 0.16s;
+		@include reduce-motion("transition");
+	}
+
+	.list-view-appender__label {
+		overflow: hidden;
+		color: var(--wpds-color-foreground-content-neutral-weak);
+		font-size: var(--wpds-typography-font-size-sm);
+		font-weight: var(--wpds-typography-font-weight-default);
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		opacity: 0;
+		transition: opacity 0.12s ease-in;
+		@include reduce-motion("transition");
 	}
 
 	.list-view-appender .block-editor-inserter__toggle {
