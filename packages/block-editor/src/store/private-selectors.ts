@@ -24,7 +24,6 @@ import {
 	getSelectedBlockClientIds,
 	canMoveBlocks,
 	canRemoveBlock,
-	areInnerBlocksControlled,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -144,7 +143,6 @@ export function canDuplicateBlocks( state: State, clientIds: string[] ) {
 
 /**
  * Checks whether blocks can move to a destination, regardless of selection.
- * The moved blocks must belong to one entity. The destination may belong to another.
  *
  * @param state        Editor state.
  * @param clientIds    Block IDs to move.
@@ -175,22 +173,6 @@ export function canMoveBlocksToPosition(
 		: [];
 	if ( destinationParents.some( ( id ) => moveClientIds.includes( id ) ) ) {
 		return false;
-	}
-	// The nearest controlled parent owns the block. Validate that the moved
-	// blocks come from one entity, independently of where they are going.
-	if ( moveClientIds.length > 1 ) {
-		const getSourceEntity = ( id: string ) =>
-			getBlockParents( state, id, true ).find( ( parent ) =>
-				areInnerBlocksControlled( state, parent )
-			);
-		const sourceEntity = getSourceEntity( moveClientIds[ 0 ] );
-		if (
-			moveClientIds.some(
-				( id ) => getSourceEntity( id ) !== sourceEntity
-			)
-		) {
-			return false;
-		}
 	}
 	// Reordering needs no insertion/removal permission. Changing parents does.
 	return moveClientIds.every(

@@ -3554,8 +3554,8 @@ function withAutomaticChangeReset( reducer: Reducer< State > ) {
 
 /**
  * Higher-order reducer that updates selectionClientIds after block or selection changes.
- * Removes IDs for missing blocks and descendants of selected blocks, sorts IDs
- * in document order, and keeps the selected blocks within one entity.
+ * Removes IDs for missing blocks and descendants of selected blocks and sorts IDs
+ * in document order.
  *
  * @param reducer Original state reducer.
  * @return Reducer that also updates the selected client IDs and selection start/end.
@@ -3569,58 +3569,23 @@ function withSelectionReconciliation(
 		if (
 			! current.selectionClientIds ||
 			( state?.blocks.order === nextState.blocks.order &&
-				state.blocks.controlledInnerBlocks ===
-					nextState.blocks.controlledInnerBlocks &&
 				state.selection === current )
 		) {
 			return nextState;
 		}
 		const uniqueIds = new Set( current.selectionClientIds );
-		let orderedIds: string[] = [];
-		const controlledParentsByClientId = new Map< string, string >();
-		const collectSelectedClientIds = (
-			rootClientId: string,
-			controlledParentClientId: string
-		) => {
-			// Only children of a controlled block belong to its separate entity.
-			// The controlled block itself belongs to its parent's entity.
-			const childControlledParentClientId =
-				nextState.blocks.controlledInnerBlocks.has( rootClientId )
-					? rootClientId
-					: controlledParentClientId;
+		const orderedIds: string[] = [];
+		const collectSelectedClientIds = ( rootClientId: string ) => {
 			for ( const id of nextState.blocks.order.get( rootClientId ) ??
 				[] ) {
 				if ( uniqueIds.has( id ) ) {
 					orderedIds.push( id );
-					controlledParentsByClientId.set(
-						id,
-						childControlledParentClientId
-					);
 				} else {
-					collectSelectedClientIds(
-						id,
-						childControlledParentClientId
-					);
+					collectSelectedClientIds( id );
 				}
 			}
 		};
-		collectSelectedClientIds( '', '' );
-		// A block can move into or out of a controlled parent. Keep selected
-		// blocks in the same entity as selectionStart. If that block is missing
-		// or has a selected parent, use the first selected block in document order.
-		const selectionStartClientId = orderedIds.includes(
-			current.selectionStart.clientId!
-		)
-			? current.selectionStart.clientId!
-			: orderedIds[ 0 ];
-		const controlledParentClientId = controlledParentsByClientId.get(
-			selectionStartClientId
-		);
-		orderedIds = orderedIds.filter(
-			( id ) =>
-				controlledParentsByClientId.get( id ) ===
-				controlledParentClientId
-		);
+		collectSelectedClientIds( '' );
 		const selectionStart = {
 			clientId: orderedIds.includes( current.selectionStart.clientId! )
 				? current.selectionStart.clientId
