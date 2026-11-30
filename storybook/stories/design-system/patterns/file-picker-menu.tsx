@@ -109,7 +109,10 @@ export function FilePickerMenu() {
 								file={ file }
 								onRemove={ () => {
 									speak( `${ file.name } removed.` );
-									flushSync( () => setFile( undefined ) );
+									flushSync( () => {
+										setFile( undefined );
+										setError( '' );
+									} );
 									triggerRef.current?.focus();
 								} }
 							/>

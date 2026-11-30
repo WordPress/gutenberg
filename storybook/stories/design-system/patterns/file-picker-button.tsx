@@ -147,7 +147,10 @@ export function FilePickerButton() {
 								disabled={ isImporting }
 								onRemove={ () => {
 									speak( `${ file.name } removed.` );
-									flushSync( () => setFile( undefined ) );
+									flushSync( () => {
+										setFile( undefined );
+										setError( '' );
+									} );
 									chooseRef.current?.focus();
 								} }
 							/>

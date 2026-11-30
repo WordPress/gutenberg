@@ -30,7 +30,9 @@ export function FilePickerImport() {
 			await savePattern( pattern );
 			snackbars.show( `Imported “${ pattern.title }” from JSON.` );
 		} catch {
-			setError( `Couldn’t import ${ isolate( file.name ) }. Try again.` );
+			setError(
+				`Couldn’t import ${ isolate( file.name ) }. Choose the file again to retry.`
+			);
 		} finally {
 			setIsImporting( false );
 		}

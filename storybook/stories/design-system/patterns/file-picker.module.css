@@ -105,20 +105,28 @@
 
 /*
  * Center the remove button on the first line of the name, as the actions in a
- * DataViews table are.
+ * DataViews table are. The name uses the `body-md` line height.
  */
 .row > .remove {
-	margin-block-start: calc((var(--wpds-typography-line-height-xs) - var(--wpds-dimension-size-sm)) / 2);
+	margin-block-start: calc((var(--wpds-typography-line-height-sm) - var(--wpds-dimension-size-sm)) / 2);
 }
 
 /* In a drop area, the picker button holds the padding, so add it here. */
 .surface:has(> .choose) > .remove {
-	margin-block-start: calc(var(--file-row-padding) + (var(--wpds-typography-line-height-xs) - var(--wpds-dimension-size-sm)) / 2);
+	margin-block-start: calc(var(--file-row-padding) + (var(--wpds-typography-line-height-sm) - var(--wpds-dimension-size-sm)) / 2);
 }
 
-.surface:has(> .choose:not([data-disabled]):hover) {
+/*
+ * The picker button's states, as on an outline `Button`: hovered, pressed,
+ * and focused use the `-active` colors.
+ */
+.surface:has(> .choose:not([data-disabled]):is(:hover, :active, :focus)) {
 	border-color: var(--wpds-color-stroke-interactive-neutral-active);
 	background: var(--wpds-color-background-interactive-neutral-weak-active);
+}
+
+.choose:not([data-disabled]):is(:hover, :active, :focus) {
+	color: var(--wpds-color-foreground-interactive-neutral-active);
 }
 
 /*
@@ -197,7 +205,7 @@
 	display: flex;
 	flex: 1;
 	flex-direction: column;
-	gap: var(--wpds-dimension-gap-sm);
+	gap: var(--wpds-dimension-gap-xs);
 	min-inline-size: 0;
 	/*
 	 * Nothing here is cut, so everyone can read all of it, also on a touch
@@ -220,14 +228,6 @@
 	min-block-size: var(--wpds-typography-line-height-xs);
 }
 
-.name {
-	/*
-	 * The lines of a wrapped name sit closer to each other than to the type
-	 * and size below them, so the name reads as one item.
-	 */
-	line-height: var(--wpds-typography-line-height-xs);
-}
-
 /*
  * Text in a picker button is emphasized, as on other buttons. A filename in a
  * row isn't interactive, so it stays regular.
@@ -246,13 +246,12 @@
 	color: var(--wpds-color-foreground-interactive-neutral-weak);
 }
 
-/* The hover background is darker, so weaker text is too, to keep its contrast. */
-.choose:not([data-disabled]):hover .weak {
+.choose:not([data-disabled]):is(:hover, :active, :focus) .weak {
 	color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 }
 
 .choose[data-disabled] .weak {
-	color: inherit;
+	color: var(--wpds-color-foreground-interactive-neutral-weak-disabled);
 }
 
 /*

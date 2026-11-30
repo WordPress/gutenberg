@@ -47,7 +47,7 @@ Lay the field out like other form fields: the label, then the drop area, then th
 
 - **Let the whole field accept a drop.** Place `DropZone` inside the `Fieldset`. Its overlay covers the nearest positioned ancestor, so the fieldset needs `position: relative`. The overlay then has room for its icon and label, which don't fit in a field the height of an input, and a file dropped on the legend or description doesn't open in the browser tab.
 - **Send chosen and dropped files through one handler.** Both paths then follow the same rules. `accept` only filters the picker, and people can still choose or drop any file, so check every file in the handler.
-- **Keep the last valid file when a new one is rejected.** Show the error below the description, in a live region, and link it to the button with `aria-describedby`. Keep the error until the next file is chosen. Removing a file doesn't clear it.
+- **Keep the last valid file when a new one is rejected.** Show the error below the description, in a live region, and link it to the button with `aria-describedby`. Keep the error until the next file is chosen. Removing the chosen file clears the field, error included.
 - **Show what was chosen.** The picker button shows a thumbnail, the filename, and the file type and size. Other files show a file icon in place of the thumbnail.
 - **Say that dropping works.** The picker button names the action, such as "Add an image", and the description says a file can be dropped there. A dashed border alone doesn't tell people that.
 - **Put the remove button beside the picker button, inside the drop area.** A button can't contain another button. Name it after the file, such as "Remove cover.png", and move focus back to the picker button after a removal. Removing a file only clears the selection. It doesn't delete a file that was already uploaded.
@@ -115,7 +115,7 @@ When choosing a file is the whole task, start the work as soon as the picker clo
 
 A snackbar confirms the import, as on the Patterns screen. An error stays below the button until the next try, because a snackbar can disappear before people read it. Check the file's size before reading it: `file.text()` loads the whole file, so a large file chosen by mistake can stall the page. Pick a limit that fits the file, such as 1 MB for a pattern, and state it below the button, linked with `aria-describedby`.
 
-Tell a problem with the file from a failed request. A file that can't be read, or isn't a pattern, needs another file, so the error asks for one. Choosing a file again also fixes a file that couldn't be read. A failed request keeps the file, so the error asks people to try again.
+Tell a problem with the file from a failed request. A file that can't be read, or isn't a pattern, needs another file, so the error asks for one. Choosing a file again also fixes a file that couldn't be read. A failed request needs only another try, so the error says how: here, choosing the file again retries. In "Choose, then submit", the file stays chosen, and "Import" retries.
 
 The preview keeps its own snackbar list, and a stand-in for the request that saves the pattern. A WordPress screen uses its existing snackbar region and its real request.
 

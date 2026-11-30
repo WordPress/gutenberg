@@ -23,7 +23,7 @@
 	border-radius: var(--wpds-border-radius-sm);
 	background: var(--wpds-color-background-interactive-neutral-weak);
 
-	&:hover {
+	&:not([data-disabled]):is(:hover, :active, :focus) {
 		border-color: var(--wpds-color-stroke-interactive-neutral-active);
 		background: var(--wpds-color-background-interactive-neutral-weak-active);
 	}

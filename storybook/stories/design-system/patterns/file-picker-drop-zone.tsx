@@ -77,7 +77,10 @@ export function FilePickerDropZone( { disabled = false } ) {
 		// The remove button goes away, so move focus back to the drop area.
 		// Render the change first, so the picker button has its new name,
 		// "Add an image", when it gets focus.
-		flushSync( () => setFile( undefined ) );
+		flushSync( () => {
+			setFile( undefined );
+			setError( '' );
+		} );
 		chooseRef.current?.focus();
 	}
 
