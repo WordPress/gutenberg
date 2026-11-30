@@ -12,19 +12,17 @@
 	// subsequently truncate child text, we set an explicit min-width.
 	// See https://dev.w3.org/csswg/css-flexbox/#min-size-auto
 	min-width: 0;
-	box-sizing: border-box;
-	// Styled as a neutral outline button, since it opens the command palette.
-	background-color: var(--wpds-color-background-interactive-neutral-weak);
-	border: $border-width solid var(--wpds-color-stroke-interactive-neutral);
+	// No interactive neutral background token is filled at rest, so the bar
+	// rests on the weak surface fill and takes the interactive active fill.
+	background-color: var(--wpds-color-background-surface-neutral-weak);
 	border-radius: $grid-unit-05;
 	width: min(100%, 450px);
 	@media not (prefers-reduced-motion) {
-		transition: background-color 0.1s ease-out, border-color 0.1s ease-out;
+		transition: background-color 0.1s ease-out;
 	}
 
 	&:is(:hover, :has(.editor-document-bar__command:is(:focus-visible, :active))) {
 		background-color: var(--wpds-color-background-interactive-neutral-weak-active);
-		border-color: var(--wpds-color-stroke-interactive-neutral-active);
 
 		.editor-document-bar__title {
 			color: var(--wpds-color-foreground-interactive-neutral-active);
