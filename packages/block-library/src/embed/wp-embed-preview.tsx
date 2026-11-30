@@ -65,9 +65,8 @@ export default function WpEmbedPreview( { html }: WpEmbedPreviewProps ) {
 				return;
 			}
 
-			// The listener is removed before the iframe unmounts, and the
-			// `height` property converts the number to a string.
-			ref.current!.height = value as unknown as string;
+			// The listener is removed before the iframe unmounts.
+			ref.current!.height = String( value );
 		}
 
 		// A mounted element's document always has a window.
