@@ -18,29 +18,27 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.type( '2' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+c' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Copy - collapsed selection' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: '2' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>Copy - collapsed selection</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>2</p>
+<!-- /wp:paragraph -->`
+		);
 
 		await page.keyboard.press( 'ArrowDown' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Copy - collapsed selection' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: '2Copy - collapsed selection' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>Copy - collapsed selection</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>2Copy - collapsed selection</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should cut and paste individual blocks with collapsed selection', async ( {
@@ -67,21 +65,19 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			)
 			.toBe( 0 );
 		await pageUtils.pressKeys( 'primary+x' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: '2' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>2</p>
+<!-- /wp:paragraph -->`
+		);
 
 		await page.keyboard.press( 'ArrowDown' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: '2Cut - collapsed selection' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>2Cut - collapsed selection</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should copy blocks when non textual elements are focused  (image, spacer)', async ( {
@@ -92,11 +88,11 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await editor.insertBlock( { name: 'core/spacer' } );
 		// At this point the spacer wrapper should be focused.
 		await pageUtils.pressKeys( 'primary+c' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/spacer',
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->`
+		);
 
 		// The block appender is only visible when there's no selection.
 		await page.evaluate( () => {
@@ -104,14 +100,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		} );
 		await editor.insertBlock( { name: 'core/paragraph' } );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/spacer',
-			},
-			{
-				name: 'core/spacer',
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->
+
+<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->`
+		);
 	} );
 
 	test( 'should cut and paste individual non textual blocks', async ( {
@@ -130,15 +127,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		} );
 		await editor.insertBlock( { name: 'core/paragraph' } );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: '' },
-			},
-			{
-				name: 'core/spacer',
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->`
+		);
 	} );
 
 	test( 'should respect inline copy when text is selected', async ( {
@@ -159,33 +156,31 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 
 		await pageUtils.pressKeys( 'primary+c' );
 		await page.keyboard.press( 'ArrowRight' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'First block' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Second block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>First block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>Second block</p>
+<!-- /wp:paragraph -->`
+		);
 
 		await page.keyboard.press( 'Enter' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'First block' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'ck' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Second block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>First block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>ck</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>Second block</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should respect inline copy in places like input fields and textareas', async ( {
@@ -201,26 +196,24 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'primary+c' );
 		await page.keyboard.press( 'ArrowRight' );
 		await page.keyboard.press( 'ArrowRight' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/shortcode',
-				attributes: { text: '[my-shortcode]' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:shortcode -->
+[my-shortcode]
+<!-- /wp:shortcode -->`
+		);
 
 		await editor.insertBlock( { name: 'core/paragraph' } );
 		await page.keyboard.type( 'Pasted: ' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/shortcode',
-				attributes: { text: '[my-shortcode]' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Pasted: e]' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:shortcode -->
+[my-shortcode]
+<!-- /wp:shortcode -->
+
+<!-- wp:paragraph -->
+<p>Pasted: e]</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should handle paste events once', async ( {
@@ -274,21 +267,17 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		);
 
 		expect( blocksUpdated ).toHaveLength( 1 );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: '' },
-			},
-			{
-				name: 'core/buttons',
-				innerBlocks: [
-					{
-						name: 'core/button',
-						attributes: { text: 'Click' },
-					},
-				],
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button">Click</a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->`
+		);
 	} );
 
 	test( 'can copy group onto non textual element (image, spacer)', async ( {
@@ -342,21 +331,17 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		);
 
 		expect( blocksUpdated ).toHaveLength( 1 );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: '' },
-			},
-			{
-				name: 'core/buttons',
-				innerBlocks: [
-					{
-						name: 'core/button',
-						attributes: { text: 'Click' },
-					},
-				],
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p></p>
+<!-- /wp:paragraph -->
+
+<!-- wp:buttons -->
+<div class="wp-block-buttons"><!-- wp:button -->
+<div class="wp-block-button"><a class="wp-block-button__link wp-element-button">Click</a></div>
+<!-- /wp:button --></div>
+<!-- /wp:buttons -->`
+		);
 	} );
 
 	test( 'should copy only partial selection of text blocks', async ( {
@@ -370,16 +355,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.type( 'A block' );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( 'B block' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>B block</p>
+<!-- /wp:paragraph -->`
+		);
 		// Partial select from both blocks.
 		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
@@ -401,24 +385,23 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'block' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B ' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>B </p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>B block</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should copy/paste partial selection with other blocks in-between', async ( {
@@ -433,19 +416,19 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await editor.insertBlock( { name: 'core/spacer' } );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( 'B block' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-			{
-				name: 'core/spacer',
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->
+
+<!-- wp:paragraph -->
+<p>B block</p>
+<!-- /wp:paragraph -->`
+		);
 		// Partial select from outer blocks.
 		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
@@ -467,30 +450,31 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'block' },
-			},
-			{
-				name: 'core/spacer',
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B ' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-			{
-				name: 'core/spacer',
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->
+
+<!-- wp:paragraph -->
+<p>B </p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->
+
+<!-- wp:paragraph -->
+<p>B block</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should cut partial selection of text blocks', async ( {
@@ -504,16 +488,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.type( 'A block' );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( 'B block' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>B block</p>
+<!-- /wp:paragraph -->`
+		);
 		// Partial select from both blocks.
 		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
@@ -532,20 +515,19 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'block' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B ' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>B </p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should cut/paste partial selection with other blocks in-between', async ( {
@@ -560,19 +542,19 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await editor.insertBlock( { name: 'core/spacer' } );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( 'B block' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-			{
-				name: 'core/spacer',
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->
+
+<!-- wp:paragraph -->
+<p>B block</p>
+<!-- /wp:paragraph -->`
+		);
 		// Partial select from outer blocks.
 		await pageUtils.pressKeys( 'ArrowLeft', { times: 5 } );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
@@ -591,23 +573,23 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'block' },
-			},
-			{
-				name: 'core/spacer',
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'B ' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'A block' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p>block</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:spacer -->
+<div style="height:100px" aria-hidden="true" class="wp-block-spacer"></div>
+<!-- /wp:spacer -->
+
+<!-- wp:paragraph -->
+<p>B </p>
+<!-- /wp:paragraph -->
+
+<!-- wp:paragraph -->
+<p>A block</p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should cut partial selection and merge like a normal `delete` - not forward', async ( {
@@ -619,16 +601,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.type( 'Heading' );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( 'Paragraph' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/heading',
-				attributes: { content: 'Heading' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Paragraph' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:heading -->
+<h2 class="wp-block-heading">Heading</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Paragraph</p>
+<!-- /wp:paragraph -->`
+		);
 		// Partial select from outer blocks.
 		await pageUtils.pressKeys( 'ArrowLeft', { times: 2 } );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
@@ -647,20 +628,19 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/heading',
-				attributes: { content: 'ading' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Paragra' },
-			},
-			{
-				name: 'core/heading',
-				attributes: { content: 'Heph' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:heading -->
+<h2 class="wp-block-heading">ading</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Paragra</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:heading -->
+<h2 class="wp-block-heading">Heph</h2>
+<!-- /wp:heading -->`
+		);
 	} );
 
 	test( 'should paste plain text in plain text context when cross block selection is copied', async ( {
@@ -672,16 +652,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.type( 'Heading' );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( 'Paragraph' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/heading',
-				attributes: { content: 'Heading' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Paragraph' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:heading -->
+<h2 class="wp-block-heading">Heading</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Paragraph</p>
+<!-- /wp:paragraph -->`
+		);
 		// Partial select from outer blocks.
 		await pageUtils.pressKeys( 'ArrowLeft', { times: 2 } );
 		await pageUtils.pressKeys( 'shift+ArrowUp' );
@@ -699,20 +678,21 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		// Create a new code block to paste there.
 		await editor.insertBlock( { name: 'core/code' } );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/heading',
-				attributes: { content: 'Heading' },
-			},
-			{
-				name: 'core/paragraph',
-				attributes: { content: 'Paragraph' },
-			},
-			{
-				name: 'core/code',
-				attributes: { content: 'ading<br><br>Paragra' },
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:heading -->
+<h2 class="wp-block-heading">Heading</h2>
+<!-- /wp:heading -->
+
+<!-- wp:paragraph -->
+<p>Paragraph</p>
+<!-- /wp:paragraph -->
+
+<!-- wp:code -->
+<pre class="wp-block-code"><code>ading
+
+Paragra</code></pre>
+<!-- /wp:code -->`
+		);
 	} );
 
 	test( 'should paste single line in post title', async ( {
@@ -769,17 +749,13 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'primary+v' );
 		// Ensure the selection is correct.
 		await page.keyboard.type( 'y' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/list',
-				innerBlocks: [
-					{
-						name: 'core/list-item',
-						attributes: { content: 'xy' },
-					},
-				],
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>xy</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->`
+		);
 	} );
 
 	test( 'should paste list in list', async ( {
@@ -792,21 +768,17 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'primary+v' );
 		// Ensure the selection is correct.
 		await page.keyboard.type( '‸' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/list',
-				innerBlocks: [
-					{
-						name: 'core/list-item',
-						attributes: { content: 'x' },
-					},
-					{
-						name: 'core/list-item',
-						attributes: { content: 'y‸' },
-					},
-				],
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>x</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>y‸</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->`
+		);
 	} );
 
 	test( 'should paste paragraphs in list', async ( {
@@ -819,21 +791,17 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'primary+v' );
 		// Ensure the selection is correct.
 		await page.keyboard.type( '‸' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/list',
-				innerBlocks: [
-					{
-						name: 'core/list-item',
-						attributes: { content: 'x' },
-					},
-					{
-						name: 'core/list-item',
-						attributes: { content: 'y‸' },
-					},
-				],
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:list -->
+<ul class="wp-block-list"><!-- wp:list-item -->
+<li>x</li>
+<!-- /wp:list-item -->
+
+<!-- wp:list-item -->
+<li>y‸</li>
+<!-- /wp:list-item --></ul>
+<!-- /wp:list -->`
+		);
 	} );
 
 	test( 'should link selection', async ( { pageUtils, editor } ) => {
@@ -968,15 +936,11 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 			html: 'https://wordpress.org/gutenberg',
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
-		expect( await editor.getBlocks() ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: {
-					content:
-						'<strong>t<a href="https://wordpress.org/gutenberg">es</a>t</strong>',
-				},
-			},
-		] );
+		expect( await editor.getEditedPostContent() ).toBe(
+			`<!-- wp:paragraph -->
+<p><strong>t<a href="https://wordpress.org/gutenberg">es</a>t</strong></p>
+<!-- /wp:paragraph -->`
+		);
 	} );
 
 	test( 'should auto-link', async ( { pageUtils, editor } ) => {
