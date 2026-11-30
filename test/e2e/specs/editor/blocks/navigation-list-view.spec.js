@@ -1357,6 +1357,96 @@ test.describe( 'Navigation block - List view editing', () => {
 			} );
 		} );
 
+		test( 'names the item the space adds to', async ( {
+			editor,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openListView( {
+				editor,
+				page,
+				requestUtils,
+			} );
+			const outline = listView.locator(
+				'.block-editor-list-view-block-appender-preview__outline'
+			);
+
+			const svgOf = ( locator ) =>
+				locator.locator( 'svg' ).first().innerHTML();
+			// The Page List's pages load after the menu's own items.
+			await expect(
+				listView.getByRole( 'row', { name: 'Test Page 1' } )
+			).toBeVisible();
+
+			// Links and submenus go by their label, other blocks by their
+			// name. The outline shows the icon of the block the + adds: a
+			// page for a submenu, a Button for a Buttons block, and a + when
+			// the + lets you pick one.
+			for ( const [ name, icon ] of [
+				[
+					'Top Level Item 2',
+					listView
+						.getByRole( 'row', { name: 'Test Page 1' } )
+						.locator( '.block-editor-block-icon' ),
+				],
+				[
+					'Buttons',
+					listView
+						.getByRole( 'row', { name: 'Sign up' } )
+						.locator( '.block-editor-block-icon' ),
+				],
+				[
+					'Social Icons',
+					listView.getByRole( 'button', {
+						name: 'Add to Social Icons',
+					} ),
+				],
+			] ) {
+				const addButton = listView
+					.getByRole( 'row', { name } )
+					.getByRole( 'button', { name: `Add to ${ name }` } );
+				await expect( addButton ).toBeAttached();
+				await addButton.hover();
+				await expect( outline ).toHaveCount( 1 );
+				await expect( outline ).toHaveText( `Child of ${ name }` );
+				expect( await svgOf( outline ) ).toBe( await svgOf( icon ) );
+				await page.mouse.move( 0, 0 );
+				await expect( outline ).toHaveCount( 0 );
+			}
+
+			// The icon stands where the new item's icon will go, and the
+			// name lines up with the titles of the items above.
+			await listView
+				.getByRole( 'button', {
+					name: 'Add to Top Level Item 2',
+				} )
+				.hover();
+			const itemRow = listView.getByRole( 'row', {
+				name: 'Submenu Item',
+			} );
+			const icon = await outline.locator( 'svg' ).boundingBox();
+			const itemIcon = await itemRow
+				.locator( '.block-editor-block-icon' )
+				.boundingBox();
+			const label = await outline
+				.locator(
+					'.block-editor-list-view-block-appender-preview__label'
+				)
+				.boundingBox();
+			const itemTitle = await itemRow
+				.locator( '.block-editor-list-view-block-select-button__title' )
+				.boundingBox();
+			for ( const [ actual, expected ] of [
+				[ icon.x + icon.width / 2, itemIcon.x + itemIcon.width / 2 ],
+				[ icon.width, itemIcon.width ],
+				[ label.x, itemTitle.x ],
+			] ) {
+				expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
+					1
+				);
+			}
+		} );
+
 		test( 'keeps the space open while its + has focus, and closed while a popover it opened does', async ( {
 			editor,
 			page,

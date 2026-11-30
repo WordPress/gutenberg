@@ -708,9 +708,22 @@ svg {
 	// Starts where the icon of a row at the new block's level does.
 	left: calc(var(--wp-block-editor--list-view-preview-level) * #{$grid-unit-30} - #{$grid-unit-05});
 	right: $grid-unit-05;
-	border: $border-width dashed currentColor;
+	display: flex;
+	align-items: center;
+	// The icon and the name stand where the new block's will.
+	padding: 0 $grid-unit-10 0 calc(#{$grid-unit-05} - #{$border-width});
+	// Faded, without fading the + and the name inside.
+	border: $border-width dashed color-mix(in srgb, currentColor 40%, transparent);
 	border-radius: $radius-small;
-	opacity: 0.4;
+
+	.block-editor-block-icon {
+		flex: 0 0 $icon-size;
+		margin-right: $grid-unit-05;
+	}
+
+	svg {
+		fill: var(--wpds-color-foreground-content-neutral-weak);
+	}
 
 	@media not ( prefers-reduced-motion ) {
 		animation: block-editor-list-view-block-appender-preview__fade-in 0.2s ease-out 0.06s both;
@@ -719,6 +732,14 @@ svg {
 			animation: block-editor-list-view-block-appender-preview__fade-out 0.12s ease-in both;
 		}
 	}
+}
+
+.block-editor-list-view-block-appender-preview__label {
+	overflow: hidden;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+	font-size: var(--wpds-typography-font-size-sm);
+	white-space: nowrap;
+	text-overflow: ellipsis;
 }
 
 @keyframes block-editor-list-view-block-appender-preview__slide-open {

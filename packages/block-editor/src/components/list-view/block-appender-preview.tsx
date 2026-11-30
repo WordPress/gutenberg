@@ -1,8 +1,17 @@
 import type { AnimationEvent, CSSProperties } from 'react';
 import clsx from 'clsx';
+import { store as blocksStore } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 import { useReducedMotion } from '@wordpress/compose';
+import { useSelect } from '@wordpress/data';
 import { useState } from '@wordpress/element';
+import { __, sprintf } from '@wordpress/i18n';
+import { plus } from '@wordpress/icons';
 import { useBlockAppenderPreview } from './context';
+import BlockIcon from '../block-icon';
+import useBlockDisplayTitle from '../block-title/use-block-display-title';
+import { store as blockEditorStore } from '../../store';
+import type { BlockListSettings } from '../../store/types';
 
 /**
  * The space that opens after a block's last inner block while the + in its
@@ -29,6 +38,56 @@ export default function ListViewBlockAppenderPreview( {
 	const reducedMotion = useReducedMotion();
 	// Stays rendered after closing until the space has slid shut.
 	const [ isRendered, setIsRendered ] = useState( isOpen );
+	const blockTitle = useBlockDisplayTitle( {
+		clientId,
+		context: 'list-view',
+	} );
+	// The icon of the block the + adds without asking which, the way the
+	// inserter works it out, or a + when it asks.
+	const icon = useSelect(
+		( select ) => {
+			const {
+				getAllowedBlocks,
+				getBlockListSettings,
+				getDirectInsertBlock,
+			} = select( blockEditorStore );
+			const {
+				getActiveBlockVariation,
+				getBlockType,
+				getBlockVariations,
+			} = select( blocksStore );
+			let block: BlockListSettings[ 'defaultBlock' ] | null =
+				getDirectInsertBlock( clientId ) || null;
+			if ( ! block ) {
+				const allowedBlocks = getAllowedBlocks( clientId );
+				// `core/block` is listed by name, so it has no variations.
+				const onlyBlockType =
+					allowedBlocks?.length === 1
+						? ( allowedBlocks[ 0 ] as BlockType )
+						: null;
+				if (
+					onlyBlockType &&
+					! getBlockVariations( onlyBlockType.name, 'inserter' )
+						?.length
+				) {
+					const { defaultBlock } =
+						getBlockListSettings( clientId ) ?? {};
+					block =
+						defaultBlock?.name === onlyBlockType.name
+							? defaultBlock
+							: { name: onlyBlockType.name };
+				}
+			}
+			if ( ! block ) {
+				return plus;
+			}
+			return (
+				getActiveBlockVariation( block.name, block.attributes ?? {} )
+					?.icon ?? getBlockType( block.name )?.icon
+			);
+		},
+		[ clientId ]
+	);
 
 	if ( isOpen && ! isRendered ) {
 		setIsRendered( true );
@@ -72,7 +131,17 @@ export default function ListViewBlockAppenderPreview( {
 						}
 					} }
 				>
-					<div className="block-editor-list-view-block-appender-preview__outline" />
+					<div className="block-editor-list-view-block-appender-preview__outline">
+						<BlockIcon icon={ icon } />
+						<span className="block-editor-list-view-block-appender-preview__label">
+							{ sprintf(
+								/* translators: %s: The name of the block that the new block is added to. */
+								__( 'Child of %s' ),
+								// `sprintf` formats any value for `%s`.
+								blockTitle as string
+							) }
+						</span>
+					</div>
 				</div>
 			</td>
 		</tr>
