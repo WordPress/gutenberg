@@ -162,4 +162,47 @@ class Tests_Blocks_Render_Cover extends WP_UnitTestCase {
 		$this->assertSame( 'xyz', $query_params['si'] ?? null, 'Parameters after the first one should keep their names.' );
 		$this->assertArrayNotHasKey( 'amp;si', $query_params );
 	}
+
+	/**
+	 * Tests that an embed background whose video can't be embedded does not
+	 * print the saved fallback URL.
+	 *
+	 * @dataProvider data_unembeddable_oembed_results
+	 *
+	 * @covers ::gutenberg_render_block_core_cover
+	 *
+	 * @param string|false $oembed_result The value `wp_oembed_get()` returns.
+	 */
+	public function test_gutenberg_render_block_core_cover_embed_background_removes_url_when_not_embeddable( $oembed_result ) {
+		$filter = static function () use ( $oembed_result ) {
+			return $oembed_result;
+		};
+		add_filter( 'pre_oembed_result', $filter );
+
+		$attributes = array(
+			'backgroundType' => 'embed-video',
+			'url'            => 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
+		);
+		$content    = '<div class="wp-block-cover"><figure class="wp-block-cover__video-background wp-block-cover__embed-background wp-block-embed"><div class="wp-block-embed__wrapper">https://www.youtube.com/watch?v=aaaaaaaaaaa</div></figure><div class="wp-block-cover__inner-container"><p>Cover text</p></div></div>';
+		$rendered   = gutenberg_render_block_core_cover( $attributes, $content );
+
+		remove_filter( 'pre_oembed_result', $filter );
+
+		$this->assertSame(
+			'<div class="wp-block-cover"><div class="wp-block-cover__inner-container"><p>Cover text</p></div></div>',
+			$rendered
+		);
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array
+	 */
+	public function data_unembeddable_oembed_results() {
+		return array(
+			'no oEmbed result'           => array( false ),
+			'oEmbed HTML with no iframe' => array( '<blockquote><a href="https://example.com/">A post</a></blockquote>' ),
+		);
+	}
 }
