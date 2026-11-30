@@ -39,7 +39,8 @@ import type { HeaderProps } from './types';
  *   A button can't contain them, and stopping event propagation doesn't
  *   change that.
  * - Don't place rich content (headings, lists, paragraphs) in the header.
- *   Assistive technologies read a button's content as plain text.
+ *   A button's children are presentational, so assistive technologies may
+ *   not convey their structure.
  * - Keep it short. Screen readers announce the name, and often the
  *   description, when the header receives focus.
  *

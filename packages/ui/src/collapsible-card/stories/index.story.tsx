@@ -190,8 +190,8 @@ export const WithHeading: Story = {
  * A collapsible card with a `HeaderDescription` that provides a short
  * status or summary value as an `aria-describedby` relationship. Keep the
  * description short and free of links or other interactive elements. See
- * the usage guidelines for what belongs in the header and what belongs in
- * the content.
+ * the [Usage Guidelines](?path=/docs/design-system-components-collapsiblecard-usage-guidelines--docs)
+ * for what belongs in the header and what belongs in the content.
  */
 export const WithHeaderDescription: Story = {
 	argTypes: {

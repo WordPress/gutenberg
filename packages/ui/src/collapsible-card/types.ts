@@ -35,8 +35,8 @@ export interface HeaderProps extends ComponentProps< 'div' > {
 	 * The content to be rendered inside the header, usually a `Card.Title`
 	 * and an optional `CollapsibleCard.HeaderDescription`.
 	 *
-	 * The header is the toggle button, so its content is read as plain text.
-	 * Don't place interactive elements or rich content in it.
+	 * The header is the toggle button. Don't place interactive elements or
+	 * rich content in it.
 	 */
 	children?: ReactNode;
 }

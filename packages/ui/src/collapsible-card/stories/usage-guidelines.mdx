@@ -14,7 +14,7 @@ The header says what the section is, and optionally what state it is in. Everyth
 ### ❌ Don't
 
 -   **Put interactive elements in the header.** A button can't contain links, buttons, or inputs. This applies to `HeaderDescription` too. Calling `stopPropagation()` on a nested link stops the card from toggling, but it still leaves one control inside another.
--   **Put rich content in the header.** The children of a button are [presentational](https://www.w3.org/TR/wai-aria-1.2/#button). Screen readers read headings and lists in the header as plain text, so people can't navigate their structure.
+-   **Put rich content in the header.** The children of a button are [presentational](https://www.w3.org/TR/wai-aria-1.2/#button), so screen readers may not convey the structure of headings and lists in the header.
 -   **Write long headers.** Screen readers announce the name, and often the description, when focus moves to a header. A full sentence on every card in a list is a lot to listen to.
 
 ### ✅ Do
