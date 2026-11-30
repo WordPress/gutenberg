@@ -63,13 +63,18 @@ export const matchesPatterns = (
  * @return The block variation that should be used for this URL
  */
 export const findMoreSuitableBlock = (
-	url: string
-): EmbedVariation | undefined =>
+	url?: string
+): EmbedVariation | undefined => {
+	if ( ! url ) {
+		return;
+	}
+
 	// Embed variations declare `patterns`, which `BlockVariation` doesn't.
-	(
+	return (
 		getBlockVariations( DEFAULT_EMBED_BLOCK ) as
 			EmbedVariation[] | undefined
 	 )?.find( ( { patterns } ) => matchesPatterns( url, patterns ) );
+};
 
 /**
  * Rewrites `x.com` URLs to `twitter.com` as a workaround while the
@@ -274,9 +279,9 @@ export function getClassNames(
 
 	// If we have a fixed aspect iframe, and it's a responsive embed block.
 	if ( iframe && iframe.height && iframe.width ) {
-		const aspectRatio = (
-			Number( iframe.width ) / Number( iframe.height )
-		).toFixed( 2 );
+		const aspectRatio = Number(
+			( Number( iframe.width ) / Number( iframe.height ) ).toFixed( 2 )
+		);
 		// Given the actual aspect ratio, find the widest ratio to support it.
 		for (
 			let ratioIndex = 0;
@@ -287,8 +292,7 @@ export function getClassNames(
 			if ( aspectRatio >= potentialRatio.ratio ) {
 				// Evaluate the difference between actual aspect ratio and closest match.
 				// If the difference is too big, do not scale the embed according to aspect ratio.
-				const ratioDiff =
-					Number( aspectRatio ) - Number( potentialRatio.ratio );
+				const ratioDiff = aspectRatio - potentialRatio.ratio;
 				if ( ratioDiff > 0.1 ) {
 					// No close aspect ratio match found.
 					return removeAspectRatioClasses( existingClassNames );
