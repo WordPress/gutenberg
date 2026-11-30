@@ -68,16 +68,9 @@
 
 		.dataviews-view-grid__title-field {
 			min-height: var(--wpds-dimension-size-sm); // TODO: Preserve layout when there is no ellipsis button
-			min-width: 0;
 			overflow: hidden;
 			align-content: center;
 			text-align: start;
-
-			// Show the focus ring of a link or link button in the field, drawn outside
-			// it. `.dataviews-title-field` truncates their text, so they stay in bounds.
-			&:has(a:focus, button.components-button.is-link:focus) {
-				overflow: visible;
-			}
 
 			&--clickable {
 				width: fit-content;
