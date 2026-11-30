@@ -5,15 +5,11 @@ import {
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import { migrateToQuoteV2 } from '../deprecated';
+import * as paragraph from '../../paragraph';
 import * as quote from '../../quote';
 
 describe( 'Migrate quote block', () => {
-	let paragraphName: string;
-
-	beforeAll( async () => {
-		const paragraphModule = '../../paragraph';
-		const paragraph = await import( paragraphModule );
-		paragraphName = paragraph.name;
+	beforeAll( () => {
 		registerBlockType(
 			{ name: paragraph.name, ...paragraph.metadata },
 			paragraph.settings
@@ -21,7 +17,7 @@ describe( 'Migrate quote block', () => {
 	} );
 
 	afterAll( () => {
-		unregisterBlockType( paragraphName );
+		unregisterBlockType( paragraph.name );
 		unregisterBlockType( quote.name );
 	} );
 

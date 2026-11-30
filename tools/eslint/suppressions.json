@@ -3418,6 +3418,11 @@
 			"count": 1
 		}
 	},
+	"packages/block-library/src/quote/test/migrate.jsdom.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
 	"packages/block-library/src/read-more/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1

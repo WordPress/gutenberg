@@ -125,7 +125,7 @@ const v4: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 		QuoteAttributes,
 		DeprecatedQuoteAttributes
 	>[ 'supports' ],
-	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align! ),
+	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align ),
 	save( { attributes } ) {
 		const { align, citation } = attributes;
 		const className = clsx( {
