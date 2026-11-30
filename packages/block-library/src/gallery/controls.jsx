@@ -27,6 +27,7 @@ import {
 import {
 	LINK_DESTINATION_LIGHTBOX,
 	DEFAULT_MEDIA_SIZE_SLUG,
+	FULL_MEDIA_SIZE_SLUG,
 	MAX_COLUMNS,
 } from './constants';
 import { SortImagesControl, SourceOrderControl } from './order-controls';
@@ -74,6 +75,26 @@ function getImageSizeOptions( media, imageSizes ) {
 		}
 		return options;
 	}, [] );
+}
+
+/**
+ * Returns the 'Resolution' option to show as selected. When no image has the
+ * gallery's size, the images use their full size file, so show "Full Size".
+ *
+ * @param {Array}  options  Image size options.
+ * @param {string} sizeSlug The gallery's size slug.
+ *
+ * @return {Object} The selected option.
+ */
+function getSelectedSizeOption( options, sizeSlug ) {
+	const findOption = ( slug ) =>
+		options.find( ( option ) => option.value === slug );
+
+	return (
+		findOption( sizeSlug ) ??
+		findOption( FULL_MEDIA_SIZE_SLUG ) ??
+		options[ 0 ]
+	);
 }
 
 export default function GalleryControls( {
@@ -524,11 +545,10 @@ export default function GalleryControls( {
 						description={ __(
 							'Select the size of the source images.'
 						) }
-						value={
-							imageSizeOptions.find(
-								( item ) => item.value === sizeSlug
-							) ?? imageSizeOptions[ 0 ]
-						}
+						value={ getSelectedSizeOption(
+							imageSizeOptions,
+							sizeSlug
+						) }
 						items={ imageSizeOptions }
 						onValueChange={ ( item ) => {
 							if ( item && item.value !== sizeSlug ) {

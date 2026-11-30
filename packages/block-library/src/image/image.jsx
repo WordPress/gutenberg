@@ -437,6 +437,13 @@ export default function Image( {
 			( { slug } ) => image?.media_details?.sizes?.[ slug ]?.source_url
 		)
 		.map( ( { name, slug } ) => ( { value: slug, label: name } ) );
+	// An image without its saved size, such as a gallery image smaller than
+	// the gallery's size, uses its full size file.
+	const resolutionValue = imageSizeOptions.some(
+		( { value } ) => value === sizeSlug
+	)
+		? sizeSlug
+		: DEFAULT_MEDIA_SIZE_SLUG;
 
 	// If the image has an id but the attachment doesn't exist on this site,
 	// clear the id so Gutenberg treats the image as external.
@@ -1113,7 +1120,7 @@ export default function Image( {
 						dropdownMenuProps={ dropdownMenuProps }
 					>
 						<ResolutionTool
-							value={ sizeSlug }
+							value={ resolutionValue }
 							defaultValue={ DEFAULT_MEDIA_SIZE_SLUG }
 							onChange={ updateImage }
 							options={ imageSizeOptions }

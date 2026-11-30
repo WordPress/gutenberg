@@ -269,6 +269,42 @@ test.describe( 'Gallery', () => {
 		);
 	} );
 
+	test( 'shows the full size as the resolution of images without the gallery size', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		// The image is too small to have the gallery's default "large" size.
+		await editor.insertBlock( {
+			name: 'core/gallery',
+			innerBlocks: [
+				{
+					name: 'core/image',
+					attributes: {
+						id: landscapeMedia.id,
+						url: landscapeMedia.source_url,
+					},
+				},
+			],
+		} );
+		await editor.openDocumentSettingsSidebar();
+		const settingsTab = page.getByRole( 'tab', { name: 'Settings' } );
+		const resolution = page.getByRole( 'combobox', { name: 'Resolution' } );
+
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Gallery' } )
+		);
+		await settingsTab.click();
+		await expect( resolution ).toHaveText( 'Full Size' );
+
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Image' } )
+		);
+		await settingsTab.click();
+		await expect( resolution ).toHaveText( 'Full Size' );
+	} );
+
 	test( 'Grid layout uses native controls without Gallery Flex child styles', async ( {
 		admin,
 		editor,
