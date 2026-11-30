@@ -1086,7 +1086,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			page,
 			requestUtils,
 		} ) => {
-			// The button grows and shrinks only with motion allowed.
+			// The button waits to shrink back only with motion allowed.
 			await page.emulateMedia( { reducedMotion: 'no-preference' } );
 			const listView = await openSidebarListView(
 				{ admin, page, requestUtils },
@@ -1137,17 +1137,147 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			await page.mouse.move( 0, 0 );
 			const notes = await frames;
 
-			// The button shrank over several frames.
+			// The button stayed wide for a few frames after the pointer left,
+			// while the outline faded out.
 			expect(
-				notes.filter( ( { width } ) => width > 24 && width < 100 )
-					.length
-			).toBeGreaterThan( 0 );
+				notes.filter( ( { width } ) => width > 100 ).length
+			).toBeGreaterThan( 2 );
 			// The line stayed where it was while hovered.
 			for ( const { lineX } of notes ) {
 				expect( Math.abs( lineX - notes[ 0 ].lineX ) ).toBeLessThan(
 					1
 				);
 			}
+		} );
+
+		test( 'fades a nested + into its button on hover, shows it at once on focus, and shows focus with the outline alone', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			// The outline fades in only with motion allowed.
+			await page.emulateMedia( { reducedMotion: 'no-preference' } );
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			const appenderRow = listView.locator(
+				'.block-editor-list-view-appender-row[aria-level="3"]'
+			);
+			const addButton = appenderRow.getByRole( 'button', {
+				name: 'Add to Nested Submenu',
+				exact: true,
+			} );
+			const outline = appenderRow.locator(
+				'.list-view-appender__outline'
+			);
+			const itemRow = listView.getByRole( 'row', {
+				name: 'Nested Item',
+			} );
+
+			// Each frame for half a second, note whether the outline shows, how
+			// wide it is, how opaque its border and name are, and whether the
+			// button draws a focus ring of its own.
+			const noteFrames = () =>
+				addButton.evaluate(
+					( button ) =>
+						new Promise( ( resolve ) => {
+							const view = button.ownerDocument.defaultView;
+							const box = button.querySelector(
+								'.list-view-appender__outline'
+							);
+							const label = box.querySelector(
+								'.list-view-appender__label'
+							);
+							const opacityOf = ( color ) => {
+								const match =
+									color.match( /\/\s*([\d.]+)\s*\)$/ ) ??
+									color.match( /^rgba\(.*,\s*([\d.]+)\)$/ );
+								return match ? parseFloat( match[ 1 ] ) : 1;
+							};
+							const result = [];
+							const start = view.performance.now();
+							const noteFrame = () => {
+								const boxStyle = view.getComputedStyle( box );
+								result.push( {
+									isShown: boxStyle.visibility === 'visible',
+									width: box.getBoundingClientRect().width,
+									borderOpacity: opacityOf(
+										boxStyle.borderTopColor
+									),
+									labelOpacity: parseFloat(
+										view.getComputedStyle( label ).opacity
+									),
+									ring: view.getComputedStyle( button )
+										.outlineStyle,
+								} );
+								if ( view.performance.now() - start < 500 ) {
+									view.requestAnimationFrame( noteFrame );
+								} else {
+									resolve( result );
+								}
+							};
+							noteFrame();
+						} )
+				);
+			const expectFadeAtFullSize = ( notes ) => {
+				const fullWidth = notes[ notes.length - 1 ].width;
+				// The border shows only once the outline is at its full size.
+				expect(
+					notes.filter(
+						( { width, borderOpacity } ) =>
+							width < fullWidth - 1 && borderOpacity > 0
+					)
+				).toEqual( [] );
+				expect(
+					notes[ notes.length - 1 ].borderOpacity
+				).toBeGreaterThan( 0 );
+			};
+
+			await test.step( 'while hovered', async () => {
+				const frames = noteFrames();
+				await addButton.hover();
+				expectFadeAtFullSize( await frames );
+				await page.mouse.move( 0, 0 );
+				await expect( outline ).toBeHidden();
+			} );
+
+			await test.step( 'while focused', async () => {
+				await itemRow.getByRole( 'link' ).focus();
+				const frames = noteFrames();
+				await page.keyboard.press( 'ArrowDown' );
+				const notes = await frames;
+				await expect( addButton ).toBeFocused();
+				// Focus shows the outline and the name at once, with no fade.
+				const shown = notes.filter( ( { isShown } ) => isShown );
+				expect( shown.length ).toBeGreaterThan( 0 );
+				expect(
+					shown.filter(
+						( { borderOpacity, labelOpacity } ) =>
+							borderOpacity < 1 || labelOpacity < 1
+					)
+				).toEqual( [] );
+				// The outline shows focus, so the button draws no ring around
+				// the +, and none inside the outline.
+				expect(
+					notes.filter( ( { ring } ) => ring !== 'none' )
+				).toEqual( [] );
+				const focusColor = await outline.evaluate( ( box ) => {
+					const probe = box.ownerDocument.createElement( 'span' );
+					probe.style.color = 'var(--wpds-color-stroke-focus)';
+					box.append( probe );
+					const { color } =
+						box.ownerDocument.defaultView.getComputedStyle( probe );
+					probe.remove();
+					return color;
+				} );
+				for ( const side of [ 'top', 'right', 'bottom', 'left' ] ) {
+					await expect( outline ).toHaveCSS(
+						`border-${ side }-color`,
+						focusColor
+					);
+				}
+			} );
 		} );
 
 		test( 'shows no appender in an empty Social Icons block locked against editing', async ( {
