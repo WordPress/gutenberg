@@ -1,6 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import icon from './icon';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import edit from './edit';
 import metadata from './block.json';
 import save from './save';
@@ -10,9 +11,12 @@ const { name } = metadata;
 
 export { metadata, name };
 
-const TEMPLATE = [ [ 'core/description-term' ], [ 'core/description-detail' ] ];
+const TEMPLATE: NonNullable< BlockModule[ 'settings' ] >[ 'template' ] = [
+	[ 'core/description-term' ],
+	[ 'core/description-detail' ],
+];
 
-export const settings = {
+export const settings: BlockModule[ 'settings' ] = {
 	icon,
 	example: {
 		innerBlocks: [
@@ -33,4 +37,9 @@ export const settings = {
 	save,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata: metadata as unknown as BlockModule[ 'metadata' ],
+		settings,
+	} );

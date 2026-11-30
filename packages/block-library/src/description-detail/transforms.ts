@@ -1,4 +1,5 @@
 import { createBlock } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 
 const transforms = {
 	to: [
@@ -11,4 +12,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockType[ 'transforms' ];

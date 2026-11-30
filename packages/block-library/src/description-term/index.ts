@@ -46,7 +46,7 @@ export const settings = {
 		const hasContent = !! content?.toString().trim();
 
 		if ( context === 'list-view' && ( customName || hasContent ) ) {
-			return customName || content;
+			return customName || content?.toString();
 		}
 
 		if ( context === 'breadcrumb' && customName ) {
