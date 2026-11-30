@@ -6,6 +6,7 @@ import {
 import { SandBox } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
+import type { HTMLEditPreviewProps } from './types';
 
 // Default styles used to unset some of the styles
 // that might be inherited from the editor style.
@@ -18,7 +19,10 @@ const DEFAULT_STYLES = `
 	}
 `;
 
-export default function HTMLEditPreview( { content, isSelected } ) {
+export default function HTMLEditPreview( {
+	content,
+	isSelected,
+}: HTMLEditPreviewProps ) {
 	const settingStyles = useSelect(
 		( select ) => select( blockEditorStore ).getSettings().styles,
 		[]
@@ -28,7 +32,10 @@ export default function HTMLEditPreview( { content, isSelected } ) {
 		() => [
 			DEFAULT_STYLES,
 			...transformStyles(
-				( settingStyles ?? [] ).filter( ( style ) => style.css )
+				(
+					( settingStyles as Array< { css: string } > | undefined ) ??
+					[]
+				).filter( ( style ) => style.css )
 			),
 		],
 		[ settingStyles ]
@@ -38,7 +45,7 @@ export default function HTMLEditPreview( { content, isSelected } ) {
 		<>
 			<SandBox
 				html={ content }
-				styles={ styles }
+				styles={ styles as string[] }
 				title={ __( 'Custom HTML Preview' ) }
 				tabIndex={ -1 }
 			/>

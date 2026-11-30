@@ -4,13 +4,15 @@ import {
 	cloneSanitizedBlock,
 	switchToBlockType,
 } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
+import type { QuoteAttributes } from './types';
 
 const transforms = {
 	from: [
 		{
 			type: 'block',
 			blocks: [ 'core/verse' ],
-			transform: ( { content } ) => {
+			transform: ( { content }: { content?: string } ) => {
 				return createBlock( 'core/quote', {}, [
 					createBlock( 'core/paragraph', { content } ),
 				] );
@@ -26,6 +28,13 @@ const transforms = {
 				anchor,
 				fontSize,
 				style,
+			}: {
+				value?: string;
+				align?: string;
+				citation?: string;
+				anchor?: string;
+				fontSize?: string;
+				style?: Record< string, unknown >;
 			} ) => {
 				return createBlock(
 					'core/quote',
@@ -43,7 +52,7 @@ const transforms = {
 		{
 			type: 'prefix',
 			prefix: '>',
-			transform: ( content ) =>
+			transform: ( content: string ) =>
 				createBlock( 'core/quote', {}, [
 					createBlock( 'core/paragraph', { content } ),
 				] ),
@@ -56,7 +65,10 @@ const transforms = {
 				},
 			} ),
 			selector: 'blockquote',
-			transform: ( node, handler ) => {
+			transform: (
+				node: Element,
+				handler: ( args: { HTML: string; mode: string } ) => Block[]
+			) => {
 				return createBlock(
 					'core/quote',
 					// Don't try to parse any `cite` out of this content.
@@ -76,7 +88,7 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ '*' ],
-			isMatch: ( {}, blocks ) => {
+			isMatch: ( _attributes: unknown, blocks: Block[] ) => {
 				// When a single block is selected make the transformation
 				// available only to specific blocks that make sense.
 				if ( blocks.length === 1 ) {
@@ -89,7 +101,7 @@ const transforms = {
 				}
 				return ! blocks.some( ( { name } ) => name === 'core/quote' );
 			},
-			__experimentalConvert: ( blocks ) =>
+			__experimentalConvert: ( blocks: Block[] ) =>
 				createBlock(
 					'core/quote',
 					{},
@@ -101,14 +113,14 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/pullquote' ],
-			isMatch: ( {}, block ) => {
+			isMatch: ( _attributes: unknown, block: Block ) => {
 				return block.innerBlocks.every(
 					( { name } ) => name === 'core/paragraph'
 				);
 			},
 			transform: (
-				{ align, citation, anchor, fontSize, style },
-				innerBlocks
+				{ align, citation, anchor, fontSize, style }: QuoteAttributes,
+				innerBlocks: Block[]
 			) => {
 				const value = innerBlocks
 					.map( ( { attributes } ) => `${ attributes.content }` )
@@ -126,7 +138,7 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/verse' ],
-			isMatch: ( {}, block ) => {
+			isMatch: ( _attributes: unknown, block: Block ) => {
 				return block.innerBlocks.every( ( innerBlock ) => {
 					// Paragraphs are already in the target format
 					if ( innerBlock.name === 'core/paragraph' ) {
@@ -140,7 +152,10 @@ const transforms = {
 					return converted !== null;
 				} );
 			},
-			transform: ( {}, innerBlocks ) => {
+			transform: (
+				_attributes: QuoteAttributes,
+				innerBlocks: Block[]
+			) => {
 				const paragraphs = innerBlocks.flatMap( ( innerBlock ) => {
 					// If already a paragraph, use it directly
 					if ( innerBlock.name === 'core/paragraph' ) {
@@ -161,7 +176,7 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/paragraph' ],
-			isMatch: ( { citation }, block ) => {
+			isMatch: ( { citation }: QuoteAttributes, block: Block ) => {
 				const innerBlocks = block.innerBlocks;
 				if ( ! innerBlocks.length ) {
 					return ! RichText.isEmpty( citation );
@@ -178,7 +193,10 @@ const transforms = {
 					return converted !== null;
 				} );
 			},
-			transform: ( { citation }, innerBlocks ) => {
+			transform: (
+				{ citation }: QuoteAttributes,
+				innerBlocks: Block[]
+			) => {
 				const paragraphs = innerBlocks.flatMap( ( innerBlock ) => {
 					if ( innerBlock.name === 'core/paragraph' ) {
 						return innerBlock;
@@ -200,7 +218,10 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/group' ],
-			transform: ( { citation, anchor }, innerBlocks ) =>
+			transform: (
+				{ citation, anchor }: QuoteAttributes,
+				innerBlocks: Block[]
+			) =>
 				createBlock(
 					'core/group',
 					{ anchor },
@@ -215,7 +236,7 @@ const transforms = {
 				),
 		},
 	],
-	ungroup: ( { citation }, innerBlocks ) =>
+	ungroup: ( { citation }: QuoteAttributes, innerBlocks: Block[] ) =>
 		RichText.isEmpty( citation )
 			? innerBlocks
 			: [
@@ -224,6 +245,6 @@ const transforms = {
 						content: citation,
 					} ),
 				],
-};
+} as unknown as BlockType< QuoteAttributes >[ 'transforms' ];
 
 export default transforms;

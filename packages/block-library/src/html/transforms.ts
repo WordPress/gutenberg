@@ -1,12 +1,14 @@
 import { createBlock, parse } from '@wordpress/blocks';
+import type { BlockType } from '@wordpress/blocks';
 import { create } from '@wordpress/rich-text';
+import type { HtmlAttributes } from './types';
 
 const transforms = {
 	from: [
 		{
 			type: 'block',
 			blocks: [ 'core/code' ],
-			transform: ( { content: html } ) => {
+			transform: ( { content: html }: { content?: string } ) => {
 				// The code block may output HTML formatting, so convert it
 				// to plain text, then parse it so any block delimiters become
 				// editable inner blocks at their positions within the static
@@ -22,4 +24,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockType< HtmlAttributes >[ 'transforms' ];

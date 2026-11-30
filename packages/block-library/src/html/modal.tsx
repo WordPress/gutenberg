@@ -20,11 +20,16 @@ import { useViewportMatch } from '@wordpress/compose';
 import { unlock } from '../lock-unlock';
 import Preview from './preview';
 import { parseContent, serializeContent } from './utils';
+import type { HTMLEditModalProps } from './types';
 
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 const { useNativeUndo } = unlock( blockEditorPrivateApis );
 
-export default function HTMLEditModal( { onRequestClose, content, onUpdate } ) {
+export default function HTMLEditModal( {
+	onRequestClose,
+	content,
+	onUpdate,
+}: HTMLEditModalProps ) {
 	// Parse content into separate sections and use as initial state
 	const { html, css, js } = parseContent( content );
 	const [ editedHtml, setEditedHtml ] = useState( html );
@@ -42,7 +47,8 @@ export default function HTMLEditModal( { onRequestClose, content, onUpdate } ) {
 		const settings = select( blockEditorStore ).getSettings();
 		return {
 			canUserUseUnfilteredHTML:
-				settings.__experimentalCanUserUseUnfilteredHTML,
+				settings.__experimentalCanUserUseUnfilteredHTML as
+					boolean | undefined,
 		};
 	}, [] );
 

@@ -8,6 +8,7 @@ import {
 	it,
 } from 'vitest';
 import {
+	type BlockConfiguration,
 	createBlock,
 	registerBlockType,
 	serialize,
@@ -16,11 +17,15 @@ import {
 } from '@wordpress/blocks';
 import { create, toHTMLString } from '@wordpress/rich-text';
 import * as html from '../';
+import type { HtmlAttributes } from '../types';
 
 describe( 'core/html', () => {
 	beforeAll( () => {
 		registerBlockType(
-			{ name: html.name, ...html.metadata },
+			{
+				...html.metadata,
+				name: html.name,
+			} as unknown as BlockConfiguration< HtmlAttributes >,
 			html.settings
 		);
 	} );
@@ -61,7 +66,8 @@ describe( 'core/html', () => {
 				attributes: {
 					content: { type: 'string', source: 'html' },
 				},
-				save: ( { attributes } ) => attributes.content || null,
+				save: ( { attributes } ) =>
+					( attributes.content as string ) || null,
 			} );
 
 			const block = createBlock(
@@ -92,7 +98,8 @@ describe( 'core/html', () => {
 				attributes: {
 					content: { type: 'string', source: 'html' },
 				},
-				save: ( { attributes } ) => attributes.content || null,
+				save: ( { attributes } ) =>
+					( attributes.content as string ) || null,
 			} );
 			// A minimal stand-in: the transform only reads `attributes.content`.
 			registerBlockType( 'core/code', {
@@ -102,7 +109,8 @@ describe( 'core/html', () => {
 				attributes: {
 					content: { type: 'string', source: 'html' },
 				},
-				save: ( { attributes } ) => attributes.content || null,
+				save: ( { attributes } ) =>
+					( attributes.content as string ) || null,
 			} );
 		} );
 
@@ -113,7 +121,7 @@ describe( 'core/html', () => {
 
 		// Mirrors how the code block stores HTML-block source: as escaped,
 		// plain-text rich text.
-		const asCodeContent = ( source ) =>
+		const asCodeContent = ( source: string ) =>
 			toHTMLString( { value: create( { text: source } ) } );
 
 		it( 'restores block delimiters as editable inner blocks', () => {
@@ -123,7 +131,7 @@ describe( 'core/html', () => {
 				),
 			} );
 
-			const [ htmlBlock ] = switchToBlockType( codeBlock, 'core/html' );
+			const [ htmlBlock ] = switchToBlockType( codeBlock, 'core/html' )!;
 
 			expect( htmlBlock.name ).toBe( 'core/html' );
 			expect( htmlBlock.innerBlocks ).toHaveLength( 1 );
@@ -136,7 +144,7 @@ describe( 'core/html', () => {
 				content: asCodeContent( '<div>Just static HTML</div>' ),
 			} );
 
-			const [ htmlBlock ] = switchToBlockType( codeBlock, 'core/html' );
+			const [ htmlBlock ] = switchToBlockType( codeBlock, 'core/html' )!;
 
 			expect( htmlBlock.innerBlocks ).toHaveLength( 0 );
 			expect( htmlBlock.innerContent ).not.toContain( null );
