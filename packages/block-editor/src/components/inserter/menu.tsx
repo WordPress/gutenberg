@@ -45,7 +45,6 @@ function InserterMenu(
 		showMostUsedBlocks,
 		__experimentalFilterValue = '',
 		shouldFocusBlock = true,
-		onPatternCategorySelection,
 		onClose,
 		__experimentalInitialTab,
 		__experimentalInitialCategory,
@@ -196,14 +195,6 @@ function InserterMenu(
 		[ onToggleInsertionPoint, setHoveredItem ]
 	);
 
-	const onClickPatternCategory = useCallback(
-		( patternCategory: PatternCategory | undefined ) => {
-			setSelectedPatternCategory( patternCategory );
-			onPatternCategorySelection?.();
-		},
-		[ setSelectedPatternCategory, onPatternCategorySelection ]
-	);
-
 	const [ isScrolled, setIsScrolled ] = useState( false );
 	const blocksPanelRef = useRef< HTMLDivElement >( null );
 	const patternsPanelRef = useRef< HTMLDivElement >( null );
@@ -324,16 +315,10 @@ function InserterMenu(
 			<BlockPatternsTab
 				rootClientId={ destinationRootClientId }
 				onInsert={ onInsertPattern }
-				onSelectCategory={ onClickPatternCategory }
 				selectedCategory={ selectedPatternCategory }
 			/>
 		);
-	}, [
-		destinationRootClientId,
-		onInsertPattern,
-		onClickPatternCategory,
-		selectedPatternCategory,
-	] );
+	}, [ destinationRootClientId, onInsertPattern, selectedPatternCategory ] );
 
 	const mediaTab = useMemo( () => {
 		return (

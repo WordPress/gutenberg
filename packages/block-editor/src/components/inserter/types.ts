@@ -151,7 +151,9 @@ export interface MobileTabNavigationProps< T extends InserterTabCategory > {
 }
 
 export interface BlockPatternsTabProps {
-	onSelectCategory: ( category: PatternCategory | undefined ) => void;
+	/**
+	 * The category the patterns explorer opens on.
+	 */
 	selectedCategory?: PatternCategory | null;
 	onInsert: InsertPattern;
 	rootClientId?: string | null;

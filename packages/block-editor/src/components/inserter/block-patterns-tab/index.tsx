@@ -12,12 +12,12 @@ import { unlock } from '../../../lock-unlock';
 import type { BlockPatternsTabProps } from '../types';
 
 /**
- * The inserter's Patterns tab: one sidebar with a search, a row of filters
- * (source, category and, for the site's own patterns, type) and the patterns
- * they leave, starting on every category. It browses like the Media tab.
+ * The inserter's Patterns tab: one sidebar with a search, a settings menu
+ * beside it (source and, for the site's own patterns, type) and the patterns
+ * they leave. It browses like the Media tab. Browsing by category is left to
+ * the patterns explorer, which the button at the end of the tab opens.
  */
 function BlockPatternsTab( {
-	onSelectCategory,
 	selectedCategory,
 	onInsert,
 	rootClientId,
@@ -45,9 +45,6 @@ function BlockPatternsTab( {
 	return (
 		<>
 			<PatternsGrid
-				categories={ categories }
-				initialCategory={ selectedCategory }
-				onSelectCategory={ onSelectCategory }
 				onInsert={ onInsert }
 				rootClientId={ rootClientId }
 				footer={

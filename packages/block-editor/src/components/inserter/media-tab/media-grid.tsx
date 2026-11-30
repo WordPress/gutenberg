@@ -6,9 +6,9 @@ import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
-import { FilterRow, FilterSelect } from '../filter-row';
+import SettingsMenu from '../settings-menu';
+import type { SettingsMenuGroup } from '../settings-menu';
 import MediaSearch from './media-search';
-import MediaTypeMenu from './media-type-menu';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
 import type { MediaItem, MediaSource, MediaType } from './types';
 
@@ -28,16 +28,16 @@ type MediaGridProps = {
 	onChangeSearch: ( search: string ) => void;
 	searchLabel: string;
 
-	// Media type, chosen in the menu beside the search input.
+	// Media type and source, chosen in the settings menu beside the search
+	// input.
 	/**
-	 * Fewer than two renders no menu, since there is nothing to switch
-	 * between.
+	 * Fewer than two offers no choice, since there is nothing to switch
+	 * between. A disabled one is listed but can't be chosen for the source
+	 * being browsed.
 	 */
-	mediaTypes?: { value: MediaType; label: string }[];
+	mediaTypes?: { value: MediaType; label: string; disabled?: boolean }[];
 	mediaType: MediaType;
 	onChangeMediaType?: ( mediaType: MediaType ) => void;
-
-	// Source, chosen in the row of filters below the search.
 	/**
 	 * Fewer than two offers no choice, since there is nothing to switch
 	 * between.
@@ -159,8 +159,8 @@ function getItemRange( {
 }
 
 /**
- * The media panel body: the search with the media type menu beside it, a row
- * of filters, a DataViews grid and a pager below. The grid and the pager are
+ * The media panel body: the search with the settings menu beside it, a
+ * DataViews grid and a pager below. The grid and the pager are
  * composed from the DataViews sub-components, so the view config, layout
  * switcher and bulk toolbar are left out. The Patterns tab is laid out the
  * same way, so the two tabs browse alike.
@@ -188,15 +188,37 @@ export default function MediaGrid( {
 	onChangePage,
 	footer,
 }: MediaGridProps ) {
-	const hasMediaTypes = !! mediaTypes && mediaTypes.length > 1;
-	const hasSources = !! sources && sources.length > 1 && !! source;
-	const sourceOptions = useMemo(
-		() =>
-			( sources ?? [] ).map( ( { name, label } ) => ( {
-				value: name,
-				label,
-			} ) ),
-		[ sources ]
+	// The settings of the tab, in the menu beside the search.
+	const settingsGroups: SettingsMenuGroup[] = useMemo(
+		() => [
+			{
+				label: __( 'Media type' ),
+				options: onChangeMediaType ? ( mediaTypes ?? [] ) : [],
+				value: mediaType,
+				onChange: ( nextMediaType: string ) =>
+					onChangeMediaType?.( nextMediaType as MediaType ),
+			},
+			{
+				label: __( 'Source' ),
+				options: onChangeSource
+					? ( sources ?? [] ).map( ( { name, label } ) => ( {
+							value: name,
+							label,
+						} ) )
+					: [],
+				value: source,
+				onChange: ( nextSource: string ) =>
+					onChangeSource?.( nextSource ),
+			},
+		],
+		[
+			mediaTypes,
+			mediaType,
+			onChangeMediaType,
+			sources,
+			source,
+			onChangeSource,
+		]
 	);
 
 	const fields: Field< MediaItem >[] = useMemo(
@@ -244,9 +266,8 @@ export default function MediaGrid( {
 	);
 
 	// The panel owns the page, so changes are forwarded to it rather than
-	// stored here. The search, the media type and the source are controls
-	// above the grid, not the view, so paging is the only thing `DataViews`
-	// changes.
+	// stored here. The search and the settings menu are controls above the
+	// grid, not the view, so paging is the only thing `DataViews` changes.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
 			const nextPage = nextView.page ?? 1;
@@ -297,24 +318,8 @@ export default function MediaGrid( {
 					defaultValue={ search }
 					onChange={ onChangeSearch }
 				/>
-				{ hasMediaTypes && onChangeMediaType && (
-					<MediaTypeMenu
-						mediaTypes={ mediaTypes }
-						value={ mediaType }
-						onChange={ onChangeMediaType }
-					/>
-				) }
+				<SettingsMenu groups={ settingsGroups } />
 			</Stack>
-			{ hasSources && onChangeSource && (
-				<FilterRow>
-					<FilterSelect
-						label={ __( 'Source' ) }
-						options={ sourceOptions }
-						value={ source }
-						onChange={ onChangeSource }
-					/>
-				</FilterRow>
-			) }
 			<DataViews.Layout className="block-editor-inserter__media-grid" />
 			{ hasFooter && (
 				<Stack

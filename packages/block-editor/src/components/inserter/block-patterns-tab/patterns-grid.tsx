@@ -7,7 +7,6 @@ import {
 	useState,
 } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
-import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { getScrollContainer } from '@wordpress/dom';
 import { DataViews } from '@wordpress/dataviews';
@@ -17,32 +16,20 @@ import BlockPreview from '../../block-preview';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
 import { searchItems } from '../../../utils/search-ranking';
 import usePatternsState from '../hooks/use-patterns-state';
-import { FilterRow, FilterSelect } from '../filter-row';
 import MediaSearch from '../media-tab/media-search';
 import InserterNoResults from '../no-results';
+import SettingsMenu from '../settings-menu';
+import type { SettingsMenuGroup } from '../settings-menu';
 import {
-	allPatternsCategory,
-	getCategoriesBySource,
-	isPatternInCategory,
+	getPatternSources,
 	isPatternInSource,
 	INSERTER_PATTERN_TYPES,
 	INSERTER_SYNC_TYPES,
-	MY_PATTERNS_SOURCE,
 } from './utils';
 import type { BlockPattern } from '../../../store/types';
-import type { InsertPattern, PatternCategory } from '../types';
+import type { InsertPattern } from '../types';
 
 type PatternsGridProps = {
-	/**
-	 * The categories with patterns, "All" included.
-	 */
-	categories: PatternCategory[];
-	/**
-	 * The category to start on. The grid owns the selection afterwards and
-	 * reports it through `onSelectCategory`.
-	 */
-	initialCategory?: PatternCategory | null;
-	onSelectCategory: ( category: PatternCategory | undefined ) => void;
 	onInsert: InsertPattern;
 	rootClientId?: string | null;
 	/**
@@ -61,8 +48,7 @@ const DEFAULT_LAYOUTS = { grid: { layout: GRID_LAYOUT } };
 // Where patterns come from, from the farthest from the person editing to the
 // closest. A source is always selected, so there is no "All" option. The
 // patterns that themes and plugins register are one source, whatever
-// registered them, and the default one. The last option is not a place of its
-// own: it is the part of the site's patterns that the current user made.
+// registered them, and the default one.
 const getSourceOptions = () => [
 	{
 		value: INSERTER_PATTERN_TYPES.directory,
@@ -76,18 +62,9 @@ const getSourceOptions = () => [
 		value: INSERTER_PATTERN_TYPES.user,
 		label: __( 'Site patterns' ),
 	},
-	{
-		value: MY_PATTERNS_SOURCE,
-		label: __( 'My patterns' ),
-	},
 ];
 
-// The sources whose patterns are made on the site, the only ones that can be
-// synced.
-const isSiteSource = ( source: string | undefined ) =>
-	source === INSERTER_PATTERN_TYPES.user || source === MY_PATTERNS_SOURCE;
-
-// Synced or not, for the sources whose patterns can be synced.
+// Synced or not. Only the patterns made on the site can be synced.
 const ALL_TYPES = 'all';
 const getTypeOptions = () => [
 	{ value: ALL_TYPES, label: _x( 'All types', 'patterns' ) },
@@ -98,53 +75,16 @@ const getTypeOptions = () => [
 	},
 ];
 
-const NO_CATEGORIES: PatternCategory[] = [];
+// A pattern whose blocks haven't been parsed has nothing to drag.
+const NO_BLOCKS: Block[] = [];
 
-/**
- * With a category selected, the inserted blocks keep only that category in
- * their metadata, as the list this grid replaces did: pattern shuffling reads
- * it to stay within the category the pattern was picked from.
- *
- * @param blocks   The blocks of the pattern.
- * @param category The name of the selected category, or none for "All".
- * @return The blocks to insert.
- */
-function getBlocksForCategory(
-	blocks: Block[] | undefined,
-	category: string | undefined
-) {
-	if ( ! category ) {
-		return blocks ?? [];
-	}
-	return ( blocks ?? [] ).map( ( block ) => {
-		const clonedBlock = cloneBlock( block );
-		const metadata = clonedBlock.attributes.metadata as
-			{ categories?: string[] } | undefined;
-		if ( metadata?.categories?.includes( category ) ) {
-			metadata.categories = [ category ];
-		}
-		return clonedBlock;
-	} );
-}
-
-function PatternPreview( {
-	pattern,
-	category,
-}: {
-	pattern: BlockPattern;
-	category?: string;
-} ) {
-	const draggedBlocks = useMemo(
-		() => getBlocksForCategory( pattern.blocks, category ),
-		[ pattern.blocks, category ]
-	);
-
+function PatternPreview( { pattern }: { pattern: BlockPattern } ) {
 	// The card's media area is the click-to-insert target (a DataViews click
 	// wrapper); the preview inside it is what gets dragged onto the canvas.
 	return (
 		<InserterDraggableBlocks
 			isEnabled
-			blocks={ draggedBlocks }
+			blocks={ pattern.blocks ?? NO_BLOCKS }
 			pattern={ pattern }
 		>
 			{ ( { draggable, onDragStart, onDragEnd } ) => (
@@ -174,18 +114,19 @@ function PatternPreview( {
 }
 
 /**
- * The Patterns tab body: the search, a row of filters, the patterns in a grid
- * and a pager below. The Media tab is laid out the same way, so the two tabs
- * browse alike: a source is always selected, with one of them as the default,
- * and the categories offered are the ones that source holds.
+ * The Patterns tab body: the search with the settings menu beside it, the
+ * patterns in a grid and a pager below. The Media tab is laid out the same
+ * way, so the two tabs browse alike: a source is always selected, with one of
+ * them as the default.
  *
- * Everything shown is what is registered: the patterns and the categories that
- * themes and plugins add reach the grid and the filters with no further work.
+ * The tab has no categories. The menu sets where the patterns come from and,
+ * for the ones made on the site, their type; the search narrows them down,
+ * and browsing by category is left to the patterns explorer the footer opens.
+ *
+ * Everything shown is what is registered: the patterns that themes and
+ * plugins add reach the grid with no further work.
  */
 export default function PatternsGrid( {
-	categories,
-	initialCategory,
-	onSelectCategory,
 	onInsert,
 	rootClientId,
 	footer,
@@ -193,67 +134,44 @@ export default function PatternsGrid( {
 	const panelRef = useRef< HTMLDivElement >( null );
 	const [ search, setSearch ] = useState( '' );
 	const [ page, setPage ] = useState( 1 );
-	// What the filters last asked for. What is shown is worked out below,
-	// since a selection can stop being available.
+	// What the menu last asked for. What is shown is worked out below, since
+	// a selection can stop being available.
 	const [ selectedSource, setSelectedSource ] = useState< string >(
 		INSERTER_PATTERN_TYPES.theme
 	);
-	const [ selectedCategory, setSelectedCategory ] = useState<
-		string | undefined
-	>( initialCategory?.name );
-	const [ selectedType, setSelectedType ] = useState< string >();
+	const [ selectedType, setSelectedType ] = useState< string >( ALL_TYPES );
 
 	const [ allPatterns, , onClickPattern ] = usePatternsState(
 		onInsert,
 		rootClientId
 	);
 
-	// The sources with patterns, and the categories each of them fills. A
-	// source without patterns isn't offered, and a category is offered only
-	// under the sources that have patterns in it, so no choice leads to an
-	// empty list.
-	const { sources, categoriesBySource } = useMemo( () => {
-		const bySource = getCategoriesBySource( allPatterns, categories );
-		return {
-			sources: getSourceOptions().filter( ( { value } ) =>
-				bySource.has( value )
-			),
-			categoriesBySource: bySource,
-		};
-	}, [ allPatterns, categories ] );
+	// A source without patterns isn't offered, so no choice leads to an empty
+	// list.
+	const sources = useMemo( () => {
+		const available = getPatternSources( allPatterns );
+		return getSourceOptions().filter( ( { value } ) =>
+			available.includes( value )
+		);
+	}, [ allPatterns ] );
 
 	// The default source is "Theme & Plugins", or the first one with patterns.
 	const source: string | undefined = (
 		sources.find( ( { value } ) => value === selectedSource ) ??
 		sources[ 0 ]
 	)?.value;
-	const hasSources = sources.length > 1;
-	const sourceCategories =
-		( source && categoriesBySource.get( source ) ) || NO_CATEGORIES;
-	// Without a category, or with one the source doesn't have, every
-	// category shows.
-	const category = sourceCategories.some(
-		( { name } ) => name === selectedCategory
-	)
-		? selectedCategory
-		: undefined;
 	// Only the patterns made on this site can be synced.
-	const hasTypes = isSiteSource( source );
-	const syncStatus = hasTypes ? selectedType : undefined;
+	const isSiteSource = source === INSERTER_PATTERN_TYPES.user;
+	const type = isSiteSource ? selectedType : ALL_TYPES;
 
 	// The grid only shows what it is given: the filtering keeps the rules
 	// and the search ranking the inserter already had for patterns.
 	const patterns = useMemo( () => {
-		const inCategory = allPatterns.filter(
-			( pattern: BlockPattern ) =>
-				isPatternInSource(
-					pattern,
-					source ?? 'all',
-					syncStatus ?? 'all'
-				) && isPatternInCategory( pattern, category, categories )
+		const inSource = allPatterns.filter( ( pattern: BlockPattern ) =>
+			isPatternInSource( pattern, source ?? 'all', type )
 		);
-		return search ? searchItems( inCategory, search ) : inCategory;
-	}, [ allPatterns, source, syncStatus, category, categories, search ] );
+		return search ? searchItems( inSource, search ) : inSource;
+	}, [ allPatterns, source, type, search ] );
 
 	const totalPages = Math.max(
 		1,
@@ -295,9 +213,7 @@ export default function PatternsGrid( {
 				id: 'preview',
 				label: __( 'Preview' ),
 				type: 'media',
-				render: ( { item } ) => (
-					<PatternPreview pattern={ item } category={ category } />
-				),
+				render: ( { item } ) => <PatternPreview pattern={ item } />,
 				enableSorting: false,
 			},
 			{
@@ -311,11 +227,12 @@ export default function PatternsGrid( {
 				filterBy: false,
 			},
 		],
-		[ category ]
+		[]
 	);
 
-	// Start from the top whenever the results change (another page, filter
-	// or search), rather than wherever the previous ones were scrolled to. It runs once the new results are in place, so nothing they do while
+	// Start from the top whenever the results change (another page, setting
+	// or search), rather than wherever the previous ones were scrolled to. It
+	// runs once the new results are in place, so nothing they do while
 	// rendering moves the list again. The patterns scroll inside the panel, in
 	// whichever element around the grid does the scrolling. `scrollTo` is
 	// guarded because jsdom leaves it undefined.
@@ -324,85 +241,57 @@ export default function PatternsGrid( {
 			'.block-editor-inserter__media-grid'
 		);
 		getScrollContainer( grid ?? panelRef.current )?.scrollTo?.( 0, 0 );
-	}, [ currentPage, category, source, syncStatus, search ] );
+	}, [ currentPage, source, type, search ] );
 
 	// The pager is the only part of the view that changes: the search and the
-	// filters are controls of the tab, above the grid.
+	// settings menu are controls of the tab, above the grid.
 	const onChangeView = useCallback( ( nextView: View ) => {
 		setPage( nextView.page ?? 1 );
 	}, [] );
 
-	const changeCategory = useCallback(
-		( nextCategory: string | undefined ) => {
-			setSelectedCategory( nextCategory );
-			setPage( 1 );
-			if ( nextCategory !== category ) {
-				onSelectCategory(
-					categories.find(
-						( { name } ) =>
-							name ===
-							( nextCategory ?? allPatternsCategory.name )
-					)
-				);
-			}
-		},
-		[ category, categories, onSelectCategory ]
-	);
-
-	const onChangeSource = useCallback(
-		( nextSource: string ) => {
-			setSelectedSource( nextSource );
-			// A category the next source doesn't have falls back to all of
-			// them.
-			const nextCategory = (
-				categoriesBySource.get( nextSource ) || NO_CATEGORIES
-			).some( ( { name } ) => name === category )
-				? category
-				: undefined;
-			changeCategory( nextCategory );
-			if ( ! isSiteSource( nextSource ) ) {
-				setSelectedType( undefined );
-			}
-		},
-		[ category, categoriesBySource, changeCategory ]
-	);
-
-	const onChangeCategory = useCallback(
-		( nextCategory: string ) =>
-			changeCategory(
-				nextCategory === allPatternsCategory.name
-					? undefined
-					: nextCategory
-			),
-		[ changeCategory ]
-	);
-
-	const onChangeType = useCallback( ( nextType: string ) => {
-		setSelectedType( nextType === ALL_TYPES ? undefined : nextType );
-		setPage( 1 );
-	}, [] );
-
-	const categoryOptions = useMemo(
-		() => [
+	// The settings of the tab, in the menu beside the search. The types stay
+	// listed for every source and can only be chosen for the site's own
+	// patterns, so the menu reads the same whatever the source. Without any
+	// pattern made on the site there is no type to choose.
+	const settingsGroups: SettingsMenuGroup[] = useMemo( () => {
+		const hasSiteSource = sources.some(
+			( { value } ) => value === INSERTER_PATTERN_TYPES.user
+		);
+		return [
 			{
-				value: allPatternsCategory.name,
-				label: __( 'All categories' ),
+				label: __( 'Source' ),
+				options: sources,
+				value: source,
+				onChange: ( nextSource: string ) => {
+					setSelectedSource( nextSource );
+					if ( nextSource !== INSERTER_PATTERN_TYPES.user ) {
+						setSelectedType( ALL_TYPES );
+					}
+					setPage( 1 );
+				},
 			},
-			...sourceCategories.map( ( { name, label } ) => ( {
-				value: name,
-				label,
-			} ) ),
-		],
-		[ sourceCategories ]
-	);
+			{
+				label: _x( 'Type', 'patterns' ),
+				options: hasSiteSource
+					? getTypeOptions().map( ( option ) => ( {
+							...option,
+							disabled: ! isSiteSource,
+						} ) )
+					: [],
+				value: type,
+				onChange: ( nextType: string ) => {
+					setSelectedType( nextType );
+					setPage( 1 );
+				},
+			},
+		];
+	}, [ sources, source, isSiteSource, type ] );
 
 	const onChangeSearch = useCallback( ( value: string ) => {
 		setSearch( value );
 		setPage( 1 );
 	}, [] );
 
-	const hasCategories = sourceCategories.length > 0;
-	const hasFilters = hasSources || hasCategories || hasTypes;
 	const showPagination = totalPages > 1;
 	const hasFooter = showPagination || !! footer;
 	const firstItem = ( currentPage - 1 ) * PATTERNS_PER_PAGE + 1;
@@ -421,10 +310,7 @@ export default function PatternsGrid( {
 				defaultLayouts={ DEFAULT_LAYOUTS }
 				getItemId={ ( pattern ) => pattern.name }
 				onClickItem={ ( pattern ) =>
-					onClickPattern(
-						pattern,
-						getBlocksForCategory( pattern.blocks, category )
-					)
+					onClickPattern( pattern, pattern.blocks )
 				}
 				empty={ <InserterNoResults /> }
 			>
@@ -439,35 +325,8 @@ export default function PatternsGrid( {
 						defaultValue={ search }
 						onChange={ onChangeSearch }
 					/>
+					<SettingsMenu groups={ settingsGroups } />
 				</Stack>
-				{ hasFilters && (
-					<FilterRow>
-						{ hasSources && source && (
-							<FilterSelect
-								label={ __( 'Source' ) }
-								options={ sources }
-								value={ source }
-								onChange={ onChangeSource }
-							/>
-						) }
-						{ hasCategories && (
-							<FilterSelect
-								label={ __( 'Category' ) }
-								options={ categoryOptions }
-								value={ category ?? allPatternsCategory.name }
-								onChange={ onChangeCategory }
-							/>
-						) }
-						{ hasTypes && (
-							<FilterSelect
-								label={ _x( 'Type', 'patterns' ) }
-								options={ getTypeOptions() }
-								value={ syncStatus ?? ALL_TYPES }
-								onChange={ onChangeType }
-							/>
-						) }
-					</FilterRow>
-				) }
 				<DataViews.Layout className="block-editor-inserter__media-grid" />
 				{ hasFooter && (
 					<Stack

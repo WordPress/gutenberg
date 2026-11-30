@@ -446,7 +446,7 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-// Roughly the search field, the filters, one card and the pager. Above this
+// Roughly the search field, one card and the pager. Above this
 // the panel fills the tab and the results scroll internally; below it the
 // panel keeps this height and the tab panel scrolls instead, rather than
 // everything collapsing.
@@ -458,7 +458,7 @@ $media-grid-loading-min-height: 500px;
 	flex-direction: column;
 	// A page of media or patterns, in a single column, is taller than the
 	// sidebar. The panel takes the height of the tab and the results scroll
-	// inside it, so the search, the filters and the footer stay in place.
+	// inside it, so the search and the footer stay in place.
 	flex: 1 1 0;
 	min-height: $media-panel-min-height;
 
@@ -477,24 +477,11 @@ $media-grid-loading-min-height: 500px;
 		// it does on the other tabs.
 		padding: $grid-unit-20;
 
-		// A row of filters below supplies its own separation, so the field
-		// sits closer to it than it would to the grid.
-		&:has(+ .block-editor-inserter__filter-row) {
-			padding-bottom: $grid-unit-15;
-		}
-
-		// Takes the room left beside the media type menu.
+		// Takes the room left beside the settings menu.
 		.block-editor-inserter__media-grid__search-control {
 			flex: 1;
 			min-width: 0;
 		}
-	}
-
-	// The filters take the sidebar's gutter, like the search field above and
-	// the grid below, and keep their height while the grid scrolls.
-	.block-editor-inserter__filter-row {
-		flex-shrink: 0;
-		padding: 0 $grid-unit-20 $grid-unit-15;
 	}
 
 	.dataviews-view-grid {
