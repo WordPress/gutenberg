@@ -22,6 +22,7 @@ import { store } from '../../../store';
 import { unlock } from '../../../lock-unlock';
 import BlockVisibilityModal from '../modal';
 import BlockVisibilityViewportMenuItem from '../viewport-menu-item';
+import BlockVisibilityViewportToolbar from '../viewport-toolbar';
 
 describe( 'visibility editing permissions', () => {
 	let registry: ReturnType< typeof createRegistry >;
@@ -90,6 +91,22 @@ describe( 'visibility editing permissions', () => {
 		expect(
 			screen.queryByRole( 'menuitem', { name: 'Hide' } )
 		).not.toBeInTheDocument();
+	} );
+	it( 'disables the hidden-block visibility toolbar for an edit-locked selection', () => {
+		registry.dispatch( store ).updateBlockAttributes( ids, {
+			metadata: { blockVisibility: false },
+		} );
+		registry.dispatch( store ).updateBlockAttributes( [ ids[ 1 ] ], {
+			lock: { edit: true },
+		} );
+		render(
+			<RegistryProvider value={ registry }>
+				<BlockVisibilityViewportToolbar clientIds={ ids } />
+			</RegistryProvider>
+		);
+		expect(
+			screen.getByRole( 'button', { name: 'Hidden' } )
+		).toHaveAttribute( 'aria-disabled', 'true' );
 	} );
 	it( 'preserves all blocks when editing permission changes before applying visibility', () => {
 		const onClose = vi.fn();

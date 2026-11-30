@@ -98,6 +98,7 @@ function ListViewBlock( {
 		50
 	);
 
+	const blockEditorSelect = useSelect( blockEditorStore );
 	const {
 		canInsertBlockType,
 		getSelectedBlockClientIds,
@@ -111,7 +112,8 @@ function ListViewBlock( {
 		canMoveBlock,
 		canRemoveBlocks,
 		isGroupable,
-	} = useSelect( blockEditorStore );
+	} = blockEditorSelect;
+	const { canEditBlocksVisibility } = unlock( blockEditorSelect );
 	const { getGroupingBlockName } = useSelect( blocksStore );
 
 	const pasteStyles = usePasteStyles();
@@ -401,23 +403,7 @@ function ListViewBlock( {
 			}
 			event.preventDefault();
 			const { blocksToUpdate } = getBlocksToUpdate();
-			// The blocks to update exist.
-			const blocks = getBlocksByClientId( blocksToUpdate ) as TreeBlock[];
-			const supportsBlockVisibility = blocks.every( ( _block ) =>
-				hasBlockSupport( _block.name, 'visibility', true )
-			);
-
-			if ( ! supportsBlockVisibility ) {
-				return;
-			}
-
-			// Don't allow visibility toggle for blocks that
-			// are not in the default editing mode.
-			if (
-				blocksToUpdate.some(
-					( id ) => getBlockEditingMode( id ) !== 'default'
-				)
-			) {
+			if ( ! canEditBlocksVisibility( blocksToUpdate ) ) {
 				return;
 			}
 
