@@ -1093,6 +1093,25 @@ test.describe( 'Block Notes: floating notes', () => {
 			await expect(
 				getThreadToggle( thread )
 			).toHaveAccessibleDescription( 'Narrow canvas note' );
+
+			// A selected thread collapses with the canvas, and says so.
+			await page.setViewportSize( { width: 1440, height: 900 } );
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Paragraph' } )
+				.click();
+			await expect( thread ).toHaveClass( /is-selected/ );
+			await expect( getThreadToggle( thread ) ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+			await expect( content ).toBeVisible();
+
+			await page.setViewportSize( { width: 1100, height: 900 } );
+			await expect( getThreadToggle( thread ) ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+			await expect( content ).toBeHidden();
 		} );
 
 		test( 'yields to All notes when the canvas is too narrow', async ( {

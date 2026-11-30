@@ -42,11 +42,6 @@
 		@include minimized-threads;
 	}
 
-	// The canvas margin's compact tier. Keep in sync with `canvas-margin.js`.
-	@container (width < 880px) {
-		@include minimized-threads;
-	}
-
 	.editor-collab-sidebar-panel {
 		// A real scroller, mirrored with the canvas by `useFloatingBoard`.
 		// No anchoring, so a thread that grows doesn't move the panel.
