@@ -13,11 +13,15 @@ import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { createInterpolateElement } from '@wordpress/element';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { PostTitleAttributes, PostTitleBlockContext } from './types';
+
+type HeadingTagName = 'p' | 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 export default function PostTitleEdit( {
 	attributes: {
@@ -31,8 +35,10 @@ export default function PostTitleEdit( {
 	},
 	setAttributes,
 	context: { postType, postId, queryId },
+}: BlockEditProps< PostTitleAttributes > & {
+	context: PostTitleBlockContext;
 } ) {
-	const TagName = level === 0 ? 'p' : `h${ level }`;
+	const TagName = ( level === 0 ? 'p' : `h${ level }` ) as HeadingTagName;
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
 	const userCanEdit = useSelect(
 		( select ) => {
@@ -49,19 +55,22 @@ export default function PostTitleEdit( {
 			}
 			return select( coreStore ).canUser( 'update', {
 				kind: 'postType',
-				name: postType,
+				name: postType!,
 				id: postId,
 			} );
 		},
 		[ isDescendentOfQueryLoop, postType, postId ]
 	);
-	const [ rawTitle = '', setTitle, fullTitle ] = useEntityProp(
+	const [ rawTitle = '', setTitle, fullTitle ] = useEntityProp<
+		string,
+		{ rendered?: string }
+	>( 'postType', postType!, 'title', postId );
+	const [ link ] = useEntityProp< string >(
 		'postType',
-		postType,
-		'title',
+		postType!,
+		'link',
 		postId
 	);
-	const [ link ] = useEntityProp( 'postType', postType, 'link', postId );
 	const blockProps = useBlockProps();
 	const blockEditingMode = useBlockEditingMode();
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -99,6 +108,7 @@ export default function PostTitleEdit( {
 					href={ link }
 					target={ linkTarget }
 					rel={ rel }
+					// @ts-expect-error `placeholder` is typed `string | undefined`, but trunk passes `null` when there is a title.
 					placeholder={
 						! rawTitle.length ? __( '(no title)' ) : null
 					}
@@ -213,6 +223,7 @@ export default function PostTitleEdit( {
 												),
 												{
 													a: (
+														// @ts-expect-error `createInterpolateElement` fills in the children.
 														<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel" />
 													),
 												}

@@ -10,6 +10,7 @@ import {
 	__experimentalUseBlockPreview as useBlockPreview,
 } from '@wordpress/block-editor';
 import { parse } from '@wordpress/blocks';
+import type { Block, BlockEditProps } from '@wordpress/blocks';
 import {
 	useEntityProp,
 	useEntityBlockEditor,
@@ -19,8 +20,11 @@ import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { useCanEditEntity } from '../utils/hooks';
 import { unlock } from '../lock-unlock';
+import type { PostContentAttributes, PostContentBlockContext } from './types';
 
 const { HTMLElementControl } = unlock( blockEditorPrivateApis );
+
+type TagNameType = 'div' | 'main' | 'section' | 'article';
 
 function ReadOnlyContent( {
 	parentLayout,
@@ -29,13 +33,18 @@ function ReadOnlyContent( {
 	postType,
 	postId,
 	tagName: TagName = 'div',
+}: {
+	parentLayout?: Record< string, unknown >;
+	layoutClassNames?: string;
+	userCanEdit: boolean;
+	postType?: string;
+	postId?: number;
+	tagName?: TagNameType;
 } ) {
-	const [ , , content ] = useEntityProp(
-		'postType',
-		postType,
-		'content',
-		postId
-	);
+	const [ , , content ] = useEntityProp<
+		unknown,
+		{ raw?: string; rendered?: string; protected?: boolean }
+	>( 'postType', postType!, 'content', postId );
 	const blockProps = useBlockProps( { className: layoutClassNames } );
 	const blocks = useMemo( () => {
 		return content?.raw ? parse( content.raw ) : [];
@@ -65,7 +74,7 @@ function ReadOnlyContent( {
 	) : (
 		<TagName
 			{ ...blockProps }
-			dangerouslySetInnerHTML={ { __html: content?.rendered } }
+			dangerouslySetInnerHTML={ { __html: content?.rendered! } }
 		></TagName>
 	);
 }
@@ -76,6 +85,12 @@ function EditableContentLoaded( {
 	onInput,
 	onChange,
 	tagName: TagName = 'div',
+}: {
+	blockProps: Record< string, unknown >;
+	blocks: Block[] | undefined;
+	onInput: ReturnType< typeof useEntityBlockEditor >[ 1 ];
+	onChange: ReturnType< typeof useEntityBlockEditor >[ 2 ];
+	tagName?: TagNameType;
 } ) {
 	const props = useInnerBlocksProps( blockProps, {
 		value: blocks,
@@ -85,12 +100,18 @@ function EditableContentLoaded( {
 	return <TagName { ...props } />;
 }
 
-function EditableContent( { context = {}, tagName: TagName = 'div' } ) {
+function EditableContent( {
+	context = {},
+	tagName: TagName = 'div',
+}: {
+	context?: PostContentBlockContext;
+	tagName?: TagNameType;
+} ) {
 	const { postType, postId } = context;
 
 	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
 		'postType',
-		postType,
+		postType!,
 		{ id: postId }
 	);
 
@@ -101,8 +122,8 @@ function EditableContent( { context = {}, tagName: TagName = 'div' } ) {
 		( select ) =>
 			select( coreStore ).getEntityRecord(
 				'postType',
-				postType,
-				postId
+				postType!,
+				postId!
 			) !== undefined ||
 			select( coreStore ).hasFinishedResolution( 'getEntityRecord', [
 				'postType',
@@ -129,13 +150,18 @@ function EditableContent( { context = {}, tagName: TagName = 'div' } ) {
 	);
 }
 
-function Content( props ) {
+function Content( props: {
+	context?: PostContentBlockContext;
+	parentLayout?: Record< string, unknown >;
+	layoutClassNames?: string;
+	tagName?: TagNameType;
+} ) {
 	const {
 		context: { queryId, postType, postId } = {},
 		layoutClassNames,
 		tagName,
 	} = props;
-	const userCanEdit = useCanEditEntity( 'postType', postType, postId );
+	const userCanEdit = useCanEditEntity( 'postType', postType!, postId! );
 	if ( userCanEdit === undefined ) {
 		return null;
 	}
@@ -157,7 +183,7 @@ function Content( props ) {
 	);
 }
 
-function Placeholder( { layoutClassNames } ) {
+function Placeholder( { layoutClassNames }: { layoutClassNames?: string } ) {
 	const blockProps = useBlockProps( { className: layoutClassNames } );
 	return (
 		<div { ...blockProps }>
@@ -194,14 +220,22 @@ function RecursionError() {
 /**
  * Render inspector controls for the PostContent block.
  *
- * @param {Object}   props                 Component props.
- * @param {string}   props.tagName         The HTML tag name.
- * @param {Function} props.onSelectTagName onChange function for the SelectControl.
- * @param {string}   props.clientId        The client ID of the current block.
+ * @param props                 Component props.
+ * @param props.tagName         The HTML tag name.
+ * @param props.onSelectTagName onChange function for the SelectControl.
+ * @param props.clientId        The client ID of the current block.
  *
- * @return {React.JSX.Element}                The control group.
+ * @return The control group.
  */
-function PostContentEditControls( { tagName, onSelectTagName, clientId } ) {
+function PostContentEditControls( {
+	tagName,
+	onSelectTagName,
+	clientId,
+}: {
+	tagName: string;
+	onSelectTagName: ( value: string ) => void;
+	clientId: string;
+} ) {
 	return (
 		<InspectorControls group="advanced">
 			<HTMLElementControl
@@ -226,6 +260,10 @@ export default function PostContentEdit( {
 	clientId,
 	__unstableLayoutClassNames: layoutClassNames,
 	__unstableParentLayout: parentLayout,
+}: BlockEditProps< PostContentAttributes > & {
+	context: PostContentBlockContext;
+	__unstableLayoutClassNames?: string;
+	__unstableParentLayout?: Record< string, unknown >;
 } ) {
 	const { postId: contextPostId, postType: contextPostType } = context;
 	const hasAlreadyRendered = useHasRecursion( contextPostId );
@@ -234,7 +272,7 @@ export default function PostContentEdit( {
 		return <RecursionError />;
 	}
 
-	const handleSelectTagName = ( value ) => {
+	const handleSelectTagName = ( value: string ) => {
 		setAttributes( { tagName: value } );
 	};
 

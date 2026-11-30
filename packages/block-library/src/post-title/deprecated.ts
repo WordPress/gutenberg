@@ -1,7 +1,9 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { PostTitleAttributes } from './types';
 
-const v2 = {
+const v2: BlockDeprecation< PostTitleAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -72,12 +74,13 @@ const v2 = {
 				style: true,
 			},
 		},
-	},
-	migrate: migrateTextAlign,
+	} as BlockSupports,
+	migrate: ( attributes ) =>
+		migrateTextAlign( attributes ) as PostTitleAttributes,
 	isEligible( attributes ) {
 		return (
 			!! attributes.textAlign ||
-			!! attributes.className?.match(
+			!! ( attributes.className as string | undefined )?.match(
 				/\bhas-text-align-(left|center|right)\b/
 			)
 		);
@@ -85,7 +88,7 @@ const v2 = {
 	save: () => null,
 };
 
-const v1 = {
+const v1: BlockDeprecation< PostTitleAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -126,13 +129,15 @@ const v1 = {
 			__experimentalFontStyle: true,
 			__experimentalTextTransform: true,
 		},
-	},
+	} as BlockSupports,
 	save() {
 		return null;
 	},
-	migrate: migrateFontFamily,
-	isEligible( { style } ) {
-		return style?.typography?.fontFamily;
+	migrate: ( attributes ) =>
+		migrateFontFamily( attributes ) as PostTitleAttributes,
+	isEligible( attributes ) {
+		return !! ( attributes as PostTitleAttributes ).style?.typography
+			?.fontFamily;
 	},
 };
 
