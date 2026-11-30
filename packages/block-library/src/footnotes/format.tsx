@@ -194,10 +194,7 @@ export const format = {
 					onChange( newValue );
 				}
 
-				const selectedClientId = getSelectedBlockClientId();
-				if ( ! selectedClientId ) {
-					return;
-				}
+				const selectedClientId = getSelectedBlockClientId()!;
 
 				/*
 				 * Attempts to find a common parent post content block.
