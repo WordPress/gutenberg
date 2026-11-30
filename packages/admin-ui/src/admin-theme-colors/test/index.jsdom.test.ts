@@ -40,13 +40,13 @@ describe( 'ADMIN_THEME_COLORS', () => {
 		light: '#007cba',
 	};
 
-	it.each( [ ...ADMIN_THEME_COLORS ] )(
+	it.each( Object.entries( WORDPRESS_7_1_PRIMARIES ) )(
 		'keeps the %s primary color readable as text on light surfaces',
-		( scheme, { primary } ) => {
-			const former = WORDPRESS_7_1_PRIMARIES[ scheme ];
+		( scheme, former ) => {
+			const primary = ADMIN_THEME_COLORS.get( scheme )?.primary;
 
-			expect( former ).toBeDefined();
-			expect( getContrast( primary, '#f0f0f0' ) ).toBeGreaterThanOrEqual(
+			expect( primary ).toBeDefined();
+			expect( getContrast( primary!, '#f0f0f0' ) ).toBeGreaterThanOrEqual(
 				getContrast( former, '#f0f0f0' )
 			);
 		}
