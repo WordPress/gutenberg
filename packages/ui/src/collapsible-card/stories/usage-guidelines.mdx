@@ -7,15 +7,15 @@ import * as UsageGuidelinesStories from './usage-guidelines.story';
 
 ## The header is a button
 
-`CollapsibleCard.Header` renders one large toggle button. The header's text is the button's accessible name, and `CollapsibleCard.HeaderDescription` is its accessible description (`aria-describedby`). The description is marked `aria-hidden`, so it is not part of the name and screen readers do not announce it twice.
+`CollapsibleCard.Header` renders one large toggle button. The header's text is the button's accessible name, and `CollapsibleCard.HeaderDescription` is its accessible description (`aria-describedby`). The description is marked `aria-hidden`, so it is not part of the name.
 
 The header says what the section is, and optionally what state it is in. Everything else goes in `CollapsibleCard.Content`.
 
 ### ❌ Don't
 
--   **Put interactive elements in the header.** A button can't contain links, buttons, or inputs. This applies to `HeaderDescription` too. Calling `stopPropagation()` on a nested link stops the card from toggling, but the link is still inside a button, so assistive technologies don't expose it as a link.
+-   **Put interactive elements in the header.** A button can't contain links, buttons, or inputs. This applies to `HeaderDescription` too. Calling `stopPropagation()` on a nested link stops the card from toggling, but it still leaves one control inside another.
 -   **Put rich content in the header.** The children of a button are [presentational](https://www.w3.org/TR/wai-aria-1.2/#button). Screen readers read them as plain text, so headings, lists, and links lose their meaning.
--   **Write long headers.** Screen readers announce the name and the description every time focus moves to a header. A full sentence on every card in a list is a lot to listen to.
+-   **Write long headers.** Screen readers announce the name, and often the description, when focus moves to a header. A full sentence on every card in a list is a lot to listen to.
 
 ### ✅ Do
 

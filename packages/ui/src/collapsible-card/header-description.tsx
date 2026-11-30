@@ -16,8 +16,8 @@ const DEFAULT_TAG = <div />;
  *
  * The content is visually rendered but marked `aria-hidden` so that
  * assistive technologies consume it only through the `aria-describedby`
- * relationship on the trigger, avoiding double announcements. The
- * description is read as plain text each time the trigger receives focus.
+ * relationship on the trigger, avoiding double announcements. Keep it
+ * short, since it is read as plain text.
  *
  * Don't place interactive elements (links, buttons, inputs) or rich content
  * in the description, since it is part of the header's toggle button. Place

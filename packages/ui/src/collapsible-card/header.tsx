@@ -40,8 +40,8 @@ import type { HeaderProps } from './types';
  *   change that.
  * - Don't place rich content (headings, lists, paragraphs) in the header.
  *   Assistive technologies read a button's content as plain text.
- * - Keep it short. Screen readers announce the name and description each
- *   time the header receives focus.
+ * - Keep it short. Screen readers announce the name, and often the
+ *   description, when the header receives focus.
  *
  * Use the header to say what the section is, and optionally its state.
  * Place everything else, including links and full-bleed media, in

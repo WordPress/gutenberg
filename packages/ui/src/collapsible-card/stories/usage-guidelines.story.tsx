@@ -28,27 +28,27 @@ export const HeaderWithStatus: Story = {
 			<CollapsibleCard.Root>
 				<CollapsibleCard.Header>
 					<Stack justify="space-between" align="center">
-						<Card.Title>Spam protection</Card.Title>
+						<Card.Title>Comments</Card.Title>
 						<CollapsibleCard.HeaderDescription>
 							<Badge intent="stable">On</Badge>
 						</CollapsibleCard.HeaderDescription>
 					</Stack>
 				</CollapsibleCard.Header>
 				<CollapsibleCard.Content>
-					<Text render={ <p /> }>Spam protection settings.</Text>
+					<Text render={ <p /> }>Comment settings.</Text>
 				</CollapsibleCard.Content>
 			</CollapsibleCard.Root>
 			<CollapsibleCard.Root>
 				<CollapsibleCard.Header>
 					<Stack justify="space-between" align="center">
-						<Card.Title>Default sender</Card.Title>
+						<Card.Title>Site language</Card.Title>
 						<CollapsibleCard.HeaderDescription>
-							news@example.com
+							English (United States)
 						</CollapsibleCard.HeaderDescription>
 					</Stack>
 				</CollapsibleCard.Header>
 				<CollapsibleCard.Content>
-					<Text render={ <p /> }>Default sender settings.</Text>
+					<Text render={ <p /> }>Language settings.</Text>
 				</CollapsibleCard.Content>
 			</CollapsibleCard.Root>
 		</Stack>
@@ -62,17 +62,17 @@ export const IntroductionInContent: Story = {
 	render: () => (
 		<CollapsibleCard.Root defaultOpen>
 			<CollapsibleCard.Header>
-				<Card.Title>Tracking</Card.Title>
+				<Card.Title>Privacy</Card.Title>
 			</CollapsibleCard.Header>
 			<CollapsibleCard.Content>
 				<Stack direction="column" gap="md">
 					<Text render={ <p /> }>
-						Choose how much data to collect about opens and clicks.{ ' ' }
+						Choose what data your site collects about visitors.{ ' ' }
 						<Link href="https://example.com" openInNewTab>
-							Learn more about tracking
+							Learn more about privacy
 						</Link>
 					</Text>
-					<Text render={ <p /> }>The tracking settings go here.</Text>
+					<Text render={ <p /> }>The privacy settings go here.</Text>
 				</Stack>
 			</CollapsibleCard.Content>
 		</CollapsibleCard.Root>
