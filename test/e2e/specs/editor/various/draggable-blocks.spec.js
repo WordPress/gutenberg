@@ -172,16 +172,18 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 	test( 'restores all dragged blocks to their original parents and positions in one undo step (@firefox, @webkit)', async ( {
 		editor,
 		page,
+		pageUtils,
 	} ) => {
-		for ( const contents of [
+		for ( const [ index, contents ] of [
 			[ 'Alpha', 'Bravo' ],
 			[ 'Charlie', 'Delta' ],
-		] ) {
+		].entries() ) {
 			await editor.insertBlock( {
 				name: 'core/group',
+				attributes: { metadata: { name: `Container ${ index + 1 }` } },
 				innerBlocks: contents.map( ( content ) => ( {
 					name: 'core/paragraph',
-					attributes: { content },
+					attributes: { content, metadata: { name: content } },
 				} ) ),
 			} );
 		}
@@ -194,10 +196,26 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 			before[ 0 ].innerBlocks[ 0 ].clientId,
 			before[ 1 ].innerBlocks[ 0 ].clientId,
 		];
-		await editor.canvas.getByText( 'Alpha', { exact: true } ).click();
-		await editor.canvas
-			.getByText( 'Charlie', { exact: true } )
-			.click( { modifiers: [ 'ControlOrMeta' ] } );
+		// Select in List View because Firefox can focus the parent Group
+		// on the first canvas click into an inner paragraph.
+		await pageUtils.pressKeys( 'access+o' );
+		const tree = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		for ( const name of [ 'Container 1', 'Container 2' ] ) {
+			await tree
+				.getByRole( 'link', { name, exact: true } )
+				.press( 'ArrowRight' );
+		}
+		await tree.getByRole( 'link', { name: 'Alpha', exact: true } ).click();
+		await tree
+			.getByRole( 'link', { name: 'Charlie', exact: true } )
+			.press( 'Space' );
+		await page
+			.getByRole( 'region', { name: 'Document Overview' } )
+			.getByRole( 'button', { name: 'Close', exact: true } )
+			.click();
+		await expect( tree ).toBeHidden();
 		await expect
 			.poll( () =>
 				page.evaluate( () =>
