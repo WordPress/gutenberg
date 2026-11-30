@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Image, Gallery: Include shortened alt text in the lightbox trigger button's accessible name to distinguish multiple lightboxes on a page, and render the label server-side so it is available before JavaScript runs.([#85458](https://github.com/WordPress/gutenberg/pull/85458))
 -   Social Icons: Revert a Logos Only style change with a single Undo, including the icon background it removed or restored ([#87528](https://github.com/WordPress/gutenberg/pull/87528)).
 -   Read More: Strip HTML from the post title in the link's screen-reader text, so a title with a link no longer nests a link inside the Read More link ([#87560](https://github.com/WordPress/gutenberg/pull/87560)).
 -   Social Icon: Show the current Last.fm, SoundCloud and TikTok icons on the front end, matching the editor ([#87509](https://github.com/WordPress/gutenberg/pull/87509)).
