@@ -1,7 +1,7 @@
 import { v4 as uuidv4 } from 'uuid';
 import { createBlobURL, isBlobURL, revokeBlobURL } from '@wordpress/blob';
 import type { createRegistry } from '@wordpress/data';
-import { __, sprintf } from '@wordpress/i18n';
+import { __ } from '@wordpress/i18n';
 type WPDataRegistry = ReturnType< typeof createRegistry >;
 import {
 	cloneFile,
@@ -31,6 +31,7 @@ import {
 	isSizeAboveLimitError,
 	isStorageLimitError,
 } from '../upload-error';
+import { validateFileSize } from '../validate-file-size';
 import { getIncompleteUploadMessage } from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
@@ -1149,22 +1150,13 @@ export function sideloadItem( id: QueueItemId ) {
 		}
 
 		// If the resized file exceeds maxUploadFileSize, cancel with a user-facing error
-		const maxUploadFileSize = select.getSettings().maxUploadFileSize;
-		if ( maxUploadFileSize && item.file.size > maxUploadFileSize ) {
-			dispatch.cancelItem(
-				id,
-				new UploadError( {
-					code: ErrorCode.SIZE_ABOVE_LIMIT,
-					message: sprintf(
-						// translators: %s: file name.
-						__(
-							'%s: This file exceeds the maximum upload size for this site.'
-						),
-						item.file.name
-					),
-					file: item.file,
-				} )
+		try {
+			validateFileSize(
+				item.file,
+				select.getSettings().maxUploadFileSize
 			);
+		} catch ( error: unknown ) {
+			dispatch.cancelItem( id, error as Error );
 			return;
 		}
 
