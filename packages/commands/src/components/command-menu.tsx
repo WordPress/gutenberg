@@ -42,9 +42,8 @@ import type {
 // Namespaces item ids to avoid collisions with other elements on the page.
 const ITEM_ID_PREFIX = 'command-palette-item-';
 const inputLabel = __( 'Search commands and settings' );
-// cmdk selects the first item unless its value is set. A value that matches no
-// item leaves the suggestions unselected until the user picks one, so pressing
-// Enter does not run a command the user did not choose.
+// cmdk selects the first item by default. A value that matches no item keeps
+// Enter from running a suggestion the user didn't choose.
 const NO_SELECTION = '-';
 
 /**
@@ -334,9 +333,8 @@ function CommandInput( { search, setSearch }: CommandInputProps ) {
 export function CommandMenu() {
 	const { registerShortcut } = useDispatch( keyboardShortcutsStore );
 	const [ search, setSearch ] = useState( '' );
-	// cmdk also selects the first item when the search changes, which is fine
-	// for results. Remounting when the search is cleared starts the
-	// suggestions with nothing selected again.
+	// cmdk selects the first item again when the search changes. Remounting
+	// when the search is cleared keeps the suggestions unselected.
 	const [ commandKey, setCommandKey ] = useState( 0 );
 	const onSearchChange = ( value: string ) => {
 		setSearch( value );
