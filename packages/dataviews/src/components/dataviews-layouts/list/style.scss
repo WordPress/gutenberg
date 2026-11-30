@@ -137,6 +137,7 @@ div.dataviews-view-list {
 		min-height: var(--wpds-dimension-size-sm);
 		line-height: var(--wpds-typography-line-height-md);
 		overflow: hidden;
+		@include dataviews-focus-ring-room;
 		// The field should be in front of the main button in case it has a link/button.
 		&:has(a, button) {
 			z-index: 1;

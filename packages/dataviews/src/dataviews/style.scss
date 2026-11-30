@@ -1,5 +1,14 @@
 @use "@wordpress/base-styles/mixins" as *;
 
+// Room inside a field that clips its overflow for the focus rings of the links
+// and buttons in it, which are drawn outside them by the ring's width plus its
+// offset. The negative margin keeps the field's size and position.
+@mixin dataviews-focus-ring-room {
+	box-sizing: content-box;
+	padding: calc(2 * var(--wpds-border-width-focus));
+	margin: calc(-2 * var(--wpds-border-width-focus));
+}
+
 @mixin dataviews-refreshing {
 	opacity: 0.5;
 	pointer-events: none;
@@ -115,9 +124,6 @@
 		}
 		&:focus {
 			@include outset-ring__focus();
-			// Hug the link, so that the ring fits in the room the layouts leave
-			// above and below it. Their title fields clip the sides.
-			outline-offset: 0;
 			border-radius: var(--wpds-border-radius-sm);
 			// Defend against the focus ring from WordPress common.css on `a:focus`.
 			box-shadow: none;

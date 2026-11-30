@@ -532,6 +532,8 @@ These are the CSS Custom Properties that can be used to tweak the appearance of 
 
 `--wp-dataviews-color-background`: sets the background color.
 
+Focus rings and other design system colors are generated for the default background, and may lose contrast against a different one. When you change the background, also wrap `DataViews` in a [`ThemeProvider`](https://github.com/WordPress/gutenberg/tree/HEAD/packages/theme#theme-provider) from `@wordpress/theme` with the same color as `color.background`. It adjusts the generated colors, including the focus ring, to keep their contrast.
+
 ### Composition modes
 
 The `DataViews` component supports two composition modes:

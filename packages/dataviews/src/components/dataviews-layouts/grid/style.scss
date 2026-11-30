@@ -72,6 +72,10 @@
 			align-content: center;
 			text-align: start;
 
+			&:not(.dataviews-title-field--clickable) {
+				@include dataviews-focus-ring-room;
+			}
+
 			&--clickable {
 				width: fit-content;
 			}

@@ -33,6 +33,10 @@
 			flex: 1;
 			overflow: hidden;
 
+			&:not(.dataviews-view-activity__item-title--clickable) {
+				@include dataviews-focus-ring-room;
+			}
+
 			&--clickable {
 				cursor: var(--wpds-cursor-control);
 
