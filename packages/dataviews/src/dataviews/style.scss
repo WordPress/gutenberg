@@ -2,11 +2,14 @@
 
 // Room inside a field that clips its overflow for the focus rings of the links
 // and buttons in it, which are drawn outside them by the ring's width plus its
-// offset. The negative margin keeps the field's size and position.
+// offset. The negative margin keeps the field's size and position. Fields
+// without links or buttons keep their clipping edge.
 @mixin dataviews-focus-ring-room {
-	box-sizing: content-box;
-	padding: calc(2 * var(--wpds-border-width-focus));
-	margin: calc(-2 * var(--wpds-border-width-focus));
+	&:has(a, button) {
+		box-sizing: content-box;
+		padding: calc(2 * var(--wpds-border-width-focus));
+		margin: calc(-2 * var(--wpds-border-width-focus));
+	}
 }
 
 @mixin dataviews-refreshing {
@@ -166,11 +169,7 @@
 	position: sticky;
 	top: 0;
 	z-index: 2; // Ensure it appears above dataview items when scrolling.
-	// The DataViews background over an opaque surface, so that items don't show
-	// through while they scroll under it, even with a translucent background.
-	background:
-		linear-gradient(var(--wp-dataviews-color-background, transparent), var(--wp-dataviews-color-background, transparent)),
-		var(--wpds-color-background-surface-neutral-strong);
+	background-color: var(--wpds-color-background-surface-neutral-strong);
 }
 
 /**
