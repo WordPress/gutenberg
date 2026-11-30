@@ -10,11 +10,24 @@ import {
 import { ResizableBox } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import SpacerControls from './controls';
 import { MIN_SPACER_SIZE } from './constants';
+import type { SpacerAttributes } from './types';
 
 const { useSpacingSizes } = unlock( blockEditorPrivateApis );
+
+interface ResizableSpacerProps {
+	orientation?: string;
+	onResizeStart: ( nextVal: string ) => void;
+	onResize: ( nextVal: string ) => void;
+	onResizeStop: ( nextVal: string ) => void;
+	isSelected: boolean;
+	isResizing: boolean;
+	setIsResizing: ( val: boolean ) => void;
+	[ key: string ]: unknown;
+}
 
 const ResizableSpacer = ( {
 	orientation,
@@ -25,14 +38,14 @@ const ResizableSpacer = ( {
 	isResizing,
 	setIsResizing,
 	...props
-} ) => {
-	const getCurrentSize = ( elt ) => {
+}: ResizableSpacerProps ) => {
+	const getCurrentSize = ( elt: HTMLElement ) => {
 		return orientation === 'horizontal'
 			? elt.clientWidth
 			: elt.clientHeight;
 	};
 
-	const getNextVal = ( elt ) => {
+	const getNextVal = ( elt: HTMLElement ) => {
 		return `${ getCurrentSize( elt ) }px`;
 	};
 
@@ -71,6 +84,15 @@ const ResizableSpacer = ( {
 	);
 };
 
+interface SpacerEditProps extends BlockEditProps< SpacerAttributes > {
+	toggleSelection: ( val: boolean ) => void;
+	__unstableParentLayout?: {
+		orientation?: string;
+		type?: string;
+		default?: { type?: string };
+	};
+}
+
 const SpacerEdit = ( {
 	attributes,
 	isSelected,
@@ -79,7 +101,7 @@ const SpacerEdit = ( {
 	context,
 	__unstableParentLayout: parentLayout,
 	className,
-} ) => {
+}: SpacerEditProps ) => {
 	const disableCustomSpacingSizes = useSelect( ( select ) => {
 		const editorSettings = select( blockEditorStore ).getSettings();
 		return editorSettings?.disableCustomSpacingSizes;
@@ -95,20 +117,27 @@ const SpacerEdit = ( {
 		type === 'flex' || ( ! type && defaultType === 'flex' );
 	// If the spacer is inside a flex container, it should either inherit the orientation
 	// of the parent or use the flex default orientation.
-	const inheritedOrientation =
+	const inheritedOrientation: string | undefined =
 		! parentOrientation && isFlexLayout
 			? 'horizontal'
-			: parentOrientation || orientation;
+			: parentOrientation || ( orientation as string | undefined );
 	const { height, width, style: blockStyle = {} } = attributes;
 
-	const { layout = {} } = blockStyle;
+	const { layout = {} } =
+		( blockStyle as {
+			layout?: { selfStretch?: string; flexSize?: string };
+		} ) || {};
 	const { selfStretch, flexSize } = layout;
 
 	const spacingSizes = useSpacingSizes();
 
 	const [ isResizing, setIsResizing ] = useState( false );
-	const [ temporaryHeight, setTemporaryHeight ] = useState( null );
-	const [ temporaryWidth, setTemporaryWidth ] = useState( null );
+	const [ temporaryHeight, setTemporaryHeight ] = useState< string | null >(
+		null
+	);
+	const [ temporaryWidth, setTemporaryWidth ] = useState< string | null >(
+		null
+	);
 
 	const onResizeStart = () => toggleSelection( false );
 	const onResizeStop = () => toggleSelection( true );
@@ -116,7 +145,7 @@ const SpacerEdit = ( {
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 
-	const handleOnVerticalResizeStop = ( newHeight ) => {
+	const handleOnVerticalResizeStop = ( newHeight: string ) => {
 		onResizeStop();
 
 		if ( isFlexLayout ) {
@@ -136,7 +165,7 @@ const SpacerEdit = ( {
 		setTemporaryHeight( null );
 	};
 
-	const handleOnHorizontalResizeStop = ( newWidth ) => {
+	const handleOnHorizontalResizeStop = ( newWidth: string ) => {
 		onResizeStop();
 
 		if ( isFlexLayout ) {
@@ -195,7 +224,7 @@ const SpacerEdit = ( {
 		flexGrow: isFlexLayout && isResizing ? 0 : undefined,
 	};
 
-	const resizableBoxWithOrientation = ( blockOrientation ) => {
+	const resizableBoxWithOrientation = ( blockOrientation?: string ) => {
 		if ( blockOrientation === 'horizontal' ) {
 			return (
 				<ResizableSpacer
@@ -251,7 +280,9 @@ const SpacerEdit = ( {
 		// To avoid interfering with undo/redo operations any changes in this
 		// effect must not make history and should be preceded by
 		// `__unstableMarkNextChangeAsNotPersistent()`.
-		const setAttributesCovertly = ( nextAttributes ) => {
+		const setAttributesCovertly = (
+			nextAttributes: Partial< SpacerAttributes >
+		) => {
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( nextAttributes );
 		};

@@ -5,8 +5,25 @@ import {
 	useBlockProps,
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
+import type { BlockDeprecation } from '@wordpress/blocks';
+import type { GroupAttributes } from './types';
 
-const migrateAttributes = ( attributes ) => {
+interface DeprecatedGroupAttributes extends Partial< GroupAttributes > {
+	customTextColor?: string;
+	customBackgroundColor?: string;
+	textColor?: string;
+	backgroundColor?: string;
+	layout?: {
+		type?: string;
+		inherit?: boolean;
+		contentSize?: string;
+		[ key: string ]: unknown;
+	};
+}
+
+const migrateAttributes = (
+	attributes: DeprecatedGroupAttributes
+): GroupAttributes => {
 	if ( ! attributes.tagName ) {
 		attributes = {
 			...attributes,
@@ -15,9 +32,11 @@ const migrateAttributes = ( attributes ) => {
 	}
 
 	if ( ! attributes.customTextColor && ! attributes.customBackgroundColor ) {
-		return attributes;
+		return attributes as GroupAttributes;
 	}
-	const style = { color: {} };
+	const style: { color: { text?: string; background?: string } } = {
+		color: {},
+	};
 	if ( attributes.customTextColor ) {
 		style.color.text = attributes.customTextColor;
 	}
@@ -31,10 +50,13 @@ const migrateAttributes = ( attributes ) => {
 	return {
 		...restAttributes,
 		style,
-	};
+	} as GroupAttributes;
 };
 
-const deprecated = [
+const deprecated: BlockDeprecation<
+	GroupAttributes,
+	DeprecatedGroupAttributes
+>[] = [
 	// Version with default layout.
 	{
 		attributes: {
@@ -95,26 +117,37 @@ const deprecated = [
 				},
 			},
 			layout: true,
-		},
-		save( { attributes: { tagName: Tag } } ) {
+		} as unknown as BlockDeprecation< GroupAttributes >[ 'supports' ],
+		save( { attributes: { tagName: Tag = 'div' } } ) {
 			return (
-				<Tag { ...useInnerBlocksProps.save( useBlockProps.save() ) } />
+				<Tag
+					{ ...useInnerBlocksProps.save(
+						useBlockProps.save() as unknown as Record<
+							string,
+							unknown
+						>
+					) }
+				/>
 			);
 		},
 		isEligible: ( { layout } ) =>
-			layout?.inherit ||
-			( layout?.contentSize && layout?.type !== 'constrained' ),
+			!! (
+				layout?.inherit ||
+				( layout?.contentSize && layout?.type !== 'constrained' )
+			),
 		migrate: ( attributes ) => {
 			const { layout = null } = attributes;
 			if ( layout?.inherit || layout?.contentSize ) {
 				return {
 					...attributes,
+					tagName: attributes.tagName || 'div',
 					layout: {
 						...layout,
 						type: 'constrained',
 					},
-				};
+				} as GroupAttributes;
 			}
+			return attributes as GroupAttributes;
 		},
 	},
 	// Version of the block with the double div.
@@ -144,14 +177,20 @@ const deprecated = [
 			},
 		},
 		save( { attributes } ) {
-			const { tagName: Tag } = attributes;
+			const { tagName: Tag = 'div' } = attributes;
+			const TagComponent = Tag as 'div';
 
 			return (
-				<Tag { ...useBlockProps.save() }>
+				<TagComponent
+					{ ...( useBlockProps.save() as unknown as Record<
+						string,
+						unknown
+					> ) }
+				>
 					<div className="wp-block-group__inner-container">
 						<InnerBlocks.Content />
 					</div>
-				</Tag>
+				</TagComponent>
 			);
 		},
 	},

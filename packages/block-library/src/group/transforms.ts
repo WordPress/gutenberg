@@ -1,19 +1,32 @@
 import { createBlock, cloneSanitizedBlock } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
+import type { GroupAttributes } from './types';
 
-function getLayout( attributes ) {
+interface GroupLayout {
+	type?: string;
+	isManualPlacement?: boolean;
+	columnCount?: number;
+	minimumColumnWidth?: string;
+	rowCount?: number;
+	[ key: string ]: unknown;
+}
+
+function getLayout( attributes: Record< string, unknown > ): GroupLayout {
 	const { layout } = attributes;
 	return layout && typeof layout === 'object' && ! Array.isArray( layout )
-		? layout
+		? ( layout as GroupLayout )
 		: {};
 }
 
-function getColumnCount( layout ) {
-	return Number.isInteger( layout.columnCount ) && layout.columnCount > 0
+function getColumnCount( layout: GroupLayout ): number | undefined {
+	return typeof layout.columnCount === 'number' &&
+		Number.isInteger( layout.columnCount ) &&
+		layout.columnCount > 0
 		? layout.columnCount
 		: undefined;
 }
 
-function getMinimumColumnWidth( layout ) {
+function getMinimumColumnWidth( layout: GroupLayout ): string | undefined {
 	return typeof layout.minimumColumnWidth === 'string' &&
 		layout.minimumColumnWidth
 		? layout.minimumColumnWidth
@@ -21,10 +34,10 @@ function getMinimumColumnWidth( layout ) {
 }
 
 const canvasTransform = {
-	type: 'block',
+	type: 'block' as const,
 	blocks: [ 'core/group' ],
 	variationName: 'group-canvas',
-	isMatch: ( attributes ) => {
+	isMatch: ( attributes: Record< string, unknown > ) => {
 		const layout = getLayout( attributes );
 		return (
 			!! window.__experimentalEnableGridInteractivity &&
@@ -32,7 +45,10 @@ const canvasTransform = {
 			! layout.isManualPlacement
 		);
 	},
-	transform: ( attributes, innerBlocks ) => {
+	transform: (
+		attributes: Record< string, unknown >,
+		innerBlocks: Block[]
+	) => {
 		const layout = getLayout( attributes );
 		const columnCount = getColumnCount( layout ) ?? 3;
 		const minimumColumnWidth = getMinimumColumnWidth( layout );
@@ -55,10 +71,10 @@ const canvasTransform = {
 };
 
 const gridTransform = {
-	type: 'block',
+	type: 'block' as const,
 	blocks: [ 'core/group' ],
 	variationName: 'group-grid',
-	isMatch: ( attributes ) => {
+	isMatch: ( attributes: Record< string, unknown > ) => {
 		const layout = getLayout( attributes );
 		return (
 			!! window.__experimentalEnableGridInteractivity &&
@@ -66,7 +82,10 @@ const gridTransform = {
 			!! layout.isManualPlacement
 		);
 	},
-	transform: ( attributes, innerBlocks ) => {
+	transform: (
+		attributes: Record< string, unknown >,
+		innerBlocks: Block[]
+	) => {
 		const layout = getLayout( attributes );
 		const columnCount = getColumnCount( layout );
 		const minimumColumnWidth = getMinimumColumnWidth( layout );
@@ -89,18 +108,20 @@ const gridTransform = {
 const transforms = {
 	from: [
 		{
-			type: 'block',
+			type: 'block' as const,
 			isMultiBlock: true,
 			blocks: [ '*' ],
-			__experimentalConvert( blocks ) {
+			__experimentalConvert( blocks: Block[] ) {
 				const alignments = [ 'wide', 'full' ];
 
 				// Determine the widest setting of all the blocks to be grouped
-				const widestAlignment = blocks.reduce(
+				const widestAlignment = blocks.reduce< string | undefined >(
 					( accumulator, block ) => {
-						const { align } = block.attributes;
-						return alignments.indexOf( align ) >
-							alignments.indexOf( accumulator )
+						const { align } = block.attributes as {
+							align?: string;
+						};
+						return alignments.indexOf( align || '' ) >
+							alignments.indexOf( accumulator || '' )
 							? align
 							: accumulator;
 					},
@@ -128,6 +149,6 @@ const transforms = {
 		},
 	],
 	to: [ canvasTransform, gridTransform ],
-};
+} as unknown as BlockType< GroupAttributes >[ 'transforms' ];
 
 export default transforms;
