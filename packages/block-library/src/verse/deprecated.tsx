@@ -1,9 +1,11 @@
 import clsx from 'clsx';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
+import type { BlockDeprecation } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { VerseAttributes } from './types';
 
-const v1 = {
+const v1: BlockDeprecation< VerseAttributes > = {
 	attributes: {
 		content: {
 			type: 'string',
@@ -22,14 +24,14 @@ const v1 = {
 			<RichText.Content
 				tagName="pre"
 				style={ { textAlign } }
-				value={ content }
+				value={ content as string | undefined }
 			/>
 		);
 	},
 	migrate: migrateTextAlign,
 };
 
-const v2 = {
+const v2: BlockDeprecation< VerseAttributes > = {
 	attributes: {
 		content: {
 			type: 'string',
@@ -56,7 +58,7 @@ const v2 = {
 		spacing: {
 			padding: true,
 		},
-	},
+	} as unknown as BlockDeprecation< VerseAttributes >[ 'supports' ],
 	save( { attributes } ) {
 		const { textAlign, content } = attributes;
 
@@ -66,7 +68,7 @@ const v2 = {
 
 		return (
 			<pre { ...useBlockProps.save( { className } ) }>
-				<RichText.Content value={ content } />
+				<RichText.Content value={ content as string | undefined } />
 			</pre>
 		);
 	},
@@ -74,11 +76,14 @@ const v2 = {
 		return migrateTextAlign( migrateFontFamily( attributes ) );
 	},
 	isEligible( { style, textAlign } ) {
-		return style?.typography?.fontFamily || !! textAlign;
+		return (
+			!! ( style as { typography?: { fontFamily?: string } } | undefined )
+				?.typography?.fontFamily || !! textAlign
+		);
 	},
 };
 
-const v3 = {
+const v3: BlockDeprecation< VerseAttributes > = {
 	attributes: {
 		content: {
 			type: 'rich-text',
@@ -128,7 +133,7 @@ const v3 = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	},
+	} as unknown as BlockDeprecation< VerseAttributes >[ 'supports' ],
 	save( { attributes } ) {
 		const { textAlign, content } = attributes;
 
@@ -138,7 +143,7 @@ const v3 = {
 
 		return (
 			<pre { ...useBlockProps.save( { className } ) }>
-				<RichText.Content value={ content } />
+				<RichText.Content value={ content as string | undefined } />
 			</pre>
 		);
 	},
@@ -146,7 +151,7 @@ const v3 = {
 	isEligible( attributes ) {
 		return (
 			!! attributes.textAlign ||
-			!! attributes.className?.match(
+			!! ( attributes.className as string | undefined )?.match(
 				/\bhas-text-align-(left|center|right)\b/
 			)
 		);

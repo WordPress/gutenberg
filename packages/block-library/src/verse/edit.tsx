@@ -1,9 +1,15 @@
 import { __ } from '@wordpress/i18n';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { VerseAttributes } from './types';
 
-export default function VerseEdit( props ) {
+export default function VerseEdit(
+	props: BlockEditProps< VerseAttributes > & {
+		style?: Record< string, unknown >;
+	}
+) {
 	const {
 		attributes,
 		setAttributes,
@@ -37,7 +43,7 @@ export default function VerseEdit( props ) {
 				insertBlocksAfter
 					? () =>
 							insertBlocksAfter(
-								createBlock( getDefaultBlockName() )
+								createBlock( getDefaultBlockName()! )
 							)
 					: undefined
 			}

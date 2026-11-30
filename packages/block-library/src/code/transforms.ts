@@ -1,6 +1,8 @@
 import { createBlock, getBlockContent } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
 import { create, toHTMLString } from '@wordpress/rich-text';
 import { getTransformedAttributes } from '../utils/get-transformed-attributes';
+import type { CodeAttributes } from './types';
 
 const transforms = {
 	from: [
@@ -12,8 +14,8 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/paragraph' ],
-			transform: ( attributes ) => {
-				const { content } = attributes;
+			transform: ( attributes: Record< string, unknown > ) => {
+				const { content } = attributes as { content?: string };
 				return createBlock( 'core/code', {
 					...attributes,
 					...getTransformedAttributes( attributes, 'core/code' ),
@@ -24,7 +26,7 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/html' ],
-			__experimentalConvert( block ) {
+			__experimentalConvert( block: Block ) {
 				const { attributes } = block;
 				return createBlock( 'core/code', {
 					...attributes,
@@ -39,10 +41,10 @@ const transforms = {
 		},
 		{
 			type: 'raw',
-			isMatch: ( node ) =>
+			isMatch: ( node: Node ) =>
 				node.nodeName === 'PRE' &&
-				node.children.length === 1 &&
-				node.firstChild.nodeName === 'CODE',
+				( node as Element ).children?.length === 1 &&
+				( node as Element ).firstElementChild?.nodeName === 'CODE',
 			schema: {
 				pre: {
 					children: {
@@ -60,8 +62,8 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/paragraph' ],
-			transform: ( attributes ) => {
-				const { content } = attributes;
+			transform: ( attributes: Record< string, unknown > ) => {
+				const { content } = attributes as { content?: string };
 				return createBlock( 'core/paragraph', {
 					...getTransformedAttributes( attributes, 'core/paragraph' ),
 					content,
@@ -71,4 +73,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockType< CodeAttributes >[ 'transforms' ];

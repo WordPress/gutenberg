@@ -1,6 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { PreformattedAttributes } from './types';
 
 export default function PreformattedEdit( {
 	attributes,
@@ -9,6 +11,8 @@ export default function PreformattedEdit( {
 	onRemove,
 	insertBlocksAfter,
 	style,
+}: BlockEditProps< PreformattedAttributes > & {
+	style?: Record< string, unknown >;
 } ) {
 	const { content } = attributes;
 	const blockProps = useBlockProps( { style } );
@@ -34,7 +38,7 @@ export default function PreformattedEdit( {
 				insertBlocksAfter
 					? () =>
 							insertBlocksAfter(
-								createBlock( getDefaultBlockName() )
+								createBlock( getDefaultBlockName()! )
 							)
 					: undefined
 			}

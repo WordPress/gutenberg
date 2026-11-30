@@ -1,6 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { CodeAttributes } from './types';
 
 export default function CodeEdit( {
 	attributes,
@@ -8,7 +10,7 @@ export default function CodeEdit( {
 	onRemove,
 	insertBlocksAfter,
 	mergeBlocks,
-} ) {
+}: BlockEditProps< CodeAttributes > ) {
 	const blockProps = useBlockProps();
 	return (
 		<pre { ...blockProps }>
@@ -27,7 +29,7 @@ export default function CodeEdit( {
 					insertBlocksAfter
 						? () =>
 								insertBlocksAfter(
-									createBlock( getDefaultBlockName() )
+									createBlock( getDefaultBlockName()! )
 								)
 						: undefined
 				}

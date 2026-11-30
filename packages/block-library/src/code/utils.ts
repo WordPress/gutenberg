@@ -6,7 +6,7 @@ import { pipe } from '@wordpress/compose';
  * @param {string} content The content of a code block.
  * @return {string} The given content with some characters escaped.
  */
-export function escape( content ) {
+export function escape( content: string | undefined ) {
 	return pipe(
 		escapeOpeningSquareBrackets,
 		escapeProtocolInIsolatedUrls
@@ -26,7 +26,7 @@ export function escape( content ) {
  *                  converted into their HTML entity counterpart
  *                  (i.e. [ => &#91;)
  */
-function escapeOpeningSquareBrackets( content ) {
+function escapeOpeningSquareBrackets( content: string ) {
 	return content.replace( /\[/g, '&#91;' );
 }
 
@@ -44,7 +44,7 @@ function escapeOpeningSquareBrackets( content ) {
  * @return {string} The given content with its ampersands converted into
  *                  their HTML entity counterpart (i.e. & => &amp;)
  */
-function escapeProtocolInIsolatedUrls( content ) {
+function escapeProtocolInIsolatedUrls( content: string ) {
 	return content.replace(
 		/^(\s*https?:)\/\/([^\s<>"]+\s*)$/m,
 		'$1&#47;&#47;$2'
