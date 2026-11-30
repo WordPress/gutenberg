@@ -28,8 +28,8 @@ const CommentsFormPlaceholder = () => {
 					<textarea
 						id={ `comment-${ instanceId }` }
 						name="comment"
-						cols="45"
-						rows="8"
+						cols={ 45 }
+						rows={ 8 }
 						readOnly
 					/>
 				</p>
@@ -41,6 +41,7 @@ const CommentsFormPlaceholder = () => {
 							'wp-block-button__link',
 							__experimentalGetElementClassName( 'button' )
 						) }
+						// @ts-expect-error `label` is not an `input` attribute.
 						label={ __( 'Post Comment' ) }
 						value={ __( 'Post Comment' ) }
 						aria-disabled="true"
@@ -51,10 +52,16 @@ const CommentsFormPlaceholder = () => {
 	);
 };
 
-const CommentsForm = ( { postId, postType } ) => {
+const CommentsForm = ( {
+	postId,
+	postType,
+}: {
+	postId?: number;
+	postType?: string;
+} ) => {
 	const [ commentStatus, setCommentStatus ] = useEntityProp(
 		'postType',
-		postType,
+		postType!,
 		'comment_status',
 		postId
 	);
@@ -63,8 +70,13 @@ const CommentsForm = ( { postId, postType } ) => {
 
 	const defaultCommentStatus = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getSettings()
-				.__experimentalDiscussionSettings?.defaultCommentStatus,
+			(
+				select( blockEditorStore ).getSettings() as {
+					__experimentalDiscussionSettings?: {
+						defaultCommentStatus?: string;
+					};
+				}
+			 ).__experimentalDiscussionSettings?.defaultCommentStatus,
 		[]
 	);
 

@@ -1,6 +1,8 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { StyledBlockAttributes } from '../utils/types';
 
-const v1 = {
+const v1: BlockDeprecation< StyledBlockAttributes > = {
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -14,11 +16,12 @@ const v1 = {
 			padding: true,
 		},
 		color: {
+			gradients: true,
+			heading: true,
 			link: true,
-			text: false,
 			__experimentalDefaultControls: {
 				background: true,
-				link: true,
+				text: true,
 			},
 		},
 		typography: {
@@ -49,12 +52,12 @@ const v1 = {
 				style: true,
 			},
 		},
-	},
+	} as BlockSupports,
 	migrate: migrateTextAlign,
 	isEligible( attributes ) {
 		return (
 			!! attributes.textAlign ||
-			!! attributes.className?.match(
+			!! ( attributes.className as string | undefined )?.match(
 				/\bhas-text-align-(left|center|right)\b/
 			)
 		);

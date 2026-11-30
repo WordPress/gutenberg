@@ -3,8 +3,13 @@ import { useInstanceId } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { VisuallyHidden } from '@wordpress/ui';
 import CommentsForm from './form';
+import type { PostCommentsFormBlockContext } from './types';
 
-export default function PostCommentsFormEdit( { context } ) {
+export default function PostCommentsFormEdit( {
+	context,
+}: {
+	context: PostCommentsFormBlockContext;
+} ) {
 	const { postId, postType } = context;
 
 	const instanceId = useInstanceId( PostCommentsFormEdit );
