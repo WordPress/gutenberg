@@ -145,18 +145,20 @@ function render_block_core_cover( $attributes, $content ) {
 			}
 		}
 
-		// Use the HTML API to find and replace the figure.wp-block-embed element.
+		// Use the HTML API to find and replace the background figure. Match its
+		// own class, not `wp-block-embed`, so an Embed block inside the Cover is
+		// never replaced.
 		$processor = new WP_HTML_Tag_Processor( $content );
 
 		if ( $processor->next_tag(
 			array(
 				'tag_name'   => 'FIGURE',
-				'class_name' => 'wp-block-embed',
+				'class_name' => 'wp-block-cover__embed-background',
 			)
 		) ) {
 			// Use regex with PREG_OFFSET_CAPTURE to find the position of the figure element.
 			// This follows the same pattern used for featured image insertion below.
-			$figure_pattern = '/<figure\s+[^>]*\bwp-block-embed\b[^>]*>.*?<\/figure>/is';
+			$figure_pattern = '/<figure\s+[^>]*\bwp-block-cover__embed-background\b[^>]*>.*?<\/figure>/is';
 			if ( 1 === preg_match( $figure_pattern, $content, $matches, PREG_OFFSET_CAPTURE ) ) {
 				$figure_start  = $matches[0][1];
 				$figure_length = strlen( $matches[0][0] );

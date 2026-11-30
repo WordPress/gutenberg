@@ -97,10 +97,13 @@ function findVideoEmbedProvider(
  * @param {string}  html             The original embed HTML.
  * @param {Object}  options          Options.
  * @param {boolean} options.autoplay Whether the video should start playing on load.
- * @return {string|null} The modified embed HTML, or null if not possible.
+ * @return {string|null} The modified embed HTML, or null when it has no iframe
+ *                      to use as the background.
  */
 export function getBackgroundEmbedHtml( html, { autoplay = true } = {} ) {
-	const srcMatch = html?.match( /src=["']([^"']+)["']/ );
+	// Only an iframe can be the background, matching the front end, which
+	// drops the embed when the oEmbed HTML has no iframe.
+	const srcMatch = html?.match( /<iframe\b[^>]*?\ssrc=["']([^"']+)["']/i );
 	if ( ! srcMatch ) {
 		return null;
 	}

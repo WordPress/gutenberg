@@ -967,9 +967,7 @@ function CoverEdit( {
 				) }
 				{ isEmbedUnavailable && (
 					<Warning className="wp-block-cover__embed-warning">
-						{ __(
-							'This video could not be embedded. Check that it is still public, or replace it.'
-						) }
+						{ __( 'Sorry, this content could not be embedded.' ) }
 					</Warning>
 				) }
 

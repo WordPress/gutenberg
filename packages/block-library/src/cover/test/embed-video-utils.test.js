@@ -45,4 +45,19 @@ describe( 'getBackgroundEmbedHtml', () => {
 			getBackgroundEmbedHtml( html, { autoplay: false } )
 		).not.toContain( 'autoplay' );
 	} );
+
+	it( 'returns null when the HTML has no iframe', () => {
+		const html =
+			'<blockquote><a href="https://example.com/">A post</a></blockquote><script async src="https://example.com/embed.js"></script>';
+
+		expect( getBackgroundEmbedHtml( html ) ).toBeNull();
+	} );
+
+	it( 'uses the iframe src when other elements have a src', () => {
+		const html = `<script src="https://example.com/embed.js"></script><iframe title="Video" src="${ YOUTUBE_SRC }"></iframe>`;
+		const result = getBackgroundEmbedHtml( html );
+
+		expect( result ).toContain( 'src="https://example.com/embed.js"' );
+		expect( result ).toContain( 'autoplay=1' );
+	} );
 } );

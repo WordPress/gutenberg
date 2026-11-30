@@ -195,6 +195,51 @@ class Tests_Blocks_Render_Cover extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Tests that an Embed block inside the Cover is kept when the background
+	 * video can't be embedded.
+	 *
+	 * @dataProvider data_cover_content_with_inner_embed
+	 *
+	 * @covers ::gutenberg_render_block_core_cover
+	 *
+	 * @param string $content  The saved Cover markup.
+	 * @param string $expected The expected rendered markup.
+	 */
+	public function test_gutenberg_render_block_core_cover_embed_background_keeps_inner_embed_block( $content, $expected ) {
+		add_filter( 'pre_oembed_result', '__return_false' );
+
+		$attributes = array(
+			'backgroundType' => 'embed-video',
+			'url'            => 'https://www.youtube.com/watch?v=aaaaaaaaaaa',
+		);
+		$rendered   = gutenberg_render_block_core_cover( $attributes, $content );
+
+		remove_filter( 'pre_oembed_result', '__return_false' );
+
+		$this->assertSame( $expected, $rendered );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array
+	 */
+	public function data_cover_content_with_inner_embed() {
+		$inner_embed = '<figure class="wp-block-embed is-type-video is-provider-youtube wp-block-embed-youtube"><div class="wp-block-embed__wrapper">https://www.youtube.com/watch?v=bbbbbbbbbbb</div></figure>';
+
+		return array(
+			'background figure and inner Embed block'    => array(
+				'<div class="wp-block-cover"><figure class="wp-block-cover__video-background wp-block-cover__embed-background wp-block-embed"><div class="wp-block-embed__wrapper">https://www.youtube.com/watch?v=aaaaaaaaaaa</div></figure><div class="wp-block-cover__inner-container">' . $inner_embed . '</div></div>',
+				'<div class="wp-block-cover"><div class="wp-block-cover__inner-container">' . $inner_embed . '</div></div>',
+			),
+			'no background figure and inner Embed block' => array(
+				'<div class="wp-block-cover"><div class="wp-block-cover__inner-container">' . $inner_embed . '</div></div>',
+				'<div class="wp-block-cover"><div class="wp-block-cover__inner-container">' . $inner_embed . '</div></div>',
+			),
+		);
+	}
+
+	/**
 	 * Data provider.
 	 *
 	 * @return array
