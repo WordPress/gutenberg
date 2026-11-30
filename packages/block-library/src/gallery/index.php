@@ -233,8 +233,8 @@ function block_core_gallery_get_responsive_flex_style_rules( $selector, $viewpor
 		'declarations' => $image_crop
 			? array(
 				'width'      => '100% !important',
-				'flex'       => '1 0 0% !important',
-				'height'     => '100% !important',
+				'flex'       => 'var(--wp--gallery-image-crop-flex, 1 0 0%) !important',
+				'height'     => 'var(--wp--gallery-image-crop-height, 100%) !important',
 				'object-fit' => 'cover !important',
 			)
 			: array(
@@ -553,6 +553,11 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 
 	$processed_content = new WP_HTML_Tag_Processor( $content );
 	$processed_content->next_tag();
+
+	// Keep caption placement on the gallery wrapper and out of saved HTML.
+	if ( 'below' === ( $attributes['captionPosition'] ?? null ) && $processed_content->has_class( 'has-nested-images' ) ) {
+		$processed_content->add_class( 'has-captions-below' );
+	}
 
 	$style_attr = is_array( $attributes['style'] ?? null )
 		? $attributes['style']
