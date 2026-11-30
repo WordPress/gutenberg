@@ -1,11 +1,13 @@
 import { store as coreStore, useEntityProp } from '@wordpress/core-data';
+import type { Post, Updatable } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { useDefaultAvatar } from '../utils/hooks';
+import type { AvatarData } from './types';
 
-function getAvatarSizes( sizes ) {
+function getAvatarSizes( sizes: string[] | null ) {
 	const minSize = sizes ? sizes[ 0 ] : 24;
-	const maxSize = sizes ? sizes[ sizes.length - 1 ] : 96;
+	const maxSize = sizes ? Number( sizes[ sizes.length - 1 ] ) : 96;
 	const maxSizeBuffer = Math.floor( maxSize * 2.5 );
 	return {
 		minSize,
@@ -13,19 +15,23 @@ function getAvatarSizes( sizes ) {
 	};
 }
 
-export function useCommentAvatar( { commentId } ) {
+export function useCommentAvatar( {
+	commentId,
+}: {
+	commentId?: number | null;
+} ): AvatarData {
 	const [ avatars ] = useEntityProp(
 		'root',
 		'comment',
 		'author_avatar_urls',
-		commentId
+		commentId as number | undefined
 	);
 
-	const [ authorName ] = useEntityProp(
+	const [ authorName ] = useEntityProp< string >(
 		'root',
 		'comment',
 		'author_name',
-		commentId
+		commentId as number | undefined
 	);
 	const avatarUrls = avatars ? Object.values( avatars ) : null;
 	const sizes = avatars ? Object.keys( avatars ) : null;
@@ -42,7 +48,15 @@ export function useCommentAvatar( { commentId } ) {
 	};
 }
 
-export function useUserAvatar( { userId, postId, postType } ) {
+export function useUserAvatar( {
+	userId,
+	postId,
+	postType,
+}: {
+	userId?: number;
+	postId?: number;
+	postType?: string;
+} ): AvatarData {
 	const { authorDetails } = useSelect(
 		( select ) => {
 			const { getEditedEntityRecord, getUser } = select( coreStore );
@@ -51,11 +65,10 @@ export function useUserAvatar( { userId, postId, postType } ) {
 					authorDetails: getUser( userId ),
 				};
 			}
-			const _authorId = getEditedEntityRecord(
-				'postType',
-				postType,
-				postId
-			)?.author;
+			const _authorId = (
+				getEditedEntityRecord( 'postType', postType!, postId! ) as
+					Updatable< Post > | undefined
+			 )?.author;
 
 			return {
 				authorDetails: _authorId ? getUser( _authorId ) : null,

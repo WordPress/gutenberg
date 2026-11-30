@@ -1,6 +1,8 @@
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { PostAuthorNameAttributes } from './types';
 
-const v1 = {
+const v1: BlockDeprecation< PostAuthorNameAttributes > = {
 	attributes: {
 		isLink: {
 			type: 'boolean',
@@ -59,12 +61,13 @@ const v1 = {
 				style: true,
 			},
 		},
-	},
-	migrate: migrateTextAlign,
+	} as BlockSupports,
+	migrate: ( attributes ) =>
+		migrateTextAlign( attributes ) as PostAuthorNameAttributes,
 	isEligible( attributes ) {
 		return (
 			!! attributes.textAlign ||
-			!! attributes.className?.match(
+			!! ( attributes.className as string | undefined )?.match(
 				/\bhas-text-align-(left|center|right)\b/
 			)
 		);

@@ -1,7 +1,9 @@
 import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Post, Updatable } from '@wordpress/core-data';
 import {
 	ToggleControl,
 	__experimentalToolsPanel as ToolsPanel,
@@ -9,8 +11,16 @@ import {
 } from '@wordpress/components';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type {
+	PostAuthorNameAttributes,
+	PostAuthorNameBlockContext,
+} from './types';
 
-function PostAuthorNameEdit( props ) {
+function PostAuthorNameEdit(
+	props: BlockEditProps< PostAuthorNameAttributes > & {
+		context: PostAuthorNameBlockContext;
+	}
+) {
 	useDeprecatedTextAlign( props );
 	const {
 		attributes: { isLink, linkTarget },
@@ -21,16 +31,15 @@ function PostAuthorNameEdit( props ) {
 		( select ) => {
 			const { getEditedEntityRecord, getUser, getPostType } =
 				select( coreStore );
-			const _authorId = getEditedEntityRecord(
-				'postType',
-				postType,
-				postId
-			)?.author;
+			const _authorId = (
+				getEditedEntityRecord( 'postType', postType!, postId! ) as
+					Updatable< Post > | undefined
+			 )?.author;
 
 			return {
 				authorName: _authorId ? getUser( _authorId ) : null,
 				supportsAuthor:
-					getPostType( postType )?.supports?.author ?? false,
+					getPostType( postType! )?.supports?.author ?? false,
 			};
 		},
 		[ postType, postId ]

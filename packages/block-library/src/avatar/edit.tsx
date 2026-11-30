@@ -1,10 +1,12 @@
 import clsx from 'clsx';
+import type { ReactNode } from 'react';
 import {
 	InspectorControls,
 	useBlockProps,
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	RangeControl,
 	ResizableBox,
@@ -21,13 +23,14 @@ import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { useCommentAvatar, useUserAvatar } from './hooks';
 import UserControl from './user-control';
+import type { AvatarAttributes, AvatarBlockContext, AvatarData } from './types';
 
 /**
  * Returns the help text explaining where avatars come from, with a link to the
  * Discussion settings where the default avatar is chosen. Only users who can
  * manage the site's settings get it, since nobody else can act on it.
  *
- * @return {React.ReactNode|null} Help text, or `null` when the user can't manage settings.
+ * @return Help text, or `null` when the user can't manage settings.
  */
 function useAvatarHelpText() {
 	const canManageSettings = useSelect(
@@ -56,19 +59,24 @@ function useAvatarHelpText() {
 /**
  * Renders the inspector controls for the `core/avatar` block.
  *
- * @param {Object}   props               React props.
- * @param {Function} props.setAttributes Callback for updating block attributes.
- * @param {Object}   props.avatar        Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the `minSize` and `maxSize` bounds of the size control.
- * @param {Object}   props.attributes    Block attributes: `size`, `isLink`, `linkTarget` and `userId`.
- * @param {boolean}  props.selectUser    Whether to render the user selection control.
+ * @param props               React props.
+ * @param props.setAttributes Callback for updating block attributes.
+ * @param props.avatar        Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the `minSize` and `maxSize` bounds of the size control.
+ * @param props.attributes    Block attributes: `size`, `isLink`, `linkTarget` and `userId`.
+ * @param props.selectUser    Whether to render the user selection control.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
 const AvatarInspectorControls = ( {
 	setAttributes,
 	avatar,
 	attributes,
 	selectUser,
+}: {
+	setAttributes: ( attrs: Partial< AvatarAttributes > ) => void;
+	avatar: AvatarData;
+	attributes: AvatarAttributes;
+	selectUser: boolean;
 } ) => {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const helpText = useAvatarHelpText();
@@ -104,6 +112,7 @@ const AvatarInspectorControls = ( {
 								size: newSize,
 							} )
 						}
+						// @ts-expect-error Bug: `minSize` is an avatar URL key, so it is a string.
 						min={ avatar.minSize }
 						max={ avatar.maxSize }
 						initialPosition={ attributes?.size }
@@ -173,13 +182,19 @@ const AvatarInspectorControls = ( {
  * profile. The link is inert in the editor: it points at a fragment and its
  * click handler prevents navigation.
  *
- * @param {Object}          props          React props.
- * @param {React.ReactNode} props.children Avatar image to wrap.
- * @param {boolean}         props.isLink   Whether to wrap the children in a link.
+ * @param props          React props.
+ * @param props.children Avatar image to wrap.
+ * @param props.isLink   Whether to wrap the children in a link.
  *
- * @return {React.ReactNode} The children, wrapped in a link when `isLink` is true.
+ * @return The children, wrapped in a link when `isLink` is true.
  */
-const AvatarLinkWrapper = ( { children, isLink } ) =>
+const AvatarLinkWrapper = ( {
+	children,
+	isLink,
+}: {
+	children: ReactNode;
+	isLink: boolean;
+} ) =>
 	isLink ? (
 		<a
 			href="#avatar-pseudo-link"
@@ -196,14 +211,14 @@ const AvatarLinkWrapper = ( { children, isLink } ) =>
  * Renders the avatar image inside a `ResizableBox` so its size can be adjusted
  * by dragging. Resizing keeps the aspect ratio and updates the `size` attribute.
  *
- * @param {Object}   props               React props.
- * @param {Function} props.setAttributes Callback for updating block attributes.
- * @param {Object}   props.attributes    Block attributes: `size` and `isLink`, plus the border and shadow support values applied to the image.
- * @param {Object}   props.avatar        Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the image `src` and `alt` and the `minSize` and `maxSize` resize bounds.
- * @param {Object}   props.blockProps    Props returned by `useBlockProps`, applied to the wrapper element.
- * @param {boolean}  props.isSelected    Whether the block is selected. Resize handles are only shown when it is.
+ * @param props               React props.
+ * @param props.setAttributes Callback for updating block attributes.
+ * @param props.attributes    Block attributes: `size` and `isLink`, plus the border and shadow support values applied to the image.
+ * @param props.avatar        Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the image `src` and `alt` and the `minSize` and `maxSize` resize bounds.
+ * @param props.blockProps    Props returned by `useBlockProps`, applied to the wrapper element.
+ * @param props.isSelected    Whether the block is selected. Resize handles are only shown when it is.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
 const ResizableAvatar = ( {
 	setAttributes,
@@ -211,10 +226,17 @@ const ResizableAvatar = ( {
 	avatar,
 	blockProps,
 	isSelected,
+}: {
+	setAttributes: ( attrs: Partial< AvatarAttributes > ) => void;
+	attributes: AvatarAttributes;
+	avatar: AvatarData;
+	blockProps: Record< string, unknown >;
+	isSelected: boolean;
 } ) => {
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
 	const doubledSizedSrc = addQueryArgs(
+		// @ts-expect-error `removeQueryArgs` takes the keys as rest arguments; the array works only because `delete` stringifies it.
 		removeQueryArgs( avatar?.src, [ 's' ] ),
 		{
 			s: attributes?.size * 2,
@@ -232,8 +254,10 @@ const ResizableAvatar = ( {
 					onResizeStop={ ( event, direction, elt, delta ) => {
 						setAttributes( {
 							size: parseInt(
-								attributes.size +
-									( delta.height || delta.width ),
+								String(
+									attributes.size +
+										( delta.height || delta.width )
+								),
 								10
 							),
 						} );
@@ -274,15 +298,20 @@ const ResizableAvatar = ( {
  * `commentId` context. The user selection control is not offered here because
  * the author is determined by the comment.
  *
- * @param {Object}   props               React props.
- * @param {Object}   props.attributes    Block attributes.
- * @param {Object}   props.context       Inherited context, from which the comment ID is read.
- * @param {Function} props.setAttributes Callback for updating block attributes.
- * @param {boolean}  props.isSelected    Whether the block is selected.
+ * @param props               React props.
+ * @param props.attributes    Block attributes.
+ * @param props.context       Inherited context, from which the comment ID is read.
+ * @param props.setAttributes Callback for updating block attributes.
+ * @param props.isSelected    Whether the block is selected.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
-const CommentEdit = ( { attributes, context, setAttributes, isSelected } ) => {
+const CommentEdit = ( {
+	attributes,
+	context,
+	setAttributes,
+	isSelected,
+}: BlockEditProps< AvatarAttributes > & { context: AvatarBlockContext } ) => {
 	const { commentId } = context;
 	const blockProps = useBlockProps();
 	const avatar = useCommentAvatar( { commentId } );
@@ -310,15 +339,20 @@ const CommentEdit = ( { attributes, context, setAttributes, isSelected } ) => {
  * attribute when set, and otherwise from the author of the post identified by
  * the `postType` and `postId` context.
  *
- * @param {Object}   props               React props.
- * @param {Object}   props.attributes    Block attributes, from which the `userId` is read.
- * @param {Object}   props.context       Inherited context, from which the post type and post ID are read.
- * @param {Function} props.setAttributes Callback for updating block attributes.
- * @param {boolean}  props.isSelected    Whether the block is selected.
+ * @param props               React props.
+ * @param props.attributes    Block attributes, from which the `userId` is read.
+ * @param props.context       Inherited context, from which the post type and post ID are read.
+ * @param props.setAttributes Callback for updating block attributes.
+ * @param props.isSelected    Whether the block is selected.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
-const UserEdit = ( { attributes, context, setAttributes, isSelected } ) => {
+const UserEdit = ( {
+	attributes,
+	context,
+	setAttributes,
+	isSelected,
+}: BlockEditProps< AvatarAttributes > & { context: AvatarBlockContext } ) => {
 	const { postId, postType } = context;
 	const avatar = useUserAvatar( {
 		userId: attributes?.userId,
@@ -351,18 +385,20 @@ const UserEdit = ( { attributes, context, setAttributes, isSelected } ) => {
  * either `CommentEdit` or `UserEdit`, depending on whether the block is used
  * inside a comment.
  *
- * @param {Object}      props                     React props.
- * @param {Object}      props.attributes          Block attributes.
- * @param {Object}      props.context             Inherited context.
- * @param {number|null} [props.context.commentId] The comment ID when the block is used inside a comment. `null` in the Site Editor, where no comment is resolved but the comment variant is still rendered.
- * @param {string}      [props.context.postType]  The post type of the current post.
- * @param {number}      [props.context.postId]    The ID of the current post.
- * @param {Function}    props.setAttributes       Callback for updating block attributes.
- * @param {boolean}     props.isSelected          Whether the block is selected.
+ * @param props                   React props.
+ * @param props.attributes        Block attributes.
+ * @param props.context           Inherited context.
+ * @param props.context.commentId The comment ID when the block is used inside a comment. `null` in the Site Editor, where no comment is resolved but the comment variant is still rendered.
+ * @param props.context.postType  The post type of the current post.
+ * @param props.context.postId    The ID of the current post.
+ * @param props.setAttributes     Callback for updating block attributes.
+ * @param props.isSelected        Whether the block is selected.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
-export default function Edit( props ) {
+export default function Edit(
+	props: BlockEditProps< AvatarAttributes > & { context: AvatarBlockContext }
+) {
 	// Don't show the Comment Edit controls if we have a comment ID set, or if we're in the Site Editor (where it is `null`).
 	if ( props?.context?.commentId || props?.context?.commentId === null ) {
 		return <CommentEdit { ...props } />;

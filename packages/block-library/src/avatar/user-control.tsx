@@ -13,13 +13,19 @@ const AUTHORS_QUERY = {
 	context: 'view',
 };
 
-export default function UserControl( { value, onChange } ) {
+export default function UserControl( {
+	value,
+	onChange,
+}: {
+	value?: number;
+	onChange: ( value: number | undefined ) => void;
+} ) {
 	const [ filterValue, setFilterValue ] = useState( '' );
 	const { authors, selectedUser, isLoading } = useSelect(
 		( select ) => {
 			const { getUser, getUsers, isResolving } = select( coreStore );
 
-			const query = { ...AUTHORS_QUERY };
+			const query: Record< string, unknown > = { ...AUTHORS_QUERY };
 			if ( filterValue ) {
 				query.search = filterValue;
 				query.search_columns = [ 'name' ];
@@ -65,10 +71,17 @@ export default function UserControl( { value, onChange } ) {
 			help={ __(
 				'Select the avatar user to display, if it is blank it will use the post/page author.'
 			) }
-			value={ value }
-			onChange={ onChange }
-			options={ options }
-			onFilterValueChange={ debounce( setFilterValue, 300 ) }
+			value={ value as unknown as string | undefined }
+			onChange={
+				onChange as unknown as (
+					value: string | null | undefined
+				) => void
+			}
+			options={ options as unknown as { value: string; label: string }[] }
+			onFilterValueChange={ debounce(
+				setFilterValue as ( ...args: unknown[] ) => void,
+				300
+			) }
 			isLoading={ isLoading }
 		/>
 	);

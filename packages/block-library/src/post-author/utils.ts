@@ -1,18 +1,23 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { unlock } from '../lock-unlock';
+import type { PostAuthorAttributes } from './types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
 /**
  * Generate Author-related blocks based on block attributes.
  *
- * @param {Object} attributes Block's attributes.
- * @param {Object} blockTypes Block types.
- * @return {Object} Generated block.
+ * @param attributes Block's attributes.
+ * @param blockTypes Block types.
+ * @return Generated block.
  */
-export function recreateWithRecommendedBlocks( attributes, blockTypes ) {
+export function recreateWithRecommendedBlocks(
+	attributes: PostAuthorAttributes,
+	blockTypes: BlockType[]
+) {
 	const {
 		avatarSize,
 		byline,
@@ -125,8 +130,8 @@ export function recreateWithRecommendedBlocks( attributes, blockTypes ) {
 								},
 							},
 						} ),
-				].filter( Boolean )
+				].filter( Boolean ) as Block[]
 			),
-		].filter( Boolean )
+		].filter( Boolean ) as Block[]
 	);
 }
