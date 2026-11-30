@@ -31,10 +31,16 @@ export default function PostCommentsPlaceholder( { postType, postId } ) {
 
 			<div className="navigation">
 				<div className="alignleft">
-					<a href="#top">« { __( 'Older Comments' ) }</a>
+					<a href="#top">
+						<span aria-hidden="true">« </span>
+						{ __( 'Older Comments' ) }
+					</a>
 				</div>
 				<div className="alignright">
-					<a href="#top">{ __( 'Newer Comments' ) } »</a>
+					<a href="#top">
+						{ __( 'Newer Comments' ) }
+						<span aria-hidden="true"> »</span>
+					</a>
 				</div>
 			</div>
 
@@ -56,7 +62,7 @@ export default function PostCommentsPlaceholder( { postType, postId } ) {
 										{ __( 'A WordPress Commenter' ) }
 									</a>
 								</b>{ ' ' }
-								<span className="says">{ __( 'says' ) }:</span>
+								<span className="says">{ __( 'says:' ) }</span>
 							</div>
 
 							<div className="comment-metadata">
@@ -118,10 +124,16 @@ export default function PostCommentsPlaceholder( { postType, postId } ) {
 
 			<div className="navigation">
 				<div className="alignleft">
-					<a href="#top">« { __( 'Older Comments' ) }</a>
+					<a href="#top">
+						<span aria-hidden="true">« </span>
+						{ __( 'Older Comments' ) }
+					</a>
 				</div>
 				<div className="alignright">
-					<a href="#top">{ __( 'Newer Comments' ) } »</a>
+					<a href="#top">
+						{ __( 'Newer Comments' ) }
+						<span aria-hidden="true"> »</span>
+					</a>
 				</div>
 			</div>
 

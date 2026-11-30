@@ -23,9 +23,9 @@ function appendRequiredIndicator(
 ) {
 	let suffix;
 	if ( required && ! markWhenOptional ) {
-		suffix = `(${ __( 'Required' ) })`;
+		suffix = __( '(Required)' );
 	} else if ( ! required && markWhenOptional ) {
-		suffix = `(${ __( 'Optional' ) })`;
+		suffix = __( '(Optional)' );
 	}
 
 	if ( ! suffix ) {

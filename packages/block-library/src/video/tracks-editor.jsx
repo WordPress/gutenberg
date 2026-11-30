@@ -22,7 +22,12 @@ import {
 } from '@wordpress/block-editor';
 import { upload, media } from '@wordpress/icons';
 import { useSelect } from '@wordpress/data';
-import { useState, useRef, useEffect } from '@wordpress/element';
+import {
+	createInterpolateElement,
+	useState,
+	useRef,
+	useEffect,
+} from '@wordpress/element';
 import { getFilename } from '@wordpress/url';
 
 const ALLOWED_TYPES = [ 'text/vtt' ];
@@ -107,7 +112,14 @@ function SingleTrackEditor( {
 				{ __( 'Edit track' ) }
 			</span>
 			<span>
-				{ __( 'File' ) }: <b>{ fileName }</b>
+				{ createInterpolateElement(
+					sprintf(
+						/* translators: %s: Name of the text track file. */
+						__( 'File: <b>%s</b>' ),
+						fileName
+					),
+					{ b: <b /> }
+				) }
 			</span>
 			<Grid columns={ 2 } gap={ 4 }>
 				<TextControl

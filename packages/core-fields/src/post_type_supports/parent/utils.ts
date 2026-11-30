@@ -1,5 +1,5 @@
 import { decodeEntities } from '@wordpress/html-entities';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import type { PostWithParent } from './types';
 
 /**
@@ -13,5 +13,9 @@ export function getTitleWithFallbackName( post: PostWithParent ) {
 		'rendered' in post.title &&
 		post.title.rendered
 		? decodeEntities( post.title.rendered )
-		: `#${ post?.id } (${ __( 'no title' ) })`;
+		: sprintf(
+				/* translators: %d: Post ID. */
+				__( '#%d (no title)' ),
+				post?.id
+			);
 }
