@@ -19,6 +19,7 @@ import type {
 	BlockSettingsMenuControlsSlotProps,
 } from './types';
 import { unlock } from '../../lock-unlock';
+import type { BlockEditorThunkArgs } from '../../store/types';
 
 const { Fill, Slot } = createSlotFill( 'BlockSettingsMenuControls' );
 
@@ -39,7 +40,10 @@ const BlockSettingsMenuControlsSlot = ( {
 				getSelectedBlockClientIds,
 				getBlockEditingMode,
 				canEditBlock,
-			} = select( blockEditorStore );
+				canEditBlocksVisibility,
+			} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+				select( blockEditorStore )
+			);
 			const ids =
 				clientIds !== null ? clientIds : getSelectedBlockClientIds();
 			return {
@@ -47,9 +51,8 @@ const BlockSettingsMenuControlsSlot = ( {
 				selectedClientIds: ids,
 				isContentOnly:
 					getBlockEditingMode( ids[ 0 ] ) === 'contentOnly',
-				canToggleSelectedBlocksVisibility: unlock(
-					select( blockEditorStore )
-				).canEditBlocksVisibility( ids ),
+				canToggleSelectedBlocksVisibility:
+					canEditBlocksVisibility( ids ),
 				canEdit: canEditBlock( ids[ 0 ] ),
 			};
 		},

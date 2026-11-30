@@ -43,7 +43,7 @@ import { unlock } from '../../lock-unlock';
 import usePasteStyles from '../use-paste-styles';
 import { getBlockVisibilityLabel } from '../block-visibility';
 import type { ListViewBlockProps, TreeGridItemRenderProps } from './types';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 
 function ListViewBlock( {
 	clientId,
@@ -98,7 +98,6 @@ function ListViewBlock( {
 		50
 	);
 
-	const blockEditorSelect = useSelect( blockEditorStore );
 	const {
 		canInsertBlockType,
 		getSelectedBlockClientIds,
@@ -112,8 +111,10 @@ function ListViewBlock( {
 		canMoveBlock,
 		canRemoveBlocks,
 		isGroupable,
-	} = blockEditorSelect;
-	const { canEditBlocksVisibility } = unlock( blockEditorSelect );
+		canEditBlocksVisibility,
+	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+		useSelect( blockEditorStore )
+	);
 	const { getGroupingBlockName } = useSelect( blocksStore );
 
 	const pasteStyles = usePasteStyles();

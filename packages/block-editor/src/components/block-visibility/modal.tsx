@@ -26,7 +26,7 @@ import {
 	getViewportCheckboxState,
 	getHideEverywhereCheckboxState,
 } from './utils';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 import type { BlockVisibilityModalProps } from './types';
 import type { ViewportBreakpoints } from './use-block-visibility';
 import { unlock } from '../../lock-unlock';
@@ -38,8 +38,6 @@ const DEFAULT_VIEWPORT_CHECKBOX_VALUES = {
 	[ BLOCK_VISIBILITY_VIEWPORTS.tablet.key ]: false,
 	[ BLOCK_VISIBILITY_VIEWPORTS.desktop.key ]: false,
 };
-
-const EMPTY_BLOCKS: TreeBlock[] = [];
 
 /**
  * Modal component for configuring block visibility across viewports.
@@ -58,25 +56,29 @@ export default function BlockVisibilityModal( {
 	onClose,
 }: BlockVisibilityModalProps ) {
 	const registry = useRegistry();
-	const canEditVisibility = useSelect(
-		( select ) =>
-			unlock( select( blockEditorStore ) ).canEditBlocksVisibility(
-				clientIds
-			),
-		[ clientIds ]
-	);
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 
-	const blocks = useSelect(
-		( select ) =>
-			// The modal is opened for existing blocks.
-			(
-				select( blockEditorStore ).getBlocksByClientId(
+	const { selectedBlocks, canEditVisibility } = useSelect(
+		( select ) => {
+			const blockEditor = unlock< BlockEditorThunkArgs[ 'select' ] >(
+				select( blockEditorStore )
+			);
+			return {
+				selectedBlocks: blockEditor.getBlocksByClientId(
 					clientIds
-				) as TreeBlock[]
-			 )?.filter( Boolean ) ?? EMPTY_BLOCKS,
+				) as ( TreeBlock | null )[],
+				canEditVisibility:
+					blockEditor.canEditBlocksVisibility( clientIds ),
+			};
+		},
 		[ clientIds ]
+	);
+	// The modal retains root IDs after opening. A deleted target becomes `null`.
+	const blocks = useMemo(
+		() =>
+			selectedBlocks.filter( ( block ): block is TreeBlock => !! block ),
+		[ selectedBlocks ]
 	);
 	const listViewShortcut = useSelect( ( select ) => {
 		// The editor registers the List View shortcut.
