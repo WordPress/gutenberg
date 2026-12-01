@@ -153,7 +153,7 @@ describe( 'BlockPopoverCover', () => {
 	it( 'covers a block inside a rotated and scaled ancestor', async () => {
 		const block = createBlock(
 			{ rotate: '15deg' },
-			{ rotate: '20deg', scale: '0.8' }
+			{ rotate: '20deg', scale: '0.8 1.2' }
 		);
 		expect( getCornerGap( await renderCover(), block ) ).toBeLessThan(
 			0.5
