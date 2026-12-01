@@ -35,7 +35,11 @@ function render_block_core_term_name( $attributes, $content, $block ) {
 
 	$term_name = get_term_field( 'name', $term );
 	$level     = $attributes['level'] ?? 0;
-	$tag_name  = 0 === $level ? 'p' : 'h' . (int) $level;
+	$tag_name  = 'p';
+	// Level 0 is a paragraph. Only whole numbers from 1 to 6 give a valid heading tag. Keep the default otherwise.
+	if ( 0.0 === fmod( (float) $level, 1.0 ) && $level >= 1 && $level <= 6 ) {
+		$tag_name = 'h' . (int) $level;
+	}
 
 	if ( isset( $attributes['isLink'] ) && $attributes['isLink'] ) {
 		$term_link = get_term_link( $term );

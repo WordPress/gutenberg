@@ -27,7 +27,11 @@ function render_block_core_site_title( $attributes ) {
 	}
 
 	if ( isset( $attributes['level'] ) ) {
-		$tag_name = 0 === $attributes['level'] ? 'p' : 'h' . (int) $attributes['level'];
+		$level = $attributes['level'];
+		// Level 0 is a paragraph. Only whole numbers from 1 to 6 give a valid heading tag. Keep the default otherwise.
+		if ( 0.0 === fmod( (float) $level, 1.0 ) && $level >= 0 && $level <= 6 ) {
+			$tag_name = 0 === (int) $level ? 'p' : 'h' . (int) $level;
+		}
 	}
 
 	if ( $attributes['isLink'] ) {

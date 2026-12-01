@@ -74,8 +74,12 @@ function render_block_core_query_title( $attributes, $content, $block ) {
 		}
 	}
 
-	$level    = (int) ( $attributes['level'] ?? 1 );
-	$tag_name = 0 === $level ? 'p' : 'h' . $level;
+	$level    = $attributes['level'] ?? 1;
+	$tag_name = 'h1';
+	// Level 0 is a paragraph. Only whole numbers from 1 to 6 give a valid heading tag. Keep the default otherwise.
+	if ( 0.0 === fmod( (float) $level, 1.0 ) && $level >= 0 && $level <= 6 ) {
+		$tag_name = 0 === (int) $level ? 'p' : 'h' . (int) $level;
+	}
 
 	$align_class_name   = empty( $attributes['textAlign'] ) ? '' : "has-text-align-{$attributes['textAlign']}";
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => $align_class_name ) );

@@ -24,8 +24,12 @@ function render_block_core_site_tagline( $attributes ) {
 	$align_class_name   = empty( $attributes['textAlign'] ) ? '' : "has-text-align-{$attributes['textAlign']}";
 	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => $align_class_name ) );
 
-	if ( isset( $attributes['level'] ) && 0 !== $attributes['level'] ) {
-		$tag_name = 'h' . (int) $attributes['level'];
+	// Level 0 is a paragraph. Only whole numbers from 1 to 6 give a valid heading tag. Keep the default otherwise.
+	if ( isset( $attributes['level'] ) ) {
+		$level = $attributes['level'];
+		if ( 0.0 === fmod( (float) $level, 1.0 ) && $level >= 1 && $level <= 6 ) {
+			$tag_name = 'h' . (int) $level;
+		}
 	}
 
 	return sprintf(
