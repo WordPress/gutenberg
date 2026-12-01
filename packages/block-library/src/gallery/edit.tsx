@@ -203,9 +203,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			getImageAttributes(
 				galleryAttributes,
 				imageAttributes,
-				imageAttributes.id
-					? mediaById.get( imageAttributes.id )
-					: undefined
+				mediaById.get( imageAttributes.id! )
 			)
 	);
 
