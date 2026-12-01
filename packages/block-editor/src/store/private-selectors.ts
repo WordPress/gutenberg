@@ -21,6 +21,8 @@ import {
 	canInsertBlocks,
 	canMoveBlocks,
 	canRemoveBlocks,
+	getBlock,
+	canEditBlock,
 } from './selectors';
 import {
 	checkAllowListRecursive,
@@ -54,6 +56,28 @@ const { isContentBlock, editableRootKey } = unlock( blocksPrivateApis );
 const { getViewportBreakpoints } = unlock( globalStylesEnginePrivateApis );
 
 export { getBlockSettings } from './get-block-settings';
+
+/**
+ * Checks that every block permits visibility edits.
+ *
+ * @param state     Editor state.
+ * @param clientIds Blocks whose visibility would change.
+ * @return Whether all blocks support visibility and permit default-mode edits.
+ */
+export function canEditBlocksVisibility( state: State, clientIds: string[] ) {
+	return (
+		clientIds.length > 0 &&
+		clientIds.every( ( id ) => {
+			const block = getBlock( state, id );
+			return (
+				!! block &&
+				getBlockEditingMode( state, id ) === 'default' &&
+				canEditBlock( state, id ) &&
+				hasBlockSupport( block.name, 'visibility', true )
+			);
+		} )
+	);
+}
 
 function isViewportAvailable( state: State, viewport: string ) {
 	if ( viewport === BLOCK_VISIBILITY_VIEWPORTS.desktop.key ) {
@@ -577,8 +601,16 @@ export const getInserterMediaCategories = createSelector(
 			) {
 				return false;
 			}
+			// Files are not a MIME type of their own: they cover documents
+			// (`application/*`) and plain text files (`text/*`).
+			const mimeTypePrefixes =
+				category.mediaType === 'file'
+					? [ 'application/', 'text/' ]
+					: [ `${ category.mediaType }/` ];
 			return Object.values( allowedMimeTypes ).some( ( mimeType ) =>
-				mimeType.startsWith( `${ category.mediaType }/` )
+				mimeTypePrefixes.some( ( prefix ) =>
+					mimeType.startsWith( prefix )
+				)
 			);
 		} );
 	},
