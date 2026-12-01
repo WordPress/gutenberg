@@ -56,10 +56,26 @@ describe( 'default block insertion actions', () => {
 
 	describe.each( [
 		{
-			description: 'the parent configured default',
+			description:
+				'an allowed default beside a disallowed selected block',
 			atRoot: false,
 			allowedBlocks: [ 'test/configured-default' ],
 			directInsert: false,
+			expectedName: 'test/configured-default',
+		},
+		{
+			description: 'the parent configured default',
+			atRoot: false,
+			allowedBlocks: [ 'test/configured-default' ],
+			selectedName: 'test/configured-default',
+			directInsert: false,
+			expectedName: 'test/configured-default',
+		},
+		{
+			description: 'the parent configured default with direct insertion',
+			atRoot: false,
+			allowedBlocks: [ 'core/paragraph', 'test/configured-default' ],
+			directInsert: true,
 			expectedName: 'test/configured-default',
 		},
 		{
@@ -80,7 +96,8 @@ describe( 'default block insertion actions', () => {
 		it.each( [ 'before', 'after' ] )(
 			'matches Add %s availability to the block it inserts',
 			( position ) => {
-				const block = createBlock( 'core/paragraph' );
+				const selectedName = scenario.selectedName ?? 'core/paragraph';
+				const block = createBlock( selectedName );
 				const parent = createBlock( 'test/insertion-parent', {}, [
 					block,
 				] );
@@ -128,12 +145,12 @@ describe( 'default block insertion actions', () => {
 				const ids = registry
 					.select( store )
 					.getBlockOrder( rootClientId );
-				let expectedNames = [ 'core/paragraph' ];
+				let expectedNames = [ selectedName ];
 				if ( scenario.expectedName !== null ) {
 					expectedNames =
 						position === 'before'
-							? [ scenario.expectedName, 'core/paragraph' ]
-							: [ 'core/paragraph', scenario.expectedName ];
+							? [ scenario.expectedName, selectedName ]
+							: [ selectedName, scenario.expectedName ];
 				}
 				expect(
 					ids.map( ( id ) =>
