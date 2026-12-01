@@ -64,38 +64,6 @@ const hasPostCSSConfig = () =>
 	hasPackageProp( 'postcss' );
 
 /**
- * Whether `test-playwright` falls back to the Playwright config bundled with
- * the package, because neither the CLI nor the project supplies one.
- *
- * @return {boolean} True when the bundled config should be used.
- */
-const shouldUseBundledPlaywrightConfig = () =>
-	! hasArgInCLI( '--config' ) &&
-	! hasProjectFile( 'playwright.config.ts' ) &&
-	! hasProjectFile( 'playwright.config.js' );
-
-/**
- * Tells the bundled Playwright config whether it is the one in use, through
- * `WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG`, which the Playwright child process
- * inherits. The variable is cleared otherwise, so that a value inherited from
- * the shell or CI cannot leak into a project config or one passed with
- * `--config`.
- *
- * @return {boolean} True when the bundled config is selected.
- */
-const setBundledPlaywrightConfigEnv = () => {
-	const useBundledConfig = shouldUseBundledPlaywrightConfig();
-
-	if ( useBundledConfig ) {
-		process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG = '1';
-	} else {
-		delete process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG;
-	}
-
-	return useBundledConfig;
-};
-
-/**
  * Converts CLI arguments to the format which webpack understands.
  *
  * @see https://webpack.js.org/api/cli/#usage-with-config-file
@@ -445,6 +413,4 @@ module.exports = {
 	hasCssnanoConfig,
 	hasPostCSSConfig,
 	hasPrettierConfig,
-	setBundledPlaywrightConfigEnv,
-	shouldUseBundledPlaywrightConfig,
 };

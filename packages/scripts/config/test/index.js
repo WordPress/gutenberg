@@ -1,6 +1,10 @@
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rimrafSync } from 'rimraf';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const require = createRequire( import.meta.url );
@@ -22,54 +26,89 @@ describe( 'shipped configs', () => {
 		);
 	} );
 
-	describe( 'playwright.config.js testDir', () => {
-		const configPath = path.join( configDirectory, 'playwright.config.js' );
-		const envKeys = [
-			'WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG',
-			'WP_ARTIFACTS_PATH',
-			'STORAGE_STATE_PATH',
-		];
-		let originalEnv;
+	describe( 'Playwright test discovery', () => {
+		const playwrightPath = require.resolve( '@playwright/test' );
+		const playwrightCli = require.resolve( '@playwright/test/cli' );
+		const baseConfigPath = path.join(
+			configDirectory,
+			'playwright.config.js'
+		);
+		const fallbackConfigPath = path.join(
+			configDirectory,
+			'playwright-fallback.config.js'
+		);
+		let projectDirectory;
 
-		// The config is CommonJS and reads the environment when it is loaded,
-		// so load a fresh copy each time instead of reusing the cached module.
-		const loadConfig = () => {
-			delete require.cache[ configPath ];
-			try {
-				return require( configPath );
-			} finally {
-				delete require.cache[ configPath ];
-			}
+		const writeFile = ( relativePath, contents ) => {
+			const filePath = path.join( projectDirectory, relativePath );
+			fs.mkdirSync( path.dirname( filePath ), { recursive: true } );
+			fs.writeFileSync( filePath, contents );
+		};
+
+		const writeSpec = ( relativePath, title ) =>
+			writeFile(
+				relativePath,
+				`const { test } = require( ${ JSON.stringify( playwrightPath ) } );\n` +
+					`test( ${ JSON.stringify( title ) }, async () => {} );\n`
+			);
+
+		// Lists the tests with the real Playwright CLI. Listing neither starts
+		// a browser or the web server nor runs the global setup.
+		const listTests = ( configArg ) => {
+			const result = spawnSync(
+				process.execPath,
+				[
+					playwrightCli,
+					'test',
+					'--list',
+					'--reporter=json',
+					'--config',
+					configArg,
+				],
+				{ cwd: projectDirectory, encoding: 'utf8' }
+			);
+			expect( result.stderr ).toBe( '' );
+			expect( result.status ).toBe( 0 );
+
+			const titles = [];
+			const collect = ( suite ) => {
+				suite.specs?.forEach( ( spec ) => titles.push( spec.title ) );
+				suite.suites?.forEach( collect );
+			};
+			JSON.parse( result.stdout ).suites.forEach( collect );
+			return titles;
 		};
 
 		beforeEach( () => {
-			originalEnv = Object.fromEntries(
-				envKeys.map( ( key ) => [ key, process.env[ key ] ] )
+			projectDirectory = fs.mkdtempSync(
+				path.join( os.tmpdir(), 'wp-scripts-playwright-' )
 			);
+			// Distinct names make a test found in the wrong folder obvious.
+			writeSpec( 'specs/root.spec.js', 'root specs test' );
+			writeSpec( 'e2e/specs/nested.spec.js', 'e2e specs test' );
 		} );
 
 		afterEach( () => {
-			for ( const key of envKeys ) {
-				if ( originalEnv[ key ] === undefined ) {
-					delete process.env[ key ];
-				} else {
-					process.env[ key ] = originalEnv[ key ];
-				}
-			}
+			rimrafSync( projectDirectory );
 		} );
 
-		it( 'resolves from the project root when the bundled config is selected', () => {
-			process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG = '1';
+		it( 'finds the tests in the project specs folder with the fallback config', () => {
+			expect( listTests( fallbackConfigPath ) ).toEqual( [
+				'root specs test',
+			] );
+		} );
 
-			expect( loadConfig().testDir ).toBe(
-				path.join( process.cwd(), 'specs' )
+		it( 'finds the tests next to a nested config that re-exports the base config', () => {
+			writeFile(
+				'e2e/playwright.config.js',
+				`module.exports = require( ${ JSON.stringify(
+					baseConfigPath
+				) } );\n`
 			);
-		} );
 
-		it( 'stays relative to the config file otherwise', () => {
-			delete process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG;
-
-			expect( loadConfig().testDir ).toBe( './specs' );
+			expect( listTests( 'e2e/playwright.config.js' ) ).toEqual( [
+				'e2e specs test',
+			] );
 		} );
 	} );
 } );

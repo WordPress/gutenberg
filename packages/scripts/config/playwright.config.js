@@ -18,13 +18,7 @@ const config = defineConfig( {
 	timeout: parseInt( process.env.TIMEOUT || '', 10 ) || 100_000, // Defaults to 100 seconds.
 	// Don't report slow test "files", as we will be running our tests in serial.
 	reportSlowTests: null,
-	// Playwright resolves a relative `testDir` against the directory of the
-	// config file passed with `--config`, not the file that defines it. That
-	// is right for a project config that extends this one, but for the bundled
-	// config it is the `node_modules` directory, so use the project root there.
-	testDir: process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG
-		? path.join( process.cwd(), 'specs' )
-		: './specs',
+	testDir: './specs',
 	outputDir: path.join( process.env.WP_ARTIFACTS_PATH, 'test-results' ),
 	snapshotPathTemplate:
 		'{testDir}/{testFileDir}/__snapshots__/{arg}-{projectName}{ext}',

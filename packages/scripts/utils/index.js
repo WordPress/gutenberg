@@ -17,8 +17,6 @@ const {
 	hasCssnanoConfig,
 	hasPostCSSConfig,
 	hasPrettierConfig,
-	setBundledPlaywrightConfigEnv,
-	shouldUseBundledPlaywrightConfig,
 } = require( './config' );
 const {
 	fromConfigRoot,
@@ -56,7 +54,5 @@ module.exports = {
 	hasPostCSSConfig,
 	hasPrettierConfig,
 	hasProjectFile,
-	setBundledPlaywrightConfigEnv,
-	shouldUseBundledPlaywrightConfig,
 	spawnScript,
 };
