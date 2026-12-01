@@ -43,7 +43,7 @@ import { unlock } from '../../lock-unlock';
 import usePasteStyles from '../use-paste-styles';
 import { getBlockVisibilityLabel } from '../block-visibility';
 import type { ListViewBlockProps, TreeGridItemRenderProps } from './types';
-import type { TreeBlock } from '../../store/types';
+import type { BlockEditorThunkArgs, TreeBlock } from '../../store/types';
 
 function ListViewBlock( {
 	clientId,
@@ -111,7 +111,10 @@ function ListViewBlock( {
 		canMoveBlock,
 		canRemoveBlocks,
 		isGroupable,
-	} = useSelect( blockEditorStore );
+		canEditBlocksVisibility,
+	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
+		useSelect( blockEditorStore )
+	);
 	const { getGroupingBlockName } = useSelect( blocksStore );
 
 	const pasteStyles = usePasteStyles();
@@ -404,23 +407,7 @@ function ListViewBlock( {
 			}
 			event.preventDefault();
 			const { blocksToUpdate } = getBlocksToUpdate();
-			// The blocks to update exist.
-			const blocks = getBlocksByClientId( blocksToUpdate ) as TreeBlock[];
-			const supportsBlockVisibility = blocks.every( ( _block ) =>
-				hasBlockSupport( _block.name, 'visibility', true )
-			);
-
-			if ( ! supportsBlockVisibility ) {
-				return;
-			}
-
-			// Don't allow visibility toggle for blocks that
-			// are not in the default editing mode.
-			if (
-				blocksToUpdate.some(
-					( id ) => getBlockEditingMode( id ) !== 'default'
-				)
-			) {
+			if ( ! canEditBlocksVisibility( blocksToUpdate ) ) {
 				return;
 			}
 

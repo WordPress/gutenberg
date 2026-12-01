@@ -155,7 +155,7 @@
 		&::after {
 			content: "";
 			flex: 1 1 auto;
-			width: 1px;
+			width: var(--wpds-border-width-xs);
 			margin: 0 auto;
 			background-color: var(--wpds-color-stroke-surface-neutral);
 		}
@@ -163,7 +163,7 @@
 		&::before {
 			content: "";
 			flex: 0 0 auto;
-			width: 1px;
+			width: var(--wpds-border-width-xs);
 			margin: 0 auto;
 			background-color: var(--wpds-color-stroke-surface-neutral);
 		}

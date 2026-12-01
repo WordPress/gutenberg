@@ -6,11 +6,10 @@ import { isTextField } from '@wordpress/dom';
 import { Popover as WCPopover } from '@wordpress/components';
 import { __unstableUseShortcutEventMatch as useShortcutEventMatch } from '@wordpress/keyboard-shortcuts';
 import { useRef, useState } from '@wordpress/element';
-import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
+import { store as blocksStore } from '@wordpress/blocks';
 import { speak } from '@wordpress/a11y';
 import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { __, sprintf, _n } from '@wordpress/i18n';
-import type { TreeBlock } from '../../store/types';
 import EmptyBlockInserter from './empty-block-inserter';
 import {
 	InsertionPointOpenRef,
@@ -90,6 +89,7 @@ export default function BlockTools( {
 		isGroupable,
 		getEditedContentOnlySection,
 		canEditBlock,
+		canEditBlocksVisibility,
 	} = unlock( useSelect( blockEditorStore ) );
 	const { getGroupingBlockName } = useSelect( blocksStore );
 	const { showEmptyBlockSideInserter, showBlockToolbarPopover } =
@@ -261,26 +261,7 @@ export default function BlockTools( {
 			const clientIds = getSelectedBlockClientIds();
 			if ( clientIds.length ) {
 				event.preventDefault();
-				const blocks = getBlocksByClientId( clientIds );
-				const supportsBlockVisibility = blocks.every(
-					( block: TreeBlock ) =>
-						hasBlockSupport( block.name, 'visibility', true )
-				);
-
-				if ( ! supportsBlockVisibility ) {
-					return;
-				}
-
-				// Don't allow visibility toggle for blocks that are not in the
-				// default editing mode or when block editing is disabled
-				// (e.g. Revisions UI with isPreviewMode).
-				if (
-					clientIds.some(
-						( id: string ) =>
-							getBlockEditingMode( id ) !== 'default' ||
-							! canEditBlock( id )
-					)
-				) {
+				if ( ! canEditBlocksVisibility( clientIds ) ) {
 					return;
 				}
 
