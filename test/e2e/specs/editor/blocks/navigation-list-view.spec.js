@@ -171,7 +171,7 @@ test.describe( 'Navigation block - List view editing', () => {
 		// Every list keeps an appender row, and the top-level one comes last.
 		const appender = listView
 			.getByRole( 'button', {
-				name: 'Add page',
+				name: 'Add menu item',
 			} )
 			.last();
 
@@ -312,7 +312,7 @@ test.describe( 'Navigation block - List view editing', () => {
 
 		// The top-level appender comes after any submenu's appender row.
 		await listView
-			.getByRole( 'button', { name: 'Add page' } )
+			.getByRole( 'button', { name: 'Add menu item' } )
 			.last()
 			.click();
 
@@ -632,7 +632,7 @@ test.describe( 'Navigation block - List view editing', () => {
 		// The top-level appender comes after any submenu's appender row.
 		await listView
 			.getByRole( 'button', {
-				name: 'Add page',
+				name: 'Add menu item',
 			} )
 			.last()
 			.click();
@@ -707,6 +707,66 @@ test.describe( 'Navigation block - List view editing', () => {
 				} )
 				.getByLabel( 'Add page' )
 		).toBeFocused();
+	} );
+
+	test( 'shows the top-level appender as a button in the strong brand colors of the Design System', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const { id: menuId } =
+			await requestUtils.createNavigationMenu( navMenuBlocksFixture );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menuId },
+		} );
+		await editor.openDocumentSettingsSidebar();
+		const addButton = page
+			.getByRole( 'treegrid', {
+				name: 'Block navigation structure',
+				description: 'Structure for navigation menu: Test Menu',
+			} )
+			.getByRole( 'button', { name: 'Add menu item', exact: true } )
+			.last();
+		// The value a token takes for a CSS property where the button is.
+		const tokenValue = ( property, value ) =>
+			addButton.evaluate(
+				( button, [ name, token ] ) => {
+					const probe = button.ownerDocument.createElement( 'div' );
+					probe.style[ name ] = token;
+					button.append( probe );
+					const resolved =
+						button.ownerDocument.defaultView.getComputedStyle(
+							probe
+						)[ name ];
+					probe.remove();
+					return resolved;
+				},
+				[ property, value ]
+			);
+		const expectColors = async ( backgroundColor, color ) => {
+			await expect( addButton ).toHaveCSS(
+				'background-color',
+				await tokenValue( 'backgroundColor', backgroundColor )
+			);
+			await expect( addButton ).toHaveCSS(
+				'color',
+				await tokenValue( 'color', color )
+			);
+		};
+
+		await page.mouse.move( 0, 0 );
+		await expect( addButton ).toHaveText( 'Add menu item' );
+		await expectColors(
+			'var(--wpds-color-background-interactive-brand-strong)',
+			'var(--wpds-color-foreground-interactive-brand-strong)'
+		);
+
+		await addButton.hover();
+		await expectColors(
+			'var(--wpds-color-background-interactive-brand-strong-active)',
+			'var(--wpds-color-foreground-interactive-brand-strong-active)'
+		);
 	} );
 
 	test( 'can create a new menu again after creating one fails', async ( {
@@ -966,7 +1026,7 @@ test.describe( 'Navigation block - List view editing', () => {
 		// View offers its appender too.
 		// The top-level appender comes after any submenu's appender row.
 		const appender = listView
-			.getByRole( 'button', { name: 'Add page' } )
+			.getByRole( 'button', { name: 'Add menu item' } )
 			.last();
 		await expect( appender ).toBeVisible();
 		await appender.click();

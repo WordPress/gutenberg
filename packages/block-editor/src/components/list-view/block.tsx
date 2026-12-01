@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import clsx from 'clsx';
 import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
 import {
@@ -634,6 +634,13 @@ function ListViewBlock( {
 			rowCount={ rowCount }
 			path={ path }
 			id={ `list-view-${ listViewInstanceId }-block-${ clientId }` }
+			style={
+				// The anchor that the line of an appender for this block's
+				// items runs down from. React styles take custom properties.
+				{
+					'--list-view-block-anchor': `--list-view-block-${ clientId }`,
+				} as CSSProperties
+			}
 			data-block={ clientId }
 			// @ts-expect-error Bug: `canEditBlock` is the selector, so it is always truthy.
 			data-expanded={ canEditBlock ? isExpanded : undefined }

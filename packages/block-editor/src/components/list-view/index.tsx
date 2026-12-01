@@ -86,9 +86,11 @@ const expansion = (
  * @param props.dropZoneElement         Optional element to be used as the drop zone.
  * @param props.showBlockMovers         Flag to enable block movers. Defaults to `false`.
  * @param props.isExpanded              Flag to determine whether nested levels are expanded by default. Defaults to `false`.
+ * @param props.expandedLevels          How many levels of blocks are expanded by default when `isExpanded` is set, counted from the top level. Every level is when it is not set.
  * @param props.showAppender            Flag to show or hide the block appender. Defaults to `false`.
  * @param props.showInnerBlockAppenders Flag to also end every expanded nested list with an appender when `showAppender` is set. Defaults to `false`.
  * @param props.hasInnerBlockAppender   Whether a block that takes inner blocks gets an appender for them when `showInnerBlockAppenders` is set, given its name. Every such block gets one when it is not set.
+ * @param props.appenderLabel           The name of the top-level appender, in place of the one the Inserter would give it.
  * @param props.focusOnMount            Flag to move focus into the list when it mounts. Defaults to `false`.
  * @param props.blockSettingsMenu       Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component.
  * @param props.rootClientId            The client id of the root block from which we determine the blocks to show in the list.
@@ -105,9 +107,11 @@ function ListViewComponent(
 		dropZoneElement,
 		showBlockMovers = false,
 		isExpanded = false,
+		expandedLevels,
 		showAppender = false,
 		showInnerBlockAppenders = false,
 		hasInnerBlockAppender,
+		appenderLabel,
 		focusOnMount = false,
 		blockSettingsMenu: BlockSettingsMenu = BlockSettingsDropdown,
 		rootClientId,
@@ -333,6 +337,7 @@ function ListViewComponent(
 			rootClientId,
 			setInsertedBlockClientId,
 			hasInnerBlockAppender,
+			appenderLabel,
 			treeGridElementRef: elementRef,
 			updateExpansion,
 		} ),
@@ -343,6 +348,7 @@ function ListViewComponent(
 			rootClientId,
 			setInsertedBlockClientId,
 			hasInnerBlockAppender,
+			appenderLabel,
 			updateExpansion,
 		]
 	);
@@ -431,6 +437,7 @@ function ListViewComponent(
 								fixedListWindow={ fixedListWindow }
 								selectedClientIds={ selectedClientIds }
 								isExpanded={ isExpanded }
+								expandedLevels={ expandedLevels }
 								showAppender={ showAppender }
 								showInnerBlockAppenders={
 									showAppender && showInnerBlockAppenders

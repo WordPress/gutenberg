@@ -83,10 +83,13 @@ const MainContent = ( {
 				key={ `${ clientId }-${ expandRevision }` }
 				rootClientId={ clientId }
 				isExpanded
+				// One level of submenus is open at first.
+				expandedLevels={ 1 }
 				description={ description }
 				showAppender
 				showInnerBlockAppenders
 				hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+				appenderLabel={ __( 'Add menu item' ) }
 				blockSettingsMenu={ LeafMoreMenu }
 				additionalBlockContent={ NavigationLinkUI }
 				onSelect={ openListViewContentPanel }

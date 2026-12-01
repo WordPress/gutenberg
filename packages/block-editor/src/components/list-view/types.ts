@@ -146,6 +146,7 @@ export type ListViewContextValue = {
 	rootClientId?: string | null;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
 	hasInnerBlockAppender?: ( blockName: string ) => boolean;
+	appenderLabel?: string;
 	treeGridElementRef?: RefObject< HTMLElement | null >;
 	updateExpansion: UpdateListViewExpansion;
 };
@@ -173,6 +174,8 @@ export type ListViewProps = {
 	showBlockMovers?: boolean;
 	/** Flag to determine whether nested levels are expanded by default. Defaults to `false`. */
 	isExpanded?: boolean;
+	/** How many levels of blocks are expanded by default when `isExpanded` is set, counted from the top level. Every level is when it is not set. */
+	expandedLevels?: number;
 	/** Flag to move focus into the list when it mounts. Defaults to `false`. */
 	focusOnMount?: boolean;
 	/** Optional accessible description for the tree grid component. */
@@ -186,6 +189,8 @@ export type PrivateListViewProps = ListViewProps & {
 	showInnerBlockAppenders?: boolean;
 	/** Whether a block that takes inner blocks gets an appender for them when `showInnerBlockAppenders` is set, given its name. Every such block gets one when it is not set. */
 	hasInnerBlockAppender?: ( blockName: string ) => boolean;
+	/** The name of the top-level appender, in place of the one the Inserter would give it. */
+	appenderLabel?: string;
 	/** Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component. */
 	blockSettingsMenu?: ComponentType< ListViewBlockSettingsMenuProps >;
 	/** The client id of the root block from which we determine the blocks to show in the list. */
@@ -218,6 +223,7 @@ export type ListViewBranchProps = {
 	listPosition?: number;
 	fixedListWindow: FixedListWindow;
 	isExpanded?: boolean;
+	expandedLevels?: number;
 	parentId?: string | null;
 	isSyncedBranch?: boolean;
 	showAppender?: boolean;

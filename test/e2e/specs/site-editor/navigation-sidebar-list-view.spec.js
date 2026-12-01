@@ -1,5 +1,7 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
+const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
+
 test.describe( 'Navigation sidebar - list view editing', () => {
 	const navMenuFixture = {
 		title: 'Test Navigation Menu',
@@ -65,7 +67,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 
 		// The appender button should be present to allow adding new items.
 		const appender = listView.getByRole( 'button', {
-			name: 'Add page',
+			name: 'Add menu item',
 		} );
 		await expect( appender ).toBeVisible();
 
@@ -183,7 +185,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 		await expect(
 			page.getByRole( 'button', { name: 'Settings options' } )
 		).toBeFocused();
-		await listView.getByRole( 'button', { name: 'Add page' } ).click();
+		await listView.getByRole( 'button', { name: 'Add menu item' } ).click();
 		await linkControl.useLinkControlSearch( 'Test Page 2' );
 		await expect(
 			listView.getByRole( 'link', { name: 'Test Page 2' } )
@@ -346,7 +348,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			page.getByText( 'This Navigation Menu is empty.' )
 		).toBeVisible();
 		await expect(
-			listView.getByRole( 'button', { name: 'Add page' } )
+			listView.getByRole( 'button', { name: 'Add menu item' } )
 		).toBeVisible();
 	} );
 
@@ -370,7 +372,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			name: 'Block navigation structure',
 		} );
 
-		await listView.getByRole( 'button', { name: 'Add page' } ).click();
+		await listView.getByRole( 'button', { name: 'Add menu item' } ).click();
 		await linkControl.useLinkControlSearch( 'Test Page 1' );
 
 		await expect(
@@ -442,6 +444,31 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			return listView;
 		};
 
+		// Opens submenus below the top level, which are collapsed at first.
+		const expandItems = async ( listView, titles ) => {
+			for ( const title of titles ) {
+				const link = listView
+					.locator( '[role="row"][data-block]', {
+						has: listView
+							.page()
+							.locator(
+								'.block-editor-list-view-block-select-button__title',
+								{ hasText: new RegExp( `^${ title }$` ) }
+							),
+					} )
+					.getByRole( 'link' );
+				await expect( link ).toHaveAttribute(
+					'aria-expanded',
+					'false'
+				);
+				await link
+					.locator( '.block-editor-list-view__expander svg' )
+					.click();
+				await expect( link ).toHaveAttribute( 'aria-expanded', 'true' );
+			}
+			await listView.page().mouse.move( 0, 0 );
+		};
+
 		// The nesting levels of the appender rows, top to bottom. The
 		// top-level appender is always present, so `[ 1 ]` means no nested
 		// appender is shown.
@@ -459,18 +486,103 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					)
 				);
 
-		// Where an appender's line runs up the page.
-		const lineXOf = ( addButton ) =>
-			addButton.evaluate(
-				( button ) =>
-					button.getBoundingClientRect().left +
-					parseFloat(
-						button.ownerDocument.defaultView.getComputedStyle(
-							button,
-							'::before'
-						).left
-					)
+		// Where an appender's line runs up the page, and where it turns
+		// across to the +, wherever the List View draws them.
+		const lineOf = ( addButton ) =>
+			addButton.evaluate( ( button ) => {
+				const view = button.ownerDocument.defaultView;
+				const owner = [
+					button,
+					button.closest( '.list-view-appender' ),
+				].find(
+					( element ) =>
+						view.getComputedStyle( element, '::before' ).content !==
+						'none'
+				);
+				// The lines are placed against the nearest positioned box.
+				let box = owner;
+				while (
+					view.getComputedStyle( box ).position === 'static' &&
+					view.getComputedStyle( box ).transform === 'none'
+				) {
+					box = box.parentElement;
+				}
+				const origin = box.getBoundingClientRect();
+				const rectOf = ( pseudo ) => {
+					const style = view.getComputedStyle( owner, pseudo );
+					const left =
+						origin.left + box.clientLeft + parseFloat( style.left );
+					const top =
+						origin.top + box.clientTop + parseFloat( style.top );
+					return {
+						left,
+						top,
+						right: left + parseFloat( style.width ),
+						bottom: top + parseFloat( style.height ),
+						color: style.backgroundColor,
+					};
+				};
+				return {
+					line: rectOf( '::before' ),
+					turn: rectOf( '::after' ),
+				};
+			} );
+
+		// The value a Design System token takes for a CSS property where the
+		// element is, so that a style can be compared with it.
+		const tokenValue = ( element, property, value ) =>
+			element.evaluate(
+				( target, [ name, token ] ) => {
+					const probe = target.ownerDocument.createElement( 'div' );
+					probe.style.position = 'absolute';
+					probe.style.borderStyle = 'solid';
+					probe.style.outlineStyle = 'solid';
+					probe.style[ name ] = token;
+					target.append( probe );
+					const resolved =
+						target.ownerDocument.defaultView.getComputedStyle(
+							probe
+						)[ name ];
+					probe.remove();
+					return resolved;
+				},
+				[ property, value ]
 			);
+
+		// An element's styles take the given Design System tokens.
+		const expectTokens = async ( element, tokens ) => {
+			for ( const [ property, token ] of Object.entries( tokens ) ) {
+				await expect( element ).toHaveCSS(
+					property.replace(
+						/[A-Z]/g,
+						( c ) => `-${ c.toLowerCase() }`
+					),
+					await tokenValue( element, property, token )
+				);
+			}
+		};
+
+		// An outline shows keyboard focus with the Design System's focus
+		// ring, around its border.
+		const expectFocusRing = async ( outline, borderStyle = 'dashed' ) => {
+			await expect( outline ).toHaveCSS(
+				'border-top-style',
+				borderStyle
+			);
+			await expect( outline ).toHaveCSS( 'outline-style', 'solid' );
+			for ( const [ property, token ] of [
+				[ 'outlineColor', 'var(--wpds-color-stroke-focus)' ],
+				[ 'outlineWidth', 'var(--wpds-border-width-focus)' ],
+			] ) {
+				await expect( outline ).toHaveCSS(
+					property.replace(
+						/[A-Z]/g,
+						( c ) => `-${ c.toLowerCase() }`
+					),
+					await tokenValue( outline, property, token )
+				);
+			}
+		};
 
 		test( 'shows no appender inside a Page List, whose items cannot be edited', async ( {
 			admin,
@@ -490,20 +602,29 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			// The Page List shows the site's pages and saves nothing added to
 			// it, so only the menu's own appender is offered. A menu that is
 			// only a Page List lists the pages at the top level, and offers
-			// no appender at all.
-			for ( const [ content, levels ] of [
+			// no appender at all. The parent page is opened when it starts
+			// collapsed, below the top level.
+			for ( const [ content, levels, collapsed ] of [
 				[
 					'<!-- wp:page-list /-->' +
 						'<!-- wp:navigation-link {"label":"Top Level Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->',
 					[ 1 ],
+					[ 'Parent Page' ],
 				],
-				[ '<!-- wp:page-list /-->', [] ],
+				[ '<!-- wp:page-list /-->', [], [] ],
 			] ) {
 				const listView = await openSidebarListView(
 					{ admin, page, requestUtils },
 					{ title: 'Page List Menu', content },
-					'Child Page'
+					'Parent Page'
 				);
+				await expandItems( listView, collapsed );
+				await expect(
+					listView.getByRole( 'gridcell', {
+						name: 'Child Page',
+						exact: true,
+					} )
+				).toBeVisible();
 				await expect
 					.poll( () => appenderLevels( listView ) )
 					.toEqual( levels );
@@ -520,6 +641,49 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			);
 		} );
 
+		test( 'opens one level of submenus at first', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			const link = ( title ) =>
+				listView
+					.locator( '[role="row"][data-block]', {
+						has: page.locator(
+							'.block-editor-list-view-block-select-button__title',
+							{ hasText: new RegExp( `^${ title }$` ) }
+						),
+					} )
+					.getByRole( 'link' );
+
+			// The top-level submenu shows its items, and the submenu among
+			// them starts collapsed, with no appender for its items.
+			await expect( link( 'Top Level Item 1' ) ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+			await expect( link( 'Submenu Item' ) ).toBeVisible();
+			await expect( link( 'Nested Submenu' ) ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+			await expect( link( 'Nested Item' ) ).toBeHidden();
+			await expect
+				.poll( () => appenderLevels( listView ) )
+				.toEqual( [ 2, 1 ] );
+
+			// It opens like any other.
+			await expandItems( listView, [ 'Nested Submenu' ] );
+			await expect( link( 'Nested Item' ) ).toBeVisible();
+			await expect
+				.poll( () => appenderLevels( listView ) )
+				.toEqual( [ 3, 2, 1 ] );
+		} );
+
 		test( 'shows an appender for every expanded submenu', async ( {
 			admin,
 			page,
@@ -530,6 +694,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const item = ( name ) =>
 				listView.getByRole( 'gridcell', { name, exact: true } );
 
@@ -579,7 +744,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					.toEqual( [ 2, 1 ] );
 			} );
 
-			await test.step( 'a submenu appender is a plain + that turns blue on hover, the menu appender is a filled +', async () => {
+			await test.step( 'a submenu appender is a plain +, the menu appender is a filled +', async () => {
 				const transparent = 'rgba(0, 0, 0, 0)';
 				// The submenu's appender is named for the submenu, and shows
 				// only its icon, with no fill, until it is hovered or focused.
@@ -596,33 +761,18 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					'background-color',
 					transparent
 				);
-				// On hover the + turns blue, still with no fill.
+				// On hover the button still has no fill of its own.
 				await submenuAppender.hover();
 				await expect( submenuAppender ).toHaveCSS(
 					'background-color',
 					transparent
 				);
-				await expect
-					.poll( async () => {
-						const [ red, green, blue ] = (
-							await submenuAppender.evaluate(
-								( element ) =>
-									element.ownerDocument.defaultView.getComputedStyle(
-										element
-									).color
-							)
-						)
-							.match( /\d+/g )
-							.map( Number );
-						return blue > red + 50 && blue > green;
-					} )
-					.toBe( true );
 
-				// The menu's own appender, the last one, keeps its filled +.
+				// The menu's own appender, the last one, is a filled button.
 				const menuAppender = listView
-					.getByRole( 'button', { name: 'Add page' } )
+					.getByRole( 'button', { name: 'Add menu item' } )
 					.last();
-				await expect( menuAppender.locator( 'svg' ) ).not.toHaveCSS(
+				await expect( menuAppender ).not.toHaveCSS(
 					'background-color',
 					transparent
 				);
@@ -646,7 +796,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			} );
 		} );
 
-		test( 'draws a line beside each appender up to the block it adds to', async ( {
+		test( 'draws a line beside each appender up to the block it adds to, however tall the rows are', async ( {
 			admin,
 			page,
 			requestUtils,
@@ -655,155 +805,125 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 
-			// For each appender, top to bottom: the row its line starts
-			// under and the space between them, then how far the line and the
-			// + are from the column of that row's icon, and from the bottom
-			// of the + to the end of the line. The top-level line starts at
-			// the top of the list instead, in the column of the top-level
-			// chevrons.
-			const lines = () =>
-				listView.evaluate( ( tree ) => {
-					const { getComputedStyle } = tree.ownerDocument.defaultView;
-					const centerOf = ( element ) => {
-						const { left, width } = element.getBoundingClientRect();
-						return left + width / 2;
-					};
-					const blockRows = [
-						...tree.querySelectorAll( '[role="row"][data-block]' ),
-					];
-					const appenderRows = [
-						...tree.querySelectorAll(
-							'.block-editor-list-view-appender-row'
-						),
-					];
-					return appenderRows.map( ( row ) => {
-						const level = row.getAttribute( 'aria-level' );
-						const toggle = row.querySelector(
-							'.block-editor-inserter__toggle'
-						);
-						const toggleRect = toggle.getBoundingClientRect();
-						const line = getComputedStyle( toggle, '::before' );
-						const left = toggleRect.left + parseFloat( line.left );
-						const bottom =
-							toggleRect.bottom - parseFloat( line.bottom );
-						const top = bottom - parseFloat( line.height );
-						// A short line turns from the line to the + at its
-						// middle, and the line ends there.
-						const joint = getComputedStyle( toggle, '::after' );
-						const jointTop =
-							toggleRect.top + parseFloat( joint.top );
-						const jointMiddle =
-							jointTop + parseFloat( joint.height ) / 2;
-						const lineEnd = Math.round(
-							bottom - ( jointTop + parseFloat( joint.height ) )
-						);
-						const joins =
-							Math.round(
-								toggleRect.left +
-									parseFloat( joint.left ) -
-									left
-							) === 0 &&
-							Math.round(
-								toggleRect.right -
-									parseFloat( joint.right ) -
-									toggleRect.left
-							) === 0 &&
-							Math.abs(
-								jointMiddle -
-									( toggleRect.top + toggleRect.height / 2 )
-							) <= 1;
-						const fromRow = blockRows.find(
-							( blockRow ) =>
-								Math.abs(
-									blockRow.getBoundingClientRect().bottom -
-										top
-								) < 1
-						);
-						if ( ! fromRow ) {
-							const column = centerOf(
-								tree.querySelector(
-									'[aria-level="1"] .block-editor-list-view__expander svg'
-								)
-							);
-							return {
-								level,
-								startsAtListTop:
-									Math.round(
-										top -
-											blockRows[ 0 ].getBoundingClientRect()
-												.top
-									) === 0,
-								line: Math.round( left - column ),
-								plus: Math.round( centerOf( toggle ) - column ),
-								lineEnd,
-								joins,
-								color: line.backgroundColor,
-							};
-						}
-						const icon = fromRow.querySelector(
-							'.block-editor-block-icon'
-						);
-						const column = centerOf( icon );
-						return {
-							level,
-							from: fromRow
-								.querySelector(
-									'.block-editor-list-view-block-select-button__title'
-								)
-								.textContent.trim(),
-							spaceAbove: Math.round(
-								top - icon.getBoundingClientRect().bottom
-							),
-							line: Math.round( left - column ),
-							plus: Math.round( centerOf( toggle ) - column ),
-							lineEnd,
-							joins,
-							color: line.backgroundColor,
-						};
-					} );
-				} );
-
-			// Each + sits where the item it adds will show its icon, one
-			// column right of the line, which turns to reach it.
-			const before = await lines();
-			expect( before.map( ( { color, ...line } ) => line ) ).toEqual( [
+			// For each appender, top to bottom, the block it adds to. The
+			// top-level appender adds to the menu itself.
+			const appenders = [
 				{
-					level: '3',
+					level: 3,
+					name: 'Add to Nested Submenu',
 					from: 'Nested Submenu',
-					spaceAbove: 4,
-					line: 0,
-					plus: 24,
-					lineEnd: 0,
-					joins: true,
 				},
 				{
-					level: '2',
-					from: 'Top Level Item 1',
-					spaceAbove: 4,
-					line: 0,
-					plus: 24,
-					lineEnd: 0,
-					joins: true,
-				},
-				{
-					level: '1',
-					startsAtListTop: true,
-					line: 0,
-					plus: 24,
-					lineEnd: 0,
-					joins: true,
-				},
-			] );
-
-			// Hovering a + leaves the color of its line as it was.
-			await listView
-				.getByRole( 'row', { level: 2 } )
-				.getByRole( 'button', {
+					level: 2,
 					name: 'Add to Top Level Item 1',
-				} )
-				.hover();
-			expect( ( await lines() )[ 1 ].color ).toBe( before[ 1 ].color );
+					from: 'Top Level Item 1',
+				},
+				{ level: 1, name: 'Add menu item' },
+			];
+			const addButtonOf = ( { level, name } ) =>
+				listView
+					.locator(
+						`.block-editor-list-view-appender-row[aria-level="${ level }"]`
+					)
+					.getByRole( 'button', { name, exact: true } );
+			const blockRow = ( title ) =>
+				listView.locator( '[role="row"][data-block]', {
+					has: page.locator(
+						'.block-editor-list-view-block-select-button__title',
+						{ hasText: new RegExp( `^${ title }$` ) }
+					),
+				} );
+			const expectLines = async () => {
+				for ( const appender of appenders ) {
+					const addButton = addButtonOf( appender );
+					const { line, turn } = await lineOf( addButton );
+					const plus = await addButton.locator( 'svg' ).boundingBox();
+					const plusMiddle = plus.y + plus.height / 2;
+					// The top-level appender is a button with its name, whose
+					// edge lines up with the icons of the top-level items.
+					const toggle = await addButton.boundingBox();
+					const topLevelIcon = await listView
+						.locator(
+							'[role="row"][data-block][aria-level="1"] .block-editor-block-icon'
+						)
+						.first()
+						.boundingBox();
+					// A line runs down from just below the icon of the block
+					// the + adds to, in its column. The top-level line runs
+					// down from the top of the list, in the column of the
+					// top-level chevrons.
+					let column;
+					let top;
+					if ( appender.from ) {
+						const icon = await blockRow( appender.from )
+							.locator( '.block-editor-block-icon' )
+							.boundingBox();
+						column = icon.x + icon.width / 2;
+						top = icon.y + icon.height;
+					} else {
+						const chevron = await listView
+							.locator(
+								'[aria-level="1"] .block-editor-list-view__expander svg'
+							)
+							.first()
+							.boundingBox();
+						column = chevron.x + chevron.width / 2;
+						top = (
+							await listView
+								.locator( '[role="row"][data-block]' )
+								.first()
+								.boundingBox()
+						).y;
+					}
+					for ( const [ actual, expected ] of [
+						[ ( line.left + line.right ) / 2, column ],
+						[ line.top, top ],
+						// It ends level with the middle of the +, where it
+						// turns across to the +.
+						[ line.bottom, plusMiddle ],
+						[ turn.left, line.left ],
+						[ turn.right, appender.from ? plus.x : toggle.x ],
+						[ ( turn.top + turn.bottom ) / 2, plusMiddle ],
+						// The + is where the new item's icon will be, one
+						// column across.
+						appender.from
+							? [ plus.x + plus.width / 2 - column, 24 ]
+							: [ toggle.x, topLevelIcon.x ],
+					] ) {
+						expect(
+							Math.abs( actual - expected )
+						).toBeLessThanOrEqual( 1 );
+					}
+				}
+			};
+			await expectLines();
+
+			// Hovering a + leaves the color of its line as it was, and the
+			// line turns across to the outline, not into it.
+			const addButton = addButtonOf( appenders[ 1 ] );
+			const before = await lineOf( addButton );
+			await addButton.hover();
+			await expect(
+				addButton.locator( '.list-view-appender__label' )
+			).toHaveCSS( 'opacity', '1' );
+			const hovered = await lineOf( addButton );
+			expect( hovered.line.color ).toBe( before.line.color );
+			const outline = await addButton
+				.locator( '.list-view-appender__outline' )
+				.boundingBox();
+			expect(
+				Math.abs( hovered.turn.right - outline.x )
+			).toBeLessThanOrEqual( 1 );
+			await page.mouse.move( 0, 0 );
+
+			// The lines are drawn between the blocks they join, so they
+			// still join them when a row is taller.
+			await page.addStyleTag( {
+				content: '.block-editor-list-view-leaf { height: 48px; }',
+			} );
+			await expectLines();
 
 			// A line passes behind the chevrons of the submenus it crosses,
 			// which have the background of the list, so the line looks cut.
@@ -961,6 +1081,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 
 			await listView
 				.getByRole( 'row', { level: 3 } )
@@ -987,6 +1108,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const appenderRow = listView.locator(
 				'.block-editor-list-view-appender-row[aria-level="3"]'
 			);
@@ -1103,6 +1225,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const appenderRow = listView.locator(
 				'.block-editor-list-view-appender-row[aria-level="3"]'
 			);
@@ -1110,14 +1233,16 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				name: 'Add to Nested Submenu',
 				exact: true,
 			} );
-			const restingLineX = await lineXOf( addButton );
+			const restingLineX = ( await lineOf( addButton ) ).line.left;
 			await addButton.hover();
 			await expect(
 				appenderRow.locator( '.list-view-appender__label' )
 			).toHaveCSS( 'opacity', '1' );
 			// The line runs where it ran before the button grew.
 			expect(
-				Math.abs( ( await lineXOf( addButton ) ) - restingLineX )
+				Math.abs(
+					( await lineOf( addButton ) ).line.left - restingLineX
+				)
 			).toBeLessThan( 1 );
 
 			// Each frame, until the button is back to the size of the +, note
@@ -1127,16 +1252,33 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					new Promise( ( resolve ) => {
 						const result = [];
 						const view = button.ownerDocument.defaultView;
+						// The line is drawn by the button or by the appender
+						// around it, and placed against the nearest
+						// positioned box.
+						const owner = [
+							button,
+							button.closest( '.list-view-appender' ),
+						].find(
+							( element ) =>
+								view.getComputedStyle( element, '::before' )
+									.content !== 'none'
+						);
+						let box = owner;
+						while (
+							view.getComputedStyle( box ).position === 'static'
+						) {
+							box = box.parentElement;
+						}
 						const noteFrame = () => {
-							const { left, width } =
-								button.getBoundingClientRect();
+							const { width } = button.getBoundingClientRect();
 							result.push( {
 								width,
 								lineX:
-									left +
+									box.getBoundingClientRect().left +
+									box.clientLeft +
 									parseFloat(
 										view.getComputedStyle(
-											button,
+											owner,
 											'::before'
 										).left
 									),
@@ -1166,7 +1308,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			}
 		} );
 
-		test( 'fades a nested + into its button on hover, shows it at once on focus, and shows focus with the outline alone', async ( {
+		test( 'fades a nested + into its button on hover with its name shown at once, shows it all at once on focus, and shows focus with the outline alone', async ( {
 			admin,
 			page,
 			requestUtils,
@@ -1177,6 +1319,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const appenderRow = listView.locator(
 				'.block-editor-list-view-appender-row[aria-level="3"]'
 			);
@@ -1253,7 +1396,15 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			await test.step( 'while hovered', async () => {
 				const frames = noteFrames();
 				await addButton.hover();
-				expectFadeAtFullSize( await frames );
+				const notes = await frames;
+				expectFadeAtFullSize( notes );
+				// The name shows at once, with no fade.
+				expect(
+					notes.filter(
+						( { isShown, labelOpacity } ) =>
+							isShown && labelOpacity < 1
+					)
+				).toEqual( [] );
 				await page.mouse.move( 0, 0 );
 				await expect( outline ).toBeHidden();
 			} );
@@ -1273,30 +1424,210 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 							borderOpacity < 1 || labelOpacity < 1
 					)
 				).toEqual( [] );
-				// The outline shows focus, so the button draws no ring around
-				// the +, and none inside the outline.
+				// The outline takes the Design System's focus ring, so the
+				// button draws none of its own around the +.
 				expect(
 					notes.filter( ( { ring } ) => ring !== 'none' )
 				).toEqual( [] );
-				const focusColor = await outline.evaluate( ( box ) => {
-					const probe = box.ownerDocument.createElement( 'span' );
-					probe.style.color = 'var(--wpds-color-stroke-focus)';
-					box.append( probe );
-					const { color } =
-						box.ownerDocument.defaultView.getComputedStyle( probe );
-					probe.remove();
-					return color;
-				} );
-				for ( const side of [ 'top', 'right', 'bottom', 'left' ] ) {
-					await expect( outline ).toHaveCSS(
-						`border-${ side }-color`,
-						focusColor
+				await expectFocusRing( outline );
+			} );
+
+			await test.step( 'while focused in forced colors mode', async () => {
+				await page.emulateMedia( { forcedColors: 'active' } );
+				await page.keyboard.press( 'ArrowUp' );
+				await page.keyboard.press( 'ArrowDown' );
+				await expect( addButton ).toBeFocused();
+				await expect( outline ).toHaveCSS( 'outline-style', 'solid' );
+				await expect( outline ).not.toHaveCSS( 'outline-width', '0px' );
+			} );
+		} );
+
+		test( 'colors a nested + and its outline with the Design System tokens', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
+			const appenderRow = listView.locator(
+				'.block-editor-list-view-appender-row[aria-level="3"]'
+			);
+			const addButton = appenderRow.getByRole( 'button', {
+				name: 'Add to Nested Submenu',
+				exact: true,
+			} );
+			const outline = appenderRow.locator(
+				'.list-view-appender__outline'
+			);
+
+			// At rest the + is a neutral control of weak emphasis.
+			await page.mouse.move( 0, 0 );
+			await expectTokens( addButton, {
+				color: 'var(--wpds-color-foreground-interactive-neutral-weak)',
+			} );
+
+			// While hovered, it shows the row the new item will take as a
+			// brand outline button with a dashed border, as the placeholder
+			// for choosing media is.
+			await addButton.hover();
+			await expectTokens( addButton, {
+				color: 'var(--wpds-color-foreground-interactive-brand)',
+			} );
+			await expect( outline ).toHaveCSS( 'border-top-style', 'dashed' );
+			await expectTokens( outline, {
+				borderTopColor: 'var(--wpds-color-stroke-interactive-brand)',
+				borderTopWidth: 'var(--wpds-border-width-xs)',
+				borderTopLeftRadius: 'var(--wpds-border-radius-sm)',
+				backgroundColor:
+					'var(--wpds-color-background-interactive-brand-weak)',
+			} );
+			await expectTokens(
+				outline.locator( '.list-view-appender__label' ),
+				{
+					color: 'var(--wpds-color-foreground-interactive-brand)',
+				}
+			);
+			// It fills its row, which is as tall as an item's.
+			const outlineBox = await outline.boundingBox();
+			const rowBox = await appenderRow.boundingBox();
+			expect( [ outlineBox.y, outlineBox.height ] ).toEqual( [
+				rowBox.y,
+				32,
+			] );
+			expect( rowBox.height ).toBe( 32 );
+			// Its name is as large as the names of the items.
+			await expect(
+				outline.locator( '.list-view-appender__label' )
+			).toHaveCSS(
+				'font-size',
+				await listView
+					.locator(
+						'.block-editor-list-view-block-select-button__title'
+					)
+					.first()
+					.evaluate(
+						( title ) =>
+							title.ownerDocument.defaultView.getComputedStyle(
+								title
+							).fontSize
+					)
+			);
+		} );
+
+		test.describe( 'in a right-to-left language', () => {
+			// The extensible site editor loads the left-to-right block editor
+			// styles as well as the right-to-left ones, so its List View rows
+			// are laid out in both directions at once.
+			// eslint-disable-next-line playwright/no-skipped-test
+			test.skip(
+				isSiteEditorV2,
+				'The extensible site editor loads both directions of the block editor styles.'
+			);
+
+			test.beforeAll( async ( { requestUtils } ) => {
+				await requestUtils.activatePlugin(
+					'gutenberg-test-plugin-activate-rtl'
+				);
+			} );
+
+			test.afterAll( async ( { requestUtils } ) => {
+				await requestUtils.deactivatePlugin(
+					'gutenberg-test-plugin-activate-rtl'
+				);
+			} );
+
+			test( 'mirrors a nested + and its line', async ( {
+				admin,
+				page,
+				requestUtils,
+			} ) => {
+				const listView = await openSidebarListView(
+					{ admin, page, requestUtils },
+					nestedMenuFixture
+				);
+				await expandItems( listView, [ 'Nested Submenu' ] );
+				const addButton = listView
+					.locator(
+						'.block-editor-list-view-appender-row[aria-level="3"]'
+					)
+					.getByRole( 'button', {
+						name: 'Add to Nested Submenu',
+						exact: true,
+					} );
+				const blockRow = ( title ) =>
+					listView.locator( '[role="row"][data-block]', {
+						has: page.locator(
+							'.block-editor-list-view-block-select-button__title',
+							{ hasText: new RegExp( `^${ title }$` ) }
+						),
+					} );
+				const centerOf = ( { x, width } ) => x + width / 2;
+				const parentIcon = await blockRow( 'Nested Submenu' )
+					.locator( '.block-editor-block-icon' )
+					.boundingBox();
+				const itemIcon = await blockRow( 'Nested Item' )
+					.locator( '.block-editor-block-icon' )
+					.boundingBox();
+				const itemTitle = await blockRow( 'Nested Item' )
+					.locator(
+						'.block-editor-list-view-block-select-button__title'
+					)
+					.boundingBox();
+				// The items are indented from the right.
+				expect( itemIcon.x ).toBeLessThan( parentIcon.x );
+
+				const plus = await addButton.locator( 'svg' ).boundingBox();
+				const { line, turn } = await lineOf( addButton );
+				for ( const [ actual, expected ] of [
+					// The line runs down from just below the icon of the
+					// submenu, in its column, to the middle of the +.
+					[ ( line.left + line.right ) / 2, centerOf( parentIcon ) ],
+					[ line.top, parentIcon.y + parentIcon.height ],
+					[ line.bottom, plus.y + plus.height / 2 ],
+					// It turns left to the +, which is where the new item's
+					// icon will be.
+					[ turn.right, line.right ],
+					[ turn.left, plus.x + plus.width ],
+					[ centerOf( plus ), centerOf( itemIcon ) ],
+				] ) {
+					expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
+						1
+					);
+				}
+
+				// While hovered, the outline starts right of the +, as it
+				// starts left of it in a left-to-right language, and the name
+				// lines up with the titles above.
+				await addButton.hover();
+				const label = addButton.locator( '.list-view-appender__label' );
+				await expect( label ).toHaveCSS( 'opacity', '1' );
+				const labelBox = await label.boundingBox();
+				const outlineBox = await addButton
+					.locator( '.list-view-appender__outline' )
+					.boundingBox();
+				const hovered = await lineOf( addButton );
+				for ( const [ actual, expected ] of [
+					[
+						outlineBox.x + outlineBox.width - 4,
+						itemIcon.x + itemIcon.width,
+					],
+					[
+						labelBox.x + labelBox.width,
+						itemTitle.x + itemTitle.width,
+					],
+					[ hovered.turn.left, outlineBox.x + outlineBox.width ],
+				] ) {
+					expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
+						1
 					);
 				}
 			} );
 		} );
 
-		test( 'turns the root + into a button that names what it adds while hovered or focused, and keeps the + blue', async ( {
+		test( 'shows the top-level appender as a blue button with its name', async ( {
 			admin,
 			page,
 			requestUtils,
@@ -1310,56 +1641,69 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				'.block-editor-list-view-appender-row[aria-level="1"]'
 			);
 			const addButton = appenderRow.getByRole( 'button', {
-				name: 'Add page',
+				name: 'Add menu item',
 				exact: true,
 			} );
-			const outline = appenderRow.locator(
-				'.list-view-appender__outline'
-			);
-			const itemRow = listView.getByRole( 'row', {
-				name: 'Top Level Item 2',
-			} );
-			const colorOf = ( value ) =>
-				outline.evaluate( ( box, color ) => {
-					const probe = box.ownerDocument.createElement( 'span' );
-					probe.style.color = color;
-					box.append( probe );
-					const computed =
-						box.ownerDocument.defaultView.getComputedStyle(
-							probe
-						).color;
-					probe.remove();
-					return computed;
-				}, value );
-			// Where the blue is, and whether the button draws a focus ring of
-			// its own.
-			const paintOf = () =>
-				addButton.evaluate( ( button ) => {
-					const view = button.ownerDocument.defaultView;
-					const plus = button.querySelector( 'svg' );
-					return {
-						button: view.getComputedStyle( button ).backgroundColor,
-						isPlusFilled:
-							view.getComputedStyle( plus ).backgroundColor !==
-							'rgba(0, 0, 0, 0)',
-						plusWidth: plus.getBoundingClientRect().width,
-						ring: view.getComputedStyle( button ).outlineStyle,
-					};
-				} );
-			await expect( addButton ).toBeVisible();
+			const itemIcon = listView
+				.getByRole( 'row', { name: 'Top Level Item 2' } )
+				.locator( '.block-editor-block-icon' );
+			// The button and the + in it take the strong brand colors.
+			const expectColors = async ( backgroundColor, color ) => {
+				await expectTokens( addButton, { backgroundColor, color } );
+				await expect( addButton.locator( 'svg' ) ).toHaveCSS(
+					'background-color',
+					'rgba(0, 0, 0, 0)'
+				);
+			};
+			const restColors = [
+				'var(--wpds-color-background-interactive-brand-strong)',
+				'var(--wpds-color-foreground-interactive-brand-strong)',
+			];
+			const activeColors = [
+				'var(--wpds-color-background-interactive-brand-strong-active)',
+				'var(--wpds-color-foreground-interactive-brand-strong-active)',
+			];
+
+			// The menu's main action is a normal button, always named.
 			await page.mouse.move( 0, 0 );
-			await expect( outline ).toBeHidden();
+			await expect( addButton ).toHaveText( 'Add menu item' );
+			await expect(
+				appenderRow.locator( '.list-view-appender__outline' )
+			).toHaveCount( 0 );
+			await expectColors( ...restColors );
+			// It lines up with the icons of the items above, and is a
+			// compact button, as tall and padded as the Design System's.
+			const box = await addButton.boundingBox();
+			const icon = await itemIcon.boundingBox();
+			expect( Math.abs( box.x - icon.x ) ).toBeLessThanOrEqual( 1 );
+			await expectTokens( addButton, {
+				height: 'var(--wpds-dimension-size-md)',
+				paddingInlineEnd: 'var(--wpds-dimension-padding-md)',
+			} );
+			// It ends after its name, not at the end of the row.
+			const contentEnd = await addButton.evaluate( ( button ) => {
+				const range = button.ownerDocument.createRange();
+				range.selectNodeContents( button );
+				return (
+					range.getBoundingClientRect().right +
+					parseFloat(
+						button.ownerDocument.defaultView.getComputedStyle(
+							button
+						).paddingInlineEnd
+					)
+				);
+			} );
+			expect(
+				Math.abs( box.x + box.width - contentEnd )
+			).toBeLessThanOrEqual( 1 );
+			const { width } = box;
 
 			await test.step( 'while hovered', async () => {
-				const restingLineX = await lineXOf( addButton );
 				await addButton.hover();
-				await expect( outline ).toBeVisible();
-				await expect( outline ).toHaveText( 'Add page' );
-				// The line runs where it ran before the button grew.
-				expect(
-					Math.abs( ( await lineXOf( addButton ) ) - restingLineX )
-				).toBeLessThan( 1 );
-				// The button shows its name, so it has no tooltip.
+				await expectColors( ...activeColors );
+				// It keeps its size, and shows its name already, so it has no
+				// tooltip.
+				expect( ( await addButton.boundingBox() ).width ).toBe( width );
 				const hasTooltip = await expect( page.getByRole( 'tooltip' ) )
 					.toBeVisible( { timeout: 1500 } )
 					.then(
@@ -1367,76 +1711,27 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 						() => false
 					);
 				expect( hasTooltip ).toBe( false );
-
-				// As in a nested list, the + stands where the new item's icon
-				// will go, and the name lines up with the titles above.
-				const box = await outline.boundingBox();
-				const plus = await addButton.locator( 'svg' ).boundingBox();
-				const label = await outline
-					.locator( '.list-view-appender__label' )
-					.boundingBox();
-				const itemIcon = await itemRow
-					.locator( '.block-editor-block-icon' )
-					.boundingBox();
-				const itemTitle = await itemRow
-					.locator(
-						'.block-editor-list-view-block-select-button__title'
-					)
-					.boundingBox();
-				for ( const [ actual, expected ] of [
-					[ box.x + 4, itemIcon.x ],
-					[
-						plus.x + plus.width / 2,
-						itemIcon.x + itemIcon.width / 2,
-					],
-					[ label.x, itemTitle.x ],
-				] ) {
-					expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
-						1
-					);
-				}
-
-				// Only the + is filled, however wide the button grows.
-				expect( await paintOf() ).toEqual( {
-					button: 'rgba(0, 0, 0, 0)',
-					isPlusFilled: true,
-					plusWidth: 24,
-					ring: 'none',
-				} );
-
 				await page.mouse.move( 0, 0 );
-				await expect( outline ).toBeHidden();
 			} );
 
 			await test.step( 'while focused', async () => {
-				await itemRow.getByRole( 'link' ).focus();
+				await listView
+					.getByRole( 'row', { name: 'Top Level Item 2' } )
+					.getByRole( 'link' )
+					.focus();
 				await page.keyboard.press( 'ArrowDown' );
 				await expect( addButton ).toBeFocused();
-				await expect( outline ).toBeVisible();
-				await expect( outline ).toHaveText( 'Add page' );
-				// The outline shows focus, so the button draws no ring.
-				expect( await paintOf() ).toEqual( {
-					button: 'rgba(0, 0, 0, 0)',
-					isPlusFilled: true,
-					plusWidth: 24,
-					ring: 'none',
+				await expectColors( ...activeColors );
+				// It shows the Design System's focus ring.
+				await expect( addButton ).toHaveCSS( 'outline-style', 'solid' );
+				await expectTokens( addButton, {
+					outlineColor: 'var(--wpds-color-stroke-focus)',
+					outlineWidth: 'var(--wpds-border-width-focus)',
 				} );
-				const focusColor = await colorOf(
-					'var(--wpds-color-stroke-focus)'
-				);
-				for ( const side of [ 'top', 'right', 'bottom', 'left' ] ) {
-					await expect( outline ).toHaveCSS(
-						`border-${ side }-color`,
-						focusColor
-					);
-				}
-				await page.keyboard.press( 'ArrowUp' );
-				await expect( outline ).toBeHidden();
 			} );
 
-			await test.step( 'its name adds the item too', async () => {
-				await addButton.hover();
-				await outline.locator( '.list-view-appender__label' ).click();
+			await test.step( 'it adds an item to the menu', async () => {
+				await addButton.click();
 				await expect(
 					linkControl.getLinkControlSearch()
 				).toBeFocused();
@@ -1487,6 +1782,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					{ admin, page, requestUtils },
 					nestedMenuFixture
 				);
+				await expandItems( listView, [ 'Nested Submenu' ] );
 				const selectedItems = () =>
 					listView
 						.locator(
@@ -1533,6 +1829,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const selectedItems = () =>
 				listView
 					.locator(
@@ -1696,6 +1993,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const linkRow = listView.getByRole( 'row' ).filter( {
 				has: page.getByRole( 'link', {
 					name: 'Top Level Item 2',
