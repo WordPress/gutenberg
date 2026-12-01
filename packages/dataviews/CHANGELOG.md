@@ -21,7 +21,6 @@
 -   Keep focus rings clear of the scroll container: the `grid` and `pickerGrid` layouts leave room above their first row, and the `pickerTable` layout draws the ring of the active row inside it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 -   Show a single focus ring on grid previews, outside the selection ring ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 -   Leave room around the links and buttons a field renders in a `grid`, `list` or `activity` item title, so the title no longer clips their focus rings when they fit in it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
--   Give the sticky view actions of an infinite-scroll view the design system surface color, in place of a fixed white, so they follow a `ThemeProvider` background ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 
 ### Internal
 
