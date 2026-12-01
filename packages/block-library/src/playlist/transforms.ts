@@ -36,15 +36,15 @@ const transforms = {
 					style,
 					...attributes
 				}: Record< string, unknown > & {
-					style?: { spacing?: unknown };
+					style?: { spacing?: Record< string, unknown > };
 				},
 				[ track ]: Block[]
 			) =>
 				createBlock( 'core/audio', {
 					...attributes,
-					...( style?.spacing
-						? { style: { spacing: style.spacing } }
-						: undefined ),
+					...( style?.spacing && {
+						style: { spacing: style.spacing },
+					} ),
 					blob: track.attributes.blob,
 					id: track.attributes.id,
 					src: track.attributes.src,

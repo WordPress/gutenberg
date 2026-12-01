@@ -72,7 +72,7 @@ vi.mock( import( '@wordpress/blocks' ), () => ( {
 		( name: string, attributes?: Record< string, unknown > ) =>
 			( {
 				name,
-				attributes: attributes ?? {},
+				attributes,
 				clientId: 'new-track',
 			} ) as never
 	),

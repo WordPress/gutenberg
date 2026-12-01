@@ -1,14 +1,36 @@
 import type { BlockEditProps, BlockSaveProps } from '@wordpress/blocks';
-import type {
-	MediaTrack,
-	MediaTrackImage,
-	PlaylistTrackAttributes,
-} from '../playlist-track/types';
+import type { PlaylistTrackAttributes } from '../playlist-track/types';
 
 export type WaveformStyle =
 	'bars' | 'mirror' | 'line' | 'blocks' | 'dots' | 'seekbar';
 
-export type { MediaTrack, MediaTrackImage };
+export interface MediaTrackImage {
+	src?: string;
+	url?: string;
+	source_url?: string;
+	alt?: string;
+	alt_text?: string;
+}
+
+export interface MediaTrack {
+	id?: number;
+	url?: string;
+	source_url?: string;
+	title?: string | { raw?: string; rendered?: string };
+	artist?: string;
+	album?: string;
+	fileLength?: string;
+	meta?: {
+		artist?: string;
+		album?: string;
+	};
+	media_details?: {
+		artist?: string;
+		album?: string;
+		length_formatted?: string;
+	};
+	image?: MediaTrackImage;
+}
 
 export interface PlaylistAttributes extends Record< string, unknown > {
 	type: string;

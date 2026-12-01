@@ -237,13 +237,10 @@ const PlaylistEdit = ( {
 					const track = getTrackAttributes( mediaItem );
 
 					return track.src
-						? createBlock(
-								'core/playlist-track',
-								track as Partial< PlaylistTrackAttributes >
-							)
+						? createBlock( 'core/playlist-track', track )
 						: null;
 				} )
-				.filter( ( block ): block is Block => Boolean( block ) );
+				.filter( Boolean ) as Block[];
 
 			if ( hasInvalidFile ) {
 				onUploadError(

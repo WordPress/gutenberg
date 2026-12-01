@@ -28,12 +28,8 @@ import { PlaylistContext } from '../playlist/context';
 import { getTrackAttributes, getTrackImageAttributes } from '../playlist/utils';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
 import { MediaControl } from '../utils/media-control';
-import type {
-	MediaTrack,
-	MediaTrackImage,
-	PlaylistTrackEditProps,
-	UploadErrorOptions,
-} from './types';
+import type { MediaTrack, MediaTrackImage } from '../playlist/types';
+import type { PlaylistTrackEditProps, UploadErrorOptions } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'audio' ];
 const TRACK_IMAGE_ALLOWED_MEDIA_TYPES = [ 'image' ];
@@ -78,7 +74,7 @@ const PlaylistTrackEdit = ( {
 		createErrorNotice( message, { type: 'snackbar' } );
 
 		if ( removeTrackOnError ) {
-			removeTrack?.( clientId );
+			removeTrack!( clientId );
 			return;
 		}
 
@@ -250,7 +246,8 @@ const PlaylistTrackEdit = ( {
 								mediaUrl={ image }
 								filename={
 									image
-										? getFilename( image ) || undefined
+										? ( getFilename( image ) as
+												string | undefined )
 										: undefined
 								}
 								allowedTypes={ TRACK_IMAGE_ALLOWED_MEDIA_TYPES }

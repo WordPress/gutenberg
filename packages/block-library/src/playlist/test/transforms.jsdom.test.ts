@@ -6,6 +6,7 @@ import {
 	switchToBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import type { RichTextData } from '@wordpress/rich-text';
 import {
 	metadata as playlistMetadata,
 	settings as playlistSettings,
@@ -166,7 +167,7 @@ describe( 'Playlist transforms', () => {
 				style: { spacing: { margin: { top: '1rem' } } },
 			},
 		} );
-		expect( String( audio.attributes.caption ) ).toBe(
+		expect( ( audio.attributes.caption as RichTextData ).toString() ).toBe(
 			'A playlist caption'
 		);
 	} );

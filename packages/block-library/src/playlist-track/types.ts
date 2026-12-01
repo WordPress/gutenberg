@@ -26,31 +26,3 @@ export type PlaylistTrackEditProps =
 export interface UploadErrorOptions {
 	removeTrackOnError?: boolean;
 }
-
-export interface MediaTrackImage {
-	src?: string;
-	url?: string;
-	source_url?: string;
-	alt?: string;
-	alt_text?: string;
-}
-
-export interface MediaTrack {
-	id?: number;
-	url?: string;
-	source_url?: string;
-	title?: string | { raw?: string; rendered?: string };
-	artist?: string;
-	album?: string;
-	fileLength?: string;
-	meta?: {
-		artist?: string;
-		album?: string;
-	};
-	media_details?: {
-		artist?: string;
-		album?: string;
-		length_formatted?: string;
-	};
-	image?: MediaTrackImage;
-}
