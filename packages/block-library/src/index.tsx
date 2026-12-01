@@ -136,11 +136,27 @@ import * as footnotes from './footnotes';
 import isBlockMetadataExperimental from './utils/is-block-metadata-experimental';
 import { unlock } from './lock-unlock';
 
+interface CoreBlockModule {
+	name: string;
+	metadata: {
+		__experimental?: boolean | string;
+		[ key: string ]: unknown;
+	};
+	init: () => unknown;
+}
+
+declare global {
+	interface Window {
+		__experimentalEnableBlockExperiments?: boolean;
+		__unstableAutoRegisterBlocks?: string[];
+	}
+}
+
 /**
  * Function to get all the block-library blocks in an array
  */
 const getAllBlocks = () => {
-	const blocks = [
+	const blocks: CoreBlockModule[] = [
 		// Common blocks are grouped at the top to prioritize their display
 		// in various contexts — like the inserter and auto-complete components.
 		paragraph,
@@ -287,7 +303,7 @@ export const __experimentalGetCoreBlocks = () =>
 /**
  * Function to register core blocks provided by the block editor.
  *
- * @param {Array} blocks An optional array of the core blocks being registered.
+ * @param blocks An optional array of the core blocks being registered.
  *
  * @example
  * ```js
@@ -333,8 +349,8 @@ export const registerCoreBlocks = (
 					const disabledRef = useDisabled();
 					const blockProps = useBlockProps( { ref: disabledRef } );
 					const canEditPost = useCanEditPostContext(
-						context?.postType,
-						context?.postId
+						context?.postType as string | undefined,
+						context?.postId as string | number | undefined
 					);
 					const { content, status, error } = useServerSideRender( {
 						block: blockName,
@@ -371,7 +387,7 @@ export const registerCoreBlocks = (
 								{ sprintf(
 									/* translators: %s: error message describing the problem */
 									__( 'Error loading block: %s' ),
-									error
+									error ?? ''
 								) }
 							</div>
 						);
