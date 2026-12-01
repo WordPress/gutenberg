@@ -21,6 +21,7 @@
 
 -   `ColorPalette`, `GradientPicker`: Keep focus on a palette or origin with a stable, unique `slug` when the groups are reordered or removed ([#86782](https://github.com/WordPress/gutenberg/pull/86782)).
 -   `MenuItem`: Give the `info` text of pressed items the same color as the label, so it stays readable on the pressed fill, including in forced colors mode ([#87153](https://github.com/WordPress/gutenberg/pull/87153)).
+-   `InputControl`: Use `--wpds-color-foreground-interactive-neutral` for prefix and suffix content, so icons such as the `SearchControl` search icon follow the active theme ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 -   `ConfirmDialog`: Ignore Enter key presses during IME composition ([#87378](https://github.com/WordPress/gutenberg/pull/87378)).
 -   `BoxControl`: Show the side input tooltip above `@wordpress/ui` overlays such as `Dialog` and `Popover` ([#86805](https://github.com/WordPress/gutenberg/pull/86805)).
 -   `MenuItem`: Show items with `aria-disabled` in the system disabled color in forced colors mode ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
@@ -37,6 +38,9 @@
 -   `Panel`: Keep `PanelHeader` 48px tall, including its bottom border, inside containers that apply the `reset` mixin, such as the editor sidebar ([#87333](https://github.com/WordPress/gutenberg/pull/87333)).
 -   `SandBox`: Restore current content and metadata when a same-origin iframe reloads after being moved ([#86770](https://github.com/WordPress/gutenberg/pull/86770)).
 -   `ResizableBox`: Keep the handle under the pointer when the box is scaled below a third and an ancestor grows with it, such as an Image in a Group with a small Scale ([#87514](https://github.com/WordPress/gutenberg/pull/87514)).
+-   `ResizableBox`: Keep the handle under the pointer when a rotated ancestor grows with the box and one measurement catches the content mid re-render, such as a centred Image in a rotated Group ([#87511](https://github.com/WordPress/gutenberg/pull/87511)).
+-   `ResizableBox`: Keep the handle under the pointer when a rotated or scaled box is released straight after a quick move ([#87515](https://github.com/WordPress/gutenberg/pull/87515)).
+-   `PaletteEdit`: Close the swatch editor when its preset is removed or moved from outside, such as on undo ([#86765](https://github.com/WordPress/gutenberg/pull/86765)).
 
 ### Internal
 
