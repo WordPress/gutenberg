@@ -1092,6 +1092,35 @@ describe( 'PaletteEdit', () => {
 		} );
 	} );
 
+	it( 'closes the swatch editor when its duotone is removed from outside', async () => {
+		const { rerender } = await render(
+			<PaletteEdit
+				{ ...defaultProps }
+				duotones={ duotones }
+				colorPalette={ colors }
+			/>
+		);
+
+		await userEvent.click(
+			screen.getByLabelText( 'Duotone: Blue and red' )
+		);
+		expect(
+			screen.getByRole( 'dialog', { name: 'Edit: Blue and red' } )
+		).toBeVisible();
+
+		await rerender(
+			<PaletteEdit
+				{ ...defaultProps }
+				duotones={ [ duotones[ 0 ] ] }
+				colorPalette={ colors }
+			/>
+		);
+
+		await waitFor( () => {
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
 	it( 'can update gradient palette value', async () => {
 		const onChange = vi.fn();
 
