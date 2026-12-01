@@ -244,6 +244,24 @@ describe( 'MediaEditorPanel', () => {
 		).toHaveTextContent( 'The "Broken" panel could not be shown' );
 	} );
 
+	it( 'keeps a panel that throws a falsy value inside its tab', () => {
+		function Broken(): never {
+			throw null;
+		}
+		render(
+			<Editor>
+				<MediaEditorPanel name="plugin/broken" title="Broken">
+					<Broken />
+				</MediaEditorPanel>
+			</Editor>
+		);
+
+		expect( console ).toHaveErrored();
+		expect(
+			screen.getByRole( 'region', { name: 'Broken' } )
+		).toHaveTextContent( 'The "Broken" panel could not be shown' );
+	} );
+
 	it( 'names the plugin scope when rendered outside the editor', () => {
 		expect( () =>
 			render(

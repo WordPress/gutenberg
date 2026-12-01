@@ -11,6 +11,11 @@ interface Props {
 }
 
 interface State {
+	/**
+	 * Whether the panel threw. Kept apart from `error` because a panel can
+	 * throw a falsy value, such as `null`.
+	 */
+	hasError: boolean;
 	error: unknown;
 }
 
@@ -42,10 +47,10 @@ export default class MediaEditorPanelErrorBoundary extends Component<
 	Props,
 	State
 > {
-	state: State = { error: null };
+	state: State = { hasError: false, error: null };
 
 	static getDerivedStateFromError( error: unknown ): State {
-		return { error };
+		return { hasError: true, error };
 	}
 
 	componentDidCatch( error: unknown ) {
@@ -60,7 +65,7 @@ export default class MediaEditorPanelErrorBoundary extends Component<
 	}
 
 	render() {
-		if ( ! this.state.error ) {
+		if ( ! this.state.hasError ) {
 			return this.props.children;
 		}
 		const { title, cause, description } = getMessage(
