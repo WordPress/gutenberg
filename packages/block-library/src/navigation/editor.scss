@@ -425,15 +425,6 @@ $color-control-label-height: 20px;
  * Mobile menu.
  */
 
-// These needs extra specificity in the editor.
-.wp-block-navigation__responsive-container:not(.is-menu-open) {
-	.components-button.wp-block-navigation__responsive-container-close {
-		@include break-small {
-			display: none;
-		}
-	}
-}
-
 // Emulate the fullscreen editing inside the editor.
 // Most of this can be removed when the iframe lands.
 
@@ -484,14 +475,6 @@ body.editor-styles-wrapper .wp-block-navigation__responsive-container.is-menu-op
 	right: 0;
 	bottom: 0;
 	left: 0;
-}
-
-// The menu and close buttons need higher specificity in the editor.
-.components-button.wp-block-navigation__responsive-container-open.wp-block-navigation__responsive-container-open,
-.components-button.wp-block-navigation__responsive-container-close.wp-block-navigation__responsive-container-close {
-	padding: 0;
-	height: auto;
-	color: inherit;
 }
 
 .components-heading.wp-block-navigation-off-canvas-editor__title {
@@ -614,12 +597,6 @@ body.editor-styles-wrapper .wp-block-navigation__responsive-container.is-menu-op
 	border: 1px solid;
 	margin-bottom: $grid-unit-20;
 	width: 100%;
-}
-
-// Buttons inside a disabled component get semitransparent when there's a clickthrough overlay.
-// Since this navigation button is content rather than UI, however, override that.
-.wp-block-navigation__responsive-container-open.components-button {
-	opacity: 1;
 }
 
 .wp-block-navigation__menu-inspector-controls__empty-message {
