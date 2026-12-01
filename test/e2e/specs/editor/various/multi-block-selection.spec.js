@@ -1149,7 +1149,7 @@ test.describe( 'Multi-block selection (@firefox, @webkit)', () => {
 		}
 
 		const box = await editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.getByRole( 'document', { name: 'Block: Paragraph', exact: true } )
 			.first()
 			.boundingBox();
 		// Click past the text so the caret lands at the end.
