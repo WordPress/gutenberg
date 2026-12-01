@@ -15,4 +15,5 @@ export const WithCounts = stories.WithCounts;
 export const SwitchingFlyouts = stories.SwitchingFlyouts;
 export const TwoLevelNestedFlyout = stories.TwoLevelNestedFlyout;
 export const ControlledRoot = stories.ControlledRoot;
+export const CustomPositioning = stories.CustomPositioning;
 export const TallFlyoutContent = stories.TallFlyoutContent;

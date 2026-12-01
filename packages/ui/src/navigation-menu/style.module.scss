@@ -237,8 +237,16 @@
 			justify-content: center;
 		}
 
+		/*
+		 * Base UI positions this box, so it must take the flyout's size.
+		 * Without it the box is 0x0: centered or end-aligned flyouts and their
+		 * arrows land in the wrong place, and collision handling cannot see
+		 * how wide the flyout is.
+		 */
 		.positioner {
 			z-index: var(--_wp-ui-navigation-menu-z-index, initial);
+			width: var(--positioner-width);
+			height: var(--positioner-height);
 		}
 
 		.surface {
@@ -373,6 +381,14 @@
 		.arrow {
 			display: flex;
 			margin: calc(-1 * var(--wpds-border-width-xs));
+
+			/*
+			 * When the popup shifts to stay in view and the arrow can no
+			 * longer point at the trigger, it is pinned near a corner instead.
+			 */
+			&[data-uncentered] {
+				display: none;
+			}
 
 			&[data-side="top"] {
 				bottom: -8px;

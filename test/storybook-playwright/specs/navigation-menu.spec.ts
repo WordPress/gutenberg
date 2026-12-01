@@ -177,6 +177,50 @@ test.describe( 'NavigationMenu', () => {
 		expect( colors.suffix ).not.toBe( colors.label );
 	} );
 
+	test( 'positions flyouts by their full size', async ( { page } ) => {
+		await gotoStoryId(
+			page,
+			'design-system-components-navigationmenu--custom-positioning'
+		);
+
+		// Leave room above the trigger, so the flyout opens on its requested
+		// side. That is where the popup is positioned absolutely, and a
+		// positioner without the popup's size collapses to 0x0.
+		await page
+			.getByRole( 'navigation', { name: 'Editor' } )
+			.evaluate( ( nav ) => ( nav.style.marginBlockStart = '240px' ) );
+
+		const trigger = page.getByRole( 'button', { name: 'Appearance' } );
+		await trigger.click();
+
+		const arrow = page.locator( '[aria-hidden="true"][data-side="top"]' );
+		await expect( arrow ).toBeVisible();
+
+		// Base UI positions the positioner, so it must take the popup's size.
+		// A 0x0 positioner misplaces centered flyouts and their arrows.
+		const boxes = await arrow.evaluate( ( element ) => {
+			const popup = element.parentElement!;
+			const positioner = popup.parentElement!.parentElement!;
+			const popupRect = popup.getBoundingClientRect();
+			const positionerRect = positioner.getBoundingClientRect();
+
+			return {
+				popup: [ popupRect.width, popupRect.height ],
+				positioner: [ positionerRect.width, positionerRect.height ],
+			};
+		} );
+		expect( boxes.positioner ).toEqual( boxes.popup );
+
+		const triggerBox = await trigger.boundingBox();
+		const arrowBox = await arrow.locator( 'svg' ).boundingBox();
+		expect(
+			arrowBox!.x +
+				arrowBox!.width / 2 -
+				triggerBox!.x -
+				triggerBox!.width / 2
+		).toBeCloseTo( 0, 0 );
+	} );
+
 	test( 'keeps the flyout open while moving from its trigger to its popup', async ( {
 		page,
 	} ) => {
