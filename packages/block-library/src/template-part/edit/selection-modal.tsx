@@ -29,8 +29,6 @@ function getExistingTemplatePartsHeading( area?: string ) {
 			return __( 'Existing headers' );
 		case 'footer':
 			return __( 'Existing footers' );
-		case 'navigation-overlay':
-			return __( 'Existing navigation overlays' );
 		default:
 			return __( 'Existing template parts' );
 	}
