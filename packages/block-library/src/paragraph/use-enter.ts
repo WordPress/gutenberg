@@ -41,7 +41,7 @@ export function useOnEnter( props: UseOnEnterProps ) {
 			const { content, clientId } = propsRef.current;
 
 			// The paragraph should be empty.
-			if ( content?.length ) {
+			if ( content!.length ) {
 				return;
 			}
 
