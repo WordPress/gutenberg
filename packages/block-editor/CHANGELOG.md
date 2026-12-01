@@ -17,7 +17,7 @@
 
 ### Bug Fixes
 
--   Rich text: Insert a line break on Shift+Enter in Safari on macOS, instead of splitting the block.
+-   Rich text: Insert a line break on Shift+Enter in Safari on macOS, instead of splitting the block ([#87722](https://github.com/WordPress/gutenberg/pull/87722)).
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
 -   List View: Use the theme's brand colors for selected labels, anchor badges and action focus rings. When design tokens are loaded, setting `--wp-admin-theme-color` alone no longer changes the selected row's fill ([#87177](https://github.com/WordPress/gutenberg/pull/87177)).
 -   Block tools: Ignore keyboard shortcuts and Escape to exit pattern editing during IME composition ([#87355](https://github.com/WordPress/gutenberg/pull/87355)).
