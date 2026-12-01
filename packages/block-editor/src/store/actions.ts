@@ -1107,7 +1107,7 @@ export const __unstableDeleteSelection =
 		const innerBlocks = targetIsAncestor
 			? getInnerBlocksAfterNestedSelection(
 					blockA.innerBlocks,
-					selectionB.clientId
+					selectionB.clientId!
 				)
 			: blockB.innerBlocks;
 
