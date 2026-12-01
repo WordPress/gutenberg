@@ -114,12 +114,6 @@ $block-inserter-tabs-height: 44px;
 	position: relative;
 	overflow: visible;
 
-	&.show-panel {
-		@include break-medium() {
-			width: $secondary-sidebar-width + $sidebar-width;
-		}
-	}
-
 	// Keeps the close button but hides the tab list when Blocks is the only tab.
 	&.has-single-tab {
 		.block-editor-tabbed-sidebar__tablist {
@@ -247,59 +241,6 @@ $block-inserter-tabs-height: 44px;
 
 .block-editor-inserter__insertable-blocks-at-selection:not(:empty) + .block-editor-inserter__all-blocks:not(:empty) {
 	border-top: $border-width solid $gray-200;
-}
-
-.block-editor-inserter__block-patterns-tabs-container {
-	flex-grow: 1;
-	padding: 0 $grid-unit-20 $grid-unit-20;
-	display: flex;
-	flex-direction: column;
-	justify-content: space-between;
-}
-
-.block-editor-inserter__category-tablist {
-	margin-bottom: $grid-unit-10;
-}
-
-.block-editor-inserter__category-panel {
-	outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
-	display: flex;
-	flex-direction: column;
-	padding: 0 $grid-unit-20;
-
-	@include break-medium {
-		border-left: $border-width solid $gray-200;
-		padding: 0;
-		left: $secondary-sidebar-width;
-		width: $sidebar-width;
-		position: absolute;
-		top: -$border-width;
-		height: calc(100% + #{$border-width});
-		background: $gray-100;
-		border-top: $border-width solid $gray-200;
-
-		.block-editor-block-patterns-list {
-			padding: 0 $grid-unit-30 $grid-unit-20;
-		}
-	}
-}
-
-.block-editor-inserter__patterns-category-panel-header {
-	padding: $grid-unit-10 0;
-	@include break-medium {
-		padding: $grid-unit-10 $grid-unit-30;
-	}
-}
-
-.block-editor-inserter__patterns-category-no-results {
-	margin-top: $grid-unit-30;
-}
-
-.block-editor-inserter__patterns-filter-help {
-	padding: $grid-unit-20;
-	border-top: $border-width solid $gray-300;
-	color: $gray-700;
-	min-width: 280px;
 }
 
 .block-editor-block-patterns-list {
@@ -433,10 +374,6 @@ $block-inserter-tabs-height: 44px;
 	}
 }
 
-.components-heading.block-editor-inserter__patterns-category-panel-title {
-	font-weight: var(--wpds-typography-font-weight-emphasis);
-}
-
 .block-editor-inserter__patterns-explore-button {
 	&.components-button {
 		padding: $grid-unit-20;
@@ -469,6 +406,15 @@ $media-grid-loading-min-height: 500px;
 	// sidebar edge rather than inset from it.
 	.dataviews-wrapper {
 		background-color: transparent;
+	}
+
+	// Previews keep their own height in both tabs. Boxing them into one
+	// shape, as the grid does by default, would crop or shrink what they
+	// show and leave empty bands around it. The grid only takes preset
+	// ratios and sets its own on the element, so this overrides the
+	// property itself.
+	.dataviews-view-grid .dataviews-view-grid__media {
+		aspect-ratio: auto;
 	}
 
 	.block-editor-inserter__media-grid__search {
@@ -526,14 +472,14 @@ $media-grid-loading-min-height: 500px;
 	.block-editor-inserter__media-grid__preview {
 		position: relative;
 		width: 100%;
-		height: 100%;
 
+		// As tall as the media itself. The `width` and `height` attributes,
+		// where the source gives them, hold that room while it loads.
 		img,
 		video {
 			display: block;
 			width: 100%;
-			height: 100%;
-			object-fit: contain;
+			height: auto;
 		}
 	}
 
@@ -541,8 +487,7 @@ $media-grid-loading-min-height: 500px;
 	.block-editor-inserter__media-grid__file-preview {
 		box-sizing: border-box;
 		width: 100%;
-		height: 100%;
-		padding: 0 $grid-unit-20;
+		padding: $grid-unit-30 $grid-unit-20;
 		color: $gray-700;
 		text-align: center;
 		container-type: inline-size;
@@ -583,19 +528,18 @@ $media-grid-loading-min-height: 500px;
 	}
 }
 
-// The "Detach" action's confirmation, rendered inside the DataViews action
-// modal.
 // The Patterns tab shares the panel styles of the Media tab above, so the two
 // tabs browse alike. What follows is only what differs for patterns.
 .block-editor-inserter__patterns-panel {
-	// Pattern previews keep their own height: boxing them into one shape, as
-	// the grid does for media, would crop or shrink what they show.
-	.dataviews-view-grid .dataviews-view-grid__media {
-		aspect-ratio: auto;
-	}
-
 	.block-editor-inserter__patterns-grid__preview {
 		width: 100%;
+	}
+
+	// The synced icon keeps its size beside a long name, and takes the
+	// colour synced patterns have across the editor.
+	.block-editor-inserter__patterns-grid__synced-icon {
+		flex-shrink: 0;
+		color: var(--wp-block-synced-color);
 	}
 
 	// Holds the place of a preview until it renders.
@@ -610,20 +554,13 @@ $media-grid-loading-min-height: 500px;
 	}
 }
 
+// The "Detach" action's confirmation, rendered inside the DataViews action
+// modal.
 .block-editor-inserter__media-panel-detach-actions {
 	display: flex;
 	justify-content: flex-end;
 	gap: $grid-unit-10;
 	margin-top: $grid-unit-20;
-}
-
-.block-editor-inserter__mobile-tab-navigation {
-	padding: $grid-unit-20;
-	height: 100%;
-
-	> * {
-		height: 100%;
-	}
 }
 
 
@@ -656,15 +593,6 @@ $media-grid-loading-min-height: 500px;
 
 .block-editor-inserter__menu.is-zoom-out {
 	display: flex;
-	&.show-panel::after {
-		// Makes space for the inserter flyout panel
-		@include break-medium {
-			content: "";
-			display: block;
-			width: 300px;
-			height: 100%;
-		}
-	}
 }
 
 .show-icon-labels {
@@ -676,22 +604,5 @@ $media-grid-loading-min-height: 500px;
 				flex-direction: column;
 			}
 		}
-	}
-
-	.block-editor-inserter__category-panel .block-editor-patterns__grid-pagination {
-		flex-direction: column;
-		.block-editor-patterns__grid-pagination-previous,
-		.block-editor-patterns__grid-pagination-next {
-			flex-direction: column;
-		}
-	}
-}
-
-.block-editor-tabbed-sidebar__tabpanel .block-editor-inserter__help-text {
-	display: none;
-	padding: 0 $grid-unit-30 $grid-unit-20;
-
-	@include break-mobile {
-		display: block;
 	}
 }

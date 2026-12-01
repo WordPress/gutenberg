@@ -258,7 +258,6 @@ function InserterMenu(
 						}
 						showBlockDirectory
 						shouldFocusBlock={ shouldFocusBlock }
-						prioritizePatterns={ selectedTab === 'patterns' }
 					/>
 				) }
 			</>

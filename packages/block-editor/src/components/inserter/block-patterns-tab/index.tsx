@@ -24,7 +24,9 @@ function BlockPatternsTab( {
 }: BlockPatternsTabProps ) {
 	const [ showPatternsExplorer, setShowPatternsExplorer ] = useState( false );
 
-	const categories = usePatternCategories( rootClientId );
+	// The tab lists no categories, so their number isn't announced. They
+	// are only kept for the patterns explorer.
+	const categories = usePatternCategories( rootClientId, 'all', false );
 
 	const isResolvingPatterns = useSelect(
 		( select ) =>

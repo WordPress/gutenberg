@@ -35,6 +35,14 @@ export type MediaItem = {
 	alt?: string;
 	caption?: string;
 	date?: string;
+	/**
+	 * The size of the media in pixels, when the source gives it: at the top
+	 * for external sources such as Openverse, and inside `media_details` for
+	 * the attachment records core sources spread in.
+	 */
+	width?: number | null;
+	height?: number | null;
+	media_details?: { width?: number; height?: number };
 };
 
 /**
