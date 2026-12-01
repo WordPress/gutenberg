@@ -125,11 +125,10 @@ const PlaylistTrackEdit = ( {
 			return;
 		}
 
+		// @ts-expect-error Bug: `getTrackAttributes` falls back to the URL for `id`, which `block.json` types as a number.
 		setAttributes( {
 			blob: undefined,
-			...( getTrackAttributes( media ) as Partial<
-				PlaylistTrackEditProps[ 'attributes' ]
-			> ),
+			...getTrackAttributes( media ),
 		} );
 		setTemporaryURL( undefined );
 	}
