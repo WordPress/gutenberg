@@ -1,11 +1,12 @@
 import type { __experimentalUseBorderProps as useBorderProps } from '@wordpress/block-editor';
+import type { RichTextData } from '@wordpress/rich-text';
 
 export type TableSectionName = 'head' | 'body' | 'foot';
 
 export type TableCellTag = 'td' | 'th';
 
 export type TableCell = {
-	content: string;
+	content: string | RichTextData;
 	tag: TableCellTag;
 	scope?: string;
 	align?: string;
@@ -26,7 +27,7 @@ export type TableState = {
 
 export type TableAttributes = {
 	hasFixedLayout: boolean;
-	caption?: string;
+	caption?: string | RichTextData;
 	head: TableRow[];
 	body: TableRow[];
 	foot: TableRow[];

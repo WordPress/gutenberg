@@ -715,7 +715,7 @@ const Cell = memo( function ( {
 		>
 			<RichText
 				identifier={ `${ name }.${ rowIndex }.cells.${ columnIndex }.content` }
-				value={ content }
+				value={ content as string }
 				onChange={ onChange }
 				onFocus={ () => {
 					setSelectedCell( {

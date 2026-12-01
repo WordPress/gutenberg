@@ -20,10 +20,4 @@ export const settings: BlockModule< TableOfContentsAttributes >[ 'settings' ] =
 		example: {},
 	};
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< TableOfContentsAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );

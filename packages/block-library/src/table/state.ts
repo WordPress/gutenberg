@@ -77,11 +77,11 @@ export function getFirstRow( state: TableState ): TableRow | undefined {
  *
  * @return The attribute value.
  */
-export function getCellAttribute(
+export function getCellAttribute< K extends keyof TableCell >(
 	state: TableState,
 	cellLocation: TableCellLocation,
-	attributeName: keyof TableCell
-): string | undefined {
+	attributeName: K
+) {
 	const { sectionName, rowIndex, columnIndex } = cellLocation;
 	return state[ sectionName ]?.[ rowIndex ]?.cells?.[ columnIndex ]?.[
 		attributeName

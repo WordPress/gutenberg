@@ -94,10 +94,4 @@ export const settings: BlockModule< TableAttributes >[ 'settings' ] = {
 	deprecated,
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< TableAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );
