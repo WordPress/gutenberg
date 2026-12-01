@@ -878,6 +878,53 @@ describe( 'DataViews component', () => {
 			await user.keyboard( '{/Control}' );
 		} );
 
+		it( 'lets ctrl/cmd key and click open a link inside an item instead of selecting it', async () => {
+			let isLinkClickPrevented;
+			render(
+				<DataViewWrapper
+					view={ {
+						...DEFAULT_VIEW,
+						fields: [],
+						titleField: 'title',
+					} }
+					fields={ [
+						{
+							id: 'title',
+							label: 'Title',
+							render: ( { item }: { item: Data } ) => (
+								<a
+									href={ `https://example.com/${ item.id }` }
+									onClick={ ( event ) => {
+										isLinkClickPrevented =
+											event.defaultPrevented;
+										// Stops jsdom from navigating.
+										event.preventDefault();
+									} }
+								>
+									{ item.title }
+								</a>
+							),
+						},
+					] }
+					// A bulk action is required for the dataview to be multi-selectable.
+					actions={ actions }
+				/>
+			);
+			const user = userEvent.setup();
+			await user.keyboard( '{Control>}' );
+			await user.click(
+				screen.getByRole( 'link', { name: data[ 0 ].title } )
+			);
+			await user.keyboard( '{/Control}' );
+
+			expect( isLinkClickPrevented ).toBe( false );
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
+			).not.toBeChecked();
+		} );
+
 		it( 'accepts shift key and click for range selection', async () => {
 			render(
 				<DataViewWrapper
