@@ -757,10 +757,28 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			}
 		};
 
+		const isInDropPreview = ( node: Node ) => {
+			const element =
+				node instanceof view.Element ? node : node.parentElement;
+			return !! element?.closest(
+				'.block-editor-grid-visualizer__drop-preview-container'
+			);
+		};
 		// Text edits don't resize a stretched item, so watch the content too.
-		const mutationObserver = new view.MutationObserver( () =>
-			scheduleCheck( true )
-		);
+		// Skip mutations caused by mounting, updating, or removing the drop preview.
+		const mutationObserver = new view.MutationObserver( ( mutations ) => {
+			const hasContentMutation = mutations.some(
+				( { target, type, addedNodes, removedNodes } ) =>
+					! isInDropPreview( target ) &&
+					( type === 'characterData' ||
+						[ ...addedNodes, ...removedNodes ].some(
+							( node ) => ! isInDropPreview( node )
+						) )
+			);
+			if ( hasContentMutation ) {
+				scheduleCheck( true );
+			}
+		} );
 		mutationObserver.observe( gridElement, {
 			childList: true,
 			characterData: true,
