@@ -37,6 +37,7 @@
 -   `TabPanel`: Show the selection indicator as a solid line in forced colors mode at every pixel density ([#87347](https://github.com/WordPress/gutenberg/pull/87347)).
 -   `Panel`: Keep `PanelHeader` 48px tall, including its bottom border, inside containers that apply the `reset` mixin, such as the editor sidebar ([#87333](https://github.com/WordPress/gutenberg/pull/87333)).
 -   `SandBox`: Restore current content and metadata when a same-origin iframe reloads after being moved ([#86770](https://github.com/WordPress/gutenberg/pull/86770)).
+-   `Tooltip`: Close the tooltip when its anchor scrolls fully out of view inside a scrollable container, instead of showing it outside the container ([#87650](https://github.com/WordPress/gutenberg/pull/87650)).
 -   `ResizableBox`: Keep the handle under the pointer when the box is scaled below a third and an ancestor grows with it, such as an Image in a Group with a small Scale ([#87514](https://github.com/WordPress/gutenberg/pull/87514)).
 -   `ResizableBox`: Keep the handle under the pointer when a rotated ancestor grows with the box and one measurement catches the content mid re-render, such as a centred Image in a rotated Group ([#87511](https://github.com/WordPress/gutenberg/pull/87511)).
 -   `ResizableBox`: Keep the handle under the pointer when a rotated or scaled box is released straight after a quick move ([#87515](https://github.com/WordPress/gutenberg/pull/87515)).
@@ -53,6 +54,7 @@
 -   Update `timezone-mock` development dependency to 1.4.3 ([#87250](https://github.com/WordPress/gutenberg/pull/87250)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
 -   Update `@types/highlight-words-core` dependency to 1.2.3 ([#87249](https://github.com/WordPress/gutenberg/pull/87249)).
+-   Update the `@ariakit/react` dependency to 0.4.44 ([#87650](https://github.com/WordPress/gutenberg/pull/87650)).
 
 ## 45.0.0 (2026-11-18)
 

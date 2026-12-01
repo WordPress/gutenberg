@@ -27,6 +27,7 @@
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
 -   Alias legacy `Item` imports as `WCItem` ([#87488](https://github.com/WordPress/gutenberg/pull/87488)).
+-   Update the `@ariakit/react` dependency to 0.4.44 ([#87650](https://github.com/WordPress/gutenberg/pull/87650)).
 -   Use logical CSS properties instead of physical ones such as `left` and `margin-right` ([#87663](https://github.com/WordPress/gutenberg/pull/87663)).
 -   Use the `--wpds-border-width-xs` design token for 1px borders and divider lines ([#87662](https://github.com/WordPress/gutenberg/pull/87662)).
 
