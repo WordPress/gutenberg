@@ -3,6 +3,7 @@ import {
 	createBlocksFromInnerBlocksTemplate,
 	store as blocksStore,
 } from '@wordpress/blocks';
+import type { BlockTypeIcon, TemplateItem } from '@wordpress/blocks';
 import { useState } from '@wordpress/element';
 import {
 	store as blockEditorStore,
@@ -10,11 +11,16 @@ import {
 	useBlockProps,
 } from '@wordpress/block-editor';
 import { Button, Placeholder } from '@wordpress/components';
+import type { IconType } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useResizeObserver } from '@wordpress/compose';
 import { useScopedBlockVariations } from '../utils';
 import { useBlockPatterns } from './pattern-selection';
 import QueryToolbar from './query-toolbar';
+import type {
+	QueryPlaceholderProps,
+	QueryVariationPickerProps,
+} from '../types';
 
 export default function QueryPlaceholder( {
 	attributes,
@@ -22,7 +28,7 @@ export default function QueryPlaceholder( {
 	name,
 	openPatternSelectionModal,
 	isSelected,
-} ) {
+}: QueryPlaceholderProps ) {
 	const [ isStartingBlank, setIsStartingBlank ] = useState( false );
 	const [ containerWidth, setContainerWidth ] = useState( 0 );
 
@@ -52,7 +58,7 @@ export default function QueryPlaceholder( {
 	);
 	const hasPatterns = !! useBlockPatterns( clientId, attributes ).length;
 	const icon =
-		activeBlockVariation?.icon?.src ||
+		( activeBlockVariation?.icon as { src?: BlockTypeIcon } )?.src ||
 		activeBlockVariation?.icon ||
 		blockType?.icon?.src;
 	const label = activeBlockVariation?.title || blockType?.title;
@@ -81,11 +87,13 @@ export default function QueryPlaceholder( {
 			) }
 			<Placeholder
 				className="block-editor-media-placeholder"
-				icon={ ! isSmallContainer && icon }
-				label={ ! isSmallContainer && label }
+				icon={ ( ! isSmallContainer && icon ) as IconType }
+				label={ ( ! isSmallContainer && label ) as string }
 				instructions={
-					! isSmallContainer &&
-					__( 'Choose a pattern for the query loop or start blank.' )
+					( ! isSmallContainer &&
+						__(
+							'Choose a pattern for the query loop or start blank.'
+						) ) as string
 				}
 				withIllustration={ isSmallContainer }
 			>
@@ -115,22 +123,27 @@ export default function QueryPlaceholder( {
 	);
 }
 
-function QueryVariationPicker( { clientId, attributes, icon, label } ) {
+function QueryVariationPicker( {
+	clientId,
+	attributes,
+	icon,
+	label,
+}: QueryVariationPickerProps ) {
 	const scopeVariations = useScopedBlockVariations( attributes );
 	const { replaceInnerBlocks } = useDispatch( blockEditorStore );
 	const blockProps = useBlockProps();
 	return (
 		<div { ...blockProps }>
 			<__experimentalBlockVariationPicker
-				icon={ icon }
+				icon={ icon as IconType }
 				label={ label }
 				variations={ scopeVariations }
 				onSelect={ ( variation ) => {
-					if ( variation.innerBlocks ) {
+					if ( variation!.innerBlocks ) {
 						replaceInnerBlocks(
 							clientId,
 							createBlocksFromInnerBlocksTemplate(
-								variation.innerBlocks
+								variation!.innerBlocks as TemplateItem[]
 							),
 							false
 						);

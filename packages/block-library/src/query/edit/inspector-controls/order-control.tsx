@@ -1,5 +1,6 @@
 import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
+import type { OrderControlProps } from '../../types';
 
 const defaultOrderByOptions = [
 	{
@@ -27,7 +28,7 @@ function OrderControl( {
 	orderBy,
 	orderByOptions = defaultOrderByOptions,
 	onChange,
-} ) {
+}: OrderControlProps ) {
 	return (
 		<SelectControl
 			label={ __( 'Order by' ) }
@@ -43,7 +44,7 @@ function OrderControl( {
 				if ( ! item || item.value === `${ orderBy }/${ order }` ) {
 					return;
 				}
-				const [ newOrderBy, newOrder ] = item.value.split( '/' );
+				const [ newOrderBy, newOrder ] = item.value!.split( '/' );
 				onChange( { order: newOrder, orderBy: newOrderBy } );
 			} }
 		/>

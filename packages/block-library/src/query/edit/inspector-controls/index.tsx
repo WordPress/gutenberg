@@ -10,6 +10,7 @@ import {
 } from '@wordpress/components';
 import { useRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Type } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { debounce } from '@wordpress/compose';
@@ -34,8 +35,17 @@ import {
 } from '../../utils';
 import { useToolsPanelDropdownMenuProps } from '../../../utils/hooks';
 import { addUnavailableItem } from '../../../utils/add-unavailable-item';
+import type {
+	QueryAttributes,
+	QueryInspectorControlsProps,
+	QueryParameters,
+	QueryTaxQuery,
+	TaxQueryTerms,
+} from '../../types';
 
-export default function QueryInspectorControls( props ) {
+export default function QueryInspectorControls(
+	props: QueryInspectorControlsProps
+) {
 	const {
 		attributes,
 		clientId,
@@ -67,22 +77,24 @@ export default function QueryInspectorControls( props ) {
 	const taxonomies = useTaxonomies( postType );
 	const isPostTypeHierarchical = useIsPostTypeHierarchical( postType );
 	const registry = useRegistry();
-	const onPostTypeChange = async ( newValue ) => {
+	const onPostTypeChange = async ( newValue: string ) => {
 		// A reset can run before the post types load, so wait for the record.
-		const newPostType = await registry
+		const newPostType = ( await registry
 			.resolveSelect( coreStore )
 			.getEntityRecord( 'root', 'postType', newValue )
-			.catch( () => undefined );
+			.catch( () => undefined ) ) as Type | undefined;
 		// The filters can change while waiting, so clean up the latest ones.
 		const { getBlockAttributes } = registry.select( blockEditorStore );
-		const latestTaxQuery = getBlockAttributes( clientId )?.query.taxQuery;
-		const updateQuery = { postType: newValue };
+		const latestTaxQuery = (
+			getBlockAttributes( clientId ) as QueryAttributes | null
+		 )?.query.taxQuery;
+		const updateQuery: Partial< QueryParameters > = { postType: newValue };
 		// We need to dynamically update the `taxQuery` property,
 		// by removing any not supported taxonomy from the query.
 		const supportedTaxonomies = newPostType?.taxonomies;
 		if ( !! supportedTaxonomies && !! latestTaxQuery ) {
 			// Shared utility to build taxQuery based on supported taxonomies.
-			const buildTaxQuery = ( _taxQuery ) => {
+			const buildTaxQuery = ( _taxQuery?: TaxQueryTerms ) => {
 				return Object.entries( _taxQuery || {} ).reduce(
 					( accumulator, [ taxonomy, terms ] ) => {
 						if ( supportedTaxonomies.includes( taxonomy ) ) {
@@ -90,10 +102,10 @@ export default function QueryInspectorControls( props ) {
 						}
 						return accumulator;
 					},
-					{}
+					{} as TaxQueryTerms
 				);
 			};
-			const updatedTaxQuery = {};
+			const updatedTaxQuery: QueryTaxQuery = {};
 			const builtIncludeTaxQuery = buildTaxQuery(
 				latestTaxQuery.include
 			);
@@ -128,8 +140,8 @@ export default function QueryInspectorControls( props ) {
 	};
 	const [ querySearch, setQuerySearch ] = useState( query.search );
 	const debouncedQuerySearch = useMemo( () => {
-		return debounce( ( newQuerySearch ) => {
-			setQuery( { search: newQuerySearch } );
+		return debounce( ( newQuerySearch: unknown ) => {
+			setQuery( { search: newQuerySearch as string } );
 		}, 250 );
 	}, [ setQuery ] );
 
@@ -194,7 +206,9 @@ export default function QueryInspectorControls( props ) {
 			return (
 				themeSupports.formats &&
 				themeSupports.formats.length > 0 &&
-				themeSupports.formats.some( ( type ) => type !== 'standard' )
+				themeSupports.formats.some(
+					( type: string ) => type !== 'standard'
+				)
 			);
 		},
 		[ allowedControls, postType ]
@@ -312,7 +326,7 @@ export default function QueryInspectorControls( props ) {
 									label={ postTypeControlLabel }
 									onValueChange={ ( item ) => {
 										if ( item && item.value !== postType ) {
-											onPostTypeChange( item.value );
+											onPostTypeChange( item.value! );
 										}
 									} }
 									description={ postTypeControlHelp }
@@ -322,7 +336,11 @@ export default function QueryInspectorControls( props ) {
 									isBlock
 									value={ postType }
 									label={ postTypeControlLabel }
-									onChange={ onPostTypeChange }
+									onChange={
+										onPostTypeChange as (
+											value?: string | number
+										) => void
+									}
 									help={ postTypeControlHelp }
 								>
 									{ postTypesSelectOptions?.map(
@@ -388,7 +406,7 @@ export default function QueryInspectorControls( props ) {
 				>
 					<ToolsPanelItem
 						label={ __( 'Items per page' ) }
-						hasValue={ () => perPage > 0 }
+						hasValue={ () => perPage! > 0 }
 					>
 						<PerPageControl
 							perPage={ perPage }
@@ -401,7 +419,7 @@ export default function QueryInspectorControls( props ) {
 							'Offset',
 							'Number of posts to skip in a query'
 						) }
-						hasValue={ () => offset > 0 }
+						hasValue={ () => ( offset as number ) > 0 }
 						onDeselect={ () => setQuery( { offset: 0 } ) }
 					>
 						<OffsetControl
@@ -411,7 +429,7 @@ export default function QueryInspectorControls( props ) {
 					</ToolsPanelItem>
 					<ToolsPanelItem
 						label={ __( 'Max pages to show' ) }
-						hasValue={ () => pages > 0 }
+						hasValue={ () => ( pages as number ) > 0 }
 						onDeselect={ () => setQuery( { pages: 0 } ) }
 					>
 						<PagesControl pages={ pages } onChange={ setQuery } />
@@ -442,7 +460,11 @@ export default function QueryInspectorControls( props ) {
 								Object.values( taxQuery || {} ).some(
 									( value ) =>
 										Object.values( value || {} ).some(
-											( termIds ) => !! termIds?.length
+											( termIds ) =>
+												!! (
+													termIds as
+														number[] | undefined
+												 )?.length
 										)
 								)
 							}
@@ -480,7 +502,7 @@ export default function QueryInspectorControls( props ) {
 								help={ __(
 									'Filter the query by keywords that appear in the content, title, or excerpt.'
 								) }
-								value={ querySearch }
+								value={ querySearch! }
 								onChange={ ( newQuerySearch ) => {
 									debouncedQuerySearch( newQuerySearch );
 									setQuerySearch( newQuerySearch );
@@ -531,7 +553,7 @@ export default function QueryInspectorControls( props ) {
 									__(
 										'Exclude the current %s from the query.'
 									),
-									postTypeSingularName
+									postTypeSingularName!
 								) }
 								checked={ !! excludeCurrent }
 								onChange={ ( value ) => {

@@ -3,6 +3,11 @@ import { FormTokenField } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { getEntitiesInfo } from '../../utils';
+import type {
+	AuthorControlProps,
+	AuthorTokenValue,
+	TokenValue,
+} from '../../types';
 
 const AUTHORS_QUERY = {
 	who: 'authors',
@@ -11,7 +16,7 @@ const AUTHORS_QUERY = {
 	context: 'view',
 };
 
-function AuthorControl( { value, onChange } ) {
+function AuthorControl( { value, onChange }: AuthorControlProps ) {
 	const authorsList = useSelect( ( select ) => {
 		const { getUsers } = select( coreStore );
 		return getUsers( AUTHORS_QUERY );
@@ -40,16 +45,22 @@ function AuthorControl( { value, onChange } ) {
 			}
 			return accumulator;
 		},
-		[]
+		[] as TokenValue[]
 	);
 
-	const getIdByValue = ( entitiesMappedByName, authorValue ) => {
-		const id = authorValue?.id || entitiesMappedByName[ authorValue ]?.id;
+	const getIdByValue = (
+		entitiesMappedByName: typeof authorsInfo.mapByName,
+		authorValue: string | AuthorTokenValue
+	) => {
+		const id =
+			( authorValue as { id?: string | number } )?.id ||
+			entitiesMappedByName[ authorValue as string ]?.id;
 		if ( id ) {
 			return id;
 		}
+		return undefined;
 	};
-	const onAuthorChange = ( newValue ) => {
+	const onAuthorChange = ( newValue: ( string | AuthorTokenValue )[] ) => {
 		const ids = Array.from(
 			newValue.reduce( ( accumulator, author ) => {
 				// Verify that new values point to existing entities.
@@ -58,7 +69,7 @@ function AuthorControl( { value, onChange } ) {
 					accumulator.add( id );
 				}
 				return accumulator;
-			}, new Set() )
+			}, new Set< string | number >() )
 		);
 		onChange( { author: ids.join( ',' ) } );
 	};

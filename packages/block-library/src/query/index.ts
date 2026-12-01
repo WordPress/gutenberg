@@ -5,11 +5,13 @@ import edit from './edit';
 import save from './save';
 import variations from './variations';
 import deprecated from './deprecated';
+import type { BlockModule } from '../utils/types';
+import type { QueryAttributes } from './types';
 
 const { name } = metadata;
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< QueryAttributes >[ 'settings' ] = {
 	icon,
 	edit,
 	example: {
@@ -68,4 +70,10 @@ export const settings = {
 	deprecated,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< QueryAttributes >[ 'metadata' ],
+		settings,
+	} );

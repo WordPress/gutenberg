@@ -1,4 +1,9 @@
 import { createBlock } from '@wordpress/blocks';
+import type {
+	Block,
+	BlockDeprecation,
+	BlockSaveProps,
+} from '@wordpress/blocks';
 import {
 	InnerBlocks,
 	useInnerBlocksProps,
@@ -6,19 +11,27 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { unlock } from '../lock-unlock';
+import type { DeprecatedQueryV1Attributes, QueryAttributes } from './types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
-const migrateToTaxQuery = ( attributes ) => {
+const migrateToTaxQuery = ( attributes: DeprecatedQueryV1Attributes ) => {
 	const { query } = attributes;
 	const { categoryIds, tagIds, taxQuery, ...newQuery } = query;
 	// First `taxQuery` migration that moves `categoryIds` and `tagIds`
 	// into `taxQuery` (v2 deprecation).
-	if ( !! categoryIds?.length || !! tagIds?.length ) {
+	if (
+		!! ( categoryIds as number[] | undefined )?.length ||
+		!! ( tagIds as number[] | undefined )?.length
+	) {
 		newQuery.taxQuery = {
 			include: {
-				category: !! categoryIds?.length ? categoryIds : undefined,
-				post_tag: !! tagIds?.length ? tagIds : undefined,
+				category: !! ( categoryIds as number[] | undefined )?.length
+					? categoryIds
+					: undefined,
+				post_tag: !! ( tagIds as number[] | undefined )?.length
+					? tagIds
+					: undefined,
 			},
 		};
 	}
@@ -34,7 +47,10 @@ const migrateToTaxQuery = ( attributes ) => {
 	};
 };
 
-const migrateColors = ( attributes, innerBlocks ) => {
+const migrateColors = (
+	attributes: DeprecatedQueryV1Attributes,
+	innerBlocks: Block[]
+): [ DeprecatedQueryV1Attributes, Block[] ] => {
 	// Remove color style attributes from the Query block.
 	const { style, backgroundColor, gradient, textColor, ...newAttributes } =
 		attributes;
@@ -77,7 +93,10 @@ const migrateColors = ( attributes, innerBlocks ) => {
 
 		const newStyles = hasStyles
 			? cleanEmptyObject( {
-					...groupBlock.attributes.style,
+					...( groupBlock.attributes.style as Record<
+						string,
+						unknown
+					> ),
 					color: style?.color,
 					elements: style?.elements?.link
 						? { link: style?.elements?.link }
@@ -123,10 +142,12 @@ const migrateColors = ( attributes, innerBlocks ) => {
 	return [ newAttributes, [ newGroupBlock ] ];
 };
 
-const hasSingleInnerGroupBlock = ( innerBlocks = [] ) =>
+const hasSingleInnerGroupBlock = ( innerBlocks: Block[] = [] ) =>
 	innerBlocks.length === 1 && innerBlocks[ 0 ].name === 'core/group';
 
-const migrateToConstrainedLayout = ( attributes ) => {
+const migrateToConstrainedLayout = (
+	attributes: DeprecatedQueryV1Attributes
+): DeprecatedQueryV1Attributes => {
 	const { layout = null } = attributes;
 	if ( ! layout ) {
 		return attributes;
@@ -147,8 +168,8 @@ const migrateToConstrainedLayout = ( attributes ) => {
 	return attributes;
 };
 
-const findPostTemplateBlock = ( innerBlocks = [] ) => {
-	let foundBlock = null;
+const findPostTemplateBlock = ( innerBlocks: Block[] = [] ): Block | null => {
+	let foundBlock: Block | null = null;
 	for ( const block of innerBlocks ) {
 		if ( block.name === 'core/post-template' ) {
 			foundBlock = block;
@@ -160,7 +181,10 @@ const findPostTemplateBlock = ( innerBlocks = [] ) => {
 	return foundBlock;
 };
 
-const replacePostTemplateBlock = ( innerBlocks = [], replacementBlock ) => {
+const replacePostTemplateBlock = (
+	innerBlocks: Block[] = [],
+	replacementBlock: Block
+): Block[] => {
 	innerBlocks.forEach( ( block, index ) => {
 		if ( block.name === 'core/post-template' ) {
 			innerBlocks.splice( index, 1, replacementBlock );
@@ -174,7 +198,10 @@ const replacePostTemplateBlock = ( innerBlocks = [], replacementBlock ) => {
 	return innerBlocks;
 };
 
-const migrateDisplayLayout = ( attributes, innerBlocks ) => {
+const migrateDisplayLayout = (
+	attributes: DeprecatedQueryV1Attributes,
+	innerBlocks: Block[]
+): [ DeprecatedQueryV1Attributes, Block[] ] => {
 	const { displayLayout = null, ...newAttributes } = attributes;
 	if ( ! displayLayout ) {
 		return [ attributes, innerBlocks ];
@@ -201,7 +228,7 @@ const migrateDisplayLayout = ( attributes, innerBlocks ) => {
 		postTemplateBlock.innerBlocks
 	);
 	return [
-		newAttributes,
+		newAttributes as DeprecatedQueryV1Attributes,
 		replacePostTemplateBlock( innerBlocks, newPostTemplateBlock ),
 	];
 };
@@ -240,7 +267,7 @@ const v1 = {
 	supports: {
 		html: false,
 	},
-	migrate( attributes, innerBlocks ) {
+	migrate( attributes: DeprecatedQueryV1Attributes, innerBlocks: Block[] ) {
 		const withTaxQuery = migrateToTaxQuery( attributes );
 		const { layout, ...restWithTaxQuery } = withTaxQuery;
 		const newAttributes = {
@@ -298,9 +325,10 @@ const v2 = {
 		},
 		layout: true,
 	},
-	isEligible: ( { query: { categoryIds, tagIds } = {} } ) =>
-		categoryIds || tagIds,
-	migrate( attributes, innerBlocks ) {
+	isEligible: ( {
+		query: { categoryIds, tagIds } = {},
+	}: DeprecatedQueryV1Attributes ) => !! ( categoryIds || tagIds ),
+	migrate( attributes: DeprecatedQueryV1Attributes, innerBlocks: Block[] ) {
 		const withTaxQuery = migrateToTaxQuery( attributes );
 		const [ withColorAttributes, withColorInnerBlocks ] = migrateColors(
 			withTaxQuery,
@@ -313,7 +341,9 @@ const v2 = {
 			withColorInnerBlocks
 		);
 	},
-	save( { attributes: { tagName: Tag = 'div' } } ) {
+	save( {
+		attributes: { tagName: Tag = 'div' },
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
 		return <Tag { ...innerBlocksProps } />;
@@ -371,9 +401,9 @@ const v3 = {
 		},
 		layout: true,
 	},
-	isEligible( attributes ) {
+	isEligible( attributes: DeprecatedQueryV1Attributes ) {
 		const { style, backgroundColor, gradient, textColor } = attributes;
-		return (
+		return !! (
 			backgroundColor ||
 			gradient ||
 			textColor ||
@@ -381,7 +411,7 @@ const v3 = {
 			style?.elements?.link
 		);
 	},
-	migrate( attributes, innerBlocks ) {
+	migrate( attributes: DeprecatedQueryV1Attributes, innerBlocks: Block[] ) {
 		const [ withColorAttributes, withColorInnerBlocks ] = migrateColors(
 			attributes,
 			innerBlocks
@@ -393,7 +423,9 @@ const v3 = {
 			withColorInnerBlocks
 		);
 	},
-	save( { attributes: { tagName: Tag = 'div' } } ) {
+	save( {
+		attributes: { tagName: Tag = 'div' },
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
 		return <Tag { ...innerBlocksProps } />;
@@ -450,15 +482,19 @@ const v4 = {
 		},
 		layout: true,
 	},
-	save( { attributes: { tagName: Tag = 'div' } } ) {
+	save( {
+		attributes: { tagName: Tag = 'div' },
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
 		return <Tag { ...innerBlocksProps } />;
 	},
-	isEligible: ( { layout } ) =>
-		layout?.inherit ||
-		( layout?.contentSize && layout?.type !== 'constrained' ),
-	migrate( attributes, innerBlocks ) {
+	isEligible: ( { layout }: DeprecatedQueryV1Attributes ) =>
+		!! (
+			layout?.inherit ||
+			( layout?.contentSize && layout?.type !== 'constrained' )
+		),
+	migrate( attributes: DeprecatedQueryV1Attributes, innerBlocks: Block[] ) {
 		const withConstrainedLayoutAttributes =
 			migrateToConstrainedLayout( attributes );
 		return migrateDisplayLayout(
@@ -511,12 +547,14 @@ const v5 = {
 		html: false,
 		layout: true,
 	},
-	save( { attributes: { tagName: Tag = 'div' } } ) {
+	save( {
+		attributes: { tagName: Tag = 'div' },
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
 		return <Tag { ...innerBlocksProps } />;
 	},
-	isEligible: ( { displayLayout } ) => {
+	isEligible: ( { displayLayout }: DeprecatedQueryV1Attributes ) => {
 		return !! displayLayout;
 	},
 	migrate: migrateDisplayLayout,
@@ -565,22 +603,31 @@ const v6 = {
 		interactivity: true,
 		contentRole: true,
 	},
-	save( { attributes: { tagName: Tag = 'div' } } ) {
+	save( {
+		attributes: { tagName: Tag = 'div' },
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
 		return <Tag { ...innerBlocksProps } />;
 	},
-	isEligible: ( { query: { taxQuery } = {} } ) =>
+	isEligible: ( { query: { taxQuery } = {} }: DeprecatedQueryV1Attributes ) =>
 		!! taxQuery &&
-		Object.keys( taxQuery ).some(
+		Object.keys( taxQuery as Record< string, unknown > ).some(
 			( key ) => ! [ 'include', 'exclude' ].includes( key )
 		),
-	migrate( attributes, innerBlocks ) {
+	migrate( attributes: DeprecatedQueryV1Attributes, innerBlocks: Block[] ) {
 		const withTaxQuery = migrateToTaxQuery( attributes );
 		return migrateDisplayLayout( withTaxQuery, innerBlocks );
 	},
 };
 
-const deprecated = [ v6, v5, v4, v3, v2, v1 ];
+const deprecated = [
+	v6,
+	v5,
+	v4,
+	v3,
+	v2,
+	v1,
+] as unknown as BlockDeprecation< QueryAttributes >[];
 
 export default deprecated;
