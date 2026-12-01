@@ -15,6 +15,11 @@ import {
 } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as noticesStore } from '@wordpress/notices';
+import {
+	RichTextData,
+	registerFormatType,
+	unregisterFormatType,
+} from '@wordpress/rich-text';
 import { store as preferencesStore } from '@wordpress/preferences';
 import {
 	createBlock,
@@ -23,10 +28,13 @@ import {
 	getBlockTypes,
 	setDefaultBlockName,
 } from '@wordpress/blocks';
+import { noteFormat } from '../../collab-sidebar/format';
+import { NOTE_FORMAT_NAME } from '../../collab-sidebar/constants';
 import SuggestionStoreInterceptor, {
 	diffAttributes,
 	shallowAttributeEquals,
 	adoptSystemMetadata,
+	adoptNoteMarkers,
 	stripSystemMetadata,
 	isAcceptedSuggestionChange,
 	isAppliedRemoval,
@@ -182,6 +190,80 @@ describe( 'adoptSystemMetadata', () => {
 		// `bindings` is a user-managed key — should be left alone for the
 		// regular diff to handle.
 		expect( adoptSystemMetadata( previous, current ) ).toBe( previous );
+	} );
+} );
+
+describe( 'adoptNoteMarkers', () => {
+	beforeAll( () => {
+		registerFormatType( NOTE_FORMAT_NAME, noteFormat );
+	} );
+
+	afterAll( () => {
+		unregisterFormatType( NOTE_FORMAT_NAME );
+	} );
+
+	const rich = ( html: string ) => RichTextData.fromHTMLString( html );
+
+	it( 'adopts a note marker wrapped around existing text', () => {
+		const previous = { content: rich( 'Keep going.' ) };
+		const current = {
+			content: rich(
+				'Keep <mark data-id="new" class="wp-note">going</mark>.'
+			),
+		};
+		expect( adoptNoteMarkers( previous, current ) ).toEqual( current );
+	} );
+
+	it( 'adopts a marker whose id changed', () => {
+		const previous = {
+			content: rich(
+				'Keep <mark data-id="new" class="wp-note">going</mark>.'
+			),
+		};
+		const current = {
+			content: rich(
+				'Keep <mark data-id="12" class="wp-note">going</mark>.'
+			),
+		};
+		expect( adoptNoteMarkers( previous, current ) ).toEqual( current );
+	} );
+
+	it( 'adopts a removed marker', () => {
+		const previous = {
+			content: rich(
+				'Keep <mark data-id="12" class="wp-note">going</mark>.'
+			),
+		};
+		const current = { content: rich( 'Keep going.' ) };
+		expect( adoptNoteMarkers( previous, current ) ).toEqual( current );
+	} );
+
+	it( 'leaves a text edit next to a marker for the diff', () => {
+		const previous = { content: rich( 'Keep going.' ) };
+		const current = {
+			content: rich(
+				'Keep <mark data-id="12" class="wp-note">going</mark> on.'
+			),
+		};
+		expect( adoptNoteMarkers( previous, current ) ).toBe( previous );
+	} );
+
+	it( 'leaves a highlight format for the diff', () => {
+		const previous = { content: rich( 'Keep going.' ) };
+		const current = {
+			content: rich(
+				'Keep <mark class="has-inline-color">going</mark>.'
+			),
+		};
+		expect( adoptNoteMarkers( previous, current ) ).toBe( previous );
+	} );
+
+	it( 'adopts a marker added to a string attribute', () => {
+		const previous = { value: 'Keep going.' };
+		const current = {
+			value: 'Keep <mark data-id="12" class="wp-note">going</mark>.',
+		};
+		expect( adoptNoteMarkers( previous, current ) ).toEqual( current );
 	} );
 } );
 
