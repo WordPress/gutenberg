@@ -1,13 +1,17 @@
-import { useEntityBlockEditor } from '@wordpress/core-data';
+import { useEntityBlockEditor, useEntityId } from '@wordpress/core-data';
 import {
 	useInnerBlocksProps,
 	InnerBlocks,
 	store as blockEditorStore,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import PlaceholderPreview from './placeholder/placeholder-preview';
 import { DEFAULT_BLOCK, PRIORITIZED_INSERTER_BLOCKS } from '../constants';
+import { unlock } from '../../lock-unlock';
+
+const { ControlledInnerBlocksSourceContext } = unlock( blockEditorPrivateApis );
 
 export default function NavigationInnerBlocks( {
 	clientId,
@@ -49,6 +53,7 @@ export default function NavigationInnerBlocks( {
 		'postType',
 		'wp_navigation'
 	);
+	const menuId = useEntityId( 'postType', 'wp_navigation' );
 
 	// When the block is selected itself or has a top level item selected that
 	// doesn't itself have children, show the standard appender. Else show no
@@ -100,5 +105,11 @@ export default function NavigationInnerBlocks( {
 		}
 	);
 
-	return <div { ...innerBlocksProps } />;
+	return (
+		<ControlledInnerBlocksSourceContext.Provider
+			value={ menuId ? `postType/wp_navigation/${ menuId }` : undefined }
+		>
+			<div { ...innerBlocksProps } />
+		</ControlledInnerBlocksSourceContext.Provider>
+	);
 }

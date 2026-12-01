@@ -22,7 +22,9 @@ import { useCanEditEntity } from '../utils/hooks';
 import { unlock } from '../lock-unlock';
 import type { PostContentAttributes, PostContentBlockContext } from './types';
 
-const { HTMLElementControl } = unlock( blockEditorPrivateApis );
+const { HTMLElementControl, ControlledInnerBlocksSourceContext } = unlock(
+	blockEditorPrivateApis
+);
 
 type TagNameType = 'div' | 'main' | 'section' | 'article';
 
@@ -140,13 +142,21 @@ function EditableContent( {
 	}
 
 	return (
-		<EditableContentLoaded
-			blockProps={ blockProps }
-			blocks={ blocks }
-			onInput={ onInput }
-			onChange={ onChange }
-			tagName={ TagName }
-		/>
+		<ControlledInnerBlocksSourceContext.Provider
+			value={
+				postType && postId
+					? `postType/${ postType }/${ postId }`
+					: undefined
+			}
+		>
+			<EditableContentLoaded
+				blockProps={ blockProps }
+				blocks={ blocks }
+				onInput={ onInput }
+				onChange={ onChange }
+				tagName={ TagName }
+			/>
+		</ControlledInnerBlocksSourceContext.Provider>
 	);
 }
 

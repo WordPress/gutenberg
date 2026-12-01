@@ -7,12 +7,16 @@ import {
 	useSettings,
 	store as blockEditorStore,
 	useBlockEditingMode,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
+import { unlock } from '../../lock-unlock';
+
+const { ControlledInnerBlocksSourceContext } = unlock( blockEditorPrivateApis );
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -154,7 +158,13 @@ function EditableTemplatePartInnerBlocks( {
 				}
 			: {};
 
-	return <TagName { ...innerBlocksProps } { ...customProps } />;
+	return (
+		<ControlledInnerBlocksSourceContext.Provider
+			value={ id ? `postType/wp_template_part/${ id }` : undefined }
+		>
+			<TagName { ...innerBlocksProps } { ...customProps } />
+		</ControlledInnerBlocksSourceContext.Provider>
+	);
 }
 
 export default function TemplatePartInnerBlocks( {
