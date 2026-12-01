@@ -5,25 +5,30 @@ import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { escapeHTML } from '@wordpress/escape-html';
 import { updateAttributes } from './update-attributes';
 import { useEntityBinding } from './use-entity-binding';
+import type {
+	NavigationLinkAttributes,
+	NavigationLinkUpdatedValue,
+	UseHandleLinkChangeOptions,
+} from '../types';
 
 /**
  * Custom hook that returns a callback for handling link selection/change.
  * Manages the transition between entity links and custom links,
  * including proper binding creation and cleanup.
  *
- * @param {Object}   options                 - Configuration options
- * @param {string}   options.clientId        - Block client ID
- * @param {Object}   options.attributes      - Current block attributes
- * @param {Function} options.setAttributes   - Standard setAttribute function
- * @param {boolean}  options.allowTextUpdate - Whether this control can update the link text
- * @return {Function} Callback function to handle link changes
+ * @param options                 - Configuration options
+ * @param options.clientId        - Block client ID
+ * @param options.attributes      - Current block attributes
+ * @param options.setAttributes   - Standard setAttribute function
+ * @param options.allowTextUpdate - Whether this control can update the link text
+ * @return Callback function to handle link changes
  */
 export function useHandleLinkChange( {
 	clientId,
 	attributes,
 	setAttributes,
 	allowTextUpdate = false,
-} ) {
+}: UseHandleLinkChangeOptions ) {
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 	const { hasUrlBinding, createBinding, clearBinding } = useEntityBinding( {
 		clientId,
@@ -31,7 +36,7 @@ export function useHandleLinkChange( {
 	} );
 
 	return useCallback(
-		( updatedLink ) => {
+		( updatedLink?: NavigationLinkUpdatedValue ) => {
 			if ( ! updatedLink ) {
 				return;
 			}
@@ -43,7 +48,7 @@ export function useHandleLinkChange( {
 					? { opensInNewTab: updatedLink.opensInNewTab }
 					: {};
 
-			const attrs = {
+			const attrs: NavigationLinkUpdatedValue = {
 				url: updatedLink.url,
 				kind: updatedLink.kind,
 				type: updatedLink.type,
@@ -59,9 +64,8 @@ export function useHandleLinkChange( {
 				allowTextUpdate &&
 				updatedLink.title !== undefined &&
 				updatedText !== currentText;
-			const textUpdateAttributes = hasTextUpdate
-				? { label: escapeHTML( updatedText ) }
-				: {};
+			const textUpdateAttributes: Partial< NavigationLinkAttributes > =
+				hasTextUpdate ? { label: escapeHTML( updatedText ) } : {};
 
 			if (
 				! attributes.label ||

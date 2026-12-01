@@ -1,4 +1,5 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { dispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -9,10 +10,10 @@ import { useIsInvalidLink } from '../use-is-invalid-link';
 globalThis.wpVitest.mockMatchMedia();
 
 // Mock the updateAttributes function
-let mockUpdateAttributes;
-vi.mock( import( '../update-attributes' ), () => ( {
-	updateAttributes: ( ...args ) => mockUpdateAttributes( ...args ),
-} ) );
+let mockUpdateAttributes: Mock< ( ...args: unknown[] ) => unknown >;
+vi.mock( import( '../update-attributes' ), ( () => ( {
+	updateAttributes: ( ...args: unknown[] ) => mockUpdateAttributes( ...args ),
+} ) ) as never );
 
 // Mock the useToolsPanelDropdownMenuProps hook
 vi.mock( import( '../../../utils/hooks' ), () => ( {
@@ -20,18 +21,18 @@ vi.mock( import( '../../../utils/hooks' ), () => ( {
 } ) );
 
 // Mock the useEntityBinding hook
-vi.mock( import( '../use-entity-binding' ), () => ( {
+vi.mock( import( '../use-entity-binding' ), ( () => ( {
 	useEntityBinding: vi.fn( () => ( {
 		hasUrlBinding: false,
 		isBoundEntityAvailable: false,
 		clearBinding: vi.fn(),
 	} ) ),
-} ) );
+} ) ) as never );
 
 // Mock the useIsInvalidLink hook
-vi.mock( import( '../use-is-invalid-link' ), () => ( {
+vi.mock( import( '../use-is-invalid-link' ), ( () => ( {
 	useIsInvalidLink: vi.fn( () => [ false, false ] ),
-} ) );
+} ) ) as never );
 
 describe( 'Controls', () => {
 	// Initialize the mock function
@@ -61,14 +62,14 @@ describe( 'Controls', () => {
 		mockUpdateAttributes.mockClear();
 
 		// Reset useEntityBinding mock to default
-		useEntityBinding.mockReturnValue( {
+		vi.mocked( useEntityBinding ).mockReturnValue( {
 			hasUrlBinding: false,
 			isBoundEntityAvailable: false,
 			clearBinding: vi.fn(),
-		} );
+		} as never );
 
 		// Reset useIsInvalidLink mock to default
-		useIsInvalidLink.mockReturnValue( [ false, false ] );
+		vi.mocked( useIsInvalidLink ).mockReturnValue( [ false, false ] );
 	} );
 
 	it( 'renders all form controls', () => {
@@ -93,7 +94,7 @@ describe( 'Controls', () => {
 		};
 		render( <Controls { ...propsWithHtml } /> );
 
-		const textInput = screen.getByLabelText( 'Text' );
+		const textInput = screen.getByLabelText< HTMLInputElement >( 'Text' );
 		expect( textInput.value ).toBe( 'Bold Text' );
 	} );
 
@@ -101,7 +102,7 @@ describe( 'Controls', () => {
 		render( <Controls { ...defaultProps } /> );
 
 		// Test text change
-		const textInput = screen.getByLabelText( 'Text' );
+		const textInput = screen.getByLabelText< HTMLInputElement >( 'Text' );
 		fireEvent.change( textInput, { target: { value: 'New Label' } } );
 		expect( defaultProps.setAttributes ).toHaveBeenCalledWith( {
 			label: 'New Label',
@@ -135,11 +136,11 @@ describe( 'Controls', () => {
 
 	describe( 'URL binding help text', () => {
 		it( 'shows invalid link help text when bound entity is not available', () => {
-			useEntityBinding.mockReturnValue( {
+			vi.mocked( useEntityBinding ).mockReturnValue( {
 				hasUrlBinding: true,
 				isBoundEntityAvailable: false,
 				clearBinding: vi.fn(),
-			} );
+			} as never );
 
 			const propsWithCategoryBinding = {
 				...defaultProps,
@@ -160,7 +161,7 @@ describe( 'Controls', () => {
 		} );
 
 		it( 'shows draft help text for draft entities', () => {
-			useIsInvalidLink.mockReturnValue( [ false, true ] ); // isInvalid: false, isDraft: true
+			vi.mocked( useIsInvalidLink ).mockReturnValue( [ false, true ] ); // isInvalid: false, isDraft: true
 
 			const propsWithDraftPage = {
 				...defaultProps,
@@ -181,7 +182,7 @@ describe( 'Controls', () => {
 		} );
 
 		it( 'shows draft help text for different entity types', () => {
-			useIsInvalidLink.mockReturnValue( [ false, true ] );
+			vi.mocked( useIsInvalidLink ).mockReturnValue( [ false, true ] );
 
 			const propsWithDraftPost = {
 				...defaultProps,

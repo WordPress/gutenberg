@@ -12,6 +12,11 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { unlock } from '../../lock-unlock';
+import type {
+	InserterBlockItem,
+	LinkSuggestionItem,
+	UseBlockSuggestionsOptions,
+} from '../types';
 
 const { searchItems, normalizeString } = unlock( blockEditorPrivateApis );
 
@@ -27,10 +32,12 @@ export const BLOCK_SUGGESTION_TYPE = 'block';
  * "block", whose results arrive with that type. Only a block suggestion
  * carries the inserter item it was made from.
  *
- * @param {Object} suggestion A link suggestion.
- * @return {boolean} Whether it is a block suggestion.
+ * @param suggestion A link suggestion.
+ * @return Whether it is a block suggestion.
  */
-export function isBlockSuggestion( suggestion ) {
+export function isBlockSuggestion(
+	suggestion?: LinkSuggestionItem
+): suggestion is LinkSuggestionItem & { blockItemId: string } {
 	return (
 		suggestion?.type === BLOCK_SUGGESTION_TYPE &&
 		typeof suggestion.blockItemId === 'string'
@@ -46,8 +53,8 @@ const EXCLUDED_BLOCK_NAMES = [ 'core/navigation-link' ];
 // Match on what a block is called, not on its description or category, which
 // would list blocks for words that only happen to describe them.
 const SEARCH_FIELDS = [
-	{ get: ( item ) => item.title },
-	{ get: ( item ) => item.keywords },
+	{ get: ( item: InserterBlockItem ) => item.title },
+	{ get: ( item: InserterBlockItem ) => item.keywords },
 ];
 
 /**
@@ -56,19 +63,23 @@ const SEARCH_FIELDS = [
  * A block whose title starts with the search is what was asked for by name,
  * so it goes before the links. Any other matching block goes after them.
  *
- * @param {Array}  suggestions Link suggestions.
- * @param {Array}  blockItems  Inserter items the Navigation allows.
- * @param {string} searchTerm  What the user typed.
- * @return {Array} The suggestions, with any matching blocks added.
+ * @param suggestions Link suggestions.
+ * @param blockItems  Inserter items the Navigation allows.
+ * @param searchTerm  What the user typed.
+ * @return The suggestions, with any matching blocks added.
  */
-export function addBlockSuggestions( suggestions, blockItems, searchTerm ) {
+export function addBlockSuggestions(
+	suggestions: LinkSuggestionItem[],
+	blockItems: InserterBlockItem[],
+	searchTerm?: string
+): LinkSuggestionItem[] {
 	if ( ! searchTerm?.trim() ) {
 		return suggestions;
 	}
 
-	const matches = searchItems( blockItems, searchTerm, {
+	const matches: InserterBlockItem[] = searchItems( blockItems, searchTerm, {
 		fields: SEARCH_FIELDS,
-		filter: ( item ) =>
+		filter: ( item: InserterBlockItem ) =>
 			! item.isDisabled && ! EXCLUDED_BLOCK_NAMES.includes( item.name ),
 	} );
 
@@ -77,16 +88,20 @@ export function addBlockSuggestions( suggestions, blockItems, searchTerm ) {
 	}
 
 	const search = normalizeString( searchTerm.trim() );
-	const before = [];
-	const after = [];
+	const before: LinkSuggestionItem[] = [];
+	const after: LinkSuggestionItem[] = [];
 
 	for ( const item of matches ) {
-		const suggestion = {
+		const suggestion: LinkSuggestionItem = {
 			id: item.id,
 			blockItemId: item.id,
 			type: BLOCK_SUGGESTION_TYPE,
 			title: item.title,
-			icon: createElement( BlockIcon, { icon: item.icon } ),
+			icon: createElement( BlockIcon, {
+				icon: item.icon as Parameters<
+					typeof BlockIcon
+				>[ 0 ][ 'icon' ],
+			} ),
 			typeLabel: __( 'Block' ),
 		};
 
@@ -107,19 +122,18 @@ export function addBlockSuggestions( suggestions, blockItems, searchTerm ) {
  * The allowed blocks are read when a search runs, not subscribed to, so an
  * open link UI does no work as the editor changes.
  *
- * @param {Object}    options                   Hook options.
- * @param {string}    options.clientId          Client ID of the link or submenu.
- * @param {boolean}   options.isEnabled         Whether to list blocks at all.
- * @param {string[]=} options.allowedBlockNames Names of the blocks to list.
- *                                              Every allowed block is listed
- *                                              when left out, and none when
- *                                              empty.
- * @param {Function=} options.onBlockInsert     Called with the inserted block by a
- *                                              caller that tracks the new link,
- *                                              such as the list view.
- * @param {Function=} options.onClose           Closes the link UI.
- * @return {{ transformSuggestions: Function|undefined, insertBlockFromSuggestion: Function }}
- * The `transformSuggestions` to give LinkControl, and the handler for a chosen
+ * @param options                   Hook options.
+ * @param options.clientId          Client ID of the link or submenu.
+ * @param options.isEnabled         Whether to list blocks at all.
+ * @param options.allowedBlockNames Names of the blocks to list.
+ *                                  Every allowed block is listed
+ *                                  when left out, and none when
+ *                                  empty.
+ * @param options.onBlockInsert     Called with the inserted block by a
+ *                                  caller that tracks the new link,
+ *                                  such as the list view.
+ * @param options.onClose           Closes the link UI.
+ * @return The `transformSuggestions` to give LinkControl, and the handler for a chosen
  * block suggestion.
  */
 export function useBlockSuggestions( {
@@ -128,7 +142,7 @@ export function useBlockSuggestions( {
 	allowedBlockNames,
 	onBlockInsert,
 	onClose,
-} ) {
+}: UseBlockSuggestionsOptions ) {
 	const {
 		getBlockIndex,
 		getBlockOrder,
@@ -138,13 +152,21 @@ export function useBlockSuggestions( {
 	const { insertBlock, replaceBlock } = useDispatch( blockEditorStore );
 
 	const transformSuggestions = useCallback(
-		( suggestions, { isInitialSuggestions, searchTerm } ) => {
+		(
+			suggestions: LinkSuggestionItem[],
+			{
+				isInitialSuggestions,
+				searchTerm,
+			}: { isInitialSuggestions?: boolean; searchTerm?: string }
+		) => {
 			// An empty list asks for no blocks.
 			if ( isInitialSuggestions || allowedBlockNames?.length === 0 ) {
 				return suggestions;
 			}
 
-			const items = getInserterItems( getBlockRootClientId( clientId ) );
+			const items = getInserterItems(
+				getBlockRootClientId( clientId ) ?? undefined
+			) as InserterBlockItem[];
 			const blockItems = allowedBlockNames
 				? items.filter( ( { name } ) =>
 						allowedBlockNames.includes( name )
@@ -156,11 +178,11 @@ export function useBlockSuggestions( {
 		[ clientId, getBlockRootClientId, getInserterItems, allowedBlockNames ]
 	);
 
-	const insertBlockFromSuggestion = ( itemId ) => {
-		const rootClientId = getBlockRootClientId( clientId );
-		const item = getInserterItems( rootClientId ).find(
-			( { id } ) => id === itemId
-		);
+	const insertBlockFromSuggestion = ( itemId: string ) => {
+		const rootClientId = getBlockRootClientId( clientId ) ?? undefined;
+		const item = (
+			getInserterItems( rootClientId ) as InserterBlockItem[]
+		 ).find( ( { id } ) => id === itemId );
 
 		if ( ! item ) {
 			return;
@@ -169,7 +191,11 @@ export function useBlockSuggestions( {
 		const block = createBlock(
 			item.name,
 			item.initialAttributes,
-			createBlocksFromInnerBlocksTemplate( item.innerBlocks )
+			createBlocksFromInnerBlocksTemplate(
+				item.innerBlocks as Parameters<
+					typeof createBlocksFromInnerBlocksTemplate
+				>[ 0 ]
+			)
 		);
 		const index = getBlockIndex( clientId );
 

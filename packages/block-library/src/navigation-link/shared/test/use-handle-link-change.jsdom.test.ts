@@ -1,44 +1,54 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { useDispatch } from '@wordpress/data';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useHandleLinkChange } from '../use-handle-link-change';
 import { updateAttributes } from '../update-attributes';
 import { useEntityBinding } from '../use-entity-binding';
+import type { NavigationLinkAttributes } from '../../types';
 // Mock the entire @wordpress/block-editor module
-vi.mock( import( '@wordpress/block-editor' ), () => ( {
+vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 	store: {},
-} ) );
+} ) ) as never );
 
 // Mock the entire @wordpress/core-data module
-vi.mock( import( '@wordpress/core-data' ), () => ( {
+vi.mock( import( '@wordpress/core-data' ), ( () => ( {
 	store: {},
-} ) );
+} ) ) as never );
 
 // Mock useDispatch specifically to avoid needing to set up full data store
-vi.mock( import( '@wordpress/data' ), () => ( {
+vi.mock( import( '@wordpress/data' ), ( () => ( {
 	useDispatch: vi.fn(),
-	createSelector: vi.fn( ( fn ) => fn ),
-	createRegistrySelector: vi.fn( ( fn ) => fn ),
+	createSelector: vi.fn( ( fn: unknown ) => fn ),
+	createRegistrySelector: vi.fn( ( fn: unknown ) => fn ),
 	createReduxStore: vi.fn( () => ( {} ) ),
-	combineReducers: vi.fn( ( reducers ) => ( state = {}, action ) => {
-		const newState = {};
-		Object.keys( reducers ).forEach( ( key ) => {
-			newState[ key ] = reducers[ key ]( state[ key ], action );
-		} );
-		return newState;
-	} ),
+	combineReducers: vi.fn(
+		( reducers: Record< string, ( s: unknown, a: unknown ) => unknown > ) =>
+			( state: Record< string, unknown > = {}, action: unknown ) => {
+				const newState: Record< string, unknown > = {};
+				Object.keys( reducers ).forEach( ( key ) => {
+					newState[ key ] = reducers[ key ]( state[ key ], action );
+				} );
+				return newState;
+			}
+	),
 	register: vi.fn(),
-} ) );
+} ) ) as never );
 
 // Mock internal dependencies
 vi.mock( import( '../update-attributes' ) );
 vi.mock( import( '../use-entity-binding' ) );
 
 describe( 'useHandleLinkChange', () => {
-	let mockSetAttributes;
-	let mockUpdateBlockAttributes;
-	let mockCreateBinding;
-	let mockClearBinding;
+	let mockSetAttributes: Mock<
+		BlockEditProps< NavigationLinkAttributes >[ 'setAttributes' ]
+	>;
+	let mockUpdateBlockAttributes: ReturnType< typeof vi.fn >;
+	let mockCreateBinding: Mock<
+		( updatedAttributes?: Partial< NavigationLinkAttributes > ) => void
+	>;
+	let mockClearBinding: Mock< () => void >;
 
 	const clientId = 'test-client-id';
 
@@ -50,26 +60,29 @@ describe( 'useHandleLinkChange', () => {
 		mockClearBinding = vi.fn();
 
 		// Mock useDispatch
-		useDispatch.mockReturnValue( {
+		vi.mocked( useDispatch ).mockReturnValue( {
 			updateBlockAttributes: mockUpdateBlockAttributes,
-		} );
+		} as never );
 
 		// Mock useEntityBinding
-		useEntityBinding.mockReturnValue( {
+		vi.mocked( useEntityBinding ).mockReturnValue( {
 			hasUrlBinding: false,
 			createBinding: mockCreateBinding,
 			clearBinding: mockClearBinding,
-		} );
+		} as never );
 
 		// Mock updateAttributes to simulate real behavior:
 		// Call setAttributes with the new attrs and return metadata
-		updateAttributes.mockImplementation( ( attrs, setAttributes ) => {
+		vi.mocked( updateAttributes ).mockImplementation( ( (
+			attrs: Record< string, unknown >,
+			setAttributes: ( a: Record< string, unknown > ) => void
+		) => {
 			setAttributes( attrs );
 			return {
 				isEntityLink: !! ( attrs.id && attrs.kind !== 'custom' ),
 				attributes: attrs,
 			};
-		} );
+		} ) as never );
 	} );
 
 	afterEach( () => {
@@ -203,10 +216,12 @@ describe( 'useHandleLinkChange', () => {
 
 	describe( 'creating new custom links', () => {
 		it( 'should create new custom URL link with correct attributes', () => {
-			updateAttributes.mockImplementation( ( attrs ) => ( {
+			vi.mocked( updateAttributes ).mockImplementation( ( (
+				attrs: Record< string, unknown >
+			) => ( {
 				isEntityLink: false,
 				attributes: attrs,
-			} ) );
+			} ) ) as never );
 
 			const attributes = {};
 
@@ -240,10 +255,12 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should create mailto link with correct attributes', () => {
-			updateAttributes.mockImplementation( ( attrs ) => ( {
+			vi.mocked( updateAttributes ).mockImplementation( ( (
+				attrs: Record< string, unknown >
+			) => ( {
 				isEntityLink: false,
 				attributes: { ...attrs, kind: 'custom' },
-			} ) );
+			} ) ) as never );
 
 			const attributes = {};
 
@@ -279,10 +296,12 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should create tel link with correct attributes', () => {
-			updateAttributes.mockImplementation( ( attrs ) => ( {
+			vi.mocked( updateAttributes ).mockImplementation( ( (
+				attrs: Record< string, unknown >
+			) => ( {
 				isEntityLink: false,
 				attributes: { ...attrs, kind: 'custom' },
-			} ) );
+			} ) ) as never );
 
 			const attributes = {};
 
@@ -321,11 +340,11 @@ describe( 'useHandleLinkChange', () => {
 	describe( 'transitioning from entity to custom link', () => {
 		it( 'should use direct store dispatch when converting bound entity to custom link', () => {
 			// Mock that we have a URL binding
-			useEntityBinding.mockReturnValue( {
+			vi.mocked( useEntityBinding ).mockReturnValue( {
 				hasUrlBinding: true,
 				createBinding: mockCreateBinding,
 				clearBinding: mockClearBinding,
-			} );
+			} as never );
 
 			const attributes = {
 				id: 123,
@@ -369,11 +388,11 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should handle transition from bound page link to custom URL', () => {
-			useEntityBinding.mockReturnValue( {
+			vi.mocked( useEntityBinding ).mockReturnValue( {
 				hasUrlBinding: true,
 				createBinding: mockCreateBinding,
 				clearBinding: mockClearBinding,
-			} );
+			} as never );
 
 			const attributes = {
 				id: 456,
@@ -410,11 +429,11 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should update text when editing text and changing a bound entity link to a custom URL in the link editing UI', () => {
-			useEntityBinding.mockReturnValue( {
+			vi.mocked( useEntityBinding ).mockReturnValue( {
 				hasUrlBinding: true,
 				createBinding: mockCreateBinding,
 				clearBinding: mockClearBinding,
-			} );
+			} as never );
 
 			const attributes = {
 				id: 456,
@@ -804,10 +823,12 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should update custom link to another custom link', () => {
-			updateAttributes.mockImplementation( ( attrs ) => ( {
+			vi.mocked( updateAttributes ).mockImplementation( ( (
+				attrs: Record< string, unknown >
+			) => ( {
 				isEntityLink: false,
 				attributes: { ...attrs, kind: 'custom' },
-			} ) );
+			} ) ) as never );
 
 			const attributes = {
 				url: 'https://old-custom-url.com',
@@ -844,10 +865,12 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should update custom link to entity link', () => {
-			updateAttributes.mockImplementation( ( attrs ) => ( {
+			vi.mocked( updateAttributes ).mockImplementation( ( (
+				attrs: Record< string, unknown >
+			) => ( {
 				isEntityLink: true,
 				attributes: attrs,
-			} ) );
+			} ) ) as never );
 
 			const attributes = {
 				url: 'https://custom-url.com',
@@ -949,11 +972,11 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should apply open in new tab when changing a bound entity link to a custom URL', () => {
-			useEntityBinding.mockReturnValue( {
+			vi.mocked( useEntityBinding ).mockReturnValue( {
 				hasUrlBinding: true,
 				createBinding: mockCreateBinding,
 				clearBinding: mockClearBinding,
-			} );
+			} as never );
 
 			const attributes = {
 				id: 123,
@@ -985,11 +1008,11 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should not change open in new tab when the link change does not include it', () => {
-			useEntityBinding.mockReturnValue( {
+			vi.mocked( useEntityBinding ).mockReturnValue( {
 				hasUrlBinding: true,
 				createBinding: mockCreateBinding,
 				clearBinding: mockClearBinding,
-			} );
+			} as never );
 
 			const attributes = {
 				id: 123,
@@ -1037,7 +1060,7 @@ describe( 'useHandleLinkChange', () => {
 				} )
 			);
 
-			result.current( null );
+			result.current( null as unknown as undefined );
 
 			expect( updateAttributes ).not.toHaveBeenCalled();
 			expect( mockCreateBinding ).not.toHaveBeenCalled();
@@ -1063,10 +1086,12 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should handle link with only URL (no other properties)', () => {
-			updateAttributes.mockImplementation( ( attrs ) => ( {
+			vi.mocked( updateAttributes ).mockImplementation( ( (
+				attrs: Record< string, unknown >
+			) => ( {
 				isEntityLink: false,
 				attributes: { ...attrs, kind: 'custom' },
-			} ) );
+			} ) ) as never );
 
 			const attributes = {};
 
@@ -1098,10 +1123,12 @@ describe( 'useHandleLinkChange', () => {
 		} );
 
 		it( 'should not create binding for custom link even with id', () => {
-			updateAttributes.mockImplementation( ( attrs ) => ( {
+			vi.mocked( updateAttributes ).mockImplementation( ( (
+				attrs: Record< string, unknown >
+			) => ( {
 				isEntityLink: false,
 				attributes: attrs,
-			} ) );
+			} ) ) as never );
 
 			const attributes = {};
 

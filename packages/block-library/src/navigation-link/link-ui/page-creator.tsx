@@ -12,23 +12,25 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useState } from '@wordpress/element';
+import type { FormEvent } from 'react';
 import DialogWrapper from './dialog-wrapper';
+import type { LinkUIPageCreatorProps } from '../types';
 
 /**
  * Component for creating new pages within the Navigation Link UI.
  *
- * @param {Object}   props                Component props.
- * @param {string}   props.postType       The post type to create.
- * @param {Function} props.onBack         Callback when user wants to go back.
- * @param {Function} props.onPageCreated  Callback when page is successfully created.
- * @param {string}   [props.initialTitle] Initial title to pre-fill the form.
+ * @param props               Component props.
+ * @param props.postType      The post type to create.
+ * @param props.onBack        Callback when user wants to go back.
+ * @param props.onPageCreated Callback when page is successfully created.
+ * @param props.initialTitle  Initial title to pre-fill the form.
  */
 export function LinkUIPageCreator( {
 	postType,
 	onBack,
 	onPageCreated,
 	initialTitle = '',
-} ) {
+}: LinkUIPageCreatorProps ) {
 	const [ title, setTitle ] = useState( initialTitle );
 	const [ shouldPublish, setShouldPublish ] = useState( true );
 
@@ -54,14 +56,14 @@ export function LinkUIPageCreator( {
 	const { createSuccessNotice, createErrorNotice } =
 		useDispatch( noticesStore );
 
-	async function createPage( event ) {
+	async function createPage( event: FormEvent< HTMLFormElement > ) {
 		event.preventDefault();
 		if ( isSaving || ! isTitleValid ) {
 			return;
 		}
 
 		try {
-			const savedRecord = await saveEntityRecord(
+			const savedRecord = ( await saveEntityRecord(
 				'postType',
 				postType,
 				{
@@ -69,7 +71,13 @@ export function LinkUIPageCreator( {
 					status: shouldPublish ? 'publish' : 'draft',
 				},
 				{ throwOnError: true }
-			);
+			) ) as
+				| {
+						id: number;
+						title: { rendered: string };
+						link: string;
+				  }
+				| undefined;
 
 			if ( savedRecord ) {
 				// Create the page link object from the saved record

@@ -3,20 +3,22 @@ import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeftSmall, chevronRightSmall } from '@wordpress/icons';
 import { useInstanceId, useFocusOnMount } from '@wordpress/compose';
 import { VisuallyHidden } from '@wordpress/ui';
+import type { MouseEvent } from 'react';
+import type { BackButtonProps, DialogWrapperProps } from '../types';
 
 /**
  * Shared BackButton component for consistent navigation across LinkUI sub-components.
  *
- * @param {Object}   props           Component props.
- * @param {string}   props.className CSS class name for the button.
- * @param {Function} props.onBack    Callback when user wants to go back.
+ * @param props           Component props.
+ * @param props.className CSS class name for the button.
+ * @param props.onBack    Callback when user wants to go back.
  */
-function BackButton( { className, onBack } ) {
+function BackButton( { className, onBack }: BackButtonProps ) {
 	return (
 		<Button
 			className={ className }
 			icon={ isRTL() ? chevronRightSmall : chevronLeftSmall }
-			onClick={ ( e ) => {
+			onClick={ ( e: MouseEvent< HTMLButtonElement > ) => {
 				e.preventDefault();
 				onBack();
 			} }
@@ -30,14 +32,20 @@ function BackButton( { className, onBack } ) {
 /**
  * Shared DialogWrapper component for consistent dialog structure across LinkUI sub-components.
  *
- * @param {Object}   props             Component props.
- * @param {string}   props.className   CSS class name for the dialog container.
- * @param {string}   props.title       Dialog title for accessibility.
- * @param {string}   props.description Dialog description for accessibility.
- * @param {Function} props.onBack      Callback when user wants to go back.
- * @param {Object}   props.children    Child components to render inside the dialog.
+ * @param props             Component props.
+ * @param props.className   CSS class name for the dialog container.
+ * @param props.title       Dialog title for accessibility.
+ * @param props.description Dialog description for accessibility.
+ * @param props.onBack      Callback when user wants to go back.
+ * @param props.children    Child components to render inside the dialog.
  */
-function DialogWrapper( { className, title, description, onBack, children } ) {
+function DialogWrapper( {
+	className,
+	title,
+	description,
+	onBack,
+	children,
+}: DialogWrapperProps ) {
 	const dialogTitleId = useInstanceId(
 		DialogWrapper,
 		'link-ui-dialog-title'
