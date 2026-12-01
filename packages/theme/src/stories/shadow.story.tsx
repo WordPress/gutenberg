@@ -158,36 +158,47 @@ export const BackgroundSweep: StoryObj = {
 };
 
 /**
- * Layers of a typical stack, from the bottom up: a dialog over a content
- * frame, with a menu, a submenu and a tooltip open above it.
+ * A content frame with a menu and a submenu open over it.
  */
-const STACK: { token: string; label: string; position: CSSProperties }[] = [
+const STACK: { token: string; lines: number; position: CSSProperties }[] = [
 	{
 		token: '--wpds-shadow-outer-xs',
-		label: 'Content frame',
+		lines: 6,
 		position: { top: 0, left: 0, width: 400, height: 280 },
 	},
 	{
-		token: '--wpds-shadow-outer-lg',
-		label: 'Dialog',
-		position: { top: 48, left: 64, width: 320, height: 200 },
+		token: '--wpds-shadow-outer-md',
+		lines: 4,
+		position: { top: 64, left: 248, width: 176, height: 136 },
 	},
 	{
 		token: '--wpds-shadow-outer-md',
-		label: 'Menu',
-		position: { top: 120, left: 264, width: 176, height: 128 },
-	},
-	{
-		token: '--wpds-shadow-outer-md',
-		label: 'Submenu',
-		position: { top: 168, left: 412, width: 160, height: 104 },
-	},
-	{
-		token: '--wpds-shadow-outer-sm',
-		label: 'Tooltip',
-		position: { top: 248, left: 448, width: 112, height: 40 },
+		lines: 3,
+		position: { top: 112, left: 408, width: 160, height: 108 },
 	},
 ];
+
+/**
+ * Placeholder lines that stand in for a surface's content.
+ *
+ * @param props       Component props.
+ * @param props.count Number of lines.
+ */
+const Placeholder = ( { count }: { count: number } ) => (
+	<>
+		{ Array.from( { length: count }, ( _, index ) => (
+			<div
+				key={ index }
+				style={ {
+					height: 8,
+					width: `${ 90 - ( ( index * 23 ) % 40 ) }%`,
+					borderRadius: 4,
+					backgroundColor: 'var(--wpds-color-stroke-surface-neutral)',
+				} }
+			/>
+		) ) }
+	</>
+);
 
 const StackedOverlays = ( { background }: { background: string } ) => (
 	<ThemeProvider color={ { background } }>
@@ -204,11 +215,10 @@ const StackedOverlays = ( { background }: { background: string } ) => (
 				{ describeSeed( background ) }
 			</h3>
 			<div style={ { position: 'relative', width: 600, height: 300 } }>
-				{ STACK.map( ( { token, label, position } ) => (
+				{ STACK.map( ( { token, lines, position }, index ) => (
 					<div
-						key={ label }
+						key={ index }
 						style={ {
-							...text,
 							...position,
 							position: 'absolute',
 							boxSizing: 'border-box',
@@ -216,14 +226,13 @@ const StackedOverlays = ( { background }: { background: string } ) => (
 								'var(--wpds-color-background-surface-neutral-strong)',
 							borderRadius: 'var(--wpds-border-radius-md)',
 							boxShadow: `var(${ token })`,
-							padding: '0.5rem 0.75rem',
+							padding: '1rem',
 							display: 'flex',
 							flexDirection: 'column',
-							gap: '0.25rem',
+							gap: '0.75rem',
 						} }
 					>
-						<span>{ label }</span>
-						<code style={ weakText }>{ token }</code>
+						<Placeholder count={ lines } />
 					</div>
 				) ) }
 			</div>
