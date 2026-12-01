@@ -86,7 +86,7 @@ function VideoEdit( {
 	useUploadMediaFromBlobURL( {
 		url: temporaryURL,
 		allowedTypes: ALLOWED_MEDIA_TYPES,
-		onChange: ( media ) => onSelectVideo( media as MediaVideo ),
+		onChange: onSelectVideo,
 		onError: onUploadError,
 	} );
 
@@ -100,7 +100,7 @@ function VideoEdit( {
 	);
 
 	// TODO: Whether the video was obtained from the media library or was provided by URL, obtain the `videoWidth` and `videoHeight` of the video once its metadata has loaded and persist in the block attributes.
-	function onSelectVideo( media: MediaVideo ) {
+	function onSelectVideo( media?: MediaVideo ) {
 		if ( ! media || ! media.url ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current video, poster and caption intact.

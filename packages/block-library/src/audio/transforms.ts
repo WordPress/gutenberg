@@ -33,39 +33,25 @@ const transforms: BlockConfiguration< AudioAttributes >[ 'transforms' ] = {
 					type: 'string',
 					shortcode: ( {
 						named: { src, mp3, m4a, ogg, wav, wma },
-					}: {
-						named: Record< string, string | undefined >;
 					} ) => {
 						return src || mp3 || m4a || ogg || wav || wma;
 					},
 				},
 				loop: {
 					type: 'string',
-					shortcode: ( {
-						named: { loop },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { loop } } ) => {
 						return loop;
 					},
 				},
 				autoplay: {
 					type: 'string',
-					shortcode: ( {
-						named: { autoplay },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { autoplay } } ) => {
 						return autoplay;
 					},
 				},
 				preload: {
 					type: 'string',
-					shortcode: ( {
-						named: { preload },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { preload } } ) => {
 						return preload;
 					},
 				},

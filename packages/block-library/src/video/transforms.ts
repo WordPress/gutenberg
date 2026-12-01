@@ -32,49 +32,31 @@ const transforms: BlockConfiguration< VideoAttributes >[ 'transforms' ] = {
 					type: 'string',
 					shortcode: ( {
 						named: { src, mp4, m4v, webm, ogv, flv },
-					}: {
-						named: Record< string, string | undefined >;
 					} ) => {
 						return src || mp4 || m4v || webm || ogv || flv;
 					},
 				},
 				poster: {
 					type: 'string',
-					shortcode: ( {
-						named: { poster },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { poster } } ) => {
 						return poster;
 					},
 				},
 				loop: {
 					type: 'string',
-					shortcode: ( {
-						named: { loop },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { loop } } ) => {
 						return loop;
 					},
 				},
 				autoplay: {
 					type: 'string',
-					shortcode: ( {
-						named: { autoplay },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { autoplay } } ) => {
 						return autoplay;
 					},
 				},
 				preload: {
 					type: 'string',
-					shortcode: ( {
-						named: { preload },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { preload } } ) => {
 						return preload;
 					},
 				},

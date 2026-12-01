@@ -21,7 +21,7 @@ export default function MathEdit( {
 	isSelected,
 }: BlockEditProps< MathAttributes > ) {
 	const { latex, mathML } = attributes;
-	const [ blockRef, setBlockRef ] = useState< HTMLElement | null >( null );
+	const [ blockRef, setBlockRef ] = useState< HTMLElement | null >();
 	const [ error, setError ] = useState< string | null >( null );
 	const [ latexToMathML, setLatexToMathML ] = useState<
 		LatexToMathML | undefined
@@ -56,7 +56,7 @@ export default function MathEdit( {
 	const blockProps = useBlockProps( {
 		ref: setBlockRef,
 		position: 'relative',
-	} as Record< string, unknown > );
+	} );
 
 	return (
 		<div { ...blockProps }>
