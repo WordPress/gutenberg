@@ -78,15 +78,7 @@ final class SelectionTests: XCTestCase {
 			coordinate.tap()
 		}
 		XCTAssertTrue( focused.waitForExistence( timeout: 10 ), "The tap did not focus the block", file: file, line: line )
-
-		// Focus that shows long after the tap no longer counts as the
-		// tap's, and WebKit then focuses the block without the keyboard.
-		// The next tap brings the keyboard up without moving the caret.
-		let keyboard = app.keyboards.firstMatch
-		if !keyboard.waitForExistence( timeout: Self.settleTimeout ) {
-			coordinate.tap()
-		}
-		XCTAssertTrue( keyboard.waitForExistence( timeout: Self.settleTimeout ), "The tap did not open the keyboard", file: file, line: line )
+		XCTAssertTrue( app.keyboards.firstMatch.waitForExistence( timeout: Self.settleTimeout ), "The tap did not open the keyboard", file: file, line: line )
 	}
 
 	func testHandleExtendsSelectionIntoPreviousParagraph() throws {
