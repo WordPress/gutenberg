@@ -8,13 +8,20 @@ import XCTest
 final class AutoCapitalizationTests: XCTestCase {
 	let app = XCUIApplication()
 
-	var web: XCUIElement { app.webViews.firstMatch }
+	var editor: Editor { Editor( app: app ) }
 	var keyboard: XCUIElement { app.keyboards.firstMatch }
+
+	/// An empty paragraph, or the canvas once it is the editing host and
+	/// holds every block.
+	static let emptyParagraph: Set< String > = [
+		"Empty block; start writing or type forward slash to choose a block",
+		"Editor canvas",
+	]
 
 	/// Whichever editable field has the keyboard right now. Elements are
 	/// live queries, so this follows the focus.
 	var focusedField: XCUIElement {
-		web.textViews.matching( NSPredicate( format: "hasKeyboardFocus == true" ) ).firstMatch
+		editor.canvas.textViews.matching( NSPredicate( format: "hasKeyboardFocus == true" ) ).firstMatch
 	}
 
 	override func setUpWithError() throws {
@@ -32,13 +39,6 @@ final class AutoCapitalizationTests: XCTestCase {
 	/// next test from inheriting that page, its keyboard and its focus.
 	override func tearDownWithError() throws {
 		app.terminate()
-	}
-
-	func openNewPost() {
-		let base = ProcessInfo.processInfo.environment[ "WP_BASE_URL" ] ?? "http://127.0.0.1:9400"
-		app.launchEnvironment[ "START_URL" ] = base + "/wp-admin/post-new.php"
-		app.launch()
-		XCTAssertTrue( web.waitForExistence( timeout: 60 ), "The editor did not load" )
 	}
 
 	/// Letters are keys, labelled in the case the keyboard currently shows;
@@ -60,53 +60,25 @@ final class AutoCapitalizationTests: XCTestCase {
 		}
 	}
 
-	/// Waits until the field with the keyboard is an empty one with this
-	/// aria-label.
-	func waitForFocus( on label: String, _ message: String, timeout: TimeInterval = 10 ) {
-		// An empty field holds nothing or the padding character.
-		let matches = NSPredicate( format: "label == %@ AND value.length < 2", label )
-		let done = XCTNSPredicateExpectation( predicate: matches, object: focusedField )
-		XCTAssertEqual( XCTWaiter.wait( for: [ done ], timeout: timeout ), .completed, message )
-	}
-
 	/// The line the caret is on: the focused field's text, or its last line
 	/// once the canvas is the editing host and the focused field holds the
-	/// text of every block. Padding characters do not count.
+	/// text of every block. Padding characters and a list item's bullet do
+	/// not count.
 	var caretLine: String {
 		let value = ( focusedField.value as? String ?? "" )
 			.replacingOccurrences( of: "\u{FEFF}", with: "" )
 		return value.split( separator: "\n", omittingEmptySubsequences: false )
-			.last.map( String.init ) ?? ""
+			.last.map { $0.trimmingCharacters( in: CharacterSet( charactersIn: "•· " ) ) } ?? ""
 	}
 
-	/// Waits until the caret is in a new empty field with this aria-label:
-	/// a focused empty field of its own, or, once the canvas is the editing
-	/// host, the focused canvas whose last line is empty (a list item's
-	/// line starts with its bullet).
-	func waitForEmptyField( _ label: String, _ message: String ) {
-		let matches = NSPredicate { _, _ in
-			let field = self.focusedField
-			guard field.exists, let value = field.value as? String else {
-				return false
-			}
-			if field.label == "Editor canvas" {
-				return self.caretLine.trimmingCharacters( in: CharacterSet( charactersIn: "•· " ) ).isEmpty
-			}
-			return field.label == label && value.count < 2
+	/// Waits until the field with the keyboard has one of these labels and
+	/// the caret is on an empty line.
+	func waitForEmptyLine( in labels: Set< String >, _ message: String ) {
+		let empty = NSPredicate { _, _ in
+			self.focusedField.exists && labels.contains( self.focusedField.label ) && self.caretLine.isEmpty
 		}
-		let done = XCTNSPredicateExpectation( predicate: matches, object: nil )
+		let done = XCTNSPredicateExpectation( predicate: empty, object: nil )
 		XCTAssertEqual( XCTWaiter.wait( for: [ done ], timeout: 10 ), .completed, message )
-	}
-
-	func waitForEmptyParagraph( _ message: String ) {
-		waitForEmptyField( "Empty block; start writing or type forward slash to choose a block", message )
-	}
-
-	/// Waits for the software keyboard, which a simulator that has had a
-	/// hardware keyboard connected keeps hidden.
-	func waitForKeyboard() {
-		let shown = XCTNSPredicateExpectation( predicate: NSPredicate( format: "hittable == true" ), object: key( "return" ) )
-		XCTAssertEqual( XCTWaiter.wait( for: [ shown ], timeout: 10 ), .completed, "No software keyboard" )
 	}
 
 	/// The keyboard updates shortly after focus moves.
@@ -117,15 +89,21 @@ final class AutoCapitalizationTests: XCTestCase {
 	}
 
 	func testReturnStartsTheNextFieldCapitalized() throws {
-		openNewPost()
+		let base = ProcessInfo.processInfo.environment[ "WP_BASE_URL" ] ?? "http://127.0.0.1:9400"
+		app.launchEnvironment[ "START_URL" ] = base + "/wp-admin/post-new.php"
+		app.launch()
 
 		// The editor loads in a minute or more on a runner. A web view only
 		// shows the keyboard for a field the user tapped, so tap the title.
-		let title = web.textViews[ "Add title" ]
+		let title = editor.canvas.textViews[ "Add title" ]
 		XCTAssertTrue( title.waitForExistence( timeout: 240 ), "The editor did not load" )
 		title.tap()
-		waitForFocus( on: "Add title", "The tap did not focus the title" )
-		waitForKeyboard()
+		waitForEmptyLine( in: [ "Add title" ], "The tap did not focus the title" )
+
+		// A simulator that has had a hardware keyboard connected keeps the
+		// software keyboard hidden.
+		let shown = XCTNSPredicateExpectation( predicate: NSPredicate( format: "hittable == true" ), object: key( "return" ) )
+		XCTAssertEqual( XCTWaiter.wait( for: [ shown ], timeout: 10 ), .completed, "No software keyboard" )
 		assertCapitalized( "An empty title should start capitalized" )
 
 		type( "title" )
@@ -133,7 +111,7 @@ final class AutoCapitalizationTests: XCTestCase {
 		XCTAssertFalse( key( "shift" ).isSelected, "After a word the keyboard should be lowercase" )
 
 		key( "return" ).tap()
-		waitForEmptyParagraph( "Return in the title did not focus an empty paragraph" )
+		waitForEmptyLine( in: Self.emptyParagraph, "Return in the title did not focus an empty paragraph" )
 		assertCapitalized( "The paragraph after the title should start capitalized" )
 
 		type( "hello" )
@@ -143,12 +121,12 @@ final class AutoCapitalizationTests: XCTestCase {
 		// With a second paragraph the canvas becomes the editing host: one
 		// field holding every block, with the caret on its last line.
 		key( "return" ).tap()
-		waitForEmptyParagraph( "Return did not start a new empty paragraph" )
+		waitForEmptyLine( in: Self.emptyParagraph, "Return did not start a new empty paragraph" )
 		assertCapitalized( "The paragraph after Return should start capitalized" )
 
 		// Return inside the editing host, from an empty paragraph.
 		key( "return" ).tap()
-		waitForEmptyParagraph( "Return on the empty paragraph did not start another one" )
+		waitForEmptyLine( in: Self.emptyParagraph, "Return on the empty paragraph did not start another one" )
 		assertCapitalized( "The paragraph after Return in the editing host should start capitalized" )
 
 		// A list item splits differently from a paragraph. Turn this paragraph
@@ -156,22 +134,22 @@ final class AutoCapitalizationTests: XCTestCase {
 		key( "numbers" ).tap()
 		key( "-" ).tap()
 		key( " " ).tap()
-		waitForFocus( on: "List text", "The prefix did not turn the paragraph into a list" )
+		waitForEmptyLine( in: [ "List text" ], "The prefix did not turn the paragraph into a list" )
 		type( "one" )
-		XCTAssertEqual( caretLine.trimmingCharacters( in: CharacterSet( charactersIn: "•· " ) ), "One", "The keyboard should have capitalized the first letter" )
+		XCTAssertEqual( caretLine, "One", "The keyboard should have capitalized the first letter" )
 
 		key( "return" ).tap()
-		waitForEmptyField( "List text", "Return did not start a new list item" )
+		waitForEmptyLine( in: [ "List text", "Editor canvas" ], "Return did not start a new list item" )
 		assertCapitalized( "The list item after Return should start capitalized" )
 
 		// Return on an empty list item ends the list with a paragraph, a
 		// separate handler in the list item block.
 		key( "return" ).tap()
-		waitForEmptyParagraph( "Return on the empty list item did not start a paragraph after the list" )
+		waitForEmptyLine( in: Self.emptyParagraph, "Return on the empty list item did not start a paragraph after the list" )
 		assertCapitalized( "The paragraph after the list should start capitalized" )
 
-		// The earlier fields kept their text.
-		XCTAssertEqual( web.textViews[ "Add title" ].value as? String, "Title" )
-		XCTAssertTrue( web.textViews.matching( NSPredicate( format: "value CONTAINS 'Hello'" ) ).firstMatch.exists )
+		// The canvas reads as the title, a blank line, then one line per
+		// block: the earlier fields kept their text.
+		XCTAssertEqual( ( focusedField.value as? String )?.replacingOccurrences( of: "\u{FEFF}", with: "" ), "Title\n\nHello\n\n• One\n" )
 	}
 }
