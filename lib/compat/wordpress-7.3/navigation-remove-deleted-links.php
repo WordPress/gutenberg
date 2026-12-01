@@ -21,21 +21,21 @@
  * Checks whether a block is a Navigation Link or Submenu bound to a post or
  * term.
  *
- * @param array  $block Parsed block.
- * @param string $kind  Either 'post-type' or 'taxonomy'.
- * @param int    $id    Post or term ID.
+ * @param array<mixed> $block Parsed block.
+ * @param string       $kind  Either 'post-type' or 'taxonomy'.
+ * @param int          $id    Post or term ID.
  * @return bool Whether the block's URL is bound to the object.
  */
 function gutenberg_navigation_block_links_to_object( $block, $kind, $id ) {
-	if ( ! in_array( $block['blockName'], array( 'core/navigation-link', 'core/navigation-submenu' ), true ) ) {
+	if ( ! in_array( $block['blockName'] ?? null, array( 'core/navigation-link', 'core/navigation-submenu' ), true ) ) {
 		return false;
 	}
-	if ( ! isset( $block['attrs']['id'] ) || (int) $block['attrs']['id'] !== (int) $id ) {
+	$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+	if ( ! isset( $attrs['id'] ) || ! is_numeric( $attrs['id'] ) || (int) $attrs['id'] !== $id ) {
 		return false;
 	}
 	$source = 'taxonomy' === $kind ? 'core/term-data' : 'core/post-data';
-	return isset( $block['attrs']['metadata']['bindings']['url']['source'] )
-		&& $source === $block['attrs']['metadata']['bindings']['url']['source'];
+	return _wp_array_get( $attrs, array( 'metadata', 'bindings', 'url', 'source' ) ) === $source;
 }
 
 /**
@@ -44,35 +44,53 @@ function gutenberg_navigation_block_links_to_object( $block, $kind, $id ) {
  * A Navigation Link bound to the object is removed. A Navigation Submenu
  * bound to it keeps its label and inner blocks and loses its link attributes.
  *
- * @param array[]    $blocks        Parsed blocks, modified in place.
- * @param string     $kind          Either 'post-type' or 'taxonomy'.
- * @param int        $id            Post or term ID.
- * @param array|null $inner_content The parent block's `innerContent`, modified in
- *                                  place so that its `null` placeholders keep
- *                                  matching the remaining inner blocks.
+ * @param array<mixed>      $blocks        Parsed blocks, modified in place.
+ * @param string            $kind          Either 'post-type' or 'taxonomy'.
+ * @param int               $id            Post or term ID.
+ * @param array<mixed>|null $inner_content The parent block's `innerContent`, modified in
+ *                                         place so that its `null` placeholders keep
+ *                                         matching the remaining inner blocks.
  * @return bool Whether any block changed.
  */
 function gutenberg_navigation_remove_links_to_object( &$blocks, $kind, $id, &$inner_content = null ) {
 	$changed = false;
 	$removed = array();
 	foreach ( $blocks as $index => &$block ) {
+		if ( ! is_array( $block ) ) {
+			continue;
+		}
 		if ( gutenberg_navigation_block_links_to_object( $block, $kind, $id ) ) {
 			if ( 'core/navigation-link' === $block['blockName'] ) {
 				$removed[] = $index;
 				continue;
 			}
 			$changed = true;
-			unset( $block['attrs']['id'], $block['attrs']['url'], $block['attrs']['kind'], $block['attrs']['type'] );
-			unset( $block['attrs']['metadata']['bindings']['url'] );
-			if ( empty( $block['attrs']['metadata']['bindings'] ) ) {
-				unset( $block['attrs']['metadata']['bindings'] );
+			$attrs   = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+			unset( $attrs['id'], $attrs['url'], $attrs['kind'], $attrs['type'] );
+			$metadata = isset( $attrs['metadata'] ) && is_array( $attrs['metadata'] ) ? $attrs['metadata'] : array();
+			$bindings = isset( $metadata['bindings'] ) && is_array( $metadata['bindings'] ) ? $metadata['bindings'] : array();
+			unset( $bindings['url'] );
+			if ( empty( $bindings ) ) {
+				unset( $metadata['bindings'] );
+			} else {
+				$metadata['bindings'] = $bindings;
 			}
-			if ( empty( $block['attrs']['metadata'] ) ) {
-				unset( $block['attrs']['metadata'] );
+			if ( empty( $metadata ) ) {
+				unset( $attrs['metadata'] );
+			} else {
+				$attrs['metadata'] = $metadata;
 			}
+			$block['attrs'] = $attrs;
 		}
-		if ( ! empty( $block['innerBlocks'] ) && gutenberg_navigation_remove_links_to_object( $block['innerBlocks'], $kind, $id, $block['innerContent'] ) ) {
-			$changed = true;
+		$inner_blocks = isset( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ? $block['innerBlocks'] : array();
+		if ( empty( $inner_blocks ) ) {
+			continue;
+		}
+		$block_inner_content = isset( $block['innerContent'] ) && is_array( $block['innerContent'] ) ? $block['innerContent'] : null;
+		if ( gutenberg_navigation_remove_links_to_object( $inner_blocks, $kind, $id, $block_inner_content ) ) {
+			$block['innerBlocks']  = $inner_blocks;
+			$block['innerContent'] = $block_inner_content;
+			$changed               = true;
 		}
 	}
 	unset( $block );
@@ -111,6 +129,7 @@ function gutenberg_navigation_remove_links_to_object( &$blocks, $kind, $id, &$in
  *
  * @param string $kind Either 'post-type' or 'taxonomy'.
  * @param int    $id   Post or term ID.
+ * @return void
  */
 function gutenberg_navigation_remove_links_to_deleted_object( $kind, $id ) {
 	$menus = get_posts(
@@ -133,6 +152,11 @@ function gutenberg_navigation_remove_links_to_deleted_object( $kind, $id ) {
 		if ( ! gutenberg_navigation_remove_links_to_object( $blocks, $kind, $id ) ) {
 			continue;
 		}
+		/**
+		 * The parsed blocks, without the links.
+		 *
+		 * @var array<int|string, array{blockName: string|null, attrs: array<mixed>, innerBlocks: array<array<mixed>>, innerHTML: string, innerContent: array<mixed>}> $blocks
+		 */
 		wp_update_post(
 			array(
 				'ID'           => $menu->ID,
@@ -151,6 +175,7 @@ function gutenberg_navigation_remove_links_to_deleted_object( $kind, $id ) {
  *
  * @param int     $post_id Post ID.
  * @param WP_Post $post    The post being deleted.
+ * @return void
  */
 function gutenberg_navigation_remove_links_to_deleted_post( $post_id, $post ) {
 	if ( ! $post instanceof WP_Post || ! is_post_type_viewable( $post->post_type ) ) {
@@ -167,6 +192,7 @@ add_action( 'delete_post', 'gutenberg_navigation_remove_links_to_deleted_post', 
  * @param int    $term_id  Term ID.
  * @param int    $tt_id    Term taxonomy ID. Unused.
  * @param string $taxonomy Taxonomy slug.
+ * @return void
  */
 function gutenberg_navigation_remove_links_to_deleted_term( $term_id, $tt_id, $taxonomy ) {
 	if ( ! is_taxonomy_viewable( $taxonomy ) ) {
