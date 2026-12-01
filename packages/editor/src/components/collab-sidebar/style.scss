@@ -11,8 +11,7 @@
 		padding: $grid-unit-10;
 
 		.editor-collab-sidebar-panel__deleted-block-notice,
-		.editor-collab-sidebar-panel__more-reply-separator,
-		.editor-collab-sidebar-panel__note ~ .editor-collab-sidebar-panel__note,
+		.editor-collab-sidebar-panel__thread-content,
 		.editor-collab-sidebar-panel__note > :not(:first-child),
 		.editor-collab-sidebar-panel__note-actions {
 			display: none;
@@ -22,8 +21,13 @@
 			white-space: nowrap;
 		}
 
+		// Not `display: none`: the author and date name the thread's toggle.
 		&:not(:hover, :focus-within) .editor-collab-sidebar-panel__user-info {
-			display: none;
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
 		}
 	}
 }
@@ -35,11 +39,6 @@
 	@include animation__fade-in(var(--wpds-motion-duration-lg), 0s, var(--wpds-motion-easing-balanced));
 
 	&.is-minimized {
-		@include minimized-threads;
-	}
-
-	// The canvas margin's compact tier. Keep in sync with `canvas-margin.js`.
-	@container (width < 880px) {
 		@include minimized-threads;
 	}
 
@@ -96,11 +95,6 @@
 		z-index: 1;
 	}
 
-	&:focus {
-		outline: var(--wp-admin-border-width-focus) solid var(--wp-admin-theme-color);
-		outline-offset: calc((-1 * var(--wp-admin-border-width-focus)));
-	}
-
 	&.is-floating {
 		left: $grid-unit-20;
 		right: $grid-unit-20;
@@ -121,6 +115,18 @@
 			transition: top var(--wpds-motion-duration-md) var(--wpds-motion-easing-balanced);
 		}
 	}
+}
+
+// A thread or new note only holds focus itself after a click, which needs
+// no ring.
+.editor-collab-sidebar-panel__thread:has(.editor-collab-sidebar-panel__thread-toggle:focus-visible) {
+	outline: var(--wp-admin-border-width-focus) solid var(--wp-admin-theme-color);
+	outline-offset: calc((-1 * var(--wp-admin-border-width-focus)));
+}
+
+// Clicking anywhere on a collapsed thread expands it.
+.editor-collab-sidebar-panel__thread:not(.is-selected) {
+	cursor: var(--wpds-cursor-control);
 }
 
 .editor-collab-sidebar-panel__user-info {
@@ -255,29 +261,56 @@
 	}
 }
 
-// Visually hidden until focused (skip link pattern)
+// The root note's byline, as a button. The thread draws its focus ring.
+.editor-collab-sidebar-panel__thread-toggle {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-md);
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	cursor: var(--wpds-cursor-control);
+
+	&:focus {
+		outline: none;
+	}
+}
+
+.editor-collab-sidebar-panel__thread-content {
+	display: contents;
+}
+
+// Skip links, visually hidden until focused. Hidden in place rather than
+// moved offscreen: a screen reader cursor on an offscreen link scrolls the
+// thread to it, leaving the thread blank.
 .editor-collab-sidebar-panel__skip-to-note,
 .editor-collab-sidebar-panel__skip-to-block {
 	position: absolute;
-	top: -9999px;
-	right: -9999px;
-	overflow: hidden;
-	clip-path: inset(50%);
+	right: $grid-unit-10;
 	background: $white !important;
-	z-index: -1;
+	z-index: 1;
 
-	&:focus {
-		overflow: visible;
-		clip-path: none;
-		z-index: 1;
-		right: $grid-unit-10;
+	&:not(:focus) {
+		width: 1px;
+		height: 1px;
+		min-height: 0;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		z-index: -1;
 	}
 }
-.editor-collab-sidebar-panel__skip-to-note:focus {
+.editor-collab-sidebar-panel__skip-to-note {
 	top: $grid-unit-10;
 }
-.editor-collab-sidebar-panel__skip-to-block:focus {
-	top: auto;
+.editor-collab-sidebar-panel__skip-to-block {
 	bottom: $grid-unit-10;
 }
 

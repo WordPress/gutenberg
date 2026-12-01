@@ -49,6 +49,9 @@ function NoteActionsMenu( { items, buttonRef } ) {
 }
 
 export function Note( {
+	contentId,
+	toggleProps,
+	afterToggle,
 	note,
 	parentNote,
 	isSelected,
@@ -134,29 +137,41 @@ export function Note( {
 	let body;
 	if ( actionState === 'edit' ) {
 		body = (
-			<NoteForm
-				onSubmit={ async ( value ) => {
-					const saved = await onEditNote( note, {
-						content: value,
-					} );
-					// Keep the form open on failure so the edit isn't lost.
-					if ( saved ) {
-						handleCancel();
-					}
-					return saved;
-				} }
-				onCancel={ handleCancel }
-				note={ note }
-				labels={ {
-					submit: _x( 'Update', 'verb' ),
-					input: sprintf(
-						// translators: %1$s: note identifier, %2$s: author name.
-						__( 'Edit note %1$s by %2$s' ),
-						note.id,
-						note.author_name
-					),
-				} }
-			/>
+			<>
+				{ /* Still describes the thread's toggle while the form is open. */ }
+				{ contentId && (
+					<div
+						id={ contentId }
+						hidden
+						dangerouslySetInnerHTML={ {
+							__html: note?.content?.rendered ?? '',
+						} }
+					/>
+				) }
+				<NoteForm
+					onSubmit={ async ( value ) => {
+						const saved = await onEditNote( note, {
+							content: value,
+						} );
+						// Keep the form open on failure so the edit isn't lost.
+						if ( saved ) {
+							handleCancel();
+						}
+						return saved;
+					} }
+					onCancel={ handleCancel }
+					note={ note }
+					labels={ {
+						submit: _x( 'Update', 'verb' ),
+						input: sprintf(
+							// translators: %1$s: note identifier, %2$s: author name.
+							__( 'Edit note %1$s by %2$s' ),
+							note.id,
+							note.author_name
+						),
+					} }
+				/>
+			</>
 		);
 	} else {
 		let content;
@@ -182,6 +197,7 @@ export function Note( {
 		body = (
 			<div
 				ref={ commentRef }
+				id={ contentId }
 				className={ clsx( 'editor-collab-sidebar-panel__note-content', {
 					'editor-collab-sidebar-panel__resolution-text':
 						isResolutionNote,
@@ -215,8 +231,9 @@ export function Note( {
 		<NoteCard
 			note={ note }
 			actions={ actions }
+			toggleProps={ toggleProps }
+			afterToggle={ afterToggle }
 			className="editor-collab-sidebar-panel__note"
-			role={ note.parent !== 0 ? 'treeitem' : undefined }
 		>
 			<div className="editor-collab-sidebar-panel__note-body">
 				{ body }
