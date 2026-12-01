@@ -106,7 +106,7 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 				const block = createBlock( 'core/file', {
 					href,
 					fileName: RichText.isEmpty( attrs.caption )
-						? escapeEditableHTML( getFilename( href )! )
+						? escapeEditableHTML( getFilename( href ) ?? '' )
 						: attrs.caption,
 					textLinkHref: href,
 					id: attrs.id,
