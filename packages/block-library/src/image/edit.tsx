@@ -19,6 +19,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useResizeObserver } from '@wordpress/compose';
 import { getProtocol, prependHTTPS } from '@wordpress/url';
 import { store as uploadStore } from '@wordpress/upload-media';
+import type { ReactNode } from 'react';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
 import Image from './image';
 import { getDefaultLinkDestination, isValidFileType } from './utils';
@@ -30,13 +31,21 @@ import {
 	ALLOWED_MEDIA_TYPES,
 	DEFAULT_MEDIA_SIZE_SLUG,
 } from './constants';
+import type {
+	ImageAttributes,
+	ImageEditComponentProps,
+	ImageMedia,
+} from './types';
 
-export const pickRelevantMediaFiles = ( image, size ) => {
+export const pickRelevantMediaFiles = (
+	image: ImageMedia,
+	size: string
+): Partial< ImageAttributes > & { link?: string } => {
 	const imageProps = Object.fromEntries(
 		Object.entries( image ?? {} ).filter( ( [ key ] ) =>
 			[ 'alt', 'id', 'link', 'caption' ].includes( key )
 		)
-	);
+	) as Partial< ImageAttributes > & { link?: string };
 
 	imageProps.url =
 		image?.sizes?.[ size ]?.url ||
@@ -49,23 +58,24 @@ export const pickRelevantMediaFiles = ( image, size ) => {
  * Is the url for the image hosted externally. An externally hosted image has no
  * id and is not a blob url.
  *
- * @param {number=} id  The id of the image.
- * @param {string=} url The url of the image.
+ * @param id  The id of the image.
+ * @param url The url of the image.
  *
- * @return {boolean} Is the url an externally hosted url?
+ * @return Is the url an externally hosted url?
  */
-export const isExternalImage = ( id, url ) => url && ! id && ! isBlobURL( url );
+export const isExternalImage = ( id?: number, url?: string ) =>
+	url && ! id && ! isBlobURL( url );
 
 /**
  * Checks if WP generated the specified image size. Size generation is skipped
  * when the image is smaller than the said size.
  *
- * @param {Object} image
- * @param {string} size
+ * @param image
+ * @param size
  *
- * @return {boolean} Whether or not it has default image size.
+ * @return Whether or not it has default image size.
  */
-function hasSize( image, size ) {
+function hasSize( image: ImageMedia, size: string ) {
 	return (
 		'url' in ( image?.sizes?.[ size ] ?? {} ) ||
 		'source_url' in ( image?.media_details?.sizes?.[ size ] ?? {} )
@@ -82,7 +92,7 @@ export function ImageEdit( {
 	context,
 	clientId,
 	__unstableParentLayout: parentLayout,
-} ) {
+}: ImageEditComponentProps ) {
 	const {
 		url = '',
 		id,
@@ -95,9 +105,11 @@ export function ImageEdit( {
 		metadata,
 	} = attributes;
 
-	const [ temporaryURL, setTemporaryURL ] = useState( attributes.blob );
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+		attributes.blob
+	);
 
-	const containerRef = useRef();
+	const containerRef = useRef< HTMLElement >( null );
 	// Only observe the max width from the parent container when the parent layout is not flex nor grid.
 	// This won't work for them because the container width changes with the image.
 	// TODO: Find a way to observe the container width for flex and grid layouts.
@@ -115,7 +127,7 @@ export function ImageEdit( {
 		useDispatch( blockEditorStore );
 
 	useEffect( () => {
-		if ( [ 'wide', 'full' ].includes( align ) ) {
+		if ( [ 'wide', 'full' ].includes( align! ) ) {
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
 				width: undefined,
@@ -129,11 +141,16 @@ export function ImageEdit( {
 		getBlockRootClientId,
 		getBlockName,
 		canInsertBlockType,
-	} = useSelect( blockEditorStore );
+	} = useSelect( blockEditorStore ) as unknown as {
+		getSettings: () => { imageDefaultSize: string };
+		getBlockRootClientId: ( id: string ) => string;
+		getBlockName: ( id: string ) => string;
+		canInsertBlockType: ( name: string, rootClientId: string ) => boolean;
+	};
 	const blockEditingMode = useBlockEditingMode();
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	function onUploadError( message ) {
+	function onUploadError( message: string ) {
 		/*
 		 * Upload errors explain what went wrong and what to do about it, which
 		 * can take a couple of sentences, so they stay put until dismissed
@@ -143,22 +160,21 @@ export function ImageEdit( {
 			type: 'snackbar',
 			explicitDismiss: true,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 		setAttributes( { blob: undefined } );
 	}
 
-	function onFilesPreUpload( files ) {
+	function onFilesPreUpload( files: ArrayLike< File > ) {
 		if ( files.length === 1 ) {
 			setTemporaryURL( createBlobURL( files[ 0 ] ) );
 		}
 	}
 
-	function onSelectImagesList( images ) {
+	function onSelectImagesList( images: File[] ) {
 		const win = containerRef.current?.ownerDocument.defaultView;
 
-		if ( images.every( ( file ) => file instanceof win.File ) ) {
-			/** @type {File[]} */
-			const files = images;
+		if ( images.every( ( file ) => file instanceof win!.File ) ) {
+			const files: File[] = images;
 			const rootClientId = getBlockRootClientId( clientId );
 
 			if ( files.some( ( file ) => ! isValidFileType( file ) ) ) {
@@ -193,23 +209,25 @@ export function ImageEdit( {
 		}
 	}
 
-	function onSelectImage( media ) {
+	function onSelectImage( media?: ImageMedia | File[] | ArrayLike< File > ) {
 		if ( Array.isArray( media ) ) {
 			onSelectImagesList( media );
 			return;
 		}
 
-		if ( ! media || ! media.url ) {
+		const singleMedia = media as ImageMedia | undefined;
+
+		if ( ! singleMedia || ! singleMedia.url ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current image and its details intact.
 			setAttributes( { blob: undefined } );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 
 			return;
 		}
 
-		if ( isBlobURL( media.url ) ) {
-			setTemporaryURL( media.url );
+		if ( isBlobURL( singleMedia.url ) ) {
+			setTemporaryURL( singleMedia.url );
 			return;
 		}
 
@@ -218,13 +236,13 @@ export function ImageEdit( {
 		// Try to use the previous selected image size if its available
 		// otherwise try the default image size or fallback to "full"
 		let newSize = DEFAULT_MEDIA_SIZE_SLUG;
-		if ( sizeSlug && hasSize( media, sizeSlug ) ) {
+		if ( sizeSlug && hasSize( singleMedia, sizeSlug ) ) {
 			newSize = sizeSlug;
-		} else if ( hasSize( media, imageDefaultSize ) ) {
+		} else if ( hasSize( singleMedia, imageDefaultSize ) ) {
 			newSize = imageDefaultSize;
 		}
 
-		let mediaAttributes = pickRelevantMediaFiles( media, newSize );
+		let mediaAttributes = pickRelevantMediaFiles( singleMedia, newSize );
 
 		// Normalize newline characters in caption to <br />
 		// to preserve line breaks in both editor and frontend.
@@ -246,9 +264,9 @@ export function ImageEdit( {
 			mediaAttributes = restMediaAttributes;
 		}
 
-		let additionalAttributes;
+		let additionalAttributes: Partial< ImageAttributes > | undefined;
 		// Reset the dimension attributes if changing to a different image.
-		if ( ! media.id || media.id !== id ) {
+		if ( ! singleMedia.id || singleMedia.id !== id ) {
 			additionalAttributes = {
 				sizeSlug: newSize,
 			};
@@ -259,10 +277,10 @@ export function ImageEdit( {
 
 		switch ( linkDestination ) {
 			case LINK_DESTINATION_MEDIA:
-				mediaAttributes.href = media.url;
+				mediaAttributes.href = singleMedia.url;
 				break;
 			case LINK_DESTINATION_ATTACHMENT:
-				mediaAttributes.href = media.link;
+				mediaAttributes.href = singleMedia.link;
 				break;
 			case LINK_DESTINATION_NONE:
 				mediaAttributes.href = undefined;
@@ -275,7 +293,7 @@ export function ImageEdit( {
 			...additionalAttributes,
 			linkDestination,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
 	function onResetImage() {
@@ -287,10 +305,10 @@ export function ImageEdit( {
 			caption: undefined,
 			blob: undefined,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
-	function onSelectURL( newURL ) {
+	function onSelectURL( newURL: string ) {
 		// Handle URLs without protocol.
 		const normalizedNewURL = getProtocol( newURL )
 			? newURL
@@ -302,7 +320,7 @@ export function ImageEdit( {
 				id: undefined,
 				sizeSlug: getSettings().imageDefaultSize,
 			} );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 		}
 	}
 
@@ -318,7 +336,14 @@ export function ImageEdit( {
 
 	const isSideloading = useSelect(
 		( select ) => {
-			if ( ! window.__clientSideMediaProcessing || ! id ) {
+			if (
+				! (
+					window as unknown as {
+						__clientSideMediaProcessing?: boolean;
+					}
+				 ).__clientSideMediaProcessing ||
+				! id
+			) {
 				return false;
 			}
 			return select( uploadStore ).isUploadingById( id );
@@ -361,7 +386,7 @@ export function ImageEdit( {
 			}
 
 			const blockBindingsSource = getBlockBindingsSource(
-				metadata?.bindings?.url?.source
+				metadata?.bindings?.url?.source!
 			);
 
 			return {
@@ -388,25 +413,26 @@ export function ImageEdit( {
 	// it as absent so the placeholder box keeps its aspect ratio and pinned
 	// width instead of collapsing to a 100%×100% fill.
 	const pinnedHeight = height === 'auto' ? undefined : height;
-	const placeholder = ( content ) => {
+	const placeholder = ( content: ReactNode ) => {
 		return (
 			<Placeholder
 				className={ clsx( 'block-editor-media-placeholder', {
-					[ borderProps.className ]:
+					[ borderProps.className! ]:
 						!! borderProps.className && ! isSingleSelected,
 				} ) }
 				icon={
-					! isSmallContainer &&
-					( lockUrlControls ? pluginsIcon : icon )
+					( ! isSmallContainer &&
+						( lockUrlControls ? pluginsIcon : icon ) ) ||
+					undefined
 				}
-				withIllustration={ ! isSingleSelected || isSmallContainer }
-				label={ ! isSmallContainer && __( 'Image' ) }
+				withIllustration={ ! isSingleSelected || !! isSmallContainer }
+				label={ ! isSmallContainer ? __( 'Image' ) : undefined }
 				instructions={
-					! lockUrlControls &&
-					! isSmallContainer &&
-					__(
-						'Drag and drop an image, upload, or choose from your library.'
-					)
+					! lockUrlControls && ! isSmallContainer
+						? __(
+								'Drag and drop an image, upload, or choose from your library.'
+							)
+						: undefined
 				}
 				style={ {
 					aspectRatio:
@@ -459,10 +485,12 @@ export function ImageEdit( {
 					onError={ onUploadError }
 					placeholder={ placeholder }
 					allowedTypes={ ALLOWED_MEDIA_TYPES }
-					handleUpload={ ( files ) => files.length === 1 }
+					handleUpload={ ( files: ArrayLike< File > ) =>
+						files.length === 1
+					}
 					value={ { id, src } }
 					mediaPreview={ mediaPreview }
-					disableMediaButtons={ temporaryURL || url }
+					disableMediaButtons={ !! ( temporaryURL || url ) }
 				/>
 			</figure>
 			{

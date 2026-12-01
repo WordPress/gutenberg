@@ -6,7 +6,18 @@ import {
 	__experimentalGetBorderClassesAndStyles as getBorderClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
+import type {
+	BlockAttribute,
+	BlockDeprecation,
+	BlockSupports,
+} from '@wordpress/blocks';
+import type { CSSProperties } from 'react';
 import { mediaPosition } from './utils';
+import type {
+	ImageAttributes,
+	ImageDeprecatedAttributes,
+	ImageV8Attributes,
+} from './types';
 
 /**
  * Deprecation for adding the `wp-image-${id}` class to the image block for
@@ -14,7 +25,7 @@ import { mediaPosition } from './utils';
  *
  * @see https://github.com/WordPress/gutenberg/pull/4898
  */
-const v1 = {
+const v1: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		url: {
 			type: 'string',
@@ -58,7 +69,7 @@ const v1 = {
 		const extraImageProps = width || height ? { width, height } : {};
 		const image = <img src={ url } alt={ alt } { ...extraImageProps } />;
 
-		let figureStyle = {};
+		let figureStyle: CSSProperties = {};
 
 		if ( width ) {
 			figureStyle = { width };
@@ -68,11 +79,13 @@ const v1 = {
 
 		return (
 			<figure
-				className={ align ? `align${ align }` : null }
+				className={
+					( align ? `align${ align }` : null ) as string | undefined
+				}
 				style={ figureStyle }
 			>
 				{ href ? <a href={ href }>{ image }</a> : image }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</figure>
@@ -86,7 +99,7 @@ const v1 = {
  *
  * @see https://github.com/WordPress/gutenberg/pull/6496
  */
-const v2 = {
+const v2: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		url: {
 			type: 'string',
@@ -133,16 +146,22 @@ const v2 = {
 			<img
 				src={ url }
 				alt={ alt }
-				className={ id ? `wp-image-${ id }` : null }
+				className={
+					( id ? `wp-image-${ id }` : null ) as string | undefined
+				}
 				width={ width }
 				height={ height }
 			/>
 		);
 
 		return (
-			<figure className={ align ? `align${ align }` : null }>
+			<figure
+				className={
+					( align ? `align${ align }` : null ) as string | undefined
+				}
+			>
 				{ href ? <a href={ href }>{ image }</a> : image }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</figure>
@@ -155,7 +174,7 @@ const v2 = {
  *
  * @see https://github.com/WordPress/gutenberg/pull/7721
  */
-const v3 = {
+const v3: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		url: {
 			type: 'string',
@@ -211,7 +230,9 @@ const v3 = {
 			<img
 				src={ url }
 				alt={ alt }
-				className={ id ? `wp-image-${ id }` : null }
+				className={
+					( id ? `wp-image-${ id }` : null ) as string | undefined
+				}
 				width={ width }
 				height={ height }
 			/>
@@ -220,7 +241,7 @@ const v3 = {
 		return (
 			<figure className={ classes }>
 				{ href ? <a href={ href }>{ image }</a> : image }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</figure>
@@ -233,7 +254,7 @@ const v3 = {
  *
  * @see https://github.com/WordPress/gutenberg/pull/38657
  */
-const v4 = {
+const v4: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		align: {
 			type: 'string',
@@ -304,7 +325,7 @@ const v4 = {
 	},
 	supports: {
 		anchor: true,
-	},
+	} as unknown as BlockSupports,
 	save( { attributes } ) {
 		const {
 			url,
@@ -334,7 +355,9 @@ const v4 = {
 			<img
 				src={ url }
 				alt={ alt }
-				className={ id ? `wp-image-${ id }` : null }
+				className={
+					( id ? `wp-image-${ id }` : null ) as string | undefined
+				}
 				width={ width }
 				height={ height }
 				title={ title }
@@ -355,7 +378,7 @@ const v4 = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</>
@@ -387,7 +410,7 @@ const v4 = {
  *
  * @see https://github.com/WordPress/gutenberg/pull/31366
  */
-const v5 = {
+const v5: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		align: {
 			type: 'string',
@@ -474,7 +497,7 @@ const v5 = {
 				margin: '0 0 1em 0',
 			},
 		},
-	},
+	} as unknown as BlockSupports,
 	save( { attributes } ) {
 		const {
 			url,
@@ -504,7 +527,9 @@ const v5 = {
 			<img
 				src={ url }
 				alt={ alt }
-				className={ id ? `wp-image-${ id }` : null }
+				className={
+					( id ? `wp-image-${ id }` : null ) as string | undefined
+				}
 				width={ width }
 				height={ height }
 				title={ title }
@@ -525,7 +550,7 @@ const v5 = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</>
@@ -544,7 +569,7 @@ const v5 = {
  *
  * @see https://github.com/WordPress/gutenberg/pull/31366
  */
-const v6 = {
+const v6: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		align: {
 			type: 'string',
@@ -645,14 +670,14 @@ const v6 = {
 				width: true,
 			},
 		},
-	},
+	} as unknown as BlockSupports,
 	migrate( attributes ) {
 		const { height, width } = attributes;
 		return {
 			...attributes,
 			width: typeof width === 'number' ? `${ width }px` : width,
 			height: typeof height === 'number' ? `${ height }px` : height,
-		};
+		} as ImageAttributes;
 	},
 	save( { attributes } ) {
 		const {
@@ -720,7 +745,7 @@ const v6 = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content
 						className={ __experimentalGetElementClassName(
 							'caption'
@@ -747,7 +772,7 @@ const v6 = {
  *
  * @see https://github.com/WordPress/gutenberg/pull/53274
  */
-const v7 = {
+const v7: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		align: {
 			type: 'string',
@@ -848,14 +873,14 @@ const v7 = {
 				width: true,
 			},
 		},
-	},
+	} as unknown as BlockSupports,
 	migrate( attributes ) {
 		const { width, height } = attributes;
 		return {
 			...attributes,
 			width: typeof width === 'number' ? `${ width }px` : width,
 			height: typeof height === 'number' ? `${ height }px` : height,
-		};
+		} as ImageAttributes;
 	},
 	save( { attributes } ) {
 		const {
@@ -925,7 +950,7 @@ const v7 = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content
 						className={ __experimentalGetElementClassName(
 							'caption'
@@ -945,7 +970,7 @@ const v7 = {
 	},
 };
 
-const v8 = {
+const v8: BlockDeprecation< ImageAttributes, ImageV8Attributes > = {
 	attributes: {
 		align: {
 			type: 'string',
@@ -1049,7 +1074,7 @@ const v8 = {
 				width: true,
 			},
 		},
-	},
+	} as unknown as BlockSupports,
 	migrate( { width, height, ...attributes } ) {
 		// We need to perform a check here because in cases
 		// where attributes are added dynamically to blocks,
@@ -1057,7 +1082,7 @@ const v8 = {
 		// and forces the migration to run, so it's not guaranteed
 		// that `behaviors` or `behaviors.lightbox` will be defined.
 		if ( ! attributes.behaviors?.lightbox ) {
-			return attributes;
+			return attributes as ImageAttributes;
 		}
 		const {
 			behaviors: {
@@ -1071,7 +1096,7 @@ const v8 = {
 			},
 		};
 		delete newAttributes.behaviors;
-		return newAttributes;
+		return newAttributes as ImageAttributes;
 	},
 	isEligible( attributes ) {
 		return !! attributes.behaviors;
@@ -1142,7 +1167,7 @@ const v8 = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption ) && (
+				{ ! RichText.isEmpty( caption as string ) && (
 					<RichText.Content
 						className={ __experimentalGetElementClassName(
 							'caption'
@@ -1168,7 +1193,7 @@ const v8 = {
  *
  * @see https://github.com/WordPress/gutenberg/pull/70575
  */
-const v9 = {
+const v9: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 	attributes: {
 		blob: {
 			type: 'string',
@@ -1200,7 +1225,7 @@ const v9 = {
 			enabled: {
 				type: 'boolean',
 			},
-		},
+		} as unknown as BlockAttribute,
 		title: {
 			type: 'string',
 			source: 'attribute',
@@ -1287,7 +1312,7 @@ const v9 = {
 		shadow: {
 			__experimentalSkipSerialization: true,
 		},
-	},
+	} as unknown as BlockSupports,
 	save( { attributes } ) {
 		const {
 			url,
@@ -1349,7 +1374,7 @@ const v9 = {
 		);
 
 		const displayCaption =
-			! RichText.isEmpty( caption ) ||
+			! RichText.isEmpty( caption as string ) ||
 			bindings.caption ||
 			bindings?.__default?.source === 'core/pattern-overrides';
 

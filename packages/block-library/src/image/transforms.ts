@@ -1,7 +1,13 @@
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { createBlock, getBlockAttributes } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type {
+	AnimatedGifVideoCompanion,
+	ImageAttributes,
+	ImageMedia,
+} from './types';
 
 /**
  * Returns the subset of block attributes that should be carried over when
@@ -17,12 +23,14 @@ import { store as coreStore } from '@wordpress/core-data';
  * carried: the Video block has no equivalent, so copying them would leave
  * attributes the target block cannot represent.
  *
- * @param {Object} attributes Source block attributes.
- * @return {Object} Attributes to spread into the converted block.
+ * @param attributes Source block attributes.
+ * @return Attributes to spread into the converted block.
  */
-function getCarriedGifConversionAttributes( attributes ) {
+function getCarriedGifConversionAttributes( attributes: ImageAttributes ) {
 	const { align, anchor, className, style } = attributes;
-	const margin = style?.spacing?.margin;
+	const margin = (
+		style as { spacing?: { margin?: Record< string, string > } }
+	 )?.spacing?.margin;
 
 	return {
 		...( align && { align } ),
@@ -45,12 +53,15 @@ function getCarriedGifConversionAttributes( attributes ) {
  * the record is resolved. The Image block resolves the record while the block
  * is selected, which is also when the block switcher can offer the transform.
  *
- * @param {number} id  Image attachment ID.
- * @param {string} url Image block URL, used to cheaply skip non-GIF media.
- * @return {Object|null} Companion details (absolute `src`/`poster` URLs and
- *                       the GIF's intrinsic `width`/`height`), or `null`.
+ * @param id  Image attachment ID.
+ * @param url Image block URL, used to cheaply skip non-GIF media.
+ * @return Companion details (absolute `src`/`poster` URLs and
+ *         the GIF's intrinsic `width`/`height`), or `null`.
  */
-function getAnimatedGifVideoCompanion( id, url ) {
+function getAnimatedGifVideoCompanion(
+	id?: number,
+	url?: string
+): AnimatedGifVideoCompanion | null {
 	if ( ! id ) {
 		return null;
 	}
@@ -69,7 +80,7 @@ function getAnimatedGifVideoCompanion( id, url ) {
 		'attachment',
 		id,
 		{ context: 'view' }
-	);
+	) as ImageMedia | undefined;
 	const details = record?.media_details;
 	if ( ! details?.animated_video || ! record?.source_url ) {
 		return null;
@@ -90,12 +101,15 @@ function getAnimatedGifVideoCompanion( id, url ) {
 	};
 }
 
-export function stripFirstImage( attributes, { shortcode } ) {
+export function stripFirstImage(
+	attributes: Record< string, unknown >,
+	{ shortcode }: { shortcode: { content: string } }
+) {
 	const { body } = document.implementation.createHTMLDocument( '' );
 
 	body.innerHTML = shortcode.content;
 
-	let nodeToRemove = body.querySelector( 'img' );
+	let nodeToRemove: Node | null = body.querySelector( 'img' );
 
 	// If an image has parents, find the topmost node to remove.
 	while (
@@ -107,13 +121,16 @@ export function stripFirstImage( attributes, { shortcode } ) {
 	}
 
 	if ( nodeToRemove ) {
-		nodeToRemove.parentNode.removeChild( nodeToRemove );
+		nodeToRemove.parentNode!.removeChild( nodeToRemove );
 	}
 
 	return body.innerHTML.trim();
 }
 
-function getFirstAnchorAttributeFormHTML( html, attributeName ) {
+function getFirstAnchorAttributeFormHTML(
+	html: string,
+	attributeName: string
+) {
 	const { body } = document.implementation.createHTMLDocument( '' );
 
 	body.innerHTML = html;
@@ -123,6 +140,7 @@ function getFirstAnchorAttributeFormHTML( html, attributeName ) {
 	if ( firstElementChild && firstElementChild.nodeName === 'A' ) {
 		return firstElementChild.getAttribute( attributeName ) || undefined;
 	}
+	return undefined;
 }
 
 const imageSchema = {
@@ -142,11 +160,15 @@ const imageSchema = {
 // Image block stores in its `width`/`height` attributes. Non-integer values
 // (e.g. `50%`) are dropped because the attribute round-trips through inline
 // styles that expect pixel units.
-function parsePixelDimension( value ) {
+function parsePixelDimension( value: string | null ) {
 	return value && /^\d+$/.test( value ) ? `${ value }px` : undefined;
 }
 
-const schema = ( { phrasingContentSchema } ) => ( {
+const schema = ( {
+	phrasingContentSchema,
+}: {
+	phrasingContentSchema: Record< string, unknown >;
+} ) => ( {
 	figure: {
 		require: [ 'img' ],
 		children: {
@@ -167,11 +189,12 @@ const transforms = {
 	from: [
 		{
 			type: 'raw',
-			isMatch: ( node ) =>
-				node.nodeName === 'FIGURE' && !! node.querySelector( 'img' ),
+			isMatch: ( node: Node ) =>
+				node.nodeName === 'FIGURE' &&
+				!! ( node as HTMLElement ).querySelector( 'img' ),
 			schema,
-			transform: ( node ) => {
-				const img = node.querySelector( 'img' );
+			transform: ( node: HTMLElement ) => {
+				const img = node.querySelector( 'img' )!;
 				// Search both figure and image classes. Alignment could be
 				// set on either. ID is set on the image.
 				const className = node.className + ' ' + img.className;
@@ -219,8 +242,8 @@ const transforms = {
 				// `height: 'auto'` would collapse to `0`.
 				// `parseInt` is `NaN` for an absent dimension and `0` for a
 				// zero one (both falsy), so a bogus ratio is never stored.
-				const widthNumber = parseInt( widthValue, 10 );
-				const heightNumber = parseInt( heightValue, 10 );
+				const widthNumber = parseInt( widthValue!, 10 );
+				const heightNumber = parseInt( heightValue!, 10 );
 				const aspectRatio =
 					widthNumber && heightNumber
 						? String( widthNumber / heightNumber )
@@ -250,7 +273,7 @@ const transforms = {
 					}
 				);
 
-				if ( isBlobURL( attributes.url ) ) {
+				if ( isBlobURL( attributes.url as string | undefined ) ) {
 					attributes.blob = attributes.url;
 					delete attributes.url;
 				}
@@ -263,12 +286,12 @@ const transforms = {
 			// gallery transform in order to add new images to the gallery instead of
 			// creating a new gallery.
 			type: 'files',
-			isMatch( files ) {
+			isMatch( files: File[] ) {
 				return files.every(
 					( file ) => file.type.indexOf( 'image/' ) === 0
 				);
 			},
-			transform( files ) {
+			transform( files: File[] ) {
 				const blocks = files.map( ( file ) => {
 					return createBlock( 'core/image', {
 						blob: createBlobURL( file ),
@@ -297,7 +320,10 @@ const transforms = {
 					shortcode: stripFirstImage,
 				},
 				href: {
-					shortcode: ( attributes, { shortcode } ) => {
+					shortcode: (
+						attributes: Record< string, unknown >,
+						{ shortcode }: { shortcode: { content: string } }
+					) => {
 						return getFirstAnchorAttributeFormHTML(
 							shortcode.content,
 							'href'
@@ -305,7 +331,10 @@ const transforms = {
 					},
 				},
 				rel: {
-					shortcode: ( attributes, { shortcode } ) => {
+					shortcode: (
+						attributes: Record< string, unknown >,
+						{ shortcode }: { shortcode: { content: string } }
+					) => {
 						return getFirstAnchorAttributeFormHTML(
 							shortcode.content,
 							'rel'
@@ -313,7 +342,10 @@ const transforms = {
 					},
 				},
 				linkClass: {
-					shortcode: ( attributes, { shortcode } ) => {
+					shortcode: (
+						attributes: Record< string, unknown >,
+						{ shortcode }: { shortcode: { content: string } }
+					) => {
 						return getFirstAnchorAttributeFormHTML(
 							shortcode.content,
 							'class'
@@ -322,7 +354,11 @@ const transforms = {
 				},
 				id: {
 					type: 'number',
-					shortcode: ( { named: { id } } ) => {
+					shortcode: ( {
+						named: { id },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						if ( ! id ) {
 							return;
 						}
@@ -332,7 +368,11 @@ const transforms = {
 				},
 				align: {
 					type: 'string',
-					shortcode: ( { named: { align = 'alignnone' } } ) => {
+					shortcode: ( {
+						named: { align = 'alignnone' },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return align.replace( 'align', '' );
 					},
 				},
@@ -348,11 +388,11 @@ const transforms = {
 			// never see this transform.
 			type: 'block',
 			blocks: [ 'core/video' ],
-			isMatch: ( { id, url } ) =>
+			isMatch: ( { id, url }: ImageAttributes ) =>
 				!! getAnimatedGifVideoCompanion( id, url ),
-			transform( attributes ) {
+			transform( attributes: ImageAttributes ) {
 				const { id, url, caption } = attributes;
-				const companion = getAnimatedGifVideoCompanion( id, url );
+				const companion = getAnimatedGifVideoCompanion( id, url )!;
 
 				return createBlock( 'core/video', {
 					...getCarriedGifConversionAttributes( attributes ),
@@ -380,4 +420,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockConfiguration< ImageAttributes >[ 'transforms' ];

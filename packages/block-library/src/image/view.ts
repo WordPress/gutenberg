@@ -9,20 +9,23 @@ import {
 } from '@wordpress/interactivity';
 import { prefersReducedMotion } from '../utils/reduced-motion';
 import { IMAGE_PRELOAD_DELAY } from './constants';
+import type {
+	LightboxConfig,
+	LightboxGalleryContext,
+	LightboxImageContext,
+	LightboxImageMetadata,
+	LightboxTouchDragState,
+} from './types';
 
 /**
  * Tracks whether user is touching screen; used to differentiate behavior for
  * touch and mouse input.
- *
- * @type {boolean}
  */
 let isTouching = false;
 
 /**
  * Tracks the last time the screen was touched; used to differentiate behavior
  * for touch and mouse input.
- *
- * @type {number}
  */
 let lastTouchTime = 0;
 
@@ -35,18 +38,14 @@ const touchStartEvent = {
 /**
  * Elements made inert while the lightbox is open, so only those are restored
  * when it closes.
- *
- * @type {Element[]}
  */
-let inertElements = [];
+let inertElements: Element[] = [];
 
 /**
  * Timer for the cleanup that runs after the close animation. Reopening the
  * lightbox cancels it, so it can't clear the new selection.
- *
- * @type {number|undefined}
  */
-let closeCleanupTimer;
+let closeCleanupTimer: ReturnType< typeof setTimeout > | undefined;
 
 /**
  * Per-gesture state for the in-progress horizontal drag on the lightbox.
@@ -56,7 +55,7 @@ let closeCleanupTimer;
  * vertical gestures bypass the drag-tracking path so native scroll suppression
  * keeps working unchanged.
  */
-const touchDrag = {
+const touchDrag: LightboxTouchDragState = {
 	isDragging: false,
 	direction: null,
 	// The elements the gesture moves. The drag offset is written on these
@@ -102,9 +101,9 @@ const FLICK_MAX_DURATION_MS = 300;
  * and marks the single place that would change if the images were ever laid
  * out as a strip rather than one at a time.
  *
- * @return {number} The slide pitch in pixels.
+ * @return The slide pitch in pixels.
  */
-function getSlidePitch() {
+function getSlidePitch(): number {
 	return window.innerWidth;
 }
 
@@ -114,20 +113,20 @@ function getSlidePitch() {
  * Mirrors the `transform` the stylesheet gives `.lightbox-image-container`, so
  * an animation can start and end on values the element would hold on its own.
  *
- * @param {number} offset Offset from the resting position, in pixels.
- * @return {string} A CSS transform value.
+ * @param offset Offset from the resting position, in pixels.
+ * @return A CSS transform value.
  */
-function slideTransform( offset ) {
+function slideTransform( offset: number ): string {
 	return `translate(calc(-50% + ${ offset }px), -50%)`;
 }
 
 /**
  * Places the slides at a horizontal offset from rest.
  *
- * @param {Element[]} els    The slide elements.
- * @param {number}    offset Offset in pixels; 0 returns them to rest.
+ * @param els    The slide elements.
+ * @param offset Offset in pixels; 0 returns them to rest.
  */
-function setDragOffset( els, offset ) {
+function setDragOffset( els: HTMLElement[], offset: number ) {
 	els.forEach( ( el ) => {
 		if ( offset ) {
 			el.style.setProperty(
@@ -166,10 +165,10 @@ function resetTouchDrag() {
 /**
  * Resolves once an image is ready to be painted.
  *
- * @param {HTMLImageElement|null} img The image to wait for.
- * @return {Promise<void>} Resolves when the image is decoded or has failed.
+ * @param img The image to wait for.
+ * @return Resolves when the image is decoded or has failed.
  */
-async function waitForImage( img ) {
+async function waitForImage( img: HTMLImageElement | null ): Promise< void > {
 	await splitTask();
 	try {
 		await img?.decode();
@@ -186,10 +185,11 @@ const focusableSelectors = [
 /**
  * Returns the appropriate src URL for an image.
  *
- * @param {string} uploadedSrc - Full size image src.
- * @return {string} The source URL.
+ * @param root0             Image metadata.
+ * @param root0.uploadedSrc Full size image src.
+ * @return The source URL.
  */
-function getImageSrc( { uploadedSrc } ) {
+function getImageSrc( { uploadedSrc }: LightboxImageMetadata ): string {
 	return (
 		uploadedSrc ||
 		'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='
@@ -199,10 +199,11 @@ function getImageSrc( { uploadedSrc } ) {
 /**
  * Returns the appropriate srcset for an image.
  *
- * @param {string} lightboxSrcset - Image srcset.
- * @return {string} The srcset value.
+ * @param root0                Image metadata.
+ * @param root0.lightboxSrcset Image srcset.
+ * @return The srcset value.
  */
-function getImageSrcset( { lightboxSrcset } ) {
+function getImageSrcset( { lightboxSrcset }: LightboxImageMetadata ): string {
 	return lightboxSrcset || '';
 }
 
@@ -211,24 +212,31 @@ function getImageSrcset( { lightboxSrcset } ) {
  * context, so only own properties of `state.metadata` are returned, never an
  * inherited one.
  *
- * @param {string} imageId Image ID.
- * @return {Object|undefined} The image metadata, if it exists.
+ * @param imageId Image ID.
+ * @return The image metadata, if it exists.
  */
-function getImageMetadata( imageId ) {
+function getImageMetadata(
+	imageId: string | null
+): LightboxImageMetadata | undefined {
 	// Reads the property before the check so that the caller subscribes to it.
-	const metadata = state.metadata[ imageId ];
-	return Object.hasOwn( state.metadata, imageId ) ? metadata : undefined;
+	const metadata = state.metadata[ imageId! ];
+	return Object.hasOwn( state.metadata, imageId! ) ? metadata : undefined;
 }
 
 const { state, actions, callbacks } = store(
 	'core/image',
 	{
 		state: {
-			selectedImageId: null,
-			selectedGalleryId: null,
-			preloadTimers: new Map(),
-			preloadedImageIds: new Set(),
-			get galleryImages() {
+			selectedImageId: null as string | null,
+			selectedGalleryId: null as string | null,
+			preloadTimers: new Map< string, ReturnType< typeof setTimeout > >(),
+			preloadedImageIds: new Set< string >(),
+			metadata: {} as Record< string, LightboxImageMetadata >,
+			overlayEnabled: false,
+			overlayStyles: '',
+			scrollTopReset: 0,
+			scrollLeftReset: 0,
+			get galleryImages(): ( string | null )[] {
 				if ( ! state.selectedGalleryId ) {
 					return [ state.selectedImageId ];
 				}
@@ -246,106 +254,106 @@ const { state, actions, callbacks } = store(
 					} )
 					.map( ( [ key ] ) => key );
 			},
-			get selectedImageIndex() {
+			get selectedImageIndex(): number {
 				return state.galleryImages.findIndex(
 					( id ) => id === state.selectedImageId
 				);
 			},
-			get selectedImage() {
+			get selectedImage(): LightboxImageMetadata | undefined {
 				return getImageMetadata( state.selectedImageId );
 			},
-			get hasNavigationIcon() {
-				const { navigationButtonType } = state.selectedImage;
+			get hasNavigationIcon(): boolean {
+				const { navigationButtonType } = state.selectedImage!;
 				return (
 					navigationButtonType === 'icon' ||
 					navigationButtonType === 'both'
 				);
 			},
-			get hasNavigationText() {
-				const { navigationButtonType } = state.selectedImage;
+			get hasNavigationText(): boolean {
+				const { navigationButtonType } = state.selectedImage!;
 				return (
 					navigationButtonType === 'text' ||
 					navigationButtonType === 'both'
 				);
 			},
-			get thisImage() {
-				const { imageId } = getContext();
+			get thisImage(): LightboxImageMetadata | undefined {
+				const { imageId } = getContext< LightboxImageContext >();
 				return getImageMetadata( imageId );
 			},
-			get hasNavigation() {
+			get hasNavigation(): boolean {
 				return state.galleryImages.length > 1;
 			},
-			get hasNextImage() {
+			get hasNextImage(): boolean {
 				return (
 					state.selectedImageIndex + 1 < state.galleryImages.length
 				);
 			},
-			get hasPreviousImage() {
+			get hasPreviousImage(): boolean {
 				return state.selectedImageIndex - 1 >= 0;
 			},
-			get overlayOpened() {
+			get overlayOpened(): boolean {
 				return state.selectedImageId !== null;
 			},
-			get roleAttribute() {
+			get roleAttribute(): string | null {
 				return state.overlayOpened ? 'dialog' : null;
 			},
-			get ariaModal() {
+			get ariaModal(): string | null {
 				return state.overlayOpened ? 'true' : null;
 			},
-			get ariaLabel() {
+			get ariaLabel(): string | undefined {
 				return (
-					state.selectedImage.customAriaLabel ||
-					getConfig().defaultAriaLabel
+					state.selectedImage!.customAriaLabel ||
+					( getConfig() as LightboxConfig ).defaultAriaLabel
 				);
 			},
-			get closeButtonAriaLabel() {
+			get closeButtonAriaLabel(): string | undefined {
 				return state.hasNavigationText
 					? undefined
-					: getConfig().closeButtonText;
+					: ( getConfig() as LightboxConfig ).closeButtonText;
 			},
-			get prevButtonAriaLabel() {
+			get prevButtonAriaLabel(): string | undefined {
 				return state.hasNavigationText
 					? undefined
-					: getConfig().prevButtonText;
+					: ( getConfig() as LightboxConfig ).prevButtonText;
 			},
-			get nextButtonAriaLabel() {
+			get nextButtonAriaLabel(): string | undefined {
 				return state.hasNavigationText
 					? undefined
-					: getConfig().nextButtonText;
+					: ( getConfig() as LightboxConfig ).nextButtonText;
 			},
-			get enlargedSrc() {
-				return getImageSrc( state.selectedImage );
+			get enlargedSrc(): string {
+				return getImageSrc( state.selectedImage! );
 			},
-			get enlargedSrcset() {
-				return getImageSrcset( state.selectedImage );
+			get enlargedSrcset(): string {
+				return getImageSrcset( state.selectedImage! );
 			},
-			get figureStyles() {
+			get figureStyles(): string | false {
 				return (
 					state.overlayOpened &&
-					`${ state.selectedImage.figureStyles?.replace(
+					`${ state.selectedImage!.figureStyles?.replace(
 						/margin[^;]*;?/g,
 						''
 					) };`
 				);
 			},
-			get imgStyles() {
+			get imgStyles(): string | false {
 				return (
 					state.overlayOpened &&
-					`${ state.selectedImage.imgStyles?.replace(
+					`${ state.selectedImage!.imgStyles?.replace(
 						/;$/,
 						''
 					) }; object-fit:cover;`
 				);
 			},
-			get isContentHidden() {
-				const ctx = getContext();
+			get isContentHidden(): boolean {
+				const ctx = getContext< LightboxImageContext >();
 				return (
 					state.overlayEnabled &&
 					state.selectedImageId === ctx.imageId
 				);
 			},
-			get isContentVisible() {
-				const ctx = getContext();
+			get isContentVisible(): boolean {
+				const ctx = getContext< LightboxImageContext >();
 				return (
 					! state.overlayEnabled &&
 					state.selectedImageId === ctx.imageId
@@ -354,7 +362,7 @@ const { state, actions, callbacks } = store(
 		},
 		actions: {
 			showLightbox() {
-				const { imageId } = getContext();
+				const { imageId } = getContext< LightboxImageContext >();
 
 				// Bails out if the image has not loaded yet.
 				if ( ! getImageMetadata( imageId )?.imageRef?.complete ) {
@@ -371,7 +379,9 @@ const { state, actions, callbacks } = store(
 
 				// Sets the selected image and gallery and enables the overlay.
 				state.selectedImageId = imageId;
-				const { galleryId } = getContext( 'core/gallery' ) || {};
+				const { galleryId } =
+					getContext< LightboxGalleryContext >( 'core/gallery' ) ||
+					{};
 				state.selectedGalleryId = galleryId || null;
 				state.overlayEnabled = true;
 
@@ -401,7 +411,7 @@ const { state, actions, callbacks } = store(
 					}, 450 );
 				}
 			},
-			showPreviousImage: withSyncEvent( ( event ) => {
+			showPreviousImage: withSyncEvent( ( event: Event ) => {
 				event.stopPropagation();
 				const nextIndex = state.hasPreviousImage
 					? state.selectedImageIndex - 1
@@ -409,7 +419,7 @@ const { state, actions, callbacks } = store(
 				state.selectedImageId = state.galleryImages[ nextIndex ];
 				callbacks.setOverlayStyles();
 			} ),
-			showNextImage: withSyncEvent( ( event ) => {
+			showNextImage: withSyncEvent( ( event: Event ) => {
 				event.stopPropagation();
 				const nextIndex = state.hasNextImage
 					? state.selectedImageIndex + 1
@@ -417,7 +427,7 @@ const { state, actions, callbacks } = store(
 				state.selectedImageId = state.galleryImages[ nextIndex ];
 				callbacks.setOverlayStyles();
 			} ),
-			handleKeydown: withSyncEvent( ( event ) => {
+			handleKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
 				if ( state.overlayEnabled ) {
 					if ( event.key === 'Escape' ) {
 						actions.hideLightbox();
@@ -428,7 +438,9 @@ const { state, actions, callbacks } = store(
 					} else if ( event.key === 'Tab' ) {
 						// Traps focus within the overlay.
 						const focusableElements = Array.from(
-							document.querySelectorAll( focusableSelectors )
+							document.querySelectorAll< HTMLElement >(
+								focusableSelectors.join( ',' )
+							)
 						);
 						const firstFocusableElement = focusableElements[ 0 ];
 						const lastFocusableElement =
@@ -449,7 +461,7 @@ const { state, actions, callbacks } = store(
 					}
 				}
 			} ),
-			handleTouchMove: withSyncEvent( ( event ) => {
+			handleTouchMove: withSyncEvent( ( event: TouchEvent ) => {
 				if ( ! state.overlayEnabled ) {
 					return;
 				}
@@ -481,7 +493,9 @@ const { state, actions, callbacks } = store(
 					touchDrag.direction =
 						absDeltaX > absDeltaY ? 'horizontal' : 'vertical';
 					touchDrag.slideEls = Array.from(
-						event.currentTarget.querySelectorAll(
+						(
+							event.currentTarget as Element
+						 ).querySelectorAll< HTMLElement >(
 							'.lightbox-image-container'
 						)
 					);
@@ -495,7 +509,7 @@ const { state, actions, callbacks } = store(
 					setDragOffset( touchDrag.slideEls, deltaX );
 				}
 			} ),
-			handleTouchStart( event ) {
+			handleTouchStart( event: TouchEvent ) {
 				isTouching = true;
 				if ( event.touches?.length > 1 ) {
 					return;
@@ -526,7 +540,7 @@ const { state, actions, callbacks } = store(
 				lastTouchTime = Date.now();
 				isTouching = false;
 			},
-			handleTouchEnd: withSyncEvent( ( event ) => {
+			handleTouchEnd: withSyncEvent( ( event: TouchEvent ) => {
 				// Ignores fingers lifting while another is still down.
 				if ( event.touches?.length ) {
 					return;
@@ -694,7 +708,7 @@ const { state, actions, callbacks } = store(
 				}
 			},
 			preloadImage() {
-				const { imageId } = getContext();
+				const { imageId } = getContext< LightboxImageContext >();
 
 				// Bails if it has already been preloaded. This could help
 				// prevent unnecessary preloading of the same image multiple times,
@@ -725,7 +739,7 @@ const { state, actions, callbacks } = store(
 				state.preloadedImageIds.add( imageId );
 			},
 			preloadImageWithDelay() {
-				const { imageId } = getContext();
+				const { imageId } = getContext< LightboxImageContext >();
 
 				actions.cancelPreload();
 
@@ -740,7 +754,7 @@ const { state, actions, callbacks } = store(
 				state.preloadTimers.set( imageId, timerId );
 			},
 			cancelPreload() {
-				const { imageId } = getContext();
+				const { imageId } = getContext< LightboxImageContext >();
 				if ( state.preloadTimers.has( imageId ) ) {
 					clearTimeout( state.preloadTimers.get( imageId ) );
 					state.preloadTimers.delete( imageId );
@@ -758,9 +772,9 @@ const { state, actions, callbacks } = store(
 					naturalHeight,
 					offsetWidth: originalWidth,
 					offsetHeight: originalHeight,
-				} = state.selectedImage.imageRef;
+				} = state.selectedImage!.imageRef!;
 				let { x: screenPosX, y: screenPosY } =
-					state.selectedImage.imageRef.getBoundingClientRect();
+					state.selectedImage!.imageRef!.getBoundingClientRect();
 
 				// Natural ratio of the image clicked to open the lightbox.
 				const naturalRatio = naturalWidth / naturalHeight;
@@ -769,7 +783,7 @@ const { state, actions, callbacks } = store(
 
 				// If it has object-fit: contain, recalculates the original sizes
 				// and the screen position without the blank spaces.
-				if ( state.selectedImage.scaleAttr === 'contain' ) {
+				if ( state.selectedImage!.scaleAttr === 'contain' ) {
 					if ( naturalRatio > originalRatio ) {
 						const heightWithoutSpace = originalWidth / naturalRatio;
 						// Recalculates screen position without the top space.
@@ -789,16 +803,16 @@ const { state, actions, callbacks } = store(
 				// size), the image's dimensions in the lightbox are the same
 				// as those of the image in the content.
 				const imgMaxWidth = parseFloat(
-					state.selectedImage.targetWidth &&
-						state.selectedImage.targetWidth !== 'none'
-						? state.selectedImage.targetWidth
-						: naturalWidth
+					state.selectedImage!.targetWidth &&
+						state.selectedImage!.targetWidth !== 'none'
+						? state.selectedImage!.targetWidth
+						: String( naturalWidth )
 				);
 				const imgMaxHeight = parseFloat(
-					state.selectedImage.targetHeight &&
-						state.selectedImage.targetHeight !== 'none'
-						? state.selectedImage.targetHeight
-						: naturalHeight
+					state.selectedImage!.targetHeight &&
+						state.selectedImage!.targetHeight !== 'none'
+						? state.selectedImage!.targetHeight
+						: String( naturalHeight )
 				);
 
 				// Ratio of the biggest image stored in the database.
@@ -900,7 +914,9 @@ const { state, actions, callbacks } = store(
 				`;
 			},
 			setButtonStyles() {
-				const { ref } = getElement();
+				const { ref } = getElement() as {
+					ref: HTMLImageElement | null;
+				};
 
 				// This guard prevents errors in images with the `srcset`
 				// attribute, which can dispatch `load` events even after DOM
@@ -911,7 +927,7 @@ const { state, actions, callbacks } = store(
 					return;
 				}
 
-				const { imageId } = getContext();
+				const { imageId } = getContext< LightboxImageContext >();
 				const imageMetadata = getImageMetadata( imageId );
 				if ( ! imageMetadata ) {
 					return;
@@ -1007,7 +1023,7 @@ const { state, actions, callbacks } = store(
 				if ( state.overlayEnabled ) {
 					// Moves the focus to the dialog when it opens.
 					const { ref } = getElement();
-					ref.focus();
+					ref!.focus();
 				}
 			},
 			setInertElements() {
@@ -1020,7 +1036,7 @@ const { state, actions, callbacks } = store(
 				}
 				// Inerts the overlay's siblings at each level, not its ancestors.
 				const { ref } = getElement();
-				let node = ref;
+				let node: Element | null = ref;
 				while ( node && node !== document.body && node.parentElement ) {
 					for ( const sibling of node.parentElement.children ) {
 						if (
@@ -1035,10 +1051,10 @@ const { state, actions, callbacks } = store(
 				}
 			},
 			initTriggerButton() {
-				const { imageId } = getContext();
+				const { imageId } = getContext< LightboxImageContext >();
 				const { ref } = getElement();
 				const imageMetadata = getImageMetadata( imageId );
-				if ( imageMetadata ) {
+				if ( imageMetadata && ref ) {
 					imageMetadata.buttonRef = ref;
 				}
 			},

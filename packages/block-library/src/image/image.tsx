@@ -50,6 +50,8 @@ import { getBlockBindingsSource, switchToBlockType } from '@wordpress/blocks';
 import { crop, overlayText, upload, chevronDown } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Block } from '@wordpress/blocks';
+import type { CSSProperties, Ref, SyntheticEvent } from 'react';
 import { unlock } from '../lock-unlock';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import { isExternalImage } from './edit';
@@ -70,6 +72,15 @@ import {
 	DEFAULT_MEDIA_SIZE_SLUG,
 } from './constants';
 import { evalAspectRatio, mediaPosition } from './utils';
+import type {
+	ContentOnlyControlsProps,
+	ImageAttributes,
+	ImageComponentProps,
+	ImageMedia,
+	ImageSizeOption,
+	ImageWrapperProps,
+	LightboxSetting,
+} from './types';
 
 const {
 	DimensionsTool,
@@ -92,11 +103,11 @@ const scaleOptions = [
 ];
 
 const WRITEMODE_POPOVER_PROPS = {
-	placement: 'bottom-start',
+	placement: 'bottom-start' as const,
 };
 
 // If the image has a href, wrap in an <a /> tag to trigger any inherited link element styles.
-const ImageWrapper = ( { href, children } ) => {
+const ImageWrapper = ( { href, children }: ImageWrapperProps ) => {
 	if ( ! href ) {
 		return children;
 	}
@@ -127,10 +138,12 @@ function ContentOnlyControls( {
 	lockAltControlsMessage,
 	lockTitleControls,
 	lockTitleControlsMessage,
-} ) {
+}: ContentOnlyControlsProps ) {
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] = useState< HTMLElement | null >(
+		null
+	);
 	const [ isAltDialogOpen, setIsAltDialogOpen ] = useState( false );
 	const [ isTitleDialogOpen, setIsTitleDialogOpen ] = useState( false );
 	return (
@@ -247,6 +260,7 @@ function ContentOnlyControls( {
 										),
 										{
 											a: (
+												// @ts-expect-error `createInterpolateElement` fills in the children.
 												<ExternalLink href="https://www.w3.org/TR/html52/dom.html#the-title-attribute" />
 											),
 										}
@@ -278,7 +292,7 @@ export default function Image( {
 	blockEditingMode,
 	parentLayoutType,
 	maxContentWidth,
-} ) {
+}: ImageComponentProps ) {
 	const {
 		url = '',
 		alt,
@@ -300,9 +314,16 @@ export default function Image( {
 		metadata,
 		isDecorative,
 	} = attributes;
-	const [ imageElement, setImageElement ] = useState();
-	const [ resizeDelta, setResizeDelta ] = useState( null );
-	const [ pixelSize, setPixelSize ] = useState( {} );
+	const [ imageElement, setImageElement ] =
+		useState< HTMLImageElement | null >();
+	const [ resizeDelta, setResizeDelta ] = useState< {
+		width: number;
+		height: number;
+	} | null >( null );
+	const [ pixelSize, setPixelSize ] = useState< {
+		width?: number;
+		height?: number;
+	} >( {} );
 	const [ offsetTop, setOffsetTop ] = useState( 0 );
 	const setResizeObserved = useResizeObserver( ( [ entry ] ) => {
 		if ( ! resizeDelta ) {
@@ -310,12 +331,15 @@ export default function Image( {
 			setPixelSize( { width: box.inlineSize, height: box.blockSize } );
 		}
 		// This is usually 0 unless the image height is less than the line-height.
-		setOffsetTop( entry.target.offsetTop );
+		setOffsetTop( ( entry.target as HTMLElement ).offsetTop );
 	} );
 	const effectResizeableBoxPlacement = useCallback( () => {
 		setOffsetTop( imageElement?.offsetTop ?? 0 );
 	}, [ imageElement ] );
-	const setRefs = useMergeRefs( [ setImageElement, setResizeObserved ] );
+	const setRefs = useMergeRefs< HTMLImageElement >( [
+		setImageElement as Ref< HTMLImageElement >,
+		setResizeObserved,
+	] );
 	const { allowResize = true, imageCrop = false } = context;
 	// Only a cropped gallery (flex layout) controls the image height via its
 	// own CSS. Grid galleries and standalone images keep the baseline
@@ -352,8 +376,9 @@ export default function Image( {
 					: null;
 
 			return {
-				image: imageRecord,
-				attachmentResolutionError: resolutionError,
+				image: imageRecord as ImageMedia | null | undefined,
+				attachmentResolutionError: resolutionError as
+					{ status?: number } | null | undefined,
 			};
 		},
 		[ id, isSingleSelected ]
@@ -371,28 +396,42 @@ export default function Image( {
 				select( blockEditorStore );
 
 			const rootClientId = getBlockRootClientId( clientId );
-			const settings = getSettings();
+			const settings = getSettings() as Record<
+				string | symbol,
+				unknown
+			> & {
+				imageEditing?: boolean;
+				imageSizes?: ImageSizeOption[];
+				maxWidth?: number;
+			};
 
 			return {
 				imageEditing: settings.imageEditing,
-				imageSizes: settings.imageSizes,
-				maxWidth: settings.maxWidth,
+				imageSizes: settings.imageSizes ?? [],
+				maxWidth: settings.maxWidth ?? 0,
 				editMediaEntity: settings?.[ mediaEditKey ],
 				canInsertCover: canInsertBlockType(
 					'core/cover',
-					rootClientId
+					rootClientId!
 				),
 			};
 		},
 		[ clientId ]
 	);
-	const { getBlock, getSettings } = useSelect( blockEditorStore );
-	const cropButtonRef = useRef();
+	const { getBlock, getSettings } = useSelect(
+		blockEditorStore
+	) as unknown as {
+		getBlock: ( id: string ) => Block | null;
+		getSettings: () => Record< string | symbol, unknown >;
+	};
+	const cropButtonRef = useRef< HTMLButtonElement >( null );
 	// URL of a freshly generated file (crop/rotate result) from the media
 	// editor that the browser may not have finished loading; cleared by the
 	// <img> load/error handlers, or by the settle effect below when the
 	// rendered image already shows it.
-	const [ pendingSwapUrl, setPendingSwapUrl ] = useState();
+	const [ pendingSwapUrl, setPendingSwapUrl ] = useState<
+		string | undefined
+	>();
 	const isSwappingMedia = !! pendingSwapUrl;
 	const handleMediaEditorModalClose = useCallback(
 		() => cropButtonRef.current?.focus(),
@@ -415,11 +454,14 @@ export default function Image( {
 	const { editEntityRecord } = useDispatch( coreStore );
 
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const isWideAligned = [ 'wide', 'full' ].includes( align );
+	const isWideAligned = [ 'wide', 'full' ].includes( align! );
 	const [
 		{ loadedNaturalWidth, loadedNaturalHeight },
 		setLoadedNaturalSize,
-	] = useState( {} );
+	] = useState< {
+		loadedNaturalWidth?: number;
+		loadedNaturalHeight?: number;
+	} >( {} );
 	const [ hasImageErrored, setHasImageErrored ] = useState( false );
 	const hasNonContentControls = blockEditingMode === 'default';
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
@@ -516,20 +558,26 @@ export default function Image( {
 		}
 	}
 
-	function onImageLoad( event ) {
+	function onImageLoad( event: SyntheticEvent< HTMLImageElement > ) {
 		setPendingSwapUrl( undefined );
 		setHasImageErrored( false );
 		setLoadedNaturalSize( {
-			loadedNaturalWidth: event.target?.naturalWidth,
-			loadedNaturalHeight: event.target?.naturalHeight,
+			loadedNaturalWidth: event.currentTarget?.naturalWidth,
+			loadedNaturalHeight: event.currentTarget?.naturalHeight,
 		} );
 	}
 
-	function onSetHref( props ) {
+	function onSetHref( props: {
+		url?: string;
+		linkDestination?: string;
+		linkTarget?: string;
+		rel?: string;
+		linkClass?: string;
+	} ) {
 		setAttributes( props );
 	}
 
-	function onSetLightbox( enable ) {
+	function onSetLightbox( enable: boolean ) {
 		if ( enable && ! lightboxSetting?.enabled ) {
 			setAttributes( {
 				lightbox: { enabled: true },
@@ -562,17 +610,17 @@ export default function Image( {
 		}
 	}
 
-	function onSetTitle( value ) {
+	function onSetTitle( value: string ) {
 		// This is the HTML title attribute, separate from the media object
 		// title.
 		setAttributes( { title: value } );
 	}
 
-	function updateAlt( newAlt ) {
+	function updateAlt( newAlt: string ) {
 		setAttributes( { alt: newAlt } );
 	}
 
-	function updateIsDecorative( value ) {
+	function updateIsDecorative( value: boolean ) {
 		setAttributes( {
 			isDecorative: value || undefined,
 			...( value && {
@@ -586,7 +634,7 @@ export default function Image( {
 		} );
 	}
 
-	const imperativeFocalPointPreview = ( value ) => {
+	const imperativeFocalPointPreview = ( value: { x: number; y: number } ) => {
 		if ( imageElement ) {
 			imageElement.style.setProperty(
 				'object-position',
@@ -595,7 +643,7 @@ export default function Image( {
 		}
 	};
 
-	function updateImage( newSizeSlug ) {
+	function updateImage( newSizeSlug: string ): null | undefined {
 		const newUrl = image?.media_details?.sizes?.[ newSizeSlug ]?.source_url;
 		if ( ! newUrl ) {
 			return null;
@@ -605,10 +653,19 @@ export default function Image( {
 			url: newUrl,
 			sizeSlug: newSizeSlug,
 		} );
+		return undefined;
 	}
 
 	function uploadExternal() {
-		const mediaSideloadFromUrl = getSettings()[ mediaSideloadFromUrlKey ];
+		const mediaSideloadFromUrl = getSettings()[
+			mediaSideloadFromUrlKey
+		] as
+			| ( ( options: {
+					url: string;
+					onSuccess: ( img: ImageMedia ) => void;
+					onError: ( message: string ) => void;
+			  } ) => void )
+			| undefined;
 		if ( ! mediaSideloadFromUrl ) {
 			return;
 		}
@@ -642,7 +699,7 @@ export default function Image( {
 	function switchToCover() {
 		replaceBlocks(
 			clientId,
-			switchToBlockType( getBlock( clientId ), 'core/cover' )
+			switchToBlockType( getBlock( clientId )!, 'core/cover' )!
 		);
 	}
 
@@ -653,7 +710,10 @@ export default function Image( {
 		availableUnits: [ 'px' ],
 	} );
 
-	const [ lightboxSetting ] = useSettings( 'lightbox' );
+	const [ lightboxSetting ] = useSettings( 'lightbox' ) as [
+		LightboxSetting | undefined,
+		unknown,
+	];
 
 	const showLightboxSetting =
 		// If a block-level override is set, we should give users the option to
@@ -675,7 +735,12 @@ export default function Image( {
 				};
 			}
 			const { getSelectedBlockStyleState, hasSelectedBlockStyleState } =
-				select( blockEditorStore );
+				select( blockEditorStore ) as unknown as {
+					getSelectedBlockStyleState: (
+						id: string
+					) => Parameters< typeof getStyleStateKey >[ 0 ];
+					hasSelectedBlockStyleState: ( id: string ) => boolean;
+				};
 			return {
 				selectedStyleState: getSelectedBlockStyleState( clientId ),
 				hasSelectedStyleState: hasSelectedBlockStyleState( clientId ),
@@ -709,7 +774,9 @@ export default function Image( {
 		attributeKey: 'scale',
 		styleKey: 'objectFit',
 	} );
-	const setDimensionAttributes = ( nextDimensions ) => {
+	const setDimensionAttributes = (
+		nextDimensions: Record< string, unknown >
+	) => {
 		setAttributes(
 			getDimensionUpdateAttributes( {
 				style: attributes.style,
@@ -717,18 +784,22 @@ export default function Image( {
 				hasSelectedStyleState,
 				nextDimensions,
 				dimensionKeyMap: { scale: 'objectFit' },
-			} )
+			} ) as Partial< ImageAttributes >
 		);
 	};
 
 	const dimensionsControl =
 		showDimensionsControls &&
-		( SIZED_LAYOUTS.includes( parentLayoutType ) ? (
+		( SIZED_LAYOUTS.includes( parentLayoutType! ) ? (
 			<DimensionsTool
 				key={ selectedStyleStateKey }
 				panelId={ clientId }
 				value={ { aspectRatio: activeAspectRatio, scale: activeScale } }
-				onChange={ ( { aspectRatio: newAspectRatio } ) => {
+				onChange={ ( {
+					aspectRatio: newAspectRatio,
+				}: {
+					aspectRatio?: string;
+				} ) => {
 					setDimensionAttributes( {
 						aspectRatio: newAspectRatio,
 						scale: 'cover',
@@ -752,6 +823,11 @@ export default function Image( {
 					height: newHeight,
 					scale: newScale,
 					aspectRatio: newAspectRatio,
+				}: {
+					width?: string;
+					height?: string;
+					scale?: string;
+					aspectRatio?: string;
 				} ) => {
 					setDimensionAttributes( {
 						// CSS includes `height: auto`, but we need
@@ -807,13 +883,13 @@ export default function Image( {
 			} = metadata?.bindings || {};
 			const hasParentPattern = !! context[ 'pattern/overrides' ];
 			const urlBindingSource = getBlockBindingsSource(
-				urlBinding?.source
+				urlBinding?.source!
 			);
 			const altBindingSource = getBlockBindingsSource(
-				altBinding?.source
+				altBinding?.source!
 			);
 			const titleBindingSource = getBlockBindingsSource(
-				titleBinding?.source
+				titleBinding?.source!
 			);
 			return {
 				lockUrlControls:
@@ -906,7 +982,7 @@ export default function Image( {
 							onChangeUrl={ onSetHref }
 							linkDestination={ linkDestination }
 							mediaUrl={ ( image && image.source_url ) || url }
-							mediaLink={ image && image.link }
+							mediaLink={ ( image && image.link ) || undefined }
 							linkTarget={ linkTarget }
 							linkClass={ linkClass }
 							rel={ rel }
@@ -984,12 +1060,12 @@ export default function Image( {
 								<MediaControl
 									mediaId={ id }
 									mediaUrl={ url }
-									alt={ alt }
 									filename={
 										image?.media_details?.sizes?.full
 											?.file ||
 										image?.slug ||
-										getFilename( url )
+										( getFilename( url ) as
+											string | undefined )
 									}
 									allowedTypes={ ALLOWED_MEDIA_TYPES }
 									onSelect={ onSelectImage }
@@ -1061,7 +1137,7 @@ export default function Image( {
 			) }
 			<InspectorControls
 				group="dimensions"
-				resetAllFilter={ ( attrs ) => {
+				resetAllFilter={ ( attrs: Record< string, unknown > ) => {
 					return getDimensionResetAttributes( {
 						attributes: attrs,
 						selectedState: selectedStyleState,
@@ -1093,7 +1169,7 @@ export default function Image( {
 						<FocalPointPicker
 							label={ __( 'Focal point' ) }
 							url={ url }
-							value={ focalPoint }
+							value={ focalPoint! }
 							onDragStart={ imperativeFocalPointPreview }
 							onDrag={ imperativeFocalPointPreview }
 							onChange={ ( newFocalPoint ) =>
@@ -1137,6 +1213,7 @@ export default function Image( {
 								),
 								{
 									a: (
+										// @ts-expect-error `createInterpolateElement` fills in the children.
 										<ExternalLink href="https://www.w3.org/TR/html52/dom.html#the-title-attribute" />
 									),
 								}
@@ -1149,7 +1226,7 @@ export default function Image( {
 	);
 
 	const filename = getFilename( url );
-	let defaultedAlt;
+	let defaultedAlt: string;
 
 	if ( isDecorative ) {
 		defaultedAlt = filename
@@ -1197,7 +1274,7 @@ export default function Image( {
 						alt={ defaultedAlt }
 						onError={ onImageError }
 						onLoad={ onImageLoad }
-						ref={ setRefs }
+						ref={ setRefs as unknown as Ref< HTMLImageElement > }
 						className={ clsx( borderProps.className, {
 							'is-swapping-media': isSwappingMedia,
 						} ) }
@@ -1208,13 +1285,14 @@ export default function Image( {
 							...( resizeDelta
 								? {
 										width:
-											pixelSize.width + resizeDelta.width,
+											( pixelSize.width ?? 0 ) +
+											resizeDelta.width,
 										height:
-											pixelSize.height +
+											( pixelSize.height ?? 0 ) +
 											resizeDelta.height,
 									}
 								: ( () => {
-										const style = {};
+										const style: CSSProperties = {};
 										if ( width === 'auto' ) {
 											style.width = 'auto';
 										} else if (
@@ -1266,16 +1344,17 @@ export default function Image( {
 		isResizable &&
 		isSingleSelected &&
 		! isUploading &&
-		! SIZED_LAYOUTS.includes( parentLayoutType )
+		! SIZED_LAYOUTS.includes( parentLayoutType! )
 	) {
 		const numericRatio = aspectRatio && evalAspectRatio( aspectRatio );
-		const customRatio = pixelSize.width / pixelSize.height;
-		const naturalRatio = naturalWidth / naturalHeight;
+		const customRatio =
+			( pixelSize.width ?? 0 ) / ( pixelSize.height ?? 1 );
+		const naturalRatio = ( naturalWidth ?? 0 ) / ( naturalHeight ?? 1 );
 		const ratio = numericRatio || customRatio || naturalRatio || 1;
 		const minWidth =
-			naturalWidth < naturalHeight ? MIN_SIZE : MIN_SIZE * ratio;
+			naturalWidth! < naturalHeight! ? MIN_SIZE : MIN_SIZE * ratio;
 		const minHeight =
-			naturalHeight < naturalWidth ? MIN_SIZE : MIN_SIZE / ratio;
+			naturalHeight! < naturalWidth! ? MIN_SIZE : MIN_SIZE / ratio;
 
 		// With the current implementation of ResizableBox, an image needs an
 		// explicit pixel value for the max-width. In absence of being able to
@@ -1349,8 +1428,8 @@ export default function Image( {
 					toggleSelection( true );
 					setResizeDelta( null );
 					setPixelSize( ( current ) => ( {
-						width: current.width + delta.width,
-						height: current.height + delta.height,
+						width: ( current.width ?? 0 ) + delta.width,
+						height: ( current.height ?? 0 ) + delta.height,
 					} ) );
 
 					// Clear hardcoded width if the resized width is close to the max-content width.
@@ -1358,7 +1437,7 @@ export default function Image( {
 						maxContentWidth &&
 						// Only do this if the image is bigger than the container to prevent it from being squished.
 						// TODO: Remove this check if the image support setting 100% width.
-						naturalWidth >= maxContentWidth &&
+						naturalWidth! >= maxContentWidth &&
 						Math.abs( elt.offsetWidth - maxContentWidth ) < 10
 					) {
 						setAttributes( {
@@ -1399,7 +1478,7 @@ export default function Image( {
 	 * Set the post's featured image with the current image.
 	 */
 	const setPostFeatureImage = () => {
-		editEntityRecord( 'postType', postType, postId, {
+		editEntityRecord( 'postType', postType!, postId!, {
 			featured_media: id,
 		} );
 		createSuccessNotice( __( 'Post featured image updated.' ), {
@@ -1410,7 +1489,13 @@ export default function Image( {
 	const featuredImageControl =
 		! isDescendentOfQueryLoop && postId && id ? (
 			<BlockSettingsMenuControls>
-				{ ( { canEdit, selectedClientIds } ) =>
+				{ ( {
+					canEdit,
+					selectedClientIds,
+				}: {
+					canEdit: boolean;
+					selectedClientIds: string[];
+				} ) =>
 					canEdit &&
 					selectedClientIds.length === 1 &&
 					clientId === selectedClientIds[ 0 ] && (

@@ -6,9 +6,14 @@ import {
 	__experimentalGetBorderClassesAndStyles as getBorderClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { CSSProperties } from 'react';
 import { mediaPosition } from './utils';
+import type { ImageAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< ImageAttributes > ) {
 	const {
 		url,
 		alt,
@@ -56,7 +61,7 @@ export default function save( { attributes } ) {
 			alt={ alt }
 			className={ imageClasses || undefined }
 			style={ ( () => {
-				const style = {
+				const style: CSSProperties = {
 					...borderProps.style,
 					...shadowProps.style,
 					aspectRatio,
@@ -98,7 +103,7 @@ export default function save( { attributes } ) {
 	);
 
 	const displayCaption =
-		! RichText.isEmpty( caption ) ||
+		! RichText.isEmpty( caption as string ) ||
 		bindings.caption ||
 		bindings?.__default?.source === 'core/pattern-overrides';
 

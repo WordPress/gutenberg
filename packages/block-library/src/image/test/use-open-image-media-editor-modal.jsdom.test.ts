@@ -7,32 +7,48 @@ import {
 	getSyncedImageBlockAttributes,
 	useOpenImageMediaEditorModal,
 } from '../use-open-image-media-editor-modal';
+import type { ImageAttributes, MediaEditorUpdatedMedia } from '../types';
 
 const mockOpenMediaEditorModalKey = 'openMediaEditorModal';
 
-vi.mock( import( '@wordpress/core-data' ), () => ( {
-	store: {},
-} ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: {},
+		} ) as unknown as typeof import( '@wordpress/core-data' )
+);
 
-vi.mock( import( '@wordpress/data' ), () => ( {
-	useRegistry: vi.fn(),
-	useSelect: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/data' ),
+	() =>
+		( {
+			useRegistry: vi.fn(),
+			useSelect: vi.fn(),
+		} ) as unknown as typeof import( '@wordpress/data' )
+);
 
-vi.mock( import( '@wordpress/block-editor' ), () => ( {
-	privateApis: {},
-	store: {},
-} ) );
+vi.mock(
+	import( '@wordpress/block-editor' ),
+	() =>
+		( {
+			privateApis: {},
+			store: {},
+		} ) as unknown as typeof import( '@wordpress/block-editor' )
+);
 
-vi.mock( import( '../../lock-unlock' ), () => ( {
+vi.mock( import( '../../lock-unlock' ), ( () => ( {
 	unlock: vi.fn( () => ( {
 		openMediaEditorModalKey: 'openMediaEditorModal',
 	} ) ),
-} ) );
+} ) ) as never );
 
 function createRegistry( {
-	getEditedEntityRecord = () => false,
-	resolveGetEntityRecord = () => undefined,
+	getEditedEntityRecord = () => false as unknown,
+	resolveGetEntityRecord = () => undefined as unknown,
+}: {
+	getEditedEntityRecord?: ( ...args: unknown[] ) => unknown;
+	resolveGetEntityRecord?: ( ...args: unknown[] ) => unknown;
 } = {} ) {
 	const actions = {
 		invalidateResolution: vi.fn(),
@@ -49,17 +65,17 @@ function createRegistry( {
 	};
 }
 
-function createDeferred() {
-	let resolve;
-	const promise = new Promise( ( _resolve ) => {
+function createDeferred< T = unknown >() {
+	let resolve!: ( value?: T ) => void;
+	const promise = new Promise< T | undefined >( ( _resolve ) => {
 		resolve = _resolve;
 	} );
 	return { promise, resolve };
 }
 
-function mockMediaEditorModalSetting( openMediaEditorModal ) {
-	useSelect.mockImplementation( ( mapSelect ) =>
-		mapSelect( () => ( {
+function mockMediaEditorModalSetting( openMediaEditorModal: unknown ) {
+	vi.mocked( useSelect ).mockImplementation( ( mapSelect ) =>
+		( mapSelect as ( select: unknown ) => unknown )( () => ( {
 			getSettings: () => ( {
 				[ mockOpenMediaEditorModalKey ]: openMediaEditorModal,
 			} ),
@@ -72,9 +88,17 @@ async function runModalUpdate( {
 	registryOptions = {},
 	updatePayload = { id: attributes.id, url: 'updated.jpg' },
 	hookOptions = {},
+}: {
+	attributes: Partial< ImageAttributes >;
+	registryOptions?: Parameters< typeof createRegistry >[ 0 ];
+	updatePayload?: MediaEditorUpdatedMedia;
+	hookOptions?: {
+		onClose?: () => void;
+		onUrlChange?: ( url?: string ) => void;
+	};
 } ) {
 	const registry = createRegistry( registryOptions );
-	useRegistry.mockReturnValue( registry );
+	vi.mocked( useRegistry ).mockReturnValue( registry as never );
 	const setAttributes = vi.fn();
 	const openMediaEditorModal = vi.fn();
 	mockMediaEditorModalSetting( openMediaEditorModal );
@@ -86,7 +110,7 @@ async function runModalUpdate( {
 		} )
 	);
 	await act( async () => {
-		await result.current();
+		await result.current!();
 	} );
 	await act( async () => {
 		await openMediaEditorModal.mock.calls[ 0 ][ 0 ].onUpdate(
@@ -139,11 +163,19 @@ const CROP_UPDATE = {
  */
 function croppedAttachmentRecords( { hasOriginal = true } = {} ) {
 	return {
-		getEditedEntityRecord: ( kind, name, attachmentId ) =>
+		getEditedEntityRecord: (
+			_kind: unknown,
+			_name: unknown,
+			attachmentId: unknown
+		) =>
 			hasOriginal && attachmentId === ORIGINAL_ATTACHMENT.id
 				? ORIGINAL_ATTACHMENT
 				: undefined,
-		resolveGetEntityRecord: ( kind, name, attachmentId ) =>
+		resolveGetEntityRecord: (
+			_kind: unknown,
+			_name: unknown,
+			attachmentId: unknown
+		) =>
 			attachmentId === CROPPED_ATTACHMENT.id
 				? CROPPED_ATTACHMENT
 				: undefined,
@@ -187,7 +219,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 	} );
 
 	it( 'returns no opener when the media editor modal setting is unavailable', () => {
-		useRegistry.mockReturnValue( createRegistry() );
+		vi.mocked( useRegistry ).mockReturnValue( createRegistry() as never );
 		mockMediaEditorModalSetting( undefined );
 
 		const { result } = renderHook( () =>
@@ -210,7 +242,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 		const otherButton = document.createElement( 'button' );
 		document.body.append( cropButton, otherButton );
 		const registry = createRegistry();
-		useRegistry.mockReturnValue( registry );
+		vi.mocked( useRegistry ).mockReturnValue( registry as never );
 		const setAttributes = vi.fn();
 		const openMediaEditorModal = vi.fn();
 		mockMediaEditorModalSetting( openMediaEditorModal );
@@ -230,7 +262,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 
 		try {
 			await act( async () => {
-				await result.current();
+				await result.current!();
 			} );
 			otherButton.focus();
 			expect( otherButton ).toHaveFocus();
@@ -583,7 +615,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 			resolveGetEntityRecord: ( kind, name, attachmentId ) =>
 				attachmentId === 2 ? deferredAttachment.promise : undefined,
 		} );
-		useRegistry.mockReturnValue( registry );
+		vi.mocked( useRegistry ).mockReturnValue( registry as never );
 		const setAttributes = vi.fn();
 		const openMediaEditorModal = vi.fn();
 		mockMediaEditorModalSetting( openMediaEditorModal );
@@ -603,10 +635,10 @@ describe( 'useOpenImageMediaEditorModal', () => {
 		);
 
 		await act( async () => {
-			await result.current();
+			await result.current!();
 		} );
 		const onUpdate = openMediaEditorModal.mock.calls[ 0 ][ 0 ].onUpdate;
-		let updatePromise;
+		let updatePromise!: Promise< void >;
 		await act( async () => {
 			updatePromise = onUpdate( { id: 2, url: 'cropped.jpg' } );
 		} );
@@ -648,7 +680,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 							caption: { raw: 'Server caption' },
 						},
 		} );
-		useRegistry.mockReturnValue( registry );
+		vi.mocked( useRegistry ).mockReturnValue( registry as never );
 		const setAttributes = vi.fn();
 		const openMediaEditorModal = vi.fn();
 		mockMediaEditorModalSetting( openMediaEditorModal );
@@ -668,7 +700,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 		);
 
 		await act( async () => {
-			await result.current();
+			await result.current!();
 		} );
 		await act( async () => {
 			await openMediaEditorModal.mock.calls[ 0 ][ 0 ].onUpdate( {
@@ -687,7 +719,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 		// Opening the modal again starts a new session, so a save in it that
 		// happens to return the block to attachment 1 is not the Undo.
 		await act( async () => {
-			await result.current();
+			await result.current!();
 		} );
 		await act( async () => {
 			await openMediaEditorModal.mock.calls[ 1 ][ 0 ].onUpdate( {
@@ -839,7 +871,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 				alt: 'Original alt',
 				// Mimics the _RichTextData object set on a block whose
 				// caption has never been explicitly edited by the user.
-				caption: { toString: () => '' },
+				caption: { toString: () => '' } as unknown as string,
 			},
 			registryOptions: {
 				getEditedEntityRecord: () => ( {
@@ -896,7 +928,7 @@ describe( 'useOpenImageMediaEditorModal', () => {
 			} ),
 			resolveGetEntityRecord: () => deferredAttachment.promise,
 		} );
-		useRegistry.mockReturnValue( registry );
+		vi.mocked( useRegistry ).mockReturnValue( registry as never );
 		const setAttributes = vi.fn();
 		const openMediaEditorModal = vi.fn();
 		mockMediaEditorModalSetting( openMediaEditorModal );
@@ -916,9 +948,9 @@ describe( 'useOpenImageMediaEditorModal', () => {
 		);
 
 		await act( async () => {
-			await result.current();
+			await result.current!();
 		} );
-		let updatePromise;
+		let updatePromise!: Promise< void >;
 		await act( async () => {
 			updatePromise = openMediaEditorModal.mock.calls[ 0 ][ 0 ].onUpdate(
 				{
@@ -1023,11 +1055,11 @@ describe( 'media editor Undo', () => {
 
 	it( 'keeps the previous image when Undo runs before metadata finishes loading', async () => {
 		const pendingAttachment = createDeferred();
-		useRegistry.mockReturnValue(
+		vi.mocked( useRegistry ).mockReturnValue(
 			createRegistry( {
 				getEditedEntityRecord: () => ORIGINAL_ATTACHMENT,
 				resolveGetEntityRecord: () => pendingAttachment.promise,
-			} )
+			} ) as never
 		);
 		const setAttributes = vi.fn();
 		const onUrlChange = vi.fn();
@@ -1045,9 +1077,9 @@ describe( 'media editor Undo', () => {
 				onUrlChange,
 			} )
 		);
-		await act( () => result.current() );
+		await act( () => result.current!() );
 		const { onUpdate, onUndo } = openMediaEditorModal.mock.calls[ 0 ][ 0 ];
-		let updatePromise;
+		let updatePromise!: Promise< void >;
 		act( () => {
 			updatePromise = onUpdate( CROP_UPDATE );
 		} );
