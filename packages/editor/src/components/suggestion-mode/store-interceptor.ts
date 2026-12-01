@@ -62,6 +62,7 @@ import { useEvent } from '@wordpress/compose';
 import { store as coreStore } from '@wordpress/core-data';
 import { isUnmodifiedDefaultBlock } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
+import { toHTMLString } from '@wordpress/rich-text';
 import { store as noticesStore } from '@wordpress/notices';
 import { useSuggestionSession } from './suggestion-session';
 import {
@@ -85,6 +86,8 @@ import {
 import type { BlockTreeReader, PlanStep } from './operations';
 import { rememberWithdrawnAnchor } from './decision-state';
 import { getNoteIdsFromMetadata } from '../collab-sidebar/utils/metadata';
+import { toNoteRecord } from '../collab-sidebar/utils/rich-text';
+import { NOTE_FORMAT_NAME } from '../collab-sidebar/constants';
 import { createRevertGuard } from '../attribute-suggestions/revert-guard';
 import {
 	planStoreContentEdit,
@@ -339,6 +342,84 @@ function adoptSystemMetadata(
 		...previous,
 		metadata: nextMeta,
 	};
+}
+
+/**
+ * HTML of a rich-text value without its `core/note` markers, or null when the
+ * value holds none.
+ *
+ * @param value Attribute value.
+ * @return HTML without note markers, or null.
+ */
+function withoutNoteMarkers( value: unknown ): string | null {
+	const record = toNoteRecord( value );
+	if ( ! record ) {
+		return null;
+	}
+	let hasMarker = false;
+	const formats = record.formats.slice();
+	formats.forEach( ( stack, index ) => {
+		const kept = stack.filter(
+			( format ) => format.type !== NOTE_FORMAT_NAME
+		);
+		if ( kept.length === stack.length ) {
+			return;
+		}
+		hasMarker = true;
+		if ( kept.length ) {
+			formats[ index ] = kept;
+		} else {
+			// Rich-text expects holes, not empty stacks.
+			delete formats[ index ];
+		}
+	} );
+	// Rich text data's fields are getters, which a spread drops.
+	const { text, replacements } = record;
+	return hasMarker
+		? toHTMLString( { value: { text, formats, replacements } } )
+		: null;
+}
+
+/**
+ * Fold attributes from `current` that differ from `previous` only by their
+ * `core/note` markers into a copy of `previous`. Adding, moving or removing a
+ * note is not an edit to the content, so like `adoptSystemMetadata` this keeps
+ * a note's marker out of the diff.
+ *
+ * Returns `previous` unchanged when no attribute differs only by markers.
+ *
+ * @param previous Snapshot attributes.
+ * @param current  Live attributes.
+ * @return Snapshot attributes with note markers adopted.
+ */
+function adoptNoteMarkers(
+	previous: Record< string, any >,
+	current: Record< string, any >
+): Record< string, any > {
+	let adopted = previous;
+	for ( const key of Object.keys( current ?? {} ) ) {
+		const before = previous?.[ key ];
+		const after = current[ key ];
+		if ( before === after ) {
+			continue;
+		}
+		const afterText = withoutNoteMarkers( after );
+		const beforeText = withoutNoteMarkers( before );
+		if ( afterText === null && beforeText === null ) {
+			continue;
+		}
+		if (
+			( beforeText ?? String( before ?? '' ) ) !==
+			( afterText ?? String( after ?? '' ) )
+		) {
+			continue;
+		}
+		if ( adopted === previous ) {
+			adopted = { ...previous };
+		}
+		adopted[ key ] = after;
+	}
+	return adopted;
 }
 
 /**
@@ -1791,7 +1872,10 @@ export default function SuggestionStoreInterceptor() {
 				// snapshot before diffing makes them invisible to the diff,
 				// keeps the revert payload from clobbering them, and prevents
 				// them from leaking into the user's overlay.
-				const adopted = adoptSystemMetadata( previous, current );
+				const adopted = adoptNoteMarkers(
+					adoptSystemMetadata( previous, current ),
+					current
+				);
 				if ( adopted !== previous ) {
 					snapshot.set( clientId, adopted );
 					previous = adopted;
@@ -2724,6 +2808,7 @@ export {
 	diffAttributes,
 	shallowAttributeEquals,
 	adoptSystemMetadata,
+	adoptNoteMarkers,
 	stripSystemMetadata,
 	isAcceptedSuggestionChange,
 	isPartOfPendingInsertion,
