@@ -1,5 +1,6 @@
 import { createBlobURL } from '@wordpress/blob';
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { escapeEditableHTML } from '@wordpress/escape-html';
@@ -11,30 +12,40 @@ const downloadButtonText = _x( 'Download', 'button label' );
 
 // The File → audio/video/image transforms are identical apart from the target
 // block, its media MIME type, and the src attribute name (image uses `url`).
-const toMediaTransform = ( blockName, mediaType, srcAttribute ) => ( {
-	type: 'block',
+const toMediaTransform = (
+	blockName: string,
+	mediaType: string,
+	srcAttribute: string
+) => ( {
+	type: 'block' as const,
 	blocks: [ blockName ],
-	isMatch: ( { id } ) => {
+	isMatch: (
+		attributes: Record< string, unknown > | Record< string, unknown >[]
+	) => {
+		const { id } = attributes as { id?: number };
 		if ( ! id ) {
 			return false;
 		}
 		const { getEntityRecord } = select( coreStore );
 		const media = getEntityRecord( 'postType', 'attachment', id, {
 			context: 'view',
-		} );
-		return !! media && media.mime_type.includes( mediaType );
+		} ) as { mime_type?: string } | undefined;
+		return Boolean( media && media.mime_type?.includes( mediaType ) );
 	},
-	transform: ( attributes ) => {
+	transform: (
+		attributes: Record< string, unknown > | Record< string, unknown >[]
+	) => {
+		const attrs = attributes as Record< string, unknown >;
 		return createBlock( blockName, {
-			[ srcAttribute ]: attributes.href,
-			caption: attributes.fileName,
-			id: attributes.id,
-			anchor: attributes.anchor,
+			[ srcAttribute ]: attrs.href,
+			caption: attrs.fileName,
+			id: attrs.id,
+			anchor: attrs.anchor,
 		} );
 	},
 } );
 
-const transforms = {
+const transforms: BlockConfiguration[ 'transforms' ] = {
 	from: [
 		{
 			type: 'files',
@@ -45,7 +56,7 @@ const transforms = {
 			// ensures that the File block is only created as a fallback.
 			priority: 15,
 			transform: ( files ) => {
-				const blocks = [];
+				const blocks: Block[] = [];
 
 				files.forEach( ( file ) => {
 					const blobURL = createBlobURL( file );
@@ -87,16 +98,23 @@ const transforms = {
 			type: 'block',
 			blocks: [ 'core/audio', 'core/video', 'core/image' ],
 			transform: ( attributes ) => {
+				const attrs = attributes as {
+					src?: string;
+					url?: string;
+					caption?: string;
+					id?: number;
+					anchor?: string;
+				};
 				// Audio/Video use `src`, Image uses `url`.
-				const href = attributes.src ?? attributes.url;
+				const href = ( attrs.src ?? attrs.url ) as string;
 				return createBlock( 'core/file', {
 					href,
 					fileName:
-						attributes.caption ||
+						attrs.caption ||
 						escapeEditableHTML( getFilename( href ) ?? '' ),
 					textLinkHref: href,
-					id: attributes.id,
-					anchor: attributes.anchor,
+					id: attrs.id,
+					anchor: attrs.anchor,
 					downloadButtonText,
 				} );
 			},

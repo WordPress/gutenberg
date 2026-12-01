@@ -19,12 +19,14 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { SelectControl } from '@wordpress/ui';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import {
 	getActiveIconSize,
 	getUpdatedIconSizeAttributes,
 	hasViewportIconSize,
 } from './responsive-styles';
+import type { SocialLinksBlockAttributes, SocialLinksEditProps } from './types';
 
 const sizeItems = [
 	{ label: __( 'Default' ), value: null },
@@ -34,7 +36,9 @@ const sizeItems = [
 	{ label: __( 'Huge' ), value: 'has-huge-icon-size' },
 ];
 
-export function SocialLinksEdit( props ) {
+export function SocialLinksEdit(
+	props: BlockEditProps< SocialLinksBlockAttributes > & SocialLinksEditProps
+) {
 	const {
 		clientId,
 		attributes,
@@ -66,7 +70,14 @@ export function SocialLinksEdit( props ) {
 				hasSelectedInnerBlock,
 				getSelectedBlockStyleState,
 				hasSelectedBlockStyleState,
-			} = select( blockEditorStore );
+			} = select( blockEditorStore ) as {
+				getBlockCount: ( id: string ) => number;
+				hasSelectedInnerBlock: ( id: string ) => boolean;
+				getSelectedBlockStyleState: (
+					id: string
+				) => { viewport?: string } | undefined;
+				hasSelectedBlockStyleState: ( id: string ) => boolean;
+			};
 			return {
 				hasSocialIcons: getBlockCount( clientId ) > 0,
 				hasSelectedChild: hasSelectedInnerBlock( clientId ),
@@ -77,9 +88,10 @@ export function SocialLinksEdit( props ) {
 		[ clientId ]
 	);
 
-	const isViewportStyleState =
+	const isViewportStyleState = Boolean(
 		selectedStyleState?.viewport &&
-		selectedStyleState.viewport !== 'default';
+		selectedStyleState.viewport !== 'default'
+	);
 
 	const activeSize = getActiveIconSize( {
 		attributes,
@@ -100,8 +112,11 @@ export function SocialLinksEdit( props ) {
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const { __unstableMarkNextChangeAsNotPersistent } =
-		useDispatch( blockEditorStore );
+	const { __unstableMarkNextChangeAsNotPersistent } = useDispatch(
+		blockEditorStore
+	) as {
+		__unstableMarkNextChangeAsNotPersistent: () => void;
+	};
 
 	// Remove icon background color when logos only style is selected or
 	// restore it when any other style is selected.
@@ -110,9 +125,15 @@ export function SocialLinksEdit( props ) {
 			return;
 		}
 
-		let restore;
+		let restore: Partial< SocialLinksBlockAttributes > | undefined;
 		__unstableMarkNextChangeAsNotPersistent();
-		setAttributes( ( prev ) => {
+		(
+			setAttributes as unknown as (
+				updater: (
+					prev: SocialLinksBlockAttributes
+				) => Partial< SocialLinksBlockAttributes >
+			) => void
+		 )( ( prev ) => {
 			// Redo replays an already cleared background. Keep nothing to
 			// restore then, so a later Undo isn't overwritten.
 			const {
@@ -163,12 +184,17 @@ export function SocialLinksEdit( props ) {
 				: undefined,
 	} );
 
-	const colorSettings = [
+	const colorSettings: Array< {
+		value?: string;
+		onChange: ( colorValue?: string ) => void;
+		label: string;
+		resetAllFilter: () => void;
+	} > = [
 		{
 			// Use custom attribute as fallback to prevent loss of named color selection when
 			// switching themes to a new theme that does not have a matching named color.
 			value: iconColor.color || iconColorValue,
-			onChange: ( colorValue ) => {
+			onChange: ( colorValue?: string ) => {
 				setIconColor( colorValue );
 				setAttributes( { iconColorValue: colorValue } );
 			},
@@ -185,7 +211,7 @@ export function SocialLinksEdit( props ) {
 			// Use custom attribute as fallback to prevent loss of named color selection when
 			// switching themes to a new theme that does not have a matching named color.
 			value: iconBackgroundColor.color || iconBackgroundColorValue,
-			onChange: ( colorValue ) => {
+			onChange: ( colorValue?: string ) => {
 				setIconBackgroundColor( colorValue );
 				setAttributes( {
 					iconBackgroundColorValue: colorValue,
@@ -354,4 +380,10 @@ const iconColorAttributes = {
 	iconBackgroundColor: 'icon-background-color',
 };
 
-export default withColors( iconColorAttributes )( SocialLinksEdit );
+export default withColors( iconColorAttributes )(
+	SocialLinksEdit as unknown as React.ComponentType<
+		Record< string, unknown >
+	>
+) as unknown as React.ComponentType<
+	BlockEditProps< SocialLinksBlockAttributes >
+>;

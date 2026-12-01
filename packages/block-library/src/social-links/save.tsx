@@ -1,7 +1,11 @@
 import clsx from 'clsx';
 import { useInnerBlocksProps, useBlockProps } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { SocialLinksBlockAttributes } from './types';
 
-export default function save( props ) {
+export default function save(
+	props: BlockSaveProps< SocialLinksBlockAttributes >
+) {
 	const {
 		attributes: {
 			iconBackgroundColorValue,

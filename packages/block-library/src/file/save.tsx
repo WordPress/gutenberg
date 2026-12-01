@@ -4,8 +4,12 @@ import {
 	useBlockProps,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { FileAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< FileAttributes > ) {
 	const {
 		href,
 		fileId,
@@ -22,7 +26,7 @@ export default function save( { attributes } ) {
 		? 'PDF embed'
 		: // To do: use toPlainText, but we need ensure it's RichTextData. See
 			// https://github.com/WordPress/gutenberg/pull/56710.
-			fileName.toString();
+			fileName!.toString();
 
 	const hasFilename = ! RichText.isEmpty( fileName );
 
@@ -51,7 +55,7 @@ export default function save( { attributes } ) {
 					<a
 						id={ describedById }
 						href={ textLinkHref }
-						target={ textLinkTarget }
+						target={ textLinkTarget || undefined }
 					>
 						<RichText.Content value={ fileName } />
 					</a>

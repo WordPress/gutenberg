@@ -11,36 +11,54 @@ import {
 import { getScrollContainer } from '@wordpress/dom';
 import HtmlRenderer from '../../../utils/html-renderer';
 import { groupIconsByCollection } from './utils';
+import type { IconCollection, IconRecord } from '../../types';
 
 const BATCH_SIZE = 20;
 
+interface IconGridItemProps {
+	icon: IconRecord;
+	isSelected: boolean;
+	onChange: ( name: string ) => void;
+}
+
 // Memoized so each async batch renders only the newly added icons.
 const IconGridItem = memo(
-	forwardRef( function IconGridItemContent(
-		{ icon, isSelected, onChange },
-		ref
-	) {
-		return (
-			<Button
-				ref={ ref }
-				className="wp-block-icon__inserter-grid-icons-list-item"
-				onClick={ () => onChange( icon.name ) }
-				variant={ isSelected ? 'primary' : undefined }
-				aria-current={ isSelected }
-				__next40pxDefaultSize
-			>
-				<span className="wp-block-icon__inserter-grid-icons-list-item-icon">
-					<HtmlRenderer html={ icon.content } />
-				</span>
-				<span className="wp-block-icon__inserter-grid-icons-list-item-title">
-					{ icon.label }
-				</span>
-			</Button>
-		);
-	} )
+	forwardRef< HTMLButtonElement, IconGridItemProps >(
+		function IconGridItemContent( { icon, isSelected, onChange }, ref ) {
+			return (
+				<Button
+					ref={ ref }
+					className="wp-block-icon__inserter-grid-icons-list-item"
+					onClick={ () => onChange( icon.name ) }
+					variant={ isSelected ? 'primary' : undefined }
+					aria-current={ isSelected }
+					__next40pxDefaultSize
+				>
+					<span className="wp-block-icon__inserter-grid-icons-list-item-icon">
+						<HtmlRenderer html={ icon.content } />
+					</span>
+					<span className="wp-block-icon__inserter-grid-icons-list-item-title">
+						{ icon.label }
+					</span>
+				</Button>
+			);
+		}
+	)
 );
 
-export default function IconGrid( { icons, onChange, value, collections } ) {
+interface IconGridProps {
+	icons?: IconRecord[];
+	onChange: ( name: string ) => void;
+	value?: string;
+	collections?: IconCollection[];
+}
+
+export default function IconGrid( {
+	icons,
+	onChange,
+	value,
+	collections,
+}: IconGridProps ) {
 	const instanceId = useInstanceId(
 		IconGrid,
 		'wp-block-icon__inserter-grid'
@@ -57,20 +75,20 @@ export default function IconGrid( { icons, onChange, value, collections } ) {
 		};
 	}, [ icons, collections ] );
 
-	const shownIcons = useAsyncList( orderedIcons, {
+	const shownIcons = useAsyncList( orderedIcons ?? [], {
 		step: BATCH_SIZE,
 	} );
 
 	// Scroll the selected icon into view, but wait until enough icons render
 	// below it so it can be centered rather than stuck at the bottom. Skip it
 	// if the user has already scrolled the list.
-	const selectedIconRef = useRef();
+	const selectedIconRef = useRef< HTMLButtonElement >( null );
 	const selectedIndex =
 		orderedIcons?.findIndex( ( icon ) => icon.name === value ) ?? -1;
 	const isReadyToScroll =
 		selectedIndex >= 0 &&
 		( shownIcons.length >= selectedIndex + BATCH_SIZE ||
-			shownIcons.length === orderedIcons.length );
+			shownIcons.length === ( orderedIcons?.length ?? 0 ) );
 
 	useLayoutEffect( () => {
 		const node = selectedIconRef.current;
@@ -83,7 +101,7 @@ export default function IconGrid( { icons, onChange, value, collections } ) {
 		node.scrollIntoView( { block: 'center' } );
 	}, [ isReadyToScroll ] );
 
-	const renderIcons = ( iconsToRender ) => (
+	const renderIcons = ( iconsToRender: IconRecord[] ) => (
 		<div className="wp-block-icon__inserter-grid-icons-list">
 			{ iconsToRender.map( ( icon ) => (
 				<IconGridItem
@@ -99,7 +117,7 @@ export default function IconGrid( { icons, onChange, value, collections } ) {
 
 	const renderGroups = () => {
 		let offset = 0;
-		return groups.map( ( group ) => {
+		return groups!.map( ( group ) => {
 			const start = offset;
 			offset += group.icons.length;
 			// Show this group's icons, as many as have loaded so far.

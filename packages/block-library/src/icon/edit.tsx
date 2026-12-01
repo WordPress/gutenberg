@@ -24,6 +24,7 @@ import {
 	__experimentalGetSpacingClassesAndStyles as useSpacingProps,
 	getDimensionsClassesAndStyles as useDimensionsProps,
 } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { getBlockBindingsSource } from '@wordpress/blocks';
 import { useCallback, useState } from '@wordpress/element';
 import { SVG, Rect, Path } from '@wordpress/primitives';
@@ -32,12 +33,19 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import { CustomInserterModal } from './components';
+import type { IconAttributes, IconRecord } from './types';
 
 // Matches the icon name pattern accepted by /wp/v2/icons/<name> REST route.
 const ICON_NAME_REGEX =
 	/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?\/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/;
 
-const IconPlaceholder = ( { className, style } ) => (
+const IconPlaceholder = ( {
+	className,
+	style,
+}: {
+	className?: string;
+	style?: React.CSSProperties;
+} ) => (
 	<SVG
 		xmlns="http://www.w3.org/2000/svg"
 		viewBox="0 0 60 60"
@@ -57,7 +65,14 @@ const IconPlaceholder = ( { className, style } ) => (
 	</SVG>
 );
 
-export function Edit( { attributes, setAttributes, isSelected, context } ) {
+export function Edit( {
+	attributes,
+	setAttributes,
+	isSelected,
+	context,
+}: BlockEditProps< IconAttributes > & {
+	context: Record< string, unknown >;
+} ) {
 	const {
 		icon,
 		ariaLabel,
@@ -71,7 +86,7 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 
 	// Stable so the memoized icon grid items don't re-render.
 	const onChangeIcon = useCallback(
-		( name ) => {
+		( name: string ) => {
 			setAttributes( { icon: name } );
 			setInserterOpen( false );
 		},
@@ -87,9 +102,9 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 				}
 
 				const iconBinding = metadata?.bindings?.icon;
-				const blockBindingsSource = getBlockBindingsSource(
-					iconBinding?.source
-				);
+				const blockBindingsSource = iconBinding?.source
+					? getBlockBindingsSource( iconBinding.source )
+					: undefined;
 
 				return {
 					isIconBindingReadOnly:
@@ -121,7 +136,7 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 				padding: attributes.style?.spacing?.padding,
 			},
 		},
-	} );
+	} as Parameters< typeof useSpacingProps >[ 0 ] );
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = useShadowProps( attributes );
 	const dimensionsProps = useDimensionsProps( attributes );
@@ -135,7 +150,7 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 				'root',
 				'icon',
 				icon
-			);
+			) as IconRecord | null | undefined;
 		},
 		[ icon ]
 	);
@@ -209,8 +224,9 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 					// Add some extra controls for content attributes when content only mode is active.
 					// With content only mode active, the inspector is hidden, so users need another way
 					// to edit these attributes.
+					// @ts-expect-error `label` is omitted when `text` is provided.
 					<DropdownMenu
-						icon=""
+						icon={ '' as unknown as undefined }
 						toggleProps={ {
 							as: ToolbarButton,
 						} }
@@ -289,17 +305,18 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 								colorProps.className,
 								backgroundProps.className,
 								borderProps.className,
-								spacingProps.className,
+								( spacingProps as { className?: string } )
+									.className,
 								dimensionsProps.className,
 								flipClasses
 							),
 							style: {
-								...colorProps.style,
-								...backgroundProps.style,
-								...borderProps.style,
-								...shadowProps.style,
-								...spacingProps.style,
-								...dimensionsProps.style,
+								...( colorProps.style as React.CSSProperties ),
+								...( backgroundProps.style as React.CSSProperties ),
+								...( borderProps.style as React.CSSProperties ),
+								...( shadowProps.style as React.CSSProperties ),
+								...( spacingProps.style as React.CSSProperties ),
+								...( dimensionsProps.style as React.CSSProperties ),
 								...rotationStyle,
 							},
 						} }
@@ -308,15 +325,16 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 					<IconPlaceholder
 						className={ clsx(
 							borderProps.className,
-							spacingProps.className,
+							( spacingProps as { className?: string } )
+								.className,
 							dimensionsProps.className,
 							flipClasses
 						) }
 						style={ {
-							...borderProps.style,
-							...shadowProps.style,
-							...spacingProps.style,
-							...dimensionsProps.style,
+							...( borderProps.style as React.CSSProperties ),
+							...( shadowProps.style as React.CSSProperties ),
+							...( spacingProps.style as React.CSSProperties ),
+							...( dimensionsProps.style as React.CSSProperties ),
 							...rotationStyle,
 							height: 'auto',
 						} }
