@@ -9,10 +9,14 @@ import useCreateOverlayTemplatePart from '../use-create-overlay';
 globalThis.wpVitest.mockMatchMedia();
 
 // Mock useEntityRecords
-vi.mock( import( '@wordpress/core-data' ), () => ( {
-	useEntityRecords: vi.fn(),
-	store: {},
-} ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			useEntityRecords: vi.fn(),
+			store: {},
+		} ) as never
+);
 
 // Mock useCreateOverlayTemplatePart hook
 vi.mock( import( '../use-create-overlay' ), () => ( {
@@ -21,22 +25,40 @@ vi.mock( import( '../use-create-overlay' ), () => ( {
 } ) );
 
 // Mock useDispatch and useSelect specifically to avoid needing to set up full data store
-vi.mock( import( '@wordpress/data' ), () => ( {
-	useDispatch: vi.fn(),
-	useSelect: vi.fn(),
-	createSelector: vi.fn( ( fn ) => fn ),
-	createRegistrySelector: vi.fn( ( fn ) => fn ),
-	createReduxStore: vi.fn( () => ( {} ) ),
-	combineReducers: vi.fn( ( reducers ) => ( state = {}, action ) => {
-		const newState = {};
-		Object.keys( reducers ).forEach( ( key ) => {
-			newState[ key ] = reducers[ key ]( state[ key ], action );
-		} );
-		return newState;
-	} ),
-	register: vi.fn(),
-	keyedReducer: vi.fn( () => ( reducer ) => reducer ),
-} ) );
+vi.mock(
+	import( '@wordpress/data' ),
+	() =>
+		( {
+			useDispatch: vi.fn(),
+			useSelect: vi.fn(),
+			createSelector: vi.fn( ( fn ) => fn ),
+			createRegistrySelector: vi.fn( ( fn ) => fn ),
+			createReduxStore: vi.fn( () => ( {} ) ),
+			combineReducers: vi.fn(
+				(
+					reducers: Record<
+						string,
+						( state: unknown, action: unknown ) => unknown
+					>
+				) =>
+					(
+						state: Record< string, unknown > = {},
+						action: unknown
+					) => {
+						const newState: Record< string, unknown > = {};
+						Object.keys( reducers ).forEach( ( key ) => {
+							newState[ key ] = reducers[ key ](
+								state[ key ],
+								action
+							);
+						} );
+						return newState;
+					}
+			),
+			register: vi.fn(),
+			keyedReducer: vi.fn( () => ( reducer: unknown ) => reducer ),
+		} ) as never
+);
 
 const mockSetAttributes = vi.fn();
 const mockOnNavigateToEntityRecord = vi.fn();
@@ -77,32 +99,40 @@ const templatePartOtherArea = {
 	area: 'header',
 };
 
+function mockUseEntityRecords(
+	value: Partial< ReturnType< typeof useEntityRecords > >
+) {
+	vi.mocked( useEntityRecords ).mockReturnValue(
+		value as ReturnType< typeof useEntityRecords >
+	);
+}
+
 describe( 'OverlayTemplatePartSelector', () => {
 	const mockCreateOverlayTemplatePart = vi.fn();
 	const mockCreateErrorNotice = vi.fn();
 
 	beforeEach( () => {
 		vi.clearAllMocks();
-		useEntityRecords.mockReturnValue( {
+		mockUseEntityRecords( {
 			records: [],
 			isResolving: false,
 			hasResolved: false,
-		} );
-		useCreateOverlayTemplatePart.mockReturnValue(
+		} as never );
+		vi.mocked( useCreateOverlayTemplatePart ).mockReturnValue(
 			mockCreateOverlayTemplatePart
 		);
 		// Mock useDispatch to return createErrorNotice for noticesStore
-		useDispatch.mockReturnValue( {
+		vi.mocked( useDispatch ).mockReturnValue( {
 			createErrorNotice: mockCreateErrorNotice,
-		} );
+		} as never );
 		// Mock useSelect to return current theme
 		// The component calls: select( coreStore ).getCurrentTheme()?.stylesheet
-		useSelect.mockReturnValue( 'twentytwentyfive' );
+		vi.mocked( useSelect ).mockReturnValue( 'twentytwentyfive' );
 	} );
 
 	describe( 'Loading state', () => {
 		it( 'should disable select control when template parts are resolving', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: null,
 				isResolving: true,
 				hasResolved: false,
@@ -119,7 +149,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 	describe( 'Overlay selection', () => {
 		it( 'should show Create Overlay button when no overlays exist', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [],
 				isResolving: false,
 				hasResolved: true,
@@ -148,7 +178,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 				theme: 'twentytwentyfive',
 			};
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ themeOverlay, templatePartOtherArea ],
 				isResolving: false,
 				hasResolved: true,
@@ -168,7 +198,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 		it( 'should show dropdown selector when any overlays exist', async () => {
 			const user = userEvent.setup();
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [
 					templatePart1,
 					templatePart2,
@@ -215,7 +245,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 				title: null,
 			};
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePartNoTitle ],
 				isResolving: false,
 				hasResolved: true,
@@ -235,7 +265,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		it( 'should store slug only when an overlay is selected', async () => {
 			const user = userEvent.setup();
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -260,7 +290,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		it( 'unsets overlay when "Default" is selected', async () => {
 			const user = userEvent.setup();
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -288,7 +318,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		} );
 
 		it( 'should display selected overlay by slug', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -311,7 +341,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 	describe( 'Edit button', () => {
 		it( 'should not render when no overlay is selected', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -327,7 +357,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		} );
 
 		it( 'should not display edit button while overlays templates are loading', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: true,
 				hasResolved: false,
@@ -356,7 +386,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		} );
 
 		it( 'should be enabled when a valid overlay is selected', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -379,7 +409,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		} );
 
 		it( 'should be disabled when navigation to focused overlay editor is not available', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -405,7 +435,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		it( 'should navigate to focused overlay editor with full ID when edit button is clicked', async () => {
 			const user = userEvent.setup();
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -435,7 +465,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		it( 'should not navigate to focused overlay editor when button is disabled', async () => {
 			const user = userEvent.setup();
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -466,7 +496,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 	describe( 'Help text', () => {
 		it( 'should show prominent create button with help text when no overlays exist', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [],
 				isResolving: false,
 				hasResolved: true,
@@ -490,7 +520,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		} );
 
 		it( 'should show dropdown with help text when overlays are available', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [ templatePart1 ],
 				isResolving: false,
 				hasResolved: true,
@@ -534,7 +564,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 
 			mockCreateOverlayTemplatePart.mockResolvedValue( newOverlay );
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [],
 				isResolving: false,
 				hasResolved: true,
@@ -564,12 +594,14 @@ describe( 'OverlayTemplatePartSelector', () => {
 		it( 'should show error notice when creation fails', async () => {
 			const user = userEvent.setup();
 
-			const error = new Error( 'Failed to create overlay' );
+			const error = new Error( 'Failed to create overlay' ) as Error & {
+				code?: string;
+			};
 			error.code = 'create_error';
 
 			mockCreateOverlayTemplatePart.mockRejectedValue( error );
 
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [],
 				isResolving: false,
 				hasResolved: true,
@@ -595,7 +627,7 @@ describe( 'OverlayTemplatePartSelector', () => {
 		} );
 
 		it( 'should disable create button when overlays are resolving', () => {
-			useEntityRecords.mockReturnValue( {
+			mockUseEntityRecords( {
 				records: [],
 				isResolving: true,
 				hasResolved: false,

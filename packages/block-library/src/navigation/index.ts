@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import type { BlockConfiguration, BlockDeprecation } from '@wordpress/blocks';
 import { navigation as icon } from '@wordpress/icons';
 import { select } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -8,12 +9,18 @@ import metadata from './block.json';
 import edit from './edit';
 import save from './save';
 import deprecated from './deprecated';
+import type {
+	EditedNavigationMenuRecord,
+	NavigationMenuBlockAttributes,
+} from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: Partial<
+	BlockConfiguration< NavigationMenuBlockAttributes >
+> = {
 	icon,
 	example: {
 		attributes: {
@@ -57,7 +64,7 @@ export const settings = {
 			'postType',
 			'wp_navigation',
 			ref
-		);
+		) as EditedNavigationMenuRecord | undefined;
 
 		if ( ! navigation?.title ) {
 			return;
@@ -65,7 +72,16 @@ export const settings = {
 
 		return decodeEntities( navigation.title );
 	},
-	deprecated,
+	deprecated:
+		deprecated as unknown as BlockDeprecation< NavigationMenuBlockAttributes >[],
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata: metadata as unknown as Omit<
+			BlockConfiguration< NavigationMenuBlockAttributes >,
+			'name'
+		>,
+		settings,
+	} );

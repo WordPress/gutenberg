@@ -6,15 +6,17 @@ import {
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
+import type { ComponentType } from 'react';
 import PlaceholderPreview from './placeholder/placeholder-preview';
 import { DEFAULT_BLOCK, PRIORITIZED_INSERTER_BLOCKS } from '../constants';
+import type { NavigationInnerBlocksProps } from '../types';
 
 export default function NavigationInnerBlocks( {
 	clientId,
 	hasCustomPlaceholder,
 	orientation,
 	templateLock,
-} ) {
+}: NavigationInnerBlocksProps ) {
 	const {
 		isImmediateParentOfSelectedBlock,
 		selectedBlockHasChildren,
@@ -73,7 +75,7 @@ export default function NavigationInnerBlocks( {
 	// As an exception to other blocks which feature nesting, the appender stays
 	// visible even when a child block (or a submenu item) is selected.
 	// See https://github.com/WordPress/gutenberg/issues/37572.
-	let renderAppender = false;
+	let renderAppender: false | ComponentType = false;
 	if ( isSelected && ! hasMenuItems ) {
 		renderAppender = InnerBlocks.ButtonBlockAppender;
 	} else if ( parentOrChildHasSelection || hasSelectedDescendant ) {
@@ -91,7 +93,7 @@ export default function NavigationInnerBlocks( {
 			prioritizedInserterBlocks: PRIORITIZED_INSERTER_BLOCKS,
 			defaultBlock: DEFAULT_BLOCK,
 			directInsert: true,
-			orientation,
+			orientation: orientation ?? undefined,
 			templateLock,
 			renderAppender,
 			placeholder: showPlaceholder ? placeholder : undefined,

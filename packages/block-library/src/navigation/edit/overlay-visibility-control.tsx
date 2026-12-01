@@ -3,19 +3,20 @@ import {
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import type { OverlayVisibilityControlProps } from '../types';
 
 /**
  * Overlay Visibility Control component.
  *
- * @param {Object}   props               Component props.
- * @param {string}   props.overlayMenu   Overlay menu setting ('never', 'mobile', 'always').
- * @param {Function} props.setAttributes Function to update block attributes.
- * @return {React.JSX.Element}                 The overlay visibility control.
+ * @param props               Component props.
+ * @param props.overlayMenu   Overlay menu setting ('never', 'mobile', 'always').
+ * @param props.setAttributes Function to update block attributes.
+ * @return The overlay visibility control.
  */
 export default function OverlayVisibilityControl( {
 	overlayMenu,
 	setAttributes,
-} ) {
+}: OverlayVisibilityControlProps ) {
 	return (
 		<ToggleGroupControl
 			label={ __( 'Overlay Visibility' ) }
@@ -24,7 +25,9 @@ export default function OverlayVisibilityControl( {
 			help={ __(
 				'Collapses the navigation options in a menu icon opening an overlay.'
 			) }
-			onChange={ ( value ) => setAttributes( { overlayMenu: value } ) }
+			onChange={ ( value ) =>
+				setAttributes( { overlayMenu: value as string } )
+			}
 			isBlock
 		>
 			<ToggleGroupControlOption value="never" label={ __( 'Off' ) } />

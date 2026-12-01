@@ -10,25 +10,47 @@ vi.mock( import( '@wordpress/block-editor' ), () => ( {
 } ) );
 
 // Mock core-data store
-vi.mock( import( '@wordpress/core-data' ), () => ( {
-	store: {},
-} ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: {},
+		} ) as never
+);
 
 // Mock useSelect
-vi.mock( import( '@wordpress/data' ), () => ( {
-	useSelect: vi.fn(),
-	createSelector: vi.fn( ( fn ) => fn ),
-	createRegistrySelector: vi.fn( ( fn ) => fn ),
-	createReduxStore: vi.fn( () => ( {} ) ),
-	combineReducers: vi.fn( ( reducers ) => ( state = {}, action ) => {
-		const newState = {};
-		Object.keys( reducers ).forEach( ( key ) => {
-			newState[ key ] = reducers[ key ]( state[ key ], action );
-		} );
-		return newState;
-	} ),
-	register: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/data' ),
+	() =>
+		( {
+			useSelect: vi.fn(),
+			createSelector: vi.fn( ( fn ) => fn ),
+			createRegistrySelector: vi.fn( ( fn ) => fn ),
+			createReduxStore: vi.fn( () => ( {} ) ),
+			combineReducers: vi.fn(
+				(
+					reducers: Record<
+						string,
+						( state: unknown, action: unknown ) => unknown
+					>
+				) =>
+					(
+						state: Record< string, unknown > = {},
+						action: unknown
+					) => {
+						const newState: Record< string, unknown > = {};
+						Object.keys( reducers ).forEach( ( key ) => {
+							newState[ key ] = reducers[ key ](
+								state[ key ],
+								action
+							);
+						} );
+						return newState;
+					}
+			),
+			register: vi.fn(),
+		} ) as never
+);
 
 describe( 'ResponsiveWrapper', () => {
 	const mockOnToggle = vi.fn();
@@ -52,7 +74,7 @@ describe( 'ResponsiveWrapper', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		// Mock useSelect - component calls: select( coreStore ).getCurrentTheme()?.stylesheet
-		useSelect.mockImplementation( ( selector ) => {
+		vi.mocked( useSelect ).mockImplementation( ( selector: unknown ) => {
 			if ( typeof selector === 'function' ) {
 				const mockSelect = () => ( {
 					getCurrentTheme: () => ( {
@@ -133,17 +155,19 @@ describe( 'ResponsiveWrapper', () => {
 			const user = userEvent.setup();
 
 			// Mock different theme
-			useSelect.mockImplementation( ( selector ) => {
-				if ( typeof selector === 'function' ) {
-					const mockSelect = () => ( {
-						getCurrentTheme: () => ( {
-							stylesheet: 'custom-theme',
-						} ),
-					} );
-					return selector( mockSelect );
+			vi.mocked( useSelect ).mockImplementation(
+				( selector: unknown ) => {
+					if ( typeof selector === 'function' ) {
+						const mockSelect = () => ( {
+							getCurrentTheme: () => ( {
+								stylesheet: 'custom-theme',
+							} ),
+						} );
+						return selector( mockSelect );
+					}
+					return 'custom-theme';
 				}
-				return 'custom-theme';
-			} );
+			);
 
 			render(
 				<ResponsiveWrapper

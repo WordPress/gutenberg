@@ -1,7 +1,8 @@
 import { SVG, Rect } from '@wordpress/primitives';
 import { Icon, menu } from '@wordpress/icons';
+import type { OverlayMenuIconProps } from '../types';
 
-export default function OverlayMenuIcon( { icon } ) {
+export default function OverlayMenuIcon( { icon }: OverlayMenuIconProps ) {
 	if ( icon === 'menu' ) {
 		return <Icon icon={ menu } />;
 	}

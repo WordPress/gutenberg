@@ -6,16 +6,20 @@ import { Spinner as WCSpinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { BlockPreview } from '@wordpress/block-editor';
 import { createTemplatePartId } from '../../template-part/edit/utils/create-template-part-id';
+import type { OverlayPreviewProps } from '../types';
 
 /**
  * Component that displays a read-only visual preview of the selected overlay template part.
  *
- * @param {Object} props              Component props.
- * @param {string} props.overlay      The overlay template part slug.
- * @param {string} props.currentTheme The current theme stylesheet name.
- * @return {React.JSX.Element} The overlay preview component or null if no overlay is selected.
+ * @param props              Component props.
+ * @param props.overlay      The overlay template part slug.
+ * @param props.currentTheme The current theme stylesheet name.
+ * @return The overlay preview component or null if no overlay is selected.
  */
-export default function OverlayPreview( { overlay, currentTheme } ) {
+export default function OverlayPreview( {
+	overlay,
+	currentTheme,
+}: OverlayPreviewProps ) {
 	const templatePartId = useMemo( () => {
 		if ( ! overlay || ! currentTheme ) {
 			return null;
@@ -36,12 +40,18 @@ export default function OverlayPreview( { overlay, currentTheme } ) {
 			const { getEditedEntityRecord, hasFinishedResolution } =
 				select( coreStore );
 
-			const editedRecord = getEditedEntityRecord(
-				'postType',
-				'wp_template_part',
-				templatePartId,
-				{ context: 'view' }
-			);
+			const editedRecord = (
+				getEditedEntityRecord as (
+					kind: string,
+					name: string,
+					recordId: string,
+					query?: Record< string, unknown >
+				) =>
+					| { content?: string; blocks?: ReturnType< typeof parse > }
+					| undefined
+			 )( 'postType', 'wp_template_part', templatePartId, {
+				context: 'view',
+			} );
 
 			return {
 				content: editedRecord?.content,

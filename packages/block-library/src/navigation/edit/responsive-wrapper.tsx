@@ -7,6 +7,7 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import OverlayMenuIcon from './overlay-menu-icon';
 import { createTemplatePartId } from '../../template-part/edit/utils/create-template-part-id';
+import type { ResponsiveWrapperProps } from '../types';
 
 export default function ResponsiveWrapper( {
 	children,
@@ -21,7 +22,7 @@ export default function ResponsiveWrapper( {
 	icon,
 	overlay,
 	onNavigateToEntityRecord,
-} ) {
+}: ResponsiveWrapperProps ) {
 	const currentTheme = useSelect(
 		( select ) => select( coreStore ).getCurrentTheme()?.stylesheet,
 		[]
@@ -38,16 +39,16 @@ export default function ResponsiveWrapper( {
 		'wp-block-navigation__responsive-container',
 		! hasCustomOverlay && {
 			'has-text-color':
-				!! overlayTextColor.color || !! overlayTextColor?.class,
-			[ getColorClassName( 'color', overlayTextColor?.slug ) ]:
+				!! overlayTextColor?.color || !! overlayTextColor?.class,
+			[ getColorClassName( 'color', overlayTextColor?.slug ) || '' ]:
 				!! overlayTextColor?.slug,
 			'has-background':
-				!! overlayBackgroundColor.color ||
+				!! overlayBackgroundColor?.color ||
 				overlayBackgroundColor?.class,
 			[ getColorClassName(
 				'background-color',
 				overlayBackgroundColor?.slug
-			) ]: !! overlayBackgroundColor?.slug,
+			) || '' ]: !! overlayBackgroundColor?.slug,
 		},
 		{
 			'is-menu-open': isOpen,
@@ -57,11 +58,13 @@ export default function ResponsiveWrapper( {
 
 	const styles = ! hasCustomOverlay
 		? {
-				color: ! overlayTextColor?.slug && overlayTextColor?.color,
+				color:
+					( ! overlayTextColor?.slug && overlayTextColor?.color ) ||
+					undefined,
 				backgroundColor:
-					! overlayBackgroundColor?.slug &&
-					overlayBackgroundColor?.color &&
-					overlayBackgroundColor.color,
+					( ! overlayBackgroundColor?.slug &&
+						overlayBackgroundColor?.color ) ||
+					undefined,
 			}
 		: {};
 
@@ -90,7 +93,7 @@ export default function ResponsiveWrapper( {
 			);
 
 			onNavigateToEntityRecord( {
-				postId: templatePartId,
+				postId: templatePartId || '',
 				postType: 'wp_template_part',
 			} );
 			return;
@@ -105,11 +108,13 @@ export default function ResponsiveWrapper( {
 				<Button
 					__next40pxDefaultSize
 					aria-haspopup="true"
-					aria-label={ hasIcon && __( 'Open menu' ) }
+					aria-label={ hasIcon ? __( 'Open menu' ) : undefined }
 					className={ openButtonClasses }
 					onClick={ handleToggleClick }
 				>
-					{ hasIcon && <OverlayMenuIcon icon={ icon } /> }
+					{ hasIcon && (
+						<OverlayMenuIcon icon={ icon ?? undefined } />
+					) }
 					{ ! hasIcon && __( 'Menu' ) }
 				</Button>
 			) }
@@ -121,13 +126,15 @@ export default function ResponsiveWrapper( {
 			>
 				<div
 					className="wp-block-navigation__responsive-close"
-					tabIndex="-1"
+					tabIndex={ -1 }
 				>
 					<div { ...dialogProps }>
 						<Button
 							__next40pxDefaultSize
 							className="wp-block-navigation__responsive-container-close"
-							aria-label={ hasIcon && __( 'Close menu' ) }
+							aria-label={
+								hasIcon ? __( 'Close menu' ) : undefined
+							}
 							onClick={ () => onToggle( false ) }
 						>
 							{ hasIcon && <Icon icon={ close } /> }

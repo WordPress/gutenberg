@@ -6,22 +6,23 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import OverlayMenuIcon from './overlay-menu-icon';
+import type { OverlayMenuPreviewControlsProps } from '../types';
 
 /**
  * Overlay Menu Preview Controls component.
  * Used within PanelBody context (not ToolsPanel).
  *
- * @param {Object}   props               Component props.
- * @param {boolean}  props.hasIcon       Whether the overlay menu has an icon.
- * @param {string}   props.icon          Icon type for overlay menu.
- * @param {Function} props.setAttributes Function to update block attributes.
- * @return {React.JSX.Element}                The overlay menu preview controls.
+ * @param props               Component props.
+ * @param props.hasIcon       Whether the overlay menu has an icon.
+ * @param props.icon          Icon type for overlay menu.
+ * @param props.setAttributes Function to update block attributes.
+ * @return The overlay menu preview controls.
  */
 export default function OverlayMenuPreviewControls( {
 	hasIcon,
 	icon,
 	setAttributes,
-} ) {
+}: OverlayMenuPreviewControlsProps ) {
 	return (
 		<VStack spacing={ 4 }>
 			<ToggleControl
@@ -36,18 +37,26 @@ export default function OverlayMenuPreviewControls( {
 				className="wp-block-navigation__overlay-menu-icon-toggle-group"
 				label={ __( 'Icon' ) }
 				value={ icon }
-				onChange={ ( value ) => setAttributes( { icon: value } ) }
+				onChange={ ( value ) =>
+					setAttributes( { icon: value as string } )
+				}
 				isBlock
 			>
 				<ToggleGroupControlOption
 					value="handle"
 					aria-label={ __( 'handle' ) }
-					label={ <OverlayMenuIcon icon="handle" /> }
+					label={
+						(
+							<OverlayMenuIcon icon="handle" />
+						 ) as unknown as string
+					}
 				/>
 				<ToggleGroupControlOption
 					value="menu"
 					aria-label={ __( 'menu' ) }
-					label={ <OverlayMenuIcon icon="menu" /> }
+					label={
+						( <OverlayMenuIcon icon="menu" /> ) as unknown as string
+					}
 				/>
 			</ToggleGroupControl>
 		</VStack>
