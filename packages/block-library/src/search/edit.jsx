@@ -154,21 +154,42 @@ export default function SearchEdit( {
 	const observeWrapper = useResizeObserver(
 		( [ entry ] ) => {
 			const { offsetWidth, offsetHeight, parentElement } = entry.target;
+			const view = entry.target.ownerDocument.defaultView;
+			// The width a percentage resolves against: the content box of the
+			// wrapper's containing block, which `clientWidth` overstates by the
+			// parent's horizontal padding.
+			const parentStyle = parentElement
+				? view.getComputedStyle( parentElement )
+				: null;
+			const containerWidth = parentStyle
+				? parentElement.clientWidth -
+					parseFloat( parentStyle.paddingLeft ) -
+					parseFloat( parentStyle.paddingRight )
+				: NaN;
 			// The overlay has to mirror the limits the wrapper will honour, not
 			// just its size, or a drag runs past them and the handle leaves the
 			// block. The resolved `min-width` already covers both the editor's
 			// default floor and a smaller minimum set on the block, and
 			// `max-width: 100%` caps the wrapper to its container.
-			const minWidth = parseFloat(
-				entry.target.ownerDocument.defaultView.getComputedStyle(
-					entry.target
-				).minWidth
-			);
+			//
+			// A computed `min-width` comes back in pixels for every unit except
+			// a percentage, which stays a percentage. ResizableBox cannot be
+			// handed that percentage as it is, because it resolves one against
+			// the overlay's parent, and here that parent is the very element
+			// being resized.
+			const computedMinWidth = view.getComputedStyle(
+				entry.target
+			).minWidth;
+			const minWidth = computedMinWidth.endsWith( '%' )
+				? ( parseFloat( computedMinWidth ) / 100 ) * containerWidth
+				: parseFloat( computedMinWidth );
 			setWrapperBox( {
 				width: offsetWidth,
 				height: offsetHeight,
 				minWidth: Number.isNaN( minWidth ) ? undefined : minWidth,
-				maxWidth: parentElement?.clientWidth,
+				maxWidth: Number.isNaN( containerWidth )
+					? undefined
+					: containerWidth,
 			} );
 		},
 		{ box: 'border-box' }
