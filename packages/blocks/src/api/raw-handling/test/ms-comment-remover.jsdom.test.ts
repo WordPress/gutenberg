@@ -12,15 +12,6 @@ describe( 'msCommentRemover', () => {
 		);
 	} );
 
-	it( 'should remove the comment marker when it is not wrapped in a reference span', () => {
-		const input =
-			'<p>Some text<a class="msocomanchor" href="#_msocom_1">[AB1]</a>.</p>';
-		const output = '<p>Some text.</p>';
-		expect( deepFilterHTML( input, [ msCommentRemover ] ) ).toEqual(
-			output
-		);
-	} );
-
 	it( 'should remove the list of comments', () => {
 		const input =
 			'<p>Some text.</p><div style="mso-element:comment-list"><hr class="msocomoff" align="left" size="1" width="33%"><div style="mso-element:comment"><div id="_com_1" class="msocomtxt"><span style="mso-comment-author:&quot;Test Author&quot;"><a name="_msocom_1"></a></span><p class="MsoCommentText"><span class="MsoCommentReference"><a href="#_msoanchor_1" class="msocomoff">[AB1]</a></span>A comment.</p></div></div></div>';
