@@ -137,9 +137,15 @@ export default function QueryInspectorControls( props ) {
 	const showInheritControl = isControlAllowed( allowedControls, 'inherit' );
 	const showPostTypeControl =
 		! inherit && isControlAllowed( allowedControls, 'postType' );
+	const postTypeSingularName = useSelect(
+		( select ) =>
+			select( coreStore ).getPostType( postType )?.labels?.singular_name,
+		[ postType ]
+	);
 	const postTypeItems = addUnavailableItem(
 		postTypesSelectOptions,
-		postType
+		postType,
+		postTypeSingularName
 	);
 	const selectedPostType =
 		postTypeItems.find( ( item ) => item.value === postType ) ?? null;
@@ -203,11 +209,6 @@ export default function QueryInspectorControls( props ) {
 	const showExcludeCurrentControl =
 		shouldExcludeCurrentPost &&
 		isControlAllowed( allowedControls, 'excludeCurrent' );
-	const postTypeSingularName = useSelect(
-		( select ) =>
-			select( coreStore ).getPostType( postType )?.labels?.singular_name,
-		[ postType ]
-	);
 
 	const showFiltersPanel =
 		showTaxControl ||

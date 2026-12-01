@@ -171,6 +171,6 @@ describe( 'Categories taxonomy setting', () => {
 		expect( screen.getByText( 'No tags' ) ).toBeInTheDocument();
 		expect(
 			screen.getByRole( 'combobox', { name: 'Taxonomy' } )
-		).toHaveTextContent( 'secret (unavailable)' );
+		).toHaveTextContent( 'Secret (unavailable)' );
 	} );
 } );
