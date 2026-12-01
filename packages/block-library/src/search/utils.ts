@@ -8,10 +8,10 @@ export const MIN_WIDTH = 220;
 /**
  * Returns a boolean whether passed unit is percentage
  *
- * @param {string} unit Block width unit.
+ * @param unit Block width unit.
  *
- * @return {boolean} 	Whether unit is '%'.
+ * @return Whether unit is '%'.
  */
-export function isPercentageUnit( unit ) {
+export function isPercentageUnit( unit?: string ): boolean {
 	return unit === '%';
 }

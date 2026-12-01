@@ -7,8 +7,12 @@ import {
 	__experimentalGetElementClassName,
 	getBackgroundClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { SectionProps, TableAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< TableAttributes > ) {
 	const { hasFixedLayout, head, body, foot, caption, style } = attributes;
 	const isEmpty = ! head.length && ! body.length && ! foot.length;
 
@@ -38,12 +42,12 @@ export default function save( { attributes } ) {
 
 	const hasCaption = ! RichText.isEmpty( caption );
 
-	const Section = ( { type, rows } ) => {
+	const Section = ( { type, rows }: SectionProps ) => {
 		if ( ! rows.length ) {
 			return null;
 		}
 
-		const Tag = `t${ type }`;
+		const Tag = `t${ type }` as 'thead' | 'tbody' | 'tfoot';
 
 		return (
 			<Tag>
@@ -79,8 +83,8 @@ export default function save( { attributes } ) {
 										scope={
 											tag === 'th' ? scope : undefined
 										}
-										colSpan={ colspan }
-										rowSpan={ rowspan }
+										colSpan={ colspan as unknown as number }
+										rowSpan={ rowspan as unknown as number }
 									/>
 								);
 							}

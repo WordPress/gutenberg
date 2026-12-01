@@ -3,12 +3,14 @@
  * Returns undefined if the parameter is not a positive number
  * or the default value (1) for rowspan/colspan.
  *
- * @param {number|undefined} rowColSpan rowspan/colspan value.
+ * @param rowColSpan rowspan/colspan value.
  *
- * @return {string|undefined} normalized rowspan/colspan value.
+ * @return normalized rowspan/colspan value.
  */
-export function normalizeRowColSpan( rowColSpan ) {
-	const parsedValue = parseInt( rowColSpan, 10 );
+export function normalizeRowColSpan(
+	rowColSpan: string | number | null | undefined
+): string | undefined {
+	const parsedValue = parseInt( String( rowColSpan ), 10 );
 	if ( ! Number.isInteger( parsedValue ) ) {
 		return undefined;
 	}

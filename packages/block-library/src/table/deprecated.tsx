@@ -7,11 +7,21 @@ import {
 	__experimentalGetColorClassesAndStyles as getColorClassesAndStyles,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
+import type {
+	BlockAttribute,
+	BlockDeprecation,
+	BlockSupports,
+} from '@wordpress/blocks';
+import type {
+	DeprecatedTableAttributes,
+	SectionProps,
+	TableAttributes,
+} from './types';
 
 // As the previous arbitrary colors won't match theme color palettes, the hex
 // value will be mapped to the style.color.background attribute as if it was
 // a custom color selection.
-const oldColors = {
+const oldColors: Record< string, string > = {
 	'subtle-light-gray': '#f3f4f5',
 	'subtle-pale-green': '#e9fbe5',
 	'subtle-pale-blue': '#e7f5fe',
@@ -19,7 +29,7 @@ const oldColors = {
 };
 
 // Fixed width table cells on by default.
-const v4Query = {
+const v4Query: Record< string, BlockAttribute > = {
 	content: {
 		type: 'rich-text',
 		source: 'rich-text',
@@ -51,7 +61,7 @@ const v4Query = {
 	},
 };
 
-const v4 = {
+const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 	attributes: {
 		hasFixedLayout: {
 			type: 'boolean',
@@ -155,9 +165,10 @@ const v4 = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
-		const { hasFixedLayout, head, body, foot, caption } = attributes;
+		const { hasFixedLayout, head, body, foot, caption } =
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -173,12 +184,12 @@ const v4 = {
 
 		const hasCaption = ! RichText.isEmpty( caption );
 
-		const Section = ( { type, rows } ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}
 
-			const Tag = `t${ type }`;
+			const Tag = `t${ type }` as 'thead' | 'tbody' | 'tfoot';
 
 			return (
 				<Tag>
@@ -214,8 +225,12 @@ const v4 = {
 											scope={
 												tag === 'th' ? scope : undefined
 											}
-											colSpan={ colspan }
-											rowSpan={ rowspan }
+											colSpan={
+												colspan as unknown as number
+											}
+											rowSpan={
+												rowspan as unknown as number
+											}
 										/>
 									);
 								}
@@ -252,7 +267,7 @@ const v4 = {
 
 // In #41140 support was added to global styles for caption elements which
 // added a `wp-element-caption` classname to the embed figcaption element.
-const v3Query = {
+const v3Query: Record< string, BlockAttribute > = {
 	content: {
 		type: 'string',
 		source: 'html',
@@ -274,7 +289,7 @@ const v3Query = {
 	},
 };
 
-const v3 = {
+const v3: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 	attributes: {
 		hasFixedLayout: {
 			type: 'boolean',
@@ -372,9 +387,10 @@ const v3 = {
 			},
 		},
 		__experimentalSelector: '.wp-block-table > table',
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
-		const { hasFixedLayout, head, body, foot, caption } = attributes;
+		const { hasFixedLayout, head, body, foot, caption } =
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -390,12 +406,12 @@ const v3 = {
 
 		const hasCaption = ! RichText.isEmpty( caption );
 
-		const Section = ( { type, rows } ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}
 
-			const Tag = `t${ type }`;
+			const Tag = `t${ type }` as 'thead' | 'tbody' | 'tfoot';
 
 			return (
 				<Tag>
@@ -453,7 +469,7 @@ const v3 = {
 };
 
 // Deprecation migrating table block to use colors block support feature.
-const v2Query = {
+const v2Query: Record< string, BlockAttribute > = {
 	content: {
 		type: 'string',
 		source: 'html',
@@ -475,7 +491,7 @@ const v2Query = {
 	},
 };
 
-const v2 = {
+const v2: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 	attributes: {
 		hasFixedLayout: {
 			type: 'boolean',
@@ -543,7 +559,7 @@ const v2 = {
 	},
 	save: ( { attributes } ) => {
 		const { hasFixedLayout, head, body, foot, backgroundColor, caption } =
-			attributes;
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -562,12 +578,12 @@ const v2 = {
 
 		const hasCaption = ! RichText.isEmpty( caption );
 
-		const Section = ( { type, rows } ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}
 
-			const Tag = `t${ type }`;
+			const Tag = `t${ type }` as 'thead' | 'tbody' | 'tfoot';
 
 			return (
 				<Tag>
@@ -620,7 +636,7 @@ const v2 = {
 		);
 	},
 	isEligible: ( attributes ) => {
-		return (
+		return Boolean(
 			attributes.backgroundColor &&
 			attributes.backgroundColor in oldColors &&
 			! attributes.style
@@ -635,14 +651,14 @@ const v2 = {
 			backgroundColor: undefined,
 			style: {
 				color: {
-					background: oldColors[ attributes.backgroundColor ],
+					background: oldColors[ attributes.backgroundColor! ],
 				},
 			},
-		};
+		} as TableAttributes;
 	},
 };
 
-const v1Query = {
+const v1Query: Record< string, BlockAttribute > = {
 	content: {
 		type: 'string',
 		source: 'html',
@@ -659,7 +675,7 @@ const v1Query = {
 	},
 };
 
-const v1 = {
+const v1: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 	attributes: {
 		hasFixedLayout: {
 			type: 'boolean',
@@ -719,7 +735,7 @@ const v1 = {
 	},
 	save( { attributes } ) {
 		const { hasFixedLayout, head, body, foot, backgroundColor } =
-			attributes;
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -736,12 +752,12 @@ const v1 = {
 			'has-background': !! backgroundClass,
 		} );
 
-		const Section = ( { type, rows } ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}
 
-			const Tag = `t${ type }`;
+			const Tag = `t${ type }` as 'thead' | 'tbody' | 'tfoot';
 
 			return (
 				<Tag>

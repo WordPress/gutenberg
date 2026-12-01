@@ -1,7 +1,17 @@
 import { createBlock } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import { normalizeRowColSpan } from './utils';
+import type {
+	TableCell,
+	TableCellTag,
+	TablePasteSchemaArgs,
+	TableRow,
+	TableSectionName,
+} from './types';
 
-const tableContentPasteSchema = ( { phrasingContentSchema } ) => ( {
+const tableContentPasteSchema = ( {
+	phrasingContentSchema,
+}: TablePasteSchemaArgs ) => ( {
 	tr: {
 		allowEmpty: true,
 		children: {
@@ -19,7 +29,7 @@ const tableContentPasteSchema = ( { phrasingContentSchema } ) => ( {
 	},
 } );
 
-const tablePasteSchema = ( args ) => ( {
+const tablePasteSchema = ( args: TablePasteSchemaArgs ) => ( {
 	table: {
 		children: {
 			thead: {
@@ -38,7 +48,7 @@ const tablePasteSchema = ( args ) => ( {
 	},
 } );
 
-const transforms = {
+const transforms: BlockConfiguration[ 'transforms' ] = {
 	from: [
 		{
 			type: 'raw',
@@ -53,7 +63,7 @@ const transforms = {
 
 						const sectionName = section.nodeName
 							.toLowerCase()
-							.slice( 1 );
+							.slice( 1 ) as TableSectionName;
 
 						const sectionAttributes = Array.from(
 							section.children
@@ -72,9 +82,10 @@ const transforms = {
 									col.getAttribute( 'colspan' )
 								);
 
-								const { textAlign } = col.style || {};
+								const { textAlign } =
+									( col as HTMLElement ).style || {};
 
-								let align;
+								let align: string | undefined;
 								if (
 									textAlign === 'left' ||
 									textAlign === 'center' ||
@@ -84,7 +95,7 @@ const transforms = {
 								}
 
 								colAcc.push( {
-									tag: col.nodeName.toLowerCase(),
+									tag: col.nodeName.toLowerCase() as TableCellTag,
 									content: col.innerHTML,
 									rowspan,
 									colspan,
@@ -92,19 +103,19 @@ const transforms = {
 								} );
 
 								return colAcc;
-							}, [] );
+							}, [] as TableCell[] );
 
 							rowAcc.push( {
 								cells: rowAttributes,
 							} );
 
 							return rowAcc;
-						}, [] );
+						}, [] as TableRow[] );
 
 						sectionAcc[ sectionName ] = sectionAttributes;
 						return sectionAcc;
 					},
-					{}
+					{} as Partial< Record< TableSectionName, TableRow[] > >
 				);
 
 				return createBlock( 'core/table', attributes );

@@ -5,6 +5,7 @@ import {
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { createBlock } from '@wordpress/blocks';
 import {
 	Placeholder,
@@ -30,8 +31,13 @@ import {
 } from '@wordpress/icons';
 import TableOfContentsList from './list';
 import { createListItemBlocks, linearToNestedHeadingList } from './utils';
+import type { HeadingData } from './utils';
 import { useHeadings } from './hooks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type {
+	TableOfContentsAttributes,
+	TableOfContentsToolbarProps,
+} from './types';
 
 const HEADING_LEVEL_ITEMS = [
 	{ value: 'all', label: __( 'All levels' ) },
@@ -43,15 +49,13 @@ const HEADING_LEVEL_ITEMS = [
 	{ value: '6', label: __( 'Heading 6' ) },
 ];
 
-/** @typedef {import('./utils').HeadingData} HeadingData */
-
 function TableOfContentsToolbar( {
 	canDetach,
 	clientId,
 	headingTree,
 	ordered,
 	setAttributes,
-} ) {
+}: TableOfContentsToolbarProps ) {
 	const canInsertList = useSelect(
 		( select ) => {
 			const { getBlockRootClientId, canInsertBlockType } =
@@ -132,6 +136,8 @@ export default function TableOfContentsEdit( {
 	clientId,
 	context: { postId, postType },
 	setAttributes,
+}: BlockEditProps< TableOfContentsAttributes > & {
+	context: { postId?: number; postType?: string };
 } ) {
 	const postHeadings = useHeadings( {
 		clientId,
@@ -142,7 +148,7 @@ export default function TableOfContentsEdit( {
 	} );
 	// Without a post in context, e.g. in a template or a block preview, show
 	// sample entries standing in for the headings of the post being viewed.
-	const headings = postId
+	const headings: HeadingData[] = postId
 		? postHeadings
 		: [
 				{
@@ -162,7 +168,9 @@ export default function TableOfContentsEdit( {
 
 	// If a user clicks to a link prevent redirection and show a warning.
 	const { createWarningNotice } = useDispatch( noticeStore );
-	const showRedirectionPreventedNotice = ( event ) => {
+	const showRedirectionPreventedNotice = (
+		event: React.MouseEvent< HTMLAnchorElement >
+	) => {
 		event.preventDefault();
 		createWarningNotice( __( 'Links are disabled in the editor.' ), {
 			id: `block-library/core/table-of-contents/redirection-prevented/${ instanceId }`,
