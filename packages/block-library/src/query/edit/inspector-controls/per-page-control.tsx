@@ -17,10 +17,9 @@ const PerPageControl = ( {
 			max={ MAX_POSTS_PER_PAGE }
 			onChange={ ( newPerPage ) => {
 				if (
-					newPerPage === undefined ||
-					isNaN( newPerPage ) ||
-					newPerPage < MIN_POSTS_PER_PAGE ||
-					newPerPage > MAX_POSTS_PER_PAGE
+					isNaN( newPerPage! ) ||
+					newPerPage! < MIN_POSTS_PER_PAGE ||
+					newPerPage! > MAX_POSTS_PER_PAGE
 				) {
 					return;
 				}

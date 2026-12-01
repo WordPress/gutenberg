@@ -37,23 +37,27 @@ function formatNamesToValues(
 ) {
 	return names
 		.map( ( name ) => {
-			const label = typeof name === 'string' ? name : name.value;
 			return formats.find(
 				( item ) =>
-					item.label.toLocaleLowerCase() === label.toLocaleLowerCase()
+					item.label.toLocaleLowerCase() ===
+					( name as string ).toLocaleLowerCase()
 			)?.value;
 		} )
-		.filter( ( v ): v is string => Boolean( v ) );
+		.filter( Boolean ) as string[];
 }
 
 export default function FormatControls( {
 	onChange,
-	query: { format = [] },
+	query: { format },
 }: FormatControlsProps ) {
 	// 'format' is expected to be an array. If it is not an array, for example
 	// if a user has manually entered an invalid value in the block markup,
 	// convert it to an array to prevent JavaScript errors.
-	const normalizedFormats = Array.isArray( format ) ? format : [ format ];
+	const normalizedFormats: Array< string | undefined > = Array.isArray(
+		format
+	)
+		? format
+		: [ format ];
 
 	const { supportedFormats } = useSelect( ( select ) => {
 		const themeSupports = select( coreStore ).getThemeSupports();
@@ -70,7 +74,7 @@ export default function FormatControls( {
 		.map(
 			( name ) => formats.find( ( item ) => item.value === name )?.label
 		)
-		.filter( ( v ): v is string => Boolean( v ) );
+		.filter( Boolean ) as string[];
 
 	const suggestions = formats
 		.filter( ( item ) => ! normalizedFormats.includes( item.value ) )

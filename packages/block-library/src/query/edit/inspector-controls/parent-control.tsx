@@ -5,7 +5,13 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useState, useEffect, useMemo } from '@wordpress/element';
 import { useDebounce } from '@wordpress/compose';
 import { getEntitiesInfo, mapToIHasNameAndId } from '../../utils';
-import type { ParentControlProps, TokenValue } from '../../types';
+import type {
+	IHasNameAndId,
+	ParentControlProps,
+	ParentTokenValue,
+	QueryEntitiesInfo,
+	TokenValue,
+} from '../../types';
 
 const EMPTY_ARRAY: never[] = [];
 const BASE_QUERY = {
@@ -92,7 +98,9 @@ function ParentControl( { parents, postType, onChange }: ParentControlProps ) {
 
 	const entitiesInfo = useMemo( () => {
 		if ( ! searchResults?.length ) {
-			return null;
+			return EMPTY_ARRAY as Partial<
+				QueryEntitiesInfo< IHasNameAndId & { id: number } >
+			>;
 		}
 		return getEntitiesInfo(
 			mapToIHasNameAndId( searchResults, 'title.rendered' )
@@ -103,24 +111,27 @@ function ParentControl( { parents, postType, onChange }: ParentControlProps ) {
 		if ( ! searchHasResolved ) {
 			return;
 		}
-		setSuggestions( entitiesInfo?.names ?? EMPTY_ARRAY );
-	}, [ entitiesInfo?.names, searchHasResolved ] );
+		setSuggestions( entitiesInfo.names! );
+	}, [ entitiesInfo.names, searchHasResolved ] );
 
 	const getIdByValue = (
 		entitiesMappedByName:
 			Record< string, { id: number; name: string } > | undefined,
-		entity: string | { value: string; id?: number }
-	) =>
-		typeof entity === 'string'
-			? entitiesMappedByName?.[ entity ]?.id
-			: entity?.id;
-	const onParentChange = (
-		newValue: ( string | { value: string; id?: number } )[]
+		entity: string | ParentTokenValue
 	) => {
+		const id =
+			( entity as { id?: number } )?.id ||
+			entitiesMappedByName?.[ entity as string ]?.id;
+		if ( id ) {
+			return id;
+		}
+		return undefined;
+	};
+	const onParentChange = ( newValue: ( string | ParentTokenValue )[] ) => {
 		const ids = Array.from(
 			newValue.reduce( ( accumulator, entity ) => {
 				// Verify that new values point to existing entities.
-				const id = getIdByValue( entitiesInfo?.mapByName, entity );
+				const id = getIdByValue( entitiesInfo.mapByName, entity );
 				if ( id ) {
 					accumulator.add( id );
 				}

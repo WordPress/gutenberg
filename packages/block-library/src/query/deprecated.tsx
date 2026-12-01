@@ -1,4 +1,3 @@
-import type { ElementType } from 'react';
 import { createBlock } from '@wordpress/blocks';
 import type {
 	Block,
@@ -345,10 +344,9 @@ const v2 = {
 	save( {
 		attributes: { tagName: Tag = 'div' },
 	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
-		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
-		return <TagName { ...innerBlocksProps } />;
+		return <Tag { ...innerBlocksProps } />;
 	},
 };
 
@@ -428,10 +426,9 @@ const v3 = {
 	save( {
 		attributes: { tagName: Tag = 'div' },
 	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
-		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
-		return <TagName { ...innerBlocksProps } />;
+		return <Tag { ...innerBlocksProps } />;
 	},
 };
 
@@ -488,10 +485,9 @@ const v4 = {
 	save( {
 		attributes: { tagName: Tag = 'div' },
 	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
-		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
-		return <TagName { ...innerBlocksProps } />;
+		return <Tag { ...innerBlocksProps } />;
 	},
 	isEligible: ( { layout }: DeprecatedQueryV1Attributes ) =>
 		!! (
@@ -554,10 +550,9 @@ const v5 = {
 	save( {
 		attributes: { tagName: Tag = 'div' },
 	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
-		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
-		return <TagName { ...innerBlocksProps } />;
+		return <Tag { ...innerBlocksProps } />;
 	},
 	isEligible: ( { displayLayout }: DeprecatedQueryV1Attributes ) => {
 		return !! displayLayout;
@@ -611,10 +606,9 @@ const v6 = {
 	save( {
 		attributes: { tagName: Tag = 'div' },
 	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
-		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
-		return <TagName { ...innerBlocksProps } />;
+		return <Tag { ...innerBlocksProps } />;
 	},
 	isEligible: ( { query: { taxQuery } = {} }: DeprecatedQueryV1Attributes ) =>
 		!! taxQuery &&

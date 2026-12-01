@@ -28,7 +28,7 @@ store(
 			navigate: withSyncEvent( function* ( event: MouseEvent ) {
 				const ctx = getContext< QueryViewContext >();
 				const { ref } = getElement();
-				const queryRef = ref?.closest(
+				const queryRef = ref!.closest(
 					'.wp-block-query[data-wp-router-region]'
 				);
 
@@ -42,8 +42,8 @@ store(
 
 					// Focus the first anchor of the Query block.
 					const firstAnchor = `.wp-block-post-template a[href]`;
-					queryRef
-						?.querySelector< HTMLAnchorElement >( firstAnchor )
+					queryRef!
+						.querySelector< HTMLAnchorElement >( firstAnchor )
 						?.focus();
 				}
 			} ),

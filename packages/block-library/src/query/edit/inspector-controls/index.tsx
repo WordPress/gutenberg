@@ -75,7 +75,7 @@ export default function QueryInspectorControls(
 		const updateQuery: Partial< QueryParameters > = { postType: newValue };
 		// We need to dynamically update the `taxQuery` property,
 		// by removing any not supported taxonomy from the query.
-		const supportedTaxonomies = postTypesTaxonomiesMap?.[ newValue ];
+		const supportedTaxonomies = postTypesTaxonomiesMap![ newValue ];
 		if ( !! supportedTaxonomies?.length && !! taxQuery ) {
 			// Shared utility to build taxQuery based on supported taxonomies.
 			const buildTaxQuery = ( _taxQuery?: TaxQueryTerms ) => {
@@ -305,8 +305,10 @@ export default function QueryInspectorControls(
 									isBlock
 									value={ postType }
 									label={ postTypeControlLabel }
-									onChange={ ( value ) =>
-										onPostTypeChange( value as string )
+									onChange={
+										onPostTypeChange as (
+											value?: string | number
+										) => void
 									}
 									help={ postTypeControlHelp }
 								>
@@ -373,7 +375,7 @@ export default function QueryInspectorControls(
 				>
 					<ToolsPanelItem
 						label={ __( 'Items per page' ) }
-						hasValue={ () => ( perPage ?? 0 ) > 0 }
+						hasValue={ () => perPage! > 0 }
 					>
 						<PerPageControl
 							perPage={ perPage }
@@ -386,7 +388,7 @@ export default function QueryInspectorControls(
 							'Offset',
 							'Number of posts to skip in a query'
 						) }
-						hasValue={ () => Number( offset ?? 0 ) > 0 }
+						hasValue={ () => ( offset as number ) > 0 }
 						onDeselect={ () => setQuery( { offset: 0 } ) }
 					>
 						<OffsetControl
@@ -396,7 +398,7 @@ export default function QueryInspectorControls(
 					</ToolsPanelItem>
 					<ToolsPanelItem
 						label={ __( 'Max pages to show' ) }
-						hasValue={ () => Number( pages ?? 0 ) > 0 }
+						hasValue={ () => ( pages as number ) > 0 }
 						onDeselect={ () => setQuery( { pages: 0 } ) }
 					>
 						<PagesControl pages={ pages } onChange={ setQuery } />

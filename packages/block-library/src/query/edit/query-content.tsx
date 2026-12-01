@@ -58,19 +58,16 @@ export default function QueryContent( {
 			name: 'site',
 		} )
 			? +(
-					(
-						getEntityRecord( 'root', 'site' ) as
-							{ posts_per_page?: number } | undefined
-					 )?.posts_per_page ?? 0
-				)
-			: +( getSettings().postsPerPage ?? 0 );
+					getEntityRecord( 'root', 'site' ) as
+						{ posts_per_page?: number } | undefined
+				 )?.posts_per_page!
+			: +( getSettings().postsPerPage as number );
 
 		// Gets changes made via the template area posts per page setting. These won't be saved
 		// until the page is saved, but we should reflect this setting within the query loops
 		// that inherit it.
-		const editedSettingPerPage = +(
-			getEntityRecordEdits( 'root', 'site' )?.posts_per_page ?? 0
-		);
+		const editedSettingPerPage = +getEntityRecordEdits( 'root', 'site' )
+			?.posts_per_page;
 
 		return {
 			postsPerPage:

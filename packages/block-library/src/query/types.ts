@@ -4,8 +4,6 @@ import type {
 	BlockEditProps,
 	BlockSaveProps,
 	BlockTypeIcon,
-	BlockVariation,
-	TemplateItem,
 } from '@wordpress/blocks';
 import type { Taxonomy } from '@wordpress/core-data';
 
@@ -58,14 +56,24 @@ export type QuerySaveProps = BlockSaveProps< QueryAttributes >;
 export type SetQuery = ( newQuery: Partial< QueryParameters > ) => void;
 
 export interface IHasNameAndId {
+	/** The entity's id. */
 	id: string | number;
+	/** The entity's name. */
 	name: string;
 }
 
+/**
+ * The object used in Query block that contains info and helper mappings
+ * from an array of IHasNameAndId objects.
+ */
 export interface QueryEntitiesInfo< T extends IHasNameAndId = IHasNameAndId > {
+	/** The array of entities. */
 	entities: T[];
+	/** Object mapping with the id as key and the entity as value. */
 	mapById: Record< string, T >;
+	/** Object mapping with the name as key and the entity as value. */
 	mapByName: Record< string, T >;
+	/** Array with the entities' names. */
 	names: string[];
 }
 
@@ -232,11 +240,27 @@ export interface QueryViewContext {
 	url?: string;
 }
 
-export type QueryVariation = BlockVariation< QueryAttributes >;
-export type QueryVariationInnerBlock = TemplateItem;
-
 export interface LimitedTermCountProps {
 	isSearch: boolean;
 	shown: number;
 	total: number;
+}
+
+export interface FlatTerm {
+	id: number;
+	name: string;
+}
+
+export interface HierarchicalTerm extends FlatTerm {
+	parent: number;
+}
+
+export interface AuthorTokenValue {
+	value: string;
+	id?: string | number;
+}
+
+export interface ParentTokenValue {
+	value: string;
+	id?: number;
 }

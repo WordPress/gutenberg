@@ -87,14 +87,13 @@ export default function QueryPlaceholder( {
 			) }
 			<Placeholder
 				className="block-editor-media-placeholder"
-				icon={ ! isSmallContainer ? ( icon as IconType ) : undefined }
-				label={ ! isSmallContainer ? label : undefined }
+				icon={ ( ! isSmallContainer && icon ) as IconType }
+				label={ ( ! isSmallContainer && label ) as string }
 				instructions={
-					! isSmallContainer
-						? __(
-								'Choose a pattern for the query loop or start blank.'
-							)
-						: undefined
+					( ! isSmallContainer &&
+						__(
+							'Choose a pattern for the query loop or start blank.'
+						) ) as string
 				}
 				withIllustration={ isSmallContainer }
 			>

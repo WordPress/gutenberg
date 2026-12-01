@@ -135,9 +135,9 @@ export const usePostTypes = () => {
 		}
 		return postTypes.reduce(
 			( accumulator, type ) => {
-				accumulator[ type.slug ] = !! (
-					type as { supports?: Record< string, unknown > }
-				 ).supports?.[ 'post-formats' ];
+				accumulator[ type.slug ] = ( type.supports?.[
+					'post-formats'
+				] || false ) as boolean;
 				return accumulator;
 			},
 			{} as Record< string, boolean >

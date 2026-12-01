@@ -1,3 +1,4 @@
+import type { BlockVariation, TemplateItem } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import {
 	titleDate,
@@ -5,9 +6,9 @@ import {
 	titleDateExcerpt,
 	imageDateTitle,
 } from './icons';
-import type { QueryVariation, QueryVariationInnerBlock } from './types';
+import type { QueryAttributes } from './types';
 
-const postDate: QueryVariationInnerBlock = [
+const postDate: TemplateItem = [
 	'core/post-date',
 	{
 		metadata: {
@@ -21,7 +22,7 @@ const postDate: QueryVariationInnerBlock = [
 	},
 ];
 
-const variations: QueryVariation[] = [
+const variations: BlockVariation< QueryAttributes >[] = [
 	{
 		name: 'title-date',
 		title: __( 'Title & Date' ),

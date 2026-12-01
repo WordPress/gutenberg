@@ -9,6 +9,8 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { sprintf, _n, _x, __ } from '@wordpress/i18n';
 import { useTaxonomies } from '../../utils';
 import type {
+	FlatTerm,
+	HierarchicalTerm,
 	LimitedTermCountProps,
 	QueryTaxQuery,
 	TaxQueryTerms,
@@ -103,9 +105,7 @@ const termToItem = ( term: { id: number; name: string } ): TermItem => ( {
  * @param terms All the terms of the taxonomy.
  * @return The items, keyed by term id.
  */
-function getTreeItems(
-	terms: { id: number; name: string; parent: number }[]
-): Map< number, TermItem > {
+function getTreeItems( terms: HierarchicalTerm[] ): Map< number, TermItem > {
 	const termById = new Map( terms.map( ( term ) => [ term.id, term ] ) );
 	const items = new Map< number, TermItem >();
 	for ( const term of terms ) {
@@ -330,7 +330,7 @@ function TaxonomyItem( {
 			return {
 				listedTerms:
 					( getEntityRecords( ...selectorArgs ) as
-						{ id: number; name: string }[] | null ) || EMPTY_ARRAY,
+						FlatTerm[] | null ) || EMPTY_ARRAY,
 				listTotal: getEntityRecordsTotalItems( ...selectorArgs ),
 				listHasResolved: hasFinishedResolution(
 					'getEntityRecords',
@@ -341,7 +341,7 @@ function TaxonomyItem( {
 		[ isHierarchical, hasOpened, search, taxonomy.slug, oppositeTermIds ]
 	);
 	const [ lastListedTerms, setLastListedTerms ] =
-		useState< { id: number; name: string }[] >( EMPTY_ARRAY );
+		useState< FlatTerm[] >( EMPTY_ARRAY );
 	useEffect( () => {
 		if ( listHasResolved ) {
 			setLastListedTerms( listedTerms );
@@ -361,7 +361,7 @@ function TaxonomyItem( {
 				...FLAT_QUERY,
 				include: termIds,
 				per_page: termIds.length,
-			} ) as { id: number; name: string }[] | null;
+			} ) as FlatTerm[] | null;
 		},
 		[ isHierarchical, taxonomy.slug, termIds ]
 	);
@@ -439,8 +439,7 @@ function TaxonomyItem( {
 		: isDebouncing || ! listHasResolved;
 	// The server limits how many terms of a flat taxonomy are listed. When
 	// there are more, say so.
-	const isLimited =
-		! isHierarchical && listTotal !== null && listTotal > shownTerms.length;
+	const isLimited = ! isHierarchical && listTotal! > shownTerms.length;
 	let statusContent = <ListedTermCount />;
 	if ( isPending ) {
 		statusContent = <SearchableChipSelectControl.LoadingIndicator />;
@@ -459,12 +458,14 @@ function TaxonomyItem( {
 		<div
 			className="block-library-query-inspector__taxonomy-control"
 			onKeyDownCapture={ ( event ) => {
-				const target = event.target as HTMLElement;
 				if (
 					event.key === 'Enter' &&
 					isPending &&
-					target.getAttribute( 'role' ) === 'combobox' &&
-					! target.getAttribute( 'aria-activedescendant' )
+					( event.target as HTMLElement ).getAttribute( 'role' ) ===
+						'combobox' &&
+					! ( event.target as HTMLElement ).getAttribute(
+						'aria-activedescendant'
+					)
 				) {
 					event.preventDefault();
 					event.stopPropagation();
