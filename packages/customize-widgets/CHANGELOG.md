@@ -4,6 +4,35 @@
 
 ### Bug Fixes
 
+-   Polish the header: move the Options menu out of the document tools toolbar so its popover matches the other editors, and remove the side gaps around the fixed block toolbar ([#87504](https://github.com/WordPress/gutenberg/pull/87504)).
+-   Keep the widget inserter open when Escape is pressed during IME composition ([#87353](https://github.com/WordPress/gutenberg/pull/87353)).
+-   Use `Highlight` and `HighlightText` for the pressed header buttons in forced colors mode, so they follow the active contrast theme in Chromium ([#87010](https://github.com/WordPress/gutenberg/pull/87010)).
+-   Make punctuation keys in the keyboard shortcuts dialog readable by screen readers ([#85490](https://github.com/WordPress/gutenberg/pull/85490)).
+
+## 6.2.0 (2026-11-18)
+
+### Bug Fixes
+
+-   Use matching theme-aware colors for header buttons, including the inserter and disabled pressed controls ([#86684](https://github.com/WordPress/gutenberg/pull/86684)).
+-   Keyboard shortcuts help modal: Show key combinations left to right on right-to-left pages ([#86606](https://github.com/WordPress/gutenberg/pull/86606)).
+-   Use semantic colors for the header background and bottom border ([#84573](https://github.com/WordPress/gutenberg/pull/84573)).
+
+## 6.1.0 (2026-11-04)
+
+## 6.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+### Bug Fixes
+
+-   Keep the block selected when choosing an option in a `@wordpress/ui` overlay, such as the Legacy Widget type select ([#84628](https://github.com/WordPress/gutenberg/pull/84628)).
+
+## 5.57.0 (2026-10-07)
+
+### Bug Fixes
+
 -   Error boundary: Explicitly announce the error title and description, excluding action labels ([#82737](https://github.com/WordPress/gutenberg/pull/82737)).
 
 ## 5.56.0 (2026-09-23)

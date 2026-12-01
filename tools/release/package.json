@@ -33,12 +33,12 @@
 		"node-fetch": "^2.7.0",
 		"rimraf": "^5.0.10",
 		"semver": "^7.5.4",
-		"simple-git": "^3.32.3",
+		"simple-git": "^4.0.2",
 		"sprintf-js": "^1.1.1"
 	},
 	"devDependencies": {
-		"@types/node": "^24.13.3",
-		"vitest": "^5.0.3"
+		"@types/node": "^24.19.2",
+		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
 		"access": "public"

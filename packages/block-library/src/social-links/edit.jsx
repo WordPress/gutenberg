@@ -13,16 +13,21 @@ import {
 } from '@wordpress/block-editor';
 import {
 	ToggleControl,
-	SelectControl as WCSelectControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { SelectControl } from '@wordpress/ui';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import {
+	getActiveIconSize,
+	getUpdatedIconSizeAttributes,
+	hasViewportIconSize,
+} from './responsive-styles';
 
-const sizeOptions = [
-	{ label: __( 'Default' ), value: '' },
+const sizeItems = [
+	{ label: __( 'Default' ), value: null },
 	{ label: __( 'Small' ), value: 'has-small-icon-size' },
 	{ label: __( 'Normal' ), value: 'has-normal-icon-size' },
 	{ label: __( 'Large' ), value: 'has-large-icon-size' },
@@ -49,23 +54,45 @@ export function SocialLinksEdit( props ) {
 		size,
 	} = attributes;
 
-	const { hasSocialIcons, hasSelectedChild, hasSelectedStyleState } =
-		useSelect(
-			( select ) => {
-				const {
-					getBlockCount,
-					hasSelectedInnerBlock,
-					hasSelectedBlockStyleState,
-				} = select( blockEditorStore );
-				return {
-					hasSocialIcons: getBlockCount( clientId ) > 0,
-					hasSelectedChild: hasSelectedInnerBlock( clientId ),
-					hasSelectedStyleState:
-						hasSelectedBlockStyleState( clientId ),
-				};
-			},
-			[ clientId ]
-		);
+	const {
+		hasSocialIcons,
+		hasSelectedChild,
+		selectedStyleState,
+		hasSelectedStyleState,
+	} = useSelect(
+		( select ) => {
+			const {
+				getBlockCount,
+				hasSelectedInnerBlock,
+				getSelectedBlockStyleState,
+				hasSelectedBlockStyleState,
+			} = select( blockEditorStore );
+			return {
+				hasSocialIcons: getBlockCount( clientId ) > 0,
+				hasSelectedChild: hasSelectedInnerBlock( clientId ),
+				selectedStyleState: getSelectedBlockStyleState( clientId ),
+				hasSelectedStyleState: hasSelectedBlockStyleState( clientId ),
+			};
+		},
+		[ clientId ]
+	);
+
+	const isViewportStyleState =
+		selectedStyleState?.viewport &&
+		selectedStyleState.viewport !== 'default';
+
+	const activeSize = getActiveIconSize( {
+		attributes,
+		isViewportStyleState,
+		viewport: selectedStyleState?.viewport,
+	} );
+
+	const hasActiveIconSize = isViewportStyleState
+		? hasViewportIconSize( {
+				attributes,
+				viewport: selectedStyleState?.viewport,
+			} )
+		: !! size;
 
 	const hasAnySelected = isSelected || hasSelectedChild;
 
@@ -73,27 +100,48 @@ export function SocialLinksEdit( props ) {
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
+	const { __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
+
 	// Remove icon background color when logos only style is selected or
 	// restore it when any other style is selected.
 	useEffect( () => {
-		if ( logosOnly ) {
-			let restore;
-			setAttributes( ( prev ) => {
-				restore = {
-					iconBackgroundColor: prev.iconBackgroundColor,
-					iconBackgroundColorValue: prev.iconBackgroundColorValue,
-					customIconBackgroundColor: prev.customIconBackgroundColor,
-				};
-				return {
-					iconBackgroundColor: undefined,
-					iconBackgroundColorValue: undefined,
-					customIconBackgroundColor: undefined,
-				};
-			} );
-
-			return () => setAttributes( { ...restore } );
+		if ( ! logosOnly ) {
+			return;
 		}
-	}, [ logosOnly, setAttributes ] );
+
+		let restore;
+		__unstableMarkNextChangeAsNotPersistent();
+		setAttributes( ( prev ) => {
+			// Redo replays an already cleared background. Keep nothing to
+			// restore then, so a later Undo isn't overwritten.
+			const {
+				iconBackgroundColor: bg,
+				iconBackgroundColorValue: bgValue,
+				customIconBackgroundColor: customBg,
+			} = prev;
+			if ( bg || bgValue || customBg ) {
+				restore = {
+					iconBackgroundColor: bg,
+					iconBackgroundColorValue: bgValue,
+					customIconBackgroundColor: customBg,
+				};
+			}
+			return {
+				iconBackgroundColor: undefined,
+				iconBackgroundColorValue: undefined,
+				customIconBackgroundColor: undefined,
+			};
+		} );
+
+		return () => {
+			if ( ! restore ) {
+				return;
+			}
+			__unstableMarkNextChangeAsNotPersistent();
+			setAttributes( restore );
+		};
+	}, [ logosOnly, setAttributes, __unstableMarkNextChangeAsNotPersistent ] );
 
 	// Fallback color values are used maintain selections in case switching
 	// themes and named colors in palette do not match.
@@ -157,10 +205,24 @@ export function SocialLinksEdit( props ) {
 
 	return (
 		<>
-			<InspectorControls>
+			<InspectorControls
+				group={ isViewportStyleState ? 'style-state' : 'default' }
+			>
 				<ToolsPanel
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
+						if ( isViewportStyleState ) {
+							setAttributes(
+								getUpdatedIconSizeAttributes( {
+									attributes,
+									isViewportStyleState: true,
+									viewport: selectedStyleState?.viewport,
+									newSize: null,
+								} )
+							);
+							return;
+						}
+
 						setAttributes( {
 							openInNewTab: false,
 							showLabels: false,
@@ -171,57 +233,81 @@ export function SocialLinksEdit( props ) {
 				>
 					<ToolsPanelItem
 						isShownByDefault
-						hasValue={ () => !! size }
+						hasValue={ () => hasActiveIconSize }
 						label={ __( 'Icon size' ) }
 						onDeselect={ () =>
-							setAttributes( { size: undefined } )
-						}
-					>
-						<WCSelectControl
-							label={ __( 'Icon size' ) }
-							onChange={ ( newSize ) => {
-								setAttributes( {
-									size: newSize === '' ? undefined : newSize,
-								} );
-							} }
-							value={ size ?? '' }
-							options={ sizeOptions }
-						/>
-					</ToolsPanelItem>
-					<ToolsPanelItem
-						isShownByDefault
-						label={ __( 'Show text' ) }
-						hasValue={ () => !! showLabels }
-						onDeselect={ () =>
-							setAttributes( { showLabels: false } )
-						}
-					>
-						<ToggleControl
-							label={ __( 'Show text' ) }
-							checked={ showLabels }
-							onChange={ () =>
-								setAttributes( { showLabels: ! showLabels } )
-							}
-						/>
-					</ToolsPanelItem>
-					<ToolsPanelItem
-						isShownByDefault
-						label={ __( 'Open links in new tab' ) }
-						hasValue={ () => !! openInNewTab }
-						onDeselect={ () =>
-							setAttributes( { openInNewTab: false } )
-						}
-					>
-						<ToggleControl
-							label={ __( 'Open links in new tab' ) }
-							checked={ openInNewTab }
-							onChange={ () =>
-								setAttributes( {
-									openInNewTab: ! openInNewTab,
+							setAttributes(
+								getUpdatedIconSizeAttributes( {
+									attributes,
+									isViewportStyleState,
+									viewport: selectedStyleState?.viewport,
+									newSize: null,
 								} )
+							)
+						}
+					>
+						<SelectControl
+							label={ __( 'Icon size' ) }
+							onValueChange={ ( item ) =>
+								item &&
+								setAttributes(
+									getUpdatedIconSizeAttributes( {
+										attributes,
+										isViewportStyleState,
+										viewport: selectedStyleState?.viewport,
+										newSize: item.value,
+									} )
+								)
 							}
+							value={
+								sizeItems.find(
+									( item ) =>
+										item.value === ( activeSize || null )
+								) ?? sizeItems[ 0 ]
+							}
+							items={ sizeItems }
 						/>
 					</ToolsPanelItem>
+					{ ! isViewportStyleState && (
+						<>
+							<ToolsPanelItem
+								isShownByDefault
+								label={ __( 'Show text' ) }
+								hasValue={ () => !! showLabels }
+								onDeselect={ () =>
+									setAttributes( { showLabels: false } )
+								}
+							>
+								<ToggleControl
+									label={ __( 'Show text' ) }
+									checked={ showLabels }
+									onChange={ () =>
+										setAttributes( {
+											showLabels: ! showLabels,
+										} )
+									}
+								/>
+							</ToolsPanelItem>
+							<ToolsPanelItem
+								isShownByDefault
+								label={ __( 'Open links in new tab' ) }
+								hasValue={ () => !! openInNewTab }
+								onDeselect={ () =>
+									setAttributes( { openInNewTab: false } )
+								}
+							>
+								<ToggleControl
+									label={ __( 'Open links in new tab' ) }
+									checked={ openInNewTab }
+									onChange={ () =>
+										setAttributes( {
+											openInNewTab: ! openInNewTab,
+										} )
+									}
+								/>
+							</ToolsPanelItem>
+						</>
+					) }
 				</ToolsPanel>
 			</InspectorControls>
 			{ showColorControls && (
