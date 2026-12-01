@@ -34,7 +34,7 @@ $ npx @wordpress/create-block@latest [options] [slug]
 
 > The name for a block is a unique string that identifies a block. Block Names are structured as `namespace`/`slug`, where namespace is the name of your plugin or theme.
 
-> In most cases, we recommended pairing blocks with WordPress plugins rather than themes, because only using plugin ensures that all blocks still work when your theme changes.
+> In most cases, we recommend pairing blocks with WordPress plugins rather than themes, so the blocks remain available when you change themes.
 
 ### Interactive Mode
 
@@ -124,7 +124,7 @@ $ npx @wordpress/create-block@latest --wp-env
 
 #### `--textdomain`
 
-With this argument, the `create-block` package will a generate a block with the provided text domain. If not specified, the block’s slug is used as the default text domain.
+With this argument, the `create-block` package will generate a block with the provided text domain. If not specified, the block’s slug is used as the default text domain.
 
 ```bash
 $ npx @wordpress/create-block@latest --textdomain my-custom-domain
