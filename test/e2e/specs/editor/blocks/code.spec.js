@@ -21,6 +21,27 @@ test.describe( 'Code', () => {
 		] );
 	} );
 
+	test( 'should not transform backticks into inline code', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( { name: 'core/code' } );
+		await page.keyboard.type( '`foo`' );
+
+		// The backticks stay plain text: no nested <code> format is created.
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/code',
+				attributes: {
+					content: '`foo`',
+				},
+			},
+		] );
+		expect( await editor.getEditedPostContent() ).not.toContain(
+			'<code>foo</code>'
+		);
+	} );
+
 	test( 'should delete block when backspace in an empty code', async ( {
 		editor,
 		page,
