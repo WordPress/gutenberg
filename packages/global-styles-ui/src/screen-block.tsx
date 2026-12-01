@@ -209,6 +209,10 @@ function ScreenBlock( {
 		useStyleWithResolvedBackground( inheritedStyle );
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const resetCSS = () => {
+		const { css: _css, ...rest } = style ?? {};
+		setStyle( rest );
+	};
 
 	const [ userSettings ] = useSetting( '', name, 'user' );
 	const [ rawSettings, setSettings ] = useSetting( '', name );
@@ -473,20 +477,14 @@ function ScreenBlock( {
 			{ canEditCSS && (
 				<ToolsPanel
 					label={ __( 'Advanced' ) }
-					resetAll={ () => {
-						const { css: _css, ...rest } = style ?? {};
-						setStyle( rest );
-					} }
+					resetAll={ resetCSS }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
 					<ToolsPanelItem
 						label={ __( 'Additional CSS' ) }
 						isShownByDefault
 						hasValue={ () => typeof style?.css === 'string' }
-						onDeselect={ () => {
-							const { css: _css, ...rest } = style ?? {};
-							setStyle( rest );
-						} }
+						onDeselect={ resetCSS }
 					>
 						<StylesAdvancedPanel
 							value={ style }
