@@ -22,12 +22,14 @@ describe( 'useInheritedBackgroundColor', () => {
 		).toBe( 'rgb(240, 240, 240)' );
 	} );
 
-	it( 'walks past transparent wrappers to find the nearest non-transparent ancestor', () => {
+	it( 'walks past transparent and semi-transparent wrappers to find the nearest opaque ancestor', () => {
 		render(
 			<div style={ { backgroundColor: 'rgb(230, 235, 240)' } }>
-				<div style={ { backgroundColor: 'transparent' } }>
-					<div style={ { backgroundColor: 'rgba(0, 0, 0, 0)' } }>
-						<TestTarget />
+				<div style={ { backgroundColor: 'rgba(0, 0, 0, 0.2)' } }>
+					<div style={ { backgroundColor: 'transparent' } }>
+						<div style={ { backgroundColor: 'rgba(0, 0, 0, 0)' } }>
+							<TestTarget />
+						</div>
 					</div>
 				</div>
 			</div>
