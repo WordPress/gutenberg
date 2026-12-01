@@ -2,7 +2,10 @@ import clsx from 'clsx';
 import { useContext } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
-import { __unstableGetBlockProps as getBlockProps } from '@wordpress/blocks';
+import {
+	__unstableGetBlockProps as getBlockProps,
+	getBlockDefaultClassName,
+} from '@wordpress/blocks';
 import { useMergeRefs, useDisabled, useRefEffect } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import warning from '@wordpress/warning';
@@ -161,7 +164,6 @@ export function useBlockProps<
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
-		defaultClassName,
 		isSectionBlock,
 		isWithinSectionBlock,
 		canMove,
@@ -282,7 +284,10 @@ export function useBlockProps<
 			className,
 			props.className,
 			wrapperProps.className,
-			defaultClassName
+			// Called on render, not in the block's selector that runs on every
+			// store change.
+			( blockApiVersion as number ) > 1 &&
+				getBlockDefaultClassName( name as string )
 		),
 		style: { ...wrapperProps.style, ...props.style, ...bindingsStyle },
 	};

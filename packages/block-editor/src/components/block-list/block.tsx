@@ -9,7 +9,6 @@ import {
 	getDefaultBlockName,
 	isUnmodifiedBlock,
 	isReusableBlock,
-	getBlockDefaultClassName,
 	hasBlockSupport,
 	createBlock,
 	store as blocksStore,
@@ -790,9 +789,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				className: hasLightBlockWrapper
 					? attributes.className
 					: undefined,
-				defaultClassName: hasLightBlockWrapper
-					? getBlockDefaultClassName( blockName )
-					: undefined,
 				blockTitle: blockType?.title,
 				bindableAttributes,
 				blockBindingsSources: getAllBlockBindingsSources(),
@@ -961,7 +957,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		className,
-		defaultClassName,
 		originalBlockClientId,
 		bindableAttributes,
 		blockBindingsSources,
@@ -1002,7 +997,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
-		defaultClassName,
 		mayDisplayControls,
 		mayDisplayParentControls,
 		originalBlockClientId,
