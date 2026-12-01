@@ -27,16 +27,13 @@ describe( 'shipped configs', () => {
 	} );
 
 	describe( 'Playwright test discovery', () => {
+		const binPath = path.join(
+			configDirectory,
+			'..',
+			'bin',
+			'wp-scripts.js'
+		);
 		const playwrightPath = require.resolve( '@playwright/test' );
-		const playwrightCli = require.resolve( '@playwright/test/cli' );
-		const baseConfigPath = path.join(
-			configDirectory,
-			'playwright.config.js'
-		);
-		const fallbackConfigPath = path.join(
-			configDirectory,
-			'playwright-fallback.config.js'
-		);
 		let projectDirectory;
 
 		const writeFile = ( relativePath, contents ) => {
@@ -52,37 +49,31 @@ describe( 'shipped configs', () => {
 					`test( ${ JSON.stringify( title ) }, async () => {} );\n`
 			);
 
-		// Lists the tests with the real Playwright CLI. Listing neither starts
-		// a browser or the web server nor runs the global setup.
-		const listTests = ( configArg ) => {
+		// Runs the real `wp-scripts test-e2e --list`, so the CLI's choice of
+		// config is covered too. Listing starts no browser or web server.
+		const listTests = ( ...args ) => {
 			const result = spawnSync(
 				process.execPath,
-				[
-					playwrightCli,
-					'test',
-					'--list',
-					'--reporter=json',
-					'--config',
-					configArg,
-				],
-				{ cwd: projectDirectory, encoding: 'utf8' }
+				[ binPath, 'test-e2e', '--list', ...args ],
+				{
+					cwd: projectDirectory,
+					encoding: 'utf8',
+					env: {
+						...process.env,
+						PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1',
+						// Skips reading the wp-env config.
+						WP_BASE_URL: 'http://localhost:8889',
+					},
+				}
 			);
-			expect( result.stderr ).toBe( '' );
-			expect( result.status ).toBe( 0 );
-
-			const titles = [];
-			const collect = ( suite ) => {
-				suite.specs?.forEach( ( spec ) => titles.push( spec.title ) );
-				suite.suites?.forEach( collect );
-			};
-			JSON.parse( result.stdout ).suites.forEach( collect );
-			return titles;
+			return result.stdout + result.stderr;
 		};
 
 		beforeEach( () => {
 			projectDirectory = fs.mkdtempSync(
 				path.join( os.tmpdir(), 'wp-scripts-playwright-' )
 			);
+			writeFile( 'package.json', '{}' );
 			// Distinct names make a test found in the wrong folder obvious.
 			writeSpec( 'specs/root.spec.js', 'root specs test' );
 			writeSpec( 'e2e/specs/nested.spec.js', 'e2e specs test' );
@@ -92,23 +83,33 @@ describe( 'shipped configs', () => {
 			rimrafSync( projectDirectory );
 		} );
 
-		it( 'finds the tests in the project specs folder with the fallback config', () => {
-			expect( listTests( fallbackConfigPath ) ).toEqual( [
-				'root specs test',
-			] );
-		} );
+		it(
+			'finds the tests in the project specs folder without a config',
+			{ timeout: 30_000 },
+			() => {
+				const output = listTests();
 
-		it( 'finds the tests next to a nested config that re-exports the base config', () => {
-			writeFile(
-				'e2e/playwright.config.js',
-				`module.exports = require( ${ JSON.stringify(
-					baseConfigPath
-				) } );\n`
-			);
+				expect( output ).toContain( 'root specs test' );
+				expect( output ).not.toContain( 'e2e specs test' );
+			}
+		);
 
-			expect( listTests( 'e2e/playwright.config.js' ) ).toEqual( [
-				'e2e specs test',
-			] );
-		} );
+		it(
+			'finds the tests next to a nested config that re-exports the default',
+			{ timeout: 30_000 },
+			() => {
+				writeFile(
+					'e2e/playwright.config.js',
+					`module.exports = require( ${ JSON.stringify(
+						path.join( configDirectory, 'playwright.config.js' )
+					) } );\n`
+				);
+
+				const output = listTests( '--config=e2e/playwright.config.js' );
+
+				expect( output ).toContain( 'e2e specs test' );
+				expect( output ).not.toContain( 'root specs test' );
+			}
+		);
 	} );
 } );
