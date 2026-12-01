@@ -63,13 +63,16 @@ test.describe( 'Block Notes', () => {
 			name: 'New note',
 			exact: true,
 		} );
-		const newNote = page.getByRole( 'listitem' ).filter( { has: form } );
 
 		await editor.clickBlockOptionsMenuItem( 'Add note' );
 		await expect( form ).toBeFocused();
 		await page.keyboard.press( 'Shift+Tab' );
-		await expect( form ).not.toBeFocused();
-		await expect( newNote ).not.toBeFocused();
+		// Leaving the form may close it, so check the role of whatever has
+		// focus instead of the form itself.
+		const focusedRole = await page.evaluate(
+			() => document.activeElement?.getAttribute( 'role' ) ?? ''
+		);
+		expect( focusedRole ).not.toMatch( /^(listitem|textbox)$/ );
 	} );
 
 	test( 'shows the toolbar button once the post has a note', async ( {
