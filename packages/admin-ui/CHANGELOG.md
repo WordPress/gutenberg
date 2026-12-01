@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `getAdminThemeColors`: Darken the Modern, Fresh, and Midnight backgrounds, and the Fresh and Midnight primary colors, so the brand fill keeps a white label in the sidebar. Ectoplasm returns to Core's original purple sidebar, with a lime primary dark enough for white text ([#87673](https://github.com/WordPress/gutenberg/pull/87673)).
+-   `getAdminThemeColors`: Adjust the Blue and Sunrise background colors so the admin sidebar matches the WordPress 7.1 Core color schemes again ([#87420](https://github.com/WordPress/gutenberg/pull/87420)).
+
 ### Internal
 
 -   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).

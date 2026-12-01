@@ -27,16 +27,43 @@ const BLOCKS_THAT_CAN_BE_CONVERTED_TO_SUBMENU = [
 	'core/navigation-submenu',
 ];
 
-function AddSubmenuItem( {
+/**
+ * The menu item that adds a link inside a Navigation item, turning a link into
+ * a submenu first. It is disabled for blocks that cannot become a submenu.
+ *
+ * @param {Object}                       props
+ * @param {string}                       props.clientId                 The item's block.
+ * @param {() => void}                   props.onClose                  Closes the menu.
+ * @param {( action: Object ) => void}   props.updateExpansion          Expands or collapses List View rows.
+ * @param {( clientId: string ) => void} props.setInsertedBlockClientId Marks the new link as just inserted, which opens its Link UI.
+ */
+export function AddSubmenuItem( {
 	clientId,
 	onClose,
-	isDisabled,
 	updateExpansion,
 	setInsertedBlockClientId,
 } ) {
 	const { insertBlock, replaceBlock, replaceInnerBlocks } =
 		useDispatch( blockEditorStore );
 	const { getBlock } = useSelect( blockEditorStore );
+	const isDisabled = useSelect(
+		( select ) => {
+			const { getBlockName, getBlockRootClientId, canInsertBlockType } =
+				select( blockEditorStore );
+			const blockName = getBlockName( clientId );
+			return (
+				! BLOCKS_THAT_CAN_BE_CONVERTED_TO_SUBMENU.includes(
+					blockName
+				) ||
+				( blockName === 'core/navigation-link' &&
+					! canInsertBlockType(
+						'core/navigation-submenu',
+						getBlockRootClientId( clientId )
+					) )
+			);
+		},
+		[ clientId ]
+	);
 
 	return (
 		<MenuItem
@@ -59,11 +86,17 @@ function AddSubmenuItem( {
 					);
 				} else {
 					// Convert to a submenu if the block currently isn't one.
-					const newSubmenu = createBlock(
-						'core/navigation-submenu',
-						block.attributes,
-						block.innerBlocks
-					);
+					// The submenu keeps the link's client ID, so List View
+					// keeps the item's row, and focus can return to its
+					// Options button once the link UI closes.
+					const newSubmenu = {
+						...createBlock(
+							'core/navigation-submenu',
+							block.attributes,
+							block.innerBlocks
+						),
+						clientId,
+					};
 
 					// The following must happen as two independent actions.
 					// Why? Because the offcanvas editor relies on the getLastInsertedBlocksClientIds
@@ -112,43 +145,36 @@ export default function LeafMoreMenu( {
 		BlockTitle( { clientId, maximumLength: 25 } )
 	);
 
-	const { blockName, canDuplicate, canInsertBlock } = useSelect(
+	const { canDuplicate, canInsertBlock } = useSelect(
 		( select ) => {
 			const {
 				getBlockRootClientId,
 				getBlockName,
 				canInsertBlockType,
-				getDirectInsertBlock,
+				getBlockListSettings,
 			} = select( blockEditorStore );
 			const { getDefaultBlockName } = select( blocksStore );
 
 			const _rootClientId = getBlockRootClientId( clientId );
 			const _blockName = getBlockName( clientId );
+			const defaultBlock = _rootClientId
+				? getBlockListSettings( _rootClientId )?.defaultBlock
+				: undefined;
 			const canInsertDefaultBlock = canInsertBlockType(
-				getDefaultBlockName(),
+				defaultBlock?.name ?? getDefaultBlockName(),
 				_rootClientId
 			);
-			const directInsertBlock = _rootClientId
-				? getDirectInsertBlock( _rootClientId )
-				: null;
 
 			return {
-				blockName: _blockName,
 				canDuplicate:
 					!! _blockName &&
 					hasBlockSupport( _blockName, 'multiple', true ) &&
 					canInsertBlockType( _blockName, _rootClientId ),
-				canInsertBlock:
-					( canInsertDefaultBlock || !! directInsertBlock ) &&
-					!! _blockName &&
-					canInsertBlockType( _blockName, _rootClientId ),
+				canInsertBlock: canInsertDefaultBlock,
 			};
 		},
 		[ clientId ]
 	);
-
-	const isSubmenuDisabled =
-		! BLOCKS_THAT_CAN_BE_CONVERTED_TO_SUBMENU.includes( blockName );
 
 	return (
 		<DropdownMenu
@@ -169,7 +195,6 @@ export default function LeafMoreMenu( {
 						<AddSubmenuItem
 							clientId={ clientId }
 							onClose={ onClose }
-							isDisabled={ isSubmenuDisabled }
 							updateExpansion={ updateExpansion }
 							setInsertedBlockClientId={
 								setInsertedBlockClientId

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Deprecations
+
+-   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
+
 ### Enhancements
 
 -   Invalidate the loaded `wp_navigation` records when a page publish is received, so a Navigation block picks up the link that "Auto add new pages" appended on the server without a reload ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
@@ -12,9 +16,11 @@
 -   Preserve the local selection when a deferred edit merges with a remote change, including when the edit selects another block ([#86991](https://github.com/WordPress/gutenberg/pull/86991)).
 -   Persist the collaborative document when an autosave promotes an auto-draft to a draft, so a collaborator joining a post that was never saved manually no longer replaces the live content ([#85792](https://github.com/WordPress/gutenberg/pull/85792)).
 -   Refetch a post type's registered meta when its `getPostType` or `getEntityRecord( 'root', 'postType', … )` resolution is invalidated, so meta registered after the editor loads shows up in block bindings ([#87263](https://github.com/WordPress/gutenberg/pull/87263)).
+-   Add a `getEntityConfig` resolver, so reading a `root` entity other than `site`, such as `__unstableBase` or `status`, no longer waits for the `OPTIONS /wp/v2/settings` request ([#87446](https://github.com/WordPress/gutenberg/pull/87446)).
 
 ### Internal
 
+-   Remove the `memize` dependency ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 
 ## 9.2.0 (2026-11-18)

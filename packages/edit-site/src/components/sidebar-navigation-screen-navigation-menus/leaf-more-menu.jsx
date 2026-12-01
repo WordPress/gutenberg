@@ -9,6 +9,7 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
+import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library';
 const POPOVER_PROPS = {
 	className: 'block-editor-block-settings-menu__popover',
 	placement: 'bottom-start',
@@ -17,8 +18,13 @@ import { unlock } from '../../lock-unlock';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
 const { ListViewMoveMenuItems } = unlock( blockEditorPrivateApis );
+const { AddSubmenuItem } = unlock( blockLibraryPrivateApis );
 
-export default function LeafMoreMenu( props ) {
+export default function LeafMoreMenu( {
+	updateExpansion,
+	setInsertedBlockClientId,
+	...props
+} ) {
 	const history = useHistory();
 	const { path } = useLocation();
 	const { clientId } = props;
@@ -85,6 +91,14 @@ export default function LeafMoreMenu( props ) {
 						<ListViewMoveMenuItems
 							clientIds={ [ clientId ] }
 							onClose={ onClose }
+						/>
+						<AddSubmenuItem
+							clientId={ clientId }
+							onClose={ onClose }
+							updateExpansion={ updateExpansion }
+							setInsertedBlockClientId={
+								setInsertedBlockClientId
+							}
 						/>
 						{ attributes?.type === 'page' && attributes?.id && (
 							<MenuItem

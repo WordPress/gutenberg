@@ -19,10 +19,24 @@ const POPOVER_PROPS = {
 
 export default function LeafMoreMenu( {
 	clientId,
+	updateExpansion,
+	setInsertedBlockClientId,
 	...props
 }: {
 	clientId: string;
+	updateExpansion: ( action: {
+		type: 'expand' | 'collapse';
+		clientIds: string[];
+	} ) => void;
+	setInsertedBlockClientId: ( clientId: string ) => void;
 } ) {
+	// Read from the global rather than imported, for the reason given in
+	// `content.tsx`: `@wordpress/block-library` loads with the lazily loaded
+	// editor assets, after this bundle initializes.
+	const { AddSubmenuItem } = unlock(
+		( window as any ).wp.blockLibrary.privateApis
+	);
+
 	const {
 		removeBlocks,
 		duplicateBlocks,
@@ -85,6 +99,14 @@ export default function LeafMoreMenu( {
 						<ListViewMoveMenuItems
 							clientIds={ [ clientId ] }
 							onClose={ onClose }
+						/>
+						<AddSubmenuItem
+							clientId={ clientId }
+							onClose={ onClose }
+							updateExpansion={ updateExpansion }
+							setInsertedBlockClientId={
+								setInsertedBlockClientId
+							}
 						/>
 						{ canDuplicate && (
 							<MenuItem
