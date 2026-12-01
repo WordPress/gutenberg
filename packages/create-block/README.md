@@ -81,7 +81,7 @@ The rest of the configuration is set to all default values unless overridden wit
 --no-wp-scripts              disable integration with `@wordpress/scripts` package
 --wp-env                     enable integration with `@wordpress/env` package
 --typescript                 scaffold TypeScript source files, when the template supports it
---no-typescript              scaffold JavaScript source files
+--no-typescript              scaffold JavaScript source files, when the template supports it
 --textdomain <value>         text domain for internationalization
 -h, --help                   output usage information
 ```

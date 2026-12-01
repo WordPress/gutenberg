@@ -75,7 +75,10 @@ program
 		'--typescript',
 		'scaffold TypeScript source files, when the template supports it'
 	)
-	.option( '--no-typescript', 'scaffold JavaScript source files' )
+	.option(
+		'--no-typescript',
+		'scaffold JavaScript source files, when the template supports it'
+	)
 	.option( '--textdomain <value>', 'text domain for internationalization' )
 	.action(
 		async (

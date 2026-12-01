@@ -144,7 +144,7 @@ When `typescript` is enabled, template files can use these variables:
 -   `{{jsExt}}` – `ts` for TypeScript, `js` otherwise.
 -   `{{jsxExt}}` – `tsx` for TypeScript, `jsx` otherwise.
 
-File names can also use these variables, for example `edit.{{jsxExt}}.mustache` or `view.{{jsExt}}.mustache`. A template with its own `pluginTemplatesPath` must also provide the `tsconfig.json` file. The default plugin templates include one.
+File names can also use these variables, for example `edit.{{jsxExt}}.mustache` or `view.{{jsExt}}.mustache`. A template with its own `pluginTemplatesPath` must also provide the `tsconfig.json` and `src/style-imports.d.ts` files. The default plugin templates include both. A template that reuses the default block templates must list `@wordpress/block-editor`, `@wordpress/blocks` and `@wordpress/i18n` in `npmDependencies`, or the type check fails.
 
 ### `variants`
 
