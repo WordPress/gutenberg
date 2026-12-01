@@ -7,21 +7,39 @@
 	"packages/block-library/src/image/editor.scss": {
 		"selector-class-pattern": {
 			"count": 2
+		},
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 9
 		}
 	},
 	"packages/block-library/src/navigation/style.scss": {
 		"selector-class-pattern": {
 			"count": 1
+		},
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 38
 		}
 	},
 	"packages/block-library/src/social-link/editor.scss": {
 		"selector-class-pattern": {
 			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 2
 		}
 	},
 	"packages/global-styles-ui/src/font-library/style.scss": {
 		"selector-class-pattern": {
 			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
 		}
 	},
 	"packages/global-styles-ui/src/variations/style.scss": {
@@ -32,16 +50,1443 @@
 	"packages/block-editor/src/components/link-control/style.scss": {
 		"selector-class-pattern": {
 			"count": 1
+		},
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 12
+		},
+		"declaration-property-max-values": {
+			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/add-new-template/style.scss": {
 		"selector-class-pattern": {
+			"count": 1
+		},
+		"logical-css/require-logical-keywords": {
 			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/sidebar-navigation-screen/style.scss": {
 		"selector-class-pattern": {
 			"count": 5
+		},
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/base-styles/_long-content-fade.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 8
+		}
+	},
+	"packages/base-styles/_mixins.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 14
+		}
+	},
+	"packages/block-library/src/common.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 5
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/edit-post/src/classic.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 16
+		}
+	},
+	"packages/edit-post/src/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-site/src/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-widgets/src/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/global-styles-ui/src/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"lib/experimental/wpds-admin/css/70-chrome-colour.css": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/autocompleters/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/hooks/spacing.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/audio/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-library/src/audio/theme.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/button/editor.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/button/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/buttons/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/buttons/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/categories/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/categories/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/columns/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/comment-template/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/comments-pagination/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/comments-pagination-numbers/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/cover/editor.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 8
+		}
+	},
+	"packages/block-library/src/cover/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 11
+		}
+	},
+	"packages/block-library/src/file/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/file/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/embed/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-library/src/embed/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/embed/theme.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/comments/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 3
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/footnotes/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/gallery/deprecated.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/gallery/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/block-library/src/gallery/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/icon/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/group/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-library/src/html/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 6
+		}
+	},
+	"packages/block-library/src/latest-comments/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-library/src/latest-posts/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/latest-posts/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 6
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/image/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 3
+		},
+		"logical-css/require-logical-properties": {
+			"count": 12
+		}
+	},
+	"packages/block-library/src/image/theme.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/media-text/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/more/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/navigation/editor.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 19
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/navigation-link/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/navigation-link/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/navigation-submenu/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/nextpage/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/playlist-track/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/playlist/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/post-author/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/post-comments-form/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/post-navigation-link/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/post-featured-image/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/block-library/src/post-featured-image/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/post-template/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-library/src/query-pagination/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/pullquote/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 2
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/query-pagination-numbers/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/quote/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/quote/theme.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 7
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/rss/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/search/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 8
+		}
+	},
+	"packages/block-library/src/separator/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/separator/theme.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/site-logo/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/site-logo/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/social-links/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/social-links/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 7
+		}
+	},
+	"packages/block-library/src/tab-list/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/table/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/table/theme.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/tag-cloud/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/text-columns/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/utils/media-control.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/utils/poster-image.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/commands/src/components/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 8
+		}
+	},
+	"packages/block-library/src/video/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-library/src/video/theme.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/autocomplete/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/components/src/button/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/components/src/button-group/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/checkbox-control/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		},
+		"declaration-property-max-values": {
+			"count": 2
+		}
+	},
+	"packages/components/src/circular-option-picker/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/components/src/color-palette/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/custom-gradient-picker/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/components/src/drop-zone/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/components/src/dropdown-menu/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/components/src/form-toggle/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/components/src/form-token-field/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		},
+		"declaration-property-max-values": {
+			"count": 4
+		}
+	},
+	"packages/components/src/guide/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/menu-item/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 12
+		}
+	},
+	"packages/components/src/menu-items-choice/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/components/src/modal/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 9
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/panel/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/placeholder/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 9
+		}
+	},
+	"packages/components/src/popover/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 6
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/radio-control/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/components/src/resizable-box/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 7
+		}
+	},
+	"packages/components/src/snackbar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/components/src/tab-panel/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/components/src/text-control/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/components/src/tip/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/components/src/tooltip/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/e2e-tests/plugins/entity-fields-api/comment-status.css": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/e2e-tests/plugins/iframed-masonry-block/style.css": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/global-styles-ui/src/screen-revisions/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/media-fields/src/author/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/patterns/src/components/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"storybook/stories/playground/fullpage/style.lazy.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/block-directory/src/components/block-ratings/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-directory/src/components/compact-list/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-directory/src/components/downloadable-block-list-item/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-directory/src/components/downloadable-block-notice/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-directory/src/components/downloadable-blocks-panel/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/background-image-control/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-allowed-blocks/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-card/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/block-compare/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-draggable/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/block-editor/src/components/block-content-overlay/content.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/block-list-appender/content.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/block-list/content.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 12
+		},
+		"declaration-property-max-values": {
+			"count": 3
+		}
+	},
+	"packages/block-editor/src/components/block-inspector/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-mover/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 10
+		}
+	},
+	"packages/block-editor/src/components/block-lock/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/block-editor/src/components/block-manager/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-pattern-setup/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-patterns-list/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-preview/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-editor/src/components/block-switcher/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-tools/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 22
+		}
+	},
+	"packages/block-editor/src/components/block-toolbar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 21
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/block-visibility/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/border-radius-control/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/button-block-appender/content.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/colors-gradients/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 9
+		}
+	},
+	"packages/block-editor/src/components/default-block-appender/content.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/block-editor/src/components/global-styles/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-editor/src/components/grid/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 11
+		}
+	},
+	"packages/block-editor/src/components/iframe/content.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/iframe/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/inserter-list-item/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-editor/src/components/inserter/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 6
+		},
+		"declaration-property-max-values": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/link-picker/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/list-view/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 23
+		},
+		"declaration-property-max-values": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/media-replace-flow/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-editor/src/components/multi-selection-inspector/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/responsive-block-control/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/block-editor/src/components/rich-text/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/block-editor/src/components/tabbed-sidebar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/spacing-sizes-control/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/block-editor/src/components/url-input/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/block-editor/src/components/url-popover/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/components/src/toolbar/toolbar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 10
+		}
+	},
+	"packages/components/src/toolbar/toolbar-button/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/components/src/toolbar/toolbar-group/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 9
+		}
+	},
+	"packages/core-data/src/components/entities-saved-states/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 6
+		}
+	},
+	"packages/customize-widgets/src/components/header/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/customize-widgets/src/components/keyboard-shortcut-help-modal/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 3
+		}
+	},
+	"packages/edit-post/src/components/welcome-guide/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/edit-site/src/components/canvas-loader/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/edit-site/src/components/layout/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 6
+		}
+	},
+	"packages/edit-site/src/components/page-patterns/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/edit-site/src/components/resizable-frame/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-site/src/components/sidebar-dataviews/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-site/src/components/sidebar-global-styles/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-site/src/components/sidebar-navigation-item/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/edit-site/src/components/sidebar-navigation-screen-main/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-site/src/components/sidebar-navigation-screen-navigation-menus/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/edit-site/src/components/sidebar-navigation-screen-patterns/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-site/src/components/site-hub/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/edit-site/src/components/welcome-guide/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/autocompleters/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/editor/src/components/block-visibility/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/collab-sidebar/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 2
+		},
+		"logical-css/require-logical-properties": {
+			"count": 8
+		}
+	},
+	"packages/editor/src/components/collapsible-block-toolbar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/editor/src/components/document-bar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/document-tools/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/editor-interface/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/document-outline/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 4
+		},
+		"declaration-property-max-values": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/global-styles-sidebar/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/header/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 15
+		},
+		"declaration-property-max-values": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/keyboard-shortcut-help-modal/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 3
+		}
+	},
+	"packages/editor/src/components/post-featured-image/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/post-panel-row/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/post-revisions-timeline/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/post-publish-panel/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 15
+		}
+	},
+	"packages/editor/src/components/post-revisions-preview/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"logical-css/require-logical-properties": {
+			"count": 6
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/post-saved-state/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/editor/src/components/post-taxonomies/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/editor/src/components/preview-dropdown/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/resizable-editor/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/editor/src/components/save-publish-panels/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/sidebar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/editor/src/components/start-page-options/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 6
+		}
+	},
+	"packages/editor/src/components/style-book/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/styles-canvas/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 9
+		}
+	},
+	"packages/editor/src/components/start-template-options/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/editor/src/components/table-of-contents/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		}
+	},
+	"packages/editor/src/components/text-editor/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 4
+		},
+		"declaration-property-max-values": {
+			"count": 3
+		}
+	},
+	"packages/editor/src/components/viewport-status/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/editor/src/components/visual-editor/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-widgets/src/components/header/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 11
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/edit-widgets/src/components/keyboard-shortcut-help-modal/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 3
+		}
+	},
+	"packages/edit-widgets/src/components/secondary-sidebar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-widgets/src/components/sidebar/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/edit-widgets/src/components/welcome-guide/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/edit-widgets/src/blocks/widget-area/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/fields/src/components/media-edit/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/interface/src/components/complementary-area/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 2
+		}
+	},
+	"packages/interface/src/components/complementary-area-header/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/interface/src/components/fullscreen-mode/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/interface/src/components/interface-skeleton/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 9
+		}
+	},
+	"packages/image-editor/src/react/components/image-editor-canvas.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 13
+		}
+	},
+	"packages/list-reusable-blocks/src/components/import-form/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		}
+	},
+	"packages/media-utils/src/components/media-edit/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		}
+	},
+	"packages/media-utils/src/components/media-upload-modal/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/media-editor/src/components/media-editor-canvas/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/media-editor/src/components/media-editor/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/media-editor/src/components/media-editor-keyboard-shortcuts-modal/style.scss": {
+		"logical-css/require-logical-keywords": {
+			"count": 1
+		},
+		"declaration-property-max-values": {
+			"count": 2
+		}
+	},
+	"packages/media-editor/src/components/media-editor-modal/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/media-editor/src/components/media-preview/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/media-editor/src/components/rotation-ruler/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 6
+		}
+	},
+	"packages/preferences/src/components/preferences-modal-section/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/preferences/src/components/preferences-modal-tabs/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/widgets/src/blocks/legacy-widget/editor.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 5
+		},
+		"declaration-property-max-values": {
+			"count": 2
+		}
+	},
+	"packages/dataviews/src/components/dataviews-layouts/activity/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/dataviews/src/components/dataviews-layouts/picker-activity/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/dataviews/src/components/dataviews-layouts/picker-grid/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/dataviews/src/components/dataviews-layouts/grid/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/dataviews/src/components/dataviews-layouts/list/style.scss": {
+		"declaration-property-max-values": {
+			"count": 1
+		}
+	},
+	"packages/edit-post/src/components/meta-boxes/meta-boxes-area/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 3
+		}
+	},
+	"packages/editor/src/components/collab-sidebar/reactions/style.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/collaborators-presence/styles/collaborators-presence.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/collaborators-presence/avatar/styles.scss": {
+		"logical-css/require-logical-properties": {
+			"count": 1
 		}
 	}
 }
