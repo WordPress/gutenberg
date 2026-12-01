@@ -26,3 +26,17 @@ export interface TabsStoreState {
 	tabIndexAttribute: number;
 	[ key: string ]: string | string[] | number | boolean | null;
 }
+
+export interface TabsStore {
+	state: TabsStoreState;
+	actions: {
+		handleTabKeyDown: ( event: KeyboardEvent ) => void;
+		handleTabClick: ( event: MouseEvent ) => void;
+		handleBeforeMatch: () => void;
+		moveFocus: ( tabIndex: number ) => void;
+		setActiveTab: ( tabIndex: number, scrollToTab?: boolean ) => void;
+	};
+	callbacks: {
+		activateTabByHash: () => void;
+	};
+}

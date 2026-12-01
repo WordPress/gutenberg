@@ -5,21 +5,7 @@ import {
 	getElement,
 	withSyncEvent,
 } from '@wordpress/interactivity';
-import type { TabsStoreContext, TabsStoreState } from './types';
-
-interface TabsStore {
-	state: TabsStoreState;
-	actions: {
-		handleTabKeyDown: ( event: KeyboardEvent ) => void;
-		handleTabClick: ( event: MouseEvent ) => void;
-		handleBeforeMatch: () => void;
-		moveFocus: ( tabIndex: number ) => void;
-		setActiveTab: ( tabIndex: number, scrollToTab?: boolean ) => void;
-	};
-	callbacks: {
-		activateTabByHash: () => void;
-	};
-}
+import type { TabsStore, TabsStoreContext } from './types';
 
 const { actions, state }: TabsStore = store< TabsStore >(
 	'core/tabs',
