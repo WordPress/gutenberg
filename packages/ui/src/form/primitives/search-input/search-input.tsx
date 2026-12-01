@@ -1,12 +1,11 @@
 import clsx from 'clsx';
 import { useIsomorphicLayoutEffect, useMergeRefs } from '@wordpress/compose';
-import { forwardRef, useState } from '@wordpress/element';
+import { forwardRef, useRef, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
 import { IconButton } from '../../../icon-button';
 import { Input } from '../input';
 import { InputLayout } from '../input-layout';
-import { useInputValue } from '../input/use-input-value';
 import { SearchIconSlot } from '../../../utils/search-icon-slot';
 import styles from './style.module.css';
 import type { SearchInputProps } from './types';
@@ -36,18 +35,11 @@ export const SearchInput = forwardRef< HTMLInputElement, SearchInputProps >(
 			'aria-label': ariaLabel,
 			placeholder = __( 'Search' ),
 			autoComplete = 'off',
-			value,
-			defaultValue,
-			onValueChange,
 			...restProps
 		},
 		ref
 	) {
-		const {
-			ref: inputRef,
-			value: currentValue,
-			onValueChange: handleValueChange,
-		} = useInputValue( { value, defaultValue, onValueChange } );
+		const inputRef = useRef< HTMLInputElement >( null );
 		const mergedRef = useMergeRefs( [ inputRef, ref ] );
 		const [ hasLabelElement, setHasLabelElement ] = useState( false );
 
@@ -76,26 +68,21 @@ export const SearchInput = forwardRef< HTMLInputElement, SearchInputProps >(
 				}
 				placeholder={ placeholder }
 				autoComplete={ autoComplete }
-				value={ value }
-				defaultValue={ defaultValue }
-				onValueChange={ handleValueChange }
 				prefix={ <SearchIconSlot /> }
 				suffix={
-					currentValue !== '' && (
-						<InputLayout.Slot
-							padding="minimal"
-							className={ styles[ 'clear-slot' ] }
-						>
-							<IconButton
-								icon={ closeSmall }
-								label={ __( 'Clear search' ) }
-								onClick={ onClear }
-								size="small"
-								variant="minimal"
-								tone="neutral"
-							/>
-						</InputLayout.Slot>
-					)
+					<InputLayout.Slot
+						padding="minimal"
+						className={ styles[ 'clear-slot' ] }
+					>
+						<IconButton
+							icon={ closeSmall }
+							label={ __( 'Clear search' ) }
+							onClick={ onClear }
+							size="small"
+							variant="minimal"
+							tone="neutral"
+						/>
+					</InputLayout.Slot>
 				}
 				{ ...restProps }
 			/>

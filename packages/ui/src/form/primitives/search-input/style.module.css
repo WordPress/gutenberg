@@ -9,9 +9,15 @@
 			}
 		}
 
-		/* Also covers a field disabled through `Field.Root`. */
-		.search-input:has(input:is(:disabled, :read-only)) .clear-slot {
-			display: none;
+		/*
+		 * `:placeholder-shown` needs a `placeholder` attribute, even an empty
+		 * one, so `SearchInput` always sets it. `:disabled` also covers a field
+		 * disabled through `Field.Root`.
+		 */
+		.search-input:has(input:is(:placeholder-shown, :disabled, :read-only)) {
+			.clear-slot {
+				display: none;
+			}
 		}
 	}
 }

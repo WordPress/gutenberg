@@ -134,6 +134,28 @@ describe( 'SearchInput', () => {
 		).toBeVisible();
 	} );
 
+	it( 'shows the clear button when the default value changes before an edit', async () => {
+		const { rerender } = await render( <SearchInput defaultValue="" /> );
+		await rerender( <SearchInput defaultValue="fonts" /> );
+
+		expect(
+			screen.getByRole( 'button', { name: 'Clear search' } )
+		).toBeVisible();
+	} );
+
+	it( 'shows the clear button only for a value with an empty placeholder', async () => {
+		await render( <SearchInput placeholder="" /> );
+		expect(
+			screen.queryByRole( 'button', { name: 'Clear search' } )
+		).not.toBeInTheDocument();
+
+		await userEvent.type( screen.getByRole( 'searchbox' ), 'test' );
+
+		expect(
+			screen.getByRole( 'button', { name: 'Clear search' } )
+		).toBeVisible();
+	} );
+
 	it( 'keeps a controlled value that the consumer does not update', async () => {
 		const onValueChange = vi.fn();
 		await render(
