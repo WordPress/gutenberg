@@ -117,10 +117,8 @@ if ( ! class_exists( 'WP_REST_Block_Editor_Settings_Controller' ) ) {
 			 * The default settings include the assets of the editor canvas,
 			 * which plugins add on `enqueue_block_assets`. Some only add them in
 			 * the block editor screen in wp-admin, checking `is_admin()` or the
-			 * current screen: Jetpack, for example, adds the styles of its
-			 * blocks only when `is_admin()`. Build the settings as a block
-			 * editor screen, as the assets endpoint does, so the canvas gets
-			 * those assets too. The previous screen is restored afterwards, so
+			 * current screen. Build the settings as a block editor screen, as
+			 * the assets endpoint does, so the canvas gets those assets too. The previous screen is restored afterwards, so
 			 * that a request made within another, such as a preload, leaves it
 			 * as it was.
 			 */
