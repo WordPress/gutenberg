@@ -127,9 +127,124 @@ function render_block_core_image( $attributes, $content, $block ) {
 
 	$output = $processor->get_updated_html();
 	if ( ! empty( $figcaption_span ) ) {
-		return substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
+		$output = substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
 	}
-	return $output;
+	return block_core_image_move_border_to_frame( $output );
+}
+
+/**
+ * Moves a border and shadow off the img onto a surrounding frame.
+ *
+ * The duotone filter targets the img, and a CSS filter paints that element's
+ * border and shadow too. Markup saved before the frame existed still has them
+ * on the img; this puts them on the frame at render time.
+ *
+ * @param string $html Image block HTML.
+ * @return string HTML, with the border and shadow on the frame when present.
+ */
+function block_core_image_move_border_to_frame( $html ) {
+	if ( ! is_string( $html ) || str_contains( $html, 'wp-block-image__frame' ) ) {
+		return $html;
+	}
+
+	$processor = new class( $html ) extends WP_HTML_Tag_Processor {
+		/**
+		 * Border and shadow declarations for the frame.
+		 *
+		 * @var string
+		 */
+		public $frame_style = '';
+
+		/**
+		 * Class attribute for the frame.
+		 *
+		 * @var string
+		 */
+		public $frame_class = '';
+
+		/**
+		 * Splits border and shadow off the img and returns that tag's span.
+		 *
+		 * @return WP_HTML_Span|false The img span when a frame is needed, otherwise false.
+		 */
+		public function block_core_image_prepare_frame() {
+			if ( ! $this->next_tag( 'IMG' ) ) {
+				return false;
+			}
+
+			$style = $this->get_attribute( 'style' );
+			$class = $this->get_attribute( 'class' );
+
+			$frame_declarations = array();
+			$image_declarations = array();
+			if ( is_string( $style ) ) {
+				foreach ( explode( ';', $style ) as $declaration ) {
+					$declaration = trim( $declaration );
+					if ( '' === $declaration ) {
+						continue;
+					}
+					$property = strtolower( strtok( $declaration, ':' ) );
+					if ( str_starts_with( $property, 'border' ) || 'box-shadow' === $property ) {
+						$frame_declarations[] = $declaration;
+					} else {
+						$image_declarations[] = $declaration;
+					}
+				}
+			}
+
+			$frame_classes = array();
+			$image_classes = array();
+			if ( is_string( $class ) ) {
+				foreach ( preg_split( '/\s+/', trim( $class ) ) as $token ) {
+					if ( '' === $token ) {
+						continue;
+					}
+					if ( str_contains( $token, '-border-color' ) ) {
+						$frame_classes[] = $token;
+					} else {
+						$image_classes[] = $token;
+					}
+				}
+			}
+
+			if ( ! $frame_declarations && ! $frame_classes ) {
+				return false;
+			}
+
+			if ( $image_declarations ) {
+				$this->set_attribute( 'style', implode( ';', $image_declarations ) );
+			} else {
+				$this->remove_attribute( 'style' );
+			}
+
+			if ( $image_classes ) {
+				$this->set_attribute( 'class', implode( ' ', $image_classes ) );
+			} else {
+				$this->remove_attribute( 'class' );
+			}
+
+			$this->frame_style = implode( ';', $frame_declarations );
+			$this->frame_class = implode( ' ', array_merge( array( 'wp-block-image__frame' ), $frame_classes ) );
+
+			$this->set_bookmark( 'img' );
+			return $this->bookmarks['img'];
+		}
+	};
+
+	$span = $processor->block_core_image_prepare_frame();
+	if ( ! $span ) {
+		return $html;
+	}
+
+	$updated = $processor->get_updated_html();
+	$img     = substr( $updated, $span->start, $span->length );
+	$frame   = '<span class="' . esc_attr( $processor->frame_class ) . '"';
+	if ( '' !== $processor->frame_style ) {
+		$frame .= ' style="' . esc_attr( $processor->frame_style ) . '"';
+	}
+	$frame .= '>' . $img . '</span>';
+
+	return substr( $updated, 0, $span->start ) . $frame . substr( $updated, $span->start + $span->length );
 }
 
 /**

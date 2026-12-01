@@ -69,7 +69,7 @@ import {
 	SIZED_LAYOUTS,
 	DEFAULT_MEDIA_SIZE_SLUG,
 } from './constants';
-import { evalAspectRatio, mediaPosition } from './utils';
+import { evalAspectRatio, imageNeedsFrame, mediaPosition } from './utils';
 
 const {
 	DimensionsTool,
@@ -1175,9 +1175,68 @@ export default function Image( {
 
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
+	const needsFrame = imageNeedsFrame( borderProps, shadowProps );
 
 	const { postType, postId, queryId } = context;
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
+
+	const imageElement = (
+		<img
+			src={ temporaryURL || url }
+			alt={ defaultedAlt }
+			onError={ onImageError }
+			onLoad={ onImageLoad }
+			ref={ setRefs }
+			className={ isSwappingMedia ? 'is-swapping-media' : undefined }
+			width={ naturalWidth }
+			height={ naturalHeight }
+			style={ {
+				aspectRatio,
+				...( resizeDelta
+					? {
+							width: pixelSize.width + resizeDelta.width,
+							height: pixelSize.height + resizeDelta.height,
+						}
+					: ( () => {
+							const style = {};
+							if ( width === 'auto' ) {
+								style.width = 'auto';
+							} else if (
+								width !== undefined &&
+								width !== null
+							) {
+								style.width =
+									typeof width === 'number'
+										? `${ width }px`
+										: width;
+							}
+							if ( height === 'auto' ) {
+								style.height = 'auto';
+							} else if (
+								height !== undefined &&
+								height !== null
+							) {
+								style.height =
+									typeof height === 'number'
+										? `${ height }px`
+										: height;
+							} else if ( ! isCroppedGalleryImage ) {
+								// Default to `height: auto` so a theme that sets
+								// an explicit height on images can't squish them.
+								// Inside a cropped gallery the gallery's own CSS
+								// controls the height instead.
+								style.height = 'auto';
+							}
+							return style;
+						} )() ),
+				objectFit: scale,
+				objectPosition:
+					focalPoint && scale
+						? mediaPosition( focalPoint )
+						: undefined,
+			} }
+		/>
+	);
 
 	const img = (
 		<ImageWrapper href={ href }>
@@ -1192,69 +1251,22 @@ export default function Image( {
 				</Placeholder>
 			) : (
 				<>
-					<img
-						src={ temporaryURL || url }
-						alt={ defaultedAlt }
-						onError={ onImageError }
-						onLoad={ onImageLoad }
-						ref={ setRefs }
-						className={ clsx( borderProps.className, {
-							'is-swapping-media': isSwappingMedia,
-						} ) }
-						width={ naturalWidth }
-						height={ naturalHeight }
-						style={ {
-							aspectRatio,
-							...( resizeDelta
-								? {
-										width:
-											pixelSize.width + resizeDelta.width,
-										height:
-											pixelSize.height +
-											resizeDelta.height,
-									}
-								: ( () => {
-										const style = {};
-										if ( width === 'auto' ) {
-											style.width = 'auto';
-										} else if (
-											width !== undefined &&
-											width !== null
-										) {
-											style.width =
-												typeof width === 'number'
-													? `${ width }px`
-													: width;
-										}
-										if ( height === 'auto' ) {
-											style.height = 'auto';
-										} else if (
-											height !== undefined &&
-											height !== null
-										) {
-											style.height =
-												typeof height === 'number'
-													? `${ height }px`
-													: height;
-										} else if ( ! isCroppedGalleryImage ) {
-											// Default to `height: auto` so a
-											// theme that sets an explicit height
-											// on images can't squish them. Inside
-											// a cropped gallery the gallery's own
-											// CSS controls the height instead.
-											style.height = 'auto';
-										}
-										return style;
-									} )() ),
-							objectFit: scale,
-							objectPosition:
-								focalPoint && scale
-									? mediaPosition( focalPoint )
-									: undefined,
-							...borderProps.style,
-							...shadowProps.style,
-						} }
-					/>
+					{ needsFrame ? (
+						<span
+							className={ clsx(
+								'wp-block-image__frame',
+								borderProps.className
+							) }
+							style={ {
+								...borderProps.style,
+								...shadowProps.style,
+							} }
+						>
+							{ imageElement }
+						</span>
+					) : (
+						imageElement
+					) }
 					{ ( isUploading || isSwappingMedia ) && <WCSpinner /> }
 				</>
 			) }

@@ -1387,4 +1387,137 @@ const v9 = {
 	},
 };
 
-export default [ v9, v8, v7, v6, v5, v4, v3, v2, v1 ];
+/**
+ * Deprecation for keeping the border and shadow on the img.
+ *
+ * A duotone filter on the img paints its border and shadow. Those now sit on
+ * a frame around the image.
+ *
+ * @see https://github.com/WordPress/gutenberg/issues/52142
+ */
+const v10 = {
+	save( { attributes } ) {
+		const {
+			url,
+			alt,
+			caption,
+			align,
+			href,
+			rel,
+			linkClass,
+			width,
+			height,
+			aspectRatio,
+			scale,
+			focalPoint,
+			id,
+			linkTarget,
+			sizeSlug,
+			title,
+			isDecorative,
+			metadata: { bindings = {} } = {},
+		} = attributes;
+
+		const newRel = ! rel ? undefined : rel;
+		const borderProps = getBorderClassesAndStyles( attributes );
+		const shadowProps = getShadowClassesAndStyles( attributes );
+
+		const classes = clsx( {
+			alignnone: 'none' === align,
+			[ `size-${ sizeSlug }` ]: sizeSlug,
+			'is-resized': width || height,
+			'has-custom-border':
+				!! borderProps.className ||
+				( borderProps.style &&
+					Object.keys( borderProps.style ).length > 0 ),
+		} );
+
+		const imageClasses = clsx( borderProps.className, {
+			[ `wp-image-${ id }` ]: !! id,
+		} );
+
+		const image = (
+			<img
+				src={ url }
+				alt={ alt }
+				className={ imageClasses || undefined }
+				style={ ( () => {
+					const style = {
+						...borderProps.style,
+						...shadowProps.style,
+						aspectRatio,
+						objectFit: scale,
+						objectPosition:
+							focalPoint && scale
+								? mediaPosition( focalPoint )
+								: undefined,
+					};
+					if ( width !== undefined || height !== undefined ) {
+						if ( width === 'auto' ) {
+							style.width = 'auto';
+						} else if ( width !== undefined && width !== null ) {
+							style.width =
+								typeof width === 'number'
+									? `${ width }px`
+									: width;
+						}
+						if (
+							height === 'auto' ||
+							height === undefined ||
+							height === null
+						) {
+							style.height = 'auto';
+						} else {
+							style.height =
+								typeof height === 'number'
+									? `${ height }px`
+									: height;
+						}
+					}
+					return style;
+				} )() }
+				title={ title }
+				role={ isDecorative ? 'none' : undefined }
+			/>
+		);
+
+		const displayCaption =
+			! RichText.isEmpty( caption ) ||
+			bindings.caption ||
+			bindings?.__default?.source === 'core/pattern-overrides';
+
+		const figure = (
+			<>
+				{ href ? (
+					<a
+						className={ linkClass }
+						href={ href }
+						target={ linkTarget }
+						rel={ newRel }
+					>
+						{ image }
+					</a>
+				) : (
+					image
+				) }
+				{ displayCaption && (
+					<RichText.Content
+						className={ __experimentalGetElementClassName(
+							'caption'
+						) }
+						tagName="figcaption"
+						value={ caption }
+					/>
+				) }
+			</>
+		);
+
+		return (
+			<figure { ...useBlockProps.save( { className: classes } ) }>
+				{ figure }
+			</figure>
+		);
+	},
+};
+
+export default [ v10, v9, v8, v7, v6, v5, v4, v3, v2, v1 ];

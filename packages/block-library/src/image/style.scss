@@ -32,13 +32,26 @@
 	// See: https://github.com/WordPress/gutenberg/issues/47422
 	&[style*="border-radius"] {
 		> a,
-		img {
+		img,
+		.wp-block-image__frame {
 			border-radius: inherit;
 		}
 	}
 
+	// The duotone filter targets the img, so a border on the img is tinted.
+	// The frame carries the border and shadow instead.
+	.wp-block-image__frame {
+		display: inline-block;
+		box-sizing: border-box;
+		max-width: 100%;
+		vertical-align: bottom;
+		line-height: 0;
+		overflow: hidden;
+	}
+
 	&.has-custom-border {
-		img {
+		img,
+		.wp-block-image__frame {
 			box-sizing: border-box;
 		}
 	}
@@ -48,7 +61,9 @@
 	}
 
 	&.alignfull > a,
-	&.alignwide > a {
+	&.alignwide > a,
+	&.alignfull .wp-block-image__frame,
+	&.alignwide .wp-block-image__frame {
 		width: 100%;
 	}
 
@@ -129,7 +144,7 @@
 }
 
 // Variations
-:root :where(.wp-block-image.is-style-rounded img, .wp-block-image .is-style-rounded img) {
+:root :where(.wp-block-image.is-style-rounded img, .wp-block-image.is-style-rounded .wp-block-image__frame, .wp-block-image .is-style-rounded img) {
 	// We use an absolute pixel to prevent the oval shape that a value of 50% would give
 	// to rectangular images. A pill-shape is better than otherwise.
 	border-radius: 9999px;
