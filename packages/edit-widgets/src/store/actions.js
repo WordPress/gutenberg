@@ -272,7 +272,10 @@ export const saveWidgetArea =
 				sprintf(
 					/* translators: %s: List of widget names */
 					__( 'Could not save the following widgets: %s.' ),
-					failedWidgetNames.join( ', ' )
+					failedWidgetNames.join(
+						/* translators: Used between list items, there is a space after the comma. */
+						__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+					)
 				)
 			);
 		}

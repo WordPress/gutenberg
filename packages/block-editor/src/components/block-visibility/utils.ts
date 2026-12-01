@@ -183,7 +183,10 @@ export function getBlockVisibilityLabel(
 			return sprintf(
 				/* translators: %s: comma-separated list of viewport names (Desktop, Tablet, Mobile) */
 				__( 'Block is hidden on %s' ),
-				hiddenViewports.join( ', ' )
+				hiddenViewports.join(
+					/* translators: Used between list items, there is a space after the comma. */
+					__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+				)
 			);
 		}
 	}

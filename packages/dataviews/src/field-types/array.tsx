@@ -23,7 +23,10 @@ function getValueFormatted< Item >( {
 } ): string {
 	const value = field.getValue( { item } );
 	const arr = Array.isArray( value ) ? value : [];
-	return arr.join( ', ' );
+	return arr.join(
+		/* translators: Used between list items, there is a space after the comma. */
+		__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+	);
 }
 
 function render( { item, field }: DataViewRenderFieldProps< any > ) {

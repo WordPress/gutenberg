@@ -516,7 +516,11 @@ function describeFormatChange(
 	}
 	return {
 		type: 'changed',
-		description: parts.join( ', ' ) || __( 'Formatting changed' ),
+		description:
+			parts.join(
+				/* translators: Used between list items, there is a space after the comma. */
+				__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+			) || __( 'Formatting changed' ),
 	};
 }
 

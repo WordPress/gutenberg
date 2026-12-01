@@ -92,7 +92,12 @@ export default function StateControl( {
 	}
 
 	const currentStateLabel = activeStates.length
-		? activeStates.map( ( state ) => state.label ).join( ', ' )
+		? activeStates
+				.map( ( state ) => state.label )
+				.join(
+					/* translators: Used between list items, there is a space after the comma. */
+					__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+				)
 		: __( 'Default' );
 	const [ side, align = 'center' ] = (
 		menuPopoverProps.placement ?? 'right-start'

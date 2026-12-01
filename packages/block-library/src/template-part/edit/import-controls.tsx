@@ -133,7 +133,10 @@ export function TemplatePartImportControls( {
 				sprintf(
 					/* translators: %s: the list of widgets */
 					__( 'Unable to import the following widgets: %s.' ),
-					Array.from( skippedWidgets ).join( ', ' )
+					Array.from( skippedWidgets ).join(
+						/* translators: Used between list items, there is a space after the comma. */
+						__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+					)
 				),
 				{
 					type: 'snackbar',

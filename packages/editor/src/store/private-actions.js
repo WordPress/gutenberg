@@ -373,14 +373,20 @@ export const removeTemplates =
 								__(
 									'Some errors occurred while reverting the items: %s'
 								),
-								[ ...errorMessages ].join( ',' )
+								[ ...errorMessages ].join(
+									/* translators: Used between list items, there is a space after the comma. */
+									__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+								)
 							)
 						: sprintf(
 								/* translators: %s: a list of comma separated error messages */
 								__(
 									'Some errors occurred while deleting the items: %s'
 								),
-								[ ...errorMessages ].join( ',' )
+								[ ...errorMessages ].join(
+									/* translators: Used between list items, there is a space after the comma. */
+									__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+								)
 							);
 				}
 			}

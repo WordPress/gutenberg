@@ -101,7 +101,12 @@ const isNoneOperatorDefinition = {
 				/* translators: 1: Filter name (e.g. "Author"). 2: Filter value (e.g. "Admin"): "Author is none of: Admin, Editor". */
 				__( '<Name>%1$s is none of: </Name><Value>%2$s</Value>' ),
 				filter.name,
-				activeElements.map( ( element ) => element.label ).join( ', ' )
+				activeElements
+					.map( ( element ) => element.label )
+					.join(
+						/* translators: Used between list items, there is a space after the comma. */
+						__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+					)
 			),
 			filterTextWrappers
 		),
@@ -150,7 +155,10 @@ const OPERATORS: {
 					filter.name,
 					activeElements
 						.map( ( element ) => element.label )
-						.join( ', ' )
+						.join(
+							/* translators: Used between list items, there is a space after the comma. */
+							__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+						)
 				),
 				filterTextWrappers
 			),
@@ -191,7 +199,10 @@ const OPERATORS: {
 					filter.name,
 					activeElements
 						.map( ( element ) => element.label )
-						.join( ', ' )
+						.join(
+							/* translators: Used between list items, there is a space after the comma. */
+							__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+						)
 				),
 				filterTextWrappers
 			),

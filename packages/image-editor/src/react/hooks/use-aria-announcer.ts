@@ -139,7 +139,10 @@ function buildAnnouncement(
 		getCropAnnouncement( state, previousState ),
 	].filter( ( part ): part is string => part !== undefined );
 
-	return parts.join( ', ' );
+	return parts.join(
+		/* translators: Used between list items, there is a space after the comma. */
+		__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+	);
 }
 
 /**
