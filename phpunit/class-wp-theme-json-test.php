@@ -10257,6 +10257,34 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Test that the navigation submenu block supports pseudo-selector styles.
+	 */
+	public function test_navigation_submenu_pseudo_selectors() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/navigation-submenu' => array(
+							'color'  => array(
+								'text' => '#656565',
+							),
+							':hover' => array(
+								'color' => array(
+									'text' => '#00c62e',
+								),
+							),
+						),
+					),
+				),
+			)
+		);
+
+		$expected = ':root :where(.wp-block-navigation-submenu){color: #656565;}:root :where(.wp-block-navigation-submenu:hover){color: #00c62e;}';
+		$this->assertSameCSS( $expected, $theme_json->get_stylesheet( array( 'styles' ), null, array( 'skip_root_layout_styles' => true ) ) );
+	}
+
+	/**
 	 * Test that non-whitelisted custom states are ignored, and that custom states
 	 * are ignored on blocks that do not declare support for them.
 	 */
