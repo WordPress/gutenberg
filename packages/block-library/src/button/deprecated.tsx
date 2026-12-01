@@ -1043,12 +1043,8 @@ const v10 = {
 	migrate: compose( migrateWidth, migrateFontFamily ) as (
 		attributes: ButtonDeprecatedAttributes
 	) => ButtonDeprecatedAttributes,
-	isEligible: ( ( { style, width }: ButtonDeprecatedAttributes ) =>
-		style?.typography?.fontFamily ||
-		typeof width === 'number' ) as unknown as BlockDeprecation<
-		ButtonDeprecatedAttributes,
-		ButtonDeprecatedAttributes
-	>[ 'isEligible' ],
+	isEligible: ( { style, width }: ButtonDeprecatedAttributes ) =>
+		!! style?.typography?.fontFamily || typeof width === 'number',
 };
 
 const deprecated: BlockDeprecation<
@@ -1616,14 +1612,9 @@ const deprecated: BlockDeprecation<
 				type: 'string',
 			},
 		},
-		isEligible: ( ( attribute: ButtonDeprecatedAttributes ) =>
-			attribute.className &&
-			attribute.className.includes(
-				'is-style-squared'
-			) ) as unknown as BlockDeprecation<
-			ButtonDeprecatedAttributes,
-			ButtonDeprecatedAttributes
-		>[ 'isEligible' ],
+		isEligible: ( attribute: ButtonDeprecatedAttributes ) =>
+			!! attribute.className &&
+			attribute.className.includes( 'is-style-squared' ),
 		migrate( attributes ) {
 			let newClassName = attributes.className;
 			if ( newClassName ) {

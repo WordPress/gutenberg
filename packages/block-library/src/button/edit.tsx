@@ -263,7 +263,7 @@ function ButtonEdit(
 	} = attributes;
 	const width = style?.dimensions?.width;
 
-	useDeprecatedTextAlign( props as unknown as DeprecatedTextAlignProps );
+	useDeprecatedTextAlign( props as DeprecatedTextAlignProps );
 
 	const TagName = tagName || 'a';
 
