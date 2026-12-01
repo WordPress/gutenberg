@@ -9,9 +9,15 @@ export function addActiveFormats(
 		let index = value.formats.length;
 
 		while ( index-- ) {
+			const formats = value.formats[ index ] || [];
+			// Like `applyFormat`, keep one format per type: a pasted format
+			// replaces the active one of its type instead of nesting in it.
 			value.formats[ index ] = [
-				...activeFormats,
-				...( value.formats[ index ] || [] ),
+				...activeFormats.filter(
+					( { type } ) =>
+						! formats.some( ( format ) => format.type === type )
+				),
+				...formats,
 			];
 		}
 	}
