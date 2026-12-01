@@ -1023,9 +1023,11 @@ describe( 'PaletteEdit', () => {
 		);
 
 		await userEvent.click( screen.getByLabelText( 'Secondary' ) );
-		expect(
-			screen.getByRole( 'dialog', { name: 'Edit: Secondary' } )
-		).toBeVisible();
+		await waitFor( () => {
+			expect(
+				screen.getByRole( 'dialog', { name: 'Edit: Secondary' } )
+			).toBeVisible();
+		} );
 
 		await rerender(
 			<PaletteEdit { ...defaultProps } colors={ [ colors[ 0 ] ] } />
@@ -1052,9 +1054,11 @@ describe( 'PaletteEdit', () => {
 		);
 
 		await userEvent.click( screen.getByLabelText( 'Secondary' ) );
-		expect(
-			screen.getByRole( 'dialog', { name: 'Edit: Secondary' } )
-		).toBeVisible();
+		await waitFor( () => {
+			expect(
+				screen.getByRole( 'dialog', { name: 'Edit: Secondary' } )
+			).toBeVisible();
+		} );
 
 		await rerender(
 			<PaletteEdit { ...defaultProps } colors={ [ slugless[ 0 ] ] } />
@@ -1076,9 +1080,11 @@ describe( 'PaletteEdit', () => {
 		);
 
 		await userEvent.click( screen.getByLabelText( 'Secondary' ) );
-		expect(
-			screen.getByRole( 'dialog', { name: 'Edit: Secondary' } )
-		).toBeVisible();
+		await waitFor( () => {
+			expect(
+				screen.getByRole( 'dialog', { name: 'Edit: Secondary' } )
+			).toBeVisible();
+		} );
 
 		await rerender(
 			<PaletteEdit
@@ -1104,9 +1110,11 @@ describe( 'PaletteEdit', () => {
 		await userEvent.click(
 			screen.getByLabelText( 'Duotone: Blue and red' )
 		);
-		expect(
-			screen.getByRole( 'dialog', { name: 'Edit: Blue and red' } )
-		).toBeVisible();
+		await waitFor( () => {
+			expect(
+				screen.getByRole( 'dialog', { name: 'Edit: Blue and red' } )
+			).toBeVisible();
+		} );
 
 		await rerender(
 			<PaletteEdit
