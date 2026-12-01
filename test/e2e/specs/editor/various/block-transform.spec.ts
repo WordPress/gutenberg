@@ -282,6 +282,42 @@ test.describe( 'Transform block support', () => {
 		}
 	} );
 
+	test( 'keeps the width of a rotated fit text heading', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/heading',
+			attributes: {
+				content: 'Fitted',
+				fitText: true,
+				style: { transform: { rotate: '10deg' } },
+			},
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'After' },
+		} );
+
+		const isSameWidthAsSibling = ( element: HTMLElement ) =>
+			element.offsetWidth ===
+			( element.nextElementSibling as HTMLElement ).offsetWidth;
+		const editorHeading = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		await expect( editorHeading ).toHaveClass( /has-rotation/ );
+		expect( await editorHeading.evaluate( isSameWidthAsSibling ) ).toBe(
+			true
+		);
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const heading = page.getByRole( 'heading', { name: 'Fitted' } );
+		await expect( heading ).toHaveClass( /has-rotation/ );
+		expect( await heading.evaluate( isSameWidthAsSibling ) ).toBe( true );
+	} );
+
 	test( 'saves only the axis a user sets over a Global Styles axis', async ( {
 		editor,
 		page,

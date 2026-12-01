@@ -2836,7 +2836,7 @@ class WP_Theme_JSON_Gutenberg {
 		}
 
 		return static::to_ruleset(
-			':root :where(' . static::append_to_selector( $selector, ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *)' ) . ')',
+			':root :where(' . static::append_to_selector( $selector, ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)' ) . ')',
 			array(
 				array(
 					'name'  => 'width',

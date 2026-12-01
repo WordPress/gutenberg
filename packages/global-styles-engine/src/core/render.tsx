@@ -1793,7 +1793,7 @@ function getRotationFitContentRuleset(
 
 	return `:root :where(${ appendToSelector(
 		selector,
-		':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *)'
+		':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)'
 	) }){width: fit-content;}`;
 }
 
