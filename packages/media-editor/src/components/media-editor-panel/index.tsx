@@ -152,16 +152,7 @@ export function useMediaEditorPanels() {
 	return { panels: sorted, contextValue };
 }
 
-/**
- * A tab in the media editor's sidebar, filled with its children.
- *
- * @param props
- * @param props.name
- * @param props.title
- * @param props.order
- * @param props.mediaTypes
- * @param props.children
- */
+/** A tab in the media editor's sidebar, filled with its children. */
 export default function MediaEditorPanel( {
 	name,
 	title,
@@ -226,10 +217,6 @@ export default function MediaEditorPanel( {
 /**
  * Calls a function child inside the error boundary, so one that throws is
  * caught there.
- *
- * @param props
- * @param props.fillProps
- * @param props.children
  */
 function MediaEditorPanelContent( {
 	fillProps,

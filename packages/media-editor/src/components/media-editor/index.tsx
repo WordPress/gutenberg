@@ -314,12 +314,7 @@ function useMediaEditorFrameContext(): MediaEditorFrameContextValue {
 	return context;
 }
 
-/**
- * Core's Crop panel, built on the panel context alone.
- *
- * @param props
- * @param props.disabled
- */
+/** Core's Crop panel, built on the panel context alone. */
 function CropPanelContent( { disabled }: MediaEditorPanelFillProps ) {
 	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
 		useMediaEditorPanelContext();
