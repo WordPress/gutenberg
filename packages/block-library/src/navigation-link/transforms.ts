@@ -1,4 +1,6 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
+import type { NavigationLinkAttributes } from './types';
 
 const transforms = {
 	from: [
@@ -56,7 +58,10 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/navigation-submenu' ],
-			transform: ( attributes, innerBlocks ) =>
+			transform: (
+				attributes: NavigationLinkAttributes,
+				innerBlocks: Block[]
+			) =>
 				createBlock(
 					'core/navigation-submenu',
 					attributes,
@@ -112,7 +117,13 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/buttons' ],
-			transform: ( { label, url, rel, title, opensInNewTab } ) => {
+			transform: ( {
+				label,
+				url,
+				rel,
+				title,
+				opensInNewTab,
+			}: NavigationLinkAttributes ) => {
 				return createBlock( 'core/buttons', {}, [
 					createBlock( 'core/button', {
 						text: label,
@@ -127,4 +138,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockConfiguration< NavigationLinkAttributes >[ 'transforms' ];

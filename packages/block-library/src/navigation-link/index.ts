@@ -1,20 +1,23 @@
 import { _x, sprintf } from '@wordpress/i18n';
 import { customLink as linkIcon } from '@wordpress/icons';
 import { addFilter } from '@wordpress/hooks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import deprecated from './deprecated';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import metadata from './block.json';
 import edit from './edit';
 import save from './save';
 import { enhanceNavigationLinkVariations } from './hooks';
 import transforms from './transforms';
 import variations from './variations';
+import type { NavigationLinkAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< NavigationLinkAttributes >[ 'settings' ] = {
 	icon: linkIcon,
 
 	__experimentalLabel( attributes, { context } ) {
@@ -38,11 +41,11 @@ export const settings = {
 	merge( leftAttributes, { label: rightLabel = '' } ) {
 		return {
 			...leftAttributes,
-			label: leftAttributes.label + rightLabel,
+			label: leftAttributes.label! + rightLabel,
 		};
 	},
 
-	edit,
+	edit: edit as BlockConfiguration< NavigationLinkAttributes >[ 'edit' ],
 
 	save,
 
@@ -53,7 +56,8 @@ export const settings = {
 		},
 	},
 
-	deprecated,
+	deprecated:
+		deprecated as unknown as BlockConfiguration< NavigationLinkAttributes >[ 'deprecated' ],
 	transforms,
 	variations,
 };
@@ -65,5 +69,10 @@ export const init = () => {
 		enhanceNavigationLinkVariations
 	);
 
-	return initBlock( { name, metadata, settings } );
+	return initBlock( {
+		name,
+		metadata:
+			metadata as BlockModule< NavigationLinkAttributes >[ 'metadata' ],
+		settings,
+	} );
 };

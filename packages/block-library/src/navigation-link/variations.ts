@@ -1,7 +1,9 @@
 import { __ } from '@wordpress/i18n';
 import { customLink as linkIcon } from '@wordpress/icons';
+import type { BlockVariation } from '@wordpress/blocks';
+import type { NavigationLinkAttributes } from './types';
 
-const variations = [
+const variations: BlockVariation< NavigationLinkAttributes >[] = [
 	{
 		name: 'custom-link',
 		title: __( 'Custom Link' ),

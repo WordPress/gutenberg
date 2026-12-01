@@ -1,16 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { _x, sprintf } from '@wordpress/i18n';
+import type { NavigationLinkAttributes } from '../types';
 
 /**
  * The __experimentalLabel function extracted for isolated testing.
  * This avoids importing the full settings object which has complex dependencies.
  *
- * @param {Object} attributes    Block attributes.
- * @param {Object} root0         Options object.
- * @param {string} root0.context The context for the label.
- * @return {string|undefined}    The label for the given context.
+ * @param attributes    Block attributes.
+ * @param root0         Options object.
+ * @param root0.context The context for the label.
+ * @return The label for the given context.
  */
-const __experimentalLabel = ( attributes, { context } ) => {
+const __experimentalLabel = (
+	attributes: NavigationLinkAttributes | null | undefined,
+	{ context }: { context?: string }
+): string | undefined => {
 	if ( context === 'list-view' ) {
 		return attributes?.label;
 	}
