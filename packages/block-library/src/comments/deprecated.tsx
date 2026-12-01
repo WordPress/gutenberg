@@ -1,8 +1,10 @@
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type { CommentsAttributes } from './types';
 
 // v1: Deprecate the initial version of the block which was called "Comments
 // Query Loop" instead of "Comments".
-const v1 = {
+const v1: BlockDeprecation< CommentsAttributes > = {
 	attributes: {
 		tagName: {
 			type: 'string',
@@ -22,10 +24,11 @@ const v1 = {
 				link: true,
 			},
 		},
-	},
-	save( { attributes: { tagName: Tag } } ) {
+	} as BlockSupports,
+	save( { attributes } ) {
+		const { tagName: Tag } = attributes as CommentsAttributes;
 		const blockProps = useBlockProps.save();
-		const { className } = blockProps;
+		const { className } = blockProps as { className?: string };
 		const classes = className?.split( ' ' ) || [];
 
 		// The ID of the previous version of the block

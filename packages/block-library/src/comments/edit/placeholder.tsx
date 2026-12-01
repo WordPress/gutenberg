@@ -5,15 +5,24 @@ import { useEntityProp } from '@wordpress/core-data';
 import { createInterpolateElement } from '@wordpress/element';
 import { inertValue } from '@wordpress/react-inert-value';
 import CommentsForm from '../../post-comments-form/form';
+import type { CommentsContext } from '../types';
 
-export default function PostCommentsPlaceholder( { postType, postId } ) {
-	let [ postTitle ] = useEntityProp( 'postType', postType, 'title', postId );
+export default function PostCommentsPlaceholder( {
+	postType,
+	postId,
+}: CommentsContext ) {
+	let [ postTitle ] = useEntityProp( 'postType', postType!, 'title', postId );
 	postTitle = postTitle || __( 'Post Title' );
 
 	const avatarURL = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getSettings()
-				.__experimentalDiscussionSettings?.avatarURL,
+			(
+				select( blockEditorStore ).getSettings() as {
+					__experimentalDiscussionSettings?: {
+						avatarURL?: string;
+					};
+				}
+			 ).__experimentalDiscussionSettings?.avatarURL,
 		[]
 	);
 
@@ -25,7 +34,7 @@ export default function PostCommentsPlaceholder( { postType, postId } ) {
 			<h3>
 				{
 					/* translators: %s: Post title. */
-					sprintf( __( 'One response to %s' ), postTitle )
+					sprintf( __( 'One response to %s' ), postTitle as string )
 				}
 			</h3>
 

@@ -8,12 +8,13 @@ import {
 import { __ } from '@wordpress/i18n';
 import { Button } from '@wordpress/components';
 import Placeholder from './placeholder';
+import type { CommentsEditProps } from '../types';
 
 export default function CommentsLegacy( {
 	attributes,
 	setAttributes,
 	context: { postType, postId },
-} ) {
+}: CommentsEditProps ) {
 	const { textAlign } = attributes;
 
 	const actions = [
