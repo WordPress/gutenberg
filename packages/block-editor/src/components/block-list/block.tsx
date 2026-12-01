@@ -785,6 +785,7 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				isValid,
 				themeSupportsLayout: supportsLayout,
 				index: getBlockIndex( clientId ),
+				blockApiVersion: blockType?.apiVersion || 1,
 				isReusable: isReusableBlock( blockType ),
 				className: hasLightBlockWrapper
 					? attributes.className
@@ -862,7 +863,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 						'__experimentalExposeControlsToChildren',
 						false
 					) && hasSelectedInnerBlock( clientId ),
-				blockApiVersion: blockType?.apiVersion || 1,
 				blockTitle: match?.title || blockType?.title,
 				isSubtreeDisabled:
 					blockEditingMode === 'disabled' &&
