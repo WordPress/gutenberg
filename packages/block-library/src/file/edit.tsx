@@ -316,7 +316,7 @@ function FileEdit( {
 						withoutInteractiveFormatting
 						onChange={ ( text ) =>
 							setAttributes( {
-								fileName: removeAnchorTag( text ),
+								fileName: removeAnchorTag( text as string ),
 							} )
 						}
 						href={ textLinkHref }
@@ -339,8 +339,9 @@ function FileEdit( {
 								placeholder={ __( 'Add text…' ) }
 								onChange={ ( text ) =>
 									setAttributes( {
-										downloadButtonText:
-											removeAnchorTag( text ),
+										downloadButtonText: removeAnchorTag(
+											text as string
+										),
 									} )
 								}
 							/>

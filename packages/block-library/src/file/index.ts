@@ -30,10 +30,4 @@ export const settings: BlockModule< FileAttributes >[ 'settings' ] = {
 	variations: variations as BlockVariation< FileAttributes >[],
 };
 
-export const init = () =>
-	initBlock( {
-		name,
-		metadata:
-			metadata as unknown as BlockModule< FileAttributes >[ 'metadata' ],
-		settings,
-	} );
+export const init = () => initBlock( { name, metadata, settings } );

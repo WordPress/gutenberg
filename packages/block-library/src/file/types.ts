@@ -1,13 +1,15 @@
+import type { RichTextData } from '@wordpress/rich-text';
+
 export type FileAttributes = {
 	id?: number;
 	blob?: string;
 	href?: string;
 	fileId?: string;
-	fileName?: string;
+	fileName?: string | RichTextData;
 	textLinkHref?: string;
 	textLinkTarget?: string | false;
 	showDownloadButton: boolean;
-	downloadButtonText?: string;
+	downloadButtonText?: string | RichTextData;
 	displayPreview?: boolean;
 	previewHeight: number;
 };

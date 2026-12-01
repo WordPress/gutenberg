@@ -270,7 +270,7 @@ const v3: BlockDeprecation< FileAttributes, FileAttributes > = {
 			: sprintf(
 					/* translators: %s: filename. */
 					__( 'Embed of %s.' ),
-					fileName ?? ''
+					String( fileName )
 				);
 
 		const hasFilename = ! RichText.isEmpty( fileName );
@@ -401,7 +401,7 @@ const v2: BlockDeprecation< FileAttributes, FileAttributes > = {
 			: sprintf(
 					/* translators: %s: filename. */
 					__( 'Embed of %s.' ),
-					fileName ?? ''
+					String( fileName )
 				);
 
 		const hasFilename = ! RichText.isEmpty( fileName );
@@ -521,7 +521,7 @@ const v1: BlockDeprecation< FileAttributes, FileAttributes > = {
 			: sprintf(
 					/* translators: %s: filename. */
 					__( 'Embed of %s.' ),
-					fileName ?? ''
+					String( fileName )
 				);
 
 		return (
