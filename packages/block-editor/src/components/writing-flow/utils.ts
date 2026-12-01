@@ -72,15 +72,13 @@ export function setClipboardBlocks(
 /**
  * Returns the blocks to be pasted from the clipboard event.
  *
- * @param event                    The clipboard event.
+ * @param event               The clipboard event.
  * @param event.clipboardData
- * @param canUserUseUnfilteredHTML Whether the user can or can't post unfiltered HTML.
  * @return A list of blocks.
  */
-export function getPasteBlocks(
-	event: { clipboardData: DataTransfer },
-	canUserUseUnfilteredHTML?: boolean
-): Block[] {
+export function getPasteBlocks( event: {
+	clipboardData: DataTransfer;
+} ): Block[] {
 	// Callers pass paste events, whose clipboard data can be read.
 	const { plainText, html, files } = getPasteEventData( event )!;
 	let blocks: Block[] = [];
@@ -113,8 +111,6 @@ export function getPasteBlocks(
 			HTML: html,
 			plainText,
 			mode: 'BLOCKS',
-			// @ts-expect-error `pasteHandler` ignores this option.
-			canUserUseUnfilteredHTML,
 		} ) as Block[];
 	}
 
