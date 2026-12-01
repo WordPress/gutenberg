@@ -4,7 +4,7 @@ import {
 	RichText,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import type { BlockDeprecation } from '@wordpress/blocks';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
 import type { FileAttributes } from './types';
 
@@ -74,7 +74,6 @@ const v4: BlockDeprecation< FileAttributes, FileAttributes > = {
 			backgroundImage: true,
 			backgroundSize: true,
 			gradient: true,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in BackgroundProps.
 			__experimentalDefaultControls: {
 				backgroundImage: true,
 				gradient: true,
@@ -86,14 +85,12 @@ const v4: BlockDeprecation< FileAttributes, FileAttributes > = {
 		},
 		dimensions: {
 			minHeight: true,
-			// @ts-expect-error `minWidth` is not declared in BlockDimensions.
 			minWidth: true,
 		},
 		color: {
 			gradients: true,
 			link: true,
 			text: false,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in ColorProps.
 			__experimentalDefaultControls: {
 				background: true,
 				link: true,
@@ -115,7 +112,6 @@ const v4: BlockDeprecation< FileAttributes, FileAttributes > = {
 		typography: {
 			fontSize: true,
 			lineHeight: true,
-			// @ts-expect-error `__experimentalFontFamily` is not declared in TypographyProps.
 			__experimentalFontFamily: true,
 			__experimentalFontWeight: true,
 			__experimentalFontStyle: true,
@@ -127,7 +123,7 @@ const v4: BlockDeprecation< FileAttributes, FileAttributes > = {
 			},
 		},
 		interactivity: true,
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const {
 			href,
