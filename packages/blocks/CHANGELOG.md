@@ -23,6 +23,10 @@
 -   `BlockConfiguration`: Allow `getEditWrapperProps` to return `undefined` ([#87654](https://github.com/WordPress/gutenberg/pull/87654)).
 -   `BlockEditProps`: Add optional `toggleSelection` prop ([#87682](https://github.com/WordPress/gutenberg/pull/87682)).
 
+### Bug Fixes
+
+-   Paste handling: remove Microsoft Word comments and their markers from pasted content ([#86812](https://github.com/WordPress/gutenberg/pull/86812)).
+
 ### Internal
 
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
