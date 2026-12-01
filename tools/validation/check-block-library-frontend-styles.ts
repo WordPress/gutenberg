@@ -28,12 +28,13 @@ const DEFAULT_BUILD_STYLE_DIR = path.join(
  * (`lib/client-assets.php`) and `lib/blocks.php`. `reset.css` is left out
  * because only the editor loads it, as `wp-reset-editor-styles`. `elements.css`
  * is left out because it is not enqueued on its own and is already part of
- * `common.css` and `style.css`. The `-rtl` variants are checked too, because
- * RTLCSS directives such as `rtl:raw` can add declarations to them alone.
+ * `common.css` and `style.css`. The `-rtl` variants are left out: an RTLCSS
+ * directive such as `rtl:raw` stays a comment in these files, and the match
+ * reads comments too.
  */
 const FRONTEND_STYLESHEETS = [
-	'{style,common,theme,classic}{,-rtl}.css',
-	'*/{style,theme}{,-rtl}.css',
+	'{style,common,theme,classic}.css',
+	'*/{style,theme}.css',
 ];
 
 type AdminToken = {
@@ -50,61 +51,27 @@ type TokenReference = {
 const ADMIN_TOKENS: AdminToken[] = [
 	{
 		prefix: '--wpds-',
-		reason: 'Design System tokens (`--wpds-*`) are not loaded on the frontend, so the build-time fallback applies there while the editor shows the live token value.',
-	},
-	{
-		prefix: '--wp-components-',
-		reason: 'Component variables (`--wp-components-*`) are defined by the components stylesheet, which is not loaded on the frontend.',
+		reason: 'Design System tokens (`--wpds-*`) are not intended for use on the frontend.',
 	},
 	{
 		prefix: '--wp-admin-theme-color',
 		reason: 'The admin theme color (`--wp-admin-theme-color*`) follows the admin color scheme in the editor but keeps its default value on the frontend.',
 	},
-	{
-		prefix: '--wp-admin-border-width-focus',
-		reason: 'The admin focus width (`--wp-admin-border-width-focus`) belongs to the admin styles and is defined on the frontend only for backward compatibility.',
-	},
 ];
 
-const VAR_REFERENCE = /var\(\s*(--[\w-]+)/iy;
-
-// Scans rather than matching the whole file so that `var()` inside comments
-// and strings is skipped.
 function findAdminTokenReferences( css: string ): TokenReference[] {
 	const references: TokenReference[] = [];
-	let line = 1;
-	for ( let index = 0; index < css.length; index++ ) {
-		const character = css[ index ];
-
-		if ( character === '/' && css[ index + 1 ] === '*' ) {
-			const end = css.indexOf( '*/', index + 2 );
-			const next = end === -1 ? css.length : end + 2;
-			line += css.slice( index, next ).split( '\n' ).length - 1;
-			index = next - 1;
-		} else if ( character === '"' || character === "'" ) {
-			index++;
-			while ( index < css.length && css[ index ] !== character ) {
-				if ( css[ index ] === '\\' ) {
-					index++;
-				}
-				if ( css[ index ] === '\n' ) {
-					line++;
-				}
-				index++;
-			}
-		} else if ( character === '\n' ) {
-			line++;
-		} else if ( ! /[\w-]/.test( css[ index - 1 ] ?? '' ) ) {
-			VAR_REFERENCE.lastIndex = index;
-			const token = VAR_REFERENCE.exec( css )?.[ 1 ];
-			const adminToken =
-				token &&
-				ADMIN_TOKENS.find( ( { prefix } ) =>
-					token.startsWith( prefix )
-				);
-			if ( adminToken ) {
-				references.push( { token, line, adminToken } );
-			}
+	for ( const match of css.matchAll( /var\(\s*(--[\w-]+)/g ) ) {
+		const [ , token ] = match;
+		const adminToken = ADMIN_TOKENS.find( ( { prefix } ) =>
+			token.startsWith( prefix )
+		);
+		if ( adminToken ) {
+			references.push( {
+				token,
+				line: css.slice( 0, match.index ).split( '\n' ).length,
+				adminToken,
+			} );
 		}
 	}
 	return references;

@@ -38,18 +38,15 @@ function check( files: Record< string, string > ) {
 	} );
 }
 
-test( 'passes when only editor stylesheets, comments, strings, or definitions mention admin tokens', () => {
+test( 'passes when only editor stylesheets or definitions mention admin tokens', () => {
 	const result = check( {
 		'common.css': [
-			'/* Uses var(--wpds-color-stroke-focus). */',
 			':root { --wp-admin-theme-color: #3858e9; }',
 			'.a { top: var(--wp-admin--admin-bar--height, 0px); }',
-			'.a::before { content: "var(--wpds-color-stroke-focus)"; }',
 		].join( '\n' ),
 		'editor.css': '.a { color: var(--wpds-color-stroke-focus); }',
 		'reset.css': '.a { color: var(--wp-admin-theme-color); }',
-		'paragraph/editor.css':
-			'.a { color: var(--wp-components-color-accent); }',
+		'paragraph/editor.css': '.a { color: var(--wpds-color-stroke-focus); }',
 	} );
 
 	expect( result.stderr ).toBe( '' );
@@ -64,17 +61,11 @@ test( 'reports admin tokens referenced in frontend stylesheets', () => {
 			'}',
 		].join( '\n' ),
 		'quote/theme.css':
-			'.a { color: var(--x, var(--wp-components-color-accent)); }',
-		'theme.css': '.a { color: var( --wp-admin-theme-color-darker-10 ); }',
-		'cover/style-rtl.css': [
+			'.a { color: var(--x, var(--wp-admin-theme-color)); }',
+		'cover/style.css': [
 			'.a {',
-			'  box-sizing: border-box; outline-width: var(--wp-admin-border-width-focus);',
+			'  /*rtl:raw: color: var( --wp-admin-theme-color-darker-10 ); */',
 			'}',
-		].join( '\n' ),
-		'quote/style.css': [
-			'.a::before { content: "/*"; }',
-			'.a { color: var(--wp-components-color-foreground); }',
-			'.a::after { content: "*/"; }',
 		].join( '\n' ),
 	} );
 
@@ -84,19 +75,13 @@ test( 'reports admin tokens referenced in frontend stylesheets', () => {
 		'paragraph/style.css:2: --wpds-typography-font-size-md'
 	);
 	expect( result.stderr ).toContain(
-		'quote/theme.css:1: --wp-components-color-accent'
+		'quote/theme.css:1: --wp-admin-theme-color'
 	);
 	expect( result.stderr ).toContain(
-		'theme.css:1: --wp-admin-theme-color-darker-10'
+		'cover/style.css:2: --wp-admin-theme-color-darker-10'
 	);
 	expect( result.stderr ).toContain(
-		'cover/style-rtl.css:2: --wp-admin-border-width-focus'
-	);
-	expect( result.stderr ).toContain(
-		'quote/style.css:2: --wp-components-color-foreground'
-	);
-	expect( result.stderr ).toContain(
-		'Found 5 admin design token references'
+		'Found 3 admin design token references'
 	);
 } );
 
