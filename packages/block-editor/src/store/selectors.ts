@@ -1155,7 +1155,11 @@ export function __unstableSelectionHasUnmergeableBlock( state: State ) {
  * @param {string} b     Another client ID.
  * @return {?boolean} Whether `a` is before `b`, or null if undeterminable.
  */
-function isClientIdBefore( state, a, b ) {
+function isClientIdBefore(
+	state: State,
+	a: string,
+	b: string
+): boolean | null {
 	if ( a === b ) {
 		return false;
 	}
@@ -1224,8 +1228,8 @@ export function __unstableIsSelectionMergeable(
 	// Nested (ancestor/descendant) merges always land in the ancestor,
 	// matching document order — same as a backward merge of the endpoints.
 	const sameParent =
-		getBlockRootClientId( state, selectionStart.clientId ) ===
-		getBlockRootClientId( state, selectionEnd.clientId );
+		getBlockRootClientId( state, selectionStart.clientId! ) ===
+		getBlockRootClientId( state, selectionEnd.clientId! );
 	const isForwardMerge = isForward && sameParent;
 
 	const targetBlockClientId = isForwardMerge

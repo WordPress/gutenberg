@@ -63,7 +63,7 @@ const castArray = < T >( maybeArray: T | T[] ): T[] =>
  * @param {string} clientId Client ID to find.
  * @return {boolean} Whether the client ID is in the tree.
  */
-function blockHasClientId( block, clientId ) {
+function blockHasClientId( block: Block, clientId: string ): boolean {
 	if ( block.clientId === clientId ) {
 		return true;
 	}
@@ -80,7 +80,10 @@ function blockHasClientId( block, clientId ) {
  * @param {Object[]} siblings    Blocks at the selection-end block level.
  * @return {Object[]} Blocks to insert in place of the selection-end block.
  */
-function childrenInPlaceOfEndBlock( innerBlocks, siblings ) {
+function childrenInPlaceOfEndBlock(
+	innerBlocks: Block[] | undefined,
+	siblings: Block[]
+): Block[] {
 	if ( ! innerBlocks?.length ) {
 		return [];
 	}
@@ -108,7 +111,10 @@ function childrenInPlaceOfEndBlock( innerBlocks, siblings ) {
  * @param {string}   endClientId Client ID of the selection-end block.
  * @return {Object[]} Updated inner blocks for the merged ancestor.
  */
-function getInnerBlocksAfterNestedSelection( blocks, endClientId ) {
+function getInnerBlocksAfterNestedSelection(
+	blocks: Block[] | undefined,
+	endClientId: string
+): Block[] {
 	if ( ! blocks?.length ) {
 		return [];
 	}
@@ -133,7 +139,7 @@ function getInnerBlocksAfterNestedSelection( blocks, endClientId ) {
 		];
 	}
 
-	const nextInner = getInnerBlocksAfterNestedSelection(
+	const nextInner: Block[] = getInnerBlocksAfterNestedSelection(
 		block.innerBlocks,
 		endClientId
 	);
