@@ -160,6 +160,7 @@ require __DIR__ . '/compat/wordpress-7.2/post.php';
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
 require __DIR__ . '/compat/wordpress-7.3/navigation-auto-add-pages.php';
+require __DIR__ . '/compat/wordpress-7.3/navigation-choose-menus-on-publish.php';
 require __DIR__ . '/compat/wordpress-7.3/navigation-remove-deleted-links.php';
 
 // Experimental features.

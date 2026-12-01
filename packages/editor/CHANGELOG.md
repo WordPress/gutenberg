@@ -4,7 +4,7 @@
 
 ### New Features
 
--   `PostPublishPanel`: The pre-publish panel of a page lists the Navigation Menus the page appears in once it is published, the ones that already link to it and the ones that add a link to it, with a link to each menu ([#85762](https://github.com/WordPress/gutenberg/pull/85762)).
+-   `PostPublishPanel`: The pre-publish panel of a page lists the Navigation Menus with a checkbox each, so the author chooses the menus the page is added to when it is published. The menus that add new pages start checked, a menu that already links to the page is checked and locked, and each menu links to its editor ([#85771](https://github.com/WordPress/gutenberg/pull/85771)).
 -   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).
 
 ### Enhancements
