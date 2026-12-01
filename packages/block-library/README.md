@@ -133,7 +133,7 @@ Blocks with either value are registered by `__experimentalRegisterExperimentalCo
 
 Experimental blocks can change without keeping content that uses them working, because the "Experimental blocks" setting warns users about it. Plugin-only and stable blocks must keep content that uses them working. See the [backward compatibility policy](https://developer.wordpress.org/block-editor/contributors/code/backward-compatibility/).
 
-To stabilize a block, remove the `__experimental` property from its `block.json` file.
+A block moves through these stages in order. When an experimental block is ready to keep content that uses it working, change its value to `"pluginOnly"`. When it is ready to ship with WordPress core, remove the `__experimental` property.
 
 ### Naming convention for PHP functions
 
