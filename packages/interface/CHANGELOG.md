@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `ComplementaryArea`: Add `badge` and `badgeLabel` props, rendering a dot over the pinned toolbar toggle ([#81951](https://github.com/WordPress/gutenberg/pull/81951)).
+-   `ComplementaryArea`: Add `badge` and `badgeLabel` props, rendering a dot over the pinned toolbar toggle ([#85120](https://github.com/WordPress/gutenberg/pull/85120)).
 
 ### Bug Fixes
 
