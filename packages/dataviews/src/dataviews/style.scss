@@ -31,7 +31,7 @@
 	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl);
 	flex-shrink: 0;
 	position: sticky;
-	left: 0;
+	inset-inline-start: 0;
 	background-color: inherit;
 
 	@media not (prefers-reduced-motion) {
