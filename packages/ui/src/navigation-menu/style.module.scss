@@ -344,8 +344,15 @@
 			background-color: transparent;
 		}
 
+		/*
+		 * The border lives on the popup itself, so the arrow is positioned
+		 * from inside it and lands one border width off on both axes. A
+		 * negative margin moves it back out: an absolutely positioned element
+		 * only responds to the margins on the sides its insets are set from.
+		 */
 		.arrow {
 			display: flex;
+			margin: calc(-1 * var(--wpds-border-width-xs));
 
 			&[data-side="top"] {
 				bottom: -8px;
