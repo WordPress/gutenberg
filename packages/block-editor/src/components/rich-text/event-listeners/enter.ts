@@ -11,23 +11,32 @@ const { subscribeOwnedListener, ownsSelection } = unlock( richTextPrivateApis );
 const { subscribeDelegatedListener } = unlock( composePrivateApis );
 
 const enter: RichTextEventListener = ( props ) => ( element ) => {
-	// Safari on macOS sends Shift+Enter as insertParagraph. Shift only counts
-	// after a Shift key press: the iOS keyboard sets the shift key on Return
-	// while it shows capitals without one.
+	// Shift+Enter is handled on keydown: Safari on macOS sends it as
+	// insertParagraph. Shift only counts after a Shift key press: the iOS
+	// keyboard sets the shift key on Return while it shows capitals.
 	let isShiftHeld = false;
 	function onKeyDown( event: KeyboardEvent ) {
 		isShiftHeld =
 			event.key === 'Shift' || ( isShiftHeld && event.shiftKey );
+		if (
+			event.key !== 'Enter' ||
+			! isShiftHeld ||
+			event.defaultPrevented
+		) {
+			return;
+		}
+		event.preventDefault();
+		const { disableLineBreaks, onChange, getValue } = props.current;
+		if ( ! disableLineBreaks ) {
+			onChange( insert( getValue(), '\n' ) );
+		}
 	}
 
 	// Enter is handled on beforeinput: the input type tells a paragraph
 	// break from a line break. The iOS keyboard sends Return with the
 	// shift key down while it shows capitals, so the key event cannot.
 	function onBeforeInput( event: InputEvent ) {
-		const inputType =
-			event.inputType === 'insertParagraph' && isShiftHeld
-				? 'insertLineBreak'
-				: event.inputType;
+		const { inputType } = event;
 		if (
 			inputType !== 'insertParagraph' &&
 			inputType !== 'insertLineBreak'
@@ -116,18 +125,6 @@ const enter: RichTextEventListener = ( props ) => ( element ) => {
 		event.preventDefault();
 	}
 
-	// Cancels Shift+Enter before the block handlers that act on
-	// insertParagraph. onBeforeInput still inserts the line break.
-	function onShiftEnterBeforeInput( event: InputEvent ) {
-		if (
-			isShiftHeld &&
-			event.inputType === 'insertParagraph' &&
-			ownsSelection( element )
-		) {
-			event.preventDefault();
-		}
-	}
-
 	const { defaultView } = element.ownerDocument;
 
 	// Attach the listener to the window so parent elements have the chance to
@@ -151,18 +148,10 @@ const enter: RichTextEventListener = ( props ) => ( element ) => {
 		onKeyDown,
 		true
 	);
-	// The window capture phase runs before any element listener.
-	const unsubscribeShiftEnterBeforeInput = subscribeDelegatedListener(
-		defaultView,
-		'beforeinput',
-		onShiftEnterBeforeInput,
-		true
-	);
 	return () => {
 		unsubscribeDefaultBeforeInput();
 		unsubscribeBeforeInput();
 		unsubscribeKeyDown();
-		unsubscribeShiftEnterBeforeInput();
 	};
 };
 
