@@ -1,11 +1,17 @@
 import { __ } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
+import type {
+	MediaTrack,
+	MediaTrackImage,
+	TrackAttributes,
+	TrackImageAttributes,
+} from './types';
 
-function getMediaUrl( media ) {
+function getMediaUrl( media?: MediaTrack | MediaTrackImage ) {
 	return media?.url ?? media?.source_url;
 }
 
-function getMediaTitle( media ) {
+function getMediaTitle( media?: MediaTrack ) {
 	const title = media?.title;
 
 	if ( title === undefined ) {
@@ -22,10 +28,12 @@ function getMediaTitle( media ) {
 /**
  * Transform media library image data into track image attributes.
  *
- * @param {Object} image - Image object from the media library.
- * @return {Object} Track image attributes for the playlist-track block.
+ * @param image - Image object from the media library.
+ * @return Track image attributes for the playlist-track block.
  */
-export function getTrackImageAttributes( image ) {
+export function getTrackImageAttributes(
+	image?: MediaTrackImage
+): TrackImageAttributes {
 	const imageSrc = image?.src ?? getMediaUrl( image );
 
 	// Prevent using the default media attachment icon as the track image.
@@ -46,10 +54,10 @@ export function getTrackImageAttributes( image ) {
 /**
  * Transform media library data into track block attributes.
  *
- * @param {Object} media - Media object from the media library.
- * @return {Object} Track attributes for the playlist-track block.
+ * @param media - Media object from the media library.
+ * @return Track attributes for the playlist-track block.
  */
-export function getTrackAttributes( media ) {
+export function getTrackAttributes( media: MediaTrack ): TrackAttributes {
 	const mediaUrl = getMediaUrl( media );
 
 	return {
