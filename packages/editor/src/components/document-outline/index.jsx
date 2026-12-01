@@ -223,10 +223,8 @@ export default function DocumentOutline( {
 				) }
 				{ headings.map( ( item, index ) => {
 					// Headings remain the same, go up by one, or down by any amount.
-					// Otherwise there are missing levels. The first heading is
-					// compared with level 1.
-					const prevHeadingLevel =
-						index > 0 ? headings[ index - 1 ].level : 1;
+					// Otherwise there are missing levels.
+					const prevHeadingLevel = headings[ index - 1 ]?.level ?? 1;
 					const isIncorrectLevel = item.level > prevHeadingLevel + 1;
 
 					const isValid =
