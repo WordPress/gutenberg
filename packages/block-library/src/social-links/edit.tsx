@@ -88,7 +88,7 @@ export function SocialLinksEdit(
 		[ clientId ]
 	);
 
-	const isViewportStyleState = Boolean(
+	const isViewportStyleState = !! (
 		selectedStyleState?.viewport &&
 		selectedStyleState.viewport !== 'default'
 	);
@@ -112,11 +112,8 @@ export function SocialLinksEdit(
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const { __unstableMarkNextChangeAsNotPersistent } = useDispatch(
-		blockEditorStore
-	) as {
-		__unstableMarkNextChangeAsNotPersistent: () => void;
-	};
+	const { __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
 
 	// Remove icon background color when logos only style is selected or
 	// restore it when any other style is selected.
@@ -127,13 +124,7 @@ export function SocialLinksEdit(
 
 		let restore: Partial< SocialLinksBlockAttributes > | undefined;
 		__unstableMarkNextChangeAsNotPersistent();
-		(
-			setAttributes as unknown as (
-				updater: (
-					prev: SocialLinksBlockAttributes
-				) => Partial< SocialLinksBlockAttributes >
-			) => void
-		 )( ( prev ) => {
+		setAttributes( ( prev ) => {
 			// Redo replays an already cleared background. Keep nothing to
 			// restore then, so a later Undo isn't overwritten.
 			const {

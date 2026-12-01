@@ -30,3 +30,28 @@ export interface FileBlockInspectorProps {
 	previewHeight: number;
 	changePreviewHeight: ( newValue?: number ) => void;
 }
+
+export interface MediaFile {
+	id?: number;
+	url?: string;
+	title?: string;
+	mime?: string;
+	mime_type?: string;
+}
+
+export interface ClipboardToolbarButtonProps {
+	text?: string;
+	disabled?: boolean;
+}
+
+export type WindowWithActiveX = Window & {
+	ActiveXObject?: new ( type: string ) => unknown;
+};
+
+export interface FileMediaTransformSourceAttributes {
+	src?: string;
+	url?: string;
+	caption?: string;
+	id?: number;
+	anchor?: string;
+}

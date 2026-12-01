@@ -11,15 +11,9 @@ import {
 import { getScrollContainer } from '@wordpress/dom';
 import HtmlRenderer from '../../../utils/html-renderer';
 import { groupIconsByCollection } from './utils';
-import type { IconCollection, IconRecord } from '../../types';
+import type { IconGridItemProps, IconGridProps, IconRecord } from '../../types';
 
 const BATCH_SIZE = 20;
-
-interface IconGridItemProps {
-	icon: IconRecord;
-	isSelected: boolean;
-	onChange: ( name: string ) => void;
-}
 
 // Memoized so each async batch renders only the newly added icons.
 const IconGridItem = memo(
@@ -45,13 +39,6 @@ const IconGridItem = memo(
 		}
 	)
 );
-
-interface IconGridProps {
-	icons?: IconRecord[];
-	onChange: ( name: string ) => void;
-	value?: string;
-	collections?: IconCollection[];
-}
 
 export default function IconGrid( {
 	icons,

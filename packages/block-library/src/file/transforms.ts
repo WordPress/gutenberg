@@ -7,6 +7,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { escapeEditableHTML } from '@wordpress/escape-html';
 import { _x } from '@wordpress/i18n';
 import { getFilename } from '@wordpress/url';
+import type { FileMediaTransformSourceAttributes } from './types';
 
 // Transforms bypass the default variation, so set the localized default here.
 const downloadButtonText = _x( 'Download', 'button label' );
@@ -99,19 +100,13 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 			type: 'block',
 			blocks: [ 'core/audio', 'core/video', 'core/image' ],
 			transform: ( attributes ) => {
-				const attrs = attributes as {
-					src?: string;
-					url?: string;
-					caption?: string;
-					id?: number;
-					anchor?: string;
-				};
+				const attrs = attributes as FileMediaTransformSourceAttributes;
 				// Audio/Video use `src`, Image uses `url`.
 				const href = ( attrs.src ?? attrs.url ) as string;
 				const block = createBlock( 'core/file', {
 					href,
 					fileName: RichText.isEmpty( attrs.caption )
-						? escapeEditableHTML( getFilename( href ) ?? '' )
+						? escapeEditableHTML( getFilename( href )! )
 						: attrs.caption,
 					textLinkHref: href,
 					id: attrs.id,

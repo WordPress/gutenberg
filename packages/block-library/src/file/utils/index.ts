@@ -1,6 +1,4 @@
-type WindowWithActiveX = Window & {
-	ActiveXObject?: new ( type: string ) => unknown;
-};
+import type { WindowWithActiveX } from '../types';
 
 /**
  * Uses a combination of user agent matching and feature detection to determine whether

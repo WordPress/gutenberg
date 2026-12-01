@@ -33,19 +33,13 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import { CustomInserterModal } from './components';
-import type { IconAttributes, IconRecord } from './types';
+import type { IconAttributes, IconPlaceholderProps, IconRecord } from './types';
 
 // Matches the icon name pattern accepted by /wp/v2/icons/<name> REST route.
 const ICON_NAME_REGEX =
 	/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?\/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/;
 
-const IconPlaceholder = ( {
-	className,
-	style,
-}: {
-	className?: string;
-	style?: React.CSSProperties;
-} ) => (
+const IconPlaceholder = ( { className, style }: IconPlaceholderProps ) => (
 	<SVG
 		xmlns="http://www.w3.org/2000/svg"
 		viewBox="0 0 60 60"

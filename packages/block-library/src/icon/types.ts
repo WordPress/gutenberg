@@ -35,3 +35,27 @@ export interface IconGroup {
 	label: string;
 	icons: IconRecord[];
 }
+
+export interface IconPlaceholderProps {
+	className?: string;
+	style?: React.CSSProperties;
+}
+
+export interface IconGridItemProps {
+	icon: IconRecord;
+	isSelected: boolean;
+	onChange: ( name: string ) => void;
+}
+
+export interface IconGridProps {
+	icons?: IconRecord[];
+	onChange: ( name: string ) => void;
+	value?: string;
+	collections?: IconCollection[];
+}
+
+export interface CustomInserterModalProps {
+	onClose: () => void;
+	value?: string;
+	onChange: ( name: string ) => void;
+}

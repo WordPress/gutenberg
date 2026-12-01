@@ -28,28 +28,21 @@ import FileBlockInspector from './inspector';
 import { browserSupportsPdfs } from './utils';
 import removeAnchorTag from '../utils/remove-anchor-tag';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
-import type { FileAttributes } from './types';
+import type {
+	ClipboardToolbarButtonProps,
+	FileAttributes,
+	MediaFile,
+} from './types';
 
 export const MIN_PREVIEW_HEIGHT = 200;
 export const MAX_PREVIEW_HEIGHT = 2000;
 
-interface MediaFile {
-	id?: number;
-	url?: string;
-	title?: string;
-	mime?: string;
-	mime_type?: string;
-}
-
 function ClipboardToolbarButton( {
 	text,
 	disabled,
-}: {
-	text: string;
-	disabled?: boolean;
-} ) {
+}: ClipboardToolbarButtonProps ) {
 	const { createNotice } = useDispatch( noticesStore );
-	const ref = useCopyToClipboard( text, () => {
+	const ref = useCopyToClipboard( text!, () => {
 		createNotice( 'info', __( 'Copied URL to clipboard.' ), {
 			isDismissible: true,
 			type: 'snackbar',
@@ -102,9 +95,7 @@ function FileEdit( {
 	);
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	const { toggleSelection } = useDispatch( blockEditorStore ) as {
-		toggleSelection: ( isSelectionEnabled: boolean ) => void;
-	};
+	const { toggleSelection } = useDispatch( blockEditorStore );
 
 	useUploadMediaFromBlobURL( {
 		url: temporaryURL,
@@ -267,7 +258,7 @@ function FileEdit( {
 					onReset={ () => onSelectFile( undefined ) }
 				/>
 				<ClipboardToolbarButton
-					text={ href ?? '' }
+					text={ href }
 					disabled={ !! href && isBlobURL( href ) }
 				/>
 			</BlockControls>
@@ -290,7 +281,9 @@ function FileEdit( {
 							bottomLeft: false,
 							topLeft: false,
 						} }
-						onResizeStart={ () => toggleSelection( false ) }
+						onResizeStart={ () => {
+							toggleSelection( false );
+						} }
 						onResizeStop={ handleOnResizeStop }
 						showHandle={ isSelected }
 					>

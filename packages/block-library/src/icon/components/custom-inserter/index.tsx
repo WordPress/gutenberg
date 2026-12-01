@@ -11,13 +11,11 @@ import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import IconGrid from './icon-grid';
 import { normalizeSearchInput } from '../../../utils/search-patterns';
-import type { IconCollection, IconRecord } from '../../types';
-
-interface CustomInserterModalProps {
-	onClose: () => void;
-	value?: string;
-	onChange: ( name: string ) => void;
-}
+import type {
+	CustomInserterModalProps,
+	IconCollection,
+	IconRecord,
+} from '../../types';
 
 export default function CustomInserterModal( {
 	onClose,
