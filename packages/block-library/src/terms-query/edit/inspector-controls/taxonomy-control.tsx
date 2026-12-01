@@ -1,7 +1,12 @@
 import { SelectControl } from '@wordpress/ui';
 import { usePublicTaxonomies } from '../../utils';
+import type { TaxonomyControlProps } from '../../types';
 
-export default function TaxonomyControl( { value, onChange, ...props } ) {
+export default function TaxonomyControl( {
+	value,
+	onChange,
+	...props
+}: TaxonomyControlProps ) {
 	const taxonomies = usePublicTaxonomies();
 	const taxonomyOptions = taxonomies.map( ( taxonomy ) => ( {
 		label: taxonomy.name,
@@ -16,7 +21,7 @@ export default function TaxonomyControl( { value, onChange, ...props } ) {
 			}
 			onValueChange={ ( item ) => {
 				if ( item && item.value !== value ) {
-					onChange( item.value );
+					onChange( item.value! );
 				}
 			} }
 			{ ...props }

@@ -14,6 +14,7 @@ import InheritControl from './inherit-control';
 import MaxTermsControl from './max-terms-control';
 import AdvancedControls from './advanced-controls';
 import IncludeControl from './include-control';
+import type { TermsQueryInspectorControlsProps } from '../../types';
 
 export default function TermsQueryInspectorControls( {
 	attributes,
@@ -21,7 +22,7 @@ export default function TermsQueryInspectorControls( {
 	setAttributes,
 	clientId,
 	templateSlug,
-} ) {
+}: TermsQueryInspectorControlsProps ) {
 	const { termQuery, tagName: TagName } = attributes;
 	const {
 		taxonomy,
@@ -44,7 +45,9 @@ export default function TermsQueryInspectorControls( {
 	// Display the inherit control when we're in a taxonomy-related
 	// template (category, tag, or custom taxonomy).
 	const displayInheritControl =
-		[ 'taxonomy', 'category', 'tag', 'archive' ].includes( templateSlug ) ||
+		[ 'taxonomy', 'category', 'tag', 'archive' ].includes(
+			templateSlug!
+		) ||
 		templateSlug?.startsWith( 'taxonomy-' ) ||
 		templateSlug?.startsWith( 'category-' ) ||
 		templateSlug?.startsWith( 'tag-' );

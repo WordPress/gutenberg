@@ -1,7 +1,12 @@
 import { __ } from '@wordpress/i18n';
 import { RangeControl } from '@wordpress/components';
+import type { MaxTermsControlProps } from '../../types';
 
-export default function MaxTermsControl( { value, onChange, ...props } ) {
+export default function MaxTermsControl( {
+	value,
+	onChange,
+	...props
+}: MaxTermsControlProps ) {
 	return (
 		<RangeControl
 			value={ value }

@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { SelectControl } from '@wordpress/ui';
+import type { OrderControlProps } from '../../types';
 
 export default function OrderControl( {
 	orderBy,
@@ -7,7 +8,7 @@ export default function OrderControl( {
 	onChange,
 	help,
 	...props
-} ) {
+}: OrderControlProps ) {
 	const orderOptions = [
 		{
 			label: __( 'Name: A → Z' ),
@@ -38,7 +39,7 @@ export default function OrderControl( {
 				if ( ! item ) {
 					return;
 				}
-				const [ newOrderBy, newOrder ] = item.value.split( '/' );
+				const [ newOrderBy, newOrder ] = item.value!.split( '/' );
 				onChange( newOrderBy, newOrder );
 			} }
 			description={ help }

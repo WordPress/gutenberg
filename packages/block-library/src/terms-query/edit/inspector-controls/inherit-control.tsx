@@ -3,8 +3,13 @@ import {
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import type { InheritControlProps } from '../../types';
 
-export default function InheritControl( { value, onChange, label } ) {
+export default function InheritControl( {
+	value,
+	onChange,
+	label,
+}: InheritControlProps ) {
 	return (
 		<ToggleGroupControl
 			label={ label }

@@ -1,17 +1,19 @@
+import type { ElementType } from 'react';
 import { useCallback } from '@wordpress/element';
 import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
 import TermsQueryInspectorControls from './inspector-controls';
+import type { SetQuery, TermsQueryEditProps } from '../types';
 
 export default function TermsQueryContent( {
 	attributes,
 	setAttributes,
 	clientId,
 	context,
-} ) {
-	const { tagName: TagName } = attributes;
+}: TermsQueryEditProps ) {
+	const TagName = attributes.tagName as ElementType;
 	const blockProps = useBlockProps();
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {} );
-	const setQuery = useCallback(
+	const setQuery: SetQuery = useCallback(
 		( newQuery ) =>
 			setAttributes( ( prevAttributes ) => ( {
 				termQuery: { ...prevAttributes.termQuery, ...newQuery },
