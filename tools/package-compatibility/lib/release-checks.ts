@@ -1,10 +1,14 @@
 import semver from 'semver';
-import { readPackageExports } from './analysis/package-exports.ts';
+import {
+	readPackageExports,
+	readPackagePrivateMembers,
+} from './analysis/package-exports.ts';
 import type { ArtifactStore } from './npm-artifacts.ts';
 
 export type RequiredExports = {
 	request: string;
 	names: string[];
+	privateMembers?: string[];
 };
 
 export type ReleaseCheck = {
@@ -47,7 +51,7 @@ async function checkVersion(
 ): Promise< ReleaseCheck > {
 	try {
 		let artifact;
-		for ( const { request, names } of requires ) {
+		for ( const { request, names, privateMembers } of requires ) {
 			artifact ??= await store.package( dependency, version );
 			const exported = readPackageExports(
 				artifact.directory,
@@ -68,6 +72,23 @@ async function checkVersion(
 					status: 'fail',
 					reason: `${ request } is missing ${ missing.join( ', ' ) }.`,
 				};
+			}
+			if ( privateMembers ) {
+				const locked = readPackagePrivateMembers(
+					artifact.directory,
+					artifact.manifest,
+					request
+				);
+				const missingMembers = privateMembers.filter(
+					( name ) => ! locked.has( name )
+				);
+				if ( missingMembers.length ) {
+					return {
+						version,
+						status: 'fail',
+						reason: `${ request } does not lock ${ missingMembers.join( ', ' ) } in privateApis.`,
+					};
+				}
 			}
 		}
 		return { version, status: 'pass' };

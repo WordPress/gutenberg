@@ -6,15 +6,21 @@ import type {
 	SourceFile,
 } from 'ts-morph';
 import type { Manifest } from '../npm-artifacts.ts';
-import { createJavaScriptProject } from './javascript-project.ts';
+import {
+	createExportBindingResolver,
+	createJavaScriptProject,
+} from './javascript-project.ts';
+import type { ResolveExport } from './javascript-project.ts';
 import {
 	dependencyName,
 	resolveJavaScriptFile,
 	resolvePackageEntry,
 } from './module-resolution.ts';
+import { readUnlockedMembers } from './private-apis.ts';
 
 type Requirement = {
 	names: Set< string >;
+	privateMembers?: Set< string >;
 	unknown: boolean;
 };
 
@@ -31,6 +37,7 @@ export function readPackageImports(
 		);
 	}
 	const project = createJavaScriptProject();
+	const { resolveExport } = createExportBindingResolver( root, project );
 	const visited = new Set< string >();
 	const requirements: Map< string, Requirement > = new Map();
 
@@ -69,7 +76,7 @@ export function readPackageImports(
 			requirements.set( request, result );
 			return result;
 		}
-		readModuleImports( source, root, visitRequest );
+		readModuleImports( source, root, visitRequest, resolveExport );
 	}
 
 	visit( entry );
@@ -81,14 +88,16 @@ export function readPackageImports(
  * Also records static namespace reads. Namespace escapes, wildcard re-exports,
  * and literal `import()` or `require()` calls mark the required exports as unknown.
  *
- * @param source       JavaScript file to scan.
- * @param root         Package directory used for relative paths in errors.
- * @param visitRequest Follows local files and returns records for tracked external dependencies.
+ * @param source        JavaScript file to scan.
+ * @param root          Package directory used for relative paths in errors.
+ * @param visitRequest  Follows local files and returns records for tracked external dependencies.
+ * @param resolveExport Finds local bindings for imported functions.
  */
 function readModuleImports(
 	source: SourceFile,
 	root: string,
-	visitRequest: ( request: string ) => Requirement | undefined
+	visitRequest: ( request: string ) => Requirement | undefined,
+	resolveExport: ResolveExport
 ) {
 	for ( const declaration of [
 		...source.getImportDeclarations(),
@@ -110,7 +119,7 @@ function readModuleImports(
 			? declaration.getNamespaceImport()
 			: undefined;
 		if ( namespace ) {
-			readNamespace( namespace, result );
+			readNamespace( namespace, result, resolveExport );
 		}
 		if ( ! isImport && ! specifiers.length ) {
 			result.unknown = true;
@@ -125,6 +134,9 @@ function readModuleImports(
 			const name = specifier.getName();
 			if ( ! specifier.isTypeOnly() && name !== 'default' ) {
 				result.names.add( name );
+				if ( name === 'privateApis' ) {
+					readPrivateUse( result, specifier, resolveExport );
+				}
 			}
 		}
 	}
@@ -180,7 +192,11 @@ function readModuleImports(
 //
 // The checker requires createElement. The if condition and the guarded call
 // both read createRoot on the same namespace, so createRoot is optional.
-function readNamespace( namespace: Identifier, requirement: Requirement ) {
+function readNamespace(
+	namespace: Identifier,
+	requirement: Requirement,
+	resolveExport: ResolveExport
+) {
 	const bindings = new Set( [ namespace ] );
 	const propertyReads = new Set< PropertyAccessExpression >();
 
@@ -203,7 +219,7 @@ function readNamespace( namespace: Identifier, requirement: Requirement ) {
 			) {
 				const argument = parent.getArgumentExpression();
 				if ( Node.isStringLiteral( argument ) ) {
-					requirement.names.add( argument.getLiteralValue() );
+					recordRead( argument.getLiteralValue(), parent );
 					continue;
 				}
 			}
@@ -222,6 +238,29 @@ function readNamespace( namespace: Identifier, requirement: Requirement ) {
 					bindings.add( alias );
 					continue;
 				}
+				if (
+					Node.isObjectBindingPattern( alias ) &&
+					alias.getElements().length
+				) {
+					for ( const element of alias.getElements() ) {
+						const key =
+							element.getPropertyNameNode() ??
+							element.getNameNode();
+						const name = Node.isStringLiteral( key )
+							? key.getLiteralValue()
+							: Node.isIdentifier( key ) && key.getText();
+						if (
+							name === 'privateApis' &&
+							! element.getInitializer() &&
+							! element.getDotDotDotToken()
+						) {
+							recordRead( name, element );
+						} else {
+							requirement.unknown = true;
+						}
+					}
+					continue;
+				}
 			}
 			requirement.unknown = true;
 		}
@@ -230,8 +269,44 @@ function readNamespace( namespace: Identifier, requirement: Requirement ) {
 	// A guard can use a different alias for the same namespace.
 	for ( const read of propertyReads ) {
 		if ( ! isGuardedRead( read, propertyReads ) ) {
-			requirement.names.add( read.getName() );
+			recordRead( read.getName(), read );
 		}
+	}
+
+	function recordRead( name: string, node: Node ) {
+		requirement.names.add( name );
+		if ( name === 'privateApis' ) {
+			readPrivateUse( requirement, node, resolveExport );
+		}
+	}
+}
+
+function readPrivateUse(
+	result: Requirement,
+	node: Node,
+	resolveExport: ResolveExport
+) {
+	let binding;
+	if ( Node.isImportSpecifier( node ) ) {
+		binding = node.getAliasNode() ?? node.getNameNode();
+	} else if ( Node.isBindingElement( node ) ) {
+		binding = node.getNameNode();
+	}
+	const names = readUnlockedMembers(
+		Node.isIdentifier( binding )
+			? binding
+					.findReferencesAsNodes()
+					.filter( ( use ) => use !== binding )
+			: [ node ],
+		resolveExport
+	);
+	if ( ! names ) {
+		result.unknown = true;
+		return;
+	}
+	const members = ( result.privateMembers ??= new Set() );
+	for ( const name of names ) {
+		members.add( name );
 	}
 }
 
