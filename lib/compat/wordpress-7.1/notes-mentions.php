@@ -170,7 +170,7 @@ add_action( 'rest_insert_comment', 'gutenberg_notify_note_mentions', 10, 3 );
  * @param string       $context Why this user is being notified, reported to
  *                              `wp_note_notification_sent` listeners.
  * @return bool Whether the email was accepted for delivery by wp_mail().
- * @phpstan-param 'mention'|'post_author_mention'|'follower'|'resolved'|'reopen' $context
+ * @phpstan-param 'mention'|'post_author_mention'|'follower' $context
  */
 function gutenberg_send_note_notification( WP_User $user, WP_Comment $comment, ?WP_Post $post, string $context = 'mention' ): bool {
 	$switched_locale = switch_to_user_locale( $user->ID );
@@ -223,7 +223,7 @@ function gutenberg_send_note_notification( WP_User $user, WP_Comment $comment, ?
 	 * Lets features layered on top of mentions extend the message, such as the
 	 * per-thread follower subscriptions appending an unfollow link.
 	 *
-	 * @since 7.1.0
+	 * @since 7.2.0
 	 *
 	 * @param string     $body    Email body.
 	 * @param WP_User    $user    Recipient.
@@ -257,10 +257,9 @@ function gutenberg_send_note_notification( WP_User $user, WP_Comment $comment, ?
 	 * @param int        $user_id Recipient user ID.
 	 * @param WP_Comment $comment The note that triggered the notification.
 	 * @param string     $context Why the user was notified: 'mention',
-	 *                            'post_author_mention', 'follower', 'resolved',
-	 *                            or 'reopen'.
+	 *                            'post_author_mention', or 'follower'.
 	 * @param bool       $sent    Whether wp_mail() accepted the message.
-	 * @phpstan-param 'mention'|'post_author_mention'|'follower'|'resolved'|'reopen' $context
+	 * @phpstan-param 'mention'|'post_author_mention'|'follower' $context
 	 */
 	do_action( 'wp_note_notification_sent', $user->ID, $comment, $context, $sent );
 
