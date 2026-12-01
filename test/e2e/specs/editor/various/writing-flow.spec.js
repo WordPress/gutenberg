@@ -319,6 +319,42 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
+	test( 'should insert line break in an empty paragraph in a quote', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( '> a' );
+		await page.keyboard.press( 'Enter' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/quote',
+				innerBlocks: [
+					{ name: 'core/paragraph', attributes: { content: 'a' } },
+					{ name: 'core/paragraph', attributes: { content: '' } },
+				],
+			},
+		] );
+
+		// Safari on macOS sends Shift+Enter as a paragraph break, which
+		// must not leave the quote.
+		await pageUtils.pressKeys( 'shift+Enter' );
+		await page.keyboard.type( 'b' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/quote',
+				innerBlocks: [
+					{ name: 'core/paragraph', attributes: { content: 'a' } },
+					{
+						name: 'core/paragraph',
+						attributes: { content: '<br>b' },
+					},
+				],
+			},
+		] );
+	} );
+
 	test( 'should insert line break in empty container', async ( {
 		editor,
 		page,
