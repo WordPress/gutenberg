@@ -16,6 +16,8 @@
  *
  * The posts REST controller only exposes `meta` for post types that support
  * custom fields, so that support is added to `wp_navigation` as well.
+ *
+ * @return void
  */
 function gutenberg_register_navigation_auto_add_pages_meta() {
 	if ( registered_meta_key_exists( 'post', 'wp_navigation_auto_add_pages', 'wp_navigation' ) ) {
@@ -47,9 +49,9 @@ add_action( 'init', 'gutenberg_register_navigation_auto_add_pages_meta' );
  * links, including the URL binding that keeps the link in step with the
  * page's permalink.
  *
- * @param WP_Post $page         The page to link to.
- * @param array[] $inner_blocks Optional. Parsed blocks nested under the link.
- * @return array A parsed block.
+ * @param WP_Post      $page         The page to link to.
+ * @param array<mixed> $inner_blocks Optional. Parsed blocks nested under the link.
+ * @return array<string, mixed> A parsed block.
  */
 function gutenberg_navigation_build_page_link_block( $page, $inner_blocks = array() ) {
 	return array(
@@ -78,35 +80,39 @@ function gutenberg_navigation_build_page_link_block( $page, $inner_blocks = arra
 /**
  * Checks whether a block is a Navigation Link or Submenu pointing at a page.
  *
- * @param array $block   Parsed block.
- * @param int   $page_id Page ID.
+ * @param array<mixed> $block   Parsed block.
+ * @param int          $page_id Page ID.
  * @return bool Whether the block links to the page.
  */
 function gutenberg_navigation_block_links_to_page( $block, $page_id ) {
-	if ( ! in_array( $block['blockName'], array( 'core/navigation-link', 'core/navigation-submenu' ), true ) ) {
+	if ( ! in_array( $block['blockName'] ?? null, array( 'core/navigation-link', 'core/navigation-submenu' ), true ) ) {
 		return false;
 	}
-	if ( ! isset( $block['attrs']['id'] ) || (int) $block['attrs']['id'] !== (int) $page_id ) {
+	$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+	if ( ! isset( $attrs['id'] ) || ! is_numeric( $attrs['id'] ) || (int) $attrs['id'] !== $page_id ) {
 		return false;
 	}
-	$kind = isset( $block['attrs']['kind'] ) ? $block['attrs']['kind'] : '';
-	$type = isset( $block['attrs']['type'] ) ? $block['attrs']['type'] : '';
+	$kind = isset( $attrs['kind'] ) ? $attrs['kind'] : '';
+	$type = isset( $attrs['type'] ) ? $attrs['type'] : '';
 	return 'post-type' === $kind || 'page' === $type;
 }
 
 /**
  * Checks whether any block in a tree links to the given page.
  *
- * @param array[] $blocks  Parsed blocks.
- * @param int     $page_id Page ID.
+ * @param array<mixed> $blocks  Parsed blocks.
+ * @param int          $page_id Page ID.
  * @return bool Whether a Navigation Link or Submenu for the page exists.
  */
 function gutenberg_navigation_blocks_link_to_page( $blocks, $page_id ) {
 	foreach ( $blocks as $block ) {
+		if ( ! is_array( $block ) ) {
+			continue;
+		}
 		if ( gutenberg_navigation_block_links_to_page( $block, $page_id ) ) {
 			return true;
 		}
-		if ( ! empty( $block['innerBlocks'] ) && gutenberg_navigation_blocks_link_to_page( $block['innerBlocks'], $page_id ) ) {
+		if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) && gutenberg_navigation_blocks_link_to_page( $block['innerBlocks'], $page_id ) ) {
 			return true;
 		}
 	}
@@ -117,15 +123,18 @@ function gutenberg_navigation_blocks_link_to_page( $blocks, $page_id ) {
 /**
  * Checks whether any block in a tree is a Page List block.
  *
- * @param array[] $blocks Parsed blocks.
+ * @param array<mixed> $blocks Parsed blocks.
  * @return bool Whether the tree has a Page List block.
  */
 function gutenberg_navigation_blocks_have_page_list( $blocks ) {
 	foreach ( $blocks as $block ) {
-		if ( 'core/page-list' === $block['blockName'] ) {
+		if ( ! is_array( $block ) ) {
+			continue;
+		}
+		if ( 'core/page-list' === ( $block['blockName'] ?? null ) ) {
 			return true;
 		}
-		if ( ! empty( $block['innerBlocks'] ) && gutenberg_navigation_blocks_have_page_list( $block['innerBlocks'] ) ) {
+		if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) && gutenberg_navigation_blocks_have_page_list( $block['innerBlocks'] ) ) {
 			return true;
 		}
 	}
@@ -141,16 +150,22 @@ function gutenberg_navigation_blocks_have_page_list( $blocks ) {
  * page sorts after it, it goes after the last link to a page, or at the end
  * when there is none. Other blocks keep their places.
  *
- * @param array[] $blocks Parsed sibling blocks, modified in place.
- * @param WP_Post $page   The page the link points at.
- * @param array   $link   Parsed block linking to the page.
+ * @param array<mixed>         $blocks Parsed sibling blocks, modified in place.
+ * @param WP_Post              $page   The page the link points at.
+ * @param array<string, mixed> $link   Parsed block linking to the page.
+ * @return void
  */
 function gutenberg_navigation_insert_page_link( &$blocks, $page, $link ) {
 	$before = null;
 	$after  = null;
-	foreach ( $blocks as $index => $block ) {
-		$sibling = isset( $block['attrs']['id'] ) && gutenberg_navigation_block_links_to_page( $block, $block['attrs']['id'] )
-			? get_post( $block['attrs']['id'] )
+	foreach ( array_values( $blocks ) as $index => $block ) {
+		if ( ! is_array( $block ) ) {
+			continue;
+		}
+		$attrs      = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+		$sibling_id = isset( $attrs['id'] ) && is_numeric( $attrs['id'] ) ? (int) $attrs['id'] : 0;
+		$sibling    = $sibling_id && gutenberg_navigation_block_links_to_page( $block, $sibling_id )
+			? get_post( $sibling_id )
 			: null;
 		if ( ! $sibling || 'page' !== $sibling->post_type ) {
 			continue;
@@ -176,21 +191,27 @@ function gutenberg_navigation_insert_page_link( &$blocks, $page, $link ) {
  * A Navigation Link for the page becomes a Navigation Submenu with the same
  * attributes, so the link keeps working as before and gains a submenu.
  *
- * @param array[] $blocks Parsed blocks, modified in place.
- * @param WP_Post $page   The child page.
- * @param array   $link   Parsed block linking to the page.
+ * @param array<mixed>         $blocks Parsed blocks, modified in place.
+ * @param WP_Post              $page   The child page.
+ * @param array<string, mixed> $link   Parsed block linking to the page.
  * @return bool Whether a parent block was found.
  */
 function gutenberg_navigation_nest_block_under_page( &$blocks, $page, $link ) {
 	foreach ( $blocks as &$block ) {
+		if ( ! is_array( $block ) ) {
+			continue;
+		}
+		$inner_blocks = isset( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ? $block['innerBlocks'] : array();
 		if ( gutenberg_navigation_block_links_to_page( $block, $page->post_parent ) ) {
-			$block['blockName'] = 'core/navigation-submenu';
-			gutenberg_navigation_insert_page_link( $block['innerBlocks'], $page, $link );
+			gutenberg_navigation_insert_page_link( $inner_blocks, $page, $link );
+			$block['blockName']    = 'core/navigation-submenu';
+			$block['innerBlocks']  = $inner_blocks;
 			$block['innerHTML']    = '';
-			$block['innerContent'] = array_fill( 0, count( $block['innerBlocks'] ), null );
+			$block['innerContent'] = array_fill( 0, count( $inner_blocks ), null );
 			return true;
 		}
-		if ( ! empty( $block['innerBlocks'] ) && gutenberg_navigation_nest_block_under_page( $block['innerBlocks'], $page, $link ) ) {
+		if ( ! empty( $inner_blocks ) && gutenberg_navigation_nest_block_under_page( $inner_blocks, $page, $link ) ) {
+			$block['innerBlocks'] = $inner_blocks;
 			return true;
 		}
 	}
@@ -212,6 +233,7 @@ function gutenberg_navigation_nest_block_under_page( &$blocks, $page, $link ) {
  * @param string  $new_status New post status.
  * @param string  $old_status Old post status.
  * @param WP_Post $post       The post being transitioned.
+ * @return void
  */
 function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status, $post ) {
 	if ( 'publish' !== $new_status || 'publish' === $old_status || 'page' !== $post->post_type ) {
@@ -243,6 +265,11 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 			continue;
 		}
 
+		/**
+		 * The parsed blocks, with the link added.
+		 *
+		 * @var array<int|string, array{blockName: string|null, attrs: array<mixed>, innerBlocks: array<array<mixed>>, innerHTML: string, innerContent: array<mixed>}> $blocks
+		 */
 		wp_update_post(
 			array(
 				'ID'           => $menu->ID,
