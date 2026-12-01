@@ -42,13 +42,21 @@ it( 'leaves namespace imports with unresolved uses unverified', () => {
 			join( directory, 'index.mjs' ),
 			`import * as controls from '@wordpress/components';
 			import * as icons from '@wordpress/icons';
+			import * as theme from '@wordpress/theme';
+			import { __dangerousOptInToUnstableAPIsOnlyForCoreModules as optIn } from '@wordpress/private-apis';
+			const { unlock } = optIn( 'consent', 'package' );
 			const alias = controls;
+			export const ThemeProvider = theme.ThemeProvider ?? unlock( theme.privateApis ).ThemeProvider;
 			export const App = (name, render) => render(alias, alias.Button, icons[name]);`
 		);
 		const imports = readPackageImports(
 			directory,
 			{ name: 'bundle', version: '1.0.0', exports: './index.mjs' },
-			new Set( [ '@wordpress/components', '@wordpress/icons' ] ),
+			new Set( [
+				'@wordpress/components',
+				'@wordpress/icons',
+				'@wordpress/theme',
+			] ),
 			new Set()
 		);
 		expect( imports.get( '@wordpress/components' ) ).toEqual( {
@@ -56,6 +64,10 @@ it( 'leaves namespace imports with unresolved uses unverified', () => {
 			unknown: true,
 		} );
 		expect( imports.get( '@wordpress/icons' )?.unknown ).toBe( true );
+		expect( imports.get( '@wordpress/theme' ) ).toEqual( {
+			names: new Set( [ 'ThemeProvider' ] ),
+			unknown: true,
+		} );
 	} finally {
 		rmSync( directory, { recursive: true, force: true } );
 	}

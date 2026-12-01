@@ -148,7 +148,7 @@ it( 'finds compatible releases that provide the required root and subpath export
 	}
 } );
 
-it( 'excludes releases that removed a locked member and leaves dynamic registrations unverified', async () => {
+it( 'checks locked members without requiring a privateApis export', async () => {
 	const root = mkdtempSync( join( tmpdir(), 'package-compatibility-' ) );
 	try {
 		function write( path: string, contents: string ) {
@@ -162,42 +162,53 @@ it( 'excludes releases that removed a locked member and leaves dynamic registrat
 			`
 			import { privateApis as controls } from '@wordpress/components/controls';
 			import * as components from '@wordpress/components/controls';
-			import { unlock as read } from './operations.mjs';
-			import * as operations from './operations.mjs';
-			const { ValidatedToggleControl: Toggle } = read( controls );
-			const unlocked = operations.unlock( components['privateApis'] );
-			const { privateApis: otherControls } = components;
-			export const App = () => [ Toggle, unlocked['Button'], read( otherControls ).Badge ];
+			import { unlock } from './lock-unlock.mjs';
+			const alias = components;
+			const { ValidatedToggleControl: Toggle } = unlock( controls );
+			export const App = () => [ Toggle, unlock( alias.privateApis ).Button, unlock( components['privateApis'] )['Badge'] ];
 			throw new Error('The package must never execute.');
 			`
 		);
 		const operations = `
 			import { __dangerousOptInToUnstableAPIsOnlyForCoreModules as optIn } from '@wordpress/private-apis';
-			export const { lock, unlock } = optIn( 'consent', 'package' );
+			const { lock, unlock } = optIn( 'consent', 'package' );
+			export { lock, unlock };
 		`;
-		write( 'bundle/operations.mjs', operations );
+		write( 'bundle/lock-unlock.mjs', operations );
 		const registrations = {
 			'1.0.0': '{ Badge, Button }',
 			'1.1.0': '{ Badge, Button, ValidatedToggleControl }',
 			'1.2.0': '{ Badge, Button }',
 			'1.3.0': '{ Badge, Button, [unknown]: ValidatedToggleControl }',
 			'1.4.0': '{ Badge, Button, ValidatedToggleControl }',
+			'1.5.0': '{ Badge, Button, ValidatedToggleControl }',
+			'1.6.0': '{ Badge, Button, ValidatedToggleControl }',
 		};
 		for ( const [ version, registration ] of Object.entries(
 			registrations
 		) ) {
+			const registrationImport = `import './private.mjs';`;
 			write(
 				`${ version }/index.mjs`,
-				`import { controls } from './private.mjs'; export { controls as privateApis };`
+				version === '1.6.0'
+					? `${ registrationImport } import './missing.mjs';`
+					: registrationImport
 			);
-			write( `${ version }/operations.mjs`, operations );
+			if ( version === '1.6.0' ) {
+				write( `${ version }/missing.d.mts`, 'export {};' );
+			}
+			write( `${ version }/lock-unlock.mjs`, operations );
+			const lockCall =
+				version === '1.4.0'
+					? `const members = ${ registration }; lock( controls, members );`
+					: `lock( controls, ${ registration } );`;
 			write(
 				`${ version }/private.mjs`,
 				`
-				import { lock as register } from './operations.mjs';
-				export const controls = {};
-				const members = ${ registration };
-				register( controls, members );
+				import { lock } from './lock-unlock.mjs';
+				const controls = {};
+				${ lockCall }
+				${ version === '1.5.0' ? 'lock( controls, { Badge } );' : '' }
 				throw new Error('The package must never execute.');
 				`
 			);
@@ -242,7 +253,7 @@ it( 'excludes releases that removed a locked member and leaves dynamic registrat
 		);
 		const missing = {
 			status: 'fail',
-			reason: '@wordpress/components/controls does not lock ValidatedToggleControl in privateApis.',
+			reason: '@wordpress/components/controls does not register ValidatedToggleControl in its lock() call.',
 		};
 		expect( results.dependencies ).toMatchObject( [
 			{
@@ -250,7 +261,7 @@ it( 'excludes releases that removed a locked member and leaves dynamic registrat
 				requires: [
 					{
 						request: '@wordpress/components/controls',
-						names: [ 'privateApis' ],
+						names: [],
 						privateMembers: [
 							'Badge',
 							'Button',
@@ -267,6 +278,16 @@ it( 'excludes releases that removed a locked member and leaves dynamic registrat
 					{ version: '1.2.0', ...missing },
 					{ version: '1.3.0', status: 'unverified' },
 					{ version: '1.4.0', status: 'pass' },
+					{
+						version: '1.5.0',
+						status: 'unverified',
+						reason: 'Found multiple private API lock() calls.',
+					},
+					{
+						version: '1.6.0',
+						status: 'unverified',
+						reason: 'Could not resolve ./missing.mjs in index.mjs.',
+					},
 				],
 			},
 		] );

@@ -23,6 +23,8 @@ The cache reuses npm version listings and package archives across runs and downl
 
 The check uses only the `exports` field in `package.json` to find browser entrypoints, including dependency subpaths. The target package must declare `exports`, and dependency releases without that field are reported as unverified. The check follows JavaScript files from the target package’s browser entrypoint, reads named imports and static namespace reads, and checks ES module exports, including local wildcard re-exports.
 
+The private API check handles direct calls to the `lock` and `unlock` bindings from the WordPress private API opt-in, including bindings imported from a local `lock-unlock` module. It reads static property access and object destructuring directly on `unlock()` when its argument is a named `privateApis` import or a `privateApis` property on a namespace import. It compares those names with the keys in the second argument of a single `lock()` call reachable from the dependency’s entry point. That argument must be an object literal or a local variable initialized with one. The checker assumes both calls refer to the same object and reports unsupported usage, such as a conditional namespace fallback, or ambiguous registrations as `unverified`.
+
 When an older release cannot be checked, the result still identifies the oldest verified version and marks the minimum as unverified. Extracted imports whose required exports are unknown are reported as unverified. The suggested ranges describe API availability. Behavior, type signatures, and transitive compatibility need separate verification.
 
 Exit status `0` means the checks completed with verified results. Status `1` indicates an incompatibility. Status `2` indicates an unverified result or an error.
