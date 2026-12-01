@@ -166,18 +166,15 @@ The interactive state of the element. The default (no modifier) is the idle stat
 
 ## Raising a surface
 
-Elevation is a pattern, not a token. A raised surface combines tokens for separate CSS properties, such as a background color and a shadow. Each part keeps the naming of its own token type: the shadow is a `shadow` token (`--wpds-shadow-outer-md`), and the background is a `color` token. If elevation needs another part later, that part gets a token of its own type and joins this pattern.
+Use an outer shadow token to raise a surface above the content beneath it. Choose the level by the kind of surface:
 
-Choose the parts by the kind of surface:
+| Surface                                | Examples                    | Shadow                   |
+| -------------------------------------- | --------------------------- | ------------------------ |
+| Raised slightly above its surroundings | Content frame, switch thumb | `--wpds-shadow-outer-xs` |
+| Small transient surface                | Tooltip, snackbar           | `--wpds-shadow-outer-sm` |
+| Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-shadow-outer-md` |
+| Surface above the whole page           | Dialog, drawer              | `--wpds-shadow-outer-lg` |
 
-| Surface                                | Examples                    | Background                                       | Shadow                   |
-| -------------------------------------- | --------------------------- | ------------------------------------------------ | ------------------------ |
-| Raised slightly above its surroundings | Content frame, switch thumb | The surface's or control's own background        | `--wpds-shadow-outer-xs` |
-| Small transient surface                | Tooltip, snackbar           | The surface's own colors                         | `--wpds-shadow-outer-sm` |
-| Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-color-background-surface-neutral-strong` | `--wpds-shadow-outer-md` |
-| Surface above the whole page           | Dialog, drawer              | `--wpds-color-background-surface-neutral-strong` | `--wpds-shadow-outer-lg` |
-
-- A black shadow shows less on dark backgrounds, even after `ThemeProvider` strengthens it. Some components also draw a stroke around a floating surface. The design system doesn't define yet whether raised surfaces should have a stroke, or which one.
 - Forced-colors mode removes box shadows. In that mode, draw a border or outline in `CanvasText` so the edge of the surface stays visible.
 - The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
 
