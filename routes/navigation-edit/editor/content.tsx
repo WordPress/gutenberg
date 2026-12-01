@@ -102,9 +102,12 @@ export default function NavigationMenuContent( {
 					showAppender
 					showInnerBlockAppenders
 					hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+					appenderLabel={ __( 'Add menu item' ) }
 					additionalBlockContent={ NavigationLinkUI }
 					showContentPopover
 					isExpanded
+					// One level of submenus is open at first.
+					expandedLevels={ 1 }
 				/>
 			) }
 			<div className="navigation-edit-editor__hidden-blocks">

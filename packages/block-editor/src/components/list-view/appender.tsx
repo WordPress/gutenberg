@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { store as blocksStore } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
 import { useInstanceId } from '@wordpress/compose';
@@ -19,7 +20,8 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		{ nestingLevel, blockCount, clientId, opensIntoOutline, ...props },
 		ref
 	) => {
-		const { setInsertedBlockClientId } = useListViewContext();
+		const { setInsertedBlockClientId, appenderLabel: rootLabel } =
+			useListViewContext();
 		const insertedBlockClientId = useInsertedBlockClientId();
 
 		const instanceId = useInstanceId( Appender );
@@ -106,31 +108,33 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		}
 
 		const descriptionId = `list-view-appender__${ instanceId }`;
-		// A + that opens into an outline shows its name there, so it needs no
-		// tooltip. A nested + is named for the block it adds to, so the
-		// appenders of different lists can be told apart, or, when its list
-		// takes only one kind of block, for that block. The top-level + is
-		// named as the Inserter would name it.
-		let outlineLabel;
+		// With nested appenders, every + shows its name, so it needs no
+		// tooltip. The top-level one is a button with its name beside the +,
+		// given by the List View or as the Inserter would give it. A nested +
+		// opens into an outline with its name, which is the block it adds to,
+		// so the appenders of different lists can be told apart, or, when its
+		// list takes only one kind of block, that block.
+		const isTopLevel = nestingLevel === 1;
+		let shownName;
 		if ( ! opensIntoOutline ) {
-			outlineLabel = undefined;
-		} else if ( nestingLevel === 1 && appenderLabel ) {
-			outlineLabel = appenderLabel;
+			shownName = undefined;
+		} else if ( isTopLevel && ( rootLabel || appenderLabel ) ) {
+			shownName = rootLabel || appenderLabel;
 		} else if ( onlyBlockTitle ) {
-			outlineLabel = sprintf(
+			shownName = sprintf(
 				// translators: %s: the name of the block when there is only one
 				_x( 'Add %s', 'directly add the only allowed block' ),
 				onlyBlockTitle.toLowerCase()
 			);
 		} else if ( nestingLevel > 1 ) {
-			outlineLabel = sprintf(
+			shownName = sprintf(
 				/* translators: %s: The name of the block that the new block is added to. */
 				__( 'Add to %s' ),
 				// `sprintf` formats any value for `%s`.
 				blockTitle as string
 			);
 		} else {
-			outlineLabel = _x(
+			shownName = _x(
 				'Add block',
 				'Generic label for block inserter button'
 			);
@@ -145,7 +149,21 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		);
 
 		return (
-			<div className="list-view-appender">
+			<div
+				className="list-view-appender"
+				style={
+					opensIntoOutline
+						? // The anchors its line runs between: the icon of the
+							// block it adds to, and the + or, while it shows,
+							// the outline. React styles take custom properties.
+							( {
+								'--list-view-appender-parent-anchor': `--list-view-block-${ clientId }`,
+								'--list-view-appender-anchor': `--list-view-appender-${ instanceId }`,
+								'--list-view-appender-outline-anchor': `--list-view-appender-outline-${ instanceId }`,
+							} as CSSProperties )
+						: undefined
+				}
+			>
 				<Inserter
 					ref={ ref }
 					rootClientId={ clientId }
@@ -157,13 +175,15 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 					{ ...props }
 					toggleProps={ {
 						'aria-describedby': descriptionId,
-						...( outlineLabel && {
-							label: outlineLabel,
+						...( shownName && {
+							label: shownName,
 							showTooltip: false,
-							children: (
+							children: isTopLevel ? (
+								shownName
+							) : (
 								<span className="list-view-appender__outline">
 									<span className="list-view-appender__label">
-										{ outlineLabel }
+										{ shownName }
 									</span>
 								</span>
 							),

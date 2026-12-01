@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import {
 	__experimentalTreeGridRow as TreeGridRow,
 	__experimentalTreeGridCell as TreeGridCell,
@@ -75,18 +75,18 @@ function canAppendInListView(
  * With nested appenders, the appender row of a block's inner blocks counts
  * too, so the positions match the rows on screen.
  *
- * @param block               block tree
- * @param expansionState      state that notes which branches are collapsed
- * @param draggedClientIds    a list of dragged client ids
- * @param isExpandedByDefault flag to determine the default fallback expanded state.
- * @param canAppend           whether a block gets an appender row, when nested appenders are shown.
+ * @param block                   block tree
+ * @param expansionState          state that notes which branches are collapsed
+ * @param draggedClientIds        a list of dragged client ids
+ * @param levelsExpandedByDefault how many levels, from the block's own, are expanded unless expanded or collapsed by hand.
+ * @param canAppend               whether a block gets an appender row, when nested appenders are shown.
  * @return block count
  */
 function countBlocks(
 	block: ClientIdsTreeNode,
 	expansionState: ListViewExpansionState,
 	draggedClientIds: string[] | undefined,
-	isExpandedByDefault: boolean | undefined,
+	levelsExpandedByDefault: number,
 	canAppend?: ( clientId: string ) => boolean
 ): number {
 	const isDragged = draggedClientIds?.includes( block.clientId );
@@ -98,7 +98,8 @@ function countBlocks(
 	if ( ! block.innerBlocks.length ) {
 		return 1 + appenderRows;
 	}
-	const isExpanded = expansionState[ block.clientId ] ?? isExpandedByDefault;
+	const isExpanded =
+		expansionState[ block.clientId ] ?? levelsExpandedByDefault > 0;
 	if ( ! isExpanded ) {
 		return 1;
 	}
@@ -109,7 +110,7 @@ function countBlocks(
 				innerBlock,
 				expansionState,
 				draggedClientIds,
-				isExpandedByDefault,
+				levelsExpandedByDefault - 1,
 				// A block without an appender row offers none inside it.
 				appenderRows ? canAppend : undefined
 			),
@@ -131,12 +132,22 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		listPosition = 0,
 		fixedListWindow,
 		isExpanded,
+		expandedLevels,
 		parentId,
 		isSyncedBranch = false,
 		showAppender: showAppenderProp = true,
 		showInnerBlockAppenders = false,
 		isLastBranch = true,
 	} = props;
+	// How many levels, from this list's own, are expanded unless expanded or
+	// collapsed by hand.
+	let levelsExpandedByDefault = 0;
+	if ( isExpanded ) {
+		levelsExpandedByDefault =
+			expandedLevels === undefined
+				? Infinity
+				: expandedLevels - level + 1;
+	}
 
 	const isTopLevel = level === 1;
 	const { hasInnerBlockAppender } = useListViewContext();
@@ -204,7 +215,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 								block,
 								expansionState,
 								draggedClientIds,
-								isExpanded,
+								levelsExpandedByDefault,
 								( clientId ) =>
 									canAppendInListView(
 										select,
@@ -218,7 +229,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 			blocks,
 			expansionState,
 			draggedClientIds,
-			isExpanded,
+			levelsExpandedByDefault,
 			showDescendantAppenders,
 			hasInnerBlockAppender,
 		]
@@ -268,7 +279,12 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		const blockListPosition = nextPosition;
 		const blockRowCount =
 			rowCountsWithAppenders?.[ index ] ??
-			countBlocks( block, expansionState, draggedClientIds, isExpanded );
+			countBlocks(
+				block,
+				expansionState,
+				draggedClientIds,
+				levelsExpandedByDefault
+			);
 		nextPosition += blockRowCount;
 
 		const isDragged = !! draggedClientIds?.includes( clientId );
@@ -285,7 +301,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		const hasNestedBlocks = !! innerBlocks?.length;
 
 		const shouldExpand = hasNestedBlocks
-			? ( expansionState[ clientId ] ?? isExpanded )
+			? ( expansionState[ clientId ] ?? levelsExpandedByDefault > 0 )
 			: undefined;
 
 		// Make updates to the selected or dragged blocks synchronous,
@@ -377,6 +393,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 						isBranchSelected={ isSelectedBranch }
 						selectedClientIds={ selectedClientIds }
 						isExpanded={ isExpanded }
+						expandedLevels={ expandedLevels }
 						isSyncedBranch={ syncedBranch }
 						showInnerBlockAppenders={ showDescendantAppenders }
 						isLastBranch={ isLastInList }
@@ -388,23 +405,12 @@ function ListViewBranch( props: ListViewBranchProps ) {
 
 	pushPlaceholderRow();
 
-	// The appender's line passes every row of the list it adds to.
-	const appenderLineRows = nextPosition - listPosition;
-
 	return (
 		<>
 			{ rows }
 			{ showAppender && (
 				<TreeGridRow
 					className="block-editor-list-view-appender-row"
-					style={
-						// React styles take custom properties.
-						{
-							'--wp-admin--list-view-appender-line-height': `${
-								appenderLineRows * BLOCK_LIST_ITEM_HEIGHT
-							}px`,
-						} as CSSProperties
-					}
 					level={ level }
 					setSize={ rowCount }
 					positionInSet={ rowCount }
