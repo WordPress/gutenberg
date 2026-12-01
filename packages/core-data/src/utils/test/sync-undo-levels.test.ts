@@ -217,8 +217,7 @@ describe( 'recordEntityEdit', () => {
 		recordEntityEdit(
 			undoManager,
 			syncManager,
-			createRecord( 1, 'a', 'b' ),
-			true
+			createRecord( 1, 'a', 'b' )
 		);
 		recordEntityEdit( undoManager, syncManager );
 		recordEntityEdit(
@@ -231,6 +230,29 @@ describe( 'recordEntityEdit', () => {
 		expect( undoManager.undo() ).toEqual( createRecord( 1, 'a', 'b' ) );
 		expect( syncManager.undoHistory.stopCapturing ).toHaveBeenCalledTimes(
 			3
+		);
+	} );
+
+	it( 'keeps the redo history when undoing past the first level', () => {
+		const undoManager = createUndoManager();
+
+		// A block setting a value on itself as it loads.
+		recordEntityEdit(
+			undoManager,
+			undefined,
+			createRecord( 1, 'a', 'b' ),
+			true
+		);
+		recordEntityEdit( undoManager, undefined, createRecord( 1, 'b', 'c' ) );
+
+		expect( applyUndoLevel( undoManager, undefined, 'undo' ) ).toEqual(
+			createRecord( 1, 'b', 'c' )
+		);
+		expect(
+			applyUndoLevel( undoManager, undefined, 'undo' )
+		).toBeUndefined();
+		expect( applyUndoLevel( undoManager, undefined, 'redo' ) ).toEqual(
+			createRecord( 1, 'b', 'c' )
 		);
 	} );
 } );
