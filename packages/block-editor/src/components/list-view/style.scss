@@ -676,11 +676,15 @@ svg {
 		}
 	}
 
-	// While hovered or focused, a nested appender grows into a dashed
-	// outline of the row the new block will take, with the + where its icon
-	// will be and the button's name where its title will be. It grows within
-	// its own row, so no row moves.
-	.block-editor-list-view-appender-row:not([aria-level="1"]) {
+	// While hovered or focused, an appender grows into a dashed outline of
+	// the row the new block will take, with the + where its icon will be and
+	// the button's name where its title will be. It grows within its own row,
+	// so no row moves.
+	.block-editor-list-view-appender-row {
+		.list-view-appender {
+			display: flex;
+		}
+
 		.block-editor-inserter {
 			display: flex;
 			flex: 1;
@@ -698,12 +702,6 @@ svg {
 			// It shrinks back once the outline has faded out.
 			transition: flex-basis 0s 0.16s;
 			@include reduce-motion("transition");
-
-			// The line stays with the + while the button grows and shrinks.
-			&::before,
-			&::after {
-				left: #{$icon-size * 0.5 - $grid-unit-30};
-			}
 
 			// The outline shows focus instead.
 			&:focus {
@@ -754,6 +752,31 @@ svg {
 		}
 	}
 
+	// The top-level + stays a button of its own, a filled square, while the
+	// button grows under the outline. The outline takes the color a nested
+	// one does.
+	.block-editor-list-view-appender-row[aria-level="1"] .block-editor-inserter__toggle {
+		&,
+		&:hover,
+		&:focus {
+			background: transparent;
+		}
+
+		svg {
+			border-radius: $radius-small;
+			background: $gray-900;
+		}
+
+		&:hover svg,
+		&:focus svg {
+			background: var(--wp-admin-theme-color);
+		}
+
+		.list-view-appender__outline {
+			color: var(--wp-admin-theme-color);
+		}
+	}
+
 	// The outline sits 4px before the + and 2px above and below it.
 	.list-view-appender__outline {
 		position: absolute;
@@ -794,7 +817,8 @@ svg {
 			content: "";
 			position: absolute;
 			z-index: -1;
-			left: calc(50% - #{$grid-unit-30});
+			// The line stays with the + while the button grows and shrinks.
+			left: #{$icon-size * 0.5 - $grid-unit-30};
 			background: var(--wpds-color-stroke-surface-neutral);
 		}
 

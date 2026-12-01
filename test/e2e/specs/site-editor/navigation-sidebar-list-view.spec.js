@@ -459,6 +459,19 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					)
 				);
 
+		// Where an appender's line runs up the page.
+		const lineXOf = ( addButton ) =>
+			addButton.evaluate(
+				( button ) =>
+					button.getBoundingClientRect().left +
+					parseFloat(
+						button.ownerDocument.defaultView.getComputedStyle(
+							button,
+							'::before'
+						).left
+					)
+			);
+
 		test( 'shows no appender inside a Page List, whose items cannot be edited', async ( {
 			admin,
 			page,
@@ -605,13 +618,11 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					} )
 					.toBe( true );
 
-				// The menu's own appender, the last one, is the filled + it is
-				// on trunk, showing only its icon.
+				// The menu's own appender, the last one, keeps its filled +.
 				const menuAppender = listView
 					.getByRole( 'button', { name: 'Add page' } )
 					.last();
-				await expect( menuAppender ).toHaveText( '' );
-				await expect( menuAppender ).not.toHaveCSS(
+				await expect( menuAppender.locator( 'svg' ) ).not.toHaveCSS(
 					'background-color',
 					transparent
 				);
@@ -1081,7 +1092,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			} );
 		} );
 
-		test( 'keeps the line in place while a nested + shrinks back', async ( {
+		test( 'keeps the line in place while a nested + grows and shrinks back', async ( {
 			admin,
 			page,
 			requestUtils,
@@ -1099,10 +1110,15 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				name: 'Add to Nested Submenu',
 				exact: true,
 			} );
+			const restingLineX = await lineXOf( addButton );
 			await addButton.hover();
 			await expect(
 				appenderRow.locator( '.list-view-appender__label' )
 			).toHaveCSS( 'opacity', '1' );
+			// The line runs where it ran before the button grew.
+			expect(
+				Math.abs( ( await lineXOf( addButton ) ) - restingLineX )
+			).toBeLessThan( 1 );
 
 			// Each frame, until the button is back to the size of the +, note
 			// how wide it is and where its line runs.
@@ -1277,6 +1293,158 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 						focusColor
 					);
 				}
+			} );
+		} );
+
+		test( 'turns the root + into a button that names what it adds while hovered or focused, and keeps the + blue', async ( {
+			admin,
+			page,
+			requestUtils,
+			linkControl,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			const appenderRow = listView.locator(
+				'.block-editor-list-view-appender-row[aria-level="1"]'
+			);
+			const addButton = appenderRow.getByRole( 'button', {
+				name: 'Add page',
+				exact: true,
+			} );
+			const outline = appenderRow.locator(
+				'.list-view-appender__outline'
+			);
+			const itemRow = listView.getByRole( 'row', {
+				name: 'Top Level Item 2',
+			} );
+			const colorOf = ( value ) =>
+				outline.evaluate( ( box, color ) => {
+					const probe = box.ownerDocument.createElement( 'span' );
+					probe.style.color = color;
+					box.append( probe );
+					const computed =
+						box.ownerDocument.defaultView.getComputedStyle(
+							probe
+						).color;
+					probe.remove();
+					return computed;
+				}, value );
+			// Where the blue is, and whether the button draws a focus ring of
+			// its own.
+			const paintOf = () =>
+				addButton.evaluate( ( button ) => {
+					const view = button.ownerDocument.defaultView;
+					const plus = button.querySelector( 'svg' );
+					return {
+						button: view.getComputedStyle( button ).backgroundColor,
+						isPlusFilled:
+							view.getComputedStyle( plus ).backgroundColor !==
+							'rgba(0, 0, 0, 0)',
+						plusWidth: plus.getBoundingClientRect().width,
+						ring: view.getComputedStyle( button ).outlineStyle,
+					};
+				} );
+			await expect( addButton ).toBeVisible();
+			await page.mouse.move( 0, 0 );
+			await expect( outline ).toBeHidden();
+
+			await test.step( 'while hovered', async () => {
+				const restingLineX = await lineXOf( addButton );
+				await addButton.hover();
+				await expect( outline ).toBeVisible();
+				await expect( outline ).toHaveText( 'Add page' );
+				// The line runs where it ran before the button grew.
+				expect(
+					Math.abs( ( await lineXOf( addButton ) ) - restingLineX )
+				).toBeLessThan( 1 );
+				// The button shows its name, so it has no tooltip.
+				const hasTooltip = await expect( page.getByRole( 'tooltip' ) )
+					.toBeVisible( { timeout: 1500 } )
+					.then(
+						() => true,
+						() => false
+					);
+				expect( hasTooltip ).toBe( false );
+
+				// As in a nested list, the + stands where the new item's icon
+				// will go, and the name lines up with the titles above.
+				const box = await outline.boundingBox();
+				const plus = await addButton.locator( 'svg' ).boundingBox();
+				const label = await outline
+					.locator( '.list-view-appender__label' )
+					.boundingBox();
+				const itemIcon = await itemRow
+					.locator( '.block-editor-block-icon' )
+					.boundingBox();
+				const itemTitle = await itemRow
+					.locator(
+						'.block-editor-list-view-block-select-button__title'
+					)
+					.boundingBox();
+				for ( const [ actual, expected ] of [
+					[ box.x + 4, itemIcon.x ],
+					[
+						plus.x + plus.width / 2,
+						itemIcon.x + itemIcon.width / 2,
+					],
+					[ label.x, itemTitle.x ],
+				] ) {
+					expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
+						1
+					);
+				}
+
+				// Only the + is filled, however wide the button grows.
+				expect( await paintOf() ).toEqual( {
+					button: 'rgba(0, 0, 0, 0)',
+					isPlusFilled: true,
+					plusWidth: 24,
+					ring: 'none',
+				} );
+
+				await page.mouse.move( 0, 0 );
+				await expect( outline ).toBeHidden();
+			} );
+
+			await test.step( 'while focused', async () => {
+				await itemRow.getByRole( 'link' ).focus();
+				await page.keyboard.press( 'ArrowDown' );
+				await expect( addButton ).toBeFocused();
+				await expect( outline ).toBeVisible();
+				await expect( outline ).toHaveText( 'Add page' );
+				// The outline shows focus, so the button draws no ring.
+				expect( await paintOf() ).toEqual( {
+					button: 'rgba(0, 0, 0, 0)',
+					isPlusFilled: true,
+					plusWidth: 24,
+					ring: 'none',
+				} );
+				const focusColor = await colorOf(
+					'var(--wpds-color-stroke-focus)'
+				);
+				for ( const side of [ 'top', 'right', 'bottom', 'left' ] ) {
+					await expect( outline ).toHaveCSS(
+						`border-${ side }-color`,
+						focusColor
+					);
+				}
+				await page.keyboard.press( 'ArrowUp' );
+				await expect( outline ).toBeHidden();
+			} );
+
+			await test.step( 'its name adds the item too', async () => {
+				await addButton.hover();
+				await outline.locator( '.list-view-appender__label' ).click();
+				await expect(
+					linkControl.getLinkControlSearch()
+				).toBeFocused();
+				await expect(
+					listView
+						.getByRole( 'gridcell' )
+						.filter( { hasText: 'Block 3 of 3, Level 1.' } )
+				).toBeVisible();
 			} );
 		} );
 

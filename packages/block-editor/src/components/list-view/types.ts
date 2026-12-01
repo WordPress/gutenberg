@@ -296,6 +296,8 @@ export type ListViewExpanderProps = {
 export type ListViewAppenderProps = {
 	nestingLevel: number;
 	blockCount: number;
+	/** Whether the + opens into an outline of the new block's row that shows its name, as in a List View with nested appenders. */
+	opensIntoOutline?: boolean;
 	clientId?: string | null;
 	tabIndex?: number;
 	onFocus?: FocusEventHandler;
