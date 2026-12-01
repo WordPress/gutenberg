@@ -380,6 +380,18 @@ test.describe( 'Draggable block', () => {
 		const testImageName = '10x10_e2e_test_image_z9T8jK.png';
 		const testImagePath = `./assets/${ testImageName }`;
 
+		// The drop indicator uses the admin color scheme's accent color.
+		const getThemeColor = ( locator ) =>
+			locator.evaluate( ( element ) => {
+				const probe = element.ownerDocument.createElement( 'div' );
+				probe.style.backgroundColor = 'var(--wp-admin-theme-color)';
+				element.parentElement.append( probe );
+				const { backgroundColor } =
+					element.ownerDocument.defaultView.getComputedStyle( probe );
+				probe.remove();
+				return backgroundColor;
+			} );
+
 		{
 			const { dragOver, drop } =
 				await pageUtils.dragFiles( testImagePath );
@@ -391,16 +403,16 @@ test.describe( 'Draggable block', () => {
 				name: 'Add block',
 			} );
 
+			const accent = await getThemeColor( rowAppender );
+			expect( accent ).not.toBe( 'rgba(0, 0, 0, 0)' );
+
 			await dragOver( rowAppender );
 			// Expect to show the drop indicator blue background.
 			// This is technically an implementation detail but easier to test in this case.
 			await expect(
 				rowAppender,
 				'Dragging over the button block appender should show the blue background'
-			).toHaveCSS(
-				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
-			);
+			).toHaveCSS( 'background-color', accent );
 
 			const { width: rowWidth } = await rowBlock.boundingBox();
 			await dragOver( rowBlock, { position: { x: rowWidth - 10 } } );
@@ -409,10 +421,7 @@ test.describe( 'Draggable block', () => {
 			await expect(
 				rowAppender,
 				'Dragging over the empty group block but outside the appender should still show the blue background'
-			).toHaveCSS(
-				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
-			);
+			).toHaveCSS( 'background-color', accent );
 
 			await drop();
 			await expect( rowAppender ).toBeHidden();
@@ -438,12 +447,15 @@ test.describe( 'Draggable block', () => {
 					includeHidden: true,
 				} );
 
+			const accent = await getThemeColor( columnAppender );
+			expect( accent ).not.toBe( 'rgba(0, 0, 0, 0)' );
+
 			await dragOver( columnAppender );
 			// Expect to show the drop indicator blue background.
 			// This is technically an implementation detail but easier to test in this case.
 			await expect( columnAppender ).toHaveCSS(
 				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
+				accent
 			);
 
 			await drop();
