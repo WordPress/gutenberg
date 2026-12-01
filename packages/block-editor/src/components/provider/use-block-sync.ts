@@ -307,17 +307,24 @@ export default function useBlockSync( {
 		// the same block type, such as a second Navigation block. One of
 		// another type, such as a Template Part around Post Title, renders
 		// another entity, and the root block list belongs to no controller.
+		// The selected block counts as well as its parents: adding a link to
+		// a Navigation block can leave that Navigation block selected.
 		// Two controllers of one type that render different entities, such
-		// as Template Parts on different slugs, count as copies too: telling
-		// them apart would need each controller to record its entity.
-		const parents = getBlockParents( currentStartClientId );
+		// as Template Parts on different slugs, count as copies too. Telling
+		// them apart would need each controller to record its entity in the
+		// store. The block type is the simpler check, and where it is wrong
+		// it only skips a restore, leaving the selection where it is.
+		const holders = [
+			...getBlockParents( currentStartClientId ),
+			currentStartClientId,
+		];
 		const blockName = getBlockName( clientId );
 		return (
-			! parents.includes( clientId ) &&
-			parents.some(
-				( parentId ) =>
-					areInnerBlocksControlled( parentId ) &&
-					getBlockName( parentId ) === blockName
+			! holders.includes( clientId ) &&
+			holders.some(
+				( holderId ) =>
+					areInnerBlocksControlled( holderId ) &&
+					getBlockName( holderId ) === blockName
 			)
 		);
 	};

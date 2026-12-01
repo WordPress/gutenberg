@@ -956,6 +956,52 @@ describe( 'useBlockSync hook', () => {
 			expect( onChangeB ).not.toHaveBeenCalled();
 		} );
 
+		// Adding a link to a Navigation block can leave the Navigation block
+		// itself selected. That selection is in copy A too.
+		it( 'does not take the selection when another controller of the same entity is selected', () => {
+			const { registry, update, select, selectBlock, selectionRef } =
+				renderCanvas( [ 'copy-a', 'copy-b' ] );
+			let entity = [ paragraph( 'p', 1 ) ];
+			const onChangeA = ( blocks: TestBlock[] ) => ( entity = blocks );
+			const onChangeB = vi.fn();
+			const controllers = () => [
+				{
+					clientId: 'copy-a',
+					value: entity,
+					onChange: onChangeA,
+					onInput: onChangeA,
+				},
+				{
+					clientId: 'copy-b',
+					value: entity,
+					onChange: onChangeB,
+					onInput: onChangeB,
+				},
+			];
+			update( controllers() );
+			selectBlock( 'copy-a' );
+			selectionRef.current = {
+				selectionStart: { clientId: 'p' },
+				selectionEnd: { clientId: 'p' },
+			};
+
+			// Add a block to copy A, and hand the new entity to both copies.
+			registry
+				.dispatch( blockEditorStore )
+				.replaceInnerBlocks(
+					'copy-a',
+					[
+						...select().getBlocks( 'copy-a' ),
+						paragraph( 'added', 0 ) as Block,
+					],
+					false
+				);
+			update( controllers() );
+
+			expect( select().getBlocks( 'copy-b' ) ).toHaveLength( 2 );
+			expect( select().getSelectionStart().clientId ).toBe( 'copy-a' );
+		} );
+
 		// Copy B mirrors each keystroke in copy A. History ignores that,
 		// or every keystroke would start an undo level of its own.
 		it( 'keeps typing in one copy in a single undo level while another copy mirrors it', () => {
