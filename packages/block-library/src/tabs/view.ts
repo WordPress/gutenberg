@@ -5,45 +5,59 @@ import {
 	getElement,
 	withSyncEvent,
 } from '@wordpress/interactivity';
+import type { TabsStoreContext, TabsStoreState } from './types';
 
-const { actions, state } = store(
+interface TabsStore {
+	state: TabsStoreState;
+	actions: {
+		handleTabKeyDown: ( event: KeyboardEvent ) => void;
+		handleTabClick: ( event: MouseEvent ) => void;
+		handleBeforeMatch: () => void;
+		moveFocus: ( tabIndex: number ) => void;
+		setActiveTab: ( tabIndex: number, scrollToTab?: boolean ) => void;
+	};
+	callbacks: {
+		activateTabByHash: () => void;
+	};
+}
+
+const { actions, state }: TabsStore = store< TabsStore >(
 	'core/tabs',
 	{
 		state: {
 			/**
 			 * Gets a contextually aware list of tabs for the current tabs block.
-			 *
-			 * @type {Array}
 			 */
-			get tabsList() {
-				const context = getContext();
+			get tabsList(): string[] {
+				const context = getContext< TabsStoreContext >();
 				const tabsId = context?.tabsId;
-				const tabsList = state[ tabsId ];
+				const tabsList = state[ tabsId ] as string[];
 				return tabsList;
 			},
 			/**
 			 * Gets the index of the active tab element whether it
 			 * is a tab label or tab panel.
-			 *
-			 * @type {number|null}
 			 */
-			get tabIndex() {
+			get tabIndex(): number | null {
 				const { attributes } = getElement();
-				const tabId = attributes?.id?.replace( 'tab__', '' ) || null;
+				const tabId =
+					typeof attributes?.id === 'string'
+						? attributes.id.replace( 'tab__', '' ) || null
+						: null;
 				if ( ! tabId ) {
 					return null;
 				}
 				const { tabsList } = state;
-				const tabIndex = tabsList.findIndex( ( t ) => t === tabId );
+				const tabIndex = tabsList.findIndex(
+					( t: string ) => t === tabId
+				);
 				return tabIndex;
 			},
 			/**
 			 * Whether the tab panel or tab label is the active tab.
-			 *
-			 * @type {boolean}
 			 */
-			get isActiveTab() {
-				const { activeTabIndex } = getContext();
+			get isActiveTab(): boolean {
+				const { activeTabIndex } = getContext< TabsStoreContext >();
 				const { tabIndex } = state;
 				return activeTabIndex === tabIndex;
 			},
@@ -55,10 +69,8 @@ const { actions, state } = store(
 			 * browser's find-in-page and by fragment navigation. The browser
 			 * fires `beforematch` on the panel before revealing it, which is
 			 * where the matching tab gets activated.
-			 *
-			 * @type {string|null}
 			 */
-			get isHidden() {
+			get isHidden(): string | null {
 				return state.isActiveTab ? null : 'until-found';
 			},
 			/**
@@ -68,10 +80,8 @@ const { actions, state } = store(
 			 * An inactive panel is hidden with `until-found`, which leaves it
 			 * in the layout, so it stays focusable unless it is taken out of
 			 * the tab sequence here.
-			 *
-			 * @type {number}
 			 */
-			get tabIndexAttribute() {
+			get tabIndexAttribute(): number {
 				return state.isActiveTab ? 0 : -1;
 			},
 		},
@@ -79,9 +89,9 @@ const { actions, state } = store(
 			/**
 			 * Handles the keydown events for the tab buttons.
 			 *
-			 * @param {KeyboardEvent} event The keydown event.
+			 * @param event The keydown event.
 			 */
-			handleTabKeyDown: withSyncEvent( ( event ) => {
+			handleTabKeyDown: withSyncEvent( ( event: KeyboardEvent ) => {
 				const { tabIndex, tabsList } = state;
 
 				if ( tabIndex === null ) {
@@ -89,7 +99,9 @@ const { actions, state } = store(
 				}
 
 				// Swap the Left and Right arrows on RTL sites.
-				const step = getConfig().isRTL ? -1 : 1;
+				const step = ( getConfig() as { isRTL?: boolean } ).isRTL
+					? -1
+					: 1;
 
 				if ( event.key === 'ArrowRight' ) {
 					event.preventDefault();
@@ -108,9 +120,9 @@ const { actions, state } = store(
 			/**
 			 * Handles the click event for the tab label.
 			 *
-			 * @param {MouseEvent} event The click event.
+			 * @param event The click event.
 			 */
-			handleTabClick: withSyncEvent( ( event ) => {
+			handleTabClick: withSyncEvent( ( event: MouseEvent ) => {
 				event.preventDefault();
 
 				const { tabIndex } = state;
@@ -133,9 +145,9 @@ const { actions, state } = store(
 			/**
 			 * Moves focus to a specific tab without activating it.
 			 *
-			 * @param {number} tabIndex The index to move focus to.
+			 * @param tabIndex The index to move focus to.
 			 */
-			moveFocus: ( tabIndex ) => {
+			moveFocus: ( tabIndex: number ) => {
 				const { tabsList } = state;
 
 				if ( ! tabsList || tabsList.length === 0 ) {
@@ -158,10 +170,10 @@ const { actions, state } = store(
 			/**
 			 * Sets the active tab index.
 			 *
-			 * @param {number}  tabIndex    The index of the active tab.
-			 * @param {boolean} scrollToTab Whether to scroll to the tab element.
+			 * @param tabIndex    The index of the active tab.
+			 * @param scrollToTab Whether to scroll to the tab element.
 			 */
-			setActiveTab: ( tabIndex, scrollToTab = false ) => {
+			setActiveTab: ( tabIndex: number, scrollToTab = false ) => {
 				const { tabsList } = state;
 
 				if ( ! tabsList || tabsList.length === 0 ) {
@@ -175,7 +187,7 @@ const { actions, state } = store(
 					newIndex = tabsList.length - 1;
 				}
 
-				const context = getContext();
+				const context = getContext< TabsStoreContext >();
 				context.activeTabIndex = newIndex;
 
 				if ( scrollToTab ) {
@@ -203,7 +215,7 @@ const { actions, state } = store(
 				}
 
 				const panelIndex = tabsList.findIndex(
-					( t ) => t === targetElement.id
+					( t: string ) => t === targetElement.id
 				);
 				if ( panelIndex >= 0 ) {
 					actions.setActiveTab( panelIndex, true );
@@ -217,7 +229,10 @@ const { actions, state } = store(
 				let tabIndex = -1;
 
 				while ( panel && tabIndex < 0 ) {
-					tabIndex = tabsList.findIndex( ( t ) => t === panel.id );
+					const currentPanel = panel;
+					tabIndex = tabsList.findIndex(
+						( t: string ) => t === currentPanel.id
+					);
 					panel =
 						panel.parentElement?.closest( '.wp-block-tab-panel' ) ??
 						null;

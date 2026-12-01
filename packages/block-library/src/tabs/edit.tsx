@@ -1,8 +1,10 @@
 import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import TabToolbarControls from './tab-toolbar-controls';
 import useTabListItemsSync from './use-tab-list-items-sync';
+import type { TabsAttributes } from './types';
 
-function Edit( { clientId } ) {
+function Edit( { clientId }: BlockEditProps< TabsAttributes > ) {
 	useTabListItemsSync( clientId );
 
 	const blockProps = useBlockProps();

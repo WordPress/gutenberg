@@ -11,8 +11,13 @@ import { __ } from '@wordpress/i18n';
 import { useDispatch } from '@wordpress/data';
 import TabToolbarControls from '../tabs/tab-toolbar-controls';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { TabPanelControlsProps } from './types';
 
-export default function Controls( { tabsClientId, blockIndex, isDefaultTab } ) {
+export default function Controls( {
+	tabsClientId,
+	blockIndex,
+	isDefaultTab,
+}: TabPanelControlsProps ) {
 	const { updateBlockAttributes } = useDispatch( blockEditorStore );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -23,9 +28,11 @@ export default function Controls( { tabsClientId, blockIndex, isDefaultTab } ) {
 				<ToolsPanel
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
-						updateBlockAttributes( tabsClientId, {
-							activeTabIndex: 0,
-						} );
+						if ( tabsClientId ) {
+							updateBlockAttributes( tabsClientId, {
+								activeTabIndex: 0,
+							} );
+						}
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
@@ -33,9 +40,11 @@ export default function Controls( { tabsClientId, blockIndex, isDefaultTab } ) {
 						label={ __( 'Default tab' ) }
 						hasValue={ () => isDefaultTab && blockIndex !== 0 }
 						onDeselect={ () => {
-							updateBlockAttributes( tabsClientId, {
-								activeTabIndex: 0,
-							} );
+							if ( tabsClientId ) {
+								updateBlockAttributes( tabsClientId, {
+									activeTabIndex: 0,
+								} );
+							}
 						} }
 						isShownByDefault
 					>
@@ -43,9 +52,11 @@ export default function Controls( { tabsClientId, blockIndex, isDefaultTab } ) {
 							label={ __( 'Default tab' ) }
 							checked={ isDefaultTab }
 							onChange={ ( value ) => {
-								updateBlockAttributes( tabsClientId, {
-									activeTabIndex: value ? blockIndex : 0,
-								} );
+								if ( tabsClientId ) {
+									updateBlockAttributes( tabsClientId, {
+										activeTabIndex: value ? blockIndex : 0,
+									} );
+								}
 							} }
 						/>
 					</ToolsPanelItem>

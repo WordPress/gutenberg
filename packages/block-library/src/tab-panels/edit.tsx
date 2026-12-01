@@ -4,9 +4,12 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
+import type { BlockEditProps } from '@wordpress/blocks';
 import TabToolbarControls from '../tabs/tab-toolbar-controls';
 
-export default function Edit( { clientId } ) {
+export default function Edit( {
+	clientId,
+}: BlockEditProps< Record< string, unknown > > ) {
 	const blockProps = useBlockProps();
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {

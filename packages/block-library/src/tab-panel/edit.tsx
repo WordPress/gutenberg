@@ -5,9 +5,15 @@ import {
 } from '@wordpress/block-editor';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
+import type { BlockEditProps } from '@wordpress/blocks';
 import Controls from './controls';
+import type { TabsAttributes } from '../tabs/types';
+import type { TabPanelAttributes } from './types';
 
-export default function Edit( { clientId, isSelected } ) {
+export default function Edit( {
+	clientId,
+	isSelected,
+}: BlockEditProps< TabPanelAttributes > ) {
 	const {
 		activeTabIndex,
 		editorActiveTabIndex,
@@ -28,10 +34,14 @@ export default function Edit( { clientId, isSelected } ) {
 			// Get the tab-panel parent first
 			const tabPanelsClientId = getBlockRootClientId( clientId );
 			// Then get the tabs parent
-			const _tabsClientId = getBlockRootClientId( tabPanelsClientId );
+			const _tabsClientId = tabPanelsClientId
+				? getBlockRootClientId( tabPanelsClientId )
+				: null;
 
 			// Read the active tab indices directly from the tabs block.
-			const tabsAttributes = getBlockAttributes( _tabsClientId ) ?? {};
+			const tabsAttributes = (
+				_tabsClientId ? getBlockAttributes( _tabsClientId ) : undefined
+			) as Partial< TabsAttributes > | undefined;
 
 			// Get data about this instance of core/tab.
 			const _blockIndex = getBlockIndex( clientId );
@@ -41,12 +51,14 @@ export default function Edit( { clientId, isSelected } ) {
 			);
 
 			return {
-				activeTabIndex: tabsAttributes.activeTabIndex,
-				editorActiveTabIndex: tabsAttributes.editorActiveTabIndex,
+				activeTabIndex: tabsAttributes?.activeTabIndex,
+				editorActiveTabIndex: tabsAttributes?.editorActiveTabIndex,
 				blockIndex: _blockIndex,
 				hasInnerBlocksSelected: _hasInnerBlocksSelected,
 				tabsClientId: _tabsClientId,
-				tabCount: getBlockCount( tabPanelsClientId ),
+				tabCount: tabPanelsClientId
+					? getBlockCount( tabPanelsClientId )
+					: 0,
 			};
 		},
 		[ clientId ]
@@ -54,7 +66,7 @@ export default function Edit( { clientId, isSelected } ) {
 
 	// Fall back to the first tab when the index points past the last tab,
 	// matching the front end.
-	const activeIndex = editorActiveTabIndex ?? activeTabIndex;
+	const activeIndex = editorActiveTabIndex ?? activeTabIndex ?? 0;
 	const effectiveActiveIndex = activeIndex < tabCount ? activeIndex : 0;
 
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
