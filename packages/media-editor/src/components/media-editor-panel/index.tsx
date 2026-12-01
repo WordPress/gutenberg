@@ -28,7 +28,8 @@ export interface MediaEditorPanelRegistration {
 	title: string;
 	/**
 	 * Sort order among panels, ascending; ties sort by name. Core's Crop
-	 * is 10 and Details 20, so a panel without an order follows them.
+	 * is 10 and Details 20, so a panel without an order follows them. The
+	 * editor lists its default panel first, whatever that panel's order.
 	 *
 	 * @default 100
 	 */

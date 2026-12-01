@@ -173,7 +173,7 @@ export interface MediaEditorProps {
 	 * Below `small`, or when no tab has this id, the sidebar opens on
 	 * Details.
 	 *
-	 * @default 'details'
+	 * @default 'core/details'
 	 */
 	defaultPanel?: string;
 }
