@@ -283,7 +283,7 @@ export default function useBlockSync( {
 	};
 
 	// Whether the block-editor's current selection sits inside a *different*
-	// inner block controller of the same block type.
+	// inner block controller that is a copy of this one.
 	//
 	// Several controllers can render one entity — two Navigation blocks using
 	// the same menu, two Post Content blocks showing the same post. Each keeps
