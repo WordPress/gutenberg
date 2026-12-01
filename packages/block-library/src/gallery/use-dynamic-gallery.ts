@@ -52,8 +52,8 @@ function buildImageBlockAttributes(
 		...pickRelevantMediaFiles( media, sizeSlug ),
 		...getHrefAndDestination( media, linkTo ),
 		...getUpdatedLinkTargetSettings(
-			Boolean( linkTarget ),
-			galleryAttributes as unknown as { rel: object }
+			linkTarget,
+			galleryAttributes as { rel?: string }
 		),
 		sizeSlug,
 		// Raw caption, mirroring the frontend (`index.php`). Gap: the REST API
