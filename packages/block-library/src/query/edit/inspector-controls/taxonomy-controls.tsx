@@ -9,6 +9,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { sprintf, _n, _x, __ } from '@wordpress/i18n';
 import { useTaxonomies } from '../../utils';
 import type {
+	LimitedTermCountProps,
 	QueryTaxQuery,
 	TaxQueryTerms,
 	TaxonomyControlsProps,
@@ -70,15 +71,7 @@ function ListedTermCount() {
  * @param props.shown    The number of terms shown.
  * @param props.total    The number of matching terms.
  */
-function LimitedTermCount( {
-	isSearch,
-	shown,
-	total,
-}: {
-	isSearch: boolean;
-	shown: number;
-	total: number;
-} ) {
+function LimitedTermCount( { isSearch, shown, total }: LimitedTermCountProps ) {
 	if ( ! isSearch ) {
 		return sprintf(
 			/* translators: %d: number of terms shown. */

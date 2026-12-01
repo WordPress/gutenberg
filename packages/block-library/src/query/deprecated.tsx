@@ -1,6 +1,10 @@
 import type { ElementType } from 'react';
 import { createBlock } from '@wordpress/blocks';
-import type { Block, BlockDeprecation } from '@wordpress/blocks';
+import type {
+	Block,
+	BlockDeprecation,
+	BlockSaveProps,
+} from '@wordpress/blocks';
 import {
 	InnerBlocks,
 	useInnerBlocksProps,
@@ -340,9 +344,7 @@ const v2 = {
 	},
 	save( {
 		attributes: { tagName: Tag = 'div' },
-	}: {
-		attributes: DeprecatedQueryV1Attributes;
-	} ) {
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
@@ -425,9 +427,7 @@ const v3 = {
 	},
 	save( {
 		attributes: { tagName: Tag = 'div' },
-	}: {
-		attributes: DeprecatedQueryV1Attributes;
-	} ) {
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
@@ -487,9 +487,7 @@ const v4 = {
 	},
 	save( {
 		attributes: { tagName: Tag = 'div' },
-	}: {
-		attributes: DeprecatedQueryV1Attributes;
-	} ) {
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
@@ -555,9 +553,7 @@ const v5 = {
 	},
 	save( {
 		attributes: { tagName: Tag = 'div' },
-	}: {
-		attributes: DeprecatedQueryV1Attributes;
-	} ) {
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );
@@ -614,9 +610,7 @@ const v6 = {
 	},
 	save( {
 		attributes: { tagName: Tag = 'div' },
-	}: {
-		attributes: DeprecatedQueryV1Attributes;
-	} ) {
+	}: BlockSaveProps< DeprecatedQueryV1Attributes > ) {
 		const TagName = Tag as ElementType;
 		const blockProps = useBlockProps.save();
 		const innerBlocksProps = useInnerBlocksProps.save( blockProps );

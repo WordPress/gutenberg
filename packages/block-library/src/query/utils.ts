@@ -26,9 +26,7 @@ import type {
 export const getEntitiesInfo = < T extends IHasNameAndId >(
 	entities?: T[]
 ): QueryEntitiesInfo< T > => {
-	const mapping = entities?.reduce<
-		Omit< QueryEntitiesInfo< T >, 'entities' >
-	>(
+	const mapping = entities?.reduce(
 		( accumulator, entity ) => {
 			const { mapById, mapByName, names } = accumulator;
 			mapById[ entity.id ] = entity;
@@ -36,7 +34,10 @@ export const getEntitiesInfo = < T extends IHasNameAndId >(
 			names.push( entity.name );
 			return accumulator;
 		},
-		{ mapById: {}, mapByName: {}, names: [] }
+		{ mapById: {}, mapByName: {}, names: [] } as Omit<
+			QueryEntitiesInfo< T >,
+			'entities'
+		>
 	);
 	return {
 		entities: entities as T[],
@@ -112,12 +113,12 @@ export const usePostTypes = () => {
 		if ( ! postTypes?.length ) {
 			return;
 		}
-		return postTypes.reduce< Record< string, string[] > >(
+		return postTypes.reduce(
 			( accumulator, type ) => {
 				accumulator[ type.slug ] = type.taxonomies;
 				return accumulator;
 			},
-			{}
+			{} as Record< string, string[] >
 		);
 	}, [ postTypes ] );
 	const postTypesSelectOptions = useMemo(
@@ -132,14 +133,14 @@ export const usePostTypes = () => {
 		if ( ! postTypes?.length ) {
 			return {};
 		}
-		return postTypes.reduce< Record< string, boolean > >(
+		return postTypes.reduce(
 			( accumulator, type ) => {
 				accumulator[ type.slug ] = !! (
 					type as { supports?: Record< string, unknown > }
 				 ).supports?.[ 'post-formats' ];
 				return accumulator;
 			},
-			{}
+			{} as Record< string, boolean >
 		);
 	}, [ postTypes ] );
 	return {

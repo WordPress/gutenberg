@@ -234,3 +234,9 @@ export interface QueryViewContext {
 
 export type QueryVariation = BlockVariation< QueryAttributes >;
 export type QueryVariationInnerBlock = TemplateItem;
+
+export interface LimitedTermCountProps {
+	isSearch: boolean;
+	shown: number;
+	total: number;
+}

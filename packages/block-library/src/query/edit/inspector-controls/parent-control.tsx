@@ -77,19 +77,16 @@ function ParentControl( { parents, postType, onChange }: ParentControlProps ) {
 		);
 		// Returns only the existing entity ids. This prevents the component
 		// from crashing in the editor, when non existing ids are provided.
-		const sanitizedValue = parents!.reduce< TokenValue[] >(
-			( accumulator, id ) => {
-				const entity = currentParentsInfo.mapById[ id ];
-				if ( entity ) {
-					accumulator.push( {
-						id,
-						value: entity.name,
-					} );
-				}
-				return accumulator;
-			},
-			[]
-		);
+		const sanitizedValue = parents!.reduce( ( accumulator, id ) => {
+			const entity = currentParentsInfo.mapById[ id ];
+			if ( entity ) {
+				accumulator.push( {
+					id,
+					value: entity.name,
+				} );
+			}
+			return accumulator;
+		}, [] as TokenValue[] );
 		setValue( sanitizedValue );
 	}, [ parents, currentParents ] );
 

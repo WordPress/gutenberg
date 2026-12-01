@@ -79,16 +79,14 @@ export default function QueryInspectorControls(
 		if ( !! supportedTaxonomies?.length && !! taxQuery ) {
 			// Shared utility to build taxQuery based on supported taxonomies.
 			const buildTaxQuery = ( _taxQuery?: TaxQueryTerms ) => {
-				return Object.entries(
-					_taxQuery || {}
-				).reduce< TaxQueryTerms >(
+				return Object.entries( _taxQuery || {} ).reduce(
 					( accumulator, [ taxonomy, terms ] ) => {
 						if ( supportedTaxonomies.includes( taxonomy ) ) {
 							accumulator[ taxonomy ] = terms;
 						}
 						return accumulator;
 					},
-					{}
+					{} as TaxQueryTerms
 				);
 			};
 			const updatedTaxQuery: QueryTaxQuery = {};

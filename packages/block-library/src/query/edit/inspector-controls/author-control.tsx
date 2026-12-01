@@ -30,7 +30,7 @@ function AuthorControl( { value, onChange }: AuthorControlProps ) {
 	const normalizedValue = ! value ? [] : value.toString().split( ',' );
 	// Returns only the existing authors ids. This prevents the component
 	// from crashing in the editor, when non existing ids are provided.
-	const sanitizedValue = normalizedValue.reduce< TokenValue[] >(
+	const sanitizedValue = normalizedValue.reduce(
 		( accumulator, authorId ) => {
 			const author = authorsInfo.mapById[ authorId ];
 			if ( author ) {
@@ -41,7 +41,7 @@ function AuthorControl( { value, onChange }: AuthorControlProps ) {
 			}
 			return accumulator;
 		},
-		[]
+		[] as TokenValue[]
 	);
 
 	const getIdByValue = (
