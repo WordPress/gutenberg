@@ -1,4 +1,4 @@
-import { useCallback, useState } from '@wordpress/element';
+import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import { Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -7,6 +7,7 @@ import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { store as bootStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import styles from './browse-preview.module.scss';
 
 /**
  * The query argument that marks a front-end request as the site editor's
@@ -173,8 +174,48 @@ function keepNavigationInPreview( iframeDocument: Document, siteUrl: string ) {
 }
 
 /**
- * Renders the site's front end, which the user can browse, with a button that
- * opens whatever they are looking at for editing.
+ * Elements a double click belongs to rather than to the page: following a
+ * link, pressing a button, selecting text in a field.
+ */
+const INTERACTIVE_SELECTOR =
+	'a[href], button, input, select, textarea, label, summary, audio, video, [contenteditable]:not([contenteditable="false"]), [role="button"], [role="link"]';
+
+/**
+ * Opens the page on screen for editing when the user double clicks it.
+ *
+ * Double clicks on links, buttons and form fields are left to them, so that
+ * double clicking a link follows it rather than editing the page it was on.
+ * The page's text is not selected by a double click either, since that is how
+ * the user enters the editor here.
+ *
+ * @param iframeDocument The previewed page.
+ * @param onEdit         Opens the page on screen for editing.
+ */
+function editOnDoubleClick( iframeDocument: Document, onEdit: () => void ) {
+	const isInteractive = ( target: EventTarget | null ) =>
+		!! ( target as Element | null )?.closest?.( INTERACTIVE_SELECTOR );
+
+	iframeDocument.addEventListener( 'mousedown', ( event ) => {
+		if ( event.detail > 1 && ! isInteractive( event.target ) ) {
+			event.preventDefault();
+		}
+	} );
+
+	iframeDocument.addEventListener( 'dblclick', ( event ) => {
+		if ( event.button !== 0 || isInteractive( event.target ) ) {
+			return;
+		}
+		event.preventDefault();
+		onEdit();
+	} );
+}
+
+/**
+ * Renders the site's front end, which the user can browse and double click to
+ * open whatever they are looking at for editing.
+ *
+ * Keyboard and screen reader users get a button for the same, shown when it
+ * has focus.
  *
  * Unlike the editor-based preview, it shows the site as visitors see it: what
  * is saved, not edits waiting to be saved.
@@ -229,6 +270,22 @@ export default function BrowsePreview() {
 		[ entityType, entityId ]
 	);
 
+	/*
+	 * The page's listeners outlive the render that added them, so they open
+	 * whatever is on screen by the time the user double clicks, which the
+	 * page's context may only have resolved to since.
+	 */
+	const editLinkRef = useRef( editLink );
+	useEffect( () => {
+		editLinkRef.current = editLink;
+	}, [ editLink ] );
+
+	const openEditor = useCallback( () => {
+		if ( editLinkRef.current ) {
+			navigate( { to: editLinkRef.current } );
+		}
+	}, [ navigate ] );
+
 	const onLoad = useCallback(
 		( event: React.SyntheticEvent< HTMLIFrameElement > ) => {
 			let iframeDocument: Document | null = null;
@@ -245,12 +302,13 @@ export default function BrowsePreview() {
 			}
 
 			keepNavigationInPreview( iframeDocument, siteUrl );
+			editOnDoubleClick( iframeDocument, openEditor );
 			setPageEntity(
 				getEntityFromContext( readPreviewContext( iframeDocument ) ) ??
 					null
 			);
 		},
-		[ siteUrl ]
+		[ siteUrl, openEditor ]
 	);
 
 	// `home` comes from the REST index. Without a usable URL the iframe would
@@ -278,13 +336,8 @@ export default function BrowsePreview() {
 				<Button
 					__next40pxDefaultSize
 					variant="primary"
-					onClick={ () => navigate( { to: editLink } ) }
-					style={ {
-						position: 'absolute',
-						insetBlockStart: 16,
-						insetInlineEnd: 16,
-						zIndex: 1,
-					} }
+					className={ styles[ 'edit-button' ] }
+					onClick={ openEditor }
 				>
 					{ editLabel ?? __( 'Edit' ) }
 				</Button>
