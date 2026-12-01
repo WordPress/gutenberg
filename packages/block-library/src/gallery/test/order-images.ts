@@ -1,49 +1,62 @@
 import { describe, expect, it } from 'vitest';
+import type { Block } from '@wordpress/blocks';
 import { hasSortableImages, sortImageBlocks } from '../order-images';
+import type { Order } from '../order-options';
+import type { GalleryImageBlockAttributes, GalleryMedia } from '../types';
 
-const NEWEST_FIRST = { orderby: 'date', order: 'desc' };
-const OLDEST_FIRST = { orderby: 'date', order: 'asc' };
-const TITLE_A_TO_Z = { orderby: 'title', order: 'asc' };
-const TITLE_Z_TO_A = { orderby: 'title', order: 'desc' };
+const NEWEST_FIRST: Order = { orderby: 'date', order: 'desc' };
+const OLDEST_FIRST: Order = { orderby: 'date', order: 'asc' };
+const TITLE_A_TO_Z: Order = { orderby: 'title', order: 'asc' };
+const TITLE_Z_TO_A: Order = { orderby: 'title', order: 'desc' };
 
 /**
  * Creates the minimal `core/image` block the helpers read: an attachment id
  * and a client ID, which defaults from the id.
  *
- * @param {number|undefined} id       Attachment id, or `undefined` for an external image.
- * @param {string}           clientId Block client ID.
+ * @param id       Attachment id, or `undefined` for an external image.
+ * @param clientId Block client ID.
  */
-function createImageBlock( id, clientId = `block-${ id }` ) {
-	return { clientId, attributes: { id } };
+function createImageBlock(
+	id?: number,
+	clientId = `block-${ id }`
+): Block< GalleryImageBlockAttributes > {
+	return {
+		clientId,
+		attributes: { id },
+	} as Block< GalleryImageBlockAttributes >;
 }
 
 /**
  * Creates image blocks for the given attachment ids, in that order.
  *
- * @param {...number} ids Attachment ids.
+ * @param ids Attachment ids.
  */
-function createImageBlocks( ...ids ) {
+function createImageBlocks( ...ids: ( number | undefined )[] ) {
 	return ids.map( ( id ) => createImageBlock( id ) );
 }
 
 /**
  * Creates the minimal attachment record the helpers read.
  *
- * @param {number} id    Attachment id.
- * @param {string} title Attachment title.
- * @param {string} date  Upload date, ISO 8601.
+ * @param id    Attachment id.
+ * @param title Attachment title.
+ * @param date  Upload date, ISO 8601.
  */
-function createAttachment( id, title, date ) {
+function createAttachment(
+	id: number,
+	title: string,
+	date: string
+): GalleryMedia {
 	return { id, title: { raw: title, rendered: title }, date };
 }
 
 /**
  * Maps attachment records by id.
  *
- * @param {Array} media Attachment records.
+ * @param media Attachment records.
  */
-function byId( media ) {
-	return new Map( media.map( ( item ) => [ item.id, item ] ) );
+function byId( media: GalleryMedia[] ) {
+	return new Map( media.map( ( item ) => [ item.id!, item ] ) );
 }
 
 // Listed oldest to newest, so the date order reads top to bottom: 2, 3, 1, 4.
@@ -58,7 +71,7 @@ const ATTACHMENTS = byId( [
 	createAttachment( 4, 'IMG_2', '2024-04-01T10:00:00' ),
 ] );
 
-const getImageIds = ( blocks ) =>
+const getImageIds = ( blocks: Block< GalleryImageBlockAttributes >[] ) =>
 	blocks.map( ( { attributes } ) => attributes.id );
 
 describe( 'sortImageBlocks', () => {

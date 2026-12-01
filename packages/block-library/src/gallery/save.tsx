@@ -5,9 +5,14 @@ import {
 	useInnerBlocksProps,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { ReactNode } from 'react';
 import { isGalleryFlexLayout } from './shared';
+import type { GalleryAttributes } from './types';
 
-export default function saveWithInnerBlocks( { attributes } ) {
+export default function saveWithInnerBlocks( {
+	attributes,
+}: BlockSaveProps< GalleryAttributes > ) {
 	const { caption, columns, imageCrop, dynamicContent, layout } = attributes;
 	const isFlexLayout = isGalleryFlexLayout( layout );
 
@@ -41,7 +46,7 @@ export default function saveWithInnerBlocks( { attributes } ) {
 
 	return (
 		<figure { ...innerBlocksProps }>
-			{ innerBlocksProps.children }
+			{ innerBlocksProps.children as ReactNode }
 			{ captionElement }
 		</figure>
 	);

@@ -1,4 +1,5 @@
 import { __ } from '@wordpress/i18n';
+import type { DynamicContentSource, DynamicSourceDescriptor } from './types';
 
 /**
  * Source discriminator for "images attached to the post" — the only dynamic
@@ -26,7 +27,7 @@ export const DEFAULT_ORDER = 'desc';
  * becomes an option label, `description` its help text, and `emptyMessage` the
  * canvas preview when the source resolves to nothing.
  */
-const DYNAMIC_SOURCES = {
+const DYNAMIC_SOURCES: Record< string, DynamicSourceDescriptor > = {
 	[ ATTACHED_MEDIA ]: {
 		// Short label for the entry affordance / future source chooser. Mirrors
 		// the "Attached images" media inserter category name.
@@ -42,11 +43,13 @@ const DYNAMIC_SOURCES = {
  * Returns the descriptor for a dynamic source, or `undefined` for an unknown or
  * not-yet-implemented source.
  *
- * @param {?string} source The `dynamicContent.source` discriminator.
- * @return {?Object} The source descriptor (`title`, `description`, `emptyMessage`).
+ * @param source The `dynamicContent.source` discriminator.
+ * @return The source descriptor (`title`, `description`, `emptyMessage`).
  */
-export function getDynamicSource( source ) {
-	return DYNAMIC_SOURCES[ source ];
+export function getDynamicSource(
+	source?: string | null
+): DynamicSourceDescriptor | undefined {
+	return DYNAMIC_SOURCES[ source! ];
 }
 
 /**
@@ -71,13 +74,16 @@ export const MAX_IMAGES = 100;
  * resolved here to the REST `parent` param. The server-side counterpart is
  * `block_core_gallery_resolve_dynamic_source()` in `index.php`.
  *
- * @param {Object} dynamicContent The gallery's `dynamicContent` attribute.
- * @param {Object} context        Resolution context.
- * @param {number} context.postId The current post ID.
- * @return {Object|null} A `getEntityRecords` query, or `null` when the source
- *                       cannot be resolved (unknown source or missing context).
+ * @param dynamicContent The gallery's `dynamicContent` attribute.
+ * @param context        Resolution context.
+ * @param context.postId The current post ID.
+ * @return A `getEntityRecords` query, or `null` when the source
+ *         cannot be resolved (unknown source or missing context).
  */
-export function getSourceQuery( dynamicContent, { postId } ) {
+export function getSourceQuery(
+	dynamicContent: DynamicContentSource | undefined,
+	{ postId }: { postId?: number }
+) {
 	const { source, args = {} } = dynamicContent ?? {};
 
 	switch ( source ) {

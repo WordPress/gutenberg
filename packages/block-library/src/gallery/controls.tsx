@@ -14,6 +14,7 @@ import { SelectControl } from '@wordpress/ui';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
+import type { Block } from '@wordpress/blocks';
 import {
 	defaultColumnsNumber,
 	getAspectRatioAttributes,
@@ -30,6 +31,7 @@ import {
 	MAX_COLUMNS,
 } from './constants';
 import { SortImagesControl, SourceOrderControl } from './order-controls';
+import type { Order } from './order-options';
 import { DEFAULT_ORDERBY, DEFAULT_ORDER } from './dynamic-source';
 import { hasSortableImages, sortImageBlocks } from './order-images';
 import {
@@ -37,6 +39,12 @@ import {
 	getUpdatedGalleryStyle,
 	isValidGalleryColumns,
 } from './responsive-styles';
+import type {
+	GalleryAttributes,
+	GalleryControlsProps,
+	GalleryImageBlockAttributes,
+	GalleryMedia,
+} from './types';
 
 const NAVIGATION_BUTTON_TYPE_OPTIONS = [
 	{
@@ -56,24 +64,30 @@ const NAVIGATION_BUTTON_TYPE_OPTIONS = [
 /**
  * Returns the 'Resolution' options: the image sizes at least one image has.
  *
- * @param {Array} media      Media items of the gallery images.
- * @param {Array} imageSizes Image sizes from the block editor settings.
+ * @param media      Media items of the gallery images.
+ * @param imageSizes Image sizes from the block editor settings.
  *
- * @return {Array} Image size options.
+ * @return Image size options.
  */
-function getImageSizeOptions( media, imageSizes ) {
-	return imageSizes.reduce( ( options, { name, slug } ) => {
-		const hasSize = media.some(
-			( image ) =>
-				image.id &&
-				( image.sizes?.[ slug ]?.url ||
-					image.media_details?.sizes?.[ slug ]?.source_url )
-		);
-		if ( hasSize ) {
-			options.push( { value: slug, label: name } );
-		}
-		return options;
-	}, [] );
+function getImageSizeOptions(
+	media: GalleryMedia[],
+	imageSizes: { name: string; slug: string }[]
+): { value: string; label: string }[] {
+	return imageSizes.reduce< { value: string; label: string }[] >(
+		( options, { name, slug } ) => {
+			const hasSize = media.some(
+				( image ) =>
+					image.id &&
+					( image.sizes?.[ slug ]?.url ||
+						image.media_details?.sizes?.[ slug ]?.source_url )
+			);
+			if ( hasSize ) {
+				options.push( { value: slug, label: name } );
+			}
+			return options;
+		},
+		[]
+	);
 }
 
 export default function GalleryControls( {
@@ -88,7 +102,7 @@ export default function GalleryControls( {
 	appliedSort,
 	setAppliedSort,
 	multiGallerySelection,
-} ) {
+}: GalleryControlsProps ) {
 	const {
 		navigationButtonType,
 		columns,
@@ -110,9 +124,19 @@ export default function GalleryControls( {
 			'dimensions.aspectRatios.default',
 			'dimensions.aspectRatios.theme',
 			'dimensions.defaultAspectRatios'
-		);
+		) as [
+			{ enabled?: boolean; allowEditing?: boolean } | undefined,
+			{ name: string; ratio: string }[] | undefined,
+			{ name: string; ratio: string }[] | undefined,
+			boolean | undefined,
+		];
 	const imageSizes = useSelect(
-		( select ) => select( blockEditorStore ).getSettings().imageSizes,
+		( select ) =>
+			(
+				select( blockEditorStore ).getSettings() as {
+					imageSizes: { name: string; slug: string }[];
+				}
+			 ).imageSizes,
 		[]
 	);
 	const { getBlocks } = useSelect( blockEditorStore );
@@ -253,9 +277,9 @@ export default function GalleryControls( {
 
 	// Reorders the inner image blocks in place. Left persistent on purpose so
 	// the sort is a single undoable step.
-	function sortImages( order ) {
+	function sortImages( order: Order ) {
 		const sortedBlocks = sortImageBlocks(
-			getBlocks( clientId ),
+			getBlocks( clientId ) as Block< GalleryImageBlockAttributes >[],
 			mediaById,
 			order
 		);
@@ -275,12 +299,12 @@ export default function GalleryControls( {
 		setAppliedSort( null );
 	}
 
-	function changeSourceOrder( { orderby, order } ) {
+	function changeSourceOrder( { orderby, order }: Order ) {
 		dynamic.setSourceOrder( orderby, order );
 		clearRandomOrderAfterEdit();
 	}
 
-	function setGallerySettings( settings ) {
+	function setGallerySettings( settings: Record< string, unknown > ) {
 		if ( ! isViewportStyleState ) {
 			setAttributes( settings );
 			return;
@@ -289,7 +313,7 @@ export default function GalleryControls( {
 		setAttributes( {
 			style: getUpdatedGalleryStyle( {
 				style: attributes.style,
-				viewport,
+				viewport: viewport!,
 				baseSettings: {
 					columns: baseColumns,
 					imageCrop: baseImageCrop,
@@ -300,7 +324,7 @@ export default function GalleryControls( {
 		} );
 	}
 
-	function setColumnsNumber( value ) {
+	function setColumnsNumber( value?: number ) {
 		setGallerySettings( { columns: value } );
 	}
 
@@ -308,7 +332,7 @@ export default function GalleryControls( {
 		setGallerySettings( { imageCrop: ! activeImageCrop } );
 	}
 
-	function toggleOpenInNewTab( openInNewTab ) {
+	function toggleOpenInNewTab( openInNewTab: boolean ) {
 		const newLinkTarget = openInNewTab ? '_blank' : undefined;
 		setAttributes( { linkTarget: newLinkTarget } );
 		updateInnerImages( ( block ) =>
@@ -323,10 +347,14 @@ export default function GalleryControls( {
 		} );
 	}
 
-	function updateImagesSize( newSizeSlug ) {
+	function updateImagesSize( newSizeSlug: string ) {
 		setAttributes( { sizeSlug: newSizeSlug } );
-		updateInnerImages( ( block, media ) =>
-			getImageSizeAttributes( media, newSizeSlug )
+		updateInnerImages(
+			( _block, media ) =>
+				getImageSizeAttributes(
+					media as object,
+					newSizeSlug
+				) as Record< string, unknown >
 		);
 		const imageSize = imageSizeOptions.find(
 			( size ) => size.value === newSizeSlug
@@ -352,12 +380,12 @@ export default function GalleryControls( {
 	 * style. A viewport value is instead rendered
 	 * from the Gallery's responsive CSS, which overrides that inline style.
 	 *
-	 * @param {string|undefined} value Aspect ratio to set. In a viewport state
-	 *                                 `'auto'` is an override that cancels the
-	 *                                 base ratio, while `undefined` removes the
-	 *                                 override so the base value applies again.
+	 * @param value Aspect ratio to set. In a viewport state
+	 *              `'auto'` is an override that cancels the
+	 *              base ratio, while `undefined` removes the
+	 *              override so the base value applies again.
 	 */
-	function setAspectRatio( value ) {
+	function setAspectRatio( value?: string ) {
 		if ( isViewportStyleState ) {
 			setGallerySettings( { aspectRatio: value } );
 		} else {
@@ -375,7 +403,7 @@ export default function GalleryControls( {
 					__(
 						'Gallery images in the %1$s viewport updated to aspect ratio: %2$s'
 					),
-					viewport.replace( '@', '' ),
+					viewport!.replace( '@', '' ),
 					aspectRatioText?.label || noticeValue
 				)
 			: sprintf(
@@ -532,7 +560,7 @@ export default function GalleryControls( {
 						items={ imageSizeOptions }
 						onValueChange={ ( item ) => {
 							if ( item && item.value !== sizeSlug ) {
-								updateImagesSize( item.value );
+								updateImagesSize( item.value as string );
 							}
 						} }
 					/>
@@ -583,7 +611,7 @@ export default function GalleryControls( {
 						items={ aspectRatioOptions }
 						onValueChange={ ( item ) => {
 							if ( item && item.value !== activeAspectRatio ) {
-								setAspectRatio( item.value );
+								setAspectRatio( item.value as string );
 							}
 						} }
 					>
@@ -641,7 +669,8 @@ export default function GalleryControls( {
 							value={ navigationButtonType }
 							onChange={ ( value ) =>
 								setAttributes( {
-									navigationButtonType: value,
+									navigationButtonType:
+										value as GalleryAttributes[ 'navigationButtonType' ],
 								} )
 							}
 							isBlock

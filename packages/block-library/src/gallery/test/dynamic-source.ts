@@ -35,7 +35,10 @@ describe( 'getSourceQuery', () => {
 	it( 'ignores args it does not explicitly map', () => {
 		expect(
 			getSourceQuery(
-				{ source: 'core/attached-media', args: { author: 5 } },
+				{
+					source: 'core/attached-media',
+					args: { author: 5 } as Record< string, unknown >,
+				},
 				{ postId: 7 }
 			)
 		).toEqual( {

@@ -1,14 +1,22 @@
+import type { Block } from '@wordpress/blocks';
+import type { Order } from './order-options';
+import type { GalleryImageBlockAttributes, GalleryMedia } from './types';
+
 /**
  * Returns the value an image block is ordered by, or `undefined` when it has no
  * resolved attachment record to take it from.
  *
- * @param {Object} block     A `core/image` inner block.
- * @param {Map}    mediaById Attachment records for the gallery's images, by id.
- * @param {string} orderby   `date` or `title`.
- * @return {?string} The sort key.
+ * @param block     A `core/image` inner block.
+ * @param mediaById Attachment records for the gallery's images, by id.
+ * @param orderby   `date` or `title`.
+ * @return The sort key.
  */
-function getSortKey( block, mediaById, orderby ) {
-	const record = mediaById.get( block.attributes.id );
+function getSortKey(
+	block: Block< GalleryImageBlockAttributes >,
+	mediaById: Map< number, GalleryMedia >,
+	orderby: Order[ 'orderby' ]
+): string | undefined {
+	const record = mediaById.get( block.attributes.id! );
 	if ( ! record ) {
 		return undefined;
 	}
@@ -25,14 +33,17 @@ function getSortKey( block, mediaById, orderby ) {
  * attachment record. With fewer, sorting is a no-op, so the sort options are
  * disabled.
  *
- * @param {Array} blocks    The gallery's `core/image` inner blocks.
- * @param {Map}   mediaById Attachment records for the gallery's images, by id.
- * @return {boolean} Whether the images can be sorted.
+ * @param blocks    The gallery's `core/image` inner blocks.
+ * @param mediaById Attachment records for the gallery's images, by id.
+ * @return Whether the images can be sorted.
  */
-export function hasSortableImages( blocks, mediaById ) {
+export function hasSortableImages(
+	blocks: Block< GalleryImageBlockAttributes >[],
+	mediaById: Map< number, GalleryMedia >
+): boolean {
 	let sortableCount = 0;
 	for ( const block of blocks ) {
-		if ( ! mediaById.has( block.attributes.id ) ) {
+		if ( ! mediaById.has( block.attributes.id! ) ) {
 			continue;
 		}
 		sortableCount++;
@@ -48,12 +59,16 @@ export function hasSortableImages( blocks, mediaById ) {
  * case-insensitive comparison so `IMG_2` sorts before `IMG_10`; dates are ISO
  * 8601 strings, so a plain string comparison orders them chronologically.
  *
- * @param {string} a       First key.
- * @param {string} b       Second key.
- * @param {string} orderby `date` or `title`.
- * @return {number} Negative when `a` sorts first, positive when `b` does.
+ * @param a       First key.
+ * @param b       Second key.
+ * @param orderby `date` or `title`.
+ * @return Negative when `a` sorts first, positive when `b` does.
  */
-function compareKeys( a, b, orderby ) {
+function compareKeys(
+	a: string,
+	b: string,
+	orderby: Order[ 'orderby' ]
+): number {
 	if ( orderby === 'title' ) {
 		return a.localeCompare( b, undefined, {
 			numeric: true,
@@ -75,14 +90,18 @@ function compareKeys( a, b, orderby ) {
  * their relative order (`Array.prototype.sort` is stable), so re-applying the
  * current order is a no-op.
  *
- * @param {Array}  blocks        The gallery's `core/image` inner blocks.
- * @param {Map}    mediaById     Attachment records for the gallery's images, by id.
- * @param {Object} order         The order to apply.
- * @param {string} order.orderby `date` or `title`.
- * @param {string} order.order   `asc` or `desc`.
- * @return {Array} A new array holding the same block objects, sorted.
+ * @param blocks        The gallery's `core/image` inner blocks.
+ * @param mediaById     Attachment records for the gallery's images, by id.
+ * @param order         The order to apply.
+ * @param order.orderby `date` or `title`.
+ * @param order.order   `asc` or `desc`.
+ * @return A new array holding the same block objects, sorted.
  */
-export function sortImageBlocks( blocks, mediaById, { orderby, order } ) {
+export function sortImageBlocks(
+	blocks: Block< GalleryImageBlockAttributes >[],
+	mediaById: Map< number, GalleryMedia >,
+	{ orderby, order }: Order
+): Block< GalleryImageBlockAttributes >[] {
 	const direction = order === 'desc' ? -1 : 1;
 	const keys = new Map(
 		blocks.map( ( block ) => [

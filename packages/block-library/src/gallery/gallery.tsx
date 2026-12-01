@@ -2,8 +2,9 @@ import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { Caption } from '../utils/caption';
 import { isGalleryFlexLayout } from './shared';
+import type { GalleryComponentProps } from './types';
 
-export default function Gallery( props ) {
+export default function Gallery( props: GalleryComponentProps ) {
 	const {
 		attributes,
 		isSelected,
@@ -29,8 +30,7 @@ export default function Gallery( props ) {
 					[ `align${ align }` ]: align,
 					[ `columns-${ columns }` ]:
 						isFlexLayout && columns !== undefined,
-					[ `columns-default` ]:
-						isFlexLayout && columns === undefined,
+					'columns-default': isFlexLayout && columns === undefined,
 					'is-cropped': isFlexLayout && imageCrop,
 				}
 			) }

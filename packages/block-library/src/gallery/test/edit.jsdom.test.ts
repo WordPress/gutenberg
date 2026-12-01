@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, test } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBlock, registerBlockType } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import {
 	store as blockEditorStore,
 	useBlockProps,
@@ -12,6 +13,7 @@ import {
 	initializeEditor,
 	selectBlock,
 } from '@wordpress/integration-tests/helpers/integration-test-editor';
+// @ts-expect-error Block Library does not provide public types yet.
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
 
@@ -103,11 +105,11 @@ async function selectGalleries() {
  * Registers the core blocks up front so inner blocks can be created before the
  * editor is initialized, then renders the given block.
  *
- * @param {Object} block    Block to render, created with `createBlock`.
- * @param {Object} settings Additional editor settings.
+ * @param block    Block to render, created with `createBlock`.
+ * @param settings Additional editor settings.
  */
-async function setup( block, settings ) {
-	return initializeEditor( block, false, settings );
+async function setup( block: Block | Block[], settings?: object ) {
+	return initializeEditor( block, false, settings as object );
 }
 
 describe( 'Gallery block', () => {
@@ -123,7 +125,7 @@ describe( 'Gallery block', () => {
 			},
 			edit: ViewportStateInitializer,
 			save: () => null,
-		} );
+		} as unknown as BlockConfiguration );
 		registerBlockType( MULTI_SELECTION_INITIALIZER, {
 			apiVersion: 3,
 			title: 'Multi-selection initializer',
@@ -134,7 +136,7 @@ describe( 'Gallery block', () => {
 			},
 			edit: MultiSelectionInitializer,
 			save: () => null,
-		} );
+		} as unknown as BlockConfiguration );
 	} );
 
 	describe( 'Block toolbar', () => {

@@ -5,11 +5,18 @@ import {
 	useInnerBlocksProps,
 } from '@wordpress/block-editor';
 import { createBlock } from '@wordpress/blocks';
+import type { BlockDeprecation, BlockSaveProps } from '@wordpress/blocks';
+import type { ReactNode } from 'react';
 import {
 	LINK_DESTINATION_ATTACHMENT,
 	LINK_DESTINATION_MEDIA,
 	LINK_DESTINATION_NONE,
 } from './constants';
+import type {
+	GalleryAttributes,
+	GalleryImageAttribute,
+	GalleryMedia,
+} from './types';
 
 const DEPRECATED_LINK_DESTINATION_MEDIA = 'file';
 const DEPRECATED_LINK_DESTINATION_ATTACHMENT = 'post';
@@ -20,10 +27,12 @@ const DEPRECATED_LINK_DESTINATION_ATTACHMENT = 'post';
  *
  * Used in deprecations: v1-6, for versions of the gallery block that didn't use inner blocks.
  *
- * @param {Object} attributes Block attributes.
- * @return {number}           Default number of columns for the gallery.
+ * @param attributes Block attributes.
+ * @return           Default number of columns for the gallery.
  */
-export function defaultColumnsNumberV1( attributes ) {
+export function defaultColumnsNumberV1(
+	attributes: GalleryAttributes
+): number {
 	return Math.min( 3, attributes?.images?.length );
 }
 
@@ -33,18 +42,21 @@ export function defaultColumnsNumberV1( attributes ) {
  *
  * Used in deprecations: v1-6.
  *
- * @param {Object} image       Gallery image.
- * @param {string} destination Gallery's selected link destination.
- * @return {Object}            New attributes to assign to image block.
+ * @param image       Gallery image.
+ * @param destination Gallery's selected link destination.
+ * @return            New attributes to assign to image block.
  */
-export function getHrefAndDestination( image, destination ) {
+export function getHrefAndDestination(
+	image: GalleryMedia | GalleryImageAttribute | undefined,
+	destination?: string
+) {
 	// Need to determine the URL that the selected destination maps to.
 	// Gutenberg and WordPress use different constants so the new link
 	// destination also needs to be tweaked.
 	switch ( destination ) {
 		case DEPRECATED_LINK_DESTINATION_MEDIA:
 			return {
-				href: image?.source_url || image?.url,
+				href: ( image as GalleryMedia )?.source_url || image?.url,
 				linkDestination: LINK_DESTINATION_MEDIA,
 			};
 		case DEPRECATED_LINK_DESTINATION_ATTACHMENT:
@@ -54,7 +66,7 @@ export function getHrefAndDestination( image, destination ) {
 			};
 		case LINK_DESTINATION_MEDIA:
 			return {
-				href: image?.source_url || image?.url,
+				href: ( image as GalleryMedia )?.source_url || image?.url,
 				linkDestination: LINK_DESTINATION_MEDIA,
 			};
 		case LINK_DESTINATION_ATTACHMENT:
@@ -72,7 +84,7 @@ export function getHrefAndDestination( image, destination ) {
 	return {};
 }
 
-function runV2Migration( attributes ) {
+function runV2Migration( attributes: GalleryAttributes ) {
 	let linkTo = attributes.linkTo ? attributes.linkTo : 'none';
 
 	if ( linkTo === 'post' ) {
@@ -101,12 +113,16 @@ function runV2Migration( attributes ) {
  *
  * Used to migrate Galleries to nested Image InnerBlocks.
  *
- * @param {Object} image    Image properties.
- * @param {string} sizeSlug Gallery sizeSlug attribute.
- * @param {string} linkTo   Gallery linkTo attribute.
- * @return {Object}         Image block.
+ * @param image    Image properties.
+ * @param sizeSlug Gallery sizeSlug attribute.
+ * @param linkTo   Gallery linkTo attribute.
+ * @return         Image block.
  */
-export function getImageBlock( image, sizeSlug, linkTo ) {
+export function getImageBlock(
+	image: GalleryImageAttribute,
+	sizeSlug?: string,
+	linkTo?: string
+) {
 	return createBlock( 'core/image', {
 		...( image.id && { id: parseInt( image.id ) } ),
 		url: image.url,
@@ -212,7 +228,7 @@ const v7 = {
 			default: false,
 		},
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< GalleryAttributes > ) {
 		const { caption, columns, imageCrop } = attributes;
 
 		const className = clsx( 'has-nested-images', {
@@ -225,7 +241,7 @@ const v7 = {
 
 		return (
 			<figure { ...innerBlocksProps }>
-				{ innerBlocksProps.children }
+				{ innerBlocksProps.children as ReactNode }
 				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content
 						tagName="figcaption"
@@ -321,7 +337,7 @@ const v6 = {
 		anchor: true,
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< GalleryAttributes > ) {
 		const {
 			images,
 			columns = defaultColumnsNumberV1( attributes ),
@@ -356,7 +372,9 @@ const v6 = {
 								data-full-url={ image.fullUrl }
 								data-link={ image.link }
 								className={
-									image.id ? `wp-image-${ image.id }` : null
+									( image.id
+										? `wp-image-${ image.id }`
+										: null ) as string | undefined
 								}
 							/>
 						);
@@ -394,7 +412,7 @@ const v6 = {
 			</figure>
 		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: GalleryAttributes ) {
 		return runV2Migration( attributes );
 	},
 };
@@ -477,13 +495,13 @@ const v5 = {
 	supports: {
 		align: true,
 	},
-	isEligible( { linkTo } ) {
+	isEligible( { linkTo }: GalleryAttributes ) {
 		return ! linkTo || linkTo === 'attachment' || linkTo === 'media';
 	},
-	migrate( attributes ) {
+	migrate( attributes: GalleryAttributes ) {
 		return runV2Migration( attributes );
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< GalleryAttributes > ) {
 		const {
 			images,
 			columns = defaultColumnsNumberV1( attributes ),
@@ -519,7 +537,9 @@ const v5 = {
 								data-full-url={ image.fullUrl }
 								data-link={ image.link }
 								className={
-									image.id ? `wp-image-${ image.id }` : null
+									( image.id
+										? `wp-image-${ image.id }`
+										: null ) as string | undefined
 								}
 							/>
 						);
@@ -624,13 +644,15 @@ const v4 = {
 	supports: {
 		align: true,
 	},
-	isEligible( { ids } ) {
-		return ids && ids.some( ( id ) => typeof id === 'string' );
+	isEligible( { ids }: GalleryAttributes ) {
+		return (
+			ids && ids.some( ( id ) => typeof ( id as unknown ) === 'string' )
+		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: GalleryAttributes ) {
 		return runV2Migration( attributes );
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< GalleryAttributes > ) {
 		const {
 			images,
 			columns = defaultColumnsNumberV1( attributes ),
@@ -666,7 +688,9 @@ const v4 = {
 								data-full-url={ image.fullUrl }
 								data-link={ image.link }
 								className={
-									image.id ? `wp-image-${ image.id }` : null
+									( image.id
+										? `wp-image-${ image.id }`
+										: null ) as string | undefined
 								}
 							/>
 						);
@@ -765,7 +789,7 @@ const v3 = {
 	supports: {
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< GalleryAttributes > ) {
 		const {
 			images,
 			columns = defaultColumnsNumberV1( attributes ),
@@ -798,7 +822,9 @@ const v3 = {
 							data-full-url={ image.fullUrl }
 							data-link={ image.link }
 							className={
-								image.id ? `wp-image-${ image.id }` : null
+								( image.id
+									? `wp-image-${ image.id }`
+									: null ) as string | undefined
 							}
 						/>
 					);
@@ -823,7 +849,7 @@ const v3 = {
 			</ul>
 		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: GalleryAttributes ) {
 		return runV2Migration( attributes );
 	},
 };
@@ -875,7 +901,7 @@ const v2 = {
 			default: 'none',
 		},
 	},
-	isEligible( { images, ids } ) {
+	isEligible( { images, ids }: GalleryAttributes ) {
 		return (
 			images &&
 			images.length > 0 &&
@@ -885,17 +911,19 @@ const v2 = {
 					if ( ! id && ids[ index ] !== null ) {
 						return true;
 					}
-					return parseInt( id, 10 ) !== ids[ index ];
+					return (
+						parseInt( id as unknown as string, 10 ) !== ids[ index ]
+					);
 				} ) )
 		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: GalleryAttributes ) {
 		return runV2Migration( attributes );
 	},
 	supports: {
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< GalleryAttributes > ) {
 		const {
 			images,
 			columns = defaultColumnsNumberV1( attributes ),
@@ -927,7 +955,9 @@ const v2 = {
 							data-id={ image.id }
 							data-link={ image.link }
 							className={
-								image.id ? `wp-image-${ image.id }` : null
+								( image.id
+									? `wp-image-${ image.id }`
+									: null ) as string | undefined
 							}
 						/>
 					);
@@ -996,7 +1026,7 @@ const v1 = {
 	supports: {
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< GalleryAttributes > ) {
 		const {
 			images,
 			columns = defaultColumnsNumberV1( attributes ),
@@ -1042,9 +1072,17 @@ const v1 = {
 			</div>
 		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: GalleryAttributes ) {
 		return runV2Migration( attributes );
 	},
 };
 
-export default [ v7, v6, v5, v4, v3, v2, v1 ];
+export default [
+	v7,
+	v6,
+	v5,
+	v4,
+	v3,
+	v2,
+	v1,
+] as unknown as BlockDeprecation< GalleryAttributes >[];

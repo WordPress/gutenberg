@@ -3,6 +3,7 @@ import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { createBlock } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { pickRelevantMediaFiles } from './shared';
 import { getHrefAndDestination } from './utils';
 import { getUpdatedLinkTargetSettings } from '../image/utils';
@@ -14,8 +15,15 @@ import {
 	DEFAULT_ORDER,
 	MAX_IMAGES,
 } from './dynamic-source';
+import type {
+	DynamicContentSource,
+	DynamicGalleryState,
+	GalleryAttributes,
+	GalleryMedia,
+	UseDynamicGalleryOptions,
+} from './types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: GalleryMedia[] = [];
 
 /**
  * Builds the attributes for a `core/image` block from a media (attachment)
@@ -26,11 +34,17 @@ const EMPTY_ARRAY = [];
  * ("pinned") back to individual images. The frontend equivalent is
  * `block_core_gallery_render_dynamic_image()` in `index.php`.
  *
- * @param {Object} media             A media object as returned by the REST API.
- * @param {Object} galleryAttributes The gallery block's attributes.
- * @return {Object} Attributes to pass to `createBlock( 'core/image', ... )`.
+ * @param media             A media object as returned by the REST API.
+ * @param galleryAttributes The gallery block's attributes.
+ * @return Attributes to pass to `createBlock( 'core/image', ... )`.
  */
-function buildImageBlockAttributes( media, galleryAttributes ) {
+function buildImageBlockAttributes(
+	media: GalleryMedia,
+	galleryAttributes: Pick<
+		GalleryAttributes,
+		'sizeSlug' | 'linkTo' | 'linkTarget' | 'aspectRatio'
+	>
+) {
 	const { sizeSlug, linkTo, linkTarget, aspectRatio } = galleryAttributes;
 	const hasAspectRatio = !! aspectRatio && aspectRatio !== 'auto';
 
@@ -38,7 +52,10 @@ function buildImageBlockAttributes( media, galleryAttributes ) {
 		id: media.id,
 		...pickRelevantMediaFiles( media, sizeSlug ),
 		...getHrefAndDestination( media, linkTo ),
-		...getUpdatedLinkTargetSettings( linkTarget, galleryAttributes ),
+		...getUpdatedLinkTargetSettings(
+			linkTarget,
+			galleryAttributes as { rel?: string }
+		),
 		sizeSlug,
 		// Raw caption, mirroring the frontend (`index.php`). Gap: the REST API
 		// exposes no caption run through `wp_get_attachment_caption`, so neither
@@ -57,11 +74,17 @@ function buildImageBlockAttributes( media, galleryAttributes ) {
  * gallery-wide settings. Each call mints fresh client IDs, so it can produce
  * both the editor preview and the materialized inner blocks on convert.
  *
- * @param {Object[]} media             Media records from the REST API.
- * @param {Object}   galleryAttributes The image-relevant gallery attributes.
- * @return {Object[]} New `core/image` block instances.
+ * @param media             Media records from the REST API.
+ * @param galleryAttributes The image-relevant gallery attributes.
+ * @return New `core/image` block instances.
  */
-function buildImageBlocks( media, galleryAttributes ) {
+function buildImageBlocks(
+	media: GalleryMedia[],
+	galleryAttributes: Pick<
+		GalleryAttributes,
+		'sizeSlug' | 'linkTo' | 'linkTarget' | 'aspectRatio'
+	>
+): Block[] {
 	return media.map( ( mediaItem ) =>
 		createBlock(
 			'core/image',
@@ -81,13 +104,13 @@ function buildImageBlocks( media, galleryAttributes ) {
  * concerns (e.g. the convert-to-dynamic confirmation) live in the components
  * that own them.
  *
- * @param {Object}   options
- * @param {Object}   options.attributes    The gallery block attributes, with `linkTo` defaulted.
- * @param {Function} options.setAttributes The block's `setAttributes`.
- * @param {string}   options.clientId      The block client ID.
- * @param {?number}  options.postId        The current post ID (from block context).
- * @param {?string}  options.postType      The current post type (from block context).
- * @return {Object} Dynamic-mode source data and actions.
+ * @param options
+ * @param options.attributes    The gallery block attributes, with `linkTo` defaulted.
+ * @param options.setAttributes The block's `setAttributes`.
+ * @param options.clientId      The block client ID.
+ * @param options.postId        The current post ID (from block context).
+ * @param options.postType      The current post type (from block context).
+ * @return Dynamic-mode source data and actions.
  */
 export default function useDynamicGallery( {
 	attributes,
@@ -95,7 +118,7 @@ export default function useDynamicGallery( {
 	clientId,
 	postId,
 	postType,
-} ) {
+}: UseDynamicGalleryOptions ): DynamicGalleryState {
 	const { dynamicContent } = attributes;
 
 	// Whether dynamic mode makes sense in the current editing context. A
@@ -138,11 +161,13 @@ export default function useDynamicGallery( {
 					isResolvingDynamic: false,
 				};
 			}
-			const selectorArgs = [ 'postType', 'attachment', query ];
+			const selectorArgs: [ string, string, Record< string, unknown > ] =
+				[ 'postType', 'attachment', query ];
 			return {
 				dynamicMedia:
-					select( coreStore ).getEntityRecords( ...selectorArgs ) ??
-					EMPTY_ARRAY,
+					( select( coreStore ).getEntityRecords(
+						...selectorArgs
+					) as GalleryMedia[] | null | undefined ) ?? EMPTY_ARRAY,
 				// Total matching attachments (the `X-WP-Total` header), which the
 				// query's `per_page` cap doesn't bound — so it reveals when the
 				// post has more attached images than are shown.
@@ -246,7 +271,7 @@ export default function useDynamicGallery( {
 	// Updates the source ordering within `dynamicContent.args`. Passing
 	// `undefined` (or the default order) strips the keys so they aren't
 	// persisted redundantly and the Settings "Order by" item reads as unset.
-	function setSourceOrder( nextOrderby, nextOrder ) {
+	function setSourceOrder( nextOrderby?: string, nextOrder?: string ) {
 		const nextArgs = { ...dynamicContent?.args };
 		delete nextArgs.orderBy;
 		delete nextArgs.order;
@@ -257,7 +282,7 @@ export default function useDynamicGallery( {
 			nextArgs.orderBy = nextOrderby;
 			nextArgs.order = nextOrder;
 		}
-		const nextSource = { ...dynamicContent };
+		const nextSource: DynamicContentSource = { ...dynamicContent };
 		if ( Object.keys( nextArgs ).length ) {
 			nextSource.args = nextArgs;
 		} else {

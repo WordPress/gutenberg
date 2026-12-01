@@ -11,25 +11,27 @@ import {
 	LINK_DESTINATION_MEDIA as IMAGE_LINK_DESTINATION_MEDIA,
 	LINK_DESTINATION_NONE as IMAGE_LINK_DESTINATION_NONE,
 } from '../image/constants';
+import type { GalleryImageBlockAttributes, GalleryMedia } from './types';
 
 /**
  * Determines new href and linkDestination values for an Image block from the
  * supplied Gallery link destination, or falls back to the Image blocks link.
  *
- * @param {Object} image              Gallery image.
- * @param {string} galleryDestination Gallery's selected link destination.
- * @param {Object} imageDestination   Image block link destination attribute.
- * @param {Object} attributes         Block attributes.
- * @param {Object} lightboxSetting    Lightbox setting.
+ * @param image                   Gallery image.
+ * @param galleryDestination      Gallery's selected link destination.
+ * @param imageDestination        Image block link destination attribute.
+ * @param attributes              Block attributes.
+ * @param lightboxSetting         Lightbox setting.
+ * @param lightboxSetting.enabled Whether lightbox is enabled.
  *
- * @return {Object}            New attributes to assign to image block.
+ * @return New attributes to assign to image block.
  */
 export function getHrefAndDestination(
-	image,
-	galleryDestination,
-	imageDestination,
-	attributes,
-	lightboxSetting
+	image?: GalleryMedia,
+	galleryDestination?: string,
+	imageDestination?: string | boolean,
+	attributes?: GalleryImageBlockAttributes,
+	lightboxSetting?: { enabled?: boolean }
 ) {
 	// Gutenberg and WordPress use different constants so if image_default_link_type
 	// option is set we need to map from the WP Core values.
