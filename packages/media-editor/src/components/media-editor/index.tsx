@@ -1312,7 +1312,6 @@ MediaEditor.SaveActions = SaveActions;
  */
 export interface MediaEditorPanelContextValue {
 	mediaType: MediaType[ 'type' ];
-	isImage: boolean;
 	isSaving: boolean;
 	hasChanges: boolean;
 	/** The selected aspect-ratio preset's key. */
@@ -1332,7 +1331,7 @@ export interface MediaEditorPanelContextValue {
  * @return What a sidebar panel may read and do.
  */
 export function useMediaEditorPanelContext(): MediaEditorPanelContextValue {
-	const { mediaType, isImage, isSaving, hasChanges, aspectRatioPresets } =
+	const { mediaType, isSaving, hasChanges, aspectRatioPresets } =
 		useMediaEditorFrameContext();
 	const { imageEditor } = useMediaEditor();
 	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
@@ -1357,7 +1356,6 @@ export function useMediaEditorPanelContext(): MediaEditorPanelContextValue {
 		}
 		return {
 			mediaType,
-			isImage,
 			isSaving,
 			hasChanges,
 			aspectRatioValue,
@@ -1369,7 +1367,6 @@ export function useMediaEditorPanelContext(): MediaEditorPanelContextValue {
 		};
 	}, [
 		mediaType,
-		isImage,
 		isSaving,
 		hasChanges,
 		aspectRatioValue,
