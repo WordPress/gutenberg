@@ -19,6 +19,7 @@ import { type ReactNode } from 'react';
 import { ThemeProvider } from '../theme-provider';
 import { useThemeProviderStyles } from '../use-theme-provider-styles';
 import { DEFAULT_SEED_COLORS } from '../color-ramps';
+import { shadowTokensCSS } from '../shadow';
 
 describe( 'useThemeProviderStyles', () => {
 	describe( 'resolvedSettings', () => {
@@ -133,7 +134,24 @@ describe( 'useThemeProviderStyles', () => {
 				result.current.themeProviderStyles[
 					'--wpds-color-background-interactive-brand-strong'
 				]
-			).toBe( '#1e90ff' );
+			).toBe( '#1189f8' );
+		} );
+
+		it( 'keeps white legacy accent text when it fits the legacy accent', () => {
+			const { result } = renderHook( () =>
+				useThemeProviderStyles( {
+					color: { primary: '#007cba', background: '#aaa' },
+				} )
+			);
+			const styles = result.current.themeProviderStyles;
+
+			// The semantic text color does not fit the legacy accent.
+			expect(
+				styles[ '--wpds-color-foreground-interactive-brand-strong' ]
+			).not.toBe( '#fff' );
+			expect( styles[ '--wp-components-color-accent-inverted' ] ).toBe(
+				'#fff'
+			);
 		} );
 
 		it( 'emits neutral interactive background state properties from the background ramp', () => {
@@ -157,6 +175,24 @@ describe( 'useThemeProviderStyles', () => {
 			).toBe(
 				styles[ '--wpds-color-background-surface-neutral-strong' ]
 			);
+		} );
+
+		it( 'scales the shadows for the neutral surface color, not the seed', () => {
+			// Both seeds generate the same neutral surface color, `#9d9d9d`.
+			const expected = Object.fromEntries( shadowTokensCSS( '#9d9d9d' ) )[
+				'--wpds-shadow-outer-md'
+			];
+
+			for ( const background of [ '#777777', '#999999' ] ) {
+				const styles = renderHook( () =>
+					useThemeProviderStyles( { color: { background } } )
+				).result.current.themeProviderStyles;
+
+				expect(
+					styles[ '--wpds-color-background-surface-neutral' ]
+				).toBe( '#9d9d9d' );
+				expect( styles[ '--wpds-shadow-outer-md' ] ).toBe( expected );
+			}
 		} );
 
 		it( 're-emits inherited color tokens so portaled subtrees can re-apply them', () => {

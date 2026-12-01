@@ -21,7 +21,6 @@ export default function useClipboardHandler( {
 		getBlocksByClientId,
 		getPreviousBlockClientId,
 		getSelectedBlockClientIds,
-		getSettings,
 		canInsertBlockType,
 		canRemoveBlocks,
 	} = useSelect( blockEditorStore );
@@ -148,15 +147,9 @@ export default function useClipboardHandler( {
 
 				updateFocusAndSelection( blockToFocus, shouldUpdateSelection );
 			} else if ( event.type === 'paste' ) {
-				const {
-					__experimentalCanUserUseUnfilteredHTML:
-						canUserUseUnfilteredHTML,
-				} = getSettings();
 				const blocks = getPasteBlocks(
 					// Paste events carry clipboard data.
-					event as ClipboardEvent & { clipboardData: DataTransfer },
-					// The setting is a boolean.
-					canUserUseUnfilteredHTML as boolean | undefined
+					event as ClipboardEvent & { clipboardData: DataTransfer }
 				);
 
 				if ( selectedBlockClientIds.length === 1 ) {

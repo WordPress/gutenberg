@@ -110,6 +110,10 @@ if ( class_exists( 'WP_REST_Controller' ) ) {
 	require __DIR__ . '/compat/wordpress-7.2/entity-actions-api.php';
 	require __DIR__ . '/compat/wordpress-7.2/class-gutenberg-rest-entity-actions-controller-7-2.php';
 
+	// WordPress 7.3 compat.
+	require __DIR__ . '/compat/wordpress-7.3/class-gutenberg-rest-view-config-controller-7-3.php';
+	require __DIR__ . '/compat/wordpress-7.3/rest-api.php';
+
 	// Real-time collaboration.
 	require __DIR__ . '/experimental/collaboration/class-gutenberg-rest-autosaves-controller.php';
 	require __DIR__ . '/experimental/collaboration/rest-api.php';
@@ -152,12 +156,12 @@ require __DIR__ . '/compat/wordpress-7.1/icons.php';
 require __DIR__ . '/compat/wordpress-7.2/kses.php';
 require __DIR__ . '/compat/wordpress-7.2/media.php';
 require __DIR__ . '/compat/wordpress-7.2/post.php';
-require __DIR__ . '/compat/wordpress-7.2/navigation-auto-add-pages.php';
 require __DIR__ . '/compat/wordpress-7.2/navigation-choose-menus-on-publish.php';
-require __DIR__ . '/compat/wordpress-7.2/navigation-remove-deleted-links.php';
 
 // WordPress 7.3 compat.
 require __DIR__ . '/compat/wordpress-7.3/kses.php';
+require __DIR__ . '/compat/wordpress-7.3/navigation-auto-add-pages.php';
+require __DIR__ . '/compat/wordpress-7.3/navigation-remove-deleted-links.php';
 
 // Experimental features.
 require __DIR__ . '/experimental/block-editor-settings-mobile.php';
