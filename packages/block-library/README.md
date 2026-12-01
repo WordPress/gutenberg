@@ -75,11 +75,11 @@ To find out more about contributing to this package or Gutenberg as a whole, ple
 
     Then add `blinkingParagraph` to the list in the `getAllBlocks()` function.
 
-    If it's experimental, add the `__experimental` property to `block.json` (see [Experimental blocks](#experimental-blocks)):
+    If it should only be available in the Gutenberg plugin, add the `__PluginOnly` property to `block.json` (see [Plugin-only blocks](#plugin-only-blocks)):
 
     ```json
     {
-    	"__experimental": true
+    	"__PluginOnly": true
     }
     ```
 
@@ -121,16 +121,16 @@ To find out more about contributing to this package or Gutenberg as a whole, ple
     }
     ```
 
-### Experimental blocks
+### Plugin-only blocks
 
-The `__experimental` property in a block's `block.json` file decides whether a block in this package ships with WordPress core. It is a private flag for the blocks in this package, not part of the public Block API, so third-party blocks should not use it.
+The `__PluginOnly` property in a block's `block.json` file decides whether a block in this package ships with WordPress core. It is a private flag for the blocks in this package, not part of the public Block API, so third-party blocks should not use it.
 
-- `"__experimental": true`: the block is experimental. It is registered only in the Gutenberg plugin, by `__experimentalRegisterExperimentalCoreBlocks()`, and it is excluded from `registerCoreBlocks()` and `__experimentalGetCoreBlocks()`. The WordPress core build does not include it.
-- No `__experimental` property, or `"__experimental": false`: the block is stable. It is available in the Gutenberg plugin and ships with the next WordPress release.
+- `"__PluginOnly": true`: the block is plugin-only. It is registered only in the Gutenberg plugin, by `registerPluginOnlyCoreBlocks()`, and it is excluded from `registerCoreBlocks()` and `__experimentalGetCoreBlocks()`. The WordPress core build does not include it.
+- No `__PluginOnly` property, or `"__PluginOnly": false`: the block is stable. It is available in the Gutenberg plugin and ships with the next WordPress release.
 
-The value must be a boolean. It does not depend on the editor the block is used in: an experimental block is available in every editor of the Gutenberg plugin.
+The value must be a boolean. It does not depend on the editor the block is used in: a plugin-only block is available in every editor of the Gutenberg plugin. It is also unrelated to the "Experimental blocks" setting on the Gutenberg > Experiments page, which registers the blocks behind `window.__experimentalEnableBlockExperiments` only when it is enabled.
 
-To stabilize a block, remove the `__experimental` property from its `block.json` file. From then on, the block is part of the WordPress public API, so a change to it must keep content that uses it working. See the [backward compatibility policy](https://developer.wordpress.org/block-editor/contributors/code/backward-compatibility/).
+To stabilize a block, remove the `__PluginOnly` property from its `block.json` file. From then on, the block is part of the WordPress public API, so a change to it must keep content that uses it working. See the [backward compatibility policy](https://developer.wordpress.org/block-editor/contributors/code/backward-compatibility/).
 
 ### Naming convention for PHP functions
 

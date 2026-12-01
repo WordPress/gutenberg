@@ -1,7 +1,7 @@
 import { store as blocksStore } from '@wordpress/blocks';
 import {
 	registerCoreBlocks,
-	__experimentalRegisterExperimentalCoreBlocks,
+	registerPluginOnlyCoreBlocks,
 } from '@wordpress/block-library';
 import deprecated from '@wordpress/deprecated';
 import { createRoot, StrictMode } from '@wordpress/element';
@@ -89,7 +89,7 @@ export function initializeEditor(
 	registerLegacyWidgetBlock( { inserter: false } );
 	registerWidgetGroupBlock( { inserter: false } );
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks();
+		registerPluginOnlyCoreBlocks();
 	}
 
 	// Show a console log warning if the browser is not in Standards rendering mode.

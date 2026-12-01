@@ -2,7 +2,7 @@ import { store as blocksStore } from '@wordpress/blocks';
 import {
 	registerCoreBlocks,
 	__experimentalGetCoreBlocks,
-	__experimentalRegisterExperimentalCoreBlocks,
+	registerPluginOnlyCoreBlocks,
 } from '@wordpress/block-library';
 import { dispatch } from '@wordpress/data';
 import deprecated from '@wordpress/deprecated';
@@ -36,7 +36,7 @@ export function initializeEditor( id, settings ) {
 	registerLegacyWidgetBlock( { inserter: false } );
 	registerWidgetGroupBlock( { inserter: false } );
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks();
+		registerPluginOnlyCoreBlocks();
 	}
 
 	// We dispatch actions and update the store synchronously before rendering

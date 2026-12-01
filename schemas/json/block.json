@@ -25,8 +25,8 @@
 			"type": "string",
 			"pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
 		},
-		"__experimental": {
-			"description": "Marks a core block as experimental. Experimental blocks are only available in the Gutenberg plugin and are not shipped with WordPress core. Only intended for blocks in the Gutenberg repository.",
+		"__PluginOnly": {
+			"description": "Marks a core block as plugin-only. Plugin-only blocks are only available in the Gutenberg plugin and are not shipped with WordPress core. Only intended for blocks in the Gutenberg repository.",
 			"type": "boolean"
 		},
 		"title": {

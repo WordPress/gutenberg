@@ -45,7 +45,7 @@
 
 ### Internal
 
--   Make the `__experimental` field of `block.json` a boolean: remove the `"fse"` value and the `enableFSEBlocks` option of `__experimentalRegisterExperimentalCoreBlocks()` ([#87737](https://github.com/WordPress/gutenberg/pull/87737)).
+-   Rename the `__experimental` field of `block.json` to `__PluginOnly`, and make it a boolean by removing the `"fse"` value ([#87737](https://github.com/WordPress/gutenberg/pull/87737)).
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 

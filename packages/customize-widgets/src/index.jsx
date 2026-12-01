@@ -2,7 +2,7 @@ import { createRoot, StrictMode } from '@wordpress/element';
 import {
 	registerCoreBlocks,
 	__experimentalGetCoreBlocks,
-	__experimentalRegisterExperimentalCoreBlocks,
+	registerPluginOnlyCoreBlocks,
 } from '@wordpress/block-library';
 import {
 	registerLegacyWidgetBlock,
@@ -55,7 +55,7 @@ export function initialize( editorName, blockEditorSettings ) {
 	registerCoreBlocks( coreBlocks );
 	registerLegacyWidgetBlock();
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks();
+		registerPluginOnlyCoreBlocks();
 	}
 	registerLegacyWidgetVariations( blockEditorSettings );
 	registerWidgetGroupBlock();

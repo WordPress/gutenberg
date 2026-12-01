@@ -21,7 +21,7 @@ use PHPCSUtils\Utils\Variables;
 /**
  * This sniff verifies the presence of valid `@since` tags in the docblocks of various PHP structures
  * and WordPress hooks. Supported structures include classes, interfaces, traits, enums, functions, methods and properties.
- * Files located within the __experimental blocks of the block-library folder are excluded from checks.
+ * Files located within the plugin-only (`__PluginOnly`) blocks of the block-library folder are excluded from checks.
  */
 class SinceTagSniff implements Sniff {
 
@@ -576,7 +576,7 @@ class SinceTagSniff implements Sniff {
 			return static::$cache[ $block_json_filepath ];
 		}
 
-		$experimental_flag                     = '__experimental';
+		$experimental_flag                     = '__PluginOnly';
 		static::$cache[ $block_json_filepath ] = array_key_exists( $experimental_flag, $block_metadata ) && ( false !== $block_metadata[ $experimental_flag ] );
 		return static::$cache[ $block_json_filepath ];
 	}

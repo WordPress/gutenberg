@@ -12,7 +12,7 @@ import {
 import { parse as grammarParse } from '@wordpress/block-serialization-default-parser';
 import {
 	registerCoreBlocks,
-	__experimentalRegisterExperimentalCoreBlocks,
+	registerPluginOnlyCoreBlocks,
 } from '@wordpress/block-library';
 import {
 	blockNameToFixtureBasename,
@@ -60,7 +60,7 @@ describe( 'full post content fixture', () => {
 		registerCoreBlocks();
 
 		if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-			__experimentalRegisterExperimentalCoreBlocks();
+			registerPluginOnlyCoreBlocks();
 		}
 	} );
 
