@@ -1,4 +1,5 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { createBlobURL } from '@wordpress/blob';
 import { addFilter } from '@wordpress/hooks';
 import {
@@ -7,8 +8,13 @@ import {
 	LINK_DESTINATION_MEDIA,
 } from './constants';
 import { defaultColumnsNumber, isGalleryFlexLayout } from './shared';
+import type {
+	GalleryAttributes,
+	GalleryImageBlockAttributes,
+	GalleryLayout,
+} from './types';
 
-const parseShortcodeIds = ( ids ) => {
+const parseShortcodeIds = ( ids?: string ) => {
 	if ( ! ids ) {
 		return [];
 	}
@@ -16,7 +22,7 @@ const parseShortcodeIds = ( ids ) => {
 	return ids.split( ',' ).map( ( id ) => parseInt( id, 10 ) );
 };
 
-const cloneInnerBlocks = ( innerBlocks ) =>
+const cloneInnerBlocks = ( innerBlocks: Block[] ): Block[] =>
 	innerBlocks.map( ( innerBlock ) =>
 		createBlock(
 			innerBlock.name,
@@ -33,13 +39,12 @@ const cloneInnerBlocks = ( innerBlocks ) =>
  * in a core release, this could be deprecated and removed after
  * plugin authors have been given time to update transforms.
  *
- * @typedef  {Object} Attributes
- * @typedef  {Object} Block
- * @property {Attributes} attributes The attributes of the block.
- * @param    {Block}      block      The transformed block.
- * @return   {Block}                 The transformed block.
+ * @param block The transformed block.
+ * @return The transformed block.
  */
-function updateThirdPartyTransformToGallery( block ) {
+function updateThirdPartyTransformToGallery(
+	block: Block< GalleryAttributes >
+) {
 	if (
 		block.name === 'core/gallery' &&
 		block.attributes?.images.length > 0
@@ -56,8 +61,8 @@ function updateThirdPartyTransformToGallery( block ) {
 			}
 		);
 
-		delete block.attributes.ids;
-		delete block.attributes.images;
+		delete ( block.attributes as Partial< GalleryAttributes > ).ids;
+		delete ( block.attributes as Partial< GalleryAttributes > ).images;
 		block.innerBlocks = innerBlocks;
 	}
 
@@ -66,7 +71,7 @@ function updateThirdPartyTransformToGallery( block ) {
 addFilter(
 	'blocks.switchToBlockType.transformedBlock',
 	'core/gallery/update-third-party-transform-to',
-	updateThirdPartyTransformToGallery
+	updateThirdPartyTransformToGallery as ( ...args: unknown[] ) => unknown
 );
 
 /**
@@ -77,20 +82,23 @@ addFilter(
  * in a core release, this could be deprecated and removed after
  * plugin authors have been given time to update transforms.
  *
- * @typedef  {Object} Attributes
- * @typedef  {Object} Block
- * @property {Attributes} attributes The attributes of the block.
- * @param    {Block}      toBlock    The block to transform to.
- * @param    {Block[]}    fromBlocks The blocks to transform from.
- * @return   {Block}                 The transformed block.
+ * @param toBlock    The block to transform to.
+ * @param fromBlocks The blocks to transform from.
+ * @return The transformed block.
  */
-function updateThirdPartyTransformFromGallery( toBlock, fromBlocks ) {
+function updateThirdPartyTransformFromGallery(
+	toBlock: Block,
+	fromBlocks: Block | Block[]
+) {
 	const from = Array.isArray( fromBlocks ) ? fromBlocks : [ fromBlocks ];
 	const galleryBlock = from.find(
 		( transformedBlock ) =>
 			transformedBlock.name === 'core/gallery' &&
 			transformedBlock.innerBlocks.length > 0 &&
-			! transformedBlock.attributes.images?.length > 0 &&
+			! (
+				( transformedBlock.attributes as GalleryAttributes ).images
+					?.length > 0
+			) &&
 			! toBlock.name.includes( 'core/' )
 	);
 
@@ -98,7 +106,7 @@ function updateThirdPartyTransformFromGallery( toBlock, fromBlocks ) {
 		const images = galleryBlock.innerBlocks.map(
 			( { attributes: { url, id, alt } } ) => ( {
 				url,
-				id: id ? parseInt( id, 10 ) : null,
+				id: id ? parseInt( id as string, 10 ) : null,
 				alt,
 			} )
 		);
@@ -112,17 +120,21 @@ function updateThirdPartyTransformFromGallery( toBlock, fromBlocks ) {
 addFilter(
 	'blocks.switchToBlockType.transformedBlock',
 	'core/gallery/update-third-party-transform-from',
-	updateThirdPartyTransformFromGallery
+	updateThirdPartyTransformFromGallery as ( ...args: unknown[] ) => unknown
 );
 
 // Flex keeps the Grid settings so switching back to Grid restores them.
-const layoutVariationTransform = ( variationName, type, isActive ) => ( {
+const layoutVariationTransform = (
+	variationName: string,
+	type: string,
+	isActive: ( layout?: GalleryLayout ) => boolean
+) => ( {
 	type: 'block',
 	blocks: [ 'core/gallery' ],
 	variationName,
 	// Hides the active variation from the block switcher's Transform list.
-	isMatch: ( { layout } ) => ! isActive( layout ),
-	transform: ( attributes, innerBlocks ) => {
+	isMatch: ( { layout }: GalleryAttributes ) => ! isActive( layout ),
+	transform: ( attributes: GalleryAttributes, innerBlocks: Block[] ) => {
 		const { columnCount, minimumColumnWidth } = attributes.layout ?? {};
 
 		return createBlock(
@@ -132,7 +144,7 @@ const layoutVariationTransform = ( variationName, type, isActive ) => ( {
 				layout: {
 					type,
 					...( Number.isInteger( columnCount ) &&
-						columnCount > 0 && { columnCount } ),
+						( columnCount as number ) > 0 && { columnCount } ),
 					...( typeof minimumColumnWidth === 'string' && {
 						minimumColumnWidth,
 					} ),
@@ -149,7 +161,15 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/image' ],
-			transform: ( attributes ) => {
+			transform: (
+				attributes: Array< {
+					align?: string;
+					sizeSlug?: string;
+					url?: string;
+					width?: number;
+					height?: number;
+				} >
+			) => {
 				// Init the align and size from the first item which may be either the placeholder or an image.
 				let { align, sizeSlug } = attributes[ 0 ];
 				// Loop through all the images and check if they have the same align and size.
@@ -186,10 +206,12 @@ const transforms = {
 		{
 			type: 'shortcode',
 			tag: 'gallery',
-			transform( { named: { ids, columns = 3, link, orderby, size } } ) {
-				const imageIds = parseShortcodeIds( ids ).map( ( id ) =>
-					parseInt( id, 10 )
-				);
+			transform( {
+				named: { ids, columns = '3', link, orderby, size },
+			}: {
+				named: Record< string, string | undefined >;
+			} ) {
+				const imageIds = parseShortcodeIds( ids );
 
 				let linkTo = LINK_DESTINATION_NONE;
 				if ( link === 'post' ) {
@@ -216,7 +238,11 @@ const transforms = {
 
 				return galleryBlock;
 			},
-			isMatch( { named } ) {
+			isMatch( {
+				named,
+			}: {
+				named: Record< string, string | undefined >;
+			} ) {
 				return undefined !== named.ids;
 			},
 		},
@@ -228,7 +254,7 @@ const transforms = {
 			// of a gallery block.
 			type: 'files',
 			priority: 1,
-			isMatch( files ) {
+			isMatch( files: File[] ) {
 				return (
 					files.length !== 1 &&
 					files.every(
@@ -236,7 +262,7 @@ const transforms = {
 					)
 				);
 			},
-			transform( files ) {
+			transform( files: File[] ) {
 				const innerBlocks = files.map( ( file ) =>
 					createBlock( 'core/image', {
 						blob: createBlobURL( file ),
@@ -260,8 +286,12 @@ const transforms = {
 			// A dynamic gallery has no inner blocks — its images are resolved
 			// from a source at render time — so this transform would produce a
 			// single empty image and drop the source.
-			isMatch: ( { dynamicContent } ) => ! dynamicContent,
-			transform: ( { align }, innerBlocks ) => {
+			isMatch: ( { dynamicContent }: GalleryAttributes ) =>
+				! dynamicContent,
+			transform: (
+				{ align }: GalleryAttributes,
+				innerBlocks: Block< GalleryImageBlockAttributes >[]
+			) => {
 				if ( innerBlocks.length > 0 ) {
 					return innerBlocks.map(
 						( {
@@ -308,8 +338,12 @@ const transforms = {
 			variationName: 'group-grid',
 			// As above: with no inner blocks to clone, a dynamic gallery would
 			// transform into an empty grid.
-			isMatch: ( { dynamicContent } ) => ! dynamicContent,
-			transform: ( attributes, innerBlocks ) => {
+			isMatch: ( { dynamicContent }: GalleryAttributes ) =>
+				! dynamicContent,
+			transform: (
+				attributes: GalleryAttributes,
+				innerBlocks: Block[]
+			) => {
 				const {
 					allowResize,
 					aspectRatio,
@@ -346,4 +380,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockConfiguration< GalleryAttributes >[ 'transforms' ];

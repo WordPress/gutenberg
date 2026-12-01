@@ -1,0 +1,153 @@
+import type { Block, BlockEditProps } from '@wordpress/blocks';
+import type { ReactNode } from 'react';
+import type { Order } from './order-options';
+
+export interface GalleryImageAttribute {
+	url?: string;
+	fullUrl?: string;
+	link?: string;
+	alt?: string;
+	id?: string;
+	caption?: string;
+}
+
+export interface DynamicContentSource {
+	source?: string;
+	args?: {
+		orderBy?: string;
+		order?: string;
+	};
+}
+
+export interface GalleryLayout {
+	type?: string;
+	columnCount?: number;
+	minimumColumnWidth?: string;
+	[ key: string ]: unknown;
+}
+
+export interface GalleryViewportStyle {
+	columns?: number;
+	imageCrop?: boolean;
+	aspectRatio?: string;
+	spacing?: {
+		blockGap?: string | { top?: string; left?: string };
+	};
+	[ key: string ]: unknown;
+}
+
+export interface GalleryStyle {
+	spacing?: {
+		blockGap?: string | { top?: string; left?: string };
+	};
+	[ viewport: string ]: GalleryViewportStyle | unknown;
+}
+
+export interface GalleryAttributes extends Record< string, unknown > {
+	images: GalleryImageAttribute[];
+	ids: number[];
+	dynamicContent?: DynamicContentSource;
+	navigationButtonType: 'icon' | 'text' | 'both';
+	shortCodeTransforms: Record< string, unknown >[];
+	columns?: number;
+	caption?: string;
+	imageCrop: boolean;
+	randomOrder: boolean;
+	fixedHeight: boolean;
+	linkTarget?: string;
+	linkTo?: string;
+	sizeSlug: string;
+	allowResize: boolean;
+	aspectRatio: string;
+	align?: string;
+	layout?: GalleryLayout;
+	style?: GalleryStyle;
+}
+
+export interface GalleryMedia {
+	id?: number;
+	url?: string;
+	source_url?: string;
+	link?: string;
+	alt_text?: string;
+	caption?: {
+		raw?: string;
+	};
+	date?: string;
+	title?: {
+		raw?: string;
+		rendered?: string;
+	};
+	sizes?: Record< string, { url?: string } >;
+	media_details?: {
+		sizes?: Record< string, { source_url?: string } >;
+	};
+}
+
+export interface GalleryImageBlockAttributes extends Record< string, unknown > {
+	id?: number;
+	url?: string;
+	fullUrl?: string;
+	link?: string;
+	alt?: string;
+	caption?: string;
+	sizeSlug?: string;
+	linkDestination?: string;
+	linkTarget?: string;
+	rel?: string;
+	className?: string;
+	aspectRatio?: string;
+	scale?: string;
+	lightbox?: {
+		enabled?: boolean;
+		allowEditing?: boolean;
+	};
+}
+
+export interface DynamicSourceDescriptor {
+	title: string;
+	description: string;
+	emptyMessage: string;
+}
+
+export interface DynamicGalleryState {
+	dynamicContent?: DynamicContentSource;
+	canUseDynamicSource: boolean;
+	sourceDescriptor?: DynamicSourceDescriptor;
+	hasMoreImagesThanCap: boolean;
+	dynamicMediaTotal: number;
+	sourceOrderby: string;
+	sourceOrder: string;
+	dynamicMedia: GalleryMedia[];
+	dynamicImageBlocks: Block[];
+	isResolvingDynamic: boolean;
+	galleryContext: {
+		allowResize: boolean;
+		imageCrop: boolean;
+		fixedHeight: boolean;
+		navigationButtonType: 'icon' | 'text' | 'both';
+	};
+	enableDynamicMode: () => void;
+	convertToStatic: () => void;
+	setSourceOrder: ( nextOrderby?: string, nextOrder?: string ) => void;
+}
+
+export interface AppliedSort {
+	order: Order;
+	clientIds: string[];
+}
+
+export type GalleryEditProps = BlockEditProps< GalleryAttributes > & {
+	context?: {
+		galleryId?: string;
+		postId?: number;
+		postType?: string;
+	};
+};
+
+export interface GalleryComponentProps extends BlockEditProps< GalleryAttributes > {
+	blockProps: Record< string, unknown > & { className?: string };
+	__unstableLayoutClassNames?: string;
+	multiGallerySelection?: boolean | number;
+	children?: ReactNode;
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { getImageAttributes, isGalleryFlexLayout } from '../shared';
+import type { GalleryAttributes } from '../types';
 
 const MEDIA = {
 	id: 1,
@@ -12,7 +13,7 @@ const GALLERY = {
 	linkTarget: '_blank',
 	sizeSlug: 'medium',
 	aspectRatio: '4/3',
-};
+} as unknown as GalleryAttributes;
 
 describe( 'isGalleryFlexLayout', () => {
 	it.each( [

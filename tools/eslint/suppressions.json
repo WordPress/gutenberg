@@ -1013,6 +1013,16 @@
 			"count": 1
 		}
 	},
+	"packages/block-library/src/gallery/controls.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/gallery/dynamic-gallery.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 2
+		}
+	},
 	"packages/block-library/src/gallery/use-apply-gallery-settings.ts": {
 		"no-restricted-syntax": {
 			"count": 1

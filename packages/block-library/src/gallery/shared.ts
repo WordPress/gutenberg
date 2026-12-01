@@ -1,17 +1,22 @@
 import { getUpdatedLinkTargetSettings } from '../image/utils';
 import { getHrefAndDestination } from './utils';
+import type {
+	GalleryAttributes,
+	GalleryImageBlockAttributes,
+	GalleryMedia,
+} from './types';
 
-export function defaultColumnsNumber( imageCount ) {
+export function defaultColumnsNumber( imageCount?: number ): number {
 	return imageCount ? Math.min( 3, imageCount ) : 3;
 }
 
 /**
  * Whether a value is a plain object (and not an array).
  *
- * @param {*} value The value to check.
- * @return {boolean} Whether the value is a plain object.
+ * @param value The value to check.
+ * @return Whether the value is a plain object.
  */
-export function isObject( value ) {
+export function isObject( value: unknown ): value is Record< string, unknown > {
 	return !! value && typeof value === 'object' && ! Array.isArray( value );
 }
 
@@ -22,10 +27,10 @@ export function isObject( value ) {
  * explicit layout attribute. Treat missing and malformed layout data as Flex
  * so existing galleries keep their current appearance.
  *
- * @param {*} layout The Gallery layout attribute.
- * @return {boolean} Whether the Gallery uses its Flex layout.
+ * @param layout The Gallery layout attribute.
+ * @return Whether the Gallery uses its Flex layout.
  */
-export function isGalleryFlexLayout( layout ) {
+export function isGalleryFlexLayout( layout?: unknown ): boolean {
 	const layoutType = isObject( layout ) ? layout.type : undefined;
 
 	return (
@@ -35,8 +40,11 @@ export function isGalleryFlexLayout( layout ) {
 	);
 }
 
-export const pickRelevantMediaFiles = ( image, sizeSlug = 'large' ) => {
-	const imageProps = Object.fromEntries(
+export const pickRelevantMediaFiles = (
+	image: GalleryMedia | undefined,
+	sizeSlug = 'large'
+) => {
+	const imageProps: Record< string, unknown > = Object.fromEntries(
 		Object.entries( image ?? {} ).filter( ( [ key ] ) =>
 			[ 'alt', 'id', 'link' ].includes( key )
 		)
@@ -59,10 +67,10 @@ export const pickRelevantMediaFiles = ( image, sizeSlug = 'large' ) => {
 /**
  * Returns the image attributes for a gallery aspect ratio.
  *
- * @param {string} aspectRatio The gallery aspect ratio.
- * @return {Object} The `aspectRatio` and `scale` attributes.
+ * @param aspectRatio The gallery aspect ratio.
+ * @return The `aspectRatio` and `scale` attributes.
  */
-export function getAspectRatioAttributes( aspectRatio ) {
+export function getAspectRatioAttributes( aspectRatio?: string ) {
 	const hasAspectRatio = !! aspectRatio && aspectRatio !== 'auto';
 	return {
 		aspectRatio: hasAspectRatio ? aspectRatio : undefined,
@@ -73,17 +81,24 @@ export function getAspectRatioAttributes( aspectRatio ) {
 /**
  * Returns the attributes that apply the gallery settings to an added image.
  *
- * @param {Object} gallery    The gallery attributes, with the resolved `linkTo`.
- * @param {Object} attributes The image block attributes.
- * @param {Object} media      The image attachment.
- * @return {Object} The attributes to set on the image block.
+ * @param gallery    The gallery attributes, with the resolved `linkTo`.
+ * @param attributes The image block attributes.
+ * @param media      The image attachment.
+ * @return The attributes to set on the image block.
  */
-export function getImageAttributes( gallery, attributes, media ) {
+export function getImageAttributes(
+	gallery: GalleryAttributes,
+	attributes: GalleryImageBlockAttributes,
+	media?: GalleryMedia
+) {
 	// An image transformed from an image block keeps its own link target.
 	const linkTargetAttributes =
 		attributes.linkTarget || attributes.rel
 			? { linkTarget: attributes.linkTarget, rel: attributes.rel }
-			: getUpdatedLinkTargetSettings( gallery.linkTarget, gallery );
+			: getUpdatedLinkTargetSettings(
+					Boolean( gallery.linkTarget ),
+					gallery as unknown as { rel: object }
+				);
 
 	return {
 		...pickRelevantMediaFiles( media, gallery.sizeSlug ),
@@ -96,10 +111,10 @@ export function getImageAttributes( gallery, attributes, media ) {
 		className: attributes.className || undefined,
 		sizeSlug: gallery.sizeSlug,
 		caption:
-			attributes.caption.length > 0
+			attributes.caption && attributes.caption.length > 0
 				? attributes.caption
-				: media.caption?.raw,
-		alt: attributes.alt || media.alt_text,
+				: media?.caption?.raw,
+		alt: attributes.alt || media?.alt_text,
 		...getAspectRatioAttributes( gallery.aspectRatio ),
 	};
 }

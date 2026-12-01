@@ -20,6 +20,7 @@ import { useMemo, useState } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { createBlock } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { createBlobURL } from '@wordpress/blob';
 import { store as noticesStore } from '@wordpress/notices';
 import {
@@ -47,6 +48,12 @@ import GalleryControls from './controls';
 import useDynamicGallery from './use-dynamic-gallery';
 import { GallerySourcePanel, GalleryDynamicView } from './dynamic-gallery';
 import { getDynamicSource, ATTACHED_MEDIA } from './dynamic-source';
+import type {
+	AppliedSort,
+	GalleryEditProps,
+	GalleryImageBlockAttributes,
+	GalleryMedia,
+} from './types';
 
 const LINK_OPTIONS = [
 	{
@@ -82,9 +89,9 @@ const PLACEHOLDER_TEXT = __(
 );
 
 const DEFAULT_BLOCK = { name: 'core/image' };
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: string[] = [];
 
-export default function GalleryEdit( props ) {
+export default function GalleryEdit( props: GalleryEditProps ) {
 	const {
 		setAttributes,
 		attributes,
@@ -104,7 +111,9 @@ export default function GalleryEdit( props ) {
 	// `'disabled'`, where structural affordances are hidden.
 	const blockEditingMode = useBlockEditingMode();
 
-	const [ lightboxSetting ] = useSettings( 'blocks.core/image.lightbox' );
+	const [ lightboxSetting ] = useSettings( 'blocks.core/image.lightbox' ) as [
+		{ enabled?: boolean; allowEditing?: boolean } | undefined,
+	];
 
 	const linkOptions = ! lightboxSetting?.allowEditing
 		? LINK_OPTIONS.filter(
@@ -140,7 +149,9 @@ export default function GalleryEdit( props ) {
 				const multiSelectedClientIds = getMultiSelectedBlockClientIds();
 
 				return {
-					innerBlockImages: _getBlocks( clientId ),
+					innerBlockImages: _getBlocks(
+						clientId
+					) as Block< GalleryImageBlockAttributes >[],
 					multiGallerySelection:
 						multiSelectedClientIds.length &&
 						multiSelectedClientIds.every(
@@ -158,7 +169,7 @@ export default function GalleryEdit( props ) {
 
 	const imageData = useGetMedia( innerBlockImages );
 	const mediaById = useMemo(
-		() => new Map( imageData.map( ( media ) => [ media.id, media ] ) ),
+		() => new Map( imageData.map( ( media ) => [ media.id!, media ] ) ),
 		[ imageData ]
 	);
 
@@ -170,7 +181,9 @@ export default function GalleryEdit( props ) {
 	// "Custom"; it never reports an order the user didn't choose. Nothing is
 	// stored, so this is local state rather than an attribute. It lives here,
 	// not in the Settings panel, which unmounts when the block is deselected.
-	const [ appliedSort, setAppliedSort ] = useState( null );
+	const [ appliedSort, setAppliedSort ] = useState< AppliedSort | null >(
+		null
+	);
 
 	// Dynamic mode (resolving images from a source instead of inner blocks):
 	// source resolution, the editor-preview blocks, and the mode/ordering
@@ -183,15 +196,20 @@ export default function GalleryEdit( props ) {
 		postType,
 	} );
 
-	useApplyGallerySettings( innerBlockImages, mediaById, ( imageAttributes ) =>
-		getImageAttributes(
-			galleryAttributes,
-			imageAttributes,
-			mediaById.get( imageAttributes.id )
-		)
+	useApplyGallerySettings(
+		innerBlockImages,
+		mediaById,
+		( imageAttributes: GalleryImageBlockAttributes ) =>
+			getImageAttributes(
+				galleryAttributes,
+				imageAttributes,
+				imageAttributes.id
+					? mediaById.get( imageAttributes.id )
+					: undefined
+			)
 	);
 
-	function isValidFileType( file ) {
+	function isValidFileType( file: { type?: string; blob?: string } ) {
 		const mediaTypeSelector = file.type;
 
 		return (
@@ -201,17 +219,38 @@ export default function GalleryEdit( props ) {
 		);
 	}
 
-	function updateImages( selectedImages ) {
+	function updateImages(
+		selectedImages:
+			| FileList
+			| ArrayLike< File >
+			| Array< {
+					id?: number;
+					url?: string;
+					blob?: string;
+					caption?: string;
+					alt?: string;
+					type?: string;
+			  } >
+	) {
 		const newFileUploads =
 			Object.prototype.toString.call( selectedImages ) ===
 			'[object FileList]';
 
 		// Uploaded files become blobs before validation, so only picked or
 		// dropped files can be rejected.
-		const imageArray = Array.from( selectedImages, ( file ) =>
-			file.url || ( ! newFileUploads && ! isValidFileType( file ) )
-				? file
-				: { blob: file.blob || createBlobURL( file ) }
+		const imageArray = Array.from(
+			selectedImages as ArrayLike< {
+				id?: number;
+				url?: string;
+				blob?: string;
+				caption?: string;
+				alt?: string;
+				type?: string;
+			} >,
+			( file ) =>
+				file.url || ( ! newFileUploads && ! isValidFileType( file ) )
+					? file
+					: { blob: file.blob || createBlobURL( file as File ) }
 		);
 
 		if ( ! imageArray.every( isValidFileType ) ) {
@@ -230,9 +269,9 @@ export default function GalleryEdit( props ) {
 		// Because we are reusing existing innerImage blocks any reordering
 		// done in the media library will be lost so we need to reapply that ordering
 		// once the new image blocks are merged in with existing.
-		const newOrderMap = processedImages.reduce(
+		const newOrderMap = processedImages.reduce< Record< number, number > >(
 			( result, image, index ) => (
-				( result[ image.id ] = index ),
+				( result[ image.id! ] = index ),
 				result
 			 ),
 			{}
@@ -268,8 +307,8 @@ export default function GalleryEdit( props ) {
 				.concat( newBlocks )
 				.sort(
 					( a, b ) =>
-						newOrderMap[ a.attributes.id ] -
-						newOrderMap[ b.attributes.id ]
+						newOrderMap[ a.attributes.id! ] -
+						newOrderMap[ b.attributes.id! ]
 				)
 		);
 
@@ -279,12 +318,19 @@ export default function GalleryEdit( props ) {
 		}
 	}
 
-	function onUploadError( message ) {
+	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
 	}
 
-	function updateInnerImages( getAttributes ) {
-		const images = getBlocks( clientId );
+	function updateInnerImages(
+		getAttributes: (
+			block: Block< GalleryImageBlockAttributes >,
+			media?: GalleryMedia
+		) => Record< string, unknown >
+	) {
+		const images = getBlocks(
+			clientId
+		) as Block< GalleryImageBlockAttributes >[];
 		updateBlockAttributes(
 			images.map( ( block ) => block.clientId ),
 			Object.fromEntries(
@@ -292,7 +338,9 @@ export default function GalleryEdit( props ) {
 					block.clientId,
 					getAttributes(
 						block,
-						mediaById.get( block.attributes.id )
+						block.attributes.id
+							? mediaById.get( block.attributes.id )
+							: undefined
 					),
 				] )
 			),
@@ -300,7 +348,7 @@ export default function GalleryEdit( props ) {
 		);
 	}
 
-	function setLinkTo( value ) {
+	function setLinkTo( value: string ) {
 		setAttributes( { linkTo: value } );
 		updateInnerImages( ( block, media ) =>
 			getHrefAndDestination(
@@ -319,7 +367,7 @@ export default function GalleryEdit( props ) {
 			sprintf(
 				/* translators: %s: image size settings */
 				__( 'All gallery image links updated to: %s' ),
-				linkToText.noticeText
+				linkToText!.noticeText
 			),
 			{
 				id: 'gallery-attributes-linkTo',
@@ -402,7 +450,7 @@ export default function GalleryEdit( props ) {
 							variant="secondary"
 							onClick={ dynamic.enableDynamicMode }
 						>
-							{ getDynamicSource( ATTACHED_MEDIA ).title }
+							{ getDynamicSource( ATTACHED_MEDIA )!.title }
 						</Button>
 					) }
 				</MediaPlaceholder>
@@ -489,7 +537,7 @@ export default function GalleryEdit( props ) {
 						multiple
 						mediaIds={ innerBlockImages
 							.filter( ( block ) => block.attributes.id )
-							.map( ( block ) => block.attributes.id ) }
+							.map( ( block ) => block.attributes.id! ) }
 						addToGallery={ hasImageIds }
 						variant="toolbar"
 					/>

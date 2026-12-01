@@ -1,17 +1,21 @@
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Block } from '@wordpress/blocks';
+import type { GalleryImageBlockAttributes, GalleryMedia } from './types';
 
-const EMPTY_IMAGE_MEDIA = [];
+const EMPTY_IMAGE_MEDIA: GalleryMedia[] = [];
 
 /**
  * Retrieves the extended media info for each gallery image from the store. This is used to
  * determine which image size options are available for the current gallery.
  *
- * @param {Array} innerBlockImages An array of the innerBlock images currently in the gallery.
+ * @param innerBlockImages An array of the innerBlock images currently in the gallery.
  *
- * @return {Array} An array of media info options for each gallery image.
+ * @return An array of media info options for each gallery image.
  */
-export default function useGetMedia( innerBlockImages ) {
+export default function useGetMedia(
+	innerBlockImages: Block< GalleryImageBlockAttributes >[]
+): GalleryMedia[] {
 	return useSelect(
 		( select ) => {
 			// Sorted so the query only changes when the set of images changes,
@@ -21,7 +25,7 @@ export default function useGetMedia( innerBlockImages ) {
 			// matter.
 			const imageIds = innerBlockImages
 				.map( ( imageBlock ) => imageBlock.attributes.id )
-				.filter( ( id ) => id !== undefined )
+				.filter( ( id ): id is number => id !== undefined )
 				.sort( ( a, b ) => a - b );
 
 			if ( imageIds.length === 0 ) {
@@ -29,14 +33,14 @@ export default function useGetMedia( innerBlockImages ) {
 			}
 
 			return (
-				select( coreStore ).getEntityRecords(
+				( select( coreStore ).getEntityRecords(
 					'postType',
 					'attachment',
 					{
 						include: imageIds.join( ',' ),
 						per_page: -1,
 					}
-				) ?? EMPTY_IMAGE_MEDIA
+				) as GalleryMedia[] | null | undefined ) ?? EMPTY_IMAGE_MEDIA
 			);
 		},
 		[ innerBlockImages ]

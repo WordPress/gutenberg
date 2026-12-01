@@ -15,10 +15,16 @@ import {
 	useBlockEditingMode,
 	__experimentalUseBlockPreview as useBlockPreview,
 } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
 import { sharedIcon } from './shared-icon';
 import { isGalleryFlexLayout } from './shared';
 import Gallery from './gallery';
 import { MAX_IMAGES } from './dynamic-source';
+import type {
+	DynamicGalleryState,
+	GalleryComponentProps,
+	GalleryLayout,
+} from './types';
 
 /**
  * Confirmation for leaving dynamic mode, shown from both the block toolbar and
@@ -28,11 +34,17 @@ import { MAX_IMAGES } from './dynamic-source';
  * its source, so it's worth confirming — mirroring the dialog `GallerySourcePanel`
  * shows for the opposite direction.
  *
- * @param {Object}   props
- * @param {Function} props.onConfirm Called when the user confirms detaching.
- * @param {Function} props.onCancel  Called when the user dismisses the dialog.
+ * @param props
+ * @param props.onConfirm Called when the user confirms detaching.
+ * @param props.onCancel  Called when the user dismisses the dialog.
  */
-function DetachGalleryDialog( { onConfirm, onCancel } ) {
+function DetachGalleryDialog( {
+	onConfirm,
+	onCancel,
+}: {
+	onConfirm: () => void;
+	onCancel: () => void;
+} ) {
 	return (
 		<ConfirmDialog
 			isOpen
@@ -59,11 +71,17 @@ function DetachGalleryDialog( { onConfirm, onCancel } ) {
  * dialog this panel owns. Rendered inside the block's `InspectorControls`,
  * alongside the Settings panel, which owns the ordering for both modes.
  *
- * @param {Object}  props
- * @param {Object}  props.dynamic   The `useDynamicGallery` result.
- * @param {boolean} props.hasImages Whether the gallery has manually-added images.
+ * @param props
+ * @param props.dynamic   The `useDynamicGallery` result.
+ * @param props.hasImages Whether the gallery has manually-added images.
  */
-export function GallerySourcePanel( { dynamic, hasImages } ) {
+export function GallerySourcePanel( {
+	dynamic,
+	hasImages,
+}: {
+	dynamic: DynamicGalleryState;
+	hasImages: boolean;
+} ) {
 	const {
 		dynamicContent,
 		canUseDynamicSource,
@@ -213,11 +231,17 @@ export function GallerySourcePanel( { dynamic, hasImages } ) {
  * cropped gallery would keep its baseline `height: auto` and defeat the
  * gallery's cropping CSS.
  *
- * @param {Object}   props
- * @param {Object[]} props.imageBlocks Non-persisted `core/image` blocks to preview.
- * @param {Object}   props.layout      The gallery's layout, for the preview's layout context.
+ * @param props
+ * @param props.imageBlocks Non-persisted `core/image` blocks to preview.
+ * @param props.layout      The gallery's layout, for the preview's layout context.
  */
-function GalleryImagesPreview( { imageBlocks, layout } ) {
+function GalleryImagesPreview( {
+	imageBlocks,
+	layout,
+}: {
+	imageBlocks: Block[];
+	layout?: GalleryLayout;
+} ) {
 	const { children, ref, className } = useBlockPreview( {
 		blocks: imageBlocks,
 		layout,
@@ -246,14 +270,17 @@ function GalleryImagesPreview( { imageBlocks, layout } ) {
  *   keeps syncing to block list settings (which blocks insertion and hides the
  *   List View).
  *
- * @param {Object} props
- * @param {Object} props.dynamic          The `useDynamicGallery` result.
- * @param {Object} props.innerBlocksProps The gallery's `useInnerBlocksProps()` result.
+ * @param props
+ * @param props.dynamic          The `useDynamicGallery` result.
+ * @param props.innerBlocksProps The gallery's `useInnerBlocksProps()` result.
  */
 export function GalleryDynamicView( {
 	dynamic,
 	innerBlocksProps,
 	...galleryProps
+}: GalleryComponentProps & {
+	dynamic: DynamicGalleryState;
+	innerBlocksProps: { children?: React.ReactNode };
 } ) {
 	const { attributes, multiGallerySelection } = galleryProps;
 	const {

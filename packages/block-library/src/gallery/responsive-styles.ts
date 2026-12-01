@@ -1,11 +1,17 @@
 import { MAX_COLUMNS } from './constants';
+import type { GalleryStyle, GalleryViewportStyle } from './types';
 
-function isObject( value ) {
+function isObject( value: unknown ): value is Record< string, unknown > {
 	return !! value && typeof value === 'object' && ! Array.isArray( value );
 }
 
-export function isValidGalleryColumns( value ) {
-	return Number.isInteger( value ) && value >= 1 && value <= MAX_COLUMNS;
+export function isValidGalleryColumns( value: unknown ): value is number {
+	return (
+		typeof value === 'number' &&
+		Number.isInteger( value ) &&
+		value >= 1 &&
+		value <= MAX_COLUMNS
+	);
 }
 
 /*
@@ -21,10 +27,10 @@ const ASPECT_RATIO_PATTERN = /^(auto|\d+(\.\d+)?(\s*\/\s*\d+(\.\d+)?)?)$/;
 /**
  * Returns whether a value can be used as a Gallery aspect ratio.
  *
- * @param {*} value Value to check.
- * @return {boolean} Whether the value is a valid aspect ratio.
+ * @param value Value to check.
+ * @return Whether the value is a valid aspect ratio.
  */
-export function isValidGalleryAspectRatio( value ) {
+export function isValidGalleryAspectRatio( value: unknown ): value is string {
 	return (
 		typeof value === 'string' && ASPECT_RATIO_PATTERN.test( value.trim() )
 	);
@@ -33,19 +39,24 @@ export function isValidGalleryAspectRatio( value ) {
 /**
  * Returns Gallery styles for a viewport.
  *
- * @param {Object} style    Gallery block style attribute.
- * @param {string} viewport Viewport state.
- * @return {Object} Gallery viewport styles, or an empty object when unavailable.
+ * @param style    Gallery block style attribute.
+ * @param viewport Viewport state.
+ * @return Gallery viewport styles, or an empty object when unavailable.
  */
-export function getViewportGalleryStyle( style, viewport ) {
+export function getViewportGalleryStyle(
+	style: GalleryStyle | undefined,
+	viewport: string
+): GalleryViewportStyle {
 	if ( ! isObject( style ) || ! isObject( style[ viewport ] ) ) {
 		return {};
 	}
 
-	return style[ viewport ];
+	return style[ viewport ] as GalleryViewportStyle;
 }
 
-function cleanObject( value ) {
+function cleanObject(
+	value: Record< string, unknown >
+): Record< string, unknown > | undefined {
 	if ( ! isObject( value ) ) {
 		return value;
 	}
@@ -59,19 +70,24 @@ function cleanObject( value ) {
 /**
  * Updates Gallery layout settings for a viewport without changing base values.
  *
- * @param {Object} options              Options.
- * @param {Object} options.style        Gallery block style attribute.
- * @param {string} options.viewport     Selected viewport state.
- * @param {Object} options.baseSettings Gallery base layout settings.
- * @param {Object} options.settings     Gallery layout settings to update.
- * @return {Object|undefined} Updated Gallery style attribute.
+ * @param options              Options.
+ * @param options.style        Gallery block style attribute.
+ * @param options.viewport     Selected viewport state.
+ * @param options.baseSettings Gallery base layout settings.
+ * @param options.settings     Gallery layout settings to update.
+ * @return Updated Gallery style attribute.
  */
 export function getUpdatedGalleryStyle( {
 	style,
 	viewport,
 	baseSettings,
 	settings,
-} ) {
+}: {
+	style?: GalleryStyle;
+	viewport: string;
+	baseSettings: Record< string, unknown >;
+	settings: Record< string, unknown >;
+} ): GalleryStyle | undefined {
 	const currentStyle = isObject( style ) ? style : {};
 	const nextViewportStyle = {
 		...getViewportGalleryStyle( currentStyle, viewport ),
@@ -103,21 +119,21 @@ export function getUpdatedGalleryStyle( {
 	return cleanObject( nextStyle );
 }
 
-function getGallerySelector( selector ) {
+function getGallerySelector( selector: string ): string {
 	return `${ selector }.wp-block-gallery.has-nested-images`;
 }
 
-function getFlexGallerySelector( selector ) {
+function getFlexGallerySelector( selector: string ): string {
 	return `${ getGallerySelector( selector ) }:where(.is-layout-flex)`;
 }
 
-function getImageSelector( selector ) {
+function getImageSelector( selector: string ): string {
 	return `${ getFlexGallerySelector(
 		selector
 	) } figure.wp-block-image:not(#individual-image)`;
 }
 
-function getColumnsCSS( selector, columns ) {
+function getColumnsCSS( selector: string, columns: number ): string {
 	// Match the fallback used by the Gallery's existing column-width CSS and
 	// server-rendered responsive styles when the gap custom property is unavailable.
 	const width =
@@ -130,7 +146,7 @@ function getColumnsCSS( selector, columns ) {
 	return `${ getImageSelector( selector ) }{width:${ width } !important;}`;
 }
 
-function getImageCropCSS( selector, imageCrop ) {
+function getImageCropCSS( selector: string, imageCrop: boolean ): string {
 	const imageSelector = getImageSelector( selector );
 	const wrapperSelector = `${ imageSelector } > div:not(.components-drop-zone)`;
 	const linkSelector = `${ imageSelector } > a`;
@@ -143,7 +159,7 @@ function getImageCropCSS( selector, imageCrop ) {
 	return `${ imageSelector }{align-self:auto !important;margin-top:0 !important;margin-bottom:auto !important;}${ wrapperSelector }{display:block !important;}${ linkSelector }{display:inline-block !important;}${ mediaSelector }{width:auto !important;flex:0 1 auto !important;height:auto !important;object-fit:fill !important;}`;
 }
 
-function getAspectRatioCSS( selector, aspectRatio ) {
+function getAspectRatioCSS( selector: string, aspectRatio: string ): string {
 	const imageSelector = `${ getGallerySelector(
 		selector
 	) } figure.wp-block-image:not(#individual-image) img`;
@@ -170,12 +186,16 @@ function getAspectRatioCSS( selector, aspectRatio ) {
 /**
  * Generates Gallery-specific responsive CSS.
  *
- * @param {string} selector     Gallery block selector.
- * @param {Object} style        Gallery block style attribute.
- * @param {Object} mediaQueries Map of viewport keys to media queries.
- * @return {string} Responsive Gallery CSS.
+ * @param selector     Gallery block selector.
+ * @param style        Gallery block style attribute.
+ * @param mediaQueries Map of viewport keys to media queries.
+ * @return Responsive Gallery CSS.
  */
-export function getGalleryResponsiveCSS( selector, style, mediaQueries ) {
+export function getGalleryResponsiveCSS(
+	selector: string,
+	style: GalleryStyle | undefined,
+	mediaQueries: Record< string, unknown >
+): string {
 	if ( ! isObject( mediaQueries ) ) {
 		return '';
 	}

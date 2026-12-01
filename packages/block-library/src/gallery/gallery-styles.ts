@@ -9,6 +9,7 @@ import { useSelect } from '@wordpress/data';
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
 import { unlock } from '../lock-unlock';
 import { getGalleryResponsiveCSS } from './responsive-styles';
+import type { GalleryStyle, GalleryViewportStyle } from './types';
 
 const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
 const { globalStylesDataKey } = unlock( blockEditorPrivateApis );
@@ -18,7 +19,10 @@ const GALLERY_BLOCK_NAME = 'core/gallery';
 // gap on the gallery.
 const FALLBACK_VALUE = `var( --wp--style--gallery-gap-default, var( --gallery-block--gutter-size, var( --wp--style--block-gap, 0.5em ) ) )`;
 
-function getGalleryGapCustomPropertyStyle( selector, blockGap ) {
+function getGalleryGapCustomPropertyStyle(
+	selector: string,
+	blockGap: string | { top?: string; left?: string }
+) {
 	let column = FALLBACK_VALUE;
 	if ( blockGap ) {
 		column =
@@ -33,12 +37,12 @@ function getGalleryGapCustomPropertyStyle( selector, blockGap ) {
 	}`;
 }
 
-function getBlockGapValue( style ) {
+function getBlockGapValue( style?: GalleryStyle | GalleryViewportStyle ) {
 	if ( ! Object.hasOwn( style?.spacing || {}, 'blockGap' ) ) {
 		return undefined;
 	}
 
-	return style.spacing.blockGap;
+	return style!.spacing!.blockGap;
 }
 
 /**
@@ -46,17 +50,34 @@ function getBlockGapValue( style ) {
  * layout's column widths are calculated from, and the Gallery's responsive
  * viewport CSS.
  *
- * @param {Object}  props
- * @param {Object}  props.style        Gallery block style attribute.
- * @param {string}  props.clientId     Gallery block client ID.
- * @param {boolean} props.isFlexLayout Whether the Gallery uses the Flex layout.
+ * @param props
+ * @param props.style        Gallery block style attribute.
+ * @param props.clientId     Gallery block client ID.
+ * @param props.isFlexLayout Whether the Gallery uses the Flex layout.
  */
-export default function GalleryStyles( { style, clientId, isFlexLayout } ) {
+export default function GalleryStyles( {
+	style,
+	clientId,
+	isFlexLayout,
+}: {
+	style?: GalleryStyle;
+	clientId: string;
+	isFlexLayout: boolean;
+} ) {
 	const selector = `.wp-block-gallery-${ clientId }`;
 	const [ viewportSettings ] = useSettings( 'viewport' );
 	const globalStyles = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getSettings()?.[ globalStylesDataKey ],
+			(
+				select( blockEditorStore ).getSettings() as Record<
+					string | symbol,
+					unknown
+				>
+			 )?.[ globalStylesDataKey ] as
+				| {
+						blocks?: Record< string, GalleryStyle >;
+				  }
+				| undefined,
 		[]
 	);
 	const responsiveMediaQueries =
@@ -80,13 +101,16 @@ export default function GalleryStyles( { style, clientId, isFlexLayout } ) {
 		Object.entries( responsiveMediaQueries ).forEach(
 			( [ viewport, mediaQuery ] ) => {
 				const styleViewportBlockGap = getBlockGapValue(
-					style?.[ viewport ]
+					style?.[ viewport ] as GalleryViewportStyle | undefined
 				);
 				// Viewport-specific block values win. Gallery global viewport values
 				// only apply when the block has no base gap, so they do not override an instance value.
 				const globalViewportBlockGap =
 					styleBlockGap === undefined
-						? globalGalleryStyles?.[ viewport ]?.spacing?.blockGap
+						? (
+								globalGalleryStyles?.[ viewport ] as
+									GalleryViewportStyle | undefined
+							 )?.spacing?.blockGap
 						: undefined;
 				const viewportBlockGap =
 					styleViewportBlockGap === undefined

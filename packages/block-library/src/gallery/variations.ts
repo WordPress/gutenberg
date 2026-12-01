@@ -1,9 +1,10 @@
 import { __ } from '@wordpress/i18n';
 import { gallery, grid } from '@wordpress/icons';
+import type { BlockVariation } from '@wordpress/blocks';
 import { ATTACHED_MEDIA } from './dynamic-source';
 import { isGalleryFlexLayout } from './shared';
 
-const variations = [
+const variations: BlockVariation[] = [
 	{
 		name: 'dynamic-gallery',
 		title: __( 'Dynamic Gallery' ),
@@ -52,7 +53,8 @@ const variations = [
 			},
 		},
 		isActive: ( blockAttributes ) =>
-			blockAttributes.layout?.type === 'grid',
+			( blockAttributes.layout as { type?: string } | undefined )
+				?.type === 'grid',
 		scope: [ 'transform' ],
 	},
 ];

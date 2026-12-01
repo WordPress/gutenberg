@@ -7,6 +7,7 @@ import {
 	switchToBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import {
 	metadata as galleryMetadata,
 	settings as gallerySettings,
@@ -19,8 +20,14 @@ import { ATTACHED_MEDIA } from '../dynamic-source';
 
 describe( 'transforms', () => {
 	beforeAll( () => {
-		registerBlockType( galleryMetadata, gallerySettings );
-		registerBlockType( groupMetadata, groupSettings );
+		registerBlockType(
+			galleryMetadata as unknown as BlockConfiguration,
+			gallerySettings as unknown as Partial< BlockConfiguration >
+		);
+		registerBlockType(
+			groupMetadata as unknown as BlockConfiguration,
+			groupSettings as unknown as Partial< BlockConfiguration >
+		);
 		registerBlockType( 'core/image', {
 			apiVersion: 3,
 			attributes: {
@@ -40,7 +47,7 @@ describe( 'transforms', () => {
 					type: 'string',
 				},
 			},
-			save: () => {},
+			save: () => null,
 			category: 'media',
 			title: 'Image',
 		} );
@@ -82,24 +89,24 @@ describe( 'transforms', () => {
 			'group-grid'
 		);
 
-		expect( transformedBlocks[ 0 ] ).toMatchObject( {
+		expect( transformedBlocks![ 0 ] ).toMatchObject( {
 			name: 'core/group',
 			attributes: {
 				align: 'wide',
 				layout: { type: 'grid', columnCount: 2 },
 			},
 		} );
-		expect( transformedBlocks[ 0 ].attributes ).not.toHaveProperty(
+		expect( transformedBlocks![ 0 ].attributes ).not.toHaveProperty(
 			'caption'
 		);
-		expect( transformedBlocks[ 0 ].attributes ).not.toHaveProperty(
+		expect( transformedBlocks![ 0 ].attributes ).not.toHaveProperty(
 			'columns'
 		);
-		expect( transformedBlocks[ 0 ].attributes ).not.toHaveProperty(
+		expect( transformedBlocks![ 0 ].attributes ).not.toHaveProperty(
 			'imageCrop'
 		);
-		expect( transformedBlocks[ 0 ].innerBlocks ).toHaveLength( 2 );
-		expect( transformedBlocks[ 0 ].innerBlocks[ 0 ] ).toMatchObject( {
+		expect( transformedBlocks![ 0 ].innerBlocks ).toHaveLength( 2 );
+		expect( transformedBlocks![ 0 ].innerBlocks[ 0 ] ).toMatchObject( {
 			name: 'core/image',
 			attributes: {
 				url: 'https://example.com/one.jpg',
@@ -108,7 +115,7 @@ describe( 'transforms', () => {
 				sizeSlug: 'large',
 			},
 		} );
-		expect( transformedBlocks[ 0 ].innerBlocks[ 1 ] ).toMatchObject( {
+		expect( transformedBlocks![ 0 ].innerBlocks[ 1 ] ).toMatchObject( {
 			name: 'core/image',
 			attributes: {
 				url: 'https://example.com/two.jpg',
@@ -117,10 +124,10 @@ describe( 'transforms', () => {
 				sizeSlug: 'large',
 			},
 		} );
-		expect( transformedBlocks[ 0 ].innerBlocks[ 0 ].clientId ).not.toBe(
+		expect( transformedBlocks![ 0 ].innerBlocks[ 0 ].clientId ).not.toBe(
 			firstImage.clientId
 		);
-		expect( transformedBlocks[ 0 ].innerBlocks[ 1 ].clientId ).not.toBe(
+		expect( transformedBlocks![ 0 ].innerBlocks[ 1 ].clientId ).not.toBe(
 			secondImage.clientId
 		);
 	} );
@@ -141,7 +148,7 @@ describe( 'transforms', () => {
 			'group-grid'
 		);
 
-		expect( transformedBlocks[ 0 ] ).toMatchObject( {
+		expect( transformedBlocks![ 0 ] ).toMatchObject( {
 			name: 'core/group',
 			attributes: {
 				layout: { type: 'grid', columnCount: 2 },
@@ -157,7 +164,7 @@ describe( 'transforms', () => {
 			'group-grid'
 		);
 
-		expect( transformedBlocks[ 0 ] ).toMatchObject( {
+		expect( transformedBlocks![ 0 ] ).toMatchObject( {
 			name: 'core/group',
 			attributes: { layout: { type: 'grid' } },
 		} );
