@@ -108,6 +108,7 @@ describe( 'manual grid drops', () => {
 			withinGrid: true,
 			column: 1,
 			row: 2,
+			siblingIndex: 1,
 			expectedCells: [
 				[ 1, 2 ],
 				[ 3, 2 ],
@@ -118,12 +119,26 @@ describe( 'manual grid drops', () => {
 			withinGrid: false,
 			column: 3,
 			row: 1,
+			siblingIndex: 1,
 			expectedCells: [
 				[ 3, 1 ],
 				[ 1, 2 ],
 			],
 		},
-	] )( '$name', ( { withinGrid, column, row, expectedCells } ) => {
+		{
+			name: 'keeps both blocks selected when they land next to each other in reading order',
+			withinGrid: true,
+			column: 1,
+			row: 3,
+			siblingIndex: 0,
+			expectedCells: [
+				[ 1, 3 ],
+				[ 3, 3 ],
+			],
+		},
+	] )( '$name', ( scenario ) => {
+		const { withinGrid, column, row, siblingIndex, expectedCells } =
+			scenario;
 		const registry = createRegistry();
 		registry.register( blocksStore );
 		registry.register( blockEditorStore );
@@ -136,6 +151,9 @@ describe( 'manual grid drops', () => {
 			: [ {}, { columnSpan: 2 } ];
 		const dragged = layouts.map( ( layout ) =>
 			createBlock( 'test/manual-grid-item', { style: { layout } } )
+		);
+		const [ firstDraggedId, secondDraggedId ] = dragged.map(
+			( { clientId } ) => clientId
 		);
 		const sibling = createBlock( 'test/manual-grid-item', {
 			style: {
@@ -157,8 +175,12 @@ describe( 'manual grid drops', () => {
 			withinGrid ? [ ...dragged, sibling ] : [ sibling ]
 		);
 		const initialBlocks = withinGrid ? [ grid ] : [ ...dragged, grid ];
-		const { getBlocks, getBlockAttributes, getBlockOrder } =
-			registry.select( blockEditorStore );
+		const {
+			getBlocks,
+			getBlockAttributes,
+			getBlockOrder,
+			getSelectedBlockClientIds,
+		} = registry.select( blockEditorStore );
 		const { result } = renderHook(
 			() => {
 				const history = useStateWithHistory< Block[] >( initialBlocks );
@@ -182,10 +204,15 @@ describe( 'manual grid drops', () => {
 		);
 
 		act( () => {
-			registry
-				.dispatch( blockEditorStore )
-				.updateBlockListSettings( grid.clientId, {} );
+			const { multiSelect, updateBlockListSettings } =
+				registry.dispatch( blockEditorStore );
+			updateBlockListSettings( grid.clientId, {} );
+			multiSelect( secondDraggedId, firstDraggedId );
 		} );
+		expect( getSelectedBlockClientIds() ).toEqual( [
+			firstDraggedId,
+			secondDraggedId,
+		] );
 		const beforeDrop = getBlocks();
 		const rects = getManualGridDropRects(
 			layouts.map( ( layout ) => ( {
@@ -209,11 +236,14 @@ describe( 'manual grid drops', () => {
 			);
 		} );
 
-		expect( getBlockOrder( grid.clientId ) ).toEqual( [
-			dragged[ 0 ].clientId,
-			sibling.clientId,
-			dragged[ 1 ].clientId,
-		] );
+		const expectedOrder = [ firstDraggedId, secondDraggedId ];
+		expectedOrder.splice( siblingIndex, 0, sibling.clientId );
+		expect( getBlockOrder( grid.clientId ) ).toEqual( expectedOrder );
+		expect( getSelectedBlockClientIds() ).toEqual(
+			siblingIndex === 1
+				? [ firstDraggedId ]
+				: [ firstDraggedId, secondDraggedId ]
+		);
 		dragged.forEach( ( { clientId }, index ) => {
 			const [ columnStart, rowStart ] = expectedCells[ index ];
 			expect( getBlockAttributes( clientId )?.style ).toEqual( {

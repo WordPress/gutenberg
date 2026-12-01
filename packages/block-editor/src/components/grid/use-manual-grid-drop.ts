@@ -24,12 +24,17 @@ type ManualGridDropItem = GridDropBlock & GridDropPlacement;
  */
 export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 	const registry = useRegistry();
-	const { getBlockAttributes, getBlockOrder, getBlockRootClientId } =
-		useSelect( blockEditorStore );
+	const {
+		getBlockAttributes,
+		getBlockOrder,
+		getBlockRootClientId,
+		getSelectedBlockClientIds,
+	} = useSelect( blockEditorStore );
 	const {
 		updateBlockAttributes,
 		moveBlocksToPosition,
 		moveBlockToPosition,
+		selectBlock,
 		__unstableMarkLastChangeAsPersistent,
 	} = useDispatch( blockEditorStore );
 	const getNumberOfBlocksBeforeCell = useGetNumberOfBlocksBeforeCell(
@@ -49,6 +54,10 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 		clientIds: string[]
 	) {
 		const draggedIds = new Set( clientIds );
+		const selectedIds = getSelectedBlockClientIds();
+		const isMovingWholeSelection =
+			selectedIds.length === draggedIds.size &&
+			selectedIds.every( ( clientId ) => draggedIds.has( clientId ) );
 		const siblings = getBlockOrder( gridClientId ).filter(
 			( clientId ) => ! draggedIds.has( clientId )
 		);
@@ -101,6 +110,17 @@ export function useManualGridDrop( gridClientId: string, numColumns: number ) {
 				);
 			}
 			nextClientId = clientId;
+		}
+
+		// Keep focus on the first moved block if the selection range now
+		// includes a sibling. An exact selection would need non-contiguous IDs.
+		if (
+			isMovingWholeSelection &&
+			getSelectedBlockClientIds().some(
+				( clientId ) => ! draggedIds.has( clientId )
+			)
+		) {
+			selectBlock( orderedItems[ 0 ].clientId );
 		}
 	}
 
