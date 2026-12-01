@@ -101,7 +101,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 		--dataviews-view-table-row-stroke: var(--wpds-color-stroke-surface-neutral-weak);
 		// The row's background, for the fades: they cover the columns with
 		// it beyond their own box, where they cannot inherit it.
-		--dataviews-view-table-row-background: var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong));
+		--dataviews-view-table-row-background: var(--dataviews-surface-background, var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong)));
 		// Keeps the space of the line between rows. The cells draw the line
 		// itself, so the fades can hide it, see below.
 		border-top: 1px solid transparent;
@@ -486,7 +486,7 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 			position: absolute;
 			inset: 0;
 			height: var(--wp-dataviews-table-header-height);
-			background: var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong));
+			background: var(--dataviews-surface-background, var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong)));
 		}
 
 		> .dataviews-bulk-actions {

@@ -22,7 +22,8 @@
 	flex-direction: column;
 	font-size: var(--wpds-typography-font-size-md);
 	line-height: var(--wpds-typography-line-height-sm);
-	background-color: var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong));
+	--dataviews-surface-background: var(--wp-dataviews-color-background, var(--dataviews-inherited-background, var(--wpds-color-background-surface-neutral-strong)));
+	background-color: var(--dataviews-surface-background);
 }
 
 .dataviews__view-actions,
