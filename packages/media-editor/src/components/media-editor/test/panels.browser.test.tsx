@@ -7,13 +7,16 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { registerPlugin, unregisterPlugin } from '@wordpress/plugins';
 import '@wordpress/components/src/style.scss';
+// The package stylesheet loads the image editor's built CSS, which only
+// exists after a build, so load the same styles from source.
+import '@wordpress/image-editor/src/style.scss';
 import MediaEditor, { type MediaEditorFrameProps } from '../index';
 import MediaEditorPanel, {
 	MEDIA_EDITOR_PLUGIN_SCOPE,
 } from '../../media-editor-panel';
 import { useMediaEditor } from '../../../state';
 import type { Media } from '../../media-editor-provider';
-import '../../../style.scss';
+import '../style.scss';
 
 const report: Media = {
 	id: 21,
