@@ -197,6 +197,7 @@ export function PostPublishButton( {
 	if ( isPublishWithheld ) {
 		return (
 			<Dropdown
+				contentClassName="editor-post-publish-button__withheld-hint"
 				popoverProps={ { placement: 'bottom-end' } }
 				renderToggle={ ( {
 					isOpen: isHintOpen,
