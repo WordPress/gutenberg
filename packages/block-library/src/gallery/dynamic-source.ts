@@ -49,7 +49,7 @@ const DYNAMIC_SOURCES: Record< string, DynamicSourceDescriptor > = {
 export function getDynamicSource(
 	source?: string | null
 ): DynamicSourceDescriptor | undefined {
-	return source ? DYNAMIC_SOURCES[ source ] : undefined;
+	return DYNAMIC_SOURCES[ source! ];
 }
 
 /**
