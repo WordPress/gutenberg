@@ -878,8 +878,8 @@ describe( 'DataViews component', () => {
 			await user.keyboard( '{/Control}' );
 		} );
 
-		it( 'lets ctrl/cmd click open a link inside a row instead of selecting it', async () => {
-			const onClickLink = vi.fn();
+		it( 'lets ctrl/cmd key and click open a link inside an item instead of selecting it', async () => {
+			let isLinkClickPrevented;
 			render(
 				<DataViewWrapper
 					view={ {
@@ -895,7 +895,9 @@ describe( 'DataViews component', () => {
 								<a
 									href={ `https://example.com/${ item.id }` }
 									onClick={ ( event ) => {
-										onClickLink( event.defaultPrevented );
+										isLinkClickPrevented =
+											event.defaultPrevented;
+										// Stops jsdom from navigating.
 										event.preventDefault();
 									} }
 								>
@@ -915,7 +917,7 @@ describe( 'DataViews component', () => {
 			);
 			await user.keyboard( '{/Control}' );
 
-			expect( onClickLink ).toHaveBeenCalledWith( false );
+			expect( isLinkClickPrevented ).toBe( false );
 			expect(
 				screen.getByRole( 'checkbox', {
 					name: `Select ${ data[ 0 ].title }`,

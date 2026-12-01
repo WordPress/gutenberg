@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { useMemo, useState } from '@wordpress/element';
+import { isAppleOS } from '@wordpress/keycodes';
 import DataViewsPicker from '../index';
 import {
 	LAYOUT_PICKER_ACTIVITY,
@@ -692,6 +693,50 @@ describe( 'DataViews Picker', () => {
 			expect( onChangeSelection ).toHaveBeenLastCalledWith( [
 				data[ 2 ].id.toString(),
 			] );
+		} );
+
+		it( 'lets ctrl/cmd key and click open a link inside an item instead of selecting it', async () => {
+			let isLinkClickPrevented;
+			await render(
+				<Picker
+					actions={ multiSelectActions }
+					layout={ layout }
+					fields={ [
+						{
+							id: 'title',
+							label: 'Title',
+							render: ( { item } ) => (
+								<a
+									href={ `https://example.com/${ item.id }` }
+									onClick={ ( event ) => {
+										isLinkClickPrevented =
+											event.defaultPrevented;
+										// Stops the browser from opening the link.
+										event.preventDefault();
+									} }
+								>
+									{ item.title }
+								</a>
+							),
+						},
+					] }
+				/>
+			);
+
+			const user = userEvent.setup();
+			const modifier = isAppleOS() ? 'Meta' : 'Control';
+
+			await user.keyboard( `{${ modifier }>}` );
+			await user.click(
+				screen.getByRole( 'link', { name: data[ 0 ].title } )
+			);
+			await user.keyboard( `{/${ modifier }}` );
+
+			expect( isLinkClickPrevented ).toBe( false );
+			expect( screen.getAllByRole( 'option' )[ 0 ] ).toHaveAttribute(
+				'aria-selected',
+				'false'
+			);
 		} );
 
 		it( 'extends the range in rendered order when grouping reorders the data', async () => {
