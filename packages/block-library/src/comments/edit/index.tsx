@@ -1,8 +1,12 @@
 import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import CommentsInspectorControls from './comments-inspector-controls';
 import CommentsLegacy from './comments-legacy';
+import type { CommentsAttributes, CommentsEditProps } from '../types';
 
-export default function CommentsEdit( props ) {
+export default function CommentsEdit(
+	props: BlockEditProps< CommentsAttributes >
+) {
 	const { attributes, setAttributes, clientId } = props;
 	const { tagName: TagName, legacy } = attributes;
 
@@ -10,7 +14,7 @@ export default function CommentsEdit( props ) {
 	const innerBlocksProps = useInnerBlocksProps( blockProps );
 
 	if ( legacy ) {
-		return <CommentsLegacy { ...props } />;
+		return <CommentsLegacy { ...( props as CommentsEditProps ) } />;
 	}
 
 	return (

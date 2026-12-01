@@ -1,4 +1,7 @@
-const TEMPLATE = [
+import type { BlockConfiguration } from '@wordpress/blocks';
+import type { CommentsAttributes } from '../types';
+
+const TEMPLATE: BlockConfiguration< CommentsAttributes >[ 'template' ] = [
 	[ 'core/comments-title' ],
 	[
 		'core/comment-template',
