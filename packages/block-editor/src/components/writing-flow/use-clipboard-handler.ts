@@ -3,7 +3,9 @@ import {
 	findTransform,
 	getBlockTransforms,
 	hasBlockSupport,
+	isUnmodifiedBlock,
 	switchToBlockType,
+	privateApis as blocksPrivateApis,
 } from '@wordpress/blocks';
 import type { Block, BlockFilesTransform } from '@wordpress/blocks';
 import {
@@ -19,7 +21,10 @@ import { setClipboardBlocks, setContentEditableWrapper } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlockClientId } from '../../utils/dom';
 import { getTextDropPoint } from '../rich-text/event-listeners/drag-and-drop';
+import { unlock } from '../../lock-unlock';
 import type { WritingFlowClipboardEvent } from './types';
+
+const { pasteIntoTextKey } = unlock( blocksPrivateApis );
 
 /**
  * Whether the DOM selection entirely spans the content of the given block,
@@ -49,6 +54,7 @@ function isBlockEntirelySelected( ownerDocument: Document, clientId: string ) {
 export default function useClipboardHandler() {
 	const registry = useRegistry();
 	const {
+		getBlock,
 		getBlocksByClientId,
 		getSelectedBlockClientIds,
 		hasMultiSelection,
@@ -254,6 +260,12 @@ export default function useClipboardHandler() {
 					clipboardData,
 				} )!;
 				const isFullySelected = __unstableIsFullySelected();
+				const isBlockTextSelected =
+					! hasMultiSelection() &&
+					isBlockEntirelySelected(
+						( event.target as Element ).ownerDocument,
+						selectedBlockClientIds[ 0 ]
+					);
 				let blocks: Block[] | string = [];
 
 				if ( files.length ) {
@@ -291,6 +303,13 @@ export default function useClipboardHandler() {
 						HTML: html,
 						plainText,
 						mode: isFullySelected ? 'BLOCKS' : 'AUTO',
+						[ pasteIntoTextKey ]:
+							! isFullySelected &&
+							! isBlockTextSelected &&
+							! isUnmodifiedBlock(
+								getBlock( selectedBlockClientIds[ 0 ] )!,
+								'content'
+							),
 					} );
 				}
 
@@ -327,13 +346,7 @@ export default function useClipboardHandler() {
 
 				// Pasting over an entirely selected block replaces it, the
 				// equivalent of pasting into an empty block.
-				if (
-					! hasMultiSelection() &&
-					isBlockEntirelySelected(
-						( event.target as Element ).ownerDocument,
-						selectedBlockClientIds[ 0 ]
-					)
-				) {
+				if ( isBlockTextSelected ) {
 					replaceBlocks(
 						selectedBlockClientIds,
 						blocks,

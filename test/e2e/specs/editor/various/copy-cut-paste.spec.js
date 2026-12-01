@@ -1118,6 +1118,43 @@ Paragra</code></pre>
 		] );
 	} );
 
+	// See https://github.com/WordPress/gutenberg/issues/60564
+	test( 'should paste a shortcode inline in a paragraph', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await page.keyboard.type( 'Before  after' );
+		await pageUtils.pressKeys( 'ArrowLeft', { times: 6 } );
+		pageUtils.setClipboardData( { plainText: '[acf field="text"]' } );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'Before [acf field="text"] after' },
+			},
+		] );
+	} );
+
+	test( 'should replace a paragraph with a shortcode block when its entire text is selected', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await page.keyboard.type( 'Text' );
+		await pageUtils.pressKeys( 'primary+a' );
+		pageUtils.setClipboardData( { plainText: '[acf field="text"]' } );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/shortcode',
+				attributes: { text: '[acf field="text"]' },
+			},
+		] );
+	} );
+
 	test( 'should replace the default block on paste when the content is unmodified', async ( {
 		editor,
 		pageUtils,

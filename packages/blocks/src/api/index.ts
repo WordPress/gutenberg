@@ -2,6 +2,7 @@ import { lock } from '../lock-unlock';
 import { isContentBlock } from './utils';
 import { parseRawBlock as _parseRawBlock } from './parser';
 import { applyBuiltInValidationFixes } from './parser/apply-built-in-validation-fixes';
+import { pasteIntoTextKey } from './raw-handling/paste-handler';
 // The blocktype is the most important concept within the block API. It defines
 // all aspects of the block configuration and its interfaces, including `edit`
 // and `save`. The transforms specification allows converting one blocktype to
@@ -185,6 +186,7 @@ export const privateApis = {};
 lock( privateApis, {
 	isContentBlock,
 	editableRootKey,
+	pasteIntoTextKey,
 	parseRawBlock: _parseRawBlock,
 	applyBuiltInValidationFixes,
 } );

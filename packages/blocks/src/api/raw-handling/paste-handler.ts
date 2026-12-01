@@ -33,6 +33,9 @@ import { createBlock } from '../factory';
 import headingTransformer from './heading-transformer';
 import type { Block, RawHandlerOptions } from '../../types';
 
+// A Symbol so that only core can pass it.
+export const pasteIntoTextKey = Symbol( 'pasteIntoText' );
+
 const log = ( ...args: unknown[] ): void => window?.console?.log?.( ...args );
 
 /**
@@ -91,6 +94,7 @@ export function pasteHandler( {
 	plainText = '',
 	mode = 'AUTO',
 	tagName,
+	...privateOptions
 }: RawHandlerOptions ): Block[] | string {
 	// Allows us to ask for this information when we get a report.
 	log( 'Received HTML (pasteHandler):\n\n', HTML );
@@ -154,9 +158,16 @@ export function pasteHandler( {
 		}
 	}
 
+	// A single line pasted into existing text continues that line, so its
+	// shortcodes are never on their own line.
+	const isLineContinuation =
+		( privateOptions as { [ pasteIntoTextKey ]?: boolean } )[
+			pasteIntoTextKey
+		] && /^\n*[^\n]+\n*$/.test( plainText );
+
 	// An array of HTML strings and block objects. The blocks replace matched
 	// shortcodes.
-	const pieces = shortcodeConverter( HTML );
+	const pieces = isLineContinuation ? [ HTML ] : shortcodeConverter( HTML );
 
 	// The call to shortcodeConverter will always return more than one element
 	// if shortcodes are matched. The reason is when shortcodes are matched
