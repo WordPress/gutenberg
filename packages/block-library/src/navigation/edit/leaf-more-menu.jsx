@@ -152,7 +152,7 @@ export default function LeafMoreMenu( {
 					getBlockRootClientId,
 					getBlockName,
 					canInsertBlockType,
-					getDirectInsertBlock,
+					getBlockListSettings,
 					getBlockIndex,
 					getBlockCount,
 				} = select( blockEditorStore );
@@ -160,13 +160,13 @@ export default function LeafMoreMenu( {
 
 				const _rootClientId = getBlockRootClientId( clientId );
 				const _blockName = getBlockName( clientId );
+				const defaultBlock = _rootClientId
+					? getBlockListSettings( _rootClientId )?.defaultBlock
+					: undefined;
 				const canInsertDefaultBlock = canInsertBlockType(
-					getDefaultBlockName(),
+					defaultBlock?.name ?? getDefaultBlockName(),
 					_rootClientId
 				);
-				const directInsertBlock = _rootClientId
-					? getDirectInsertBlock( _rootClientId )
-					: null;
 
 				return {
 					rootClientId: _rootClientId,
@@ -174,10 +174,7 @@ export default function LeafMoreMenu( {
 						!! _blockName &&
 						hasBlockSupport( _blockName, 'multiple', true ) &&
 						canInsertBlockType( _blockName, _rootClientId ),
-					canInsertBlock:
-						( canInsertDefaultBlock || !! directInsertBlock ) &&
-						!! _blockName &&
-						canInsertBlockType( _blockName, _rootClientId ),
+					canInsertBlock: canInsertDefaultBlock,
 					isFirst: getBlockIndex( clientId ) === 0,
 					isLast:
 						getBlockIndex( clientId ) ===
