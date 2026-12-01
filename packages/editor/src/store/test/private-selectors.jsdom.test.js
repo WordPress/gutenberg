@@ -4,6 +4,7 @@ import { store as preferencesStore } from '@wordpress/preferences';
 import {
 	getDefaultRenderingMode,
 	getPostBlocksByName,
+	getTemplateItem,
 	isCollaborationEnabledForCurrentPost,
 } from '../private-selectors';
 import { lock } from '../../lock-unlock';
@@ -246,4 +247,61 @@ describe( 'getDefaultRenderingMode', () => {
 			);
 		} );
 	} );
+} );
+
+describe( 'getTemplateItem', () => {
+	function setupRegistry( records ) {
+		const getEntityRecords = vi.fn( () => records );
+		getTemplateItem.registry = {
+			select: () => ( {
+				getEntitiesConfig: () =>
+					[ 'post', 'page', 'book', 'book-review' ].map(
+						( name ) => ( { name } )
+					),
+				getEntityRecords,
+			} ),
+		};
+		return getEntityRecords;
+	}
+
+	it.each( [
+		[ 'page', 'page' ],
+		[ 'single', 'post' ],
+		[ 'single-book', 'book' ],
+	] )( 'reads the post type from %s', ( slug, postType ) => {
+		const getEntityRecords = setupRegistry();
+		expect( getTemplateItem( {}, slug ) ).toEqual( { postType } );
+		expect( getEntityRecords ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [
+		[ 'page-about', 'page', 'about' ],
+		[ 'single-post-hello-world', 'post', 'hello-world' ],
+		[ 'single-book-review-dune', 'book-review', 'dune' ],
+	] )( 'finds the item %s is made for', ( slug, postType, itemSlug ) => {
+		const getEntityRecords = setupRegistry( [ { id: 7 } ] );
+		expect( getTemplateItem( {}, slug ) ).toEqual( {
+			postType,
+			postId: 7,
+		} );
+		expect( getEntityRecords ).toHaveBeenCalledWith( 'postType', postType, {
+			slug: itemSlug,
+			per_page: 1,
+		} );
+	} );
+
+	it( 'returns only the post type until the item is found', () => {
+		setupRegistry( [] );
+		expect( getTemplateItem( {}, 'single-post-hello' ) ).toEqual( {
+			postType: 'post',
+		} );
+	} );
+
+	it.each( [ 'index', 'category-news', 'single-movie-alien' ] )(
+		'returns nothing for %s',
+		( slug ) => {
+			setupRegistry();
+			expect( getTemplateItem( {}, slug ) ).toEqual( {} );
+		}
+	);
 } );
