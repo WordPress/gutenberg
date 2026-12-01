@@ -18,7 +18,9 @@ import type { SearchInputProps } from './types';
  */
 function clearInput( input: HTMLInputElement ) {
 	input.setRangeText( '', 0, input.value.length );
-	input.dispatchEvent( new Event( 'input', { bubbles: true } ) );
+	input.dispatchEvent(
+		new Event( 'input', { bubbles: true, composed: true } )
+	);
 }
 
 /**
@@ -52,7 +54,7 @@ export const SearchInput = forwardRef< HTMLInputElement, SearchInputProps >(
 		// A default `aria-label` would override an associated `<label>`.
 		useIsomorphicLayoutEffect( () => {
 			setHasLabelElement( !! inputRef.current?.labels?.length );
-		}, [] );
+		} );
 
 		const onClear = () => {
 			const input = inputRef.current;

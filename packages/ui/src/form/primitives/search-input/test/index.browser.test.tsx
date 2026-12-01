@@ -75,6 +75,23 @@ describe( 'SearchInput', () => {
 		).toBeVisible();
 	} );
 
+	it( 'is named by a native label that renders later', async () => {
+		const LateLabel = ( { hasLabel }: { hasLabel: boolean } ) => (
+			<>
+				{ hasLabel && (
+					<label htmlFor="search-input">Search the library</label>
+				) }
+				<SearchInput id="search-input" />
+			</>
+		);
+		const { rerender } = await render( <LateLabel hasLabel={ false } /> );
+		await rerender( <LateLabel hasLabel /> );
+
+		expect(
+			screen.getByRole( 'searchbox', { name: 'Search the library' } )
+		).toBeVisible();
+	} );
+
 	describe.each( [
 		[ 'Uncontrolled', SearchInput ],
 		[ 'Controlled', ControlledSearchInput ],
