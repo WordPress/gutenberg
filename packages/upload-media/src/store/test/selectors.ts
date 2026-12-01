@@ -11,11 +11,13 @@ import {
 	getFailureCount,
 	getWarnings,
 	getActiveImageProcessingCount,
+	hasActiveVipsOperations,
 	getActiveVideoProcessingCount,
 	getFailedItems,
 	getItemProgress,
 	getPendingUploads,
 	getPendingImageProcessing,
+	getPendingVipsOperations,
 	getPendingVideoProcessing,
 	hasPendingItemsByParentId,
 } from '../private-selectors';
@@ -275,6 +277,58 @@ describe( 'selectors', () => {
 		} );
 	} );
 
+	describe( 'hasActiveVipsOperations', () => {
+		const settings = {
+			mediaUpload: vi.fn(),
+			maxConcurrentUploads: 5,
+			maxConcurrentImageProcessing: 2,
+		};
+
+		it.each( [
+			OperationType.ResizeCrop,
+			OperationType.Rotate,
+			OperationType.TranscodeImage,
+			OperationType.DetectUltraHdr,
+		] )( 'should return true while an item runs %s', ( operation ) => {
+			const state: State = {
+				queue: [
+					{
+						id: '1',
+						status: ItemStatus.Processing,
+						currentOperation: operation,
+					},
+				] as QueueItem[],
+				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
+				blobUrls: {},
+				settings,
+			};
+
+			expect( hasActiveVipsOperations( state ) ).toBe( true );
+		} );
+
+		it( 'should return false when no item uses the vips worker', () => {
+			const state: State = {
+				queue: [
+					{
+						id: '1',
+						status: ItemStatus.Processing,
+						currentOperation: OperationType.Upload,
+					},
+					{ id: '2', status: ItemStatus.Processing },
+				] as QueueItem[],
+				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
+				blobUrls: {},
+				settings,
+			};
+
+			expect( hasActiveVipsOperations( state ) ).toBe( false );
+		} );
+	} );
+
 	describe( 'getPendingUploads', () => {
 		it( 'should return items waiting for upload', () => {
 			const state: State = {
@@ -306,6 +360,54 @@ describe( 'selectors', () => {
 			const pending = getPendingUploads( state );
 			expect( pending ).toHaveLength( 1 );
 			expect( pending[ 0 ].id ).toBe( '1' );
+		} );
+	} );
+
+	describe( 'getPendingVipsOperations', () => {
+		it( 'should return items whose next vips operation has not started', () => {
+			const state: State = {
+				queue: [
+					{
+						id: '1',
+						status: ItemStatus.Processing,
+						operations: [
+							[
+								OperationType.TranscodeImage,
+								{ outputFormat: 'webp' },
+							],
+						],
+					},
+					{
+						id: '2',
+						status: ItemStatus.Processing,
+						operations: [ OperationType.DetectUltraHdr ],
+					},
+					{
+						id: '3',
+						status: ItemStatus.Processing,
+						operations: [ OperationType.DetectUltraHdr ],
+						currentOperation: OperationType.DetectUltraHdr,
+					},
+					{
+						id: '4',
+						status: ItemStatus.Processing,
+						operations: [ OperationType.Upload ],
+					},
+				] as QueueItem[],
+				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
+				blobUrls: {},
+				settings: {
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
+				},
+			};
+
+			expect(
+				getPendingVipsOperations( state ).map( ( item ) => item.id )
+			).toEqual( [ '1', '2' ] );
 		} );
 	} );
 
