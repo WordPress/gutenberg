@@ -79,9 +79,7 @@ function getLatestHeadings(
 
 			if ( typeof permalink === 'string' ) {
 				headingPageLink = addQueryArgs(
-					removeQueryArgs( permalink, [
-						'page',
-					] as unknown as string ),
+					removeQueryArgs( permalink, 'page' ),
 					{ page: headingPage }
 				);
 			}

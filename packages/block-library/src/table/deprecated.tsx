@@ -7,7 +7,11 @@ import {
 	__experimentalGetColorClassesAndStyles as getColorClassesAndStyles,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
-import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
+import type {
+	BlockAttribute,
+	BlockDeprecation,
+	BlockSupports,
+} from '@wordpress/blocks';
 import type {
 	DeprecatedTableAttributes,
 	TableAttributes,
@@ -119,7 +123,6 @@ const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		anchor: true,
 		align: true,
 		color: {
-			// @ts-expect-error `__experimentalSkipSerialization` is not declared in ColorProps.
 			__experimentalSkipSerialization: true,
 			gradients: true,
 			__experimentalDefaultControls: {
@@ -130,7 +133,6 @@ const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		spacing: {
 			margin: true,
 			padding: true,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in SpacingProps.
 			__experimentalDefaultControls: {
 				margin: false,
 				padding: false,
@@ -139,7 +141,6 @@ const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		typography: {
 			fontSize: true,
 			lineHeight: true,
-			// @ts-expect-error `__experimentalFontFamily` is not declared in TypographyProps.
 			__experimentalFontFamily: true,
 			__experimentalFontStyle: true,
 			__experimentalFontWeight: true,
@@ -165,7 +166,7 @@ const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const {
 			hasFixedLayout,
@@ -362,7 +363,6 @@ const v3: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		anchor: true,
 		align: true,
 		color: {
-			// @ts-expect-error `__experimentalSkipSerialization` is not declared in ColorProps.
 			__experimentalSkipSerialization: true,
 			gradients: true,
 			__experimentalDefaultControls: {
@@ -377,7 +377,6 @@ const v3: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		typography: {
 			fontSize: true,
 			lineHeight: true,
-			// @ts-expect-error `__experimentalFontFamily` is not declared in TypographyProps.
 			__experimentalFontFamily: true,
 			__experimentalFontStyle: true,
 			__experimentalFontWeight: true,
@@ -400,7 +399,7 @@ const v3: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 			},
 		},
 		__experimentalSelector: '.wp-block-table > table',
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const {
 			hasFixedLayout,
