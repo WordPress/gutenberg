@@ -1118,6 +1118,104 @@ Paragra</code></pre>
 		] );
 	} );
 
+	// See https://github.com/WordPress/gutenberg/issues/60564
+	for ( const { shortcode, block } of [
+		{ shortcode: '[acf field="text"]' },
+		{ shortcode: '[fn]A note[/fn]' },
+		{
+			shortcode: '[gallery ids="1,2"]',
+			block: {
+				name: 'core/gallery',
+				innerBlocks: [
+					{ name: 'core/image', attributes: { id: 1 } },
+					{ name: 'core/image', attributes: { id: 2 } },
+				],
+			},
+		},
+	] ) {
+		// Only a shortcode that converts to a block is pasted as a block.
+		const pasted = block ?? {
+			name: 'core/paragraph',
+			attributes: { content: shortcode },
+		};
+
+		test( `should paste ${ shortcode } in the middle of text`, async ( {
+			editor,
+			page,
+			pageUtils,
+		} ) => {
+			await editor.insertBlock( { name: 'core/paragraph' } );
+			await page.keyboard.type( 'Before  after' );
+			await pageUtils.pressKeys( 'ArrowLeft', { times: 6 } );
+			expect( await editor.getBlocks() ).toMatchObject( [
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'Before  after' },
+				},
+			] );
+			pageUtils.setClipboardData( { plainText: shortcode } );
+			await pageUtils.pressKeys( 'primary+v' );
+			expect( await editor.getBlocks() ).toMatchObject(
+				block
+					? [
+							{
+								name: 'core/paragraph',
+								attributes: { content: 'Before ' },
+							},
+							block,
+							{
+								name: 'core/paragraph',
+								attributes: { content: ' after' },
+							},
+						]
+					: [
+							{
+								name: 'core/paragraph',
+								attributes: {
+									content: `Before ${ shortcode } after`,
+								},
+							},
+						]
+			);
+		} );
+
+		test( `should paste ${ shortcode } into an empty paragraph`, async ( {
+			editor,
+			page,
+			pageUtils,
+		} ) => {
+			await editor.insertBlock( { name: 'core/paragraph' } );
+			await page.keyboard.type( 'Text' );
+			await page.keyboard.press( 'Enter' );
+			expect( await editor.getBlocks() ).toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'Text' } },
+				{ name: 'core/paragraph', attributes: { content: '' } },
+			] );
+			pageUtils.setClipboardData( { plainText: shortcode } );
+			await pageUtils.pressKeys( 'primary+v' );
+			expect( await editor.getBlocks() ).toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'Text' } },
+				pasted,
+			] );
+		} );
+
+		test( `should paste ${ shortcode } over the entire text of a paragraph`, async ( {
+			editor,
+			page,
+			pageUtils,
+		} ) => {
+			await editor.insertBlock( { name: 'core/paragraph' } );
+			await page.keyboard.type( 'Text' );
+			await pageUtils.pressKeys( 'primary+a' );
+			expect( await editor.getBlocks() ).toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'Text' } },
+			] );
+			pageUtils.setClipboardData( { plainText: shortcode } );
+			await pageUtils.pressKeys( 'primary+v' );
+			expect( await editor.getBlocks() ).toMatchObject( [ pasted ] );
+		} );
+	}
+
 	test( 'should replace the default block on paste when the content is unmodified', async ( {
 		editor,
 		pageUtils,

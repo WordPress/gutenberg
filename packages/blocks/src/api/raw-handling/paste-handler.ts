@@ -163,7 +163,13 @@ export function pasteHandler( {
 	// empty HTML strings are included.
 	const hasShortcodes = pieces.length > 1;
 
-	if ( isPlainText && ! hasShortcodes ) {
+	// A shortcode that only the Shortcode block matches stays in the text.
+	const hasShortcodeTransforms = pieces.some(
+		( piece ) =>
+			typeof piece !== 'string' && piece.name !== 'core/shortcode'
+	);
+
+	if ( isPlainText && ! hasShortcodeTransforms ) {
 		// Switch to inline mode if:
 		// * The current mode is AUTO.
 		// * The original plain text had no line breaks.
