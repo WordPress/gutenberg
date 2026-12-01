@@ -165,7 +165,13 @@ test.describe( 'Suggestion mode post status', () => {
 			'aria-expanded',
 			'true'
 		);
-		await expect( page.getByText( PUBLISH_HINT ) ).toBeVisible();
+		const hint = page.getByText( PUBLISH_HINT );
+		await expect( hint ).toBeVisible();
+
+		// Anchored at the header's right edge, the hint once shrank to a
+		// column one word wide.
+		const hintBox = await hint.boundingBox();
+		expect( hintBox?.width ).toBeGreaterThan( 200 );
 
 		await expect(
 			page.getByRole( 'region', { name: 'Editor publish' } )
