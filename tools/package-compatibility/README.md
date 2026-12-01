@@ -27,6 +27,14 @@ The private API check handles direct calls to the `lock` and `unlock` bindings f
 
 When an older release cannot be checked, the result still identifies the oldest verified version and marks the minimum as unverified. Extracted imports whose required exports are unknown are reported as unverified. The suggested ranges describe API availability. Behavior, type signatures, and transitive compatibility need separate verification.
 
+## Check all bundled WordPress packages
+
+```sh
+npm run package-compatibility -- --all-bundled --report-dir ./bundled-peer-ranges
+```
+
+The command reads the bundle list from the checkout’s `@wordpress/dependency-extraction-webpack-plugin` and runs the single-package check for the latest stable release of each WordPress package in that list. The checks share an npm cache. With `--report-dir`, each completed check writes its own JSON report, such as `dataviews.json`. The command prints errors and continues checking the remaining packages.
+
 Exit status `0` means the checks completed with verified results. Status `1` indicates an incompatibility. Status `2` indicates an unverified result or an error.
 
 ## Development
@@ -38,4 +46,4 @@ Run `npm run typecheck -- tools/package-compatibility/tsconfig.json` and `npm ru
 - `index.ts` parses the command-line arguments. `lib/cli.ts` creates the npm artifact store and handles JSON output and exit codes.
 - `lib/peer-ranges.ts` selects dependencies and turns release checks into peer ranges. `lib/release-checks.ts` compares the required exports with each stable release.
 - `lib/analysis/` resolves browser entrypoints and reads the imports and exports from JavaScript.
-- `lib/dependency-extraction.ts` reads the dependency extractor’s bundle list. `lib/npm-artifacts.ts` reads registry metadata and extracts package archives.
+- `lib/dependency-extraction.ts` reads the dependency extractor’s bundle list. `lib/bundled-packages.ts` runs the peer-range check for each package on that list. `lib/npm-artifacts.ts` reads registry metadata and extracts package archives.

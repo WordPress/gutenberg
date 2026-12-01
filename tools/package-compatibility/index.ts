@@ -3,9 +3,10 @@ import { parseArgs } from 'node:util';
 import semver from 'semver';
 import { isWordPressPackageName } from './lib/analysis/module-resolution.ts';
 
-const usage = `Usage: npm run package-compatibility -- --package <@wordpress/name@version>
+const usage = `Usage: npm run package-compatibility -- --package <@wordpress/name@version> [--report <file>]
+       npm run package-compatibility -- --all-bundled [--report-dir <directory>]
 
-Optional: --report <report.json>, --cache <directory>`;
+Optional: --cache <directory>`;
 
 function parsePackage( input: string ) {
 	const separator = input.lastIndexOf( '@' );
@@ -23,8 +24,10 @@ async function main() {
 	const { values } = parseArgs( {
 		options: {
 			package: { type: 'string' },
+			'all-bundled': { type: 'boolean', default: false },
 			cache: { type: 'string' },
 			report: { type: 'string' },
+			'report-dir': { type: 'string' },
 			help: { type: 'boolean', short: 'h' },
 		},
 	} );
@@ -32,7 +35,22 @@ async function main() {
 		writeLine( usage );
 		return;
 	}
-	if ( values.package === undefined ) {
+	if ( values[ 'all-bundled' ] ) {
+		if ( values.package !== undefined || values.report !== undefined ) {
+			throw new Error( usage );
+		}
+		const { runBundledChecks } =
+			await import( './lib/bundled-packages.ts' );
+		process.exitCode = await runBundledChecks( {
+			cache: values.cache,
+			reportDirectory: values[ 'report-dir' ],
+		} );
+		return;
+	}
+	if (
+		values.package === undefined ||
+		values[ 'report-dir' ] !== undefined
+	) {
 		throw new Error( usage );
 	}
 	const { runPeerCheck } = await import( './lib/cli.ts' );
