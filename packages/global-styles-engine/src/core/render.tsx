@@ -1763,8 +1763,9 @@ export const generateCustomProperties = (
 /**
  * Returns a ruleset that fits a rotated block to its content, like the
  * `.has-rotation` rule in the block library common styles. Flex and grid
- * children keep their layout's size. Mirror of
- * `get_rotation_fit_content_ruleset()` in PHP.
+ * children keep their layout's size. A block that sets its own rotation,
+ * such as `0deg` to undo this one, is left to the `.has-rotation` rule.
+ * Mirror of `get_rotation_fit_content_ruleset()` in PHP.
  *
  * @param selector     Block or block style variation selector.
  * @param declarations The node's declarations.
@@ -1793,7 +1794,7 @@ function getRotationFitContentRuleset(
 
 	return `:root :where(${ appendToSelector(
 		selector,
-		':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)'
+		':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):not([style*="rotate:"])'
 	) }){width: fit-content;}`;
 }
 

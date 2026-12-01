@@ -2037,7 +2037,7 @@ describe( 'global styles renderer', () => {
 			mockedGetBlockSupport.mockReset();
 
 			const fitContent =
-				':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)){width: fit-content;}';
+				':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):not([style*="rotate:"])){width: fit-content;}';
 			expect( result ).toEqual(
 				':root :where(.wp-block-heading){rotate: 15deg;}' +
 					`:root :where(.wp-block-heading${ fitContent }` +

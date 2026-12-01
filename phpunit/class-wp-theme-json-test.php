@@ -3485,7 +3485,7 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		unregister_block_style( 'core/heading', 'tilted' );
 		unregister_block_style( 'core/paragraph', 'tilted' );
 
-		$fit_content = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)){width: fit-content;}';
+		$fit_content = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):not([style*="rotate:"])){width: fit-content;}';
 		$this->assertStringContainsString( ':root :where(.wp-block-heading){rotate: 15deg;}:root :where(.wp-block-heading' . $fit_content, $css );
 		$this->assertStringContainsString( '@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}:root :where(.wp-block-heading' . $fit_content . '}', $css );
 		$this->assertStringContainsString( ':root :where(.wp-block-heading.is-style-tilted){rotate: -5deg;}:root :where(.wp-block-heading.is-style-tilted' . $fit_content, $css );

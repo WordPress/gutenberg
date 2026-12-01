@@ -282,6 +282,82 @@ test.describe( 'Transform block support', () => {
 		}
 	} );
 
+	test( 'lets a zero rotation undo the fit of a Global Styles rotation', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': { transform: { rotate: '8deg' } },
+					},
+				},
+			},
+		} );
+
+		try {
+			await page.reload();
+			await editor.insertBlock( {
+				name: 'core/heading',
+				attributes: { content: 'Global' },
+			} );
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'Between' },
+			} );
+			await editor.insertBlock( {
+				name: 'core/heading',
+				attributes: {
+					content: 'Level',
+					style: { transform: { rotate: '0deg' } },
+				},
+			} );
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'After' },
+			} );
+
+			const isSameWidthAsSibling = ( element: HTMLElement ) =>
+				element.offsetWidth ===
+				( element.nextElementSibling as HTMLElement ).offsetWidth;
+			const editorHeadings = editor.canvas.getByRole( 'document', {
+				name: 'Block: Heading',
+			} );
+			await expect
+				.poll( () => getRotate( editorHeadings.first() ) )
+				.toBe( '8deg' );
+			expect(
+				await editorHeadings.first().evaluate( isSameWidthAsSibling )
+			).toBe( false );
+			expect( await getRotate( editorHeadings.last() ) ).toBe( '0deg' );
+			expect(
+				await editorHeadings.last().evaluate( isSameWidthAsSibling )
+			).toBe( true );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const global = page.getByRole( 'heading', { name: 'Global' } );
+			expect( await getRotate( global ) ).toBe( '8deg' );
+			expect( await global.evaluate( isSameWidthAsSibling ) ).toBe(
+				false
+			);
+			const level = page.getByRole( 'heading', { name: 'Level' } );
+			expect( await getRotate( level ) ).toBe( '0deg' );
+			expect( await level.evaluate( isSameWidthAsSibling ) ).toBe( true );
+		} finally {
+			await requestUtils.resetThemeGlobalStyles();
+		}
+	} );
+
 	test( 'keeps the width of a rotated fit text heading', async ( {
 		editor,
 		page,
