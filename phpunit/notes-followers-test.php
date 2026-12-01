@@ -485,9 +485,10 @@ class Tests_Notes_Followers extends WP_UnitTestCase {
 		$note = $this->insert_note( 'Top level', self::$commenter->ID );
 		gutenberg_add_note_followers( $note->comment_ID, array( self::$mentioned->ID ) );
 
-		$_GET['comment'] = (string) $note->comment_ID;
-		$_GET['uid']     = (string) self::$mentioned->ID;
-		$_GET['token']   = gutenberg_get_note_unfollow_token( (int) $note->comment_ID, self::$mentioned->ID );
+		$_SERVER['REQUEST_METHOD'] = 'POST';
+		$_POST['comment']          = (string) $note->comment_ID;
+		$_POST['uid']              = (string) self::$mentioned->ID;
+		$_POST['token']            = gutenberg_get_note_unfollow_token( (int) $note->comment_ID, self::$mentioned->ID );
 
 		try {
 			gutenberg_handle_note_unfollow();
@@ -495,7 +496,7 @@ class Tests_Notes_Followers extends WP_UnitTestCase {
 		} catch ( WPDieException $e ) {
 			$this->assertStringContainsString( 'no longer be notified', $e->getMessage() );
 		} finally {
-			unset( $_GET['comment'], $_GET['uid'], $_GET['token'] );
+			unset( $_SERVER['REQUEST_METHOD'], $_POST['comment'], $_POST['uid'], $_POST['token'] );
 		}
 
 		$this->assertNotContains(
@@ -757,5 +758,228 @@ class Tests_Notes_Followers extends WP_UnitTestCase {
 		$this->fire_rest_insert( $note );
 
 		$this->assertSame( 'post_author_mention', $contexts[ self::$post_author->ID ] ?? null );
+	}
+
+	/**
+	 * Notes written before followers existed have no follower rows, so an
+	 * edit must not treat their mentions as new.
+	 *
+	 * @covers ::gutenberg_notify_new_mentions_on_note_update
+	 */
+	public function test_editing_a_note_without_followers_does_not_renotify_its_mentions(): void {
+		$note = $this->insert_note(
+			'Ping ' . self::mention( self::$mentioned->ID ),
+			self::$commenter->ID
+		);
+		$this->assertSame( array(), gutenberg_get_note_followers( (int) $note->comment_ID ) );
+
+		$updated = $this->update_note_content(
+			$note,
+			'Typo fixed, ping ' . self::mention( self::$mentioned->ID )
+		);
+		$this->fire_rest_insert( $updated, false );
+
+		$this->assertEmpty( $this->emails_to( self::$mentioned->user_email ) );
+	}
+
+	/**
+	 * Unfollowing sticks: an edit that keeps an existing mention neither
+	 * emails nor resubscribes the user who opted out.
+	 *
+	 * @covers ::gutenberg_notify_new_mentions_on_note_update
+	 * @covers ::gutenberg_maintain_note_followers
+	 */
+	public function test_edit_does_not_renotify_or_resubscribe_an_unfollowed_user(): void {
+		$note = $this->insert_note(
+			'Ping ' . self::mention( self::$mentioned->ID ),
+			self::$commenter->ID
+		);
+		$this->fire_rest_insert( $note );
+		gutenberg_remove_note_followers( (int) $note->comment_ID, array( self::$mentioned->ID ) );
+
+		$this->sent    = array();
+		$this->sent_to = array();
+		$updated       = $this->update_note_content(
+			$note,
+			'Edited, still ' . self::mention( self::$mentioned->ID )
+		);
+		$this->fire_rest_insert( $updated, false );
+
+		$this->assertEmpty( $this->emails_to( self::$mentioned->user_email ) );
+		$this->assertNotContains(
+			self::$mentioned->ID,
+			gutenberg_get_note_followers( (int) $note->comment_ID )
+		);
+	}
+
+	/**
+	 * Escaped text in a note is read as text, not stripped as a tag.
+	 *
+	 * @covers ::gutenberg_send_note_follower_notification
+	 */
+	public function test_follower_email_keeps_escaped_text(): void {
+		$root = $this->insert_note(
+			'Start ' . self::mention( self::$mentioned->ID ),
+			self::$commenter->ID
+		);
+		$this->fire_rest_insert( $root );
+
+		$this->sent    = array();
+		$this->sent_to = array();
+		$replier       = self::create_user( 'editor' );
+		$reply         = $this->insert_note( 'Use the &lt;code&gt; element', $replier->ID, $root->comment_ID );
+		$this->fire_rest_insert( $reply );
+
+		$emails = $this->emails_to( self::$mentioned->user_email );
+		$this->assertCount( 1, $emails );
+		$this->assertStringContainsString( 'Use the <code> element', $emails[0]['message'] );
+	}
+
+	/**
+	 * Core fires `rest_insert_comment` with null when the note is gone by the
+	 * time the controller reads it back.
+	 *
+	 * @covers ::gutenberg_route_post_author_mention_notification
+	 * @covers ::gutenberg_notify_note_followers
+	 * @covers ::gutenberg_notify_new_mentions_on_note_update
+	 * @covers ::gutenberg_maintain_note_followers
+	 * @covers ::gutenberg_add_note_unfollow_link_to_email
+	 */
+	public function test_handlers_tolerate_a_missing_note(): void {
+		do_action( 'rest_insert_comment', null, null, true );
+		do_action( 'rest_insert_comment', null, null, false );
+
+		$this->assertEmpty( $this->sent );
+		$this->assertSame( 'body', apply_filters( 'wp_note_notification_text', 'body', null, null ) );
+	}
+
+	/**
+	 * Mail scanners and link prefetchers follow links with GET, so opening
+	 * the link only asks for confirmation.
+	 *
+	 * @covers ::gutenberg_handle_note_unfollow
+	 */
+	public function test_unfollow_link_asks_for_confirmation_before_unfollowing(): void {
+		$note = $this->insert_note( 'Top level', self::$commenter->ID );
+		gutenberg_add_note_followers( (int) $note->comment_ID, array( self::$mentioned->ID ) );
+
+		$_SERVER['REQUEST_METHOD'] = 'GET';
+		$_GET['comment']           = (string) $note->comment_ID;
+		$_GET['uid']               = (string) self::$mentioned->ID;
+		$_GET['token']             = gutenberg_get_note_unfollow_token( (int) $note->comment_ID, self::$mentioned->ID );
+
+		try {
+			gutenberg_handle_note_unfollow();
+			self::fail( 'Expected wp_die() confirmation form.' );
+		} catch ( WPDieException $e ) {
+			$this->assertStringContainsString( '<form method="post"', $e->getMessage() );
+		} finally {
+			unset( $_SERVER['REQUEST_METHOD'], $_GET['comment'], $_GET['uid'], $_GET['token'] );
+		}
+
+		$this->assertContains(
+			self::$mentioned->ID,
+			gutenberg_get_note_followers( (int) $note->comment_ID )
+		);
+	}
+
+	/**
+	 * A post author mentioned by an edit gets the mention email only, not
+	 * core's generic email as well.
+	 *
+	 * @covers ::gutenberg_route_post_author_mention_notification
+	 * @covers ::gutenberg_notify_new_mentions_on_note_update
+	 */
+	public function test_post_author_mentioned_by_an_edit_gets_one_email(): void {
+		$note = $this->insert_note( 'No mentions yet', self::$commenter->ID );
+		$this->fire_rest_insert( $note );
+
+		$this->sent    = array();
+		$this->sent_to = array();
+		$updated       = $this->update_note_content(
+			$note,
+			'Now ' . self::mention( self::$post_author->ID, '@Author' )
+		);
+		$this->fire_rest_insert( $updated, false );
+
+		$emails = $this->emails_to( self::$post_author->user_email );
+		$this->assertCount( 1, $emails );
+		$this->assertStringContainsString( 'You were mentioned', $emails[0]['subject'] );
+	}
+
+	/**
+	 * get_post( 0 ) falls back to the global post, which would describe the
+	 * wrong post in the email.
+	 *
+	 * @covers ::gutenberg_notify_note_followers
+	 */
+	public function test_follower_email_ignores_the_global_post_for_a_note_without_one(): void {
+		$other_post = self::factory()->post->create_and_get( array( 'post_title' => 'Unrelated post' ) );
+		assert( $other_post instanceof WP_Post );
+		$GLOBALS['post'] = $other_post;
+
+		$root_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => 0,
+				'comment_type'    => 'note',
+				'comment_content' => 'Top level',
+				'user_id'         => self::$commenter->ID,
+			)
+		);
+		assert( is_int( $root_id ) );
+		gutenberg_add_note_followers( $root_id, array( self::$mentioned->ID ) );
+
+		$replier  = self::create_user( 'editor' );
+		$reply_id = self::factory()->comment->create(
+			array(
+				'comment_post_ID' => 0,
+				'comment_type'    => 'note',
+				'comment_content' => 'Following up',
+				'comment_parent'  => $root_id,
+				'user_id'         => $replier->ID,
+			)
+		);
+		assert( is_int( $reply_id ) );
+		$reply = get_comment( $reply_id );
+		assert( $reply instanceof WP_Comment );
+
+		$this->fire_rest_insert( $reply );
+		unset( $GLOBALS['post'] );
+
+		$emails = $this->emails_to( self::$mentioned->user_email );
+		$this->assertCount( 1, $emails );
+		$this->assertStringNotContainsString( 'Unrelated post', $emails[0]['subject'] );
+	}
+
+	/**
+	 * Routing post-author mentions must not add a filter per note.
+	 *
+	 * @covers ::gutenberg_route_post_author_mention_notification
+	 */
+	public function test_post_author_mention_routing_does_not_pile_up_filters(): void {
+		$count_callbacks = static function (): int {
+			global $wp_filter;
+			$hook = is_array( $wp_filter ) ? ( $wp_filter['notify_post_author'] ?? null ) : null;
+			if ( ! $hook instanceof WP_Hook ) {
+				return 0;
+			}
+			$total = 0;
+			foreach ( $hook->callbacks as $callbacks ) {
+				$total += count( $callbacks );
+			}
+			return $total;
+		};
+
+		$before = $count_callbacks();
+		for ( $i = 0; $i < 2; $i++ ) {
+			$note = $this->insert_note(
+				'Hey ' . self::mention( self::$post_author->ID, '@Author' ),
+				self::$commenter->ID
+			);
+			$this->fire_rest_insert( $note );
+		}
+
+		$this->assertSame( $before, $count_callbacks() );
+		$this->assertCount( 2, $this->emails_to( self::$post_author->user_email ) );
 	}
 }
