@@ -164,8 +164,7 @@ function ListViewBlock( {
 	);
 
 	const isDisabled = blockEditingMode === 'disabled';
-	const cannotSelect =
-		isDisabled || isUnselectableEditingMode( blockEditingMode );
+	const isUnselectable = isUnselectableEditingMode( blockEditingMode );
 	const canRename =
 		!! blockName && hasBlockSupport( blockName, 'renaming', true );
 
@@ -446,7 +445,7 @@ function ListViewBlock( {
 		( event: MouseEvent | KeyboardEvent ) => {
 			// An unselectable container, such as Post Content while the
 			// template is shown, must not become the selected block.
-			if ( cannotSelect ) {
+			if ( isUnselectable ) {
 				event.preventDefault();
 				return;
 			}
@@ -459,7 +458,7 @@ function ListViewBlock( {
 			selectBlock( event, clientId, isKeyboardActivation ? 0 : null );
 			event.preventDefault();
 		},
-		[ cannotSelect, clientId, selectBlock ]
+		[ isUnselectable, clientId, selectBlock ]
 	);
 
 	const updateFocusAndSelection = useCallback(

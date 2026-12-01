@@ -217,28 +217,33 @@ export default function useInput() {
 							event.preventDefault();
 							insertAfterBlock( clientId );
 						} else {
-							// Descend into an empty container by inserting
-							// its default block, the same block an appender
-							// or ghost would insert.
-							if ( ! getBlockOrder( clientId ).length ) {
+							// Enter an empty container using the same default block as
+							// its appender, including when its wrapper is unselectable.
+							function enterEmptyContainer( id: string ) {
+								if ( getBlockOrder( id ).length ) {
+									return false;
+								}
 								const { defaultBlock } =
-									getBlockListSettings( clientId ) ?? {};
+									getBlockListSettings( id ) ?? {};
 								const name =
 									defaultBlock?.name ?? getDefaultBlockName();
-
-								if ( canInsertBlockType( name, clientId ) ) {
-									event.preventDefault();
-									insertBlock(
-										// Blocks are registered, so there is a default block.
-										createBlock(
-											name!,
-											defaultBlock?.attributes
-										),
-										0,
-										clientId
-									);
-									return;
+								if ( ! canInsertBlockType( name, id ) ) {
+									return false;
 								}
+								event.preventDefault();
+								insertBlock(
+									createBlock(
+										name!,
+										defaultBlock?.attributes
+									),
+									0,
+									id
+								);
+								return true;
+							}
+
+							if ( enterEmptyContainer( clientId ) ) {
+								return;
 							}
 
 							function getNextClientId( id: string | null ) {
@@ -263,6 +268,9 @@ export default function useInput() {
 								const mode =
 									getBlockEditingMode( nextClientId );
 								if ( isUnselectableEditingMode( mode ) ) {
+									if ( enterEmptyContainer( nextClientId ) ) {
+										return;
+									}
 									nextClientId =
 										getBlockOrder( nextClientId )[ 0 ] ??
 										getNextClientId( nextClientId );
