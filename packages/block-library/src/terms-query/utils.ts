@@ -6,9 +6,9 @@ import { useMemo } from '@wordpress/element';
 /**
  * Retrieve publicly-queryable taxonomies.
  *
- * @return Array of public taxonomy objects.
+ * @return Array of public taxonomy objects, or `undefined` while they load.
  */
-export function usePublicTaxonomies(): Taxonomy[] {
+export function usePublicTaxonomies(): Taxonomy[] | undefined {
 	const taxonomies = useSelect( ( select ) => {
 		const { getTaxonomies, hasFinishedResolution } = select( coreStore );
 		const query = { per_page: -1 };
