@@ -8,7 +8,7 @@
 
 ### Enhancements
 
--   Editor: Show the item's data when editing a template for a specific item.
+-   Editor: Show the item's data when editing a template for a specific item ([#87735](https://github.com/WordPress/gutenberg/pull/87735)).
 -   Code editor: Use the design system focus ring on the title and content fields, and remove the title's doubled focus ring ([#85468](https://github.com/WordPress/gutenberg/pull/85468)).
 
 ### Bug Fixes
