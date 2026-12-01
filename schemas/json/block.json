@@ -26,15 +26,8 @@
 			"pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
 		},
 		"__experimental": {
-			"description": "The name of the experiment this block is a part of, or boolean true if there is no specific experiment name.",
-			"anyOf": [
-				{
-					"type": "string"
-				},
-				{
-					"type": "boolean"
-				}
-			]
+			"description": "Marks a core block as experimental. Experimental blocks are only available in the Gutenberg plugin and are not shipped with WordPress core. Only intended for blocks in the Gutenberg repository.",
+			"type": "boolean"
 		},
 		"title": {
 			"description": "This is the display title for your block, which can be translated with our translation functions. The block inserter will show this name.",

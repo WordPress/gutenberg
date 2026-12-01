@@ -407,28 +407,22 @@ export const registerCoreBlocks = (
 };
 
 /**
- * Function to register experimental core blocks depending on editor settings.
+ * Function to register the experimental core blocks, which are the blocks
+ * marked with `"__experimental": true` in their `block.json` file.
  *
- * @param {boolean} enableFSEBlocks Whether to enable the full site editing blocks.
  * @example
  * ```js
  * import { __experimentalRegisterExperimentalCoreBlocks } from '@wordpress/block-library';
  *
- * __experimentalRegisterExperimentalCoreBlocks( settings );
+ * __experimentalRegisterExperimentalCoreBlocks();
  * ```
  */
 export const __experimentalRegisterExperimentalCoreBlocks =
 	globalThis.IS_GUTENBERG_PLUGIN
-		? ( { enableFSEBlocks } = {} ) => {
-				const enabledExperiments = [ enableFSEBlocks ? 'fse' : null ];
+		? () => {
 				getAllBlocks()
 					.filter( ( { metadata } ) =>
 						isBlockMetadataExperimental( metadata )
-					)
-					.filter(
-						( { metadata: { __experimental } } ) =>
-							__experimental === true ||
-							enabledExperiments.includes( __experimental )
 					)
 					.forEach( ( { init } ) => init() );
 			}

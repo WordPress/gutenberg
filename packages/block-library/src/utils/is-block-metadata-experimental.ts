@@ -8,9 +8,5 @@
 export default function isBlockMetadataExperimental(
 	metadata: Record< string, unknown > | undefined
 ): boolean | undefined {
-	return (
-		metadata &&
-		'__experimental' in metadata &&
-		metadata.__experimental !== false
-	);
+	return metadata && metadata.__experimental === true;
 }

@@ -4,7 +4,6 @@ This page lists the blocks included in the block-library package.
 
 -   Items marked with a strikeout (~~strikeout~~) are explicitly disabled.
 -   Blocks marked with **Experimental:** true are only available when Gutenberg is active.
--   Blocks marked with **Experimental:** fse are only available in the Site Editor.
 
 <!-- START TOKEN(Deprecated blocks) -->
 **Deprecated blocks** — the following blocks are deprecated and should not be used in new content.
@@ -175,7 +174,7 @@ Display content in multiple columns, with blocks added to each column.
 This block is deprecated. Please use the Avatar block instead.
 
 -	**Name:** [core/comment-author-avatar](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-comment-author-avatar/)
--	**Experimental:** fse
+-	**Experimental:** true
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 -	**Ancestor:** core/comment-template
 -	**Supports:** color (background, ~~text~~), interactivity (clientNavigation), spacing (margin, padding), ~~html~~, ~~inserter~~
@@ -637,7 +636,7 @@ The author name.
 This block is deprecated. Please use the Comments block instead.
 
 -	**Name:** [core/post-comment](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-comment/)
--	**Experimental:** fse
+-	**Experimental:** true
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 -	**Allowed Blocks:** core/avatar, core/comment-author-name, core/comment-content, core/comment-date, core/comment-edit-link, core/comment-reply-link
 -	**Supports:** interactivity (clientNavigation), ~~html~~, ~~inserter~~
