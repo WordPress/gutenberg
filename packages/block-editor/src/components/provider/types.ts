@@ -88,6 +88,12 @@ export interface UseBlockSyncProps {
 	 * Called when a non-persistent change has been made.
 	 */
 	onInput?: OnBlockUpdate;
+	/**
+	 * What the controller renders, such as the entity it syncs its inner
+	 * blocks with. Controllers that render the same source are copies of
+	 * each other.
+	 */
+	source?: string;
 }
 
 /**

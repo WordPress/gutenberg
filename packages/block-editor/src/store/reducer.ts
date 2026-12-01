@@ -2655,8 +2655,40 @@ export function isResponsiveEditing(
 	return state;
 }
 
+/**
+ * Reducer returning what each inner block controller renders, such as the
+ * entity it syncs its inner blocks with, keyed by the controller's client ID.
+ * Controllers that render the same source are copies of each other.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+export function controlledInnerBlocksSources(
+	state: State[ 'controlledInnerBlocksSources' ] = new Map(),
+	action: Action
+) {
+	if ( action.type !== 'SET_CONTROLLED_INNER_BLOCKS_SOURCE' ) {
+		return state;
+	}
+
+	if ( state.get( action.clientId ) === action.source ) {
+		return state;
+	}
+
+	const newState = new Map( state );
+	if ( action.source === undefined ) {
+		newState.delete( action.clientId );
+	} else {
+		newState.set( action.clientId, action.source );
+	}
+	return newState;
+}
+
 const combinedReducers = combineReducers( {
 	blocks,
+	controlledInnerBlocksSources,
 	isDragging,
 	isTyping,
 	isBlockInterfaceHidden,

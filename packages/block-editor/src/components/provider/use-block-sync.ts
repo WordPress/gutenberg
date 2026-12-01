@@ -3,6 +3,7 @@ import { useRegistry } from '@wordpress/data';
 import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
 import { SelectionContext } from './selection-context';
 import type { BlockSelection } from '../../store/types';
 import type {
@@ -168,12 +169,17 @@ function areBlockFieldsEqual( block: Block, clone: Block ): boolean {
  *                       change has been made in the block-editor blocks
  *                       for the given clientId. When this is called,
  *                       controlling sources do not become dirty.
+ * @param props.source   What the inner block controller renders, such as
+ *                       the entity it syncs its inner blocks with.
+ *                       Controllers that render the same source are
+ *                       copies of each other.
  */
 export default function useBlockSync( {
 	clientId = null,
 	value: controlledBlocks,
 	onChange = noop,
 	onInput = noop,
+	source,
 }: UseBlockSyncProps ) {
 	const registry = useRegistry();
 	const { getSelection, onChangeSelection } = useContext( SelectionContext );
@@ -194,6 +200,12 @@ export default function useBlockSync( {
 		getBlockParents,
 		areInnerBlocksControlled,
 	} = registry.select( blockEditorStore );
+	const { setControlledInnerBlocksSource } = unlock(
+		registry.dispatch( blockEditorStore )
+	);
+	const { getControlledInnerBlocksSource } = unlock(
+		registry.select( blockEditorStore )
+	);
 
 	const pendingChangesRef = useRef< {
 		incoming: Block[] | null;
@@ -303,28 +315,32 @@ export default function useBlockSync( {
 
 		// A selection anywhere inside this controller is in this copy, even
 		// one inside a controller nested in it, such as a synced pattern
-		// inside Post Content. Outside it, another copy is a controller of
-		// the same block type, such as a second Navigation block. One of
-		// another type, such as a Template Part around Post Title, renders
-		// another entity, and the root block list belongs to no controller.
-		// The selected block counts as well as its parents: adding a link to
-		// a Navigation block can leave that Navigation block selected.
-		// Two controllers of one type that render different entities, such
-		// as Template Parts on different slugs, count as copies too. Telling
-		// them apart would need each controller to record its entity in the
-		// store. The block type is the simpler check, and where it is wrong
-		// it only skips a restore, leaving the selection where it is.
+		// inside Post Content. Outside it, another copy is a controller that
+		// renders the same source, such as a second Navigation block on the
+		// same menu. One that renders another source, such as a Template
+		// Part on another slug, is not a copy, and the root block list
+		// belongs to no controller. The selected block counts as well as its
+		// parents: adding a link to a Navigation block can leave that
+		// Navigation block selected.
+		// A controller that does not record its source counts as a copy of
+		// any controller of the same block type, since a copy of one entity
+		// is always rendered by the same kind of block.
 		const holders = [
 			...getBlockParents( currentStartClientId ),
 			currentStartClientId,
 		];
 		const blockName = getBlockName( clientId );
+		const isCopy = ( holderId: string ) => {
+			const holderSource = getControlledInnerBlocksSource( holderId );
+			return source && holderSource
+				? holderSource === source
+				: getBlockName( holderId ) === blockName;
+		};
 		return (
 			! holders.includes( clientId ) &&
 			holders.some(
 				( holderId ) =>
-					areInnerBlocksControlled( holderId ) &&
-					getBlockName( holderId ) === blockName
+					areInnerBlocksControlled( holderId ) && isCopy( holderId )
 			)
 		);
 	};
@@ -494,6 +510,16 @@ export default function useBlockSync( {
 		onInputRef.current = onInput;
 		onChangeRef.current = onChange;
 	}, [ onInput, onChange ] );
+
+	// Record what this controller renders, so that the other controllers can
+	// tell whether it is a copy of them.
+	useEffect( () => {
+		if ( ! clientId || ! source ) {
+			return;
+		}
+		setControlledInnerBlocksSource( clientId, source );
+		return () => setControlledInnerBlocksSource( clientId, undefined );
+	}, [ clientId, source, setControlledInnerBlocksSource ] );
 
 	// Determine if blocks need to be reset when they change.
 	// Also restores selection from context after blocks are set.

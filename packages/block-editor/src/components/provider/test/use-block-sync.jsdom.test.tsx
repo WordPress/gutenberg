@@ -16,6 +16,7 @@ import withRegistryProvider from '../with-registry-provider';
 import { SelectionContext } from '../selection-context';
 import * as blockEditorActions from '../../../store/actions';
 import { store as blockEditorStore } from '../../../store';
+import { unlock } from '../../../lock-unlock';
 vi.mock( import( '../../../store/actions' ), async ( importOriginal ) => {
 	const actions = await importOriginal();
 	return {
@@ -876,16 +877,20 @@ describe( 'useBlockSync hook', () => {
 			}
 		) as ComponentType< CanvasProps >;
 
-		function renderCanvas( hostClientIds: string[] ) {
+		function renderCanvas(
+			hostClientIds: string[],
+			hostNames: Record< string, string > = {}
+		) {
 			let registry!: DataRegistry;
 			const selectionRef: CanvasProps[ 'selectionRef' ] = {};
 			const setRegistry = ( reg: DataRegistry ) => {
 				if ( ! registry ) {
 					registry = reg;
 					reg.dispatch( blockEditorStore ).resetBlocks(
-						hostClientIds.map( ( clientId ) =>
-							paragraph( clientId, 0 )
-						) as Block[]
+						hostClientIds.map( ( clientId ) => ( {
+							...paragraph( clientId, 0 ),
+							name: hostNames[ clientId ] ?? 'test/test-block',
+						} ) ) as Block[]
 					);
 				}
 			};
@@ -1190,6 +1195,119 @@ describe( 'useBlockSync hook', () => {
 			expect( select().getSelectionStart().clientId ).toBe(
 				contentBlockClone.clientId
 			);
+		} );
+
+		// Template Parts on different slugs are controllers of one type that
+		// render different entities, so neither is a copy of the other.
+		it( 'restores the selection when the caret is in a controller of the same type rendering another source', () => {
+			const { update, select, selectBlock, selectionRef } = renderCanvas(
+				[ 'part' ]
+			);
+			const part = {
+				clientId: 'part',
+				source: 'part-entity',
+				value: [
+					paragraph( 'title', 0 ),
+					paragraph( 'content-host', 0 ),
+				],
+			};
+			update( [ part ] );
+			const [ titleClone, contentHostClone ] =
+				select().getBlocks( 'part' );
+			const content = {
+				clientId: contentHostClone.clientId,
+				source: 'content-entity',
+				value: [ paragraph( 'content-block', 1 ) ],
+			};
+			update( [ part, content ] );
+			selectBlock( titleClone.clientId );
+
+			// The undo reverts the content block and records the selection
+			// in it.
+			selectionRef.current = {
+				selectionStart: { clientId: 'content-block' },
+				selectionEnd: { clientId: 'content-block' },
+			};
+			update( [
+				part,
+				{ ...content, value: [ paragraph( 'content-block', 0 ) ] },
+			] );
+
+			const [ contentBlockClone ] = select().getBlocks(
+				contentHostClone.clientId
+			);
+			expect( contentBlockClone.attributes.foo ).toBe( 0 );
+			expect( select().getSelectionStart().clientId ).toBe(
+				contentBlockClone.clientId
+			);
+		} );
+
+		// What a controller renders decides whether it is a copy, not the
+		// type of the block that renders it.
+		it( 'does not take the selection from a controller of another type rendering the same source', () => {
+			const { registry, update, select, selectBlock, selectionRef } =
+				renderCanvas( [ 'copy-a', 'copy-b' ], {
+					'copy-b': 'test/other-block',
+				} );
+			let entity = [ paragraph( 'p', 1 ) ];
+			const onChangeA = ( blocks: TestBlock[] ) => ( entity = blocks );
+			const controllers = () => [
+				{
+					clientId: 'copy-a',
+					source: 'entity',
+					value: entity,
+					onChange: onChangeA,
+					onInput: onChangeA,
+				},
+				{
+					clientId: 'copy-b',
+					source: 'entity',
+					value: entity,
+					onChange: vi.fn(),
+					onInput: vi.fn(),
+				},
+			];
+			update( controllers() );
+			const [ cloneA ] = select().getBlocks( 'copy-a' );
+			selectBlock( cloneA.clientId );
+			selectionRef.current = {
+				selectionStart: { clientId: 'p' },
+				selectionEnd: { clientId: 'p' },
+			};
+
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( cloneA.clientId, { foo: 2 } );
+			update( controllers() );
+
+			expect( select().getBlocks( 'copy-b' )[ 0 ].attributes.foo ).toBe(
+				2
+			);
+			expect( select().getSelectionStart().clientId ).toBe(
+				cloneA.clientId
+			);
+		} );
+
+		// A Navigation block that switches menus renders another entity.
+		it( 'records its source in the store until it unmounts', () => {
+			const { update, select } = renderCanvas( [ 'controller' ] );
+			const source = () =>
+				unlock( select() ).getControlledInnerBlocksSource(
+					'controller'
+				);
+			const controller = {
+				clientId: 'controller',
+				value: [ paragraph( 'p', 0 ) ],
+			};
+
+			update( [ { ...controller, source: 'menu-1' } ] );
+			expect( source() ).toBe( 'menu-1' );
+
+			update( [ { ...controller, source: 'menu-2' } ] );
+			expect( source() ).toBe( 'menu-2' );
+
+			update( [] );
+			expect( source() ).toBeUndefined();
 		} );
 
 		// The undo level that typing opens starts from the selection the

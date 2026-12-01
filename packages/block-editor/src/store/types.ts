@@ -573,6 +573,7 @@ export interface SelectedBlockStyleState {
 
 export interface State {
 	blocks: BlocksState;
+	controlledInnerBlocksSources: Map< string, string >;
 	isDragging: boolean;
 	isTyping: boolean;
 	isBlockInterfaceHidden: boolean;
@@ -763,6 +764,11 @@ export type Action =
 			type: 'SET_HAS_CONTROLLED_INNER_BLOCKS';
 			clientId: string;
 			hasControlledInnerBlocks: boolean;
+	  }
+	| {
+			type: 'SET_CONTROLLED_INNER_BLOCKS_SOURCE';
+			clientId: string;
+			source: string | undefined;
 	  }
 	| { type: 'SET_INSERTION_POINT'; value: InsertionPoint | null }
 	| { type: 'SET_OPEN_LIST_VIEW_PANEL'; clientId: string | null }

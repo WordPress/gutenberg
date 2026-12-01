@@ -91,6 +91,27 @@ export function __experimentalUpdateSettings(
 }
 
 /**
+ * Records what an inner block controller renders, such as the entity it syncs
+ * its inner blocks with. Controllers that render the same source are copies of
+ * each other.
+ *
+ * @param clientId The client ID of the inner block controller.
+ * @param source   What the controller renders, or undefined to clear it.
+ *
+ * @return Action object.
+ */
+export function setControlledInnerBlocksSource(
+	clientId: string,
+	source: string | undefined
+) {
+	return {
+		type: 'SET_CONTROLLED_INNER_BLOCKS_SOURCE',
+		clientId,
+		source,
+	};
+}
+
+/**
  * Hides the block interface (eg. toolbar, outline, etc.)
  *
  * @return Action object.

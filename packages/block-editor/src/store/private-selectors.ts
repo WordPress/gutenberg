@@ -99,6 +99,22 @@ export function isBlockInterfaceHidden( state: State ) {
 }
 
 /**
+ * Returns what an inner block controller renders, such as the entity it syncs
+ * its inner blocks with, if the controller recorded it.
+ *
+ * @param state    Global application state.
+ * @param clientId The client ID of the inner block controller.
+ *
+ * @return What the controller renders, or undefined.
+ */
+export function getControlledInnerBlocksSource(
+	state: State,
+	clientId: string
+) {
+	return state.controlledInnerBlocksSources.get( clientId );
+}
+
+/**
  * Gets the client ids of the last inserted blocks.
  *
  * @param state Global application state.

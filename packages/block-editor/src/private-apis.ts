@@ -1,6 +1,7 @@
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
 import * as globalStyles from './components/global-styles';
 import { ExperimentalBlockEditorProvider } from './components/provider';
+import { ControlledInnerBlocksSourceContext } from './components/provider/controlled-inner-blocks-source-context';
 import { lock, unlock } from './lock-unlock';
 import { getRichTextValues } from './components/rich-text/get-rich-text-values';
 import ResizableBoxPopover from './components/resizable-box-popover';
@@ -91,6 +92,7 @@ const { getDuotoneFilter } = unlock( globalStylesEnginePrivateApis );
 export const privateApis = {};
 lock( privateApis, {
 	...globalStyles,
+	ControlledInnerBlocksSourceContext,
 	PrivateBlockInspectorEditOriginal,
 	ExperimentalBlockCanvas,
 	BlockCanvasCover,
