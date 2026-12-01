@@ -176,15 +176,21 @@ describe( 'BlockPopoverCover', () => {
 	} );
 
 	it( 'follows a change to the block size', async () => {
-		createBlock( { rotate: '30deg' } );
-		const cover = await renderCover();
+		const block = createBlock( { rotate: '30deg' } );
+		const { container, rerender } = await render( <Cover /> );
+		await nextFrame();
+		await nextFrame();
 		// A stylesheet, so the block's own attributes don't change.
 		const style = document.createElement( 'style' );
-		style.textContent = '#block { width: 300px !important; }';
+		style.textContent =
+			'#block { width: 300px !important; height: 150px !important; }';
 		document.head.append( style );
 		onTestFinished( () => style.remove() );
 		await nextFrame();
 		await nextFrame();
-		expect( cover.parentElement ).toHaveStyle( { width: '300px' } );
+		await rerender( <Cover /> );
+		expect(
+			getCornerGap( container.querySelector( '.cover-content' )!, block )
+		).toBeLessThan( 0.5 );
 	} );
 } );
