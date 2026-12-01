@@ -1,11 +1,11 @@
 ---
-name: wp-theme
+name: wp-package-theme
 description: "Use when styling an interface with WordPress Design System design tokens (`--wpds-*` CSS custom properties), replacing legacy color variables, using `ThemeProvider` from `@wordpress/theme`, or setting up tokens in a project: loading the tokens stylesheet, the Stylelint and ESLint token rules, and build-time fallback values."
 ---
 
 # Style with `@wordpress/theme`
 
-This skill ships with the `@wordpress/theme` package and matches the installed version. To set up tokens in a project, including loading the tokens stylesheet, the token linters and build-time fallback values, read the [setup reference](references/setup.md) and follow it. If the project uses `@wordpress/ui`, use the `wp-ui` skill for components.
+This skill ships with the `@wordpress/theme` package and matches the installed version. To set up tokens in a project, including loading the tokens stylesheet, the token linters and build-time fallback values, read the [setup reference](references/setup.md) and follow it. If the project uses `@wordpress/ui`, use the `wp-package-ui` skill for components.
 
 ## Choose tokens
 

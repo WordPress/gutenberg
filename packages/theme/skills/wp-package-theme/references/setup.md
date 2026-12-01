@@ -6,7 +6,7 @@ Inspect the project first: its package manager, its bundler (PostCSS, Lightning 
 
 Read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package for how to load the tokens stylesheet, including its Node.js requirement, the setup for iframes and popup windows, and the setup outside WordPress, and apply it to the project.
 
--   Since WordPress 7.1, WordPress registers the tokens stylesheet as the `wp-theme` style handle and loads it in standard admin and editor screens. Do not bundle it there. If you support WordPress versions before 7.1, which do not register `wp-theme`, load the tokens yourself for them: bundle `@wordpress/theme/design-tokens.css`, or enqueue your own copy only when the `wp-theme` handle is not registered (`wp_style_is( 'wp-theme', 'registered' )`).
+- Since WordPress 7.1, WordPress registers the tokens stylesheet as the `wp-theme` style handle and loads it in standard admin and editor screens. Do not bundle it there. If you support WordPress versions before 7.1, which do not register `wp-theme`, load the tokens yourself for them: bundle `@wordpress/theme/design-tokens.css`, or enqueue your own copy only when the `wp-theme` handle is not registered (`wp_style_is( 'wp-theme', 'registered' )`).
 
 ## 2. Lint token usage
 
@@ -20,8 +20,8 @@ Run the linters on the whole project and fix the reports. A report from `no-toke
 
 The build plugins add the generated fallback to every bare `var(--wpds-*)` reference, so components still render when the tokens stylesheet is not loaded.
 
--   Projects that build with `@wordpress/build` already get the plugins. Do not add them again.
--   For a custom build, read the **Build Plugins** section of the `README.md` in the installed `@wordpress/theme-build-tools` package and add the plugin for the project's tool: PostCSS, Lightning CSS, esbuild or Vite. It lists the exports and an example for each. With Vite, it needs both the Vite plugin for JavaScript and TypeScript and the PostCSS plugin for CSS.
+- Projects that build with `@wordpress/build` already get the plugins. Do not add them again.
+- For a custom build, read the **Build Plugins** section of the `README.md` in the installed `@wordpress/theme-build-tools` package and add the plugin for the project's tool: PostCSS, Lightning CSS, esbuild or Vite. It lists the exports and an example for each. With Vite, it needs both the Vite plugin for JavaScript and TypeScript and the PostCSS plugin for CSS.
 
 ## 4. Verify
 

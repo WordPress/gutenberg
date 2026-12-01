@@ -6,7 +6,7 @@ Inspect the project first: its package manager, its ESLint configuration (flat c
 
 -   Read the **Setup** section of the `README.md` in the installed `@wordpress/ui` package. It covers loading the design tokens stylesheet, the isolation and `body` styles, the `wp-ui` cascade layer, and mixing with `@wordpress/components` overlays.
 -   In standard WordPress editor screens, Gutenberg manages the stylesheets and isolation styles. Do not add setup of your own there.
--   For loading the design tokens stylesheet and for token linters, follow the setup reference of the `wp-theme` skill from `@wordpress/theme`. If that skill is not installed, read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package. If the project styles anything with `--wpds-*` tokens, install `@wordpress/theme` as a direct dependency: the Stylelint token rules need it, and it makes the `wp-theme` skill available.
+-   For loading the design tokens stylesheet and for token linters, follow the setup reference of the `wp-package-theme` skill from `@wordpress/theme`. If that skill is not installed, read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package. If the project styles anything with `--wpds-*` tokens, install `@wordpress/theme` as a direct dependency: the Stylelint token rules need it, and it makes the `wp-package-theme` skill available.
 
 ## 2. Lint for migration
 

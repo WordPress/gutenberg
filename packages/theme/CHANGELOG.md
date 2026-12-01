@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Ship the `wp-theme` agent skill with the package, including the design tokens reference, for agents styling with the design tokens and setting up linters and build-time fallbacks ([#86737](https://github.com/WordPress/gutenberg/pull/86737)).
+-   Ship the `wp-package-theme` agent skill with the package, including the design tokens reference, for agents styling with the design tokens and setting up linters and build-time fallbacks ([#86737](https://github.com/WordPress/gutenberg/pull/86737)).
 
 ### Enhancements
 

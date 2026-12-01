@@ -4,10 +4,10 @@
 
 | Package | Skill | Use it for |
 | --- | --- | --- |
-| `@wordpress/ui` | `wp-ui` | Creating interfaces with the components, migrating from `@wordpress/components`, and setting up a project's styles and migration ESLint rule |
-| `@wordpress/theme` | `wp-theme` | Design tokens, replacing legacy color variables, `ThemeProvider`, and setting up token linters and build-time fallbacks |
+| `@wordpress/ui` | `wp-package-ui` | Creating interfaces with the components, migrating from `@wordpress/components`, and setting up a project's styles and migration ESLint rule |
+| `@wordpress/theme` | `wp-package-theme` | Design tokens, replacing legacy color variables, `ThemeProvider`, and setting up token linters and build-time fallbacks |
 
-Package managers and the `skills` CLI only link skills from your direct dependencies. `@wordpress/ui` depends on `@wordpress/theme`, but to get the `wp-theme` skill, add `@wordpress/theme` as a direct dependency too. Do that anyway if you style anything with `--wpds-*` tokens, because the Stylelint token rules need it.
+Package managers and the `skills` CLI only link skills from your direct dependencies. `@wordpress/ui` depends on `@wordpress/theme`, but to get the `wp-package-theme` skill, add `@wordpress/theme` as a direct dependency too. Do that anyway if you style anything with `--wpds-*` tokens, because the Stylelint token rules need it.
 
 Skills complement the [MCP server](?path=/docs/design-system-using-with-ai-mcp--docs), which serves live component and token documentation. Use both for the best results.
 
@@ -85,19 +85,19 @@ Tools that scan `node_modules` can't see packages in Yarn's default Plug'n'Play 
 
 ## Check that it worked
 
-Look for the skills from the table above, `wp-ui` and `wp-theme`, in your agent's skills directory, for example `.claude/skills`, then start a new agent session.
+Look for the skills from the table above, `wp-package-ui` and `wp-package-theme`, in your agent's skills directory, for example `.claude/skills`, then start a new agent session.
 
 The links point into `node_modules`, so do not commit them: committed links would be broken until the dependencies are installed.
 
 For the `skills` CLI (npm and Yarn), add the links to your `.gitignore`. For example, to ignore the `@wordpress/ui` and `@wordpress/theme` skills:
 
 ```gitignore
-.claude/skills/wp-ui
-.claude/skills/wp-theme
-.agents/skills/wp-ui
-.agents/skills/wp-theme
+.claude/skills/wp-package-ui
+.claude/skills/wp-package-theme
+.agents/skills/wp-package-ui
+.agents/skills/wp-package-theme
 ```
 
 Keep only the lines for the directories you use. The `skills` CLI also writes a `skills-lock.json` file that you should commit.
 
-pnpm adds a `# pnpm` block to a `.gitignore` in each agent skills directory and keeps it up to date, so you don't need to ignore anything for pnpm. pnpm links each skill under its own name, such as `wp-ui`, and only uses the longer `pnpm-<package>-<skill>` name when two skills collide.
+pnpm adds a `# pnpm` block to a `.gitignore` in each agent skills directory and keeps it up to date, so you don't need to ignore anything for pnpm. pnpm links each skill under its own name, such as `wp-package-ui`, and only uses the longer `pnpm-<package>-<skill>` name when two skills collide.
