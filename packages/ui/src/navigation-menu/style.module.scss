@@ -122,7 +122,7 @@
 		}
 
 		.interactive--top-level.interactive--horizontal {
-			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-xs);
+			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-sm);
 			--_wp-ui-navigation-item-trailing-gap: calc(var(--wpds-dimension-gap-xs) - var(--wpds-dimension-padding-sm));
 			--_wp-ui-navigation-item-trailing-after-suffix-gap: var(--_wp-ui-navigation-item-trailing-gap);
 		}
@@ -140,6 +140,21 @@
 		/* Top-level icons take the label color. Flyout icons stay muted, as in Menu. */
 		.interactive--top-level > [data-wp-ui-item-layout-prefix] {
 			color: inherit;
+		}
+
+		/*
+		 * Top-level suffixes, such as counts, keep their regular weight and weak
+		 * color in every state, so only the label marks the current page.
+		 * The extra class outranks the rule that lets muted slots inherit the
+		 * item color.
+		 */
+		.interactive.interactive--top-level:not([data-disabled], [aria-disabled="true"]) [data-wp-ui-item-layout-suffix] {
+			color: var(--wpds-color-foreground-content-neutral-weak);
+		}
+
+		.interactive--top-level [data-wp-ui-item-layout-suffix] {
+			font-weight: var(--wpds-typography-font-weight-default);
+			font-variant-numeric: tabular-nums;
 		}
 
 		.interactive--horizontal:is(:hover, :focus-visible, [data-popup-open], [data-active]):not([data-disabled], [aria-disabled="true"]) {

@@ -25,6 +25,7 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 			openInNewTab = false,
 			prefix,
 			suffix,
+			'aria-describedby': ariaDescribedBy,
 			'aria-label': ariaLabel,
 			'aria-labelledby': ariaLabelledBy,
 			rel,
@@ -35,9 +36,11 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 		const { depth, orientation, registerActiveLink } =
 			useNavigationMenuContext();
 		const registrationId = useRef( {} );
-		const { labelId, itemAriaProps } = useItemLabel( {
+		const { labelId, suffixId, itemAriaProps } = useItemLabel( {
+			'aria-describedby': ariaDescribedBy,
 			'aria-label': ariaLabel,
 			'aria-labelledby': ariaLabelledBy,
+			suffix,
 		} );
 		const externalLinkIndicator = openInNewTab ? (
 			<span
@@ -80,6 +83,7 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 					labelTrailing={ externalLinkIndicator }
 					prefix={ prefix }
 					suffix={ suffix }
+					suffixId={ suffixId }
 				>
 					{ children }
 				</ItemLayout>

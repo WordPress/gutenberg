@@ -1,11 +1,7 @@
-import { Children } from '@wordpress/element';
+import { hasContent } from './has-content';
 import { ItemLabel } from './item-label';
 import styles from './style.module.css';
 import type { InternalItemLayoutProps } from './types';
-
-function hasContent( content: InternalItemLayoutProps[ 'prefix' ] ) {
-	return Children.toArray( content ).some( ( child ) => child !== '' );
-}
 
 export function ItemLayout( {
 	children,
@@ -13,6 +9,7 @@ export function ItemLayout( {
 	labelTrailing,
 	prefix,
 	suffix,
+	suffixId,
 	trailing,
 }: InternalItemLayoutProps ) {
 	return (
@@ -35,7 +32,9 @@ export function ItemLayout( {
 				</ItemLabel>
 				{ hasContent( suffix ) && (
 					<span
+						id={ suffixId }
 						className={ styles[ 'item-suffix' ] }
+						data-wp-ui-item-layout-suffix=""
 						data-wp-ui-item-layout-muted=""
 					>
 						<span className={ styles[ 'accessory-content' ] }>

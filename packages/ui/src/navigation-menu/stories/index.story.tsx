@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { forwardRef, useState } from '@wordpress/element';
 import { archive, brush, dashboard, pin, settings } from '@wordpress/icons';
 import { Icon } from '../../icon';
+import { VisuallyHidden } from '../../visually-hidden';
 import * as NavigationMenu from '../';
 
 const meta: Meta< typeof NavigationMenu.Root > = {
@@ -194,6 +195,48 @@ export const WithIcons: Story = {
 					</NavigationMenu.Item>
 				</NavigationMenu.List>
 				<DefaultPopup arrow />
+			</NavigationMenu.Root>
+		);
+	},
+};
+
+/**
+ * A suffix such as a count describes the item, so it is announced after the
+ * label. Add visually hidden text when the number alone needs context.
+ */
+export const WithCounts: Story = {
+	render: function Render() {
+		return (
+			<NavigationMenu.Root aria-label="Editor">
+				<NavigationMenu.List>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link href="#posts">
+							Posts
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link
+							href="#comments"
+							active
+							suffix={
+								<>
+									3
+									<VisuallyHidden>
+										{ ' ' }
+										comments awaiting moderation
+									</VisuallyHidden>
+								</>
+							}
+						>
+							Comments
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link href="#pages">
+							Pages
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+				</NavigationMenu.List>
 			</NavigationMenu.Root>
 		);
 	},

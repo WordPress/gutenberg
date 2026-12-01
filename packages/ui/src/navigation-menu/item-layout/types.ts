@@ -29,6 +29,11 @@ export interface InternalItemLayoutProps extends ItemLayoutProps {
 	labelId?: string;
 
 	/**
+	 * ID of the suffix element, which describes the item.
+	 */
+	suffixId?: string;
+
+	/**
 	 * Final directional affordance, such as a submenu chevron.
 	 */
 	trailing?: ReactNode;

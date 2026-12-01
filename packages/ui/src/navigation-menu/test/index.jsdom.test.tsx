@@ -61,10 +61,62 @@ describe( 'NavigationMenu', () => {
 		);
 
 		expect(
-			screen.getByRole( 'link', { name: 'Patterns' } )
+			screen.getByRole( 'link', {
+				name: 'Patterns',
+				description: 'Suffix',
+			} )
 		).toHaveAttribute( 'href', '/patterns' );
 		expect( screen.getByText( 'Prefix' ) ).toBeVisible();
 		expect( screen.getByText( 'Suffix' ) ).toBeVisible();
+	} );
+
+	it( 'describes items by their suffix after any existing description', () => {
+		render(
+			<>
+				<p id="hint">Moderation queue</p>
+				<NavigationMenu.Root aria-label="Content">
+					<NavigationMenu.List>
+						<NavigationMenu.Item>
+							<NavigationMenu.Link
+								href="/comments"
+								aria-describedby="hint"
+								suffix={ 0 }
+							>
+								Comments
+							</NavigationMenu.Link>
+						</NavigationMenu.Item>
+						<NavigationMenu.Item value="tools">
+							<NavigationMenu.Trigger suffix="2">
+								Tools
+							</NavigationMenu.Trigger>
+							<NavigationMenu.Content>
+								<NavigationMenu.Link href="/import">
+									Import
+								</NavigationMenu.Link>
+							</NavigationMenu.Content>
+						</NavigationMenu.Item>
+						<NavigationMenu.Item>
+							<NavigationMenu.Link href="/pages">
+								Pages
+							</NavigationMenu.Link>
+						</NavigationMenu.Item>
+					</NavigationMenu.List>
+				</NavigationMenu.Root>
+			</>
+		);
+
+		expect(
+			screen.getByRole( 'link', {
+				name: 'Comments',
+				description: 'Moderation queue 0',
+			} )
+		).toBeVisible();
+		expect(
+			screen.getByRole( 'button', { name: 'Tools', description: '2' } )
+		).toBeVisible();
+		expect(
+			screen.getByRole( 'link', { name: 'Pages' } )
+		).not.toHaveAttribute( 'aria-describedby' );
 	} );
 
 	it( 'supports links that open in a new tab', () => {

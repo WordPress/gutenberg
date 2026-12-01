@@ -25,6 +25,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 			className,
 			prefix,
 			suffix,
+			'aria-describedby': ariaDescribedBy,
 			'aria-label': ariaLabel,
 			'aria-labelledby': ariaLabelledBy,
 			...props
@@ -33,9 +34,11 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 	) {
 		const { depth, orientation } = useNavigationMenuContext();
 		const itemValidationContext = useItemValidationContext();
-		const { labelId, itemAriaProps } = useItemLabel( {
+		const { labelId, suffixId, itemAriaProps } = useItemLabel( {
+			'aria-describedby': ariaDescribedBy,
 			'aria-label': ariaLabel,
 			'aria-labelledby': ariaLabelledBy,
+			suffix,
 		} );
 		const childArray = Children.toArray( children );
 		const customIcon = childArray.find(
@@ -71,6 +74,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 					labelId={ labelId }
 					prefix={ prefix }
 					suffix={ suffix }
+					suffixId={ suffixId }
 					trailing={ customIcon ?? <Icon /> }
 				>
 					{ contentChildren }

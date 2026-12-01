@@ -143,6 +143,40 @@ test.describe( 'NavigationMenu', () => {
 		}
 	} );
 
+	test( 'keeps top-level counts at regular weight on the current page', async ( {
+		page,
+	} ) => {
+		await gotoStoryId(
+			page,
+			'design-system-components-navigationmenu--with-counts'
+		);
+
+		const link = page.getByRole( 'link', {
+			name: 'Comments',
+			description: '3 comments awaiting moderation',
+		} );
+		await expect( link ).toHaveAttribute( 'aria-current', 'page' );
+
+		const label = link.locator( '[data-wp-ui-navigation-item-label]' );
+		const suffix = link.locator( '[data-wp-ui-item-layout-suffix]' );
+		await expect( label ).toHaveCSS( 'font-weight', '600' );
+		await expect( suffix ).toHaveCSS( 'font-weight', '400' );
+		await expect( suffix ).toHaveCSS(
+			'font-variant-numeric',
+			'tabular-nums'
+		);
+
+		const colors = await link.evaluate( ( element ) => ( {
+			label: getComputedStyle(
+				element.querySelector( '[data-wp-ui-navigation-item-label]' )!
+			).color,
+			suffix: getComputedStyle(
+				element.querySelector( '[data-wp-ui-item-layout-suffix]' )!
+			).color,
+		} ) );
+		expect( colors.suffix ).not.toBe( colors.label );
+	} );
+
 	test( 'keeps the flyout open while moving from its trigger to its popup', async ( {
 		page,
 	} ) => {
