@@ -44,14 +44,11 @@
 -   Inspector: Show the Styles tab for blocks whose only style controls are in the `background`, `filter` or `elements` groups ([#87403](https://github.com/WordPress/gutenberg/pull/87403)).
 -   RichText: Hide the slash inserter in a block that cannot be removed, instead of throwing when an item is picked ([#87152](https://github.com/WordPress/gutenberg/pull/87152)).
 -   Block toolbar: Return focus to the block with Tab or Escape after a toolbar action replaces the block's element, such as changing a heading's level ([#87360](https://github.com/WordPress/gutenberg/pull/87360)).
+-   List View: Return focus to the canvas when activating an already-selected block with Enter or Space ([#85484](https://github.com/WordPress/gutenberg/pull/85484)).
 
 ### Internal
 
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
-
-### Bug Fixes
-
--   List View: Return focus to the canvas when activating an already-selected block with Enter or Space ([#85484](https://github.com/WordPress/gutenberg/pull/85484)).
 
 ## 20.1.0 (2026-11-18)
 
