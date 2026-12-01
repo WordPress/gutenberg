@@ -1185,65 +1185,8 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/heading/autogenerate-anchors.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/deprecated.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/edit.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/block-library/src/heading/edit.tsx": {
 		"no-restricted-syntax": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/init.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/save.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/shared.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/test/shared.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/transforms.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/heading/variations.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
@@ -2282,60 +2225,17 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/paragraph/deprecated-attributes.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/block-library/src/paragraph/deprecated-attributes.ts": {
 		"no-restricted-syntax": {
 			"count": 1
 		}
 	},
-	"packages/block-library/src/paragraph/deprecated.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/paragraph/edit.jsx": {
+	"packages/block-library/src/paragraph/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
-	"packages/block-library/src/paragraph/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/paragraph/init.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/paragraph/save.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/paragraph/transforms.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/paragraph/use-enter.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/block-library/src/paragraph/use-enter.ts": {
 		"react-hooks/refs": {
 			"count": 1
 		}
@@ -2509,60 +2409,6 @@
 		}
 	},
 	"packages/block-library/src/private-apis.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/blockquote.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/deprecated.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/edit.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/figure.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/init.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/save.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/shared.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/pullquote/transforms.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2784,11 +2630,6 @@
 	},
 	"packages/block-library/src/quote/edit.tsx": {
 		"no-restricted-syntax": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/quote/test/migrate.jsdom.test.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},

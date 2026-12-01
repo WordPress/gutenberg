@@ -1,5 +1,7 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
 import { create, join, toHTMLString } from '@wordpress/rich-text';
+import type { PullQuoteAttributes } from './types';
 
 const transforms = {
 	from: [
@@ -7,7 +9,7 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph' ],
-			transform: ( attributes ) => {
+			transform: ( attributes: Array< { content?: string } > ) => {
 				return createBlock( 'core/pullquote', {
 					value: toHTMLString( {
 						value: join(
@@ -17,6 +19,7 @@ const transforms = {
 							'\n'
 						),
 					} ),
+					// @ts-expect-error Bug: `attributes` is an array, so the anchor is always lost.
 					anchor: attributes.anchor,
 				} );
 			},
@@ -24,7 +27,13 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/heading' ],
-			transform: ( { content, anchor } ) => {
+			transform: ( {
+				content,
+				anchor,
+			}: {
+				content?: string;
+				anchor?: string;
+			} ) => {
 				return createBlock( 'core/pullquote', {
 					value: content,
 					anchor,
@@ -36,8 +45,8 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/paragraph' ],
-			transform: ( { value, citation } ) => {
-				const paragraphs = [];
+			transform: ( { value, citation }: PullQuoteAttributes ) => {
+				const paragraphs: Block[] = [];
 				if ( value ) {
 					paragraphs.push(
 						createBlock( 'core/paragraph', {
@@ -63,7 +72,7 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/heading' ],
-			transform: ( { value, citation } ) => {
+			transform: ( { value, citation }: PullQuoteAttributes ) => {
 				// If there is no pullquote content, use the citation as the
 				// content of the resulting heading. A nonexistent citation
 				// will result in an empty heading.
@@ -89,4 +98,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockType< PullQuoteAttributes >[ 'transforms' ];

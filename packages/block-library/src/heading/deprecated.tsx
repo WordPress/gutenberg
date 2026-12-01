@@ -4,7 +4,13 @@ import {
 	RichText,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateTextAlignAttributeToBlockSupport from '../utils/migrate-text-align';
+import type {
+	DeprecatedHeadingAttributes,
+	HeadingAttributes,
+	HeadingTagName,
+} from './types';
 
 const blockSupports = {
 	className: false,
@@ -28,9 +34,9 @@ const blockAttributes = {
 	placeholder: {
 		type: 'string',
 	},
-};
+} as const;
 
-const migrateCustomColors = ( attributes ) => {
+const migrateCustomColors = ( attributes: DeprecatedHeadingAttributes ) => {
 	if ( ! attributes.customTextColor ) {
 		return attributes;
 	}
@@ -48,16 +54,20 @@ const migrateCustomColors = ( attributes ) => {
 	};
 };
 
-const TEXT_ALIGN_OPTIONS = [ 'left', 'right', 'center' ];
+const TEXT_ALIGN_OPTIONS: Array< string | undefined > = [
+	'left',
+	'right',
+	'center',
+];
 
-const migrateTextAlign = ( attributes ) => {
+const migrateTextAlign = ( attributes: DeprecatedHeadingAttributes ) => {
 	const { align, ...rest } = attributes;
 	return TEXT_ALIGN_OPTIONS.includes( align )
 		? { ...rest, textAlign: align }
 		: attributes;
 };
 
-const v1 = {
+const v1: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 	supports: blockSupports,
 	attributes: {
 		...blockAttributes,
@@ -71,16 +81,16 @@ const v1 = {
 	migrate: ( attributes ) =>
 		migrateTextAlignAttributeToBlockSupport(
 			migrateCustomColors( migrateTextAlign( attributes ) )
-		),
+		) as HeadingAttributes,
 	save( { attributes } ) {
 		const { align, level, content, textColor, customTextColor } =
 			attributes;
-		const tagName = 'h' + level;
+		const tagName = ( 'h' + level ) as HeadingTagName;
 
 		const textClass = getColorClassName( 'color', textColor );
 
 		const className = clsx( {
-			[ textClass ]: textClass,
+			[ textClass! ]: textClass,
 		} );
 
 		return (
@@ -96,7 +106,7 @@ const v1 = {
 		);
 	},
 };
-const v2 = {
+const v2: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 	attributes: {
 		...blockAttributes,
 		customTextColor: {
@@ -109,16 +119,16 @@ const v2 = {
 	migrate: ( attributes ) =>
 		migrateTextAlignAttributeToBlockSupport(
 			migrateCustomColors( migrateTextAlign( attributes ) )
-		),
+		) as HeadingAttributes,
 	save( { attributes } ) {
 		const { align, content, customTextColor, level, textColor } =
 			attributes;
-		const tagName = 'h' + level;
+		const tagName = ( 'h' + level ) as HeadingTagName;
 
 		const textClass = getColorClassName( 'color', textColor );
 
 		const className = clsx( {
-			[ textClass ]: textClass,
+			[ textClass! ]: textClass,
 			[ `has-text-align-${ align }` ]: align,
 		} );
 
@@ -135,7 +145,7 @@ const v2 = {
 	},
 	supports: blockSupports,
 };
-const v3 = {
+const v3: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 	supports: blockSupports,
 	attributes: {
 		...blockAttributes,
@@ -149,16 +159,16 @@ const v3 = {
 	migrate: ( attributes ) =>
 		migrateTextAlignAttributeToBlockSupport(
 			migrateCustomColors( migrateTextAlign( attributes ) )
-		),
+		) as HeadingAttributes,
 	save( { attributes } ) {
 		const { align, content, customTextColor, level, textColor } =
 			attributes;
-		const tagName = 'h' + level;
+		const tagName = ( 'h' + level ) as HeadingTagName;
 
 		const textClass = getColorClassName( 'color', textColor );
 
 		const className = clsx( {
-			[ textClass ]: textClass,
+			[ textClass! ]: textClass,
 			'has-text-color': textColor || customTextColor,
 			[ `has-text-align-${ align }` ]: align,
 		} );
@@ -175,7 +185,7 @@ const v3 = {
 		);
 	},
 };
-const v4 = {
+const v4: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 	supports: {
 		align: [ 'wide', 'full' ],
 		anchor: true,
@@ -183,6 +193,7 @@ const v4 = {
 		color: { link: true },
 		fontSize: true,
 		lineHeight: true,
+		// @ts-expect-error `__experimentalSelector` accepts an object map in legacy block versions.
 		__experimentalSelector: {
 			'core/heading/h1': 'h1',
 			'core/heading/h2': 'h2',
@@ -198,10 +209,10 @@ const v4 = {
 	migrate: ( attributes ) =>
 		migrateTextAlignAttributeToBlockSupport(
 			migrateCustomColors( migrateTextAlign( attributes ) )
-		),
+		) as HeadingAttributes,
 	save( { attributes } ) {
 		const { align, content, level } = attributes;
-		const TagName = 'h' + level;
+		const TagName = ( 'h' + level ) as HeadingTagName;
 
 		const className = clsx( {
 			[ `has-text-align-${ align }` ]: align,
@@ -217,7 +228,7 @@ const v4 = {
 
 // This deprecation covers the serialization of the `wp-block-heading` class
 // into the block's markup after className support was enabled.
-const v5 = {
+const v5: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 	supports: {
 		align: [ 'wide', 'full' ],
 		anchor: true,
@@ -252,7 +263,7 @@ const v5 = {
 		__experimentalSelector: 'h1,h2,h3,h4,h5,h6',
 		__unstablePasteTextInline: true,
 		__experimentalSlashInserter: true,
-	},
+	} as BlockSupports,
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -274,7 +285,7 @@ const v5 = {
 	},
 	save( { attributes } ) {
 		const { textAlign, content, level } = attributes;
-		const TagName = 'h' + level;
+		const TagName = ( 'h' + level ) as HeadingTagName;
 
 		const className = clsx( {
 			[ `has-text-align-${ textAlign }` ]: textAlign,
@@ -289,10 +300,10 @@ const v5 = {
 	migrate: ( attributes ) =>
 		migrateTextAlignAttributeToBlockSupport(
 			migrateCustomColors( migrateTextAlign( attributes ) )
-		),
+		) as HeadingAttributes,
 };
 
-const v6 = {
+const v6: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 	supports: {
 		align: [ 'wide', 'full' ],
 		anchor: true,
@@ -336,7 +347,7 @@ const v6 = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	},
+	} as BlockSupports,
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -361,7 +372,7 @@ const v6 = {
 	},
 	save( { attributes } ) {
 		const { textAlign, content, level } = attributes;
-		const TagName = 'h' + level;
+		const TagName = ( 'h' + level ) as HeadingTagName;
 
 		const className = clsx( {
 			[ `has-text-align-${ textAlign }` ]: textAlign,
@@ -376,7 +387,7 @@ const v6 = {
 	migrate: ( attributes ) =>
 		migrateTextAlignAttributeToBlockSupport(
 			migrateCustomColors( migrateTextAlign( attributes ) )
-		),
+		) as HeadingAttributes,
 	isEligible( attributes ) {
 		return (
 			!! attributes.textAlign ||

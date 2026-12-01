@@ -2,12 +2,14 @@ import { __ } from '@wordpress/i18n';
 import { paragraph as icon } from '@wordpress/icons';
 import { privateApis as blocksPrivateApis } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
 import metadata from './block.json';
 import save from './save';
 import transforms from './transforms';
 import { unlock } from '../lock-unlock';
+import type { ParagraphAttributes } from './types';
 
 const { editableRootKey } = unlock( blocksPrivateApis );
 
@@ -15,7 +17,7 @@ const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] = {
 	icon,
 	// Opt into the editing host behaviour privately. It's a Symbol setting
 	// rather than a public `supports` key so it stays an internal detail.
@@ -43,20 +45,30 @@ export const settings = {
 			}
 
 			const { content } = attributes;
-			return ! content || content.length === 0 ? __( 'Empty' ) : content;
+			return ! content || content.length === 0
+				? __( 'Empty' )
+				: ( content as string );
 		}
+
+		return undefined;
 	},
 	transforms,
 	deprecated,
 	merge( attributes, attributesToMerge ) {
 		return {
 			content:
-				( attributes.content || '' ) +
-				( attributesToMerge.content || '' ),
+				( ( attributes.content || '' ) as string ) +
+				( ( attributesToMerge.content || '' ) as string ),
 		};
 	},
 	edit,
 	save,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< ParagraphAttributes >[ 'metadata' ],
+		settings,
+	} );

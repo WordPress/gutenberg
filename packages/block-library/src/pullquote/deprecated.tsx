@@ -6,9 +6,15 @@ import {
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { SOLID_COLOR_CLASS } from './shared';
 import migrateTextAlignAttributeToBlockSupport from '../utils/migrate-text-align';
+import type {
+	DeprecatedPullQuoteAttributes,
+	PullQuoteAttributes,
+	PullQuoteDeprecatedStyle,
+} from './types';
 
 const blockAttributes = {
 	value: {
@@ -35,9 +41,9 @@ const blockAttributes = {
 	customTextColor: {
 		type: 'string',
 	},
-};
+} as const;
 
-function parseBorderColor( styleString ) {
+function parseBorderColor( styleString?: string ) {
 	if ( ! styleString ) {
 		return;
 	}
@@ -45,9 +51,10 @@ function parseBorderColor( styleString ) {
 	if ( matches && matches[ 1 ] ) {
 		return matches[ 1 ];
 	}
+	return undefined;
 }
 
-function multilineToInline( value ) {
+function multilineToInline( value?: string ) {
 	value = value || `<p></p>`;
 	const padded = `</p>${ value }<p>`;
 	const values = padded.split( `</p><p>` );
@@ -58,7 +65,10 @@ function multilineToInline( value ) {
 	return values.join( '<br>' );
 }
 
-const v6 = {
+const v6: BlockDeprecation<
+	PullQuoteAttributes,
+	DeprecatedPullQuoteAttributes
+> = {
 	attributes: {
 		value: {
 			type: 'rich-text',
@@ -136,7 +146,7 @@ const v6 = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const { textAlign, citation, value } = attributes;
 		const shouldShowCitation = ! RichText.isEmpty( citation );
@@ -170,7 +180,10 @@ const v6 = {
 };
 
 // Version 5 created in #43210 / c4b2ca7f3f. Supports match block.json at the time.
-const v5 = {
+const v5: BlockDeprecation<
+	PullQuoteAttributes,
+	DeprecatedPullQuoteAttributes
+> = {
 	attributes: {
 		value: {
 			type: 'string',
@@ -234,7 +247,7 @@ const v5 = {
 				lineHeight: '1.6',
 			},
 		},
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const { textAlign, citation, value } = attributes;
 		const shouldShowCitation = ! RichText.isEmpty( citation );
@@ -267,7 +280,10 @@ const v5 = {
 // TODO: this is ripe for a bit of a clean up according to the example in https://developer.wordpress.org/block-editor/reference-guides/block-api/block-deprecation/#example
 
 // Version 4 created in #30951 / 92d36a4ea1. Supports match block.json at the time.
-const v4 = {
+const v4: BlockDeprecation<
+	PullQuoteAttributes,
+	DeprecatedPullQuoteAttributes
+> = {
 	attributes: {
 		...blockAttributes,
 	},
@@ -299,7 +315,8 @@ const v4 = {
 
 		const isSolidColorStyle = className?.includes( SOLID_COLOR_CLASS );
 
-		let figureClasses, figureStyles;
+		let figureClasses: string | undefined,
+			figureStyles: React.CSSProperties | undefined;
 
 		// Is solid color style
 		if ( isSolidColorStyle ) {
@@ -310,7 +327,7 @@ const v4 = {
 
 			figureClasses = clsx( {
 				'has-background': backgroundClass || customMainColor,
-				[ backgroundClass ]: backgroundClass,
+				[ backgroundClass! ]: backgroundClass,
 			} );
 
 			figureStyles = {
@@ -329,7 +346,7 @@ const v4 = {
 		);
 		const blockquoteClasses = clsx( {
 			'has-text-color': textColor || customTextColor,
-			[ blockquoteTextColorClass ]: blockquoteTextColorClass,
+			[ blockquoteTextColorClass! ]: blockquoteTextColorClass,
 		} );
 
 		const blockquoteStyles = blockquoteTextColorClass
@@ -364,7 +381,7 @@ const v4 = {
 		...attributes
 	} ) {
 		const isSolidColorStyle = className?.includes( SOLID_COLOR_CLASS );
-		let style;
+		let style: PullQuoteDeprecatedStyle | undefined;
 
 		if ( customMainColor ) {
 			if ( ! isSolidColorStyle ) {
@@ -404,7 +421,10 @@ const v4 = {
 	},
 };
 
-const v3 = {
+const v3: BlockDeprecation<
+	PullQuoteAttributes,
+	DeprecatedPullQuoteAttributes
+> = {
 	attributes: {
 		...blockAttributes,
 		// figureStyle is an attribute that never existed.
@@ -429,7 +449,8 @@ const v3 = {
 
 		const isSolidColorStyle = className?.includes( SOLID_COLOR_CLASS );
 
-		let figureClasses, figureStyles;
+		let figureClasses: string | undefined,
+			figureStyles: React.CSSProperties | undefined;
 
 		// Is solid color style
 		if ( isSolidColorStyle ) {
@@ -440,7 +461,7 @@ const v3 = {
 
 			figureClasses = clsx( {
 				'has-background': backgroundClass || customMainColor,
-				[ backgroundClass ]: backgroundClass,
+				[ backgroundClass! ]: backgroundClass,
 			} );
 
 			figureStyles = {
@@ -472,7 +493,7 @@ const v3 = {
 		const blockquoteClasses =
 			( textColor || customTextColor ) &&
 			clsx( 'has-text-color', {
-				[ blockquoteTextColorClass ]: blockquoteTextColorClass,
+				[ blockquoteTextColorClass! ]: blockquoteTextColorClass,
 			} );
 
 		const blockquoteStyles = blockquoteTextColorClass
@@ -503,7 +524,7 @@ const v3 = {
 		...attributes
 	} ) {
 		const isSolidColorStyle = className?.includes( SOLID_COLOR_CLASS );
-		let style;
+		let style: PullQuoteDeprecatedStyle | undefined;
 
 		if ( customMainColor ) {
 			if ( ! isSolidColorStyle ) {
@@ -561,7 +582,10 @@ const v3 = {
 	},
 };
 
-const v2 = {
+const v2: BlockDeprecation<
+	PullQuoteAttributes,
+	DeprecatedPullQuoteAttributes
+> = {
 	attributes: blockAttributes,
 	save( { attributes } ) {
 		const {
@@ -575,7 +599,8 @@ const v2 = {
 		} = attributes;
 		const isSolidColorStyle = className?.includes( SOLID_COLOR_CLASS );
 
-		let figureClass, figureStyles;
+		let figureClass: string | undefined,
+			figureStyles: React.CSSProperties | undefined;
 		// Is solid color style
 		if ( isSolidColorStyle ) {
 			figureClass = getColorClassName( 'background-color', mainColor );
@@ -593,13 +618,23 @@ const v2 = {
 			// as there is no expectation that themes create classes that set border colors.
 		} else if ( mainColor ) {
 			const colors =
-				select( blockEditorStore ).getSettings().colors ?? [];
+				(
+					select( blockEditorStore ) as {
+						getSettings: () => {
+							colors?: Array< {
+								color: string;
+								slug: string;
+								name: string;
+							} >;
+						};
+					}
+				 ).getSettings().colors ?? [];
 			const colorObject = getColorObjectByAttributeValues(
 				colors,
 				mainColor
 			);
 			figureStyles = {
-				borderColor: colorObject.color,
+				borderColor: colorObject.color as string | undefined,
 			};
 		}
 
@@ -608,11 +643,10 @@ const v2 = {
 			textColor
 		);
 		const blockquoteClasses =
-			textColor || customTextColor
-				? clsx( 'has-text-color', {
-						[ blockquoteTextColorClass ]: blockquoteTextColorClass,
-					} )
-				: undefined;
+			( textColor || customTextColor ) &&
+			clsx( 'has-text-color', {
+				[ blockquoteTextColorClass! ]: blockquoteTextColorClass,
+			} );
 		const blockquoteStyle = blockquoteTextColorClass
 			? undefined
 			: { color: customTextColor };
@@ -639,7 +673,7 @@ const v2 = {
 		...attributes
 	} ) {
 		const isSolidColorStyle = className?.includes( SOLID_COLOR_CLASS );
-		let style = {};
+		let style: PullQuoteDeprecatedStyle = {};
 
 		if ( customMainColor ) {
 			if ( ! isSolidColorStyle ) {
@@ -679,7 +713,10 @@ const v2 = {
 	},
 };
 
-const v1 = {
+const v1: BlockDeprecation<
+	PullQuoteAttributes,
+	DeprecatedPullQuoteAttributes
+> = {
 	attributes: {
 		...blockAttributes,
 	},
@@ -702,7 +739,10 @@ const v1 = {
 	},
 };
 
-const v0 = {
+const v0: BlockDeprecation<
+	PullQuoteAttributes,
+	DeprecatedPullQuoteAttributes
+> = {
 	attributes: {
 		...blockAttributes,
 		citation: {

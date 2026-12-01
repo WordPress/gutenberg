@@ -8,8 +8,13 @@ import {
 } from '@wordpress/block-editor';
 import { generateAnchor, setAnchor } from './autogenerate-anchors';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type {
+	HeadingAttributes,
+	HeadingEditProps,
+	HeadingTagName,
+} from './types';
 
-function HeadingEdit( props ) {
+function HeadingEdit( props: HeadingEditProps ) {
 	const {
 		attributes,
 		setAttributes,
@@ -20,7 +25,7 @@ function HeadingEdit( props ) {
 	} = props;
 	useDeprecatedTextAlign( props );
 	const { content, level, placeholder, anchor } = attributes;
-	const tagName = 'h' + level;
+	const tagName = ( 'h' + level ) as HeadingTagName;
 	const blockProps = useBlockProps( {
 		style,
 	} );
@@ -50,7 +55,7 @@ function HeadingEdit( props ) {
 			// This side-effect should not create an undo level.
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
-				anchor: generateAnchor( clientId, content ),
+				anchor: generateAnchor( clientId, content as string ),
 			} );
 		}
 		setAnchor( clientId, anchor );
@@ -66,13 +71,13 @@ function HeadingEdit( props ) {
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
 
-	const onContentChange = ( value ) => {
-		const newAttrs = { content: value };
+	const onContentChange = ( value: string ) => {
+		const newAttrs: Partial< HeadingAttributes > = { content: value };
 		if (
 			canGenerateAnchors &&
 			( ! anchor ||
 				! value ||
-				generateAnchor( clientId, content ) === anchor )
+				generateAnchor( clientId, content as string ) === anchor )
 		) {
 			newAttrs.anchor = generateAnchor( clientId, value );
 		}
@@ -83,7 +88,7 @@ function HeadingEdit( props ) {
 		<RichText
 			identifier="content"
 			tagName={ tagName }
-			value={ content }
+			value={ content as string }
 			onChange={ onContentChange }
 			onMerge={ mergeBlocks }
 			onReplace={ onReplace }

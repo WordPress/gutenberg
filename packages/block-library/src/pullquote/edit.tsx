@@ -1,11 +1,13 @@
 import { __ } from '@wordpress/i18n';
 import { RichText, useBlockProps } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
 import { Figure } from './figure';
 import { BlockQuote } from './blockquote';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { PullQuoteAttributes } from './types';
 
-function PullQuoteEdit( props ) {
+function PullQuoteEdit( props: BlockEditProps< PullQuoteAttributes > ) {
 	const { attributes, setAttributes, isSelected, insertBlocksAfter } = props;
 	useDeprecatedTextAlign( props );
 	const { citation, value } = attributes;
@@ -53,7 +55,7 @@ function PullQuoteEdit( props ) {
 									? () =>
 											insertBlocksAfter(
 												createBlock(
-													getDefaultBlockName()
+													getDefaultBlockName()!
 												)
 											)
 									: undefined

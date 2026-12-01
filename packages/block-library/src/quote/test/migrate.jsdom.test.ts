@@ -4,6 +4,7 @@ import {
 	serialize,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import { migrateToQuoteV2 } from '../deprecated';
 import * as paragraph from '../../paragraph';
 import * as quote from '../../quote';
@@ -11,8 +12,11 @@ import * as quote from '../../quote';
 describe( 'Migrate quote block', () => {
 	beforeAll( () => {
 		registerBlockType(
-			{ name: paragraph.name, ...paragraph.metadata },
-			paragraph.settings
+			{
+				...( paragraph.metadata as unknown as BlockConfiguration ),
+				name: paragraph.name,
+			},
+			paragraph.settings as unknown as Partial< BlockConfiguration >
 		);
 	} );
 
