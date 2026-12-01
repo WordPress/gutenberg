@@ -311,6 +311,7 @@ Add an image or video with a text overlay.
 Add a description to a term.
 
 -	**Name:** [core/description-detail](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/core-block-description-detail/)
+-	**Experimental:** true
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
 -	**Parent:** core/description-list
 -	**Supports:** anchor, color (background, gradients, link, text), html, interactivity (clientNavigation), spacing (margin, padding), splitting, typography (fontSize, lineHeight), ~~visibility~~
@@ -321,6 +322,7 @@ Add a description to a term.
 Create a list of terms and descriptions.
 
 -	**Name:** [core/description-list](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/core-block-description-list/)
+-	**Experimental:** true
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
 -	**Allowed Blocks:** core/description-term, core/description-detail
 -	**Supports:** anchor, color (background, gradients, link, text), contentRole, interactivity (clientNavigation), listView, spacing (margin, padding), typography (fontSize, lineHeight), ~~html~~
@@ -330,6 +332,7 @@ Create a list of terms and descriptions.
 Add a term to a description list.
 
 -	**Name:** [core/description-term](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/core-block-description-term/)
+-	**Experimental:** true
 -	**Category:** [text](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-text/)
 -	**Parent:** core/description-list
 -	**Supports:** anchor, color (background, gradients, link, text), html, interactivity (clientNavigation), spacing (margin, padding), splitting, typography (fontSize, lineHeight), ~~visibility~~

@@ -12,7 +12,10 @@ import {
 	serialize,
 	unregisterBlockType,
 } from '@wordpress/blocks';
-import { registerCoreBlocks } from '@wordpress/block-library';
+import {
+	registerCoreBlocks,
+	__experimentalRegisterExperimentalCoreBlocks,
+} from '@wordpress/block-library';
 import '../../packages/editor/src/hooks';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
@@ -27,6 +30,9 @@ function readFile( filePath ) {
 
 beforeAll( () => {
 	registerCoreBlocks();
+	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
+		__experimentalRegisterExperimentalCoreBlocks();
+	}
 	registerBlockType( 'test/gallery', {
 		apiVersion: 3,
 		title: 'Test Gallery',
