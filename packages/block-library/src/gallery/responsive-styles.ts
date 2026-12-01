@@ -7,10 +7,9 @@ function isObject( value: unknown ): value is Record< string, unknown > {
 
 export function isValidGalleryColumns( value: unknown ): value is number {
 	return (
-		typeof value === 'number' &&
 		Number.isInteger( value ) &&
-		value >= 1 &&
-		value <= MAX_COLUMNS
+		( value as number ) >= 1 &&
+		( value as number ) <= MAX_COLUMNS
 	);
 }
 
