@@ -29,6 +29,7 @@ const {
 	hasFileArgInCLI,
 	hasProjectFile,
 	getWebpackArgs,
+	setBundledPlaywrightConfigEnv,
 	shouldUseBundledPlaywrightConfig,
 	spawnScript,
 } = require( '../' );
@@ -162,6 +163,54 @@ describe( 'utils', () => {
 			mockProjectFiles( 'playwright.config.ts' );
 
 			expect( shouldUseBundledPlaywrightConfig() ).toBe( false );
+		} );
+	} );
+
+	describe( 'setBundledPlaywrightConfigEnv', () => {
+		const envName = 'WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG';
+		let originalValue;
+
+		beforeEach( () => {
+			originalValue = process.env[ envName ];
+			getArgsFromCLIMock.mockReturnValue( [ '--list' ] );
+			hasProjectFileMock.mockReturnValue( false );
+		} );
+
+		afterEach( () => {
+			if ( originalValue === undefined ) {
+				delete process.env[ envName ];
+			} else {
+				process.env[ envName ] = originalValue;
+			}
+			getArgsFromCLIMock.mockReset();
+			hasProjectFileMock.mockReset();
+		} );
+
+		test( 'should set the variable when the bundled config is selected', () => {
+			delete process.env[ envName ];
+
+			expect( setBundledPlaywrightConfigEnv() ).toBe( true );
+			expect( process.env[ envName ] ).toBe( '1' );
+		} );
+
+		test( 'should clear an inherited value when a project config exists', () => {
+			process.env[ envName ] = '1';
+			hasProjectFileMock.mockImplementation(
+				( fileName ) => fileName === 'playwright.config.js'
+			);
+
+			expect( setBundledPlaywrightConfigEnv() ).toBe( false );
+			expect( process.env ).not.toHaveProperty( envName );
+		} );
+
+		test( 'should clear an inherited value when --config is passed', () => {
+			process.env[ envName ] = '1';
+			getArgsFromCLIMock.mockReturnValue( [
+				'--config=e2e/playwright.config.js',
+			] );
+
+			expect( setBundledPlaywrightConfigEnv() ).toBe( false );
+			expect( process.env ).not.toHaveProperty( envName );
 		} );
 	} );
 
