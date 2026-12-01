@@ -1,18 +1,20 @@
 import { __ } from '@wordpress/i18n';
 import { mediaAndText as icon } from '@wordpress/icons';
 import initBlock from '../utils/init-block';
+import type { BlockModule } from '../utils/types';
 import { TEMPLATE } from './constants';
 import deprecated from './deprecated';
 import edit from './edit';
 import metadata from './block.json';
 import save from './save';
 import transforms from './transforms';
+import type { MediaTextAttributes } from './types';
 
 const { name } = metadata;
 
 export { metadata, name };
 
-export const settings = {
+export const settings: BlockModule< MediaTextAttributes >[ 'settings' ] = {
 	icon,
 	example: {
 		viewportWidth: 601, // Columns collapse "@media (max-width: 600px)".
@@ -45,4 +47,10 @@ export const settings = {
 	deprecated,
 };
 
-export const init = () => initBlock( { name, metadata, settings } );
+export const init = () =>
+	initBlock( {
+		name,
+		metadata:
+			metadata as unknown as BlockModule< MediaTextAttributes >[ 'metadata' ],
+		settings,
+	} );

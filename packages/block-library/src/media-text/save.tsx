@@ -1,12 +1,16 @@
 import clsx from 'clsx';
 import { useInnerBlocksProps, useBlockProps } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
 import { imageFillStyles } from './image-fill';
 import { DEFAULT_MEDIA_SIZE_SLUG } from './constants';
+import type { MediaTextAttributes } from './types';
 
 const DEFAULT_MEDIA_WIDTH = 50;
-const noop = () => {};
+const noop = () => undefined;
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< MediaTextAttributes > ) {
 	const {
 		isStackedOnMobile,
 		mediaAlt,
@@ -39,7 +43,7 @@ export default function save( { attributes } ) {
 		<img
 			src={ mediaUrl }
 			alt={ mediaAlt }
-			className={ imageClasses || null }
+			className={ imageClasses || undefined }
 			style={ positionStyles }
 		/>
 	) : null;
@@ -68,7 +72,7 @@ export default function save( { attributes } ) {
 		'is-image-fill-element': imageFill,
 	} );
 
-	let gridTemplateColumns;
+	let gridTemplateColumns: string | undefined;
 	if ( mediaWidth !== DEFAULT_MEDIA_WIDTH ) {
 		gridTemplateColumns =
 			'right' === mediaPosition
@@ -88,7 +92,10 @@ export default function save( { attributes } ) {
 					} ) }
 				/>
 				<figure className="wp-block-media-text__media">
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ (
+						( mediaType && mediaTypeRenders[ mediaType ] ) ||
+						noop
+					)() }
 				</figure>
 			</div>
 		);
@@ -96,7 +103,7 @@ export default function save( { attributes } ) {
 	return (
 		<div { ...useBlockProps.save( { className, style } ) }>
 			<figure className="wp-block-media-text__media">
-				{ ( mediaTypeRenders[ mediaType ] || noop )() }
+				{ ( ( mediaType && mediaTypeRenders[ mediaType ] ) || noop )() }
 			</figure>
 			<div
 				{ ...useInnerBlocksProps.save( {

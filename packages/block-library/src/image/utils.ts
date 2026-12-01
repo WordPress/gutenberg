@@ -7,14 +7,31 @@ import {
 	LINK_DESTINATION_NONE,
 } from './constants';
 
+interface WindowWithWp {
+	wp?: {
+		media?: {
+			view?: {
+				settings?: {
+					defaultProps?: {
+						link?: string;
+					};
+				};
+			};
+		};
+	};
+}
+
 /**
  * Returns the site's default link destination for newly added images, from the
  * `image_default_link_type` option.
  *
- * @return {string} Block link destination.
+ * @return Block link destination.
  */
-export function getDefaultLinkDestination() {
-	switch ( window.wp?.media?.view?.settings?.defaultProps?.link ) {
+export function getDefaultLinkDestination(): string {
+	switch (
+		( window as unknown as WindowWithWp ).wp?.media?.view?.settings
+			?.defaultProps?.link
+	) {
 		case 'file':
 			return LINK_DESTINATION_MEDIA;
 		case 'post':
@@ -33,22 +50,22 @@ export function getDefaultLinkDestination() {
  *
  * @see https://drafts.csswg.org/css-sizing-4/#aspect-ratio
  *
- * @param {string} value CSS aspect-ratio property value.
- * @return {number} Numerical aspect ratio or NaN if invalid.
+ * @param value CSS aspect-ratio property value.
+ * @return Numerical aspect ratio or NaN if invalid.
  */
-export function evalAspectRatio( value ) {
+export function evalAspectRatio( value: string ): number {
 	const [ width, height = 1 ] = value.split( '/' ).map( Number );
 	const aspectRatio = width / height;
 	return aspectRatio === Infinity || aspectRatio === 0 ? NaN : aspectRatio;
 }
 
-export function removeNewTabRel( currentRel ) {
+export function removeNewTabRel( currentRel?: string ): string | undefined {
 	let newRel = currentRel;
 
 	if ( currentRel !== undefined && newRel ) {
 		NEW_TAB_REL.forEach( ( relVal ) => {
 			const regExp = new RegExp( '\\b' + relVal + '\\b', 'gi' );
-			newRel = newRel.replace( regExp, '' );
+			newRel = ( newRel as string ).replace( regExp, '' );
 		} );
 
 		// Only trim if NEW_TAB_REL values was replaced.
@@ -67,13 +84,16 @@ export function removeNewTabRel( currentRel ) {
 /**
  * Helper to get the link target settings to be stored.
  *
- * @param {boolean} value          The new link target value.
- * @param {Object}  attributes     Block attributes.
- * @param {Object}  attributes.rel Image block's rel attribute.
+ * @param value          The new link target value.
+ * @param attributes     Block attributes.
+ * @param attributes.rel Image block's rel attribute.
  *
- * @return {Object} Updated link target settings.
+ * @return Updated link target settings.
  */
-export function getUpdatedLinkTargetSettings( value, { rel } ) {
+export function getUpdatedLinkTargetSettings(
+	value: boolean,
+	{ rel }: { rel?: string }
+): { linkTarget: '_blank' | undefined; rel: string | undefined } {
 	const linkTarget = value ? '_blank' : undefined;
 
 	let updatedRel;
@@ -92,10 +112,19 @@ export function getUpdatedLinkTargetSettings( value, { rel } ) {
 /**
  * Determines new Image block attributes size selection.
  *
- * @param {Object} image Media file object for gallery image.
- * @param {string} size  Selected size slug to apply.
+ * @param image Media file object for gallery image.
+ * @param size  Selected size slug to apply.
  */
-export function getImageSizeAttributes( image, size ) {
+export function getImageSizeAttributes(
+	image:
+		| {
+				media_details?: {
+					sizes?: Record< string, { source_url?: string } >;
+				};
+		  }
+		| undefined,
+	size: string
+) {
 	const url = image?.media_details?.sizes?.[ size ]?.source_url;
 
 	if ( url ) {
@@ -108,15 +137,17 @@ export function getImageSizeAttributes( image, size ) {
 /**
  * Checks if the file has a valid file type.
  *
- * @param {File} file - The file to check.
- * @return {boolean} - Returns true if the file has a valid file type, otherwise false.
+ * @param file - The file to check.
+ * @return - Returns true if the file has a valid file type, otherwise false.
  */
-export function isValidFileType( file ) {
+export function isValidFileType( file: File ): boolean {
 	return ALLOWED_MEDIA_TYPES.some(
 		( mediaType ) => file.type.indexOf( mediaType ) === 0
 	);
 }
 
-export function mediaPosition( { x, y } = { x: 0.5, y: 0.5 } ) {
+export function mediaPosition(
+	{ x, y }: { x: number; y: number } = { x: 0.5, y: 0.5 }
+): string {
 	return `${ Math.round( x * 100 ) }% ${ Math.round( y * 100 ) }%`;
 }

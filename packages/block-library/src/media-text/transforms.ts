@@ -1,11 +1,23 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
+import type { MediaTextAttributes } from './types';
 
 const transforms = {
 	from: [
 		{
 			type: 'block',
 			blocks: [ 'core/image' ],
-			transform: ( { alt, url, id, anchor } ) =>
+			transform: ( {
+				alt,
+				url,
+				id,
+				anchor,
+			}: {
+				alt?: string;
+				url?: string;
+				id?: number;
+				anchor?: string;
+			} ) =>
 				createBlock( 'core/media-text', {
 					mediaAlt: alt,
 					mediaId: id,
@@ -17,7 +29,15 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/video' ],
-			transform: ( { src, id, anchor } ) =>
+			transform: ( {
+				src,
+				id,
+				anchor,
+			}: {
+				src?: string;
+				id?: number;
+				anchor?: string;
+			} ) =>
 				createBlock( 'core/media-text', {
 					mediaId: id,
 					mediaUrl: src,
@@ -43,10 +63,28 @@ const transforms = {
 					textColor,
 					url,
 					useFeaturedImage,
+				}: {
+					align?: string;
+					alt?: string;
+					anchor?: string;
+					backgroundType?: string;
+					customGradient?: string;
+					customOverlayColor?: string;
+					gradient?: string;
+					id?: number;
+					overlayColor?: string;
+					style?: {
+						color?: {
+							text?: string;
+						};
+					};
+					textColor?: string;
+					url?: string;
+					useFeaturedImage?: boolean;
 				},
-				innerBlocks
+				innerBlocks: Block[]
 			) => {
-				let additionalAttributes = {};
+				let additionalAttributes: Partial< MediaTextAttributes > = {};
 
 				if ( customGradient ) {
 					additionalAttributes = {
@@ -100,10 +138,15 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/image' ],
-			isMatch: ( { mediaType, mediaUrl } ) => {
+			isMatch: ( { mediaType, mediaUrl }: MediaTextAttributes ) => {
 				return ! mediaUrl || mediaType === 'image';
 			},
-			transform: ( { mediaAlt, mediaId, mediaUrl, anchor } ) => {
+			transform: ( {
+				mediaAlt,
+				mediaId,
+				mediaUrl,
+				anchor,
+			}: MediaTextAttributes ) => {
 				return createBlock( 'core/image', {
 					alt: mediaAlt,
 					id: mediaId,
@@ -115,10 +158,14 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/video' ],
-			isMatch: ( { mediaType, mediaUrl } ) => {
+			isMatch: ( { mediaType, mediaUrl }: MediaTextAttributes ) => {
 				return ! mediaUrl || mediaType === 'video';
 			},
-			transform: ( { mediaId, mediaUrl, anchor } ) => {
+			transform: ( {
+				mediaId,
+				mediaUrl,
+				anchor,
+			}: MediaTextAttributes ) => {
 				return createBlock( 'core/video', {
 					id: mediaId,
 					src: mediaUrl,
@@ -143,10 +190,10 @@ const transforms = {
 					style,
 					textColor,
 					useFeaturedImage,
-				},
-				innerBlocks
+				}: MediaTextAttributes,
+				innerBlocks: Block[]
 			) => {
-				const additionalAttributes = {};
+				const additionalAttributes: Record< string, unknown > = {};
 
 				// Migrate the background styles or gradient to Cover's custom
 				// gradient and overlay properties.
@@ -190,4 +237,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockConfiguration< MediaTextAttributes >[ 'transforms' ];

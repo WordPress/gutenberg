@@ -1426,6 +1426,19 @@
 			"count": 1
 		}
 	},
+	"packages/block-library/src/media-text/edit.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 3
+		},
+		"react-hooks/immutability": {
+			"count": 1
+		}
+	},
+	"packages/block-library/src/media-text/media-container.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
 	"packages/block-library/src/more/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -2604,6 +2617,14 @@
 	"packages/block-library/src/separator/use-deprecated-opacity.ts": {
 		"no-restricted-syntax": {
 			"count": 2
+		}
+	},
+	"packages/block-library/src/site-logo/edit.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 2
+		},
+		"no-restricted-syntax": {
+			"count": 1
 		}
 	},
 	"packages/block-library/src/site-title/edit.tsx": {

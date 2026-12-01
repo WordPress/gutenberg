@@ -6,9 +6,19 @@ import {
 	useBlockProps,
 } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
+import type {
+	Block,
+	BlockDeprecation,
+	BlockSaveProps,
+} from '@wordpress/blocks';
 import { DEFAULT_MEDIA_SIZE_SLUG } from './constants';
+import type {
+	FocalPoint,
+	MediaTextAttributes,
+	MediaTextDeprecatedAttributes,
+} from './types';
 
-const v1ToV5ImageFillStyles = ( url, focalPoint ) => {
+const v1ToV5ImageFillStyles = ( url?: string, focalPoint?: FocalPoint ) => {
 	return url
 		? {
 				backgroundImage: `url(${ url })`,
@@ -19,7 +29,7 @@ const v1ToV5ImageFillStyles = ( url, focalPoint ) => {
 		: {};
 };
 
-const v6ToV7ImageFillStyles = ( url, focalPoint ) => {
+const v6ToV7ImageFillStyles = ( url?: string, focalPoint?: FocalPoint ) => {
 	return url
 		? {
 				backgroundImage: `url(${ url })`,
@@ -33,9 +43,9 @@ const v6ToV7ImageFillStyles = ( url, focalPoint ) => {
 };
 
 const DEFAULT_MEDIA_WIDTH = 50;
-const noop = () => {};
+const noop = () => undefined;
 
-const migrateCustomColors = ( attributes ) => {
+const migrateCustomColors = ( attributes: MediaTextDeprecatedAttributes ) => {
 	if ( ! attributes.customBackgroundColor ) {
 		return attributes;
 	}
@@ -54,7 +64,7 @@ const migrateCustomColors = ( attributes ) => {
 // After align attribute's default was updated this function explicitly sets
 // the align value for deprecated blocks to the `wide` value which was default
 // for their versions of this block.
-const migrateDefaultAlign = ( attributes ) => {
+const migrateDefaultAlign = ( attributes: MediaTextDeprecatedAttributes ) => {
 	if ( attributes.align ) {
 		return attributes;
 	}
@@ -274,7 +284,7 @@ const v7 = {
 	attributes: v7Attributes,
 	supports: v7Supports,
 	usesContext: [ 'postId', 'postType' ],
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			isStackedOnMobile,
 			mediaAlt,
@@ -304,7 +314,7 @@ const v7 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || null }
+				className={ imageClasses || undefined }
 			/>
 		) : null;
 
@@ -359,7 +369,7 @@ const v7 = {
 						className="wp-block-media-text__media"
 						style={ backgroundStyles }
 					>
-						{ ( mediaTypeRenders[ mediaType ] || noop )() }
+						{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 					</figure>
 				</div>
 			);
@@ -370,7 +380,7 @@ const v7 = {
 					className="wp-block-media-text__media"
 					style={ backgroundStyles }
 				>
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 				<div
 					{ ...useInnerBlocksProps.save( {
@@ -387,7 +397,7 @@ const v7 = {
 const v6 = {
 	attributes: v6Attributes,
 	supports: v6Supports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			isStackedOnMobile,
 			mediaAlt,
@@ -417,7 +427,7 @@ const v6 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || null }
+				className={ imageClasses || undefined }
 			/>
 		);
 
@@ -472,7 +482,7 @@ const v6 = {
 						className="wp-block-media-text__media"
 						style={ backgroundStyles }
 					>
-						{ ( mediaTypeRenders[ mediaType ] || noop )() }
+						{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 					</figure>
 				</div>
 			);
@@ -483,7 +493,7 @@ const v6 = {
 					className="wp-block-media-text__media"
 					style={ backgroundStyles }
 				>
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 				<div
 					{ ...useInnerBlocksProps.save( {
@@ -494,7 +504,18 @@ const v6 = {
 		);
 	},
 	migrate: migrateDefaultAlign,
-	isEligible( attributes, innerBlocks, { block } ) {
+	isEligible(
+		attributes: MediaTextDeprecatedAttributes,
+		_innerBlocks: Block[],
+		{
+			block,
+		}: {
+			block: {
+				attributes?: MediaTextDeprecatedAttributes;
+				innerHTML?: string;
+			};
+		}
+	) {
 		const { attributes: finalizedAttributes } = block;
 		// When the align attribute defaults to none, valid block markup should
 		// not contain any alignment CSS class. Unfortunately, this
@@ -506,7 +527,7 @@ const v6 = {
 		// block attributes.
 		return (
 			attributes.align === undefined &&
-			!! finalizedAttributes.className?.includes( 'alignwide' )
+			!! finalizedAttributes!.className?.includes( 'alignwide' )
 		);
 	},
 };
@@ -516,7 +537,7 @@ const v6 = {
 const v5 = {
 	attributes: v4ToV5BlockAttributes,
 	supports: v4ToV5Supports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			isStackedOnMobile,
 			mediaAlt,
@@ -546,7 +567,7 @@ const v5 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || null }
+				className={ imageClasses || undefined }
 			/>
 		);
 
@@ -601,7 +622,7 @@ const v5 = {
 						className="wp-block-media-text__media"
 						style={ backgroundStyles }
 					>
-						{ ( mediaTypeRenders[ mediaType ] || noop )() }
+						{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 					</figure>
 				</div>
 			);
@@ -612,7 +633,7 @@ const v5 = {
 					className="wp-block-media-text__media"
 					style={ backgroundStyles }
 				>
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 				<div
 					{ ...useInnerBlocksProps.save( {
@@ -630,7 +651,7 @@ const v5 = {
 const v4 = {
 	attributes: v4ToV5BlockAttributes,
 	supports: v4ToV5Supports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			isStackedOnMobile,
 			mediaAlt,
@@ -660,7 +681,7 @@ const v4 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || null }
+				className={ imageClasses || undefined }
 			/>
 		);
 
@@ -710,7 +731,7 @@ const v4 = {
 					className="wp-block-media-text__media"
 					style={ backgroundStyles }
 				>
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 				<div
 					{ ...useInnerBlocksProps.save( {
@@ -779,7 +800,7 @@ const v3 = {
 		},
 	},
 	migrate: compose( migrateCustomColors, migrateDefaultAlign ),
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
 			customBackgroundColor,
@@ -807,7 +828,7 @@ const v3 = {
 				className={
 					mediaId && mediaType === 'image'
 						? `wp-image-${ mediaId }`
-						: null
+						: undefined
 				}
 			/>
 		);
@@ -836,7 +857,7 @@ const v3 = {
 		const className = clsx( {
 			'has-media-on-the-right': 'right' === mediaPosition,
 			'has-background': backgroundClass || customBackgroundColor,
-			[ backgroundClass ]: backgroundClass,
+			[ backgroundClass as string ]: backgroundClass,
 			'is-stacked-on-mobile': isStackedOnMobile,
 			[ `is-vertically-aligned-${ verticalAlignment }` ]:
 				verticalAlignment,
@@ -865,7 +886,7 @@ const v3 = {
 					className="wp-block-media-text__media"
 					style={ backgroundStyles }
 				>
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 				<div className="wp-block-media-text__content">
 					<InnerBlocks.Content />
@@ -903,7 +924,7 @@ const v2 = {
 		},
 	},
 	migrate: compose( migrateCustomColors, migrateDefaultAlign ),
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
 			customBackgroundColor,
@@ -926,7 +947,7 @@ const v2 = {
 					className={
 						mediaId && mediaType === 'image'
 							? `wp-image-${ mediaId }`
-							: null
+							: undefined
 					}
 				/>
 			),
@@ -938,7 +959,7 @@ const v2 = {
 		);
 		const className = clsx( {
 			'has-media-on-the-right': 'right' === mediaPosition,
-			[ backgroundClass ]: backgroundClass,
+			[ backgroundClass as string ]: backgroundClass,
 			'is-stacked-on-mobile': isStackedOnMobile,
 			[ `is-vertically-aligned-${ verticalAlignment }` ]:
 				verticalAlignment,
@@ -967,7 +988,7 @@ const v2 = {
 					className="wp-block-media-text__media"
 					style={ backgroundStyles }
 				>
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 				<div className="wp-block-media-text__content">
 					<InnerBlocks.Content />
@@ -996,7 +1017,7 @@ const v1 = {
 		},
 	},
 	migrate: migrateDefaultAlign,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< MediaTextDeprecatedAttributes > ) {
 		const {
 			backgroundColor,
 			customBackgroundColor,
@@ -1017,7 +1038,7 @@ const v1 = {
 		);
 		const className = clsx( {
 			'has-media-on-the-right': 'right' === mediaPosition,
-			[ backgroundClass ]: backgroundClass,
+			[ backgroundClass as string ]: backgroundClass,
 			'is-stacked-on-mobile': isStackedOnMobile,
 		} );
 
@@ -1037,7 +1058,7 @@ const v1 = {
 		return (
 			<div className={ className } style={ style }>
 				<figure className="wp-block-media-text__media">
-					{ ( mediaTypeRenders[ mediaType ] || noop )() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 				<div className="wp-block-media-text__content">
 					<InnerBlocks.Content />
@@ -1047,4 +1068,12 @@ const v1 = {
 	},
 };
 
-export default [ v7, v6, v5, v4, v3, v2, v1 ];
+export default [
+	v7,
+	v6,
+	v5,
+	v4,
+	v3,
+	v2,
+	v1,
+] as unknown as BlockDeprecation< MediaTextAttributes >[];
