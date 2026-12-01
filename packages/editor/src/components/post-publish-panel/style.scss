@@ -1,4 +1,3 @@
-@use "@wordpress/base-styles/colors" as *;
 @use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
 @use "@wordpress/base-styles/z-index" as *;
@@ -14,11 +13,11 @@
 }
 
 .editor-post-publish-panel__header {
-	background: $white;
+	background: var(--wpds-color-background-surface-neutral-strong);
 	padding-left: $grid-unit-20;
 	padding-right: $grid-unit-20;
 	height: $header-height + $border-width;
-	border-bottom: $border-width solid $gray-300;
+	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	display: flex;
 	align-items: center;
 	align-content: space-between;
@@ -58,9 +57,10 @@
 
 .components-site-home {
 	display: block;
-	color: $gray-700;
+	color: var(--wpds-color-foreground-content-neutral-weak);
 	font-size: $helptext-font-size;
-	word-break: break-word;
+	word-break: normal;
+	overflow-wrap: anywhere;
 }
 
 .editor-post-publish-panel__header-publish-button,
@@ -79,10 +79,6 @@
 
 .editor-post-publish-panel__header-cancel-button {
 	padding-right: $grid-unit-05;
-}
-
-.editor-post-publish-panel__header-published {
-	flex-grow: 1;
 }
 
 .editor-post-publish-panel__footer {
@@ -111,17 +107,13 @@
 	padding: $grid-unit-20;
 
 	strong {
-		color: $gray-900;
+		color: var(--wpds-color-foreground-content-neutral);
 	}
 
 	.components-panel__body {
-		background: $white;
+		background: var(--wpds-color-background-surface-neutral-strong);
 		margin-left: -$grid-unit-20;
 		margin-right: -$grid-unit-20;
-	}
-
-	.editor-post-visibility__dialog-legend {
-		display: none;
 	}
 
 	.components-panel__body-title .components-button {
@@ -132,9 +124,10 @@
 }
 
 .post-publish-panel__postpublish .components-panel__body {
-	border-bottom: $border-width solid $gray-200;
+	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	border-top: none;
-	word-break: break-word;
+	word-break: normal;
+	overflow-wrap: anywhere;
 }
 
 .post-publish-panel__postpublish-buttons {
@@ -168,8 +161,8 @@
 		// Do not increase top and bottom padding otherwise Firefox won't show the text overflow ellipsis.
 		// See https://github.com/WordPress/gutenberg/pull/57310
 		padding: $grid-unit-15;
-		background: $gray-100;
-		border-color: $gray-400;
+		background: var(--wpds-color-background-interactive-neutral);
+		border-color: var(--wpds-color-stroke-interactive-neutral-disabled);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		height: $button-size;
@@ -182,31 +175,19 @@
 }
 
 .post-publish-panel__postpublish-header {
-	font-weight: $font-weight-medium;
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
 
 .post-publish-panel__postpublish-subheader {
 	margin: 0 0 $grid-unit-10;
 }
 
-.post-publish-panel__tip {
-	color: $alert-yellow;
-}
-
-@media screen and (max-width: 782px) {
-	.post-publish-panel__postpublish-post-address__button-wrap {
-		// match copy button height to the address field height in smaller screens
-		.components-button {
-			height: 40px;
-		}
-	}
-}
-
 .editor-post-publish-panel {
 	@include reset;
 	position: fixed;
 	z-index: z-index(".editor-post-publish-panel");
-	background: $white;
+	background: var(--wpds-color-background-surface-neutral-strong);
+	color: var(--wpds-color-foreground-content-neutral);
 	top: $admin-bar-height-big;
 	bottom: 0;
 	right: 0;
@@ -218,7 +199,7 @@
 		top: $admin-bar-height;
 		left: auto;
 		width: $sidebar-width + $border-width;
-		border-left: $border-width solid $gray-300;
+		border-left: $border-width solid var(--wpds-color-stroke-surface-neutral);
 
 		@media not (prefers-reduced-motion) {
 			transform: translateX(+100%);
@@ -226,7 +207,7 @@
 		}
 
 		body.is-fullscreen-mode & {
-			top: 0;
+			top: var(--wp-admin--admin-bar--height, 0);
 		}
 
 		// Keep it open on focus to avoid conflict with navigate-regions animation.

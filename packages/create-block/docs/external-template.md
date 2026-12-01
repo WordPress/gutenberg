@@ -75,14 +75,15 @@ The following configurable variables are used with the template files. Template 
 -   `npmDependencies` (default: `[]`) – the list of remote npm packages to be installed in the project with [`npm install`](https://docs.npmjs.com/cli/v8/commands/npm-install) when `wpScripts` is enabled.
 -   `npmDevDependencies` (default: `[]`) – the list of remote npm packages to be installed in the project with [`npm install --save-dev`](https://docs.npmjs.com/cli/v8/commands/npm-install) when `wpScripts` is enabled.
 -   `customPackageJSON` (no default) - allows definition of additional properties for the generated package.json file.
+-   `typescript` (no default) – opts the template in to the `--typescript` option. Set it to `false` to scaffold JavaScript unless the user asks for TypeScript, or to `true` to scaffold TypeScript by default. When it is not set, the `--typescript` option shows an error.
 
 **Plugin header and readme fields** (learn more about [header requirements](https://developer.wordpress.org/plugins/plugin-basics/header-requirements/) and [readmes](https://developer.wordpress.org/plugins/wordpress-org/how-your-readme-txt-works/)):
 
 -   `pluginURI` (no default) – the home page of the plugin.
 -   `version` (default: `'0.1.0'`) – the current version number of the plugin.
--   `requiresAtLeast` (default: `'6.7'`) – the lowest WordPress version that the plugin will work on.
+-   `requiresAtLeast` (default: `'6.8'`) – the lowest WordPress version that the plugin will work on.
 -   `requiresPHP` (default: `'7.4'`) – the minimum required PHP version for use with this plugin.
--   `testedUpTo` (default: `'6.7'`) – the highest WordPress version that the plugin has been tested against.
+-   `testedUpTo` (default: `'6.8'`) – the highest WordPress version that the plugin has been tested against.
 -   `author` (default: `'The WordPress Contributors'`) – the name of the plugin author(s).
 -   `license` (default: `'GPL-2.0-or-later'`) – the short name of the plugin’s license.
 -   `licenseURI` (default: `'https://www.gnu.org/licenses/gpl-2.0.html'`) – a link to the full text of the license.
@@ -98,7 +99,7 @@ The following configurable variables are used with the template files. Template 
 -   `namespace` (default: `'create-block'`) – the internal namespace for the block name.
 -   `title` (no default) – a display title for your block.
 -   `description` (no default) – a short description for your block.
--   `dashicon` (no default) – an icon property thats makes it easier to identify a block ([available values](https://developer.wordpress.org/resource/dashicons/)).
+-   `dashicon` (no default) – an icon property that makes it easier to identify a block ([available values](https://developer.wordpress.org/resource/dashicons/)).
 -   `category` (default: `'widgets'`) – blocks are grouped into categories to help users browse and discover them. The categories provided by core are `text`, `media`, `design`, `widgets`, `theme`, and `embed`.
 -   `textdomain` (defaults to the `slug` value) – the text domain used to make strings translatable ([more info](https://developer.wordpress.org/plugins/internationalization/how-to-internationalize-your-plugin/#text-domains)).
 -   `attributes` (no default) – block attributes ([more details](https://developer.wordpress.org/block-editor/developers/block-api/block-attributes/)).
@@ -134,6 +135,16 @@ transformer: ( view ) => {
       };
 },
 ```
+
+#### TypeScript support
+
+When `typescript` is enabled, template files can use these variables:
+
+-   `{{#typescript}}` – renders content only for TypeScript.
+-   `{{jsExt}}` – `ts` for TypeScript, `js` otherwise.
+-   `{{jsxExt}}` – `tsx` for TypeScript, `jsx` otherwise.
+
+File names can also use these variables, for example `edit.{{jsxExt}}.mustache` or `view.{{jsExt}}.mustache`. A template with its own `pluginTemplatesPath` must also provide the `tsconfig.json` and `src/style-imports.d.ts` files. The default plugin templates include both. A template that reuses the default block templates must list `@wordpress/block-editor`, `@wordpress/blocks` and `@wordpress/i18n` in `npmDependencies`, or the type check fails.
 
 ### `variants`
 

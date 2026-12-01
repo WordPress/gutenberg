@@ -1,12 +1,6 @@
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
 import { memo, useContext, useRef } from '@wordpress/element';
-import { __experimentalHStack as HStack } from '@wordpress/components';
-
-/**
- * Internal dependencies
- */
+import { Stack } from '@wordpress/ui';
 import Filter from './filter';
 import { default as AddFilter } from './add-filter';
 import ResetFilters from './reset-filters';
@@ -59,14 +53,15 @@ function Filters( { className }: { className?: string } ) {
 	);
 
 	return (
-		<HStack
+		<Stack
+			direction="row"
 			justify="flex-start"
-			style={ { width: 'fit-content' } }
-			wrap
-			className={ className }
+			gap="sm"
+			wrap="wrap"
+			className={ clsx( 'dataviews-filters__summary', className ) }
 		>
 			{ filterComponents }
-		</HStack>
+		</Stack>
 	);
 }
 

@@ -1,27 +1,15 @@
-/**
- * External dependencies
- */
-import type { Meta, StoryFn } from '@storybook/react';
-import { fn } from '@storybook/test';
-
-/**
- * WordPress dependencies
- */
+import type { Meta, StoryFn } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
 import { useState } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import Notice from '..';
 import Button from '../../button';
 import NoticeList from '../list';
 import type { NoticeListProps } from '../types';
 
 const meta: Meta< typeof Notice > = {
-	title: 'Components/Feedback/Notice',
+	title: 'Components/@wordpress-components/Feedback/Notice',
 	id: 'components-notice',
 	component: Notice,
-	// @ts-expect-error - See https://github.com/storybookjs/storybook/issues/23170
 	subcomponents: { NoticeList },
 	args: {
 		onDismiss: fn(),
@@ -30,6 +18,11 @@ const meta: Meta< typeof Notice > = {
 	parameters: {
 		controls: { expanded: true },
 		docs: { canvas: { sourceState: 'shown' } },
+		componentStatus: {
+			status: 'not-recommended',
+			whereUsed: 'global',
+			notes: 'Use [`Notice`](?path=/docs/design-system-components-notice--docs) from `@wordpress/ui` instead.',
+		},
 	},
 };
 export default meta;
@@ -141,3 +134,23 @@ export const NoticeListSubcomponent: StoryFn< typeof NoticeList > = () => {
 	);
 };
 NoticeListSubcomponent.storyName = 'NoticeList Subcomponent';
+
+/**
+ * Action buttons can be disabled.
+ */
+export const WithDisabledAction = Template.bind( {} );
+WithDisabledAction.args = {
+	...Default.args,
+	children: 'This notice has a disabled action.',
+	actions: [
+		{
+			label: 'Disabled action',
+			onClick: () => {},
+			disabled: true,
+		},
+		{
+			label: 'Enabled action',
+			onClick: () => {},
+		},
+	],
+};
