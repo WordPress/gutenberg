@@ -17,6 +17,23 @@ import { mapTemplatePartToBlockPattern } from './utils/map-template-part-to-bloc
 import { searchPatterns } from '../../utils/search-patterns';
 import type { TemplatePartAttributes } from '../types';
 
+/**
+ * Returns the existing template parts heading for an area.
+ *
+ * @param area Template part area slug.
+ * @return The translated heading.
+ */
+function getExistingTemplatePartsHeading( area?: string ) {
+	switch ( area ) {
+		case 'header':
+			return __( 'Existing headers' );
+		case 'footer':
+			return __( 'Existing footers' );
+		default:
+			return __( 'Existing template parts' );
+	}
+}
+
 interface TemplatePartSelectionModalProps {
 	setAttributes: BlockEditProps< TemplatePartAttributes >[ 'setAttributes' ];
 	onClose: () => void;
@@ -87,7 +104,7 @@ export default function TemplatePartSelectionModal( {
 			</div>
 			{ hasTemplateParts && (
 				<div>
-					<h2>{ __( 'Existing template parts' ) }</h2>
+					<h2>{ getExistingTemplatePartsHeading( area ) }</h2>
 					<BlockPatternsList
 						blockPatterns={ filteredTemplateParts }
 						onClickPattern={ ( pattern ) => {
