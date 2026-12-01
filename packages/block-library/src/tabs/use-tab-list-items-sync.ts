@@ -1,19 +1,20 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useEffect } from '@wordpress/element';
+import type { Block } from '@wordpress/blocks';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: Block[] = [];
 
 /**
  * Keep the tab-list block's `tabs` attribute in sync with the tab-panel blocks.
  *
  * Whenever the list of core/tab-panel blocks changes (add, remove, reorder, or
  * label edit), this hook updates the `tabs` attribute on the core/tab-list
- * block so that save.jsx can render the correct buttons.
+ * block so that save.tsx can render the correct buttons.
  *
- * @param {string} tabsClientId Client ID of the core/tabs block.
+ * @param tabsClientId Client ID of the core/tabs block.
  */
-export default function useTabListItemsSync( tabsClientId ) {
+export default function useTabListItemsSync( tabsClientId: string ) {
 	const { tabPanels, tabListClientId } = useSelect(
 		( select ) => {
 			const { getBlocks } = select( blockEditorStore );

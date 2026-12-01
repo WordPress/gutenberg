@@ -18,19 +18,23 @@ import {
 } from '@wordpress/components';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { useEffect, useMemo, useRef } from '@wordpress/element';
+import type { Block } from '@wordpress/blocks';
 import TabToolbarControls from '../tabs/tab-toolbar-controls';
 import TabMovers from './tab-movers';
 import useTabActions from '../tabs/use-tab-actions';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { TabsAttributes } from '../tabs/types';
+import type { TabPanelAttributes } from '../tab-panel/types';
+import type { TabListEditProps } from './types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: Block[] = [];
 
 function Edit( {
 	attributes,
 	clientId,
 	setAttributes,
 	__unstableLayoutClassNames: layoutClassNames,
-} ) {
+}: TabListEditProps ) {
 	const { ariaLabel } = attributes;
 
 	const backgroundProps = useBackgroundProps( attributes );
@@ -47,7 +51,9 @@ function Edit( {
 					select( blockEditorStore );
 
 				const rootClientId = getBlockRootClientId( clientId );
-				const tabsAttributes = getBlockAttributes( rootClientId );
+				const tabsAttributes = getBlockAttributes(
+					rootClientId!
+				) as Partial< TabsAttributes > | null;
 				const tabPanelsBlock = getBlocks( rootClientId )?.find(
 					( block ) => block.name === 'core/tab-panels'
 				);
@@ -79,13 +85,15 @@ function Edit( {
 	const tabsList = useMemo(
 		() =>
 			tabPanels.map( ( tab ) => ( {
-				label: tab.attributes.label || '',
+				label:
+					( tab.attributes as Partial< TabPanelAttributes > ).label ||
+					'',
 				clientId: tab.clientId,
 			} ) ),
 		[ tabPanels ]
 	);
 
-	function selectTabPanel( tabIndex ) {
+	function selectTabPanel( tabIndex: number ) {
 		if ( tabsClientId && tabIndex !== effectiveActiveIndex ) {
 			// Batch the selection and index update so the sync effect in
 			// the tab-panel block can't revert the switch from a stale
@@ -100,14 +108,14 @@ function Edit( {
 		}
 	}
 
-	function handleLabelChange( tabIndex, newLabel ) {
+	function handleLabelChange( tabIndex: number, newLabel: string ) {
 		const tab = tabsList[ tabIndex ];
 		if ( tab?.clientId ) {
 			updateBlockAttributes( tab.clientId, { label: newLabel } );
 		}
 	}
 
-	const menuRef = useRef();
+	const menuRef = useRef< HTMLDivElement | null >( null );
 	const prevTabCountRef = useRef( tabsList.length );
 
 	// When tabs are added or removed, focus the appropriate button.
@@ -121,18 +129,20 @@ function Edit( {
 
 		// Only move focus during active editing, not external data changes.
 		if (
-			! isBlockSelected( tabsClientId ) &&
-			! hasSelectedInnerBlock( tabsClientId, true )
+			! isBlockSelected( tabsClientId! ) &&
+			! hasSelectedInnerBlock( tabsClientId!, true )
 		) {
 			return;
 		}
 
-		const focusButtonAt = ( index ) => {
+		const focusButtonAt = ( index: number ) => {
 			window.requestAnimationFrame( () => {
 				const button =
 					menuRef.current?.querySelectorAll( 'button' )?.[ index ];
 				(
-					button?.querySelector( '[contenteditable]' ) ?? button
+					button?.querySelector< HTMLElement >(
+						'[contenteditable]'
+					) ?? button
 				)?.focus();
 			} );
 		};

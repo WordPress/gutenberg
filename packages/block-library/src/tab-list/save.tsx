@@ -8,8 +8,12 @@ import {
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	__experimentalGetSpacingClassesAndStyles as getSpacingClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { TabListAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< TabListAttributes > ) {
 	const { tabs } = attributes;
 	const blockProps = useBlockProps.save( {
 		role: 'tablist',
