@@ -3,17 +3,20 @@ import {
 	createBlocksFromInnerBlocksTemplate,
 	store as blocksStore,
 } from '@wordpress/blocks';
+import type { BlockTypeIcon, TemplateItem } from '@wordpress/blocks';
+import type { IconType } from '@wordpress/components';
 import {
 	store as blockEditorStore,
 	__experimentalBlockVariationPicker,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import type { TermsQueryEditProps } from '../types';
 
 export default function TermsQueryPlaceholder( {
 	attributes,
 	clientId,
 	name,
-} ) {
+}: TermsQueryEditProps ) {
 	const { blockType, activeBlockVariation, scopeVariations } = useSelect(
 		( select ) => {
 			const {
@@ -33,7 +36,7 @@ export default function TermsQueryPlaceholder( {
 		[ name, attributes ]
 	);
 	const icon =
-		activeBlockVariation?.icon?.src ||
+		( activeBlockVariation?.icon as { src?: BlockTypeIcon } )?.src ||
 		activeBlockVariation?.icon ||
 		blockType?.icon?.src;
 	const label = activeBlockVariation?.title || blockType?.title;
@@ -42,15 +45,15 @@ export default function TermsQueryPlaceholder( {
 	return (
 		<div { ...blockProps }>
 			<__experimentalBlockVariationPicker
-				icon={ icon }
+				icon={ icon as IconType }
 				label={ label }
-				variations={ scopeVariations }
+				variations={ scopeVariations! }
 				onSelect={ ( variation ) => {
-					if ( variation.innerBlocks ) {
+					if ( variation!.innerBlocks ) {
 						replaceInnerBlocks(
 							clientId,
 							createBlocksFromInnerBlocksTemplate(
-								variation.innerBlocks
+								variation!.innerBlocks as TemplateItem[]
 							),
 							false
 						);

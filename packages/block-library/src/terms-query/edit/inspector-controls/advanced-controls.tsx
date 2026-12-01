@@ -4,6 +4,7 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { unlock } from '../../../lock-unlock';
+import type { AdvancedControlsProps } from '../../types';
 
 const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
@@ -11,12 +12,14 @@ export default function AdvancedControls( {
 	TagName,
 	setAttributes,
 	clientId,
-} ) {
+}: AdvancedControlsProps ) {
 	return (
 		<InspectorControls group="advanced">
 			<HTMLElementControl
 				tagName={ TagName }
-				onChange={ ( value ) => setAttributes( { tagName: value } ) }
+				onChange={ ( value: string ) =>
+					setAttributes( { tagName: value } )
+				}
 				clientId={ clientId }
 				options={ [
 					{ label: __( 'Default (<div>)' ), value: 'div' },

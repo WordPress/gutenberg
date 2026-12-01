@@ -4,8 +4,14 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useState, useEffect, useMemo } from '@wordpress/element';
 import { useDebounce } from '@wordpress/compose';
 import { decodeEntities } from '@wordpress/html-entities';
+import type {
+	IncludeControlProps,
+	TermRecord,
+	TermTokenValue,
+	TokenValue,
+} from '../../types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: never[] = [];
 const BASE_QUERY = {
 	order: 'asc',
 	_fields: 'id,name',
@@ -17,10 +23,10 @@ export default function IncludeControl( {
 	taxonomy,
 	onChange,
 	...props
-} ) {
+}: IncludeControlProps ) {
 	const [ search, setSearch ] = useState( '' );
-	const [ value, setValue ] = useState( EMPTY_ARRAY );
-	const [ suggestions, setSuggestions ] = useState( EMPTY_ARRAY );
+	const [ value, setValue ] = useState< TokenValue[] >( EMPTY_ARRAY );
+	const [ suggestions, setSuggestions ] = useState< string[] >( EMPTY_ARRAY );
 	const debouncedSearch = useDebounce( setSearch, 250 );
 
 	const { searchResults, searchHasResolved } = useSelect(
@@ -30,19 +36,21 @@ export default function IncludeControl( {
 			}
 			const { getEntityRecords, hasFinishedResolution } =
 				select( coreStore );
-			const selectorArgs = [
-				'taxonomy',
-				taxonomy,
-				{
-					...BASE_QUERY,
-					search,
-					orderby: 'name',
-					exclude: include,
-					per_page: 20,
-				},
-			];
+			const selectorArgs: [ string, string, Record< string, unknown > ] =
+				[
+					'taxonomy',
+					taxonomy,
+					{
+						...BASE_QUERY,
+						search,
+						orderby: 'name',
+						exclude: include,
+						per_page: 20,
+					},
+				];
 			return {
-				searchResults: getEntityRecords( ...selectorArgs ),
+				searchResults: getEntityRecords( ...selectorArgs ) as
+					TermRecord[] | null,
 				searchHasResolved: hasFinishedResolution(
 					'getEntityRecords',
 					selectorArgs
@@ -62,7 +70,7 @@ export default function IncludeControl( {
 				...BASE_QUERY,
 				include,
 				per_page: include.length,
-			} );
+			} ) as TermRecord[] | null;
 		},
 		[ include, taxonomy ]
 	);
@@ -87,16 +95,19 @@ export default function IncludeControl( {
 				} );
 			}
 			return accumulator;
-		}, [] );
+		}, [] as TokenValue[] );
 		setValue( sanitizedValue );
 	}, [ include, currentTerms ] );
 
 	const entitiesInfo = useMemo( () => {
 		if ( ! searchResults?.length ) {
-			return { names: EMPTY_ARRAY, mapByName: {} };
+			return {
+				names: EMPTY_ARRAY,
+				mapByName: {} as Record< string, TermRecord >,
+			};
 		}
-		const names = [];
-		const mapByName = {};
+		const names: string[] = [];
+		const mapByName: Record< string, TermRecord > = {};
 		searchResults.forEach( ( result ) => {
 			const decodedName = decodeEntities( result.name );
 			names.push( decodedName );
@@ -113,10 +124,14 @@ export default function IncludeControl( {
 		setSuggestions( entitiesInfo.names );
 	}, [ entitiesInfo.names, searchHasResolved ] );
 
-	const getIdByValue = ( entitiesMappedByName, entity ) =>
-		entity?.id || entitiesMappedByName?.[ entity ]?.id;
+	const getIdByValue = (
+		entitiesMappedByName: Record< string, TermRecord >,
+		entity: string | TermTokenValue
+	) =>
+		( entity as { id?: number } )?.id ||
+		entitiesMappedByName?.[ entity as string ]?.id;
 
-	const onTermChange = ( newValue ) => {
+	const onTermChange = ( newValue: ( string | TermTokenValue )[] ) => {
 		const ids = Array.from(
 			newValue.reduce( ( accumulator, entity ) => {
 				// Verify that new values point to existing entities.
@@ -125,7 +140,7 @@ export default function IncludeControl( {
 					accumulator.add( id );
 				}
 				return accumulator;
-			}, new Set() )
+			}, new Set< number >() )
 		);
 		setSuggestions( EMPTY_ARRAY );
 		onChange( ids );
