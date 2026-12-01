@@ -164,7 +164,7 @@ A new component with a similar name is not necessarily a replacement. Use [Compa
 
 Add a `WC*` alias as soon as a public `@wordpress/ui` export has the same name as a `@wordpress/components` export, including a private API of `@wordpress/components`. The alias depends only on the name collision. It does not depend on the new component's status, or on whether the new component replaces the legacy one.
 
-Add the mapping to the `@wordpress/use-import-as` configuration in [`tools/eslint/config.mjs`](/tools/eslint/config.mjs), and rename every existing import, including destructuring from `unlock( privateApis )`. The alias is a convention of this repository, so it needs no changes to the `@wordpress/components` documentation or changelog.
+Add the mapping to the `@wordpress/use-import-as` aliases in [`tools/eslint/components-import-aliases.mjs`](/tools/eslint/components-import-aliases.mjs), and rename every existing import, including destructuring from `unlock( privateApis )`. A unit test fails when a colliding name has no alias. The alias is a convention of this repository, so it needs no changes to the `@wordpress/components` documentation or changelog.
 
 ### 2. Try the replacement in Gutenberg
 
@@ -180,7 +180,7 @@ Make these changes in one pull request, so that the recommendation sources stay 
 
 - Follow [Component status](/packages/ui/CONTRIBUTING.md#component-status) to mark the new component `recommended`, move the `manifest` tag from the legacy story to the new one, update the `use-recommended-components` allowlist, and regenerate the manifest snapshot.
 - Mark the legacy component `not-recommended` in its story, and add it to the rule's `DENYLIST` with a message that names the replacement. A `not-recommended` status and a denylist entry always change together.
-- Finish the migration guide and link it from the [rule documentation](/packages/eslint-plugin/docs/rules/use-recommended-components.md#migration-guides).
+- Finish the migration guide and link it from the [rule documentation](/packages/eslint-plugin/docs/rules/use-recommended-components.md#migration-guides). Before its first `##` heading, add a "Requires `@wordpress/ui` X or later." note naming the release that will ship the recommendation. When a later edit to the guide uses a newer API, raise that version.
 - Remove the early-adoption directives from the trial migrations, and add the remaining legacy imports to `tools/eslint/suppressions.json`.
 - Add changelog entries for changes that package consumers see, such as new lint errors from `@wordpress/eslint-plugin`.
 
