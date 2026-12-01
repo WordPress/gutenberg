@@ -2388,6 +2388,7 @@ function skipWhitespaceAndComments( css: string, start: number ) {
  */
 function findNextDelimiter( css: string, start: number ) {
 	let quote = '';
+	let parens = 0;
 	for ( let i = start; i < css.length; i++ ) {
 		const char = css[ i ];
 		if ( quote ) {
@@ -2400,7 +2401,15 @@ function findNextDelimiter( css: string, start: number ) {
 			quote = char;
 		} else if ( isCommentStart( css, i ) ) {
 			i = findCommentEnd( css, i ) - 1;
-		} else if ( char === '{' || char === ';' || char === '}' ) {
+		} else if ( char === '(' ) {
+			parens++;
+		} else if ( char === ')' ) {
+			parens = Math.max( 0, parens - 1 );
+		} else if (
+			char === '{' ||
+			char === '}' ||
+			( char === ';' && parens === 0 )
+		) {
 			return i;
 		}
 	}
@@ -2437,6 +2446,8 @@ function normalizeNestedRules( css: string ) {
 	// The number of open braces that aren't unwrapped `& {}` blocks.
 	let nestedRules = 0;
 	let quote = '';
+	// The number of open parentheses, so `;` in `url()` doesn't end a statement.
+	let parens = 0;
 	let isStatementStart = true;
 	let isFirstStatement = true;
 	let isAfterRule = false;
@@ -2506,9 +2517,13 @@ function normalizeNestedRules( css: string ) {
 
 		if ( char === '"' || char === "'" ) {
 			quote = char;
+		} else if ( char === '(' ) {
+			parens++;
+		} else if ( char === ')' ) {
+			parens = Math.max( 0, parens - 1 );
 		} else if ( char === '{' ) {
+			parens = 0;
 			if ( isBlockLevel && isBareAmpersand( result, statementStart ) ) {
-				result = result.slice( 0, statementStart );
 				blocks.push( true );
 				isStatementStart = true;
 				continue;
@@ -2519,6 +2534,7 @@ function normalizeNestedRules( css: string ) {
 			blocks.push( false );
 			nestedRules++;
 		} else if ( char === '}' ) {
+			parens = 0;
 			if ( blocks.length && blocks[ blocks.length - 1 ] ) {
 				blocks.pop();
 				isStatementStart = true;
@@ -2531,7 +2547,7 @@ function normalizeNestedRules( css: string ) {
 				isAfterRule = isRewrittenRule;
 				isStatementStart = true;
 			}
-		} else if ( char === ';' && isBlockLevel ) {
+		} else if ( char === ';' && isBlockLevel && parens === 0 ) {
 			isAfterRule = false;
 			isStatementStart = true;
 		}

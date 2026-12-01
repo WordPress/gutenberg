@@ -9165,6 +9165,20 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				'expected' => ':root :where(.foo.x){margin: 0; color: red;}',
 			),
+			'& block after & rule'         => array(
+				'input'    => array(
+					'selector' => '.foo',
+					'css'      => '&:hover { color: blue; } & { color: red; }',
+				),
+				'expected' => ':root :where(.foo:hover ){color: blue;}:root :where(.foo){color: red;}',
+			),
+			'semicolon in unquoted url'    => array(
+				'input'    => array(
+					'selector' => '.foo',
+					'css'      => 'background: url(data:image/png;base64,AAA) &:hover { color: red; }',
+				),
+				'expected' => ':root :where(.foo){background: url(data:image/png;base64,AAA)}:root :where(.foo:hover ){color: red;}',
+			),
 			// Rules nested in a rule without `&` aren't flattened.
 			'nested in rule'               => array(
 				'input'    => array(

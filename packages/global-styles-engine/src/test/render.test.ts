@@ -3065,6 +3065,16 @@ describe( 'global styles renderer', () => {
 				':root :where(.foo.x){margin: 0; color: red;}',
 			],
 			[
+				'a bare & block after a rule with & applies to the block',
+				'&:hover { color: blue; } & { color: red; }',
+				':root :where(.foo:hover){color: blue;}:root :where(.foo){color: red;}',
+			],
+			[
+				'a semicolon inside an unquoted url() does not split the declaration',
+				'background: url(data:image/png;base64,AAA) &:hover { color: red; }',
+				':root :where(.foo){background: url(data:image/png;base64,AAA)}:root :where(.foo:hover){color: red;}',
+			],
+			[
 				'rule nested in a rule without & is not flattened',
 				'figure { img { color: blue; } }',
 				'',

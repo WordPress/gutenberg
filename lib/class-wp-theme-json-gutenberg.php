@@ -2299,6 +2299,7 @@ class WP_Theme_JSON_Gutenberg {
 	 */
 	protected static function find_next_custom_css_delimiter( $css, $start ) {
 		$quote  = '';
+		$parens = 0;
 		$length = strlen( $css );
 		for ( $i = $start; $i < $length; $i++ ) {
 			$char = $css[ $i ];
@@ -2312,7 +2313,11 @@ class WP_Theme_JSON_Gutenberg {
 				$quote = $char;
 			} elseif ( static::is_custom_css_comment_start( $css, $i ) ) {
 				$i = static::find_custom_css_comment_end( $css, $i ) - 1;
-			} elseif ( '{' === $char || ';' === $char || '}' === $char ) {
+			} elseif ( '(' === $char ) {
+				++$parens;
+			} elseif ( ')' === $char ) {
+				$parens = max( 0, $parens - 1 );
+			} elseif ( '{' === $char || '}' === $char || ( ';' === $char && 0 === $parens ) ) {
 				return $i;
 			}
 		}
@@ -2373,8 +2378,10 @@ class WP_Theme_JSON_Gutenberg {
 		// One entry per open brace: true for an unwrapped bare `& {}` block.
 		$blocks = array();
 		// The number of open braces that aren't unwrapped `& {}` blocks.
-		$nested_rules       = 0;
-		$quote              = '';
+		$nested_rules = 0;
+		$quote        = '';
+		// The number of open parentheses, so `;` in `url()` doesn't end a statement.
+		$parens             = 0;
 		$is_statement_start = true;
 		$is_first_statement = true;
 		$is_after_rule      = false;
@@ -2438,9 +2445,13 @@ class WP_Theme_JSON_Gutenberg {
 
 			if ( '"' === $char || "'" === $char ) {
 				$quote = $char;
+			} elseif ( '(' === $char ) {
+				++$parens;
+			} elseif ( ')' === $char ) {
+				$parens = max( 0, $parens - 1 );
 			} elseif ( '{' === $char ) {
+				$parens = 0;
 				if ( $is_block_level && static::is_bare_custom_css_ampersand( $result, $statement_start ) ) {
-					$result             = substr( $result, 0, $statement_start );
 					$blocks[]           = true;
 					$is_statement_start = true;
 					continue;
@@ -2451,6 +2462,7 @@ class WP_Theme_JSON_Gutenberg {
 				$blocks[] = false;
 				++$nested_rules;
 			} elseif ( '}' === $char ) {
+				$parens = 0;
 				if ( ! empty( $blocks ) && end( $blocks ) ) {
 					array_pop( $blocks );
 					$is_statement_start = true;
@@ -2463,7 +2475,7 @@ class WP_Theme_JSON_Gutenberg {
 					$is_after_rule      = $is_rewritten_rule;
 					$is_statement_start = true;
 				}
-			} elseif ( ';' === $char && $is_block_level ) {
+			} elseif ( ';' === $char && $is_block_level && 0 === $parens ) {
 				$is_after_rule      = false;
 				$is_statement_start = true;
 			}
