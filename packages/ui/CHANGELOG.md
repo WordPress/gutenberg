@@ -26,6 +26,7 @@
 -   `Notice.List`: Keep words apart across line breaks and block elements, such as paragraphs and list items, when announcing a notice's title and description ([#87350](https://github.com/WordPress/gutenberg/pull/87350)).
 -   `Button`, `Combobox`: Use `Highlight` and `HighlightText` for pressed buttons and focused or hovered chips in forced colors mode, so they follow the active contrast theme in Chromium. These chips no longer draw their text on a backplate ([#87010](https://github.com/WordPress/gutenberg/pull/87010)).
 -   `Input`, `InputControl`, and the controls built on them: Stop VoiceOver in Chrome on macOS from reading the value of a number input as a percentage of its range. Number inputs now set `aria-valuetext` to their value unless one is passed ([#87115](https://github.com/WordPress/gutenberg/pull/87115)).
+-   `Tabs`: Keep a horizontal `Tabs.List` within its container, so tabs that do not fit scroll instead of overflowing the container ([#87400](https://github.com/WordPress/gutenberg/pull/87400)).
 -   Form controls: Translate the parentheses of the "(Required)" and "(Optional)" label suffixes, so languages that use other brackets can change them ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 
 ### Internal
@@ -39,6 +40,7 @@
 
 ### Documentation
 
+-   `CollapsibleCard`: Add usage guidelines for header content ([#87681](https://github.com/WordPress/gutenberg/pull/87681)).
 -   `CollapsibleCard.Header`: Recommend `role="heading"` and `aria-level` to expose the header as a heading, instead of rendering it as a native `<h1>`–`<h6>` element, which can't contain the `<div>` trigger ([#87460](https://github.com/WordPress/gutenberg/pull/87460)).
 
 ## 0.27.0 (2026-11-18)
