@@ -252,7 +252,10 @@ describe( 'TransformAwareResizable', () => {
 		).toBeLessThanOrEqual( 2 );
 	} );
 
-	it.each( [ [ 'after the consumer renders the last move', false ] ] )(
+	it.each( [
+		[ 'in the same task as the last move', true ],
+		[ 'after the consumer renders the last move', false ],
+	] )(
 		'keeps the handle under the pointer of a consumer sized in onResize when released %s',
 		async ( _, isSameTask ) => {
 			const onResizeStop = vi.fn();

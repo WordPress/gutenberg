@@ -96,6 +96,16 @@ export class TransformAwareResizable extends Resizable {
 		}
 	}
 
+	// `re-resizable` calls `onResize` outside its own `flushSync`, so render
+	// the consumer before a release in the same task measures the handle.
+	onMouseMove( event: globalThis.MouseEvent | globalThis.TouchEvent ) {
+		if ( this.transformedDrag && ! this.transformedDrag.isSettling ) {
+			flushSync( () => super.onMouseMove( event ) );
+		} else {
+			super.onMouseMove( event );
+		}
+	}
+
 	onMouseUp( event: globalThis.MouseEvent | globalThis.TouchEvent ) {
 		this.finishSettling();
 		this.stopTransformedDrag();
