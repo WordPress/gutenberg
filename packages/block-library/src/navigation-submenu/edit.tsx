@@ -17,6 +17,7 @@ import {
 } from '@wordpress/block-editor';
 import { isURL, prependHTTP } from '@wordpress/url';
 import { useState, useEffect, useRef } from '@wordpress/element';
+import type { KeyboardEvent } from 'react';
 import { link as linkIcon, removeSubmenu } from '@wordpress/icons';
 import { speak } from '@wordpress/a11y';
 import { createBlock } from '@wordpress/blocks';
@@ -38,6 +39,7 @@ import {
 	getNavigationChildBlockProps,
 } from '../navigation/edit/utils';
 import { DEFAULT_BLOCK } from '../navigation/constants';
+import type { NavigationSubmenuEditProps } from './types';
 
 const ALLOWED_BLOCKS = [
 	'core/navigation-link',
@@ -45,24 +47,6 @@ const ALLOWED_BLOCKS = [
 	'core/page-list',
 	'core/loginout',
 ];
-
-/**
- * @typedef {'post-type'|'custom'|'taxonomy'|'post-type-archive'} WPNavigationLinkKind
- */
-
-/**
- * Navigation Link Block Attributes
- *
- * @typedef {Object} WPNavigationLinkBlockAttributes
- *
- * @property {string}               [label]         Link text.
- * @property {WPNavigationLinkKind} [kind]          Kind is used to differentiate between term and post ids to check post draft status.
- * @property {string}               [type]          The type such as post, page, tag, category and other custom types.
- * @property {string}               [rel]           The relationship of the linked URL.
- * @property {number}               [id]            A post or term id.
- * @property {boolean}              [opensInNewTab] Sets link target to _blank when true.
- * @property {string}               [url]           Link href.
- */
 
 export default function NavigationSubmenuEdit( {
 	attributes,
@@ -72,7 +56,7 @@ export default function NavigationSubmenuEdit( {
 	onReplace,
 	context,
 	clientId,
-} ) {
+}: NavigationSubmenuEditProps ) {
 	const { label, url, description, kind, type, id } = attributes;
 
 	const { showSubmenuIcon, maxNestingLevel, submenuVisibility } = context;
@@ -101,11 +85,13 @@ export default function NavigationSubmenuEdit( {
 	const [ isLinkOpen, setIsLinkOpen ] = useState( false );
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
-	const listItemRef = useRef( null );
+	const [ popoverAnchor, setPopoverAnchor ] = useState< HTMLElement | null >(
+		null
+	);
+	const listItemRef = useRef< HTMLDivElement | null >( null );
 	const isDraggingWithin = useIsDraggingWithin( listItemRef );
 	const itemLabelPlaceholder = __( 'Add text…' );
-	const ref = useRef();
+	const ref = useRef< HTMLElement | null >( null );
 
 	const {
 		parentCount,
@@ -124,11 +110,11 @@ export default function NavigationSubmenuEdit( {
 				getBlockOrder,
 			} = select( blockEditorStore );
 
-			let _onlyDescendantIsEmptyLink;
+			let _onlyDescendantIsEmptyLink: boolean | undefined;
 
 			const selectedBlockId = getSelectedBlockClientId();
 
-			const selectedBlockChildren = getBlockOrder( selectedBlockId );
+			const selectedBlockChildren = getBlockOrder( selectedBlockId! );
 
 			// Check for a single descendant in the submenu. If that block
 			// is a link block in a "placeholder" state with no label then
@@ -193,8 +179,8 @@ export default function NavigationSubmenuEdit( {
 		if ( isLinkOpen && url ) {
 			// Does this look like a URL and have something TLD-ish?
 			if (
-				isURL( prependHTTP( label ) ) &&
-				/^.+\.[a-z]+/.test( label )
+				isURL( prependHTTP( label! ) ) &&
+				/^.+\.[a-z]+/.test( label! )
 			) {
 				// Focus and select the label text.
 				selectLabelText( ref );
@@ -209,7 +195,7 @@ export default function NavigationSubmenuEdit( {
 		customBackgroundColor,
 	} = getColors( context, parentCount > 0 );
 
-	function onKeyDown( event ) {
+	function onKeyDown( event: KeyboardEvent< HTMLDivElement > ) {
 		if ( isKeyboardEvent.primary( event, 'k' ) ) {
 			// Required to prevent the command center from opening,
 			// as it shares the CMD+K shortcut.
@@ -222,23 +208,29 @@ export default function NavigationSubmenuEdit( {
 	}
 
 	const blockProps = useBlockProps( {
-		ref: useMergeRefs( [ setPopoverAnchor, listItemRef ] ),
+		ref: useMergeRefs< HTMLDivElement >( [
+			setPopoverAnchor,
+			listItemRef,
+		] ),
 		className: clsx( 'wp-block-navigation-item', {
 			'is-editing': isSelected || isParentOfSelectedBlock,
 			'is-dragging-within': isDraggingWithin,
 			'has-link': !! url,
 			'has-child': hasChildren,
 			'has-text-color': !! textColor || !! customTextColor,
-			[ getColorClassName( 'color', textColor ) ]: !! textColor,
+			[ getColorClassName( 'color', textColor ) as string ]: !! textColor,
 			'has-background': !! backgroundColor || customBackgroundColor,
-			[ getColorClassName( 'background-color', backgroundColor ) ]:
-				!! backgroundColor,
+			[ getColorClassName(
+				'background-color',
+				backgroundColor
+			) as string ]: !! backgroundColor,
 			'open-on-click': openSubmenusOnClick,
 			'open-always': submenuVisibility === 'always',
 		} ),
 		style: {
-			color: ! textColor && customTextColor,
-			backgroundColor: ! backgroundColor && customBackgroundColor,
+			color: ( ! textColor && customTextColor ) as string | undefined,
+			backgroundColor: ( ! backgroundColor && customBackgroundColor ) as
+				string | undefined,
 		},
 		onKeyDown,
 	} );
@@ -280,7 +272,7 @@ export default function NavigationSubmenuEdit( {
 		renderAppender: hasChildren
 			? InnerBlocks.DefaultBlockAppender
 			: isSelected && InnerBlocks.ButtonBlockAppender,
-	} );
+	} as Parameters< typeof useInnerBlocksProps >[ 1 ] );
 
 	const ParentElement = openSubmenusOnClick ? 'button' : 'a';
 
@@ -321,6 +313,7 @@ export default function NavigationSubmenuEdit( {
 				<ToolbarGroup>
 					{ ! openSubmenusOnClick && (
 						<ToolbarButton
+							// @ts-expect-error -- ToolbarButton props type does not include name.
 							name="link"
 							icon={ linkIcon }
 							title={ __( 'Link' ) }
@@ -332,6 +325,7 @@ export default function NavigationSubmenuEdit( {
 					) }
 
 					<ToolbarButton
+						// @ts-expect-error -- ToolbarButton props type does not include name.
 						name="revert"
 						icon={ removeSubmenu }
 						title={ __( 'Convert to Link' ) }

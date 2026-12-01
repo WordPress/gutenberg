@@ -1,18 +1,26 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
+import type { NavigationSubmenuAttributes } from './types';
 
 const transforms = {
 	to: [
 		{
 			type: 'block',
 			blocks: [ 'core/navigation-link' ],
-			isMatch: ( attributes, block ) => block?.innerBlocks?.length === 0,
-			transform: ( attributes ) =>
+			isMatch: (
+				_attributes: NavigationSubmenuAttributes,
+				block: Block
+			) => block?.innerBlocks?.length === 0,
+			transform: ( attributes: NavigationSubmenuAttributes ) =>
 				createBlock( 'core/navigation-link', attributes ),
 		},
 		{
 			type: 'block',
 			blocks: [ 'core/spacer' ],
-			isMatch: ( attributes, block ) => block?.innerBlocks?.length === 0,
+			isMatch: (
+				_attributes: NavigationSubmenuAttributes,
+				block: Block
+			) => block?.innerBlocks?.length === 0,
 			transform: () => {
 				return createBlock( 'core/spacer' );
 			},
@@ -20,7 +28,10 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/site-logo' ],
-			isMatch: ( attributes, block ) => block?.innerBlocks?.length === 0,
+			isMatch: (
+				_attributes: NavigationSubmenuAttributes,
+				block: Block
+			) => block?.innerBlocks?.length === 0,
 			transform: () => {
 				return createBlock( 'core/site-logo' );
 			},
@@ -28,7 +39,10 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/home-link' ],
-			isMatch: ( attributes, block ) => block?.innerBlocks?.length === 0,
+			isMatch: (
+				_attributes: NavigationSubmenuAttributes,
+				block: Block
+			) => block?.innerBlocks?.length === 0,
 			transform: () => {
 				return createBlock( 'core/home-link' );
 			},
@@ -36,7 +50,10 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/social-links' ],
-			isMatch: ( attributes, block ) => block?.innerBlocks?.length === 0,
+			isMatch: (
+				_attributes: NavigationSubmenuAttributes,
+				block: Block
+			) => block?.innerBlocks?.length === 0,
 			transform: () => {
 				return createBlock( 'core/social-links' );
 			},
@@ -44,7 +61,10 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/search' ],
-			isMatch: ( attributes, block ) => block?.innerBlocks?.length === 0,
+			isMatch: (
+				_attributes: NavigationSubmenuAttributes,
+				block: Block
+			) => block?.innerBlocks?.length === 0,
 			transform: () => {
 				return createBlock( 'core/search' );
 			},
@@ -52,4 +72,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockConfiguration< NavigationSubmenuAttributes >[ 'transforms' ];
