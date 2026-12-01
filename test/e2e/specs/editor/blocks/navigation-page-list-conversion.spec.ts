@@ -553,6 +553,98 @@ test.describe( 'Navigation block: Page List converts to links on edit', () => {
 			} );
 	} );
 
+	test( 'the setting shows as on while the menu has a Page List', async ( {
+		pageListMenu,
+	} ) => {
+		const menu = await pageListMenu.setUp();
+
+		// The Page List already shows every new page, so the setting reads
+		// as on, without an edit to the menu.
+		const toggle = await pageListMenu.getAutoAddToggle();
+		await expect( toggle ).toBeChecked();
+		await expect
+			.poll( () => pageListMenu.getState( menu.id ) )
+			.toMatchObject( {
+				pageLists: 1,
+				autoAdd: false,
+				hasEdits: false,
+			} );
+	} );
+
+	test( 'switching the setting off turns the Page List into links, and one undo brings it back', async ( {
+		page,
+		pageListMenu,
+	} ) => {
+		const menu = await pageListMenu.setUp();
+		const toggle = await pageListMenu.getAutoAddToggle();
+
+		await toggle.click();
+		await expect( toggle ).not.toBeChecked();
+		await expect
+			.poll( () => pageListMenu.getState( menu.id ) )
+			.toMatchObject( {
+				pageLists: 0,
+				autoAdd: false,
+				hasEdits: true,
+				labels: [ 'Home', 'Alpha', 'Bravo', 'Charlie' ],
+			} );
+
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Undo', exact: true } )
+			.click();
+		await expect
+			.poll( () => pageListMenu.getState( menu.id ) )
+			.toMatchObject( {
+				pageLists: 1,
+				autoAdd: false,
+				labels: [ 'Home', 'Alpha', 'Bravo', 'Charlie' ],
+			} );
+		await expect( toggle ).toBeChecked();
+	} );
+
+	test( 'after switching the setting off, saving stores the links with the setting off', async ( {
+		page,
+		pageListMenu,
+		requestUtils,
+	} ) => {
+		const menu = await pageListMenu.setUp();
+		const toggle = await pageListMenu.getAutoAddToggle();
+		await toggle.click();
+		await expect( toggle ).not.toBeChecked();
+
+		const topBar = page.getByRole( 'region', { name: 'Editor top bar' } );
+		await topBar
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
+		await page
+			.getByRole( 'region', { name: 'Editor publish' } )
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
+
+		await expect
+			.poll( async () => {
+				const savedMenu = await requestUtils.rest< {
+					content: { raw: string };
+					meta: Record< string, unknown >;
+				} >( {
+					path: `/wp/v2/navigation/${ menu.id }`,
+					params: { context: 'edit' },
+				} );
+				return {
+					hasPageList:
+						savedMenu.content.raw.includes( 'wp:page-list' ),
+					links: (
+						savedMenu.content.raw.match(
+							/<!-- wp:navigation-link /g
+						) ?? []
+					).length,
+					autoAdd: savedMenu.meta[ META_KEY ],
+				};
+			} )
+			.toEqual( { hasPageList: false, links: 4, autoAdd: false } );
+	} );
+
 	test( 'undo and redo take a link moved out of the list in one step', async ( {
 		page,
 		pageListMenu,
@@ -701,6 +793,16 @@ class PageListMenu {
 			.getByRole( 'textbox', { name: 'Navigation link text' } )
 			.filter( { hasText: label } )
 			.click();
+	}
+
+	// The setting in the List View tab of the block's settings.
+	async getAutoAddToggle() {
+		await this.editor.openDocumentSettingsSidebar();
+		const settings = this.page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings.getByRole( 'tab', { name: 'List View' } ).click();
+		return settings.getByRole( 'switch', { name: 'Auto add new pages' } );
 	}
 
 	async getSelectedLabel() {

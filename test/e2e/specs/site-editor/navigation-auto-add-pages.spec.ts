@@ -105,6 +105,58 @@ test.describe( 'Navigation sidebar: Auto add new pages', () => {
 			.toBe( true );
 	} );
 
+	test( 'with a Page List the setting is on, and switching it off saves the pages as links', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		for ( const title of [ 'Alpha', 'Bravo' ] ) {
+			await requestUtils.createPage( { title, status: 'publish' } );
+		}
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Main menu',
+			content: '<!-- wp:page-list /-->',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: menu.id,
+			postType: 'wp_navigation',
+		} );
+
+		const toggle = page
+			.getByRole( 'region', { name: 'Navigation' } )
+			.locator( 'footer' )
+			.getByRole( 'switch', { name: 'Auto add new pages' } );
+		await expect( toggle ).toBeChecked();
+		await toggle.click();
+		await expect( toggle ).not.toBeChecked();
+
+		await page.getByRole( 'button', { name: 'Review 1 change…' } ).click();
+		await page
+			.getByRole( 'dialog', { name: 'Review changes' } )
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
+
+		await expect
+			.poll( async () => {
+				const savedMenu = await requestUtils.rest( {
+					path: `/wp/v2/navigation/${ menu.id }`,
+					params: { context: 'edit' },
+				} );
+				return {
+					hasPageList:
+						savedMenu.content.raw.includes( 'wp:page-list' ),
+					links: (
+						savedMenu.content.raw.match(
+							/<!-- wp:navigation-link /g
+						) ?? []
+					).length,
+					autoAdd: savedMenu.meta[ META_KEY ],
+				};
+			} )
+			.toEqual( { hasPageList: false, links: 2, autoAdd: false } );
+	} );
+
 	test( 'a duplicated menu keeps the setting', async ( {
 		admin,
 		page,
