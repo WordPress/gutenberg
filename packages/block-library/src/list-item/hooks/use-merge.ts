@@ -3,10 +3,13 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { isUnmodifiedBlock, switchToBlockType } from '@wordpress/blocks';
 import { outdentListItems, getOutdentTarget } from '../utils';
 
-export default function useMerge( clientId, onMerge ) {
+export default function useMerge(
+	clientId: string,
+	onMerge: ( forward: boolean ) => void
+) {
 	const registry = useRegistry();
 
-	return ( forward ) => {
+	return ( forward: boolean ) => {
 		const select = registry.select( blockEditorStore );
 		const {
 			getPreviousBlockClientId,
@@ -20,7 +23,7 @@ export default function useMerge( clientId, onMerge ) {
 		const { mergeBlocks, moveBlocksToPosition, removeBlock, insertBlocks } =
 			registry.dispatch( blockEditorStore );
 
-		function getTrailingId( id ) {
+		function getTrailingId( id: string ): string {
 			const order = getBlockOrder( id );
 
 			if ( ! order.length ) {
@@ -30,7 +33,7 @@ export default function useMerge( clientId, onMerge ) {
 			return getTrailingId( order[ order.length - 1 ] );
 		}
 
-		function mergeWithNested( clientIdA, clientIdB ) {
+		function mergeWithNested( clientIdA: string, clientIdB: string ) {
 			registry.batch( () => {
 				// When merging a sub list item with a higher next list item, we
 				// also need to move any nested list items. Check if there's a
@@ -59,18 +62,18 @@ export default function useMerge( clientId, onMerge ) {
 						moveBlocksToPosition(
 							getBlockOrder( nestedListClientId ),
 							nestedListClientId,
-							getBlockRootClientId( clientIdB ),
+							getBlockRootClientId( clientIdB )!,
 							getBlockIndex( clientIdB ) + 1
 						);
 					} else {
 						moveBlocksToPosition(
 							getBlockOrder( nestedListClientId ),
 							nestedListClientId,
-							getBlockRootClientId( clientIdA )
+							getBlockRootClientId( clientIdA )!
 						);
 					}
 				}
-				const listId = getBlockRootClientId( clientIdB );
+				const listId = getBlockRootClientId( clientIdB )!;
 				mergeBlocks( clientIdA, clientIdB );
 				// Merging the last item of a nested list into its parent
 				// line leaves the list block empty.
@@ -85,7 +88,7 @@ export default function useMerge( clientId, onMerge ) {
 			// parent list items for a next sibling. `listItemId` ends on the
 			// topmost list item if none is found.
 			const innerListId = getBlockOrder( clientId )[ 0 ];
-			let nextBlockClientId;
+			let nextBlockClientId: string | null | undefined;
 			let listItemId = clientId;
 			if ( innerListId ) {
 				nextBlockClientId = getBlockOrder( innerListId )[ 0 ];
@@ -102,7 +105,7 @@ export default function useMerge( clientId, onMerge ) {
 			}
 
 			if ( ! nextBlockClientId ) {
-				const outerListId = getBlockRootClientId( listItemId );
+				const outerListId = getBlockRootClientId( listItemId )!;
 				const followingBlockId = getNextBlockClientId( outerListId );
 
 				if ( followingBlockId ) {
@@ -117,7 +120,7 @@ export default function useMerge( clientId, onMerge ) {
 						} );
 					} else {
 						const transformed = switchToBlockType(
-							getBlock( followingBlockId ),
+							getBlock( followingBlockId )!,
 							'core/list'
 						);
 						const newInnerBlocks = transformed?.[ 0 ]?.innerBlocks;
@@ -155,7 +158,7 @@ export default function useMerge( clientId, onMerge ) {
 
 			const blockOrder = getBlockOrder( clientId );
 			if (
-				isUnmodifiedBlock( getBlock( clientId ), 'content' ) &&
+				isUnmodifiedBlock( getBlock( clientId )!, 'content' ) &&
 				blockOrder.length > 0
 			) {
 				registry.batch( () => {
