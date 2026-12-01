@@ -1,3 +1,5 @@
+import type { RichTextData } from '@wordpress/rich-text';
+
 export interface ParagraphStyle {
 	typography?: {
 		textAlign?: string;
@@ -11,7 +13,7 @@ export interface ParagraphStyle {
 }
 
 export type ParagraphAttributes = {
-	content?: string;
+	content?: string | RichTextData;
 	dropCap?: boolean;
 	placeholder?: string;
 	direction?: 'ltr' | 'rtl';
@@ -34,7 +36,11 @@ export interface DropCapControlProps {
 	name: string;
 }
 
-export type DeprecatedParagraphAttributes = ParagraphAttributes & {
+export type DeprecatedParagraphAttributes = Omit<
+	ParagraphAttributes,
+	'content'
+> & {
+	content?: string;
 	textColor?: string;
 	backgroundColor?: string;
 	fontSize?: string | number;

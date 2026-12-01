@@ -43,12 +43,13 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] & {
 		const { content, level } = attributes;
 
 		const customName = attributes?.metadata?.name;
-		const hasContent = ( content?.trim().length ?? 0 ) > 0;
+		const hasContent =
+			( ( content as string | undefined )?.trim().length ?? 0 ) > 0;
 
 		// In the list view, use the block's content as the label.
 		// If the content is empty, fall back to the default label.
 		if ( context === 'list-view' && ( customName || hasContent ) ) {
-			return customName || content;
+			return customName || ( content as string );
 		}
 
 		if ( context === 'breadcrumb' && customName ) {
@@ -66,7 +67,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] & {
 						/* translators: accessibility text. 1: heading level. 2: heading content. */
 						__( 'Level %1$s. %2$s' ),
 						String( level ),
-						content ?? ''
+						( content as string ) ?? ''
 					);
 		}
 
@@ -77,8 +78,8 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] & {
 	merge( attributes, attributesToMerge ) {
 		return {
 			content:
-				( attributes.content || '' ) +
-				( attributesToMerge.content || '' ),
+				( ( attributes.content || '' ) as string ) +
+				( ( attributesToMerge.content || '' ) as string ),
 		};
 	},
 	edit,

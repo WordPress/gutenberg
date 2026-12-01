@@ -1,7 +1,9 @@
+import type { RichTextData } from '@wordpress/rich-text';
+
 export type HeadingTagName = 'h1' | 'h2' | 'h3' | 'h4' | 'h5' | 'h6';
 
 export type HeadingAttributes = {
-	content?: string;
+	content?: string | RichTextData;
 	level: number;
 	levelOptions?: number[];
 	placeholder?: string;

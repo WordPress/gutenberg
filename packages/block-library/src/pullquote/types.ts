@@ -1,6 +1,8 @@
+import type { RichTextData } from '@wordpress/rich-text';
+
 export type PullQuoteAttributes = {
-	value?: string;
-	citation?: string;
+	value?: string | RichTextData;
+	citation?: string | RichTextData;
 	anchor?: string;
 	textAlign?: string;
 	style?: {
@@ -11,7 +13,12 @@ export type PullQuoteAttributes = {
 	};
 };
 
-export type DeprecatedPullQuoteAttributes = PullQuoteAttributes & {
+export type DeprecatedPullQuoteAttributes = Omit<
+	PullQuoteAttributes,
+	'value' | 'citation'
+> & {
+	value?: string;
+	citation?: string;
 	textAlign?: string;
 	className?: string;
 	mainColor?: string;

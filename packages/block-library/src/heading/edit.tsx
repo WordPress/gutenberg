@@ -64,7 +64,8 @@ function HeadingEdit(
 			// This side-effect should not create an undo level.
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
-				anchor: generateAnchor( clientId, content ) ?? undefined,
+				anchor:
+					generateAnchor( clientId, content as string ) ?? undefined,
 			} );
 		}
 		setAnchor( clientId, anchor ?? null );
@@ -86,7 +87,7 @@ function HeadingEdit(
 			canGenerateAnchors &&
 			( ! anchor ||
 				! value ||
-				generateAnchor( clientId, content! ) === anchor )
+				generateAnchor( clientId, content as string ) === anchor )
 		) {
 			newAttrs.anchor = generateAnchor( clientId, value ) ?? undefined;
 		}
@@ -97,7 +98,7 @@ function HeadingEdit(
 		<RichText
 			identifier="content"
 			tagName={ tagName }
-			value={ content }
+			value={ content as string }
 			onChange={ onContentChange }
 			onMerge={ mergeBlocks }
 			onReplace={ onReplace }

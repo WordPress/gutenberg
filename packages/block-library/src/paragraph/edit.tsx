@@ -128,7 +128,7 @@ function ParagraphBlock( {
 	const textAlign = style?.typography?.textAlign;
 	useDeprecatedAlign( attributes.align, style, setAttributes );
 	const blockProps = useBlockProps( {
-		ref: useOnEnter( { clientId, content } ),
+		ref: useOnEnter( { clientId, content: content as string } ),
 		className: clsx( {
 			'has-drop-cap': hasDropCapDisabled( textAlign ) ? false : dropCap,
 		} ),
@@ -166,7 +166,7 @@ function ParagraphBlock( {
 				identifier="content"
 				tagName="p"
 				{ ...blockProps }
-				value={ content }
+				value={ content as string }
 				onChange={ ( newContent ) =>
 					setAttributes( { content: newContent } )
 				}

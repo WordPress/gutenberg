@@ -47,7 +47,9 @@ export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] & {
 			}
 
 			const { content } = attributes;
-			return ! content || content.length === 0 ? __( 'Empty' ) : content;
+			return ! content || content.length === 0
+				? __( 'Empty' )
+				: ( content as string );
 		}
 
 		return undefined;
@@ -57,8 +59,8 @@ export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] & {
 	merge( attributes, attributesToMerge ) {
 		return {
 			content:
-				( attributes.content || '' ) +
-				( attributesToMerge.content || '' ),
+				( ( attributes.content || '' ) as string ) +
+				( ( attributesToMerge.content || '' ) as string ),
 		};
 	},
 	edit,
