@@ -468,10 +468,9 @@ export function useEventHandlers( {
 				node.style.transform = `scale(${ dragScale })`;
 				node.style.opacity = '0.9';
 
-				// Give multi-selection cards a solid backdrop. Direct drags retain
-				// the block's own background, including transparency.
+				// If the block has no background color, use the parent's
+				// background color.
 				if (
-					isMultiSelectionDrag &&
 					isColorTransparent(
 						defaultView.getComputedStyle( node ).backgroundColor
 					)
