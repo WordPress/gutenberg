@@ -27,9 +27,10 @@ const { actions, state }: TabsStore = store< TabsStore >(
 			get tabIndex(): number | null {
 				const { attributes } = getElement();
 				const tabId =
-					typeof attributes?.id === 'string'
-						? attributes.id.replace( 'tab__', '' ) || null
-						: null;
+					( attributes?.id as string | undefined )?.replace(
+						'tab__',
+						''
+					) || null;
 				if ( ! tabId ) {
 					return null;
 				}
@@ -215,9 +216,8 @@ const { actions, state }: TabsStore = store< TabsStore >(
 				let tabIndex = -1;
 
 				while ( panel && tabIndex < 0 ) {
-					const currentPanel = panel;
 					tabIndex = tabsList.findIndex(
-						( t: string ) => t === currentPanel.id
+						( t: string ) => t === panel!.id
 					);
 					panel =
 						panel.parentElement?.closest( '.wp-block-tab-panel' ) ??

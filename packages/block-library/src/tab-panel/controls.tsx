@@ -28,11 +28,9 @@ export default function Controls( {
 				<ToolsPanel
 					label={ __( 'Settings' ) }
 					resetAll={ () => {
-						if ( tabsClientId ) {
-							updateBlockAttributes( tabsClientId, {
-								activeTabIndex: 0,
-							} );
-						}
+						updateBlockAttributes( tabsClientId!, {
+							activeTabIndex: 0,
+						} );
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
 				>
@@ -40,11 +38,9 @@ export default function Controls( {
 						label={ __( 'Default tab' ) }
 						hasValue={ () => isDefaultTab && blockIndex !== 0 }
 						onDeselect={ () => {
-							if ( tabsClientId ) {
-								updateBlockAttributes( tabsClientId, {
-									activeTabIndex: 0,
-								} );
-							}
+							updateBlockAttributes( tabsClientId!, {
+								activeTabIndex: 0,
+							} );
 						} }
 						isShownByDefault
 					>
@@ -52,11 +48,9 @@ export default function Controls( {
 							label={ __( 'Default tab' ) }
 							checked={ isDefaultTab }
 							onChange={ ( value ) => {
-								if ( tabsClientId ) {
-									updateBlockAttributes( tabsClientId, {
-										activeTabIndex: value ? blockIndex : 0,
-									} );
-								}
+								updateBlockAttributes( tabsClientId!, {
+									activeTabIndex: value ? blockIndex : 0,
+								} );
 							} }
 						/>
 					</ToolsPanelItem>

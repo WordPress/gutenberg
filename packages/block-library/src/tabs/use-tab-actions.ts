@@ -53,7 +53,7 @@ export default function useTabActions(
 	const insertTab = ( atIndex?: number ) => {
 		const { tabPanelsClientId, tabPanelBlocks, defaultIndex } =
 			getTabsState();
-		if ( ! tabsClientId || ! tabPanelsClientId ) {
+		if ( ! tabPanelsClientId ) {
 			return;
 		}
 
@@ -79,7 +79,7 @@ export default function useTabActions(
 		// default tab along with removing the new tab.
 		registry.batch( () => {
 			// Switch editor to the new tab and keep the default tab.
-			updateBlockAttributes( tabsClientId, {
+			updateBlockAttributes( tabsClientId!, {
 				editorActiveTabIndex: newIndex,
 				activeTabIndex: newDefaultIndex,
 			} );
@@ -95,9 +95,6 @@ export default function useTabActions(
 	// Remove a tab and move the active tab to an adjacent one. Defaults to the
 	// currently active tab.
 	const removeTab = ( atIndex?: number ) => {
-		if ( ! tabsClientId ) {
-			return;
-		}
 		const { tabPanelBlocks, activeIndex, defaultIndex } = getTabsState();
 		const tabCount = tabPanelBlocks.length;
 		if ( tabCount <= 1 ) {
@@ -137,7 +134,7 @@ export default function useTabActions(
 			}
 
 			// Switch editor to the adjacent tab and keep the default tab.
-			updateBlockAttributes( tabsClientId, {
+			updateBlockAttributes( tabsClientId!, {
 				editorActiveTabIndex: newActiveIndex,
 				activeTabIndex: newDefaultIndex,
 			} );
@@ -150,7 +147,7 @@ export default function useTabActions(
 	const moveTab = ( direction: number ) => {
 		const { tabPanelsClientId, tabPanelBlocks, activeIndex, defaultIndex } =
 			getTabsState();
-		if ( ! tabsClientId || ! tabPanelsClientId ) {
+		if ( ! tabPanelsClientId ) {
 			return;
 		}
 
@@ -181,7 +178,7 @@ export default function useTabActions(
 		// default tab along with the tab order.
 		registry.batch( () => {
 			// Switch editor to the moved tab and keep the default tab.
-			updateBlockAttributes( tabsClientId, {
+			updateBlockAttributes( tabsClientId!, {
 				editorActiveTabIndex: toIndex,
 				activeTabIndex: newDefaultIndex,
 			} );

@@ -51,16 +51,12 @@ function Edit( {
 					select( blockEditorStore );
 
 				const rootClientId = getBlockRootClientId( clientId );
-				const tabsAttributes = rootClientId
-					? ( getBlockAttributes(
-							rootClientId
-						) as Partial< TabsAttributes > | null )
-					: null;
-				const tabPanelsBlock = rootClientId
-					? getBlocks( rootClientId )?.find(
-							( block ) => block.name === 'core/tab-panels'
-						)
-					: undefined;
+				const tabsAttributes = getBlockAttributes(
+					rootClientId!
+				) as Partial< TabsAttributes > | null;
+				const tabPanelsBlock = getBlocks( rootClientId )?.find(
+					( block ) => block.name === 'core/tab-panels'
+				);
 
 				return {
 					tabsClientId: rootClientId,
@@ -127,18 +123,14 @@ function Edit( {
 		const prevCount = prevTabCountRef.current;
 		prevTabCountRef.current = tabsList.length;
 
-		if (
-			! menuRef.current ||
-			tabsList.length === prevCount ||
-			! tabsClientId
-		) {
+		if ( ! menuRef.current || tabsList.length === prevCount ) {
 			return;
 		}
 
 		// Only move focus during active editing, not external data changes.
 		if (
-			! isBlockSelected( tabsClientId ) &&
-			! hasSelectedInnerBlock( tabsClientId, true )
+			! isBlockSelected( tabsClientId! ) &&
+			! hasSelectedInnerBlock( tabsClientId!, true )
 		) {
 			return;
 		}

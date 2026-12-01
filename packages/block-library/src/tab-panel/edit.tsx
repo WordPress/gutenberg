@@ -34,14 +34,11 @@ export default function Edit( {
 			// Get the tab-panel parent first
 			const tabPanelsClientId = getBlockRootClientId( clientId );
 			// Then get the tabs parent
-			const _tabsClientId = tabPanelsClientId
-				? getBlockRootClientId( tabPanelsClientId )
-				: null;
+			const _tabsClientId = getBlockRootClientId( tabPanelsClientId! );
 
 			// Read the active tab indices directly from the tabs block.
-			const tabsAttributes = (
-				_tabsClientId ? getBlockAttributes( _tabsClientId ) : undefined
-			) as Partial< TabsAttributes > | undefined;
+			const tabsAttributes = ( getBlockAttributes( _tabsClientId! ) ??
+				{} ) as Partial< TabsAttributes >;
 
 			// Get data about this instance of core/tab.
 			const _blockIndex = getBlockIndex( clientId );
@@ -51,14 +48,12 @@ export default function Edit( {
 			);
 
 			return {
-				activeTabIndex: tabsAttributes?.activeTabIndex,
-				editorActiveTabIndex: tabsAttributes?.editorActiveTabIndex,
+				activeTabIndex: tabsAttributes.activeTabIndex,
+				editorActiveTabIndex: tabsAttributes.editorActiveTabIndex,
 				blockIndex: _blockIndex,
 				hasInnerBlocksSelected: _hasInnerBlocksSelected,
 				tabsClientId: _tabsClientId,
-				tabCount: tabPanelsClientId
-					? getBlockCount( tabPanelsClientId )
-					: 0,
+				tabCount: getBlockCount( tabPanelsClientId! ),
 			};
 		},
 		[ clientId ]
@@ -66,7 +61,7 @@ export default function Edit( {
 
 	// Fall back to the first tab when the index points past the last tab,
 	// matching the front end.
-	const activeIndex = editorActiveTabIndex ?? activeTabIndex ?? 0;
+	const activeIndex = editorActiveTabIndex ?? activeTabIndex!;
 	const effectiveActiveIndex = activeIndex < tabCount ? activeIndex : 0;
 
 	const { updateBlockAttributes, __unstableMarkNextChangeAsNotPersistent } =
