@@ -39,8 +39,8 @@ function Page( {
 	 * `title` on a page that is nested under another page. The last breadcrumb
 	 * is the page heading.
 	 *
-	 * `Breadcrumbs` links come from `@wordpress/route`, so the page must render
-	 * inside its router, such as in a `@wordpress/boot` route. The page region
+	 * `Breadcrumbs` links come from `@wordpress/route`, so if any items have a
+	 * a `to` value, the page must render inside its router. The page region
 	 * does not take its name from the breadcrumbs, so also set `ariaLabel`.
 	 */
 	breadcrumbs?: React.ReactNode;
