@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { forwardRef, useState } from '@wordpress/element';
-import { archive } from '@wordpress/icons';
+import { archive, brush, dashboard, pin, settings } from '@wordpress/icons';
 import { Icon } from '../../icon';
 import * as NavigationMenu from '../';
 
@@ -142,6 +142,53 @@ export const FlyoutNavigation: Story = {
 					</NavigationMenu.Item>
 					<NavigationMenu.Item>
 						<NavigationMenu.Link href="#settings">
+							Settings
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+				</NavigationMenu.List>
+				<DefaultPopup arrow />
+			</NavigationMenu.Root>
+		);
+	},
+};
+
+export const WithIcons: Story = {
+	render: function Render() {
+		return (
+			<NavigationMenu.Root aria-label="Editor">
+				<NavigationMenu.List>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link
+							href="#dashboard"
+							prefix={ <Icon icon={ dashboard } /> }
+						>
+							Dashboard
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link
+							href="#posts"
+							active
+							prefix={ <Icon icon={ pin } /> }
+						>
+							Posts
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item value="appearance">
+						<NavigationMenu.Trigger
+							prefix={ <Icon icon={ brush } /> }
+						>
+							Appearance
+						</NavigationMenu.Trigger>
+						<NavigationMenu.Content>
+							<AppearanceLinks />
+						</NavigationMenu.Content>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link
+							href="#settings"
+							prefix={ <Icon icon={ settings } /> }
+						>
 							Settings
 						</NavigationMenu.Link>
 					</NavigationMenu.Item>

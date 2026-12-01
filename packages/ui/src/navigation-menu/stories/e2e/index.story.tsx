@@ -10,6 +10,7 @@ export default meta;
 
 export const FlatNavigation = stories.FlatNavigation;
 export const FlyoutNavigation = stories.FlyoutNavigation;
+export const WithIcons = stories.WithIcons;
 export const SwitchingFlyouts = stories.SwitchingFlyouts;
 export const TwoLevelNestedFlyout = stories.TwoLevelNestedFlyout;
 export const ControlledRoot = stories.ControlledRoot;

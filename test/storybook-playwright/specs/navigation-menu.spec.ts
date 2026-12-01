@@ -57,8 +57,8 @@ test.describe( 'NavigationMenu', () => {
 		} );
 
 		expect( dimensions ).not.toBeNull();
-		expect( dimensions?.width ).toBeGreaterThanOrEqual( 44 );
-		expect( dimensions?.height ).toBeGreaterThanOrEqual( 44 );
+		expect( dimensions?.width ).toBeGreaterThanOrEqual( 32 );
+		expect( dimensions?.height ).toBe( 32 );
 		expect(
 			Math.abs(
 				( dimensions?.leftInset ?? 0 ) - ( dimensions?.rightInset ?? 0 )
@@ -94,7 +94,53 @@ test.describe( 'NavigationMenu', () => {
 
 		expect( spacing ).not.toBeNull();
 		expect( spacing?.paddingInlineStart ).toBe( '0px' );
-		expect( spacing?.trailingMarginInlineStart ).toBe( '8px' );
+		// The chevron glyph's empty space supplies the visible gap.
+		expect( spacing?.trailingMarginInlineStart ).toBe( '-4px' );
+	} );
+
+	test( 'tightens the start padding of top-level items with an icon', async ( {
+		page,
+	} ) => {
+		await gotoStoryId(
+			page,
+			'design-system-components-navigationmenu--with-icons'
+		);
+
+		for ( const item of [
+			page.getByRole( 'link', { name: 'Dashboard' } ),
+			page.getByRole( 'button', { name: 'Appearance' } ),
+		] ) {
+			const layout = await item.evaluate( ( element ) => {
+				const icon = element.querySelector(
+					'[data-wp-ui-item-layout-prefix] svg'
+				);
+				const label = element.querySelector(
+					'[data-wp-ui-navigation-item-label]'
+				);
+
+				if ( ! icon || ! label ) {
+					return null;
+				}
+
+				const itemRect = element.getBoundingClientRect();
+				const iconRect = icon.getBoundingClientRect();
+				const labelRect = label.getBoundingClientRect();
+
+				return {
+					height: itemRect.height,
+					iconInset: iconRect.left - itemRect.left,
+					iconGap: labelRect.left - iconRect.right,
+					iconColor: getComputedStyle( icon ).color,
+					labelColor: getComputedStyle( label ).color,
+				};
+			} );
+
+			expect( layout ).not.toBeNull();
+			expect( layout?.height ).toBe( 32 );
+			expect( layout?.iconInset ).toBe( 4 );
+			expect( layout?.iconGap ).toBeCloseTo( 4, 0 );
+			expect( layout?.iconColor ).toBe( layout?.labelColor );
+		}
 	} );
 
 	test( 'keeps the flyout open while moving from its trigger to its popup', async ( {
