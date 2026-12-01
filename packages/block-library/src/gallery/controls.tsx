@@ -353,12 +353,8 @@ export default function GalleryControls( {
 	function toggleOpenInNewTab( openInNewTab: boolean ) {
 		const newLinkTarget = openInNewTab ? '_blank' : undefined;
 		setAttributes( { linkTarget: newLinkTarget } );
-		updateInnerImages(
-			( block ) =>
-				getUpdatedLinkTargetSettings(
-					Boolean( newLinkTarget ),
-					block.attributes as unknown as { rel: object }
-				) as Record< string, unknown >
+		updateInnerImages( ( block ) =>
+			getUpdatedLinkTargetSettings( newLinkTarget, block.attributes )
 		);
 		const noticeText = openInNewTab
 			? __( 'All gallery images updated to open in new tab' )
