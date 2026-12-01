@@ -23,7 +23,8 @@ test.describe( 'Draggable block (@webkit)', () => {
 		await admin.createNewPost();
 	} );
 
-	test( 'can drag and drop to the top of a vertical block list', async ( {
+	// WebKit on Linux doesn't start a drag from the block toolbar.
+	test( 'can drag and drop to the top of a vertical block list (-webkit)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -92,7 +93,8 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
-	test( 'can drag and drop to the bottom of a vertical block list', async ( {
+	// WebKit on Linux doesn't start a drag from the block toolbar.
+	test( 'can drag and drop to the bottom of a vertical block list (-webkit)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -171,7 +173,8 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
-	test( 'can drag and drop to the start of a horizontal block list', async ( {
+	// WebKit on Linux doesn't start a drag from the block toolbar.
+	test( 'can drag and drop to the start of a horizontal block list (-webkit)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -251,7 +254,8 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:group -->` );
 	} );
 
-	test( 'can drag and drop to the end of a horizontal block list', async ( {
+	// WebKit on Linux doesn't start a drag from the block toolbar.
+	test( 'can drag and drop to the end of a horizontal block list (-webkit)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -465,7 +469,8 @@ test.describe( 'Draggable block (@webkit)', () => {
 		}
 	} );
 
-	test( 'renders the drag chip inside the wp compat overlay slot', async ( {
+	// WebKit on Linux doesn't start a drag from the block toolbar.
+	test( 'renders the drag chip inside the wp compat overlay slot (-webkit)', async ( {
 		editor,
 		page,
 	} ) => {
