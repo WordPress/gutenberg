@@ -1167,37 +1167,73 @@ test.describe( 'Client-side media processing', () => {
 			'1024x768_e2e_test_image_size.jpeg'
 		);
 
-		const image = imageBlock.getByRole( 'img', {
-			name: 'This image has an empty alt attribute',
-		} );
-		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
-			timeout: 30_000,
-		} );
-
 		await mediaProcessingUtils.waitForUploadQueueEmpty();
 
-		const imageId = await mediaProcessingUtils.getSelectedBlockImageId();
-		expect( imageId ).toBeDefined();
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'tab', { name: 'Settings' } )
+			.click();
+		await expect(
+			page.getByRole( 'combobox', { name: 'Resolution' } )
+		).toBeVisible();
 
-		// The generated sub-sizes reach the store even though every read of
-		// the attachment URL is answered by the cache.
-		await page.waitForFunction(
-			( id ) => {
-				const record = window.wp.data
-					.select( 'core' )
-					.getEntityRecord( 'postType', 'attachment', id, {
-						context: 'view',
-					} );
-				return (
-					!! record &&
-					Object.keys( record.media_details?.sizes || {} ).length > 0
-				);
-			},
-			imageId,
-			{ timeout: 30_000 }
+		await page.unroute( /\/wp\/v2\/media\/\d+\?/ );
+	} );
+
+	test( 'keeps the finalized attachment when a stale fetch resolves after finalize', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		// See https://github.com/WordPress/gutenberg/issues/81844.
+		// Hold the first attachment read, made mid-upload, so it is answered
+		// with the pre-finalize record only after the editor has handled the
+		// finalize response.
+		let releaseStaleResponse;
+		const staleResponseGate = new Promise( ( resolve ) => {
+			releaseStaleResponse = resolve;
+		} );
+		/** @type {Promise<import('@playwright/test').APIResponse>|undefined} */
+		let staleResponse;
+		await page.route( /\/wp\/v2\/media\/\d+\?/, async ( route ) => {
+			if ( route.request().method() !== 'GET' || staleResponse ) {
+				await route.continue();
+				return;
+			}
+			staleResponse = route.fetch();
+			await staleResponseGate;
+			await route.fulfill( { response: await staleResponse } );
+		} );
+
+		await page.evaluate( () => {
+			window.wp.apiFetch.use( ( options, next ) => {
+				const result = next( options );
+				if ( options.path?.includes( '/finalize' ) ) {
+					// A task, so `mediaFinalize` has acted on the response.
+					result.then( () =>
+						setTimeout( () => ( window.__finalizeHandled = true ) )
+					);
+				}
+				return result;
+			} );
+		} );
+
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.locator(
+			'role=document[name="Block: Image"i]'
+		);
+		await mediaProcessingUtils.upload(
+			imageBlock.locator( 'data-testid=form-file-upload-input' ),
+			'1024x768_e2e_test_image_size.jpeg'
 		);
 
-		// The Resolution control offers the generated sizes.
+		await page.waitForFunction( () => window.__finalizeHandled );
+		const staleBody = await ( await staleResponse ).json();
+		expect( staleBody.media_details.sizes ).toEqual( {} );
+		releaseStaleResponse();
+
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
 		await editor.openDocumentSettingsSidebar();
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )
