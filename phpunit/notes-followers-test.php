@@ -532,6 +532,32 @@ class Tests_Notes_Followers extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers ::gutenberg_handle_note_unfollow
+	 */
+	public function test_unfollow_link_rejects_array_query_args(): void {
+		$note = $this->insert_note( 'Top level', self::$commenter->ID );
+		gutenberg_add_note_followers( $note->comment_ID, array( self::$mentioned->ID ) );
+
+		$_GET['comment'] = array( (string) $note->comment_ID );
+		$_GET['uid']     = array( (string) self::$mentioned->ID );
+		$_GET['token']   = array( gutenberg_get_note_unfollow_token( (int) $note->comment_ID, self::$mentioned->ID ) );
+
+		try {
+			gutenberg_handle_note_unfollow();
+			$this->fail( 'Expected wp_die() rejection.' );
+		} catch ( WPDieException $e ) {
+			$this->assertStringContainsString( 'not valid', $e->getMessage() );
+		} finally {
+			unset( $_GET['comment'], $_GET['uid'], $_GET['token'] );
+		}
+
+		$this->assertContains(
+			self::$mentioned->ID,
+			gutenberg_get_note_followers( $note->comment_ID )
+		);
+	}
+
+	/**
 	 * A follower who cannot read the note is never emailed its content.
 	 *
 	 * @covers ::gutenberg_notify_note_followers
