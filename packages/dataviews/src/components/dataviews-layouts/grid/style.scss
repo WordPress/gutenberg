@@ -3,9 +3,10 @@
 @use "../../../dataviews/style" as *;
 
 .dataviews-view-grid {
-	// Room above the first row for the focus ring of its previews, which the
-	// scroll container would clip otherwise.
-	padding: calc(2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
+	// Room above the first row for the selection and focus rings of its
+	// previews, which the scroll container would clip otherwise. A selected and
+	// focused preview reaches the furthest, see `.dataviews-view-grid__media`.
+	padding: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-xl);
@@ -100,11 +101,22 @@
 			// for links rendered by `renderItemLink`.
 			box-shadow: none;
 		}
+		// A selected preview needs both rings, but has a single outline. The
+		// outline draws the focus ring, one focus width past the selection ring,
+		// and a shadow draws the selection ring where the outline drew it, over
+		// a gap filled with the background color.
+		&.is-selected .dataviews-view-grid__media:focus {
+			outline-offset: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + var(--wpds-border-width-focus));
+			box-shadow:
+				0 0 0 var(--wpds-border-width-sm) var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong)),
+				0 0 0 calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs)) var(--wpds-color-foreground-interactive-neutral);
+		}
 	}
 
 	.dataviews-view-grid__media {
-		// Keep the focus ring in view when focus scrolls the preview into view.
-		scroll-margin-block: calc(2 * var(--wpds-border-width-focus));
+		// Keep the selection and focus rings in view when focus scrolls the
+		// preview into view.
+		scroll-margin-block: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus));
 		width: 100%;
 		aspect-ratio: var(--wp-dataviews-media-aspect-ratio, 1/1);
 		background-color: var(--wpds-color-background-surface-neutral-strong);
@@ -300,5 +312,5 @@
 .dataviews-view-grid__bulk-actions-header ~ * :focus {
 	// Keep focused cards and their controls, focus rings included, below the
 	// sticky bulk toolbar.
-	scroll-margin-top: calc(52px + 2 * var(--wpds-border-width-focus));
+	scroll-margin-top: calc(52px + var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus));
 }
