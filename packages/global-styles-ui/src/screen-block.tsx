@@ -1,8 +1,6 @@
-import type { ComponentProps } from 'react';
 import { getBlockType } from '@wordpress/blocks';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useContext, useMemo, useState } from '@wordpress/element';
-import { useViewportMatch } from '@wordpress/compose';
 import {
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
@@ -132,7 +130,7 @@ const {
 	TransformPanel: StylesTransformPanel,
 	ImageSettingsPanel,
 	AdvancedPanel: StylesAdvancedPanel,
-	ToolsPanelPopoverPropsContext,
+	useToolsPanelDropdownMenuProps,
 } = unlock( blockEditorPrivateApis );
 
 interface ScreenBlockProps {
@@ -210,17 +208,7 @@ function ScreenBlock( {
 	const inheritedStyleWithResolvedBackground =
 		useStyleWithResolvedBackground( inheritedStyle );
 
-	const isMobileViewport = useViewportMatch( 'medium', '<' );
-	const { dropdown: dropdownPopoverProps } = useContext(
-		ToolsPanelPopoverPropsContext
-	) as {
-		dropdown: NonNullable<
-			ComponentProps< typeof ToolsPanel >[ 'dropdownMenuProps' ]
-		>[ 'popoverProps' ];
-	};
-	const dropdownMenuProps = ! isMobileViewport
-		? { popoverProps: dropdownPopoverProps }
-		: {};
+	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const [ userSettings ] = useSetting( '', name, 'user' );
 	const [ rawSettings, setSettings ] = useSetting( '', name );
