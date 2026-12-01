@@ -144,6 +144,40 @@ test.describe( 'undo in a container duplicated from one entity', () => {
 		// One undo level for one typed run, not one level per character.
 		await expect( edited ).toHaveText( 'Some container content' );
 	} );
+
+	test( 'restores the entire typed run in both containers with one redo', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		const edited = editor.canvas
+			.getByText( 'Some container content' )
+			.first();
+		const duplicate = editor.canvas
+			.getByText( 'Some container content' )
+			.last();
+
+		// A block overlay covers an unselected Template Part, so the container
+		// is clicked before the paragraph inside it.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Content Test' } )
+			.first()
+			.click();
+		await edited.click();
+		await pageUtils.pressKeys( 'End' );
+		// Typed at a human cadence on purpose: an instant `type()` outruns the
+		// re-sync between the two containers and hides the defect.
+		await page.keyboard.type( 'Hello', { delay: 150 } );
+		await expect( duplicate ).toHaveText( 'Some container contentHello' );
+
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect( edited ).toHaveText( 'Some container content' );
+		await expect( duplicate ).toHaveText( 'Some container content' );
+
+		await pageUtils.pressKeys( 'primaryShift+z' );
+		await expect( edited ).toHaveText( 'Some container contentHello' );
+		await expect( duplicate ).toHaveText( 'Some container contentHello' );
+	} );
 } );
 
 // Two Template Parts backed by different entities are two inner block
