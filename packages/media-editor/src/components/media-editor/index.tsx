@@ -46,6 +46,7 @@ import {
 	withIgnoreIMEEvents,
 } from '@wordpress/keycodes';
 import { SnackbarNotices, store as noticesStore } from '@wordpress/notices';
+import { inertValue } from '@wordpress/react-inert-value';
 import type { Action, ActionModal, Field, Form } from '@wordpress/dataviews';
 import type {
 	KeyboardEvent as ReactKeyboardEvent,
@@ -238,7 +239,7 @@ function MediaEditorSidebar( {
 						// nothing in the open panel may act on it until it
 						// resolves. `inert` holds every panel still, whether
 						// or not it honours the `disabled` it is handed.
-						inert={ disabled }
+						inert={ inertValue( disabled ) }
 					>
 						<Stack direction="column" gap="lg">
 							{ tab.render() }

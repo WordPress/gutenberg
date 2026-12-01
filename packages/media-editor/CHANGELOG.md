@@ -13,7 +13,7 @@
 
 ### Internal
 
--   Add `@wordpress/plugins` and `@wordpress/warning` as dependencies ([#84664](https://github.com/WordPress/gutenberg/pull/84664)).
+-   Add `@wordpress/plugins`, `@wordpress/react-inert-value` and `@wordpress/warning` as dependencies ([#84664](https://github.com/WordPress/gutenberg/pull/84664)).
 
 ## 0.23.0 (2026-11-18)
 
