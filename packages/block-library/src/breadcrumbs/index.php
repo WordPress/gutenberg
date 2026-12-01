@@ -324,6 +324,9 @@ function block_core_breadcrumbs_get_hierarchical_post_type_breadcrumbs( $post_id
 	$ancestors        = array_reverse( $ancestors );
 
 	foreach ( $ancestors as $ancestor_id ) {
+		if ( ! is_post_publicly_viewable( $ancestor_id ) && ! current_user_can( 'read_post', $ancestor_id ) ) {
+			continue;
+		}
 		$breadcrumb_items[] = array(
 			'label'      => block_core_breadcrumbs_get_post_title( $ancestor_id ),
 			'url'        => get_permalink( $ancestor_id ),
