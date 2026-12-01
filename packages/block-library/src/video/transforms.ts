@@ -1,7 +1,9 @@
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { createBlock } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
+import type { VideoAttributes } from './types';
 
-const transforms = {
+const transforms: BlockConfiguration< VideoAttributes >[ 'transforms' ] = {
 	from: [
 		{
 			type: 'files',
@@ -30,31 +32,49 @@ const transforms = {
 					type: 'string',
 					shortcode: ( {
 						named: { src, mp4, m4v, webm, ogv, flv },
+					}: {
+						named: Record< string, string | undefined >;
 					} ) => {
 						return src || mp4 || m4v || webm || ogv || flv;
 					},
 				},
 				poster: {
 					type: 'string',
-					shortcode: ( { named: { poster } } ) => {
+					shortcode: ( {
+						named: { poster },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return poster;
 					},
 				},
 				loop: {
 					type: 'string',
-					shortcode: ( { named: { loop } } ) => {
+					shortcode: ( {
+						named: { loop },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return loop;
 					},
 				},
 				autoplay: {
 					type: 'string',
-					shortcode: ( { named: { autoplay } } ) => {
+					shortcode: ( {
+						named: { autoplay },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return autoplay;
 					},
 				},
 				preload: {
 					type: 'string',
-					shortcode: ( { named: { preload } } ) => {
+					shortcode: ( {
+						named: { preload },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return preload;
 					},
 				},
@@ -64,11 +84,11 @@ const transforms = {
 			type: 'raw',
 			isMatch: ( node ) =>
 				node.nodeName === 'P' &&
-				node.children.length === 1 &&
-				node.firstChild.nodeName === 'VIDEO',
+				( node as HTMLElement ).children.length === 1 &&
+				( node.firstChild as HTMLElement ).nodeName === 'VIDEO',
 			transform: ( node ) => {
-				const videoElement = node.firstChild;
-				const attributes = {
+				const videoElement = node.firstChild as HTMLElement;
+				const attributes: Partial< VideoAttributes > = {
 					autoplay: videoElement.hasAttribute( 'autoplay' )
 						? true
 						: undefined,

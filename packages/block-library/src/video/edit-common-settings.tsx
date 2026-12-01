@@ -5,6 +5,7 @@ import {
 } from '@wordpress/components';
 import { useMemo, useCallback } from '@wordpress/element';
 import { SelectControl } from '@wordpress/ui';
+import type { VideoAttributes, VideoSettingsProps } from './types';
 
 const options = [
 	{ value: 'auto', label: __( 'Auto' ) },
@@ -12,7 +13,7 @@ const options = [
 	{ value: 'none', label: _x( 'None', 'Preload value' ) },
 ];
 
-const VideoSettings = ( { setAttributes, attributes } ) => {
+const VideoSettings = ( { setAttributes, attributes }: VideoSettingsProps ) => {
 	const { autoplay, controls, loop, muted, playsInline, preload } =
 		attributes;
 
@@ -20,13 +21,16 @@ const VideoSettings = ( { setAttributes, attributes } ) => {
 		'Autoplay may cause usability issues for some users.'
 	);
 
-	const getAutoplayHelp = useCallback( ( checked ) => {
+	const getAutoplayHelp = useCallback( ( checked: boolean ) => {
 		return checked ? autoPlayHelpText : null;
 	}, [] );
 
 	const toggleFactory = useMemo( () => {
-		const toggleAttribute = ( attribute ) => {
-			return ( newValue ) => {
+		const toggleAttribute = (
+			attribute:
+				'autoplay' | 'loop' | 'muted' | 'controls' | 'playsInline'
+		) => {
+			return ( newValue: boolean ) => {
 				setAttributes( {
 					[ attribute ]: newValue,
 					// Set muted and playsInLine when autoplay changes
@@ -35,7 +39,7 @@ const VideoSettings = ( { setAttributes, attributes } ) => {
 						muted: newValue,
 						playsInline: newValue,
 					} ),
-				} );
+				} as Partial< VideoAttributes > );
 			};
 		};
 
@@ -48,11 +52,14 @@ const VideoSettings = ( { setAttributes, attributes } ) => {
 		};
 	}, [] );
 
-	const onChangePreload = useCallback( ( item ) => {
-		if ( item ) {
-			setAttributes( { preload: item.value } );
-		}
-	}, [] );
+	const onChangePreload = useCallback(
+		( item: { value: string | null } | null ) => {
+			if ( item ) {
+				setAttributes( { preload: item.value as string } );
+			}
+		},
+		[]
+	);
 
 	return (
 		<>

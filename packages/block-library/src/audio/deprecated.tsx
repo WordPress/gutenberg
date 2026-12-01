@@ -1,6 +1,8 @@
 import { RichText } from '@wordpress/block-editor';
+import type { BlockDeprecation, BlockSaveProps } from '@wordpress/blocks';
+import type { AudioAttributes } from './types';
 
-export default [
+const deprecated: BlockDeprecation< AudioAttributes >[] = [
 	{
 		attributes: {
 			src: {
@@ -39,12 +41,13 @@ export default [
 		supports: {
 			align: true,
 		},
-		save( { attributes } ) {
+		save( { attributes }: BlockSaveProps< AudioAttributes > ) {
 			const { autoplay, caption, loop, preload, src } = attributes;
 
 			return (
 				<figure>
 					<audio
+						// @ts-expect-error `controls` is typed boolean, but trunk passes `"controls"`.
 						controls="controls"
 						src={ src }
 						autoPlay={ autoplay }
@@ -62,3 +65,5 @@ export default [
 		},
 	},
 ];
+
+export default deprecated;

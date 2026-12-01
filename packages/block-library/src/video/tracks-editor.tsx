@@ -24,6 +24,14 @@ import { upload, media } from '@wordpress/icons';
 import { useSelect } from '@wordpress/data';
 import { useState, useRef, useEffect } from '@wordpress/element';
 import { getFilename } from '@wordpress/url';
+import type { ChangeEvent } from 'react';
+import type {
+	MediaTrackItem,
+	SingleTrackEditorProps,
+	TrackListProps,
+	TracksEditorProps,
+	VideoTrack,
+} from './types';
 
 const ALLOWED_TYPES = [ 'text/vtt' ];
 
@@ -45,7 +53,7 @@ const DEFAULT_TRACK = {
 	default: false,
 };
 
-function TrackList( { tracks, onEditPress } ) {
+function TrackList( { tracks, onEditPress }: TrackListProps ) {
 	const content = tracks.map( ( track, index ) => {
 		return (
 			<HStack
@@ -90,7 +98,7 @@ function SingleTrackEditor( {
 	onClose,
 	onRemove,
 	allowSettingDefault,
-} ) {
+}: SingleTrackEditorProps ) {
 	const [ trackState, setTrackState ] = useState( {
 		...DEFAULT_TRACK,
 		...track,
@@ -146,7 +154,7 @@ function SingleTrackEditor( {
 						if ( item ) {
 							setTrackState( ( prevTrackState ) => ( {
 								...prevTrackState,
-								kind: item.value,
+								kind: item.value as string,
 							} ) );
 						}
 					} }
@@ -187,21 +195,37 @@ function SingleTrackEditor( {
 	);
 }
 
-export default function TracksEditor( { tracks = [], onChange } ) {
+export default function TracksEditor( {
+	tracks = [],
+	onChange,
+}: TracksEditorProps ) {
 	const mediaUpload = useSelect( ( select ) => {
-		return select( blockEditorStore ).getSettings().mediaUpload;
+		return (
+			select( blockEditorStore ).getSettings() as {
+				mediaUpload: ( options: {
+					allowedTypes: string[];
+					filesList: FileList | null;
+					onFileChange: ( selectedTracks: MediaTrackItem[] ) => void;
+				} ) => void;
+			}
+		 ).mediaUpload;
 	}, [] );
-	const [ trackBeingEdited, setTrackBeingEdited ] = useState( null );
-	const dropdownPopoverRef = useRef();
+	const [ trackBeingEdited, setTrackBeingEdited ] = useState< number | null >(
+		null
+	);
+	const dropdownPopoverRef = useRef< HTMLDivElement >( null );
 
-	const handleTrackSelect = ( selectedTracks = [], appendTracks = false ) => {
+	const handleTrackSelect = (
+		selectedTracks: MediaTrackItem[] = [],
+		appendTracks = false
+	) => {
 		const existingTracksMap = new Map(
 			tracks.map( ( track ) => [ track.id, track ] )
 		);
 		const tracksToAdd = selectedTracks.map( ( { id, title, url } ) => {
 			// Reuse existing tracks to preserve user-configured metadata.
 			if ( existingTracksMap.has( id ) ) {
-				return existingTracksMap.get( id );
+				return existingTracksMap.get( id ) as VideoTrack;
 			}
 
 			return {
@@ -219,7 +243,7 @@ export default function TracksEditor( { tracks = [], onChange } ) {
 		onChange( [ ...( appendTracks ? tracks : [] ), ...tracksToAdd ] );
 	};
 
-	function uploadFiles( event ) {
+	function uploadFiles( event: ChangeEvent< HTMLInputElement > ) {
 		const files = event.target.files;
 		mediaUpload( {
 			allowedTypes: ALLOWED_TYPES,
@@ -253,9 +277,11 @@ export default function TracksEditor( { tracks = [], onChange } ) {
 		<Dropdown
 			contentClassName="block-library-video-tracks-editor"
 			focusOnMount
-			popoverProps={ {
-				ref: dropdownPopoverRef,
-			} }
+			popoverProps={
+				{
+					ref: dropdownPopoverRef,
+				} as Record< string, unknown >
+			}
 			renderToggle={ ( { isOpen, onToggle } ) => {
 				const handleOnToggle = () => {
 					if ( ! isOpen ) {
@@ -333,7 +359,11 @@ export default function TracksEditor( { tracks = [], onChange } ) {
 									<MediaUpload
 										onSelect={ handleTrackSelect }
 										allowedTypes={ ALLOWED_TYPES }
-										value={ tracks.map( ( { id } ) => id ) }
+										value={
+											tracks.map(
+												( { id } ) => id
+											) as number[]
+										}
 										multiple
 										render={ ( { open } ) => (
 											<MenuItem

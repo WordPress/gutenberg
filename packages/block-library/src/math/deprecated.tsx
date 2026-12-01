@@ -1,9 +1,11 @@
 import { useBlockProps } from '@wordpress/block-editor';
+import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
+import type { MathAttributes } from './types';
 
 // Earlier versions stored the LaTeX source in the block comment. Content that
 // could not be rendered was saved with an empty `<math>`, so the source is
 // only available from the comment attribute for such blocks.
-const legacyAttributes = {
+const legacyAttributes: Record< string, BlockAttribute > = {
 	latex: {
 		type: 'string',
 		role: 'content',
@@ -16,7 +18,7 @@ const legacyAttributes = {
 };
 
 // v2: The LaTeX source was stored in the block comment.
-const v2 = {
+const v2: BlockDeprecation< MathAttributes > = {
 	attributes: legacyAttributes,
 	save( { attributes } ) {
 		const { latex, mathML } = attributes;
@@ -29,7 +31,7 @@ const v2 = {
 			<div { ...useBlockProps.save() }>
 				<math
 					display="block"
-					dangerouslySetInnerHTML={ { __html: mathML } }
+					dangerouslySetInnerHTML={ { __html: mathML! } }
 				/>
 			</div>
 		);
@@ -37,7 +39,7 @@ const v2 = {
 };
 
 // v1: Add a wrapper div around the math element.
-const v1 = {
+const v1: BlockDeprecation< MathAttributes > = {
 	attributes: legacyAttributes,
 	save( { attributes } ) {
 		const { latex, mathML } = attributes;
@@ -50,7 +52,7 @@ const v1 = {
 			<math
 				{ ...useBlockProps.save() }
 				display="block"
-				dangerouslySetInnerHTML={ { __html: mathML } }
+				dangerouslySetInnerHTML={ { __html: mathML! } }
 			/>
 		);
 	},

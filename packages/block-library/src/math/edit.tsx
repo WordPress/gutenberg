@@ -9,15 +9,23 @@ import {
 	ValidatedTextareaControl,
 	Link,
 } from '@wordpress/ui';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useState, useEffect } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 import { useEvent } from '@wordpress/compose';
+import type { LatexToMathML, MathAttributes } from './types';
 
-export default function MathEdit( { attributes, setAttributes, isSelected } ) {
+export default function MathEdit( {
+	attributes,
+	setAttributes,
+	isSelected,
+}: BlockEditProps< MathAttributes > ) {
 	const { latex, mathML } = attributes;
-	const [ blockRef, setBlockRef ] = useState();
-	const [ error, setError ] = useState( null );
-	const [ latexToMathML, setLatexToMathML ] = useState();
+	const [ blockRef, setBlockRef ] = useState< HTMLElement | null >( null );
+	const [ error, setError ] = useState< string | null >( null );
+	const [ latexToMathML, setLatexToMathML ] = useState<
+		LatexToMathML | undefined
+	>();
 	const { __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 
@@ -25,7 +33,7 @@ export default function MathEdit( { attributes, setAttributes, isSelected } ) {
 	// source is repaired and a source typed before the converter loaded is
 	// rendered. The converter loads asynchronously, and the user can type in
 	// the meantime, so read the source at that time rather than on mount.
-	const renderLatest = useEvent( ( convert ) => {
+	const renderLatest = useEvent( ( convert: LatexToMathML ) => {
 		if ( ! latex ) {
 			return;
 		}
@@ -34,7 +42,7 @@ export default function MathEdit( { attributes, setAttributes, isSelected } ) {
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( { mathML: newMathML } );
 		} catch ( err ) {
-			setError( err.message );
+			setError( ( err as Error ).message );
 		}
 	} );
 
@@ -48,7 +56,7 @@ export default function MathEdit( { attributes, setAttributes, isSelected } ) {
 	const blockProps = useBlockProps( {
 		ref: setBlockRef,
 		position: 'relative',
-	} );
+	} as Record< string, unknown > );
 
 	return (
 		<div { ...blockProps }>
@@ -109,7 +117,7 @@ export default function MathEdit( { attributes, setAttributes, isSelected } ) {
 									} );
 									setError( null );
 								} catch ( err ) {
-									setError( err.message );
+									setError( ( err as Error ).message );
 								}
 								setAttributes( {
 									mathML: newMathML,

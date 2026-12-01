@@ -1,6 +1,10 @@
 import { useBlockProps } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { MathAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< MathAttributes > ) {
 	const { latex, mathML } = attributes;
 
 	if ( ! latex ) {

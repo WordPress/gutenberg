@@ -1,7 +1,9 @@
 import { createBlobURL } from '@wordpress/blob';
 import { createBlock } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
+import type { AudioAttributes } from './types';
 
-const transforms = {
+const transforms: BlockConfiguration< AudioAttributes >[ 'transforms' ] = {
 	from: [
 		{
 			type: 'files',
@@ -31,25 +33,39 @@ const transforms = {
 					type: 'string',
 					shortcode: ( {
 						named: { src, mp3, m4a, ogg, wav, wma },
+					}: {
+						named: Record< string, string | undefined >;
 					} ) => {
 						return src || mp3 || m4a || ogg || wav || wma;
 					},
 				},
 				loop: {
 					type: 'string',
-					shortcode: ( { named: { loop } } ) => {
+					shortcode: ( {
+						named: { loop },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return loop;
 					},
 				},
 				autoplay: {
 					type: 'string',
-					shortcode: ( { named: { autoplay } } ) => {
+					shortcode: ( {
+						named: { autoplay },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return autoplay;
 					},
 				},
 				preload: {
 					type: 'string',
-					shortcode: ( { named: { preload } } ) => {
+					shortcode: ( {
+						named: { preload },
+					}: {
+						named: Record< string, string | undefined >;
+					} ) => {
 						return preload;
 					},
 				},

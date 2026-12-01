@@ -14,8 +14,8 @@ store(
 				// rather than never started. Clearing the attribute as well
 				// keeps it from playing again if the source reloads.
 				const { ref } = getElement();
-				ref.autoplay = false;
-				ref.pause();
+				( ref as HTMLVideoElement ).autoplay = false;
+				( ref as HTMLVideoElement ).pause();
 			},
 		},
 	},

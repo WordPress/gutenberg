@@ -25,6 +25,8 @@ import { useDispatch } from '@wordpress/data';
 import { video as icon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { prependHTTPS } from '@wordpress/url';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { ReactNode } from 'react';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import {
 	useUploadMediaFromBlobURL,
@@ -35,6 +37,7 @@ import TracksEditor from './tracks-editor';
 import Tracks from './tracks';
 import { Caption } from '../utils/caption';
 import PosterImage from '../utils/poster-image';
+import type { MediaVideo, VideoAttributes } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'video' ];
 
@@ -45,7 +48,7 @@ function VideoEdit( {
 	setAttributes,
 	insertBlocksAfter,
 	onReplace,
-} ) {
+}: BlockEditProps< VideoAttributes > ) {
 	const {
 		id,
 		controls,
@@ -72,7 +75,9 @@ function VideoEdit( {
 		...getShadowClassesAndStyles( attributes ).style,
 		...borderProps.style,
 	};
-	const [ temporaryURL, setTemporaryURL ] = useState( attributes.blob );
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+		attributes.blob
+	);
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
@@ -81,13 +86,13 @@ function VideoEdit( {
 	useUploadMediaFromBlobURL( {
 		url: temporaryURL,
 		allowedTypes: ALLOWED_MEDIA_TYPES,
-		onChange: onSelectVideo,
+		onChange: ( media ) => onSelectVideo( media as MediaVideo ),
 		onError: onUploadError,
 	} );
 
 	// `autoPlay` only applies when the video loads, so reload it when reduced
 	// motion changes.
-	const videoRef = useRefEffect(
+	const videoRef = useRefEffect< HTMLVideoElement >(
 		( node ) => {
 			node.load();
 		},
@@ -95,12 +100,12 @@ function VideoEdit( {
 	);
 
 	// TODO: Whether the video was obtained from the media library or was provided by URL, obtain the `videoWidth` and `videoHeight` of the video once its metadata has loaded and persist in the block attributes.
-	function onSelectVideo( media ) {
+	function onSelectVideo( media: MediaVideo ) {
 		if ( ! media || ! media.url ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current video, poster and caption intact.
 			setAttributes( { blob: undefined } );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 			return;
 		}
 
@@ -119,7 +124,7 @@ function VideoEdit( {
 				media.image?.src !== media.icon ? media.image?.src : undefined,
 			caption: media.caption,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
 	function onResetVideo() {
@@ -130,10 +135,10 @@ function VideoEdit( {
 			caption: undefined,
 			blob: undefined,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
-	function onSelectURL( newSrc ) {
+	function onSelectURL( newSrc: string ) {
 		if ( newSrc !== src ) {
 			const url = prependHTTPS( newSrc );
 			// Check if there's an embed block that handles this URL.
@@ -150,17 +155,17 @@ function VideoEdit( {
 				id: undefined,
 				poster: undefined,
 			} );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 		}
 	}
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	function onUploadError( message ) {
+	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
 	}
 
 	// Much of this description is duplicated from MediaPlaceholder.
-	const placeholder = ( content ) => {
+	const placeholder = ( content: ReactNode ) => {
 		return (
 			<Placeholder
 				className={ clsx(
@@ -256,7 +261,7 @@ function VideoEdit( {
 						poster={ poster }
 						onChange={ ( posterImage ) =>
 							setAttributes( {
-								poster: posterImage?.url,
+								poster: posterImage?.url as string | undefined,
 							} )
 						}
 					/>

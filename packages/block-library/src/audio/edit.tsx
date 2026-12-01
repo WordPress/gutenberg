@@ -21,6 +21,7 @@ import { __, _x } from '@wordpress/i18n';
 import { useDispatch } from '@wordpress/data';
 import { audio as icon } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useState } from '@wordpress/element';
 import { createUpgradedEmbedBlock } from '../embed/util';
 import {
@@ -28,10 +29,11 @@ import {
 	useToolsPanelDropdownMenuProps,
 } from '../utils/hooks';
 import { Caption } from '../utils/caption';
+import type { AudioAttributes, AudioPreloadItem, MediaAudio } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'audio' ];
 
-const PRELOAD_ITEMS = [
+const PRELOAD_ITEMS: AudioPreloadItem[] = [
 	{ value: null, label: __( 'Browser default' ) },
 	{ value: 'auto', label: __( 'Auto' ) },
 	{ value: 'metadata', label: __( 'Metadata' ) },
@@ -41,15 +43,15 @@ const PRELOAD_ITEMS = [
 /**
  * Renders the `core/audio` block on the editor.
  *
- * @param {Object}   props                   React props.
- * @param {Object}   props.attributes        Block attributes: `blob`, `src`, `caption`, `id`, `autoplay`, `loop` and `preload`.
- * @param {string}   props.className         Class name generated for the block.
- * @param {Function} props.setAttributes     Callback for updating block attributes.
- * @param {Function} props.onReplace         Callback for replacing this block with other blocks.
- * @param {boolean}  props.isSelected        Whether the block is the only selected block.
- * @param {Function} props.insertBlocksAfter Callback for inserting blocks after this one.
+ * @param props                   React props.
+ * @param props.attributes        Block attributes: `blob`, `src`, `caption`, `id`, `autoplay`, `loop` and `preload`.
+ * @param props.className         Class name generated for the block.
+ * @param props.setAttributes     Callback for updating block attributes.
+ * @param props.onReplace         Callback for replacing this block with other blocks.
+ * @param props.isSelected        Whether the block is the only selected block.
+ * @param props.insertBlocksAfter Callback for inserting blocks after this one.
  *
- * @return {React.JSX.Element} React element.
+ * @return React element.
  */
 function AudioEdit( {
 	attributes,
@@ -58,9 +60,11 @@ function AudioEdit( {
 	onReplace,
 	isSelected: isSingleSelected,
 	insertBlocksAfter,
-} ) {
+}: BlockEditProps< AudioAttributes > ) {
 	const { id, autoplay, loop, preload, src } = attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState( attributes.blob );
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+		attributes.blob
+	);
 	const blockEditingMode = useBlockEditingMode();
 	const hasNonContentControls = blockEditingMode === 'default';
 
@@ -71,13 +75,13 @@ function AudioEdit( {
 		onError: onUploadError,
 	} );
 
-	function toggleAttribute( attribute ) {
-		return ( newValue ) => {
+	function toggleAttribute( attribute: 'autoplay' | 'loop' ) {
+		return ( newValue: boolean ) => {
 			setAttributes( { [ attribute ]: newValue } );
 		};
 	}
 
-	function onSelectURL( newSrc ) {
+	function onSelectURL( newSrc: string ) {
 		// Set the block's src from the edit component's state, and switch off
 		// the editing UI.
 		if ( newSrc !== src ) {
@@ -90,21 +94,21 @@ function AudioEdit( {
 				return;
 			}
 			setAttributes( { src: newSrc, id: undefined, blob: undefined } );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 		}
 	}
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	function onUploadError( message ) {
+	function onUploadError( message: string ) {
 		createErrorNotice( message, { type: 'snackbar' } );
 	}
 
-	function onSelectAudio( media ) {
+	function onSelectAudio( media?: MediaAudio ) {
 		if ( ! media || ! media.url ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current audio and its caption intact.
 			setAttributes( { blob: undefined } );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 			return;
 		}
 
@@ -121,7 +125,7 @@ function AudioEdit( {
 			id: media.id,
 			caption: media.caption,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
 	function onResetAudio() {
@@ -131,7 +135,7 @@ function AudioEdit( {
 			caption: undefined,
 			blob: undefined,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
 	const classes = clsx( className, {
@@ -260,6 +264,7 @@ function AudioEdit( {
 			</InspectorControls>
 			<figure { ...blockProps }>
 				<audio
+					// @ts-expect-error `controls` is typed boolean, but trunk passes `"controls"`.
 					controls="controls"
 					inert={ inertValue( ! isSingleSelected ) }
 					src={ src ?? temporaryURL }
