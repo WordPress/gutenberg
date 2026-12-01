@@ -16,9 +16,7 @@ function getSortKey(
 	mediaById: Map< number, GalleryMedia >,
 	orderby: Order[ 'orderby' ]
 ): string | undefined {
-	const record = block.attributes.id
-		? mediaById.get( block.attributes.id )
-		: undefined;
+	const record = mediaById.get( block.attributes.id! );
 	if ( ! record ) {
 		return undefined;
 	}
