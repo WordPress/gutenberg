@@ -4,27 +4,28 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { createBlock, parse, serialize } from '@wordpress/blocks';
 import useCreateOverlayTemplatePart from '../use-create-overlay';
+import type { TemplatePartRecord } from '../../types';
 
 // Mock useDispatch and useSelect
-vi.mock( import( '@wordpress/data' ), () => ( {
+vi.mock( import( '@wordpress/data' ), ( () => ( {
 	useDispatch: vi.fn(),
 	useSelect: vi.fn(),
-} ) );
+} ) ) as never );
 
 // Mock coreStore
-vi.mock( import( '@wordpress/core-data' ), () => ( {
+vi.mock( import( '@wordpress/core-data' ), ( () => ( {
 	store: {},
-} ) );
+} ) ) as never );
 
 // Mock blockEditorStore
-vi.mock( import( '@wordpress/block-editor' ), () => ( {
+vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 	store: {},
-} ) );
+} ) ) as never );
 
 // Mock @wordpress/blocks
-vi.mock( import( '@wordpress/blocks' ), () => ( {
-	serialize: vi.fn( ( blocks ) => JSON.stringify( blocks ) ),
-	parse: vi.fn( ( content ) => {
+vi.mock( import( '@wordpress/blocks' ), ( () => ( {
+	serialize: vi.fn( ( blocks: unknown ) => JSON.stringify( blocks ) ),
+	parse: vi.fn( ( content: unknown ) => {
 		// Return mock blocks when parsing pattern content
 		if ( content && typeof content === 'string' ) {
 			return [
@@ -37,18 +38,18 @@ vi.mock( import( '@wordpress/blocks' ), () => ( {
 		}
 		return [];
 	} ),
-	createBlock: vi.fn( ( name ) => ( {
+	createBlock: vi.fn( ( name: string ) => ( {
 		name,
 		attributes: {},
 		innerBlocks: [],
 	} ) ),
-} ) );
+} ) ) as never );
 
 // Mock lock-unlock
 const mockUnlock = vi.fn();
-vi.mock( import( '../../../lock-unlock' ), () => ( {
-	unlock: ( select ) => mockUnlock( select ),
-} ) );
+vi.mock( import( '../../../lock-unlock' ), ( () => ( {
+	unlock: ( select: unknown ) => mockUnlock( select ),
+} ) ) as never );
 
 describe( 'useCreateOverlayTemplatePart', () => {
 	const mockSaveEntityRecord = vi.fn();
@@ -56,15 +57,17 @@ describe( 'useCreateOverlayTemplatePart', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
-		useDispatch.mockReturnValue( {
+		vi.mocked( useDispatch ).mockReturnValue( {
 			saveEntityRecord: mockSaveEntityRecord,
-		} );
+		} as never );
 
 		mockUnlock.mockReturnValue( {
 			getPatternBySlug: mockGetPatternBySlug,
 		} );
 
-		useSelect.mockImplementation( ( selector ) => {
+		vi.mocked( useSelect ).mockImplementation( ( (
+			selector: ( select: unknown ) => unknown
+		) => {
 			const mockSelect = vi.fn( ( store ) => {
 				if ( store === blockEditorStore ) {
 					return {}; // Return mock block editor store
@@ -72,7 +75,7 @@ describe( 'useCreateOverlayTemplatePart', () => {
 				return {};
 			} );
 			return selector( mockSelect );
-		} );
+		} ) as never );
 
 		mockGetPatternBySlug.mockReturnValue( {
 			name: 'core/navigation-overlay',
@@ -83,7 +86,7 @@ describe( 'useCreateOverlayTemplatePart', () => {
 	} );
 
 	it( 'should save a new overlay with correct parameters when no overlays exist', async () => {
-		const overlayTemplateParts = [];
+		const overlayTemplateParts: TemplatePartRecord[] = [];
 		const createdOverlay = {
 			id: 'twentytwentyfive//navigation-overlay',
 			theme: 'twentytwentyfive',
@@ -165,7 +168,7 @@ describe( 'useCreateOverlayTemplatePart', () => {
 	} );
 
 	it( 'should use pattern content when pattern is found', async () => {
-		const overlayTemplateParts = [];
+		const overlayTemplateParts: TemplatePartRecord[] = [];
 		const createdOverlay = {
 			id: 'twentytwentyfive//navigation-overlay',
 			theme: 'twentytwentyfive',
@@ -198,7 +201,7 @@ describe( 'useCreateOverlayTemplatePart', () => {
 	} );
 
 	it( 'should use empty paragraph when pattern is not found', async () => {
-		const overlayTemplateParts = [];
+		const overlayTemplateParts: TemplatePartRecord[] = [];
 		const createdOverlay = {
 			id: 'twentytwentyfive//navigation-overlay',
 			theme: 'twentytwentyfive',
@@ -237,8 +240,10 @@ describe( 'useCreateOverlayTemplatePart', () => {
 	} );
 
 	it( 'should throw errors when save fails', async () => {
-		const overlayTemplateParts = [];
-		const error = new Error( 'Failed to save' );
+		const overlayTemplateParts: TemplatePartRecord[] = [];
+		const error = new Error( 'Failed to save' ) as Error & {
+			code?: string;
+		};
 		error.code = 'save_error';
 
 		mockSaveEntityRecord.mockRejectedValue( error );

@@ -7,21 +7,24 @@ import { parse, serialize, createBlock } from '@wordpress/blocks';
 import { getUniqueTemplatePartTitle, getCleanTemplatePartSlug } from './utils';
 import { NAVIGATION_OVERLAY_TEMPLATE_PART_AREA } from '../constants';
 import { unlock } from '../../lock-unlock';
+import type { TemplatePartRecord } from '../types';
 
 /**
  * Hook to create a new overlay template part.
  *
- * @param {Array} overlayTemplateParts Array of existing overlay template parts.
- * @return {function(): Promise<Object>} Function to create a new overlay template part.
- *                                      The function returns a Promise that resolves to the created template part object.
+ * @param overlayTemplateParts Array of existing overlay template parts.
+ * @return Function to create a new overlay template part.
+ *         The function returns a Promise that resolves to the created template part object.
  */
-export default function useCreateOverlayTemplatePart( overlayTemplateParts ) {
+export default function useCreateOverlayTemplatePart(
+	overlayTemplateParts: TemplatePartRecord[]
+) {
 	const { saveEntityRecord } = useDispatch( coreStore );
 	const pattern = useSelect(
 		( select ) =>
 			unlock( select( blockEditorStore ) ).getPatternBySlug(
 				'core/navigation-overlay'
-			),
+			) as { content?: string } | undefined,
 		[]
 	);
 

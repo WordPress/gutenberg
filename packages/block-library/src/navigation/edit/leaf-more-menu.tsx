@@ -14,11 +14,12 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { BlockTitle, store as blockEditorStore } from '@wordpress/block-editor';
 import { DEFAULT_BLOCK } from '../constants';
+import type { AddSubmenuItemProps, LeafMoreMenuProps } from '../types';
 
 const POPOVER_PROPS = {
 	className: 'block-editor-block-settings-menu__popover',
 	placement: 'bottom-start',
-};
+} as const;
 
 const BLOCKS_THAT_CAN_BE_CONVERTED_TO_SUBMENU = [
 	'core/navigation-link',
@@ -29,18 +30,18 @@ const BLOCKS_THAT_CAN_BE_CONVERTED_TO_SUBMENU = [
  * The menu item that adds a link inside a Navigation item, turning a link into
  * a submenu first. It is disabled for blocks that cannot become a submenu.
  *
- * @param {Object}                       props
- * @param {string}                       props.clientId                 The item's block.
- * @param {() => void}                   props.onClose                  Closes the menu.
- * @param {( action: Object ) => void}   props.updateExpansion          Expands or collapses List View rows.
- * @param {( clientId: string ) => void} props.setInsertedBlockClientId Marks the new link as just inserted, which opens its Link UI.
+ * @param props
+ * @param props.clientId                 The item's block.
+ * @param props.onClose                  Closes the menu.
+ * @param props.updateExpansion          Expands or collapses List View rows.
+ * @param props.setInsertedBlockClientId Marks the new link as just inserted, which opens its Link UI.
  */
 export function AddSubmenuItem( {
 	clientId,
 	onClose,
 	updateExpansion,
 	setInsertedBlockClientId,
-} ) {
+}: AddSubmenuItemProps ) {
 	const { insertBlock, replaceBlock, replaceInnerBlocks } =
 		useDispatch( blockEditorStore );
 	const { getBlock } = useSelect( blockEditorStore );
@@ -50,13 +51,14 @@ export function AddSubmenuItem( {
 				select( blockEditorStore );
 			const blockName = getBlockName( clientId );
 			return (
+				! blockName ||
 				! BLOCKS_THAT_CAN_BE_CONVERTED_TO_SUBMENU.includes(
 					blockName
 				) ||
 				( blockName === 'core/navigation-link' &&
 					! canInsertBlockType(
 						'core/navigation-submenu',
-						getBlockRootClientId( clientId )
+						getBlockRootClientId( clientId )!
 					) )
 			);
 		},
@@ -73,7 +75,7 @@ export function AddSubmenuItem( {
 					DEFAULT_BLOCK.name,
 					DEFAULT_BLOCK.attributes
 				);
-				const block = getBlock( clientId );
+				const block = getBlock( clientId )!;
 
 				if ( block.name === 'core/navigation-submenu' ) {
 					insertBlock(
@@ -129,7 +131,7 @@ export default function LeafMoreMenu( {
 	updateExpansion,
 	setInsertedBlockClientId,
 	...props
-} ) {
+}: LeafMoreMenuProps ) {
 	const {
 		moveBlocksDown,
 		moveBlocksUp,
@@ -142,7 +144,7 @@ export default function LeafMoreMenu( {
 	const removeLabel = sprintf(
 		/* translators: %s: block name */
 		__( 'Remove %s' ),
-		BlockTitle( { clientId, maximumLength: 25 } )
+		BlockTitle( { clientId, maximumLength: 25 } )!
 	);
 
 	const { rootClientId, canDuplicate, canInsertBlock, isFirst, isLast } =
@@ -158,13 +160,13 @@ export default function LeafMoreMenu( {
 				} = select( blockEditorStore );
 				const { getDefaultBlockName } = select( blocksStore );
 
-				const _rootClientId = getBlockRootClientId( clientId );
+				const _rootClientId = getBlockRootClientId( clientId )!;
 				const _blockName = getBlockName( clientId );
 				const defaultBlock = _rootClientId
 					? getBlockListSettings( _rootClientId )?.defaultBlock
 					: undefined;
 				const canInsertDefaultBlock = canInsertBlockType(
-					defaultBlock?.name ?? getDefaultBlockName(),
+					defaultBlock?.name ?? getDefaultBlockName()!,
 					_rootClientId
 				);
 

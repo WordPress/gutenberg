@@ -1,17 +1,22 @@
 import { Notice as WCNotice, Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { createInterpolateElement } from '@wordpress/element';
+import type { DeletedOverlayWarningProps } from '../types';
 
 /**
  * Warning displayed when a selected overlay template part has been deleted.
  *
- * @param {Object}   props            Component props.
- * @param {Function} props.onClear    Callback to clear the overlay selection.
- * @param {Function} props.onCreate   Callback to create a new overlay.
- * @param {boolean}  props.isCreating Whether a new overlay is being created.
- * @return {React.JSX.Element} The deleted overlay warning component.
+ * @param props            Component props.
+ * @param props.onClear    Callback to clear the overlay selection.
+ * @param props.onCreate   Callback to create a new overlay.
+ * @param props.isCreating Whether a new overlay is being created.
+ * @return The deleted overlay warning component.
  */
-function DeletedOverlayWarning( { onClear, onCreate, isCreating = false } ) {
+function DeletedOverlayWarning( {
+	onClear,
+	onCreate,
+	isCreating = false,
+}: DeletedOverlayWarningProps ) {
 	const message = createInterpolateElement(
 		__(
 			'The selected overlay template part is missing or has been deleted. <clearButton>Reset to default overlay</clearButton> or <createButton>create a new overlay</createButton>.'

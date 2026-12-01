@@ -1,10 +1,11 @@
 import { useSettings, useStyleOverride } from '@wordpress/block-editor';
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
 import { unlock } from '../../lock-unlock';
+import type { UseLayoutCustomPropertiesOptions } from '../types';
 
 const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
 
-const JUSTIFICATION_VALUES = {
+const JUSTIFICATION_VALUES: Record< string, string > = {
 	left: 'flex-start',
 	center: 'center',
 	right: 'flex-end',
@@ -14,19 +15,24 @@ const JUSTIFICATION_VALUES = {
 /**
  * Adds responsive Navigation layout custom properties to the editor canvas.
  *
- * @param {Object} options          Options.
- * @param {string} options.clientId Block client ID.
- * @param {Object} options.layout   Base layout configuration.
- * @param {Object} options.style    Block style attribute.
+ * @param options          Options.
+ * @param options.clientId Block client ID.
+ * @param options.layout   Base layout configuration.
+ * @param options.style    Block style attribute.
  */
 export default function useLayoutCustomProperties( {
 	clientId,
 	layout,
 	style,
-} ) {
+}: UseLayoutCustomPropertiesOptions ) {
 	const [ viewportSettings ] = useSettings( 'viewport' );
 	const selector = `#block-${ clientId }`;
-	const css = Object.entries( getResponsiveMediaQueries( viewportSettings ) )
+	const css = Object.entries(
+		getResponsiveMediaQueries( viewportSettings ) as Record<
+			string,
+			string
+		>
+	)
 		.map( ( [ viewport, mediaQuery ] ) => {
 			const viewportLayout = style?.[ viewport ]?.layout;
 			if (
@@ -39,12 +45,14 @@ export default function useLayoutCustomProperties( {
 			}
 
 			const effectiveLayout = { ...layout, ...viewportLayout };
-			const justifyContent = Object.hasOwn(
-				JUSTIFICATION_VALUES,
-				effectiveLayout.justifyContent
-			)
-				? effectiveLayout.justifyContent
-				: 'left';
+			const justifyContent =
+				effectiveLayout.justifyContent &&
+				Object.hasOwn(
+					JUSTIFICATION_VALUES,
+					effectiveLayout.justifyContent
+				)
+					? effectiveLayout.justifyContent
+					: 'left';
 			const justification = JUSTIFICATION_VALUES[ justifyContent ];
 			const isVertical = effectiveLayout.orientation === 'vertical';
 			let align = 'center';

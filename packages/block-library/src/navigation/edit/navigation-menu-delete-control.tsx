@@ -6,8 +6,11 @@ import { store as coreStore, useEntityId } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import type { NavigationMenuDeleteControlProps } from '../types';
 
-export default function NavigationMenuDeleteControl( { onDelete } ) {
+export default function NavigationMenuDeleteControl( {
+	onDelete,
+}: NavigationMenuDeleteControlProps ) {
 	const [ isConfirmDialogVisible, setIsConfirmDialogVisible ] =
 		useState( false );
 	const id = useEntityId( 'postType', 'wp_navigation' );
@@ -30,7 +33,7 @@ export default function NavigationMenuDeleteControl( { onDelete } ) {
 				<ConfirmDialog
 					isOpen
 					onConfirm={ () => {
-						deleteEntityRecord( 'postType', 'wp_navigation', id, {
+						deleteEntityRecord( 'postType', 'wp_navigation', id!, {
 							force: true,
 						} );
 						onDelete();

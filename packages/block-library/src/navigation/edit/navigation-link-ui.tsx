@@ -1,10 +1,13 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	LinkUI,
 	updateAttributes,
 	useEntityBinding,
 } from '../../navigation-link/shared';
+import type { NavigationLinkAttributes } from '../../navigation-link/types';
+import type { NavigationLinkUIProps } from '../types';
 
 const BLOCKS_WITH_LINK_UI_SUPPORT = [
 	'core/navigation-link',
@@ -15,7 +18,7 @@ export function NavigationLinkUI( {
 	insertedBlockClientId,
 	setInsertedBlockClientId,
 	allowedBlockNames,
-} ) {
+}: NavigationLinkUIProps ) {
 	const { updateBlockAttributes, removeBlock } =
 		useDispatch( blockEditorStore );
 	const { getBlock } = useSelect( blockEditorStore );
@@ -29,14 +32,15 @@ export function NavigationLinkUI( {
 				insertedBlockName: getBlockName( insertedBlockClientId ),
 				insertedBlockAttributes: getBlockAttributes(
 					insertedBlockClientId
-				),
+				) as NavigationLinkAttributes | null,
 			};
 		},
 		[ insertedBlockClientId ]
 	);
 
 	const showLinkControls =
-		BLOCKS_WITH_LINK_UI_SUPPORT?.includes( insertedBlockName );
+		!! insertedBlockName &&
+		BLOCKS_WITH_LINK_UI_SUPPORT.includes( insertedBlockName );
 
 	// Get binding utilities for the inserted block
 	const { createBinding, clearBinding } = useEntityBinding( {
@@ -70,7 +74,8 @@ export function NavigationLinkUI( {
 	};
 
 	const setInsertedBlockAttributes =
-		( _insertedBlockClientId ) => ( _updatedAttributes ) => {
+		( _insertedBlockClientId: string ) =>
+		( _updatedAttributes: Partial< NavigationLinkAttributes > ) => {
 			if ( ! _insertedBlockClientId ) {
 				return;
 			}
@@ -78,7 +83,7 @@ export function NavigationLinkUI( {
 		};
 
 	// Wrapper function to clean up original block when a new block is selected
-	const handleSetInsertedBlock = ( newBlock ) => {
+	const handleSetInsertedBlock = ( newBlock?: Block ) => {
 		// Prevent automatic block selection when removing blocks in list view context
 		// This avoids focus stealing that would close the list view and switch to canvas
 		const shouldAutoSelectBlock = false;
@@ -96,7 +101,7 @@ export function NavigationLinkUI( {
 	return (
 		<LinkUI
 			clientId={ insertedBlockClientId }
-			link={ insertedBlockAttributes }
+			link={ insertedBlockAttributes || {} }
 			allowedBlockNames={ allowedBlockNames }
 			onBlockInsert={ handleSetInsertedBlock }
 			onClose={ () => {
@@ -109,7 +114,7 @@ export function NavigationLinkUI( {
 					updateAttributes(
 						updatedValue,
 						setInsertedBlockAttributes( insertedBlockClientId ),
-						insertedBlockAttributes
+						insertedBlockAttributes!
 					);
 
 				// Handle URL binding based on the final computed state

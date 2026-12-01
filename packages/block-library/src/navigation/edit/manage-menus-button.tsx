@@ -1,13 +1,15 @@
 import { addQueryArgs } from '@wordpress/url';
 import { Button, MenuItem } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import type { ElementType } from 'react';
+import type { ManageMenusButtonProps } from '../types';
 
 const ManageMenusButton = ( {
 	className = '',
 	disabled,
 	isMenuItem = false,
-} ) => {
-	let ComponentName = Button;
+}: ManageMenusButtonProps ) => {
+	let ComponentName: ElementType = Button;
 	if ( isMenuItem ) {
 		ComponentName = MenuItem;
 	}

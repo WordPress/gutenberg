@@ -1,18 +1,20 @@
 import { serialize } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch } from '@wordpress/data';
 import { useState, useCallback } from '@wordpress/element';
 import useGenerateDefaultNavigationTitle from './use-generate-default-navigation-title';
+import type { NavigationMenuRecord } from '../types';
 
 export const CREATE_NAVIGATION_MENU_SUCCESS = 'success';
 export const CREATE_NAVIGATION_MENU_ERROR = 'error';
 export const CREATE_NAVIGATION_MENU_PENDING = 'pending';
 export const CREATE_NAVIGATION_MENU_IDLE = 'idle';
 
-export default function useCreateNavigationMenu( clientId ) {
+export default function useCreateNavigationMenu( clientId?: string ) {
 	const [ status, setStatus ] = useState( CREATE_NAVIGATION_MENU_IDLE );
-	const [ value, setValue ] = useState( null );
-	const [ error, setError ] = useState( null );
+	const [ value, setValue ] = useState< NavigationMenuRecord | null >( null );
+	const [ error, setError ] = useState< string | null >( null );
 
 	const { saveEntityRecord, editEntityRecord } = useDispatch( coreStore );
 	const generateDefaultTitle = useGenerateDefaultNavigationTitle( clientId );
@@ -20,7 +22,11 @@ export default function useCreateNavigationMenu( clientId ) {
 	// This callback uses data from the two placeholder steps and only creates
 	// a new navigation menu when the user completes the final step.
 	const create = useCallback(
-		async ( title = null, blocks = [], postStatus ) => {
+		async (
+			title: string | null = null,
+			blocks: Block[] = [],
+			postStatus?: string
+		) => {
 			// Guard against creating Navigations without a title.
 			// Note you can pass no title, but if one is passed it must be
 			// a string otherwise the title may end up being empty.
@@ -57,7 +63,13 @@ export default function useCreateNavigationMenu( clientId ) {
 			};
 
 			// Return affords ability to await on this function directly
-			return saveEntityRecord( 'postType', 'wp_navigation', record )
+			return (
+				saveEntityRecord(
+					'postType',
+					'wp_navigation',
+					record
+				) as Promise< NavigationMenuRecord >
+			 )
 				.then( ( response ) => {
 					setValue( response );
 					setStatus( CREATE_NAVIGATION_MENU_SUCCESS );
@@ -75,7 +87,7 @@ export default function useCreateNavigationMenu( clientId ) {
 
 					return response;
 				} )
-				.catch( ( err ) => {
+				.catch( ( err: Error ) => {
 					setError( err?.message );
 					setStatus( CREATE_NAVIGATION_MENU_ERROR );
 					throw new Error( 'Unable to save new Navigation Menu', {
