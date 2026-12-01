@@ -52,7 +52,7 @@
 		"chalk": "^4.1.1",
 		"check-node-version": "^4.1.0",
 		"copy-webpack-plugin": "^14.0.0",
-		"cross-spawn": "^7.0.6",
+		"cross-spawn": "^7.1.0",
 		"css-loader": "^6.2.0",
 		"cssnano": "^6.0.1",
 		"dir-glob": "^3.0.1",
