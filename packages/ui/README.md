@@ -241,13 +241,9 @@ For guidance on implementing this pattern in new components, see [Controlled and
 
 ## Agent skills
 
-This package ships [agent skills](https://agentskills.io/) that guide AI coding agents in projects that use it. They are in the package's `skills` directory:
+This package ships the `wp-ui` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package: building interfaces by choosing and composing `@wordpress/ui` components, replacing `@wordpress/components` components with their `@wordpress/ui` counterparts, and setting up the package's styles and the ESLint rule that flags components to migrate.
 
-- `wp-ui`: build interfaces by choosing and composing `@wordpress/ui` components.
-- `wp-ui-migration`: replace `@wordpress/components` components with their `@wordpress/ui` counterparts.
-- `wp-ui-setup`: set up the package's styles and the ESLint rule that flags components to migrate.
-
-Agents read skills only from their own skills directory, so your package manager or a helper tool has to link them there. See [Using with AI: Skills](https://wordpress.github.io/gutenberg/?path=/docs/design-system-using-with-ai-skills--docs) for how to set this up.
+Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there. See [Using with AI: Skills](https://wordpress.github.io/gutenberg/?path=/docs/design-system-using-with-ai-skills--docs) for how to set this up.
 
 ## Contributing to this package
 

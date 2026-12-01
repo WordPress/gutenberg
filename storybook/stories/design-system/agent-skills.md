@@ -1,14 +1,13 @@
 # Agent skills
 
-`@wordpress/theme` and `@wordpress/ui` ship [agent skills](https://agentskills.io/) in their npm packages, so the guidance always matches the installed package version. Each package keeps its skills in `skills/<name>/SKILL.md`:
+`@wordpress/theme` and `@wordpress/ui` ship [agent skills](https://agentskills.io/) in their npm packages, so the guidance always matches the installed package version. Each package ships one skill in `skills/<name>/`, with its longer guides in the skill's `references/` folder:
 
 | Package | Skill | Use it for |
 | --- | --- | --- |
-| `@wordpress/ui` | `wp-ui` | Creating interfaces: choosing and composing components |
-| `@wordpress/ui` | `wp-ui-migration` | Migrating from `@wordpress/components` to `@wordpress/ui` |
-| `@wordpress/ui` | `wp-ui-setup` | Setting up a project: styles and the migration ESLint rule |
-| `@wordpress/theme` | `wp-theme` | Design tokens, replacing legacy color variables and `ThemeProvider` |
-| `@wordpress/theme` | `wp-theme-setup` | Setting up a project: token linters and build-time fallbacks |
+| `@wordpress/ui` | `wp-ui` | Creating interfaces with the components, migrating from `@wordpress/components`, and setting up a project's styles and migration ESLint rule |
+| `@wordpress/theme` | `wp-theme` | Design tokens, replacing legacy color variables, `ThemeProvider`, and setting up token linters and build-time fallbacks |
+
+Package managers and the `skills` CLI only link skills from your direct dependencies. `@wordpress/ui` depends on `@wordpress/theme`, but to get the `wp-theme` skill, add `@wordpress/theme` as a direct dependency too. Do that anyway if you style anything with `--wpds-*` tokens, because the Stylelint token rules need it.
 
 Skills complement the [MCP server](?path=/docs/design-system-using-with-ai-mcp--docs), which serves live component and token documentation. Use both for the best results.
 
@@ -57,17 +56,7 @@ permissions:
     skills: true
 ```
 
-`skills: true` links every skill the package ships, and `false` links none. To approve only some of a package's skills, list their names:
-
-```yaml
-permissions:
-  '@wordpress/ui':
-    skills: [ wp-ui, wp-ui-migration ]
-  '@wordpress/theme':
-    skills: [ wp-theme ]
-```
-
-Skills that are not in the list are not linked, and pnpm does not offer them for approval again.
+`skills: true` links the package's skill, and `false` does not.
 
 pnpm links the approved skills into every agent skills directory it detects in your project root, such as `.claude/skills` and `.agents/skills`, plus the one for the agent running pnpm. To control the directories yourself, set `skills.dirs`. It replaces the detected directories, and pnpm creates any that are missing:
 
@@ -96,7 +85,7 @@ Tools that scan `node_modules` can't see packages in Yarn's default Plug'n'Play 
 
 ## Check that it worked
 
-Look for the skills from the table above, such as `wp-ui` and `wp-theme`, in your agent's skills directory, for example `.claude/skills`, then start a new agent session.
+Look for the skills from the table above, `wp-ui` and `wp-theme`, in your agent's skills directory, for example `.claude/skills`, then start a new agent session.
 
 The links point into `node_modules`, so do not commit them: committed links would be broken until the dependencies are installed.
 
@@ -104,15 +93,9 @@ For the `skills` CLI (npm and Yarn), add the links to your `.gitignore`. For exa
 
 ```gitignore
 .claude/skills/wp-ui
-.claude/skills/wp-ui-migration
-.claude/skills/wp-ui-setup
 .claude/skills/wp-theme
-.claude/skills/wp-theme-setup
 .agents/skills/wp-ui
-.agents/skills/wp-ui-migration
-.agents/skills/wp-ui-setup
 .agents/skills/wp-theme
-.agents/skills/wp-theme-setup
 ```
 
 Keep only the lines for the directories you use. The `skills` CLI also writes a `skills-lock.json` file that you should commit.

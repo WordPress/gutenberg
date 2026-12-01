@@ -1,11 +1,4 @@
----
-name: wp-ui-setup
-description: "Use when setting up a project to use `@wordpress/ui` and to migrate from `@wordpress/components`: loading its setup styles, and configuring the ESLint rule that flags components that have a recommended replacement."
----
-
 # Set up a project for `@wordpress/ui`
-
-This skill ships with the `@wordpress/ui` package and matches the installed version. To build with the components, use the `wp-ui` skill. To migrate a component, use the `wp-ui-migration` skill. For design tokens and their linters, use the `wp-theme-setup` skill from `@wordpress/theme`.
 
 Inspect the project first: its package manager, its ESLint configuration (flat config) and ESLint version, and whether it bundles `@wordpress/components` or receives it from WordPress. Change only what is missing.
 
@@ -13,7 +6,7 @@ Inspect the project first: its package manager, its ESLint configuration (flat c
 
 -   Read the **Setup** section of the `README.md` in the installed `@wordpress/ui` package. It covers loading the design tokens stylesheet, the isolation and `body` styles, the `wp-ui` cascade layer, and mixing with `@wordpress/components` overlays.
 -   In standard WordPress editor screens, Gutenberg manages the stylesheets and isolation styles. Do not add setup of your own there.
--   For loading the design tokens stylesheet and for token linters, use the `wp-theme-setup` skill.
+-   For loading the design tokens stylesheet and for token linters, follow the setup reference of the `wp-theme` skill from `@wordpress/theme`. If that skill is not installed, read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package. If the project styles anything with `--wpds-*` tokens, install `@wordpress/theme` as a direct dependency: the Stylelint token rules need it, and it makes the `wp-theme` skill available.
 
 ## 2. Lint for migration
 
@@ -27,7 +20,7 @@ The `@wordpress/use-recommended-components` rule in `@wordpress/eslint-plugin` f
 ## 3. Run it in CI and adopt it gradually
 
 -   Add ESLint to the project's lint script and CI, so that new reports fail the build.
--   Do not migrate everything at once. To record the existing reports as a baseline and migrate gradually, follow "Migrate gradually with lint suppressions" in the `wp-ui-migration` skill.
+-   Do not migrate everything at once. To record the existing reports as a baseline and migrate gradually, follow "Migrate gradually with lint suppressions" in the [migration reference](migration.md).
 
 ## 4. Verify
 

@@ -1,15 +1,10 @@
----
-name: wp-ui-migration
-description: Use when replacing a `@wordpress/components` component with its `@wordpress/ui` counterpart in a plugin, theme, or application, or when deciding whether such a migration is worth doing.
----
-
 # Migrate from `@wordpress/components` to `@wordpress/ui`
 
-This skill ships with the `@wordpress/ui` package and matches the installed version. `@wordpress/components` remains supported, and the move to `@wordpress/ui` happens one component at a time. A component with a similar name is not necessarily a replacement.
+`@wordpress/components` remains supported, and the move to `@wordpress/ui` happens one component at a time. A component with a similar name is not necessarily a replacement.
 
 ## 1. Decide whether to migrate
 
--   Check that the component is recommended in `@wordpress/ui`. Use the Design System MCP server's `get_components`, then `get_component_details`, when available. Otherwise, ask the project's ESLint. The list of recommended components lives in `@wordpress/eslint-plugin`, so the answer reflects the installed version of that plugin, not of `@wordpress/ui`; recommend that the project update `@wordpress/eslint-plugin` together with `@wordpress/ui`. With the `@wordpress/use-recommended-components` rule enabled (the `wp-ui-setup` skill describes how), lint a one-line probe such as `printf "import { Button } from '@wordpress/ui';" | npm exec --no -- eslint --stdin --stdin-filename probe.js`. With pnpm, use `pnpm exec eslint`, and with Yarn, use `yarn eslint`. A message that says the component is not yet recommended means it is not ready to adopt, and no message means it is recommended. The rule's [documentation](https://github.com/WordPress/gutenberg/blob/trunk/packages/eslint-plugin/docs/rules/use-recommended-components.md) explains the options. If the project sets `allowUseWithCaution: true`, a "Use with caution" component also passes the probe, so the probe cannot tell it from a recommended one. Then follow the caution guidance below.
+-   Check that the component is recommended in `@wordpress/ui`. Use the Design System MCP server's `get_components`, then `get_component_details`, when available. Otherwise, ask the project's ESLint. The list of recommended components lives in `@wordpress/eslint-plugin`, so the answer reflects the installed version of that plugin, not of `@wordpress/ui`; recommend that the project update `@wordpress/eslint-plugin` together with `@wordpress/ui`. With the `@wordpress/use-recommended-components` rule enabled (the [setup reference](setup.md) describes how), lint a one-line probe such as `printf "import { Button } from '@wordpress/ui';" | npm exec --no -- eslint --stdin --stdin-filename probe.js`. With pnpm, use `pnpm exec eslint`, and with Yarn, use `yarn eslint`. A message that says the component is not yet recommended means it is not ready to adopt, and no message means it is recommended. The rule's [documentation](https://github.com/WordPress/gutenberg/blob/trunk/packages/eslint-plugin/docs/rules/use-recommended-components.md) explains the options. If the project sets `allowUseWithCaution: true`, a "Use with caution" component also passes the probe, so the probe cannot tell it from a recommended one. Then follow the caution guidance below.
 -   Do not migrate mechanically, and do not migrate a component only because a replacement exists. Migrate when you are already changing that code, when the new component brings a tangible benefit, or when the legacy component is deprecated.
 -   For a narrow text or prop change, keep the component that is already there.
 -   Check whether the project configures `@wordpress/use-recommended-components` with `allowUseWithCaution: true`. If it does, adopting components marked "Use with caution" in the Storybook is fine alongside stable ones. Do this in new UI that uses only `@wordpress/ui` components. Do not do it in a view that mixes `@wordpress/components` and `@wordpress/ui`, because their visual design and behavior can differ. Without that option, treat "Use with caution" components as not ready to adopt.
@@ -18,7 +13,7 @@ This skill ships with the `@wordpress/ui` package and matches the installed vers
 
 Run the project's installed tools, and never a bare `npx`, which downloads a package that is not installed and does not ask first in a non-interactive shell. The commands below use npm. With pnpm, use `pnpm exec eslint`, and with Yarn, use `yarn eslint`.
 
-This applies when the project enables the `@wordpress/use-recommended-components` rule. The `wp-ui-setup` skill describes how to enable it. Use ESLint's JSON output as the source of the inventory, and do not search the code by hand.
+This applies when the project enables the `@wordpress/use-recommended-components` rule. The [setup reference](setup.md) describes how to enable it. Use ESLint's JSON output as the source of the inventory, and do not search the code by hand.
 
 -   Run the project's installed ESLint, for example `npm exec --no -- eslint . --format json --output-file eslint-report.json`, limited to the source directories if the project is large. Read the report, and do not commit it.
 -   Keep only the messages with the `ruleId` `@wordpress/use-recommended-components`. Each has the `filePath`, `line` and `column` of the import, and a `message` that says what to use instead.
@@ -45,7 +40,7 @@ This applies when the project enables the `@wordpress/use-recommended-components
 -   Use the new component's design as it is. Do not override its appearance: no custom colors, borders, radii, typography, shadows or spacing inside the component, and no CSS that only reproduces how the legacy component looked. Remove that CSS during the migration. Use the component's props for variants, tones and sizes.
 -   The only styles that belong with the component are sizing and layout, such as its width or its position in a layout. The component does not decide those, so the code that uses it does, usually with `Stack` or a layout style on a wrapper.
 -   Delete selectors that target internal `.components-*` class names. They do not apply to `@wordpress/ui` components and are not stable. A selector can be shared with legacy components that remain in the project, so remove it only after checking that no remaining component uses it.
--   Replace legacy Sass color variables and `--wp-admin-*` custom properties in the code you touch with `--wpds-*` tokens chosen by semantic role. Use the `wp-theme` skill.
+-   Replace legacy Sass color variables and `--wp-admin-*` custom properties in the code you touch with `--wpds-*` tokens chosen by semantic role. Use the `wp-theme` skill, as described in `SKILL.md`.
 -   Replace hand-built layout and text around the component with `Stack`, `Text` and `Link` when that matches the existing design.
 -   Prefer a recommended `@wordpress/ui` or `@wordpress/components` component over one from an application or plugin component library when it covers the same use.
 -   If a new component seems to misbehave, suspect a CSS reset or specificity conflict in your project before adding a workaround.
@@ -61,7 +56,7 @@ This applies when the project enables the `@wordpress/use-recommended-components
 
 ## 7. Migrate gradually with lint suppressions
 
-This applies when the project enables the `@wordpress/use-recommended-components` rule. The `wp-ui-setup` skill describes how to enable it.
+This applies when the project enables the `@wordpress/use-recommended-components` rule. The [setup reference](setup.md) describes how to enable it.
 
 -   Bulk suppressions need ESLint 9.24 or later. Check the installed ESLint version, for example with `npm exec --no -- eslint --version`. If it is older, suggest upgrading ESLint. If the user does not want to upgrade, ask them which of these to do instead, and do not choose for them:
     -   Set the rule to `warn` for now and skip the baseline.

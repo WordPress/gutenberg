@@ -1,11 +1,17 @@
 ---
 name: wp-ui
-description: Use when creating or changing an interface with the WordPress Design System components from `@wordpress/ui`, including choosing components, composing them, and styling them. For replacing `@wordpress/components`, use wp-ui-migration.
+description: "Use when creating or changing an interface with the WordPress Design System components from `@wordpress/ui` (choosing, composing and styling components), when replacing `@wordpress/components` components with `@wordpress/ui` ones or deciding whether to, or when setting up a project for `@wordpress/ui`: its styles and the ESLint rule that flags components to migrate."
 ---
 
 # Build interfaces with `@wordpress/ui`
 
-This skill ships with the `@wordpress/ui` package and matches the installed version. Check the installed package for the exports and props you use. For styling beyond component props, use the `wp-theme` skill from `@wordpress/theme`. To replace a `@wordpress/components` component, use the `wp-ui-migration` skill.
+This skill ships with the `@wordpress/ui` package and matches the installed version. Check the installed package for the exports and props you use.
+
+## Read the reference for the task
+
+-   To set up a project for `@wordpress/ui`, including its styles and the ESLint rule that flags components to migrate, read the [setup reference](references/setup.md) and follow it.
+-   To replace a `@wordpress/components` component, or to decide whether to, read the [migration reference](references/migration.md) and follow it.
+-   For design tokens, use the `wp-theme` skill from `@wordpress/theme`. It is only available when the project depends on `@wordpress/theme` directly. If it is missing, read the **Design Tokens** section of the `README.md` in the installed `@wordpress/theme` package, which `@wordpress/ui` depends on, and suggest adding `@wordpress/theme` as a direct dependency if the project styles anything with `--wpds-*` tokens.
 
 ## Start from the interaction
 

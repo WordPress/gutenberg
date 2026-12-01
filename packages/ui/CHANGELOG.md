@@ -8,7 +8,7 @@
 
 ### New Features
 
--   Ship `wp-ui`, `wp-ui-migration` and `wp-ui-setup` agent skills with the package, for agents building with the components, migrating from `@wordpress/components` and setting up a project ([#86737](https://github.com/WordPress/gutenberg/pull/86737)).
+-   Ship the `wp-ui` agent skill with the package, for agents building with the components, migrating from `@wordpress/components` and setting up a project ([#86737](https://github.com/WordPress/gutenberg/pull/86737)).
 
 ### Enhancements
 

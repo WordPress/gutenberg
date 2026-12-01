@@ -324,12 +324,9 @@ After the prebuild step, the package will be built into its final form via the r
 
 ## Agent skills
 
-This package ships [agent skills](https://agentskills.io/) that guide AI coding agents in projects that use it. They are in the package's `skills` directory:
+This package ships the `wp-theme` [agent skill](https://agentskills.io/) in its `skills` directory. It guides AI coding agents in projects that use the package: choosing design tokens with a reference of every token, replacing legacy color variables, and setting up token loading, the Stylelint and ESLint token rules, and build-time fallback values.
 
-- `wp-theme`: choose design tokens and replace legacy color variables, with a reference of every token.
-- `wp-theme-setup`: set up token loading, the Stylelint and ESLint token rules, and build-time fallback values.
-
-Agents read skills only from their own skills directory, so your package manager or a helper tool has to link them there. See [Using with AI: Skills](https://wordpress.github.io/gutenberg/?path=/docs/design-system-using-with-ai-skills--docs) for how to set this up.
+Agents read skills only from their own skills directory, so your package manager or a helper tool has to link it there. See [Using with AI: Skills](https://wordpress.github.io/gutenberg/?path=/docs/design-system-using-with-ai-skills--docs) for how to set this up.
 
 ## Contributing to this package
 

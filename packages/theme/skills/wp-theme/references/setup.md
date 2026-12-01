@@ -1,11 +1,4 @@
----
-name: wp-theme-setup
-description: "Use when setting up WordPress Design System tokens in a project: loading the tokens stylesheet, configuring the Stylelint and ESLint token rules from `@wordpress/theme-build-tools` and `@wordpress/eslint-plugin`, and adding token fallback values automatically at build time."
----
-
 # Set up design tokens in a project
-
-This skill ships with the `@wordpress/theme` package and matches the installed version. To choose tokens once the project is set up, use the `wp-theme` skill.
 
 Inspect the project first: its package manager, its bundler (PostCSS, Lightning CSS, esbuild, Vite or `@wordpress/build`), and its Stylelint and ESLint configuration. Change only what is missing, and do not duplicate setup that already exists.
 
