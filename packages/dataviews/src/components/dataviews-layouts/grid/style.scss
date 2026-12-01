@@ -3,10 +3,10 @@
 @use "../../../dataviews/style" as *;
 
 .dataviews-view-grid {
-	// Room above the first row for the selection background of its cards,
-	// which the scroll container would clip otherwise. It reaches past the
-	// focus ring of the preview.
-	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
+	// Room above the first row for the selection background of its cards and
+	// the focus ring around it, which the scroll container would clip
+	// otherwise.
+	padding: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-xl);
@@ -38,17 +38,19 @@
 		gap: var(--wpds-dimension-gap-xl);
 
 		.dataviews-view-grid__row__gridcell {
+			// Keep the selection background and the focus ring in view when
+			// keyboard navigation scrolls the card into view.
+			scroll-margin-block: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
 			border-radius: var(--wpds-border-radius-md);
 
-			&[data-focus-visible]::after {
-				content: "";
-				position: absolute;
-				inset: 0;
-				border-radius: var(--wpds-border-radius-md);
-				pointer-events: none;
+			// The outline replaces the browser's default focus ring.
+			&[data-focus-visible] {
 				@include outset-ring__focus();
-				// Keep the focus ring inside the card.
-				outline-offset: calc(-1 * var(--wpds-border-width-focus));
+			}
+
+			// Draw the focus ring one focus width past the selection background.
+			&.is-selected[data-focus-visible] {
+				outline-offset: calc(var(--dataviews-view-grid-card-selection-outset) + var(--wpds-border-width-focus));
 			}
 		}
 	}
@@ -314,7 +316,7 @@
 }
 
 .dataviews-view-grid__bulk-actions-header ~ * :focus {
-	// Keep focused cards and their controls, selection backgrounds included,
-	// below the sticky bulk toolbar.
-	scroll-margin-top: calc(52px + var(--wpds-dimension-padding-sm));
+	// Keep focused cards and their controls, selection backgrounds and focus
+	// rings included, below the sticky bulk toolbar.
+	scroll-margin-top: calc(52px + var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
 }
