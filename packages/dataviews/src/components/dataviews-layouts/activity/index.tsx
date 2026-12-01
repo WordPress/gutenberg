@@ -1,7 +1,6 @@
 import clsx from 'clsx';
-import { Spinner as WCSpinner } from '@wordpress/components';
 import { inertValue } from '@wordpress/react-inert-value';
-import { Stack } from '@wordpress/ui';
+import { Stack, Spinner } from '@wordpress/ui';
 import type { ViewActivityProps } from '../../../types';
 import getDataByGroup from '../utils/get-data-by-group';
 import ActivityGroup from './activity-group';
@@ -87,7 +86,7 @@ export default function ViewActivity< Item >(
 			</div>
 			{ isInfiniteScroll && isLoading && (
 				<p className="dataviews-loading-more">
-					<WCSpinner />
+					<Spinner />
 				</p>
 			) }
 		</>

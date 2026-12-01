@@ -1,6 +1,6 @@
 import type { ComponentType } from 'react';
 import { useContext } from '@wordpress/element';
-import { Spinner as WCSpinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import DataViewsContext from '../dataviews-context';
 import { VIEW_LAYOUTS } from '../dataviews-layouts';
@@ -48,7 +48,7 @@ export default function DataViewsLayout( { className }: DataViewsLayoutProps ) {
 		return (
 			<div className="dataviews-loading">
 				<p>
-					<WCSpinner />
+					<Spinner />
 				</p>
 			</div>
 		);

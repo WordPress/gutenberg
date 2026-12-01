@@ -1,4 +1,4 @@
-import { Spinner as WCSpinner } from '@wordpress/components';
+import { Spinner } from '@wordpress/ui';
 import { useCallback } from '@wordpress/element';
 import type { DataFormControlProps } from '../../types';
 import useElements from '../../hooks/use-elements';
@@ -28,7 +28,7 @@ export default function Combobox< Item >( {
 	} );
 
 	if ( isLoading ) {
-		return <WCSpinner />;
+		return <Spinner />;
 	}
 
 	return (

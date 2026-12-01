@@ -3296,16 +3296,6 @@
 			"count": 2
 		}
 	},
-	"packages/dataviews/src/components/dataform-controls/array.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/components/dataform-controls/combobox.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/dataviews/src/components/dataform-controls/date.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 2
@@ -3316,22 +3306,7 @@
 			"count": 1
 		}
 	},
-	"packages/dataviews/src/components/dataform-controls/radio.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/components/dataform-controls/select.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/dataviews/src/components/dataform-controls/time.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/components/dataform-controls/toggle-group.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		}
@@ -3376,58 +3351,22 @@
 			"count": 1
 		}
 	},
-	"packages/dataviews/src/components/dataviews-filters/search-widget.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/components/dataviews-layout/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/components/dataviews-layouts/activity/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/dataviews/src/components/dataviews-layouts/grid/composite-grid.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 2
 		}
 	},
-	"packages/dataviews/src/components/dataviews-layouts/grid/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/components/dataviews-layouts/list/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/dataviews/src/components/dataviews-layouts/picker-activity/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
 	"packages/dataviews/src/components/dataviews-layouts/picker-grid/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 2
 		}
 	},
 	"packages/dataviews/src/components/dataviews-layouts/picker-table/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
 		"react-hooks/refs": {
 			"count": 1
 		}
 	},
 	"packages/dataviews/src/components/dataviews-layouts/table/index.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
 		"react-hooks/refs": {
 			"count": 1
 		}

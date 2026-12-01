@@ -1,9 +1,8 @@
 import clsx from 'clsx';
-import { Spinner as WCSpinner } from '@wordpress/components';
 import { useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
-import { Stack } from '@wordpress/ui';
+import { Stack, Spinner } from '@wordpress/ui';
 import type { ViewGridProps } from '../../../types';
 import useBulkActionsFocus from '../utils/use-bulk-actions-focus';
 import getDataByGroup from '../utils/get-data-by-group';
@@ -151,7 +150,7 @@ function ViewGrid< Item >( {
 			}
 			{ isInfiniteScroll && isLoading && (
 				<p className="dataviews-loading-more">
-					<WCSpinner />
+					<Spinner />
 				</p>
 			) }
 		</>
