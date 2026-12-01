@@ -13,8 +13,8 @@ export default function useTab() {
 	const registry = useRegistry();
 
 	return useRefEffect(
-		( element ) => {
-			function onKeyDown( event ) {
+		( element: HTMLElement ) => {
+			function onKeyDown( event: KeyboardEvent ) {
 				const { keyCode, shiftKey, altKey, metaKey, ctrlKey } = event;
 
 				if (

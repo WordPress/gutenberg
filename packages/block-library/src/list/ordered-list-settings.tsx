@@ -8,6 +8,7 @@ import {
 } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { OrderedListSettingsProps } from './types';
 
 const LIST_STYLE_ITEMS = [
 	{
@@ -32,7 +33,12 @@ const LIST_STYLE_ITEMS = [
 	},
 ];
 
-const OrderedListSettings = ( { setAttributes, reversed, start, type } ) => {
+const OrderedListSettings = ( {
+	setAttributes,
+	reversed,
+	start,
+	type,
+}: OrderedListSettingsProps ) => {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	return (
@@ -67,7 +73,7 @@ const OrderedListSettings = ( { setAttributes, reversed, start, type } ) => {
 							) ?? LIST_STYLE_ITEMS[ 0 ]
 						}
 						onValueChange={ ( item ) =>
-							item && setAttributes( { type: item.value } )
+							item && setAttributes( { type: item.value! } )
 						}
 					/>
 				</ToolsPanelItem>
@@ -95,7 +101,7 @@ const OrderedListSettings = ( { setAttributes, reversed, start, type } ) => {
 						} }
 						value={
 							Number.isInteger( start )
-								? start.toString( 10 )
+								? start!.toString( 10 )
 								: ''
 						}
 						step="1"

@@ -41,6 +41,7 @@ import {
 	getDefaultBlockName,
 	getBlockBindingsSource,
 } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	useMergeRefs,
 	useRefEffect,
@@ -56,7 +57,16 @@ import { getSuggestionsQuery, useLinkPreview } from '../utils/link-picker';
 import ViewLinkButton from '../utils/view-link-button';
 import { unlock } from '../lock-unlock';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
+import type { DeprecatedTextAlignProps } from '../utils/types';
 import { getWidthClasses, isPercentageWidth } from './utils';
+import type {
+	ButtonAttributes,
+	ButtonBinding,
+	ButtonEditorSettings,
+	ButtonSettingsTuple,
+	ContentControlsProps,
+	UpdatedLinkAttributesOptions,
+} from './types';
 
 const { HTMLElementControl, LinkPicker } = unlock( blockEditorPrivateApis );
 const { subscribeDelegatedListener } = unlock( composePrivateApis );
@@ -69,7 +79,7 @@ const LINK_SETTINGS = [
 	},
 ];
 
-function useEnter( clientId ) {
+function useEnter( clientId: string ) {
 	const { replaceBlocks, selectionChange } = useDispatch( blockEditorStore );
 	const {
 		getBlock,
@@ -78,19 +88,19 @@ function useEnter( clientId ) {
 		getBlockIndex,
 	} = useSelect( blockEditorStore );
 
-	return useRefEffect( ( element ) => {
-		function onKeyDown( event ) {
+	return useRefEffect( ( element: HTMLElement ) => {
+		function onKeyDown( event: KeyboardEvent ) {
 			if ( event.defaultPrevented || event.keyCode !== ENTER ) {
 				return;
 			}
 			const { text } = getBlockAttributes( clientId ) ?? {};
-			if ( text?.length ) {
+			if ( ( text as string | undefined )?.length ) {
 				return;
 			}
 			event.preventDefault();
 			const topParentListBlock = getBlock(
-				getBlockRootClientId( clientId )
-			);
+				getBlockRootClientId( clientId )!
+			)!;
 			const blockIndex = getBlockIndex( clientId );
 			const head = cloneBlock( {
 				...topParentListBlock,
@@ -99,7 +109,7 @@ function useEnter( clientId ) {
 					blockIndex
 				),
 			} );
-			const middle = createBlock( getDefaultBlockName() );
+			const middle = createBlock( getDefaultBlockName()! );
 			const after = topParentListBlock.innerBlocks.slice(
 				blockIndex + 1
 			);
@@ -139,15 +149,15 @@ function useEnter( clientId ) {
  * The canvas, the link popover, and this panel all write through the same
  * `setText`, `setLink`, and `unlink` so the three surfaces can't drift.
  *
- * @param {Object}                   props
- * @param {string}                   props.text           The button text.
- * @param {string}                   props.url            The button link.
- * @param {boolean}                  props.opensInNewTab  Whether the link opens in a new tab.
- * @param {boolean}                  props.isTextEditable Whether the text field is enabled.
- * @param {boolean}                  props.isLinkEditable Whether the link fields are shown.
- * @param {( text: string ) => void} props.setText        Updates the button text.
- * @param {( link: Object ) => void} props.setLink        Updates the link, new tab, and nofollow attributes.
- * @param {() => void}               props.unlink         Removes the link and its attributes.
+ * @param props
+ * @param props.text           The button text.
+ * @param props.url            The button link.
+ * @param props.opensInNewTab  Whether the link opens in a new tab.
+ * @param props.isTextEditable Whether the text field is enabled.
+ * @param props.isLinkEditable Whether the link fields are shown.
+ * @param props.setText        Updates the button text.
+ * @param props.setLink        Updates the link, new tab, and nofollow attributes.
+ * @param props.unlink         Removes the link and its attributes.
  */
 function ContentControls( {
 	text,
@@ -158,7 +168,7 @@ function ContentControls( {
 	setText,
 	setLink,
 	unlink,
-} ) {
+}: ContentControlsProps ) {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const preview = useLinkPreview( { url } );
 
@@ -195,7 +205,7 @@ function ContentControls( {
 					>
 						<LinkPicker
 							preview={ preview }
-							onSelect={ ( { url: newUrl } ) =>
+							onSelect={ ( { url: newUrl }: { url?: string } ) =>
 								setLink( { url: newUrl } )
 							}
 							// Like a navigation link, offer pages before anything is typed.
@@ -229,7 +239,7 @@ function ContentControls( {
 	);
 }
 
-function ButtonEdit( props ) {
+function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 	const {
 		attributes,
 		setAttributes,
@@ -252,11 +262,11 @@ function ButtonEdit( props ) {
 	} = attributes;
 	const width = style?.dimensions?.width;
 
-	useDeprecatedTextAlign( props );
+	useDeprecatedTextAlign( props as DeprecatedTextAlignProps );
 
 	const TagName = tagName || 'a';
 
-	function onKeyDown( event ) {
+	function onKeyDown( event: React.KeyboardEvent< HTMLDivElement > ) {
 		if ( isKeyboardEvent.primary( event, 'k' ) ) {
 			startEditing( event );
 		} else if ( isKeyboardEvent.primaryShift( event, 'k' ) ) {
@@ -267,7 +277,8 @@ function ButtonEdit( props ) {
 
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 
 	const borderProps = useBorderProps( attributes );
 	const colorProps = useColorProps( attributes );
@@ -275,10 +286,10 @@ function ButtonEdit( props ) {
 	const shadowProps = useShadowProps( attributes );
 	const backgroundProps = useBackgroundProps( attributes );
 	const dimensionsProps = useDimensionsProps( attributes );
-	const ref = useRef();
-	const richTextRef = useRef();
+	const ref = useRef< HTMLDivElement >( null );
+	const richTextRef = useRef< HTMLElement >( null );
 	const blockProps = useBlockProps( {
-		ref: useMergeRefs( [ setPopoverAnchor, ref ] ),
+		ref: useMergeRefs< HTMLDivElement | null >( [ setPopoverAnchor, ref ] ),
 		onKeyDown,
 	} );
 	const blockEditingMode = useBlockEditingMode();
@@ -313,11 +324,13 @@ function ButtonEdit( props ) {
 				return {};
 			}
 
-			const _settings = select( blockEditorStore ).getSettings();
+			const _settings = select(
+				blockEditorStore
+			).getSettings() as ButtonEditorSettings;
 
 			// A bound attribute is locked unless its source lets the user
 			// edit the value, which is also what makes the canvas read-only.
-			const isLocked = ( binding ) =>
+			const isLocked = ( binding?: ButtonBinding ) =>
 				!! binding &&
 				! getBlockBindingsSource( binding.source )?.canUserEditValue?.(
 					{
@@ -342,8 +355,8 @@ function ButtonEdit( props ) {
 		]
 	);
 
-	async function handleCreate( pageTitle ) {
-		const page = await createPageEntity( {
+	async function handleCreate( pageTitle: string ) {
+		const page = await createPageEntity!( {
 			title: pageTitle,
 			status: 'draft',
 		} );
@@ -357,7 +370,7 @@ function ButtonEdit( props ) {
 		};
 	}
 
-	function createButtonText( searchTerm ) {
+	function createButtonText( searchTerm: string ) {
 		return createInterpolateElement(
 			sprintf(
 				/* translators: %s: search term. */
@@ -368,19 +381,19 @@ function ButtonEdit( props ) {
 		);
 	}
 
-	function startEditing( event ) {
+	function startEditing( event: React.SyntheticEvent ) {
 		event.preventDefault();
 		setIsEditingURL( true );
 	}
 
 	// The canvas, the link popover, and the content panel write through
 	// these so the three can't drift.
-	function setText( value ) {
+	function setText( value: string ) {
 		// A link inside the button's own link is invalid HTML.
 		setAttributes( { text: removeAnchorTag( value ) } );
 	}
 
-	function setLink( changes ) {
+	function setLink( changes: Partial< UpdatedLinkAttributesOptions > ) {
 		setAttributes(
 			getUpdatedLinkAttributes( {
 				rel,
@@ -420,7 +433,7 @@ function ButtonEdit( props ) {
 		'typography.fluid',
 		'layout',
 		'dimensions.dimensionSizes'
-	);
+	) as ButtonSettingsTuple;
 	const dimensionPresets = useMemo( () => {
 		if ( ! dimensionSizes ) {
 			return [];
@@ -468,7 +481,7 @@ function ButtonEdit( props ) {
 		}
 		if ( isPercentageWidth( resolvedWidth ) ) {
 			return {
-				'--wp--block-button--width': parseFloat( resolvedWidth ),
+				'--wp--block-button--width': parseFloat( resolvedWidth! ),
 			};
 		}
 		return dimensionsProps.style;
@@ -485,7 +498,7 @@ function ButtonEdit( props ) {
 					ref={ mergedRef }
 					aria-label={ __( 'Button text' ) }
 					placeholder={ placeholder || __( 'Add text…' ) }
-					value={ text }
+					value={ text as string | undefined }
 					onChange={ setText }
 					withoutInteractiveFormatting
 					className={ clsx(
@@ -522,6 +535,7 @@ function ButtonEdit( props ) {
 				<BlockControls group="block">
 					{ isLinkTag && ! lockUrlControls && (
 						<ToolbarButton
+							// @ts-expect-error `ToolbarButton` props omit `name`.
 							name="link"
 							icon={ link }
 							title={ __( 'Link' ) }
@@ -576,8 +590,8 @@ function ButtonEdit( props ) {
 			<InspectorControls group="advanced">
 				<HTMLElementControl
 					tagName={ tagName }
-					onChange={ ( value ) =>
-						setAttributes( { tagName: value } )
+					onChange={ ( value: string ) =>
+						setAttributes( { tagName: value as 'a' | 'button' } )
 					}
 					options={ [
 						{ label: __( 'Default (<a>)' ), value: 'a' },

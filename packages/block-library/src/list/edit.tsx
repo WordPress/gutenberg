@@ -16,11 +16,13 @@ import {
 	formatOutdentRTL,
 } from '@wordpress/icons';
 import { createBlock } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useCallback, useEffect } from '@wordpress/element';
 import deprecated from '@wordpress/deprecated';
 import OrderedListSettings from './ordered-list-settings';
 import { migrateToListV2 } from './utils';
 import TagName from './tag-name';
+import type { IndentUIProps, ListAttributes } from './types';
 
 const DEFAULT_BLOCK = {
 	name: 'core/list-item',
@@ -31,10 +33,10 @@ const DEFAULT_BLOCK = {
  * (like when using CPT templates). For this reason, this hook is necessary
  * to avoid breaking templates using the old list block format.
  *
- * @param {Object} attributes Block attributes.
- * @param {string} clientId   Block client ID.
+ * @param attributes Block attributes.
+ * @param clientId   Block client ID.
  */
-function useMigrateOnLoad( attributes, clientId ) {
+function useMigrateOnLoad( attributes: ListAttributes, clientId: string ) {
 	const registry = useRegistry();
 	const { updateBlockAttributes, replaceInnerBlocks, selectBlock } =
 		useDispatch( blockEditorStore );
@@ -71,20 +73,20 @@ function useMigrateOnLoad( attributes, clientId ) {
 	}, [ attributes.values ] );
 }
 
-function useOutdentList( clientId ) {
+function useOutdentList( clientId: string ) {
 	const { replaceBlocks, selectionChange } = useDispatch( blockEditorStore );
 	const { getBlockRootClientId, getBlockAttributes, getBlock } =
 		useSelect( blockEditorStore );
 
 	return useCallback( () => {
-		const parentBlockId = getBlockRootClientId( clientId );
-		const parentBlockAttributes = getBlockAttributes( parentBlockId );
+		const parentBlockId = getBlockRootClientId( clientId )!;
+		const parentBlockAttributes = getBlockAttributes( parentBlockId )!;
 		// Create a new parent block without the inner blocks.
 		const newParentBlock = createBlock(
 			'core/list-item',
 			parentBlockAttributes
 		);
-		const { innerBlocks } = getBlock( clientId );
+		const { innerBlocks } = getBlock( clientId )!;
 		// Replace the parent block with a new parent block without inner blocks,
 		// and make the inner blocks siblings of the parent.
 		replaceBlocks( [ parentBlockId ], [ newParentBlock, ...innerBlocks ] );
@@ -93,14 +95,14 @@ function useOutdentList( clientId ) {
 	}, [ clientId ] );
 }
 
-function IndentUI( { clientId } ) {
+function IndentUI( { clientId }: IndentUIProps ) {
 	const outdentList = useOutdentList( clientId );
 	const canOutdent = useSelect(
 		( select ) => {
 			const { getBlockRootClientId, getBlockName } =
 				select( blockEditorStore );
 			return (
-				getBlockName( getBlockRootClientId( clientId ) ) ===
+				getBlockName( getBlockRootClientId( clientId )! ) ===
 				'core/list-item'
 			);
 		},
@@ -119,7 +121,11 @@ function IndentUI( { clientId } ) {
 	);
 }
 
-export default function Edit( { attributes, setAttributes, clientId } ) {
+export default function Edit( {
+	attributes,
+	setAttributes,
+	clientId,
+}: BlockEditProps< ListAttributes > ) {
 	const { ordered, type, reversed, start } = attributes;
 	const blockProps = useBlockProps( {
 		style: {

@@ -1,19 +1,21 @@
 import { createBlock, rawHandler } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
+import type { ListAttributes } from './types';
 
-const LIST_STYLES = {
+const LIST_STYLES: Record< string, string > = {
 	A: 'upper-alpha',
 	a: 'lower-alpha',
 	I: 'upper-roman',
 	i: 'lower-roman',
 };
 
-export function createListBlockFromDOMElement( listElement ) {
+export function createListBlockFromDOMElement( listElement: Element ): Block {
 	const type = listElement.getAttribute( 'type' );
 	const listAttributes = {
 		ordered: 'OL' === listElement.tagName,
 		anchor: listElement.id ? listElement.id : undefined,
 		start: listElement.getAttribute( 'start' )
-			? parseInt( listElement.getAttribute( 'start' ), 10 )
+			? parseInt( listElement.getAttribute( 'start' )!, 10 )
 			: undefined,
 		reversed: listElement.hasAttribute( 'reversed' ) ? true : undefined,
 		type: type && LIST_STYLES[ type ] ? LIST_STYLES[ type ] : undefined,
@@ -24,13 +26,14 @@ export function createListBlockFromDOMElement( listElement ) {
 			const children = Array.from( listItem.childNodes ).filter(
 				( node ) =>
 					node.nodeType !== node.TEXT_NODE ||
-					node.textContent.trim().length !== 0
+					node.textContent!.trim().length !== 0
 			);
 			children.reverse();
 			const [ nestedList, ...nodes ] = children;
 
 			const hasNestedList =
-				nestedList?.tagName === 'UL' || nestedList?.tagName === 'OL';
+				( nestedList as Element | undefined )?.tagName === 'UL' ||
+				( nestedList as Element | undefined )?.tagName === 'OL';
 			if ( ! hasNestedList ) {
 				return createBlock( 'core/list-item', {
 					content: listItem.innerHTML,
@@ -40,14 +43,14 @@ export function createListBlockFromDOMElement( listElement ) {
 				if ( node.nodeType === node.TEXT_NODE ) {
 					return node.textContent;
 				}
-				return node.outerHTML;
+				return ( node as Element ).outerHTML;
 			} );
 			htmlNodes.reverse();
 			const childAttributes = {
 				content: htmlNodes.join( '' ).trim(),
 			};
 			const childInnerBlocks = [
-				createListBlockFromDOMElement( nestedList ),
+				createListBlockFromDOMElement( nestedList as Element ),
 			];
 			return createBlock(
 				'core/list-item',
@@ -60,17 +63,19 @@ export function createListBlockFromDOMElement( listElement ) {
 	return createBlock( 'core/list', listAttributes, innerBlocks );
 }
 
-export function migrateToListV2( attributes ) {
+export function migrateToListV2(
+	attributes: ListAttributes
+): [ ListAttributes, Block[] ] {
 	const { values, start, reversed, ordered, type, ...otherAttributes } =
 		attributes;
 
 	const list = document.createElement( ordered ? 'ol' : 'ul' );
-	list.innerHTML = values;
+	list.innerHTML = values!;
 	if ( start ) {
-		list.setAttribute( 'start', start );
+		list.setAttribute( 'start', String( start ) );
 	}
 	if ( reversed ) {
-		list.setAttribute( 'reversed', true );
+		list.setAttribute( 'reversed', String( true ) );
 	}
 	if ( type ) {
 		list.setAttribute( 'type', type );
@@ -84,7 +89,7 @@ export function migrateToListV2( attributes ) {
 	];
 }
 
-export function migrateTypeToInlineStyle( attributes ) {
+export function migrateTypeToInlineStyle( attributes: ListAttributes ) {
 	const { type } = attributes;
 
 	if ( type && LIST_STYLES[ type ] ) {

@@ -4,7 +4,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect, useRegistry } from '@wordpress/data';
 import { indentListItems, outdentListItems } from '../utils';
 
-export default function useMultiSelectTab( clientId ) {
+export default function useMultiSelectTab( clientId: string ) {
 	const registry = useRegistry();
 	// Only the first item of an all-list-item multi selection attaches the
 	// listener, so there is a single handler regardless of how many list items
@@ -31,12 +31,12 @@ export default function useMultiSelectTab( clientId ) {
 	);
 
 	return useRefEffect(
-		( element ) => {
+		( element: HTMLElement ) => {
 			if ( ! isActive ) {
 				return;
 			}
 
-			function onKeyDown( event ) {
+			function onKeyDown( event: KeyboardEvent ) {
 				const { keyCode, shiftKey, altKey, metaKey, ctrlKey } = event;
 
 				if (
@@ -54,7 +54,7 @@ export default function useMultiSelectTab( clientId ) {
 				// focus does not clear it). A multi selection keeps focus on the
 				// canvas host that wraps the blocks, so only act when the key
 				// comes from an ancestor of them, not from a toolbar or panel.
-				if ( ! event.target.contains( element ) ) {
+				if ( ! ( event.target as Node ).contains( element ) ) {
 					return;
 				}
 
