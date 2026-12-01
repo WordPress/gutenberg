@@ -1,6 +1,7 @@
 import { Resizable } from 're-resizable';
 import type { MouseEvent, TouchEvent } from 'react';
 import {
+	getAxisScale,
 	getHandleVector,
 	getResizeStep,
 	getViewportVectorTransform,
@@ -17,20 +18,39 @@ type TransformedDrag = {
 	matrix: LinearTransform;
 	handleElement: Element;
 	gain: number;
+	maxGain: number;
 	grab?: Point;
 	last?: { size: Size; handle: Point };
 	pointer?: Point;
 	frame?: number;
 	settles: number;
 	isSettling: boolean;
+	lowGains: number;
 	cannotFollow?: boolean;
 };
 
 // Below the minimum, the handle cannot follow the pointer, like one on a
-// block turned 180deg. Above the maximum is a measuring glitch.
+// block turned 180deg. Above the maximum, for an unscaled box, is a measuring
+// glitch.
 const MIN_GAIN = 0.2;
 const MAX_GAIN = 2;
 const MAX_SETTLES = 10;
+// One sample can catch a consumer's re-render half done, such as a centred
+// image moving back to the centre, so a low gain must repeat. A render late
+// by two samples still switches to the fallback and overshoots.
+const LOW_GAINS_TO_STOP_FOLLOWING = 2;
+
+// An ancestor that grows with a scaled-down box moves the handle by up to the
+// unscaled growth, so the gain can reach 1 / scale of a dragged axis, with
+// MAX_GAIN as a margin. A transform-origin far outside the box can still beat
+// this cap and make the handle overshoot.
+function getMaxGain( matrix: LinearTransform, direction: HandleDirection ) {
+	const scale = getAxisScale( matrix );
+	const [ x, y ] = getHandleVector( direction );
+	return (
+		MAX_GAIN / Math.min( 1, x ? scale.x : Infinity, y ? scale.y : Infinity )
+	);
+}
 
 /**
  * Keeps the dragged handle under the pointer when the box or an ancestor is
@@ -67,6 +87,8 @@ export class TransformAwareResizable extends Resizable {
 				matrix,
 				handleElement: event.currentTarget,
 				gain: 1,
+				maxGain: getMaxGain( matrix, direction ),
+				lowGains: 0,
 				settles: 0,
 				isSettling: false,
 			};
@@ -127,9 +149,15 @@ export class TransformAwareResizable extends Resizable {
 				}
 			);
 			if ( gain !== undefined && gain < MIN_GAIN ) {
-				drag.cannotFollow = true;
-			} else if ( gain !== undefined && gain <= MAX_GAIN ) {
-				drag.gain = gain;
+				drag.lowGains++;
+				if ( drag.lowGains >= LOW_GAINS_TO_STOP_FOLLOWING ) {
+					drag.cannotFollow = true;
+				}
+			} else if ( gain !== undefined ) {
+				drag.lowGains = 0;
+				if ( gain <= drag.maxGain ) {
+					drag.gain = gain;
+				}
 			}
 		}
 		drag.last = { size, handle };
