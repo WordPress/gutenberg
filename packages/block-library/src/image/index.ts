@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 import { image as icon } from '@wordpress/icons';
-import type { BlockConfiguration } from '@wordpress/blocks';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
@@ -59,8 +58,7 @@ export const settings: BlockModule< ImageAttributes >[ 'settings' ] = {
 	transforms,
 	edit,
 	save,
-	deprecated:
-		deprecated as BlockConfiguration< ImageAttributes >[ 'deprecated' ],
+	deprecated,
 };
 
 export const init = () =>

@@ -1,6 +1,7 @@
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { createBlock, getBlockAttributes } from '@wordpress/blocks';
 import type { BlockConfiguration } from '@wordpress/blocks';
+import type { ShortcodeAttrs } from '@wordpress/shortcode';
 import { select } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import type {
@@ -28,9 +29,7 @@ import type {
  */
 function getCarriedGifConversionAttributes( attributes: ImageAttributes ) {
 	const { align, anchor, className, style } = attributes;
-	const margin = (
-		style as { spacing?: { margin?: Record< string, string > } }
-	 )?.spacing?.margin;
+	const margin = style?.spacing?.margin;
 
 	return {
 		...( align && { align } ),
@@ -354,11 +353,7 @@ const transforms = {
 				},
 				id: {
 					type: 'number',
-					shortcode: ( {
-						named: { id },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					shortcode: ( { named: { id } }: ShortcodeAttrs ) => {
 						if ( ! id ) {
 							return;
 						}
@@ -370,9 +365,7 @@ const transforms = {
 					type: 'string',
 					shortcode: ( {
 						named: { align = 'alignnone' },
-					}: {
-						named: Record< string, string | undefined >;
-					} ) => {
+					}: ShortcodeAttrs ) => {
 						return align.replace( 'align', '' );
 					},
 				},

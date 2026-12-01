@@ -31,11 +31,7 @@ import {
 	ALLOWED_MEDIA_TYPES,
 	DEFAULT_MEDIA_SIZE_SLUG,
 } from './constants';
-import type {
-	ImageAttributes,
-	ImageEditComponentProps,
-	ImageMedia,
-} from './types';
+import type { ImageAttributes, ImageEditProps, ImageMedia } from './types';
 
 export const pickRelevantMediaFiles = (
 	image: ImageMedia,
@@ -92,7 +88,7 @@ export function ImageEdit( {
 	context,
 	clientId,
 	__unstableParentLayout: parentLayout,
-}: ImageEditComponentProps ) {
+}: ImageEditProps ) {
 	const {
 		url = '',
 		id,
@@ -141,12 +137,7 @@ export function ImageEdit( {
 		getBlockRootClientId,
 		getBlockName,
 		canInsertBlockType,
-	} = useSelect( blockEditorStore ) as unknown as {
-		getSettings: () => { imageDefaultSize: string };
-		getBlockRootClientId: ( id: string ) => string;
-		getBlockName: ( id: string ) => string;
-		canInsertBlockType: ( name: string, rootClientId: string ) => boolean;
-	};
+	} = useSelect( blockEditorStore );
 	const blockEditingMode = useBlockEditingMode();
 
 	const { createErrorNotice } = useDispatch( noticesStore );
@@ -231,7 +222,7 @@ export function ImageEdit( {
 			return;
 		}
 
-		const { imageDefaultSize } = getSettings();
+		const imageDefaultSize = getSettings().imageDefaultSize as string;
 
 		// Try to use the previous selected image size if its available
 		// otherwise try the default image size or fallback to "full"
@@ -318,7 +309,7 @@ export function ImageEdit( {
 				blob: undefined,
 				url: normalizedNewURL,
 				id: undefined,
-				sizeSlug: getSettings().imageDefaultSize,
+				sizeSlug: getSettings().imageDefaultSize as string,
 			} );
 			setTemporaryURL( undefined );
 		}
@@ -336,14 +327,7 @@ export function ImageEdit( {
 
 	const isSideloading = useSelect(
 		( select ) => {
-			if (
-				! (
-					window as unknown as {
-						__clientSideMediaProcessing?: boolean;
-					}
-				 ).__clientSideMediaProcessing ||
-				! id
-			) {
+			if ( ! window.__clientSideMediaProcessing || ! id ) {
 				return false;
 			}
 			return select( uploadStore ).isUploadingById( id );
@@ -422,17 +406,19 @@ export function ImageEdit( {
 				} ) }
 				icon={
 					( ! isSmallContainer &&
-						( lockUrlControls ? pluginsIcon : icon ) ) ||
-					undefined
+						( lockUrlControls ? pluginsIcon : icon ) ) as
+						typeof icon | undefined
 				}
-				withIllustration={ ! isSingleSelected || !! isSmallContainer }
-				label={ ! isSmallContainer ? __( 'Image' ) : undefined }
+				withIllustration={
+					( ! isSingleSelected || isSmallContainer ) as boolean
+				}
+				label={ ( ! isSmallContainer && __( 'Image' ) ) as string }
 				instructions={
-					! lockUrlControls && ! isSmallContainer
-						? __(
-								'Drag and drop an image, upload, or choose from your library.'
-							)
-						: undefined
+					( ! lockUrlControls &&
+						! isSmallContainer &&
+						__(
+							'Drag and drop an image, upload, or choose from your library.'
+						) ) as string
 				}
 				style={ {
 					aspectRatio:
@@ -490,7 +476,9 @@ export function ImageEdit( {
 					}
 					value={ { id, src } }
 					mediaPreview={ mediaPreview }
-					disableMediaButtons={ !! ( temporaryURL || url ) }
+					disableMediaButtons={
+						( temporaryURL || url ) as unknown as boolean
+					}
 				/>
 			</figure>
 			{

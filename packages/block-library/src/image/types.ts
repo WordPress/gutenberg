@@ -109,10 +109,6 @@ export interface ImageBlockContext {
 	galleryId?: string;
 }
 
-export type ImageEditProps = BlockEditProps< ImageAttributes > & {
-	context: ImageBlockContext;
-};
-
 export interface AnimatedGifVideoCompanion {
 	src: string;
 	poster?: string;
@@ -132,7 +128,7 @@ export interface ImageV8Attributes extends ImageDeprecatedAttributes {
 	};
 }
 
-export type ImageEditComponentProps = BlockEditProps< ImageAttributes > & {
+export type ImageEditProps = BlockEditProps< ImageAttributes > & {
 	context: ImageBlockContext;
 	__unstableParentLayout?: {
 		type?: string;
@@ -141,6 +137,54 @@ export type ImageEditComponentProps = BlockEditProps< ImageAttributes > & {
 		};
 	};
 };
+
+export interface ImageResizeDelta {
+	width: number;
+	height: number;
+}
+
+export interface ImagePixelSize {
+	width?: number;
+	height?: number;
+}
+
+export interface ImageLoadedNaturalSize {
+	loadedNaturalWidth?: number;
+	loadedNaturalHeight?: number;
+}
+
+export interface ImageHrefProps {
+	url?: string;
+	linkDestination?: string;
+	linkTarget?: string;
+	rel?: string;
+	linkClass?: string;
+}
+
+export type MediaSideloadFromUrl = ( options: {
+	url: string;
+	onSuccess: ( img: ImageMedia ) => void;
+	onError: ( message: string ) => void;
+} ) => void;
+
+export interface ImageDimensionsChange {
+	width?: string;
+	height?: string;
+	scale?: string;
+	aspectRatio?: string;
+}
+
+export interface FeaturedImageControlProps {
+	canEdit: boolean;
+	selectedClientIds: string[];
+}
+
+export type OpenMediaEditorModal = ( options: {
+	id: number;
+	onUpdate: ( updated: MediaEditorUpdatedMedia ) => void;
+	onUndo: () => void;
+	onClose?: () => void;
+} ) => void;
 
 export interface UseOpenImageMediaEditorModalOptions {
 	attributes: Partial< ImageAttributes >;
@@ -230,8 +274,17 @@ export interface LightboxImageMetadata {
 	lightboxSrcset?: string;
 	figureStyles?: string;
 	imgStyles?: string;
-	imageRef?: HTMLImageElement;
-	buttonRef?: HTMLElement;
+	imageRef?: Pick<
+		HTMLImageElement,
+		| 'getBoundingClientRect'
+		| 'currentSrc'
+		| 'naturalWidth'
+		| 'naturalHeight'
+		| 'complete'
+		| 'offsetWidth'
+		| 'offsetHeight'
+	> | null;
+	buttonRef?: Pick< HTMLElement, 'focus' > | null;
 	currentSrc?: string;
 	scaleAttr?: string;
 	targetWidth?: string;

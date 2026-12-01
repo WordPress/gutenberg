@@ -103,7 +103,7 @@ export default function save( {
 	);
 
 	const displayCaption =
-		! RichText.isEmpty( caption as string ) ||
+		! RichText.isEmpty( caption ) ||
 		bindings.caption ||
 		bindings?.__default?.source === 'core/pattern-overrides';
 

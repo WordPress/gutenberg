@@ -19,6 +19,7 @@ import type {
 	ImageSyncAttributes,
 	MediaEditorUndoState,
 	MediaEditorUpdatedMedia,
+	OpenMediaEditorModal,
 	UseOpenImageMediaEditorModalOptions,
 } from './types';
 
@@ -274,14 +275,7 @@ export function useOpenImageMediaEditorModal( {
 					string | symbol,
 					unknown
 				>
-			 )[ openMediaEditorModalKey ] as
-				| ( ( options: {
-						id: number;
-						onUpdate: ( updated: MediaEditorUpdatedMedia ) => void;
-						onUndo: () => void;
-						onClose?: () => void;
-				  } ) => void )
-				| undefined,
+			 )[ openMediaEditorModalKey ] as OpenMediaEditorModal | undefined,
 		[]
 	);
 	// Track the block's current attachment and metadata in a ref so

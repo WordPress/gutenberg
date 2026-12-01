@@ -50,7 +50,6 @@ import { getBlockBindingsSource, switchToBlockType } from '@wordpress/blocks';
 import { crop, overlayText, upload, chevronDown } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
-import type { Block } from '@wordpress/blocks';
 import type { CSSProperties, Ref, SyntheticEvent } from 'react';
 import { unlock } from '../lock-unlock';
 import { createUpgradedEmbedBlock } from '../embed/util';
@@ -74,10 +73,17 @@ import {
 import { evalAspectRatio, mediaPosition } from './utils';
 import type {
 	ContentOnlyControlsProps,
+	FeaturedImageControlProps,
 	ImageAttributes,
 	ImageComponentProps,
+	ImageDimensionsChange,
+	ImageHrefProps,
+	ImageLoadedNaturalSize,
 	ImageMedia,
+	ImagePixelSize,
+	ImageResizeDelta,
 	ImageSizeOption,
+	MediaSideloadFromUrl,
 	ImageWrapperProps,
 	LightboxSetting,
 } from './types';
@@ -316,14 +322,10 @@ export default function Image( {
 	} = attributes;
 	const [ imageElement, setImageElement ] =
 		useState< HTMLImageElement | null >();
-	const [ resizeDelta, setResizeDelta ] = useState< {
-		width: number;
-		height: number;
-	} | null >( null );
-	const [ pixelSize, setPixelSize ] = useState< {
-		width?: number;
-		height?: number;
-	} >( {} );
+	const [ resizeDelta, setResizeDelta ] = useState< ImageResizeDelta | null >(
+		null
+	);
+	const [ pixelSize, setPixelSize ] = useState< ImagePixelSize >( {} );
 	const [ offsetTop, setOffsetTop ] = useState( 0 );
 	const setResizeObserved = useResizeObserver( ( [ entry ] ) => {
 		if ( ! resizeDelta ) {
@@ -401,14 +403,14 @@ export default function Image( {
 				unknown
 			> & {
 				imageEditing?: boolean;
-				imageSizes?: ImageSizeOption[];
-				maxWidth?: number;
+				imageSizes: ImageSizeOption[];
+				maxWidth: number;
 			};
 
 			return {
 				imageEditing: settings.imageEditing,
-				imageSizes: settings.imageSizes ?? [],
-				maxWidth: settings.maxWidth ?? 0,
+				imageSizes: settings.imageSizes,
+				maxWidth: settings.maxWidth,
 				editMediaEntity: settings?.[ mediaEditKey ],
 				canInsertCover: canInsertBlockType(
 					'core/cover',
@@ -418,12 +420,7 @@ export default function Image( {
 		},
 		[ clientId ]
 	);
-	const { getBlock, getSettings } = useSelect(
-		blockEditorStore
-	) as unknown as {
-		getBlock: ( id: string ) => Block | null;
-		getSettings: () => Record< string | symbol, unknown >;
-	};
+	const { getBlock, getSettings } = useSelect( blockEditorStore );
 	const cropButtonRef = useRef< HTMLButtonElement >( null );
 	// URL of a freshly generated file (crop/rotate result) from the media
 	// editor that the browser may not have finished loading; cleared by the
@@ -458,10 +455,7 @@ export default function Image( {
 	const [
 		{ loadedNaturalWidth, loadedNaturalHeight },
 		setLoadedNaturalSize,
-	] = useState< {
-		loadedNaturalWidth?: number;
-		loadedNaturalHeight?: number;
-	} >( {} );
+	] = useState< ImageLoadedNaturalSize >( {} );
 	const [ hasImageErrored, setHasImageErrored ] = useState( false );
 	const hasNonContentControls = blockEditingMode === 'default';
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
@@ -562,19 +556,15 @@ export default function Image( {
 		setPendingSwapUrl( undefined );
 		setHasImageErrored( false );
 		setLoadedNaturalSize( {
-			loadedNaturalWidth: event.currentTarget?.naturalWidth,
-			loadedNaturalHeight: event.currentTarget?.naturalHeight,
+			loadedNaturalWidth: ( event.target as HTMLImageElement )
+				?.naturalWidth,
+			loadedNaturalHeight: ( event.target as HTMLImageElement )
+				?.naturalHeight,
 		} );
 	}
 
-	function onSetHref( props: {
-		url?: string;
-		linkDestination?: string;
-		linkTarget?: string;
-		rel?: string;
-		linkClass?: string;
-	} ) {
-		setAttributes( props );
+	function onSetHref( props: ImageHrefProps ) {
+		setAttributes( props as Partial< ImageAttributes > );
 	}
 
 	function onSetLightbox( enable: boolean ) {
@@ -657,15 +647,9 @@ export default function Image( {
 	}
 
 	function uploadExternal() {
-		const mediaSideloadFromUrl = getSettings()[
-			mediaSideloadFromUrlKey
-		] as
-			| ( ( options: {
-					url: string;
-					onSuccess: ( img: ImageMedia ) => void;
-					onError: ( message: string ) => void;
-			  } ) => void )
-			| undefined;
+		const mediaSideloadFromUrl = (
+			getSettings() as Record< string | symbol, unknown >
+		 )[ mediaSideloadFromUrlKey ] as MediaSideloadFromUrl | undefined;
 		if ( ! mediaSideloadFromUrl ) {
 			return;
 		}
@@ -735,12 +719,7 @@ export default function Image( {
 				};
 			}
 			const { getSelectedBlockStyleState, hasSelectedBlockStyleState } =
-				select( blockEditorStore ) as unknown as {
-					getSelectedBlockStyleState: (
-						id: string
-					) => Parameters< typeof getStyleStateKey >[ 0 ];
-					hasSelectedBlockStyleState: ( id: string ) => boolean;
-				};
+				select( blockEditorStore );
 			return {
 				selectedStyleState: getSelectedBlockStyleState( clientId ),
 				hasSelectedStyleState: hasSelectedBlockStyleState( clientId ),
@@ -797,9 +776,7 @@ export default function Image( {
 				value={ { aspectRatio: activeAspectRatio, scale: activeScale } }
 				onChange={ ( {
 					aspectRatio: newAspectRatio,
-				}: {
-					aspectRatio?: string;
-				} ) => {
+				}: ImageDimensionsChange ) => {
 					setDimensionAttributes( {
 						aspectRatio: newAspectRatio,
 						scale: 'cover',
@@ -823,12 +800,7 @@ export default function Image( {
 					height: newHeight,
 					scale: newScale,
 					aspectRatio: newAspectRatio,
-				}: {
-					width?: string;
-					height?: string;
-					scale?: string;
-					aspectRatio?: string;
-				} ) => {
+				}: ImageDimensionsChange ) => {
 					setDimensionAttributes( {
 						// CSS includes `height: auto`, but we need
 						// `width: auto` to fix the aspect ratio when
@@ -982,7 +954,9 @@ export default function Image( {
 							onChangeUrl={ onSetHref }
 							linkDestination={ linkDestination }
 							mediaUrl={ ( image && image.source_url ) || url }
-							mediaLink={ ( image && image.link ) || undefined }
+							mediaLink={
+								( image && image.link ) as string | undefined
+							}
 							linkTarget={ linkTarget }
 							linkClass={ linkClass }
 							rel={ rel }
@@ -1274,7 +1248,7 @@ export default function Image( {
 						alt={ defaultedAlt }
 						onError={ onImageError }
 						onLoad={ onImageLoad }
-						ref={ setRefs as unknown as Ref< HTMLImageElement > }
+						ref={ setRefs }
 						className={ clsx( borderProps.className, {
 							'is-swapping-media': isSwappingMedia,
 						} ) }
@@ -1285,10 +1259,10 @@ export default function Image( {
 							...( resizeDelta
 								? {
 										width:
-											( pixelSize.width ?? 0 ) +
+											pixelSize.width! +
 											resizeDelta.width,
 										height:
-											( pixelSize.height ?? 0 ) +
+											pixelSize.height! +
 											resizeDelta.height,
 									}
 								: ( () => {
@@ -1347,9 +1321,8 @@ export default function Image( {
 		! SIZED_LAYOUTS.includes( parentLayoutType! )
 	) {
 		const numericRatio = aspectRatio && evalAspectRatio( aspectRatio );
-		const customRatio =
-			( pixelSize.width ?? 0 ) / ( pixelSize.height ?? 1 );
-		const naturalRatio = ( naturalWidth ?? 0 ) / ( naturalHeight ?? 1 );
+		const customRatio = pixelSize.width! / pixelSize.height!;
+		const naturalRatio = naturalWidth! / naturalHeight!;
 		const ratio = numericRatio || customRatio || naturalRatio || 1;
 		const minWidth =
 			naturalWidth! < naturalHeight! ? MIN_SIZE : MIN_SIZE * ratio;
@@ -1428,8 +1401,8 @@ export default function Image( {
 					toggleSelection( true );
 					setResizeDelta( null );
 					setPixelSize( ( current ) => ( {
-						width: ( current.width ?? 0 ) + delta.width,
-						height: ( current.height ?? 0 ) + delta.height,
+						width: current.width! + delta.width,
+						height: current.height! + delta.height,
 					} ) );
 
 					// Clear hardcoded width if the resized width is close to the max-content width.
@@ -1492,10 +1465,7 @@ export default function Image( {
 				{ ( {
 					canEdit,
 					selectedClientIds,
-				}: {
-					canEdit: boolean;
-					selectedClientIds: string[];
-				} ) =>
+				}: FeaturedImageControlProps ) =>
 					canEdit &&
 					selectedClientIds.length === 1 &&
 					clientId === selectedClientIds[ 0 ] && (

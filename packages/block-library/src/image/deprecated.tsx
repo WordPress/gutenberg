@@ -85,7 +85,7 @@ const v1: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				style={ figureStyle }
 			>
 				{ href ? <a href={ href }>{ image }</a> : image }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</figure>
@@ -161,7 +161,7 @@ const v2: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				}
 			>
 				{ href ? <a href={ href }>{ image }</a> : image }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</figure>
@@ -241,7 +241,7 @@ const v3: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 		return (
 			<figure className={ classes }>
 				{ href ? <a href={ href }>{ image }</a> : image }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</figure>
@@ -378,7 +378,7 @@ const v4: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</>
@@ -550,7 +550,7 @@ const v5: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content tagName="figcaption" value={ caption } />
 				) }
 			</>
@@ -745,7 +745,7 @@ const v6: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content
 						className={ __experimentalGetElementClassName(
 							'caption'
@@ -950,7 +950,7 @@ const v7: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content
 						className={ __experimentalGetElementClassName(
 							'caption'
@@ -1167,7 +1167,7 @@ const v8: BlockDeprecation< ImageAttributes, ImageV8Attributes > = {
 				) : (
 					image
 				) }
-				{ ! RichText.isEmpty( caption as string ) && (
+				{ ! RichText.isEmpty( caption ) && (
 					<RichText.Content
 						className={ __experimentalGetElementClassName(
 							'caption'
@@ -1374,7 +1374,7 @@ const v9: BlockDeprecation< ImageAttributes, ImageDeprecatedAttributes > = {
 		);
 
 		const displayCaption =
-			! RichText.isEmpty( caption as string ) ||
+			! RichText.isEmpty( caption ) ||
 			bindings.caption ||
 			bindings?.__default?.source === 'core/pattern-overrides';
 

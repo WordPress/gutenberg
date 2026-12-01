@@ -14,6 +14,7 @@ import type {
 	LightboxGalleryContext,
 	LightboxImageContext,
 	LightboxImageMetadata,
+	LightboxStore,
 	LightboxTouchDragState,
 } from './types';
 
@@ -223,19 +224,14 @@ function getImageMetadata(
 	return Object.hasOwn( state.metadata, imageId! ) ? metadata : undefined;
 }
 
-const { state, actions, callbacks } = store(
+const { state, actions, callbacks } = store< LightboxStore >(
 	'core/image',
 	{
 		state: {
-			selectedImageId: null as string | null,
-			selectedGalleryId: null as string | null,
-			preloadTimers: new Map< string, ReturnType< typeof setTimeout > >(),
-			preloadedImageIds: new Set< string >(),
-			metadata: {} as Record< string, LightboxImageMetadata >,
-			overlayEnabled: false,
-			overlayStyles: '',
-			scrollTopReset: 0,
-			scrollLeftReset: 0,
+			selectedImageId: null,
+			selectedGalleryId: null,
+			preloadTimers: new Map(),
+			preloadedImageIds: new Set(),
 			get galleryImages(): ( string | null )[] {
 				if ( ! state.selectedGalleryId ) {
 					return [ state.selectedImageId ];
@@ -439,7 +435,7 @@ const { state, actions, callbacks } = store(
 						// Traps focus within the overlay.
 						const focusableElements = Array.from(
 							document.querySelectorAll< HTMLElement >(
-								focusableSelectors.join( ',' )
+								focusableSelectors as unknown as string
 							)
 						);
 						const firstFocusableElement = focusableElements[ 0 ];
@@ -1054,8 +1050,8 @@ const { state, actions, callbacks } = store(
 				const { imageId } = getContext< LightboxImageContext >();
 				const { ref } = getElement();
 				const imageMetadata = getImageMetadata( imageId );
-				if ( imageMetadata && ref ) {
-					imageMetadata.buttonRef = ref;
+				if ( imageMetadata ) {
+					imageMetadata.buttonRef = ref!;
 				}
 			},
 		},
