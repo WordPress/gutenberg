@@ -6,14 +6,24 @@ import {
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useRef } from '@wordpress/element';
+import type { RichTextData } from '@wordpress/rich-text';
 import { unlock } from '../lock-unlock';
 import {
 	DEFAULT_MEDIA_SIZE_SLUG,
 	LINK_DESTINATION_ATTACHMENT,
 	LINK_DESTINATION_MEDIA,
 } from './constants';
+import type {
+	ImageAttributes,
+	ImageMedia,
+	ImageSyncAttributes,
+	MediaEditorUndoState,
+	MediaEditorUpdatedMedia,
+	OpenMediaEditorModal,
+	UseOpenImageMediaEditorModalOptions,
+} from './types';
 
-function normalizeImageBlockCaption( caption ) {
+function normalizeImageBlockCaption( caption: unknown ): string {
 	if ( typeof caption !== 'string' ) {
 		return '';
 	}
@@ -27,7 +37,7 @@ function normalizeImageBlockCaption( caption ) {
 	return caption.replace( /\n/g, '<br>' );
 }
 
-function getAttachmentCaption( attachment ) {
+function getAttachmentCaption( attachment?: ImageMedia ) {
 	const caption = attachment?.caption;
 
 	if ( typeof caption === 'string' ) {
@@ -45,7 +55,7 @@ function getAttachmentCaption( attachment ) {
 	return undefined;
 }
 
-export function getImageBlockMetadataFromAttachment( attachment ) {
+export function getImageBlockMetadataFromAttachment( attachment?: ImageMedia ) {
 	return {
 		alt:
 			typeof attachment?.alt_text === 'string'
@@ -55,15 +65,15 @@ export function getImageBlockMetadataFromAttachment( attachment ) {
 	};
 }
 
-function normalizeMetadataAttribute( value ) {
+function normalizeMetadataAttribute( value?: string | RichTextData ) {
 	return value || '';
 }
 
 export function getSyncedImageBlockAttributes(
-	currentAttributes,
-	originalAttachment,
-	updatedAttachment
-) {
+	currentAttributes: ImageSyncAttributes,
+	originalAttachment?: ImageMedia,
+	updatedAttachment?: ImageMedia
+): Partial< ImageAttributes > {
 	if ( ! originalAttachment || ! updatedAttachment ) {
 		return {};
 	}
@@ -72,7 +82,7 @@ export function getSyncedImageBlockAttributes(
 		getImageBlockMetadataFromAttachment( originalAttachment );
 	const updatedMetadata =
 		getImageBlockMetadataFromAttachment( updatedAttachment );
-	const syncedAttributes = {};
+	const syncedAttributes: Partial< ImageAttributes > = {};
 
 	const normalizedCurrentAlt = normalizeMetadataAttribute(
 		currentAttributes.alt
@@ -109,12 +119,15 @@ export function getSyncedImageBlockAttributes(
  * selected size may not exist on the edited image; fall back to full when it
  * doesn't.
  *
- * @param {string|undefined} sizeSlug   The block's currently selected size.
- * @param {Object}           attachment The new attachment record.
+ * @param sizeSlug   The block's currently selected size.
+ * @param attachment The new attachment record.
  *
- * @return {Object|undefined} Attributes to apply, if any.
+ * @return Attributes to apply, if any.
  */
-function getNewAttachmentSizeAttributes( sizeSlug, attachment ) {
+function getNewAttachmentSizeAttributes(
+	sizeSlug: string | undefined,
+	attachment: ImageMedia
+) {
 	const sizes = attachment.media_details?.sizes;
 
 	if ( ! sizeSlug || sizeSlug === DEFAULT_MEDIA_SIZE_SLUG || ! sizes ) {
@@ -143,12 +156,15 @@ function getNewAttachmentSizeAttributes( sizeSlug, attachment ) {
  * at, so both are left alone. When the record doesn't carry the field, the
  * existing link is kept rather than cleared.
  *
- * @param {string|undefined} linkDestination The block's link destination.
- * @param {Object}           attachment      The new attachment record.
+ * @param linkDestination The block's link destination.
+ * @param attachment      The new attachment record.
  *
- * @return {Object|undefined} Attributes to apply, if any.
+ * @return Attributes to apply, if any.
  */
-function getNewAttachmentLinkAttributes( linkDestination, attachment ) {
+function getNewAttachmentLinkAttributes(
+	linkDestination: string | undefined,
+	attachment: ImageMedia
+) {
 	// Media file links point at the full-size file, independently of the size
 	// the block renders.
 	if ( linkDestination === LINK_DESTINATION_MEDIA ) {
@@ -176,16 +192,16 @@ function getNewAttachmentLinkAttributes( linkDestination, attachment ) {
  * was before the edit. Everything else the user set on the block — dimensions,
  * lightbox, title, custom links — is left untouched.
  *
- * @param {Object}           blockAttributes The block's current attributes.
- * @param {Object|undefined} attachment      The new attachment record.
+ * @param blockAttributes The block's current attributes.
+ * @param attachment      The new attachment record.
  *
- * @return {Object|undefined} Attributes to apply, or undefined when the
- *                            attachment record isn't known yet.
+ * @return Attributes to apply, or undefined when the
+ *         attachment record isn't known yet.
  */
 export function getNewAttachmentImageBlockAttributes(
-	blockAttributes,
-	attachment
-) {
+	blockAttributes: ImageSyncAttributes,
+	attachment?: ImageMedia
+): Partial< ImageAttributes > | undefined {
 	if ( ! attachment ) {
 		return undefined;
 	}
@@ -204,8 +220,14 @@ export function getNewAttachmentImageBlockAttributes(
 
 const { openMediaEditorModalKey } = unlock( blockEditorPrivateApis );
 
-function getAttachmentFallbackForEmptyBlockMetadata( { alt, caption } ) {
-	const attachment = {};
+function getAttachmentFallbackForEmptyBlockMetadata( {
+	alt,
+	caption,
+}: {
+	alt?: string;
+	caption?: string | RichTextData;
+} ): ImageMedia | undefined {
+	const attachment: ImageMedia = {};
 
 	if ( ! alt ) {
 		attachment.alt_text = '';
@@ -218,7 +240,7 @@ function getAttachmentFallbackForEmptyBlockMetadata( { alt, caption } ) {
 	return Object.keys( attachment ).length ? attachment : undefined;
 }
 
-function hasKnownAttachmentMetadata( attachment ) {
+function hasKnownAttachmentMetadata( attachment?: ImageMedia ) {
 	if ( ! attachment ) {
 		return false;
 	}
@@ -237,7 +259,7 @@ export function useOpenImageMediaEditorModal( {
 	setAttributes,
 	onClose,
 	onUrlChange,
-} ) {
+}: UseOpenImageMediaEditorModalOptions ) {
 	// Keep this hook private to the Image block and pass the block attributes
 	// object so the callsite stays compact. Destructure only the attributes
 	// the update needs to read — those synced from the attachment's metadata,
@@ -248,14 +270,21 @@ export function useOpenImageMediaEditorModal( {
 	const registry = useRegistry();
 	const openMediaEditorModal = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getSettings()[ openMediaEditorModalKey ],
+			(
+				select( blockEditorStore ).getSettings() as Record<
+					string | symbol,
+					unknown
+				>
+			 )[ openMediaEditorModalKey ] as OpenMediaEditorModal | undefined,
 		[]
 	);
 	// Track the block's current attachment and metadata in a ref so
 	// handleMediaUpdate can read the latest values without being listed as
 	// dependencies (which would recreate the callback and re-register the
 	// onUpdate handler on every block change while the modal is open).
-	const blockAttributesRef = useRef( {
+	const blockAttributesRef = useRef<
+		Partial< ImageAttributes > & Record< string, unknown >
+	>( {
 		id,
 		url,
 		alt,
@@ -266,7 +295,9 @@ export function useOpenImageMediaEditorModal( {
 	} );
 	// Snapshot of the attachment's metadata taken just before the modal opens,
 	// used as the baseline for detecting what changed during the editing session.
-	const mediaEditorMetadataBaselineRef = useRef();
+	const mediaEditorMetadataBaselineRef = useRef< ImageMedia | undefined >(
+		undefined
+	);
 	// Incremented on every handleMediaUpdate call; stale async continuations
 	// check against this to bail out if a newer update has since started.
 	const mediaEditorMetadataSyncRequestRef = useRef( 0 );
@@ -292,27 +323,27 @@ export function useOpenImageMediaEditorModal( {
 	// `resolveAttachmentRecord` call below (both keyed on the no-query
 	// `getEntityRecord`), so the two dedupe into a single request.
 	const getCachedAttachmentRecord = useCallback(
-		( attachmentId ) =>
+		( attachmentId: number ) =>
 			registry
 				.select( coreStore )
 				.getEditedEntityRecord(
 					'postType',
 					'attachment',
 					attachmentId
-				),
+				) as ImageMedia | undefined,
 		[ registry ]
 	);
 
 	const resolveAttachmentRecord = useCallback(
-		async ( attachmentId ) => {
+		async ( attachmentId: number ) => {
 			const resolveSelect = registry.resolveSelect( coreStore );
 
 			try {
-				return await resolveSelect.getEntityRecord(
+				return ( await resolveSelect.getEntityRecord(
 					'postType',
 					'attachment',
 					attachmentId
-				);
+				) ) as ImageMedia | undefined;
 			} catch {
 				return undefined;
 			}
@@ -321,7 +352,7 @@ export function useOpenImageMediaEditorModal( {
 	);
 
 	const resolveFreshAttachmentRecord = useCallback(
-		async ( attachmentId ) => {
+		async ( attachmentId: number ) => {
 			// Invalidate the cached resolution so resolveAttachmentRecord
 			// re-fetches the server state that reflects the media editor's
 			// saved changes.
@@ -338,7 +369,10 @@ export function useOpenImageMediaEditorModal( {
 	);
 
 	const handleMediaUpdate = useCallback(
-		async ( { id: newId, url: newUrl }, undoState ) => {
+		async (
+			{ id: newId, url: newUrl }: MediaEditorUpdatedMedia,
+			undoState: MediaEditorUndoState
+		) => {
 			if ( typeof newId !== 'number' ) {
 				return;
 			}
@@ -348,7 +382,8 @@ export function useOpenImageMediaEditorModal( {
 			const originalAttachment = mediaEditorMetadataBaselineRef.current;
 			mediaEditorMetadataBaselineRef.current = undefined;
 			const syncRequest = ++mediaEditorMetadataSyncRequestRef.current;
-			const nextAttributes = {};
+			const nextAttributes: Partial< ImageAttributes > &
+				Record< string, unknown > = {};
 
 			const currentBlockAttributes = blockAttributesRef.current;
 			const isNewAttachment = newId !== currentBlockAttributes.id;
@@ -506,7 +541,10 @@ export function useOpenImageMediaEditorModal( {
 
 		// Each opening owns its Undo snapshot, so a later opening cannot
 		// replace the values captured by an earlier snackbar.
-		const undoState = { undoAttributes: {}, isUndone: false };
+		const undoState: MediaEditorUndoState = {
+			undoAttributes: {},
+			isUndone: false,
+		};
 		openMediaEditorModal( {
 			id,
 			onUpdate: ( updated ) => handleMediaUpdate( updated, undoState ),

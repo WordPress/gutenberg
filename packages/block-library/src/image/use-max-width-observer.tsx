@@ -1,9 +1,10 @@
 import { useRef } from '@wordpress/element';
 import { useResizeObserver } from '@wordpress/compose';
+import type { MaxWidthObserverResult } from './types';
 
-function useMaxWidthObserver() {
+function useMaxWidthObserver(): MaxWidthObserverResult {
 	const [ contentResizeListener, { width } ] = useResizeObserver();
-	const observerRef = useRef();
+	const observerRef = useRef< HTMLDivElement >( null );
 
 	const maxWidthObserver = (
 		<div
