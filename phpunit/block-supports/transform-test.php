@@ -292,6 +292,44 @@ class WP_Block_Supports_Transform_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @dataProvider data_zero_rotation_checks
+	 *
+	 * @param mixed $rotate   Rotation value.
+	 * @param bool  $expected Whether the rotation is a zero angle.
+	 */
+	public function test_is_zero_rotation( $rotate, $expected ) {
+		$this->assertSame( $expected, _gutenberg_is_zero_rotation( $rotate ) );
+	}
+
+	/**
+	 * Data provider.
+	 *
+	 * @return array[]
+	 */
+	public function data_zero_rotation_checks() {
+		return array(
+			'unitless zero'       => array( '0', true ),
+			'repeated zero'       => array( '00', true ),
+			'zero degrees'        => array( '0deg', true ),
+			'negative zero'       => array( '-0deg', true ),
+			'signed zero radians' => array( '+0.0rad', true ),
+			'zero gradians'       => array( '.0grad', true ),
+			'uppercase unit'      => array( '0TURN', true ),
+			'rotation'            => array( '15deg', false ),
+			'small rotation'      => array( '0.5deg', false ),
+			'negative turn'       => array( '-0.25turn', false ),
+			'unitless number'     => array( '10', false ),
+			'length unit'         => array( '0px', false ),
+			'inner space'         => array( '0 deg', false ),
+			'trailing newline'    => array( "0deg\n", false ),
+			'calc'                => array( 'calc(0deg)', false ),
+			'empty string'        => array( '', false ),
+			'integer zero'        => array( 0, false ),
+			'null'                => array( null, false ),
+		);
+	}
+
+	/**
 	 * @dataProvider data_scale_styles
 	 *
 	 * @param array  $transform    Transform styles.
