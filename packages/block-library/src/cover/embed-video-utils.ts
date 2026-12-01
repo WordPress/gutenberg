@@ -17,8 +17,8 @@ const DEFAULT_VIDEO_PROVIDERS = [
 /**
  * Resolves the list of providers that are actually allowed.
  *
- * @param {string[]} [allowedVideoProviders] The providers configured via the block attribute.
- * @return {string[]} The supported providers that remain allowed.
+ * @param [allowedVideoProviders] The providers configured via the block attribute.
+ * @return The supported providers that remain allowed.
  */
 export function getAllowedVideoProviders(
 	allowedVideoProviders?: string[]
@@ -35,10 +35,10 @@ export function getAllowedVideoProviders(
 /**
  * Checks if a URL is a valid video embed URL from allowed providers.
  *
- * @param {string}   url                The URL to validate.
- * @param {string[]} [allowedProviders] The allowed providers, Defaults to all
- *                                      supported providers.
- * @return {boolean} True if the URL matches an allowed video provider pattern.
+ * @param url                The URL to validate.
+ * @param [allowedProviders] The allowed providers, Defaults to all
+ *                           supported providers.
+ * @return True if the URL matches an allowed video provider pattern.
  */
 export function isValidVideoEmbedUrl(
 	url?: string,
@@ -55,10 +55,10 @@ export function isValidVideoEmbedUrl(
 /**
  * Finds the embed provider for a given URL if it's an allowed video provider.
  *
- * @param {string}   url                The URL to check.
- * @param {string[]} [allowedProviders] The allowed providers, Defaults to all
- *                                      supported providers.
- * @return {string|null} The provider name slug (e.g., 'youtube') or null if not found.
+ * @param url                The URL to check.
+ * @param [allowedProviders] The allowed providers, Defaults to all
+ *                           supported providers.
+ * @return The provider name slug (e.g., 'youtube') or null if not found.
  */
 export function getVideoEmbedProvider(
 	url?: string,
@@ -71,10 +71,10 @@ export function getVideoEmbedProvider(
 /**
  * Finds a matching video embed block variation for the given URL.
  *
- * @param {string}   url                The URL to match against provider patterns.
- * @param {string[]} [allowedProviders] The allowed providers, Defaults to all
- *                                      supported providers.
- * @return {Object|null} The matching block variation or null if not found.
+ * @param url                The URL to match against provider patterns.
+ * @param [allowedProviders] The allowed providers, Defaults to all
+ *                           supported providers.
+ * @return The matching block variation or null if not found.
  */
 function findVideoEmbedProvider(
 	url: string | undefined,
@@ -104,10 +104,10 @@ function findVideoEmbedProvider(
 /**
  * Modifies embed HTML to use background video parameters.
  *
- * @param {string}  html             The original embed HTML.
- * @param {Object}  options          Options.
- * @param {boolean} options.autoplay Whether the video should start playing on load.
- * @return {string|null} The modified embed HTML, or null if not possible.
+ * @param html             The original embed HTML.
+ * @param options          Options.
+ * @param options.autoplay Whether the video should start playing on load.
+ * @return The modified embed HTML, or null if not possible.
  */
 export function getBackgroundEmbedHtml(
 	html: string,
@@ -126,8 +126,8 @@ export function getBackgroundEmbedHtml(
 /**
  * Detects the video provider from an iframe src URL.
  *
- * @param {string} src The iframe src URL.
- * @return {string|null} The provider name slug or null if not recognized.
+ * @param src The iframe src URL.
+ * @return The provider name slug or null if not recognized.
  */
 export function detectProviderFromSrc( src?: string ): string | null {
 	if ( ! src ) {
@@ -165,10 +165,10 @@ export function detectProviderFromSrc( src?: string ): string | null {
  * Modifies an iframe src URL to add background video parameters.
  * Automatically detects the provider from the URL.
  *
- * @param {string}  src              The iframe src URL.
- * @param {Object}  options          Options.
- * @param {boolean} options.autoplay Whether the video should start playing on load.
- * @return {string} The modified URL.
+ * @param src              The iframe src URL.
+ * @param options          Options.
+ * @param options.autoplay Whether the video should start playing on load.
+ * @return The modified URL.
  */
 export function getBackgroundVideoSrc(
 	src: string,

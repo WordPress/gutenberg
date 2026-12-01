@@ -27,7 +27,7 @@ export const settings: BlockModule< CoverAttributes >[ 'settings' ] = {
 				},
 				color: {
 					text: 'white',
-				} as Record< string, unknown >,
+				},
 			},
 		},
 		innerBlocks: [

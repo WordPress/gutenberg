@@ -604,16 +604,14 @@ function CoverEdit( {
 		}
 	);
 
-	const mediaElement = useRef<
-		( HTMLElement & { pause?: () => void } ) | null
-	>( null );
+	const mediaElement = useRef< HTMLElement | null >( null );
 	const editMediaButtonRef = useRef< HTMLButtonElement >( null );
 
 	// `autoPlay` only applies when the video loads, so pause a video that is
 	// already playing when the user turns on reduced motion.
 	useEffect( () => {
 		if ( prefersReducedMotion && isVideoBackground ) {
-			mediaElement.current?.pause?.();
+			( mediaElement.current as HTMLVideoElement | null )?.pause();
 		}
 	}, [ prefersReducedMotion, isVideoBackground ] );
 	const currentSettings = {

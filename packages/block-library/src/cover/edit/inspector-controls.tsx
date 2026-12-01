@@ -277,11 +277,7 @@ export default function CoverInspectorControls( {
 									// to stop a preview that is already
 									// playing when the user turns on
 									// reduced motion.
-									key={
-										prefersReducedMotion
-											? 'reduced'
-											: 'default'
-									}
+									key={ String( prefersReducedMotion ) }
 									label={ __( 'Focal point' ) }
 									url={ url! }
 									autoPlay={ ! prefersReducedMotion }

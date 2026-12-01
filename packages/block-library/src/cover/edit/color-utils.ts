@@ -23,10 +23,10 @@ export const DEFAULT_OVERLAY_COLOR = '#000';
  *
  * @see {@link https://www.w3.org/TR/compositing-1/#porterduffcompositingoperators_srcover}
  *
- * @param {RgbaColor} source Source color.
- * @param {RgbaColor} dest   Destination color.
+ * @param source Source color.
+ * @param dest   Destination color.
  *
- * @return {RgbaColor} Composite color.
+ * @return Composite color.
  */
 export function compositeSourceOver(
 	source: RgbaColor,
@@ -98,11 +98,11 @@ export const getMediaColor = memoize(
 /**
  * Computes if the color combination of the overlay and background color is dark.
  *
- * @param {number} dimRatio        Opacity of the overlay between 0 and 100.
- * @param {string} overlayColor    CSS color string for the overlay.
- * @param {string} backgroundColor CSS color string for the background.
+ * @param dimRatio        Opacity of the overlay between 0 and 100.
+ * @param overlayColor    CSS color string for the overlay.
+ * @param backgroundColor CSS color string for the background.
  *
- * @return {boolean} true if the color combination composite result is dark.
+ * @return true if the color combination composite result is dark.
  */
 export function compositeIsDark(
 	dimRatio: number | undefined,
@@ -112,9 +112,9 @@ export function compositeIsDark(
 	// Opacity doesn't matter if you're overlaying the same color on top of itself.
 	// And background doesn't matter when overlay is fully opaque.
 	if ( overlayColor === backgroundColor || dimRatio === 100 ) {
-		return colord( overlayColor || DEFAULT_OVERLAY_COLOR ).isDark();
+		return colord( overlayColor! ).isDark();
 	}
-	const overlay = colord( overlayColor || DEFAULT_OVERLAY_COLOR )
+	const overlay = colord( overlayColor! )
 		.alpha( ( dimRatio as number ) / 100 )
 		.toRgb();
 	const background = colord( backgroundColor ).toRgb();

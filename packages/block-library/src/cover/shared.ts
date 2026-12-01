@@ -40,8 +40,8 @@ export function attributesFromMedia(
 		};
 	}
 
-	if ( media.url && isBlobURL( media.url ) ) {
-		media.type = getBlobTypeByURL( media.url );
+	if ( isBlobURL( media.url ) ) {
+		media.type = getBlobTypeByURL( media.url! );
 	}
 
 	let mediaType;

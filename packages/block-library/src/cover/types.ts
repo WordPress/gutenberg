@@ -30,6 +30,7 @@ export interface CoverStyle {
 		background?: string;
 		gradient?: string;
 		duotone?: string[];
+		text?: string;
 	};
 	[ key: string ]: unknown;
 }
@@ -88,7 +89,7 @@ export interface OverlayColor {
 export interface CurrentCoverSettings {
 	isVideoBackground: boolean;
 	isImageBackground: boolean;
-	mediaElement: RefObject< ( HTMLElement & { pause?: () => void } ) | null >;
+	mediaElement: RefObject< HTMLElement | null >;
 	hasInnerBlocks: boolean;
 	url?: string;
 	isImgElement: boolean;
