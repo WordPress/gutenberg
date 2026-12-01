@@ -43,7 +43,7 @@ export function hasSortableImages(
 ): boolean {
 	let sortableCount = 0;
 	for ( const block of blocks ) {
-		if ( ! block.attributes.id || ! mediaById.has( block.attributes.id ) ) {
+		if ( ! mediaById.has( block.attributes.id! ) ) {
 			continue;
 		}
 		sortableCount++;
