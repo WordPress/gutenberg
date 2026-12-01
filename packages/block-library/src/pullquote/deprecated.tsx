@@ -6,7 +6,7 @@ import {
 	store as blockEditorStore,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import type { BlockDeprecation } from '@wordpress/blocks';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import { select } from '@wordpress/data';
 import { SOLID_COLOR_CLASS } from './shared';
 import migrateTextAlignAttributeToBlockSupport from '../utils/migrate-text-align';
@@ -92,7 +92,6 @@ const v6: BlockDeprecation<
 		background: {
 			backgroundImage: true,
 			backgroundSize: true,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in BackgroundProps.
 			__experimentalDefaultControls: {
 				backgroundImage: true,
 			},
@@ -101,7 +100,6 @@ const v6: BlockDeprecation<
 			gradients: true,
 			background: true,
 			link: true,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in ColorProps.
 			__experimentalDefaultControls: {
 				background: true,
 				text: true,
@@ -117,7 +115,6 @@ const v6: BlockDeprecation<
 		typography: {
 			fontSize: true,
 			lineHeight: true,
-			// @ts-expect-error `__experimentalFontFamily` is not declared in TypographyProps.
 			__experimentalFontFamily: true,
 			__experimentalFontWeight: true,
 			__experimentalFontStyle: true,
@@ -149,7 +146,7 @@ const v6: BlockDeprecation<
 		interactivity: {
 			clientNavigation: true,
 		},
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const { textAlign, citation, value } = attributes;
 		const shouldShowCitation = ! RichText.isEmpty( citation );
@@ -213,7 +210,6 @@ const v5: BlockDeprecation<
 			gradients: true,
 			background: true,
 			link: true,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in ColorProps.
 			__experimentalDefaultControls: {
 				background: true,
 				text: true,
@@ -222,7 +218,6 @@ const v5: BlockDeprecation<
 		typography: {
 			fontSize: true,
 			lineHeight: true,
-			// @ts-expect-error `__experimentalFontFamily` is not declared in TypographyProps.
 			__experimentalFontFamily: true,
 			__experimentalFontWeight: true,
 			__experimentalFontStyle: true,
@@ -252,7 +247,7 @@ const v5: BlockDeprecation<
 				lineHeight: '1.6',
 			},
 		},
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const { textAlign, citation, value } = attributes;
 		const shouldShowCitation = ! RichText.isEmpty( citation );
@@ -639,9 +634,11 @@ const v2: BlockDeprecation<
 				(
 					select( blockEditorStore ) as {
 						getSettings: () => {
-							colors?: Parameters<
-								typeof getColorObjectByAttributeValues
-							>[ 0 ];
+							colors?: Array< {
+								color: string;
+								slug: string;
+								name: string;
+							} >;
 						};
 					}
 				 ).getSettings().colors ?? [];

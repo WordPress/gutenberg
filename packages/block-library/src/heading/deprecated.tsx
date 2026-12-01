@@ -4,7 +4,7 @@ import {
 	RichText,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import type { BlockDeprecation } from '@wordpress/blocks';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import migrateTextAlignAttributeToBlockSupport from '../utils/migrate-text-align';
 import type {
 	DeprecatedHeadingAttributes,
@@ -233,7 +233,6 @@ const v5: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		color: {
 			gradients: true,
 			link: true,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in ColorProps.
 			__experimentalDefaultControls: {
 				background: true,
 				text: true,
@@ -246,7 +245,6 @@ const v5: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		typography: {
 			fontSize: true,
 			lineHeight: true,
-			// @ts-expect-error `__experimentalFontFamily` is not declared in TypographyProps.
 			__experimentalFontFamily: true,
 			__experimentalFontStyle: true,
 			__experimentalFontWeight: true,
@@ -262,7 +260,7 @@ const v5: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		__experimentalSelector: 'h1,h2,h3,h4,h5,h6',
 		__unstablePasteTextInline: true,
 		__experimentalSlashInserter: true,
-	},
+	} as BlockSupports,
 	attributes: {
 		textAlign: {
 			type: 'string',
@@ -317,7 +315,6 @@ const v6: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		color: {
 			gradients: true,
 			link: true,
-			// @ts-expect-error `__experimentalDefaultControls` is not declared in ColorProps.
 			__experimentalDefaultControls: {
 				background: true,
 				text: true,
@@ -330,7 +327,6 @@ const v6: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		typography: {
 			fontSize: true,
 			lineHeight: true,
-			// @ts-expect-error `__experimentalFontFamily` is not declared in TypographyProps.
 			__experimentalFontFamily: true,
 			__experimentalFontStyle: true,
 			__experimentalFontWeight: true,
@@ -348,7 +344,7 @@ const v6: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	},
+	} as BlockSupports,
 	attributes: {
 		textAlign: {
 			type: 'string',
