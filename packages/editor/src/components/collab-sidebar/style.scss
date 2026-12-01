@@ -286,29 +286,31 @@
 	display: contents;
 }
 
-// Visually hidden until focused (skip link pattern)
+// Skip links, visually hidden until focused. Hidden in place rather than
+// moved offscreen: a screen reader cursor on an offscreen link scrolls the
+// thread to it, leaving the thread blank.
 .editor-collab-sidebar-panel__skip-to-note,
 .editor-collab-sidebar-panel__skip-to-block {
 	position: absolute;
-	top: -9999px;
-	right: -9999px;
-	overflow: hidden;
-	clip-path: inset(50%);
+	right: $grid-unit-10;
 	background: $white !important;
-	z-index: -1;
+	z-index: 1;
 
-	&:focus {
-		overflow: visible;
-		clip-path: none;
-		z-index: 1;
-		right: $grid-unit-10;
+	&:not(:focus) {
+		width: 1px;
+		height: 1px;
+		min-height: 0;
+		padding: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+		z-index: -1;
 	}
 }
-.editor-collab-sidebar-panel__skip-to-note:focus {
+.editor-collab-sidebar-panel__skip-to-note {
 	top: $grid-unit-10;
 }
-.editor-collab-sidebar-panel__skip-to-block:focus {
-	top: auto;
+.editor-collab-sidebar-panel__skip-to-block {
 	bottom: $grid-unit-10;
 }
 

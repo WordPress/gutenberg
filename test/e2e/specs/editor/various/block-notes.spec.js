@@ -627,6 +627,41 @@ test.describe( 'Block Notes', () => {
 		).toHaveCount( 0 );
 	} );
 
+	test( 'keeps hidden skip links inside their thread', async ( {
+		page,
+		blockNoteUtils,
+	} ) => {
+		await blockNoteUtils.addBlockWithNote( {
+			type: 'core/paragraph',
+			attributes: { content: 'Testing block notes' },
+			comment: 'A note',
+		} );
+		const thread = page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'listitem' )
+			.filter( { hasText: 'A note' } );
+		await expect(
+			thread.getByRole( 'button', { name: 'Add new reply' } )
+		).toBeAttached();
+
+		// An offscreen link would scroll the thread away from its content
+		// when a screen reader cursor reaches it.
+		const threadBox = await thread.boundingBox();
+		for ( const name of [ 'Add new reply', 'Back to block' ] ) {
+			const box = await thread
+				.getByRole( 'button', { name } )
+				.boundingBox();
+			expect( box.x ).toBeGreaterThanOrEqual( threadBox.x );
+			expect( box.y ).toBeGreaterThanOrEqual( threadBox.y );
+			expect( box.x + box.width ).toBeLessThanOrEqual(
+				threadBox.x + threadBox.width
+			);
+			expect( box.y + box.height ).toBeLessThanOrEqual(
+				threadBox.y + threadBox.height
+			);
+		}
+	} );
+
 	test( 'clearing the block selection does not select an orphaned note', async ( {
 		editor,
 		page,
