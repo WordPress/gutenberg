@@ -55,7 +55,7 @@ const ADMIN_TOKENS: AdminToken[] = [
 	},
 	{
 		prefix: '--wp-admin-theme-color',
-		reason: 'The admin theme color (`--wp-admin-theme-color*`) follows the admin color scheme in the editor but keeps its default value on the frontend.',
+		reason: 'Admin theme color variables (`--wp-admin-theme-color*`) are not intended for use on the frontend.',
 	},
 ];
 
