@@ -225,6 +225,73 @@ The `cursor` prop accepts an object with the following optional properties:
 
 The `cornerRadius` prop sets the overall roundness preset for the theme subtree. Accepts `'none'` (square corners), `'subtle'`, `'moderate'`, or `'pronounced'` (most rounded) (default: `'subtle'`). This scales the primitive `--wpds-border-radius-*` tokens for the provider subtree. The preset sets the overall amount of roundness, not an individual border-radius token size.
 
+### Contrast
+
+The `contrast` prop sets the contrast level of the generated colors: `'less'`, `'standard'` or `'more'` (default: `'standard'`).
+
+```tsx
+import { ThemeProvider } from '@wordpress/theme';
+
+function App() {
+	return (
+		<ThemeProvider contrast="more">
+			{ /* Your app content */ }
+		</ThemeProvider>
+	);
+}
+```
+
+Each level is a fixed table of contrast targets for every role, such as body text, weak text, field edges, separators and surfaces:
+
+- `'more'` strengthens every role by the same visible step. Weak text reaches at least 7:1, field edges and separators reach 3:1, and body text uses pure black or white where it can.
+- `'less'` softens text, strokes and surfaces. Weak text still meets WCAG AA (4.5:1), and focus indicators keep at least 3:1.
+
+Some roles follow extra rules:
+
+- On dark backgrounds, white limits body text to about 17:1. At `'more'`, weak text and links stop at about 11:1, so they still read as a step below body text.
+- Solid fills, such as buttons, and the text on them keep their standard contrast at `'less'`. At `'more'`, the primary seed can be darkened or lightened so the label on it reaches a higher target. Where that would make the fill weaker against the background, the seed is kept and the label settles for 4.5:1.
+
+Any level other than `'standard'` generates every color ramp at runtime, instead of using the prebuilt default ramps.
+
+To follow the user's operating system preference, map `prefers-contrast` to the setting:
+
+```tsx
+import { useEffect, useState } from '@wordpress/element';
+import { ThemeProvider } from '@wordpress/theme';
+
+type ContrastLevel = 'less' | 'standard' | 'more';
+
+function useSystemContrast() {
+	const [ contrast, setContrast ] = useState< ContrastLevel >( 'standard' );
+	useEffect( () => {
+		const more = window.matchMedia( '(prefers-contrast: more)' );
+		const less = window.matchMedia( '(prefers-contrast: less)' );
+		const update = () =>
+			setContrast(
+				more.matches ? 'more' : less.matches ? 'less' : 'standard'
+			);
+		update();
+		more.addEventListener( 'change', update );
+		less.addEventListener( 'change', update );
+		return () => {
+			more.removeEventListener( 'change', update );
+			less.removeEventListener( 'change', update );
+		};
+	}, [] );
+	return contrast;
+}
+
+function App() {
+	return (
+		<ThemeProvider contrast={ useSystemContrast() }>
+			{ /* Your app content */ }
+		</ThemeProvider>
+	);
+}
+```
+
+Like the other settings, `contrast` inherits from the closest parent `ThemeProvider` when omitted.
+
 ### Light and dark themes
 
 `ThemeProvider` has no light or dark mode. It accepts color seeds and turns them into semantic design tokens. Consumers define light and dark themes by choosing those seeds: a light background seed makes the generated color ramp favor darker contrasting colors, while a dark background seed makes it favor lighter contrasting colors. The primary seed controls the accent color rather than the overall light or dark appearance.

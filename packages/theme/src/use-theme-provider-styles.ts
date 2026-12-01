@@ -9,13 +9,15 @@ import {
 	type PlainColorObject,
 } from 'colorjs.io/fn';
 import memoize from 'memize';
-import { useMemo, useContext } from '@wordpress/element';
+import { useMemo, useContext, useDeferredValue } from '@wordpress/element';
 import { ThemeContext } from './context.ts';
 import colorTokens from './prebuilt/ts/color-tokens.ts';
 import {
 	buildBgRamp,
 	buildAccentRamp,
 	DEFAULT_SEED_COLORS,
+	normalizeContrastLevel,
+	type ContrastLevel,
 	type RampResult,
 } from './color-ramps/index.ts';
 import { getColorString, getContrast } from './color-ramps/lib/color-utils.ts';
@@ -32,32 +34,39 @@ type Entry = [ string, string ];
 
 // `getCachedAccentRamp` includes the `bgRamp` object reference in its cache key.
 // Without memoizing background ramps, accent ramp memoization would not work at all.
+// The caches hold a few sets of seeds at every contrast level, so switching
+// levels back and forth doesn't rebuild ramps.
+const ACCENT_RAMP_COUNT = Object.keys( DEFAULT_SEED_COLORS ).length - 1;
 const getCachedBgRamp = memoize( buildBgRamp, { maxSize: 10 } );
-const getCachedAccentRamp = memoize( buildAccentRamp, { maxSize: 10 } );
+const getCachedAccentRamp = memoize( buildAccentRamp, {
+	maxSize: 10 * ACCENT_RAMP_COUNT,
+} );
 
 /*
  * Building a ramp is costly, and the ramps of the default seeds are prebuilt,
  * so use them when a seed is the default: with the default background, and
  * the default admin color scheme, no ramp is built at all.
  */
-function getBgRamp( seed: string ): RampResult {
-	return seed === DEFAULT_SEED_COLORS.background
+function getBgRamp( seed: string, contrast: ContrastLevel ): RampResult {
+	return contrast === 'standard' && seed === DEFAULT_SEED_COLORS.background
 		? DEFAULT_RAMPS.background
-		: getCachedBgRamp( seed );
+		: getCachedBgRamp( seed, contrast );
 }
 
 function getAccentRamp(
 	rampName: Exclude< ThemeProviderColorRampName, 'background' >,
 	seed: string,
-	bgRamp: RampResult
+	bgRamp: RampResult,
+	contrast: ContrastLevel
 ): RampResult {
 	if (
+		contrast === 'standard' &&
 		bgRamp === DEFAULT_RAMPS.background &&
 		seed === DEFAULT_SEED_COLORS[ rampName ]
 	) {
 		return DEFAULT_RAMPS[ rampName ];
 	}
-	return getCachedAccentRamp( rampName, seed, bgRamp );
+	return getCachedAccentRamp( rampName, seed, bgRamp, contrast );
 }
 
 const legacyWpComponentsOverridesCSS: Entry[] = [
@@ -207,7 +216,8 @@ function generateStyles( {
 
 function generateThemeProviderColors(
 	primary: string,
-	background: string
+	background: string,
+	contrast: ContrastLevel
 ): {
 	styles: CSSProperties;
 	warnings: ThemeProviderColorWarning[];
@@ -221,7 +231,7 @@ function generateThemeProviderColors(
 		ThemeProviderColorRampName,
 		RampResult
 	>();
-	const bgRamp = getBgRamp( seeds.background );
+	const bgRamp = getBgRamp( seeds.background, contrast );
 
 	for ( const [ rawRampName, seed ] of Object.entries( seeds ) ) {
 		const rampName = rawRampName as ThemeProviderColorRampName;
@@ -229,7 +239,7 @@ function generateThemeProviderColors(
 			rampName,
 			rampName === 'background'
 				? bgRamp
-				: getAccentRamp( rampName, seed, bgRamp )
+				: getAccentRamp( rampName, seed, bgRamp, contrast )
 		);
 	}
 	const colorEntries = colorTokensCSS( computedColorRamps );
@@ -250,23 +260,31 @@ export function useThemeProviderStyles( {
 	color = {},
 	cursor,
 	cornerRadius,
+	contrast,
 }: {
 	color?: ThemeProviderProps[ 'color' ];
 	cursor?: ThemeProviderProps[ 'cursor' ];
 	cornerRadius?: ThemeProviderProps[ 'cornerRadius' ];
+	contrast?: ThemeProviderProps[ 'contrast' ];
 } = {} ) {
 	const { resolvedSettings: inheritedSettings } = useContext( ThemeContext );
 
-	// Color styles are only emitted when seeds are either applied locally or
-	// inherited from an ancestor. Otherwise, the expectation is that static CSS
-	// stylesheet, build fallbacks, or CSS properties defined elsewhere apply
-	// (e.g. `@wordpress/base-styles`). Inherited seed values must always be
-	// reapplied so portaled subtrees retain the values.
+	const resolvedContrast = normalizeContrastLevel(
+		contrast ?? inheritedSettings.contrast
+	);
+
+	// Color styles are only emitted when seeds or a non-standard contrast are
+	// either applied locally or inherited from an ancestor. Otherwise, the
+	// expectation is that static CSS stylesheet, build fallbacks, or CSS
+	// properties defined elsewhere apply (e.g. `@wordpress/base-styles`).
+	// Inherited values must always be reapplied so portaled subtrees retain
+	// them.
 	const hasColor =
 		color.primary !== undefined ||
 		color.background !== undefined ||
 		inheritedSettings.color?.primary !== undefined ||
-		inheritedSettings.color?.background !== undefined;
+		inheritedSettings.color?.background !== undefined ||
+		resolvedContrast !== 'standard';
 
 	// Compute settings:
 	// - used provided prop value;
@@ -294,9 +312,20 @@ export function useThemeProviderStyles( {
 			},
 			cursor: cursorControl ? { control: cursorControl } : undefined,
 			cornerRadius: cornerRadiusPreset,
+			contrast: resolvedContrast,
 		} ),
-		[ primary, background, cursorControl, cornerRadiusPreset ]
+		[
+			primary,
+			background,
+			cursorControl,
+			cornerRadiusPreset,
+			resolvedContrast,
+		]
 	);
+
+	// Rebuilding every ramp takes longer than a frame, so let a contrast
+	// control stay responsive while the colors catch up.
+	const deferredContrast = useDeferredValue( resolvedContrast );
 
 	const generatedColors = useMemo( () => {
 		if ( primary === undefined || background === undefined ) {
@@ -306,8 +335,12 @@ export function useThemeProviderStyles( {
 			};
 		}
 
-		return generateThemeProviderColors( primary, background );
-	}, [ primary, background ] );
+		return generateThemeProviderColors(
+			primary,
+			background,
+			deferredContrast
+		);
+	}, [ primary, background, deferredContrast ] );
 
 	const themeProviderStyles: CSSProperties = useMemo(
 		() => ( {

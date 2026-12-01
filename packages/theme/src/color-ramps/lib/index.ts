@@ -227,6 +227,7 @@ function calculateRamp( {
 		// that information to guide the ramp calculation bisection.
 		if (
 			! contrast.ignoreWhenAdjustingSeed &&
+			! contrast.skipSeedAdjustment &&
 			searchResults.deficit &&
 			searchResults.deficit > maxDeficit
 		) {

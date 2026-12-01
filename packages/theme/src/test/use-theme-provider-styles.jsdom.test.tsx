@@ -235,6 +235,82 @@ describe( 'useThemeProviderStyles', () => {
 		} );
 	} );
 
+	describe( 'contrast', () => {
+		it( 'resolves to standard by default and leaves color unset', () => {
+			const { result } = renderHook( () => useThemeProviderStyles() );
+
+			expect( result.current.resolvedSettings.contrast ).toBe(
+				'standard'
+			);
+			expect( result.current.themeProviderStyles ).not.toHaveProperty(
+				'--wpds-color-foreground-content-neutral'
+			);
+		} );
+
+		it( 'treats an unknown value as standard', () => {
+			const { result } = renderHook( () =>
+				useThemeProviderStyles( {
+					// @ts-expect-error Testing an invalid value.
+					contrast: 'high',
+				} )
+			);
+
+			expect( result.current.resolvedSettings.contrast ).toBe(
+				'standard'
+			);
+			expect( result.current.themeProviderStyles ).not.toHaveProperty(
+				'--wpds-color-foreground-content-neutral'
+			);
+		} );
+
+		it( 'generates colors from the default seeds when only contrast is set', () => {
+			const { result: standard } = renderHook( () =>
+				useThemeProviderStyles( {
+					color: { background: DEFAULT_SEED_COLORS.background },
+				} )
+			);
+			const { result } = renderHook( () =>
+				useThemeProviderStyles( { contrast: 'more' } )
+			);
+
+			expect( result.current.resolvedSettings.color ).toEqual( {
+				primary: DEFAULT_SEED_COLORS.primary,
+				background: DEFAULT_SEED_COLORS.background,
+			} );
+			const key = '--wpds-color-foreground-content-neutral';
+			expect( result.current.themeProviderStyles ).toHaveProperty( key );
+			expect( result.current.themeProviderStyles[ key ] ).not.toBe(
+				standard.current.themeProviderStyles[ key ]
+			);
+		} );
+
+		it( 'inherits the parent value', () => {
+			const wrapper = ( { children }: { children: ReactNode } ) => (
+				<ThemeProvider contrast="less">{ children }</ThemeProvider>
+			);
+
+			const { result } = renderHook( () => useThemeProviderStyles(), {
+				wrapper,
+			} );
+
+			expect( result.current.resolvedSettings.contrast ).toBe( 'less' );
+			expect( result.current.themeProviderStyles ).toHaveProperty(
+				'--wpds-color-foreground-content-neutral'
+			);
+		} );
+
+		it.each( [ 'less', 'more' ] as const )(
+			'reports no color warnings for the default seeds at %s',
+			( contrast ) => {
+				const { result } = renderHook( () =>
+					useThemeProviderStyles( { contrast } )
+				);
+
+				expect( result.current.colorWarnings ).toEqual( [] );
+			}
+		);
+	} );
+
 	describe( 'cursor', () => {
 		it( 'sets the cursor control custom property when provided', () => {
 			const { result } = renderHook( () =>

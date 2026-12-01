@@ -20,7 +20,9 @@ import {
 	getCustomThemeColors,
 	LIGHT_THEME_COLORS,
 	normalizeColorTheme,
+	normalizeContrast,
 	type ColorTheme,
+	type ContrastLevel,
 } from './constants';
 
 interface ThemeOption {
@@ -282,6 +284,76 @@ function ThemeColorControls() {
 	);
 }
 
+const CONTRAST_OPTIONS: Array< { value: ContrastLevel; title: string } > = [
+	{ value: 'less', title: 'Less' },
+	{ value: 'standard', title: 'Standard' },
+	{ value: 'more', title: 'More' },
+];
+
+function ThemeContrastControls() {
+	const [ globals, updateGlobals ] = useGlobals();
+	const theme = useTheme();
+	const contrast = normalizeContrast( globals.dsContrast );
+
+	return createElement(
+		'div',
+		{
+			style: {
+				borderTop: `1px solid ${ theme.appBorderColor }`,
+				boxSizing: 'border-box',
+				color: theme.color.defaultText,
+				lineHeight: '18px',
+				padding: 15,
+				width: 280,
+			},
+		},
+		createElement(
+			'div',
+			{ style: { fontWeight: theme.typography.weight.bold } },
+			'Contrast'
+		),
+		createElement(
+			'div',
+			{
+				role: 'group',
+				'aria-label': 'Contrast level',
+				style: colorPresetGridStyle,
+			},
+			...CONTRAST_OPTIONS.map( ( option ) => {
+				const isSelected = contrast === option.value;
+				return createElement(
+					ToggleButton,
+					{
+						key: option.value,
+						type: 'button',
+						ariaLabel: false,
+						pressed: isSelected,
+						size: 'small',
+						variant: 'outline',
+						style: {
+							...colorPresetButtonStyle,
+							background: isSelected
+								? theme.background.hoverable
+								: undefined,
+							boxShadow: isSelected
+								? `${ theme.barSelectedColor } 0 0 0 2px inset`
+								: undefined,
+						},
+						onClick: () =>
+							updateGlobals( {
+								dsContrast:
+									option.value === 'standard'
+										? undefined
+										: option.value,
+							} ),
+					},
+					option.title
+				);
+			} )
+		)
+	);
+}
+
 function ThemeTooltipMessage( {
 	title,
 	globalName,
@@ -310,6 +382,7 @@ const ThemeTool = () => {
 		Fragment,
 		null,
 		createElement( ThemeColorControls ),
+		createElement( ThemeContrastControls ),
 		createElement( ThemeTooltipMessage, {
 			title: 'Cursor control',
 			globalName: 'dsCursorControl',
