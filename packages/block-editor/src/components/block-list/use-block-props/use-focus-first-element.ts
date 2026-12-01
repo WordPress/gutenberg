@@ -89,22 +89,24 @@ export function useFocusFirstElement( {
 		// container or was lost to the body), select it in the store and
 		// let it place its caret. Focusing it here would move focus off an
 		// editing host and back, which resets the iOS keyboard's
-		// capitalization.
+		// capitalization. A caret already in the field stays, and a field the
+		// store already selects has no change to apply, so it is focused below.
 		const attributeKey = target.dataset.wpBlockAttributeKey;
 		const { activeElement: focused, body } = ownerDocument;
 		const container = target.parentElement?.closest( '[contenteditable]' );
+		const selectionStart = getSelectionStart();
 		if (
 			attributeKey &&
+			! target.contains(
+				ownerDocument.defaultView!.getSelection()!.anchorNode
+			) &&
+			! (
+				selectionStart.clientId === clientId &&
+				selectionStart.attributeKey
+			) &&
 			ownerDocument.hasFocus() &&
 			( focused === body || container?.contains( focused ) )
 		) {
-			const selectionStart = getSelectionStart();
-			if (
-				selectionStart.clientId === clientId &&
-				selectionStart.attributeKey
-			) {
-				return;
-			}
 			const value = getBlockAttributes( clientId )?.[ attributeKey ];
 			let offset = 0;
 			if ( isReverse ) {
