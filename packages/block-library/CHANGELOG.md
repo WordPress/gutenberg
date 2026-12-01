@@ -9,6 +9,7 @@
 
 ### Bug Fixes
 
+-   Breadcrumbs: Build the parent item the same way as the ancestor items ([#](https://github.com/WordPress/gutenberg/pull/)).
 -   Breadcrumbs: Leave out ancestor pages the visitor can't view, such as private or draft pages, so their titles aren't shown to logged-out visitors ([#87731](https://github.com/WordPress/gutenberg/pull/87731)).
 -   Terms Query: When the saved taxonomy isn't available in the editor, show it as a disabled "(unavailable)" option instead of showing nothing ([#87724](https://github.com/WordPress/gutenberg/pull/87724)).
 -   Tag Cloud, Terms List, Post Navigation Link, Query Loop: When the saved taxonomy or post type isn't available in the editor, show it as a disabled "(unavailable)" option instead of selecting the first option ([#87380](https://github.com/WordPress/gutenberg/pull/87380)).
