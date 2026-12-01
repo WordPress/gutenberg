@@ -12,7 +12,11 @@ import {
 	getTypographyClassesAndStyles,
 } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type {
+	BlockDeprecation,
+	BlockSaveProps,
+	BlockSupports,
+} from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
 import type { ButtonAttributes, ButtonDeprecatedAttributes } from './types';
@@ -285,10 +289,7 @@ const v14 = {
 	save( {
 		attributes,
 		className,
-	}: {
-		attributes: ButtonDeprecatedAttributes;
-		className?: string;
-	} ) {
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const {
 			tagName,
 			type,
@@ -496,10 +497,7 @@ const v13 = {
 	save( {
 		attributes,
 		className,
-	}: {
-		attributes: ButtonDeprecatedAttributes;
-		className?: string;
-	} ) {
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const {
 			tagName,
 			type,
@@ -693,10 +691,7 @@ const v12 = {
 	save( {
 		attributes,
 		className,
-	}: {
-		attributes: ButtonDeprecatedAttributes;
-		className?: string;
-	} ) {
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const {
 			tagName,
 			type,
@@ -854,10 +849,7 @@ const v11 = {
 	save( {
 		attributes,
 		className,
-	}: {
-		attributes: ButtonDeprecatedAttributes;
-		className?: string;
-	} ) {
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const { fontSize, linkTarget, rel, style, text, title, url, width } =
 			attributes;
 
@@ -986,10 +978,7 @@ const v10 = {
 	save( {
 		attributes,
 		className,
-	}: {
-		attributes: ButtonDeprecatedAttributes;
-		className?: string;
-	} ) {
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const { fontSize, linkTarget, rel, style, text, title, url, width } =
 			attributes;
 
@@ -1123,10 +1112,7 @@ const deprecated: BlockDeprecation<
 		save( {
 			attributes,
 			className,
-		}: {
-			attributes: ButtonDeprecatedAttributes;
-			className?: string;
-		} ) {
+		}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 			const {
 				fontSize,
 				linkTarget,
@@ -1239,10 +1225,7 @@ const deprecated: BlockDeprecation<
 		save( {
 			attributes,
 			className,
-		}: {
-			attributes: ButtonDeprecatedAttributes;
-			className?: string;
-		} ) {
+		}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 			const { borderRadius, linkTarget, rel, text, title, url, width } =
 				attributes;
 			const colorProps = getColorClassesAndStyles( attributes );
@@ -1339,10 +1322,7 @@ const deprecated: BlockDeprecation<
 		save( {
 			attributes,
 			className,
-		}: {
-			attributes: ButtonDeprecatedAttributes;
-			className?: string;
-		} ) {
+		}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 			const { borderRadius, linkTarget, rel, text, title, url, width } =
 				attributes;
 			const colorProps = getColorClassesAndStyles( attributes );

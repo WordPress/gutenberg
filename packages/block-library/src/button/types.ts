@@ -81,3 +81,33 @@ export interface ContentControlsProps {
 	setLink: ( changes: Partial< UpdatedLinkAttributesOptions > ) => void;
 	unlink: () => void;
 }
+
+export interface ButtonEditorSettings {
+	__experimentalCreatePageEntity?: ( args: {
+		title: string;
+		status: string;
+	} ) => Promise< {
+		id: number;
+		type: string;
+		title: { rendered: string };
+		link: string;
+	} >;
+	__experimentalUserCanCreatePages?: boolean;
+}
+
+export interface ButtonBinding {
+	source: string;
+	args?: Record< string, unknown >;
+}
+
+export interface ButtonDimensionSizes {
+	custom?: { slug: string; size: string }[];
+	theme?: { slug: string; size: string }[];
+	default?: { slug: string; size: string }[];
+}
+
+export type ButtonSettingsTuple = [
+	boolean | Record< string, unknown > | undefined,
+	{ wideSize?: string } | undefined,
+	ButtonDimensionSizes | undefined,
+];

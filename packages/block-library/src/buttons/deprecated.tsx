@@ -1,5 +1,9 @@
 import clsx from 'clsx';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type {
+	BlockDeprecation,
+	BlockSaveProps,
+	BlockSupports,
+} from '@wordpress/blocks';
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
 import type { ButtonsAttributes, ButtonsDeprecatedAttributes } from './types';
 
@@ -62,9 +66,7 @@ const deprecated: BlockDeprecation< ButtonsAttributes >[] = [
 		migrate: migrateWithLayout,
 		save( {
 			attributes: { contentJustification, orientation },
-		}: {
-			attributes: ButtonsDeprecatedAttributes;
-		} ) {
+		}: BlockSaveProps< ButtonsDeprecatedAttributes > ) {
 			return (
 				<div
 					{ ...useBlockProps.save( {

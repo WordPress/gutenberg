@@ -61,6 +61,9 @@ import type { DeprecatedTextAlignProps } from '../utils/types';
 import { getWidthClasses, isPercentageWidth } from './utils';
 import type {
 	ButtonAttributes,
+	ButtonBinding,
+	ButtonEditorSettings,
+	ButtonSettingsTuple,
 	ContentControlsProps,
 	UpdatedLinkAttributesOptions,
 } from './types';
@@ -236,11 +239,7 @@ function ContentControls( {
 	);
 }
 
-function ButtonEdit(
-	props: BlockEditProps< ButtonAttributes > & {
-		context: Record< string, unknown >;
-	}
-) {
+function ButtonEdit( props: BlockEditProps< ButtonAttributes > ) {
 	const {
 		attributes,
 		setAttributes,
@@ -325,25 +324,13 @@ function ButtonEdit(
 				return {};
 			}
 
-			const _settings = select( blockEditorStore ).getSettings() as {
-				__experimentalCreatePageEntity?: ( args: {
-					title: string;
-					status: string;
-				} ) => Promise< {
-					id: number;
-					type: string;
-					title: { rendered: string };
-					link: string;
-				} >;
-				__experimentalUserCanCreatePages?: boolean;
-			};
+			const _settings = select(
+				blockEditorStore
+			).getSettings() as ButtonEditorSettings;
 
 			// A bound attribute is locked unless its source lets the user
 			// edit the value, which is also what makes the canvas read-only.
-			const isLocked = ( binding?: {
-				source: string;
-				args?: Record< string, unknown >;
-			} ) =>
+			const isLocked = ( binding?: ButtonBinding ) =>
 				!! binding &&
 				! getBlockBindingsSource( binding.source )?.canUserEditValue?.(
 					{
@@ -446,18 +433,7 @@ function ButtonEdit(
 		'typography.fluid',
 		'layout',
 		'dimensions.dimensionSizes'
-	) as [
-		boolean | Record< string, unknown > | undefined,
-		{ wideSize?: string } | undefined,
-		(
-			| {
-					custom?: { slug: string; size: string }[];
-					theme?: { slug: string; size: string }[];
-					default?: { slug: string; size: string }[];
-			  }
-			| undefined
-		),
-	];
+	) as ButtonSettingsTuple;
 	const dimensionPresets = useMemo( () => {
 		if ( ! dimensionSizes ) {
 			return [];
@@ -559,10 +535,8 @@ function ButtonEdit(
 				<BlockControls group="block">
 					{ isLinkTag && ! lockUrlControls && (
 						<ToolbarButton
-							{ ...( { name: 'link' } as Record<
-								string,
-								unknown
-							> ) }
+							// @ts-expect-error `ToolbarButton` props omit `name`.
+							name="link"
 							icon={ link }
 							title={ __( 'Link' ) }
 							shortcut={ displayShortcut.primary( 'k' ) }

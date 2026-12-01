@@ -2,7 +2,7 @@ import { createBlock } from '@wordpress/blocks';
 import { __unstableCreateElement as createElement } from '@wordpress/rich-text';
 import { getTransformedAttributes } from '../utils/get-transformed-attributes';
 import type { BlockModule } from '../utils/types';
-import type { ButtonsAttributes } from './types';
+import type { ButtonsAttributes, ParagraphTransformAttributes } from './types';
 
 const transforms = {
 	from: [
@@ -26,9 +26,7 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph' ],
-			transform: (
-				buttons: { content?: string; [ key: string ]: unknown }[]
-			) =>
+			transform: ( buttons: ParagraphTransformAttributes[] ) =>
 				// Creates the buttons block.
 				createBlock(
 					'core/buttons',
@@ -57,7 +55,7 @@ const transforms = {
 						} );
 					} )
 				),
-			isMatch: ( paragraphs: { content?: string }[] ) => {
+			isMatch: ( paragraphs: ParagraphTransformAttributes[] ) => {
 				return paragraphs.every( ( attributes ) => {
 					const element = createElement(
 						document,
