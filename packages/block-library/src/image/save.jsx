@@ -6,7 +6,7 @@ import {
 	__experimentalGetBorderClassesAndStyles as getBorderClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
-import { mediaPosition } from './utils';
+import { imageNeedsFrame, mediaPosition } from './utils';
 
 export default function save( { attributes } ) {
 	const {
@@ -46,7 +46,7 @@ export default function save( { attributes } ) {
 				Object.keys( borderProps.style ).length > 0 ),
 	} );
 
-	const imageClasses = clsx( borderProps.className, {
+	const imageClasses = clsx( {
 		[ `wp-image-${ id }` ]: !! id,
 	} );
 
@@ -57,8 +57,6 @@ export default function save( { attributes } ) {
 			className={ imageClasses || undefined }
 			style={ ( () => {
 				const style = {
-					...borderProps.style,
-					...shadowProps.style,
 					aspectRatio,
 					objectFit: scale,
 					objectPosition:
@@ -97,6 +95,22 @@ export default function save( { attributes } ) {
 		/>
 	);
 
+	// The duotone filter targets the img. A border or shadow on that same
+	// element is painted by the filter, so those sit on a frame instead.
+	const framedImage = imageNeedsFrame( borderProps, shadowProps ) ? (
+		<span
+			className={ clsx( 'wp-block-image__frame', borderProps.className ) }
+			style={ {
+				...borderProps.style,
+				...shadowProps.style,
+			} }
+		>
+			{ image }
+		</span>
+	) : (
+		image
+	);
+
 	const displayCaption =
 		! RichText.isEmpty( caption ) ||
 		bindings.caption ||
@@ -111,10 +125,10 @@ export default function save( { attributes } ) {
 					target={ linkTarget }
 					rel={ newRel }
 				>
-					{ image }
+					{ framedImage }
 				</a>
 			) : (
-				image
+				framedImage
 			) }
 			{ displayCaption && (
 				<RichText.Content

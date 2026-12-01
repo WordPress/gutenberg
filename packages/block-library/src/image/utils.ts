@@ -132,3 +132,23 @@ export function mediaPosition(
 ): string {
 	return `${ Math.round( x * 100 ) }% ${ Math.round( y * 100 ) }%`;
 }
+
+/**
+ * A duotone filter on the img paints that element's border and shadow too.
+ * Those need their own element, outside the filter.
+ *
+ * @param borderProps Border classes and styles for the image.
+ * @param shadowProps Shadow styles for the image.
+ */
+export function imageNeedsFrame(
+	borderProps: { className?: string; style?: object },
+	shadowProps: { style?: object }
+): boolean {
+	const hasBorder =
+		!! borderProps.className ||
+		( !! borderProps.style &&
+			Object.keys( borderProps.style ).length > 0 );
+	const hasShadow =
+		!! shadowProps.style && Object.keys( shadowProps.style ).length > 0;
+	return hasBorder || hasShadow;
+}

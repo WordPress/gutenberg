@@ -168,4 +168,33 @@ class Tests_Blocks_Render_Image extends WP_UnitTestCase {
 
 		remove_all_filters( 'render_block_core/image' );
 	}
+
+	/**
+	 * A duotone filter on the img also paints its border. The border has to
+	 * leave the img so the filter no longer tints it.
+	 *
+	 * @covers ::block_core_image_move_border_to_frame
+	 */
+	public function test_moves_border_and_shadow_off_the_image() {
+		$content       = '<figure class="wp-block-image has-custom-border"><img class="has-border-color has-white-border-color wp-image-1" style="border-width:10px;border-style:solid;border-color:#ffffff;border-radius:4px;box-shadow:2px 2px 2px #000;width:300px" src="canola.jpg"/></figure>';
+		$parsed_blocks = parse_blocks( '<!-- wp:image -->' );
+		$parsed_block  = $parsed_blocks[0];
+		$block         = new WP_Block( $parsed_block );
+
+		$rendered_block = gutenberg_render_block_core_image( array(), $content, $block );
+
+		$this->assertStringContainsString(
+			'class="wp-block-image__frame has-border-color has-white-border-color"',
+			$rendered_block
+		);
+		$this->assertStringContainsString( 'border-width:10px;border-style:solid;border-color:#ffffff;border-radius:4px;box-shadow:2px 2px 2px #000', $rendered_block );
+		$this->assertStringContainsString( '<img class="wp-image-1" style="width:300px" src="canola.jpg"', $rendered_block );
+		$this->assertDoesNotMatchRegularExpression( '/<img[^>]*border-width/', $rendered_block );
+
+		$already_framed = '<figure class="wp-block-image"><span class="wp-block-image__frame" style="border-width:10px"><img class="wp-image-1" src="canola.jpg"/></span></figure>';
+		$this->assertSame(
+			$already_framed,
+			gutenberg_render_block_core_image( array(), $already_framed, $block )
+		);
+	}
 }
