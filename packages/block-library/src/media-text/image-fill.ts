@@ -1,4 +1,10 @@
-export function imageFillStyles( url, focalPoint ) {
+import type { CSSProperties } from 'react';
+import type { FocalPoint } from './types';
+
+export function imageFillStyles(
+	url?: string,
+	focalPoint?: FocalPoint
+): CSSProperties {
 	return url
 		? {
 				objectPosition: focalPoint

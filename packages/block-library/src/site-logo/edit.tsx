@@ -36,10 +36,13 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { crop, upload } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { ReactNode } from 'react';
 import { MIN_SIZE } from '../image/constants';
 import { MediaControl, MediaControlPreview } from '../utils/media-control';
 import { unlock } from '../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { SiteLogoAttributes, SiteLogoMedia, SiteLogoProps } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'image' ];
 const { mediaEditKey, openMediaEditorModalKey } = unlock(
@@ -60,12 +63,15 @@ const SiteLogo = ( {
 	iconId,
 	setIcon,
 	canUserEdit,
-} ) => {
+}: SiteLogoProps ) => {
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const isWideAligned = [ 'wide', 'full' ].includes( align );
+	const isWideAligned = [ 'wide', 'full' ].includes( align! );
 	const isResizable = ! isWideAligned && isLargeViewport;
-	const [ { naturalWidth, naturalHeight }, setNaturalSize ] = useState( {} );
-	const cropButtonRef = useRef();
+	const [ { naturalWidth, naturalHeight }, setNaturalSize ] = useState< {
+		naturalWidth?: number;
+		naturalHeight?: number;
+	} >( {} );
+	const cropButtonRef = useRef< HTMLButtonElement >( null );
 	const { toggleSelection, __unstableMarkNextChangeAsNotPersistent } =
 		useDispatch( blockEditorStore );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
@@ -81,17 +87,26 @@ const SiteLogo = ( {
 		editMediaEntity,
 		openMediaEditorModal,
 	} = useSelect( ( select ) => {
-		const settings = select( blockEditorStore ).getSettings();
+		const settings = select( blockEditorStore ).getSettings() as Record<
+			string | symbol,
+			unknown
+		>;
 		const siteEntities = select( coreStore ).getEntityRecord(
 			'root',
 			'__unstableBase'
-		);
+		) as { name?: string } | undefined;
 		return {
 			title: siteEntities?.name,
-			imageEditing: settings.imageEditing,
-			maxWidth: settings.maxWidth,
+			imageEditing: settings.imageEditing as boolean | undefined,
+			maxWidth: settings.maxWidth as number,
 			editMediaEntity: settings?.[ mediaEditKey ],
-			openMediaEditorModal: settings?.[ openMediaEditorModalKey ],
+			openMediaEditorModal: settings?.[ openMediaEditorModalKey ] as
+				| ( ( args: {
+						id?: number;
+						onUpdate: ( media: { id?: number } ) => void;
+						onClose: () => void;
+				  } ) => void )
+				| undefined,
 		};
 	}, [] );
 
@@ -106,7 +121,7 @@ const SiteLogo = ( {
 	}, [] );
 
 	// Always apply modal updates as snackbar Undo may restore the original id.
-	const handleMediaUpdate = ( { id: newId } ) => {
+	const handleMediaUpdate = ( { id: newId }: { id?: number } ) => {
 		if ( typeof newId === 'number' ) {
 			setLogo( newId );
 		}
@@ -131,9 +146,10 @@ const SiteLogo = ( {
 				src={ logoUrl }
 				alt={ alt }
 				onLoad={ ( event ) => {
+					const target = event.target as HTMLImageElement;
 					setNaturalSize( {
-						naturalWidth: event.target.naturalWidth,
-						naturalHeight: event.target.naturalHeight,
+						naturalWidth: target.naturalWidth,
+						naturalHeight: target.naturalHeight,
 					} );
 				} }
 			/>
@@ -224,7 +240,11 @@ const SiteLogo = ( {
 
 	// Support the previous location for the Site Icon settings. To be removed
 	// when the required WP core version for Gutenberg is >= 6.5.0.
-	const shouldUseNewUrl = ! window?.__experimentalUseCustomizerSiteLogoUrl;
+	const shouldUseNewUrl = ! (
+		window as unknown as {
+			__experimentalUseCustomizerSiteLogoUrl?: boolean;
+		}
+	 )?.__experimentalUseCustomizerSiteLogoUrl;
 
 	const siteIconSettingsUrl = shouldUseNewUrl
 		? siteUrl + '/wp-admin/options-general.php'
@@ -245,6 +265,7 @@ const SiteLogo = ( {
 	return (
 		<>
 			<InspectorControls>
+				{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 				<ToolsPanel
 					label={ __( 'Settings' ) }
 					dropdownMenuProps={ dropdownMenuProps }
@@ -268,7 +289,7 @@ const SiteLogo = ( {
 								defaultWidth,
 								maxWidthBuffer
 							) }
-							value={ width || '' }
+							value={ width || ( '' as unknown as number ) }
 							disabled={ ! isResizable }
 						/>
 					</ToolsPanelItem>
@@ -371,11 +392,18 @@ const SiteLogo = ( {
 					left: showLeftHandle,
 				} }
 				onResizeStart={ onResizeStart }
-				onResizeStop={ ( event, direction, elt, delta ) => {
+				onResizeStop={ ( _event, _direction, _elt, delta ) => {
 					onResizeStop();
 					setAttributes( {
-						width: parseInt( currentWidth + delta.width, 10 ),
-						height: parseInt( currentHeight + delta.height, 10 ),
+						width: parseInt(
+							( currentWidth + delta.width ) as unknown as string,
+							10
+						),
+						height: parseInt(
+							( currentHeight +
+								delta.height ) as unknown as string,
+							10
+						),
 					} );
 				} }
 			>
@@ -390,7 +418,7 @@ export default function LogoEdit( {
 	className,
 	setAttributes,
 	isSelected,
-} ) {
+}: BlockEditProps< SiteLogoAttributes > ) {
 	const { width, shouldSyncIcon } = attributes;
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
@@ -408,16 +436,16 @@ export default function LogoEdit( {
 			kind: 'root',
 			name: 'site',
 		} );
-		const siteSettings = _canUserEdit
-			? getEditedEntityRecord( 'root', 'site' )
-			: undefined;
-		const siteData = getEntityRecord( 'root', '__unstableBase' );
+		const siteSettings = (
+			_canUserEdit ? getEditedEntityRecord( 'root', 'site' ) : undefined
+		) as { site_logo?: number; site_icon?: number } | undefined;
+		const siteData = getEntityRecord( 'root', '__unstableBase' ) as
+			{ site_logo?: number; home?: string } | undefined;
 		const _siteLogoId = _canUserEdit
 			? siteSettings?.site_logo
 			: siteData?.site_logo;
 		const _siteIconId = siteSettings?.site_icon;
-		const mediaItem =
-			_siteLogoId &&
+		const mediaItem = ( _siteLogoId &&
 			select( coreStore ).getEntityRecord(
 				'postType',
 				'attachment',
@@ -425,7 +453,7 @@ export default function LogoEdit( {
 				{
 					context: 'view',
 				}
-			);
+			) ) as SiteLogoMedia | undefined;
 		const _isRequestingMediaItem =
 			!! _siteLogoId &&
 			! select( coreStore ).hasFinishedResolution( 'getEntityRecord', [
@@ -445,12 +473,12 @@ export default function LogoEdit( {
 		};
 	}, [] );
 	const { getSettings } = useSelect( blockEditorStore );
-	const [ temporaryURL, setTemporaryURL ] = useState();
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >();
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const { editEntityRecord } = useDispatch( coreStore );
 
-	const setLogo = ( newValue, shouldForceSync = false ) => {
+	const setLogo = ( newValue?: number | null, shouldForceSync = false ) => {
 		// `shouldForceSync` is used to force syncing when the attribute
 		// may not have updated yet.
 		if ( shouldSyncIcon || shouldForceSync ) {
@@ -462,7 +490,7 @@ export default function LogoEdit( {
 		} );
 	};
 
-	const setIcon = ( newValue ) =>
+	const setIcon = ( newValue?: number | null ) =>
 		// The new value needs to be `null` to reset the Site Icon.
 		editEntityRecord( 'root', 'site', undefined, {
 			site_icon: newValue ?? null,
@@ -470,7 +498,7 @@ export default function LogoEdit( {
 
 	const { alt_text: alt, source_url: logoUrl } = mediaItemData ?? {};
 
-	const onInitialSelectLogo = ( media ) => {
+	const onInitialSelectLogo = ( media?: SiteLogoMedia ) => {
 		// Initialize the syncSiteIcon toggle. If we currently have no Site logo and no
 		// site icon, automatically sync the logo to the icon.
 		if ( shouldSyncIcon === undefined ) {
@@ -486,7 +514,7 @@ export default function LogoEdit( {
 		onSelectLogo( media );
 	};
 
-	const onSelectLogo = ( media, shouldForceSync = false ) => {
+	const onSelectLogo = ( media?: SiteLogoMedia, shouldForceSync = false ) => {
 		if ( ! media ) {
 			return;
 		}
@@ -507,13 +535,23 @@ export default function LogoEdit( {
 	};
 
 	const { createErrorNotice } = useDispatch( noticesStore );
-	const onUploadError = ( message ) => {
+	const onUploadError = ( message: string ) => {
 		createErrorNotice( message, { type: 'snackbar' } );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	};
 
-	const onFilesDrop = ( filesList ) => {
-		getSettings().mediaUpload( {
+	const onFilesDrop = ( filesList: File[] ) => {
+		(
+			getSettings() as {
+				mediaUpload: ( options: {
+					allowedTypes: string[];
+					filesList: File[];
+					onFileChange: ( media: SiteLogoMedia[] ) => void;
+					onError: ( message: string ) => void;
+					multiple: boolean;
+				} ) => void;
+			}
+		 ).mediaUpload( {
 			allowedTypes: ALLOWED_MEDIA_TYPES,
 			filesList,
 			onFileChange( [ image ] ) {
@@ -545,7 +583,7 @@ export default function LogoEdit( {
 		</BlockControls>
 	);
 
-	let logoImage;
+	let logoImage: ReactNode;
 	const isLoading = siteLogoId === undefined || isRequestingMediaItem;
 	if ( isLoading ) {
 		logoImage = <WCSpinner />;
@@ -553,7 +591,7 @@ export default function LogoEdit( {
 
 	// Reset temporary url when logoUrl is available.
 	if ( logoUrl && temporaryURL ) {
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
 	if ( !! logoUrl || !! temporaryURL ) {
@@ -567,7 +605,7 @@ export default function LogoEdit( {
 					className={ className }
 					isSelected={ isSelected }
 					setAttributes={ setAttributes }
-					logoUrl={ temporaryURL || logoUrl }
+					logoUrl={ ( temporaryURL || logoUrl )! }
 					setLogo={ setLogo }
 					logoId={ mediaItemData?.id || siteLogoId }
 					siteUrl={ url }
@@ -579,12 +617,12 @@ export default function LogoEdit( {
 			</>
 		);
 	}
-	const placeholder = ( content ) => {
+	const placeholder = ( content: ReactNode ) => {
 		const placeholderClassName = clsx(
 			'block-editor-media-placeholder',
 			className,
 			{
-				[ borderProps.className ]:
+				[ borderProps.className as string ]:
 					!! borderProps.className && ! isSelected,
 			}
 		);
@@ -614,6 +652,7 @@ export default function LogoEdit( {
 
 	const mediaInspectorPanel = ( canUserEdit || logoUrl ) && (
 		<InspectorControls>
+			{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 			<ToolsPanel
 				label={ __( 'Media' ) }
 				dropdownMenuProps={ dropdownMenuProps }

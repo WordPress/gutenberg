@@ -15,31 +15,43 @@ import { __ } from '@wordpress/i18n';
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import { forwardRef } from '@wordpress/element';
+import type {
+	ComponentProps,
+	ComponentType,
+	ForwardedRef,
+	RefObject,
+} from 'react';
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { store as noticesStore } from '@wordpress/notices';
 import { media as icon } from '@wordpress/icons';
 import { imageFillStyles } from './image-fill';
 import { ALLOWED_MEDIA_TYPES } from './constants';
+import type { MediaContainerProps, MediaTextMedia } from './types';
 
 /**
  * Constants
  */
 const noop = () => {};
 
-const ResizableBoxContainer = forwardRef(
-	( { isSelected, isStackedOnMobile, ...props }, ref ) => {
-		const isMobile = useViewportMatch( 'small', '<' );
-		return (
-			<ResizableBox
-				ref={ ref }
-				showHandle={
-					isSelected && ( ! isMobile || ! isStackedOnMobile )
-				}
-				{ ...props }
-			/>
-		);
-	}
-);
+const ResizableBoxContainer = forwardRef<
+	HTMLElement,
+	{ isSelected: boolean; isStackedOnMobile: boolean } & Record<
+		string,
+		unknown
+	>
+>( ( { isSelected, isStackedOnMobile, ...props }, ref ) => {
+	const isMobile = useViewportMatch( 'small', '<' ) as boolean;
+	return (
+		<ResizableBox
+			ref={ ref as ComponentProps< typeof ResizableBox >[ 'ref' ] }
+			showHandle={
+				( isSelected &&
+					( ! isMobile || ! isStackedOnMobile ) ) as boolean
+			}
+			{ ...( props as Record< string, unknown > ) }
+		/>
+	);
+} );
 
 function ToolbarEditButton( {
 	mediaId,
@@ -47,6 +59,12 @@ function ToolbarEditButton( {
 	onSelectMedia,
 	toggleUseFeaturedImage,
 	useFeaturedImage,
+}: {
+	mediaId?: number;
+	mediaUrl?: string;
+	onSelectMedia: ( media?: MediaTextMedia ) => void;
+	toggleUseFeaturedImage: () => void;
+	useFeaturedImage: boolean;
 } ) {
 	return (
 		<BlockControls group="other">
@@ -69,14 +87,19 @@ function PlaceholderContainer( {
 	mediaUrl,
 	onSelectMedia,
 	toggleUseFeaturedImage,
+}: {
+	className?: string;
+	mediaUrl?: string;
+	onSelectMedia: ( media?: MediaTextMedia ) => void;
+	toggleUseFeaturedImage: () => void;
 } ) {
 	const { createErrorNotice } = useDispatch( noticesStore );
 
-	const onUploadError = ( message ) => {
+	const onUploadError = ( message: string ) => {
 		createErrorNotice( message, { type: 'snackbar' } );
 	};
 
-	const onFilesPreUpload = ( files ) => {
+	const onFilesPreUpload = ( files: ArrayLike< File > ) => {
 		if ( files.length === 1 ) {
 			onSelectMedia( { url: createBlobURL( files[ 0 ] ) } );
 		}
@@ -94,12 +117,15 @@ function PlaceholderContainer( {
 			allowedTypes={ ALLOWED_MEDIA_TYPES }
 			onFilesPreUpload={ onFilesPreUpload }
 			onError={ onUploadError }
-			disableMediaButtons={ mediaUrl }
+			disableMediaButtons={ mediaUrl as unknown as boolean }
 		/>
 	);
 }
 
-function MediaContainer( props, ref ) {
+function MediaContainer(
+	props: MediaContainerProps,
+	ref: ForwardedRef< HTMLElement >
+) {
 	const {
 		className,
 		commitWidthChange,
@@ -145,10 +171,18 @@ function MediaContainer( props, ref ) {
 		const onResizeStart = () => {
 			toggleSelection( false );
 		};
-		const onResize = ( event, direction, elt ) => {
+		const onResize = (
+			_event: unknown,
+			_direction: unknown,
+			elt: HTMLElement
+		) => {
 			onWidthChange( parseInt( elt.style.width ) );
 		};
-		const onResizeStop = ( event, direction, elt ) => {
+		const onResizeStop = (
+			_event: unknown,
+			_direction: unknown,
+			elt: HTMLElement
+		) => {
 			toggleSelection( true );
 			commitWidthChange( parseInt( elt.style.width ) );
 		};
@@ -166,7 +200,7 @@ function MediaContainer( props, ref ) {
 			image: () =>
 				useFeaturedImage && featuredImageURL ? (
 					<img
-						ref={ refMedia }
+						ref={ refMedia as RefObject< HTMLImageElement > }
 						src={ featuredImageURL }
 						alt={ featuredImageAlt }
 						style={ positionStyles }
@@ -174,14 +208,20 @@ function MediaContainer( props, ref ) {
 				) : (
 					mediaUrl && (
 						<img
-							ref={ refMedia }
+							ref={ refMedia as RefObject< HTMLImageElement > }
 							src={ mediaUrl }
 							alt={ mediaAlt }
 							style={ positionStyles }
 						/>
 					)
 				),
-			video: () => <video controls ref={ refMedia } src={ mediaUrl } />,
+			video: () => (
+				<video
+					controls
+					ref={ refMedia as RefObject< HTMLVideoElement > }
+					src={ mediaUrl }
+				/>
+			),
 		};
 
 		return (
@@ -205,7 +245,7 @@ function MediaContainer( props, ref ) {
 				ref={ ref }
 			>
 				{ toolbarEditButton }
-				{ ( mediaTypeRenderers[ mediaType ] || noop )() }
+				{ ( mediaTypeRenderers[ mediaType! ] || noop )() }
 				{ isTemporaryMedia && <WCSpinner /> }
 				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
 				{ ! featuredImageURL && useFeaturedImage && (
@@ -227,4 +267,6 @@ function MediaContainer( props, ref ) {
 	);
 }
 
-export default forwardRef( MediaContainer );
+export default forwardRef(
+	MediaContainer
+) as ComponentType< MediaContainerProps >;

@@ -28,6 +28,7 @@ import { pullLeft, pullRight } from '@wordpress/icons';
 import { useEntityProp, store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { getFilename } from '@wordpress/url';
+import type { BlockEditProps } from '@wordpress/blocks';
 import MediaContainer from './media-container';
 import {
 	ALLOWED_MEDIA_TYPES,
@@ -41,25 +42,38 @@ import { unlock } from '../lock-unlock';
 import { getDefaultLinkDestination } from '../image/utils';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { MediaControl } from '../utils/media-control';
+import type {
+	FocalPoint,
+	MediaTextAttributes,
+	MediaTextEditProps,
+	MediaTextMedia,
+	MediaTextResolutionToolProps,
+} from './types';
 
 const { ResolutionTool } = unlock( blockEditorPrivateApis );
 
 // this limits the resize to a safe zone to avoid making broken layouts
-const applyWidthConstraints = ( width ) =>
+const applyWidthConstraints = ( width: number ): number =>
 	Math.max(
 		WIDTH_CONSTRAINT_PERCENTAGE,
 		Math.min( width, 100 - WIDTH_CONSTRAINT_PERCENTAGE )
 	);
 
-function getImageSourceUrlBySizeSlug( image, slug ) {
+function getImageSourceUrlBySizeSlug(
+	image: MediaTextMedia | null | undefined,
+	slug: string
+) {
 	return image?.media_details?.sizes?.[ slug ]?.source_url;
 }
 
 function attributesFromMedia( {
 	attributes: { linkDestination, href },
 	setAttributes,
+}: {
+	attributes: Pick< MediaTextAttributes, 'linkDestination' | 'href' >;
+	setAttributes: BlockEditProps< MediaTextAttributes >[ 'setAttributes' ];
 } ) {
-	return ( media ) => {
+	return ( media?: MediaTextMedia ) => {
 		if ( ! media || ! media.url ) {
 			setAttributes( {
 				mediaAlt: undefined,
@@ -75,11 +89,12 @@ function attributesFromMedia( {
 		}
 
 		if ( isBlobURL( media.url ) ) {
-			media.type = getBlobTypeByURL( media.url );
+			media.type = getBlobTypeByURL( media.url ) as
+				'image' | 'video' | undefined;
 		}
 
-		let mediaType;
-		let src;
+		let mediaType: 'image' | 'video' | undefined;
+		let src: string | undefined;
 		// For media selections originated from a file upload.
 		if ( media.media_type ) {
 			if ( media.media_type === 'image' ) {
@@ -142,11 +157,19 @@ function attributesFromMedia( {
 	};
 }
 
-function MediaTextResolutionTool( { image, value, onChange } ) {
+function MediaTextResolutionTool( {
+	image,
+	value,
+	onChange,
+}: MediaTextResolutionToolProps ) {
 	const { imageSizes } = useSelect( ( select ) => {
 		const { getSettings } = select( blockEditorStore );
 		return {
-			imageSizes: getSettings().imageSizes,
+			imageSizes: (
+				getSettings() as {
+					imageSizes?: { name: string; slug: string }[];
+				}
+			 ).imageSizes,
 		};
 	}, [] );
 
@@ -173,7 +196,7 @@ function MediaTextEdit( {
 	isSelected,
 	setAttributes,
 	context: { postId, postType },
-} ) {
+}: MediaTextEditProps ) {
 	const {
 		focalPoint,
 		href,
@@ -197,7 +220,7 @@ function MediaTextEdit( {
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
-		postType,
+		postType!,
 		'featured_media',
 		postId
 	);
@@ -207,14 +230,14 @@ function MediaTextEdit( {
 			return {
 				featuredImageMedia:
 					featuredImage && useFeaturedImage
-						? select( coreStore ).getEntityRecord(
+						? ( select( coreStore ).getEntityRecord(
 								'postType',
 								'attachment',
-								featuredImage,
+								featuredImage as number,
 								{
 									context: 'view',
 								}
-							)
+							) as MediaTextMedia | undefined )
 						: undefined,
 			};
 		},
@@ -226,14 +249,14 @@ function MediaTextEdit( {
 			return {
 				image:
 					mediaId && isSelected
-						? select( coreStore ).getEntityRecord(
+						? ( select( coreStore ).getEntityRecord(
 								'postType',
 								'attachment',
 								mediaId,
 								{
 									context: 'view',
 								}
-							)
+							) as MediaTextMedia | null | undefined )
 						: null,
 			};
 		},
@@ -264,27 +287,29 @@ function MediaTextEdit( {
 		} );
 	};
 
-	const refMedia = useRef();
-	const imperativeFocalPointPreview = ( value ) => {
-		const { style } = refMedia.current;
+	const refMedia = useRef< HTMLImageElement & HTMLVideoElement >( null );
+	const imperativeFocalPointPreview = ( value: FocalPoint ) => {
+		const { style } = refMedia.current!;
 		const { x, y } = value;
 		style.objectPosition = `${ x * 100 }% ${ y * 100 }%`;
 	};
 
-	const [ temporaryMediaWidth, setTemporaryMediaWidth ] = useState( null );
+	const [ temporaryMediaWidth, setTemporaryMediaWidth ] = useState<
+		number | null
+	>( null );
 
 	const onSelectMedia = attributesFromMedia( { attributes, setAttributes } );
 
-	const onSetHref = ( props ) => {
+	const onSetHref = ( props: object ) => {
 		setAttributes( props );
 	};
 
-	const onWidthChange = ( width ) => {
+	const onWidthChange = ( width: number ) => {
 		setTemporaryMediaWidth( applyWidthConstraints( width ) );
 	};
-	const commitWidthChange = ( width ) => {
+	const commitWidthChange = ( width?: number ) => {
 		setAttributes( {
-			mediaWidth: applyWidthConstraints( width ),
+			mediaWidth: applyWidthConstraints( width! ),
 		} );
 		setTemporaryMediaWidth( null );
 	};
@@ -305,13 +330,15 @@ function MediaTextEdit( {
 		gridTemplateColumns,
 		msGridColumns: gridTemplateColumns,
 	};
-	const onMediaAltChange = ( newMediaAlt ) => {
+	const onMediaAltChange = ( newMediaAlt: string ) => {
 		setAttributes( { mediaAlt: newMediaAlt } );
 	};
-	const onVerticalAlignmentChange = ( alignment ) => {
+	const onVerticalAlignmentChange = (
+		alignment?: 'top' | 'center' | 'bottom' | 'stretch' | 'space-between'
+	) => {
 		setAttributes( { verticalAlignment: alignment } );
 	};
-	const updateImage = ( newMediaSizeSlug ) => {
+	const updateImage = ( newMediaSizeSlug: string ) => {
 		const newUrl = getImageSourceUrlBySizeSlug( image, newMediaSizeSlug );
 
 		if ( ! newUrl ) {
@@ -322,12 +349,13 @@ function MediaTextEdit( {
 			mediaUrl: newUrl,
 			mediaSizeSlug: newMediaSizeSlug,
 		} );
+		return undefined;
 	};
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const { createErrorNotice } = useDispatch( noticesStore );
 
-	const onUploadError = ( message ) => {
+	const onUploadError = ( message: string ) => {
 		createErrorNotice( message, { type: 'snackbar' } );
 	};
 
@@ -349,9 +377,9 @@ function MediaTextEdit( {
 						mediaUrl={ mediaUrl || featuredImageURL }
 						mediaType={ mediaType }
 						filename={
-							image?.media_details?.sizes?.full?.file ||
-							image?.slug ||
-							getFilename( mediaUrl )
+							( image?.media_details?.sizes?.full?.file ||
+								image?.slug ||
+								getFilename( mediaUrl! ) ) as string | undefined
 						}
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }
@@ -445,11 +473,11 @@ function MediaTextEdit( {
 						<FocalPointPicker
 							label={ __( 'Focal point' ) }
 							url={
-								useFeaturedImage && featuredImageURL
+								( useFeaturedImage && featuredImageURL
 									? featuredImageURL
-									: mediaUrl
+									: mediaUrl )!
 							}
-							value={ focalPoint }
+							value={ focalPoint! }
 							onChange={ ( value ) =>
 								setAttributes( { focalPoint: value } )
 							}
@@ -549,8 +577,12 @@ function MediaTextEdit( {
 						onChangeUrl={ onSetHref }
 						linkDestination={ linkDestination }
 						mediaType={ mediaType }
-						mediaUrl={ image && image.source_url }
-						mediaLink={ image && image.link }
+						mediaUrl={
+							( image && image.source_url ) as string | undefined
+						}
+						mediaLink={
+							( image && image.link ) as string | undefined
+						}
 						linkTarget={ linkTarget }
 						linkClass={ linkClass }
 						rel={ rel }

@@ -6,7 +6,7 @@ export const WIDTH_CONSTRAINT_PERCENTAGE = 15;
 export const LINK_DESTINATION_NONE = 'none';
 export const LINK_DESTINATION_MEDIA = 'media';
 export const LINK_DESTINATION_ATTACHMENT = 'attachment';
-export const TEMPLATE = [
+export const TEMPLATE: [ string, Record< string, unknown > ][] = [
 	[
 		'core/paragraph',
 		{
