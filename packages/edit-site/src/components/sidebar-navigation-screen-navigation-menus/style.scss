@@ -64,6 +64,23 @@
 			color: var(--wpds-color-foreground-interactive-brand);
 		}
 	}
+
+	// With nested appenders, the top-level + is a filled square in a button
+	// that grows under its outline, so the square takes the button's colors.
+	.block-editor-list-view-tree.has-inner-block-appenders .block-editor-list-view-appender-row[aria-level="1"] .block-editor-inserter__toggle {
+		svg {
+			background: var(--wpds-color-background-interactive-brand-strong);
+		}
+
+		&:hover svg,
+		&:focus svg {
+			background: var(--wpds-color-background-interactive-brand-strong-active);
+		}
+
+		.list-view-appender__outline {
+			color: var(--wpds-color-foreground-interactive-brand);
+		}
+	}
 }
 
 .edit-site-sidebar-navigation-screen-navigation-menus__empty-message {

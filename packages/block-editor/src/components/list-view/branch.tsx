@@ -415,6 +415,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 								clientId={ parentId }
 								nestingLevel={ level }
 								blockCount={ blockCount }
+								opensIntoOutline={ showInnerBlockAppenders }
 								{ ...treeGridCellProps }
 							/>
 						) }
