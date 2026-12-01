@@ -101,7 +101,7 @@ function gutenberg_get_transform_classes_and_styles( $block_attributes ) {
 	// Lets the shared stylesheet fit a rotated block to its content.
 	if (
 		isset( $styles['declarations']['rotate'] ) &&
-		! gutenberg_is_zero_rotation( $styles['declarations']['rotate'] )
+		! _gutenberg_is_zero_rotation( $styles['declarations']['rotate'] )
 	) {
 		$classes_and_styles['class'] = 'has-rotation';
 	}
@@ -114,11 +114,12 @@ function gutenberg_get_transform_classes_and_styles( $block_attributes ) {
  * which turns nothing. Mirror of `isZeroRotation()` in the global styles engine.
  *
  * @since 7.3.0
+ * @access private
  *
  * @param mixed $rotate Rotation value.
  * @return bool Whether the rotation is a zero angle.
  */
-function gutenberg_is_zero_rotation( $rotate ) {
+function _gutenberg_is_zero_rotation( $rotate ) {
 	return is_string( $rotate ) && 1 === preg_match( '/^[+-]?(?:0+(?:\.0+)?|\.0+)(?:deg|grad|rad|turn)?$/iD', $rotate );
 }
 

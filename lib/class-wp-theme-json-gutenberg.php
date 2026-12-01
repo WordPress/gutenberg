@@ -2821,7 +2821,7 @@ class WP_Theme_JSON_Gutenberg {
 	 */
 	protected static function get_rotation_fit_content_ruleset( $selector, $declarations, $nodes, $block_name ) {
 		$rotate = array_column( $declarations, 'value', 'name' )['rotate'] ?? null;
-		if ( null === $rotate || gutenberg_is_zero_rotation( $rotate ) ) {
+		if ( null === $rotate || _gutenberg_is_zero_rotation( $rotate ) ) {
 			return '';
 		}
 
