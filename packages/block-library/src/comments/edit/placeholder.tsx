@@ -5,13 +5,13 @@ import { useEntityProp } from '@wordpress/core-data';
 import { createInterpolateElement } from '@wordpress/element';
 import { inertValue } from '@wordpress/react-inert-value';
 import CommentsForm from '../../post-comments-form/form';
-import type { PostCommentsPlaceholderProps } from '../types';
+import type { CommentsContext } from '../types';
 
 export default function PostCommentsPlaceholder( {
 	postType,
 	postId,
-}: PostCommentsPlaceholderProps ) {
-	let [ postTitle ] = useEntityProp( 'postType', postType, 'title', postId );
+}: CommentsContext ) {
+	let [ postTitle ] = useEntityProp( 'postType', postType!, 'title', postId );
 	postTitle = postTitle || __( 'Post Title' );
 
 	const avatarURL = useSelect(

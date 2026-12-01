@@ -7,8 +7,8 @@ export interface CommentsAttributes extends Record< string, unknown > {
 }
 
 export interface CommentsContext {
-	postType: string;
-	postId: number;
+	postType?: string;
+	postId?: number;
 }
 
 export type CommentsEditProps = BlockEditProps< CommentsAttributes > & {
@@ -19,15 +19,4 @@ export interface CommentsInspectorControlsProps {
 	attributes: CommentsAttributes;
 	setAttributes: BlockEditProps< CommentsAttributes >[ 'setAttributes' ];
 	clientId?: string;
-}
-
-export interface CommentsLegacyProps {
-	attributes: CommentsAttributes;
-	setAttributes: BlockEditProps< CommentsAttributes >[ 'setAttributes' ];
-	context: CommentsContext;
-}
-
-export interface PostCommentsPlaceholderProps {
-	postType: string;
-	postId: number;
 }
