@@ -1,26 +1,42 @@
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { useDispatch } from '@wordpress/data';
 import PlaylistTrackEdit from '../edit';
 import { PlaylistContext } from '../../playlist/context';
 import { useUploadMediaFromBlobURL } from '../../utils/hooks';
+import type { PlaylistTrackAttributes, PlaylistTrackContext } from '../types';
 
-let mockMediaReplaceFlowProps;
+interface MockMediaReplaceFlowProps {
+	className?: string;
+	name?: string;
+	onSelect: ( media?: Record< string, unknown > ) => void;
+	onError?: ( message: string ) => void;
+	onReset?: () => void;
+	[ key: string ]: unknown;
+}
+
+let mockMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
 // The sidebar's track image control is a `MediaReplaceFlow` too, which
 // `MediaControl` renders with a class name of its own.
-let mockTrackImageMediaReplaceFlowProps;
+let mockTrackImageMediaReplaceFlowProps: MockMediaReplaceFlowProps | undefined;
 
-vi.mock( import( '@wordpress/block-editor' ), async () => {
+vi.mock( import( '@wordpress/block-editor' ), ( async () => {
 	const { default: PlainText } =
 		await import( '../../../../block-editor/src/components/plain-text' );
 
 	return {
 		store: {},
-		BlockControls: ( { children } ) => <div>{ children }</div>,
+		BlockControls: ( { children }: { children?: ReactNode } ) => (
+			<div>{ children }</div>
+		),
 		BlockIcon: () => <span />,
-		InspectorControls: ( { children } ) => <div>{ children }</div>,
+		InspectorControls: ( { children }: { children?: ReactNode } ) => (
+			<div>{ children }</div>
+		),
 		MediaPlaceholder: () => <div />,
-		MediaReplaceFlow: ( props ) => {
+		MediaReplaceFlow: ( props: MockMediaReplaceFlowProps ) => {
 			if ( props.className ) {
 				mockTrackImageMediaReplaceFlowProps = props;
 			} else {
@@ -29,22 +45,33 @@ vi.mock( import( '@wordpress/block-editor' ), async () => {
 			const { name, onSelect } = props;
 			return <button onClick={ () => onSelect( {} ) }>{ name }</button>;
 		},
-		MediaUpload: ( { render: renderMediaUpload } ) =>
-			renderMediaUpload( { open: vi.fn() } ),
-		MediaUploadCheck: ( { children } ) => <div>{ children }</div>,
+		MediaUpload: ( {
+			render: renderMediaUpload,
+		}: {
+			render: ( obj: { open: () => void } ) => ReactNode;
+		} ) => renderMediaUpload( { open: vi.fn() } ),
+		MediaUploadCheck: ( { children }: { children?: ReactNode } ) => (
+			<div>{ children }</div>
+		),
 		PlainText,
 		useBlockProps: vi.fn( () => ( {} ) ),
 	};
-} );
+} ) as never );
 
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 	const data = await importOriginal();
 	const mockUseDispatch = vi.fn();
 	// `MediaControl` reads the block editor settings straight from the store;
 	// everything else keeps the real `useSelect`.
-	const mockUseSelect = ( mapSelect, ...rest ) =>
+	const mockUseSelect = (
+		mapSelect: ( ( select: unknown ) => unknown ) | string,
+		...rest: unknown[]
+	) =>
 		typeof mapSelect === 'function'
-			? data.useSelect( mapSelect, ...rest )
+			? ( data.useSelect as ( ...args: unknown[] ) => unknown )(
+					mapSelect,
+					...rest
+				)
 			: { getSettings: () => ( {} ) };
 
 	return new Proxy( data, {
@@ -56,13 +83,13 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 				return mockUseSelect;
 			}
 
-			return target[ property ];
+			return target[ property as keyof typeof target ];
 		},
 	} );
 } );
 
 vi.mock( import( '@wordpress/notices' ), () => ( {
-	store: 'core/notices',
+	store: 'core/notices' as never,
 } ) );
 
 vi.mock( import( '../../utils/hooks' ), () => ( {
@@ -73,9 +100,10 @@ vi.mock( import( '../../utils/hooks' ), () => ( {
 // irrelevant to what these tests check.
 const UPLOAD_ERROR = 'Upload failed.';
 
-const defaultAttributes = {
+const defaultAttributes: PlaylistTrackAttributes = {
 	id: 1,
 	src: 'https://example.com/song.mp3',
+	type: 'audio',
 	album: 'Great Album',
 	artist: 'The Artist',
 	image: 'https://example.com/cover.jpg',
@@ -84,7 +112,17 @@ const defaultAttributes = {
 	title: 'Song One',
 };
 
-function renderEdit( props = {} ) {
+function renderEdit(
+	props: {
+		attributes?: Partial< PlaylistTrackAttributes >;
+		context?: Partial< PlaylistTrackContext >;
+		clientId?: string;
+		isSelected?: boolean;
+		currentTrackClientId?: string | null;
+		setCurrentTrackClientId?: ( id: string | null ) => void;
+		removeTrack?: ( id: string ) => void;
+	} = {}
+) {
 	const setAttributes = vi.fn();
 	const setCurrentTrackClientId = props.setCurrentTrackClientId || vi.fn();
 	const removeTrack = props.removeTrack || vi.fn();
@@ -110,6 +148,8 @@ function renderEdit( props = {} ) {
 				} }
 				clientId={ props.clientId || 'playlist-track-client-id' }
 				isSelected={ props.isSelected ?? false }
+				name="core/playlist-track"
+				className=""
 			/>
 		</PlaylistContext.Provider>
 	);
@@ -126,10 +166,10 @@ describe( 'PlaylistTrackEdit', () => {
 	beforeEach( () => {
 		mockMediaReplaceFlowProps = undefined;
 		mockTrackImageMediaReplaceFlowProps = undefined;
-		useDispatch.mockReturnValue( {
+		( useDispatch as Mock ).mockReturnValue( {
 			createErrorNotice: vi.fn(),
 		} );
-		useUploadMediaFromBlobURL.mockClear();
+		( useUploadMediaFromBlobURL as Mock ).mockClear();
 	} );
 
 	it( 'shows the title control for a single selected playlist track', () => {
@@ -231,7 +271,7 @@ describe( 'PlaylistTrackEdit', () => {
 		} );
 
 		act( () => {
-			mockTrackImageMediaReplaceFlowProps.onSelect( {
+			mockTrackImageMediaReplaceFlowProps!.onSelect( {
 				url: 'https://example.com/new-cover.jpg',
 				alt: 'A new cover',
 			} );
@@ -250,7 +290,7 @@ describe( 'PlaylistTrackEdit', () => {
 		} );
 
 		act( () => {
-			mockTrackImageMediaReplaceFlowProps.onSelect( {
+			mockTrackImageMediaReplaceFlowProps!.onSelect( {
 				url: 'blob:https://example.com/45e33d48-3988-4796-a642-99aa95f91feb',
 				alt: 'Uploading',
 			} );
@@ -263,7 +303,7 @@ describe( 'PlaylistTrackEdit', () => {
 		const { setAttributes } = renderEdit( { isSelected: true } );
 
 		act( () => {
-			mockTrackImageMediaReplaceFlowProps.onSelect( undefined );
+			mockTrackImageMediaReplaceFlowProps!.onSelect( undefined );
 		} );
 
 		expect( setAttributes ).not.toHaveBeenCalled();
@@ -271,11 +311,11 @@ describe( 'PlaylistTrackEdit', () => {
 
 	it( 'shows a dismissible error notice when a track image upload fails', () => {
 		const createErrorNotice = vi.fn();
-		useDispatch.mockReturnValue( { createErrorNotice } );
+		( useDispatch as Mock ).mockReturnValue( { createErrorNotice } );
 		renderEdit( { isSelected: true } );
 
 		act( () => {
-			mockTrackImageMediaReplaceFlowProps.onError(
+			mockTrackImageMediaReplaceFlowProps!.onError!(
 				'<p>Server said no.</p>'
 			);
 		} );
@@ -290,7 +330,7 @@ describe( 'PlaylistTrackEdit', () => {
 		const { setAttributes } = renderEdit( { isSelected: true } );
 
 		act( () => {
-			mockTrackImageMediaReplaceFlowProps.onReset();
+			mockTrackImageMediaReplaceFlowProps!.onReset!();
 		} );
 
 		expect( setAttributes ).toHaveBeenCalledWith( {
@@ -349,7 +389,10 @@ describe( 'PlaylistTrackEdit', () => {
 	it( 'removes the track when its initial upload fails', () => {
 		const createErrorNotice = vi.fn();
 		const removeBlock = vi.fn();
-		useDispatch.mockReturnValue( { createErrorNotice, removeBlock } );
+		( useDispatch as Mock ).mockReturnValue( {
+			createErrorNotice,
+			removeBlock,
+		} );
 
 		const { removeTrack } = renderEdit( {
 			attributes: {
@@ -361,7 +404,8 @@ describe( 'PlaylistTrackEdit', () => {
 			clientId: 'temporary-track',
 		} );
 
-		const { onError } = useUploadMediaFromBlobURL.mock.calls[ 0 ][ 0 ];
+		const { onError } = ( useUploadMediaFromBlobURL as Mock ).mock
+			.calls[ 0 ][ 0 ];
 		act( () => {
 			onError( UPLOAD_ERROR );
 		} );
@@ -378,7 +422,10 @@ describe( 'PlaylistTrackEdit', () => {
 	it( 'keeps a track that already has a source when an upload fails', () => {
 		const createErrorNotice = vi.fn();
 		const removeBlock = vi.fn();
-		useDispatch.mockReturnValue( { createErrorNotice, removeBlock } );
+		( useDispatch as Mock ).mockReturnValue( {
+			createErrorNotice,
+			removeBlock,
+		} );
 
 		const { setAttributes } = renderEdit( {
 			clientId: 'existing-track',
@@ -388,7 +435,7 @@ describe( 'PlaylistTrackEdit', () => {
 		// A failed replacement is reported by MediaReplaceFlow, not the
 		// blob uploader, which never runs for a track that has a source.
 		act( () => {
-			mockMediaReplaceFlowProps.onError( UPLOAD_ERROR );
+			mockMediaReplaceFlowProps!.onError!( UPLOAD_ERROR );
 		} );
 
 		expect( createErrorNotice ).toHaveBeenCalled();
@@ -403,7 +450,7 @@ describe( 'PlaylistTrackEdit', () => {
 	it( 'preserves the current track when a replacement upload fails', () => {
 		const { setAttributes } = renderEdit( { isSelected: true } );
 
-		mockMediaReplaceFlowProps.onSelect();
+		mockMediaReplaceFlowProps!.onSelect();
 
 		expect( setAttributes ).toHaveBeenCalledTimes( 1 );
 		// Strict, so keys set to `undefined`, which would clear the track's
@@ -416,7 +463,7 @@ describe( 'PlaylistTrackEdit', () => {
 	it( 'accepts raw uploaded attachment data when replacing a track', () => {
 		const { setAttributes } = renderEdit( { isSelected: true } );
 
-		mockMediaReplaceFlowProps.onSelect( {
+		mockMediaReplaceFlowProps!.onSelect( {
 			id: 2,
 			source_url: 'https://example.com/replacement.mp3',
 			title: { raw: 'Replacement &amp; Track' },

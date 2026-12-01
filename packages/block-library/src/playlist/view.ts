@@ -5,28 +5,37 @@ import {
 	setupPlayButtonArtwork,
 	updateSeekControlLabel,
 } from '../utils/waveform-utils';
+import type {
+	PlaylistPlayerEntry,
+	PlaylistStore,
+	PlaylistViewContext,
+	PlaylistViewTrack,
+} from './types';
 
 /**
  * Store player state for each element.
  */
-const playerState = new WeakMap();
-const playlistPlayerState = new Map();
+const playerState = new WeakMap< HTMLElement, PlaylistPlayerEntry >();
+const playlistPlayerState = new Map< string, PlaylistPlayerEntry >();
 
-const { state } = store(
+const { state } = store< PlaylistStore >(
 	'core/playlist',
 	{
 		state: {
 			playlists: {},
 			get isCurrentTrack() {
-				const { currentId, trackId } = getContext();
+				const { currentId, trackId } =
+					getContext< PlaylistViewContext >();
 				return currentId === trackId;
 			},
 			get isCurrentTrackPlaying() {
-				const { currentId, isPlaying, trackId } = getContext();
+				const { currentId, isPlaying, trackId } =
+					getContext< PlaylistViewContext >();
 				return currentId === trackId && !! isPlaying;
 			},
-			get trackButtonActionLabel() {
-				const { labelPauseTrack, labelSelectTrack } = getContext();
+			get trackButtonActionLabel(): string {
+				const { labelPauseTrack, labelSelectTrack } =
+					getContext< PlaylistViewContext >();
 				return state.isCurrentTrackPlaying
 					? labelPauseTrack
 					: labelSelectTrack;
@@ -34,7 +43,7 @@ const { state } = store(
 		},
 		actions: {
 			changeTrack() {
-				const context = getContext();
+				const context = getContext< PlaylistViewContext >();
 				if ( context.currentId === context.trackId ) {
 					const player = playlistPlayerState.get(
 						context.playlistId
@@ -54,7 +63,7 @@ const { state } = store(
 		},
 		callbacks: {
 			initWaveformPlayer() {
-				const context = getContext();
+				const context = getContext< PlaylistViewContext >();
 				const { ref } = getElement();
 
 				if ( ! context.currentId || ! ref ) {
@@ -90,12 +99,17 @@ const { state } = store(
 /**
  * Initialize the waveform player for a given element.
  *
- * @param {Element} ref            - The container element.
- * @param {Object}  track          - The track data.
- * @param {boolean} shouldAutoPlay - Whether to auto-play after initialization.
- * @param {Object}  context        - The Interactivity API context.
+ * @param ref            - The container element.
+ * @param track          - The track data.
+ * @param shouldAutoPlay - Whether to auto-play after initialization.
+ * @param context        - The Interactivity API context.
  */
-function initPlayer( ref, track, shouldAutoPlay, context ) {
+function initPlayer(
+	ref: HTMLElement,
+	track: PlaylistViewTrack,
+	shouldAutoPlay: boolean,
+	context: PlaylistViewContext
+) {
 	const existing = playerState.get( ref );
 	const showPlayButtonArtwork = context.showPlayButtonArtwork === true;
 	const playerArtwork = showPlayButtonArtwork ? '' : track.image;
@@ -111,18 +125,20 @@ function initPlayer( ref, track, shouldAutoPlay, context ) {
 		} else {
 			playlistPlayerState.set( context.playlistId, existing );
 			existing.instance
-				.loadTrack( track.url, track.title, track.artist, {
+				.loadTrack( track.url!, track.title, track.artist, {
 					artwork: playerArtwork,
 					artworkAlt: playerArtwork ? track.imageAlt : '',
 				} )
 				.then( () => {
-					existing.url = track.url;
+					existing.url = track.url!;
 					if ( existing.instance.artworkEl ) {
 						existing.instance.artworkEl.alt = track.imageAlt || '';
 					}
 					// loadTrack() preserves the previous explicit seekLabel option.
 					updateSeekControlLabel(
-						existing.instance,
+						existing.instance as unknown as Parameters<
+							typeof updateSeekControlLabel
+						>[ 0 ],
 						track.title || ref.dataset.labelSeek
 					);
 					if ( showPlayButtonArtwork ) {
@@ -150,7 +166,7 @@ function initPlayer( ref, track, shouldAutoPlay, context ) {
 
 	// Initialize using the shared core.
 	const player = initWaveformPlayer( ref, {
-		src: track.url,
+		src: track.url!,
 		title: track.title,
 		artist: track.artist,
 		image: track.image,
@@ -174,7 +190,7 @@ function initPlayer( ref, track, shouldAutoPlay, context ) {
 			}
 		},
 	} );
-	const setIsPlaying = ( isPlaying ) => {
+	const setIsPlaying = ( isPlaying: boolean ) => {
 		context.isPlaying = isPlaying;
 	};
 	const onPlay = () => setIsPlaying( true );
@@ -190,9 +206,10 @@ function initPlayer( ref, track, shouldAutoPlay, context ) {
 	};
 
 	// Store state for cleanup, including instance for loadTrack reuse.
-	const nextState = {
-		url: track.url,
-		instance: player.instance,
+	const nextState: PlaylistPlayerEntry = {
+		url: track.url!,
+		instance:
+			player.instance as unknown as PlaylistPlayerEntry[ 'instance' ],
 		container: player.container,
 		destroy,
 	};

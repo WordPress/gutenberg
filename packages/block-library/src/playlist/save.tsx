@@ -5,8 +5,11 @@ import {
 	useInnerBlocksProps,
 	__experimentalGetElementClassName,
 } from '@wordpress/block-editor';
+import type { PlaylistSaveProps } from './types';
 
-export default function saveWithInnerBlocks( { attributes } ) {
+export default function saveWithInnerBlocks( {
+	attributes,
+}: PlaylistSaveProps ) {
 	const {
 		caption,
 		showNumbers,
@@ -29,7 +32,7 @@ export default function saveWithInnerBlocks( { attributes } ) {
 					'wp-block-playlist__tracklist-show-numbers': showNumbers,
 				} ) }
 			>
-				{ innerBlocksProps.children }
+				{ innerBlocksProps.children as React.ReactNode }
 			</ol>
 			{ ! RichText.isEmpty( caption ) && (
 				<RichText.Content

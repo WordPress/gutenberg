@@ -1,24 +1,39 @@
+import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { useDispatch, useSelect } from '@wordpress/data';
 import PlaylistEdit from '../edit';
+import type { PlaylistAttributes } from '../types';
 
-let mediaPlaceholderProps;
-let mediaReplaceFlowProps;
+interface MockTrackBlock {
+	clientId: string;
+	attributes: Record< string, unknown >;
+}
+
+let mediaPlaceholderProps: Record< string, unknown > | undefined;
+let mediaReplaceFlowProps: Record< string, unknown > | undefined;
 // The tracks the playlist holds. The inner blocks mock renders these, so a
 // test can look at what ended up in the tracklist.
-let mockTracks = [];
+let mockTracks: MockTrackBlock[] = [];
 
-vi.mock( import( '@wordpress/block-editor' ), () => ( {
+vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 	store: {},
-	BlockControls: ( { children } ) => <div>{ children }</div>,
+	BlockControls: ( { children }: { children?: ReactNode } ) => (
+		<div>{ children }</div>
+	),
 	BlockIcon: () => <span />,
-	InspectorControls: ( { children } ) => <div>{ children }</div>,
-	MediaPlaceholder: ( props ) => {
+	InspectorControls: ( { children }: { children?: ReactNode } ) => (
+		<div>{ children }</div>
+	),
+	MediaPlaceholder: ( props: Record< string, unknown > ) => {
 		mediaPlaceholderProps = props;
 		return <div />;
 	},
-	MediaReplaceFlow: ( props ) => {
+	MediaReplaceFlow: ( props: {
+		name?: string;
+		onSelect: ( media: Record< string, unknown > ) => void;
+	} ) => {
 		mediaReplaceFlowProps = props;
 		return (
 			<button
@@ -35,11 +50,11 @@ vi.mock( import( '@wordpress/block-editor' ), () => ( {
 		);
 	},
 	useBlockProps: () => ( { className: 'wp-block-playlist' } ),
-	useInnerBlocksProps: ( blockProps ) => ( {
+	useInnerBlocksProps: ( blockProps: Record< string, unknown > ) => ( {
 		...blockProps,
 		children: mockTracks.map( ( track ) => (
 			<li key={ track.clientId } data-testid="playlist-track">
-				{ track.attributes.title }
+				{ track.attributes.title as string }
 			</li>
 		) ),
 	} ),
@@ -50,14 +65,17 @@ vi.mock( import( '@wordpress/block-editor' ), () => ( {
 		disableCustomColors: true,
 		disableCustomGradients: true,
 	} ),
-} ) );
+} ) ) as never );
 
 vi.mock( import( '@wordpress/blocks' ), () => ( {
-	createBlock: vi.fn( ( name, attributes ) => ( {
-		name,
-		attributes,
-		clientId: 'new-track',
-	} ) ),
+	createBlock: vi.fn(
+		( name: string, attributes?: Record< string, unknown > ) =>
+			( {
+				name,
+				attributes,
+				clientId: 'new-track',
+			} ) as never
+	),
 } ) );
 
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
@@ -67,7 +85,7 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 } ) );
 
 vi.mock( import( '@wordpress/notices' ), () => ( {
-	store: {},
+	store: {} as never,
 } ) );
 
 vi.mock( import( '../../utils/caption' ), () => ( {
@@ -75,14 +93,15 @@ vi.mock( import( '../../utils/caption' ), () => ( {
 } ) );
 
 vi.mock( import( '../../utils/hooks' ), () => ( {
-	useToolsPanelDropdownMenuProps: () => ( {} ),
+	useToolsPanelDropdownMenuProps: () => ( {} ) as never,
 } ) );
 
 vi.mock( import( '../../utils/waveform-player' ), () => ( {
 	WaveformPlayer: () => <div />,
 } ) );
 
-const defaultAttributes = {
+const defaultAttributes: PlaylistAttributes = {
+	type: 'audio',
 	order: 'asc',
 	showTracklist: true,
 	showNumbers: true,
@@ -90,32 +109,37 @@ const defaultAttributes = {
 	showPlayButtonArtwork: false,
 	showArtists: true,
 	showTrackLength: true,
+	waveformStyle: 'bars',
 };
 
 describe( 'PlaylistEdit', () => {
-	let replaceInnerBlocks;
-	let insertBlocks;
-	let selectBlock;
+	let replaceInnerBlocks: Mock;
+	let insertBlocks: Mock;
+	let selectBlock: Mock;
 
 	// The playlist reads its tracks from the store and changes them through
 	// dispatched actions. Keeping a list here lets a test assert which tracks
 	// the playlist ends up with, rather than which action it reached for.
-	const trackStore = ( initial ) => {
+	const trackStore = ( initial: MockTrackBlock[] ) => {
 		mockTracks = initial;
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			innerBlockTracks: mockTracks,
 		} ) );
-		insertBlocks.mockImplementation( ( blocks, index ) => {
-			const at = index ?? mockTracks.length;
-			mockTracks = [
-				...mockTracks.slice( 0, at ),
-				...blocks,
-				...mockTracks.slice( at ),
-			];
-		} );
-		replaceInnerBlocks.mockImplementation( ( _clientId, next ) => {
-			mockTracks = next;
-		} );
+		insertBlocks.mockImplementation(
+			( blocks: MockTrackBlock[], index?: number ) => {
+				const at = index ?? mockTracks.length;
+				mockTracks = [
+					...mockTracks.slice( 0, at ),
+					...blocks,
+					...mockTracks.slice( at ),
+				];
+			}
+		);
+		replaceInnerBlocks.mockImplementation(
+			( _clientId: string, next: MockTrackBlock[] ) => {
+				mockTracks = next;
+			}
+		);
 	};
 	const trackClientIds = () => mockTracks.map( ( track ) => track.clientId );
 
@@ -125,7 +149,7 @@ describe( 'PlaylistEdit', () => {
 		replaceInnerBlocks = vi.fn();
 		insertBlocks = vi.fn();
 		selectBlock = vi.fn();
-		useDispatch.mockReturnValue( {
+		( useDispatch as Mock ).mockReturnValue( {
 			createErrorNotice: vi.fn(),
 			replaceInnerBlocks,
 			insertBlocks,
@@ -154,10 +178,13 @@ describe( 'PlaylistEdit', () => {
 				insertBlocksAfter={ vi.fn() }
 				isSelected={ false }
 				setAttributes={ vi.fn() }
+				name="core/playlist"
+				context={ {} }
+				className=""
 			/>
 		);
 
-		expect( mediaPlaceholderProps.multiple ).toBe( 'add' );
+		expect( mediaPlaceholderProps!.multiple ).toBe( 'add' );
 	} );
 
 	it( 'lets users select additional audio tracks individually from the Media Library', () => {
@@ -168,10 +195,13 @@ describe( 'PlaylistEdit', () => {
 				insertBlocksAfter={ vi.fn() }
 				isSelected={ false }
 				setAttributes={ vi.fn() }
+				name="core/playlist"
+				context={ {} }
+				className=""
 			/>
 		);
 
-		expect( mediaReplaceFlowProps.multiple ).toBe( 'add' );
+		expect( mediaReplaceFlowProps!.multiple ).toBe( 'add' );
 	} );
 
 	it( 'keeps track blocks mounted when the tracklist is hidden', () => {
@@ -185,6 +215,9 @@ describe( 'PlaylistEdit', () => {
 				insertBlocksAfter={ vi.fn() }
 				isSelected={ false }
 				setAttributes={ vi.fn() }
+				name="core/playlist"
+				context={ {} }
+				className=""
 			/>
 		);
 
@@ -217,6 +250,9 @@ describe( 'PlaylistEdit', () => {
 				insertBlocksAfter={ vi.fn() }
 				isSelected={ false }
 				setAttributes={ vi.fn() }
+				name="core/playlist"
+				context={ {} }
+				className=""
 			/>
 		);
 
@@ -237,6 +273,9 @@ describe( 'PlaylistEdit', () => {
 				insertBlocksAfter={ vi.fn() }
 				isSelected={ false }
 				setAttributes={ vi.fn() }
+				name="core/playlist"
+				context={ {} }
+				className=""
 			/>
 		);
 

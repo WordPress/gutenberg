@@ -6,6 +6,7 @@ import {
 	switchToBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import type { RichTextData } from '@wordpress/rich-text';
 import {
 	metadata as playlistMetadata,
 	settings as playlistSettings,
@@ -34,7 +35,7 @@ describe( 'Playlist transforms', () => {
 			src: 'https://example.com/track.mp3',
 		} );
 
-		const [ playlist ] = switchToBlockType( audio, 'core/playlist' );
+		const [ playlist ] = switchToBlockType( audio, 'core/playlist' )!;
 
 		expect( playlist ).toMatchObject( {
 			name: 'core/playlist',
@@ -68,7 +69,7 @@ describe( 'Playlist transforms', () => {
 			} ),
 		];
 
-		const [ playlist ] = switchToBlockType( audioBlocks, 'core/playlist' );
+		const [ playlist ] = switchToBlockType( audioBlocks, 'core/playlist' )!;
 
 		expect( playlist.innerBlocks ).toEqual( [
 			expect.objectContaining( {
@@ -103,7 +104,7 @@ describe( 'Playlist transforms', () => {
 			},
 		} );
 
-		const [ playlist ] = switchToBlockType( audio, 'core/playlist' );
+		const [ playlist ] = switchToBlockType( audio, 'core/playlist' )!;
 
 		expect( playlist.attributes ).toMatchObject( {
 			align: 'wide',
@@ -122,7 +123,7 @@ describe( 'Playlist transforms', () => {
 			src: 'https://example.com/track.mp3',
 		} );
 
-		const [ playlist ] = switchToBlockType( audio, 'core/playlist' );
+		const [ playlist ] = switchToBlockType( audio, 'core/playlist' )!;
 
 		expect( playlist.innerBlocks[ 0 ].attributes ).not.toHaveProperty(
 			'id'
@@ -153,7 +154,7 @@ describe( 'Playlist transforms', () => {
 			] )
 		);
 
-		const [ audio ] = switchToBlockType( playlist, 'core/audio' );
+		const [ audio ] = switchToBlockType( playlist, 'core/audio' )!;
 
 		expect( audio ).toMatchObject( {
 			name: 'core/audio',
@@ -166,7 +167,7 @@ describe( 'Playlist transforms', () => {
 				style: { spacing: { margin: { top: '1rem' } } },
 			},
 		} );
-		expect( audio.attributes.caption.toString() ).toBe(
+		expect( ( audio.attributes.caption as RichTextData ).toString() ).toBe(
 			'A playlist caption'
 		);
 	} );

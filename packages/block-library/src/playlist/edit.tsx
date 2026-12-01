@@ -23,6 +23,7 @@ import { store as noticesStore } from '@wordpress/notices';
 import { __, _x } from '@wordpress/i18n';
 import { playlist as icon } from '@wordpress/icons';
 import { createBlock } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { createBlobURL } from '@wordpress/blob';
 import { SelectControl } from '@wordpress/ui';
 import { Caption } from '../utils/caption';
@@ -30,18 +31,26 @@ import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { WaveformPlayer } from '../utils/waveform-player';
 import { PlaylistContext } from './context';
 import { getTrackAttributes } from './utils';
+import type {
+	MediaTrack,
+	PlaylistAttributes,
+	PlaylistEditProps,
+	PlaylistTrackData,
+	WaveformStyle,
+} from './types';
+import type { PlaylistTrackAttributes } from '../playlist-track/types';
 
 const ALLOWED_MEDIA_TYPES = [ 'audio' ];
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: never[] = [];
 const AUDIO_FILE_EXTENSION =
 	/\.(aac|aif|aiff|flac|m4a|m4b|mp3|oga|ogg|opus|wav|weba)$/i;
-const DEFAULT_WAVEFORM_STYLE = 'bars';
+const DEFAULT_WAVEFORM_STYLE: WaveformStyle = 'bars';
 const FILE_LIST_OBJECT_NAME = '[object FileList]';
 const ORDER_ITEMS = [
 	{ label: __( 'Descending' ), value: 'desc' },
 	{ label: __( 'Ascending' ), value: 'asc' },
 ];
-const WAVEFORM_STYLE_ITEMS = [
+const WAVEFORM_STYLE_ITEMS: { label: string; value: WaveformStyle }[] = [
 	{ label: _x( 'Bars', 'waveform style option' ), value: 'bars' },
 	{ label: _x( 'Mirror', 'waveform style option' ), value: 'mirror' },
 	{ label: _x( 'Line', 'waveform style option' ), value: 'line' },
@@ -50,20 +59,20 @@ const WAVEFORM_STYLE_ITEMS = [
 	{ label: _x( 'Seekbar', 'waveform style option' ), value: 'seekbar' },
 ];
 
-function isFile( value ) {
+function isFile( value: unknown ): value is File {
 	return (
 		Object.prototype.toString.call( value ) === '[object File]' ||
 		( typeof File !== 'undefined' && value instanceof File )
 	);
 }
 
-function isAudioFile( file ) {
+function isAudioFile( file: File ) {
 	return file.type
 		? file.type.startsWith( 'audio/' )
 		: AUDIO_FILE_EXTENSION.test( file.name );
 }
 
-function getTrackIdentifier( track ) {
+function getTrackIdentifier( track: Partial< PlaylistTrackAttributes > ) {
 	return track.id ?? track.src ?? track.blob;
 }
 
@@ -73,7 +82,7 @@ const PlaylistEdit = ( {
 	isSelected,
 	insertBlocksAfter,
 	clientId,
-} ) => {
+}: PlaylistEditProps ) => {
 	const {
 		order,
 		showTracklist,
@@ -124,22 +133,24 @@ const PlaylistEdit = ( {
 		gradients.length > 0 || ! colorGradientSettings.disableCustomGradients;
 	const waveformGradientValue = waveformGradient;
 	const waveformBackgroundGradientValue = waveformBackgroundGradient;
-	let waveformColorGradientChange;
-	let waveformBackgroundColorGradientChange;
+	let waveformColorGradientChange: 'color' | 'gradient' | undefined;
+	let waveformBackgroundColorGradientChange: 'color' | 'gradient' | undefined;
 	const onUploadError = useCallback(
-		( message ) => {
+		( message: string ) => {
 			createErrorNotice( message, { type: 'snackbar' } );
 		},
 		[ createErrorNotice ]
 	);
-	const [ selectedTrackClientId, setCurrentTrackClientId ] = useState( null );
+	const [ selectedTrackClientId, setCurrentTrackClientId ] = useState<
+		string | null
+	>( null );
 
 	const { innerBlockTracks } = useSelect(
 		( select ) => {
 			const { getBlock: _getBlock } = select( blockEditorStore );
 			return {
-				innerBlockTracks:
-					_getBlock( clientId )?.innerBlocks ?? EMPTY_ARRAY,
+				innerBlockTracks: ( _getBlock( clientId )?.innerBlocks ??
+					EMPTY_ARRAY ) as Block< PlaylistTrackAttributes >[],
 			};
 		},
 		[ clientId ]
@@ -154,7 +165,7 @@ const PlaylistEdit = ( {
 			),
 		[ innerBlockTracks ]
 	);
-	const tracks = useMemo(
+	const tracks: PlaylistTrackData[] = useMemo(
 		() =>
 			validTracks.map( ( block ) => ( {
 				...block.attributes,
@@ -188,17 +199,22 @@ const PlaylistEdit = ( {
 	] );
 
 	const createTrackBlocks = useCallback(
-		( media ) => {
+		(
+			media?:
+				MediaTrack | MediaTrack[] | File | FileList | ArrayLike< File >
+		) => {
 			if ( ! media ) {
 				return [];
 			}
 
-			let mediaItems = [ media ];
+			let mediaItems: ( MediaTrack | File )[] = [
+				media as MediaTrack | File,
+			];
 			if (
 				Object.prototype.toString.call( media ) ===
 				FILE_LIST_OBJECT_NAME
 			) {
-				mediaItems = Array.from( media );
+				mediaItems = Array.from( media as ArrayLike< File > );
 			} else if ( Array.isArray( media ) ) {
 				mediaItems = media;
 			}
@@ -224,7 +240,7 @@ const PlaylistEdit = ( {
 						? createBlock( 'core/playlist-track', track )
 						: null;
 				} )
-				.filter( Boolean );
+				.filter( Boolean ) as Block[];
 
 			if ( hasInvalidFile ) {
 				onUploadError(
@@ -238,7 +254,10 @@ const PlaylistEdit = ( {
 	);
 
 	const onSelectTracks = useCallback(
-		( media ) => {
+		(
+			media?:
+				MediaTrack | MediaTrack[] | File | FileList | ArrayLike< File >
+		) => {
 			const newBlocks = createTrackBlocks( media );
 			if ( newBlocks.length === 0 ) {
 				return;
@@ -257,7 +276,10 @@ const PlaylistEdit = ( {
 	);
 
 	const onAddTracks = useCallback(
-		( media ) => {
+		(
+			media?:
+				MediaTrack | MediaTrack[] | File | FileList | ArrayLike< File >
+		) => {
 			const existingIds = new Set(
 				validTracks
 					.map( ( block ) => getTrackIdentifier( block.attributes ) )
@@ -286,7 +308,7 @@ const PlaylistEdit = ( {
 	);
 
 	const removeTrack = useCallback(
-		( trackClientId ) => {
+		( trackClientId: string ) => {
 			// Not `removeBlock`: it removes the container along with its
 			// last inner block, so this would take the playlist with it.
 			replaceBlocks( trackClientId, [] );
@@ -320,7 +342,7 @@ const PlaylistEdit = ( {
 	}, [ currentTrackClientId, setCurrentTrackClientId, tracks ] );
 
 	const onChangeOrder = useCallback(
-		( trackOrder ) => {
+		( trackOrder: string ) => {
 			const sortedBlocks = innerBlockTracks.toSorted( ( a, b ) => {
 				const titleA = a.attributes.title || '';
 				const titleB = b.attributes.title || '';
@@ -345,14 +367,14 @@ const PlaylistEdit = ( {
 		]
 	);
 
-	function toggleAttribute( attribute ) {
-		return ( newValue ) => {
+	function toggleAttribute( attribute: keyof PlaylistAttributes ) {
+		return ( newValue: boolean ) => {
 			setAttributes( { [ attribute ]: newValue } );
 		};
 	}
 
 	const onChangeWaveformStyle = useCallback(
-		( newWaveformStyle ) => {
+		( newWaveformStyle: WaveformStyle ) => {
 			setAttributes( {
 				waveformStyle:
 					newWaveformStyle === DEFAULT_WAVEFORM_STYLE
@@ -363,7 +385,7 @@ const PlaylistEdit = ( {
 		[ setAttributes ]
 	);
 
-	function updateWaveformColor( colorValue ) {
+	function updateWaveformColor( colorValue?: string ) {
 		const isSettingColor = colorValue !== undefined;
 		if ( ! isSettingColor && waveformColorGradientChange === 'gradient' ) {
 			waveformColorGradientChange = undefined;
@@ -378,7 +400,7 @@ const PlaylistEdit = ( {
 		} );
 	}
 
-	function updateWaveformGradient( gradientValue ) {
+	function updateWaveformGradient( gradientValue?: string ) {
 		const isSettingGradient = gradientValue !== undefined;
 		if ( ! isSettingGradient && waveformColorGradientChange === 'color' ) {
 			waveformColorGradientChange = undefined;
@@ -393,7 +415,7 @@ const PlaylistEdit = ( {
 		} );
 	}
 
-	function updateWaveformBackgroundColor( colorValue ) {
+	function updateWaveformBackgroundColor( colorValue?: string ) {
 		const isSettingColor = colorValue !== undefined;
 		if (
 			! isSettingColor &&
@@ -411,7 +433,7 @@ const PlaylistEdit = ( {
 		} );
 	}
 
-	function updateWaveformBackgroundGradient( gradientValue ) {
+	function updateWaveformBackgroundGradient( gradientValue?: string ) {
 		const isSettingGradient = gradientValue !== undefined;
 		if (
 			! isSettingGradient &&
@@ -658,7 +680,7 @@ const PlaylistEdit = ( {
 							items={ ORDER_ITEMS }
 							onValueChange={ ( item ) => {
 								if ( item && item !== selectedOrderItem ) {
-									onChangeOrder( item.value );
+									onChangeOrder( item.value! );
 								}
 							} }
 						/>
@@ -711,7 +733,9 @@ const PlaylistEdit = ( {
 							items={ WAVEFORM_STYLE_ITEMS }
 							onValueChange={ ( item ) => {
 								if ( item ) {
-									onChangeWaveformStyle( item.value );
+									onChangeWaveformStyle(
+										item.value! as WaveformStyle
+									);
 								}
 							} }
 						/>

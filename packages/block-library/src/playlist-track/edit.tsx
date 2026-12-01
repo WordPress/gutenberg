@@ -28,6 +28,8 @@ import { PlaylistContext } from '../playlist/context';
 import { getTrackAttributes, getTrackImageAttributes } from '../playlist/utils';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
 import { MediaControl } from '../utils/media-control';
+import type { MediaTrack, MediaTrackImage } from '../playlist/types';
+import type { PlaylistTrackEditProps, UploadErrorOptions } from './types';
 
 const ALLOWED_MEDIA_TYPES = [ 'audio' ];
 const TRACK_IMAGE_ALLOWED_MEDIA_TYPES = [ 'image' ];
@@ -38,15 +40,19 @@ const PlaylistTrackEdit = ( {
 	context,
 	clientId,
 	isSelected,
-} ) => {
+}: PlaylistTrackEditProps ) => {
 	const { id, src, album, artist, image, imageAlt, length, title } =
 		attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState( attributes.blob );
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+		attributes.blob
+	);
 	// Temporary object URL while a track image upload is in progress. Matches
 	// the Image block: never persist blob: URLs into attributes (they get
 	// revoked). MediaControl receives the persisted image URL only; this flag
 	// drives isUploading (spinner) during the upload.
-	const [ temporaryImageURL, setTemporaryImageURL ] = useState();
+	const [ temporaryImageURL, setTemporaryImageURL ] = useState<
+		string | undefined
+	>();
 	const showArtists = context?.showArtists;
 	const showImages = context?.showImages ?? true;
 	const blockProps = useBlockProps();
@@ -57,20 +63,23 @@ const PlaylistTrackEdit = ( {
 	/**
 	 * Handle audio upload errors.
 	 *
-	 * @param {string}  message                      Error message to show.
-	 * @param {Object}  [options]
-	 * @param {boolean} [options.removeTrackOnError] Remove the track as well. Useful for drag/drop where a track is optimistically created before upload finishes.
+	 * @param message                      Error message to show.
+	 * @param [options]
+	 * @param [options.removeTrackOnError] Remove the track as well. Useful for drag/drop where a track is optimistically created before upload finishes.
 	 */
-	function onUploadError( message, { removeTrackOnError = false } = {} ) {
+	function onUploadError(
+		message: string,
+		{ removeTrackOnError = false }: UploadErrorOptions = {}
+	) {
 		createErrorNotice( message, { type: 'snackbar' } );
 
 		if ( removeTrackOnError ) {
-			removeTrack( clientId );
+			removeTrack!( clientId );
 			return;
 		}
 
 		// Set temporaryURL back to default state
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 	const hasTrackSource = !! src || !! temporaryURL;
 
@@ -100,14 +109,14 @@ const PlaylistTrackEdit = ( {
 		},
 	} );
 
-	function onSelectTrack( media ) {
+	function onSelectTrack( media?: MediaTrack ) {
 		const mediaUrl = media?.url ?? media?.source_url;
 
 		if ( ! media || ! mediaUrl ) {
 			// The upload failed. Only clear the temporary blob URL, so a failed
 			// replacement leaves the current track and its details intact.
 			setAttributes( { blob: undefined } );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 			return;
 		}
 
@@ -116,18 +125,19 @@ const PlaylistTrackEdit = ( {
 			return;
 		}
 
+		// @ts-expect-error Bug: `getTrackAttributes` falls back to the URL for `id`, which `block.json` types as a number.
 		setAttributes( {
 			blob: undefined,
 			...getTrackAttributes( media ),
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
-	function onSelectTrackImage( trackImage ) {
+	function onSelectTrackImage( trackImage?: MediaTrackImage ) {
 		if ( ! trackImage ) {
 			// Failed uploads call onSelect( undefined ). Clear only the temporary
 			// preview; onReset handles intentional removal.
-			setTemporaryImageURL();
+			setTemporaryImageURL( undefined );
 			return;
 		}
 
@@ -141,16 +151,16 @@ const PlaylistTrackEdit = ( {
 			return;
 		}
 
-		setTemporaryImageURL();
+		setTemporaryImageURL( undefined );
 		setAttributes( getTrackImageAttributes( trackImage ) );
 	}
 
 	function onRemoveTrackImage() {
-		setTemporaryImageURL();
+		setTemporaryImageURL( undefined );
 		setAttributes( { image: undefined, imageAlt: undefined } );
 	}
 
-	function onTrackImageUploadError( message ) {
+	function onTrackImageUploadError( message: string ) {
 		/*
 		 * Match the Image block: long server messages stay until dismissed
 		 * instead of timing out like a snackbar success notice.
@@ -159,7 +169,7 @@ const PlaylistTrackEdit = ( {
 			type: 'snackbar',
 			explicitDismiss: true,
 		} );
-		setTemporaryImageURL();
+		setTemporaryImageURL( undefined );
 	}
 
 	if ( ! hasTrackSource ) {
@@ -234,7 +244,10 @@ const PlaylistTrackEdit = ( {
 							<MediaControl
 								mediaUrl={ image }
 								filename={
-									image ? getFilename( image ) : undefined
+									image
+										? ( getFilename( image ) as
+												string | undefined )
+										: undefined
 								}
 								allowedTypes={ TRACK_IMAGE_ALLOWED_MEDIA_TYPES }
 								onSelect={ onSelectTrackImage }
