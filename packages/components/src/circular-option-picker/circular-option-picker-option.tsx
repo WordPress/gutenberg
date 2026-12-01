@@ -1,4 +1,3 @@
-import type * as Ariakit from '@ariakit/react';
 import clsx from 'clsx';
 import type { ForwardedRef } from 'react';
 import { useInstanceId, useIsomorphicLayoutEffect } from '@wordpress/compose';
@@ -7,7 +6,6 @@ import { Icon, check } from '@wordpress/icons';
 import { CircularOptionPickerContext } from './circular-option-picker-context';
 import Button from '../button';
 import { Composite } from '../composite';
-import { useCompositeContext } from '../composite/context';
 import type { OptionProps } from './types';
 
 function UnforwardedOptionAsButton(
@@ -44,17 +42,15 @@ function UnforwardedOptionAsOption(
 ) {
 	const { id, isSelected, label, ...additionalProps } = props;
 
-	const store = useCompositeContext().store as
-		Ariakit.CompositeStore | undefined;
+	const { setActiveId, activeId } = useContext( CircularOptionPickerContext );
 
 	// Make the selected option the initial active item. A layout effect runs
-	// before `Composite` falls back to its first item. Later selection changes
-	// do not move the active item, so Ariakit keeps the user's position.
+	// before `Composite` falls back to its first item.
 	useIsomorphicLayoutEffect( () => {
-		if ( isSelected && ! store?.getState().activeId ) {
-			store?.setActiveId( id );
+		if ( isSelected && ! activeId ) {
+			setActiveId?.( id );
 		}
-	}, [ isSelected, store, id ] );
+	}, [ isSelected, setActiveId, activeId, id ] );
 
 	return (
 		<Composite.Item
