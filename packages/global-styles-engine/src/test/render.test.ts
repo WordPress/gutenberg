@@ -2077,21 +2077,11 @@ describe( 'global styles renderer', () => {
 		);
 
 		it.each( [
-			[
-				'block',
-				{ dimensions: { width: '20rem' } },
-				{},
-				'.wp-block-heading:not',
-			],
-			[
-				'variation',
-				{},
-				{ dimensions: { width: '20rem' } },
-				'.is-style-tilted:not',
-			],
+			[ 'block', { dimensions: { width: '20rem' } }, {}, false ],
+			[ 'variation', {}, { dimensions: { width: '20rem' } }, true ],
 		] )(
 			'leaves a rotated block to a width set on the %s',
-			( _label, blockStyles, variationStyles, unfitSelector ) => {
+			( _label, blockStyles, variationStyles, fitsBlock ) => {
 				mockFitContent( 'core/heading' );
 				const tree = {
 					settings: {},
@@ -2131,7 +2121,9 @@ describe( 'global styles renderer', () => {
 				);
 
 				expect( result ).toContain( 'rotate: -5deg' );
-				expect( result ).not.toContain( unfitSelector );
+				expect( result.includes( '.wp-block-heading:not' ) ).toBe(
+					fitsBlock
+				);
 				expect( result ).not.toContain( '.is-style-tilted:not' );
 			}
 		);
