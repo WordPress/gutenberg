@@ -1,5 +1,9 @@
 import { RichText, InnerBlocks, useBlockProps } from '@wordpress/block-editor';
-import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
+import type {
+	BlockAttribute,
+	BlockDeprecation,
+	BlockSupports,
+} from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import { migrateToListV2, migrateTypeToInlineStyle } from './utils';
 import type { ListAttributes } from './types';
@@ -16,11 +20,10 @@ const v0: BlockDeprecation< ListAttributes > = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
-			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
-		},
+		} as BlockAttribute,
 		type: {
 			type: 'string',
 		},
@@ -61,9 +64,8 @@ const v0: BlockDeprecation< ListAttributes > = {
 	},
 	migrate: ( attributes ) =>
 		migrateFontFamily( attributes ) as ListAttributes,
-	isEligible: ( ( { style }: ListAttributes ) =>
-		style?.typography
-			?.fontFamily ) as unknown as BlockDeprecation< ListAttributes >[ 'isEligible' ],
+	isEligible: ( { style }: ListAttributes ) =>
+		!! style?.typography?.fontFamily,
 };
 
 const v1: BlockDeprecation< ListAttributes > = {
@@ -78,11 +80,10 @@ const v1: BlockDeprecation< ListAttributes > = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
-			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
-		},
+		} as BlockAttribute,
 		type: {
 			type: 'string',
 		},
@@ -149,11 +150,10 @@ const v2: BlockDeprecation< ListAttributes > = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
-			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
-		},
+		} as BlockAttribute,
 		type: {
 			type: 'string',
 		},
@@ -231,11 +231,10 @@ const v3: BlockDeprecation< ListAttributes > = {
 			source: 'html',
 			selector: 'ol,ul',
 			multiline: 'li',
-			// @ts-expect-error `__unstableMultilineWrapperTags` is not declared in BlockAttribute.
 			__unstableMultilineWrapperTags: [ 'ol', 'ul' ],
 			default: '',
 			role: 'content',
-		},
+		} as BlockAttribute,
 		type: {
 			type: 'string',
 		},

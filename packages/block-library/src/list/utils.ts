@@ -71,10 +71,10 @@ export function migrateToListV2(
 	const list = document.createElement( ordered ? 'ol' : 'ul' );
 	list.innerHTML = values!;
 	if ( start ) {
-		list.setAttribute( 'start', start as unknown as string );
+		list.setAttribute( 'start', String( start ) );
 	}
 	if ( reversed ) {
-		list.setAttribute( 'reversed', true as unknown as string );
+		list.setAttribute( 'reversed', String( true ) );
 	}
 	if ( type ) {
 		list.setAttribute( 'type', type );
