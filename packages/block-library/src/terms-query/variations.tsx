@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
-import type { BlockVariation } from '@wordpress/blocks';
+import type { BlockVariation, TemplateItem } from '@wordpress/blocks';
 import { Path, SVG } from '@wordpress/components';
-import type { TermsQueryAttributes, VariationInnerBlock } from './types';
+import type { TermsQueryAttributes } from './types';
 
 export const titleDate = (
 	<SVG xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
@@ -15,7 +15,7 @@ export const titleExcerpt = (
 	</SVG>
 );
 
-const termName: VariationInnerBlock = [
+const termName: TemplateItem = [
 	'core/term-name',
 	{
 		isLink: true,

@@ -1,9 +1,5 @@
 import type { ComponentProps } from 'react';
-import type {
-	BlockEditProps,
-	BlockSaveProps,
-	TemplateItem,
-} from '@wordpress/blocks';
+import type { BlockEditProps, BlockSaveProps } from '@wordpress/blocks';
 import type { FormTokenField, RangeControl } from '@wordpress/components';
 
 export interface TermQuery {
@@ -107,6 +103,11 @@ export interface TokenValue {
 	value: string;
 }
 
+export interface TermTokenValue {
+	value: string;
+	id?: number;
+}
+
 export interface IncludeControlProps extends Omit<
 	ComponentProps< typeof FormTokenField >,
 	'value' | 'onInputChange' | 'suggestions' | 'onChange'
@@ -115,5 +116,3 @@ export interface IncludeControlProps extends Omit<
 	taxonomy: string;
 	onChange: ( value: number[] ) => void;
 }
-
-export type VariationInnerBlock = TemplateItem;

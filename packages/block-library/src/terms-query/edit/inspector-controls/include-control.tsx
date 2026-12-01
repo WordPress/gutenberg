@@ -4,7 +4,12 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useState, useEffect, useMemo } from '@wordpress/element';
 import { useDebounce } from '@wordpress/compose';
 import { decodeEntities } from '@wordpress/html-entities';
-import type { IncludeControlProps, TermRecord, TokenValue } from '../../types';
+import type {
+	IncludeControlProps,
+	TermRecord,
+	TermTokenValue,
+	TokenValue,
+} from '../../types';
 
 const EMPTY_ARRAY: never[] = [];
 const BASE_QUERY = {
@@ -121,15 +126,12 @@ export default function IncludeControl( {
 
 	const getIdByValue = (
 		entitiesMappedByName: Record< string, TermRecord >,
-		entity: string | { value: string; id?: number }
+		entity: string | TermTokenValue
 	) =>
-		typeof entity === 'string'
-			? entitiesMappedByName?.[ entity ]?.id
-			: entity?.id;
+		( entity as { id?: number } )?.id ||
+		entitiesMappedByName?.[ entity as string ]?.id;
 
-	const onTermChange = (
-		newValue: ( string | { value: string; id?: number } )[]
-	) => {
+	const onTermChange = ( newValue: ( string | TermTokenValue )[] ) => {
 		const ids = Array.from(
 			newValue.reduce( ( accumulator, entity ) => {
 				// Verify that new values point to existing entities.
