@@ -138,11 +138,6 @@ $scroll-fade-ramp: var(--wpds-dimension-padding-2xl);
 			--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
 			background-color: var(--dataviews-view-table-row-background);
 			color: var(--wpds-color-foreground-interactive-neutral-active);
-
-			&,
-			& + tr {
-				--dataviews-view-table-row-stroke: var(--wpds-color-stroke-surface-neutral-strong);
-			}
 		}
 
 		// Show action buttons on hover/focus for all rows
