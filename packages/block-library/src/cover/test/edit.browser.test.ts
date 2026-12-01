@@ -29,9 +29,7 @@ import {
 // @ts-expect-error Block Library does not provide public types yet.
 import { registerCoreBlocks } from '@wordpress/block-library';
 // Keep the matrix popover above the block toolbar, as in the editor.
-// @ts-expect-error SCSS import has no type declaration.
 import '../../../../block-editor/src/components/block-popover/style.scss';
-// @ts-expect-error SCSS import has no type declaration.
 import '../../../../components/src/popover/style.scss';
 import { unlock } from '../../lock-unlock';
 import { getMediaColor } from '../edit/color-utils';
