@@ -133,7 +133,7 @@ export interface BlockVariation<
 	/**
 	 * An icon helping to visualize the variation.
 	 */
-	icon?: Icon;
+	icon?: BlockTypeIcon;
 	/**
 	 * Indicates whether the current variation is
 	 * the default one. Defaults to `false`.
@@ -213,6 +213,19 @@ export interface BlockAttribute {
 	__experimentalRole?: string;
 	query?: Record< string, BlockAttribute >;
 	items?: BlockAttribute;
+	/**
+	 * Definitions of the properties of an `object` attribute, by name.
+	 */
+	properties?: Record< string, BlockAttribute >;
+	/**
+	 * Whether no two items of an `array` attribute are the same. During
+	 * real-time collaboration, the items that collaborators add to or remove
+	 * from such a list at the same time are all kept. Without it, one
+	 * collaborator's list replaces the other's.
+	 *
+	 * Items must be strings or numbers.
+	 */
+	uniqueItems?: boolean;
 	enum?: unknown[];
 	multiline?: string;
 	__unstablePreserveWhiteSpace?: boolean;
@@ -459,7 +472,7 @@ export type BlockExampleInnerBlock = Partial<
 	Omit< BlockType, 'attributes' >
 > &
 	Pick< BlockType, 'name' > & {
-		attributes: Record< string, unknown >;
+		attributes?: Record< string, unknown >;
 		innerBlocks?: BlockExampleInnerBlock[];
 	};
 
@@ -711,7 +724,7 @@ export interface BlockType<
 	 */
 	getEditWrapperProps?: (
 		attrs: Attributes
-	) => Record< string, string | number | boolean >;
+	) => Record< string, string | number | boolean > | undefined;
 	/**
 	 * A function that defines how new attributes are merged with existing ones.
 	 */
