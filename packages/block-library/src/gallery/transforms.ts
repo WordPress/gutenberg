@@ -211,7 +211,9 @@ const transforms = {
 			}: {
 				named: Record< string, string | undefined >;
 			} ) {
-				const imageIds = parseShortcodeIds( ids );
+				const imageIds = parseShortcodeIds( ids ).map( ( id ) =>
+					parseInt( String( id ), 10 )
+				);
 
 				let linkTo = LINK_DESTINATION_NONE;
 				if ( link === 'post' ) {
