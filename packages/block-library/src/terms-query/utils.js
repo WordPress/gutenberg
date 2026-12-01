@@ -5,18 +5,23 @@ import { useMemo } from '@wordpress/element';
 /**
  * Retrieve publicly-queryable taxonomies.
  *
- * @return {Object[]} Array of public taxonomy objects.
+ * @return {Object[]|undefined} Array of public taxonomy objects, or `undefined` while they load.
  */
 export function usePublicTaxonomies() {
-	const taxonomies = useSelect(
-		( select ) => select( coreStore ).getTaxonomies( { per_page: -1 } ),
-		[]
-	);
-	return useMemo( () => {
-		return (
+	const taxonomies = useSelect( ( select ) => {
+		const { getTaxonomies, hasFinishedResolution } = select( coreStore );
+		const query = { per_page: -1 };
+		const records = getTaxonomies( query );
+		// A failed request, such as a 403, finishes without records.
+		return hasFinishedResolution( 'getTaxonomies', [ query ] )
+			? ( records ?? [] )
+			: undefined;
+	}, [] );
+	return useMemo(
+		() =>
 			taxonomies?.filter(
 				( { visibility } ) => visibility?.publicly_queryable
-			) || []
-		);
-	}, [ taxonomies ] );
+			),
+		[ taxonomies ]
+	);
 }
