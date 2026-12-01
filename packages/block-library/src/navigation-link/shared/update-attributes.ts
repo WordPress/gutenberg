@@ -1,19 +1,26 @@
 import { escapeHTML } from '@wordpress/escape-html';
 import { safeDecodeURI, getPath } from '@wordpress/url';
+import type {
+	NavigationLinkAttributes,
+	NavigationLinkUpdatedValue,
+} from '../types';
 
 /**
  * Determines if an entity link should be severed based on URL changes.
  *
- * @param {string} originalUrl - The original URL
- * @param {string} newUrl      - The new URL
- * @return {boolean} True if the entity link should be severed
+ * @param originalUrl - The original URL
+ * @param newUrl      - The new URL
+ * @return True if the entity link should be severed
  */
-const shouldSeverEntityLink = ( originalUrl, newUrl ) => {
+const shouldSeverEntityLink = (
+	originalUrl: string | undefined,
+	newUrl: string
+): boolean => {
 	if ( ! originalUrl || ! newUrl ) {
 		return false;
 	}
 
-	const normalizePath = ( path ) => {
+	const normalizePath = ( path: string | null | undefined ): string => {
 		if ( ! path ) {
 			return '';
 		}
@@ -21,7 +28,10 @@ const shouldSeverEntityLink = ( originalUrl, newUrl ) => {
 	};
 
 	// Helper function to create URL objects with proper base handling
-	const createUrlObject = ( url, baseUrl = null ) => {
+	const createUrlObject = (
+		url: string,
+		baseUrl: string | null = null
+	): URL | null => {
 		try {
 			// Always provide a base URL - it will be ignored for absolute URLs
 			// Use window.location.origin in browser, fallback for Node/tests
@@ -51,8 +61,12 @@ const shouldSeverEntityLink = ( originalUrl, newUrl ) => {
 	// Move these declarations here, after the null checks
 	const originalHostname = originalUrlObj.hostname;
 	const newHostname = newUrlObj.hostname;
-	const originalPath = normalizePath( getPath( originalUrlObj.toString() ) );
-	const newPath = normalizePath( getPath( newUrlObj.toString() ) );
+	const originalPath = normalizePath(
+		getPath( originalUrlObj.toString() ) as string | undefined
+	);
+	const newPath = normalizePath(
+		getPath( newUrlObj.toString() ) as string | undefined
+	);
 
 	// If hostname or path changed, sever the entity link
 	if ( originalHostname !== newHostname || originalPath !== newPath ) {
@@ -84,34 +98,16 @@ const shouldSeverEntityLink = ( originalUrl, newUrl ) => {
 };
 
 /**
- * @typedef {'post-type'|'custom'|'taxonomy'|'post-type-archive'} WPNavigationLinkKind
- */
-/**
- * Navigation Link Block Attributes
- *
- * @typedef {Object} WPNavigationLinkBlockAttributes
- *
- * @property {string}               [label]         Link text.
- * @property {WPNavigationLinkKind} [kind]          Kind is used to differentiate between term and post ids to check post draft status.
- * @property {string}               [type]          The type such as post, page, tag, category and other custom types.
- * @property {string}               [rel]           The relationship of the linked URL.
- * @property {number}               [id]            A post or term id.
- * @property {boolean}              [opensInNewTab] Sets link target to _blank when true.
- * @property {string}               [url]           Link href.
- * @property {string}               [title]         Link title attribute.
- */
-/**
  * Link Control onChange handler that updates block attributes when a setting is changed.
  *
- * @param {Object}                          updatedValue    New block attributes to update.
- * @param {Function}                        setAttributes   Block attribute update function.
- * @param {WPNavigationLinkBlockAttributes} blockAttributes Current block attributes.
+ * @param updatedValue    New block attributes to update.
+ * @param setAttributes   Block attribute update function.
+ * @param blockAttributes Current block attributes.
  */
-
 export const updateAttributes = (
-	updatedValue = {},
-	setAttributes,
-	blockAttributes = {}
+	updatedValue: NavigationLinkUpdatedValue = {},
+	setAttributes: ( attrs: Partial< NavigationLinkAttributes > ) => void,
+	blockAttributes: NavigationLinkAttributes = {}
 ) => {
 	const {
 		label: originalLabel = '',
@@ -169,7 +165,7 @@ export const updateAttributes = (
 		( ! newKind && ! isBuiltInType ) || newKind === 'custom';
 	const kind = isCustomLink ? 'custom' : newKind;
 
-	const attributes = {
+	const attributes: Partial< NavigationLinkAttributes > = {
 		// Passed `url` may already be encoded. To prevent double encoding, decodeURI is executed to revert to the original string.
 		...( newUrl !== undefined
 			? { url: newUrl ? encodeURI( safeDecodeURI( newUrl ) ) : newUrl }
@@ -197,7 +193,7 @@ export const updateAttributes = (
 			attributes.type = 'custom';
 		}
 	} else if ( newID && Number.isInteger( newID ) ) {
-		attributes.id = newID;
+		attributes.id = newID as number;
 	} else if ( blockAttributes.id ) {
 		// If we have an existing ID and no URL change, ensure kind and type are preserved
 		attributes.kind = kind;

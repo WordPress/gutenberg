@@ -13,6 +13,7 @@ import {
 	useEffect,
 	forwardRef,
 } from '@wordpress/element';
+import type { ForwardedRef, MouseEvent, RefObject } from 'react';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { plus } from '@wordpress/icons';
@@ -27,8 +28,17 @@ import {
 	useEntityBinding,
 } from '../shared';
 import { getSuggestionsQuery, useLinkPreview } from '../../utils/link-picker';
+import type {
+	CreatedPageLink,
+	LinkUIProps,
+	LinkUIToolsProps,
+	NavigationLinkUpdatedValue,
+} from '../types';
 
-function UnforwardedLinkUI( props, ref ) {
+function UnforwardedLinkUI(
+	props: LinkUIProps,
+	ref: ForwardedRef< HTMLDivElement >
+) {
 	const { label, url, opensInNewTab, type, kind, id } = props.link;
 
 	const { entityRecord, hasBinding, isEntityAvailable } = props.entity || {};
@@ -46,7 +56,9 @@ function UnforwardedLinkUI( props, ref ) {
 
 	const [ addingBlock, setAddingBlock ] = useState( false );
 	const [ addingPage, setAddingPage ] = useState( false );
-	const [ shouldFocusPane, setShouldFocusPane ] = useState( null );
+	const [ shouldFocusPane, setShouldFocusPane ] = useState<
+		boolean | RefObject< HTMLButtonElement | null > | null
+	>( null );
 	// Stable initial value for LinkControl's uncontrolled inputValue prop.
 	// We track the search with the searchInputValueRef, then update the
 	// initialSearchValue state with the observed searchInputValueRef
@@ -57,13 +69,13 @@ function UnforwardedLinkUI( props, ref ) {
 	const searchInputValueRef = useRef( '' );
 	// Call this instead of setting searchInputValueRef.current and
 	// setInitialSearchValue separately, to keep both in sync.
-	const updateSearchValue = ( value ) => {
+	const updateSearchValue = ( value: string ) => {
 		searchInputValueRef.current = value;
 		setInitialSearchValue( value );
 	};
-	const linkControlWrapperRef = useRef();
-	const addPageButtonRef = useRef();
-	const addBlockButtonRef = useRef();
+	const linkControlWrapperRef = useRef< HTMLDivElement | null >( null );
+	const addPageButtonRef = useRef< HTMLButtonElement | null >( null );
+	const addBlockButtonRef = useRef< HTMLButtonElement | null >( null );
 
 	// Use the entity binding hook to get binding status
 	const { isBoundEntityAvailable } = useEntityBinding( {
@@ -98,7 +110,7 @@ function UnforwardedLinkUI( props, ref ) {
 		]
 	);
 
-	const handlePageCreated = ( pageLink ) => {
+	const handlePageCreated = ( pageLink: CreatedPageLink ) => {
 		// Set the new page as the current link
 		props.onChange( pageLink );
 		// Return to main Link UI and focus the first focusable element
@@ -121,9 +133,14 @@ function UnforwardedLinkUI( props, ref ) {
 	useEffect( () => {
 		if ( shouldFocusPane && linkControlWrapperRef.current ) {
 			// If we have a specific element to focus, focus it
-			if ( shouldFocusPane?.current ) {
+			if (
+				( shouldFocusPane as RefObject< HTMLButtonElement | null > )
+					?.current
+			) {
 				// Focus the specific element passed
-				shouldFocusPane.current.focus();
+				(
+					shouldFocusPane as RefObject< HTMLButtonElement | null >
+				 ).current!.focus();
 			} else {
 				// Focus the first tabbable element (keyboard-accessible, excluding tabindex="-1")
 				const tabbableElements = focus.tabbable.find(
@@ -194,13 +211,28 @@ function UnforwardedLinkUI( props, ref ) {
 					<LinkControl
 						hasTextControl
 						hasRichPreviews
-						value={ link }
+						value={
+							link as Parameters<
+								typeof LinkControl
+							>[ 0 ][ 'value' ]
+						}
 						showInitialSuggestions
 						withCreateSuggestion={ false }
 						noDirectEntry={ !! type }
 						noURLSuggestion={ !! type }
-						suggestionsQuery={ getSuggestionsQuery( type, kind ) }
-						transformSuggestions={ transformSuggestions }
+						suggestionsQuery={
+							getSuggestionsQuery(
+								type,
+								kind
+							) as unknown as Parameters<
+								typeof LinkControl
+							>[ 0 ][ 'suggestionsQuery' ]
+						}
+						transformSuggestions={
+							transformSuggestions as Parameters<
+								typeof LinkControl
+							>[ 0 ][ 'transformSuggestions' ]
+						}
 						onChange={ ( updatedValue ) => {
 							if ( isBlockSuggestion( updatedValue ) ) {
 								insertBlockFromSuggestion(
@@ -209,9 +241,11 @@ function UnforwardedLinkUI( props, ref ) {
 								return;
 							}
 
-							props.onChange( updatedValue );
+							props.onChange(
+								updatedValue as NavigationLinkUpdatedValue
+							);
 						} }
-						onInputChange={ ( value ) => {
+						onInputChange={ ( value: string ) => {
 							// Observe the input value so we can pass the value to the page creator
 							// and restore it on back button click
 							searchInputValueRef.current = value;
@@ -288,7 +322,7 @@ const LinkUITools = ( {
 	setAddingPage,
 	canAddPage,
 	canAddBlock,
-} ) => {
+}: LinkUIToolsProps ) => {
 	const blockInserterAriaRole = 'listbox';
 
 	// Don't render anything if neither button should be shown
@@ -303,7 +337,7 @@ const LinkUITools = ( {
 					__next40pxDefaultSize
 					ref={ addPageButtonRef }
 					icon={ plus }
-					onClick={ ( e ) => {
+					onClick={ ( e: MouseEvent< HTMLButtonElement > ) => {
 						e.preventDefault();
 						setAddingPage( true );
 					} }
@@ -317,7 +351,7 @@ const LinkUITools = ( {
 					__next40pxDefaultSize
 					ref={ addBlockButtonRef }
 					icon={ plus }
-					onClick={ ( e ) => {
+					onClick={ ( e: MouseEvent< HTMLButtonElement > ) => {
 						e.preventDefault();
 						setAddingBlock( true );
 					} }

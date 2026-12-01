@@ -20,17 +20,22 @@ import { getSuggestionsQuery, useLinkPreview } from '../../utils/link-picker';
 import { useIsInvalidLink } from './use-is-invalid-link';
 import ViewLinkButton from '../../utils/view-link-button';
 import { unlock } from '../../lock-unlock';
+import type {
+	ControlsProps,
+	DraftHelpTextProps,
+	NavigationLinkEditorSettings,
+} from '../types';
 
 const { LinkPicker } = unlock( blockEditorPrivateApis );
 
 /**
  * Get a human-readable entity type name.
  *
- * @param {string} type - The entity type
- * @param {string} kind - The entity kind
- * @return {string} Human-readable entity type name
+ * @param type - The entity type
+ * @param kind - The entity kind
+ * @return Human-readable entity type name
  */
-function getEntityTypeName( type, kind ) {
+function getEntityTypeName( type?: string, kind?: string ): string {
 	if ( kind === 'post-type' ) {
 		switch ( type ) {
 			case 'post':
@@ -60,18 +65,18 @@ function getEntityTypeName( type, kind ) {
  * This component provides the inspector controls (ToolsPanel) that are identical
  * between both navigation blocks.
  *
- * @param {Object}   props                - Component props
- * @param {Object}   props.attributes     - Block attributes
- * @param {Function} props.setAttributes  - Function to update block attributes
- * @param {string}   props.clientId       - Block client ID
- * @param {boolean}  props.isLinkEditable - Whether link editing should be allowed
+ * @param props                - Component props
+ * @param props.attributes     - Block attributes
+ * @param props.setAttributes  - Function to update block attributes
+ * @param props.clientId       - Block client ID
+ * @param props.isLinkEditable - Whether link editing should be allowed
  */
 export function Controls( {
 	attributes,
 	setAttributes,
 	clientId,
 	isLinkEditable = true,
-} ) {
+}: ControlsProps ) {
 	const { label, url, description, rel, opensInNewTab } = attributes;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -111,7 +116,11 @@ export function Controls( {
 
 	const onNavigateToEntityRecord = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getSettings().onNavigateToEntityRecord,
+			(
+				select(
+					blockEditorStore
+				).getSettings() as NavigationLinkEditorSettings
+			 ).onNavigateToEntityRecord,
 		[]
 	);
 
@@ -216,7 +225,7 @@ export function Controls( {
 								variant="secondary"
 								onClick={ () => {
 									onNavigateToEntityRecord( {
-										postId: entityRecord.id,
+										postId: entityRecord.id!,
 										postType: attributes.type,
 									} );
 								} }
@@ -272,9 +281,9 @@ export function Controls( {
 /**
  * Returns help text for invalid links.
  *
- * @return {string} Error help text string (empty string if valid).
+ * @return Error help text string (empty string if valid).
  */
-export function getInvalidLinkHelpText() {
+export function getInvalidLinkHelpText(): string {
 	return __(
 		'This link is invalid and will not appear on your site. Please update the link.'
 	);
@@ -283,12 +292,12 @@ export function getInvalidLinkHelpText() {
 /**
  * Returns the help text for links to draft entities
  *
- * @param {Object} props      - Function props
- * @param {string} props.type - The entity type
- * @param {string} props.kind - The entity kind
- * @return {string} Draft help text
+ * @param props      - Function props
+ * @param props.type - The entity type
+ * @param props.kind - The entity kind
+ * @return Draft help text
  */
-function getDraftHelpText( { type, kind } ) {
+function getDraftHelpText( { type, kind }: DraftHelpTextProps ): string {
 	const entityType = getEntityTypeName( type, kind );
 	return sprintf(
 		/* translators: %1$s is the entity type (e.g., "page", "post", "category") */

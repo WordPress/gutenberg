@@ -992,7 +992,13 @@ describe( 'updateAttributes', () => {
 				url: 'https://example.com/custom-url',
 			};
 
-			updateAttributes( updatedValue, setAttributes, blockAttributes );
+			updateAttributes(
+				updatedValue,
+				setAttributes,
+				blockAttributes as unknown as Parameters<
+					typeof updateAttributes
+				>[ 2 ]
+			);
 
 			expect( setAttributes ).toHaveBeenCalledWith(
 				expect.objectContaining( {
@@ -1018,7 +1024,13 @@ describe( 'updateAttributes', () => {
 				id: 456,
 			};
 
-			updateAttributes( updatedValue, setAttributes, blockAttributes );
+			updateAttributes(
+				updatedValue,
+				setAttributes,
+				blockAttributes as unknown as Parameters<
+					typeof updateAttributes
+				>[ 2 ]
+			);
 
 			expect( setAttributes ).toHaveBeenCalledWith(
 				expect.objectContaining( {
@@ -1041,7 +1053,13 @@ describe( 'updateAttributes', () => {
 				label: 'New Label',
 			};
 
-			updateAttributes( updatedValue, setAttributes, blockAttributes );
+			updateAttributes(
+				updatedValue,
+				setAttributes,
+				blockAttributes as unknown as Parameters<
+					typeof updateAttributes
+				>[ 2 ]
+			);
 
 			// When only label is changed, ID should not be included in the attributes
 			// because it's not being modified
@@ -1065,7 +1083,13 @@ describe( 'updateAttributes', () => {
 				opensInNewTab: true,
 			};
 
-			updateAttributes( updatedValue, setAttributes, blockAttributes );
+			updateAttributes(
+				updatedValue,
+				setAttributes,
+				blockAttributes as unknown as Parameters<
+					typeof updateAttributes
+				>[ 2 ]
+			);
 
 			// When only opensInNewTab is changed, ID should not be included in the attributes
 			// because it's not being modified
@@ -1088,7 +1112,13 @@ describe( 'updateAttributes', () => {
 				url: 'https://example.com/new-url',
 			};
 
-			updateAttributes( updatedValue, setAttributes, blockAttributes );
+			updateAttributes(
+				updatedValue,
+				setAttributes,
+				blockAttributes as unknown as Parameters<
+					typeof updateAttributes
+				>[ 2 ]
+			);
 
 			expect( setAttributes ).toHaveBeenCalledWith(
 				expect.objectContaining( {
@@ -1116,7 +1146,13 @@ describe( 'updateAttributes', () => {
 				url: 'https://example.com/new-url',
 			};
 
-			updateAttributes( updatedValue, setAttributes, blockAttributes );
+			updateAttributes(
+				updatedValue,
+				setAttributes,
+				blockAttributes as unknown as Parameters<
+					typeof updateAttributes
+				>[ 2 ]
+			);
 
 			// Should not set a new ID since the provided ID is not an integer
 			expect( setAttributes ).toHaveBeenCalledWith(

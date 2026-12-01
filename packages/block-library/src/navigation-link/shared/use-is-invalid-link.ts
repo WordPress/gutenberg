@@ -1,18 +1,24 @@
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useBlockEditingMode } from '@wordpress/block-editor';
+import type { NavigationLinkEntityRecord } from '../types';
 
 /**
  * A React hook to determine if a navigation link or submenu's parent link is invalid.
  *
- * @param {string}  kind    The kind of link (post-type, custom, taxonomy, etc).
- * @param {string}  type    The type of post (post, page, etc).
- * @param {number}  id      The post or term id.
- * @param {boolean} enabled Whether to enable the validation check.
+ * @param kind    The kind of link (post-type, custom, taxonomy, etc).
+ * @param type    The type of post (post, page, etc).
+ * @param id      The post or term id.
+ * @param enabled Whether to enable the validation check.
  *
- * @return {Array} Array containing [isInvalid, isDraft] booleans.
+ * @return Array containing [isInvalid, isDraft] booleans.
  */
-export const useIsInvalidLink = ( kind, type, id, enabled ) => {
+export const useIsInvalidLink = (
+	kind?: string,
+	type?: string,
+	id?: number | string | null,
+	enabled?: boolean
+): [ boolean, boolean ] => {
 	const isPostType =
 		kind === 'post-type' || type === 'post' || type === 'page';
 	const hasId = Number.isInteger( id );
@@ -33,7 +39,8 @@ export const useIsInvalidLink = ( kind, type, id, enabled ) => {
 
 			const { getEntityRecord, hasFinishedResolution } =
 				select( coreStore );
-			const entityRecord = getEntityRecord( 'postType', type, id );
+			const entityRecord = getEntityRecord( 'postType', type!, id! ) as
+				NavigationLinkEntityRecord | undefined;
 			const hasResolved = hasFinishedResolution( 'getEntityRecord', [
 				'postType',
 				type,
@@ -59,10 +66,9 @@ export const useIsInvalidLink = ( kind, type, id, enabled ) => {
 	// 1. The post status is trash (trashed).
 	// 2. The entity doesn't exist (deleted).
 	// If either of those is true, invalidate.
-	const isInvalid =
-		isPostType &&
+	const isInvalid = ( isPostType &&
 		hasId &&
-		( isDeleted || ( postStatus && 'trash' === postStatus ) );
+		( isDeleted || ( postStatus && 'trash' === postStatus ) ) ) as boolean;
 	const isDraft = 'draft' === postStatus;
 
 	return [ isInvalid, isDraft ];

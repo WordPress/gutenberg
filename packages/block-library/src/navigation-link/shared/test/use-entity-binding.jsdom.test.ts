@@ -27,11 +27,11 @@ describe( 'useEntityBinding', () => {
 
 	beforeEach( () => {
 		vi.clearAllMocks();
-		useBlockBindingsUtils.mockReturnValue( {
+		vi.mocked( useBlockBindingsUtils ).mockReturnValue( {
 			updateBlockBindings: mockUpdateBlockBindings,
-		} );
-		useBlockEditingMode.mockReturnValue( 'default' );
-		useSelect.mockReturnValue( true );
+		} as never );
+		vi.mocked( useBlockEditingMode ).mockReturnValue( 'default' );
+		vi.mocked( useSelect ).mockReturnValue( true as never );
 	} );
 
 	describe( 'hasUrlBinding', () => {
@@ -315,7 +315,7 @@ describe( 'useEntityBinding', () => {
 
 		it( 'throws error for null kind', () => {
 			expect( () => {
-				buildNavigationLinkEntityBinding( null );
+				buildNavigationLinkEntityBinding( null as unknown as string );
 			} ).toThrow( 'Invalid kind "null"' );
 		} );
 

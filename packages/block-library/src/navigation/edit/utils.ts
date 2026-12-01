@@ -1,21 +1,26 @@
 import clsx from 'clsx';
 import { cleanForSlug } from '@wordpress/url';
+import type {
+	NavigationColorContext,
+	NavigationColors,
+	TemplatePartRecord,
+} from '../types';
 
-function getComputedStyle( node ) {
-	return node.ownerDocument.defaultView.getComputedStyle( node );
+function getComputedStyle( node: Element ) {
+	return node.ownerDocument.defaultView!.getComputedStyle( node );
 }
 
 export function detectColors(
-	colorsDetectionElement,
-	setColor,
-	setBackground
+	colorsDetectionElement: Element | null,
+	setColor: ( color: string ) => void,
+	setBackground: ( background: string ) => void
 ) {
 	if ( ! colorsDetectionElement ) {
 		return;
 	}
 	setColor( getComputedStyle( colorsDetectionElement ).color );
 
-	let backgroundColorNode = colorsDetectionElement;
+	let backgroundColorNode: Element = colorsDetectionElement;
 	let backgroundColor =
 		getComputedStyle( backgroundColorNode ).backgroundColor;
 	while (
@@ -24,7 +29,7 @@ export function detectColors(
 		backgroundColorNode.parentNode.nodeType ===
 			backgroundColorNode.parentNode.ELEMENT_NODE
 	) {
-		backgroundColorNode = backgroundColorNode.parentNode;
+		backgroundColorNode = backgroundColorNode.parentNode as Element;
 		backgroundColor =
 			getComputedStyle( backgroundColorNode ).backgroundColor;
 	}
@@ -42,10 +47,13 @@ export function detectColors(
  * 4: Theme colors
  * 5: Global styles
  *
- * @param {Object}  context
- * @param {boolean} isSubMenu
+ * @param context   Color context attributes.
+ * @param isSubMenu Whether the menu is a submenu.
  */
-export function getColors( context, isSubMenu ) {
+export function getColors(
+	context: NavigationColorContext,
+	isSubMenu?: boolean
+): NavigationColors {
 	const {
 		textColor,
 		customTextColor,
@@ -58,7 +66,7 @@ export function getColors( context, isSubMenu ) {
 		style,
 	} = context;
 
-	const colors = {};
+	const colors: NavigationColors = {};
 
 	if ( isSubMenu && !! customOverlayTextColor ) {
 		colors.customTextColor = customOverlayTextColor;
@@ -87,7 +95,9 @@ export function getColors( context, isSubMenu ) {
 	return colors;
 }
 
-export function getNavigationChildBlockProps( innerBlocksColors ) {
+export function getNavigationChildBlockProps(
+	innerBlocksColors: NavigationColors
+) {
 	return {
 		className: clsx( 'wp-block-navigation__submenu-container', {
 			'has-text-color': !! (
@@ -116,11 +126,14 @@ export function getNavigationChildBlockProps( innerBlocksColors ) {
  * This implementation is copied from:
  * packages/fields/src/components/create-template-part-modal/utils.js
  *
- * @param {string} title         The original template part title.
- * @param {Object} templateParts The array of template part entities.
- * @return {string} A unique template part title.
+ * @param title         The original template part title.
+ * @param templateParts The array of template part entities.
+ * @return A unique template part title.
  */
-export const getUniqueTemplatePartTitle = ( title, templateParts ) => {
+export const getUniqueTemplatePartTitle = (
+	title: string,
+	templateParts: TemplatePartRecord[]
+): string => {
 	const lowercaseTitle = title.toLowerCase();
 	const existingTitles = templateParts.map( ( templatePart ) =>
 		templatePart.title.rendered.toLowerCase()
@@ -146,9 +159,9 @@ export const getUniqueTemplatePartTitle = ( title, templateParts ) => {
  * This implementation is copied from:
  * packages/fields/src/components/create-template-part-modal/utils.js
  *
- * @param {string} title The template part title.
- * @return {string} A valid template part slug.
+ * @param title The template part title.
+ * @return A valid template part slug.
  */
-export const getCleanTemplatePartSlug = ( title ) => {
+export const getCleanTemplatePartSlug = ( title: string ): string => {
 	return cleanForSlug( title ).replace( /[^\w-]+/g, '' ) || 'wp-custom-part';
 };

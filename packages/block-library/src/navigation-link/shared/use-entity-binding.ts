@@ -5,6 +5,11 @@ import {
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type {
+	NavigationLinkAttributes,
+	NavigationLinkEntityRecord,
+	UseEntityBindingOptions,
+} from '../types';
 
 /**
  * Builds entity binding configuration for navigation link URLs.
@@ -13,11 +18,11 @@ import { store as coreStore } from '@wordpress/core-data';
  * Using a function instead of a constant allows for future enhancements where the binding
  * might need dynamic data (e.g., entity ID, context-specific arguments).
  *
- * @param {('post-type'|'taxonomy')} kind - The kind of entity. Only 'post-type' and 'taxonomy' are supported.
- * @return {Object} Entity binding configuration object
+ * @param  kind - The kind of entity. Only 'post-type' and 'taxonomy' are supported.
+ * @return        Entity binding configuration object
  * @throws {Error} If kind is not 'post-type' or 'taxonomy'
  */
-export function buildNavigationLinkEntityBinding( kind ) {
+export function buildNavigationLinkEntityBinding( kind?: string ) {
 	// Validate kind parameter exists.
 	if ( kind === undefined ) {
 		throw new Error(
@@ -52,12 +57,15 @@ export function buildNavigationLinkEntityBinding( kind ) {
  * This hook provides common entity binding logic that can be used by both
  * Navigation Link and Navigation Submenu blocks to maintain feature parity.
  *
- * @param {Object} props            - Hook parameters
- * @param {string} props.clientId   - Block client ID
- * @param {Object} props.attributes - Block attributes
- * @return {Object} Hook return value
+ * @param props            - Hook parameters
+ * @param props.clientId   - Block client ID
+ * @param props.attributes - Block attributes
+ * @return Hook return value
  */
-export function useEntityBinding( { clientId, attributes } ) {
+export function useEntityBinding( {
+	clientId,
+	attributes,
+}: UseEntityBindingOptions ) {
 	const { updateBlockBindings } = useBlockBindingsUtils( clientId );
 	const { metadata, id, kind, type } = attributes;
 	const blockEditingMode = useBlockEditingMode();
@@ -97,8 +105,9 @@ export function useEntityBinding( { clientId, attributes } ) {
 			const entityType = isTaxonomy ? 'taxonomy' : 'postType';
 			// Convert 'tag' back to 'post_tag' for the API call
 			// (it was converted from 'post_tag' to 'tag' for storage in updateAttributes)
-			const typeForAPI = type === 'tag' ? 'post_tag' : type;
-			const record = getEntityRecord( entityType, typeForAPI, id );
+			const typeForAPI = type === 'tag' ? 'post_tag' : type!;
+			const record = getEntityRecord( entityType, typeForAPI, id ) as
+				NavigationLinkEntityRecord | undefined;
 			const hasResolved = hasFinishedResolution( 'getEntityRecord', [
 				entityType,
 				typeForAPI,
@@ -123,7 +132,7 @@ export function useEntityBinding( { clientId, attributes } ) {
 	}, [ updateBlockBindings, hasUrlBinding ] );
 
 	const createBinding = useCallback(
-		( updatedAttributes ) => {
+		( updatedAttributes?: Partial< NavigationLinkAttributes > ) => {
 			// Use updated attributes if provided, otherwise fall back to closure attributes.
 			// updatedAttributes needed to access the most up-to-date data when called synchronously.
 			const kindToUse = updatedAttributes?.kind ?? kind;
@@ -140,7 +149,7 @@ export function useEntityBinding( { clientId, attributes } ) {
 				// eslint-disable-next-line no-console
 				console.warn(
 					'Failed to create entity binding:',
-					error.message
+					( error as Error ).message
 				);
 				// Don't create binding if validation fails.
 			}

@@ -19,13 +19,15 @@ describe( 'useEnableLinkStatusValidation', () => {
 	} );
 
 	it( 'should return true when root navigation block is selected', () => {
-		useSelect.mockImplementation( ( callback ) => {
+		vi.mocked( useSelect ).mockImplementation( ( (
+			callback: ( select: () => unknown ) => unknown
+		) => {
 			return callback( () => ( {
 				getSelectedBlockClientId: () => mockRootNavigationId,
 				hasSelectedInnerBlock: () => false,
 				getBlockParentsByBlockName: () => [ mockRootNavigationId ],
 			} ) );
-		} );
+		} ) as never );
 
 		const { result } = renderHook( () =>
 			useEnableLinkStatusValidation( mockClientId )
@@ -35,14 +37,16 @@ describe( 'useEnableLinkStatusValidation', () => {
 	} );
 
 	it( 'should return true when an inner block of root navigation is selected', () => {
-		useSelect.mockImplementation( ( callback ) => {
+		vi.mocked( useSelect ).mockImplementation( ( (
+			callback: ( select: () => unknown ) => unknown
+		) => {
 			return callback( () => ( {
 				getSelectedBlockClientId: () => mockSelectedBlockId,
-				hasSelectedInnerBlock: ( clientId, deep ) =>
+				hasSelectedInnerBlock: ( clientId: string, deep: boolean ) =>
 					clientId === mockRootNavigationId && deep === true,
 				getBlockParentsByBlockName: () => [ mockRootNavigationId ],
 			} ) );
-		} );
+		} ) as never );
 
 		const { result } = renderHook( () =>
 			useEnableLinkStatusValidation( mockClientId )
@@ -52,13 +56,15 @@ describe( 'useEnableLinkStatusValidation', () => {
 	} );
 
 	it( 'should return false when neither root navigation nor its inner blocks are selected', () => {
-		useSelect.mockImplementation( ( callback ) => {
+		vi.mocked( useSelect ).mockImplementation( ( (
+			callback: ( select: () => unknown ) => unknown
+		) => {
 			return callback( () => ( {
 				getSelectedBlockClientId: () => 'other-block-id',
 				hasSelectedInnerBlock: () => false,
 				getBlockParentsByBlockName: () => [ mockRootNavigationId ],
 			} ) );
-		} );
+		} ) as never );
 
 		const { result } = renderHook( () =>
 			useEnableLinkStatusValidation( mockClientId )
@@ -68,13 +74,15 @@ describe( 'useEnableLinkStatusValidation', () => {
 	} );
 
 	it( 'should handle case when root navigation id is not found', () => {
-		useSelect.mockImplementation( ( callback ) => {
+		vi.mocked( useSelect ).mockImplementation( ( (
+			callback: ( select: () => unknown ) => unknown
+		) => {
 			return callback( () => ( {
 				getSelectedBlockClientId: () => mockSelectedBlockId,
 				hasSelectedInnerBlock: () => false,
 				getBlockParentsByBlockName: () => [],
 			} ) );
-		} );
+		} ) as never );
 
 		const { result } = renderHook( () =>
 			useEnableLinkStatusValidation( mockClientId )
@@ -89,17 +97,19 @@ describe( 'useEnableLinkStatusValidation', () => {
 		const newClientId = 'new-client-id';
 		const newRootNavigationId = 'new-root-navigation-id';
 
-		useSelect.mockImplementation( ( callback ) => {
+		vi.mocked( useSelect ).mockImplementation( ( (
+			callback: ( select: () => unknown ) => unknown
+		) => {
 			return callback( () => ( {
 				getSelectedBlockClientId: () => newRootNavigationId,
 				hasSelectedInnerBlock: () => false,
-				getBlockParentsByBlockName: ( clientId ) => {
+				getBlockParentsByBlockName: ( clientId: string ) => {
 					return clientId === newClientId
 						? [ newRootNavigationId ]
 						: [ mockRootNavigationId ];
 				},
 			} ) );
-		} );
+		} ) as never );
 
 		const { result, rerender } = renderHook(
 			( { clientId } ) => useEnableLinkStatusValidation( clientId ),

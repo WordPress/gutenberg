@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BlockIcon } from '@wordpress/block-editor';
+import type { ReactElement } from 'react';
 import {
 	addBlockSuggestions,
 	BLOCK_SUGGESTION_TYPE,
@@ -58,9 +59,10 @@ describe( 'addBlockSuggestions', () => {
 	// object is turned into an element here, where blocks are known about.
 	it( 'renders the block icon the way the inserter does', () => {
 		const [ suggestion ] = addBlockSuggestions( [], [ homeLink ], 'Home' );
+		const icon = suggestion.icon as ReactElement< { icon: unknown } >;
 
-		expect( suggestion.icon.type ).toBe( BlockIcon );
-		expect( suggestion.icon.props.icon ).toBe( homeLink.icon );
+		expect( icon.type ).toBe( BlockIcon );
+		expect( icon.props.icon ).toBe( homeLink.icon );
 	} );
 
 	it( 'puts a block whose title starts with the search before the links', () => {

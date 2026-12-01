@@ -8,10 +8,10 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
  * or any of its inner blocks are selected. This ensures validation only runs
  * when the user is actively working within the navigation structure.
  *
- * @param {string} clientId The client ID of the current block.
- * @return {boolean} Whether link status validation should be enabled.
+ * @param clientId The client ID of the current block.
+ * @return Whether link status validation should be enabled.
  */
-export function useEnableLinkStatusValidation( clientId ) {
+export function useEnableLinkStatusValidation( clientId: string ): boolean {
 	return useSelect(
 		( select ) => {
 			const {

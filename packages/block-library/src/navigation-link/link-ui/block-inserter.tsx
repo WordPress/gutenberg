@@ -6,6 +6,7 @@ import {
 } from '@wordpress/block-editor';
 import DialogWrapper from './dialog-wrapper';
 import { unlock } from '../../lock-unlock';
+import type { LinkUIBlockInserterProps } from '../types';
 
 const { PrivateQuickInserter: QuickInserter } = unlock(
 	blockEditorPrivateApis
@@ -14,12 +15,16 @@ const { PrivateQuickInserter: QuickInserter } = unlock(
 /**
  * Component for inserting blocks within the Navigation Link UI.
  *
- * @param {Object}   props               Component props.
- * @param {string}   props.clientId      Client ID of the navigation link block.
- * @param {Function} props.onBack        Callback when user wants to go back.
- * @param {Function} props.onBlockInsert Callback when a block is inserted.
+ * @param props               Component props.
+ * @param props.clientId      Client ID of the navigation link block.
+ * @param props.onBack        Callback when user wants to go back.
+ * @param props.onBlockInsert Callback when a block is inserted.
  */
-function LinkUIBlockInserter( { clientId, onBack, onBlockInsert } ) {
+function LinkUIBlockInserter( {
+	clientId,
+	onBack,
+	onBlockInsert,
+}: LinkUIBlockInserterProps ) {
 	const { rootBlockClientId } = useSelect(
 		( select ) => {
 			const { getBlockRootClientId } = select( blockEditorStore );
