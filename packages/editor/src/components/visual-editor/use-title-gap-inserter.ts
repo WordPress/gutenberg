@@ -1,3 +1,4 @@
+import type { RefCallback } from 'react';
 import { useRefEffect } from '@wordpress/compose';
 import { useRegistry, useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
@@ -16,10 +17,10 @@ const EXPANDED_INSERTER_TOGGLE_SELECTOR =
  * (outside the canvas iframe); the toggle's aria-expanded covers the
  * brief gap before the menu mounts.
  *
- * @param {Document} doc Canvas document.
- * @return {boolean} True when the quick inserter is open or opening.
+ * @param doc Canvas document.
+ * @return True when the quick inserter is open or opening.
  */
-function isTitleGapInserterMenuActive( doc ) {
+function isTitleGapInserterMenuActive( doc: Document ): boolean {
 	const parentDoc = doc.defaultView?.frameElement?.ownerDocument;
 	const docs = parentDoc ? [ doc, parentDoc ] : [ doc ];
 
@@ -33,10 +34,11 @@ function isTitleGapInserterMenuActive( doc ) {
 /**
  * Hides the title-gap insertion point when it is the visible cue.
  *
- * @param {Object} registry Data registry.
- * @return {void}
+ * @param registry Data registry.
  */
-function hideTitleGapInsertionPoint( registry ) {
+function hideTitleGapInsertionPoint(
+	registry: ReturnType< typeof useRegistry >
+): void {
 	const blockEditorSelect = registry.select( blockEditorStore );
 	const insertionPoint = blockEditorSelect.isBlockInsertionPointVisible()
 		? blockEditorSelect.getBlockInsertionPoint()
@@ -59,10 +61,12 @@ function hideTitleGapInsertionPoint( registry ) {
  * Shows the block inserter when hovering the gap between the post title
  * and the first block in the post editor.
  *
- * @param {boolean} enabled Whether the hook is enabled.
- * @return {import('react').RefCallback} Ref callback that attaches the hover listener.
+ * @param enabled Whether the hook is enabled.
+ * @return Ref callback that attaches the hover listener.
  */
-export function useTitleGapInserter( enabled ) {
+export function useTitleGapInserter(
+	enabled: boolean
+): RefCallback< HTMLElement > {
 	const registry = useRegistry();
 	const isDisabled = useSelect( ( select ) => {
 		const { getSettings, isZoomOut } = unlock( select( blockEditorStore ) );
@@ -72,7 +76,7 @@ export function useTitleGapInserter( enabled ) {
 		);
 	}, [] );
 
-	return useRefEffect(
+	return useRefEffect< HTMLElement >(
 		( node ) => {
 			if ( ! enabled || isDisabled ) {
 				return;
@@ -81,10 +85,9 @@ export function useTitleGapInserter( enabled ) {
 			/**
 			 * Shows or hides the title-gap insertion point from pointer position.
 			 *
-			 * @param {MouseEvent} event Pointer move event from the canvas.
-			 * @return {void}
+			 * @param event Pointer move event from the canvas.
 			 */
-			function onMouseMove( event ) {
+			function onMouseMove( event: MouseEvent ): void {
 				const blockEditorSelect = registry.select( blockEditorStore );
 				const { getBlockOrder, isMultiSelecting, getTemplateLock } =
 					unlock( blockEditorSelect );
