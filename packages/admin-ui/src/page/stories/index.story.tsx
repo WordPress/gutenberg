@@ -267,8 +267,7 @@ export const WithNavigationAndActions: Story = {
 };
 
 /**
- * The header of a settings subpage. The breadcrumbs lead back to the parent
- * page, the badge shows the status of the page, and "Save changes" saves it.
+ * The header of a settings subpage.
  */
 export const WithBreadcrumbsAndActions: Story = {
 	decorators: [ withRouter ],
