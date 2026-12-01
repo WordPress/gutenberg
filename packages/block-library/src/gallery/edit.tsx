@@ -336,9 +336,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 					block.clientId,
 					getAttributes(
 						block,
-						block.attributes.id
-							? mediaById.get( block.attributes.id )
-							: undefined
+						mediaById.get( block.attributes.id! )
 					),
 				] )
 			),
