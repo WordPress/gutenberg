@@ -7,28 +7,15 @@ import {
 import { isInsideRootBlock } from './dom';
 
 /**
- * Focuses a block's first or last editable field, falling back to its wrapper.
+ * Moves focus into a block: its first field, or its wrapper as a fallback.
  *
- * @param blockElement        Block wrapper element.
- * @param initialPosition     Caret position, or `true` to focus the wrapper.
- * @param shouldPreserveCaret Whether an existing caret should be left in place.
+ * @param blockElement Block wrapper element.
  */
-export function focusBlock(
-	blockElement: HTMLElement,
-	initialPosition: number | boolean = 0,
-	shouldPreserveCaret?: ( target: HTMLElement ) => boolean
-) {
-	if ( initialPosition === true ) {
-		blockElement.focus();
-		return;
-	}
-
-	const textInputs = focus.tabbable
-		.find( blockElement )
-		.filter( ( node ) => isTextField( node ) );
-	const isReverse = initialPosition === -1;
+export function focusBlock( blockElement: HTMLElement ) {
 	const target =
-		textInputs[ isReverse ? textInputs.length - 1 : 0 ] || blockElement;
+		focus.tabbable
+			.find( blockElement )
+			.find( ( node ) => isTextField( node ) ) || blockElement;
 
 	// Nested blocks manage their own focus.
 	if ( ! isInsideRootBlock( blockElement, target ) ) {
@@ -48,7 +35,5 @@ export function focusBlock(
 		}
 	}
 
-	if ( ! shouldPreserveCaret?.( target ) ) {
-		placeCaretAtHorizontalEdge( target, isReverse );
-	}
+	placeCaretAtHorizontalEdge( target, false );
 }

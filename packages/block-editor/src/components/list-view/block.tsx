@@ -10,6 +10,7 @@ import { moreVertical } from '@wordpress/icons';
 import {
 	flushSync,
 	useCallback,
+	useContext,
 	useMemo,
 	useState,
 	useRef,
@@ -37,7 +38,7 @@ import {
 import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
 import { focusBlock } from '../../utils/focus-block';
-import { useBlockElementRef } from '../block-list/use-block-props/use-block-refs';
+import { BlockRefs } from '../provider/block-refs-provider';
 import { getPositionTypeLabel } from '../use-block-display-information';
 import { BlockRenameModal } from '../block-rename';
 import AriaReferencedText from './aria-referenced-text';
@@ -69,8 +70,8 @@ function ListViewBlock( {
 	const cellRef = useRef< HTMLTableCellElement >( null );
 	const rowRef = useRef< HTMLTableRowElement >( null );
 	const settingsToggleRef = useRef< HTMLButtonElement >( null );
-	const blockRef = useRef< HTMLElement | null | undefined >( null );
-	useBlockElementRef( clientId, blockRef );
+	// Only read on activation, so rows do not subscribe to element changes.
+	const { refsMap } = useContext( BlockRefs );
 	const [ isHovered, setIsHovered ] = useState( false );
 	// The settings menu is costly to mount, so a row only gets one once it
 	// has been hovered or focused. It then stays mounted, so that focus can
@@ -456,10 +457,12 @@ function ListViewBlock( {
 				! event.shiftKey &&
 				isAlreadySelected &&
 				! isDisabled &&
-				! isZoomOut() &&
-				blockRef.current
+				! isZoomOut()
 			) {
-				focusBlock( blockRef.current );
+				const blockElement = refsMap.get( clientId );
+				if ( blockElement instanceof HTMLElement ) {
+					focusBlock( blockElement );
+				}
 			}
 		},
 		[
@@ -468,6 +471,7 @@ function ListViewBlock( {
 			getSelectedBlockClientIds,
 			isDisabled,
 			isZoomOut,
+			refsMap,
 		]
 	);
 
