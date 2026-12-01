@@ -17,6 +17,8 @@
  * The field is read by `gutenberg_navigation_stash_publish_menu_choice()`
  * before the page is saved, so that the choice is in place when the status
  * transition adds the page to menus. It is never part of a response.
+ *
+ * @return void
  */
 function gutenberg_register_navigation_menus_page_field() {
 	register_rest_field(
@@ -49,6 +51,7 @@ add_action( 'rest_api_init', 'gutenberg_register_navigation_menus_page_field' );
  * @return int[]|null The stored menu IDs, or null when there is no choice.
  */
 function gutenberg_navigation_publish_menu_choice( $post_id, $menus = null ) {
+	/** @var array<int, int[]> $choices */
 	static $choices = array();
 
 	if ( null !== $menus ) {
@@ -82,8 +85,8 @@ function gutenberg_navigation_publish_menu_choice( $post_id, $menus = null ) {
 function gutenberg_navigation_stash_publish_menu_choice( $prepared_post, $request ) {
 	if ( $request->has_param( 'navigation_menus' ) ) {
 		gutenberg_navigation_publish_menu_choice(
-			empty( $prepared_post->ID ) ? 0 : $prepared_post->ID,
-			(array) $request->get_param( 'navigation_menus' )
+			isset( $prepared_post->ID ) && is_numeric( $prepared_post->ID ) ? (int) $prepared_post->ID : 0,
+			wp_parse_id_list( (array) $request->get_param( 'navigation_menus' ) )
 		);
 	}
 	return $prepared_post;
@@ -94,6 +97,7 @@ add_filter( 'rest_pre_insert_page', 'gutenberg_navigation_stash_publish_menu_cho
  * Drops a choice the page's save did not use, such as one sent with a draft.
  *
  * @param WP_Post $post The saved page.
+ * @return void
  */
 function gutenberg_navigation_forget_publish_menu_choice( $post ) {
 	gutenberg_navigation_publish_menu_choice( $post->ID );
