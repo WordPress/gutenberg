@@ -94,8 +94,9 @@ test.describe( 'NavigationMenu', () => {
 
 		expect( spacing ).not.toBeNull();
 		expect( spacing?.paddingInlineStart ).toBe( '0px' );
-		// The chevron glyph's empty space supplies the visible gap.
-		expect( spacing?.trailingMarginInlineStart ).toBe( '-4px' );
+		// The down chevron is cropped to its glyph, so a spacing token sets
+		// the gap.
+		expect( spacing?.trailingMarginInlineStart ).toBe( '4px' );
 	} );
 
 	test( 'tightens the start padding of top-level items with an icon', async ( {

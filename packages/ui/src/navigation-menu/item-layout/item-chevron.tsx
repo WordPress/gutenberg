@@ -13,6 +13,11 @@ export function ItemChevron( {
 	direction: ItemChevronDirection;
 	rotateOnOpen?: boolean;
 } ) {
+	// The down chevron is cropped to the 16px around its glyph, as Checkbox
+	// crops its check. The glyph and stroke keep their size, and spacing tokens
+	// then measure from close to the glyph instead of from empty space.
+	const isCropped = direction === 'block-end';
+
 	return (
 		<Icon
 			className={ clsx(
@@ -24,7 +29,8 @@ export function ItemChevron( {
 			icon={
 				direction === 'block-end' ? chevronDownSmall : chevronRightSmall
 			}
-			size={ 24 }
+			size={ isCropped ? 16 : 24 }
+			viewBox={ isCropped ? '4 4 16 16' : undefined }
 			aria-hidden="true"
 		/>
 	);

@@ -117,13 +117,14 @@
 			--_wp-ui-navigation-item-padding-inline: var(--wpds-dimension-padding-sm);
 			--_wp-ui-navigation-item-padding-inline-start: var(--wpds-dimension-padding-sm);
 			--_wp-ui-navigation-item-padding-block: 0px;
-			/* The chevron glyph has empty space on each side of its 24px box. */
+			/* The chevron glyph has empty space on each side of its box. */
 			--_wp-ui-navigation-item-trailing-end-offset: calc(-1 * var(--wpds-dimension-padding-xs));
 		}
 
 		.interactive--top-level.interactive--horizontal {
 			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-sm);
-			--_wp-ui-navigation-item-trailing-gap: calc(var(--wpds-dimension-gap-xs) - var(--wpds-dimension-padding-sm));
+			--_wp-ui-navigation-item-trailing-gap: var(--wpds-dimension-gap-xs);
+			--_wp-ui-navigation-item-trailing-after-suffix-gap: var(--wpds-dimension-gap-xs);
 		}
 
 		.interactive--top-level.interactive--vertical {
