@@ -128,7 +128,7 @@ export function Edit( {
 				padding: attributes.style?.spacing?.padding,
 			},
 		},
-	} as Parameters< typeof useSpacingProps >[ 0 ] );
+	} );
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = useShadowProps( attributes );
 	const dimensionsProps = useDimensionsProps( attributes );
