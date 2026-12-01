@@ -1,3 +1,39 @@
 # WordPress Package Compatibility
 
-Internal Gutenberg tooling for inspecting compatibility between bundled WordPress packages and the dependencies WordPress provides.
+Find the oldest published versions of the WordPress packages a bundle expects WordPress to provide. Use the results to choose and review its `peerDependencies` ranges.
+
+## Check a bundled package
+
+```sh
+npm run package-compatibility -- --package @wordpress/dataviews@22.1.0
+```
+
+The command reads the package’s published JavaScript and checks all declared `@wordpress/*` dependencies, optional dependencies, and peer dependencies that it imports as externals under the checkout’s default script extraction rules. It compares required exports with the browser entrypoints of stable npm releases, oldest first. The output shows the oldest verified version and a suggested peer range. The range includes the published releases that passed and skips failures and unverified releases.
+
+Use `--report` to save the evidence for each release and `--cache` to reuse npm data across runs.
+
+```sh
+npm run package-compatibility -- \
+	--package @wordpress/dataviews@22.1.0 \
+	--cache ./compatibility-cache \
+	--report ./peer-ranges.json
+```
+
+The cache reuses npm version listings and package archives across runs and downloads missing entries. Use a new cache directory to pick up new releases. The report lists the required exports, the package’s declared ranges, and why individual versions failed or could not be checked.
+
+The check uses only the `exports` field in `package.json` to find browser entrypoints. The target package must declare `exports`, and dependency releases without that field are reported as unverified. The check follows JavaScript files from the target package’s browser entrypoint and reads static ES module imports and exports.
+
+When an older release cannot be checked, the result still identifies the oldest verified version and marks the minimum as unverified. Extracted imports whose required exports are unknown are reported as unverified. The suggested ranges describe API availability. Behavior, type signatures, and transitive compatibility need separate verification.
+
+Exit status `0` means the checks completed with verified results. Status `1` indicates an incompatibility. Status `2` indicates an unverified result or an error.
+
+## Development
+
+Run `npm run typecheck -- tools/package-compatibility/tsconfig.json` and `npm run test:unit -- tools/package-compatibility --project=node` from the repository root.
+
+### Code map
+
+- `index.ts` parses the command-line arguments. `lib/cli.ts` creates the npm artifact store and handles JSON output and exit codes.
+- `lib/peer-ranges.ts` selects dependencies and turns release checks into peer ranges. `lib/release-checks.ts` compares the required exports with each stable release.
+- `lib/analysis/` resolves browser entrypoints and reads the imports and exports from JavaScript.
+- `lib/dependency-extraction.ts` reads the dependency extractor’s bundle list. `lib/npm-artifacts.ts` reads registry metadata and extracts package archives.
