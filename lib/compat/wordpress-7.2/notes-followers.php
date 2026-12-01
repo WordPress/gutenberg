@@ -57,6 +57,7 @@ if ( ! function_exists( 'gutenberg_get_note_status_event' ) ) {
 	 * @param WP_Comment $comment The note.
 	 * @param mixed      $request The REST request, when the caller has one.
 	 * @return string|null 'resolved' or 'reopen', or null for a regular note.
+	 * @phpstan-return 'resolved'|'reopen'|null
 	 */
 	function gutenberg_get_note_status_event( WP_Comment $comment, $request = null ): ?string {
 		$event = null;
@@ -72,7 +73,7 @@ if ( ! function_exists( 'gutenberg_get_note_status_event' ) ) {
 			$event = get_comment_meta( $comment->comment_ID, '_wp_note_status', true );
 		}
 
-		return in_array( $event, array( 'resolved', 'reopen' ), true ) ? (string) $event : null;
+		return in_array( $event, array( 'resolved', 'reopen' ), true ) ? $event : null;
 	}
 }
 
@@ -86,7 +87,7 @@ if ( ! function_exists( 'gutenberg_get_note_followers' ) ) {
 	 *
 	 * @param int $root_id Top-level note ID.
 	 * @return list<int> Follower user IDs.
-	 * @phpstan-param int|numeric-string $root_id
+	 * @phpstan-param int|decimal-int-string $root_id
 	 * @phpstan-return list<positive-int>
 	 */
 	function gutenberg_get_note_followers( $root_id ): array {
@@ -98,7 +99,7 @@ if ( ! function_exists( 'gutenberg_get_note_followers' ) ) {
 
 		$followers = array_filter(
 			array_map(
-				fn ( $user_id ) => (int) $user_id,
+				fn ( $user_id ) => is_numeric( $user_id ) ? (int) $user_id : 0,
 				$followers
 			),
 			fn ( $user_id ) => $user_id > 0,
@@ -115,8 +116,8 @@ if ( ! function_exists( 'gutenberg_add_note_followers' ) ) {
 	 * @param int   $root_id  Top-level note ID.
 	 * @param int[] $user_ids User IDs to subscribe to the thread.
 	 * @return list<int> The updated follower list.
-	 * @phpstan-param int|numeric-string $root_id
-	 * @phpstan-param array<int|numeric-string> $user_ids
+	 * @phpstan-param int|decimal-int-string $root_id
+	 * @phpstan-param array<int|decimal-int-string> $user_ids
 	 * @phpstan-return list<positive-int>
 	 */
 	function gutenberg_add_note_followers( $root_id, array $user_ids ): array {
@@ -143,13 +144,17 @@ if ( ! function_exists( 'gutenberg_remove_note_followers' ) ) {
 	 * rest of the thread's comment meta when the thread is permanently
 	 * deleted, so this only needs to handle explicit unsubscribes.
 	 *
-	 * @param int|numeric-string        $root_id  Top-level note ID.
-	 * @param array<int|numeric-string> $user_ids User IDs to unsubscribe from the thread.
+	 * @param int|decimal-int-string        $root_id  Top-level note ID.
+	 * @param array<int|decimal-int-string> $user_ids User IDs to unsubscribe from the thread.
 	 * @return list<int> The updated follower list.
 	 * @phpstan-return list<positive-int>
 	 */
 	function gutenberg_remove_note_followers( $root_id, array $user_ids ): array {
 		$root_id = (int) $root_id;
+		if ( $root_id <= 0 ) {
+			return array();
+		}
+
 		foreach ( $user_ids as $user_id ) {
 			$user_id = (int) $user_id;
 			if ( $user_id > 0 ) {
@@ -245,9 +250,9 @@ if ( ! function_exists( 'gutenberg_handle_note_unfollow' ) ) {
 	 * from the notification email.
 	 */
 	function gutenberg_handle_note_unfollow(): void {
-		$root_id = isset( $_GET['comment'] ) ? (int) $_GET['comment'] : 0;
-		$user_id = isset( $_GET['uid'] ) ? (int) $_GET['uid'] : 0;
-		$token   = isset( $_GET['token'] ) ? (string) wp_unslash( $_GET['token'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared with hash_equals() only.
+		$root_id = isset( $_GET['comment'] ) && is_string( $_GET['comment'] ) ? (int) $_GET['comment'] : 0;
+		$user_id = isset( $_GET['uid'] ) && is_string( $_GET['uid'] ) ? (int) $_GET['uid'] : 0;
+		$token   = isset( $_GET['token'] ) && is_string( $_GET['token'] ) ? (string) wp_unslash( $_GET['token'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Compared with hash_equals() only.
 
 		if (
 			$root_id <= 0 ||
@@ -258,7 +263,7 @@ if ( ! function_exists( 'gutenberg_handle_note_unfollow' ) ) {
 			wp_die(
 				esc_html__( 'This unfollow link is not valid.', 'gutenberg' ),
 				esc_html__( 'Unfollow note thread', 'gutenberg' ),
-				array( 'response' => 403 )
+				array( 'response' => 400 )
 			);
 		}
 
@@ -367,7 +372,7 @@ if ( ! function_exists( 'gutenberg_route_post_author_mention_notification' ) ) {
 		add_filter(
 			'notify_post_author',
 			static function ( $maybe_notify, $comment_id ) use ( $target_id ) {
-				return (int) $comment_id === $target_id ? false : $maybe_notify;
+				return is_numeric( $comment_id ) && (int) $comment_id === $target_id ? false : $maybe_notify;
 			},
 			10,
 			2
@@ -592,7 +597,7 @@ if ( ! function_exists( 'gutenberg_send_note_follower_notification' ) ) {
 	function gutenberg_send_note_follower_notification( WP_User $user, WP_Comment $comment, ?WP_Post $post, int $root_id ): bool {
 		$switched_locale = switch_to_user_locale( $user->ID );
 
-		$blogname    = wp_specialchars_decode( get_option( 'blogname' ), ENT_QUOTES );
+		$blogname    = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
 		$post_title  = $post ? wp_specialchars_decode( get_the_title( $post ), ENT_QUOTES ) : '';
 		$author_name = $comment->comment_author ? $comment->comment_author : __( 'Someone', 'gutenberg' );
 		$content     = wp_strip_all_tags( wp_specialchars_decode( $comment->comment_content ) );
@@ -654,7 +659,7 @@ if ( ! function_exists( 'gutenberg_send_note_follower_notification' ) ) {
 		$body = apply_filters( 'wp_note_follower_notification_text', $body, $user, $comment );
 
 		// Declared explicitly so a filtered default cannot turn the message into HTML.
-		$headers = 'Content-Type: text/plain; charset="' . get_option( 'blog_charset' ) . '"';
+		$headers = 'Content-Type: text/plain; charset="' . get_bloginfo( 'charset' ) . '"';
 
 		$sent = wp_mail( $user->user_email, $subject, $body, $headers );
 
@@ -663,7 +668,7 @@ if ( ! function_exists( 'gutenberg_send_note_follower_notification' ) ) {
 		}
 
 		/** This action is documented in lib/compat/wordpress-7.1/notes-mentions.php */
-		do_action( 'wp_note_notification_sent', (int) $user->ID, $comment, 'follower', $sent );
+		do_action( 'wp_note_notification_sent', $user->ID, $comment, 'follower', $sent );
 
 		return $sent;
 	}

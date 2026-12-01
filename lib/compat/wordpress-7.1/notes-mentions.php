@@ -170,6 +170,7 @@ add_action( 'rest_insert_comment', 'gutenberg_notify_note_mentions', 10, 3 );
  * @param string       $context Why this user is being notified, reported to
  *                              `wp_note_notification_sent` listeners.
  * @return bool Whether the email was accepted for delivery by wp_mail().
+ * @phpstan-param 'mention'|'post_author_mention'|'follower'|'resolved'|'reopen' $context
  */
 function gutenberg_send_note_notification( WP_User $user, WP_Comment $comment, ?WP_Post $post, string $context = 'mention' ): bool {
 	$switched_locale = switch_to_user_locale( $user->ID );
@@ -259,8 +260,9 @@ function gutenberg_send_note_notification( WP_User $user, WP_Comment $comment, ?
 	 *                            'post_author_mention', 'follower', 'resolved',
 	 *                            or 'reopen'.
 	 * @param bool       $sent    Whether wp_mail() accepted the message.
+	 * @phpstan-param 'mention'|'post_author_mention'|'follower'|'resolved'|'reopen' $context
 	 */
-	do_action( 'wp_note_notification_sent', (int) $user->ID, $comment, $context, $sent );
+	do_action( 'wp_note_notification_sent', $user->ID, $comment, $context, $sent );
 
 	return $sent;
 }
