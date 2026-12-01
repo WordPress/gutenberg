@@ -37,6 +37,7 @@
 
 ### Documentation
 
+-   `CollapsibleCard`: Add usage guidelines for header content ([#87681](https://github.com/WordPress/gutenberg/pull/87681)).
 -   `CollapsibleCard.Header`: Recommend `role="heading"` and `aria-level` to expose the header as a heading, instead of rendering it as a native `<h1>`–`<h6>` element, which can't contain the `<div>` trigger ([#87460](https://github.com/WordPress/gutenberg/pull/87460)).
 
 ## 0.27.0 (2026-11-18)
