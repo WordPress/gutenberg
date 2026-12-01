@@ -183,13 +183,71 @@ test.describe( 'Search', () => {
 		);
 	} );
 
+	test( 'stops dragging at a minimum width set as a percentage', async ( {
+		page,
+		editor,
+	} ) => {
+		// A computed `min-width` keeps its percentage, so the overlay's pixel
+		// floor has to be worked out against the container. Read as pixels, a
+		// 50% minimum becomes a 50px floor, and the drag runs far below the
+		// width the block can actually reach.
+		await editor.insertBlock( {
+			name: 'core/search',
+			attributes: {
+				style: { dimensions: { minWidth: '50%', width: '400px' } },
+			},
+		} );
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Search' } )
+			.click();
+
+		const handle = editor.canvas.locator(
+			'.components-resizable-box__handle-right'
+		);
+		const box = await handle.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y + box.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move(
+			box.x + box.width / 2 - 350,
+			box.y + box.height / 2,
+			{ steps: 10 }
+		);
+		await page.mouse.up();
+
+		// The drag has to stop where the block stops, so the width that is
+		// stored is the width on screen.
+		const wrapperBox = await editor.canvas
+			.locator( '.wp-block-search__inside-wrapper' )
+			.boundingBox();
+		const storedWidth = parseInt(
+			( await editor.getBlocks() )[ 0 ].attributes.style.dimensions.width,
+			10
+		);
+
+		expect(
+			Math.abs( storedWidth - wrapperBox.width )
+		).toBeLessThanOrEqual( 1 );
+		// Comfortably past the 220px floor in `editor.scss`, so the percentage
+		// is what stopped the drag.
+		expect( storedWidth ).toBeGreaterThan( 220 );
+	} );
+
 	test( "does not drag wider than the block's container", async ( {
 		page,
 		editor,
 	} ) => {
+		// Padding on the block makes the container's content box narrower than
+		// its `clientWidth`, and `max-width: 100%` on the wrapper measures from
+		// the content box.
 		await editor.insertBlock( {
 			name: 'core/search',
-			attributes: { style: { dimensions: { width: '300px' } } },
+			attributes: {
+				style: {
+					spacing: { padding: { left: '60px', right: '60px' } },
+					dimensions: { width: '300px' },
+				},
+			},
 		} );
 
 		await editor.canvas
@@ -198,7 +256,15 @@ test.describe( 'Search', () => {
 
 		const containerWidth = await editor.canvas
 			.locator( '.wp-block-search' )
-			.evaluate( ( node ) => node.clientWidth );
+			.evaluate( ( node ) => {
+				const { paddingLeft, paddingRight } =
+					node.ownerDocument.defaultView.getComputedStyle( node );
+				return (
+					node.clientWidth -
+					parseFloat( paddingLeft ) -
+					parseFloat( paddingRight )
+				);
+			} );
 
 		const handle = editor.canvas.locator(
 			'.components-resizable-box__handle-right'
