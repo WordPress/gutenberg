@@ -5,7 +5,6 @@ import { useMediaCategories } from './hooks';
 import { getBlockAndPreviewFromMedia } from './utils';
 import { MediaCategoryPanel } from './media-panel';
 import MediaLibraryButton from './media-library-button';
-import SourceMenu from './source-menu';
 import InserterNoResults from '../no-results';
 import type { MediaCategory, MediaType } from './types';
 
@@ -20,9 +19,11 @@ const ALLOWED_MEDIA_TYPES = [
 const BLOCK_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
 
 // The categories that together make up the media library: one per media type,
-// shown as tabs rather than as separate sources. Everything else a category
-// can be — the post's attached images, Openverse, anything registered through
-// the public API — is a source of its own. So a source is not a category: this
+// chosen in the settings menu rather than as separate sources. Everything
+// else a category can be — the post's attached images, Openverse, anything a
+// plugin registers with `registerInserterMediaCategory` — is a source of its
+// own, listed under "Source" in the same menu, in the order it was registered
+// and however many there are. So a source is not a category: this
 // set collapses into the one "Media library" source.
 // TODO: `InserterMediaCategory` has no notion of grouping, so this matches by
 // name. A `group` property on the registration API would do this properly.
@@ -32,9 +33,10 @@ const LIBRARY_SOURCE = 'media-library';
 const DEFAULT_MEDIA_TYPE: MediaType = 'image';
 
 /**
- * The inserter's Media tab: one search, a source menu, and a tab per media
- * type when browsing the library. The selection resolves to a single
- * registered category, which the panel below fetches and renders.
+ * The inserter's Media tab: one search and a settings menu beside it, which
+ * sets the media type when browsing the library, and the source. The
+ * selection resolves to a single registered category, which the panel below
+ * fetches and renders.
  */
 function MediaTab( {
 	rootClientId,
@@ -112,7 +114,11 @@ function MediaTab( {
 						( category ) =>
 							! LIBRARY_CATEGORIES.includes( category.name )
 					)
-					.map( ( { name, label } ) => ( { name, label } ) ),
+					.map( ( { name, label, mediaType } ) => ( {
+						name,
+						label,
+						mediaType,
+					} ) ),
 			],
 		};
 	}, [ categories ] );
@@ -131,12 +137,18 @@ function MediaTab( {
 		sources[ 0 ];
 	const isLibrary = activeSource?.name === LIBRARY_SOURCE;
 
-	const mediaTypes = isLibrary
-		? libraryCategories.map( ( category ) => ( {
+	// The types stay listed for every source and can only be chosen for the
+	// media library, so the menu reads the same whatever the source. Any
+	// other source holds a single type, the one of its category.
+	const mediaTypes = useMemo(
+		() =>
+			libraryCategories.map( ( category ) => ( {
 				value: category.mediaType,
 				label: category.label,
-			} ) )
-		: [];
+				disabled: ! isLibrary,
+			} ) ),
+		[ isLibrary, libraryCategories ]
+	);
 
 	const category = isLibrary
 		? ( libraryCategories.find(
@@ -145,6 +157,26 @@ function MediaTab( {
 		: categories.find(
 				( candidate ) => candidate.name === activeSource?.name
 			);
+
+	// While browsing the media library, where the type is a choice, a source
+	// that only holds another type stays listed and can't be chosen: with
+	// "Audio" selected, a source of images is disabled. Choosing its type
+	// brings it back, so a source whose type the library doesn't offer is
+	// never disabled, or there would be no way to reach it.
+	const selectedMediaType = category?.mediaType;
+	const menuSources = useMemo( () => {
+		const libraryMediaTypes = libraryCategories.map(
+			( candidate ) => candidate.mediaType
+		);
+		return sources.map( ( source ) => ( {
+			...source,
+			disabled:
+				isLibrary &&
+				'mediaType' in source &&
+				source.mediaType !== selectedMediaType &&
+				libraryMediaTypes.includes( source.mediaType ),
+		} ) );
+	}, [ sources, libraryCategories, isLibrary, selectedMediaType ] );
 
 	if ( ! category ) {
 		// Before the categories resolve there is nothing to show yet, which
@@ -161,15 +193,9 @@ function MediaTab( {
 			mediaTypes={ mediaTypes }
 			mediaType={ category.mediaType }
 			onChangeMediaType={ setMediaType }
-			sourceMenu={
-				sources.length > 1 ? (
-					<SourceMenu
-						sources={ sources }
-						value={ activeSource.name }
-						onChange={ setSourceName }
-					/>
-				) : undefined
-			}
+			sources={ menuSources }
+			source={ activeSource.name }
+			onChangeSource={ setSourceName }
 			footer={
 				<MediaLibraryButton
 					label={ __( 'Open Media Library' ) }

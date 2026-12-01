@@ -304,15 +304,14 @@ describe( 'getInserterMediaCategories', () => {
 		expect( openverse.subscribe ).toBeUndefined();
 	} );
 
-	it( 'words the empty state from the post type label', () => {
+	it( 'leaves the attached images out of the list while there are none', () => {
 		const [ attachedImagesCategory ] = getInserterMediaCategories(
 			42,
 			'Page'
 		);
 
-		expect( attachedImagesCategory.emptyMessage ).toBe(
-			'No images attached to this Page.'
-		);
+		// An `emptyMessage` would keep the source listed without items.
+		expect( attachedImagesCategory.emptyMessage ).toBeUndefined();
 	} );
 
 	it( 'excludes attached images when there is no viewable post type label', () => {

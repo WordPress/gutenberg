@@ -14,18 +14,14 @@ import { getBlockAndPreviewFromMedia, getItemId } from './utils';
 import InserterNoResults from '../no-results';
 import type { MediaCategoryPanelProps, MediaItem } from './types';
 
-// Items per page by window height. The grid is two columns, so pages step by
-// rows of two, and each threshold is `chrome + rows * row height`:
+// Items per page by window height: a taller window loads more per page.
 //
-// - Row height, 167px: a tile plus the gap under it. Measure a
-//   `.dataviews-view-grid__row` and add the grid's `row-gap`.
-// - Chrome, 381px: everything else stacked around the grid, from the editor
-//   header down to the footer button. Measure `window.innerHeight` minus the
-//   grid's height, on the library tabs: they carry the most chrome, so other
-//   sources under-fill rather than overshoot into a scrollbar.
-//
-// Either number drifting leaves a page over- or under-filled by a row. The
-// largest entry is the tallest window worth planning for, not an API limit.
+// The steps date from the two-column grid, where each one was sized so that a
+// page filled the window without scrolling. The grid is a single column now,
+// so a page is taller than the window and scrolls inside the panel, and the
+// steps are only a scale. The largest entry is the tallest window worth
+// planning for, not an API limit.
+// TODO: settle the page size for the single column.
 const MIN_ITEMS_PER_PAGE = 8;
 const ITEMS_PER_PAGE_BY_WINDOW_HEIGHT = [
 	[ 2060, 20 ],
@@ -59,7 +55,9 @@ export function MediaCategoryPanel( {
 	mediaTypes,
 	mediaType,
 	onChangeMediaType,
-	sourceMenu,
+	sources,
+	source,
+	onChangeSource,
 	footer,
 }: MediaCategoryPanelProps ) {
 	const panelRef = useRef< HTMLDivElement >( null );
@@ -108,10 +106,13 @@ export function MediaCategoryPanel( {
 	}
 	const changePage = useCallback( ( nextPage: number ) => {
 		// Start the new page from the top rather than wherever the previous
-		// one was scrolled to. Same approach as `usePatternsPaging`: the panel
-		// doesn't scroll itself, so find whichever ancestor does.
-		// `scrollTo` is guarded because jsdom leaves it undefined.
-		getScrollContainer( panelRef.current )?.scrollTo?.( 0, 0 );
+		// one was scrolled to. The media scrolls inside the panel, in
+		// whichever element around the grid does the scrolling. `scrollTo` is
+		// guarded because jsdom leaves it undefined.
+		const grid = panelRef.current?.querySelector< HTMLElement >(
+			'.block-editor-inserter__media-grid'
+		);
+		getScrollContainer( grid ?? panelRef.current )?.scrollTo?.( 0, 0 );
 		setPage( nextPage );
 	}, [] );
 	// Inserting lives here alongside attach and detach, so every operation on
@@ -137,9 +138,9 @@ export function MediaCategoryPanel( {
 	const searchLabel = category.labels.search_items || __( 'Search' );
 	const emptyMessage =
 		category.emptyMessage && ! search
-			? // For a source with a custom empty message (e.g. Attachments)
-				// and no active search, an empty result means nothing is
-				// attached yet — clearer than the generic "no results found".
+			? // For a source with a custom empty message and no active
+				// search, an empty result means the source holds nothing
+				// yet — clearer than the generic "no results found".
 				category.emptyMessage
 			: __( 'No results found.' );
 
@@ -181,7 +182,9 @@ export function MediaCategoryPanel( {
 						<InserterNoResults>{ emptyMessage }</InserterNoResults>
 					)
 				}
-				sourceMenu={ sourceMenu }
+				sources={ sources }
+				source={ source }
+				onChangeSource={ onChangeSource }
 				mediaTypes={ mediaTypes }
 				mediaType={ mediaType }
 				onChangeMediaType={ onChangeMediaType }

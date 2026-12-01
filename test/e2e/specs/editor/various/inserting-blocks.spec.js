@@ -1207,13 +1207,13 @@ test.describe( 'Attached images media category', () => {
 
 		await page.getByLabel( 'Block Inserter' ).click();
 		await page.getByRole( 'tab', { name: 'Media' } ).click();
-		// Attached images is a source, chosen from the menu beside the search.
+		// Attached media is a source, chosen from the menu beside the search.
 		await page
 			.getByRole( 'tabpanel', { name: 'Media' } )
-			.getByRole( 'button', { name: 'Media source' } )
+			.getByRole( 'button', { name: 'Search settings' } )
 			.click();
 		await page
-			.getByRole( 'menuitemradio', { name: 'Attached images' } )
+			.getByRole( 'menuitemradio', { name: 'Attached media' } )
 			.click();
 
 		const mediaPanel = page.locator(
@@ -1248,11 +1248,12 @@ test.describe( 'Attached images media category', () => {
 				.filter( { hasText: 'Image detached from' } )
 		).toBeVisible();
 
-		// With its only attachment removed, the category falls back to its empty
-		// state rather than dropping out of the tab list.
+		// With its only attachment removed, the source being browsed shows
+		// its empty state. It is left out of the menu the next time the tab
+		// opens.
 		await expect( attachedImage ).toBeHidden();
 		await expect(
-			page.getByText( 'No images attached to this post.' )
+			mediaPanel.getByText( 'No results found.' )
 		).toBeVisible();
 	} );
 } );

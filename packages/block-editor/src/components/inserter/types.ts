@@ -129,52 +129,13 @@ export interface PatternsPaging {
 
 export type PatternsScrollContainerRef = RefObject< HTMLElement | null >;
 
-/**
- * A category the inserter tabs and navigation list.
- */
-export interface InserterTabCategory {
-	name: string;
-	label?: ReactNode;
-}
-
-export interface CategoryTabsProps< T extends InserterTabCategory > {
-	categories: T[];
-	selectedCategory?: T | null;
-	onSelectCategory: ( category: T | undefined ) => void;
-	children?: ReactNode;
-}
-
-export interface MobileTabNavigationProps< T extends InserterTabCategory > {
-	categories: T[];
-	children: ( category: T ) => ReactNode;
-	screenClassName?: string;
-}
-
 export interface BlockPatternsTabProps {
-	onSelectCategory: ( category: PatternCategory | undefined ) => void;
+	/**
+	 * The category the patterns explorer opens on.
+	 */
 	selectedCategory?: PatternCategory | null;
 	onInsert: InsertPattern;
 	rootClientId?: string | null;
-	children?: ReactNode;
-}
-
-export interface PatternCategoryPreviewsProps {
-	rootClientId?: string | null;
-	onInsert: InsertPattern;
-	onHover?: ( pattern: BlockPattern | null ) => void;
-	category: PatternCategory;
-	showTitlesAsTooltip?: boolean;
-}
-
-export interface PatternsFilterProps {
-	setPatternSyncFilter: ( value: string ) => void;
-	setPatternSourceFilter: ( value: string ) => void;
-	setPatternAuthorFilter: ( value: string ) => void;
-	patternSyncFilter: string;
-	patternSourceFilter: string;
-	patternAuthorFilter: string;
-	scrollContainerRef: PatternsScrollContainerRef;
-	category: PatternCategory;
 }
 
 export interface PatternsExplorerProps {
@@ -250,6 +211,11 @@ export interface InserterMenuProps {
 	showMostUsedBlocks?: boolean;
 	__experimentalFilterValue?: string;
 	shouldFocusBlock?: boolean;
+	/**
+	 * No longer called. It let the editor make room for the panel that a
+	 * pattern category used to open beside the inserter, and the Patterns
+	 * tab is a single panel now.
+	 */
 	onPatternCategorySelection?: () => void;
 	onClose?: () => void;
 	__experimentalInitialTab?: string;

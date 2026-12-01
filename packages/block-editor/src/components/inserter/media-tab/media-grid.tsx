@@ -4,11 +4,13 @@ import { __, sprintf } from '@wordpress/i18n';
 import { DataViews } from '@wordpress/dataviews';
 import type { Action, Field, View } from '@wordpress/dataviews';
 import { Spinner as WCSpinner } from '@wordpress/components';
-import { Stack, Tabs } from '@wordpress/ui';
+import { Stack } from '@wordpress/ui';
 import InserterDraggableBlocks from '../../inserter-draggable-blocks';
+import SettingsMenu from '../settings-menu';
+import type { SettingsMenuGroup } from '../settings-menu';
 import MediaSearch from './media-search';
 import { getBlockAndPreviewFromMedia, getItemId } from './utils';
-import type { MediaItem, MediaType } from './types';
+import type { MediaItem, MediaSource, MediaType } from './types';
 
 type MediaGridProps = {
 	// Results.
@@ -25,19 +27,24 @@ type MediaGridProps = {
 	search: string;
 	onChangeSearch: ( search: string ) => void;
 	searchLabel: string;
-	/**
-	 * Rendered beside the search input (the source menu).
-	 */
-	sourceMenu?: ReactNode;
 
-	// Media-type tabs.
+	// Media type and source, chosen in the settings menu beside the search
+	// input.
 	/**
-	 * Fewer than two renders no tab bar, since there is nothing to switch
-	 * between.
+	 * Fewer than two offers no choice, since there is nothing to switch
+	 * between. A disabled one is listed but can't be chosen for the source
+	 * being browsed.
 	 */
-	mediaTypes?: { value: MediaType; label: string }[];
+	mediaTypes?: { value: MediaType; label: string; disabled?: boolean }[];
 	mediaType: MediaType;
 	onChangeMediaType?: ( mediaType: MediaType ) => void;
+	/**
+	 * Fewer than two offers no choice, since there is nothing to switch
+	 * between.
+	 */
+	sources?: MediaSource[];
+	source?: string;
+	onChangeSource?: ( source: string ) => void;
 
 	// Grid.
 	/**
@@ -70,10 +77,11 @@ type MediaGridProps = {
 	footer?: ReactNode;
 };
 
-// A 120px minimum gives two columns at the inserter's width (the grid derives
-// its column count from the container width and this size).
+// Wider than half the sidebar, so the grid has a single column, as in the
+// Patterns tab (the grid derives its column count from the container width
+// and this size).
 const GRID_LAYOUT = {
-	previewSize: 120,
+	previewSize: 230,
 	density: 'compact',
 	mediaFit: 'contain',
 } as const;
@@ -151,9 +159,11 @@ function getItemRange( {
 }
 
 /**
- * The redesigned media panel body: a DataViews grid with search above and a
- * pager below, composed from the DataViews sub-components so the view config,
- * layout switcher and bulk toolbar are left out.
+ * The media panel body: the search with the settings menu beside it, a
+ * DataViews grid and a pager below. The grid and the pager are
+ * composed from the DataViews sub-components, so the view config, layout
+ * switcher and bulk toolbar are left out. The Patterns tab is laid out the
+ * same way, so the two tabs browse alike.
  */
 export default function MediaGrid( {
 	mediaList,
@@ -163,7 +173,9 @@ export default function MediaGrid( {
 	search,
 	onChangeSearch,
 	searchLabel,
-	sourceMenu,
+	sources,
+	source,
+	onChangeSource,
 	mediaTypes,
 	mediaType,
 	onChangeMediaType,
@@ -176,6 +188,42 @@ export default function MediaGrid( {
 	onChangePage,
 	footer,
 }: MediaGridProps ) {
+	// The settings of the tab, in the menu beside the search.
+	const settingsGroups: SettingsMenuGroup[] = useMemo(
+		() => [
+			{
+				label: __( 'Media type' ),
+				options: onChangeMediaType ? ( mediaTypes ?? [] ) : [],
+				value: mediaType,
+				onChange: ( nextMediaType: string ) =>
+					onChangeMediaType?.( nextMediaType as MediaType ),
+			},
+			{
+				label: __( 'Source' ),
+				options: onChangeSource
+					? ( sources ?? [] ).map(
+							( { name, label, disabled } ) => ( {
+								value: name,
+								label,
+								disabled,
+							} )
+						)
+					: [],
+				value: source,
+				onChange: ( nextSource: string ) =>
+					onChangeSource?.( nextSource ),
+			},
+		],
+		[
+			mediaTypes,
+			mediaType,
+			onChangeMediaType,
+			sources,
+			source,
+			onChangeSource,
+		]
+	);
+
 	const fields: Field< MediaItem >[] = useMemo(
 		() => [
 			{
@@ -198,6 +246,7 @@ export default function MediaGrid( {
 				getValue: ( { item } ) => getTitle( item ),
 				enableSorting: false,
 				enableGlobalSearch: false,
+				filterBy: false,
 			},
 		],
 		[ mediaType, insertingId ]
@@ -220,8 +269,8 @@ export default function MediaGrid( {
 	);
 
 	// The panel owns the page, so changes are forwarded to it rather than
-	// stored here. Search comes in through `MediaSearch`, not the view, so
-	// paging is the only thing `DataViews` changes.
+	// stored here. The search and the settings menu are controls above the
+	// grid, not the view, so paging is the only thing `DataViews` changes.
 	const onChangeView = useCallback(
 		( nextView: View ) => {
 			const nextPage = nextView.page ?? 1;
@@ -240,7 +289,6 @@ export default function MediaGrid( {
 		[ totalItems, totalPages ]
 	);
 	const showPagination = paginationInfo.totalPages > 1;
-	const hasTabs = !! mediaTypes && mediaTypes.length > 1;
 	const hasFooter = showPagination || !! footer;
 	const itemRange = getItemRange( {
 		page,
@@ -273,37 +321,9 @@ export default function MediaGrid( {
 					defaultValue={ search }
 					onChange={ onChangeSearch }
 				/>
-				{ sourceMenu }
+				<SettingsMenu groups={ settingsGroups } />
 			</Stack>
-			{ hasTabs ? (
-				<Tabs.Root
-					value={ mediaType }
-					onValueChange={ onChangeMediaType }
-					className="block-editor-inserter__media-grid__tabs"
-				>
-					<div className="block-editor-inserter__media-grid__tablist">
-						<Tabs.List variant="minimal">
-							{ mediaTypes.map( ( type ) => (
-								<Tabs.Tab
-									key={ type.value }
-									value={ type.value }
-								>
-									{ type.label }
-								</Tabs.Tab>
-							) ) }
-						</Tabs.List>
-					</div>
-					{ /* One panel per tab, as `Tabs` requires the counts to match.
-					   Only the selected one mounts, so a single grid renders. */ }
-					{ mediaTypes.map( ( type ) => (
-						<Tabs.Panel key={ type.value } value={ type.value }>
-							<DataViews.Layout className="block-editor-inserter__media-grid" />
-						</Tabs.Panel>
-					) ) }
-				</Tabs.Root>
-			) : (
-				<DataViews.Layout className="block-editor-inserter__media-grid" />
-			) }
+			<DataViews.Layout className="block-editor-inserter__media-grid" />
 			{ hasFooter && (
 				<Stack
 					direction="column"

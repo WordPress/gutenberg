@@ -263,9 +263,9 @@ const getImageAttachmentIds = ( mediaItems ) => [
 const invalidateAttachedImagesQueries = ( postId, query = {} ) => {
 	const { invalidateResolution } = dispatch( coreStore );
 	// Invalidate the resolution backing the visible grid so it refetches after
-	// an attach/detach and reflects the updated set of attached images. The tab
-	// is always shown (via `emptyMessage`), so there's no separate visibility
-	// probe to invalidate.
+	// an attach/detach and reflects the updated set of attached images. The
+	// request that decides whether the source is listed needs nothing here:
+	// saving an attachment already invalidates every attachment query.
 	invalidateResolution( 'getEntityRecords', [
 		'postType',
 		'attachment',
@@ -332,7 +332,7 @@ const getAttachedImagesCategory = ( postId, typeLabel ) =>
 	createCoreMediaCategory( {
 		name: 'attached-images',
 		labels: {
-			name: __( 'Attached images' ),
+			name: __( 'Attached media' ),
 			search_items: __( 'Search attachments' ),
 		},
 		mediaType: 'image',
@@ -340,16 +340,9 @@ const getAttachedImagesCategory = ( postId, typeLabel ) =>
 		// The post type's singular label (e.g. "Page"), threaded through so the
 		// shared panel can word its attach/detach copy for the current post type.
 		postTypeLabel: typeLabel,
-		// Empty-state message. Providing this also keeps the source in the tab
-		// list when it has no items, so it stays discoverable and the first
-		// image can be attached even with none yet.
-		emptyMessage: typeLabel
-			? sprintf(
-					// translators: %s: Name of the post type e.g: "Page".
-					__( 'No images attached to this %s.' ),
-					typeLabel
-				)
-			: __( 'No images attached to this post.' ),
+		// No `emptyMessage`: it would keep the source listed with nothing
+		// attached, and a source is only offered when it has something to
+		// show, like every other one.
 		async attach( mediaItems ) {
 			const attachmentIds = getImageAttachmentIds( mediaItems );
 
