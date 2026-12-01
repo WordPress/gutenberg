@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { BlockEditProps, BlockVariation } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 
 export interface SocialLinkAttributes extends Record< string, unknown > {
 	url?: string;
@@ -33,5 +33,3 @@ export interface LinkValidity {
 	type: 'invalid';
 	message: string;
 }
-
-export type SocialLinkVariation = BlockVariation< SocialLinkAttributes >;

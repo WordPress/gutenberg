@@ -1,5 +1,6 @@
+import type { BlockVariation } from '@wordpress/blocks';
 import { _x } from '@wordpress/i18n';
-import type { SocialLinkVariation } from './types';
+import type { SocialLinkAttributes } from './types';
 import {
 	AmazonIcon,
 	BandcampIcon,
@@ -51,7 +52,7 @@ import {
 	YouTubeIcon,
 } from './icons';
 
-const variations: SocialLinkVariation[] = [
+const variations: BlockVariation< SocialLinkAttributes >[] = [
 	{
 		isDefault: true,
 		name: 'wordpress',

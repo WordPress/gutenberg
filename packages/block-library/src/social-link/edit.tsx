@@ -242,10 +242,7 @@ const SocialLinkEdit = ( {
 	const ref = useRef< HTMLElement >( null );
 	const blockProps = useBlockProps( {
 		className: 'wp-block-social-link-anchor',
-		ref: useMergeRefs( [
-			setPopoverAnchor as ( node: HTMLElement | null ) => void,
-			ref,
-		] ),
+		ref: useMergeRefs< HTMLElement >( [ setPopoverAnchor, ref ] ),
 		onClick: () => setPopover( true ),
 		onKeyDown: ( event: KeyboardEvent ) => {
 			if ( event.keyCode === ENTER ) {
@@ -253,7 +250,7 @@ const SocialLinkEdit = ( {
 				setPopover( true );
 			}
 		},
-	} as { className: string } );
+	} );
 
 	return (
 		<>
