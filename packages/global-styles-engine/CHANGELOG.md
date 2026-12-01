@@ -12,6 +12,7 @@
 
 -   Type Definitions: Add `customFontSize` and `lineHeight` to `TypographySettings`, `gradient` to `GlobalStylesStyles[ 'color' ]`, and `':hover'` state to `GlobalStylesStyles[ 'blocks' ]` ([#87122](https://github.com/WordPress/gutenberg/pull/87122)).
 -   A breakpoint pseudo-state, such as `@mobile` `:hover`, undoes a text gradient set by the default pseudo-state when it sets a box clip or text color ([#86245](https://github.com/WordPress/gutenberg/pull/86245)).
+-   Render `:hover`, `:focus`, `:focus-visible`, and `:active` styles for `core/navigation-submenu` ([#87761](https://github.com/WordPress/gutenberg/pull/87761)).
 
 ### Internal
 
