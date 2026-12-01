@@ -177,6 +177,16 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<p>Safe</p>', $output );
 	}
 
+	public function test_value_is_sanitized_when_the_sanitize_filter_returns_nothing() {
+		$this->value    = '<!-- wp:html --><script>alert(1)</script><p>Safe</p><!-- /wp:html -->';
+		$return_nothing = static function () {};
+		add_filter( 'block_bindings_sanitize_inner_blocks', $return_nothing );
+		$output = $this->render_group();
+		remove_filter( 'block_bindings_sanitize_inner_blocks', $return_nothing );
+
+		$this->assertStringNotContainsString( '<script>', $output );
+	}
+
 	public function test_block_attributes_in_the_value_are_sanitized() {
 		$this->value = '<!-- wp:paragraph {"className":"<img src=x onerror=alert(1)>"} --><p>Safe</p><!-- /wp:paragraph -->';
 		$output      = $this->render_group();
@@ -480,6 +490,12 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$output      = $this->render_group( null, '<div class="wp-block-group__inner-container"><!-- wp:paragraph --><p>Default</p><!-- /wp:paragraph --></div>' );
 		$this->assertSame( 1, substr_count( $output, 'wp-block-group__inner-container' ) );
 		$this->assertStringEndsWith( '>One</p></div></div>', $output );
+	}
+
+	public function test_value_goes_after_the_inner_container_of_an_empty_legacy_group() {
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$output      = $this->render_group( null, '<div class="wp-block-group__inner-container"></div>' );
+		$this->assertStringEndsWith( '<div class="wp-block-group__inner-container"></div><p class="wp-block-paragraph">One</p></div>', $output );
 	}
 
 	public function test_markup_before_the_wrapper_stays_before_the_value() {
