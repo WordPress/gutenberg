@@ -975,7 +975,7 @@ $current_year = date( "Y" );
 // Determine which content to display.
 if ( isset( $attributes['fallbackCurrentYear'] ) && $attributes['fallbackCurrentYear'] === $current_year ) {
 
-	// The current year is the same as the fallback, so use the block content saved in the database (by the save.js function).
+	// The current year is the same as the fallback, so use the block content saved in the database (by the save.jsx function).
 	$block_content = $content;
 } else {
 
