@@ -6,7 +6,10 @@
 	@layer components {
 		.root {
 			--_wp-ui-navigation-item-padding-inline: var(--wpds-dimension-padding-md);
+			--_wp-ui-navigation-item-padding-inline-start: var(--wpds-dimension-padding-md);
 			--_wp-ui-navigation-item-prefix-gap: 0px;
+			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-lg);
+			--_wp-ui-navigation-item-trailing-end-offset: 0px;
 			--_wp-ui-navigation-item-min-height: calc(var(--wpds-dimension-size-lg) + var(--wpds-dimension-gap-xs));
 
 			min-width: 0;
@@ -99,6 +102,38 @@
 
 		.interactive:has(> [data-wp-ui-item-layout-prefix]) {
 			--_wp-ui-navigation-item-prefix-gap: var(--wpds-dimension-gap-sm);
+		}
+
+		/*
+		 * Top-level items share the compact item used by Tabs and ToggleGroup.
+		 * The list carries the values too, so a vertical list's subgrid uses them.
+		 */
+		.list--top-level,
+		.interactive--top-level {
+			--_wp-ui-navigation-item-padding-inline: var(--wpds-dimension-padding-sm);
+			--_wp-ui-navigation-item-padding-inline-start: var(--wpds-dimension-padding-sm);
+			--_wp-ui-navigation-item-min-height: var(--wpds-dimension-size-md);
+			/* The chevron glyph has empty space on each side of its 24px box. */
+			--_wp-ui-navigation-item-trailing-end-offset: calc(-1 * var(--wpds-dimension-padding-xs));
+		}
+
+		.interactive--top-level.interactive--horizontal {
+			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-xs);
+			--_wp-ui-navigation-item-trailing-gap: calc(var(--wpds-dimension-gap-xs) - var(--wpds-dimension-padding-sm));
+
+			min-inline-size: var(--wpds-dimension-size-md);
+			min-block-size: var(--wpds-dimension-size-md);
+		}
+
+		.interactive--top-level.interactive--vertical {
+			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-md);
+			--_wp-ui-navigation-item-trailing-gap: var(--wpds-dimension-gap-md);
+		}
+
+		.interactive--top-level:has(> [data-wp-ui-item-layout-prefix]),
+		.list--top-level:has(> .item > .interactive > [data-wp-ui-item-layout-prefix]) {
+			--_wp-ui-navigation-item-padding-inline-start: var(--wpds-dimension-padding-xs);
+			--_wp-ui-navigation-item-prefix-gap: var(--wpds-dimension-gap-xs);
 		}
 
 		.interactive--horizontal:is(:hover, :focus-visible, [data-popup-open], [data-active]):not([data-disabled], [aria-disabled="true"]) {

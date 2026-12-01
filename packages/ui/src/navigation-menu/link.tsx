@@ -35,7 +35,8 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 		},
 		ref
 	) {
-		const { orientation, registerActiveLink } = useNavigationMenuContext();
+		const { depth, orientation, registerActiveLink } =
+			useNavigationMenuContext();
 		const registrationId = useRef( {} );
 		const externalLinkIndicator = openInNewTab ? (
 			<span
@@ -79,6 +80,7 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 					itemLayoutStyles.item,
 					styles.interactive,
 					styles[ `interactive--${ orientation }` ],
+					depth === 0 && styles[ 'interactive--top-level' ],
 					className
 				) }
 			>

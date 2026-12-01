@@ -12,7 +12,7 @@ import type { ListProps } from './types';
  */
 const List = forwardRef< HTMLUListElement, ListProps >(
 	function NavigationMenuList( { className, ...props }, ref ) {
-		const { orientation } = useNavigationMenuContext();
+		const { depth, orientation } = useNavigationMenuContext();
 
 		return (
 			<_NavigationMenu.List
@@ -21,6 +21,7 @@ const List = forwardRef< HTMLUListElement, ListProps >(
 					resetStyles[ 'box-sizing' ],
 					styles.list,
 					styles[ `list--${ orientation }` ],
+					depth === 0 && styles[ 'list--top-level' ],
 					orientation === 'vertical' &&
 						itemLayoutStyles[ 'alignment-group' ],
 					className

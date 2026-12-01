@@ -34,7 +34,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 		},
 		ref
 	) {
-		const { orientation } = useNavigationMenuContext();
+		const { depth, orientation } = useNavigationMenuContext();
 		const itemValidationContext = useItemValidationContext();
 		const childArray = Children.toArray( children );
 		const customIcon = childArray.find(
@@ -70,6 +70,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 					itemLayoutStyles.item,
 					styles.interactive,
 					styles[ `interactive--${ orientation }` ],
+					depth === 0 && styles[ 'interactive--top-level' ],
 					className
 				) }
 				{ ...props }
