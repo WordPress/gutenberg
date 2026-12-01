@@ -111,10 +111,10 @@ export function getImageAttributes(
 		className: attributes.className || undefined,
 		sizeSlug: gallery.sizeSlug,
 		caption:
-			attributes.caption && attributes.caption.length > 0
+			attributes.caption!.length > 0
 				? attributes.caption
-				: media?.caption?.raw,
-		alt: attributes.alt || media?.alt_text,
+				: media!.caption?.raw,
+		alt: attributes.alt || media!.alt_text,
 		...getAspectRatioAttributes( gallery.aspectRatio ),
 	};
 }
