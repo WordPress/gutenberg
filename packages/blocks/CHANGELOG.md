@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Block attribute definitions accept `uniqueItems` on `array` attributes and `properties` on `object` attributes. During real-time collaboration, the items that collaborators add to or remove from a list of unique items at the same time are all kept ([#86628](https://github.com/WordPress/gutenberg/pull/86628)).
 -   Add the `rotate` style property, for the `transform.rotate` block support ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add the `translate` style property, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
 -   Add the `scale` style property, for the `transform.scale` block support ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
