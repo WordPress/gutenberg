@@ -87,7 +87,6 @@ const WP_CREATE_BLOCK = resolveBin(
 	'wp-create-block'
 );
 const WP_SCRIPTS = resolveBin( '@wordpress/scripts', 'wp-scripts' );
-const TSC = resolveBin( '@typescript/native', 'tsc' );
 
 /**
  * Execute `wp-create-block` and exit on failure.
@@ -182,6 +181,20 @@ function expectFileCount( dir, label, maxDepth, expected ) {
 }
 
 /**
+ * Assert that the given files exist in a directory.
+ *
+ * @param {string}   dir   Directory to look in.
+ * @param {string[]} files File paths relative to `dir`.
+ */
+function expectFiles( dir, files ) {
+	for ( const file of files ) {
+		if ( ! fs.existsSync( path.join( dir, file ) ) ) {
+			fail( `Expected ${ file } in ${ dir }.` );
+		}
+	}
+}
+
+/**
  * Clean up generated test blocks.
  */
 function cleanup() {
@@ -261,6 +274,27 @@ expectFileCount(
 	2,
 	8
 );
+expectFiles( TYPESCRIPT_BLOCK, [
+	'tsconfig.json',
+	'src/style-imports.d.ts',
+	'src/example-typescript/index.ts',
+	'src/example-typescript/edit.tsx',
+	'src/example-typescript/save.tsx',
+	'src/example-typescript/view.ts',
+] );
+
+const { scripts, devDependencies } = JSON.parse(
+	fs.readFileSync( path.join( TYPESCRIPT_BLOCK, 'package.json' ), 'utf8' )
+);
+if (
+	scripts?.typecheck !== 'tsc' ||
+	! devDependencies?.typescript ||
+	! devDependencies?.[ '@types/react' ]
+) {
+	fail(
+		'Expected the `typecheck` script and the `typescript` and `@types/react` dev dependencies in package.json.'
+	);
+}
 
 writeESLintConfig( TYPESCRIPT_BLOCK );
 
@@ -297,5 +331,12 @@ run(
 	{ cwd: ROOT, shell: NEEDS_SHELL }
 );
 
+/*
+ * `npm run` puts the `tsc` bin of this workspace on the `PATH`, as the block
+ * has no `node_modules` of its own.
+ */
 status( 'Type checking TypeScript files...' );
-run( process.execPath, [ TSC ], { cwd: TYPESCRIPT_BLOCK } );
+run( 'npm', [ 'run', 'typecheck' ], {
+	cwd: TYPESCRIPT_BLOCK,
+	shell: NEEDS_SHELL,
+} );
