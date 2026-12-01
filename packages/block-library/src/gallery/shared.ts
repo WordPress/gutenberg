@@ -96,8 +96,8 @@ export function getImageAttributes(
 		attributes.linkTarget || attributes.rel
 			? { linkTarget: attributes.linkTarget, rel: attributes.rel }
 			: getUpdatedLinkTargetSettings(
-					Boolean( gallery.linkTarget ),
-					gallery as unknown as { rel: object }
+					gallery.linkTarget,
+					gallery as { rel?: string }
 				);
 
 	return {
