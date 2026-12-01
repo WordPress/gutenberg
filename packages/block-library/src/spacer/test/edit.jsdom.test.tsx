@@ -5,6 +5,7 @@ import { createRegistry, RegistryProvider } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as blocksStore } from '@wordpress/blocks';
 import SpacerEdit from '../edit';
+import type { SpacerEditProps } from '../types';
 
 vi.mock( import( '@wordpress/block-editor' ), async ( importOriginal ) => {
 	const original = await importOriginal();
@@ -39,6 +40,8 @@ type SpacerAttributes = {
 	};
 };
 type ParentLayout = { type: string; orientation?: string };
+type SpacerState = SpacerAttributes & { height: string };
+type SpacerUpdate = Parameters< SpacerEditProps[ 'setAttributes' ] >[ 0 ];
 
 describe( 'Spacer layout sizes', () => {
 	let registry: ReturnType< typeof createRegistry >;
@@ -67,34 +70,36 @@ describe( 'Spacer layout sizes', () => {
 
 		function Fixture( { parentLayout }: { parentLayout: ParentLayout } ) {
 			const [ currentAttributes, setCurrentAttributes ] =
-				useState< SpacerAttributes >( {
+				useState< SpacerState >( {
 					height: '100px',
 					...initialAttributes,
 				} );
 			attributes = currentAttributes;
-			const setAttributes = useCallback(
-				( changes: SpacerAttributes ) => {
-					onChange( changes );
-					setCurrentAttributes( ( current ) => {
-						if (
-							(
-								Object.keys(
-									changes
-								) as ( keyof SpacerAttributes )[]
-							 ).every(
-								( key ) => current[ key ] === changes[ key ]
-							)
-						) {
-							return current;
-						}
-						return { ...current, ...changes };
-					} );
-				},
-				[]
-			);
+			const setAttributes = useCallback( ( update: SpacerUpdate ) => {
+				const changes = (
+					typeof update === 'function'
+						? update( attributes as SpacerState )
+						: update
+				) as SpacerAttributes;
+				onChange( changes );
+				setCurrentAttributes( ( current ) => {
+					if (
+						(
+							Object.keys(
+								changes
+							) as ( keyof SpacerAttributes )[]
+						 ).every( ( key ) => current[ key ] === changes[ key ] )
+					) {
+						return current;
+					}
+					return { ...current, ...changes };
+				} );
+			}, [] );
 
 			return (
 				<SpacerEdit
+					name="core/spacer"
+					clientId="spacer-fixture"
 					attributes={ currentAttributes }
 					setAttributes={ setAttributes }
 					isSelected={ false }
