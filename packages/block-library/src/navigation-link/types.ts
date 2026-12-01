@@ -16,15 +16,39 @@ export interface NavigationLinkMetadata {
 }
 
 export interface NavigationLinkAttributes extends Record< string, unknown > {
+	/**
+	 * Link text.
+	 */
 	label?: string;
+	/**
+	 * The type such as post, page, tag, category and other custom types.
+	 */
 	type?: string;
 	description?: string;
+	/**
+	 * The relationship of the linked URL.
+	 */
 	rel?: string;
+	/**
+	 * A post or term id.
+	 */
 	id?: number | null;
+	/**
+	 * Sets link target to _blank when true.
+	 */
 	opensInNewTab?: boolean;
+	/**
+	 * Link href.
+	 */
 	url?: string;
+	/**
+	 * Link title attribute.
+	 */
 	title?: string;
-	kind?: WPNavigationLinkKind | string;
+	/**
+	 * Kind is used to differentiate between term and post ids to check post draft status.
+	 */
+	kind?: string;
 	isTopLevelLink?: boolean;
 	metadata?: NavigationLinkMetadata;
 }
@@ -47,7 +71,7 @@ export interface NavigationLinkUpdatedValue {
 	url?: string;
 	opensInNewTab?: boolean;
 	id?: number | string | null;
-	kind?: WPNavigationLinkKind | string;
+	kind?: string;
 	type?: string;
 }
 
@@ -61,6 +85,26 @@ export interface ControlsProps {
 export interface DraftHelpTextProps {
 	type?: string;
 	kind?: string;
+}
+
+export interface NavigationLinkEditorSettings {
+	onNavigateToEntityRecord?: ( args: {
+		postId: number | string;
+		postType?: string;
+	} ) => void;
+}
+
+export interface SavedPageRecord {
+	id: number;
+	title: {
+		rendered: string;
+	};
+	link: string;
+}
+
+export interface TransformSuggestionsOptions {
+	isInitialSuggestions?: boolean;
+	searchTerm?: string;
 }
 
 export interface InvalidDraftDisplayProps {

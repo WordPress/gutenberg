@@ -14,7 +14,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { useState } from '@wordpress/element';
 import type { FormEvent } from 'react';
 import DialogWrapper from './dialog-wrapper';
-import type { LinkUIPageCreatorProps } from '../types';
+import type { LinkUIPageCreatorProps, SavedPageRecord } from '../types';
 
 /**
  * Component for creating new pages within the Navigation Link UI.
@@ -71,13 +71,7 @@ export function LinkUIPageCreator( {
 					status: shouldPublish ? 'publish' : 'draft',
 				},
 				{ throwOnError: true }
-			) ) as
-				| {
-						id: number;
-						title: { rendered: string };
-						link: string;
-				  }
-				| undefined;
+			) ) as SavedPageRecord | undefined;
 
 			if ( savedRecord ) {
 				// Create the page link object from the saved record

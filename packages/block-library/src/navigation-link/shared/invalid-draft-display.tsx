@@ -49,7 +49,7 @@ export function InvalidDraftDisplay( {
 					// Unescape is used here to "recover" the escaped characters
 					// so they display without encoding.
 					// See `updateAttributes` for more details.
-					`${ decodeEntities( label || '' ) } (${ statusText })`.trim()
+					`${ decodeEntities( label! ) } (${ statusText })`.trim()
 				}
 			</span>
 		</div>

@@ -30,7 +30,6 @@ import {
 import { getSuggestionsQuery, useLinkPreview } from '../../utils/link-picker';
 import type {
 	CreatedPageLink,
-	LinkSuggestionItem,
 	LinkUIProps,
 	LinkUIToolsProps,
 	NavigationLinkUpdatedValue,
@@ -135,11 +134,13 @@ function UnforwardedLinkUI(
 		if ( shouldFocusPane && linkControlWrapperRef.current ) {
 			// If we have a specific element to focus, focus it
 			if (
-				typeof shouldFocusPane === 'object' &&
-				shouldFocusPane?.current
+				( shouldFocusPane as RefObject< HTMLButtonElement | null > )
+					?.current
 			) {
 				// Focus the specific element passed
-				shouldFocusPane.current.focus();
+				(
+					shouldFocusPane as RefObject< HTMLButtonElement | null >
+				 ).current!.focus();
 			} else {
 				// Focus the first tabbable element (keyboard-accessible, excluding tabindex="-1")
 				const tabbableElements = focus.tabbable.find(
@@ -233,17 +234,9 @@ function UnforwardedLinkUI(
 							>[ 0 ][ 'transformSuggestions' ]
 						}
 						onChange={ ( updatedValue ) => {
-							if (
-								isBlockSuggestion(
-									updatedValue as LinkSuggestionItem
-								)
-							) {
+							if ( isBlockSuggestion( updatedValue ) ) {
 								insertBlockFromSuggestion(
-									(
-										updatedValue as LinkSuggestionItem & {
-											blockItemId: string;
-										}
-									 ).blockItemId
+									updatedValue.blockItemId
 								);
 								return;
 							}

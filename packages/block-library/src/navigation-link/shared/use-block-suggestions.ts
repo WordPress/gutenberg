@@ -15,6 +15,7 @@ import { unlock } from '../../lock-unlock';
 import type {
 	InserterBlockItem,
 	LinkSuggestionItem,
+	TransformSuggestionsOptions,
 	UseBlockSuggestionsOptions,
 } from '../types';
 
@@ -154,10 +155,7 @@ export function useBlockSuggestions( {
 	const transformSuggestions = useCallback(
 		(
 			suggestions: LinkSuggestionItem[],
-			{
-				isInitialSuggestions,
-				searchTerm,
-			}: { isInitialSuggestions?: boolean; searchTerm?: string }
+			{ isInitialSuggestions, searchTerm }: TransformSuggestionsOptions
 		) => {
 			// An empty list asks for no blocks.
 			if ( isInitialSuggestions || allowedBlockNames?.length === 0 ) {
@@ -165,7 +163,7 @@ export function useBlockSuggestions( {
 			}
 
 			const items = getInserterItems(
-				getBlockRootClientId( clientId ) ?? undefined
+				getBlockRootClientId( clientId )!
 			) as InserterBlockItem[];
 			const blockItems = allowedBlockNames
 				? items.filter( ( { name } ) =>
@@ -179,9 +177,9 @@ export function useBlockSuggestions( {
 	);
 
 	const insertBlockFromSuggestion = ( itemId: string ) => {
-		const rootClientId = getBlockRootClientId( clientId ) ?? undefined;
+		const rootClientId = getBlockRootClientId( clientId );
 		const item = (
-			getInserterItems( rootClientId ) as InserterBlockItem[]
+			getInserterItems( rootClientId! ) as InserterBlockItem[]
 		 ).find( ( { id } ) => id === itemId );
 
 		if ( ! item ) {

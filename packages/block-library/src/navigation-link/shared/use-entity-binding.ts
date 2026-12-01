@@ -18,9 +18,9 @@ import type {
  * Using a function instead of a constant allows for future enhancements where the binding
  * might need dynamic data (e.g., entity ID, context-specific arguments).
  *
- * @param kind - The kind of entity. Only 'post-type' and 'taxonomy' are supported.
- * @return Entity binding configuration object
- * @throws If kind is not 'post-type' or 'taxonomy'
+ * @param  kind - The kind of entity. Only 'post-type' and 'taxonomy' are supported.
+ * @return        Entity binding configuration object
+ * @throws {Error} If kind is not 'post-type' or 'taxonomy'
  */
 export function buildNavigationLinkEntityBinding( kind?: string ) {
 	// Validate kind parameter exists.
@@ -105,7 +105,7 @@ export function useEntityBinding( {
 			const entityType = isTaxonomy ? 'taxonomy' : 'postType';
 			// Convert 'tag' back to 'post_tag' for the API call
 			// (it was converted from 'post_tag' to 'tag' for storage in updateAttributes)
-			const typeForAPI = type === 'tag' ? 'post_tag' : ( type ?? '' );
+			const typeForAPI = type === 'tag' ? 'post_tag' : type!;
 			const record = getEntityRecord( entityType, typeForAPI, id ) as
 				NavigationLinkEntityRecord | undefined;
 			const hasResolved = hasFinishedResolution( 'getEntityRecord', [

@@ -39,11 +39,8 @@ export const useIsInvalidLink = (
 
 			const { getEntityRecord, hasFinishedResolution } =
 				select( coreStore );
-			const entityRecord = getEntityRecord(
-				'postType',
-				type ?? '',
-				id ?? 0
-			) as NavigationLinkEntityRecord | undefined;
+			const entityRecord = getEntityRecord( 'postType', type!, id! ) as
+				NavigationLinkEntityRecord | undefined;
 			const hasResolved = hasFinishedResolution( 'getEntityRecord', [
 				'postType',
 				type,
@@ -69,11 +66,9 @@ export const useIsInvalidLink = (
 	// 1. The post status is trash (trashed).
 	// 2. The entity doesn't exist (deleted).
 	// If either of those is true, invalidate.
-	const isInvalid = Boolean(
-		isPostType &&
+	const isInvalid = ( isPostType &&
 		hasId &&
-		( isDeleted || ( postStatus && 'trash' === postStatus ) )
-	);
+		( isDeleted || ( postStatus && 'trash' === postStatus ) ) ) as boolean;
 	const isDraft = 'draft' === postStatus;
 
 	return [ isInvalid, isDraft ];

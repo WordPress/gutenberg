@@ -23,7 +23,7 @@ import { unlock } from '../../lock-unlock';
 import type {
 	ControlsProps,
 	DraftHelpTextProps,
-	NavigationLinkEntityRecord,
+	NavigationLinkEditorSettings,
 } from '../types';
 
 const { LinkPicker } = unlock( blockEditorPrivateApis );
@@ -117,12 +117,9 @@ export function Controls( {
 	const onNavigateToEntityRecord = useSelect(
 		( select ) =>
 			(
-				select( blockEditorStore ).getSettings() as {
-					onNavigateToEntityRecord?: ( args: {
-						postId: number | string;
-						postType?: string;
-					} ) => void;
-				}
+				select(
+					blockEditorStore
+				).getSettings() as NavigationLinkEditorSettings
 			 ).onNavigateToEntityRecord,
 		[]
 	);
@@ -137,7 +134,7 @@ export function Controls( {
 
 	const preview = useLinkPreview( {
 		url,
-		entityRecord: entityRecord as NavigationLinkEntityRecord | undefined,
+		entityRecord,
 		type: attributes.type,
 		hasBinding: hasUrlBinding,
 		isEntityAvailable: isBoundEntityAvailable,
