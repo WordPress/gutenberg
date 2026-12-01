@@ -33,29 +33,27 @@ export function getLatestNoteActivity(
 }
 
 /**
- * Whether any of the threads, or their replies, has activity by somebody other
+ * Whether the thread, or one of its replies, has activity by somebody other
  * than the current user since `lastSeen`.
  *
- * @param threads       Note threads, each optionally carrying a `reply` array.
+ * @param thread        Note thread, optionally carrying a `reply` array.
  * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
  * @param currentUserId Current user id. Without it nothing counts.
  * @return Whether there is unseen activity.
  */
 export function hasUnseenNoteActivity(
-	threads: NoteActivity[] | null | undefined,
+	thread: NoteActivity | null | undefined,
 	lastSeen: string | null | undefined,
 	currentUserId: number | null | undefined
 ): boolean {
-	if ( ! currentUserId ) {
+	if ( ! thread || ! currentUserId ) {
 		return false;
 	}
-	return ( threads ?? [] ).some( ( thread ) =>
-		[ thread, ...( thread?.reply ?? [] ) ].some(
-			( entry ) =>
-				!! entry?.date_gmt &&
-				entry.author !== currentUserId &&
-				( ! lastSeen || entry.date_gmt > lastSeen )
-		)
+	return [ thread, ...( thread.reply ?? [] ) ].some(
+		( entry ) =>
+			!! entry?.date_gmt &&
+			entry.author !== currentUserId &&
+			( ! lastSeen || entry.date_gmt > lastSeen )
 	);
 }
 
@@ -74,7 +72,7 @@ export function getUnseenNoteIds< T extends NoteActivity & { id: number } >(
 ): number[] {
 	return ( threads ?? [] )
 		.filter( ( thread ) =>
-			hasUnseenNoteActivity( [ thread ], lastSeen, currentUserId )
+			hasUnseenNoteActivity( thread, lastSeen, currentUserId )
 		)
 		.map( ( thread ) => thread.id );
 }

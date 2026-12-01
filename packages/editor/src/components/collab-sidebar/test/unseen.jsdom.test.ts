@@ -46,34 +46,32 @@ describe( 'getLatestNoteActivity', () => {
 } );
 
 describe( 'hasUnseenNoteActivity', () => {
-	const threads = [
-		makeThread( {
-			id: 1,
-			author: ME,
-			date: '2026-08-01T10:00:00',
-			replies: [ makeThread( { id: 2, date: '2026-08-03T10:00:00' } ) ],
-		} ),
-	];
+	const thread = makeThread( {
+		id: 1,
+		author: ME,
+		date: '2026-08-01T10:00:00',
+		replies: [ makeThread( { id: 2, date: '2026-08-03T10:00:00' } ) ],
+	} );
 
 	it( 'is false when the current user is unknown', () => {
-		expect( hasUnseenNoteActivity( threads, undefined, undefined ) ).toBe(
+		expect( hasUnseenNoteActivity( thread, undefined, undefined ) ).toBe(
 			false
 		);
 	} );
 
 	it( 'counts a reply from somebody else after the last seen time', () => {
 		expect(
-			hasUnseenNoteActivity( threads, '2026-08-02T10:00:00', ME )
+			hasUnseenNoteActivity( thread, '2026-08-02T10:00:00', ME )
 		).toBe( true );
 		expect(
-			hasUnseenNoteActivity( threads, '2026-08-03T10:00:00', ME )
+			hasUnseenNoteActivity( thread, '2026-08-03T10:00:00', ME )
 		).toBe( false );
 	} );
 
 	it( 'never counts the current user’s own activity', () => {
 		expect(
 			hasUnseenNoteActivity(
-				[ makeThread( { author: ME, date: '2026-08-05T10:00:00' } ) ],
+				makeThread( { author: ME, date: '2026-08-05T10:00:00' } ),
 				undefined,
 				ME
 			)
