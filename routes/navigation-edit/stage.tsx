@@ -55,9 +55,22 @@ function NavigationEditStage() {
 			}
 		>
 			<div className={ styles.content }>
-				<Stack direction="column" gap="lg" align="stretch">
-					<NavigationMenuEditor id={ navigationId } />
-					<AutoAddPagesToggle id={ navigationId } />
+				{ /*
+				 * The setting is pinned to the bottom of the screen, below the
+				 * list however long the list is.
+				 */ }
+				<Stack
+					direction="column"
+					justify="space-between"
+					align="stretch"
+					className={ styles.layout }
+				>
+					<div className={ styles.menu }>
+						<NavigationMenuEditor id={ navigationId } />
+					</div>
+					<div className={ styles.footer }>
+						<AutoAddPagesToggle id={ navigationId } />
+					</div>
 				</Stack>
 			</div>
 		</Page>
