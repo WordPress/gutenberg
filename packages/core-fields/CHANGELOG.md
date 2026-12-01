@@ -16,4 +16,4 @@
 
 - Only register the parent field for hierarchical post types supporting page attributes ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
 - Show the parent field's control for hierarchical post types that are not publicly viewable, instead of an empty popover ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
-- Read raw attachment titles for editing and require a title containing a non-space character ([#86219](https://github.com/WordPress/gutenberg/pull/86219)).
+- Allow attachment titles to be cleared in the media editor ([#86219](https://github.com/WordPress/gutenberg/pull/86219)).
