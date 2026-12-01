@@ -4,11 +4,11 @@
 
 ### Enhancements
 
--   `createServer()` accepts `componentsManifestUrl`, `designTokensUrl` and `docsManifestUrl` options, which replace the `COMPONENTS_MANIFEST_URL`, `DESIGN_TOKENS_URL` and `DOCS_MANIFEST_URL` environment variables. Only the `design-system-mcp` command still reads the environment variables.
+-   `createServer()` accepts `componentsManifestUrl`, `designTokensUrl` and `docsManifestUrl` options, which replace the `COMPONENTS_MANIFEST_URL`, `DESIGN_TOKENS_URL` and `DOCS_MANIFEST_URL` environment variables. Only the `design-system-mcp` command still reads the environment variables ([#87779](https://github.com/WordPress/gutenberg/pull/87779)).
 
 ### Bug Fixes
 
--   The package now loads in JavaScript runtimes that have no Node.js `process` global.
+-   The package now loads in JavaScript runtimes that have no Node.js `process` global ([#87779](https://github.com/WordPress/gutenberg/pull/87779)).
 
 ## 0.17.0 (2026-11-18)
 
