@@ -68,6 +68,10 @@ describe( 'detectTypeFromLicenseText', () => {
 } );
 
 describe( 'checkAllCompatible', () => {
+	it( 'matches license identifiers regardless of case', () => {
+		expect( checkAllCompatible( [ 'mit' ], [ 'MIT' ] ) ).toBe( true );
+	} );
+
 	it( "should return 'true' when single license is in the allowed list", () => {
 		expect( checkAllCompatible( [ 'B' ], [ 'A', 'B', 'C' ] ) ).toBe( true );
 	} );
