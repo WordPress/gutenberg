@@ -194,6 +194,89 @@ test.describe( 'Pages', () => {
 		).toHaveText( [ 'Single Entries' ] );
 	} );
 
+	test.describe( 'Homepage template', () => {
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.updateSiteSettings( {
+				show_on_front: 'posts',
+				page_on_front: 0,
+			} );
+		} );
+
+		test( 'can be changed unless the theme has a front-page template', async ( {
+			admin,
+			page,
+			editor,
+			requestUtils,
+		} ) => {
+			const homepage = await requestUtils.createPage( {
+				title: 'Homepage',
+				status: 'publish',
+			} );
+			await requestUtils.updateSiteSettings( {
+				show_on_front: 'page',
+				page_on_front: homepage.id,
+			} );
+
+			const openHomepageSummary = async () => {
+				await admin.visitSiteEditor( {
+					postId: homepage.id,
+					postType: 'page',
+					canvas: 'edit',
+				} );
+				return openPostSummary( { editor, page } );
+			};
+			const openHomepageQuickEdit = async () => {
+				await admin.visitSiteEditor( { postType: 'page' } );
+				await page.getByRole( 'button', { name: 'Layout' } ).click();
+				await page
+					.getByRole( 'menuitemradio', { name: 'Table' } )
+					.click();
+				await page
+					.getByRole( 'row', { name: /Homepage/ } )
+					.getByRole( 'button', { name: 'Quick edit' } )
+					.click();
+				const quickEdit = page.locator(
+					'.dataviews-action-modal__quick-edit'
+				);
+				await expect( quickEdit ).toBeVisible();
+				return quickEdit;
+			};
+
+			// Without a front-page template, the homepage resolves its
+			// template like any other page, so it can be changed.
+			let summary = await openHomepageSummary();
+			await expect(
+				summary.getByRole( 'button', { name: 'Edit Template' } )
+			).toBeVisible();
+			let quickEdit = await openHomepageQuickEdit();
+			await expect(
+				quickEdit.getByRole( 'button', { name: 'Edit Template' } )
+			).toBeVisible();
+
+			// A front-page template always takes precedence, so the
+			// homepage's template can't be changed.
+			await requestUtils.createTemplate( 'wp_template', {
+				slug: 'front-page',
+				title: 'Front Page',
+				content: '<!-- wp:post-content /-->',
+			} );
+			summary = await openHomepageSummary();
+			await expect(
+				summary.getByText( 'Front Page', { exact: true } )
+			).toBeVisible();
+			await expect(
+				summary.getByRole( 'button', { name: 'Edit Template' } )
+			).toBeHidden();
+			quickEdit = await openHomepageQuickEdit();
+			await expect(
+				quickEdit.getByText( 'Front Page', { exact: true } )
+			).toBeVisible();
+			await expect(
+				quickEdit.getByRole( 'button', { name: 'Edit Template' } )
+			).toBeHidden();
+		} );
+	} );
+
 	// Regression test for https://github.com/WordPress/gutenberg/issues/73820
 	test( 'should allow setting page order to zero and negative values', async ( {
 		admin,

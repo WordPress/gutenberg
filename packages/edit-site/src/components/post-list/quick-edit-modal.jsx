@@ -52,6 +52,15 @@ export function QuickEditModal( {
 				singlePostId !== undefined &&
 				postType === 'page' &&
 				getHomePage()?.postId === singlePostId;
+			// The front page only ignores its assigned template when the
+			// theme has a `front-page` template.
+			const hasFrontPageTemplate =
+				isFrontPage &&
+				!! select( coreDataStore )
+					.getEntityRecords( 'postType', 'wp_template', {
+						per_page: -1,
+					} )
+					?.some( ( { slug } ) => slug === 'front-page' );
 
 			return {
 				record: getEditedEntityRecord( ...args ),
@@ -59,7 +68,7 @@ export function QuickEditModal( {
 					'getEditedEntityRecord',
 					args
 				),
-				canSwitchTemplate: ! isPostsPage && ! isFrontPage,
+				canSwitchTemplate: ! isPostsPage && ! hasFrontPageTemplate,
 			};
 		},
 		[ postType, postId, isBulk ]

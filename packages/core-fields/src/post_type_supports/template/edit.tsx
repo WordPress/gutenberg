@@ -36,8 +36,11 @@ function fromItemValue( itemValue: string | null | undefined ) {
 }
 
 /**
- * Whether the post is the front page or the posts page, which are assigned
- * a template by the reading settings rather than by this field.
+ * Whether the post's template can be switched. It can't for the posts page,
+ * which always renders with the `home` template, nor for the front page when
+ * the theme has a `front-page` template, which then always takes precedence.
+ * Without a `front-page` template, the front page resolves its template like
+ * any other page, so the template assigned to it is used.
  *
  * @param postType The post type.
  * @param postId   The post id.
@@ -53,11 +56,22 @@ function useCanSwitchTemplate(
 				select( coreStore )
 			);
 			const singlePostId = String( postId );
-			const isPostsPage = getPostsPageId() === singlePostId;
+			if ( getPostsPageId() === singlePostId ) {
+				return false;
+			}
 			const isFrontPage =
 				postType === 'page' && getHomePage()?.postId === singlePostId;
-
-			return ! isPostsPage && ! isFrontPage;
+			if ( ! isFrontPage ) {
+				return true;
+			}
+			const templates = select(
+				coreStore
+			).getEntityRecords< WpTemplate >( 'postType', 'wp_template', {
+				per_page: -1,
+			} );
+			return ! templates?.some(
+				( template ) => template.slug === 'front-page'
+			);
 		},
 		[ postId, postType ]
 	);
