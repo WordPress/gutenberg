@@ -221,16 +221,17 @@ function getAttributeUpdates(
 }
 
 /**
- * Returns true if the blocks that the given action updated are the same in
- * both states, or false otherwise. Only attribute updates are considered.
+ * Returns true if the blocks that the last action updated are unchanged
+ * between the two states, or false otherwise. Only attribute updates are
+ * considered.
  *
  * @param state      Previous state.
  * @param nextState  Next state.
  * @param lastAction Previously dispatched action.
  *
- * @return Whether the updated blocks are untouched.
+ * @return Whether the blocks the last action updated are unchanged.
  */
-function leavesBlocksUntouched(
+function areLastUpdatedBlocksUnchanged(
 	state: BlocksState | undefined,
 	nextState: BlocksState,
 	lastAction: Action | undefined
@@ -527,7 +528,7 @@ function withPersistentBlockChange( reducer: Reducer< BlocksState > ) {
 		// in place, still starts a new level.
 		if (
 			pendingHistoryMode !== 'ignore' ||
-			! leavesBlocksUntouched( state, nextState, lastAction )
+			! areLastUpdatedBlocksUnchanged( state, nextState, lastAction )
 		) {
 			lastAction = action;
 		}
