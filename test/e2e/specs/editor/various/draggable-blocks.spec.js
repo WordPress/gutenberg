@@ -1,6 +1,8 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.use( {
+	// Experiment: does WebKit on Linux start the drag when headed?
+	headless: false,
 	// Make the viewport large enough so that a scrollbar isn't displayed.
 	// Otherwise, the page scrolling can interfere with the test runner's
 	// ability to drop a block in the right location.
