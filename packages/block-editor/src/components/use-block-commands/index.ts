@@ -183,8 +183,8 @@ const getQuickActionsCommands = () =>
 			getBlocksByClientId,
 			canRemoveBlocks,
 			isBlockHiddenAnywhere,
+			canEditBlocksVisibility,
 		} = unlock( useSelect( blockEditorStore ) );
-		const { getBlockEditingMode } = useSelect( blockEditorStore );
 		const { getDefaultBlockName, getGroupingBlockName } =
 			useSelect( blocksStore );
 
@@ -315,17 +315,8 @@ const getQuickActionsCommands = () =>
 			} );
 		}
 
-		const supportsVisibility = blocks.every(
-			( block: Block | null ) =>
-				!! block && hasBlockSupport( block.name, 'visibility', true )
-		);
-		const allBlocksDefaultMode = clientIds.every(
-			( id ) => getBlockEditingMode( id ) === 'default'
-		);
-
 		if (
-			supportsVisibility &&
-			allBlocksDefaultMode &&
+			canEditBlocksVisibility( clientIds ) &&
 			blockVisibilitySetting !== false
 		) {
 			const hasHiddenBlock = clientIds.some( ( id ) =>
