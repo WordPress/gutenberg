@@ -21,7 +21,7 @@ import type { PatternCategory } from '../types';
  * @param announce     Whether to tell screen readers how many category
  *                     buttons there are. The patterns explorer lists the
  *                     categories as buttons. The inserter's Patterns tab
- *                     lists them in a select, which speaks for itself.
+ *                     doesn't list them, so it has nothing to announce.
  * @return The categories.
  */
 export function usePatternCategories(
