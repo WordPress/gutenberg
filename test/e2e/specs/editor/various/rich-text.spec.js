@@ -773,23 +773,24 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		] );
 	} );
 
-	test( 'should not nest pasted bold in active bold', async ( {
+	test( 'should not nest pasted italic in active italic, keeping the order', async ( {
 		editor,
 		pageUtils,
 	} ) => {
 		await editor.insertBlock( {
 			name: 'core/paragraph',
-			attributes: { content: '<strong>ab</strong>' },
+			attributes: { content: '<em><strong>ab</strong></em>' },
 		} );
 		await editor.canvas.getByText( 'ab', { exact: true } ).click();
-		await pageUtils.pressKeys( 'primary+a' );
-		pageUtils.setClipboardData( { html: '<strong>x</strong>' } );
+		await pageUtils.pressKeys( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft' );
+		pageUtils.setClipboardData( { html: '<em>x</em>' } );
 		await pageUtils.pressKeys( 'primary+v' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: '<strong>x</strong>' },
+				attributes: { content: '<em><strong>ax</strong></em>' },
 			},
 		] );
 	} );

@@ -11,13 +11,19 @@ export function addActiveFormats(
 		while ( index-- ) {
 			const formats = value.formats[ index ] || [];
 			// Like `applyFormat`, keep one format per type: a pasted format
-			// replaces the active one of its type instead of nesting in it.
+			// takes the place of the active one of its type, keeping the order.
 			value.formats[ index ] = [
-				...activeFormats.filter(
-					( { type } ) =>
-						! formats.some( ( format ) => format.type === type )
+				...activeFormats.map(
+					( active ) =>
+						formats.find( ( { type } ) => type === active.type ) ||
+						active
 				),
-				...formats,
+				...formats.filter(
+					( { type } ) =>
+						! activeFormats.some(
+							( active ) => active.type === type
+						)
+				),
 			];
 		}
 	}
