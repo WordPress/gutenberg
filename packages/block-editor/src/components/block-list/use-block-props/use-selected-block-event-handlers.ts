@@ -5,7 +5,11 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
-import { blockDragOffsets } from '../../block-draggable/drag-offset';
+import {
+	blockDragOffsets,
+	getBlockDragGeometry,
+} from '../../block-draggable/drag-offset';
+import { getLayoutFrame } from '../../../utils/dom';
 
 // The distance of the dragged blocks from the pointer.
 const PILE_OFFSET = 8;
@@ -181,7 +185,10 @@ export function useEventHandlers( {
 				event: DragEvent,
 				clientIds: string[],
 				rect: DOMRect,
-				inverted: number
+				toParentVector: (
+					x: number,
+					y: number
+				) => { x: number; y: number }
 			) {
 				const { ownerDocument } = node;
 				const index = clientIds.indexOf( clientId );
@@ -201,14 +208,13 @@ export function useEventHandlers( {
 					y: number,
 					scale: number,
 					turn = 0
-				) =>
-					`translate(${
-						( x - from.left - ( from.width * ( 1 - scale ) ) / 2 ) *
-						inverted
-					}px, ${
-						( y - from.top - ( from.height * ( 1 - scale ) ) / 2 ) *
-						inverted
-					}px) scale(${ scale }) rotate(${ turn }deg)`;
+				) => {
+					const offset = toParentVector(
+						x - from.left - ( from.width * ( 1 - scale ) ) / 2,
+						y - from.top - ( from.height * ( 1 - scale ) ) / 2
+					);
+					return `translate(${ offset.x }px, ${ offset.y }px) scale(${ scale }) rotate(${ turn }deg)`;
+				};
 				const left = event.clientX + PILE_OFFSET;
 				const top = event.clientY + PILE_OFFSET;
 				const scale = cardScale( rect );
@@ -270,17 +276,22 @@ export function useEventHandlers( {
 				countBadge.className = 'block-editor-block-list__drag-count';
 				countBadge.textContent = String( clientIds.length );
 				ownerDocument.body.appendChild( countBadge );
+				const badgeFrame = getLayoutFrame(
+					ownerDocument.body
+				)?.inverse();
 
 				function positionCountBadge(
 					clientX: number,
 					clientY: number
 				) {
-					countBadge.style.left = `${
-						( clientX + PILE_OFFSET + width ) * inverted - 12
-					}px`;
-					countBadge.style.top = `${
-						( clientY + PILE_OFFSET ) * inverted - 12
-					}px`;
+					const point = {
+						x: clientX + PILE_OFFSET + width,
+						y: clientY + PILE_OFFSET,
+					};
+					const { x, y } =
+						badgeFrame?.transformPoint( point ) ?? point;
+					countBadge.style.left = `${ x - 12 }px`;
+					countBadge.style.top = `${ y - 12 }px`;
 				}
 				positionCountBadge( event.clientX, event.clientY );
 
@@ -386,6 +397,17 @@ export function useEventHandlers( {
 				dataTransfer.setDragImage( dragElement, 0, 0 );
 
 				const rect = node.getBoundingClientRect();
+				const inverseParentFrame = getLayoutFrame(
+					node.parentElement
+				)?.inverse();
+				const toParentVector = ( x: number, y: number ) =>
+					inverseParentFrame?.transformPoint( { x, y, w: 0 } ) ?? {
+						x,
+						y,
+					};
+				const dragGeometry = isDirectBlockDrag
+					? getBlockDragGeometry( node, rect, event )
+					: undefined;
 
 				// Remove the id and leave it on a shallow clone so that drop
 				// target calculations are correct.
@@ -396,22 +418,6 @@ export function useEventHandlers( {
 				// @ts-expect-error Bug: this sets the ID to `"null"`, not removes it.
 				node.id = null;
 				node.after( clone );
-
-				let _scale = 1;
-
-				{
-					let parentElement: HTMLElement | null = node;
-					while ( ( parentElement = parentElement.parentElement ) ) {
-						const { scale } =
-							defaultView.getComputedStyle( parentElement );
-						if ( scale && scale !== 'none' ) {
-							_scale = parseFloat( scale );
-							break;
-						}
-					}
-				}
-
-				const inverted = 1 / _scale;
 
 				const originalNodeProperties: Record< string, string > = {};
 				for ( const property of [
@@ -447,26 +453,13 @@ export function useEventHandlers( {
 				node.style.top = `${ 0 }px`;
 				node.style.left = `${ 0 }px`;
 
-				const originX = event.clientX - rect.left;
-				const originY = event.clientY - rect.top;
-
-				// Scale everything to 200px.
-				const dragScale = rect.height > 200 ? 200 / rect.height : 1;
-				if ( isDirectBlockDrag ) {
-					blockDragOffsets.set( node, {
-						left: originX * dragScale,
-						right: ( rect.width - originX ) * dragScale,
-						top: originY * dragScale,
-					} );
-				}
-
 				node.style.zIndex = '1000';
-				node.style.transformOrigin = `${ originX * inverted }px ${
-					originY * inverted
-				}px`;
 				node.style.transition = 'transform 0.2s ease-out';
-				node.style.transform = `scale(${ dragScale })`;
-				node.style.opacity = '0.9';
+				if ( dragGeometry ) {
+					blockDragOffsets.set( node, dragGeometry.offsets );
+					node.style.transform = dragGeometry.transform;
+					node.style.opacity = '0.9';
+				}
 
 				// If the block has no background color, use the parent's
 				// background color.
@@ -490,7 +483,7 @@ export function useEventHandlers( {
 				}
 
 				const pile = isMultiSelectionDrag
-					? startPile( event, clientIds, rect, inverted )
+					? startPile( event, clientIds, rect, toParentVector )
 					: undefined;
 
 				let hasStarted = false;
@@ -537,10 +530,12 @@ export function useEventHandlers( {
 					const scrollLeft = defaultView.scrollX;
 					const scrollTopDelta = scrollTop - originScrollTop;
 					const scrollLeftDelta = scrollLeft - originScrollLeft;
-					const topDelta = pointerYDelta + scrollTopDelta;
-					const leftDelta = pointerXDelta + scrollLeftDelta;
-					node.style.top = `${ topDelta * inverted }px`;
-					node.style.left = `${ leftDelta * inverted }px`;
+					const { x, y } = toParentVector(
+						pointerXDelta + scrollLeftDelta,
+						pointerYDelta + scrollTopDelta
+					);
+					node.style.top = `${ y }px`;
+					node.style.left = `${ x }px`;
 					pile?.move( lastClientX, lastClientY );
 				}
 
