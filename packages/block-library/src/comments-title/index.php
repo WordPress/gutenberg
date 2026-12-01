@@ -28,7 +28,11 @@ function render_block_core_comments_title( $attributes ) {
 	$post_title          = get_the_title();
 	$tag_name            = 'h2';
 	if ( isset( $attributes['level'] ) ) {
-		$tag_name = 'h' . $attributes['level'];
+		$level = $attributes['level'];
+		// Only whole numbers from 1 to 6 give a valid heading tag. Keep the h2 default otherwise.
+		if ( 0.0 === fmod( (float) $level, 1.0 ) && $level >= 1 && $level <= 6 ) {
+			$tag_name = 'h' . (int) $level;
+		}
 	}
 
 	if ( 0 === $comments_count ) {
