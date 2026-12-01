@@ -84,8 +84,8 @@ The diagram below visually demonstrates the examples outlined in the table above
 
 ## Tokens
 
-Use tokens to apply elevation in your work. Each level has a shadow token in `@wordpress/theme`: `--wpds-shadow-xs`, `--wpds-shadow-sm`, `--wpds-shadow-md`, and `--wpds-shadow-lg`. `ThemeProvider` strengthens them as its background seed gets darker, up to a cap. Near black a shadow has little left to darken, so the surface's stroke separates it instead.
+Use tokens to apply elevation in your work. Each level has a shadow token in `@wordpress/theme`: `--wpds-shadow-outer-xs`, `--wpds-shadow-outer-sm`, `--wpds-shadow-outer-md`, and `--wpds-shadow-outer-lg`. `ThemeProvider` strengthens them as its background seed gets darker, up to a cap. Near black, a shadow has little left to darken, so it shows less.
 
-A shadow is only one part of elevation. Floating surfaces, such as popovers, menus, and dialogs, also have a stroke, which separates them on dark backgrounds where a shadow shows less. The [token reference](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/docs/tokens.md#raising-a-surface) shows which background, stroke, and shadow to pair for each kind of surface.
+A shadow is only one part of elevation. The [token reference](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/docs/tokens.md#raising-a-surface) shows which background and shadow to use for each kind of surface.
 
 The matching SCSS variables are listed in the [`@wordpress/base-styles` README](https://github.com/WordPress/gutenberg/blob/trunk/packages/base-styles/README.md#elevation-tokens). They have the same values as the tokens with the default background seed, but don't adapt to darker ones.

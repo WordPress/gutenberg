@@ -2654,9 +2654,9 @@ export const tokens = /** @type {const} */ ( {
 			},
 		},
 	},
-	'--wpds-shadow-xs': {
+	'--wpds-shadow-outer-xs': {
 		$description:
-			'Shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb.',
+			'Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb.',
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
@@ -2765,9 +2765,9 @@ export const tokens = /** @type {const} */ ( {
 			},
 		},
 	},
-	'--wpds-shadow-sm': {
+	'--wpds-shadow-outer-sm': {
 		$description:
-			"Shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.",
+			"Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.",
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
@@ -2876,9 +2876,9 @@ export const tokens = /** @type {const} */ ( {
 			},
 		},
 	},
-	'--wpds-shadow-md': {
+	'--wpds-shadow-outer-md': {
 		$description:
-			'Shadow for floating surfaces anchored to a trigger, such as popovers and menus.',
+			'Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.',
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
@@ -2987,9 +2987,9 @@ export const tokens = /** @type {const} */ ( {
 			},
 		},
 	},
-	'--wpds-shadow-lg': {
+	'--wpds-shadow-outer-lg': {
 		$description:
-			'Shadow for surfaces that sit above the whole page, such as dialogs and drawers.',
+			'Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.',
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:
@@ -3752,13 +3752,18 @@ export const groups = /** @type {const} */ ( {
 		},
 	},
 	shadow: {
-		tokens: [
-			'--wpds-shadow-xs',
-			'--wpds-shadow-sm',
-			'--wpds-shadow-md',
-			'--wpds-shadow-lg',
-		],
-		groups: {},
+		tokens: [],
+		groups: {
+			outer: {
+				tokens: [
+					'--wpds-shadow-outer-xs',
+					'--wpds-shadow-outer-sm',
+					'--wpds-shadow-outer-md',
+					'--wpds-shadow-outer-lg',
+				],
+				groups: {},
+			},
+		},
 	},
 	motion: {
 		tokens: [],

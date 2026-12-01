@@ -41,7 +41,7 @@ Other token families use shorter forms when a segment would be redundant:
 | Typography              | `--wpds-typography-<property>-<role-or-size>`                    | `--wpds-typography-font-size-md`                          |
 | Motion                  | `--wpds-motion-<property>-<scale-or-intent>`                     | `--wpds-motion-easing-balanced`                           |
 | Cursor                  | `--wpds-cursor-<target>`                                         | `--wpds-cursor-control`                                   |
-| Shadow                  | `--wpds-shadow-<size>`                                           | `--wpds-shadow-md`                                        |
+| Shadow                  | `--wpds-shadow-<property>-<size>`                                | `--wpds-shadow-outer-md`                                  |
 
 ### Type
 
@@ -53,7 +53,7 @@ Indicates what kind of value the token represents, usually mapping to a [Design 
 | `dimension`  | Spacing, sizing, and other measurable lengths (e.g., padding, margins, widths) |
 | `border`     | Border properties like radius and width                                        |
 | `cursor`     | Cursor values for interactive affordances                                      |
-| `shadow`     | Box shadows that raise a surface above the content beneath it                  |
+| `shadow`     | Shadows that raise a surface above the content beneath it                      |
 | `motion`     | Animation durations and easing curves                                          |
 | `typography` | Typography properties like font family, font size, and line-height             |
 
@@ -78,6 +78,7 @@ The specific design property being defined.
 | `font-family`   | Font family                         |
 | `font-weight`   | Font weight                         |
 | `line-height`   | Line height                         |
+| `outer`         | Shadow cast outside the element     |
 
 ### Target
 
@@ -165,20 +166,19 @@ The interactive state of the element. The default (no modifier) is the idle stat
 
 ## Raising a surface
 
-Elevation is a pattern, not a token. A raised surface combines tokens for separate CSS properties: a background color, a stroke color with a border width, and a shadow. Each part keeps the naming of its own token type. The shadow is a `shadow` token (`--wpds-shadow-md`), and the stroke stays a `color` token (`--wpds-color-stroke-surface-neutral`). If elevation needs another part later, that part gets a token of its own type and joins this pattern.
+Elevation is a pattern, not a token. A raised surface combines tokens for separate CSS properties, such as a background color and a shadow. Each part keeps the naming of its own token type: the shadow is a `shadow` token (`--wpds-shadow-outer-md`), and the background is a `color` token. If elevation needs another part later, that part gets a token of its own type and joins this pattern.
 
-Pair the parts by the kind of surface:
+Choose the parts by the kind of surface:
 
-| Surface                                | Examples                    | Background                                       | Stroke                                                                                            | Shadow             |
-| -------------------------------------- | --------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------- | ------------------ |
-| Raised slightly above its surroundings | Content frame, switch thumb | The surface's or control's own background        | None. A control, such as a switch thumb, keeps its own border                                     | `--wpds-shadow-xs` |
-| Small transient surface                | Tooltip, snackbar           | The surface's own colors                         | None                                                                                              | `--wpds-shadow-sm` |
-| Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-color-background-surface-neutral-strong` | `--wpds-border-width-xs` solid `--wpds-color-stroke-surface-neutral`                              | `--wpds-shadow-md` |
-| Surface above the whole page           | Dialog, drawer              | `--wpds-color-background-surface-neutral-strong` | `--wpds-border-width-xs` solid `--wpds-color-stroke-surface-neutral`, transparent with a backdrop | `--wpds-shadow-lg` |
+| Surface                                | Examples                    | Background                                       | Shadow                   |
+| -------------------------------------- | --------------------------- | ------------------------------------------------ | ------------------------ |
+| Raised slightly above its surroundings | Content frame, switch thumb | The surface's or control's own background        | `--wpds-shadow-outer-xs` |
+| Small transient surface                | Tooltip, snackbar           | The surface's own colors                         | `--wpds-shadow-outer-sm` |
+| Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-color-background-surface-neutral-strong` | `--wpds-shadow-outer-md` |
+| Surface above the whole page           | Dialog, drawer              | `--wpds-color-background-surface-neutral-strong` | `--wpds-shadow-outer-lg` |
 
-- Keep the stroke on floating surfaces. A black shadow has little left to darken on a dark background, so there the lighter stroke separates the surface.
-- When a backdrop is shown, it already separates the surface. Make the stroke `transparent` instead of removing it, so the surface keeps the same size.
-- Forced-colors mode removes box shadows. Keep a border or outline in `CanvasText` so the edge of the surface stays visible.
+- A black shadow shows less on dark backgrounds, even after `ThemeProvider` strengthens it. Some components also draw a stroke around a floating surface. The design system doesn't define yet whether raised surfaces should have a stroke, or which one.
+- Forced-colors mode removes box shadows. In that mode, draw a border or outline in `CanvasText` so the edge of the surface stays visible.
 - The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
 
 ## Intentional omissions
@@ -369,12 +369,12 @@ The semantic token set is role-based, not a complete matrix of every property, t
 
 ### Shadow
 
-| Variable name      | Description                                                                                              |
-| ------------------ | -------------------------------------------------------------------------------------------------------- |
-| `--wpds-shadow-xs` | Shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb. |
-| `--wpds-shadow-sm` | Shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.       |
-| `--wpds-shadow-md` | Shadow for floating surfaces anchored to a trigger, such as popovers and menus.                          |
-| `--wpds-shadow-lg` | Shadow for surfaces that sit above the whole page, such as dialogs and drawers.                          |
+| Variable name            | Description                                                                                                    |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `--wpds-shadow-outer-xs` | Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb. |
+| `--wpds-shadow-outer-sm` | Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.       |
+| `--wpds-shadow-outer-md` | Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.                          |
+| `--wpds-shadow-outer-lg` | Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.                          |
 
 ### Motion
 

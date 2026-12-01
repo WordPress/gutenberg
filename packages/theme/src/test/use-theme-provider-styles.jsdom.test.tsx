@@ -180,7 +180,7 @@ describe( 'useThemeProviderStyles', () => {
 		it( 'scales the shadows for the neutral surface color, not the seed', () => {
 			// Both seeds generate the same neutral surface color, `#9d9d9d`.
 			const expected = Object.fromEntries( shadowTokensCSS( '#9d9d9d' ) )[
-				'--wpds-shadow-md'
+				'--wpds-shadow-outer-md'
 			];
 
 			for ( const background of [ '#777777', '#999999' ] ) {
@@ -191,7 +191,7 @@ describe( 'useThemeProviderStyles', () => {
 				expect(
 					styles[ '--wpds-color-background-surface-neutral' ]
 				).toBe( '#9d9d9d' );
-				expect( styles[ '--wpds-shadow-md' ] ).toBe( expected );
+				expect( styles[ '--wpds-shadow-outer-md' ] ).toBe( expected );
 			}
 		} );
 

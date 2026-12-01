@@ -17,7 +17,7 @@ const shadowSource: Record< string, { $value?: SourceLayer[] } > = JSON.parse(
 		new URL( '../../tokens/shadow.json', import.meta.url ),
 		'utf8'
 	)
-)[ 'wpds-shadow' ];
+)[ 'wpds-shadow' ].outer;
 
 /**
  * The token build shortens hex colors where it can (`#ffffff00` → `#fff0`),
@@ -71,7 +71,7 @@ describe( 'shadow', () => {
 
 	it( 'matches the static shadow tokens for the default background', () => {
 		const staticShadowTokens = Object.entries( fallbacks )
-			.filter( ( [ name ] ) => name.startsWith( '--wpds-shadow-' ) )
+			.filter( ( [ name ] ) => name.startsWith( '--wpds-shadow-outer-' ) )
 			.map( ( [ name, value ] ) => [ name, expandHex( value ) ] );
 
 		expect(
@@ -95,7 +95,7 @@ describe( 'shadow', () => {
 
 	it( 'caps each layer at 25% opacity', () => {
 		const lg = Object.fromEntries( shadowTokensCSS( '#000000' ) )[
-			'--wpds-shadow-lg'
+			'--wpds-shadow-outer-lg'
 		];
 		expect( lg ).toBe(
 			'0px 5px 15px #00000040, 0px 15px 27px #00000040, 0px 30px 36px #00000033, 0px 50px 43px #0000001a'

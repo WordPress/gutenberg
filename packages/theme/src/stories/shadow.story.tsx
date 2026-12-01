@@ -5,23 +5,15 @@ import { ThemeProvider } from '../theme-provider';
 import { buildBgRamp, DEFAULT_SEED_COLORS } from '../color-ramps';
 import { getShadowScale } from '../shadow';
 
-const SURFACE_STROKE = 'var(--wpds-color-stroke-surface-neutral)';
-
 /**
- * Each level with example components, and whether those components draw a
- * surface stroke. A control's own border, like a switch thumb's, isn't part
- * of elevation, so it isn't shown.
+ * Each level with example components.
  */
-const LEVELS: { token: string; usage: string; stroke?: boolean }[] = [
-	{ token: '--wpds-shadow-xs', usage: 'Content frame, switch thumb' },
-	{ token: '--wpds-shadow-sm', usage: 'Tooltip' },
-	{ token: '--wpds-shadow-md', usage: 'Popover, menu', stroke: true },
-	{ token: '--wpds-shadow-lg', usage: 'Dialog, drawer', stroke: true },
+const LEVELS: { token: string; usage: string }[] = [
+	{ token: '--wpds-shadow-outer-xs', usage: 'Content frame, switch thumb' },
+	{ token: '--wpds-shadow-outer-sm', usage: 'Tooltip' },
+	{ token: '--wpds-shadow-outer-md', usage: 'Popover, menu' },
+	{ token: '--wpds-shadow-outer-lg', usage: 'Dialog, drawer' },
 ];
-
-type Strokes = 'as used' | 'none' | 'all';
-
-type Args = { strokes: Strokes };
 
 const text: CSSProperties = {
 	color: 'var(--wpds-color-foreground-content-neutral)',
@@ -34,13 +26,7 @@ const weakText: CSSProperties = {
 	color: 'var(--wpds-color-foreground-content-neutral-weak)',
 };
 
-const Levels = ( {
-	title,
-	strokes,
-}: {
-	title: ReactNode;
-	strokes: Strokes;
-} ) => (
+const Levels = ( { title }: { title: ReactNode } ) => (
 	<div
 		style={ {
 			backgroundColor: 'var(--wpds-color-background-surface-neutral)',
@@ -58,36 +44,26 @@ const Levels = ( {
 				gap: '2rem',
 			} }
 		>
-			{ LEVELS.map( ( { token, usage, stroke } ) => {
-				const hasStroke = {
-					'as used': stroke,
-					none: false,
-					all: true,
-				}[ strokes ];
-				return (
-					<div
-						key={ token }
-						style={ {
-							...text,
-							backgroundColor:
-								'var(--wpds-color-background-surface-neutral-strong)',
-							borderRadius: 'var(--wpds-border-radius-md)',
-							border: hasStroke
-								? `var(--wpds-border-width-xs) solid ${ SURFACE_STROKE }`
-								: undefined,
-							boxShadow: `var(${ token })`,
-							padding: '1rem',
-							minHeight: 72,
-							display: 'flex',
-							flexDirection: 'column',
-							gap: '0.25rem',
-						} }
-					>
-						<code>{ token }</code>
-						<span style={ weakText }>{ usage }</span>
-					</div>
-				);
-			} ) }
+			{ LEVELS.map( ( { token, usage } ) => (
+				<div
+					key={ token }
+					style={ {
+						...text,
+						backgroundColor:
+							'var(--wpds-color-background-surface-neutral-strong)',
+						borderRadius: 'var(--wpds-border-radius-md)',
+						boxShadow: `var(${ token })`,
+						padding: '1rem',
+						minHeight: 72,
+						display: 'flex',
+						flexDirection: 'column',
+						gap: '0.25rem',
+					} }
+				>
+					<code>{ token }</code>
+					<span style={ weakText }>{ usage }</span>
+				</div>
+			) ) }
 		</div>
 	</div>
 );
@@ -105,26 +81,12 @@ const describeSeed = ( background: string ) => {
 	) }`;
 };
 
-const meta: Meta< Args > = {
+const meta: Meta = {
 	title: 'Design System/Theme/Shadow',
-	args: {
-		strokes: 'as used',
-	},
-	argTypes: {
-		strokes: {
-			control: 'inline-radio',
-			options: [ 'as used', 'none', 'all' ],
-			description:
-				'Which cards get a surface stroke. "as used" matches the components: popovers, menus, dialogs and drawers have one, and hide it when they show a backdrop.',
-		},
-	},
-	parameters: {
-		controls: { expanded: true },
-	},
 };
 export default meta;
 
-const WithBackgroundPicker = ( { strokes }: Args ) => {
+const WithBackgroundPicker = () => {
 	const [ background, setBackground ] = useState(
 		DEFAULT_SEED_COLORS.background
 	);
@@ -154,23 +116,20 @@ const WithBackgroundPicker = ( { strokes }: Args ) => {
 				</label>
 			</div>
 			<ThemeProvider color={ { background } }>
-				<Levels
-					title={ describeSeed( background ) }
-					strokes={ strokes }
-				/>
+				<Levels title={ describeSeed( background ) } />
 			</ThemeProvider>
 		</>
 	);
 };
 
 /**
- * The `--wpds-shadow-*` tokens are four black layers per level. Their
+ * The `--wpds-shadow-outer-*` tokens are four black layers per level. Their
  * opacity is scaled for the `ThemeProvider`'s neutral surface color, so the
  * shadow darkens that color by about the same perceived amount as it darkens
- * white, up to a cap. Near black, the stroke separates the surface instead.
+ * white, up to a cap. Near black, the shadow shows less.
  */
-export const Default: StoryObj< Args > = {
-	render: ( args ) => <WithBackgroundPicker { ...args } />,
+export const Default: StoryObj = {
+	render: () => <WithBackgroundPicker />,
 };
 
 const SWEEP = [
@@ -186,17 +145,108 @@ const SWEEP = [
 /**
  * The same levels across a range of background seeds, from white to black.
  */
-export const BackgroundSweep: StoryObj< Args > = {
-	render: ( { strokes } ) => (
+export const BackgroundSweep: StoryObj = {
+	render: () => (
 		<>
 			{ SWEEP.map( ( background ) => (
 				<ThemeProvider key={ background } color={ { background } }>
-					<Levels
-						title={ describeSeed( background ) }
-						strokes={ strokes }
-					/>
+					<Levels title={ describeSeed( background ) } />
 				</ThemeProvider>
 			) ) }
 		</>
 	),
+};
+
+/**
+ * Layers of a typical stack, from the bottom up: a dialog over a content
+ * frame, with a menu, a submenu and a tooltip open above it.
+ */
+const STACK: { token: string; label: string; position: CSSProperties }[] = [
+	{
+		token: '--wpds-shadow-outer-xs',
+		label: 'Content frame',
+		position: { top: 0, left: 0, width: 400, height: 280 },
+	},
+	{
+		token: '--wpds-shadow-outer-lg',
+		label: 'Dialog',
+		position: { top: 48, left: 64, width: 320, height: 200 },
+	},
+	{
+		token: '--wpds-shadow-outer-md',
+		label: 'Menu',
+		position: { top: 120, left: 264, width: 176, height: 128 },
+	},
+	{
+		token: '--wpds-shadow-outer-md',
+		label: 'Submenu',
+		position: { top: 168, left: 412, width: 160, height: 104 },
+	},
+	{
+		token: '--wpds-shadow-outer-sm',
+		label: 'Tooltip',
+		position: { top: 248, left: 448, width: 112, height: 40 },
+	},
+];
+
+const StackedOverlays = ( { background }: { background: string } ) => (
+	<ThemeProvider color={ { background } }>
+		<div
+			style={ {
+				backgroundColor: 'var(--wpds-color-background-surface-neutral)',
+				padding: '2rem',
+				display: 'flex',
+				flexDirection: 'column',
+				gap: '1rem',
+			} }
+		>
+			<h3 style={ { ...text, margin: 0 } }>
+				{ describeSeed( background ) }
+			</h3>
+			<div style={ { position: 'relative', width: 600, height: 300 } }>
+				{ STACK.map( ( { token, label, position } ) => (
+					<div
+						key={ label }
+						style={ {
+							...text,
+							...position,
+							position: 'absolute',
+							boxSizing: 'border-box',
+							backgroundColor:
+								'var(--wpds-color-background-surface-neutral-strong)',
+							borderRadius: 'var(--wpds-border-radius-md)',
+							boxShadow: `var(${ token })`,
+							padding: '0.5rem 0.75rem',
+							display: 'flex',
+							flexDirection: 'column',
+							gap: '0.25rem',
+						} }
+					>
+						<span>{ label }</span>
+						<code style={ weakText }>{ token }</code>
+					</div>
+				) ) }
+			</div>
+		</div>
+	</ThemeProvider>
+);
+
+/**
+ * Overlapping surfaces on a light background. Every layer uses the same
+ * background color, so only the shadows separate them.
+ */
+export const StackedOverlaysLight: StoryObj = {
+	name: 'Stacked Overlays: Light',
+	render: () => (
+		<StackedOverlays background={ DEFAULT_SEED_COLORS.background } />
+	),
+};
+
+/**
+ * The same stack on a very dark background, where the shadows reach the
+ * strength cap.
+ */
+export const StackedOverlaysDark: StoryObj = {
+	name: 'Stacked Overlays: Dark',
+	render: () => <StackedOverlays background="#1e1e1e" />,
 };

@@ -8,8 +8,7 @@ const REFERENCE_OPACITY = 0.05;
 
 /**
  * Highest scale. Near black, a black shadow has little left to darken, so no
- * opacity reaches the target; past this cap the surface's stroke does the
- * work of separating it instead.
+ * opacity reaches the target and the shadow shows less.
  */
 const SCALE_MAX = 5;
 
@@ -127,7 +126,7 @@ const toHexAlpha = ( opacity: number ) =>
 		.padStart( 2, '0' );
 
 /**
- * Get the `--wpds-shadow-*` custom properties for a background color, in
+ * Get the `--wpds-shadow-outer-*` custom properties for a background color, in
  * the same format as the static design tokens stylesheet.
  *
  * @param background An sRGB-parseable background color.
@@ -137,7 +136,7 @@ export function shadowTokensCSS( background: string ): [ string, string ][] {
 	const scale = getShadowScale( background );
 
 	return Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
-		`--wpds-shadow-${ level }`,
+		`--wpds-shadow-outer-${ level }`,
 		layers
 			.map(
 				( { offsetY, blur, opacity } ) =>
