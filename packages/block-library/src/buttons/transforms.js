@@ -59,6 +59,10 @@ const transforms = {
 						document,
 						attributes.content
 					);
+					// Converting to plain text would discard the footnote.
+					if ( element.querySelector( 'sup[data-fn]' ) ) {
+						return false;
+					}
 					const text = element.innerText || '';
 					const links = element.querySelectorAll( 'a' );
 					return text.length <= 30 && links.length <= 1;
