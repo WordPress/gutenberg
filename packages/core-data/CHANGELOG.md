@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-### Deprecations
-
--   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
-
 ### Enhancements
 
 -   Invalidate the loaded `wp_navigation` records when a page publish is received, so a Navigation block picks up the link that "Auto add new pages" appended on the server without a reload ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
+
+### Deprecations
+
+-   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 
 ### Bug Fixes
 
