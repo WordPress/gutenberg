@@ -8,6 +8,7 @@ import {
 	getColors,
 	getNavigationChildBlockProps,
 } from '../navigation/edit/utils';
+import type { PageListItemEditProps } from './types';
 
 function useFrontPageId() {
 	return useSelect( ( select ) => {
@@ -19,12 +20,16 @@ function useFrontPageId() {
 			return undefined;
 		}
 
-		const site = select( coreStore ).getEntityRecord( 'root', 'site' );
+		const site = select( coreStore ).getEntityRecord( 'root', 'site' ) as
+			{ show_on_front?: string; page_on_front?: number } | undefined;
 		return site?.show_on_front === 'page' && site?.page_on_front;
 	}, [] );
 }
 
-export default function PageListItemEdit( { context, attributes } ) {
+export default function PageListItemEdit( {
+	context,
+	attributes,
+}: PageListItemEditProps ) {
 	const { id, label, link, hasChildren, title } = attributes;
 	const isNavigationChild = 'showSubmenuIcon' in context;
 	const frontPageId = useFrontPageId();
@@ -42,7 +47,7 @@ export default function PageListItemEdit( { context, attributes } ) {
 		getNavigationChildBlockProps( innerBlocksColors );
 	const blockProps = useBlockProps( navigationChildBlockProps, {
 		className: 'wp-block-pages-list__item',
-	} );
+	} as Record< string, unknown > );
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps );
 
@@ -68,7 +73,7 @@ export default function PageListItemEdit( { context, attributes } ) {
 						className="wp-block-navigation-item__content wp-block-navigation-submenu__toggle"
 						aria-expanded="false"
 						dangerouslySetInnerHTML={ {
-							__html: safeHTML( label ),
+							__html: safeHTML( label! ),
 						} }
 					/>
 					<span className="wp-block-page-list__submenu-icon wp-block-navigation__submenu-icon">
@@ -82,7 +87,7 @@ export default function PageListItemEdit( { context, attributes } ) {
 					} ) }
 					href={ link }
 					dangerouslySetInnerHTML={ {
-						__html: safeHTML( title ),
+						__html: safeHTML( title! ),
 					} }
 				/>
 			) }
