@@ -89,8 +89,8 @@ test.describe( 'Home canvas', () => {
 		/*
 		 * On to Home without a reload. Home asks for the mode that shows the
 		 * template around whatever its canvas resolves to, which here is a
-		 * template with none around it, so the mode the page left behind
-		 * stays. The canvas still has to show Home rather than keep the page.
+		 * template with none around it, so the provider settles on
+		 * `post-only` rather than keeping the mode the page left behind.
 		 */
 		if ( isSiteEditorV2 ) {
 			await page
