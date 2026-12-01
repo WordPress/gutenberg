@@ -35,7 +35,7 @@ The components are in the hierarchy below. Besides them:
 ## Component hierarchy
 
 ```text
-NotesSidebarContainer (index.jsx)         - gates on post type support, owns the unsent drafts Map
+NotesSidebarContainer (index.jsx)         - gates on post type support, owns the unsent drafts Map and the flagged note ids
  └── NotesSidebar (index.jsx)             - owns sidebarRef + useNoteThreads + useNoteSelection + sidebar registration
       ├── AddNoteMenuItem                - slot fill in the block options menu
       ├── AddNoteToolbarButton           - slot fill in the block toolbar (once the post has notes)
@@ -56,6 +56,8 @@ NotesSidebarContainer (index.jsx)         - gates on post type support, owns the
 `Notes` is reused for both sidebar surfaces. The only visual difference is driven by `isFloating` (whether to layer threads over the canvas or stack them in a panel).
 
 Unsent note and reply text lives in a `Map` owned by `NotesSidebarContainer`, keyed by block client ID or note ID, so it survives the forms unmounting. It is a cache, not state: `useNoteDraft` reads it on mount and writes it on change, so typing doesn't re-render the sidebar. Slot fills don't inherit context, so `NotesSidebar` provides it inside each fill. The text a new note is started from is wrapped with a `core/note` marker whose id is `new`, the same sentinel `selectNote` uses for the form, until the note is sent, so the anchor follows edits like a saved note's does; `onCreate` swaps in the saved id, and each exit from an empty form strips it with `onDiscard` at the point of exit: Cancel, the form's focus-out, and `useNoteSelection` when the caret moves the selection away from `new`.
+
+The ids of the threads with activity the current user has not seen live in a `Set` in `NotesSidebarContainer` too, so they outlive the sidebar, which unmounts in the code editor, distraction free and revisions. `useUnseenNotes` adds the unseen open threads to it, and `NotesSidebar` provides the result as `UnseenNotesContext` inside each fill, like the drafts. A thread clears its own flag with `markNoteSeen`, and only once it is selected and expanded on screen, so a selected thread that is hidden or minimized stays flagged.
 
 A new note is added to the selected blocks, so selecting several blocks, or text across them, adds one note to each, as if added to each block on its own; from then on it is a note shared by several blocks. Each block's `new` marker wraps the text a format applied across blocks would (`getNoteRanges`). A text block the selection gives no text, like the one it starts at the end of, is left out, unless no block has any. A block without a sole rich text field, like an Image, takes the note without a marker and holds it at block level, unlike a text block a split left without the note's marker; `getBlockLevelClientIds` decides this for both the tint and the caret. The selection stays while the form is open, and the form's blocks are the selected blocks; moving either end of a selection across blocks leaves the form, as entering another block does. Starting a note across blocks strips any `new` marker from them, since one left by a single block's unsent draft isn't this note's. Its text is kept under the first; only a draft on one block keeps its marker when the form is left, so a draft across blocks comes back on its first block.
 
