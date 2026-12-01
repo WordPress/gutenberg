@@ -69,7 +69,7 @@ Most people only need the setup instructions above. To embed the server in your 
 npm install @wordpress/design-system-mcp
 ```
 
-The package is ESM-only and requires Node.js 22.13.0 or newer. It exports `createServer`, which returns a ready-to-connect MCP server, and the `parseComponents` and `parseComponentDetail` helpers. TypeScript consumers that import the package require TypeScript 5 or newer.
+The package is ESM-only and requires Node.js 22.13.0 or newer. It exports `createServer`, which returns a ready-to-connect MCP server, and the `parseComponents` and `parseComponentDetail` helpers. To fetch design system data from other URLs, such as a local Storybook build, pass `createServer` an object with any of the `componentsManifestUrl`, `designTokensUrl` and `docsManifestUrl` options. TypeScript consumers that import the package require TypeScript 5 or newer.
 
 ## Contributing
 

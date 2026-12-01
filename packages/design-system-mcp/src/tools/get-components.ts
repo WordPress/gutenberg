@@ -1,13 +1,14 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { getComponents } from '../data.ts';
+import type { Data } from '../data.ts';
 import { formatComponents } from '../format.ts';
 
 /**
  * Register the get_components tool.
  *
  * @param server - The MCP server instance.
+ * @param data   - The source of design system data.
  */
-export function register( server: McpServer ): void {
+export function register( server: McpServer, data: Data ): void {
 	server.registerTool(
 		'get_components',
 		{
@@ -19,7 +20,7 @@ export function register( server: McpServer ): void {
 			},
 		},
 		async () => {
-			const components = await getComponents();
+			const components = await data.getComponents();
 			return {
 				content: [
 					{

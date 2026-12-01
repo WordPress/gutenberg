@@ -1,12 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-	getComponents,
-	getComponentDetail,
-	getDesignTokens,
-	getPatternDetail,
-	getPatterns,
-	resetCache,
-} from '../data';
+import { createData, type Data } from '../data';
 import manifestFixture from './fixtures/manifest.json';
 import docsManifestFixture from './fixtures/docs-manifest.json';
 
@@ -41,13 +34,43 @@ function mockFetchResponses(
 }
 
 describe( 'data', () => {
+	let data: Data;
+
 	beforeEach( () => {
-		resetCache();
+		data = createData();
 		globalThis.fetch = vi.fn();
 	} );
 
 	afterEach( () => {
 		globalThis.fetch = originalFetch;
+	} );
+
+	it( 'should fetch from the given URLs, with a cache for each instance', async () => {
+		const local = createData( {
+			componentsManifestUrl: 'http://localhost/components.json',
+			designTokensUrl: 'http://localhost/tokens.md',
+			docsManifestUrl: 'http://localhost/docs.json',
+		} );
+		mockFetchResponses( {
+			[ MANIFEST_URL ]: { ok: true, body: manifestFixture },
+			'http://localhost/components.json': {
+				ok: true,
+				body: { v: 0, components: {} },
+			},
+			'http://localhost/tokens.md': { ok: true, body: '# Local' },
+			'http://localhost/docs.json': {
+				ok: true,
+				body: { v: 0, docs: {} },
+			},
+		} );
+
+		await data.getComponents();
+
+		expect( await local.getComponents() ).toEqual( [] );
+		expect( await local.getDesignTokens() ).toEqual( {
+			content: '# Local',
+		} );
+		expect( await local.getPatterns() ).toEqual( [] );
 	} );
 
 	describe( 'getComponents', () => {
@@ -56,7 +79,7 @@ describe( 'data', () => {
 				[ MANIFEST_URL ]: { ok: true, body: manifestFixture },
 			} );
 
-			const result = await getComponents();
+			const result = await data.getComponents();
 
 			expect( result ).toEqual( [
 				{
@@ -77,8 +100,8 @@ describe( 'data', () => {
 				[ MANIFEST_URL ]: { ok: true, body: manifestFixture },
 			} );
 
-			await getComponents();
-			await getComponents();
+			await data.getComponents();
+			await data.getComponents();
 
 			expect( globalThis.fetch ).toHaveBeenCalledTimes( 1 );
 		} );
@@ -88,7 +111,7 @@ describe( 'data', () => {
 				[ MANIFEST_URL ]: { ok: false, body: null },
 			} );
 
-			await expect( getComponents() ).rejects.toThrow(
+			await expect( data.getComponents() ).rejects.toThrow(
 				'Failed to fetch components manifest'
 			);
 		} );
@@ -100,7 +123,7 @@ describe( 'data', () => {
 				[ MANIFEST_URL ]: { ok: true, body: manifestFixture },
 			} );
 
-			const result = await getComponentDetail( 'Button' );
+			const result = await data.getComponentDetail( 'Button' );
 
 			expect( result ).toEqual( {
 				name: 'Button',
@@ -126,7 +149,7 @@ describe( 'data', () => {
 				[ MANIFEST_URL ]: { ok: true, body: manifestFixture },
 			} );
 
-			expect( await getComponentDetail( 'NonExistent' ) ).toBeNull();
+			expect( await data.getComponentDetail( 'NonExistent' ) ).toBeNull();
 		} );
 
 		it( 'should share cache with getComponents', async () => {
@@ -134,8 +157,8 @@ describe( 'data', () => {
 				[ MANIFEST_URL ]: { ok: true, body: manifestFixture },
 			} );
 
-			await getComponents();
-			await getComponentDetail( 'Button' );
+			await data.getComponents();
+			await data.getComponentDetail( 'Button' );
 
 			expect( globalThis.fetch ).toHaveBeenCalledTimes( 1 );
 		} );
@@ -150,7 +173,7 @@ describe( 'data', () => {
 				},
 			} );
 
-			const result = await getDesignTokens();
+			const result = await data.getDesignTokens();
 
 			expect( result ).toEqual( {
 				content: '# Tokens\n\n| token | value |',
@@ -162,8 +185,8 @@ describe( 'data', () => {
 				[ TOKENS_URL ]: { ok: true, body: '# Tokens' },
 			} );
 
-			await getDesignTokens();
-			await getDesignTokens();
+			await data.getDesignTokens();
+			await data.getDesignTokens();
 
 			expect( globalThis.fetch ).toHaveBeenCalledTimes( 1 );
 		} );
@@ -173,7 +196,7 @@ describe( 'data', () => {
 				[ TOKENS_URL ]: { ok: false, body: null },
 			} );
 
-			await expect( getDesignTokens() ).rejects.toThrow(
+			await expect( data.getDesignTokens() ).rejects.toThrow(
 				'Failed to fetch design tokens'
 			);
 		} );
@@ -185,7 +208,7 @@ describe( 'data', () => {
 				[ DOCS_MANIFEST_URL ]: { ok: true, body: docsManifestFixture },
 			} );
 
-			expect( await getPatterns() ).toMatchObject( [
+			expect( await data.getPatterns() ).toMatchObject( [
 				{
 					slug: 'destructive-actions',
 					title: 'Destructive Actions',
@@ -205,8 +228,8 @@ describe( 'data', () => {
 				[ DOCS_MANIFEST_URL ]: { ok: true, body: docsManifestFixture },
 			} );
 
-			await getPatterns();
-			await getPatternDetail( 'error-messages' );
+			await data.getPatterns();
+			await data.getPatternDetail( 'error-messages' );
 
 			expect( globalThis.fetch ).toHaveBeenCalledTimes( 1 );
 		} );
@@ -216,7 +239,7 @@ describe( 'data', () => {
 				[ DOCS_MANIFEST_URL ]: { ok: false, body: null },
 			} );
 
-			await expect( getPatterns() ).rejects.toThrow(
+			await expect( data.getPatterns() ).rejects.toThrow(
 				'Failed to fetch docs manifest'
 			);
 		} );
@@ -228,7 +251,7 @@ describe( 'data', () => {
 				[ DOCS_MANIFEST_URL ]: { ok: true, body: docsManifestFixture },
 			} );
 
-			expect( await getPatternDetail( 'error-messages' ) ).toEqual( {
+			expect( await data.getPatternDetail( 'error-messages' ) ).toEqual( {
 				slug: 'error-messages',
 				title: 'Error Messages',
 				description: 'How to write an error message.',
@@ -242,7 +265,7 @@ describe( 'data', () => {
 			} );
 
 			expect(
-				await getPatternDetail( '  Error-Messages ' )
+				await data.getPatternDetail( '  Error-Messages ' )
 			).toMatchObject( { slug: 'error-messages' } );
 		} );
 
@@ -251,7 +274,7 @@ describe( 'data', () => {
 				[ DOCS_MANIFEST_URL ]: { ok: true, body: docsManifestFixture },
 			} );
 
-			expect( await getPatternDetail( 'nope' ) ).toBeNull();
+			expect( await data.getPatternDetail( 'nope' ) ).toBeNull();
 		} );
 	} );
 } );

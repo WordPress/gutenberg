@@ -1,10 +1,20 @@
 import { McpServer } from '@modelcontextprotocol/server';
+import { createData, type DataOptions } from './data.ts';
 import { registerTools } from './tools/index.ts';
 
 export { parseComponents, parseComponentDetail } from './parse-components.ts';
 export { parsePatterns } from './parse-patterns.ts';
 
-export function createServer() {
+export type ServerOptions = DataOptions;
+
+/**
+ * Create an MCP server for the WordPress Design System.
+ *
+ * @param options - The URLs to fetch design system data from. Each defaults to
+ *                the data that the Gutenberg project publishes.
+ * @return The server, ready to connect to a transport.
+ */
+export function createServer( options: ServerOptions = {} ) {
 	const server = new McpServer(
 		{
 			name: 'WordPress Design System',
@@ -28,7 +38,7 @@ export function createServer() {
 		}
 	);
 
-	registerTools( server );
+	registerTools( server, createData( options ) );
 
 	return server;
 }

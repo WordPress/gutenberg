@@ -1,12 +1,13 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { getDesignTokens } from '../data.ts';
+import type { Data } from '../data.ts';
 
 /**
  * Register the get_design_tokens tool.
  *
  * @param server - The MCP server instance.
+ * @param data   - The source of design system data.
  */
-export function register( server: McpServer ): void {
+export function register( server: McpServer, data: Data ): void {
 	server.registerTool(
 		'get_design_tokens',
 		{
@@ -18,7 +19,7 @@ export function register( server: McpServer ): void {
 			},
 		},
 		async () => {
-			const tokens = await getDesignTokens();
+			const tokens = await data.getDesignTokens();
 			return {
 				content: [
 					{

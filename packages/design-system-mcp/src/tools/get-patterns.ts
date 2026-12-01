@@ -1,13 +1,14 @@
 import type { McpServer } from '@modelcontextprotocol/server';
-import { getPatterns } from '../data.ts';
+import type { Data } from '../data.ts';
 import { formatPatterns } from '../format.ts';
 
 /**
  * Register the get_patterns tool.
  *
  * @param server - The MCP server instance.
+ * @param data   - The source of design system data.
  */
-export function register( server: McpServer ): void {
+export function register( server: McpServer, data: Data ): void {
 	server.registerTool(
 		'get_patterns',
 		{
@@ -23,7 +24,7 @@ export function register( server: McpServer ): void {
 				content: [
 					{
 						type: 'text',
-						text: formatPatterns( await getPatterns() ),
+						text: formatPatterns( await data.getPatterns() ),
 					},
 				],
 			};
