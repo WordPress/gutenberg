@@ -4,12 +4,14 @@ import {
 	RichText,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import type { BlockDeprecation, BlockSupports } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
+import type { FileAttributes } from './types';
 
 // Version of the file block that included `rel="noreferrer noopener"` on the
 // text link when opened in a new tab. Matches the saved output prior to the
 // removal of `rel` from the current `save()` function.
-const v4 = {
+const v4: BlockDeprecation< FileAttributes, FileAttributes > = {
 	attributes: {
 		id: {
 			type: 'number',
@@ -121,7 +123,7 @@ const v4 = {
 			},
 		},
 		interactivity: true,
-	},
+	} as BlockSupports,
 	save( { attributes } ) {
 		const {
 			href,
@@ -139,7 +141,7 @@ const v4 = {
 			? 'PDF embed'
 			: // To do: use toPlainText, but we need ensure it's RichTextData. See
 				// https://github.com/WordPress/gutenberg/pull/56710.
-				fileName.toString();
+				fileName!.toString();
 
 		const hasFilename = ! RichText.isEmpty( fileName );
 
@@ -168,7 +170,7 @@ const v4 = {
 						<a
 							id={ describedById }
 							href={ textLinkHref }
-							target={ textLinkTarget }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'
@@ -198,7 +200,7 @@ const v4 = {
 };
 
 // Version of the file block without PR#43050 removing the translated aria-label.
-const v3 = {
+const v3: BlockDeprecation< FileAttributes, FileAttributes > = {
 	attributes: {
 		id: {
 			type: 'number',
@@ -268,7 +270,7 @@ const v3 = {
 			: sprintf(
 					/* translators: %s: filename. */
 					__( 'Embed of %s.' ),
-					fileName
+					String( fileName )
 				);
 
 		const hasFilename = ! RichText.isEmpty( fileName );
@@ -298,7 +300,7 @@ const v3 = {
 						<a
 							id={ describedById }
 							href={ textLinkHref }
-							target={ textLinkTarget }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'
@@ -329,7 +331,7 @@ const v3 = {
 
 // In #41239 the button was made an element button which added a `wp-element-button` classname
 // to the download link element.
-const v2 = {
+const v2: BlockDeprecation< FileAttributes, FileAttributes > = {
 	attributes: {
 		id: {
 			type: 'number',
@@ -399,7 +401,7 @@ const v2 = {
 			: sprintf(
 					/* translators: %s: filename. */
 					__( 'Embed of %s.' ),
-					fileName
+					String( fileName )
 				);
 
 		const hasFilename = ! RichText.isEmpty( fileName );
@@ -429,7 +431,7 @@ const v2 = {
 						<a
 							id={ describedById }
 							href={ textLinkHref }
-							target={ textLinkTarget }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'
@@ -456,7 +458,7 @@ const v2 = {
 };
 
 // Version of the file block without PR#28062 accessibility fix.
-const v1 = {
+const v1: BlockDeprecation< FileAttributes, FileAttributes > = {
 	attributes: {
 		id: {
 			type: 'number',
@@ -519,7 +521,7 @@ const v1 = {
 			: sprintf(
 					/* translators: %s: filename. */
 					__( 'Embed of %s.' ),
-					fileName
+					String( fileName )
 				);
 
 		return (
@@ -542,7 +544,7 @@ const v1 = {
 					{ ! RichText.isEmpty( fileName ) && (
 						<a
 							href={ textLinkHref }
-							target={ textLinkTarget }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'

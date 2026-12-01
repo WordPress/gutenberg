@@ -24,6 +24,7 @@ import {
 	__experimentalGetSpacingClassesAndStyles as useSpacingProps,
 	getDimensionsClassesAndStyles as useDimensionsProps,
 } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { getBlockBindingsSource } from '@wordpress/blocks';
 import { useCallback, useState } from '@wordpress/element';
 import { SVG, Rect, Path } from '@wordpress/primitives';
@@ -32,12 +33,13 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import { CustomInserterModal } from './components';
+import type { IconAttributes, IconPlaceholderProps } from './types';
 
 // Matches the icon name pattern accepted by /wp/v2/icons/<name> REST route.
 const ICON_NAME_REGEX =
 	/^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?\/[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$/;
 
-const IconPlaceholder = ( { className, style } ) => (
+const IconPlaceholder = ( { className, style }: IconPlaceholderProps ) => (
 	<SVG
 		xmlns="http://www.w3.org/2000/svg"
 		viewBox="0 0 60 60"
@@ -57,7 +59,12 @@ const IconPlaceholder = ( { className, style } ) => (
 	</SVG>
 );
 
-export function Edit( { attributes, setAttributes, isSelected, context } ) {
+export function Edit( {
+	attributes,
+	setAttributes,
+	isSelected,
+	context,
+}: BlockEditProps< IconAttributes > ) {
 	const {
 		icon,
 		ariaLabel,
@@ -71,7 +78,7 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 
 	// Stable so the memoized icon grid items don't re-render.
 	const onChangeIcon = useCallback(
-		( name ) => {
+		( name: string ) => {
 			setAttributes( { icon: name } );
 			setInserterOpen( false );
 		},
@@ -88,7 +95,7 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 
 				const iconBinding = metadata?.bindings?.icon;
 				const blockBindingsSource = getBlockBindingsSource(
-					iconBinding?.source
+					iconBinding?.source as string
 				);
 
 				return {
@@ -210,6 +217,7 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 					// With content only mode active, the inspector is hidden, so users need another way
 					// to edit these attributes.
 					<DropdownMenu
+						// @ts-expect-error `IconType` doesn't accept the empty string that hides the icon.
 						icon=""
 						toggleProps={ {
 							as: ToolbarButton,
@@ -289,7 +297,8 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 								colorProps.className,
 								backgroundProps.className,
 								borderProps.className,
-								spacingProps.className,
+								( spacingProps as { className?: string } )
+									.className,
 								dimensionsProps.className,
 								flipClasses
 							),
@@ -308,7 +317,8 @@ export function Edit( { attributes, setAttributes, isSelected, context } ) {
 					<IconPlaceholder
 						className={ clsx(
 							borderProps.className,
-							spacingProps.className,
+							( spacingProps as { className?: string } )
+								.className,
 							dimensionsProps.className,
 							flipClasses
 						) }

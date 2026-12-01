@@ -23,17 +23,26 @@ import { file as icon } from '@wordpress/icons';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { getFilename } from '@wordpress/url';
+import type { BlockEditProps } from '@wordpress/blocks';
 import FileBlockInspector from './inspector';
 import { browserSupportsPdfs } from './utils';
 import removeAnchorTag from '../utils/remove-anchor-tag';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
+import type {
+	ClipboardToolbarButtonProps,
+	FileAttributes,
+	MediaFile,
+} from './types';
 
 export const MIN_PREVIEW_HEIGHT = 200;
 export const MAX_PREVIEW_HEIGHT = 2000;
 
-function ClipboardToolbarButton( { text, disabled } ) {
+function ClipboardToolbarButton( {
+	text,
+	disabled,
+}: ClipboardToolbarButtonProps ) {
 	const { createNotice } = useDispatch( noticesStore );
-	const ref = useCopyToClipboard( text, () => {
+	const ref = useCopyToClipboard( text!, () => {
 		createNotice( 'info', __( 'Copied URL to clipboard.' ), {
 			isDismissible: true,
 			type: 'snackbar',
@@ -51,7 +60,12 @@ function ClipboardToolbarButton( { text, disabled } ) {
 	);
 }
 
-function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
+function FileEdit( {
+	attributes,
+	isSelected,
+	setAttributes,
+	clientId,
+}: BlockEditProps< FileAttributes > ) {
 	const {
 		id,
 		fileName,
@@ -63,7 +77,9 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 		displayPreview,
 		previewHeight,
 	} = attributes;
-	const [ temporaryURL, setTemporaryURL ] = useState( attributes.blob );
+	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
+		attributes.blob
+	);
 	const { media } = useSelect(
 		( select ) => ( {
 			media: !! id
@@ -87,7 +103,7 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 		onError: onUploadError,
 	} );
 
-	function onSelectFile( newMedia ) {
+	function onSelectFile( newMedia?: MediaFile ) {
 		if ( ! newMedia || ! newMedia.url ) {
 			// Reset attributes.
 			setAttributes( {
@@ -99,7 +115,7 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 				displayPreview: undefined,
 				previewHeight: undefined,
 			} );
-			setTemporaryURL();
+			setTemporaryURL( undefined );
 			return;
 		}
 
@@ -111,7 +127,9 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 		const isPdf =
 			// Media Library and REST API use different properties for mime type.
 			( newMedia.mime || newMedia.mime_type ) === 'application/pdf' ||
-			getFilename( newMedia.url ).toLowerCase().endsWith( '.pdf' );
+			( getFilename( newMedia.url ) as string )
+				.toLowerCase()
+				.endsWith( '.pdf' );
 		const pdfAttributes = {
 			displayPreview: isPdf
 				? ( attributes.displayPreview ?? true )
@@ -130,43 +148,51 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 			blob: undefined,
 			...pdfAttributes,
 		} );
-		setTemporaryURL();
+		setTemporaryURL( undefined );
 	}
 
-	function onUploadError( message ) {
+	function onUploadError( message: string ) {
 		setAttributes( { href: undefined } );
 		createErrorNotice( message, { type: 'snackbar' } );
 	}
 
-	function changeLinkDestinationOption( newHref ) {
+	function changeLinkDestinationOption( newHref: string ) {
 		// Choose Media File or Attachment Page (when file is in Media Library).
 		setAttributes( { textLinkHref: newHref } );
 	}
 
-	function changeOpenInNewWindow( newValue ) {
+	function changeOpenInNewWindow( newValue: boolean ) {
 		setAttributes( {
 			textLinkTarget: newValue ? '_blank' : false,
 		} );
 	}
 
-	function changeShowDownloadButton( newValue ) {
+	function changeShowDownloadButton( newValue: boolean ) {
 		setAttributes( { showDownloadButton: newValue } );
 	}
 
-	function changeDisplayPreview( newValue ) {
+	function changeDisplayPreview( newValue: boolean ) {
 		setAttributes( { displayPreview: newValue } );
 	}
 
-	function handleOnResizeStop( event, direction, elt, delta ) {
+	function handleOnResizeStop(
+		_event: unknown,
+		_direction: unknown,
+		_elt: unknown,
+		delta: { height: number }
+	) {
 		toggleSelection( true );
 
-		const newHeight = parseInt( previewHeight + delta.height, 10 );
+		const newHeight = parseInt(
+			String( previewHeight + delta.height ),
+			10
+		);
 		setAttributes( { previewHeight: newHeight } );
 	}
 
-	function changePreviewHeight( newValue ) {
+	function changePreviewHeight( newValue?: number ) {
 		const newHeight = Math.max(
-			parseInt( newValue, 10 ),
+			parseInt( String( newValue ), 10 ),
 			MIN_PREVIEW_HEIGHT
 		);
 		setAttributes( { previewHeight: newHeight } );
@@ -208,7 +234,7 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 		<>
 			<FileBlockInspector
 				hrefs={ {
-					href: href || temporaryURL,
+					href: href || temporaryURL!,
 					textLinkHref,
 					attachmentPage,
 				} }
@@ -234,7 +260,7 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 					onReset={ () => onSelectFile( undefined ) }
 				/>
 				<ClipboardToolbarButton
-					text={ href }
+					text={ href! }
 					disabled={ isBlobURL( href ) }
 				/>
 			</BlockControls>
@@ -257,7 +283,9 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 							bottomLeft: false,
 							topLeft: false,
 						} }
-						onResizeStart={ () => toggleSelection( false ) }
+						onResizeStart={ () => {
+							toggleSelection( false );
+						} }
 						onResizeStop={ handleOnResizeStop }
 						showHandle={ isSelected }
 					>
@@ -283,7 +311,7 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 						withoutInteractiveFormatting
 						onChange={ ( text ) =>
 							setAttributes( {
-								fileName: removeAnchorTag( text ),
+								fileName: removeAnchorTag( text as string ),
 							} )
 						}
 						href={ textLinkHref }
@@ -306,8 +334,9 @@ function FileEdit( { attributes, isSelected, setAttributes, clientId } ) {
 								placeholder={ __( 'Add text…' ) }
 								onChange={ ( text ) =>
 									setAttributes( {
-										downloadButtonText:
-											removeAnchorTag( text ),
+										downloadButtonText: removeAnchorTag(
+											text as string
+										),
 									} )
 								}
 							/>

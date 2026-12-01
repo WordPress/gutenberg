@@ -1,10 +1,12 @@
+import type { WindowWithActiveX } from '../types';
+
 /**
  * Uses a combination of user agent matching and feature detection to determine whether
  * the current browser supports rendering PDFs inline.
  *
- * @return {boolean} Whether or not the browser supports inline PDFs.
+ * @return Whether or not the browser supports inline PDFs.
  */
-export const browserSupportsPdfs = () => {
+export const browserSupportsPdfs = (): boolean => {
 	// Use native feature detection if available.
 	if ( window.navigator.pdfViewerEnabled ) {
 		return true;
@@ -30,8 +32,9 @@ export const browserSupportsPdfs = () => {
 	}
 
 	// IE only supports PDFs when there's an ActiveX object available for it.
+	const win = window as WindowWithActiveX;
 	if (
-		!! ( window.ActiveXObject || 'ActiveXObject' in window ) &&
+		!! ( win.ActiveXObject || 'ActiveXObject' in window ) &&
 		! (
 			createActiveXObject( 'AcroPDF.PDF' ) ||
 			createActiveXObject( 'PDF.PdfCtrl' )
@@ -47,13 +50,13 @@ export const browserSupportsPdfs = () => {
  * Helper function for creating ActiveX objects, catching any errors that are thrown
  * when it's generated.
  *
- * @param {string} type The name of the ActiveX object to create.
- * @return {window.ActiveXObject|undefined} The generated ActiveXObject, or null if it failed.
+ * @param type The name of the ActiveX object to create.
+ * @return The generated ActiveXObject, or undefined if it failed.
  */
-const createActiveXObject = ( type ) => {
-	let ax;
+const createActiveXObject = ( type: string ): unknown => {
+	let ax: unknown;
 	try {
-		ax = new window.ActiveXObject( type );
+		ax = new ( window as WindowWithActiveX ).ActiveXObject!( type );
 	} catch {
 		ax = undefined;
 	}

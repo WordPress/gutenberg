@@ -1,6 +1,10 @@
+import type { BlockVariation } from '@wordpress/blocks';
 import { _x } from '@wordpress/i18n';
+import type { FileAttributes } from './types';
 
-const variations = [
+const variations: Array<
+	Partial< BlockVariation< FileAttributes > > & { name: string }
+> = [
 	{
 		name: 'default',
 		isDefault: true,

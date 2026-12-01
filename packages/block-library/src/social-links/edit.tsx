@@ -19,12 +19,14 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { SelectControl } from '@wordpress/ui';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import {
 	getActiveIconSize,
 	getUpdatedIconSizeAttributes,
 	hasViewportIconSize,
 } from './responsive-styles';
+import type { SocialLinksBlockAttributes, SocialLinksEditProps } from './types';
 
 const sizeItems = [
 	{ label: __( 'Default' ), value: null },
@@ -34,7 +36,9 @@ const sizeItems = [
 	{ label: __( 'Huge' ), value: 'has-huge-icon-size' },
 ];
 
-export function SocialLinksEdit( props ) {
+export function SocialLinksEdit(
+	props: BlockEditProps< SocialLinksBlockAttributes > & SocialLinksEditProps
+) {
 	const {
 		clientId,
 		attributes,
@@ -77,9 +81,8 @@ export function SocialLinksEdit( props ) {
 		[ clientId ]
 	);
 
-	const isViewportStyleState =
-		selectedStyleState?.viewport &&
-		selectedStyleState.viewport !== 'default';
+	const isViewportStyleState = ( selectedStyleState?.viewport &&
+		selectedStyleState.viewport !== 'default' ) as boolean | undefined;
 
 	const activeSize = getActiveIconSize( {
 		attributes,
@@ -110,7 +113,7 @@ export function SocialLinksEdit( props ) {
 			return;
 		}
 
-		let restore;
+		let restore: Partial< SocialLinksBlockAttributes > | undefined;
 		__unstableMarkNextChangeAsNotPersistent();
 		setAttributes( ( prev ) => {
 			// Redo replays an already cleared background. Keep nothing to
@@ -163,12 +166,17 @@ export function SocialLinksEdit( props ) {
 				: undefined,
 	} );
 
-	const colorSettings = [
+	const colorSettings: Array< {
+		value?: string;
+		onChange: ( colorValue?: string ) => void;
+		label: string;
+		resetAllFilter: () => void;
+	} > = [
 		{
 			// Use custom attribute as fallback to prevent loss of named color selection when
 			// switching themes to a new theme that does not have a matching named color.
 			value: iconColor.color || iconColorValue,
-			onChange: ( colorValue ) => {
+			onChange: ( colorValue?: string ) => {
 				setIconColor( colorValue );
 				setAttributes( { iconColorValue: colorValue } );
 			},
@@ -185,7 +193,7 @@ export function SocialLinksEdit( props ) {
 			// Use custom attribute as fallback to prevent loss of named color selection when
 			// switching themes to a new theme that does not have a matching named color.
 			value: iconBackgroundColor.color || iconBackgroundColorValue,
-			onChange: ( colorValue ) => {
+			onChange: ( colorValue?: string ) => {
 				setIconBackgroundColor( colorValue );
 				setAttributes( {
 					iconBackgroundColorValue: colorValue,
@@ -354,4 +362,6 @@ const iconColorAttributes = {
 	iconBackgroundColor: 'icon-background-color',
 };
 
-export default withColors( iconColorAttributes )( SocialLinksEdit );
+export default withColors( iconColorAttributes )(
+	SocialLinksEdit
+) as React.ComponentType< BlockEditProps< SocialLinksBlockAttributes > >;

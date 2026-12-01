@@ -1,16 +1,23 @@
 import clsx from 'clsx';
 import { InnerBlocks, useBlockProps } from '@wordpress/block-editor';
+import type { BlockDeprecation } from '@wordpress/blocks';
+import type {
+	DeprecatedSocialLinksAttributes,
+	SocialLinksBlockAttributes,
+} from './types';
 
 /**
  * The specific handling by `className` below is needed because `itemsJustification`
  * was introduced in https://github.com/WordPress/gutenberg/pull/28980/files and wasn't
  * declared in block.json.
  *
- * @param {Object} attributes Block's attributes.
+ * @param attributes Block's attributes.
  */
-const migrateWithLayout = ( attributes ) => {
+const migrateWithLayout = (
+	attributes: DeprecatedSocialLinksAttributes
+): SocialLinksBlockAttributes => {
 	if ( !! attributes.layout ) {
-		return attributes;
+		return attributes as SocialLinksBlockAttributes;
 	}
 	const { className } = attributes;
 	// Matches classes with `items-justified-` prefix.
@@ -37,11 +44,14 @@ const migrateWithLayout = ( attributes ) => {
 			},
 		} );
 	}
-	return newAttributes;
+	return newAttributes as SocialLinksBlockAttributes;
 };
 
 // Social Links block deprecations.
-const deprecated = [
+const deprecated: BlockDeprecation<
+	SocialLinksBlockAttributes,
+	DeprecatedSocialLinksAttributes
+>[] = [
 	// V1. Remove CSS variable use for colors.
 	{
 		attributes: {
@@ -71,6 +81,7 @@ const deprecated = [
 				type: 'string',
 			},
 		},
+		// @ts-expect-error `providesContext` is not declared in BlockDeprecation.
 		providesContext: {
 			openInNewTab: 'openInNewTab',
 		},
@@ -100,7 +111,7 @@ const deprecated = [
 				'--wp--social-links--icon-color': iconColorValue,
 				'--wp--social-links--icon-background-color':
 					iconBackgroundColorValue,
-			};
+			} as React.CSSProperties;
 
 			return (
 				<ul { ...useBlockProps.save( { className, style } ) }>

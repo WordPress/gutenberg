@@ -9,6 +9,7 @@ import { InspectorControls } from '@wordpress/block-editor';
 import { SelectControl } from '@wordpress/ui';
 import { MIN_PREVIEW_HEIGHT, MAX_PREVIEW_HEIGHT } from './edit';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type { FileBlockInspectorProps } from './types';
 
 export default function FileBlockInspector( {
 	hrefs,
@@ -21,11 +22,13 @@ export default function FileBlockInspector( {
 	changeDisplayPreview,
 	previewHeight,
 	changePreviewHeight,
-} ) {
+}: FileBlockInspectorProps ) {
 	const { href, textLinkHref, attachmentPage } = hrefs;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	let linkDestinationItems = [ { value: href, label: __( 'URL' ) } ];
+	let linkDestinationItems: Array< { value: string; label: string } > = [
+		{ value: href, label: __( 'URL' ) },
+	];
 	if ( attachmentPage ) {
 		linkDestinationItems = [
 			{ value: href, label: __( 'Media file' ) },
@@ -111,7 +114,7 @@ export default function FileBlockInspector( {
 							items={ linkDestinationItems }
 							onValueChange={ ( item ) =>
 								item &&
-								changeLinkDestinationOption( item.value )
+								changeLinkDestinationOption( item.value! )
 							}
 						/>
 					</ToolsPanelItem>

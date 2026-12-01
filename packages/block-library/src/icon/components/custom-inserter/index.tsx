@@ -11,10 +11,17 @@ import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import IconGrid from './icon-grid';
 import { normalizeSearchInput } from '../../../utils/search-patterns';
+import type { CustomInserterModalProps } from '../../types';
 
-export default function CustomInserterModal( { onClose, value, onChange } ) {
+export default function CustomInserterModal( {
+	onClose,
+	value,
+	onChange,
+}: CustomInserterModalProps ) {
 	const [ searchInput, setSearchInput ] = useState( '' );
-	const [ currentCollection, setCurrentCollection ] = useState( null );
+	const [ currentCollection, setCurrentCollection ] = useState<
+		string | null
+	>( null );
 
 	const debouncedSetSearchInput = useDebounce( setSearchInput, 300 );
 
@@ -138,8 +145,8 @@ export default function CustomInserterModal( { onClose, value, onChange } ) {
 									value={ value }
 									collections={
 										collectionSlug === '' &&
-										collections?.length > 1
-											? collections
+										collections?.length! > 1
+											? collections!
 											: undefined
 									}
 								/>
