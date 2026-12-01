@@ -6,6 +6,7 @@
 
 -   Social Icon: Update the Dribbble icon to the current logo ([#87518](https://github.com/WordPress/gutenberg/pull/87518)).
 -   Post Title: Add text shadow support ([#87377](https://github.com/WordPress/gutenberg/pull/87377)).
+-   Video: Play the web-safe transcoded companion when the uploaded video has one, and add a toolbar control to switch playback back to the original file ([#79375](https://github.com/WordPress/gutenberg/pull/79375)).
 
 ### Bug Fixes
 
