@@ -37,7 +37,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { crop, upload } from '@wordpress/icons';
 import { store as noticesStore } from '@wordpress/notices';
 import type { BlockEditProps } from '@wordpress/blocks';
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { MIN_SIZE } from '../image/constants';
 import { MediaControl, MediaControlPreview } from '../utils/media-control';
 import { unlock } from '../lock-unlock';
@@ -265,11 +265,10 @@ const SiteLogo = ( {
 	return (
 		<>
 			<InspectorControls>
+				{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 				<ToolsPanel
-					{ ...( {
-						label: __( 'Settings' ),
-						dropdownMenuProps,
-					} as unknown as ComponentProps< typeof ToolsPanel > ) }
+					label={ __( 'Settings' ) }
+					dropdownMenuProps={ dropdownMenuProps }
 				>
 					<ToolsPanelItem
 						isShownByDefault
@@ -653,11 +652,10 @@ export default function LogoEdit( {
 
 	const mediaInspectorPanel = ( canUserEdit || logoUrl ) && (
 		<InspectorControls>
+			{ /* @ts-expect-error Bug: `ToolsPanel` requires `resetAll`, which this panel does not pass. */ }
 			<ToolsPanel
-				{ ...( {
-					label: __( 'Media' ),
-					dropdownMenuProps,
-				} as unknown as ComponentProps< typeof ToolsPanel > ) }
+				label={ __( 'Media' ) }
+				dropdownMenuProps={ dropdownMenuProps }
 			>
 				{ ! canUserEdit ? (
 					<div

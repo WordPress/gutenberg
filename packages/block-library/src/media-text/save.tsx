@@ -43,7 +43,7 @@ export default function save( {
 		<img
 			src={ mediaUrl }
 			alt={ mediaAlt }
-			className={ imageClasses || undefined }
+			className={ ( imageClasses || null ) as string | undefined }
 			style={ positionStyles }
 		/>
 	) : null;
@@ -92,10 +92,7 @@ export default function save( {
 					} ) }
 				/>
 				<figure className="wp-block-media-text__media">
-					{ (
-						( mediaType && mediaTypeRenders[ mediaType ] ) ||
-						noop
-					)() }
+					{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 				</figure>
 			</div>
 		);
@@ -103,7 +100,7 @@ export default function save( {
 	return (
 		<div { ...useBlockProps.save( { className, style } ) }>
 			<figure className="wp-block-media-text__media">
-				{ ( ( mediaType && mediaTypeRenders[ mediaType ] ) || noop )() }
+				{ ( mediaTypeRenders[ mediaType! ] || noop )() }
 			</figure>
 			<div
 				{ ...useInnerBlocksProps.save( {

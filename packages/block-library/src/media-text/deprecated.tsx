@@ -314,7 +314,7 @@ const v7 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || undefined }
+				className={ ( imageClasses || null ) as string | undefined }
 			/>
 		) : null;
 
@@ -427,7 +427,7 @@ const v6 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || undefined }
+				className={ ( imageClasses || null ) as string | undefined }
 			/>
 		);
 
@@ -567,7 +567,7 @@ const v5 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || undefined }
+				className={ ( imageClasses || null ) as string | undefined }
 			/>
 		);
 
@@ -681,7 +681,7 @@ const v4 = {
 			<img
 				src={ mediaUrl }
 				alt={ mediaAlt }
-				className={ imageClasses || undefined }
+				className={ ( imageClasses || null ) as string | undefined }
 			/>
 		);
 
@@ -826,9 +826,9 @@ const v3 = {
 				src={ mediaUrl }
 				alt={ mediaAlt }
 				className={
-					mediaId && mediaType === 'image'
+					( mediaId && mediaType === 'image'
 						? `wp-image-${ mediaId }`
-						: undefined
+						: null ) as string | undefined
 				}
 			/>
 		);
@@ -945,9 +945,9 @@ const v2 = {
 					src={ mediaUrl }
 					alt={ mediaAlt }
 					className={
-						mediaId && mediaType === 'image'
+						( mediaId && mediaType === 'image'
 							? `wp-image-${ mediaId }`
-							: undefined
+							: null ) as string | undefined
 					}
 				/>
 			),

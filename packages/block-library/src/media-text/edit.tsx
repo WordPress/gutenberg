@@ -45,6 +45,7 @@ import { MediaControl } from '../utils/media-control';
 import type {
 	FocalPoint,
 	MediaTextAttributes,
+	MediaTextEditProps,
 	MediaTextMedia,
 	MediaTextResolutionToolProps,
 } from './types';
@@ -194,12 +195,8 @@ function MediaTextEdit( {
 	attributes,
 	isSelected,
 	setAttributes,
-	context,
-}: BlockEditProps< MediaTextAttributes > ) {
-	const { postId, postType } = context as {
-		postId?: number;
-		postType?: string;
-	};
+	context: { postId, postType },
+}: MediaTextEditProps ) {
 	const {
 		focalPoint,
 		href,

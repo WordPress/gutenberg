@@ -245,10 +245,7 @@ function MediaContainer(
 				ref={ ref }
 			>
 				{ toolbarEditButton }
-				{ (
-					( mediaType && mediaTypeRenderers[ mediaType ] ) ||
-					noop
-				)() }
+				{ ( mediaTypeRenderers[ mediaType! ] || noop )() }
 				{ isTemporaryMedia && <WCSpinner /> }
 				{ ! useFeaturedImage && <PlaceholderContainer { ...props } /> }
 				{ ! featuredImageURL && useFeaturedImage && (

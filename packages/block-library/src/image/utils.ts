@@ -6,20 +6,7 @@ import {
 	LINK_DESTINATION_MEDIA,
 	LINK_DESTINATION_NONE,
 } from './constants';
-
-interface WindowWithWp {
-	wp?: {
-		media?: {
-			view?: {
-				settings?: {
-					defaultProps?: {
-						link?: string;
-					};
-				};
-			};
-		};
-	};
-}
+import type { ImageMediaDetails, WindowWithWp } from './types';
 
 /**
  * Returns the site's default link destination for newly added images, from the
@@ -91,7 +78,7 @@ export function removeNewTabRel( currentRel?: string ): string | undefined {
  * @return Updated link target settings.
  */
 export function getUpdatedLinkTargetSettings(
-	value: boolean,
+	value: boolean | string | undefined,
 	{ rel }: { rel?: string }
 ): { linkTarget: '_blank' | undefined; rel: string | undefined } {
 	const linkTarget = value ? '_blank' : undefined;
@@ -116,13 +103,7 @@ export function getUpdatedLinkTargetSettings(
  * @param size  Selected size slug to apply.
  */
 export function getImageSizeAttributes(
-	image:
-		| {
-				media_details?: {
-					sizes?: Record< string, { source_url?: string } >;
-				};
-		  }
-		| undefined,
+	image: ImageMediaDetails | undefined,
 	size: string
 ) {
 	const url = image?.media_details?.sizes?.[ size ]?.source_url;
