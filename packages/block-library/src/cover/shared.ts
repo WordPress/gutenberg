@@ -1,6 +1,7 @@
 import { getBlobTypeByURL, isBlobURL } from '@wordpress/blob';
+import type { CoverAttributes, CoverMedia, FocalPoint } from './types';
 
-const POSITION_CLASSNAMES = {
+const POSITION_CLASSNAMES: Record< string, string > = {
 	'top left': 'is-position-top-left',
 	'top center': 'is-position-top-center',
 	'top right': 'is-position-top-right',
@@ -19,17 +20,19 @@ export const EMBED_VIDEO_BACKGROUND_TYPE = 'embed-video';
 export const DEFAULT_FOCAL_POINT = { x: 0.5, y: 0.5 };
 export const ALLOWED_MEDIA_TYPES = [ 'image', 'video' ];
 
-export function mediaPosition( { x, y } = DEFAULT_FOCAL_POINT ) {
+export function mediaPosition( { x, y }: FocalPoint = DEFAULT_FOCAL_POINT ) {
 	return `${ Math.round( x * 100 ) }% ${ Math.round( y * 100 ) }%`;
 }
 
-export function dimRatioToClass( ratio ) {
+export function dimRatioToClass( ratio?: number ) {
 	return ratio === 50 || ratio === undefined
 		? null
 		: 'has-background-dim-' + 10 * Math.round( ratio / 10 );
 }
 
-export function attributesFromMedia( media ) {
+export function attributesFromMedia(
+	media?: CoverMedia
+): Partial< CoverAttributes > | undefined {
 	if ( ! media || ( ! media.url && ! media.src ) ) {
 		return {
 			url: undefined,
@@ -37,7 +40,7 @@ export function attributesFromMedia( media ) {
 		};
 	}
 
-	if ( isBlobURL( media.url ) ) {
+	if ( media.url && isBlobURL( media.url ) ) {
 		media.type = getBlobTypeByURL( media.url );
 	}
 
@@ -76,10 +79,10 @@ export function attributesFromMedia( media ) {
 /**
  * Checks of the contentPosition is the center (default) position.
  *
- * @param {string} contentPosition The current content position.
- * @return {boolean} Whether the contentPosition is center.
+ * @param contentPosition The current content position.
+ * @return Whether the contentPosition is center.
  */
-export function isContentPositionCenter( contentPosition ) {
+export function isContentPositionCenter( contentPosition?: string ) {
 	return (
 		! contentPosition ||
 		contentPosition === 'center center' ||
@@ -91,10 +94,10 @@ export function isContentPositionCenter( contentPosition ) {
  * Retrieves the className for the current contentPosition.
  * The default position (center) will not have a className.
  *
- * @param {string} contentPosition The current content position.
- * @return {string} The className assigned to the contentPosition.
+ * @param contentPosition The current content position.
+ * @return The className assigned to the contentPosition.
  */
-export function getPositionClassName( contentPosition ) {
+export function getPositionClassName( contentPosition?: string ) {
 	/*
 	 * Only render a className if the contentPosition is not center (the default).
 	 */
@@ -102,5 +105,5 @@ export function getPositionClassName( contentPosition ) {
 		return '';
 	}
 
-	return POSITION_CLASSNAMES[ contentPosition ];
+	return POSITION_CLASSNAMES[ contentPosition! ];
 }

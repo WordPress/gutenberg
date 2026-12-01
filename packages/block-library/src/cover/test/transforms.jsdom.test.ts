@@ -6,6 +6,7 @@ import {
 	switchToBlockType,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
 import { metadata as coverMetadata, settings as coverSettings } from '../index';
 import {
 	metadata as groupMetadata,
@@ -14,8 +15,14 @@ import {
 
 describe( 'transforms', () => {
 	beforeAll( () => {
-		registerBlockType( coverMetadata, coverSettings );
-		registerBlockType( groupMetadata, groupSettings );
+		registerBlockType(
+			coverMetadata as unknown as BlockConfiguration,
+			coverSettings as unknown as Partial< BlockConfiguration >
+		);
+		registerBlockType(
+			groupMetadata as unknown as BlockConfiguration,
+			groupSettings as unknown as Partial< BlockConfiguration >
+		);
 	} );
 
 	afterAll( () => {
@@ -34,7 +41,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/cover' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { dimRatio: 10 },
 				innerBlocks: [],
 				name: 'core/cover',
@@ -47,9 +54,9 @@ describe( 'transforms', () => {
 			} );
 
 			const transformedBlocks = switchToBlockType( block, 'core/cover' );
-			const innerGroupBlock = transformedBlocks[ 0 ].innerBlocks[ 0 ];
+			const innerGroupBlock = transformedBlocks![ 0 ].innerBlocks[ 0 ];
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { gradient: 'my-gradient' },
 				name: 'core/cover',
 			} );
@@ -72,9 +79,9 @@ describe( 'transforms', () => {
 			} );
 
 			const transformedBlocks = switchToBlockType( block, 'core/cover' );
-			const innerGroupBlock = transformedBlocks[ 0 ].innerBlocks[ 0 ];
+			const innerGroupBlock = transformedBlocks![ 0 ].innerBlocks[ 0 ];
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { customGradient: gradient },
 				name: 'core/cover',
 			} );
@@ -89,9 +96,9 @@ describe( 'transforms', () => {
 			} );
 
 			const transformedBlocks = switchToBlockType( block, 'core/cover' );
-			const innerGroupBlock = transformedBlocks[ 0 ].innerBlocks[ 0 ];
+			const innerGroupBlock = transformedBlocks![ 0 ].innerBlocks[ 0 ];
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { overlayColor: 'my-background-color' },
 				name: 'core/cover',
 			} );
@@ -113,9 +120,9 @@ describe( 'transforms', () => {
 			} );
 
 			const transformedBlocks = switchToBlockType( block, 'core/cover' );
-			const innerGroupBlock = transformedBlocks[ 0 ].innerBlocks[ 0 ];
+			const innerGroupBlock = transformedBlocks![ 0 ].innerBlocks[ 0 ];
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { customOverlayColor: background },
 				name: 'core/cover',
 			} );
@@ -133,7 +140,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { gradient: 'my-gradient' },
 				name: 'core/group',
 			} );
@@ -148,7 +155,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { style: { color: { gradient } } },
 				name: 'core/group',
 			} );
@@ -161,7 +168,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { backgroundColor: 'my-background-color' },
 				name: 'core/group',
 			} );
@@ -174,7 +181,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { style: { color: { background: '#ff0000' } } },
 				name: 'core/group',
 			} );
@@ -191,7 +198,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: { fontSize: 'medium', gradient: 'my-gradient' },
 				innerBlocks: [],
 				name: 'core/group',
@@ -211,7 +218,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: {
 					fontSize: 'medium',
 					style: { color: { gradient } },
@@ -232,7 +239,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: {
 					backgroundColor: 'my-background-color',
 					fontSize: 'medium',
@@ -253,7 +260,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: {
 					fontSize: 'medium',
 					style: { color: { background: '#ff0000' } },
@@ -279,7 +286,7 @@ describe( 'transforms', () => {
 
 			const transformedBlocks = switchToBlockType( block, 'core/group' );
 
-			expect( transformedBlocks[ 0 ] ).toMatchObject( {
+			expect( transformedBlocks![ 0 ] ).toMatchObject( {
 				attributes: {
 					fontSize: 'medium',
 					style: { color: { background: '#ff0000' } },
@@ -287,7 +294,7 @@ describe( 'transforms', () => {
 				innerBlocks: [],
 				name: 'core/group',
 			} );
-			expect( transformedBlocks[ 0 ].attributes ).not.toHaveProperty(
+			expect( transformedBlocks![ 0 ].attributes ).not.toHaveProperty(
 				'gradient'
 			);
 		} );

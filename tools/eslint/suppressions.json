@@ -774,6 +774,24 @@
 			"count": 1
 		}
 	},
+	"packages/block-library/src/cover/edit/embed-video-url-input.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/cover/edit/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		},
+		"no-restricted-syntax": {
+			"count": 2
+		}
+	},
+	"packages/block-library/src/cover/edit/inspector-controls.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 2
+		}
+	},
 	"packages/block-library/src/details/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 2

@@ -1,7 +1,8 @@
 import { __ } from '@wordpress/i18n';
 import { cover } from '@wordpress/icons';
+import type { BlockVariation } from '@wordpress/blocks';
 
-const variations = [
+const variations: BlockVariation[] = [
 	{
 		name: 'cover',
 		title: __( 'Cover' ),

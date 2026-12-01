@@ -1,12 +1,9 @@
 import { colord, extend } from 'colord';
+import type { RgbaColor } from 'colord';
 import namesPlugin from 'colord/plugins/names';
 import { FastAverageColor } from 'fast-average-color';
 import memoize from 'memize';
 import { applyFilters } from '@wordpress/hooks';
-
-/**
- * @typedef {import('colord').RgbaColor} RgbaColor
- */
 
 extend( [ namesPlugin ] );
 
@@ -31,7 +28,10 @@ export const DEFAULT_OVERLAY_COLOR = '#000';
  *
  * @return {RgbaColor} Composite color.
  */
-export function compositeSourceOver( source, dest ) {
+export function compositeSourceOver(
+	source: RgbaColor,
+	dest: RgbaColor
+): RgbaColor {
 	return {
 		r: source.r * source.a + dest.r * dest.a * ( 1 - source.a ),
 		g: source.g * source.a + dest.g * dest.a * ( 1 - source.a ),
@@ -40,56 +40,60 @@ export function compositeSourceOver( source, dest ) {
 	};
 }
 
+let fastAverageColor: FastAverageColor | undefined;
+
 /**
  * Retrieves the FastAverageColor singleton.
  *
- * @return {FastAverageColor} The FastAverageColor singleton.
+ * @return The FastAverageColor singleton.
  */
-export function retrieveFastAverageColor() {
-	if ( ! retrieveFastAverageColor.fastAverageColor ) {
-		retrieveFastAverageColor.fastAverageColor = new FastAverageColor();
+export function retrieveFastAverageColor(): FastAverageColor {
+	if ( ! fastAverageColor ) {
+		fastAverageColor = new FastAverageColor();
 	}
-	return retrieveFastAverageColor.fastAverageColor;
+	return fastAverageColor;
 }
 
 /**
  * Computes the average color of an image.
  *
- * @param {string} url The url of the image.
+ * @param url The url of the image.
  *
- * @return {Promise<string>} Promise of an average color as a hex string.
+ * @return Promise of an average color as a hex string.
  */
-export const getMediaColor = memoize( async ( url ) => {
-	if ( ! url ) {
-		return DEFAULT_BACKGROUND_COLOR;
-	}
+export const getMediaColor = memoize(
+	async ( url?: string ): Promise< string > => {
+		if ( ! url ) {
+			return DEFAULT_BACKGROUND_COLOR;
+		}
 
-	// making the default color rgb for compat with FAC
-	const { r, g, b, a } = colord( DEFAULT_BACKGROUND_COLOR ).toRgb();
+		// making the default color rgb for compat with FAC
+		const { r, g, b, a } = colord( DEFAULT_BACKGROUND_COLOR ).toRgb();
 
-	try {
-		const imgCrossOrigin = applyFilters(
-			'media.crossOrigin',
-			undefined,
-			url
-		);
-		const color = await retrieveFastAverageColor().getColorAsync( url, {
-			// The default color is white, which is the color
-			// that is returned if there's an error.
-			// colord returns alpga 0-1, FAC needs 0-255
-			defaultColor: [ r, g, b, a * 255 ],
-			// Errors that come up don't reject the promise,
-			// so error logging has to be silenced
-			// with this option.
-			silent: process.env.NODE_ENV === 'production',
-			crossOrigin: imgCrossOrigin,
-		} );
-		return color.hex;
-	} catch {
-		// If there's an error return the fallback color.
-		return DEFAULT_BACKGROUND_COLOR;
+		try {
+			const imgCrossOrigin = applyFilters(
+				'media.crossOrigin',
+				undefined,
+				url
+			) as 'anonymous' | 'use-credentials' | undefined;
+			const color = await retrieveFastAverageColor().getColorAsync( url, {
+				// The default color is white, which is the color
+				// that is returned if there's an error.
+				// colord returns alpga 0-1, FAC needs 0-255
+				defaultColor: [ r, g, b, a * 255 ],
+				// Errors that come up don't reject the promise,
+				// so error logging has to be silenced
+				// with this option.
+				silent: process.env.NODE_ENV === 'production',
+				crossOrigin: imgCrossOrigin,
+			} );
+			return color.hex;
+		} catch {
+			// If there's an error return the fallback color.
+			return DEFAULT_BACKGROUND_COLOR;
+		}
 	}
-} );
+);
 
 /**
  * Computes if the color combination of the overlay and background color is dark.
@@ -100,14 +104,18 @@ export const getMediaColor = memoize( async ( url ) => {
  *
  * @return {boolean} true if the color combination composite result is dark.
  */
-export function compositeIsDark( dimRatio, overlayColor, backgroundColor ) {
+export function compositeIsDark(
+	dimRatio: number | undefined,
+	overlayColor: string | undefined,
+	backgroundColor: string
+): boolean {
 	// Opacity doesn't matter if you're overlaying the same color on top of itself.
 	// And background doesn't matter when overlay is fully opaque.
 	if ( overlayColor === backgroundColor || dimRatio === 100 ) {
-		return colord( overlayColor ).isDark();
+		return colord( overlayColor || DEFAULT_OVERLAY_COLOR ).isDark();
 	}
-	const overlay = colord( overlayColor )
-		.alpha( dimRatio / 100 )
+	const overlay = colord( overlayColor || DEFAULT_OVERLAY_COLOR )
+		.alpha( ( dimRatio as number ) / 100 )
 		.toRgb();
 	const background = colord( backgroundColor ).toRgb();
 	const composite = compositeSourceOver( overlay, background );

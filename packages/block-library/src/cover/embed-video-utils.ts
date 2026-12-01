@@ -1,4 +1,5 @@
 import { getBlockVariations } from '@wordpress/blocks';
+import type { BlockVariation } from '@wordpress/blocks';
 import { matchesPatterns } from '../embed/util';
 
 const DEFAULT_EMBED_BLOCK = 'core/embed';
@@ -19,7 +20,9 @@ const DEFAULT_VIDEO_PROVIDERS = [
  * @param {string[]} [allowedVideoProviders] The providers configured via the block attribute.
  * @return {string[]} The supported providers that remain allowed.
  */
-export function getAllowedVideoProviders( allowedVideoProviders ) {
+export function getAllowedVideoProviders(
+	allowedVideoProviders?: string[]
+): string[] {
 	if ( ! Array.isArray( allowedVideoProviders ) ) {
 		return [];
 	}
@@ -37,7 +40,10 @@ export function getAllowedVideoProviders( allowedVideoProviders ) {
  *                                      supported providers.
  * @return {boolean} True if the URL matches an allowed video provider pattern.
  */
-export function isValidVideoEmbedUrl( url, allowedProviders ) {
+export function isValidVideoEmbedUrl(
+	url?: string,
+	allowedProviders?: string[]
+): boolean {
 	if ( ! url ) {
 		return false;
 	}
@@ -54,7 +60,10 @@ export function isValidVideoEmbedUrl( url, allowedProviders ) {
  *                                      supported providers.
  * @return {string|null} The provider name slug (e.g., 'youtube') or null if not found.
  */
-export function getVideoEmbedProvider( url, allowedProviders ) {
+export function getVideoEmbedProvider(
+	url?: string,
+	allowedProviders?: string[]
+): string | null {
 	const embedBlock = findVideoEmbedProvider( url, allowedProviders );
 	return embedBlock ? embedBlock.name : null;
 }
@@ -68,17 +77,18 @@ export function getVideoEmbedProvider( url, allowedProviders ) {
  * @return {Object|null} The matching block variation or null if not found.
  */
 function findVideoEmbedProvider(
-	url,
-	allowedProviders = DEFAULT_VIDEO_PROVIDERS
-) {
+	url: string | undefined,
+	allowedProviders: string[] = DEFAULT_VIDEO_PROVIDERS
+): BlockVariation | null {
 	const embedVariations = getBlockVariations( DEFAULT_EMBED_BLOCK );
 
 	if ( ! embedVariations ) {
 		return null;
 	}
 
-	const matchingVariation = embedVariations.find( ( { patterns } ) =>
-		matchesPatterns( url, patterns )
+	const matchingVariation = embedVariations.find(
+		( { patterns }: BlockVariation & { patterns?: RegExp[] } ) =>
+			matchesPatterns( url!, patterns )
 	);
 
 	if (
@@ -99,7 +109,10 @@ function findVideoEmbedProvider(
  * @param {boolean} options.autoplay Whether the video should start playing on load.
  * @return {string|null} The modified embed HTML, or null if not possible.
  */
-export function getBackgroundEmbedHtml( html, { autoplay = true } = {} ) {
+export function getBackgroundEmbedHtml(
+	html: string,
+	{ autoplay = true }: { autoplay?: boolean } = {}
+): string | null {
 	const srcMatch = html?.match( /src=["']([^"']+)["']/ );
 	if ( ! srcMatch ) {
 		return null;
@@ -116,7 +129,7 @@ export function getBackgroundEmbedHtml( html, { autoplay = true } = {} ) {
  * @param {string} src The iframe src URL.
  * @return {string|null} The provider name slug or null if not recognized.
  */
-export function detectProviderFromSrc( src ) {
+export function detectProviderFromSrc( src?: string ): string | null {
 	if ( ! src ) {
 		return null;
 	}
@@ -157,7 +170,10 @@ export function detectProviderFromSrc( src ) {
  * @param {boolean} options.autoplay Whether the video should start playing on load.
  * @return {string} The modified URL.
  */
-export function getBackgroundVideoSrc( src, { autoplay = true } = {} ) {
+export function getBackgroundVideoSrc(
+	src: string,
+	{ autoplay = true }: { autoplay?: boolean } = {}
+): string {
 	if ( ! src ) {
 		return src;
 	}

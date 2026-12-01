@@ -1,7 +1,9 @@
 import { createBlock } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { IMAGE_BACKGROUND_TYPE, VIDEO_BACKGROUND_TYPE } from './shared';
 import { unlock } from '../lock-unlock';
+import type { CoverAttributes, CoverStyle } from './types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
@@ -10,7 +12,23 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/image' ],
-			transform: ( { caption, url, alt, align, id, anchor, style } ) =>
+			transform: ( {
+				caption,
+				url,
+				alt,
+				align,
+				id,
+				anchor,
+				style,
+			}: {
+				caption?: string;
+				url?: string;
+				alt?: string;
+				align?: string;
+				id?: number;
+				anchor?: string;
+				style?: CoverStyle;
+			} ) =>
 				createBlock(
 					'core/cover',
 					{
@@ -42,7 +60,19 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/video' ],
-			transform: ( { caption, src, align, id, anchor } ) =>
+			transform: ( {
+				caption,
+				src,
+				align,
+				id,
+				anchor,
+			}: {
+				caption?: string;
+				src?: string;
+				align?: string;
+				id?: number;
+				anchor?: string;
+			} ) =>
 				createBlock(
 					'core/cover',
 					{
@@ -69,7 +99,16 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/group' ],
-			transform: ( attributes, innerBlocks ) => {
+			transform: (
+				attributes: {
+					align?: string;
+					anchor?: string;
+					backgroundColor?: string;
+					gradient?: string;
+					style?: CoverStyle;
+				},
+				innerBlocks: Block[]
+			) => {
 				const { align, anchor, backgroundColor, gradient, style } =
 					attributes;
 
@@ -147,7 +186,7 @@ const transforms = {
 				customOverlayColor,
 				gradient,
 				customGradient,
-			} ) => {
+			}: CoverAttributes ) => {
 				if ( url ) {
 					// If a url exists the transform could happen if that URL represents an image background.
 					return backgroundType === IMAGE_BACKGROUND_TYPE;
@@ -160,7 +199,15 @@ const transforms = {
 					! customGradient
 				);
 			},
-			transform: ( { title, url, alt, align, id, anchor, style } ) =>
+			transform: ( {
+				title,
+				url,
+				alt,
+				align,
+				id,
+				anchor,
+				style,
+			}: CoverAttributes ) =>
 				createBlock( 'core/image', {
 					caption: title,
 					url,
@@ -185,7 +232,7 @@ const transforms = {
 				customOverlayColor,
 				gradient,
 				customGradient,
-			} ) => {
+			}: CoverAttributes ) => {
 				if ( url ) {
 					// If a url exists the transform could happen if that URL represents a video background.
 					return backgroundType === VIDEO_BACKGROUND_TYPE;
@@ -198,7 +245,7 @@ const transforms = {
 					! customGradient
 				);
 			},
-			transform: ( { title, url, align, id, anchor } ) =>
+			transform: ( { title, url, align, id, anchor }: CoverAttributes ) =>
 				createBlock( 'core/video', {
 					caption: title,
 					src: url,
@@ -210,7 +257,7 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/group' ],
-			isMatch: ( { url, useFeaturedImage } ) => {
+			isMatch: ( { url, useFeaturedImage }: CoverAttributes ) => {
 				// If the Cover block uses background media, skip this transform,
 				// and instead use the Group block's default transform.
 				if ( url || useFeaturedImage ) {
@@ -218,9 +265,16 @@ const transforms = {
 				}
 				return true;
 			},
-			transform: ( attributes, innerBlocks ) => {
+			transform: (
+				attributes: CoverAttributes,
+				innerBlocks: Block[]
+			) => {
 				// Convert Cover overlay colors to comparable Group background colors.
-				const transformedColorAttributes = {
+				const transformedColorAttributes: {
+					backgroundColor?: string;
+					gradient?: string;
+					style?: CoverStyle;
+				} = {
 					backgroundColor: attributes?.overlayColor,
 					gradient: attributes?.gradient,
 					style: cleanEmptyObject( {
@@ -248,7 +302,12 @@ const transforms = {
 				) {
 					const groupAttributes = cleanEmptyObject(
 						innerBlocks[ 0 ].attributes || {}
-					);
+					) as {
+						backgroundColor?: string;
+						gradient?: string;
+						style?: CoverStyle;
+						[ key: string ]: unknown;
+					};
 
 					// If the Group block contains any kind of background color or gradient,
 					// skip merging Cover background colors, and preserve the Group block's colors.
@@ -299,4 +358,4 @@ const transforms = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockConfiguration< CoverAttributes >[ 'transforms' ];

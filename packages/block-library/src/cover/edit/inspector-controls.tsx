@@ -26,6 +26,12 @@ import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
 import PosterImage from '../../utils/poster-image';
 import { MediaControl } from '../../utils/media-control';
+import type {
+	CoverInspectorControlsProps,
+	CoverMedia,
+	CoverTagName,
+	FocalPoint,
+} from '../types';
 
 const { ResolutionTool, HTMLElementControl } = unlock( blockEditorPrivateApis );
 
@@ -43,7 +49,7 @@ export default function CoverInspectorControls( {
 	onClearMedia,
 	featuredImage,
 	isSelected,
-} ) {
+}: CoverInspectorControlsProps ) {
 	const {
 		useFeaturedImage,
 		id,
@@ -72,7 +78,11 @@ export default function CoverInspectorControls( {
 				select( blockEditorStore );
 
 			return {
-				imageSizes: getSettings()?.imageSizes,
+				imageSizes: (
+					getSettings() as {
+						imageSizes?: { name: string; slug: string }[];
+					}
+				 )?.imageSizes,
 				hasSelectedStyleState: hasSelectedBlockStyleState( clientId ),
 			};
 		},
@@ -92,9 +102,11 @@ export default function CoverInspectorControls( {
 		[ id, isImageBackground ]
 	);
 
-	const currentBackgroundImage = useFeaturedImage ? featuredImage : image;
+	const currentBackgroundImage = (
+		useFeaturedImage ? featuredImage : image
+	) as CoverMedia | null | undefined;
 
-	function updateImage( newSizeSlug ) {
+	function updateImage( newSizeSlug: string ) {
 		const newUrl =
 			currentBackgroundImage?.media_details?.sizes?.[ newSizeSlug ]
 				?.source_url;
@@ -106,6 +118,7 @@ export default function CoverInspectorControls( {
 			url: newUrl,
 			sizeSlug: newSizeSlug,
 		} );
+		return undefined;
 	}
 
 	const imageSizeOptions = imageSizes
@@ -133,11 +146,12 @@ export default function CoverInspectorControls( {
 
 	const prefersReducedMotion = useReducedMotion();
 
-	const imperativeFocalPointPreview = ( value ) => {
+	const imperativeFocalPointPreview = ( value: FocalPoint ) => {
 		const [ styleOfRef, property ] = mediaElement.current
 			? [ mediaElement.current.style, 'objectPosition' ]
-			: [ coverRef.current.style, 'backgroundPosition' ];
-		styleOfRef[ property ] = mediaPosition( value );
+			: [ coverRef.current!.style, 'backgroundPosition' ];
+		styleOfRef[ property as 'objectPosition' | 'backgroundPosition' ] =
+			mediaPosition( value );
 	};
 
 	const colorGradientSettings = useMultipleOriginColorsAndGradients();
@@ -171,9 +185,10 @@ export default function CoverInspectorControls( {
 						mediaUrl={ url }
 						mediaType={ isImageBackground ? 'image' : 'video' }
 						filename={
-							image?.media_details?.sizes?.full?.file ||
-							image?.slug ||
-							getFilename( url )
+							( ( image as CoverMedia | null )?.media_details
+								?.sizes?.full?.file ||
+								( image as CoverMedia | null )?.slug ||
+								getFilename( url! ) ) as string | undefined
 						}
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }
@@ -262,11 +277,15 @@ export default function CoverInspectorControls( {
 									// to stop a preview that is already
 									// playing when the user turns on
 									// reduced motion.
-									key={ prefersReducedMotion }
+									key={
+										prefersReducedMotion
+											? 'reduced'
+											: 'default'
+									}
 									label={ __( 'Focal point' ) }
-									url={ url }
+									url={ url! }
 									autoPlay={ ! prefersReducedMotion }
-									value={ focalPoint }
+									value={ focalPoint! }
 									onDragStart={ imperativeFocalPointPreview }
 									onDrag={ imperativeFocalPointPreview }
 									onChange={ ( newFocalPoint ) =>
@@ -282,7 +301,8 @@ export default function CoverInspectorControls( {
 								poster={ poster }
 								onChange={ ( posterImage ) =>
 									setAttributes( {
-										poster: posterImage?.url,
+										poster: posterImage?.url as
+											string | undefined,
 									} )
 								}
 							/>
@@ -394,7 +414,7 @@ export default function CoverInspectorControls( {
 			<InspectorControls group="advanced">
 				<HTMLElementControl
 					tagName={ tagName }
-					onChange={ ( value ) =>
+					onChange={ ( value: CoverTagName ) =>
 						setAttributes( { tagName: value } )
 					}
 					clientId={ clientId }

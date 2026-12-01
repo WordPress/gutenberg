@@ -14,6 +14,7 @@ import { ALLOWED_MEDIA_TYPES, EMBED_VIDEO_BACKGROUND_TYPE } from '../shared';
 import { unlock } from '../../lock-unlock';
 import EmbedVideoUrlInput from './embed-video-url-input';
 import { getAllowedVideoProviders } from '../embed-video-utils';
+import type { CoverBlockControlsProps } from '../types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
@@ -32,7 +33,7 @@ export default function CoverBlockControls( {
 	showEditMediaButton,
 	isEditMediaDisabled,
 	blockEditingMode,
-} ) {
+}: CoverBlockControlsProps ) {
 	const {
 		contentPosition,
 		id,
@@ -48,7 +49,9 @@ export default function CoverBlockControls( {
 	);
 	const hasAllowedVideoProviders = filteredVideoProviders.length > 0;
 
-	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' );
+	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
+		boolean,
+	];
 	const minHeight = style?.dimensions?.minHeight;
 	const [ prevMinHeight, setPrevMinHeight ] = useState( minHeight );
 	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
@@ -56,7 +59,7 @@ export default function CoverBlockControls( {
 		minHeight === FULL_HEIGHT && ! style?.dimensions?.aspectRatio;
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
 
-	const setMinHeight = ( nextMinHeight ) =>
+	const setMinHeight = ( nextMinHeight?: string ) =>
 		setAttributes( {
 			style: cleanEmptyObject( {
 				...style,

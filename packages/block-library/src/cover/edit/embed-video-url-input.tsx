@@ -7,13 +7,14 @@ import {
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { isValidVideoEmbedUrl } from '../embed-video-utils';
+import type { EmbedVideoUrlInputProps } from '../types';
 
 export default function EmbedVideoUrlInput( {
 	onSubmit,
 	onClose,
 	initialUrl = '',
 	allowedVideoProviders,
-} ) {
+}: EmbedVideoUrlInputProps ) {
 	const [ url, setUrl ] = useState( initialUrl );
 	const [ error, setError ] = useState( '' );
 

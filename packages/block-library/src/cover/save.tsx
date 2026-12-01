@@ -5,6 +5,7 @@ import {
 	__experimentalGetGradientClass,
 	useBlockProps,
 } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
 import {
 	IMAGE_BACKGROUND_TYPE,
 	VIDEO_BACKGROUND_TYPE,
@@ -14,8 +15,11 @@ import {
 	getPositionClassName,
 	mediaPosition,
 } from './shared';
+import type { CoverAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< CoverAttributes > ) {
 	const {
 		backgroundType,
 		gradient,
@@ -154,7 +158,7 @@ export default function save( { attributes } ) {
 						'wp-block-cover__gradient-background':
 							url && gradientValue && dimRatio !== 0,
 						'has-background-gradient': gradientValue,
-						[ gradientClass ]: gradientClass,
+						[ gradientClass as string ]: gradientClass,
 					}
 				) }
 				style={ bgStyle }
