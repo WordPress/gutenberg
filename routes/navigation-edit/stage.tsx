@@ -80,8 +80,8 @@ function NavigationEditStage() {
 		>
 			<div className={ styles.content }>
 				{ /*
-				 * The setting sits at the bottom of the screen, and below the
-				 * list once the list is taller than the screen.
+				 * The setting is pinned to the bottom of the screen, below the
+				 * list however long the list is.
 				 */ }
 				<Stack
 					direction="column"

@@ -3,12 +3,9 @@ import { useSelect } from '@wordpress/data';
 import { BlockEditorProvider } from '@wordpress/block-editor';
 import { createBlock } from '@wordpress/blocks';
 import { __experimentalFetchLinkSuggestions as fetchLinkSuggestions } from '@wordpress/core-data';
-import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
 import { store as editSiteStore } from '../../store';
 import NavigationMenuContent from '../sidebar-navigation-screen-navigation-menus/navigation-menu-content';
-
-const { AutoAddPagesControl } = unlock( blockLibraryPrivateApis );
 
 const noop = () => {};
 
@@ -57,7 +54,6 @@ export default function NavigationMenuEditor( { navigationMenuId } ) {
 		>
 			<div className="edit-site-sidebar-navigation-screen-navigation-menus__content">
 				<NavigationMenuContent rootClientId={ blocks[ 0 ].clientId } />
-				<AutoAddPagesControl menuId={ navigationMenuId } />
 			</div>
 		</BlockEditorProvider>
 	);
