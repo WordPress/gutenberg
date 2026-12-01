@@ -393,6 +393,21 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '>One</p>', $this->render_group() );
 	}
 
+	public function test_rendering_the_same_block_again_without_a_value_keeps_its_own_inner_blocks() {
+		$block = new WP_Block( parse_blocks( $this->bound_group_markup( array(), 'Default' ) )[0] );
+
+		$this->value = '<!-- wp:paragraph --><p>One</p><!-- /wp:paragraph -->';
+		$this->assertStringContainsString( '>One</p>', $block->render() );
+
+		$this->value = null;
+		$output      = $block->render();
+		$this->assertStringContainsString( '>Default</p>', $output );
+		$this->assertStringNotContainsString( 'One', $output );
+
+		$this->value = '<!-- wp:paragraph --><p>Two</p><!-- /wp:paragraph -->';
+		$this->assertStringContainsString( '>Two</p>', $block->render() );
+	}
+
 	public function test_blocks_that_stop_rendering_inside_a_bound_block_are_forgotten_with_it() {
 		register_block_type(
 			'test/throws',
