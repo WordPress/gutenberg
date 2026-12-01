@@ -81,19 +81,16 @@ export default function IncludeControl( {
 		}
 		// Returns only the existing entity ids. This prevents the component
 		// from crashing in the editor, when non existing ids are provided.
-		const sanitizedValue = include.reduce< TokenValue[] >(
-			( accumulator, id ) => {
-				const entity = currentTerms.find( ( term ) => term.id === id );
-				if ( entity ) {
-					accumulator.push( {
-						id,
-						value: decodeEntities( entity.name ),
-					} );
-				}
-				return accumulator;
-			},
-			[]
-		);
+		const sanitizedValue = include.reduce( ( accumulator, id ) => {
+			const entity = currentTerms.find( ( term ) => term.id === id );
+			if ( entity ) {
+				accumulator.push( {
+					id,
+					value: decodeEntities( entity.name ),
+				} );
+			}
+			return accumulator;
+		}, [] as TokenValue[] );
 		setValue( sanitizedValue );
 	}, [ include, currentTerms ] );
 
