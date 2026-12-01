@@ -69,11 +69,15 @@ describe( 'detectTypeFromLicenseText', () => {
 
 describe( 'checkAllCompatible', () => {
 	it( 'accepts an OR expression when one license is allowed', () => {
-		expect( checkAllCompatible( [ '(MIT OR Zlib)' ], [ 'MIT' ] ) ).toBe( true );
+		expect( checkAllCompatible( [ '(MIT OR Zlib)' ], [ 'MIT' ] ) ).toBe(
+			true
+		);
 	} );
 
 	it( 'rejects an OR expression when no license is allowed', () => {
-		expect( checkAllCompatible( [ '(MIT OR Zlib)' ], [ 'ISC' ] ) ).toBe( false );
+		expect( checkAllCompatible( [ '(MIT OR Zlib)' ], [ 'ISC' ] ) ).toBe(
+			false
+		);
 	} );
 
 	it( "should return 'true' when single license is in the allowed list", () => {
