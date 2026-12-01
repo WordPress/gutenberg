@@ -139,6 +139,8 @@ function render_block_core_image( $attributes, $content, $block ) {
  * border and shadow too. Markup saved before the frame existed still has them
  * on the img; this puts them on the frame at render time.
  *
+ * @since 7.2.0
+ *
  * @param string $html Image block HTML.
  * @return string HTML, with the border and shadow on the frame when present.
  */
@@ -151,6 +153,8 @@ function block_core_image_move_border_to_frame( $html ) {
 		/**
 		 * Border and shadow declarations for the frame.
 		 *
+		 * @since 7.2.0
+		 *
 		 * @var string
 		 */
 		public $frame_style = '';
@@ -158,12 +162,16 @@ function block_core_image_move_border_to_frame( $html ) {
 		/**
 		 * Class attribute for the frame.
 		 *
+		 * @since 7.2.0
+		 *
 		 * @var string
 		 */
 		public $frame_class = '';
 
 		/**
 		 * Splits border and shadow off the img and returns that tag's span.
+		 *
+		 * @since 7.2.0
 		 *
 		 * @return WP_HTML_Span|false The img span when a frame is needed, otherwise false.
 		 */

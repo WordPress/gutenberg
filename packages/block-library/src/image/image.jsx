@@ -1180,7 +1180,7 @@ export default function Image( {
 	const { postType, postId, queryId } = context;
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
 
-	const imageElement = (
+	const imageMarkup = (
 		<img
 			src={ temporaryURL || url }
 			alt={ defaultedAlt }
@@ -1262,10 +1262,10 @@ export default function Image( {
 								...shadowProps.style,
 							} }
 						>
-							{ imageElement }
+							{ imageMarkup }
 						</span>
 					) : (
-						imageElement
+						imageMarkup
 					) }
 					{ ( isUploading || isSwappingMedia ) && <WCSpinner /> }
 				</>
