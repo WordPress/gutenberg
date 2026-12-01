@@ -14,4 +14,3 @@ export const SwitchingFlyouts = stories.SwitchingFlyouts;
 export const TwoLevelNestedFlyout = stories.TwoLevelNestedFlyout;
 export const ControlledRoot = stories.ControlledRoot;
 export const TallFlyoutContent = stories.TallFlyoutContent;
-export const RightToLeft = stories.RightToLeft;

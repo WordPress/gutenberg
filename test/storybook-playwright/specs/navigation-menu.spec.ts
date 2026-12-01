@@ -248,7 +248,8 @@ test.describe( 'NavigationMenu', () => {
 	test( 'preserves RTL direction in portaled flyouts', async ( { page } ) => {
 		await gotoStoryId(
 			page,
-			'design-system-components-navigationmenu--right-to-left'
+			'design-system-components-navigationmenu--two-level-nested-flyout',
+			{ decorators: { direction: 'rtl' } }
 		);
 
 		await page.getByRole( 'button', { name: 'Appearance' } ).click();

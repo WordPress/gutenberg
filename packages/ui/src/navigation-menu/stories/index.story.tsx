@@ -365,10 +365,3 @@ export const TallFlyoutContent: Story = {
 		);
 	},
 };
-
-export const RightToLeft: Story = {
-	globals: { direction: 'rtl' },
-	render: function Render() {
-		return <TwoLevelNavigation />;
-	},
-};
