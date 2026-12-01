@@ -19,7 +19,7 @@ export function groupIconsByCollection(
 	);
 
 	icons.forEach( ( icon ) => {
-		groups.get( icon.collection )?.icons.push( icon );
+		groups.get( icon.collection! )?.icons.push( icon );
 	} );
 
 	return [ ...groups.values() ].filter( ( group ) => group.icons.length );

@@ -170,7 +170,7 @@ const v4: BlockDeprecation< FileAttributes, FileAttributes > = {
 						<a
 							id={ describedById }
 							href={ textLinkHref }
-							target={ textLinkTarget || undefined }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'
@@ -300,7 +300,7 @@ const v3: BlockDeprecation< FileAttributes, FileAttributes > = {
 						<a
 							id={ describedById }
 							href={ textLinkHref }
-							target={ textLinkTarget || undefined }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'
@@ -431,7 +431,7 @@ const v2: BlockDeprecation< FileAttributes, FileAttributes > = {
 						<a
 							id={ describedById }
 							href={ textLinkHref }
-							target={ textLinkTarget || undefined }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'
@@ -544,7 +544,7 @@ const v1: BlockDeprecation< FileAttributes, FileAttributes > = {
 					{ ! RichText.isEmpty( fileName ) && (
 						<a
 							href={ textLinkHref }
-							target={ textLinkTarget || undefined }
+							target={ textLinkTarget as string | undefined }
 							rel={
 								textLinkTarget
 									? 'noreferrer noopener'

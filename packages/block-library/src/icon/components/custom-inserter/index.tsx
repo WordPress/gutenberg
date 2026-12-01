@@ -11,11 +11,7 @@ import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import IconGrid from './icon-grid';
 import { normalizeSearchInput } from '../../../utils/search-patterns';
-import type {
-	CustomInserterModalProps,
-	IconCollection,
-	IconRecord,
-} from '../../types';
+import type { CustomInserterModalProps } from '../../types';
 
 export default function CustomInserterModal( {
 	onClose,
@@ -34,7 +30,7 @@ export default function CustomInserterModal( {
 			select( coreDataStore ).getEntityRecords(
 				'root',
 				'iconCollection'
-			) as IconCollection[] | null | undefined,
+			),
 		[]
 	);
 
@@ -58,8 +54,7 @@ export default function CustomInserterModal( {
 			const { getEntityRecords, hasFinishedResolution } =
 				select( coreDataStore );
 			return {
-				icons: getEntityRecords( 'root', 'icon', query ) as
-					IconRecord[] | null | undefined,
+				icons: getEntityRecords( 'root', 'icon', query ),
 				hasResolvedIcons: hasFinishedResolution( 'getEntityRecords', [
 					'root',
 					'icon',
@@ -104,9 +99,7 @@ export default function CustomInserterModal( {
 				className="wp-block-icon__inserter"
 				orientation="vertical"
 				value={ collectionSlug }
-				onValueChange={ ( val ) =>
-					setCurrentCollection( val as string | null )
-				}
+				onValueChange={ setCurrentCollection }
 			>
 				<Stack
 					direction="column"
@@ -152,8 +145,8 @@ export default function CustomInserterModal( {
 									value={ value }
 									collections={
 										collectionSlug === '' &&
-										( collections?.length ?? 0 ) > 1
-											? ( collections ?? undefined )
+										collections?.length! > 1
+											? collections!
 											: undefined
 									}
 								/>

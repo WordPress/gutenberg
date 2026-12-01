@@ -62,7 +62,7 @@ export default function IconGrid( {
 		};
 	}, [ icons, collections ] );
 
-	const shownIcons = useAsyncList( orderedIcons ?? [], {
+	const shownIcons = useAsyncList( orderedIcons!, {
 		step: BATCH_SIZE,
 	} );
 
@@ -75,7 +75,7 @@ export default function IconGrid( {
 	const isReadyToScroll =
 		selectedIndex >= 0 &&
 		( shownIcons.length >= selectedIndex + BATCH_SIZE ||
-			shownIcons.length === ( orderedIcons?.length ?? 0 ) );
+			shownIcons.length === orderedIcons!.length );
 
 	useLayoutEffect( () => {
 		const node = selectedIconRef.current;

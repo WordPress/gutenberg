@@ -56,8 +56,7 @@ export const browserSupportsPdfs = (): boolean => {
 const createActiveXObject = ( type: string ): unknown => {
 	let ax: unknown;
 	try {
-		const ActiveX = ( window as WindowWithActiveX ).ActiveXObject;
-		ax = ActiveX ? new ActiveX( type ) : undefined;
+		ax = new ( window as WindowWithActiveX ).ActiveXObject!( type );
 	} catch {
 		ax = undefined;
 	}

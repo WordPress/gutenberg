@@ -33,7 +33,7 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import HtmlRenderer from '../utils/html-renderer';
 import { CustomInserterModal } from './components';
-import type { IconAttributes, IconPlaceholderProps, IconRecord } from './types';
+import type { IconAttributes, IconPlaceholderProps } from './types';
 
 // Matches the icon name pattern accepted by /wp/v2/icons/<name> REST route.
 const ICON_NAME_REGEX =
@@ -64,9 +64,7 @@ export function Edit( {
 	setAttributes,
 	isSelected,
 	context,
-}: BlockEditProps< IconAttributes > & {
-	context: Record< string, unknown >;
-} ) {
+}: BlockEditProps< IconAttributes > ) {
 	const {
 		icon,
 		ariaLabel,
@@ -96,9 +94,9 @@ export function Edit( {
 				}
 
 				const iconBinding = metadata?.bindings?.icon;
-				const blockBindingsSource = iconBinding?.source
-					? getBlockBindingsSource( iconBinding.source )
-					: undefined;
+				const blockBindingsSource = getBlockBindingsSource(
+					iconBinding?.source as string
+				);
 
 				return {
 					isIconBindingReadOnly:
@@ -144,7 +142,7 @@ export function Edit( {
 				'root',
 				'icon',
 				icon
-			) as IconRecord | null | undefined;
+			);
 		},
 		[ icon ]
 	);
@@ -218,9 +216,9 @@ export function Edit( {
 					// Add some extra controls for content attributes when content only mode is active.
 					// With content only mode active, the inspector is hidden, so users need another way
 					// to edit these attributes.
-					// @ts-expect-error `label` is omitted when `text` is provided.
 					<DropdownMenu
-						icon={ '' as unknown as undefined }
+						// @ts-expect-error `IconType` doesn't accept the empty string that hides the icon.
+						icon=""
 						toggleProps={ {
 							as: ToolbarButton,
 						} }
@@ -305,12 +303,12 @@ export function Edit( {
 								flipClasses
 							),
 							style: {
-								...( colorProps.style as React.CSSProperties ),
-								...( backgroundProps.style as React.CSSProperties ),
-								...( borderProps.style as React.CSSProperties ),
-								...( shadowProps.style as React.CSSProperties ),
-								...( spacingProps.style as React.CSSProperties ),
-								...( dimensionsProps.style as React.CSSProperties ),
+								...colorProps.style,
+								...backgroundProps.style,
+								...borderProps.style,
+								...shadowProps.style,
+								...spacingProps.style,
+								...dimensionsProps.style,
 								...rotationStyle,
 							},
 						} }
@@ -325,10 +323,10 @@ export function Edit( {
 							flipClasses
 						) }
 						style={ {
-							...( borderProps.style as React.CSSProperties ),
-							...( shadowProps.style as React.CSSProperties ),
-							...( spacingProps.style as React.CSSProperties ),
-							...( dimensionsProps.style as React.CSSProperties ),
+							...borderProps.style,
+							...shadowProps.style,
+							...spacingProps.style,
+							...dimensionsProps.style,
 							...rotationStyle,
 							height: 'auto',
 						} }

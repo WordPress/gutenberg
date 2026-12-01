@@ -23,7 +23,8 @@ export type DeprecatedSocialLinksAttributes =
 	};
 
 export interface ColorValueObject {
-	color?: string;
+	color?: string | null;
+	class?: string;
 }
 
 export interface SocialLinksEditProps {

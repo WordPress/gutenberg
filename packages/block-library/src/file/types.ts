@@ -40,7 +40,7 @@ export interface MediaFile {
 }
 
 export interface ClipboardToolbarButtonProps {
-	text?: string;
+	text: string;
 	disabled?: boolean;
 }
 

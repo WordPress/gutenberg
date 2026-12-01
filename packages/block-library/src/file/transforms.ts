@@ -31,8 +31,8 @@ const toMediaTransform = (
 		const { getEntityRecord } = select( coreStore );
 		const media = getEntityRecord( 'postType', 'attachment', id, {
 			context: 'view',
-		} ) as { mime_type?: string } | undefined;
-		return !! ( media && media.mime_type?.includes( mediaType ) );
+		} );
+		return !! media && media.mime_type.includes( mediaType );
 	},
 	transform: (
 		attributes: Record< string, unknown > | Record< string, unknown >[]

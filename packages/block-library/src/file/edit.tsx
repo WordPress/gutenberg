@@ -83,12 +83,12 @@ function FileEdit( {
 	const { media } = useSelect(
 		( select ) => ( {
 			media: !! id
-				? ( select( coreStore ).getEntityRecord(
+				? select( coreStore ).getEntityRecord(
 						'postType',
 						'attachment',
 						id,
 						{ context: 'view' }
-					) as { link?: string } | undefined )
+					)
 				: undefined,
 		} ),
 		[ id ]
@@ -127,7 +127,9 @@ function FileEdit( {
 		const isPdf =
 			// Media Library and REST API use different properties for mime type.
 			( newMedia.mime || newMedia.mime_type ) === 'application/pdf' ||
-			getFilename( newMedia.url )?.toLowerCase().endsWith( '.pdf' );
+			( getFilename( newMedia.url ) as string )
+				.toLowerCase()
+				.endsWith( '.pdf' );
 		const pdfAttributes = {
 			displayPreview: isPdf
 				? ( attributes.displayPreview ?? true )
@@ -232,7 +234,7 @@ function FileEdit( {
 		<>
 			<FileBlockInspector
 				hrefs={ {
-					href: href || temporaryURL || '',
+					href: href || temporaryURL!,
 					textLinkHref,
 					attachmentPage,
 				} }
@@ -258,8 +260,8 @@ function FileEdit( {
 					onReset={ () => onSelectFile( undefined ) }
 				/>
 				<ClipboardToolbarButton
-					text={ href }
-					disabled={ !! href && isBlobURL( href ) }
+					text={ href! }
+					disabled={ isBlobURL( href ) }
 				/>
 			</BlockControls>
 			<div { ...blockProps }>

@@ -70,14 +70,7 @@ export function SocialLinksEdit(
 				hasSelectedInnerBlock,
 				getSelectedBlockStyleState,
 				hasSelectedBlockStyleState,
-			} = select( blockEditorStore ) as {
-				getBlockCount: ( id: string ) => number;
-				hasSelectedInnerBlock: ( id: string ) => boolean;
-				getSelectedBlockStyleState: (
-					id: string
-				) => { viewport?: string } | undefined;
-				hasSelectedBlockStyleState: ( id: string ) => boolean;
-			};
+			} = select( blockEditorStore );
 			return {
 				hasSocialIcons: getBlockCount( clientId ) > 0,
 				hasSelectedChild: hasSelectedInnerBlock( clientId ),
@@ -88,10 +81,8 @@ export function SocialLinksEdit(
 		[ clientId ]
 	);
 
-	const isViewportStyleState = !! (
-		selectedStyleState?.viewport &&
-		selectedStyleState.viewport !== 'default'
-	);
+	const isViewportStyleState = ( selectedStyleState?.viewport &&
+		selectedStyleState.viewport !== 'default' ) as boolean | undefined;
 
 	const activeSize = getActiveIconSize( {
 		attributes,
@@ -372,9 +363,5 @@ const iconColorAttributes = {
 };
 
 export default withColors( iconColorAttributes )(
-	SocialLinksEdit as unknown as React.ComponentType<
-		Record< string, unknown >
-	>
-) as unknown as React.ComponentType<
-	BlockEditProps< SocialLinksBlockAttributes >
->;
+	SocialLinksEdit
+) as React.ComponentType< BlockEditProps< SocialLinksBlockAttributes > >;

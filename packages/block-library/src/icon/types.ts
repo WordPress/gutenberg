@@ -1,4 +1,8 @@
 import type { __experimentalUseBorderProps as useBorderProps } from '@wordpress/block-editor';
+import type { Icon, IconCollection } from '@wordpress/core-data';
+
+export type IconRecord = Icon< 'view' >;
+export type { IconCollection };
 
 export type IconAttributes = {
 	icon?: string;
@@ -16,19 +20,6 @@ export type IconAttributes = {
 	};
 	style?: Parameters< typeof useBorderProps >[ 0 ][ 'style' ];
 };
-
-export interface IconRecord {
-	name: string;
-	label: string;
-	content: string;
-	collection: string;
-	keywords?: string[];
-}
-
-export interface IconCollection {
-	slug: string;
-	label: string;
-}
 
 export interface IconGroup {
 	slug: string;

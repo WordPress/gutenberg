@@ -55,7 +55,7 @@ export default function save( {
 					<a
 						id={ describedById }
 						href={ textLinkHref }
-						target={ textLinkTarget || undefined }
+						target={ textLinkTarget as string | undefined }
 					>
 						<RichText.Content value={ fileName } />
 					</a>
