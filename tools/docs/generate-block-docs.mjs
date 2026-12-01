@@ -635,7 +635,7 @@ function generateBlockApiSection( blockDir ) {
 		providesContext,
 		styles,
 		selectors,
-		__PluginOnly: pluginOnly,
+		__experimental: experimental,
 	} = blockJson;
 
 	const slug = name.replace( 'core/', '' );
@@ -653,10 +653,15 @@ function generateBlockApiSection( blockDir ) {
 		);
 		lines.push( '' );
 	} else {
-		// Plugin-only notice.
-		if ( pluginOnly ) {
+		// Plugin-only or experimental notice.
+		if ( experimental === 'pluginOnly' ) {
 			lines.push(
 				'<div class="callout callout-warning">This block is <strong>only available in the Gutenberg plugin</strong> and may change or be removed without notice.</div>'
+			);
+			lines.push( '' );
+		} else if ( experimental ) {
+			lines.push(
+				'<div class="callout callout-warning">This block is <strong>experimental</strong> and may change or be removed without notice.</div>'
 			);
 			lines.push( '' );
 		}

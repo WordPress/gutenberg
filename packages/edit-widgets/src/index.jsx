@@ -10,7 +10,7 @@ import { StrictMode, createRoot } from '@wordpress/element';
 import {
 	registerCoreBlocks,
 	__experimentalGetCoreBlocks,
-	registerPluginOnlyCoreBlocks,
+	__experimentalRegisterExperimentalCoreBlocks,
 } from '@wordpress/block-library';
 import { __experimentalFetchLinkSuggestions as fetchLinkSuggestions } from '@wordpress/core-data';
 import {
@@ -64,7 +64,7 @@ export function initializeEditor( id, settings ) {
 	registerCoreBlocks( coreBlocks );
 	registerLegacyWidgetBlock();
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		registerPluginOnlyCoreBlocks();
+		__experimentalRegisterExperimentalCoreBlocks();
 	}
 	registerLegacyWidgetVariations( settings );
 	registerBlock( widgetArea );

@@ -141,15 +141,15 @@ function readBlockJSON( filename ) {
 		attributes,
 		parent,
 		ancestor,
-		__PluginOnly,
+		__experimental,
 		allowedBlocks,
 	} = blockjson;
 	const blockdir = path.basename( path.dirname( filename ) );
 	const blockDetailUrl = `https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-${ category }/core-block-${ blockdir }/`;
 	const blockInfoList = [ `-	**Name:** [${ name }](${ blockDetailUrl })` ];
 
-	if ( __PluginOnly ) {
-		blockInfoList.push( `-	**Plugin only:** ${ __PluginOnly }` );
+	if ( __experimental ) {
+		blockInfoList.push( `-	**Experimental:** ${ __experimental }` );
 	}
 	if ( category?.length > 0 ) {
 		blockInfoList.push(

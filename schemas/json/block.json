@@ -25,9 +25,9 @@
 			"type": "string",
 			"pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
 		},
-		"__PluginOnly": {
-			"description": "Marks a core block as plugin-only. Plugin-only blocks are only available in the Gutenberg plugin and are not shipped with WordPress core. Only intended for blocks in the Gutenberg repository.",
-			"type": "boolean"
+		"__experimental": {
+			"description": "Marks a core block as only available in the Gutenberg plugin, so that it is not shipped with WordPress core. Only intended for blocks in the Gutenberg repository.\n\n- `\"pluginOnly\"`: The block is always available in the Gutenberg plugin.\n- `true`: The block is experimental, and only available when the \"Experimental blocks\" setting is enabled on the Gutenberg > Experiments page.",
+			"enum": [ true, "pluginOnly" ]
 		},
 		"title": {
 			"description": "This is the display title for your block, which can be translated with our translation functions. The block inserter will show this name.",

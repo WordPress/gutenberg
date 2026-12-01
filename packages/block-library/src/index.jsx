@@ -13,11 +13,10 @@ import { useServerSideRender } from '@wordpress/server-side-render';
 import { __, sprintf } from '@wordpress/i18n';
 import HtmlRenderer from './utils/html-renderer';
 import { useCanEditPostContext } from './utils/hooks';
-// Plugin-only blocks (`"__PluginOnly": true` in `block.json`) are only
-// registered in the Gutenberg plugin (see `registerPluginOnlyCoreBlocks`).
-// `registerCoreBlocks` filters them out via `isBlockMetadataPluginOnly`, so
-// they are never available in WordPress core regardless of what ends up in
-// the bundle.
+// Experimental blocks are only registered in the Gutenberg plugin (see
+// `__experimentalRegisterExperimentalCoreBlocks`). `registerCoreBlocks`
+// filters them out via `isBlockMetadataExperimental`, so they are never
+// available in WordPress core regardless of what ends up in the bundle.
 import * as accordion from './accordion';
 import * as accordionItem from './accordion-item';
 import * as accordionHeading from './accordion-heading';
@@ -134,7 +133,7 @@ import * as textColumns from './text-columns';
 import * as verse from './verse';
 import * as video from './video';
 import * as footnotes from './footnotes';
-import isBlockMetadataPluginOnly from './utils/is-block-metadata-plugin-only';
+import isBlockMetadataExperimental from './utils/is-block-metadata-experimental';
 import { unlock } from './lock-unlock';
 
 /**
@@ -265,11 +264,6 @@ const getAllBlocks = () => {
 		breadcrumbs,
 	];
 
-	if ( window?.__experimentalEnableBlockExperiments ) {
-		// Blocks added here are only registered when the "Block experiments"
-		// option is enabled in the Gutenberg > Experiments settings page.
-	}
-
 	blocks.push( classic );
 
 	return blocks.filter( Boolean );
@@ -287,7 +281,7 @@ const getAllBlocks = () => {
  */
 export const __experimentalGetCoreBlocks = () =>
 	getAllBlocks().filter(
-		( { metadata } ) => ! isBlockMetadataPluginOnly( metadata )
+		( { metadata } ) => ! isBlockMetadataExperimental( metadata )
 	);
 
 /**
@@ -408,29 +402,37 @@ export const registerCoreBlocks = (
 };
 
 /**
- * Function to register the plugin-only core blocks, which are the blocks
- * marked with `"__PluginOnly": true` in their `block.json` file. These blocks
- * are only available in the Gutenberg plugin and are not shipped with
- * WordPress core, so this function is only defined in the Gutenberg plugin.
- * It is a plugin-only API, so it is left out of the package documentation.
+ * Function to register the core blocks that are only available in the
+ * Gutenberg plugin, based on the `__experimental` field of their `block.json`
+ * file:
  *
- * @ignore
+ * - `"pluginOnly"`: Always registered.
+ * - `true`: Only registered when the "Experimental blocks" setting is enabled
+ *   on the Gutenberg > Experiments page.
+ *
+ * This function is only defined in the Gutenberg plugin.
  *
  * @example
  * ```js
- * import { registerPluginOnlyCoreBlocks } from '@wordpress/block-library';
+ * import { __experimentalRegisterExperimentalCoreBlocks } from '@wordpress/block-library';
  *
- * registerPluginOnlyCoreBlocks?.();
+ * __experimentalRegisterExperimentalCoreBlocks();
  * ```
  */
-export const registerPluginOnlyCoreBlocks = globalThis.IS_GUTENBERG_PLUGIN
-	? () => {
-			getAllBlocks()
-				.filter( ( { metadata } ) =>
-					isBlockMetadataPluginOnly( metadata )
-				)
-				.forEach( ( { init } ) => init() );
-		}
-	: undefined;
+export const __experimentalRegisterExperimentalCoreBlocks =
+	globalThis.IS_GUTENBERG_PLUGIN
+		? () => {
+				getAllBlocks()
+					.filter( ( { metadata } ) =>
+						isBlockMetadataExperimental( metadata )
+					)
+					.filter(
+						( { metadata: { __experimental } } ) =>
+							__experimental === 'pluginOnly' ||
+							window?.__experimentalEnableBlockExperiments
+					)
+					.forEach( ( { init } ) => init() );
+			}
+		: undefined;
 
 export { privateApis } from './private-apis';
