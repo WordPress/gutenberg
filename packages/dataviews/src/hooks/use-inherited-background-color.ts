@@ -36,23 +36,40 @@ export default function useInheritedBackgroundColor< T extends HTMLElement >() {
 			return;
 		}
 
-		let ancestor = node.parentElement;
-		let inheritedColor = '';
+		const updateBackground = () => {
+			let ancestor = node.parentElement;
+			let inheritedColor = '';
 
-		while ( ancestor ) {
-			const bg = win.getComputedStyle( ancestor ).backgroundColor;
-			if ( isOpaqueColor( bg ) ) {
-				inheritedColor = bg;
-				break;
+			while ( ancestor ) {
+				const bg = win.getComputedStyle( ancestor ).backgroundColor;
+				if ( isOpaqueColor( bg ) ) {
+					inheritedColor = bg;
+					break;
+				}
+				ancestor = ancestor.parentElement;
 			}
+
+			if ( inheritedColor ) {
+				node.style.setProperty( INHERITED_BG_PROPERTY, inheritedColor );
+			} else {
+				node.style.removeProperty( INHERITED_BG_PROPERTY );
+			}
+		};
+
+		updateBackground();
+
+		const observer = new win.MutationObserver( updateBackground );
+		let ancestor = node.parentElement;
+		while ( ancestor ) {
+			observer.observe( ancestor, {
+				attributes: true,
+				attributeFilter: [ 'style', 'class' ],
+			} );
 			ancestor = ancestor.parentElement;
 		}
 
-		if ( inheritedColor ) {
-			node.style.setProperty( INHERITED_BG_PROPERTY, inheritedColor );
-		}
-
 		return () => {
+			observer.disconnect();
 			node.style.removeProperty( INHERITED_BG_PROPERTY );
 		};
 	}, [] );

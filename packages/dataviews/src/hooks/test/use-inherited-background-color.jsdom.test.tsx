@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import useInheritedBackgroundColor from '../use-inherited-background-color';
 
@@ -54,6 +54,33 @@ describe( 'useInheritedBackgroundColor', () => {
 				.getByTestId( 'target' )
 				.style.getPropertyValue( '--dataviews-inherited-background' )
 		).toBe( '' );
+	} );
+
+	it( 'updates when an ancestor background color changes dynamically', async () => {
+		render(
+			<div
+				data-testid="parent"
+				style={ { backgroundColor: 'rgb(240, 240, 240)' } }
+			>
+				<TestTarget />
+			</div>
+		);
+
+		const target = screen.getByTestId( 'target' );
+		expect(
+			target.style.getPropertyValue( '--dataviews-inherited-background' )
+		).toBe( 'rgb(240, 240, 240)' );
+
+		screen.getByTestId( 'parent' ).style.backgroundColor =
+			'rgb(200, 210, 220)';
+
+		await waitFor( () => {
+			expect(
+				target.style.getPropertyValue(
+					'--dataviews-inherited-background'
+				)
+			).toBe( 'rgb(200, 210, 220)' );
+		} );
 	} );
 
 	it( 'removes the custom property on unmount', () => {
