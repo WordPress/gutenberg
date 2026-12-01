@@ -15,15 +15,14 @@ export const OffsetControl = ( {
 			value={ offset }
 			min={ MIN_OFFSET }
 			onChange={ ( newOffset ) => {
-				const numericOffset = Number( newOffset );
 				if (
-					isNaN( numericOffset ) ||
-					numericOffset < MIN_OFFSET ||
-					numericOffset > MAX_OFFSET
+					isNaN( Number( newOffset ) ) ||
+					Number( newOffset ) < MIN_OFFSET ||
+					Number( newOffset ) > MAX_OFFSET
 				) {
 					return;
 				}
-				onChange( { offset: numericOffset } );
+				onChange( { offset: newOffset } );
 			} }
 		/>
 	);

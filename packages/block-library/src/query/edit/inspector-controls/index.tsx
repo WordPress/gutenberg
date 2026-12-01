@@ -388,7 +388,7 @@ export default function QueryInspectorControls(
 							'Offset',
 							'Number of posts to skip in a query'
 						) }
-						hasValue={ () => ( offset ?? 0 ) > 0 }
+						hasValue={ () => Number( offset ?? 0 ) > 0 }
 						onDeselect={ () => setQuery( { offset: 0 } ) }
 					>
 						<OffsetControl
@@ -398,7 +398,7 @@ export default function QueryInspectorControls(
 					</ToolsPanelItem>
 					<ToolsPanelItem
 						label={ __( 'Max pages to show' ) }
-						hasValue={ () => ( pages ?? 0 ) > 0 }
+						hasValue={ () => Number( pages ?? 0 ) > 0 }
 						onDeselect={ () => setQuery( { pages: 0 } ) }
 					>
 						<PagesControl pages={ pages } onChange={ setQuery } />

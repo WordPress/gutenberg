@@ -20,8 +20,8 @@ export interface QueryTaxQuery {
 
 export interface QueryParameters {
 	perPage?: number | null;
-	pages?: number;
-	offset?: number;
+	pages?: number | string;
+	offset?: number | string;
 	postType: string;
 	order?: string;
 	orderBy?: string;
@@ -142,7 +142,7 @@ export interface FormatControlsProps {
 }
 
 export interface OffsetControlProps {
-	offset?: number;
+	offset?: number | string;
 	onChange: SetQuery;
 }
 
@@ -154,7 +154,7 @@ export interface OrderControlProps {
 }
 
 export interface PagesControlProps {
-	pages?: number;
+	pages?: number | string;
 	onChange: SetQuery;
 }
 
@@ -166,7 +166,7 @@ export interface ParentControlProps {
 
 export interface PerPageControlProps {
 	perPage?: number | null;
-	offset?: number;
+	offset?: number | string;
 	onChange: SetQuery;
 }
 
@@ -205,7 +205,7 @@ export interface DeprecatedQueryV1Attributes extends Record< string, unknown > {
 	layout?: {
 		type?: string;
 		inherit?: boolean;
-		contentSize?: string;
+		contentSize?: string | null;
 		[ key: string ]: unknown;
 	};
 	displayLayout?: {

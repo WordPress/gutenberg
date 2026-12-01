@@ -156,7 +156,7 @@ const migrateToConstrainedLayout = (
 			...attributes,
 			layout: {
 				...newLayout,
-				contentSize: contentSize ?? undefined,
+				contentSize,
 				type: 'constrained',
 			},
 		};
