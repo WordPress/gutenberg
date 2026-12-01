@@ -86,4 +86,9 @@ export interface BlockPopoverInbetweenProps
 	children?: ReactNode;
 	operation?: string;
 	nearestSide?: string;
+	/**
+	 * When true and there is no previous block, place the popover in the gap
+	 * above the first block (title-gap inserter).
+	 */
+	placeBeforeFirstBlock?: boolean;
 }
