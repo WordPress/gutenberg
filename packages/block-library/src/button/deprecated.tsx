@@ -12,10 +12,16 @@ import {
 	getTypographyClassesAndStyles,
 } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
+import type {
+	BlockDeprecation,
+	BlockSaveProps,
+	BlockSupports,
+} from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
 import migrateTextAlign from '../utils/migrate-text-align';
+import type { ButtonAttributes, ButtonDeprecatedAttributes } from './types';
 
-const migrateWidth = ( attributes ) => {
+const migrateWidth = ( attributes: ButtonDeprecatedAttributes ) => {
 	const { width, ...otherAttributes } = attributes;
 
 	if ( ! width ) {
@@ -34,7 +40,7 @@ const migrateWidth = ( attributes ) => {
 	};
 };
 
-const migrateBorderRadius = ( attributes ) => {
+const migrateBorderRadius = ( attributes: ButtonDeprecatedAttributes ) => {
 	const { borderRadius, ...newAttributes } = attributes;
 	// We have to check old property `borderRadius` and if
 	// `styles.border.radius` is a `number`
@@ -63,7 +69,7 @@ const migrateBorderRadius = ( attributes ) => {
 	};
 };
 
-function migrateAlign( attributes ) {
+function migrateAlign( attributes: ButtonDeprecatedAttributes ) {
 	if ( ! attributes.align ) {
 		return attributes;
 	}
@@ -77,7 +83,9 @@ function migrateAlign( attributes ) {
 	};
 }
 
-const migrateCustomColorsAndGradients = ( attributes ) => {
+const migrateCustomColorsAndGradients = (
+	attributes: ButtonDeprecatedAttributes
+) => {
 	if (
 		! attributes.customTextColor &&
 		! attributes.customBackgroundColor &&
@@ -85,7 +93,7 @@ const migrateCustomColorsAndGradients = ( attributes ) => {
 	) {
 		return attributes;
 	}
-	const style = { color: {} };
+	const style: { color: Record< string, string > } = { color: {} };
 	if ( attributes.customTextColor ) {
 		style.color.text = attributes.customTextColor;
 	}
@@ -109,7 +117,7 @@ const migrateCustomColorsAndGradients = ( attributes ) => {
 	};
 };
 
-const oldColorsMigration = ( attributes ) => {
+const oldColorsMigration = ( attributes: ButtonDeprecatedAttributes ) => {
 	const { color, textColor, ...restAttributes } = {
 		...attributes,
 		customTextColor:
@@ -278,7 +286,10 @@ const v14 = {
 			writingMode: '.wp-block-button',
 		},
 	},
-	save( { attributes, className } ) {
+	save( {
+		attributes,
+		className,
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const {
 			tagName,
 			type,
@@ -343,7 +354,7 @@ const v14 = {
 			</div>
 		);
 	},
-	isEligible( attributes ) {
+	isEligible( attributes: ButtonDeprecatedAttributes ) {
 		return typeof attributes.width === 'number';
 	},
 	migrate: migrateWidth,
@@ -483,7 +494,10 @@ const v13 = {
 			writingMode: '.wp-block-button',
 		},
 	},
-	save( { attributes, className } ) {
+	save( {
+		attributes,
+		className,
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const {
 			tagName,
 			type,
@@ -550,7 +564,7 @@ const v13 = {
 			</div>
 		);
 	},
-	isEligible( attributes ) {
+	isEligible( attributes: ButtonDeprecatedAttributes ) {
 		return !! attributes.textAlign || typeof attributes.width === 'number';
 	},
 	migrate: compose( migrateWidth, migrateTextAlign ),
@@ -674,7 +688,10 @@ const v12 = {
 			clientNavigation: true,
 		},
 	},
-	save( { attributes, className } ) {
+	save( {
+		attributes,
+		className,
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const {
 			tagName,
 			type,
@@ -740,7 +757,7 @@ const v12 = {
 			</div>
 		);
 	},
-	isEligible( attributes ) {
+	isEligible( attributes: ButtonDeprecatedAttributes ) {
 		return typeof attributes.width === 'number';
 	},
 	migrate: migrateWidth,
@@ -829,7 +846,10 @@ const v11 = {
 		},
 		__experimentalSelector: '.wp-block-button__link',
 	},
-	save( { attributes, className } ) {
+	save( {
+		attributes,
+		className,
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const { fontSize, linkTarget, rel, style, text, title, url, width } =
 			attributes;
 
@@ -955,7 +975,10 @@ const v10 = {
 		},
 		__experimentalSelector: '.wp-block-button__link',
 	},
-	save( { attributes, className } ) {
+	save( {
+		attributes,
+		className,
+	}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 		const { fontSize, linkTarget, rel, style, text, title, url, width } =
 			attributes;
 
@@ -1006,18 +1029,37 @@ const v10 = {
 			</div>
 		);
 	},
-	migrate: compose( migrateWidth, migrateFontFamily ),
-	isEligible( { style, width } ) {
-		return style?.typography?.fontFamily || typeof width === 'number';
-	},
+	migrate: compose( migrateWidth, migrateFontFamily ) as (
+		attributes: ButtonDeprecatedAttributes
+	) => ButtonDeprecatedAttributes,
+	isEligible: ( { style, width }: ButtonDeprecatedAttributes ) =>
+		!! style?.typography?.fontFamily || typeof width === 'number',
 };
 
-const deprecated = [
-	v14,
-	v13,
-	v12,
-	v11,
-	v10,
+const deprecated: BlockDeprecation<
+	ButtonDeprecatedAttributes,
+	ButtonDeprecatedAttributes
+>[] = [
+	v14 as unknown as BlockDeprecation<
+		ButtonDeprecatedAttributes,
+		ButtonDeprecatedAttributes
+	>,
+	v13 as unknown as BlockDeprecation<
+		ButtonDeprecatedAttributes,
+		ButtonDeprecatedAttributes
+	>,
+	v12 as unknown as BlockDeprecation<
+		ButtonDeprecatedAttributes,
+		ButtonDeprecatedAttributes
+	>,
+	v11 as unknown as BlockDeprecation<
+		ButtonDeprecatedAttributes,
+		ButtonDeprecatedAttributes
+	>,
+	v10 as unknown as BlockDeprecation<
+		ButtonDeprecatedAttributes,
+		ButtonDeprecatedAttributes
+	>,
 	{
 		supports: {
 			anchor: true,
@@ -1033,7 +1075,7 @@ const deprecated = [
 			},
 			reusable: false,
 			__experimentalSelector: '.wp-block-button__link',
-		},
+		} as BlockSupports,
 		attributes: {
 			...blockAttributes,
 			linkTarget: {
@@ -1067,7 +1109,10 @@ const deprecated = [
 		isEligible( { style } ) {
 			return typeof style?.border?.radius === 'number';
 		},
-		save( { attributes, className } ) {
+		save( {
+			attributes,
+			className,
+		}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 			const {
 				fontSize,
 				linkTarget,
@@ -1126,7 +1171,9 @@ const deprecated = [
 			migrateWidth,
 			migrateFontFamily,
 			migrateBorderRadius
-		),
+		) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 	},
 	{
 		supports: {
@@ -1138,7 +1185,7 @@ const deprecated = [
 			},
 			reusable: false,
 			__experimentalSelector: '.wp-block-button__link',
-		},
+		} as BlockSupports,
 		attributes: {
 			...blockAttributes,
 			linkTarget: {
@@ -1175,7 +1222,10 @@ const deprecated = [
 				type: 'number',
 			},
 		},
-		save( { attributes, className } ) {
+		save( {
+			attributes,
+			className,
+		}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 			const { borderRadius, linkTarget, rel, text, title, url, width } =
 				attributes;
 			const colorProps = getColorClassesAndStyles( attributes );
@@ -1218,7 +1268,9 @@ const deprecated = [
 			migrateWidth,
 			migrateFontFamily,
 			migrateBorderRadius
-		),
+		) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 	},
 	{
 		supports: {
@@ -1230,7 +1282,7 @@ const deprecated = [
 			},
 			reusable: false,
 			__experimentalSelector: '.wp-block-button__link',
-		},
+		} as BlockSupports,
 		attributes: {
 			...blockAttributes,
 			linkTarget: {
@@ -1267,7 +1319,10 @@ const deprecated = [
 				type: 'number',
 			},
 		},
-		save( { attributes, className } ) {
+		save( {
+			attributes,
+			className,
+		}: BlockSaveProps< ButtonDeprecatedAttributes > ) {
 			const { borderRadius, linkTarget, rel, text, title, url, width } =
 				attributes;
 			const colorProps = getColorClassesAndStyles( attributes );
@@ -1310,7 +1365,9 @@ const deprecated = [
 			migrateWidth,
 			migrateFontFamily,
 			migrateBorderRadius
-		),
+		) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 	},
 	{
 		supports: {
@@ -1374,7 +1431,9 @@ const deprecated = [
 				/>
 			);
 		},
-		migrate: compose( migrateWidth, migrateBorderRadius ),
+		migrate: compose( migrateWidth, migrateBorderRadius ) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 	},
 	{
 		supports: {
@@ -1430,7 +1489,9 @@ const deprecated = [
 			migrateBorderRadius,
 			migrateCustomColorsAndGradients,
 			migrateAlign
-		),
+		) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 		save( { attributes } ) {
 			const {
 				backgroundColor,
@@ -1455,15 +1516,15 @@ const deprecated = [
 
 			const buttonClasses = clsx( 'wp-block-button__link', {
 				'has-text-color': textColor || customTextColor,
-				[ textClass ]: textClass,
+				[ textClass! ]: textClass,
 				'has-background':
 					backgroundColor ||
 					customBackgroundColor ||
 					customGradient ||
 					gradient,
-				[ backgroundClass ]: backgroundClass,
+				[ backgroundClass as string ]: backgroundClass,
 				'no-border-radius': borderRadius === 0,
-				[ gradientClass ]: gradientClass,
+				[ gradientClass! ]: gradientClass,
 			} );
 
 			const buttonStyle = {
@@ -1531,12 +1592,9 @@ const deprecated = [
 				type: 'string',
 			},
 		},
-		isEligible( attribute ) {
-			return (
-				attribute.className &&
-				attribute.className.includes( 'is-style-squared' )
-			);
-		},
+		isEligible: ( attribute: ButtonDeprecatedAttributes ) =>
+			!! attribute.className &&
+			attribute.className.includes( 'is-style-squared' ),
 		migrate( attributes ) {
 			let newClassName = attributes.className;
 			if ( newClassName ) {
@@ -1573,9 +1631,9 @@ const deprecated = [
 
 			const buttonClasses = clsx( 'wp-block-button__link', {
 				'has-text-color': textColor || customTextColor,
-				[ textClass ]: textClass,
+				[ textClass! ]: textClass,
 				'has-background': backgroundColor || customBackgroundColor,
-				[ backgroundClass ]: backgroundClass,
+				[ backgroundClass as string ]: backgroundClass,
 			} );
 
 			const buttonStyle = {
@@ -1621,7 +1679,9 @@ const deprecated = [
 				type: 'string',
 			},
 		},
-		migrate: compose( migrateWidth, oldColorsMigration ),
+		migrate: compose( migrateWidth, oldColorsMigration ) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 		save( { attributes } ) {
 			const {
 				url,
@@ -1641,9 +1701,9 @@ const deprecated = [
 
 			const buttonClasses = clsx( 'wp-block-button__link', {
 				'has-text-color': textColor || customTextColor,
-				[ textClass ]: textClass,
+				[ textClass! ]: textClass,
 				'has-background': backgroundColor || customBackgroundColor,
-				[ backgroundClass ]: backgroundClass,
+				[ backgroundClass as string ]: backgroundClass,
 			} );
 
 			const buttonStyle = {
@@ -1704,7 +1764,9 @@ const deprecated = [
 				</div>
 			);
 		},
-		migrate: compose( migrateWidth, oldColorsMigration ),
+		migrate: compose( migrateWidth, oldColorsMigration ) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 	},
 	{
 		attributes: {
@@ -1738,8 +1800,10 @@ const deprecated = [
 				</div>
 			);
 		},
-		migrate: compose( migrateWidth, oldColorsMigration ),
+		migrate: compose( migrateWidth, oldColorsMigration ) as (
+			attributes: ButtonDeprecatedAttributes
+		) => ButtonDeprecatedAttributes,
 	},
 ];
 
-export default deprecated;
+export default deprecated as unknown as BlockDeprecation< ButtonAttributes >[];
