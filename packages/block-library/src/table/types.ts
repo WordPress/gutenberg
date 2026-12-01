@@ -59,3 +59,39 @@ export type TableSelection =
 			sectionName?: TableSectionName;
 			rowIndex?: number;
 	  };
+
+export type SectionProps = {
+	type: TableSectionName;
+	rows: TableRow[];
+};
+
+export type TSectionProps = {
+	name: TableSectionName;
+} & React.HTMLAttributes< HTMLTableSectionElement >;
+
+export type CellProps = TableCell & {
+	name: TableSectionName;
+	rowIndex: number;
+	columnIndex: number;
+	onChange?: ( content: string ) => void;
+	setSelectedCell: (
+		cell: Extract< TableSelection, { type: 'cell' } >
+	) => void;
+};
+
+export interface CellPosition {
+	columnIndex: number;
+	colspan: number;
+	rowspan: number;
+}
+
+export interface CellCoverage {
+	rowIndex: number;
+	cellIndex: number;
+	start: number;
+	end: number;
+}
+
+export type TablePasteSchemaArgs = {
+	phrasingContentSchema: Record< string, unknown >;
+};

@@ -1568,6 +1568,10 @@ export interface BlockEditProps<
 	 * Removes this block. Undefined when the block cannot be removed.
 	 */
 	onRemove?: () => void;
+	/**
+	 * Toggles block selection.
+	 */
+	toggleSelection?: ( isSelectionEnabled: boolean ) => void;
 }
 
 /**

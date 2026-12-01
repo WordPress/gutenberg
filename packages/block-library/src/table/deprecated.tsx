@@ -14,9 +14,8 @@ import type {
 } from '@wordpress/blocks';
 import type {
 	DeprecatedTableAttributes,
+	SectionProps,
 	TableAttributes,
-	TableRow,
-	TableSectionName,
 } from './types';
 
 // As the previous arbitrary colors won't match theme color palettes, the hex
@@ -168,13 +167,8 @@ const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		},
 	} as BlockSupports,
 	save( { attributes } ) {
-		const {
-			hasFixedLayout,
-			head = [],
-			body = [],
-			foot = [],
-			caption,
-		} = attributes;
+		const { hasFixedLayout, head, body, foot, caption } =
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -190,13 +184,7 @@ const v4: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 
 		const hasCaption = ! RichText.isEmpty( caption );
 
-		const Section = ( {
-			type,
-			rows,
-		}: {
-			type: TableSectionName;
-			rows: TableRow[];
-		} ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}
@@ -401,13 +389,8 @@ const v3: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		__experimentalSelector: '.wp-block-table > table',
 	} as BlockSupports,
 	save( { attributes } ) {
-		const {
-			hasFixedLayout,
-			head = [],
-			body = [],
-			foot = [],
-			caption,
-		} = attributes;
+		const { hasFixedLayout, head, body, foot, caption } =
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -423,13 +406,7 @@ const v3: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 
 		const hasCaption = ! RichText.isEmpty( caption );
 
-		const Section = ( {
-			type,
-			rows,
-		}: {
-			type: TableSectionName;
-			rows: TableRow[];
-		} ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}
@@ -581,14 +558,8 @@ const v2: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		__experimentalSelector: '.wp-block-table > table',
 	},
 	save: ( { attributes } ) => {
-		const {
-			hasFixedLayout,
-			head = [],
-			body = [],
-			foot = [],
-			backgroundColor,
-			caption,
-		} = attributes;
+		const { hasFixedLayout, head, body, foot, backgroundColor, caption } =
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -607,13 +578,7 @@ const v2: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 
 		const hasCaption = ! RichText.isEmpty( caption );
 
-		const Section = ( {
-			type,
-			rows,
-		}: {
-			type: TableSectionName;
-			rows: TableRow[];
-		} ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}
@@ -769,13 +734,8 @@ const v1: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 		align: true,
 	},
 	save( { attributes } ) {
-		const {
-			hasFixedLayout,
-			head = [],
-			body = [],
-			foot = [],
-			backgroundColor,
-		} = attributes;
+		const { hasFixedLayout, head, body, foot, backgroundColor } =
+			attributes as DeprecatedTableAttributes & TableAttributes;
 		const isEmpty = ! head.length && ! body.length && ! foot.length;
 
 		if ( isEmpty ) {
@@ -792,13 +752,7 @@ const v1: BlockDeprecation< TableAttributes, DeprecatedTableAttributes > = {
 			'has-background': !! backgroundClass,
 		} );
 
-		const Section = ( {
-			type,
-			rows,
-		}: {
-			type: TableSectionName;
-			rows: TableRow[];
-		} ) => {
+		const Section = ( { type, rows }: SectionProps ) => {
 			if ( ! rows.length ) {
 				return null;
 			}

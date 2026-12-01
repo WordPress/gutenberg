@@ -1,4 +1,6 @@
 import type {
+	CellCoverage,
+	CellPosition,
 	TableCell,
 	TableCellLocation,
 	TableRow,
@@ -6,19 +8,6 @@ import type {
 	TableSelection,
 	TableState,
 } from './types';
-
-interface CellPosition {
-	columnIndex: number;
-	colspan: number;
-	rowspan: number;
-}
-
-interface CellCoverage {
-	rowIndex: number;
-	cellIndex: number;
-	start: number;
-	end: number;
-}
 
 const INHERITED_COLUMN_ATTRIBUTES = [ 'align' ];
 
@@ -110,15 +99,15 @@ export function updateSelectedCell(
 		Object.entries( state ).filter( ( [ key ] ) =>
 			[ 'head', 'body', 'foot' ].includes( key )
 		)
-	) as Record< TableSectionName, TableRow[] | undefined >;
+	) as Record< TableSectionName, TableRow[] >;
 	const { sectionName: selectionSectionName, rowIndex: selectionRowIndex } =
 		selection;
 
 	return Object.fromEntries(
 		Object.entries( tableSections ).map( ( [ sectionName, section ] ) => {
 			if (
-				! section ||
-				( selectionSectionName && selectionSectionName !== sectionName )
+				selectionSectionName &&
+				selectionSectionName !== sectionName
 			) {
 				return [ sectionName, section ];
 			}
@@ -622,12 +611,12 @@ export function insertColumn(
 		Object.entries( state ).filter( ( [ key ] ) =>
 			[ 'head', 'body', 'foot' ].includes( key )
 		)
-	) as Record< TableSectionName, TableRow[] | undefined >;
+	) as Record< TableSectionName, TableRow[] >;
 
 	return Object.fromEntries(
 		Object.entries( tableSections ).map( ( [ sectionName, section ] ) => {
 			// Bail early if the table section is empty.
-			if ( ! section || isEmptyTableSection( section ) ) {
+			if ( isEmptyTableSection( section ) ) {
 				return [ sectionName, section ];
 			}
 
@@ -718,12 +707,12 @@ export function deleteColumn(
 		Object.entries( state ).filter( ( [ key ] ) =>
 			[ 'head', 'body', 'foot' ].includes( key )
 		)
-	) as Record< TableSectionName, TableRow[] | undefined >;
+	) as Record< TableSectionName, TableRow[] >;
 
 	return Object.fromEntries(
 		Object.entries( tableSections ).map( ( [ sectionName, section ] ) => {
 			// Bail early if the table section is empty.
-			if ( ! section || isEmptyTableSection( section ) ) {
+			if ( isEmptyTableSection( section ) ) {
 				return [ sectionName, section ];
 			}
 

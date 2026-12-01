@@ -58,15 +58,8 @@ function TableOfContentsToolbar( {
 }: TableOfContentsToolbarProps ) {
 	const canInsertList = useSelect(
 		( select ) => {
-			const { getBlockRootClientId, canInsertBlockType } = select(
-				blockEditorStore
-			) as {
-				getBlockRootClientId: ( id: string ) => string | null;
-				canInsertBlockType: (
-					name: string,
-					rootId: string | null
-				) => boolean;
-			};
+			const { getBlockRootClientId, canInsertBlockType } =
+				select( blockEditorStore );
 			const rootClientId = getBlockRootClientId( clientId );
 
 			return canInsertBlockType( 'core/list', rootClientId );
@@ -163,9 +156,8 @@ export default function TableOfContentsEdit( {
 						'Headings from the post being viewed appear here'
 					),
 					level: 2,
-					link: '',
 				},
-				{ content: __( 'Subheading' ), level: 3, link: '' },
+				{ content: __( 'Subheading' ), level: 3 },
 			];
 
 	const blockProps = useBlockProps();

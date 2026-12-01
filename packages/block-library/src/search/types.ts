@@ -16,3 +16,10 @@ export type SearchAttributes = {
 	align?: string;
 	style?: Parameters< typeof useBorderProps >[ 0 ][ 'style' ];
 };
+
+export interface SearchContext {
+	isSearchInputVisible: boolean;
+	ariaLabelCollapsed: string;
+	ariaLabelExpanded: string;
+	inputId: string;
+}

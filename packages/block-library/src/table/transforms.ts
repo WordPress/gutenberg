@@ -4,13 +4,10 @@ import { normalizeRowColSpan } from './utils';
 import type {
 	TableCell,
 	TableCellTag,
+	TablePasteSchemaArgs,
 	TableRow,
 	TableSectionName,
 } from './types';
-
-type TablePasteSchemaArgs = {
-	phrasingContentSchema: Record< string, unknown >;
-};
 
 const tableContentPasteSchema = ( {
 	phrasingContentSchema,
@@ -58,67 +55,68 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 			selector: 'table',
 			schema: tablePasteSchema,
 			transform: ( node ) => {
-				const attributes = Array.from( node.children ).reduce<
-					Partial< Record< TableSectionName, TableRow[] > >
-				>( ( sectionAcc, section ) => {
-					if ( ! section.children.length ) {
-						return sectionAcc;
-					}
-
-					const sectionName = section.nodeName
-						.toLowerCase()
-						.slice( 1 ) as TableSectionName;
-
-					const sectionAttributes = Array.from(
-						section.children
-					).reduce< TableRow[] >( ( rowAcc, row ) => {
-						if ( ! row.children.length ) {
-							return rowAcc;
+				const attributes = Array.from( node.children ).reduce(
+					( sectionAcc, section ) => {
+						if ( ! section.children.length ) {
+							return sectionAcc;
 						}
 
-						const rowAttributes = Array.from( row.children ).reduce<
-							TableCell[]
-						>( ( colAcc, col ) => {
-							const rowspan = normalizeRowColSpan(
-								col.getAttribute( 'rowspan' )
-							);
-							const colspan = normalizeRowColSpan(
-								col.getAttribute( 'colspan' )
-							);
+						const sectionName = section.nodeName
+							.toLowerCase()
+							.slice( 1 ) as TableSectionName;
 
-							const { textAlign } =
-								( col as HTMLElement ).style || {};
-
-							let align: string | undefined;
-							if (
-								textAlign === 'left' ||
-								textAlign === 'center' ||
-								textAlign === 'right'
-							) {
-								align = textAlign;
+						const sectionAttributes = Array.from(
+							section.children
+						).reduce( ( rowAcc, row ) => {
+							if ( ! row.children.length ) {
+								return rowAcc;
 							}
 
-							colAcc.push( {
-								tag: col.nodeName.toLowerCase() as TableCellTag,
-								content: col.innerHTML,
-								rowspan,
-								colspan,
-								align,
+							const rowAttributes = Array.from(
+								row.children
+							).reduce( ( colAcc, col ) => {
+								const rowspan = normalizeRowColSpan(
+									col.getAttribute( 'rowspan' )
+								);
+								const colspan = normalizeRowColSpan(
+									col.getAttribute( 'colspan' )
+								);
+
+								const { textAlign } =
+									( col as HTMLElement ).style || {};
+
+								let align: string | undefined;
+								if (
+									textAlign === 'left' ||
+									textAlign === 'center' ||
+									textAlign === 'right'
+								) {
+									align = textAlign;
+								}
+
+								colAcc.push( {
+									tag: col.nodeName.toLowerCase() as TableCellTag,
+									content: col.innerHTML,
+									rowspan,
+									colspan,
+									align,
+								} );
+
+								return colAcc;
+							}, [] as TableCell[] );
+
+							rowAcc.push( {
+								cells: rowAttributes,
 							} );
 
-							return colAcc;
-						}, [] );
+							return rowAcc;
+						}, [] as TableRow[] );
 
-						rowAcc.push( {
-							cells: rowAttributes,
-						} );
-
-						return rowAcc;
-					}, [] );
-
-					sectionAcc[ sectionName ] = sectionAttributes;
-					return sectionAcc;
-				}, {} );
+						sectionAcc[ sectionName ] = sectionAttributes;
+						return sectionAcc;
+					},
+					{} as Partial< Record< TableSectionName, TableRow[] > >
+				);
 
 				return createBlock( 'core/table', attributes );
 			},

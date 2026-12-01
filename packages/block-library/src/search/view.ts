@@ -4,13 +4,7 @@ import {
 	getElement,
 	withSyncEvent,
 } from '@wordpress/interactivity';
-
-interface SearchContext {
-	isSearchInputVisible: boolean;
-	ariaLabelCollapsed: string;
-	ariaLabelExpanded: string;
-	inputId: string;
-}
+import type { SearchContext } from './types';
 
 const { actions } = store(
 	'core/search',
@@ -47,11 +41,7 @@ const { actions } = store(
 				if ( ! ctx.isSearchInputVisible ) {
 					event.preventDefault();
 					ctx.isSearchInputVisible = true;
-					(
-						ref?.parentElement?.querySelector(
-							'input'
-						) as HTMLElement | null
-					 )?.focus();
+					ref!.parentElement!.querySelector( 'input' )!.focus();
 				}
 			} ),
 			closeSearchInput() {
@@ -70,9 +60,7 @@ const { actions } = store(
 				// If Escape close the menu.
 				if ( event?.key === 'Escape' ) {
 					actions.closeSearchInput();
-					(
-						ref?.querySelector( 'button' ) as HTMLElement | null
-					 )?.focus();
+					ref!.querySelector( 'button' )!.focus();
 				}
 			} ),
 			handleSearchFocusout: withSyncEvent( ( event: FocusEvent ) => {
@@ -83,7 +71,7 @@ const { actions } = store(
 				// When focusout is outside the document,
 				// `window.document.activeElement` doesn't change.
 				if (
-					! ref?.contains( event.relatedTarget as Node | null ) &&
+					! ref!.contains( event.relatedTarget as Node | null ) &&
 					event.target !== window.document.activeElement
 				) {
 					actions.closeSearchInput();

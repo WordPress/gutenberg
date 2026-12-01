@@ -1,20 +1,12 @@
 import { useBlockProps } from '@wordpress/block-editor';
 import type { BlockAttribute, BlockDeprecation } from '@wordpress/blocks';
 import type {
+	DeprecatedHeading,
+	DeprecatedNestedHeading,
 	DeprecatedTableOfContentsAttributes,
+	DeprecatedTableOfContentsListProps,
 	TableOfContentsAttributes,
 } from './types';
-
-interface DeprecatedHeading {
-	content: string;
-	level: number;
-	link: string | null;
-}
-
-interface DeprecatedNestedHeading {
-	heading: DeprecatedHeading;
-	children: DeprecatedNestedHeading[] | null;
-}
 
 const ENTRY_CLASS_NAME = 'wp-block-table-of-contents__entry';
 
@@ -124,10 +116,7 @@ function linearToNestedHeadingList(
 function TableOfContentsList( {
 	nestedHeadingList,
 	ordered = true,
-}: {
-	nestedHeadingList: DeprecatedNestedHeading[];
-	ordered?: boolean;
-} ) {
+}: DeprecatedTableOfContentsListProps ) {
 	return (
 		<>
 			{ nestedHeadingList.map( ( node, index ) => {

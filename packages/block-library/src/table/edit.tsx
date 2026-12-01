@@ -59,10 +59,11 @@ import {
 import { Caption } from '../utils/caption';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type {
+	CellProps,
 	TableAttributes,
-	TableCell,
 	TableSectionName,
 	TableSelection,
+	TSectionProps,
 } from './types';
 
 const ALIGNMENT_CONTROLS = [
@@ -94,12 +95,7 @@ const placeholder: Partial< Record< TableSectionName, string > > = {
 	foot: _x( 'Footer label', 'table footer' ),
 };
 
-function TSection( {
-	name,
-	...props
-}: {
-	name: TableSectionName;
-} & React.HTMLAttributes< HTMLTableSectionElement > ) {
+function TSection( { name, ...props }: TSectionProps ) {
 	const TagName = `t${ name }` as 'thead' | 'tbody' | 'tfoot';
 	return <TagName { ...props } />;
 }
@@ -188,13 +184,7 @@ function TableEdit( {
 				return;
 			}
 
-			(
-				setAttributes as unknown as (
-					updater: (
-						currentAttributes: TableAttributes
-					) => Partial< TableAttributes >
-				) => void
-			 )( ( currentAttributes ) =>
+			setAttributes( ( currentAttributes ) =>
 				updateSelectedCell(
 					currentAttributes,
 					selectedCell,
@@ -567,7 +557,8 @@ function TableEdit( {
 						<>
 							<ToolsPanelItem
 								hasValue={ () =>
-									Boolean( head && head.length )
+									( head &&
+										head.length ) as unknown as boolean
 								}
 								label={ __( 'Header section' ) }
 								onDeselect={ () =>
@@ -583,7 +574,8 @@ function TableEdit( {
 							</ToolsPanelItem>
 							<ToolsPanelItem
 								hasValue={ () =>
-									Boolean( foot && foot.length )
+									( foot &&
+										foot.length ) as unknown as boolean
 								}
 								label={ __( 'Footer section' ) }
 								onDeselect={ () =>
@@ -692,15 +684,7 @@ const Cell = memo( function ( {
 	content,
 	onChange,
 	setSelectedCell,
-}: TableCell & {
-	name: TableSectionName;
-	rowIndex: number;
-	columnIndex: number;
-	onChange?: ( content: string ) => void;
-	setSelectedCell: (
-		cell: Extract< TableSelection, { type: 'cell' } >
-	) => void;
-} ) {
+}: CellProps ) {
 	return (
 		<CellTag
 			scope={ CellTag === 'th' ? scope : undefined }

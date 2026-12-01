@@ -84,9 +84,7 @@ export default function SearchEdit( {
 	toggleSelection,
 	isSelected,
 	clientId,
-}: BlockEditProps< SearchAttributes > & {
-	toggleSelection?: ( isSelectionEnabled: boolean ) => void;
-} ) {
+}: BlockEditProps< SearchAttributes > ) {
 	const {
 		label,
 		showLabel,
@@ -103,15 +101,8 @@ export default function SearchEdit( {
 
 	const wasJustInsertedIntoNavigationBlock = useSelect(
 		( select ) => {
-			const { getBlockParentsByBlockName, wasBlockJustInserted } = select(
-				blockEditorStore
-			) as {
-				getBlockParentsByBlockName: (
-					id: string,
-					blockName: string
-				) => string[];
-				wasBlockJustInserted: ( id: string ) => boolean;
-			};
+			const { getBlockParentsByBlockName, wasBlockJustInserted } =
+				select( blockEditorStore );
 			return (
 				!! getBlockParentsByBlockName( clientId, 'core/navigation' )
 					?.length && wasBlockJustInserted( clientId )
@@ -119,11 +110,8 @@ export default function SearchEdit( {
 		},
 		[ clientId ]
 	);
-	const { __unstableMarkNextChangeAsNotPersistent } = useDispatch(
-		blockEditorStore
-	) as {
-		__unstableMarkNextChangeAsNotPersistent: () => void;
-	};
+	const { __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
 
 	useEffect( () => {
 		if ( wasJustInsertedIntoNavigationBlock ) {
@@ -469,8 +457,7 @@ export default function SearchEdit( {
 								step={ 1 }
 								onChange={ ( newWidth ) => {
 									const parsedNewWidth =
-										newWidth === '' ||
-										newWidth === undefined
+										newWidth === ''
 											? undefined
 											: parseInt(
 													String( newWidth ),
@@ -496,8 +483,7 @@ export default function SearchEdit( {
 							<ToggleGroupControl
 								label={ __( 'Percentage Width' ) }
 								value={
-									width !== undefined &&
-									PERCENTAGE_WIDTHS.includes( width ) &&
+									PERCENTAGE_WIDTHS.includes( width! ) &&
 									widthUnit === '%'
 										? width
 										: undefined
@@ -596,7 +582,7 @@ export default function SearchEdit( {
 					borderTopRightRadius,
 					borderBottomLeftRadius,
 					borderBottomRightRadius,
-				} = borderStyle ?? {};
+				} = borderStyle!;
 
 				return {
 					...styles,
@@ -699,17 +685,17 @@ export default function SearchEdit( {
 							widthUnit: 'px',
 						} );
 						setIsResizing( true );
-						toggleSelection?.( false );
+						toggleSelection!( false );
 					} }
 					onResizeStop={ ( _event, _direction, _elt, delta ) => {
 						setAttributes( {
 							width: parseInt(
-								String( ( width ?? 0 ) + delta.width ),
+								String( width! + delta.width ),
 								10
 							),
 						} );
 						setIsResizing( false );
-						toggleSelection?.( true );
+						toggleSelection!( true );
 					} }
 					showHandle={ isSelected }
 				>

@@ -5,6 +5,7 @@ import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { useMemo } from '@wordpress/element';
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import type { HeadingData } from './utils';
+import type { UseHeadingsOptions } from './types';
 
 const EMPTY_ARRAY: HeadingData[] = [];
 
@@ -79,7 +80,8 @@ function getLatestHeadings(
 
 			if ( typeof permalink === 'string' ) {
 				headingPageLink = addQueryArgs(
-					removeQueryArgs( permalink, 'page' ),
+					// @ts-expect-error `removeQueryArgs` takes the keys as rest params; the array coerces to `page`.
+					removeQueryArgs( permalink, [ 'page' ] ),
 					{ page: headingPage }
 				);
 			}
@@ -111,8 +113,8 @@ function getLatestHeadings(
 					// which browsers don't display, so leave it out too. Leave
 					// out footnote numbers, which aren't part of the heading text.
 					content: stripHTML(
-						( headingAttributes.content ?? '' )
-							.replace( /(<br *\/?>)+/g, ' ' )
+						headingAttributes
+							.content!.replace( /(<br *\/?>)+/g, ' ' )
 							.replace(
 								/<annotation(\s[^>]*)?>[\s\S]*?<\/annotation>/g,
 								''
@@ -132,14 +134,6 @@ function getLatestHeadings(
 	}
 
 	return latestHeadings;
-}
-
-interface UseHeadingsOptions {
-	clientId: string;
-	postId?: number;
-	postType?: string;
-	onlyIncludeCurrentPage?: boolean;
-	maxLevel?: number;
 }
 
 /**
@@ -162,16 +156,16 @@ export function useHeadings( {
 	onlyIncludeCurrentPage,
 	maxLevel,
 }: UseHeadingsOptions ): HeadingData[] {
-	const [ blocks ] = useEntityBlockEditor( 'postType', postType ?? '', {
+	const [ blocks ] = useEntityBlockEditor( 'postType', postType!, {
 		id: postId,
 	} );
 	const permalink = useSelect(
 		( select ) =>
-			postId && postType
+			postId
 				? (
 						select( coreStore ).getEditedEntityRecord(
 							'postType',
-							postType,
+							postType!,
 							postId
 						) as { link?: string } | undefined
 					 )?.link

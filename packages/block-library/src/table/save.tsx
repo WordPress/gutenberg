@@ -8,7 +8,7 @@ import {
 	getBackgroundClassesAndStyles,
 } from '@wordpress/block-editor';
 import type { BlockSaveProps } from '@wordpress/blocks';
-import type { TableAttributes, TableRow, TableSectionName } from './types';
+import type { SectionProps, TableAttributes } from './types';
 
 export default function save( {
 	attributes,
@@ -42,13 +42,7 @@ export default function save( {
 
 	const hasCaption = ! RichText.isEmpty( caption );
 
-	const Section = ( {
-		type,
-		rows,
-	}: {
-		type: TableSectionName;
-		rows: TableRow[];
-	} ) => {
+	const Section = ( { type, rows }: SectionProps ) => {
 		if ( ! rows.length ) {
 			return null;
 		}
