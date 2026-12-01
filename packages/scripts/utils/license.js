@@ -12,7 +12,7 @@ const WARNING_TEXT = chalk.reset.inverse.bold.yellow( ' WARNING ' );
  */
 
 /**
- * Some packages don't included a license string in their package.json file, but they
+ * Some packages don't include a license string in their package.json file, but they
  * do have a license listed elsewhere. These files are checked for matching license strings.
  * Only the first matching license file with a matching license string is considered.
  *
@@ -86,7 +86,7 @@ const gpl2CompatibleLicenses = [
  * A list of OSS license strings that aren't GPL2 compatible.
  *
  * We're cool with using packages that are licensed under any of these if we're not
- * distributing them (for example, build tools), but we can't included them in a release.
+ * distributing them (for example, build tools), but we can't include them in a release.
  */
 const otherOssLicenses = [
 	'Apache-2.0',
@@ -325,7 +325,7 @@ function checkDeps( deps, options ) {
 		// Don't check for licenses if the package entry is invalid. This can
 		// happen if an incomplete package directory exists in node_modules.
 		// Historically this could happen due to buggy behavior of Windows
-		// environments in handling optional dependenciess
+		// environments in handling optional dependencies
 		if ( ! dep.name || Object.keys( dep ).length === 0 ) {
 			continue;
 		}
