@@ -14,35 +14,28 @@ import type { ReactNode } from 'react';
 import { MEDIA_TYPES, type MediaType } from '../../utils';
 import MediaEditorPanelErrorBoundary from './error-boundary';
 
-/** What the sidebar hands a panel when it renders it. */
 export interface MediaEditorPanelFillProps {
-	/** `true` while a save is running; panels disable their controls. */
+	/** `true` while a save is running. */
 	disabled: boolean;
 }
 
-/** What the sidebar needs to know about a panel to give it a tab. */
 export interface MediaEditorPanelRegistration {
 	/** Unique, namespaced name, for example `core/crop`. */
 	name: string;
 	/** Tab label. */
 	title: string;
 	/**
-	 * Sort order among panels, ascending; ties sort by name. Core's Crop
-	 * is 10 and Details 20, so a panel without an order follows them. The
-	 * editor lists its default panel first, whatever that panel's order.
+	 * Ascending; ties sort by name. Core's Crop is 10 and Details 20. The
+	 * editor's default panel comes first whatever its order.
 	 *
 	 * @default 100
 	 */
 	order?: number;
-	/**
-	 * Media types the panel applies to. Omitted means every type. Core's
-	 * Crop panel is for images only.
-	 */
+	/** Omitted means every type. */
 	mediaTypes?: readonly MediaType[ 'type' ][];
 }
 
 export interface MediaEditorPanelProps extends MediaEditorPanelRegistration {
-	/** The panel's content, or a function of what the sidebar passes it. */
 	children:
 		ReactNode | ( ( fillProps: MediaEditorPanelFillProps ) => ReactNode );
 }
@@ -50,7 +43,7 @@ export interface MediaEditorPanelProps extends MediaEditorPanelRegistration {
 interface MediaEditorPanelsContextValue {
 	register: ( panel: MediaEditorPanelRegistration, instance: object ) => void;
 	unregister: ( name: string, instance: object ) => void;
-	/** The mounted panel that holds each name. */
+	/** Panel name to the mounted panel that has it. */
 	owners: Record< string, object >;
 }
 
@@ -61,33 +54,20 @@ export const MediaEditorPanelsProvider = MediaEditorPanelsContext.Provider;
 
 const DEFAULT_ORDER = 100;
 
-/**
- * The `registerPlugin` scope the editor mounts. A plugin registered with it
- * renders inside the editor's session, where it can render a panel.
- */
+/** The `registerPlugin` scope the editor mounts. */
 export const MEDIA_EDITOR_PLUGIN_SCOPE = 'media-editor';
 
 /** `vendor/panel`: lowercase letters, digits and dashes, with one slash. */
 const PANEL_NAME_PATTERN = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
 
-/**
- * The slot a panel's content fills, so the sidebar can render it as a
- * tab body.
- *
- * @param name The panel's name.
- * @return The slot name.
- */
 export function getPanelSlotName( name: string ) {
 	return `MediaEditorPanel/${ name }`;
 }
 
 /**
- * Owns the list of mounted panels for one editor. The editor provides
- * the returned context value so `MediaEditorPanel` instances anywhere in
- * its tree, Core's and plugins', can announce themselves; it reads
- * `panels` to build the sidebar's tabs.
+ * The mounted panels of one editor.
  *
- * @return The mounted panels, sorted, and the context value to provide.
+ * @return The panels, sorted, and the context value to provide to them.
  */
 export function useMediaEditorPanels() {
 	const [ panels, setPanels ] = useState<
@@ -96,9 +76,8 @@ export function useMediaEditorPanels() {
 			{ registration: MediaEditorPanelRegistration; owner: object }
 		>
 	>( {} );
-	// Which mounted panel holds each name. The first panel to announce a name
-	// keeps it; another one with the same name stays hidden until the first
-	// unmounts. A ref, so panels announcing in the same commit see each other.
+	// The first panel to announce a name keeps it. A ref, so panels
+	// announcing in the same commit see each other.
 	const ownersRef = useRef( new Map< string, object >() );
 	const register = useCallback(
 		( panel: MediaEditorPanelRegistration, instance: object ) => {
@@ -111,10 +90,8 @@ export function useMediaEditorPanels() {
 			}
 			ownersRef.current.set( panel.name, instance );
 			setPanels( ( current ) => {
-				// Re-announcing unchanged details is a no-op, so a panel that
-				// passes a fresh `mediaTypes` array on every render does not
-				// re-render the editor, which would re-render the panel, and
-				// so on.
+				// Skip unchanged details: an inline `mediaTypes` array would
+				// otherwise re-render the editor and the panel in a loop.
 				const entry = current[ panel.name ];
 				if (
 					entry?.owner === instance &&
@@ -176,13 +153,7 @@ export function useMediaEditorPanels() {
 }
 
 /**
- * A sidebar panel of the media editor. Announces itself to the editor
- * while mounted, so the sidebar shows a tab for it, and fills that tab
- * with its children. Core's Crop and Details panels are rendered with
- * this component; a plugin renders it from a `registerPlugin` callback
- * in the `media-editor` scope, where `useMediaEditorPanelContext()` gives
- * it what a panel may read and do. Content that throws stays inside its
- * tab, which names the failed panel; the rest of the editor keeps working.
+ * A tab in the media editor's sidebar, filled with its children.
  *
  * @param props
  * @param props.name
@@ -205,16 +176,13 @@ export default function MediaEditorPanel( {
 		);
 	}
 	const { register, unregister, owners } = context;
-	// A token for this mounted panel, stable for its lifetime.
+	// Identifies this mounted panel.
 	const [ instance ] = useState( () => ( {} ) );
 	const owner = owners[ name ];
-	// Layout effects, so the tab exists before the sidebar paints; the
-	// editor's first render otherwise shows an empty sidebar for a frame.
-	// Announcing and withdrawing are separate effects: the details may
-	// change on any render, but the tab only goes when the panel unmounts
-	// or changes its name.
+	// Layout effects, so the tab exists before the sidebar paints. Two of
+	// them: details may change on any render, but the tab only goes when
+	// the panel unmounts or changes its name.
 	useLayoutEffect( () => {
-		// The mistakes that would otherwise fail silently, in development.
 		if ( ! PANEL_NAME_PATTERN.test( name ) ) {
 			warning(
 				`The media editor panel name "${ name }" should be namespaced, like "my-plugin/my-panel": lowercase letters, digits and dashes, with one slash.`
@@ -228,8 +196,8 @@ export default function MediaEditorPanel( {
 			}
 		} );
 		register( { name, title, order, mediaTypes }, instance );
-		// `owner` re-runs this when the panel holding the name unmounts, so a
-		// hidden panel with the same name takes the tab over.
+		// `owner` re-runs this when the panel that has the name unmounts, so
+		// a hidden panel with the same name takes the tab over.
 	}, [ name, title, order, mediaTypes, register, owner, instance ] );
 	useLayoutEffect( () => {
 		return () => unregister( name, instance );
@@ -256,8 +224,8 @@ export default function MediaEditorPanel( {
 }
 
 /**
- * Calls a function child while rendering, inside the error boundary, so a
- * function that throws is caught there like any other content.
+ * Calls a function child inside the error boundary, so one that throws is
+ * caught there.
  *
  * @param props
  * @param props.fillProps

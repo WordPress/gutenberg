@@ -101,7 +101,6 @@ const DETAILS_PANEL = 'core/details';
 /** Identifier for the crop panel. Images only; other media has nothing to crop. */
 const CROP_PANEL = 'core/crop';
 
-/** Crop applies to images only; other media has nothing to crop. */
 const CROP_MEDIA_TYPES = [ 'image' ] as const;
 
 // Matches the editor's sidebar in `ComplementaryArea`.
@@ -236,9 +235,8 @@ function MediaEditorSidebar( {
 						tabIndex={ -1 }
 						className="media-editor__panel"
 						// A save reads the session once and then waits, so
-						// nothing in the open panel may act on it until it
-						// resolves. `inert` holds every panel still, whether
-						// or not it honours the `disabled` it is handed.
+						// nothing in the panel may act on it meanwhile.
+						// `inert` covers panels that ignore `disabled`.
 						inert={ inertValue( disabled ) }
 					>
 						<Stack direction="column" gap="lg">
@@ -317,8 +315,7 @@ function useMediaEditorFrameContext(): MediaEditorFrameContextValue {
 }
 
 /**
- * Core's Crop panel, built on what a plugin's panel gets, so the editor
- * itself proves the panel context is enough to build a panel with.
+ * Core's Crop panel, built on the panel context alone.
  *
  * @param props
  * @param props.disabled
@@ -784,8 +781,7 @@ function MediaEditorContent( {
 	const { clearEntityRecordEdits, editEntityRecord, invalidateResolution } =
 		useDispatch( coreStore );
 	const { createErrorNotice, removeAllNotices } = useDispatch( noticesStore );
-	// `PluginArea` drops a plugin whose render callback throws; say so where
-	// the editor's other notices appear, as the post editor does.
+	// `PluginArea` drops a plugin whose render throws; tell the user.
 	const handlePluginError = useCallback(
 		( name: string ) => {
 			createErrorNotice(
@@ -934,9 +930,8 @@ function MediaEditorContent( {
 	}, [ clearEntityRecordEdits, id, onEditOriginal, originalId ] );
 
 	// A bare replacement has no image editor change, so OR the flag in explicitly.
-	// Named edits (`session.edits`) are session state that nothing saves, so
-	// `hasOutputEdits` leaves them out: counting them would enable Save for a
-	// change the save then drops.
+	// Nothing saves named edits (`session.edits`), so `hasOutputEdits` leaves
+	// them out: counting them would enable Save for a change it then drops.
 	const hasChanges = session.hasOutputEdits || hasEdits || isSourceReplaced;
 
 	const mediaType = getMediaTypeFromMimeType( media?.mime_type ).type;
@@ -1068,7 +1063,6 @@ function MediaEditorContent( {
 			/>
 		) : null;
 
-	// The mounted panels that apply to this media, in panel order.
 	const { panels, contextValue: panelsContextValue } = useMediaEditorPanels();
 	const availableTabs: MediaEditorTab[] = panels
 		.filter(
@@ -1257,17 +1251,8 @@ function MediaEditorContent( {
 							<MediaEditorPanelsProvider
 								value={ panelsContextValue }
 							>
-								{ /* Core's panels and plugins' panels arrive the same
-								     way: components that announce a tab and fill it.
-								     `PluginArea` mounts `registerPlugin` callbacks for
-								     this scope here, inside the session provider, so
-								     plugin panels can call
-								     `useMediaEditorPanelContext()`. A panel's content
-								     renders in the panel's own React tree and is
-								     portaled into its tab, so a plugin's providers and
-								     error boundary reach it. `MediaEditorProvider` sits
-								     above the panels so Core's Details form finds
-								     its context there too. */ }
+								{ /* Inside the session and `MediaEditorProvider`, so
+								     panel content can read both. */ }
 								<MediaEditorPanel
 									name={ CROP_PANEL }
 									title={ __( 'Crop' ) }
@@ -1327,18 +1312,13 @@ MediaEditor.HistoryActions = HistoryActions;
 MediaEditor.SaveActions = SaveActions;
 
 /**
- * What a sidebar panel may read and do. The session has far more, the
- * image editor controller with its state shape, gestures and image loading, and
- * public means frozen: adding to this later costs nothing, removing from
- * the session would need a deprecation cycle.
+ * What a sidebar panel may read and do. Less than the session on purpose:
+ * adding a field later is free, removing a public one is not.
  */
 export interface MediaEditorPanelContextValue {
-	/** `image`, `video`, `audio` or `application`. */
 	mediaType: MediaType[ 'type' ];
 	isImage: boolean;
-	/** `true` while a save runs. */
 	isSaving: boolean;
-	/** Whether there is anything to save. */
 	hasChanges: boolean;
 	/** The selected aspect-ratio preset's key. */
 	aspectRatioValue: string;
@@ -1352,12 +1332,9 @@ export interface MediaEditorPanelContextValue {
 }
 
 /**
- * The editor as a sidebar panel sees it. A panel reads state and drives the
- * session through this rather than through the session itself.
- *
  * Must be used within `MediaEditor`.
  *
- * @return What the panel may read and do.
+ * @return What a sidebar panel may read and do.
  */
 export function useMediaEditorPanelContext(): MediaEditorPanelContextValue {
 	const { mediaType, isImage, isSaving, hasChanges, aspectRatioPresets } =
@@ -1366,10 +1343,9 @@ export function useMediaEditorPanelContext(): MediaEditorPanelContextValue {
 	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
 		useCropOptions( { aspectRatioPresets } );
 	const { snapRotate90, toggleFlip } = imageEditor;
-	// A save reads the edit once and then waits, and a change made meanwhile
-	// is dropped when it succeeds. `inert` does not reach a panel's popover
-	// or a callback it kept from before the save, so the setters check the
-	// latest value when they run.
+	// A change made during a save is dropped when the save succeeds. `inert`
+	// does not reach a panel's popover or a callback kept from before the
+	// save, so the setters check the latest value when they run.
 	const isSavingRef = useRef( isSaving );
 	useLayoutEffect( () => {
 		isSavingRef.current = isSaving;

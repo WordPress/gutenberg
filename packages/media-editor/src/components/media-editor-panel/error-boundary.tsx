@@ -5,16 +5,12 @@ import { Notice } from '@wordpress/ui';
 import type { ReactNode } from 'react';
 
 interface Props {
-	/** The panel's title, which the message names. */
 	title: string;
 	children: ReactNode;
 }
 
 interface State {
-	/**
-	 * Whether the panel threw. Kept apart from `error` because a panel can
-	 * throw a falsy value, such as `null`.
-	 */
+	/** Separate from `error`: a panel can throw a falsy value. */
 	hasError: boolean;
 	error: unknown;
 }
@@ -31,7 +27,6 @@ function getMessage( title: string, error: unknown ) {
 			__( 'The "%s" panel could not be shown' ),
 			title
 		),
-		// The panel's own words for what went wrong, when it gave any.
 		cause: typeof message === 'string' ? message.trim() : '',
 		description: __(
 			'The rest of the editor keeps working. Reloading the page may help.'
@@ -40,8 +35,8 @@ function getMessage( title: string, error: unknown ) {
 }
 
 /**
- * Keeps a panel's failure inside its tab, so the canvas, the other tabs and
- * saving stay usable and the tab names the panel that failed.
+ * Keeps a panel's failure inside its tab, so the rest of the editor stays
+ * usable.
  */
 export default class MediaEditorPanelErrorBoundary extends Component<
 	Props,

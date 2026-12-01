@@ -110,9 +110,8 @@ describe( 'MediaEditorPanel', () => {
 	} );
 
 	it( 'keeps one tab for a panel that passes a new mediaTypes array every render', () => {
-		// The editor re-renders whenever a panel announces itself, and a
-		// plugin rendered by `PluginArea` re-renders with it. An inline
-		// array must not make that a loop.
+		// An inline array re-announces the panel on every render, which
+		// must not loop.
 		function EditorWithInlinePanel() {
 			const { panels, contextValue } = useMediaEditorPanels();
 			return (
@@ -217,7 +216,6 @@ describe( 'MediaEditorPanel', () => {
 		expect( notice ).toHaveTextContent(
 			'The "Broken" panel could not be shown'
 		);
-		// The cause, beside the editor's own copy.
 		expect( notice ).toHaveTextContent( 'Broken panel' );
 		expect( notice ).toHaveTextContent(
 			'The rest of the editor keeps working.'

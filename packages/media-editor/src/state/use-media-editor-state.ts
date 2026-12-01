@@ -97,17 +97,15 @@ export interface MediaEditorSession {
 	 */
 	reset: () => void;
 	/**
-	 * The named edits other than crop, keyed by edit name. Session state
-	 * for the editor's own edit pipeline, not an extension API: undoable
-	 * and cleared by `reset`, but not counted by `hasOutputEdits` and not
-	 * saved.
+	 * The named edits other than crop, keyed by edit name. Not an
+	 * extension API: undoable and cleared by `reset`, but not counted by
+	 * `hasOutputEdits` and not saved.
 	 */
 	edits: EditsSlice;
 	/**
 	 * Set a named edit, or remove it by passing `undefined`. Recorded
 	 * in the session history like any crop change. Setting a value
-	 * equal in content to the current one is a no-op. See `edits` for
-	 * what the editor does, and does not, do with one.
+	 * equal in content to the current one is a no-op.
 	 */
 	setEdit: ( name: string, value: EditValue | undefined ) => void;
 	/**
@@ -124,7 +122,7 @@ export interface MediaEditorSession {
 	/**
 	 * Whether the edits change the saved image, so saving has to
 	 * produce new image output rather than only metadata. Geometry
-	 * counts; named edits do not until the edit pipeline applies them.
+	 * counts; named edits do not.
 	 */
 	hasOutputEdits: boolean;
 	/** Whether there's an undoable change in history. */

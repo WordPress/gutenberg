@@ -32,7 +32,6 @@ const image: Media = {
 // A `rotate` the probe kept, as a panel keeps a callback for later.
 const kept: { rotate?: ( direction: 1 | -1 ) => void } = {};
 
-/* A panel's view of the editor, beside what the session itself holds. */
 function Probe() {
 	const {
 		mediaType,
