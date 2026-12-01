@@ -105,3 +105,9 @@ export interface PlaylistViewState {
 	isCurrentTrackPlaying: boolean;
 	trackButtonActionLabel: string;
 }
+
+export interface PlaylistStore {
+	state: PlaylistViewState;
+	actions: { changeTrack: () => void };
+	callbacks: { initWaveformPlayer: () => void };
+}

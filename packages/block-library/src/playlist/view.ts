@@ -7,8 +7,8 @@ import {
 } from '../utils/waveform-utils';
 import type {
 	PlaylistPlayerEntry,
+	PlaylistStore,
 	PlaylistViewContext,
-	PlaylistViewState,
 	PlaylistViewTrack,
 } from './types';
 
@@ -18,11 +18,7 @@ import type {
 const playerState = new WeakMap< HTMLElement, PlaylistPlayerEntry >();
 const playlistPlayerState = new Map< string, PlaylistPlayerEntry >();
 
-const { state }: { state: PlaylistViewState } = store< {
-	state: PlaylistViewState;
-	actions: { changeTrack: () => void };
-	callbacks: { initWaveformPlayer: () => void };
-} >(
+const { state } = store< PlaylistStore >(
 	'core/playlist',
 	{
 		state: {
