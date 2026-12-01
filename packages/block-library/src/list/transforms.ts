@@ -3,13 +3,15 @@ import type { Block } from '@wordpress/blocks';
 import { create, split, toHTMLString } from '@wordpress/rich-text';
 import { createListBlockFromDOMElement } from './utils';
 import type { BlockModule } from '../utils/types';
-import type { ListAttributes } from './types';
+import type {
+	ListAttributes,
+	ListContentSchemaArgs,
+	ListTransformBlockAttributes,
+} from './types';
 
 function getListContentSchema( {
 	phrasingContentSchema,
-}: {
-	phrasingContentSchema: Record< string, unknown >;
-} ) {
+}: ListContentSchemaArgs ) {
 	const listContentSchema: Record< string, Record< string, unknown > > = {
 		...phrasingContentSchema,
 		ul: {},
@@ -45,12 +47,7 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph', 'core/heading' ],
-			transform: (
-				blockAttributes: {
-					content?: string;
-					anchor?: string;
-				}[] & { anchor?: string }
-			) => {
+			transform: ( blockAttributes: ListTransformBlockAttributes[] ) => {
 				let childBlocks: Block[] = [];
 				if ( blockAttributes.length > 1 ) {
 					childBlocks = blockAttributes.map( ( { content } ) => {
@@ -69,6 +66,7 @@ const transforms = {
 				return createBlock(
 					'core/list',
 					{
+						// @ts-expect-error Bug: `blockAttributes` is an array, so the anchor is always lost.
 						anchor: blockAttributes.anchor,
 					},
 					childBlocks
@@ -78,9 +76,7 @@ const transforms = {
 		{
 			type: 'raw',
 			selector: 'ol,ul',
-			schema: ( args: {
-				phrasingContentSchema: Record< string, unknown >;
-			} ) => ( {
+			schema: ( args: ListContentSchemaArgs ) => ( {
 				ol: getListContentSchema( args ).ol,
 				ul: getListContentSchema( args ).ul,
 			} ),

@@ -11,11 +11,12 @@ const LIST_STYLES: Record< string, string > = {
 
 export function createListBlockFromDOMElement( listElement: Element ): Block {
 	const type = listElement.getAttribute( 'type' );
-	const startAttr = listElement.getAttribute( 'start' );
 	const listAttributes = {
 		ordered: 'OL' === listElement.tagName,
 		anchor: listElement.id ? listElement.id : undefined,
-		start: startAttr ? parseInt( startAttr, 10 ) : undefined,
+		start: listElement.getAttribute( 'start' )
+			? parseInt( listElement.getAttribute( 'start' )!, 10 )
+			: undefined,
 		reversed: listElement.hasAttribute( 'reversed' ) ? true : undefined,
 		type: type && LIST_STYLES[ type ] ? LIST_STYLES[ type ] : undefined,
 	};

@@ -25,3 +25,15 @@ export interface TagNameProps extends HTMLAttributes<
 	reversed?: boolean;
 	start?: number;
 }
+
+export interface IndentUIProps {
+	clientId: string;
+}
+
+export interface ListContentSchemaArgs {
+	phrasingContentSchema: Record< string, unknown >;
+}
+
+export interface ListTransformBlockAttributes {
+	content?: string;
+}

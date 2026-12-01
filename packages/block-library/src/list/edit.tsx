@@ -22,7 +22,7 @@ import deprecated from '@wordpress/deprecated';
 import OrderedListSettings from './ordered-list-settings';
 import { migrateToListV2 } from './utils';
 import TagName from './tag-name';
-import type { ListAttributes } from './types';
+import type { IndentUIProps, ListAttributes } from './types';
 
 const DEFAULT_BLOCK = {
 	name: 'core/list-item',
@@ -80,11 +80,11 @@ function useOutdentList( clientId: string ) {
 
 	return useCallback( () => {
 		const parentBlockId = getBlockRootClientId( clientId )!;
-		const parentBlockAttributes = getBlockAttributes( parentBlockId );
+		const parentBlockAttributes = getBlockAttributes( parentBlockId )!;
 		// Create a new parent block without the inner blocks.
 		const newParentBlock = createBlock(
 			'core/list-item',
-			parentBlockAttributes ?? {}
+			parentBlockAttributes
 		);
 		const { innerBlocks } = getBlock( clientId )!;
 		// Replace the parent block with a new parent block without inner blocks,
@@ -95,7 +95,7 @@ function useOutdentList( clientId: string ) {
 	}, [ clientId ] );
 }
 
-function IndentUI( { clientId }: { clientId: string } ) {
+function IndentUI( { clientId }: IndentUIProps ) {
 	const outdentList = useOutdentList( clientId );
 	const canOutdent = useSelect(
 		( select ) => {

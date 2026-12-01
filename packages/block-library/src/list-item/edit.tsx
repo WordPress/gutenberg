@@ -24,9 +24,9 @@ import {
 	getIndentTarget,
 	getOutdentTarget,
 } from './utils';
-import type { ListItemAttributes } from './types';
+import type { IndentUIProps, ListItemAttributes } from './types';
 
-export function IndentUI( { clientId }: { clientId: string } ) {
+export function IndentUI( { clientId }: IndentUIProps ) {
 	const registry = useRegistry();
 	const { canIndent, canOutdent } = useSelect(
 		( select ) => {
@@ -76,7 +76,7 @@ export default function ListItemEdit( {
 	const useEnterRef = useEnter( clientId );
 	const useTabRef = useTab();
 	const useMultiSelectTabRef = useMultiSelectTab( clientId );
-	const onMerge = useMerge( clientId, mergeBlocks );
+	const onMerge = useMerge( clientId, mergeBlocks! );
 	return (
 		<>
 			<li { ...innerBlocksProps }>

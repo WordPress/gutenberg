@@ -5,11 +5,11 @@ import { outdentListItems, getOutdentTarget } from '../utils';
 
 export default function useMerge(
 	clientId: string,
-	onMerge?: ( forward: boolean ) => void
+	onMerge: ( forward: boolean ) => void
 ) {
 	const registry = useRegistry();
 
-	return ( forward?: boolean ) => {
+	return ( forward: boolean ) => {
 		const select = registry.select( blockEditorStore );
 		const {
 			getPreviousBlockClientId,
@@ -169,7 +169,7 @@ export default function useMerge(
 					removeBlock( clientId, true );
 				} );
 			} else {
-				onMerge?.( forward! );
+				onMerge( forward );
 			}
 		}
 	};

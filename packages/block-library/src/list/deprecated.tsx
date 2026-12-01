@@ -2,6 +2,7 @@ import { RichText, InnerBlocks, useBlockProps } from '@wordpress/block-editor';
 import type {
 	BlockAttribute,
 	BlockDeprecation,
+	BlockSaveProps,
 	BlockSupports,
 } from '@wordpress/blocks';
 import migrateFontFamily from '../utils/migrate-font-family';
@@ -52,7 +53,7 @@ const v0: BlockDeprecation< ListAttributes > = {
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
 	} as BlockSupports,
-	save( { attributes }: { attributes: ListAttributes } ) {
+	save( { attributes }: BlockSaveProps< ListAttributes > ) {
 		const { ordered, values, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 
@@ -62,8 +63,7 @@ const v0: BlockDeprecation< ListAttributes > = {
 			</TagName>
 		);
 	},
-	migrate: ( attributes ) =>
-		migrateFontFamily( attributes ) as ListAttributes,
+	migrate: migrateFontFamily,
 	isEligible: ( { style }: ListAttributes ) =>
 		!! style?.typography?.fontFamily,
 };
@@ -124,7 +124,7 @@ const v1: BlockDeprecation< ListAttributes > = {
 		__experimentalSelector: 'ol,ul',
 		__experimentalSlashInserter: true,
 	} as BlockSupports,
-	save( { attributes }: { attributes: ListAttributes } ) {
+	save( { attributes }: BlockSaveProps< ListAttributes > ) {
 		const { ordered, values, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 
@@ -206,7 +206,7 @@ const v2: BlockDeprecation< ListAttributes > = {
 	isEligible( { type }: ListAttributes ) {
 		return !! type;
 	},
-	save( { attributes }: { attributes: ListAttributes } ) {
+	save( { attributes }: BlockSaveProps< ListAttributes > ) {
 		const { ordered, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 		return (
@@ -285,7 +285,7 @@ const v3: BlockDeprecation< ListAttributes > = {
 		__experimentalOnMerge: 'true',
 		__experimentalSlashInserter: true,
 	} as BlockSupports,
-	save( { attributes }: { attributes: ListAttributes } ) {
+	save( { attributes }: BlockSaveProps< ListAttributes > ) {
 		const { ordered, type, reversed, start } = attributes;
 		const TagName = ordered ? 'ol' : 'ul';
 		return (

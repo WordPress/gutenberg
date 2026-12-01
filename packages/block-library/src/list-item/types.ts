@@ -15,3 +15,7 @@ export interface ListItemBlockEditorSelect {
 	getBlockRootClientId: ( clientId: string ) => string | null;
 	getBlockName: ( clientId: string ) => string | null;
 }
+
+export interface IndentUIProps {
+	clientId: string;
+}

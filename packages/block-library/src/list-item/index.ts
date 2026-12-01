@@ -37,7 +37,7 @@ export const settings: BlockModule< ListItemAttributes >[ 'settings' ] = {
 
 		const customName = attributes?.metadata?.name;
 		const hasContent =
-			( ( content as string | undefined )?.trim().length ?? 0 ) > 0;
+			( content as string | undefined )?.trim().length! > 0;
 
 		// In the list view, use the block's content as the label.
 		// If the content is empty, fall back to the default label.
