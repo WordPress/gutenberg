@@ -3,18 +3,7 @@ import type { BlockConfiguration } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
 import { getLevelFromHeadingNodeName } from './shared';
 import { getTransformedAttributes } from '../utils/get-transformed-attributes';
-import type { HeadingAttributes } from './types';
-
-interface HeadingTransformAttributes {
-	content?: string;
-	anchor?: string;
-	style?: {
-		typography?: {
-			textAlign?: string;
-		};
-	};
-	[ key: string ]: unknown;
-}
+import type { HeadingAttributes, HeadingTransformAttributes } from './types';
 
 const transforms: BlockConfiguration[ 'transforms' ] = {
 	from: [

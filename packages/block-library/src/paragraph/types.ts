@@ -50,3 +50,8 @@ export type DeprecatedParagraphAttributes = Omit<
 	width?: string;
 	className?: string;
 };
+
+export interface UseOnEnterProps {
+	clientId: string;
+	content?: string;
+}

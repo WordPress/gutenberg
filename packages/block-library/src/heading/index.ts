@@ -22,9 +22,7 @@ const { name } = metadata;
 
 export { metadata, name };
 
-export const settings: BlockModule< HeadingAttributes >[ 'settings' ] & {
-	[ key: symbol ]: boolean;
-} = {
+export const settings: BlockModule< HeadingAttributes >[ 'settings' ] = {
 	icon,
 	// Opt into the editing host behaviour privately, like the paragraph.
 	[ editableRootKey ]: true,
@@ -44,7 +42,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] & {
 
 		const customName = attributes?.metadata?.name;
 		const hasContent =
-			( ( content as string | undefined )?.trim().length ?? 0 ) > 0;
+			( content as string | undefined )?.trim().length! > 0;
 
 		// In the list view, use the block's content as the label.
 		// If the content is empty, fall back to the default label.
@@ -67,7 +65,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] & {
 						/* translators: accessibility text. 1: heading level. 2: heading content. */
 						__( 'Level %1$s. %2$s' ),
 						String( level ),
-						( content as string ) ?? ''
+						content as string
 					);
 		}
 

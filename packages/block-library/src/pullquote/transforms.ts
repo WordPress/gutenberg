@@ -1,41 +1,39 @@
 import { createBlock } from '@wordpress/blocks';
-import type { Block, BlockConfiguration } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
 import { create, join, toHTMLString } from '@wordpress/rich-text';
 import type { PullQuoteAttributes } from './types';
 
-const transforms: BlockConfiguration[ 'transforms' ] = {
+const transforms = {
 	from: [
 		{
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph' ],
-			transform: ( attributes ) => {
-				const typedAttributes = attributes as Array< {
-					content?: string;
-				} > & {
-					anchor?: string;
-				};
+			transform: ( attributes: Array< { content?: string } > ) => {
 				return createBlock( 'core/pullquote', {
 					value: toHTMLString( {
 						value: join(
-							typedAttributes.map( ( { content } ) =>
+							attributes.map( ( { content } ) =>
 								create( { html: content } )
 							),
 							'\n'
 						),
 					} ),
-					anchor: typedAttributes.anchor,
+					// @ts-expect-error Bug: `attributes` is an array, so the anchor is always lost.
+					anchor: attributes.anchor,
 				} );
 			},
 		},
 		{
 			type: 'block',
 			blocks: [ 'core/heading' ],
-			transform: ( attributes ) => {
-				const { content, anchor } = attributes as {
-					content?: string;
-					anchor?: string;
-				};
+			transform: ( {
+				content,
+				anchor,
+			}: {
+				content?: string;
+				anchor?: string;
+			} ) => {
 				return createBlock( 'core/pullquote', {
 					value: content,
 					anchor,
@@ -47,8 +45,7 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/paragraph' ],
-			transform: ( attributes ) => {
-				const { value, citation } = attributes as PullQuoteAttributes;
+			transform: ( { value, citation }: PullQuoteAttributes ) => {
 				const paragraphs: Block[] = [];
 				if ( value ) {
 					paragraphs.push(
@@ -75,8 +72,7 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 		{
 			type: 'block',
 			blocks: [ 'core/heading' ],
-			transform: ( attributes ) => {
-				const { value, citation } = attributes as PullQuoteAttributes;
+			transform: ( { value, citation }: PullQuoteAttributes ) => {
 				// If there is no pullquote content, use the citation as the
 				// content of the resulting heading. A nonexistent citation
 				// will result in an empty heading.
@@ -102,4 +98,4 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 	],
 };
 
-export default transforms;
+export default transforms as unknown as BlockType< PullQuoteAttributes >[ 'transforms' ];

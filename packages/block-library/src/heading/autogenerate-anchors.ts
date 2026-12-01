@@ -3,7 +3,7 @@ import { cleanForSlug } from '@wordpress/url';
 /**
  * Object map tracking anchors.
  */
-const anchors: Record< string, string | null > = {};
+const anchors: Record< string, string | null | undefined > = {};
 
 /**
  * Returns the text without markup.
@@ -73,6 +73,6 @@ export const generateAnchor = (
  * @param clientId The block ID.
  * @param anchor   The block anchor.
  */
-export const setAnchor = ( clientId: string, anchor: string | null ): void => {
+export const setAnchor = ( clientId: string, anchor?: string | null ): void => {
 	anchors[ clientId ] = anchor;
 };

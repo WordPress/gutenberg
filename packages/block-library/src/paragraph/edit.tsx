@@ -59,11 +59,7 @@ function DropCapControl( {
 	const [ isDropCapFeatureEnabled ] = useSettings( 'typography.dropCap' );
 	const hasSelectedStyleState = useSelect(
 		( select ) => {
-			const { hasSelectedBlockStyleState } = select(
-				blockEditorStore
-			) as {
-				hasSelectedBlockStyleState: ( id: string ) => boolean;
-			};
+			const { hasSelectedBlockStyleState } = select( blockEditorStore );
 
 			return hasSelectedBlockStyleState( clientId );
 		},

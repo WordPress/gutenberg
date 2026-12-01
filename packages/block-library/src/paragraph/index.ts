@@ -17,9 +17,7 @@ const { name } = metadata;
 
 export { metadata, name };
 
-export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] & {
-	[ key: symbol ]: boolean;
-} = {
+export const settings: BlockModule< ParagraphAttributes >[ 'settings' ] = {
 	icon,
 	// Opt into the editing host behaviour privately. It's a Symbol setting
 	// rather than a public `supports` key so it stays an internal detail.

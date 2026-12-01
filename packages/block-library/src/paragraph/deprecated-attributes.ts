@@ -18,11 +18,8 @@ export default function useDeprecatedAlign(
 	style: ParagraphStyle | undefined,
 	setAttributes: ( attrs: Partial< ParagraphAttributes > ) => void
 ) {
-	const { __unstableMarkNextChangeAsNotPersistent } = useDispatch(
-		blockEditorStore
-	) as {
-		__unstableMarkNextChangeAsNotPersistent: () => void;
-	};
+	const { __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
 	const updateStyleWithAlign = useEvent( () => {
 		deprecated( 'align attribute in paragraph block', {
 			alternative: 'style.typography.textAlign',

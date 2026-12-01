@@ -3,7 +3,6 @@ import { useRefEffect } from '@wordpress/compose';
 import { privateApis as richTextPrivateApis } from '@wordpress/rich-text';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import type { Block } from '@wordpress/blocks';
 import {
 	hasBlockSupport,
 	createBlock,
@@ -11,13 +10,9 @@ import {
 	getDefaultBlockName,
 } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
+import type { UseOnEnterProps } from './types';
 
 const { subscribeOwnedListener } = unlock( richTextPrivateApis );
-
-interface UseOnEnterProps {
-	clientId: string;
-	content?: string;
-}
 
 export function useOnEnter( props: UseOnEnterProps ) {
 	const { batch } = useRegistry();
@@ -30,17 +25,7 @@ export function useOnEnter( props: UseOnEnterProps ) {
 		getBlockName,
 		getBlock,
 		canInsertBlockType,
-	} = useSelect( blockEditorStore ) as {
-		getBlockRootClientId: ( clientId: string ) => string | null;
-		getBlockIndex: ( clientId: string ) => number;
-		getBlockOrder: ( clientId: string ) => string[];
-		getBlockName: ( clientId: string ) => string | null;
-		getBlock: ( clientId: string ) => Block | null;
-		canInsertBlockType: (
-			blockName: string,
-			rootClientId: string | null
-		) => boolean;
-	};
+	} = useSelect( blockEditorStore );
 	const propsRef = useRef( props );
 	propsRef.current = props;
 	return useRefEffect( ( element: HTMLElement ) => {
@@ -60,12 +45,11 @@ export function useOnEnter( props: UseOnEnterProps ) {
 				return;
 			}
 
-			const wrapperClientId = getBlockRootClientId( clientId );
+			const wrapperClientId = getBlockRootClientId( clientId )!;
 
 			if (
-				! wrapperClientId ||
 				! hasBlockSupport(
-					getBlockName( wrapperClientId ) ?? '',
+					getBlockName( wrapperClientId )!,
 					'__experimentalOnEnter',
 					false
 				)
@@ -81,14 +65,14 @@ export function useOnEnter( props: UseOnEnterProps ) {
 				let newWrapperClientId: string | null = wrapperClientId;
 
 				while (
-					newWrapperClientId !== null &&
 					! canInsertBlockType(
 						getBlockName( clientId )!,
-						getBlockRootClientId( newWrapperClientId )
+						getBlockRootClientId( newWrapperClientId! )
 					)
 				) {
-					newWrapperClientId =
-						getBlockRootClientId( newWrapperClientId );
+					newWrapperClientId = getBlockRootClientId(
+						newWrapperClientId!
+					);
 				}
 
 				if ( typeof newWrapperClientId === 'string' ) {
@@ -96,7 +80,7 @@ export function useOnEnter( props: UseOnEnterProps ) {
 					moveBlocksToPosition(
 						[ clientId ],
 						wrapperClientId,
-						getBlockRootClientId( newWrapperClientId ) ?? '',
+						getBlockRootClientId( newWrapperClientId )!,
 						getBlockIndex( newWrapperClientId ) + 1
 					);
 				}

@@ -1,5 +1,4 @@
 import { __ } from '@wordpress/i18n';
-import type { BlockEditProps } from '@wordpress/blocks';
 import { useEffect } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
@@ -9,13 +8,13 @@ import {
 } from '@wordpress/block-editor';
 import { generateAnchor, setAnchor } from './autogenerate-anchors';
 import useDeprecatedTextAlign from '../utils/deprecated-text-align-attributes';
-import type { HeadingAttributes, HeadingTagName } from './types';
+import type {
+	HeadingAttributes,
+	HeadingEditProps,
+	HeadingTagName,
+} from './types';
 
-function HeadingEdit(
-	props: BlockEditProps< HeadingAttributes > & {
-		style?: React.CSSProperties;
-	}
-) {
+function HeadingEdit( props: HeadingEditProps ) {
 	const {
 		attributes,
 		setAttributes,
@@ -32,12 +31,7 @@ function HeadingEdit(
 	} );
 
 	const { canGenerateAnchors } = useSelect( ( select ) => {
-		const { getGlobalBlockCount, getSettings } = select(
-			blockEditorStore
-		) as {
-			getGlobalBlockCount: ( blockName: string ) => number;
-			getSettings: () => { generateAnchors?: boolean };
-		};
+		const { getGlobalBlockCount, getSettings } = select( blockEditorStore );
 		const settings = getSettings();
 
 		return {
@@ -47,11 +41,8 @@ function HeadingEdit(
 		};
 	}, [] );
 
-	const { __unstableMarkNextChangeAsNotPersistent } = useDispatch(
-		blockEditorStore
-	) as {
-		__unstableMarkNextChangeAsNotPersistent: () => void;
-	};
+	const { __unstableMarkNextChangeAsNotPersistent } =
+		useDispatch( blockEditorStore );
 
 	// Initially set anchor for headings that have content but no anchor set.
 	// This is used when transforming a block to heading, or for legacy anchors.
@@ -64,11 +55,10 @@ function HeadingEdit(
 			// This side-effect should not create an undo level.
 			__unstableMarkNextChangeAsNotPersistent();
 			setAttributes( {
-				anchor:
-					generateAnchor( clientId, content as string ) ?? undefined,
+				anchor: generateAnchor( clientId, content as string ),
 			} );
 		}
-		setAnchor( clientId, anchor ?? null );
+		setAnchor( clientId, anchor );
 
 		// Remove anchor map when block unmounts.
 		return () => setAnchor( clientId, null );
@@ -89,7 +79,7 @@ function HeadingEdit(
 				! value ||
 				generateAnchor( clientId, content as string ) === anchor )
 		) {
-			newAttrs.anchor = generateAnchor( clientId, value ) ?? undefined;
+			newAttrs.anchor = generateAnchor( clientId, value );
 		}
 		setAttributes( newAttrs );
 	};

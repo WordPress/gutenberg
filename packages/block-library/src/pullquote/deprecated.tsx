@@ -327,9 +327,7 @@ const v4: BlockDeprecation<
 
 			figureClasses = clsx( {
 				'has-background': backgroundClass || customMainColor,
-				...( backgroundClass
-					? { [ backgroundClass ]: backgroundClass }
-					: {} ),
+				[ backgroundClass! ]: backgroundClass,
 			} );
 
 			figureStyles = {
@@ -348,9 +346,7 @@ const v4: BlockDeprecation<
 		);
 		const blockquoteClasses = clsx( {
 			'has-text-color': textColor || customTextColor,
-			...( blockquoteTextColorClass
-				? { [ blockquoteTextColorClass ]: blockquoteTextColorClass }
-				: {} ),
+			[ blockquoteTextColorClass! ]: blockquoteTextColorClass,
 		} );
 
 		const blockquoteStyles = blockquoteTextColorClass
@@ -434,7 +430,6 @@ const v3: BlockDeprecation<
 		// figureStyle is an attribute that never existed.
 		// We are using it as a way to access the styles previously applied to the figure.
 		figureStyle: {
-			type: 'string',
 			source: 'attribute',
 			selector: 'figure',
 			attribute: 'style',
@@ -466,9 +461,7 @@ const v3: BlockDeprecation<
 
 			figureClasses = clsx( {
 				'has-background': backgroundClass || customMainColor,
-				...( backgroundClass
-					? { [ backgroundClass ]: backgroundClass }
-					: {} ),
+				[ backgroundClass! ]: backgroundClass,
 			} );
 
 			figureStyles = {
@@ -498,16 +491,10 @@ const v3: BlockDeprecation<
 			textColor
 		);
 		const blockquoteClasses =
-			textColor || customTextColor
-				? clsx( 'has-text-color', {
-						...( blockquoteTextColorClass
-							? {
-									[ blockquoteTextColorClass ]:
-										blockquoteTextColorClass,
-								}
-							: {} ),
-					} )
-				: undefined;
+			( textColor || customTextColor ) &&
+			clsx( 'has-text-color', {
+				[ blockquoteTextColorClass! ]: blockquoteTextColorClass,
+			} );
 
 		const blockquoteStyles = blockquoteTextColorClass
 			? undefined
@@ -647,10 +634,7 @@ const v2: BlockDeprecation<
 				mainColor
 			);
 			figureStyles = {
-				borderColor:
-					colorObject && 'color' in colorObject
-						? ( colorObject.color ?? undefined )
-						: undefined,
+				borderColor: colorObject.color as string | undefined,
 			};
 		}
 
@@ -659,16 +643,10 @@ const v2: BlockDeprecation<
 			textColor
 		);
 		const blockquoteClasses =
-			textColor || customTextColor
-				? clsx( 'has-text-color', {
-						...( blockquoteTextColorClass
-							? {
-									[ blockquoteTextColorClass ]:
-										blockquoteTextColorClass,
-								}
-							: {} ),
-					} )
-				: undefined;
+			( textColor || customTextColor ) &&
+			clsx( 'has-text-color', {
+				[ blockquoteTextColorClass! ]: blockquoteTextColorClass,
+			} );
 		const blockquoteStyle = blockquoteTextColorClass
 			? undefined
 			: { color: customTextColor };

@@ -230,13 +230,9 @@ const deprecated: BlockDeprecation<
 				'has-background': backgroundColor || customBackgroundColor,
 				'has-drop-cap': dropCap,
 				[ `has-text-align-${ align }` ]: align,
-				...( fontSizeClass
-					? { [ fontSizeClass ]: fontSizeClass }
-					: {} ),
-				...( textClass ? { [ textClass ]: textClass } : {} ),
-				...( backgroundClass
-					? { [ backgroundClass ]: backgroundClass }
-					: {} ),
+				[ fontSizeClass! ]: fontSizeClass,
+				[ textClass! ]: textClass,
+				[ backgroundClass! ]: backgroundClass,
 			} );
 
 			const styles = {
@@ -302,13 +298,9 @@ const deprecated: BlockDeprecation<
 				'has-text-color': textColor || customTextColor,
 				'has-background': backgroundColor || customBackgroundColor,
 				'has-drop-cap': dropCap,
-				...( fontSizeClass
-					? { [ fontSizeClass ]: fontSizeClass }
-					: {} ),
-				...( textClass ? { [ textClass ]: textClass } : {} ),
-				...( backgroundClass
-					? { [ backgroundClass ]: backgroundClass }
-					: {} ),
+				[ fontSizeClass! ]: fontSizeClass,
+				[ textClass! ]: textClass,
+				[ backgroundClass! ]: backgroundClass,
 			} );
 
 			const styles = {
@@ -378,13 +370,9 @@ const deprecated: BlockDeprecation<
 				[ `align${ width }` ]: width,
 				'has-background': backgroundColor || customBackgroundColor,
 				'has-drop-cap': dropCap,
-				...( fontSizeClass
-					? { [ fontSizeClass ]: fontSizeClass }
-					: {} ),
-				...( textClass ? { [ textClass ]: textClass } : {} ),
-				...( backgroundClass
-					? { [ backgroundClass ]: backgroundClass }
-					: {} ),
+				[ fontSizeClass! ]: fontSizeClass,
+				[ textClass! ]: textClass,
+				[ backgroundClass! ]: backgroundClass,
 			} );
 
 			const styles = {
@@ -477,7 +465,7 @@ const deprecated: BlockDeprecation<
 			},
 		},
 		save( { attributes } ) {
-			return <RawHTML>{ attributes.content ?? '' }</RawHTML>;
+			return <RawHTML>{ attributes.content! }</RawHTML>;
 		},
 		migrate: ( attributes ) => attributes,
 	},

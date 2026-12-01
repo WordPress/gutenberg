@@ -54,11 +54,15 @@ const migrateCustomColors = ( attributes: DeprecatedHeadingAttributes ) => {
 	};
 };
 
-const TEXT_ALIGN_OPTIONS = [ 'left', 'right', 'center' ];
+const TEXT_ALIGN_OPTIONS: Array< string | undefined > = [
+	'left',
+	'right',
+	'center',
+];
 
 const migrateTextAlign = ( attributes: DeprecatedHeadingAttributes ) => {
 	const { align, ...rest } = attributes;
-	return align && TEXT_ALIGN_OPTIONS.includes( align )
+	return TEXT_ALIGN_OPTIONS.includes( align )
 		? { ...rest, textAlign: align }
 		: attributes;
 };
@@ -86,7 +90,7 @@ const v1: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		const textClass = getColorClassName( 'color', textColor );
 
 		const className = clsx( {
-			...( textClass ? { [ textClass ]: textClass } : {} ),
+			[ textClass! ]: textClass,
 		} );
 
 		return (
@@ -124,7 +128,7 @@ const v2: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		const textClass = getColorClassName( 'color', textColor );
 
 		const className = clsx( {
-			...( textClass ? { [ textClass ]: textClass } : {} ),
+			[ textClass! ]: textClass,
 			[ `has-text-align-${ align }` ]: align,
 		} );
 
@@ -164,7 +168,7 @@ const v3: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		const textClass = getColorClassName( 'color', textColor );
 
 		const className = clsx( {
-			...( textClass ? { [ textClass ]: textClass } : {} ),
+			[ textClass! ]: textClass,
 			'has-text-color': textColor || customTextColor,
 			[ `has-text-align-${ align }` ]: align,
 		} );
@@ -201,8 +205,7 @@ const v4: BlockDeprecation< HeadingAttributes, DeprecatedHeadingAttributes > = {
 		__unstablePasteTextInline: true,
 	},
 	attributes: blockAttributes,
-	isEligible: ( { align } ) =>
-		!! align && TEXT_ALIGN_OPTIONS.includes( align ),
+	isEligible: ( { align } ) => TEXT_ALIGN_OPTIONS.includes( align ),
 	migrate: ( attributes ) =>
 		migrateTextAlignAttributeToBlockSupport(
 			migrateCustomColors( migrateTextAlign( attributes ) )
