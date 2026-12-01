@@ -125,9 +125,9 @@ function getLatestHeadings(
 							)
 					),
 					level: headingAttributes.level,
-					link: ( canBeLinked
+					link: canBeLinked
 						? `${ headingPageLink }#${ headingAttributes.anchor }`
-						: null ) as string,
+						: null,
 				} );
 			}
 		}

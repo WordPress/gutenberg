@@ -1571,7 +1571,7 @@ export interface BlockEditProps<
 	/**
 	 * Toggles block selection.
 	 */
-	toggleSelection?: ( isSelectionEnabled: boolean ) => void;
+	toggleSelection?: ( isSelectionEnabled?: boolean ) => void;
 }
 
 /**
