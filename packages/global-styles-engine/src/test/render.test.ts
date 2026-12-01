@@ -2034,7 +2034,6 @@ describe( 'global styles renderer', () => {
 				true,
 				{ ...minimalStyleOptions, variationStyles: true }
 			);
-			mockedGetBlockSupport.mockReset();
 
 			const fitContent =
 				':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):not([style*="rotate:"])){width: fit-content;}';
@@ -2070,7 +2069,6 @@ describe( 'global styles renderer', () => {
 					true,
 					minimalStyleOptions
 				);
-				mockedGetBlockSupport.mockReset();
 
 				expect( result ).toEqual(
 					`:root :where(.wp-block-heading){rotate: ${ rotate };}`
@@ -2131,7 +2129,6 @@ describe( 'global styles renderer', () => {
 					true,
 					{ ...minimalStyleOptions, variationStyles: true }
 				);
-				mockedGetBlockSupport.mockReset();
 
 				expect( result ).toContain( 'rotate: -5deg' );
 				expect( result ).not.toContain( unfitSelector );
