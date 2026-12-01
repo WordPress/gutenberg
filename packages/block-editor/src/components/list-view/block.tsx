@@ -10,6 +10,7 @@ import { moreVertical } from '@wordpress/icons';
 import {
 	flushSync,
 	useCallback,
+	useContext,
 	useMemo,
 	useState,
 	useRef,
@@ -36,6 +37,8 @@ import {
 } from './utils';
 import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
+import { focusBlock } from '../../utils/focus-block';
+import { BlockRefs } from '../provider/block-refs-provider';
 import { getPositionTypeLabel } from '../use-block-display-information';
 import { BlockRenameModal } from '../block-rename';
 import AriaReferencedText from './aria-referenced-text';
@@ -67,6 +70,8 @@ function ListViewBlock( {
 	const cellRef = useRef< HTMLTableCellElement >( null );
 	const rowRef = useRef< HTMLTableRowElement >( null );
 	const settingsToggleRef = useRef< HTMLButtonElement >( null );
+	// Only read on activation, so rows do not subscribe to element changes.
+	const { refsMap } = useContext( BlockRefs );
 	const [ isHovered, setIsHovered ] = useState( false );
 	// The settings menu is costly to mount, so a row only gets one once it
 	// has been hovered or focused. It then stays mounted, so that focus can
@@ -112,6 +117,7 @@ function ListViewBlock( {
 		canRemoveBlocks,
 		isGroupable,
 		canEditBlocksVisibility,
+		isZoomOut,
 	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
 		useSelect( blockEditorStore )
 	);
@@ -439,10 +445,37 @@ function ListViewBlock( {
 			// subsequent keyboard operations (arrow navigation, copy/paste)
 			// still work.
 			const isKeyboardActivation = event?.detail === 0;
+			const selectedBlocks = getSelectedBlockClientIds();
+			const isAlreadySelected =
+				selectedBlocks.length === 1 && selectedBlocks[ 0 ] === clientId;
 			selectBlock( event, clientId, isKeyboardActivation ? 0 : null );
 			event.preventDefault();
+
+			// Reselection does not trigger the canvas selection effect.
+			if (
+				isKeyboardActivation &&
+				! event.shiftKey &&
+				isAlreadySelected &&
+				! isDisabled &&
+				! isZoomOut()
+			) {
+				// The element can belong to the iframed canvas, so do not use
+				// `instanceof HTMLElement` from this window.
+				const blockElement = refsMap.get( clientId ) as
+					HTMLElement | undefined;
+				if ( blockElement ) {
+					focusBlock( blockElement );
+				}
+			}
 		},
-		[ clientId, selectBlock ]
+		[
+			clientId,
+			selectBlock,
+			getSelectedBlockClientIds,
+			isDisabled,
+			isZoomOut,
+			refsMap,
+		]
 	);
 
 	const updateFocusAndSelection = useCallback(
