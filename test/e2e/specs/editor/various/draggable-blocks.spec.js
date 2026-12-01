@@ -380,6 +380,18 @@ test.describe( 'Draggable block', () => {
 		const testImageName = '10x10_e2e_test_image_z9T8jK.png';
 		const testImagePath = `./assets/${ testImageName }`;
 
+		// The drop indicator uses the admin color scheme's accent color.
+		const getThemeColor = ( locator ) =>
+			locator.evaluate( ( element ) => {
+				const probe = element.ownerDocument.createElement( 'div' );
+				probe.style.backgroundColor = 'var(--wp-admin-theme-color)';
+				element.parentElement.append( probe );
+				const { backgroundColor } =
+					element.ownerDocument.defaultView.getComputedStyle( probe );
+				probe.remove();
+				return backgroundColor;
+			} );
+
 		{
 			const { dragOver, drop } =
 				await pageUtils.dragFiles( testImagePath );
@@ -391,16 +403,16 @@ test.describe( 'Draggable block', () => {
 				name: 'Add block',
 			} );
 
+			const accent = await getThemeColor( rowAppender );
+			expect( accent ).not.toBe( 'rgba(0, 0, 0, 0)' );
+
 			await dragOver( rowAppender );
 			// Expect to show the drop indicator blue background.
 			// This is technically an implementation detail but easier to test in this case.
 			await expect(
 				rowAppender,
 				'Dragging over the button block appender should show the blue background'
-			).toHaveCSS(
-				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
-			);
+			).toHaveCSS( 'background-color', accent );
 
 			const { width: rowWidth } = await rowBlock.boundingBox();
 			await dragOver( rowBlock, { position: { x: rowWidth - 10 } } );
@@ -409,10 +421,7 @@ test.describe( 'Draggable block', () => {
 			await expect(
 				rowAppender,
 				'Dragging over the empty group block but outside the appender should still show the blue background'
-			).toHaveCSS(
-				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
-			);
+			).toHaveCSS( 'background-color', accent );
 
 			await drop();
 			await expect( rowAppender ).toBeHidden();
@@ -438,12 +447,15 @@ test.describe( 'Draggable block', () => {
 					includeHidden: true,
 				} );
 
+			const accent = await getThemeColor( columnAppender );
+			expect( accent ).not.toBe( 'rgba(0, 0, 0, 0)' );
+
 			await dragOver( columnAppender );
 			// Expect to show the drop indicator blue background.
 			// This is technically an implementation detail but easier to test in this case.
 			await expect( columnAppender ).toHaveCSS(
 				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
+				accent
 			);
 
 			await drop();
@@ -547,6 +559,141 @@ test.describe( 'Draggable block', () => {
 				],
 			},
 		] );
+	} );
+
+	for ( const caretIn of [ undefined, '1', '2' ] ) {
+		test( `can drag a list item by its bullet${
+			caretIn ? ` with the caret in item ${ caretIn }` : ''
+		} (@webkit)`, async ( { page, editor } ) => {
+			await editor.insertBlock( {
+				name: 'core/list',
+				innerBlocks: [
+					{ name: 'core/list-item', attributes: { content: '1' } },
+					{ name: 'core/list-item', attributes: { content: '2' } },
+					{ name: 'core/list-item', attributes: { content: '3' } },
+				],
+			} );
+
+			const items = editor.canvas.getByRole( 'document', {
+				name: 'Block: List Item',
+				exact: true,
+			} );
+			if ( caretIn ) {
+				await editor.canvas
+					.getByRole( 'textbox', { name: 'List text', exact: true } )
+					.getByText( caretIn, { exact: true } )
+					.click();
+			}
+			await expect(
+				editor.canvas.getByRole( 'textbox', {
+					name: 'Editor canvas',
+					exact: true,
+				} )
+			).toHaveCount( caretIn ? 1 : 0 );
+
+			const firstItemBox = await items.nth( 0 ).boundingBox();
+			const lastItemBox = await items.nth( 2 ).boundingBox();
+
+			// The bullet sits just left of the list item's box.
+			await page.mouse.move(
+				firstItemBox.x - 16,
+				firstItemBox.y + firstItemBox.height / 2
+			);
+			// Hovering the bullet shows the outline, as for a press there.
+			await expect
+				.poll( () =>
+					items
+						.nth( 0 )
+						.evaluate(
+							( item ) =>
+								item.ownerDocument.defaultView.getComputedStyle(
+									item,
+									'::after'
+								).outlineStyle
+						)
+				)
+				.toBe( 'solid' );
+			await page.mouse.down();
+			// The press leaves the item draggable.
+			await expect( items.nth( 0 ) ).toHaveAttribute(
+				'draggable',
+				'true'
+			);
+			await dragTo(
+				page,
+				lastItemBox.x + lastItemBox.width / 2,
+				lastItemBox.y + lastItemBox.height - 2
+			);
+			await page.mouse.up();
+
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/list',
+					innerBlocks: [
+						{
+							name: 'core/list-item',
+							attributes: { content: '2' },
+						},
+						{
+							name: 'core/list-item',
+							attributes: { content: '3' },
+						},
+						{
+							name: 'core/list-item',
+							attributes: { content: '1' },
+						},
+					],
+				},
+			] );
+		} );
+	}
+
+	test( 'stops editing the canvas after a press on a bullet when another block is selected (@webkit)', async ( {
+		page,
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/list',
+			innerBlocks: [
+				{ name: 'core/list-item', attributes: { content: '1' } },
+				{ name: 'core/list-item', attributes: { content: '2' } },
+			],
+		} );
+		await editor.insertBlock( { name: 'core/separator' } );
+
+		const firstItemBox = await editor.canvas
+			.getByRole( 'document', { name: 'Block: List Item', exact: true } )
+			.first()
+			.boundingBox();
+		// Press and release the first item's bullet.
+		await page.mouse.move(
+			firstItemBox.x - 16,
+			firstItemBox.y + firstItemBox.height / 2
+		);
+		await page.mouse.down();
+		await page.mouse.up();
+		await editor.canvas
+			.getByRole( 'textbox', { name: 'List text', exact: true } )
+			.getByText( '2', { exact: true } )
+			.click();
+		const editorCanvas = editor.canvas.getByRole( 'textbox', {
+			name: 'Editor canvas',
+			exact: true,
+		} );
+		await expect( editorCanvas ).toHaveCount( 1 );
+
+		await pageUtils.pressKeys( 'access+o' );
+		const separator = page
+			.getByRole( 'treegrid', {
+				name: 'Block navigation structure',
+				exact: true,
+			} )
+			.getByRole( 'gridcell', { name: 'Separator', exact: true } );
+		await separator.click();
+
+		await expect( separator ).toHaveAttribute( 'aria-selected', 'true' );
+		await expect( editorCanvas ).toHaveCount( 0 );
 	} );
 
 	test( 'can drag a multi-selection by dragging inside a selected block', async ( {

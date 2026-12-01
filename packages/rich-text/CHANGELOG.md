@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   `__unstableUseRichText`: Remove the `__unstableIsSelected` prop. A field is selected when it has both `selectionStart` and `selectionEnd` ([#31804](https://github.com/WordPress/gutenberg/pull/31804)).
+
+### Internal
+
+-   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
+
+## 8.2.0 (2026-11-18)
+
+## 8.1.0 (2026-11-04)
+
+### Bug Fixes
+
+-   Remove the format boundary highlight from a field when the selection moves to another field ([#86168](https://github.com/WordPress/gutenberg/pull/86168)).
+
 ## 8.0.0 (2026-10-20)
 
 ### Breaking Changes

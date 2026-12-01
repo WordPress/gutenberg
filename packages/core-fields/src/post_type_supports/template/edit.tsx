@@ -6,7 +6,7 @@ import { useCallback, useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { SelectControl } from '@wordpress/ui';
 import { getItemTitle } from '../../shared/title/get-item-title';
-import { unlock } from '../../lock-unlock';
+import { isTemplateSwitchable } from './is-template-switchable';
 import { useDefaultTemplateLabel, useTemplateFieldMode } from './hooks';
 import type { PostWithTemplate } from './types';
 
@@ -35,44 +35,12 @@ function fromItemValue( itemValue: string | null | undefined ) {
 	return ! itemValue || itemValue === DEFAULT_TEMPLATE_VALUE ? '' : itemValue;
 }
 
-/**
- * Whether the post's template can be switched. It can't for the posts page,
- * which always renders with the `home` template, nor for the front page when
- * the theme has a `front-page` template, which then always takes precedence.
- * Without a `front-page` template, the front page resolves its template like
- * any other page, so the template assigned to it is used.
- *
- * @param postType The post type.
- * @param postId   The post id.
- * @return Whether the template can be switched.
- */
 function useCanSwitchTemplate(
 	postType: string,
 	postId: number | string
 ): boolean {
 	return useSelect(
-		( select ) => {
-			const { getHomePage, getPostsPageId } = unlock(
-				select( coreStore )
-			);
-			const singlePostId = String( postId );
-			if ( getPostsPageId() === singlePostId ) {
-				return false;
-			}
-			const isFrontPage =
-				postType === 'page' && getHomePage()?.postId === singlePostId;
-			if ( ! isFrontPage ) {
-				return true;
-			}
-			const templates = select(
-				coreStore
-			).getEntityRecords< WpTemplate >( 'postType', 'wp_template', {
-				per_page: -1,
-			} );
-			return ! templates?.some(
-				( template ) => template.slug === 'front-page'
-			);
-		},
+		( select ) => isTemplateSwitchable( select, postType, postId ),
 		[ postId, postType ]
 	);
 }

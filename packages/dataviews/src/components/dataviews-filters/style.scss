@@ -31,6 +31,19 @@
 		border-radius: var(--wpds-border-radius-md);
 	}
 
+	// A custom field control can be wider than the default ones: let the
+	// popover grow to the control's narrowest width, rather than overflow.
+	// Text that wraps or truncates (help text, the filter name) doesn't count.
+	.components-popover__content:has(.dataviews-filters__user-input-widget) {
+		width: min-content;
+		min-width: 230px;
+		max-width: none;
+
+		.dataviews-filters__summary-operators-container {
+			contain: inline-size;
+		}
+	}
+
 	&.components-dropdown__content {
 		.components-popover__content {
 			padding: 0;
@@ -44,7 +57,7 @@
 	&:has(+ .dataviews-filters__search-widget-listbox),
 	&:has(+ .dataviews-filters__search-widget-no-elements),
 	&:has(+ .dataviews-filters__user-input-widget) {
-		border-bottom: 1px solid var(--wpds-color-stroke-surface-neutral);
+		border-bottom: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	}
 
 	&:empty {
@@ -99,7 +112,7 @@
 		}
 
 		&.has-reset {
-			padding-inline-end: calc(var(--wpds-dimension-size-sm) + var(--wpds-dimension-padding-xs));
+			padding-inline-end: calc(var(--wpds-dimension-size-sm) + var(--wpds-dimension-padding-sm));
 		}
 
 		&:hover:not(&.is-not-clickable),
@@ -124,10 +137,7 @@
 		}
 
 		&:focus-visible {
-			outline: none;
-			box-shadow:
-				0 0 0 var(--wpds-border-width-focus)
-				var(--wpds-color-stroke-focus);
+			@include outset-ring__focus();
 		}
 
 		.dataviews-filters__summary-filter-text-name {
@@ -147,7 +157,7 @@
 		border: 0;
 		padding: 0;
 		position: absolute;
-		right: var(--wpds-dimension-padding-xs);
+		inset-inline-end: var(--wpds-dimension-padding-xs);
 		top: 50%;
 		transform: translateY(-50%);
 		display: flex;
@@ -178,10 +188,7 @@
 		}
 
 		&:focus-visible {
-			outline: none;
-			box-shadow:
-				0 0 0 var(--wpds-border-width-focus)
-				var(--wpds-color-stroke-focus);
+			@include outset-ring__focus();
 		}
 	}
 }
@@ -190,7 +197,7 @@
 	max-height: 184px;
 	padding: var(--wpds-dimension-padding-xs);
 	overflow: auto;
-	border-top: 1px solid var(--wpds-color-stroke-surface-neutral);
+	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 
 	.dataviews-filters__search-widget-filter-combobox-item-value {
 		[data-user-value] {
@@ -260,13 +267,13 @@
 	.dataviews-filters__search-widget-filter-combobox__input {
 		@include input-control;
 		display: block;
-		padding: 0 var(--wpds-dimension-padding-sm) 0 var(--wpds-dimension-size-md);
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-size-md) var(--wpds-dimension-padding-sm);
 		width: 100%;
 		height: var(--wpds-dimension-size-md);
 
 		// Unset inherited values.
-		margin-left: 0;
-		margin-right: 0;
+		margin-inline: 0;
 
 		/* Fonts smaller than 16px causes mobile safari to zoom. */
 		font-size: vars.$mobile-text-min-font-size;
@@ -314,7 +321,7 @@
 .dataviews-filters-toggle__count {
 	position: absolute;
 	top: 0;
-	right: 0;
+	inset-inline-end: 0;
 	transform: translate(50%, -50%);
 	background: var(--wpds-color-background-interactive-brand-strong);
 	height: var(--wpds-dimension-size-2xs);
@@ -333,7 +340,7 @@
 	padding: var(--wpds-dimension-padding-lg);
 
 	.components-input-control__prefix {
-		padding-left: var(--wpds-dimension-padding-sm);
+		padding-inline-start: var(--wpds-dimension-padding-sm);
 	}
 }
 
