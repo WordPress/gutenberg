@@ -45,6 +45,7 @@ export function ItemLayout( {
 				{ hasContent( trailing ) && (
 					<span
 						className={ styles[ 'item-trailing' ] }
+						data-wp-ui-item-layout-trailing=""
 						data-wp-ui-item-layout-muted=""
 					>
 						<span className={ styles[ 'accessory-content' ] }>

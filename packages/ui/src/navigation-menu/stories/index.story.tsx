@@ -1,6 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { forwardRef, useState } from '@wordpress/element';
-import { archive, brush, dashboard, pin, settings } from '@wordpress/icons';
+import {
+	archive,
+	brush,
+	dashboard,
+	layout,
+	navigation,
+	pages,
+	pin,
+	settings,
+	styles,
+} from '@wordpress/icons';
 import { Icon } from '../../icon';
 import { VisuallyHidden } from '../../visually-hidden';
 import * as NavigationMenu from '../';
@@ -237,6 +247,90 @@ export const WithCounts: Story = {
 						</NavigationMenu.Link>
 					</NavigationMenu.Item>
 				</NavigationMenu.List>
+			</NavigationMenu.Root>
+		);
+	},
+};
+
+/**
+ * A vertical menu opens its flyouts to the side. Mark a trigger `active` when
+ * its flyout contains the current page, so the section stays marked while the
+ * flyout is closed.
+ */
+export const Vertical: Story = {
+	render: function Render() {
+		return (
+			<NavigationMenu.Root aria-label="Design" orientation="vertical">
+				<NavigationMenu.List>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link
+							href="#navigation"
+							prefix={ <Icon icon={ navigation } /> }
+						>
+							Navigation
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link
+							href="#styles"
+							prefix={ <Icon icon={ styles } /> }
+						>
+							Styles
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item>
+						<NavigationMenu.Link
+							href="#pages"
+							prefix={ <Icon icon={ pages } /> }
+							suffix={
+								<>
+									7<VisuallyHidden> pages</VisuallyHidden>
+								</>
+							}
+						>
+							Pages
+						</NavigationMenu.Link>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item value="templates">
+						<NavigationMenu.Trigger
+							active
+							prefix={ <Icon icon={ layout } /> }
+							suffix={
+								<>
+									12
+									<VisuallyHidden> templates</VisuallyHidden>
+								</>
+							}
+						>
+							Templates
+						</NavigationMenu.Trigger>
+						<NavigationMenu.Content>
+							<NavigationMenu.Root orientation="vertical">
+								<NavigationMenu.List>
+									<NavigationMenu.Item>
+										<NavigationMenu.Link href="#single">
+											Single
+										</NavigationMenu.Link>
+									</NavigationMenu.Item>
+									<NavigationMenu.Item>
+										<NavigationMenu.Link
+											href="#archive"
+											active
+										>
+											Archive
+										</NavigationMenu.Link>
+									</NavigationMenu.Item>
+									<NavigationMenu.Item>
+										<NavigationMenu.Link href="#404">
+											404
+										</NavigationMenu.Link>
+									</NavigationMenu.Item>
+								</NavigationMenu.List>
+							</NavigationMenu.Root>
+						</NavigationMenu.Content>
+					</NavigationMenu.Item>
+				</NavigationMenu.List>
+				<DefaultPopup arrow />
 			</NavigationMenu.Root>
 		);
 	},

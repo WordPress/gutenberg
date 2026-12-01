@@ -119,6 +119,40 @@ describe( 'NavigationMenu', () => {
 		).not.toHaveAttribute( 'aria-describedby' );
 	} );
 
+	it( 'marks a trigger whose flyout contains the current page', () => {
+		render(
+			<NavigationMenu.Root aria-label="Content">
+				<NavigationMenu.List>
+					<NavigationMenu.Item value="templates">
+						<NavigationMenu.Trigger active>
+							Templates
+						</NavigationMenu.Trigger>
+						<NavigationMenu.Content>
+							<NavigationMenu.Link href="/archive" active>
+								Archive
+							</NavigationMenu.Link>
+						</NavigationMenu.Content>
+					</NavigationMenu.Item>
+					<NavigationMenu.Item value="tools">
+						<NavigationMenu.Trigger>Tools</NavigationMenu.Trigger>
+						<NavigationMenu.Content>
+							<NavigationMenu.Link href="/import">
+								Import
+							</NavigationMenu.Link>
+						</NavigationMenu.Content>
+					</NavigationMenu.Item>
+				</NavigationMenu.List>
+			</NavigationMenu.Root>
+		);
+
+		expect(
+			screen.getByRole( 'button', { name: 'Templates' } )
+		).toHaveAttribute( 'data-active' );
+		expect(
+			screen.getByRole( 'button', { name: 'Tools' } )
+		).not.toHaveAttribute( 'data-active' );
+	} );
+
 	it( 'supports links that open in a new tab', () => {
 		render(
 			<NavigationMenu.Root aria-label="Content">

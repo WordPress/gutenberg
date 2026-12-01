@@ -221,6 +221,81 @@ test.describe( 'NavigationMenu', () => {
 		).toBeCloseTo( 0, 0 );
 	} );
 
+	test( 'opens vertical flyouts to the side and keeps suffixes at the row end', async ( {
+		page,
+	} ) => {
+		await gotoStoryId(
+			page,
+			'design-system-components-navigationmenu--vertical'
+		);
+
+		const pages = page.getByRole( 'link', { name: 'Pages' } );
+		const templates = page.getByRole( 'button', { name: 'Templates' } );
+
+		// The current section is marked while its flyout is closed.
+		await expect( templates ).toHaveAttribute( 'aria-expanded', 'false' );
+		await expect(
+			templates.locator( '[data-wp-ui-navigation-item-label]' )
+		).toHaveCSS( 'font-weight', '600' );
+
+		const layout = await Promise.all(
+			[ pages, templates ].map( ( item ) =>
+				item.evaluate( ( element ) => {
+					const itemRect = element.getBoundingClientRect();
+					const label = element
+						.querySelector( '[data-wp-ui-navigation-item-label]' )!
+						.getBoundingClientRect();
+					const suffix = element
+						.querySelector( '[data-wp-ui-item-layout-suffix]' )!
+						.getBoundingClientRect();
+					const icons = element.querySelectorAll( 'svg' );
+					const chevron =
+						element.tagName === 'BUTTON'
+							? icons[ icons.length - 1 ].getBoundingClientRect()
+							: null;
+
+					return {
+						suffixAfterLabel: suffix.left > label.right,
+						suffixEnd: itemRect.right - suffix.right,
+						chevronAfterSuffix: chevron
+							? chevron.left >= suffix.right
+							: null,
+						chevronEnd: chevron
+							? itemRect.right - chevron.right
+							: null,
+					};
+				} )
+			)
+		);
+
+		// A parent's suffix sits just before its chevron at the row end.
+		expect( layout[ 0 ].suffixAfterLabel ).toBe( true );
+		expect( layout[ 1 ].chevronAfterSuffix ).toBe( true );
+		expect( layout[ 1 ].chevronEnd ).toBeCloseTo( 4, 0 );
+		// Items without a chevron hold its space, so the counts line up.
+		expect( layout[ 0 ].suffixEnd ).toBeCloseTo( layout[ 1 ].suffixEnd, 0 );
+
+		await templates.click();
+		const arrow = page.locator( '[aria-hidden="true"][data-side]' ).last();
+		await expect( arrow ).toHaveAttribute( 'data-side', 'inline-end' );
+
+		const triggerBox = await templates.boundingBox();
+		const popupBox = await arrow.locator( 'xpath=..' ).boundingBox();
+		expect( popupBox!.x ).toBeGreaterThan(
+			triggerBox!.x + triggerBox!.width
+		);
+		await expect(
+			page.getByRole( 'link', { name: 'Archive' } )
+		).toHaveAttribute( 'aria-current', 'page' );
+
+		// The flyout moves up by its border and padding, so its first item
+		// lines up with the trigger.
+		const firstItemBox = await page
+			.getByRole( 'link', { name: 'Single' } )
+			.boundingBox();
+		expect( firstItemBox!.y ).toBeCloseTo( triggerBox!.y, 0 );
+	} );
+
 	test( 'keeps the flyout open while moving from its trigger to its popup', async ( {
 		page,
 	} ) => {

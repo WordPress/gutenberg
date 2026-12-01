@@ -63,6 +63,10 @@ Use `active` only for the one link representing the current page. It produces `a
 
 Pair each `NavigationMenu.Trigger` with one `NavigationMenu.Content` in the same `NavigationMenu.Item`. Use a nested vertical `NavigationMenu.Root` for the links inside a flyout. Nested roots render neutral containers rather than additional navigation landmarks.
 
+Set `orientation="vertical"` on the outer `NavigationMenu.Root` for a sidebar. Its flyouts open to the side, so they never cover the items that follow.
+
+Mark a `NavigationMenu.Trigger` as `active` when its flyout contains the current page. Flyout links are not rendered while the flyout is closed, so the trigger cannot detect this itself.
+
 Pass the label as text children. Use `prefix` for an icon and `suffix` for supporting content such as a count. Items do not take descriptions or keyboard shortcuts.
 
 Use 24px icons in top-level items and 16px icons in flyouts, so items keep their 32px height.

@@ -124,12 +124,28 @@
 		.interactive--top-level.interactive--horizontal {
 			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-sm);
 			--_wp-ui-navigation-item-trailing-gap: calc(var(--wpds-dimension-gap-xs) - var(--wpds-dimension-padding-sm));
-			--_wp-ui-navigation-item-trailing-after-suffix-gap: var(--_wp-ui-navigation-item-trailing-gap);
 		}
 
 		.interactive--top-level.interactive--vertical {
 			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-md);
 			--_wp-ui-navigation-item-trailing-gap: var(--wpds-dimension-gap-md);
+		}
+
+		/*
+		 * When any item in a vertical list has a chevron, the others hold its
+		 * space, so suffixes such as counts end on one line. The space matches
+		 * what the chevron takes after a suffix.
+		 */
+		.list--vertical:has(> .item > .interactive [data-wp-ui-item-layout-trailing]) > .item > .interactive:not(:has([data-wp-ui-item-layout-trailing])) {
+			--_wp-ui-navigation-item-trailing-reserve: calc(var(--_wp-ui-navigation-item-trailing-after-suffix-gap) + var(--wpds-dimension-size-sm) + var(--_wp-ui-navigation-item-trailing-end-offset));
+		}
+
+		/*
+		 * The chevron glyph's own empty space separates it from a suffix, so
+		 * the visible gap matches the one between the label and the suffix.
+		 */
+		.interactive--top-level {
+			--_wp-ui-navigation-item-trailing-after-suffix-gap: 0px;
 		}
 
 		.interactive--top-level:has(> [data-wp-ui-item-layout-prefix]),
@@ -195,6 +211,9 @@
 		}
 
 		.interactive[data-active] {
+			/* Triggers are buttons, whose weight comes from the CSS defense. */
+			--_gcd-button-font-weight: var(--wpds-typography-font-weight-emphasis);
+
 			font-weight: var(--wpds-typography-font-weight-emphasis);
 
 			[data-wp-ui-navigation-item-label] {

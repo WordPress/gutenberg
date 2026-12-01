@@ -12,6 +12,7 @@ export const FlatNavigation = stories.FlatNavigation;
 export const FlyoutNavigation = stories.FlyoutNavigation;
 export const WithIcons = stories.WithIcons;
 export const WithCounts = stories.WithCounts;
+export const Vertical = stories.Vertical;
 export const SwitchingFlyouts = stories.SwitchingFlyouts;
 export const TwoLevelNestedFlyout = stories.TwoLevelNestedFlyout;
 export const ControlledRoot = stories.ControlledRoot;

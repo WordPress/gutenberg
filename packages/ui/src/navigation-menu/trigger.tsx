@@ -21,6 +21,7 @@ import type { TriggerProps } from './types';
 const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 	function NavigationMenuTrigger(
 		{
+			active = false,
 			children,
 			className,
 			prefix,
@@ -69,6 +70,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 				) }
 				{ ...props }
 				{ ...itemAriaProps }
+				data-active={ active ? '' : undefined }
 			>
 				<ItemLayout
 					labelId={ labelId }

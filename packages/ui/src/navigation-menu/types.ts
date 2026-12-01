@@ -79,7 +79,16 @@ export type TriggerProps = Omit<
 	NavigationItemComponentProps< typeof _NavigationMenu.Trigger >,
 	'children'
 > &
-	ItemLayoutProps;
+	ItemLayoutProps & {
+		/**
+		 * Whether this trigger's flyout contains the current page. The trigger
+		 * is then marked like the current page, so the section stays visible
+		 * while its flyout is closed.
+		 *
+		 * @default false
+		 */
+		active?: boolean;
+	};
 
 export type IconProps = ComponentProps< typeof _NavigationMenu.Icon > & {
 	/**

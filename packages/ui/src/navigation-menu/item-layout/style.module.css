@@ -115,6 +115,8 @@
 			align-items: first baseline;
 			box-sizing: border-box;
 			min-width: 0;
+			/* Space held for a chevron this item lacks, so suffixes line up. */
+			padding-inline-end: var(--_wp-ui-navigation-item-trailing-reserve, 0px);
 			pointer-events: none;
 		}
 
