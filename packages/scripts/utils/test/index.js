@@ -29,6 +29,7 @@ const {
 	hasFileArgInCLI,
 	hasProjectFile,
 	getWebpackArgs,
+	shouldUseBundledPlaywrightConfig,
 	spawnScript,
 } = require( '../' );
 
@@ -111,6 +112,56 @@ describe( 'utils', () => {
 			getPackagePathMock.mockReturnValueOnce( currentDirectory );
 
 			expect( hasProjectFile( 'index.js' ) ).toBe( true );
+		} );
+	} );
+
+	describe( 'shouldUseBundledPlaywrightConfig', () => {
+		const mockProjectFiles = ( ...existing ) =>
+			hasProjectFileMock.mockImplementation( ( fileName ) =>
+				existing.includes( fileName )
+			);
+
+		beforeEach( () => {
+			getArgsFromCLIMock.mockReturnValue( [ '--list' ] );
+			mockProjectFiles();
+		} );
+
+		afterEach( () => {
+			getArgsFromCLIMock.mockReset();
+			hasProjectFileMock.mockReset();
+		} );
+
+		test( 'should be true without a --config argument or a project config', () => {
+			expect( shouldUseBundledPlaywrightConfig() ).toBe( true );
+		} );
+
+		test( 'should be false with a --config=<path> argument', () => {
+			getArgsFromCLIMock.mockReturnValue( [
+				'--config=e2e/playwright.config.js',
+			] );
+
+			expect( shouldUseBundledPlaywrightConfig() ).toBe( false );
+		} );
+
+		test( 'should be false with a --config argument followed by a path', () => {
+			getArgsFromCLIMock.mockReturnValue( [
+				'--config',
+				'e2e/playwright.config.js',
+			] );
+
+			expect( shouldUseBundledPlaywrightConfig() ).toBe( false );
+		} );
+
+		test( 'should be false with a project playwright.config.js', () => {
+			mockProjectFiles( 'playwright.config.js' );
+
+			expect( shouldUseBundledPlaywrightConfig() ).toBe( false );
+		} );
+
+		test( 'should be false with a project playwright.config.ts', () => {
+			mockProjectFiles( 'playwright.config.ts' );
+
+			expect( shouldUseBundledPlaywrightConfig() ).toBe( false );
 		} );
 	} );
 

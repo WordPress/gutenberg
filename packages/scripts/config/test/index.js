@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const require = createRequire( import.meta.url );
 
@@ -22,12 +22,54 @@ describe( 'shipped configs', () => {
 		);
 	} );
 
-	it( 'resolves the default Playwright testDir from the project root', () => {
-		const config = require(
-			path.join( configDirectory, 'playwright.config.js' )
-		);
+	describe( 'playwright.config.js testDir', () => {
+		const configPath = path.join( configDirectory, 'playwright.config.js' );
+		const envKeys = [
+			'WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG',
+			'WP_ARTIFACTS_PATH',
+			'STORAGE_STATE_PATH',
+		];
+		let originalEnv;
 
-		expect( path.isAbsolute( config.testDir ) ).toBe( true );
-		expect( config.testDir ).toBe( path.join( process.cwd(), 'specs' ) );
+		// The config is CommonJS and reads the environment when it is loaded,
+		// so load a fresh copy each time instead of reusing the cached module.
+		const loadConfig = () => {
+			delete require.cache[ configPath ];
+			try {
+				return require( configPath );
+			} finally {
+				delete require.cache[ configPath ];
+			}
+		};
+
+		beforeEach( () => {
+			originalEnv = Object.fromEntries(
+				envKeys.map( ( key ) => [ key, process.env[ key ] ] )
+			);
+		} );
+
+		afterEach( () => {
+			for ( const key of envKeys ) {
+				if ( originalEnv[ key ] === undefined ) {
+					delete process.env[ key ];
+				} else {
+					process.env[ key ] = originalEnv[ key ];
+				}
+			}
+		} );
+
+		it( 'resolves from the project root when the bundled config is selected', () => {
+			process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG = '1';
+
+			expect( loadConfig().testDir ).toBe(
+				path.join( process.cwd(), 'specs' )
+			);
+		} );
+
+		it( 'stays relative to the config file otherwise', () => {
+			delete process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG;
+
+			expect( loadConfig().testDir ).toBe( './specs' );
+		} );
 	} );
 } );

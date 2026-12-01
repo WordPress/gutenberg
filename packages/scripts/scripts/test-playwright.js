@@ -12,11 +12,10 @@ const { resolve } = require( 'node:path' );
 const { sync: spawn } = require( 'cross-spawn' );
 const {
 	fromConfigRoot,
-	hasProjectFile,
-	hasArgInCLI,
 	getArgFromCLI,
 	getArgsFromCLI,
 	getAsBooleanFromENV,
+	shouldUseBundledPlaywrightConfig,
 } = require( '../utils' );
 
 const wpEnvConfig = getArgFromCLI( '--wp-env-config' );
@@ -65,12 +64,16 @@ if ( ! getAsBooleanFromENV( 'PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD' ) ) {
 	}
 }
 
-const config =
-	! hasArgInCLI( '--config' ) &&
-	! hasProjectFile( 'playwright.config.ts' ) &&
-	! hasProjectFile( 'playwright.config.js' )
-		? [ '--config', fromConfigRoot( 'playwright.config.js' ) ]
-		: [];
+const useBundledConfig = shouldUseBundledPlaywrightConfig();
+const config = useBundledConfig
+	? [ '--config', fromConfigRoot( 'playwright.config.js' ) ]
+	: [];
+
+// Tell the bundled config it is the one in use, so that it can resolve the
+// default `testDir` from the project root. The child process inherits this.
+if ( useBundledConfig ) {
+	process.env.WP_SCRIPTS_BUNDLED_PLAYWRIGHT_CONFIG = '1';
+}
 
 // Set the default artifacts path.
 if ( ! process.env.WP_ARTIFACTS_PATH ) {
