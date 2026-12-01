@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
 	getPatternSources,
 	isPatternInSource,
+	ALL_SOURCES,
 	INSERTER_PATTERN_TYPES,
 	INSERTER_SYNC_TYPES,
+	MY_PATTERNS_SOURCE,
 } from '../utils';
 import type { BlockPattern } from '../../../../store/types';
 
@@ -27,37 +29,66 @@ const unsyncedSitePattern = pattern( {
 	source: 'user',
 	syncStatus: 'unsynced',
 } );
+// A pattern the current user made on the site, synced.
 const syncedSitePattern = pattern( {
 	name: 'core/block/13',
 	type: INSERTER_PATTERN_TYPES.user,
 	source: 'user',
 	syncStatus: '',
+	isCurrentUserPattern: true,
 } );
 
 describe( 'getPatternSources', () => {
-	it( 'offers the sources in a fixed order, from the farthest to the closest', () => {
+	it( 'offers every source together first, then from the closest to the farthest', () => {
 		expect(
 			getPatternSources( [
-				unsyncedSitePattern,
-				themeHero,
 				directoryGallery,
+				themeHero,
+				unsyncedSitePattern,
+				syncedSitePattern,
 			] )
 		).toEqual( [
-			INSERTER_PATTERN_TYPES.directory,
-			INSERTER_PATTERN_TYPES.theme,
+			ALL_SOURCES,
+			MY_PATTERNS_SOURCE,
 			INSERTER_PATTERN_TYPES.user,
+			INSERTER_PATTERN_TYPES.theme,
+			INSERTER_PATTERN_TYPES.directory,
 		] );
 	} );
 
 	it( 'leaves out a source without patterns', () => {
-		expect( getPatternSources( [ themeHero ] ) ).toEqual( [
-			INSERTER_PATTERN_TYPES.theme,
-		] );
+		expect( getPatternSources( [ themeHero, directoryGallery ] ) ).toEqual(
+			[
+				ALL_SOURCES,
+				INSERTER_PATTERN_TYPES.theme,
+				INSERTER_PATTERN_TYPES.directory,
+			]
+		);
 		expect( getPatternSources( [] ) ).toEqual( [] );
 	} );
 
-	it( 'counts the patterns a plugin registers as the theme and plugins source', () => {
-		expect( getPatternSources( [ pluginPricing ] ) ).toEqual( [
+	it( 'leaves out "All sources" while patterns come from a single place', () => {
+		expect( getPatternSources( [ themeHero, pluginPricing ] ) ).toEqual( [
+			INSERTER_PATTERN_TYPES.theme,
+		] );
+	} );
+
+	it( 'leaves out the patterns of the current user when they are all the patterns of the site', () => {
+		expect( getPatternSources( [ themeHero, syncedSitePattern ] ) ).toEqual(
+			[
+				ALL_SOURCES,
+				INSERTER_PATTERN_TYPES.user,
+				INSERTER_PATTERN_TYPES.theme,
+			]
+		);
+	} );
+
+	it( 'leaves out the patterns of the current user when there are none, or the user is not known', () => {
+		expect(
+			getPatternSources( [ themeHero, unsyncedSitePattern ] )
+		).toEqual( [
+			ALL_SOURCES,
+			INSERTER_PATTERN_TYPES.user,
 			INSERTER_PATTERN_TYPES.theme,
 		] );
 	} );
@@ -87,6 +118,25 @@ describe( 'isPatternInSource', () => {
 			'core/block/12',
 			'core/block/13',
 		] );
+	} );
+
+	it( "keeps every pattern in all sources, and only the current user's in theirs", () => {
+		const all = [
+			themeHero,
+			directoryGallery,
+			unsyncedSitePattern,
+			syncedSitePattern,
+		];
+		expect(
+			all.filter( ( item ) => isPatternInSource( item, ALL_SOURCES ) )
+		).toHaveLength( 4 );
+		expect(
+			all
+				.filter( ( item ) =>
+					isPatternInSource( item, MY_PATTERNS_SOURCE )
+				)
+				.map( ( { name } ) => name )
+		).toEqual( [ 'core/block/13' ] );
 	} );
 
 	it( 'narrows the patterns of the site down to the synced or the not synced ones', () => {

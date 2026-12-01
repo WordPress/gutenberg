@@ -25,6 +25,8 @@ import SettingsMenu from '../settings-menu';
 import type { SettingsMenuGroup } from '../settings-menu';
 import {
 	getPatternSources,
+	ALL_SOURCES,
+	MY_PATTERNS_SOURCE,
 	isPatternInSource,
 	INSERTER_PATTERN_TYPES,
 	INSERTER_SYNC_TYPES,
@@ -48,24 +50,41 @@ const PATTERNS_PER_PAGE = 20;
 const GRID_LAYOUT = { previewSize: 230 } as const;
 const DEFAULT_LAYOUTS = { grid: { layout: GRID_LAYOUT } };
 
-// Where patterns come from, from the farthest from the person editing to the
-// closest. A source is always selected, so there is no "All" option. The
-// patterns that themes and plugins register are one source, whatever
-// registered them, and the default one.
+// Where patterns come from: every source together, which is the default, then
+// from the closest to the person editing to the farthest. "My patterns" is
+// not a place of its own: it is the part of the site's patterns that the
+// current user made. The patterns that themes and plugins register are one
+// source, whatever registered them.
 const getSourceOptions = () => [
 	{
-		value: INSERTER_PATTERN_TYPES.directory,
-		label: __( 'Pattern Directory' ),
+		value: ALL_SOURCES,
+		label: _x( 'All sources', 'patterns' ),
+	},
+	{
+		value: MY_PATTERNS_SOURCE,
+		label: __( 'My patterns' ),
+	},
+	{
+		value: INSERTER_PATTERN_TYPES.user,
+		label: __( 'Site patterns' ),
 	},
 	{
 		value: INSERTER_PATTERN_TYPES.theme,
 		label: __( 'Theme & Plugins' ),
 	},
 	{
-		value: INSERTER_PATTERN_TYPES.user,
-		label: __( 'Site patterns' ),
+		value: INSERTER_PATTERN_TYPES.directory,
+		label: __( 'Pattern Directory' ),
 	},
 ];
+
+// The sources that hold patterns made on the site, the only ones that can be
+// synced: the site's own, the current user's part of them, and all sources
+// together.
+const hasSyncedPatterns = ( source: string | undefined ) =>
+	source === ALL_SOURCES ||
+	source === INSERTER_PATTERN_TYPES.user ||
+	source === MY_PATTERNS_SOURCE;
 
 // Synced or not. Only the patterns made on the site can be synced.
 const ALL_TYPES = 'all';
@@ -165,9 +184,8 @@ export default function PatternsGrid( {
 	const [ page, setPage ] = useState( 1 );
 	// What the menu last asked for. What is shown is worked out below, since
 	// a selection can stop being available.
-	const [ selectedSource, setSelectedSource ] = useState< string >(
-		INSERTER_PATTERN_TYPES.theme
-	);
+	const [ selectedSource, setSelectedSource ] =
+		useState< string >( ALL_SOURCES );
 	const [ selectedType, setSelectedType ] = useState< string >( ALL_TYPES );
 
 	const [ allPatterns, , onClickPattern ] = usePatternsState(
@@ -184,20 +202,20 @@ export default function PatternsGrid( {
 		);
 	}, [ allPatterns ] );
 
-	// The default source is "Theme & Plugins", or the first one with patterns.
+	// The default is "All sources", or the only place patterns come from.
 	const source: string | undefined = (
 		sources.find( ( { value } ) => value === selectedSource ) ??
 		sources[ 0 ]
 	)?.value;
 	// Only the patterns made on this site can be synced.
-	const isSiteSource = source === INSERTER_PATTERN_TYPES.user;
-	const type = isSiteSource ? selectedType : ALL_TYPES;
+	const canChooseType = hasSyncedPatterns( source );
+	const type = canChooseType ? selectedType : ALL_TYPES;
 
 	// The grid only shows what it is given: the filtering keeps the rules
 	// and the search ranking the inserter already had for patterns.
 	const patterns = useMemo( () => {
 		const inSource = allPatterns.filter( ( pattern: BlockPattern ) =>
-			isPatternInSource( pattern, source ?? 'all', type )
+			isPatternInSource( pattern, source ?? ALL_SOURCES, type )
 		);
 		return search ? searchItems( inSource, search ) : inSource;
 	}, [ allPatterns, source, type, search ] );
@@ -314,9 +332,9 @@ export default function PatternsGrid( {
 	}, [] );
 
 	// The settings of the tab, in the menu beside the search. The types stay
-	// listed for every source and can only be chosen for the site's own
-	// patterns, so the menu reads the same whatever the source. Without any
-	// pattern made on the site there is no type to choose.
+	// listed for every source and can only be chosen where there are patterns
+	// made on the site, so the menu reads the same whatever the source.
+	// Without any pattern made on the site there is no type to choose.
 	const settingsGroups: SettingsMenuGroup[] = useMemo( () => {
 		const hasSiteSource = sources.some(
 			( { value } ) => value === INSERTER_PATTERN_TYPES.user
@@ -328,7 +346,7 @@ export default function PatternsGrid( {
 				value: source,
 				onChange: ( nextSource: string ) => {
 					setSelectedSource( nextSource );
-					if ( nextSource !== INSERTER_PATTERN_TYPES.user ) {
+					if ( ! hasSyncedPatterns( nextSource ) ) {
 						setSelectedType( ALL_TYPES );
 					}
 					setPage( 1 );
@@ -339,7 +357,7 @@ export default function PatternsGrid( {
 				options: hasSiteSource
 					? getTypeOptions().map( ( option ) => ( {
 							...option,
-							disabled: ! isSiteSource,
+							disabled: ! canChooseType,
 						} ) )
 					: [],
 				value: type,
@@ -349,7 +367,7 @@ export default function PatternsGrid( {
 				},
 			},
 		];
-	}, [ sources, source, isSiteSource, type ] );
+	}, [ sources, source, canChooseType, type ] );
 
 	const onChangeSearch = useCallback( ( value: string ) => {
 		setSearch( value );
