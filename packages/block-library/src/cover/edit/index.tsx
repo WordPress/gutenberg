@@ -34,7 +34,9 @@ import {
 import { __ } from '@wordpress/i18n';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { createBlocksFromInnerBlocksTemplate } from '@wordpress/blocks';
+import type { BlockEditProps } from '@wordpress/blocks';
 import { isBlobURL } from '@wordpress/blob';
+import type { ComponentType, RefObject } from 'react';
 import { store as noticesStore } from '@wordpress/notices';
 import {
 	attributesFromMedia,
@@ -59,12 +61,15 @@ import {
 import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
 import { getBackgroundEmbedHtml } from '../embed-video-utils';
 import { unlock } from '../../lock-unlock';
+import type { CoverAttributes, CoverEditProps, CoverMedia } from '../types';
 
 const { openMediaEditorModalKey, cleanEmptyObject } = unlock(
 	blockEditorPrivateApis
 );
 
-function getInnerBlocksTemplate( attributes ) {
+function getInnerBlocksTemplate(
+	attributes: Record< string, unknown >
+): [ string, Record< string, unknown > ][] {
 	return [
 		[
 			'core/paragraph',
@@ -85,21 +90,25 @@ function getInnerBlocksTemplate( attributes ) {
  * Is the URL a temporary blob URL? A blob URL is one that is used temporarily while
  * the media (image or video) is being uploaded and will not have an id allocated yet.
  *
- * @param {number} id  The id of the media.
- * @param {string} url The url of the media.
+ * @param id  The id of the media.
+ * @param url The url of the media.
  *
- * @return {boolean} Is the URL a Blob URL.
+ * @return Is the URL a Blob URL.
  */
-const isTemporaryMedia = ( id, url ) => ! id && isBlobURL( url );
+const isTemporaryMedia = ( id?: number, url?: string ): boolean =>
+	! id && isBlobURL( url );
 
 /**
  * Gets the pixel size of a CSS length unit in the element's document.
  *
- * @param {HTMLElement|null|undefined} element Element used to resolve the unit.
- * @param {string}                     unit    CSS length unit.
- * @return {number|undefined} Pixels per unit, if it can be resolved.
+ * @param element Element used to resolve the unit.
+ * @param unit    CSS length unit.
+ * @return Pixels per unit, if it can be resolved.
  */
-function getPixelsPerUnit( element, unit ) {
+function getPixelsPerUnit(
+	element: HTMLElement | null | undefined,
+	unit: string
+): number | undefined {
 	if ( ! element ) {
 		return undefined;
 	}
@@ -136,7 +145,7 @@ function CoverEdit( {
 	setOverlayColor,
 	toggleSelection,
 	context: { postId, postType },
-} ) {
+}: CoverEditProps ) {
 	const {
 		contentPosition,
 		id,
@@ -160,14 +169,28 @@ function CoverEdit( {
 
 	const [ featuredImage ] = useEntityProp(
 		'postType',
-		postType,
+		postType!,
 		'featured_media',
 		postId
 	);
 	const { getSettings } = useSelect( blockEditorStore );
 	const openMediaEditorModal = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getSettings()[ openMediaEditorModalKey ],
+			(
+				select( blockEditorStore ).getSettings() as Record<
+					string | symbol,
+					| ( ( args: {
+							id: number;
+							onClose: () => void;
+							onUndo: () => void;
+							onUpdate: ( media: {
+								id?: number;
+								url?: string;
+							} ) => Promise< void >;
+					  } ) => void )
+					| undefined
+				>
+			 )[ openMediaEditorModalKey ],
 		[]
 	);
 
@@ -184,21 +207,21 @@ function CoverEdit( {
 			return {
 				media:
 					featuredImage && useFeaturedImage
-						? select( coreStore ).getEntityRecord(
+						? ( select( coreStore ).getEntityRecord(
 								'postType',
 								'attachment',
-								featuredImage,
+								featuredImage as number,
 								{
 									context: 'view',
 								}
-							)
+							) as CoverMedia | undefined )
 						: undefined,
 			};
 		},
 		[ featuredImage, useFeaturedImage ]
 	);
 	const mediaUrl =
-		media?.media_details?.sizes?.[ sizeSlug ]?.source_url ??
+		media?.media_details?.sizes?.[ sizeSlug! ]?.source_url ??
 		media?.source_url;
 
 	// User can change the featured image outside of the block, but we still
@@ -290,7 +313,7 @@ function CoverEdit( {
 		);
 	};
 
-	const onSelectMedia = async ( newMedia ) => {
+	const onSelectMedia = async ( newMedia: CoverMedia ) => {
 		const mediaAttributes = attributesFromMedia( newMedia );
 		const isImage = [ newMedia?.type, newMedia?.media_type ].includes(
 			IMAGE_BACKGROUND_TYPE
@@ -327,7 +350,9 @@ function CoverEdit( {
 		);
 
 		if ( backgroundType === IMAGE_BACKGROUND_TYPE && mediaAttributes?.id ) {
-			const { imageDefaultSize } = getSettings();
+			const { imageDefaultSize } = getSettings() as {
+				imageDefaultSize: string;
+			};
 
 			// Try to use the previous selected image size if it's available
 			// otherwise try the default image size or fallback to full size.
@@ -398,7 +423,7 @@ function CoverEdit( {
 		} );
 	};
 
-	const onSetOverlayColor = async ( newOverlayColor ) => {
+	const onSetOverlayColor = async ( newOverlayColor?: string ) => {
 		const averageBackgroundColor = await getMediaColor( url );
 
 		// Read latest dimRatio after await to avoid stale closure.
@@ -428,7 +453,7 @@ function CoverEdit( {
 		} );
 	};
 
-	const onUpdateDimRatio = async ( newDimRatio ) => {
+	const onUpdateDimRatio = async ( newDimRatio?: number ) => {
 		const averageBackgroundColor = await getMediaColor( url );
 
 		// Read latest overlayColor after await to avoid stale closure.
@@ -441,16 +466,16 @@ function CoverEdit( {
 		);
 
 		setAttributes( {
-			dimRatio: newDimRatio,
+			dimRatio: newDimRatio!,
 			isDark: newIsDark,
 		} );
 	};
 
-	const onUploadError = ( message ) => {
+	const onUploadError = ( message: string ) => {
 		createErrorNotice( message, { type: 'snackbar' } );
 	};
 
-	const onSelectEmbedUrl = ( embedUrl ) => {
+	const onSelectEmbedUrl = ( embedUrl: string ) => {
 		// Only set a new dimRatio if there was no previous media selected
 		// to avoid resetting to 50 if it has been explicitly set to 100.
 		const newDimRatio =
@@ -522,7 +547,9 @@ function CoverEdit( {
 	const hasNonContentControls = blockEditingMode === 'default';
 
 	const [ resizeListener, { height, width } ] = useResizeObserver();
-	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' );
+	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
+		boolean,
+	];
 	const minHeight = style?.dimensions?.minHeight;
 	const resizableBoxDimensions = useMemo( () => {
 		const [ quantity, unit ] = parseQuantityAndUnitFromRawValue(
@@ -552,15 +579,16 @@ function CoverEdit( {
 
 	const hasInnerBlocks = useSelect(
 		( select ) =>
-			select( blockEditorStore ).getBlock( clientId ).innerBlocks.length >
-			0,
+			select( blockEditorStore ).getBlock( clientId )!.innerBlocks
+				.length > 0,
 		[ clientId ]
 	);
 
-	const ref = useRef();
+	const ref = useRef< HTMLElement >( null );
 	const resizeUnitRef = useRef( { unit: 'px', pixelsPerUnit: 1 } );
 	// State, not a ref, so that the element is there on the next render.
-	const [ dropZoneElement, setDropZoneElement ] = useState( null );
+	const [ dropZoneElement, setDropZoneElement ] =
+		useState< HTMLElement | null >( null );
 	const blockProps = useBlockProps( {
 		ref: useMergeRefs( [ ref, setDropZoneElement ] ),
 	} );
@@ -576,14 +604,14 @@ function CoverEdit( {
 		}
 	);
 
-	const mediaElement = useRef();
-	const editMediaButtonRef = useRef();
+	const mediaElement = useRef< HTMLElement | null >( null );
+	const editMediaButtonRef = useRef< HTMLButtonElement >( null );
 
 	// `autoPlay` only applies when the video loads, so pause a video that is
 	// already playing when the user turns on reduced motion.
 	useEffect( () => {
 		if ( prefersReducedMotion && isVideoBackground ) {
-			mediaElement.current?.pause();
+			( mediaElement.current as HTMLVideoElement | null )?.pause();
 		}
 	}, [ prefersReducedMotion, isVideoBackground ] );
 	const currentSettings = {
@@ -622,7 +650,7 @@ function CoverEdit( {
 					setIsSwappingMedia( true );
 				}
 
-				const nextAttributes = {
+				const nextAttributes: Partial< CoverAttributes > = {
 					id: newId,
 					backgroundType: IMAGE_BACKGROUND_TYPE,
 					...( newUrl ? { url: newUrl } : {} ),
@@ -783,7 +811,7 @@ function CoverEdit( {
 		/>
 	);
 
-	const setMinHeight = ( pixelHeight ) => {
+	const setMinHeight = ( pixelHeight?: number ) => {
 		const { unit, pixelsPerUnit } = resizeUnitRef.current;
 		const value =
 			pixelHeight === undefined
@@ -818,13 +846,17 @@ function CoverEdit( {
 			// Keep the existing pixel fallback for custom units that cannot be
 			// resolved here, or when their reference dimension is zero.
 			resizeUnitRef.current =
-				Number.isFinite( pixelsPerUnit ) && pixelsPerUnit > 0
-					? { unit: minHeightUnit, pixelsPerUnit }
+				Number.isFinite( pixelsPerUnit ) &&
+				( pixelsPerUnit as number ) > 0
+					? {
+							unit: minHeightUnit,
+							pixelsPerUnit: pixelsPerUnit as number,
+						}
 					: { unit: 'px', pixelsPerUnit: 1 };
 			toggleSelection( false );
 		},
 		onResize: setMinHeight,
-		onResizeStop: ( newMinHeight ) => {
+		onResizeStop: ( newMinHeight?: number ) => {
 			toggleSelection( true );
 			setMinHeight( newMinHeight );
 		},
@@ -906,7 +938,9 @@ function CoverEdit( {
 					isImageBackground &&
 					( isImgElement ? (
 						<img
-							ref={ mediaElement }
+							ref={
+								mediaElement as RefObject< HTMLImageElement >
+							}
 							className="wp-block-cover__image-background"
 							alt={ alt }
 							src={ url }
@@ -916,7 +950,7 @@ function CoverEdit( {
 						/>
 					) : (
 						<div
-							ref={ mediaElement }
+							ref={ mediaElement as RefObject< HTMLDivElement > }
 							role={ alt ? 'img' : undefined }
 							aria-label={ alt ? alt : undefined }
 							className={ clsx(
@@ -928,7 +962,7 @@ function CoverEdit( {
 					) ) }
 				{ url && isVideoBackground && (
 					<video
-						ref={ mediaElement }
+						ref={ mediaElement as RefObject< HTMLVideoElement > }
 						className="wp-block-cover__video-background"
 						autoPlay={ ! prefersReducedMotion }
 						muted
@@ -940,7 +974,7 @@ function CoverEdit( {
 				) }
 				{ isEmbedVideoBackground && embedHtml && (
 					<div
-						ref={ mediaElement }
+						ref={ mediaElement as RefObject< HTMLDivElement > }
 						className="wp-block-cover__video-background wp-block-cover__embed-background"
 						style={ mediaStyle }
 					>
@@ -965,7 +999,8 @@ function CoverEdit( {
 							'wp-block-cover__background',
 							dimRatioToClass( dimRatio ),
 							{
-								[ overlayColor.class ]: overlayColor.class,
+								[ overlayColor.class as string ]:
+									overlayColor.class,
 								'has-background-dim': dimRatio !== undefined,
 								// For backwards compatibility. Former versions of the Cover Block applied
 								// `.wp-block-cover__gradient-background` in the presence of
@@ -973,7 +1008,7 @@ function CoverEdit( {
 								'wp-block-cover__gradient-background':
 									url && gradientValue && dimRatio !== 0,
 								'has-background-gradient': gradientValue,
-								[ gradientClass ]: gradientClass,
+								[ gradientClass as string ]: gradientClass,
 							}
 						) }
 						style={ { backgroundImage: gradientValue, ...bgStyle } }
@@ -999,4 +1034,4 @@ function CoverEdit( {
 
 export default compose( [
 	withColors( { overlayColor: 'background-color' } ),
-] )( CoverEdit );
+] )( CoverEdit ) as ComponentType< BlockEditProps< CoverAttributes > >;

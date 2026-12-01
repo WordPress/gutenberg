@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useState } from '@wordpress/element';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { unlock } from '../../lock-unlock';
+import type { ResizableCoverPopoverProps } from '../types';
 
 const RESIZABLE_BOX_ENABLE_OPTION = {
 	top: false,
@@ -27,23 +28,35 @@ export default function ResizableCoverPopover( {
 	size,
 	width,
 	...props
-} ) {
+}: ResizableCoverPopoverProps ) {
 	const [ isResizing, setIsResizing ] = useState( false );
 
 	const resizableBoxProps = {
 		className: clsx( className, { 'is-resizing': isResizing } ),
 		enable: RESIZABLE_BOX_ENABLE_OPTION,
-		onResizeStart: ( _event, _direction, elt ) => {
+		onResizeStart: (
+			_event: unknown,
+			_direction: unknown,
+			elt: HTMLElement
+		) => {
 			onResizeStart( elt.clientHeight );
 			onResize( elt.clientHeight );
 		},
-		onResize: ( _event, _direction, elt ) => {
+		onResize: (
+			_event: unknown,
+			_direction: unknown,
+			elt: HTMLElement
+		) => {
 			onResize( elt.clientHeight );
 			if ( ! isResizing ) {
 				setIsResizing( true );
 			}
 		},
-		onResizeStop: ( _event, _direction, elt ) => {
+		onResizeStop: (
+			_event: unknown,
+			_direction: unknown,
+			elt: HTMLElement
+		) => {
 			onResizeStop( elt.clientHeight );
 			setIsResizing( false );
 		},

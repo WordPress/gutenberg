@@ -1,5 +1,7 @@
 import clsx from 'clsx';
 import { createBlock } from '@wordpress/blocks';
+import type { CSSProperties } from 'react';
+import type { BlockDeprecation, BlockSaveProps } from '@wordpress/blocks';
 import {
 	RichText,
 	getColorClassName,
@@ -19,8 +21,9 @@ import {
 	dimRatioToClass,
 	mediaPosition,
 } from './shared';
+import type { CoverAttributes, CoverDeprecatedAttributes } from './types';
 
-function backgroundImageStyles( url ) {
+function backgroundImageStyles( url?: string ): CSSProperties {
 	return url ? { backgroundImage: `url(${ url })` } : {};
 }
 
@@ -29,23 +32,23 @@ function backgroundImageStyles( url ) {
  *
  * Used in deprecations: v1-7.
  *
- * @param {number} ratio ratio to use for opacity.
- * @return {string}       background opacity class   .
+ * @param ratio ratio to use for opacity.
+ * @return background opacity class   .
  */
-function dimRatioToClassV1( ratio ) {
+function dimRatioToClassV1( ratio?: number ) {
 	return ratio === 0 || ratio === 50 || ! ratio
 		? null
 		: 'has-background-dim-' + 10 * Math.round( ratio / 10 );
 }
 
-function migrateDimRatio( attributes ) {
+function migrateDimRatio( attributes: CoverDeprecatedAttributes ) {
 	return {
 		...attributes,
 		dimRatio: ! attributes.url ? 100 : attributes.dimRatio,
 	};
 }
 
-function migrateTag( attributes ) {
+function migrateTag( attributes: CoverDeprecatedAttributes ) {
 	if ( ! attributes.tagName ) {
 		attributes = {
 			...attributes,
@@ -64,10 +67,10 @@ function migrateTag( attributes ) {
  *
  * Used in deprecations: v4-v15.
  *
- * @param {Object} attributes Block attributes.
- * @return {Object} Migrated block attributes.
+ * @param attributes Block attributes.
+ * @return Migrated block attributes.
  */
-function migrateMinHeight( attributes ) {
+function migrateMinHeight( attributes: CoverDeprecatedAttributes ) {
 	const { minHeight, minHeightUnit, ...newAttributes } = attributes;
 
 	if ( ! minHeight ) {
@@ -495,7 +498,7 @@ const v16BlockSupports = {
 const v16 = {
 	attributes: v16BlockAttributes,
 	supports: v16BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -634,7 +637,7 @@ const v16 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -655,11 +658,11 @@ const v16 = {
 const v15 = {
 	attributes: v15BlockAttributes,
 	supports: v15BlockSupports,
-	isEligible( { minHeight, minHeightUnit } ) {
+	isEligible( { minHeight, minHeightUnit }: CoverDeprecatedAttributes ) {
 		return minHeight !== undefined || minHeightUnit !== undefined;
 	},
 	migrate: migrateMinHeight,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -808,7 +811,7 @@ const v15 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -828,7 +831,7 @@ const v15 = {
 const v14 = {
 	attributes: v14BlockAttributes,
 	supports: v14BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -925,7 +928,7 @@ const v14 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -982,7 +985,7 @@ const v14 = {
 const v13 = {
 	attributes: v12toV13BlockAttributes,
 	supports: v12BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -1077,7 +1080,7 @@ const v13 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -1133,18 +1136,21 @@ const v13 = {
 const v12 = {
 	attributes: v12toV13BlockAttributes,
 	supports: v12BlockSupports,
-	isEligible( attributes ) {
+	isEligible( attributes: CoverDeprecatedAttributes ) {
 		return (
 			( attributes.customOverlayColor !== undefined ||
 				attributes.overlayColor !== undefined ) &&
 			attributes.isUserOverlayColor === undefined
 		);
 	},
-	migrate: compose( migrateMinHeight, ( attributes ) => ( {
-		...attributes,
-		isUserOverlayColor: true,
-	} ) ),
-	save( { attributes } ) {
+	migrate: compose(
+		migrateMinHeight,
+		( attributes: CoverDeprecatedAttributes ) => ( {
+			...attributes,
+			isUserOverlayColor: true,
+		} )
+	),
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -1239,7 +1245,7 @@ const v12 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -1294,7 +1300,7 @@ const v12 = {
 const v11 = {
 	attributes: v8ToV11BlockAttributes,
 	supports: v7toV11BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -1388,7 +1394,7 @@ const v11 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -1444,7 +1450,7 @@ const v11 = {
 const v10 = {
 	attributes: v8ToV11BlockAttributes,
 	supports: v7toV11BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -1528,7 +1534,7 @@ const v10 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -1581,7 +1587,7 @@ const v10 = {
 const v9 = {
 	attributes: v8ToV11BlockAttributes,
 	supports: v7toV11BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -1663,7 +1669,7 @@ const v9 = {
 							'wp-block-cover__gradient-background':
 								url && gradientValue && dimRatio !== 0,
 							'has-background-gradient': gradientValue,
-							[ gradientClass ]: gradientClass,
+							[ gradientClass as string ]: gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -1713,7 +1719,7 @@ const v9 = {
 const v8 = {
 	attributes: v8ToV11BlockAttributes,
 	supports: v7toV11BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -1790,7 +1796,7 @@ const v8 = {
 							'has-background-dim': dimRatio !== undefined,
 							'has-background-gradient':
 								gradient || customGradient,
-							[ gradientClass ]: ! url && gradientClass,
+							[ gradientClass as string ]: ! url && gradientClass,
 						}
 					) }
 					style={ bgStyle }
@@ -1867,7 +1873,7 @@ const v7 = {
 		},
 	},
 	supports: v7toV11BlockSupports,
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -1924,7 +1930,7 @@ const v7 = {
 				'has-parallax': hasParallax,
 				'is-repeated': isRepeated,
 				'has-background-gradient': gradient || customGradient,
-				[ gradientClass ]: ! url && gradientClass,
+				[ gradientClass as string ]: ! url && gradientClass,
 				'has-custom-content-position':
 					! isContentPositionCenter( contentPosition ),
 			},
@@ -2011,7 +2017,7 @@ const v6 = {
 	supports: {
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -2039,8 +2045,10 @@ const v6 = {
 		const isImageBackground = IMAGE_BACKGROUND_TYPE === backgroundType;
 		const isVideoBackground = VIDEO_BACKGROUND_TYPE === backgroundType;
 
-		const style = isImageBackground ? backgroundImageStyles( url ) : {};
-		const videoStyle = {};
+		const style: CSSProperties = isImageBackground
+			? backgroundImageStyles( url )
+			: {};
+		const videoStyle: CSSProperties = {};
 
 		if ( ! overlayColorClass ) {
 			style.backgroundColor = customOverlayColor;
@@ -2075,7 +2083,7 @@ const v6 = {
 				'has-parallax': hasParallax,
 				'is-repeated': isRepeated,
 				'has-background-gradient': gradient || customGradient,
-				[ gradientClass ]: ! url && gradientClass,
+				[ gradientClass as string ]: ! url && gradientClass,
 				'has-custom-content-position':
 					! isContentPositionCenter( contentPosition ),
 			},
@@ -2134,7 +2142,7 @@ const v5 = {
 	supports: {
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -2153,7 +2161,7 @@ const v5 = {
 		);
 		const gradientClass = __experimentalGetGradientClass( gradient );
 
-		const style =
+		const style: CSSProperties =
 			backgroundType === IMAGE_BACKGROUND_TYPE
 				? backgroundImageStyles( url )
 				: {};
@@ -2177,7 +2185,7 @@ const v5 = {
 				'has-background-dim': dimRatio !== 0,
 				'has-parallax': hasParallax,
 				'has-background-gradient': customGradient,
-				[ gradientClass ]: ! url && gradientClass,
+				[ gradientClass as string ]: ! url && gradientClass,
 			}
 		);
 
@@ -2231,7 +2239,7 @@ const v4 = {
 	supports: {
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			gradient,
@@ -2250,7 +2258,7 @@ const v4 = {
 		);
 		const gradientClass = __experimentalGetGradientClass( gradient );
 
-		const style =
+		const style: CSSProperties =
 			backgroundType === IMAGE_BACKGROUND_TYPE
 				? backgroundImageStyles( url )
 				: {};
@@ -2274,7 +2282,7 @@ const v4 = {
 				'has-background-dim': dimRatio !== 0,
 				'has-parallax': hasParallax,
 				'has-background-gradient': customGradient,
-				[ gradientClass ]: ! url && gradientClass,
+				[ gradientClass as string ]: ! url && gradientClass,
 			}
 		);
 
@@ -2328,7 +2336,7 @@ const v3 = {
 	supports: {
 		align: true,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			backgroundType,
 			contentAlign,
@@ -2344,7 +2352,7 @@ const v3 = {
 			'background-color',
 			overlayColor
 		);
-		const style =
+		const style: CSSProperties =
 			backgroundType === IMAGE_BACKGROUND_TYPE
 				? backgroundImageStyles( url )
 				: {};
@@ -2388,7 +2396,7 @@ const v3 = {
 			</div>
 		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: CoverDeprecatedAttributes ) {
 		const newAttribs = {
 			...attributes,
 			dimRatio: ! attributes.url ? 100 : attributes.dimRatio,
@@ -2434,7 +2442,7 @@ const v2 = {
 	supports: {
 		className: false,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const {
 			url,
 			title,
@@ -2449,7 +2457,7 @@ const v2 = {
 			'background-color',
 			overlayColor
 		);
-		const style = backgroundImageStyles( url );
+		const style: CSSProperties = backgroundImageStyles( url );
 		if ( ! overlayColorClass ) {
 			style.backgroundColor = customOverlayColor;
 		}
@@ -2478,7 +2486,7 @@ const v2 = {
 			</div>
 		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: CoverDeprecatedAttributes ) {
 		const newAttribs = {
 			...attributes,
 			dimRatio: ! attributes.url ? 100 : attributes.dimRatio,
@@ -2524,9 +2532,9 @@ const v1 = {
 	supports: {
 		className: false,
 	},
-	save( { attributes } ) {
+	save( { attributes }: BlockSaveProps< CoverDeprecatedAttributes > ) {
 		const { url, title, hasParallax, dimRatio, align } = attributes;
-		const style = backgroundImageStyles( url );
+		const style: CSSProperties = backgroundImageStyles( url );
 		const classes = clsx(
 			'wp-block-cover-image',
 			dimRatioToClassV1( dimRatio ),
@@ -2543,7 +2551,7 @@ const v1 = {
 			</section>
 		);
 	},
-	migrate( attributes ) {
+	migrate( attributes: CoverDeprecatedAttributes ) {
 		const newAttribs = {
 			...attributes,
 			dimRatio: ! attributes.url ? 100 : attributes.dimRatio,
@@ -2586,4 +2594,4 @@ export default [
 	v3,
 	v2,
 	v1,
-];
+] as unknown as BlockDeprecation< CoverAttributes >[];

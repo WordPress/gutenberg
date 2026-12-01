@@ -10,6 +10,7 @@ import {
 	getBlockTypes,
 	unregisterBlockType,
 } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { createElement, useState } from '@wordpress/element';
 import { dispatch, select } from '@wordpress/data';
 import {
@@ -25,6 +26,7 @@ import {
 	initializeEditor,
 	selectBlock,
 } from '@wordpress/integration-tests/helpers/integration-test-editor';
+// @ts-expect-error Block Library does not provide public types yet.
 import { registerCoreBlocks } from '@wordpress/block-library';
 // Keep the matrix popover above the block toolbar, as in the editor.
 import '../../../../block-editor/src/components/block-popover/style.scss';
@@ -73,13 +75,17 @@ const disabledColorSettings = {
 	disableCustomGradients: true,
 };
 
-async function setup( attributes, customSettings, innerBlocks = [] ) {
+async function setup(
+	attributes?: Record< string, unknown >,
+	customSettings?: Record< string, unknown >,
+	innerBlocks: Block[] = []
+) {
 	const testBlock = { name: 'core/cover', attributes, innerBlocks };
 	const settings = customSettings || defaultSettings;
 	return initializeEditor( testBlock, false, settings );
 }
 
-async function activateWithKeyboard( element ) {
+async function activateWithKeyboard( element: HTMLElement ) {
 	act( () => element.focus() );
 	expect( element ).toHaveFocus();
 	await userEvent.keyboard( '{Enter}' );
@@ -149,7 +155,7 @@ describe( 'Cover block', () => {
 			);
 			await waitFor( () =>
 				expect(
-					window.getComputedStyle( overlay ).backgroundColor
+					window.getComputedStyle( overlay! ).backgroundColor
 				).toBe( color )
 			);
 		} );
@@ -343,7 +349,7 @@ describe( 'Cover block', () => {
 				...openModal.mock.calls[ 0 ][ 0 ],
 				getAttributes: () =>
 					select( blockEditorStore ).getBlockAttributes( clientId ),
-				editAttributes: ( attributes ) =>
+				editAttributes: ( attributes: Record< string, unknown > ) =>
 					dispatch( blockEditorStore ).updateBlockAttributes(
 						clientId,
 						attributes
@@ -402,13 +408,13 @@ describe( 'Cover block', () => {
 		test( 'does not reapply a media update when Undo runs before its color loads', async () => {
 			const { onUpdate, onUndo, getAttributes } = await openMediaEditor();
 			const previous = getAttributes();
-			let resolveColor;
+			let resolveColor: ( color: string ) => void;
 			vi.mocked( getMediaColor ).mockReturnValueOnce(
 				new Promise( ( resolve ) => {
 					resolveColor = resolve;
 				} )
 			);
-			let updatePromise;
+			let updatePromise: Promise< void >;
 			act( () => {
 				updatePromise = onUpdate( updatedImage );
 			} );
