@@ -3,7 +3,7 @@ import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { createBlock } from '@wordpress/blocks';
-import type { Block, BlockEditProps } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { pickRelevantMediaFiles } from './shared';
 import { getHrefAndDestination } from './utils';
 import { getUpdatedLinkTargetSettings } from '../image/utils';
@@ -20,6 +20,7 @@ import type {
 	DynamicGalleryState,
 	GalleryAttributes,
 	GalleryMedia,
+	UseDynamicGalleryOptions,
 } from './types';
 
 const EMPTY_ARRAY: GalleryMedia[] = [];
@@ -117,13 +118,7 @@ export default function useDynamicGallery( {
 	clientId,
 	postId,
 	postType,
-}: {
-	attributes: GalleryAttributes;
-	setAttributes: BlockEditProps< GalleryAttributes >[ 'setAttributes' ];
-	clientId: string;
-	postId?: number;
-	postType?: string;
-} ): DynamicGalleryState {
+}: UseDynamicGalleryOptions ): DynamicGalleryState {
 	const { dynamicContent } = attributes;
 
 	// Whether dynamic mode makes sense in the current editing context. A

@@ -372,9 +372,9 @@ const v6 = {
 								data-full-url={ image.fullUrl }
 								data-link={ image.link }
 								className={
-									image.id
+									( image.id
 										? `wp-image-${ image.id }`
-										: undefined
+										: null ) as string | undefined
 								}
 							/>
 						);
@@ -537,9 +537,9 @@ const v5 = {
 								data-full-url={ image.fullUrl }
 								data-link={ image.link }
 								className={
-									image.id
+									( image.id
 										? `wp-image-${ image.id }`
-										: undefined
+										: null ) as string | undefined
 								}
 							/>
 						);
@@ -688,9 +688,9 @@ const v4 = {
 								data-full-url={ image.fullUrl }
 								data-link={ image.link }
 								className={
-									image.id
+									( image.id
 										? `wp-image-${ image.id }`
-										: undefined
+										: null ) as string | undefined
 								}
 							/>
 						);
@@ -822,7 +822,9 @@ const v3 = {
 							data-full-url={ image.fullUrl }
 							data-link={ image.link }
 							className={
-								image.id ? `wp-image-${ image.id }` : undefined
+								( image.id
+									? `wp-image-${ image.id }`
+									: null ) as string | undefined
 							}
 						/>
 					);
@@ -953,7 +955,9 @@ const v2 = {
 							data-id={ image.id }
 							data-link={ image.link }
 							className={
-								image.id ? `wp-image-${ image.id }` : undefined
+								( image.id
+									? `wp-image-${ image.id }`
+									: null ) as string | undefined
 							}
 						/>
 					);

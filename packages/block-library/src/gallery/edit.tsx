@@ -53,6 +53,7 @@ import type {
 	GalleryEditProps,
 	GalleryImageBlockAttributes,
 	GalleryMedia,
+	SelectedGalleryImage,
 } from './types';
 
 const LINK_OPTIONS = [
@@ -219,16 +220,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 
 	function updateImages(
 		selectedImages:
-			| FileList
-			| ArrayLike< File >
-			| Array< {
-					id?: number;
-					url?: string;
-					blob?: string;
-					caption?: string;
-					alt?: string;
-					type?: string;
-			  } >
+			FileList | ArrayLike< File > | Array< SelectedGalleryImage >
 	) {
 		const newFileUploads =
 			Object.prototype.toString.call( selectedImages ) ===
@@ -237,14 +229,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 		// Uploaded files become blobs before validation, so only picked or
 		// dropped files can be rejected.
 		const imageArray = Array.from(
-			selectedImages as ArrayLike< {
-				id?: number;
-				url?: string;
-				blob?: string;
-				caption?: string;
-				alt?: string;
-				type?: string;
-			} >,
+			selectedImages as ArrayLike< SelectedGalleryImage >,
 			( file ) =>
 				file.url || ( ! newFileUploads && ! isValidFileType( file ) )
 					? file

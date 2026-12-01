@@ -9,7 +9,11 @@ import { useSelect } from '@wordpress/data';
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
 import { unlock } from '../lock-unlock';
 import { getGalleryResponsiveCSS } from './responsive-styles';
-import type { GalleryStyle, GalleryViewportStyle } from './types';
+import type {
+	GalleryStyle,
+	GalleryStylesProps,
+	GalleryViewportStyle,
+} from './types';
 
 const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
 const { globalStylesDataKey } = unlock( blockEditorPrivateApis );
@@ -59,11 +63,7 @@ export default function GalleryStyles( {
 	style,
 	clientId,
 	isFlexLayout,
-}: {
-	style?: GalleryStyle;
-	clientId: string;
-	isFlexLayout: boolean;
-} ) {
+}: GalleryStylesProps ) {
 	const selector = `.wp-block-gallery-${ clientId }`;
 	const [ viewportSettings ] = useSettings( 'viewport' );
 	const globalStyles = useSelect(

@@ -151,3 +151,72 @@ export interface GalleryComponentProps extends BlockEditProps< GalleryAttributes
 	multiGallerySelection?: boolean | number;
 	children?: ReactNode;
 }
+
+export interface DetachGalleryDialogProps {
+	onConfirm: () => void;
+	onCancel: () => void;
+}
+
+export interface GallerySourcePanelProps {
+	dynamic: DynamicGalleryState;
+	hasImages: boolean;
+}
+
+export interface GalleryImagesPreviewProps {
+	imageBlocks: Block[];
+	layout?: GalleryLayout;
+}
+
+export type GalleryDynamicViewProps = GalleryComponentProps & {
+	dynamic: DynamicGalleryState;
+	innerBlocksProps: { children?: ReactNode };
+};
+
+export interface GalleryControlsProps {
+	attributes: GalleryAttributes;
+	setAttributes: BlockEditProps< GalleryAttributes >[ 'setAttributes' ];
+	clientId: string;
+	viewport?: string;
+	innerBlockImages: Block< GalleryImageBlockAttributes >[];
+	mediaById: Map< number, GalleryMedia >;
+	dynamic: DynamicGalleryState;
+	updateInnerImages: (
+		getAttributes: (
+			block: Block< GalleryImageBlockAttributes >,
+			media?: GalleryMedia
+		) => Record< string, unknown >
+	) => void;
+	appliedSort: AppliedSort | null;
+	setAppliedSort: ( sort: AppliedSort | null ) => void;
+	multiGallerySelection?: boolean | number;
+}
+
+export interface UseDynamicGalleryOptions {
+	attributes: GalleryAttributes;
+	setAttributes: BlockEditProps< GalleryAttributes >[ 'setAttributes' ];
+	clientId: string;
+	postId?: number;
+	postType?: string;
+}
+
+export interface GalleryStylesProps {
+	style?: GalleryStyle;
+	clientId: string;
+	isFlexLayout: boolean;
+}
+
+export interface GetUpdatedGalleryStyleOptions {
+	style?: GalleryStyle;
+	viewport: string;
+	baseSettings: Record< string, unknown >;
+	settings: Record< string, unknown >;
+}
+
+export interface SelectedGalleryImage {
+	id?: number;
+	url?: string;
+	blob?: string;
+	caption?: string;
+	alt?: string;
+	type?: string;
+}

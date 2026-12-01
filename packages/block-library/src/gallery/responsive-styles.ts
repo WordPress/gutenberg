@@ -1,5 +1,9 @@
 import { MAX_COLUMNS } from './constants';
-import type { GalleryStyle, GalleryViewportStyle } from './types';
+import type {
+	GalleryStyle,
+	GalleryViewportStyle,
+	GetUpdatedGalleryStyleOptions,
+} from './types';
 
 function isObject( value: unknown ): value is Record< string, unknown > {
 	return !! value && typeof value === 'object' && ! Array.isArray( value );
@@ -81,12 +85,7 @@ export function getUpdatedGalleryStyle( {
 	viewport,
 	baseSettings,
 	settings,
-}: {
-	style?: GalleryStyle;
-	viewport: string;
-	baseSettings: Record< string, unknown >;
-	settings: Record< string, unknown >;
-} ): GalleryStyle | undefined {
+}: GetUpdatedGalleryStyleOptions ): GalleryStyle | undefined {
 	const currentStyle = isObject( style ) ? style : {};
 	const nextViewportStyle = {
 		...getViewportGalleryStyle( currentStyle, viewport ),

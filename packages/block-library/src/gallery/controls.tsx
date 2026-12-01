@@ -14,7 +14,7 @@ import { SelectControl } from '@wordpress/ui';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
-import type { Block, BlockEditProps } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import {
 	defaultColumnsNumber,
 	getAspectRatioAttributes,
@@ -40,9 +40,8 @@ import {
 	isValidGalleryColumns,
 } from './responsive-styles';
 import type {
-	AppliedSort,
-	DynamicGalleryState,
 	GalleryAttributes,
+	GalleryControlsProps,
 	GalleryImageBlockAttributes,
 	GalleryMedia,
 } from './types';
@@ -103,24 +102,7 @@ export default function GalleryControls( {
 	appliedSort,
 	setAppliedSort,
 	multiGallerySelection,
-}: {
-	attributes: GalleryAttributes;
-	setAttributes: BlockEditProps< GalleryAttributes >[ 'setAttributes' ];
-	clientId: string;
-	viewport?: string;
-	innerBlockImages: Block< GalleryImageBlockAttributes >[];
-	mediaById: Map< number, GalleryMedia >;
-	dynamic: DynamicGalleryState;
-	updateInnerImages: (
-		getAttributes: (
-			block: Block< GalleryImageBlockAttributes >,
-			media?: GalleryMedia
-		) => Record< string, unknown >
-	) => void;
-	appliedSort: AppliedSort | null;
-	setAppliedSort: ( sort: AppliedSort | null ) => void;
-	multiGallerySelection?: boolean | number;
-} ) {
+}: GalleryControlsProps ) {
 	const {
 		navigationButtonType,
 		columns,

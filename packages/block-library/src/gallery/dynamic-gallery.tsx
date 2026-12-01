@@ -15,15 +15,15 @@ import {
 	useBlockEditingMode,
 	__experimentalUseBlockPreview as useBlockPreview,
 } from '@wordpress/block-editor';
-import type { Block } from '@wordpress/blocks';
 import { sharedIcon } from './shared-icon';
 import { isGalleryFlexLayout } from './shared';
 import Gallery from './gallery';
 import { MAX_IMAGES } from './dynamic-source';
 import type {
-	DynamicGalleryState,
-	GalleryComponentProps,
-	GalleryLayout,
+	DetachGalleryDialogProps,
+	GalleryDynamicViewProps,
+	GalleryImagesPreviewProps,
+	GallerySourcePanelProps,
 } from './types';
 
 /**
@@ -41,10 +41,7 @@ import type {
 function DetachGalleryDialog( {
 	onConfirm,
 	onCancel,
-}: {
-	onConfirm: () => void;
-	onCancel: () => void;
-} ) {
+}: DetachGalleryDialogProps ) {
 	return (
 		<ConfirmDialog
 			isOpen
@@ -78,10 +75,7 @@ function DetachGalleryDialog( {
 export function GallerySourcePanel( {
 	dynamic,
 	hasImages,
-}: {
-	dynamic: DynamicGalleryState;
-	hasImages: boolean;
-} ) {
+}: GallerySourcePanelProps ) {
 	const {
 		dynamicContent,
 		canUseDynamicSource,
@@ -238,10 +232,7 @@ export function GallerySourcePanel( {
 function GalleryImagesPreview( {
 	imageBlocks,
 	layout,
-}: {
-	imageBlocks: Block[];
-	layout?: GalleryLayout;
-} ) {
+}: GalleryImagesPreviewProps ) {
 	const { children, ref, className } = useBlockPreview( {
 		blocks: imageBlocks,
 		layout,
@@ -278,10 +269,7 @@ export function GalleryDynamicView( {
 	dynamic,
 	innerBlocksProps,
 	...galleryProps
-}: GalleryComponentProps & {
-	dynamic: DynamicGalleryState;
-	innerBlocksProps: { children?: React.ReactNode };
-} ) {
+}: GalleryDynamicViewProps ) {
 	const { attributes, multiGallerySelection } = galleryProps;
 	const {
 		sourceDescriptor,
