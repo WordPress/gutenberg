@@ -2473,6 +2473,9 @@
 	"packages/block-library/src/post-excerpt/edit.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
+		},
+		"no-restricted-syntax": {
+			"count": 1
 		}
 	},
 	"packages/block-library/src/post-featured-image/edit.tsx": {
