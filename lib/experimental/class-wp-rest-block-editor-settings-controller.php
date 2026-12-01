@@ -113,8 +113,32 @@ if ( ! class_exists( 'WP_REST_Block_Editor_Settings_Controller' ) ) {
 				add_filter( 'block_editor_settings_all', $set_can_update_block_bindings, PHP_INT_MIN );
 			}
 
+			/*
+			 * The default settings include the assets of the editor canvas,
+			 * which plugins add on `enqueue_block_assets`. Some only add them in
+			 * the block editor screen in wp-admin, checking `is_admin()` or the
+			 * current screen: Jetpack, for example, adds the styles of its
+			 * blocks only when `is_admin()`. Build the settings as a block
+			 * editor screen, as the assets endpoint does, so the canvas gets
+			 * those assets too. The previous screen is restored afterwards, so
+			 * that a request made within another, such as a preload, leaves it
+			 * as it was.
+			 */
+			$previous_screen = null;
+			if ( ! $is_mobile ) {
+				$this->load_admin_environment();
+				$previous_screen = $GLOBALS['current_screen'] ?? null;
+				set_current_screen();
+				get_current_screen()->is_block_editor( true );
+			}
+
 			$editor_context = new WP_Block_Editor_Context( array( 'name' => $editor_context_name ) );
 			$settings       = get_block_editor_settings( array(), $editor_context );
+
+			if ( ! $is_mobile ) {
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$GLOBALS['current_screen'] = $previous_screen;
+			}
 
 			if ( $is_mobile ) {
 				remove_filter( 'block_editor_settings_all', 'gutenberg_get_block_editor_settings_mobile', PHP_INT_MAX );
