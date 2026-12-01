@@ -35,7 +35,13 @@
 
 		&.is-selected,
 		&.is-hovered {
-			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+			background-color: var(--dataviews-view-table-row-background);
+
+			&,
+			& + .dataviews-view-table__row {
+				--dataviews-view-table-row-stroke: transparent;
+			}
 		}
 	}
 }
