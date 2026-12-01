@@ -81,12 +81,7 @@ export default function QueryInspectorControls(
 		const newPostType = ( await registry
 			.resolveSelect( coreStore )
 			.getEntityRecord( 'root', 'postType', newValue )
-			.catch( () => undefined ) ) as
-			| {
-					taxonomies?: string[];
-					supports?: Record< string, unknown >;
-			  }
-			| undefined;
+			.catch( () => undefined ) ) as Type | undefined;
 		// The filters can change while waiting, so clean up the latest ones.
 		const { getBlockAttributes } = registry.select( blockEditorStore );
 		const latestTaxQuery = (
