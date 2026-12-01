@@ -7,18 +7,25 @@ import {
 	__experimentalBlockPatternsList as BlockPatternsList,
 } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
+import type { Block } from '@wordpress/blocks';
 import {
 	useBlockNameForPatterns,
 	getTransformedBlocksFromPattern,
 	usePatterns,
 } from '../utils';
 import { searchPatterns } from '../../utils/search-patterns';
+import type {
+	PatternSelectionModalProps,
+	PatternSelectionProps,
+	QueryAttributes,
+	QueryBlockPattern,
+} from '../types';
 
 export function PatternSelectionModal( {
 	clientId,
 	attributes,
 	setIsPatternSelectionModalOpen,
-} ) {
+}: PatternSelectionModalProps ) {
 	return (
 		<Modal
 			overlayClassName="block-library-query-pattern__selection-modal"
@@ -31,7 +38,10 @@ export function PatternSelectionModal( {
 	);
 }
 
-export function useBlockPatterns( clientId, attributes ) {
+export function useBlockPatterns(
+	clientId: string,
+	attributes: QueryAttributes
+) {
 	const blockNameForPatterns = useBlockNameForPatterns(
 		clientId,
 		attributes
@@ -53,7 +63,7 @@ export default function PatternSelection( {
 	attributes,
 	showTitlesAsTooltip = false,
 	showSearch = true,
-} ) {
+}: PatternSelectionProps ) {
 	const [ searchValue, setSearchValue ] = useState( '' );
 	const { replaceBlock, selectBlock } = useDispatch( blockEditorStore );
 	const blockPatterns = useBlockPatterns( clientId, attributes );
@@ -71,7 +81,10 @@ export default function PatternSelection( {
 		return searchPatterns( blockPatterns, searchValue );
 	}, [ blockPatterns, searchValue ] );
 
-	const onBlockPatternSelect = ( pattern, blocks ) => {
+	const onBlockPatternSelect = (
+		_pattern: QueryBlockPattern,
+		blocks: Block[]
+	) => {
 		const { newBlocks, queryClientIds } = getTransformedBlocksFromPattern(
 			blocks,
 			attributes

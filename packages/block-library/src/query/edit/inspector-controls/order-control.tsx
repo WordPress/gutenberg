@@ -2,8 +2,14 @@ import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { addUnavailableItem } from '../../../utils/add-unavailable-item';
 import { getMenuOrderOptions } from '../../utils';
+import type { OrderControlProps } from '../../types';
 
-function OrderControl( { order, orderBy, orderByOptions, onChange } ) {
+function OrderControl( {
+	order,
+	orderBy,
+	orderByOptions,
+	onChange,
+}: OrderControlProps ) {
 	const value = `${ orderBy }/${ order }`;
 	const items = addUnavailableItem(
 		orderByOptions,
@@ -19,7 +25,7 @@ function OrderControl( { order, orderBy, orderByOptions, onChange } ) {
 				if ( ! item || item.value === value ) {
 					return;
 				}
-				const [ newOrderBy, newOrder ] = item.value.split( '/' );
+				const [ newOrderBy, newOrder ] = item.value!.split( '/' );
 				onChange( { order: newOrder, orderBy: newOrderBy } );
 			} }
 		/>

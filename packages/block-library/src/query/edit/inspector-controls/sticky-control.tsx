@@ -1,5 +1,6 @@
 import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
+import type { StickyControlProps } from '../../types';
 
 const stickyOptions = [
 	{ label: __( 'Include' ), value: '' },
@@ -8,7 +9,10 @@ const stickyOptions = [
 	{ label: __( 'Only' ), value: 'only' },
 ];
 
-export default function StickyControl( { value, onChange } ) {
+export default function StickyControl( {
+	value,
+	onChange,
+}: StickyControlProps ) {
 	return (
 		<SelectControl
 			label={ __( 'Sticky posts' ) }
@@ -20,7 +24,7 @@ export default function StickyControl( { value, onChange } ) {
 			itemToStringValue={ ( item ) => `sticky:${ item.value }` }
 			onValueChange={ ( item ) => {
 				if ( item && item.value !== value ) {
-					onChange( item.value );
+					onChange( item.value! );
 				}
 			} }
 			description={ __(

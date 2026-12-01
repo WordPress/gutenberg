@@ -1,14 +1,15 @@
 import { __experimentalNumberControl as NumberControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import type { PagesControlProps } from '../../types';
 
-export const PagesControl = ( { pages, onChange } ) => {
+export const PagesControl = ( { pages, onChange }: PagesControlProps ) => {
 	return (
 		<NumberControl
 			label={ __( 'Max pages to show' ) }
 			value={ pages }
 			min={ 0 }
 			onChange={ ( newPages ) => {
-				if ( isNaN( newPages ) || newPages < 0 ) {
+				if ( isNaN( Number( newPages ) ) || Number( newPages ) < 0 ) {
 					return;
 				}
 				onChange( { pages: newPages } );
