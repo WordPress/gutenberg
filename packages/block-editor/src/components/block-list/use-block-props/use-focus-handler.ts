@@ -6,6 +6,7 @@ import {
 import { getBlockClientId, isInsideRootBlock } from '../../../utils/dom';
 import { store as blockEditorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
+import { isUnselectableEditingMode } from '../../block-editing-mode/selection';
 
 const { subscribeDelegatedListener } = unlock( composePrivateApis );
 
@@ -20,6 +21,7 @@ export function useFocusHandler( clientId: string ) {
 		isBlockMultiSelected,
 		isAncestorMultiSelected,
 		isMultiSelecting,
+		getBlockEditingMode,
 	} = useSelect( blockEditorStore );
 	const { selectBlock, selectionChange } = useDispatch( blockEditorStore );
 
@@ -88,8 +90,13 @@ export function useFocusHandler( clientId: string ) {
 				}
 
 				// If an inner block is focussed, that block is responsible for
-				// setting the selected block.
-				if ( ! isInsideRootBlock( node, target ) ) {
+				// setting the selected block. An unselectable container, such as
+				// Post Content while the template is shown, must not take the
+				// selection when its own padding is focused.
+				if (
+					! isInsideRootBlock( node, target ) ||
+					isUnselectableEditingMode( getBlockEditingMode( clientId ) )
+				) {
 					return;
 				}
 
@@ -112,6 +119,6 @@ export function useFocusHandler( clientId: string ) {
 
 			return subscribeDelegatedListener( node, 'focusin', onFocus );
 		},
-		[ isBlockSelected, selectBlock ]
+		[ getBlockEditingMode, isBlockSelected, selectBlock ]
 	);
 }

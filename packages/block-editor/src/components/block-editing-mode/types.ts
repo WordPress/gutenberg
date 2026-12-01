@@ -1,1 +1,2 @@
-export type BlockEditingMode = 'disabled' | 'contentOnly' | 'default';
+export type BlockEditingMode =
+	'disabled' | 'contentOnly' | 'default' | 'unselectable';

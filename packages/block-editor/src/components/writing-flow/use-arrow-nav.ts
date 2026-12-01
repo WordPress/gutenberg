@@ -18,6 +18,7 @@ import {
 	isInSameBlock,
 } from '../../utils/dom';
 import { store as blockEditorStore } from '../../store';
+import { isUnselectableEditingMode } from '../block-editing-mode/selection';
 import { setContentEditableWrapper } from './utils';
 
 /**
@@ -192,6 +193,7 @@ export default function useArrowNav() {
 	const {
 		getMultiSelectedBlocksStartClientId,
 		getMultiSelectedBlocksEndClientId,
+		getBlockEditingMode,
 		getNextBlockClientId,
 		getPreviousBlockClientId,
 		getSelectedBlockClientId,
@@ -206,6 +208,23 @@ export default function useArrowNav() {
 		// vertical position of the start position can be restored. This is to
 		// recreate browser behaviour across blocks.
 		let verticalRect: DOMRect | null | undefined;
+
+		function getAdjacentSelectionTarget(
+			clientId: string,
+			isReverse: boolean
+		) {
+			const adjacent = isReverse
+				? getPreviousBlockClientId
+				: getNextBlockClientId;
+			let next = adjacent( clientId );
+			while (
+				next &&
+				isUnselectableEditingMode( getBlockEditingMode( next ) )
+			) {
+				next = adjacent( next );
+			}
+			return next;
+		}
 
 		function onMouseDown() {
 			verticalRect = null;
@@ -288,9 +307,10 @@ export default function useArrowNav() {
 						const focusClientId =
 							getMultiSelectedBlocksEndClientId();
 						// A multi-selection has a start and an end.
-						const nextClientId = isReverse
-							? getPreviousBlockClientId( focusClientId! )
-							: getNextBlockClientId( focusClientId! );
+						const nextClientId = getAdjacentSelectionTarget(
+							focusClientId!,
+							isReverse
+						);
 
 						if ( nextClientId ) {
 							multiSelect( anchorClientId!, nextClientId );
@@ -338,9 +358,10 @@ export default function useArrowNav() {
 			) {
 				const selectedClientId = getSelectedBlockClientId();
 				// The check above makes sure a block is selected.
-				const nextClientId = isReverse
-					? getPreviousBlockClientId( selectedClientId! )
-					: getNextBlockClientId( selectedClientId! );
+				const nextClientId = getAdjacentSelectionTarget(
+					selectedClientId!,
+					isReverse
+				);
 
 				if ( nextClientId ) {
 					multiSelect( selectedClientId!, nextClientId );

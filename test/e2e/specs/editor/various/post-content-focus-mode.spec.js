@@ -24,6 +24,107 @@ test.describe( 'Post Content focus mode', () => {
 		await requestUtils.resetPreferences();
 	} );
 
+	test( 'keeps the page editable when the template wrapper is clicked', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost( { postType: 'page' } );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Editable paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+		const wrapper = editor.canvas.locator(
+			'[data-type="core/post-content"]'
+		);
+		await expect( wrapper ).toBeVisible();
+		await expect( wrapper ).not.toHaveAttribute( 'inert' );
+		// Give the wrapper a click target independent of the theme's spacing.
+		const position = await wrapper.evaluate( ( el ) => {
+			el.style.paddingBottom = '48px';
+			const bounds = el.getBoundingClientRect();
+			return {
+				x: Math.floor( bounds.width * 0.75 ),
+				y: Math.floor( bounds.height ) - 12,
+			};
+		} );
+		await wrapper.click( { position } );
+		const selectedNames = () =>
+			page.evaluate( () => {
+				const store = window.wp.data.select( 'core/block-editor' );
+				return store
+					.getSelectedBlockClientIds()
+					.map( ( id ) => store.getBlockName( id ) );
+			} );
+		await expect.poll( selectedNames ).not.toContain( 'core/post-content' );
+		const paragraph = editor.canvas.getByText( 'Editable paragraph', {
+			exact: true,
+		} );
+		await paragraph.click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( ' changed' );
+		await expect(
+			editor.canvas.getByText( 'Editable paragraph changed', {
+				exact: true,
+			} )
+		).toBeVisible();
+		await expect.poll( selectedNames ).toEqual( [ 'core/paragraph' ] );
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await page.keyboard.press( 'ControlOrMeta+a' );
+		await expect.poll( selectedNames ).not.toContain( 'core/post-content' );
+
+		await page.getByRole( 'button', { name: 'Document Overview' } ).click();
+		const tree = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		const title = tree.getByRole( 'link', { name: 'Title', exact: true } );
+		const content = tree.getByRole( 'link', {
+			name: 'Content',
+			exact: true,
+		} );
+		await title.click();
+		await expect.poll( selectedNames ).toEqual( [ 'core/post-title' ] );
+		await content.click( { modifiers: [ 'Shift' ] } );
+		await expect.poll( selectedNames ).toEqual( [ 'core/post-title' ] );
+		await title.press( 'Shift+ArrowDown' );
+		await expect.poll( selectedNames ).not.toContain( 'core/post-content' );
+		await title.press( 'ArrowDown' );
+		await expect( content ).toBeFocused();
+		await content.press( 'Enter' );
+		await expect.poll( selectedNames ).not.toContain( 'core/post-content' );
+		await title.press( 'ControlOrMeta+a' );
+		await expect.poll( selectedNames ).not.toContain( 'core/post-content' );
+	} );
+
+	test( 'allows selecting Post Content when editing the template itself', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.visitSiteEditor( {
+			postId: 'emptytheme//singular',
+			postType: 'wp_template',
+			canvas: 'edit',
+		} );
+		const wrapper = editor.canvas.locator(
+			'[data-type="core/post-content"]'
+		);
+		await expect( wrapper ).toBeVisible();
+		await editor.selectBlocks( wrapper );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store.getBlockName(
+						store.getSelectedBlockClientId()
+					);
+				} )
+			)
+			.toBe( 'core/post-content' );
+	} );
+
 	test( 'inserts blocks into Post Content from different selection states', async ( {
 		admin,
 		editor,
@@ -56,12 +157,27 @@ test.describe( 'Post Content focus mode', () => {
 			).toEqual( [ 'core/paragraph', 'core/heading' ] );
 		} );
 
-		await test.step( 'Post Content selected: inserts at end of Post Content', async () => {
+		await test.step( 'Post Content refuses selection and insertion stays inside the page', async () => {
 			const postContent = editor.canvas.getByRole( 'document', {
 				name: 'Block: Content',
 				exact: true,
 			} );
 			await editor.selectBlocks( postContent );
+			await expect
+				.poll( () =>
+					page.evaluate( () => {
+						const store =
+							window.wp.data.select( 'core/block-editor' );
+						return store
+							.getSelectedBlockClientIds()
+							.some(
+								( id ) =>
+									store.getBlockName( id ) ===
+									'core/post-content'
+							);
+					} )
+				)
+				.toBe( false );
 
 			await postContentFocusMode.insertBlockViaGlobalInserter(
 				'Heading'
@@ -124,8 +240,9 @@ test.describe( 'Post Content focus mode', () => {
 				slug: 'content-area',
 				title: 'Content Area',
 				content: [
-					'<!-- wp:post-title /-->',
+					'<!-- wp:post-featured-image /-->',
 					'<!-- wp:post-content {"layout":{"inherit":true}} /-->',
+					'<!-- wp:post-title /-->',
 				].join( '\n' ),
 			} );
 
@@ -145,6 +262,69 @@ test.describe( 'Post Content focus mode', () => {
 			await requestUtils.deleteAllTemplates( 'wp_template_part' );
 		} );
 
+		test( 'extends keyboard selection across Post Content', async ( {
+			admin,
+			editor,
+			page,
+			postContentFocusMode,
+		} ) => {
+			await admin.createNewPost();
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'Editable' },
+			} );
+			await postContentFocusMode.enableShowTemplate();
+			const image = editor.canvas.locator(
+				'[data-type="core/post-featured-image"]'
+			);
+			const selected = () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} );
+			const range = [ 'core/post-featured-image', 'core/post-title' ];
+			await editor.selectBlocks( image );
+			await image.focus();
+			await image.press( 'Shift+ArrowDown' );
+			await expect.poll( selected ).toEqual( range );
+			await page.keyboard.press( 'Shift+ArrowUp' );
+			await expect
+				.poll( selected )
+				.toEqual( [ 'core/post-featured-image' ] );
+
+			await page
+				.getByRole( 'button', { name: 'Document Overview' } )
+				.click();
+			const tree = page.getByRole( 'treegrid', {
+				name: 'Block navigation structure',
+			} );
+			const imageRow = tree.getByRole( 'link', {
+				name: 'Featured Image',
+				exact: true,
+			} );
+			const contentRow = tree.getByRole( 'link', {
+				name: 'Content',
+				exact: true,
+			} );
+			const titleRow = tree.getByRole( 'link', {
+				name: 'Title',
+				exact: true,
+			} );
+			await imageRow.click();
+			await contentRow.press( 'ArrowLeft' );
+			await imageRow.click();
+			await imageRow.press( 'Shift+ArrowDown' );
+			await expect( contentRow ).toBeFocused();
+			await expect
+				.poll( selected )
+				.toEqual( [ 'core/post-featured-image' ] );
+			await contentRow.press( 'Shift+ArrowDown' );
+			await expect( titleRow ).toBeFocused();
+			await expect.poll( selected ).toEqual( range );
+		} );
+
 		test( 'post title and content are editable and blocks can be inserted', async ( {
 			admin,
 			editor,
@@ -160,6 +340,23 @@ test.describe( 'Post Content focus mode', () => {
 			} );
 
 			await postContentFocusMode.enableShowTemplate();
+
+			const image = editor.canvas.locator(
+				'[data-type="core/post-featured-image"]'
+			);
+			await expect( image ).toBeVisible();
+			await editor.selectBlocks( image );
+			await expect
+				.poll( () =>
+					page.evaluate( () => {
+						const store =
+							window.wp.data.select( 'core/block-editor' );
+						return store.getBlockName(
+							store.getSelectedBlockClientId()
+						);
+					} )
+				)
+				.toBe( 'core/post-featured-image' );
 
 			await test.step( 'Post title is editable', async () => {
 				const postTitle = editor.canvas.getByRole( 'document', {
@@ -261,10 +458,11 @@ test.describe( 'Post Content focus mode', () => {
 			await postContentFocusMode.enableShowTemplate();
 
 			// The template part's direct children should remain unchanged
-			// throughout all steps (post-title and post-content only).
+			// throughout all steps.
 			const expectedTemplatePart = [
-				'core/post-title',
+				'core/post-featured-image',
 				'core/post-content',
+				'core/post-title',
 			];
 
 			await test.step( 'No selection: inserts at end of Post Content', async () => {
@@ -317,12 +515,27 @@ test.describe( 'Post Content focus mode', () => {
 				).toEqual( expectedTemplatePart );
 			} );
 
-			await test.step( 'Post Content selected: inserts at end of Post Content', async () => {
+			await test.step( 'Post Content refuses selection and insertion stays inside the page', async () => {
 				const postContent = editor.canvas.getByRole( 'document', {
 					name: 'Block: Content',
 					exact: true,
 				} );
 				await editor.selectBlocks( postContent );
+				await expect
+					.poll( () =>
+						page.evaluate( () => {
+							const store =
+								window.wp.data.select( 'core/block-editor' );
+							return store
+								.getSelectedBlockClientIds()
+								.some(
+									( id ) =>
+										store.getBlockName( id ) ===
+										'core/post-content'
+								);
+						} )
+					)
+					.toBe( false );
 
 				await postContentFocusMode.insertBlockViaGlobalInserter(
 					'Heading'

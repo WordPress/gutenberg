@@ -4,6 +4,10 @@ import { useEffect, useRef } from '@wordpress/element';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import usePostContentBlockTypes from './use-post-content-block-types';
+import {
+	getPageContentEditingMode,
+	UNSELECTABLE_EDITING_MODE,
+} from './page-content-editing-mode';
 
 /**
  * Component that when rendered, makes it so that the site editor allows only
@@ -11,13 +15,30 @@ import usePostContentBlockTypes from './use-post-content-block-types';
  */
 export default function DisableNonPageContentBlocks() {
 	const postContentBlockTypes = usePostContentBlockTypes();
-	const { contentOnlyIds, templateParts } = useSelect(
+	const { contentOnlyIds, unselectableIds, templateParts } = useSelect(
 		( select ) => {
 			const { getPostBlocksByName } = unlock( select( editorStore ) );
-			const { getBlocksByName } = select( blockEditorStore );
+			const selectableTypes = postContentBlockTypes.filter(
+				( blockName ) =>
+					getPageContentEditingMode( blockName ) !==
+					UNSELECTABLE_EDITING_MODE
+			);
+			const unselectableTypes = postContentBlockTypes.filter(
+				( blockName ) =>
+					getPageContentEditingMode( blockName ) ===
+					UNSELECTABLE_EDITING_MODE
+			);
 			return {
-				contentOnlyIds: getPostBlocksByName( postContentBlockTypes ),
-				templateParts: getBlocksByName( 'core/template-part' ),
+				contentOnlyIds: selectableTypes.length
+					? getPostBlocksByName( selectableTypes )
+					: [],
+				unselectableIds: unselectableTypes.length
+					? getPostBlocksByName( unselectableTypes )
+					: [],
+				templateParts:
+					select( blockEditorStore ).getBlocksByName(
+						'core/template-part'
+					),
 			};
 		},
 		[ postContentBlockTypes ]
@@ -103,6 +124,11 @@ export default function DisableNonPageContentBlocks() {
 		for ( const clientId of contentOnlyIds ) {
 			nextModes.set( clientId, 'contentOnly' );
 		}
+		// The Post Content wrapper is unselectable. That mode does not cascade,
+		// so the page's own blocks stay editable and the wrapper is not inert.
+		for ( const clientId of unselectableIds ) {
+			nextModes.set( clientId, UNSELECTABLE_EDITING_MODE );
+		}
 		for ( const clientId of templatePartChildren ) {
 			if ( ! nextModes.has( clientId ) ) {
 				nextModes.set( clientId, 'disabled' );
@@ -126,7 +152,7 @@ export default function DisableNonPageContentBlocks() {
 				}
 			}
 		} );
-	}, [ contentOnlyIds, templatePartChildren, registry ] );
+	}, [ contentOnlyIds, unselectableIds, templatePartChildren, registry ] );
 
 	// Unset on unmount only. Dependency changes are reconciled above.
 	useEffect( () => {

@@ -28,6 +28,7 @@ import {
 	BlockMoverDownButton,
 } from '../block-mover/button';
 import ListViewBlockContents from './block-contents';
+import { isUnselectableEditingMode } from '../block-editing-mode/selection';
 import { useListViewContext } from './context';
 import {
 	getBlockPositionDescription,
@@ -163,6 +164,8 @@ function ListViewBlock( {
 	);
 
 	const isDisabled = blockEditingMode === 'disabled';
+	const cannotSelect =
+		isDisabled || isUnselectableEditingMode( blockEditingMode );
 	const canRename =
 		!! blockName && hasBlockSupport( blockName, 'renaming', true );
 
@@ -340,7 +343,11 @@ function ListViewBlock( {
 			const { firstBlockRootClientId, selectedBlockClientIds } =
 				getBlocksToUpdate();
 			const blockClientIds = getBlockOrder( firstBlockRootClientId );
-			if ( ! blockClientIds.length ) {
+			const selectableClientIds = blockClientIds.filter(
+				( id ) =>
+					! isUnselectableEditingMode( getBlockEditingMode( id ) )
+			);
+			if ( ! selectableClientIds.length ) {
 				return;
 			}
 
@@ -350,13 +357,17 @@ function ListViewBlock( {
 			// as the array of siblings of the currently focused block may be a different
 			// set of blocks from the current block selection if the user is focused
 			// on a different part of the list view from the block selection.
-			if ( isShallowEqual( selectedBlockClientIds, blockClientIds ) ) {
+			if (
+				isShallowEqual( selectedBlockClientIds, selectableClientIds )
+			) {
 				// Only select up a level if the first block is not the root block.
 				// This ensures that the block selection can't break out of the root block
 				// used by the list view, if the list view is only showing a partial hierarchy.
 				if (
 					firstBlockRootClientId &&
-					firstBlockRootClientId !== rootClientId
+					firstBlockRootClientId !== rootClientId &&
+					getBlockEditingMode( firstBlockRootClientId ) !==
+						'unselectable'
 				) {
 					updateFocusAndSelection( firstBlockRootClientId, true );
 					return;
@@ -366,8 +377,8 @@ function ListViewBlock( {
 			// Select all while passing `null` to skip focusing to the editor canvas,
 			// and retain focus within the list view.
 			multiSelect(
-				blockClientIds[ 0 ],
-				blockClientIds[ blockClientIds.length - 1 ],
+				selectableClientIds[ 0 ],
+				selectableClientIds[ selectableClientIds.length - 1 ],
 				null
 			);
 		} else if ( isMatch( 'core/block-editor/collapse-list-view', event ) ) {
@@ -433,6 +444,12 @@ function ListViewBlock( {
 
 	const selectEditorBlock = useCallback(
 		( event: MouseEvent | KeyboardEvent ) => {
+			// An unselectable container, such as Post Content while the
+			// template is shown, must not become the selected block.
+			if ( cannotSelect ) {
+				event.preventDefault();
+				return;
+			}
 			// For keyboard activation (Enter/Space on a link), transfer focus
 			// to the canvas at the default initial position (start of the first
 			// field). For mouse clicks, keep focus in the list view so that
@@ -442,7 +459,7 @@ function ListViewBlock( {
 			selectBlock( event, clientId, isKeyboardActivation ? 0 : null );
 			event.preventDefault();
 		},
-		[ clientId, selectBlock ]
+		[ cannotSelect, clientId, selectBlock ]
 	);
 
 	const updateFocusAndSelection = useCallback(

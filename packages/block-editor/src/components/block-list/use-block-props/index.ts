@@ -7,6 +7,7 @@ import { useMergeRefs, useDisabled, useRefEffect } from '@wordpress/compose';
 import { useDispatch } from '@wordpress/data';
 import warning from '@wordpress/warning';
 import type { Block } from '@wordpress/blocks';
+import { isUnselectableEditingMode } from '../../block-editing-mode/selection';
 import useMovingAnimation from '../../use-moving-animation';
 import { store as blockEditorStore } from '../../../store';
 import { PrivateBlockContext } from '../private-block-context';
@@ -241,7 +242,11 @@ export function useBlockProps<
 	}
 
 	return {
-		tabIndex: blockEditingMode === 'disabled' ? -1 : 0,
+		tabIndex:
+			blockEditingMode === 'disabled' ||
+			isUnselectableEditingMode( blockEditingMode )
+				? -1
+				: 0,
 		draggable: canMove && ! hasChildSelected ? true : undefined,
 		...wrapperProps,
 		...props,

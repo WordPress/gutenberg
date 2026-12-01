@@ -11,6 +11,7 @@ import {
 import type { BlockEnterTransform } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import { setContentEditableWrapper } from './utils';
+import { isUnselectableEditingMode } from '../block-editing-mode/selection';
 import { getBlockClientId, getSelectionEditableElement } from '../../utils/dom';
 import type { InitialPosition } from '../../store/types';
 import type { WritingFlowKeyEvent } from './types';
@@ -258,12 +259,19 @@ export default function useInput() {
 								getBlockOrder( clientId )[ 0 ] ??
 								getNextClientId( clientId );
 
-							while (
-								nextClientId &&
-								getBlockEditingMode( nextClientId ) ===
-									'disabled'
-							) {
-								nextClientId = getNextClientId( nextClientId );
+							while ( nextClientId ) {
+								const mode =
+									getBlockEditingMode( nextClientId );
+								if ( isUnselectableEditingMode( mode ) ) {
+									nextClientId =
+										getBlockOrder( nextClientId )[ 0 ] ??
+										getNextClientId( nextClientId );
+								} else if ( mode === 'disabled' ) {
+									nextClientId =
+										getNextClientId( nextClientId );
+								} else {
+									break;
+								}
 							}
 
 							if ( nextClientId ) {

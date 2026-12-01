@@ -12,6 +12,10 @@ import { PREFERENCES_DEFAULTS, SETTINGS_DEFAULTS } from './defaults';
 import { insertAt, moveTo } from './array';
 import { sectionRootClientIdKey, isIsolatedEditorKey } from './private-keys';
 import { unlock } from '../lock-unlock';
+import {
+	editingModeInheritsToDescendants,
+	getEffectiveEditingMode,
+} from '../components/block-editing-mode/selection';
 import type {
 	Action,
 	BlockAttributes,
@@ -2791,7 +2795,7 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 	] as string;
 	const sectionClientIds = state.blocks.order.get( sectionRootClientId );
 	const hasDisabledBlocks = Array.from( state.blocks.blockEditingModes ).some(
-		( [ , mode ] ) => mode === 'disabled'
+		( [ , mode ] ) => editingModeInheritsToDescendants( mode )
 	);
 	const templatePartClientIds: string[] = [];
 	const syncedPatternClientIds: string[] = [];
@@ -2889,8 +2893,11 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 				parent = state.blocks.parents.get( parent );
 			}
 
-			// If the ancestor block editing mode is disabled, it's inherited by the child.
-			if ( ancestorBlockEditingMode === 'disabled' ) {
+			// Only `disabled` cascades. `unselectable` stops selection of this
+			// block alone, so inner blocks stay editable.
+			if (
+				editingModeInheritsToDescendants( ancestorBlockEditingMode )
+			) {
 				derivedBlockEditingModes.set( clientId, 'disabled' );
 				return;
 			}
@@ -3465,5 +3472,55 @@ function withAutomaticChangeReset( reducer: Reducer< State > ) {
 
 export default pipe(
 	withDerivedBlockEditingModes,
+	withUnselectableSelectionGuard,
 	withAutomaticChangeReset
 )( combinedReducers ) as Reducer< State >;
+
+/**
+ * A selection whose endpoint is unselectable is rejected. The previous
+ * selection is kept, so shift-select and select-all cannot land on the
+ * Post Content wrapper. Ranges that merely pass through an unselectable
+ * sibling are filtered by `getSelectedBlockClientIds`.
+ *
+ * @param reducer Store reducer, after derived editing modes are applied.
+ */
+function withUnselectableSelectionGuard(
+	reducer: Reducer< State >
+): Reducer< State > {
+	return ( state, action ) => {
+		const next = reducer( state, action );
+		if (
+			next === state ||
+			( next.selection === state?.selection &&
+				next.derivedBlockEditingModes ===
+					state?.derivedBlockEditingModes &&
+				next.blocks.blockEditingModes ===
+					state?.blocks.blockEditingModes )
+		) {
+			return next;
+		}
+
+		const blocked = ( selectionState: State[ 'selection' ] ) =>
+			[
+				selectionState.selectionStart.clientId,
+				selectionState.selectionEnd.clientId,
+			].some(
+				( id ) =>
+					!! id &&
+					getEffectiveEditingMode( next, id ) === 'unselectable'
+			);
+		if ( ! blocked( next.selection ) ) {
+			return next;
+		}
+
+		// If a mode change invalidated the previous selection, clear it too.
+		const previous = state?.selection;
+		return {
+			...next,
+			selection:
+				previous && ! blocked( previous )
+					? previous
+					: { selectionStart: {}, selectionEnd: {} },
+		};
+	};
+}
