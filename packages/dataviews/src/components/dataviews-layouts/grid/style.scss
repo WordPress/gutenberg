@@ -113,7 +113,7 @@
 			content: "";
 			position: absolute;
 			top: 0;
-			left: 0;
+			inset-inline-start: 0;
 			width: 100%;
 			height: 100%;
 			box-shadow: inset 0 0 0 var(--wpds-border-width-xs) rgba(0, 0, 0, 0.1);
@@ -201,17 +201,21 @@
 }
 
 .dataviews-view-grid__field-value:empty,
-.dataviews-view-grid__field:empty {
+.dataviews-view-grid__field:empty,
+.dataviews-view-grid__badge-fields .dataviews-view-grid__field-value:has(> :only-child:empty) {
 	display: none;
 }
 
 .dataviews-view-grid__card .dataviews-selection-checkbox {
 	position: absolute;
 	top: -9999em;
-	left: var(--wpds-dimension-padding-sm);
+	inset-inline-start: var(--wpds-dimension-padding-sm);
 	// Ensure selection checkbox stays above the preview field.
 	z-index: 1;
 	opacity: 0;
+	// The preview can be any color, including the checkbox's own background
+	// or border. A ring in the surface color sets it apart from the preview.
+	box-shadow: 0 0 0 var(--wpds-border-width-sm) var(--wpds-color-background-surface-neutral-strong);
 
 	@media not (prefers-reduced-motion) {
 		transition: opacity 0.1s linear;
@@ -236,7 +240,7 @@
 	z-index: 1;
 	top: var(--wpds-dimension-padding-xs);
 	opacity: 0;
-	right: var(--wpds-dimension-padding-xs);
+	inset-inline-end: var(--wpds-dimension-padding-xs);
 
 	.dataviews-all-actions-button {
 		background-color: var(--wpds-color-background-surface-neutral-strong);
@@ -274,7 +278,7 @@
 .dataviews-view-grid__bulk-actions-header {
 	position: sticky;
 	top: 0;
-	left: 0;
+	inset-inline-start: 0;
 	z-index: 2;
 	flex-shrink: 0;
 	margin-bottom: var(--wpds-dimension-gap-lg);
