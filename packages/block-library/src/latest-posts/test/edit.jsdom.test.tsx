@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement, useState } from '@wordpress/element';
 import LatestPostsEdit from '../edit';
+import type { LatestPostsAttributes } from '../types';
 
 const { useSelectMock, useDispatchMock } = vi.hoisted( () => ( {
 	useSelectMock: vi.fn(),
@@ -68,7 +69,7 @@ const duplicateCategories = [
 	{ id: 4, name: 'Child', parent: 2 },
 ];
 type Category = { id: number; name: string; parent: number };
-type Attributes = typeof defaultAttributes & { categories: Category[] };
+type Attributes = LatestPostsAttributes;
 type EditorProps = {
 	initialCategories?: Category[];
 	onChange?: ( update: Partial< Attributes > ) => void;
@@ -76,17 +77,24 @@ type EditorProps = {
 let categoryRecords: Category[] | null;
 
 function Editor( { initialCategories = [], onChange = vi.fn() }: EditorProps ) {
-	const [ attributes, setAttributes ] = useState( {
+	const [ attributes, setAttributes ] = useState< Attributes >( {
 		...defaultAttributes,
 		categories: initialCategories,
 	} );
 
 	return createElement( LatestPostsEdit, {
+		name: 'core/latest-posts',
+		clientId: 'latest-posts-fixture',
+		className: '',
+		isSelected: true,
+		context: {},
 		__unstableLayoutClassNames: '',
 		attributes,
-		setAttributes: ( update: Partial< Attributes > ) => {
-			setAttributes( ( current ) => ( { ...current, ...update } ) );
-			onChange( update );
+		setAttributes: ( update ) => {
+			const nextUpdate =
+				typeof update === 'function' ? update( attributes ) : update;
+			setAttributes( ( current ) => ( { ...current, ...nextUpdate } ) );
+			onChange( nextUpdate );
 		},
 	} );
 }
