@@ -43,7 +43,7 @@ describe( 'NavigationMenu', () => {
 		expect( screen.queryByRole( 'tab' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'connects rich link content to its accessible name and description', () => {
+	it( 'renders a prefix and suffix beside the link label', () => {
 		render(
 			<NavigationMenu.Root aria-label="Content">
 				<NavigationMenu.List>
@@ -52,33 +52,17 @@ describe( 'NavigationMenu', () => {
 							href="/patterns"
 							prefix="Prefix"
 							suffix="Suffix"
-							shortcut={ {
-								displayShortcut: '⌘P',
-								ariaKeyShortcut: 'Meta+P',
-								label: 'Command P',
-							} }
 						>
-							<NavigationMenu.ItemLabel>
-								Patterns
-							</NavigationMenu.ItemLabel>
-							<NavigationMenu.ItemDescription>
-								Manage reusable patterns.
-							</NavigationMenu.ItemDescription>
+							Patterns
 						</NavigationMenu.Link>
 					</NavigationMenu.Item>
 				</NavigationMenu.List>
 			</NavigationMenu.Root>
 		);
 
-		const link = screen.getByRole( 'link', {
-			name: 'Patterns',
-			description:
-				'Manage reusable patterns. Keyboard shortcut: Command P',
-		} );
-		const shortcut = screen.getByText( '⌘P' );
-
-		expect( link ).toHaveAttribute( 'aria-keyshortcuts', 'Meta+P' );
-		expect( shortcut ).toHaveAttribute( 'aria-hidden', 'true' );
+		expect(
+			screen.getByRole( 'link', { name: 'Patterns' } )
+		).toHaveAttribute( 'href', '/patterns' );
 		expect( screen.getByText( 'Prefix' ) ).toBeVisible();
 		expect( screen.getByText( 'Suffix' ) ).toBeVisible();
 	} );

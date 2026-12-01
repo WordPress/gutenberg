@@ -236,9 +236,8 @@ test.describe( 'NavigationMenu', () => {
 			'true'
 		);
 		await expect(
-			page.getByRole( 'link', {
-				name: 'Themes',
-				description: 'Choose how the site looks.',
+			page.getByRole( 'link', { name: 'Themes', exact: true } ).filter( {
+				has: page.locator( '[data-wp-ui-item-layout-prefix]' ),
 			} )
 		).toBeFocused();
 		await page.keyboard.press( 'Escape' );
@@ -262,10 +261,12 @@ test.describe( 'NavigationMenu', () => {
 		await nestedTrigger.focus();
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'Tab' );
-		const richLink = page.getByRole( 'link', {
-			name: 'Themes',
-			description: 'Choose how the site looks.',
-		} );
+		// The nested Themes link is the one with an icon.
+		const richLink = page
+			.getByRole( 'link', { name: 'Themes', exact: true } )
+			.filter( {
+				has: page.locator( '[data-wp-ui-item-layout-prefix]' ),
+			} );
 		await expect( richLink ).toBeFocused();
 		await expect( richLink ).toHaveCSS( 'direction', 'rtl' );
 		await expect(

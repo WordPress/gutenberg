@@ -1,6 +1,11 @@
 @layer wp-ui {
 	@layer utilities, components, compositions, overrides;
 
+	/*
+	 * Follows the Menu item layout: an optional prefix, then the label, an
+	 * optional suffix and an optional trailing chevron. Spacing comes from
+	 * private custom properties that NavigationMenu sets per level.
+	 */
 	@layer utilities {
 		.alignment-group {
 			--_wp-ui-navigation-item-prefix-gap: 0px;
@@ -16,17 +21,14 @@
 			min-width: 0;
 		}
 
-
 		.alignment-wrapper {
 			grid-column: 1 / -1;
 			min-width: 0;
 		}
 
 		.alignment-group:has(> .item > [data-wp-ui-item-layout-prefix]),
-			.alignment-group:has(
-				> .alignment-wrapper > .item > [data-wp-ui-item-layout-prefix]
-			) {
-			--_wp-ui-navigation-item-prefix-gap: var(--wpds-dimension-gap-sm);
+		.alignment-group:has(> .alignment-wrapper > .item > [data-wp-ui-item-layout-prefix]) {
+			--_wp-ui-navigation-item-prefix-gap: var(--wpds-dimension-gap-xs);
 		}
 
 		.item {
@@ -39,8 +41,11 @@
 				[content-start] minmax(0, 1fr)
 				[content-end] var(--_wp-ui-navigation-item-padding-inline)
 				[item-padding-end];
-			gap: 0;
-			align-items: center;
+			column-gap: 0;
+			/* Anchor the slots to the first line of the label. */
+			align-items: first baseline;
+			/* Center a single line without shifting wrapped content. */
+			align-content: center;
 			justify-content: stretch;
 			min-width: 0;
 			min-height: var(--_wp-ui-navigation-item-min-height);
@@ -58,90 +63,94 @@
 			}
 		}
 
+		/*
+		 * Each slot beside the label stacks an invisible, zero-width line with
+		 * the label's typography over its content. That line gives the slot a
+		 * baseline, so it lines up with the first line of the label whatever
+		 * the size of its content.
+		 */
+		.item-prefix,
+		.item-suffix,
+		.item-trailing {
+			display: grid;
+			align-items: center;
+			color: var(--wpds-color-foreground-content-neutral-weak);
+
+			&::before {
+				content: "\200b";
+				grid-area: 1 / 1;
+				font-family: var(--wpds-typography-font-family-body);
+				font-size: var(--wpds-typography-font-size-md);
+				line-height: var(--wpds-typography-line-height-xs);
+			}
+		}
+
+		.accessory-content {
+			grid-area: 1 / 1;
+			display: flex;
+			align-items: center;
+			gap: var(--wpds-dimension-gap-xs);
+			line-height: var(--wpds-typography-line-height-xs);
+		}
 
 		.item-prefix {
 			grid-column: prefix-start / prefix-end;
-			display: flex;
-			align-items: center;
 			justify-content: center;
-			gap: var(--wpds-dimension-gap-xs);
 			min-width: 0;
-			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 
+		/*
+		 * Without its own prefix, an item starts at the prefix column so its
+		 * label lines up with the icons of its siblings instead of their labels.
+		 */
 		.item-content {
-			grid-column: content-start / content-end;
+			grid-column: prefix-start / content-end;
+			align-self: first baseline;
 			display: grid;
 			grid-template-columns:
 				[label-start] minmax(0, 1fr)
 				[label-end suffix-start] auto
-				[suffix-end shortcut-start] auto
-				[shortcut-end trailing-start] auto
+				[suffix-end trailing-start] auto
 				[trailing-end];
-			align-items: center;
+			align-items: first baseline;
 			box-sizing: border-box;
 			min-width: 0;
 			pointer-events: none;
 		}
 
-		.item-children {
-			grid-column: label-start / label-end;
-			display: inline-flex;
-			flex-direction: column;
-			gap: var(--wpds-dimension-gap-xs);
-			min-width: 0;
+		.item-prefix ~ .item-content {
+			grid-column: content-start / content-end;
 		}
 
 		.item-label {
+			grid-column: label-start / label-end;
 			min-width: 0;
-			overflow: hidden;
-			text-overflow: ellipsis;
-			white-space: nowrap;
+			overflow-wrap: anywhere;
 			font-family: var(--wpds-typography-font-family-body);
 			font-size: var(--wpds-typography-font-size-md);
-			line-height: var(--wpds-typography-line-height-xs);
 			font-weight: var(--wpds-typography-font-weight-default);
 			color: inherit;
 		}
 
-		.item-description {
-			font-family: var(--wpds-typography-font-family-body);
-			font-size: var(--wpds-typography-font-size-sm);
-			line-height: var(--wpds-typography-line-height-xs);
-			font-weight: var(--wpds-typography-font-weight-default);
-			color: var(--wpds-color-foreground-content-neutral-weak);
-			overflow-wrap: anywhere;
-			padding-block-end: var(--wpds-dimension-padding-xs);
-		}
-
 		.item-suffix {
 			grid-column: suffix-start / suffix-end;
-			display: flex;
-			align-items: center;
-			margin-inline-start: var(--_wp-ui-navigation-item-suffix-gap, var(--wpds-dimension-gap-lg));
-			gap: var(--wpds-dimension-gap-xs);
-			color: var(--wpds-color-foreground-content-neutral-weak);
-		}
-
-		.item-shortcut {
-			grid-column: shortcut-start / shortcut-end;
-			margin-inline-start: var(--wpds-dimension-gap-lg);
-			color: var(--wpds-color-foreground-content-neutral-weak);
-			direction: ltr;
-			unicode-bidi: isolate;
+			margin-inline-start: var(--_wp-ui-navigation-item-suffix-gap, var(--wpds-dimension-gap-xl));
 		}
 
 		.item-trailing {
 			grid-column: trailing-start / trailing-end;
-			display: flex;
-			align-items: center;
-			margin-inline-start: var(--_wp-ui-navigation-item-trailing-gap, var(--wpds-dimension-gap-lg));
+			/*
+			 * A 24px chevron overflows evenly instead of growing the row.
+			 * Centering its track keeps the slot's baseline on the label line.
+			 */
+			height: var(--wpds-typography-line-height-xs);
+			align-content: center;
+			margin-inline-start: var(--_wp-ui-navigation-item-trailing-gap, var(--wpds-dimension-gap-xl));
 			margin-inline-end: var(--_wp-ui-navigation-item-trailing-end-offset, 0px);
-			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 
-		.item-shortcut + .item-trailing {
-			margin-inline-start: var(--wpds-dimension-gap-xs);
+		.item-suffix + .item-trailing {
+			margin-inline-start: var(--_wp-ui-navigation-item-trailing-after-suffix-gap, var(--wpds-dimension-gap-md));
 		}
 
 		.item-chevron {
@@ -182,13 +191,16 @@
 			}
 		}
 	}
+
+	/*
+	 * Text variants set line-height in the components layer. This composition
+	 * wins over that, including the global CSS defense bridge in wp-admin.
+	 */
 	@layer compositions {
-		.item-label,
-		.item-description {
+		.item-label {
 			--_gcd-p-line-height: var(--wpds-typography-line-height-xs);
 
 			line-height: var(--wpds-typography-line-height-xs);
 		}
 	}
-
 }

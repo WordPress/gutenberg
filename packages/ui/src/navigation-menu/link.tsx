@@ -4,7 +4,7 @@ import { forwardRef, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
-import { ItemLayout, useItemContent } from './item-layout';
+import { ItemLayout, useItemLabel } from './item-layout';
 import itemLayoutStyles from './item-layout/style.module.css';
 import { useNavigationMenuContext } from './context';
 import styles from './style.module.scss';
@@ -24,10 +24,7 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 			closeOnClick = false,
 			openInNewTab = false,
 			prefix,
-			shortcut,
 			suffix,
-			'aria-describedby': ariaDescribedBy,
-			'aria-keyshortcuts': ariaKeyShortcuts,
 			'aria-label': ariaLabel,
 			'aria-labelledby': ariaLabelledBy,
 			rel,
@@ -38,6 +35,10 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 		const { depth, orientation, registerActiveLink } =
 			useNavigationMenuContext();
 		const registrationId = useRef( {} );
+		const { labelId, itemAriaProps } = useItemLabel( {
+			'aria-label': ariaLabel,
+			'aria-labelledby': ariaLabelledBy,
+		} );
 		const externalLinkIndicator = openInNewTab ? (
 			<span
 				className={ styles[ 'external-link-indicator' ] }
@@ -48,18 +49,6 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 				}
 			/>
 		) : null;
-		const {
-			contentChildren: labelledChildren,
-			itemAriaProps,
-			shortcutDescriptionId,
-		} = useItemContent( children, {
-			'aria-describedby': ariaDescribedBy,
-			'aria-keyshortcuts': ariaKeyShortcuts,
-			'aria-label': ariaLabel,
-			'aria-labelledby': ariaLabelledBy,
-			shortcut,
-		} );
-
 		useEffect(
 			() => registerActiveLink( registrationId.current, active ),
 			[ active, registerActiveLink ]
@@ -80,18 +69,19 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 					itemLayoutStyles.item,
 					styles.interactive,
 					styles[ `interactive--${ orientation }` ],
-					depth === 0 && styles[ 'interactive--top-level' ],
+					depth === 0
+						? styles[ 'interactive--top-level' ]
+						: styles[ 'interactive--nested' ],
 					className
 				) }
 			>
 				<ItemLayout
+					labelId={ labelId }
 					labelTrailing={ externalLinkIndicator }
 					prefix={ prefix }
-					shortcut={ shortcut }
-					shortcutDescriptionId={ shortcutDescriptionId }
 					suffix={ suffix }
 				>
-					{ labelledChildren }
+					{ children }
 				</ItemLayout>
 			</_NavigationMenu.Link>
 		);

@@ -8,7 +8,7 @@ import {
 } from '@wordpress/element';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
-import { ItemLayout, useItemContent } from './item-layout';
+import { ItemLayout, useItemLabel } from './item-layout';
 import itemLayoutStyles from './item-layout/style.module.css';
 import { useItemValidationContext, useNavigationMenuContext } from './context';
 import { Icon } from './icon';
@@ -24,10 +24,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 			children,
 			className,
 			prefix,
-			shortcut,
 			suffix,
-			'aria-describedby': ariaDescribedBy,
-			'aria-keyshortcuts': ariaKeyShortcuts,
 			'aria-label': ariaLabel,
 			'aria-labelledby': ariaLabelledBy,
 			...props
@@ -36,6 +33,10 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 	) {
 		const { depth, orientation } = useNavigationMenuContext();
 		const itemValidationContext = useItemValidationContext();
+		const { labelId, itemAriaProps } = useItemLabel( {
+			'aria-label': ariaLabel,
+			'aria-labelledby': ariaLabelledBy,
+		} );
 		const childArray = Children.toArray( children );
 		const customIcon = childArray.find(
 			( child ) => isValidElement( child ) && child.type === Icon
@@ -43,17 +44,6 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 		const contentChildren = customIcon
 			? childArray.filter( ( child ) => child !== customIcon )
 			: children;
-		const {
-			contentChildren: labelledChildren,
-			itemAriaProps,
-			shortcutDescriptionId,
-		} = useItemContent( contentChildren, {
-			'aria-describedby': ariaDescribedBy,
-			'aria-keyshortcuts': ariaKeyShortcuts,
-			'aria-label': ariaLabel,
-			'aria-labelledby': ariaLabelledBy,
-			shortcut,
-		} );
 
 		useEffect(
 			() => itemValidationContext?.registerTrigger(),
@@ -63,26 +53,27 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 		return (
 			<_NavigationMenu.Trigger
 				ref={ ref }
-				{ ...itemAriaProps }
 				className={ clsx(
 					defenseStyles.button,
 					resetStyles[ 'box-sizing' ],
 					itemLayoutStyles.item,
 					styles.interactive,
 					styles[ `interactive--${ orientation }` ],
-					depth === 0 && styles[ 'interactive--top-level' ],
+					depth === 0
+						? styles[ 'interactive--top-level' ]
+						: styles[ 'interactive--nested' ],
 					className
 				) }
 				{ ...props }
+				{ ...itemAriaProps }
 			>
 				<ItemLayout
+					labelId={ labelId }
 					prefix={ prefix }
-					shortcut={ shortcut }
-					shortcutDescriptionId={ shortcutDescriptionId }
 					suffix={ suffix }
 					trailing={ customIcon ?? <Icon /> }
 				>
-					{ labelledChildren }
+					{ contentChildren }
 				</ItemLayout>
 			</_NavigationMenu.Trigger>
 		);

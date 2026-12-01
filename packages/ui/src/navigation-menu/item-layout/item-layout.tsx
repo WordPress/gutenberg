@@ -1,97 +1,59 @@
-import { Children, cloneElement, isValidElement } from '@wordpress/element';
-import {
-	KeyboardShortcutDescription,
-	KeyboardShortcutDisplay,
-} from '../../utils/keyboard-shortcut';
+import { Children } from '@wordpress/element';
 import { ItemLabel } from './item-label';
 import styles from './style.module.css';
 import type { InternalItemLayoutProps } from './types';
 
+function hasContent( content: InternalItemLayoutProps[ 'prefix' ] ) {
+	return Children.toArray( content ).some( ( child ) => child !== '' );
+}
+
 export function ItemLayout( {
 	children,
+	labelId,
 	labelTrailing,
 	prefix,
-	shortcut,
-	shortcutDescriptionId,
 	suffix,
 	trailing,
 }: InternalItemLayoutProps ) {
-	const hasPrefix = Children.toArray( prefix ).some(
-		( child ) => child !== ''
-	);
-	const hasSuffix = Children.toArray( suffix ).some(
-		( child ) => child !== ''
-	);
-	const hasTrailing = Children.toArray( trailing ).some(
-		( child ) => child !== ''
-	);
-	const itemChildren = Children.map( children, ( child ) => {
-		if (
-			isValidElement< {
-				children?: InternalItemLayoutProps[ 'children' ];
-			} >( child ) &&
-			child.type === ItemLabel
-		) {
-			return cloneElement( child, {
-				children: (
-					<>
-						{ child.props.children }
-						{ labelTrailing && <> { labelTrailing }</> }
-					</>
-				),
-			} );
-		}
-
-		return child;
-	} );
-
 	return (
 		<>
-			{ hasPrefix && (
+			{ hasContent( prefix ) && (
 				<span
 					className={ styles[ 'item-prefix' ] }
 					data-wp-ui-item-layout-prefix=""
 					data-wp-ui-item-layout-muted=""
 				>
-					{ prefix }
+					<span className={ styles[ 'accessory-content' ] }>
+						{ prefix }
+					</span>
 				</span>
 			) }
 			<span className={ styles[ 'item-content' ] }>
-				<span className={ styles[ 'item-children' ] }>
-					{ itemChildren }
-				</span>
-				{ hasSuffix && (
+				<ItemLabel id={ labelId }>
+					{ children }
+					{ labelTrailing && <> { labelTrailing }</> }
+				</ItemLabel>
+				{ hasContent( suffix ) && (
 					<span
 						className={ styles[ 'item-suffix' ] }
 						data-wp-ui-item-layout-muted=""
 					>
-						{ suffix }
+						<span className={ styles[ 'accessory-content' ] }>
+							{ suffix }
+						</span>
 					</span>
 				) }
-				{ shortcut && (
-					<span
-						className={ styles[ 'item-shortcut' ] }
-						data-wp-ui-item-layout-muted=""
-						aria-hidden="true"
-					>
-						<KeyboardShortcutDisplay shortcut={ shortcut } />
-					</span>
-				) }
-				{ hasTrailing && (
+				{ hasContent( trailing ) && (
 					<span
 						className={ styles[ 'item-trailing' ] }
 						data-wp-ui-item-layout-muted=""
 					>
-						{ trailing }
+						<span className={ styles[ 'accessory-content' ] }>
+							{ trailing }
+						</span>
 					</span>
 				) }
 			</span>
-			{ shortcut && shortcutDescriptionId && (
-				<KeyboardShortcutDescription
-					descriptionId={ shortcutDescriptionId }
-					shortcut={ shortcut }
-				/>
-			) }
 		</>
 	);
 }

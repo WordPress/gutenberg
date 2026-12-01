@@ -63,7 +63,7 @@ Use `active` only for the one link representing the current page. It produces `a
 
 Pair each `NavigationMenu.Trigger` with one `NavigationMenu.Content` in the same `NavigationMenu.Item`. Use a nested vertical `NavigationMenu.Root` for the links inside a flyout. Nested roots render neutral containers rather than additional navigation landmarks.
 
-Use text children for a simple label, or `ItemLabel` followed by `ItemDescription` components for structured content. Use `prefix`, `suffix`, and `shortcut` for supporting content. Shortcut metadata only communicates an existing shortcut; it does not install a keyboard handler.
+Pass the label as text children. Use `prefix` for an icon and `suffix` for supporting content such as a count. Items do not take descriptions or keyboard shortcuts.
 
 ## Accessibility checks
 

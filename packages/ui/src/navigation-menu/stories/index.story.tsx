@@ -1,11 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { forwardRef, useState } from '@wordpress/element';
 import { archive } from '@wordpress/icons';
-import {
-	ariaKeyShortcut,
-	displayShortcut,
-	shortcutAriaLabel,
-} from '@wordpress/keycodes';
 import { Icon } from '../../icon';
 import * as NavigationMenu from '../';
 
@@ -25,8 +20,6 @@ const meta: Meta< typeof NavigationMenu.Root > = {
 		'NavigationMenu.Viewport': NavigationMenu.Viewport,
 		'NavigationMenu.Arrow': NavigationMenu.Arrow,
 		'NavigationMenu.Backdrop': NavigationMenu.Backdrop,
-		'NavigationMenu.ItemLabel': NavigationMenu.ItemLabel,
-		'NavigationMenu.ItemDescription': NavigationMenu.ItemDescription,
 	},
 	argTypes: {
 		children: { control: false },
@@ -42,12 +35,6 @@ const meta: Meta< typeof NavigationMenu.Root > = {
 export default meta;
 
 type Story = StoryObj< typeof NavigationMenu.Root >;
-
-const SHORTCUT = {
-	displayShortcut: displayShortcut.primary( 'p' ),
-	ariaKeyShortcut: ariaKeyShortcut.primary( 'p' ),
-	label: shortcutAriaLabel.primary( 'p' ),
-};
 
 function DefaultPopup( { arrow = false }: { arrow?: boolean } ) {
 	return (
@@ -66,23 +53,17 @@ function AppearanceLinks() {
 					<NavigationMenu.Link
 						href="#themes"
 						closeOnClick
-						prefix={ <Icon icon={ archive } size={ 24 } /> }
+						prefix={ <Icon icon={ archive } size={ 16 } /> }
 						suffix="12"
 					>
-						<NavigationMenu.ItemLabel>
-							Themes
-						</NavigationMenu.ItemLabel>
-						<NavigationMenu.ItemDescription>
-							Choose how the site looks.
-						</NavigationMenu.ItemDescription>
+						Themes
 					</NavigationMenu.Link>
 				</NavigationMenu.Item>
 				<NavigationMenu.Item>
 					<NavigationMenu.Link
 						href="#patterns"
 						closeOnClick
-						prefix={ <Icon icon={ archive } size={ 24 } /> }
-						shortcut={ SHORTCUT }
+						prefix={ <Icon icon={ archive } size={ 16 } /> }
 					>
 						Patterns
 					</NavigationMenu.Link>
