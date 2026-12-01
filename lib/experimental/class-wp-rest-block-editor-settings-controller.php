@@ -107,23 +107,21 @@ if ( ! class_exists( 'WP_REST_Block_Editor_Settings_Controller' ) ) {
 				return $settings;
 			};
 
-			if ( $is_mobile ) {
-				add_filter( 'block_editor_settings_all', 'gutenberg_get_block_editor_settings_mobile', PHP_INT_MAX );
-			} else {
-				add_filter( 'block_editor_settings_all', $set_can_update_block_bindings, PHP_INT_MIN );
-			}
-
 			/*
 			 * The default settings include the assets of the editor canvas,
 			 * which plugins add on `enqueue_block_assets`. Some only add them in
 			 * the block editor screen in wp-admin, checking `is_admin()` or the
 			 * current screen. Build the settings as a block editor screen, as
-			 * the assets endpoint does, so the canvas gets those assets too. The previous screen is restored afterwards, so
-			 * that a request made within another, such as a preload, leaves it
-			 * as it was.
+			 * the assets endpoint does, so the canvas gets those assets too.
+			 * The mobile apps don't render the canvas, so they don't need it.
+			 * The previous screen is restored afterwards, so that a request
+			 * made within another, such as a preload, leaves it as it was.
 			 */
 			$previous_screen = null;
-			if ( ! $is_mobile ) {
+			if ( $is_mobile ) {
+				add_filter( 'block_editor_settings_all', 'gutenberg_get_block_editor_settings_mobile', PHP_INT_MAX );
+			} else {
+				add_filter( 'block_editor_settings_all', $set_can_update_block_bindings, PHP_INT_MIN );
 				$this->load_admin_environment();
 				$previous_screen = $GLOBALS['current_screen'] ?? null;
 				set_current_screen();
@@ -133,15 +131,12 @@ if ( ! class_exists( 'WP_REST_Block_Editor_Settings_Controller' ) ) {
 			$editor_context = new WP_Block_Editor_Context( array( 'name' => $editor_context_name ) );
 			$settings       = get_block_editor_settings( array(), $editor_context );
 
-			if ( ! $is_mobile ) {
-				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
-				$GLOBALS['current_screen'] = $previous_screen;
-			}
-
 			if ( $is_mobile ) {
 				remove_filter( 'block_editor_settings_all', 'gutenberg_get_block_editor_settings_mobile', PHP_INT_MAX );
 			} else {
 				remove_filter( 'block_editor_settings_all', $set_can_update_block_bindings, PHP_INT_MIN );
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+				$GLOBALS['current_screen'] = $previous_screen;
 			}
 
 			return rest_ensure_response( $settings );
