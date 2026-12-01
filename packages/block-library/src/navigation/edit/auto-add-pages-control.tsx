@@ -1,19 +1,40 @@
-import { store as coreStore } from '@wordpress/core-data';
+import {
+	parse,
+	__unstableSerializeAndClean as serializeAndClean,
+	type Block,
+} from '@wordpress/blocks';
+import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
+import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { SwitchControl } from '@wordpress/ui';
+import { convertToNavigationLinks } from '../../page-list/use-convert-to-navigation-links';
 
 const META_KEY = 'wp_navigation_auto_add_pages';
+
+// The Page List block's own query, so the two share the fetched pages. It
+// stops at MAX_PAGE_COUNT, like the Page List's conversion to links.
+const MAX_PAGE_COUNT = 100;
+const PAGES_QUERY = {
+	per_page: MAX_PAGE_COUNT,
+	_fields: [ 'id', 'link', 'menu_order', 'parent', 'title', 'type' ],
+	orderby: 'menu_order',
+	order: 'asc',
+};
+
+type PageRecord = {
+	id: number;
+	menu_order: number;
+	title: { rendered: string };
+};
 
 type NavigationMenuRecord = {
 	meta?: Record< string, unknown >;
 	content?: unknown;
-	blocks?: { name: string; innerBlocks: unknown[] }[];
+	blocks?: Block[];
 };
 
-type BlockLike = { name: string; innerBlocks: BlockLike[] };
-
-function hasPageList( blocks: BlockLike[] ): boolean {
+function hasPageList( blocks: Block[] ): boolean {
 	return blocks.some(
 		( block ) =>
 			block.name === 'core/page-list' || hasPageList( block.innerBlocks )
@@ -21,18 +42,28 @@ function hasPageList( blocks: BlockLike[] ): boolean {
 }
 
 /**
- * Whether a menu holds a Page List block, which already shows every page, so
- * the "Auto add new pages" setting does not apply to it.
+ * Replaces every Page List in a tree of blocks with links to its pages, the
+ * links the Page List shows inside a Navigation block.
  *
- * @param record The edited menu record.
+ * @param blocks The blocks.
+ * @param pages  The pages, sorted as the Page List sorts them.
  */
-function menuHasPageList( record?: NavigationMenuRecord ) {
-	if ( record?.blocks ) {
-		return hasPageList( record.blocks as BlockLike[] );
-	}
-	return (
-		typeof record?.content === 'string' &&
-		record.content.includes( '<!-- wp:page-list' )
+function replacePageLists( blocks: Block[], pages: PageRecord[] ): Block[] {
+	return blocks.flatMap( ( block ) =>
+		block.name === 'core/page-list'
+			? convertToNavigationLinks(
+					pages,
+					block.attributes.parentPageID as number | undefined
+				)
+			: [
+					{
+						...block,
+						innerBlocks: replacePageLists(
+							block.innerBlocks,
+							pages
+						),
+					},
+				]
 	);
 }
 
@@ -52,7 +83,13 @@ type Props = {
  * It belongs to the Navigation Menu rather than to the block, so a change is
  * an edit to the menu record and is saved along with the block's other menu
  * edits. It renders nothing, wrapper included, for a user who cannot update
- * the menu or while the menu has a Page List.
+ * the menu.
+ *
+ * A Page List already shows every new page, so a menu that holds one shows
+ * the setting as on. Switching it off then replaces the Page List with links
+ * to the pages it shows, in the same edit, so one undo brings the Page List
+ * back. A Page List with more pages than it can turn into links keeps the
+ * setting on.
  *
  * @param props
  * @param props.menuId
@@ -62,7 +99,7 @@ export default function AutoAddPagesControl( {
 	menuId,
 	className = 'wp-block-navigation__auto-add-pages',
 }: Props ) {
-	const { canUpdate, isEnabled, isBlockedByPageList } = useSelect(
+	const { canUpdate, isEnabled, editedBlocks, content } = useSelect(
 		( select ) => {
 			const { canUser, getEditedEntityRecord } = select( coreStore );
 			const record = getEditedEntityRecord(
@@ -77,22 +114,55 @@ export default function AutoAddPagesControl( {
 					id: menuId,
 				} ),
 				isEnabled: !! record?.meta?.[ META_KEY ],
-				isBlockedByPageList: menuHasPageList( record ),
+				editedBlocks: record?.blocks,
+				content: record?.content,
 			};
 		},
 		[ menuId ]
 	);
+	// The menu's blocks, as edited. A menu the editor has not loaded yet only
+	// has its content.
+	const menuBlocks = useMemo(
+		() =>
+			editedBlocks ??
+			( typeof content === 'string' ? parse( content ) : [] ),
+		[ editedBlocks, content ]
+	);
+	const hasMenuPageList = hasPageList( menuBlocks );
+	const { records: pages, totalItems } = useEntityRecords< PageRecord >(
+		'postType',
+		'page',
+		PAGES_QUERY,
+		{ enabled: hasMenuPageList }
+	);
+	const canConvertPageList =
+		!! pages && totalItems !== null && totalItems <= MAX_PAGE_COUNT;
 	const { editEntityRecord } = useDispatch( coreStore );
 
-	// A Page List already shows every page, so the setting has no use until
-	// the list is turned into links.
-	if ( ! canUpdate || isBlockedByPageList ) {
+	if ( ! canUpdate ) {
 		return null;
 	}
 
 	const setEnabled = ( value: boolean ) => {
+		if ( value || ! hasMenuPageList ) {
+			editEntityRecord( 'postType', 'wp_navigation', menuId, {
+				meta: { [ META_KEY ]: value },
+			} );
+			return;
+		}
+		if ( ! pages ) {
+			return;
+		}
+		const sortedPages = [ ...pages ].sort(
+			( a, b ) =>
+				a.menu_order - b.menu_order ||
+				a.title.rendered.localeCompare( b.title.rendered )
+		);
 		editEntityRecord( 'postType', 'wp_navigation', menuId, {
-			meta: { [ META_KEY ]: value },
+			blocks: replacePageLists( menuBlocks, sortedPages ),
+			content: ( { blocks = [] }: { blocks?: Block[] } ) =>
+				serializeAndClean( blocks ),
+			meta: { [ META_KEY ]: false },
 		} );
 	};
 
@@ -103,7 +173,8 @@ export default function AutoAddPagesControl( {
 				description={ __(
 					'Adds pages to this navigation when they are published.'
 				) }
-				checked={ isEnabled }
+				checked={ isEnabled || hasMenuPageList }
+				disabled={ hasMenuPageList && ! canConvertPageList }
 				onCheckedChange={ setEnabled }
 			/>
 		</div>

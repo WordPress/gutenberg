@@ -1,3 +1,4 @@
+import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
 // The screen under test is the extensible site editor's navigation menu
@@ -5,6 +6,21 @@ import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
 const META_KEY = 'wp_navigation_auto_add_pages';
+
+/**
+ * How far the bottom edge of an element is from the bottom of the viewport.
+ *
+ * @param page    The page.
+ * @param locator The element.
+ */
+async function distanceFromBottom( page: Page, locator: Locator ) {
+	const box = await locator.boundingBox();
+	const viewport = page.viewportSize();
+	if ( ! box || ! viewport ) {
+		return Infinity;
+	}
+	return viewport.height - ( box.y + box.height );
+}
 
 test.describe( 'Navigation sidebar: Auto add new pages', () => {
 	test.skip(
@@ -31,7 +47,7 @@ test.describe( 'Navigation sidebar: Auto add new pages', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
-	test( 'the setting is shown after the list and saved with the menu', async ( {
+	test( 'the setting is pinned to the bottom of the sidebar and saved with the menu', async ( {
 		admin,
 		page,
 		requestUtils,
@@ -56,15 +72,15 @@ test.describe( 'Navigation sidebar: Auto add new pages', () => {
 			} )
 		).toBeVisible();
 
-		// The setting follows the menu's items and their appender.
-		await expect(
-			sidebar.locator(
-				'xpath=.//*[@role="treegrid"]/following::*[@role="switch"]'
-			)
-		).toHaveAccessibleName( 'Auto add new pages' );
-		const toggle = sidebar.getByRole( 'switch', {
+		// The setting sits in the sidebar's footer, at the bottom of the
+		// screen above the save button, even though the menu is short.
+		const toggle = sidebar.locator( 'footer' ).getByRole( 'switch', {
 			name: 'Auto add new pages',
 		} );
+		await expect( toggle ).toBeVisible();
+		await expect
+			.poll( () => distanceFromBottom( page, toggle ) )
+			.toBeLessThan( 200 );
 		await expect( toggle ).toHaveAccessibleDescription(
 			'Adds pages to this navigation when they are published.'
 		);
@@ -87,6 +103,58 @@ test.describe( 'Navigation sidebar: Auto add new pages', () => {
 				return savedMenu.meta[ META_KEY ];
 			} )
 			.toBe( true );
+	} );
+
+	test( 'with a Page List the setting is on, and switching it off saves the pages as links', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		for ( const title of [ 'Alpha', 'Bravo' ] ) {
+			await requestUtils.createPage( { title, status: 'publish' } );
+		}
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Main menu',
+			content: '<!-- wp:page-list /-->',
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: menu.id,
+			postType: 'wp_navigation',
+		} );
+
+		const toggle = page
+			.getByRole( 'region', { name: 'Navigation' } )
+			.locator( 'footer' )
+			.getByRole( 'switch', { name: 'Auto add new pages' } );
+		await expect( toggle ).toBeChecked();
+		await toggle.click();
+		await expect( toggle ).not.toBeChecked();
+
+		await page.getByRole( 'button', { name: 'Review 1 change…' } ).click();
+		await page
+			.getByRole( 'dialog', { name: 'Review changes' } )
+			.getByRole( 'button', { name: 'Save', exact: true } )
+			.click();
+
+		await expect
+			.poll( async () => {
+				const savedMenu = await requestUtils.rest( {
+					path: `/wp/v2/navigation/${ menu.id }`,
+					params: { context: 'edit' },
+				} );
+				return {
+					hasPageList:
+						savedMenu.content.raw.includes( 'wp:page-list' ),
+					links: (
+						savedMenu.content.raw.match(
+							/<!-- wp:navigation-link /g
+						) ?? []
+					).length,
+					autoAdd: savedMenu.meta[ META_KEY ],
+				};
+			} )
+			.toEqual( { hasPageList: false, links: 2, autoAdd: false } );
 	} );
 
 	test( 'a duplicated menu keeps the setting', async ( {
@@ -172,7 +240,7 @@ test.describe( 'Navigation menu screen: Auto add new pages', () => {
 			) }`
 		);
 
-		// The setting follows the menu's items and their appender.
+		// The setting sits at the bottom of the screen, below the short menu.
 		await expect(
 			page.locator(
 				'xpath=//*[@role="treegrid"]/following::*[@role="switch"]'
@@ -181,6 +249,9 @@ test.describe( 'Navigation menu screen: Auto add new pages', () => {
 		const toggle = page.getByRole( 'switch', {
 			name: 'Auto add new pages',
 		} );
+		await expect
+			.poll( () => distanceFromBottom( page, toggle ) )
+			.toBeLessThan( 200 );
 		await expect( toggle ).toHaveAccessibleDescription(
 			'Adds pages to this navigation when they are published.'
 		);
