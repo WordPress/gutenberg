@@ -92,13 +92,17 @@ function Cover() {
 		<BlockPopoverCover clientId="block">
 			<div
 				className="cover-content"
-				ref={ ( element ) => {
-					if ( element ) {
-						addCorners( element );
-					}
-				} }
 				style={ { position: 'absolute', inset: 0 } }
-			/>
+			>
+				<span
+					data-corner="top-left"
+					style={ { position: 'absolute', top: 0, left: 0 } }
+				/>
+				<span
+					data-corner="bottom-right"
+					style={ { position: 'absolute', bottom: 0, right: 0 } }
+				/>
+			</div>
 		</BlockPopoverCover>
 	);
 }
