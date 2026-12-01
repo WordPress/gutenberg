@@ -276,7 +276,7 @@ export default function useBlockSync( {
 	// Several controllers can render one entity — two Navigation blocks using
 	// the same menu, two Post Content blocks showing the same post. Each keeps
 	// private clones of that entity's blocks, but they all map the same
-	// external IDs, so each of them recognises the entity's selection as its
+	// external IDs, so each of them recognizes the entity's selection as its
 	// own. A controller that finds the selection already sitting in another
 	// controller is therefore looking at a selection that belongs to a copy
 	// other than itself.
