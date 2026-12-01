@@ -1,7 +1,7 @@
-import type { Block } from '@wordpress/blocks';
+import type { Block, BlockType } from '@wordpress/blocks';
 import { useSelect } from '@wordpress/data';
 import { forwardRef } from '@wordpress/element';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { store as blockEditorStore } from '../../store';
 import useBlockDisplayTitle from '../block-title/use-block-display-title';
 import Inserter from '../inserter';
@@ -25,12 +25,23 @@ export const ListViewBlockAppender = forwardRef<
 		},
 		ref
 	) => {
-		// A function, which is deprecated, is called by the inserter's own
-		// `getDirectInsertBlock`, so only whether it is set matters here.
-		const directInsert = useSelect(
-			( select ) =>
-				!! select( blockEditorStore ).getBlockListSettings( clientId )
-					?.directInsert,
+		const { directInsert, onlyBlockTitle } = useSelect(
+			( select ) => {
+				const { getAllowedBlocks, getBlockListSettings } =
+					select( blockEditorStore );
+				const allowedBlocks = getAllowedBlocks( clientId );
+				return {
+					// A function, which is deprecated, is called by the
+					// inserter's own `getDirectInsertBlock`, so only whether it
+					// is set matters here.
+					directInsert:
+						!! getBlockListSettings( clientId )?.directInsert,
+					onlyBlockTitle:
+						allowedBlocks?.length === 1
+							? ( allowedBlocks[ 0 ] as BlockType ).title
+							: undefined,
+				};
+			},
 			[ clientId ]
 		);
 
@@ -49,12 +60,24 @@ export const ListViewBlockAppender = forwardRef<
 				shouldDirectInsert={ directInsert }
 				__experimentalIsQuick
 				toggleProps={ {
-					label: sprintf(
-						/* translators: %s: The name of the block that the new block is added to. */
-						__( 'Add to %s' ),
-						// `sprintf` formats any value for `%s`.
-						blockTitle as string
-					),
+					// A + whose list takes only one kind of block is named for
+					// that block, as the Inserter names it. Other ones are named
+					// for the block they add to, so they can be told apart.
+					label: onlyBlockTitle
+						? sprintf(
+								// translators: %s: the name of the block when there is only one
+								_x(
+									'Add %s',
+									'directly add the only allowed block'
+								),
+								onlyBlockTitle.toLowerCase()
+							)
+						: sprintf(
+								/* translators: %s: The name of the block that the new block is added to. */
+								__( 'Add to %s' ),
+								// `sprintf` formats any value for `%s`.
+								blockTitle as string
+							),
 					className: 'block-editor-list-view-block__appender',
 					size: 'small',
 					tabIndex,

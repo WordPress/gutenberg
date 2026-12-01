@@ -1196,14 +1196,14 @@ test.describe( 'Navigation block - List view editing', () => {
 			} );
 			await page.mouse.move( 0, 0 );
 
-			for ( const name of [
-				'Top Level Item 2',
-				'Buttons',
-				'Social Icons',
+			for ( const [ name, addLabel ] of [
+				[ 'Top Level Item 2', 'Add to Top Level Item 2' ],
+				[ 'Buttons', 'Add button' ],
+				[ 'Social Icons', 'Add social icon' ],
 			] ) {
 				const addButton = listView
 					.getByRole( 'row', { name } )
-					.getByRole( 'button', { name: `Add to ${ name }` } );
+					.getByRole( 'button', { name: addLabel, exact: true } );
 				await expect
 					.poll( () => getPaintedOpacity( addButton ) )
 					.toBe( 1 );
@@ -1379,32 +1379,37 @@ test.describe( 'Navigation block - List view editing', () => {
 			).toBeVisible();
 
 			// Links and submenus go by their label, other blocks by their
-			// name. The outline shows the icon of the block the + adds: a
-			// page for a submenu, a Button for a Buttons block, and a + when
-			// the + lets you pick one.
-			for ( const [ name, icon ] of [
+			// name. A + whose list takes only one kind of block is named for
+			// that block, and other ones for the item they add to. The outline
+			// shows the icon of the block the + adds: a page for a submenu, a
+			// Button for a Buttons block, and a + when the + lets you pick one.
+			for ( const [ name, addLabel, icon ] of [
 				[
 					'Top Level Item 2',
+					'Add to Top Level Item 2',
 					listView
 						.getByRole( 'row', { name: 'Test Page 1' } )
 						.locator( '.block-editor-block-icon' ),
 				],
 				[
 					'Buttons',
+					'Add button',
 					listView
 						.getByRole( 'row', { name: 'Sign up' } )
 						.locator( '.block-editor-block-icon' ),
 				],
 				[
 					'Social Icons',
+					'Add social icon',
 					listView.getByRole( 'button', {
-						name: 'Add to Social Icons',
+						name: 'Add social icon',
+						exact: true,
 					} ),
 				],
 			] ) {
 				const addButton = listView
 					.getByRole( 'row', { name } )
-					.getByRole( 'button', { name: `Add to ${ name }` } );
+					.getByRole( 'button', { name: addLabel, exact: true } );
 				await expect( addButton ).toBeAttached();
 				await addButton.hover();
 				await expect( outline ).toHaveCount( 1 );
@@ -1490,7 +1495,8 @@ test.describe( 'Navigation block - List view editing', () => {
 
 			await test.step( 'the quick inserter of Social Icons', async () => {
 				const addButton = listView.getByRole( 'button', {
-					name: 'Add to Social Icons',
+					name: 'Add social icon',
+					exact: true,
 				} );
 				await addButton.click();
 				await expect(
@@ -1512,7 +1518,8 @@ test.describe( 'Navigation block - List view editing', () => {
 
 			await test.step( 'a Button added from the keyboard, which leaves focus on the +', async () => {
 				const addButton = listView.getByRole( 'button', {
-					name: 'Add to Buttons',
+					name: 'Add button',
+					exact: true,
 				} );
 				await listView.getByRole( 'link', { name: 'Buttons' } ).focus();
 				await page.keyboard.press( 'ArrowRight' );
@@ -1584,7 +1591,7 @@ test.describe( 'Navigation block - List view editing', () => {
 				const row = listView.getByRole( 'row', { name: 'Buttons' } );
 				await row.hover();
 				await row
-					.getByRole( 'button', { name: 'Add to Buttons' } )
+					.getByRole( 'button', { name: 'Add button', exact: true } )
 					.click();
 				await expect(
 					listView
@@ -1604,7 +1611,10 @@ test.describe( 'Navigation block - List view editing', () => {
 				} );
 				await row.hover();
 				await row
-					.getByRole( 'button', { name: 'Add to Social Icons' } )
+					.getByRole( 'button', {
+						name: 'Add social icon',
+						exact: true,
+					} )
 					.click();
 				await page
 					.getByRole( 'option', { name: 'WordPress', exact: true } )
