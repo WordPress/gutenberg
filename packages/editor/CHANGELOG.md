@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   Notes: Truncate a collapsed long note to the text that fits, rather than clipping it with CSS. What "Show more" hides is now out of the tab order and out of the accessibility tree, the cut is marked with an ellipsis, the toggle carries `aria-expanded` and `aria-controls`, and expanding moves the reading position to the start of the note instead of leaving it below the text ([#81459](https://github.com/WordPress/gutenberg/pull/81459)).
 -   Warn when an image uploads without all of its sizes, for example when a multisite site is out of storage space ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep the form to add a term usable after creating a term fails, instead of ignoring every later attempt ([#87498](https://github.com/WordPress/gutenberg/pull/87498)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep categories checked while a new one is being created, and match category names containing HTML entities when searching or adding ([#87517](https://github.com/WordPress/gutenberg/pull/87517)).
