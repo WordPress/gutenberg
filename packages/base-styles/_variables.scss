@@ -70,9 +70,9 @@ $radius-round: 50%;     // For circles and ovals.
 
 /**
  * Elevation scale.
- *
- * Prefer the matching --wpds-shadow-outer-* design tokens in new code.
- */
+*/
+
+// Prefer the matching --wpds-shadow-outer-* design tokens in new code.
 
 // For sections and containers that group related content and controls, which may overlap other content. Example: Preview Frame.
 $elevation-x-small: 0 1px 1px rgba(colors.$black, 0.03), 0 1px 2px rgba(colors.$black, 0.02), 0 3px 3px rgba(colors.$black, 0.02), 0 4px 4px rgba(colors.$black, 0.01);
