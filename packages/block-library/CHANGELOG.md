@@ -9,7 +9,7 @@
 
 ### Bug Fixes
 
--   Template Part: Make the separator in the list of widgets that could not be imported translatable ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
+-   Template Part: Make the separator in the list of widgets that could not be imported translatable ([#87736](https://github.com/WordPress/gutenberg/pull/87736)).
 -   File: Keep the file name when converting an Image, Audio or Video block without a caption, and link the download button to it ([#87671](https://github.com/WordPress/gutenberg/pull/87671)).
 -   Post Featured Image: Give the upload button a white border, so it stays visible on an overlay in the admin theme color ([#87608](https://github.com/WordPress/gutenberg/pull/87608)).
 -   Social Icons: Revert a Logos Only style change with a single Undo, including the icon background it removed or restored ([#87528](https://github.com/WordPress/gutenberg/pull/87528)).

@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Make the separator in the list of widgets that could not be saved translatable ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
+-   Make the separator in the list of widgets that could not be saved translatable ([#87736](https://github.com/WordPress/gutenberg/pull/87736)).
 -   Save widget areas in sequence so overlapping requests cannot move widgets to Inactive Widgets ([#87445](https://github.com/WordPress/gutenberg/pull/87445)).
 -   Sidebar: Make the tab bar 48px tall, like the inserter's, with the selected tab's indicator over its bottom border ([#87333](https://github.com/WordPress/gutenberg/pull/87333)).
 -   Use `Highlight` and `HighlightText` for the pressed header buttons in forced colors mode, so they follow the active contrast theme in Chromium ([#87010](https://github.com/WordPress/gutenberg/pull/87010)).

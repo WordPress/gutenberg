@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   Make the separator between the parts of a screen reader announcement translatable ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
+-   Make the separator between the parts of a screen reader announcement translatable ([#87736](https://github.com/WordPress/gutenberg/pull/87736)).
 -   `getImageEdit` and `getOutputSize` return a value within a millionth of a whole number as that number, instead of floating-point noise such as `1439.9999999999998` ([#87376](https://github.com/WordPress/gutenberg/pull/87376)).
 
 ### Internal
