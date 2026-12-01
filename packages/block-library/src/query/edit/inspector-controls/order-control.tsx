@@ -5,8 +5,8 @@ import { getMenuOrderOptions } from '../../utils';
 import type { OrderControlProps } from '../../types';
 
 function OrderControl( {
-	order,
-	orderBy,
+	order = 'desc',
+	orderBy = 'date',
 	orderByOptions,
 	onChange,
 }: OrderControlProps ) {
