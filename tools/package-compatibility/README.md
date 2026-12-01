@@ -21,7 +21,7 @@ npm run package-compatibility -- \
 
 The cache reuses npm version listings and package archives across runs and downloads missing entries. Use a new cache directory to pick up new releases. The report lists the required exports, the package’s declared ranges, and why individual versions failed or could not be checked.
 
-The check uses only the `exports` field in `package.json` to find browser entrypoints. The target package must declare `exports`, and dependency releases without that field are reported as unverified. The check follows JavaScript files from the target package’s browser entrypoint and reads static ES module imports and exports.
+The check uses only the `exports` field in `package.json` to find browser entrypoints, including dependency subpaths. The target package must declare `exports`, and dependency releases without that field are reported as unverified. The check follows JavaScript files from the target package’s browser entrypoint, reads named imports and static namespace reads, and checks ES module exports, including local wildcard re-exports.
 
 When an older release cannot be checked, the result still identifies the oldest verified version and marks the minimum as unverified. Extracted imports whose required exports are unknown are reported as unverified. The suggested ranges describe API availability. Behavior, type signatures, and transitive compatibility need separate verification.
 

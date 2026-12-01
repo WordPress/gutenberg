@@ -1,6 +1,10 @@
 import { relative } from 'node:path';
-import { Node, SyntaxKind } from 'ts-morph';
-import type { SourceFile } from 'ts-morph';
+import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
+import type {
+	Identifier,
+	PropertyAccessExpression,
+	SourceFile,
+} from 'ts-morph';
 import type { Manifest } from '../npm-artifacts.ts';
 import { createJavaScriptProject } from './javascript-project.ts';
 import {
@@ -74,8 +78,8 @@ export function readPackageImports(
 
 /**
  * Records the named and default exports this file imports or re-exports.
- * Namespace imports, wildcard re-exports, and literal `import()` or `require()`
- * calls mark the required exports as unknown.
+ * Also records static namespace reads. Namespace escapes, wildcard re-exports,
+ * and literal `import()` or `require()` calls mark the required exports as unknown.
  *
  * @param source       JavaScript file to scan.
  * @param root         Package directory used for relative paths in errors.
@@ -102,10 +106,13 @@ function readModuleImports(
 		const specifiers = isImport
 			? declaration.getNamedImports()
 			: declaration.getNamedExports();
-		if (
-			( isImport && declaration.getNamespaceImport() ) ||
-			( ! isImport && ! specifiers.length )
-		) {
+		const namespace = isImport
+			? declaration.getNamespaceImport()
+			: undefined;
+		if ( namespace ) {
+			readNamespace( namespace, result );
+		}
+		if ( ! isImport && ! specifiers.length ) {
 			result.unknown = true;
 		}
 		if (
@@ -154,4 +161,96 @@ function readModuleImports(
 			result.unknown = true;
 		}
 	}
+}
+
+// A namespace import doesn't list the exports it needs. Follow const aliases
+// and collect static property reads. An if guard makes that property optional
+// in its guarded branch. Computed keys and uses of the whole namespace leave
+// the requirements unknown.
+//
+// import * as element from '@wordpress/element';
+// const alias = element;
+//
+// export function mount( container ) {
+//     const view = alias.createElement( 'p', null, 'Hello' );
+//     if ( element.createRoot ) {
+//         alias.createRoot( container ).render( view );
+//     }
+// }
+//
+// The checker requires createElement. The if condition and the guarded call
+// both read createRoot on the same namespace, so createRoot is optional.
+function readNamespace( namespace: Identifier, requirement: Requirement ) {
+	const bindings = new Set( [ namespace ] );
+	const propertyReads = new Set< PropertyAccessExpression >();
+
+	for ( const binding of bindings ) {
+		for ( const reference of binding.findReferencesAsNodes() ) {
+			if ( reference === binding ) {
+				continue;
+			}
+			const parent = reference.getParent();
+			if (
+				Node.isPropertyAccessExpression( parent ) &&
+				parent.getExpression() === reference
+			) {
+				propertyReads.add( parent );
+				continue;
+			}
+			if (
+				Node.isElementAccessExpression( parent ) &&
+				parent.getExpression() === reference
+			) {
+				const argument = parent.getArgumentExpression();
+				if ( Node.isStringLiteral( argument ) ) {
+					requirement.names.add( argument.getLiteralValue() );
+					continue;
+				}
+			}
+			if (
+				Node.isVariableDeclaration( parent ) &&
+				parent.getInitializer() === reference
+			) {
+				const alias = parent.getNameNode();
+				const statement = parent.getVariableStatement();
+				if (
+					Node.isIdentifier( alias ) &&
+					statement?.getDeclarationKind() ===
+						VariableDeclarationKind.Const &&
+					! statement.isExported()
+				) {
+					bindings.add( alias );
+					continue;
+				}
+			}
+			requirement.unknown = true;
+		}
+	}
+
+	// A guard can use a different alias for the same namespace.
+	for ( const read of propertyReads ) {
+		if ( ! isGuardedRead( read, propertyReads ) ) {
+			requirement.names.add( read.getName() );
+		}
+	}
+}
+
+function isGuardedRead(
+	access: PropertyAccessExpression,
+	propertyReads: ReadonlySet< PropertyAccessExpression >
+): boolean {
+	const ancestors = access.getAncestors();
+	return ancestors.some( ( parent ) => {
+		if ( ! Node.isIfStatement( parent ) ) {
+			return false;
+		}
+		const condition = parent.getExpression();
+		return (
+			Node.isPropertyAccessExpression( condition ) &&
+			propertyReads.has( condition ) &&
+			condition.getName() === access.getName() &&
+			( condition === access ||
+				ancestors.includes( parent.getThenStatement() ) )
+		);
+	} );
 }

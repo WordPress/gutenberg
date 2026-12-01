@@ -48,15 +48,11 @@ async function checkVersion(
 	try {
 		let artifact;
 		for ( const { request, names } of requires ) {
-			if ( request !== dependency ) {
-				throw new Error(
-					`Could not verify the package subpath ${ request }.`
-				);
-			}
 			artifact ??= await store.package( dependency, version );
 			const exported = readPackageExports(
 				artifact.directory,
-				artifact.manifest
+				artifact.manifest,
+				request
 			);
 			if ( ! exported ) {
 				return {

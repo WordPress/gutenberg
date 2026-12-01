@@ -40,7 +40,8 @@ export function resolveJavaScriptFile(
 
 export function resolvePackageEntry(
 	root: string,
-	manifest: Manifest
+	manifest: Manifest,
+	request = manifest.name
 ): string | undefined {
 	const { name, exports } = manifest;
 	if ( exports === undefined ) {
@@ -52,7 +53,7 @@ export function resolvePackageEntry(
 	const manifestPath = resolve( root, 'package.json' );
 	const manifestSource = JSON.stringify( { name, exports } );
 	const { resolvedModule } = ts.resolveModuleName(
-		name,
+		request,
 		manifestPath,
 		packageEntryOptions,
 		{
