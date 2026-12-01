@@ -4971,9 +4971,6 @@
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
-		"react-hooks/refs": {
-			"count": 1
-		},
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
