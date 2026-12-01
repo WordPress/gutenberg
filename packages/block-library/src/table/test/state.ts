@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-// @ts-expect-error `deep-freeze` has no type declarations.
 import deepFreeze from 'deep-freeze';
 import {
 	createTable,
