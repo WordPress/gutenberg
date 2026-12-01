@@ -4,12 +4,12 @@
 
 ### Enhancements
 
--   `get_components` now shows only the first paragraph of each component description. `get_component_details` still shows the full description.
--   `get_component_details` now shows the package above the component description, which improves how an agent can understand the component's package when its description includes subheadings.
+-   `get_components` now shows only the first paragraph of each component description. `get_component_details` still shows the full description ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+-   `get_component_details` now shows the package above the component description, which improves how an agent can understand the component's package when its description includes subheadings ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
 
 ### Bug Fixes
 
--   Fix the `get_components` tool description, which incorrectly stated that the list includes package names.
+-   Fix the `get_components` tool description, which incorrectly stated that the list includes package names ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
 
 ## 0.17.0 (2026-11-18)
 
