@@ -286,9 +286,16 @@ export default function useSelectionProps< Item >( {
 					return;
 				}
 
+				// Ctrl/Cmd+Click on a link keeps its native behavior of
+				// opening it in a new tab.
+				const isLinkClick =
+					event.target instanceof Element &&
+					!! event.target.closest( 'a[href]' );
+
 				if (
 					isTouchDeviceRef.current ||
-					document.getSelection()?.type === 'Range'
+					document.getSelection()?.type === 'Range' ||
+					( isModifierKeyPressed && isLinkClick )
 				) {
 					return;
 				}
