@@ -1,7 +1,9 @@
 import { createBlobURL, isBlobURL } from '@wordpress/blob';
 import { createBlock } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
+import type { VideoAttributes } from './types';
 
-const transforms = {
+const transforms: BlockConfiguration< VideoAttributes >[ 'transforms' ] = {
 	from: [
 		{
 			type: 'files',
@@ -64,11 +66,11 @@ const transforms = {
 			type: 'raw',
 			isMatch: ( node ) =>
 				node.nodeName === 'P' &&
-				node.children.length === 1 &&
-				node.firstChild.nodeName === 'VIDEO',
+				( node as HTMLElement ).children.length === 1 &&
+				( node.firstChild as HTMLElement ).nodeName === 'VIDEO',
 			transform: ( node ) => {
-				const videoElement = node.firstChild;
-				const attributes = {
+				const videoElement = node.firstChild as HTMLElement;
+				const attributes: Partial< VideoAttributes > = {
 					autoplay: videoElement.hasAttribute( 'autoplay' )
 						? true
 						: undefined,

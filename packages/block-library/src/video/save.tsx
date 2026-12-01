@@ -6,9 +6,13 @@ import {
 	__experimentalGetDimensionsClassesAndStyles as getDimensionsClassesAndStyles,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
 import Tracks from './tracks';
+import type { VideoAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< VideoAttributes > ) {
 	const {
 		autoplay,
 		caption,

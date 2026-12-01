@@ -1,7 +1,9 @@
 import { createBlobURL } from '@wordpress/blob';
 import { createBlock } from '@wordpress/blocks';
+import type { BlockConfiguration } from '@wordpress/blocks';
+import type { AudioAttributes } from './types';
 
-const transforms = {
+const transforms: BlockConfiguration< AudioAttributes >[ 'transforms' ] = {
 	from: [
 		{
 			type: 'files',
