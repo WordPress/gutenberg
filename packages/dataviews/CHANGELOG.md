@@ -19,7 +19,7 @@
 -   Add a ring around the selection checkbox in the `grid` and `pickerGrid` layouts, so it stays visible on any preview ([#87223](https://github.com/WordPress/gutenberg/pull/87223)).
 -   List layout: The up and down arrow keys on an item's actions button move focus to the adjacent row when one item ID is a prefix of another, such as `1` and `12`, instead of jumping to the wrong row ([#84541](https://github.com/WordPress/gutenberg/pull/84541)).
 -   Keep focus rings clear of the scroll container: the `grid` and `pickerGrid` layouts leave room above their first row, and the `pickerTable` layout draws the ring of the active row inside it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
--   Show a single focus ring on grid previews. On a selected preview or picker grid card, the focus ring is drawn past the selection ring, so both stay visible ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
+-   Show a single focus ring on grid previews, and on grid cards focused with the arrow keys, which also showed the browser's default ring. The card's ring now sits outside the card. On a selected preview, grid card or picker grid card, the focus ring is drawn past the selection ring, so both stay visible ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 -   Leave room around the links and buttons a field renders in a `grid`, `list` or `activity` item title, so the title no longer clips their focus rings when they fit in it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 
 ### Internal
