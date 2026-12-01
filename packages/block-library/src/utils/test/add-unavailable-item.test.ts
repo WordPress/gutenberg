@@ -29,4 +29,11 @@ describe( 'addUnavailableItem', () => {
 		] );
 		expect( items ).toHaveLength( 2 );
 	} );
+
+	it( 'uses the label of a missing saved value when given', () => {
+		expect( addUnavailableItem( items, 'custom', 'Custom' ) ).toEqual( [
+			{ label: 'Custom (unavailable)', value: 'custom', disabled: true },
+			...items,
+		] );
+	} );
 } );

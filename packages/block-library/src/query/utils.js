@@ -162,21 +162,50 @@ export function useIsPostTypeHierarchical( postType ) {
 }
 
 /**
+ * Options to order by menu order, which only post types with page attributes
+ * support.
+ *
+ * @return {OrderByOption[]} List of order options.
+ */
+export function getMenuOrderOptions() {
+	return [
+		{
+			/* translators: Label for ordering posts by ascending menu order. */
+			label: __( 'Ascending by order' ),
+			value: 'menu_order/asc',
+		},
+		{
+			/* translators: Label for ordering posts by descending menu order. */
+			label: __( 'Descending by order' ),
+			value: 'menu_order/desc',
+		},
+	];
+}
+
+/**
  * List of available options to order by.
  *
  * @param {string} postType The post type to check.
- * @return {OrderByOption[]} List of order options.
+ * @return {OrderByOption[]|undefined} List of order options, or `undefined` while the post type loads.
  */
 export function useOrderByOptions( postType ) {
 	const supportsCustomOrder = useSelect(
 		( select ) => {
-			const type = select( coreStore ).getPostType( postType );
-			return !! type?.supports?.[ 'page-attributes' ];
+			const { getPostType, hasFinishedResolution } = select( coreStore );
+			const type = getPostType( postType );
+			// Wait for the post type, so menu order options don't appear late.
+			return hasFinishedResolution( 'getPostType', [ postType ] )
+				? !! type?.supports?.[ 'page-attributes' ]
+				: undefined;
 		},
 		[ postType ]
 	);
 
 	return useMemo( () => {
+		if ( supportsCustomOrder === undefined ) {
+			return undefined;
+		}
+
 		const orderByOptions = [
 			{
 				label: __( 'Newest to oldest' ),
@@ -199,18 +228,7 @@ export function useOrderByOptions( postType ) {
 		];
 
 		if ( supportsCustomOrder ) {
-			orderByOptions.push(
-				{
-					/* translators: Label for ordering posts by ascending menu order. */
-					label: __( 'Ascending by order' ),
-					value: 'menu_order/asc',
-				},
-				{
-					/* translators: Label for ordering posts by descending menu order. */
-					label: __( 'Descending by order' ),
-					value: 'menu_order/desc',
-				}
-			);
+			orderByOptions.push( ...getMenuOrderOptions() );
 		}
 
 		return orderByOptions;

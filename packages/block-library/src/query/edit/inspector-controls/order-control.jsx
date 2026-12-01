@@ -1,46 +1,22 @@
 import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
+import { addUnavailableItem } from '../../../utils/add-unavailable-item';
+import { getMenuOrderOptions } from '../../utils';
 
-const defaultOrderByOptions = [
-	{
-		label: __( 'Newest to oldest' ),
-		value: 'date/desc',
-	},
-	{
-		label: __( 'Oldest to newest' ),
-		value: 'date/asc',
-	},
-	{
-		/* translators: Label for ordering posts by title in ascending order. */
-		label: __( 'A → Z' ),
-		value: 'title/asc',
-	},
-	{
-		/* translators: Label for ordering posts by title in descending order. */
-		label: __( 'Z → A' ),
-		value: 'title/desc',
-	},
-];
-
-function OrderControl( {
-	order,
-	orderBy,
-	orderByOptions = defaultOrderByOptions,
-	onChange,
-} ) {
+function OrderControl( { order, orderBy, orderByOptions, onChange } ) {
+	const value = `${ orderBy }/${ order }`;
+	const items = addUnavailableItem(
+		orderByOptions,
+		value,
+		getMenuOrderOptions().find( ( item ) => item.value === value )?.label
+	);
 	return (
 		<SelectControl
 			label={ __( 'Order by' ) }
-			value={
-				orderByOptions.find(
-					( item ) => item.value === `${ orderBy }/${ order }`
-				) ??
-				orderByOptions[ 0 ] ??
-				null
-			}
-			items={ orderByOptions }
+			value={ items.find( ( item ) => item.value === value ) ?? null }
+			items={ items }
 			onValueChange={ ( item ) => {
-				if ( ! item || item.value === `${ orderBy }/${ order }` ) {
+				if ( ! item || item.value === value ) {
 					return;
 				}
 				const [ newOrderBy, newOrder ] = item.value.split( '/' );
