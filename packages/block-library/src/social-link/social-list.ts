@@ -1,13 +1,14 @@
 import { __ } from '@wordpress/i18n';
+import type { BlockVariation } from '@wordpress/blocks';
 import { ChainIcon } from './icons';
 
 /**
  * Retrieves the social service's icon component and label.
  *
- * @param {Object} variation The object of the social service variation.
- * @return {Object} An object containing the Icon component for social service and label.
+ * @param variation The object of the social service variation.
+ * @return An object containing the Icon component for social service and label.
  */
-export function getSocialService( variation ) {
+export function getSocialService( variation?: BlockVariation ) {
 	if ( ! variation?.name ) {
 		return {
 			icon: ChainIcon,

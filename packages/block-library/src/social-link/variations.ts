@@ -1,4 +1,5 @@
 import { _x } from '@wordpress/i18n';
+import type { SocialLinkVariation } from './types';
 import {
 	AmazonIcon,
 	BandcampIcon,
@@ -50,7 +51,7 @@ import {
 	YouTubeIcon,
 } from './icons';
 
-const variations = [
+const variations: SocialLinkVariation[] = [
 	{
 		isDefault: true,
 		name: 'wordpress',

@@ -1,3 +1,4 @@
+import type { KeyboardEvent } from 'react';
 import clsx from 'clsx';
 import { DELETE, BACKSPACE, ENTER } from '@wordpress/keycodes';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -27,6 +28,7 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
 } from '@wordpress/components';
+import type { IconType } from '@wordpress/components';
 import { useMergeRefs } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { keyboardReturn } from '@wordpress/icons';
@@ -36,8 +38,13 @@ import { getSocialService } from './social-list';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import ViewLinkButton from '../utils/view-link-button';
 import isValidLink from './is-valid-link';
+import type {
+	LinkValidity,
+	SocialLinkEditProps,
+	SocialLinkURLPopoverProps,
+} from './types';
 
-const INVALID_LINK = {
+const INVALID_LINK: LinkValidity = {
 	type: 'invalid',
 	message: __( 'Please enter a valid URL.' ),
 };
@@ -48,13 +55,15 @@ const INVALID_LINK = {
  * because `URLInput` remounts its input the first time it is given
  * a validity, which would otherwise interrupt typing.
  *
- * @param {string} url The link.
- * @return {Object} The `URLInput` props, and `validate`, which checks the link
- *                  and returns whether it is valid.
+ * @param url The link.
+ * @return The `URLInput` props, and `validate`, which checks the link
+ *         and returns whether it is valid.
  */
-function useLinkValidity( url ) {
-	const [ customValidity, setCustomValidity ] = useState();
-	const inputRef = useRef();
+function useLinkValidity( url?: string ) {
+	const [ customValidity, setCustomValidity ] = useState<
+		LinkValidity | undefined
+	>();
+	const inputRef = useRef< HTMLInputElement >( null );
 
 	// Clear the error as soon as the link is valid again.
 	if ( customValidity && isValidLink( url ) ) {
@@ -83,10 +92,10 @@ function useLinkValidity( url ) {
  * Keep this in sync with how `render_block_core_social_link()` in `index.php`
  * builds the link, so View opens the same URL as the front end.
  *
- * @param {string} url The link.
- * @return {string|undefined} The rendered link.
+ * @param url The link.
+ * @return The rendered link.
  */
-const getRenderedLink = ( url ) => {
+const getRenderedLink = ( url?: string ) => {
 	// There is nothing to view for a link that isn't valid.
 	if ( ! url || ! isValidLink( url ) ) {
 		return undefined;
@@ -109,7 +118,7 @@ const SocialLinkURLPopover = ( {
 	setPopover,
 	popoverAnchor,
 	clientId,
-} ) => {
+}: SocialLinkURLPopoverProps ) => {
 	const { removeBlock } = useDispatch( blockEditorStore );
 	return (
 		<URLPopover
@@ -132,7 +141,7 @@ const SocialLinkURLPopover = ( {
 			>
 				<div className="block-editor-url-input">
 					<URLInput
-						value={ url }
+						value={ url! }
 						onChange={ ( nextURL ) =>
 							setAttributes( { url: nextURL } )
 						}
@@ -176,7 +185,7 @@ const SocialLinkEdit = ( {
 	setAttributes,
 	clientId,
 	name,
-} ) => {
+}: SocialLinkEditProps ) => {
 	const { url, service, label = '', rel } = attributes;
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const {
@@ -208,7 +217,9 @@ const SocialLinkEdit = ( {
 
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] = useState< HTMLElement | null >(
+		null
+	);
 	const isContentOnlyMode = useBlockEditingMode() === 'contentOnly';
 
 	const { activeVariation } = useSelect(
@@ -228,18 +239,21 @@ const SocialLinkEdit = ( {
 	// spaces. The PHP render callback fallbacks to the social name as well.
 	const socialLinkText = label.trim() === '' ? socialLinkName : label;
 
-	const ref = useRef();
+	const ref = useRef< HTMLElement >( null );
 	const blockProps = useBlockProps( {
 		className: 'wp-block-social-link-anchor',
-		ref: useMergeRefs( [ setPopoverAnchor, ref ] ),
+		ref: useMergeRefs( [
+			setPopoverAnchor as ( node: HTMLElement | null ) => void,
+			ref,
+		] ),
 		onClick: () => setPopover( true ),
-		onKeyDown: ( event ) => {
+		onKeyDown: ( event: KeyboardEvent ) => {
 			if ( event.keyCode === ENTER ) {
 				event.preventDefault();
 				setPopover( true );
 			}
 		},
-	} );
+	} as { className: string } );
 
 	return (
 		<>
@@ -341,6 +355,7 @@ const SocialLinkEdit = ( {
 						),
 						{
 							a: (
+								// @ts-expect-error `createInterpolateElement` fills in the children.
 								<ExternalLink href="https://developer.mozilla.org/docs/Web/HTML/Attributes/rel" />
 							),
 						}
@@ -370,7 +385,7 @@ const SocialLinkEdit = ( {
 				 */
 				/* eslint-disable jsx-a11y/no-redundant-roles */ }
 				<button aria-haspopup="dialog" { ...blockProps } role="button">
-					<WCIcon icon={ icon } />
+					<WCIcon icon={ icon as IconType } />
 					<span
 						className={ clsx( 'wp-block-social-link-label', {
 							'screen-reader-text': ! showLabels,
