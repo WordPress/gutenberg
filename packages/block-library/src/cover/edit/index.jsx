@@ -165,11 +165,13 @@ function CoverEdit( {
 		postId
 	);
 	const { getSettings } = useSelect( blockEditorStore );
-	const openMediaEditorModal = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSettings()[ openMediaEditorModalKey ],
-		[]
-	);
+	const { openMediaEditorModal, isPreviewMode } = useSelect( ( select ) => {
+		const settings = select( blockEditorStore ).getSettings();
+		return {
+			openMediaEditorModal: settings[ openMediaEditorModalKey ],
+			isPreviewMode: settings.isPreviewMode,
+		};
+	}, [] );
 
 	const { __unstableMarkNextChangeAsNotPersistent, replaceInnerBlocks } =
 		useDispatch( blockEditorStore );
@@ -204,10 +206,10 @@ function CoverEdit( {
 	// User can change the featured image outside of the block, but we still
 	// need to update the block when that happens. This effect should only
 	// run when the featured image changes in that case. All other cases are
-	// handled in their respective callbacks.
+	// handled in their respective callbacks. Previews skip it.
 	useEffect( () => {
 		( async () => {
-			if ( ! useFeaturedImage ) {
+			if ( ! useFeaturedImage || isPreviewMode ) {
 				return;
 			}
 
@@ -235,8 +237,8 @@ function CoverEdit( {
 				isUserOverlayColor: currentAttrs.isUserOverlayColor || false,
 			} );
 		} )();
-		// Update the block only when the featured image changes.
-		// The other dependencies are stable references (dispatch actions / setters).
+		// Update when the featured image, useFeaturedImage or the preview mode
+		// changes. The other dependencies are stable references.
 	}, [
 		mediaUrl,
 		__unstableMarkNextChangeAsNotPersistent,
@@ -244,6 +246,7 @@ function CoverEdit( {
 		setOverlayColor,
 		useFeaturedImage,
 		getLatestProps,
+		isPreviewMode,
 	] );
 
 	// instead of destructuring the attributes
