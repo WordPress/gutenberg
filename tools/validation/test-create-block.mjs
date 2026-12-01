@@ -274,14 +274,14 @@ expectFileCount(
 	2,
 	8
 );
-expectFiles( TYPESCRIPT_BLOCK, [
-	'tsconfig.json',
+const TYPESCRIPT_SOURCES = [
 	'src/style-imports.d.ts',
 	'src/example-typescript/index.ts',
 	'src/example-typescript/edit.tsx',
 	'src/example-typescript/save.tsx',
 	'src/example-typescript/view.ts',
-] );
+];
+expectFiles( TYPESCRIPT_BLOCK, [ 'tsconfig.json', ...TYPESCRIPT_SOURCES ] );
 
 const { scripts, devDependencies } = JSON.parse(
 	fs.readFileSync( path.join( TYPESCRIPT_BLOCK, 'package.json' ), 'utf8' )
@@ -335,6 +335,24 @@ run(
  * `npm run` puts the `tsc` bin of this workspace on the `PATH`, as the block
  * has no `node_modules` of its own.
  */
+status( 'Verifying the files that tsc checks...' );
+const listed = spawnSync(
+	'npm',
+	[ 'run', 'typecheck', '--silent', '--', '--listFilesOnly' ],
+	{ cwd: TYPESCRIPT_BLOCK, encoding: 'utf8', shell: NEEDS_SHELL }
+);
+if ( listed.status !== 0 ) {
+	fail( `Failed to list the files that tsc checks:\n${ listed.stderr }` );
+}
+const checkedFiles = new Set(
+	listed.stdout.split( /\r?\n/ ).map( ( file ) => path.resolve( file ) )
+);
+for ( const file of TYPESCRIPT_SOURCES ) {
+	if ( ! checkedFiles.has( path.join( TYPESCRIPT_BLOCK, file ) ) ) {
+		fail( `Expected tsc to check ${ file }.` );
+	}
+}
+
 status( 'Type checking TypeScript files...' );
 run( 'npm', [ 'run', 'typecheck' ], {
 	cwd: TYPESCRIPT_BLOCK,
