@@ -117,10 +117,10 @@ function ListViewBlock( {
 		canRemoveBlocks,
 		isGroupable,
 		canEditBlocksVisibility,
+		isZoomOut,
 	} = unlock< BlockEditorThunkArgs[ 'select' ] >(
 		useSelect( blockEditorStore )
 	);
-	const { isZoomOut } = unlock( useSelect( blockEditorStore ) );
 	const { getGroupingBlockName } = useSelect( blocksStore );
 
 	const pasteStyles = usePasteStyles();
@@ -459,8 +459,11 @@ function ListViewBlock( {
 				! isDisabled &&
 				! isZoomOut()
 			) {
-				const blockElement = refsMap.get( clientId );
-				if ( blockElement instanceof HTMLElement ) {
+				// The element can belong to the iframed canvas, so do not use
+				// `instanceof HTMLElement` from this window.
+				const blockElement = refsMap.get( clientId ) as
+					HTMLElement | undefined;
+				if ( blockElement ) {
 					focusBlock( blockElement );
 				}
 			}
