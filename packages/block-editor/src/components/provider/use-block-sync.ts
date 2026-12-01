@@ -110,9 +110,9 @@ function restoreSelectionIds(
  *
  * @param block The block from the controlled value.
  * @param clone Its clone in the block-editor store.
- * @return Whether the blocks have the same fields.
+ * @return Whether the blocks have equal fields.
  */
-function hasSameFields( block: Block, clone: Block ): boolean {
+function areBlockFieldsEqual( block: Block, clone: Block ): boolean {
 	for ( const key of new Set( [
 		...Object.keys( block ),
 		...Object.keys( clone ),
@@ -334,7 +334,7 @@ export default function useBlockSync( {
 				idMappingRef.current.internalToExternal.get(
 					clone.clientId
 				) === block.clientId &&
-				hasSameFields( block, clone ) &&
+				areBlockFieldsEqual( block, clone ) &&
 				( areInnerBlocksControlled( clone.clientId ) ||
 					hasSameStructure( block.innerBlocks, clone.innerBlocks ) )
 			);
