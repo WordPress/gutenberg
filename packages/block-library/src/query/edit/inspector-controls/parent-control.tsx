@@ -5,18 +5,19 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useState, useEffect, useMemo } from '@wordpress/element';
 import { useDebounce } from '@wordpress/compose';
 import { getEntitiesInfo, mapToIHasNameAndId } from '../../utils';
+import type { ParentControlProps, TokenValue } from '../../types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: never[] = [];
 const BASE_QUERY = {
 	order: 'asc',
 	_fields: 'id,title',
 	context: 'view',
 };
 
-function ParentControl( { parents, postType, onChange } ) {
+function ParentControl( { parents, postType, onChange }: ParentControlProps ) {
 	const [ search, setSearch ] = useState( '' );
-	const [ value, setValue ] = useState( EMPTY_ARRAY );
-	const [ suggestions, setSuggestions ] = useState( EMPTY_ARRAY );
+	const [ value, setValue ] = useState< TokenValue[] >( EMPTY_ARRAY );
+	const [ suggestions, setSuggestions ] = useState< string[] >( EMPTY_ARRAY );
 	const debouncedSearch = useDebounce( setSearch, 250 );
 	const { searchResults, searchHasResolved } = useSelect(
 		( select ) => {
@@ -25,19 +26,21 @@ function ParentControl( { parents, postType, onChange } ) {
 			}
 			const { getEntityRecords, hasFinishedResolution } =
 				select( coreStore );
-			const selectorArgs = [
-				'postType',
-				postType,
-				{
-					...BASE_QUERY,
-					search,
-					orderby: 'relevance',
-					exclude: parents,
-					per_page: 20,
-				},
-			];
+			const selectorArgs: [ string, string, Record< string, unknown > ] =
+				[
+					'postType',
+					postType,
+					{
+						...BASE_QUERY,
+						search,
+						orderby: 'relevance',
+						exclude: parents,
+						per_page: 20,
+					},
+				];
 			return {
-				searchResults: getEntityRecords( ...selectorArgs ),
+				searchResults: getEntityRecords( ...selectorArgs ) as
+					( Record< string, unknown > & { id: number } )[] | null,
 				searchHasResolved: hasFinishedResolution(
 					'getEntityRecords',
 					selectorArgs
@@ -56,7 +59,7 @@ function ParentControl( { parents, postType, onChange } ) {
 				...BASE_QUERY,
 				include: parents,
 				per_page: parents.length,
-			} );
+			} ) as ( Record< string, unknown > & { id: number } )[] | null;
 		},
 		[ parents, postType ]
 	);
@@ -74,22 +77,25 @@ function ParentControl( { parents, postType, onChange } ) {
 		);
 		// Returns only the existing entity ids. This prevents the component
 		// from crashing in the editor, when non existing ids are provided.
-		const sanitizedValue = parents.reduce( ( accumulator, id ) => {
-			const entity = currentParentsInfo.mapById[ id ];
-			if ( entity ) {
-				accumulator.push( {
-					id,
-					value: entity.name,
-				} );
-			}
-			return accumulator;
-		}, [] );
+		const sanitizedValue = parents!.reduce< TokenValue[] >(
+			( accumulator, id ) => {
+				const entity = currentParentsInfo.mapById[ id ];
+				if ( entity ) {
+					accumulator.push( {
+						id,
+						value: entity.name,
+					} );
+				}
+				return accumulator;
+			},
+			[]
+		);
 		setValue( sanitizedValue );
 	}, [ parents, currentParents ] );
 
 	const entitiesInfo = useMemo( () => {
 		if ( ! searchResults?.length ) {
-			return EMPTY_ARRAY;
+			return null;
 		}
 		return getEntitiesInfo(
 			mapToIHasNameAndId( searchResults, 'title.rendered' )
@@ -100,25 +106,29 @@ function ParentControl( { parents, postType, onChange } ) {
 		if ( ! searchHasResolved ) {
 			return;
 		}
-		setSuggestions( entitiesInfo.names );
-	}, [ entitiesInfo.names, searchHasResolved ] );
+		setSuggestions( entitiesInfo?.names ?? EMPTY_ARRAY );
+	}, [ entitiesInfo?.names, searchHasResolved ] );
 
-	const getIdByValue = ( entitiesMappedByName, entity ) => {
-		const id = entity?.id || entitiesMappedByName?.[ entity ]?.id;
-		if ( id ) {
-			return id;
-		}
-	};
-	const onParentChange = ( newValue ) => {
+	const getIdByValue = (
+		entitiesMappedByName:
+			Record< string, { id: number; name: string } > | undefined,
+		entity: string | { value: string; id?: number }
+	) =>
+		typeof entity === 'string'
+			? entitiesMappedByName?.[ entity ]?.id
+			: entity?.id;
+	const onParentChange = (
+		newValue: ( string | { value: string; id?: number } )[]
+	) => {
 		const ids = Array.from(
 			newValue.reduce( ( accumulator, entity ) => {
 				// Verify that new values point to existing entities.
-				const id = getIdByValue( entitiesInfo.mapByName, entity );
+				const id = getIdByValue( entitiesInfo?.mapByName, entity );
 				if ( id ) {
 					accumulator.add( id );
 				}
 				return accumulator;
-			}, new Set() )
+			}, new Set< number >() )
 		);
 		setSuggestions( EMPTY_ARRAY );
 		onChange( { parents: ids } );

@@ -4,8 +4,9 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import QueryContent from './query-content';
 import QueryPlaceholder from './query-placeholder';
 import { PatternSelectionModal } from './pattern-selection';
+import type { QueryEditProps } from '../types';
 
-const QueryEdit = ( props ) => {
+const QueryEdit = ( props: QueryEditProps ) => {
 	const { clientId, attributes } = props;
 	const [ isPatternSelectionModalOpen, setIsPatternSelectionModalOpen ] =
 		useState( false );

@@ -1,15 +1,16 @@
 import { ToggleControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useUnsupportedBlocks } from '../../utils';
+import type { EnhancedPaginationControlProps } from '../../types';
 
 export default function EnhancedPaginationControl( {
 	enhancedPagination,
 	setAttributes,
 	clientId,
-} ) {
+}: EnhancedPaginationControlProps ) {
 	const unsupportedBlocks = useUnsupportedBlocks( clientId );
 
-	let help = __(
+	let help: string = __(
 		'Reload the full page—instead of just the posts list—when visitors navigate between pages.'
 	);
 	if ( unsupportedBlocks.length ) {

@@ -11,8 +11,13 @@ import {
 } from '@wordpress/block-editor';
 import PatternSelection, { useBlockPatterns } from './pattern-selection';
 import { unlock } from '../../lock-unlock';
+import type { QueryToolbarProps } from '../types';
 
-function PatternPicker( { clientId, attributes, hasInnerBlocks } ) {
+function PatternPicker( {
+	clientId,
+	attributes,
+	hasInnerBlocks,
+}: QueryToolbarProps ) {
 	const hasPatterns = useBlockPatterns( clientId, attributes ).length;
 	if ( ! hasPatterns ) {
 		return null;
@@ -50,7 +55,7 @@ function PatternPicker( { clientId, attributes, hasInnerBlocks } ) {
 	);
 }
 
-export default function QueryToolbar( props ) {
+export default function QueryToolbar( props: QueryToolbarProps ) {
 	const isLocked = useSelect(
 		( select ) => {
 			const { isLockedBlock } = unlock( select( blockEditorStore ) );

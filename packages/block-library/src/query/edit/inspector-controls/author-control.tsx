@@ -3,6 +3,7 @@ import { FormTokenField } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { getEntitiesInfo } from '../../utils';
+import type { AuthorControlProps, TokenValue } from '../../types';
 
 const AUTHORS_QUERY = {
 	who: 'authors',
@@ -11,7 +12,7 @@ const AUTHORS_QUERY = {
 	context: 'view',
 };
 
-function AuthorControl( { value, onChange } ) {
+function AuthorControl( { value, onChange }: AuthorControlProps ) {
 	const authorsList = useSelect( ( select ) => {
 		const { getUsers } = select( coreStore );
 		return getUsers( AUTHORS_QUERY );
@@ -29,7 +30,7 @@ function AuthorControl( { value, onChange } ) {
 	const normalizedValue = ! value ? [] : value.toString().split( ',' );
 	// Returns only the existing authors ids. This prevents the component
 	// from crashing in the editor, when non existing ids are provided.
-	const sanitizedValue = normalizedValue.reduce(
+	const sanitizedValue = normalizedValue.reduce< TokenValue[] >(
 		( accumulator, authorId ) => {
 			const author = authorsInfo.mapById[ authorId ];
 			if ( author ) {
@@ -43,13 +44,16 @@ function AuthorControl( { value, onChange } ) {
 		[]
 	);
 
-	const getIdByValue = ( entitiesMappedByName, authorValue ) => {
-		const id = authorValue?.id || entitiesMappedByName[ authorValue ]?.id;
-		if ( id ) {
-			return id;
-		}
-	};
-	const onAuthorChange = ( newValue ) => {
+	const getIdByValue = (
+		entitiesMappedByName: typeof authorsInfo.mapByName,
+		authorValue: string | { value: string; id?: string | number }
+	) =>
+		typeof authorValue === 'string'
+			? entitiesMappedByName[ authorValue ]?.id
+			: authorValue?.id;
+	const onAuthorChange = (
+		newValue: ( string | { value: string; id?: string | number } )[]
+	) => {
 		const ids = Array.from(
 			newValue.reduce( ( accumulator, author ) => {
 				// Verify that new values point to existing entities.
@@ -58,7 +62,7 @@ function AuthorControl( { value, onChange } ) {
 					accumulator.add( id );
 				}
 				return accumulator;
-			}, new Set() )
+			}, new Set< string | number >() )
 		);
 		onChange( { author: ids.join( ',' ) } );
 	};

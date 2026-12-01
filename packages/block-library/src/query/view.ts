@@ -4,15 +4,16 @@ import {
 	getElement,
 	withSyncEvent,
 } from '@wordpress/interactivity';
+import type { QueryViewContext } from './types';
 
-const isValidLink = ( ref ) =>
-	ref &&
+const isValidLink = ( ref: HTMLElement | null ): ref is HTMLAnchorElement =>
+	!! ref &&
 	ref instanceof window.HTMLAnchorElement &&
-	ref.href &&
+	!! ref.href &&
 	( ! ref.target || ref.target === '_self' ) &&
 	ref.origin === window.location.origin;
 
-const isValidEvent = ( event ) =>
+const isValidEvent = ( event: MouseEvent ) =>
 	event.button === 0 && // Left clicks only.
 	! event.metaKey && // Open in new tab (Mac).
 	! event.ctrlKey && // Open in new tab (Windows).
@@ -24,10 +25,10 @@ store(
 	'core/query',
 	{
 		actions: {
-			navigate: withSyncEvent( function* ( event ) {
-				const ctx = getContext();
+			navigate: withSyncEvent( function* ( event: MouseEvent ) {
+				const ctx = getContext< QueryViewContext >();
 				const { ref } = getElement();
-				const queryRef = ref.closest(
+				const queryRef = ref?.closest(
 					'.wp-block-query[data-wp-router-region]'
 				);
 
@@ -41,10 +42,16 @@ store(
 
 					// Focus the first anchor of the Query block.
 					const firstAnchor = `.wp-block-post-template a[href]`;
-					queryRef.querySelector( firstAnchor )?.focus();
+					queryRef
+						?.querySelector< HTMLAnchorElement >( firstAnchor )
+						?.focus();
 				}
 			} ),
-			*prefetch() {
+			*prefetch(): Generator<
+				unknown,
+				void,
+				{ actions: { prefetch: ( href: string ) => void } }
+			> {
 				const { ref } = getElement();
 				if ( isValidLink( ref ) ) {
 					const { actions } =
@@ -54,8 +61,12 @@ store(
 			},
 		},
 		callbacks: {
-			*prefetch() {
-				const { url } = getContext();
+			*prefetch(): Generator<
+				unknown,
+				void,
+				{ actions: { prefetch: ( href: string ) => void } }
+			> {
+				const { url } = getContext< QueryViewContext >();
 				const { ref } = getElement();
 				if ( url && isValidLink( ref ) ) {
 					const { actions } =

@@ -1,41 +1,34 @@
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Taxonomy } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { cloneBlock, store as blocksStore } from '@wordpress/blocks';
-
-/** @typedef {import('@wordpress/blocks').WPBlockVariation} WPBlockVariation */
-/** @typedef {import('@wordpress/components/build-types/query-controls/types').OrderByOption} OrderByOption */
-
-/**
- * @typedef IHasNameAndId
- * @property {string|number} id   The entity's id.
- * @property {string}        name The entity's name.
- */
-
-/**
- * The object used in Query block that contains info and helper mappings
- * from an array of IHasNameAndId objects.
- *
- * @typedef {Object} QueryEntitiesInfo
- * @property {IHasNameAndId[]}               entities  The array of entities.
- * @property {Object<string, IHasNameAndId>} mapById   Object mapping with the id as key and the entity as value.
- * @property {Object<string, IHasNameAndId>} mapByName Object mapping with the name as key and the entity as value.
- * @property {string[]}                      names     Array with the entities' names.
- */
+import type { Block, BlockVariation } from '@wordpress/blocks';
+import type {
+	IHasNameAndId,
+	OrderByOption,
+	QueryAttributes,
+	QueryBlockPattern,
+	QueryEntitiesInfo,
+} from './types';
 
 /**
  * Returns a helper object with mapping from Objects that implement
  * the `IHasNameAndId` interface. The returned object is used for
  * integration with `FormTokenField` component.
  *
- * @param {IHasNameAndId[]} entities The entities to extract of helper object.
- * @return {QueryEntitiesInfo} The object with the entities information.
+ * @param entities The entities to extract of helper object.
+ * @return The object with the entities information.
  */
-export const getEntitiesInfo = ( entities ) => {
-	const mapping = entities?.reduce(
+export const getEntitiesInfo = < T extends IHasNameAndId >(
+	entities?: T[]
+): QueryEntitiesInfo< T > => {
+	const mapping = entities?.reduce<
+		Omit< QueryEntitiesInfo< T >, 'entities' >
+	>(
 		( accumulator, entity ) => {
 			const { mapById, mapByName, names } = accumulator;
 			mapById[ entity.id ] = entity;
@@ -46,8 +39,8 @@ export const getEntitiesInfo = ( entities ) => {
 		{ mapById: {}, mapByName: {}, names: [] }
 	);
 	return {
-		entities,
-		...mapping,
+		entities: entities as T[],
+		...mapping!,
 	};
 };
 
@@ -56,15 +49,20 @@ export const getEntitiesInfo = ( entities ) => {
  * Path is specified as a string of properties, separated by dots,
  * for example: "parent.child".
  *
- * @param {Object} object Input object.
- * @param {string} path   Path to the object property.
- * @return {*} Value of the object property at the specified path.
+ * @param object Input object.
+ * @param path   Path to the object property.
+ * @return Value of the object property at the specified path.
  */
-export const getValueFromObjectPath = ( object, path ) => {
+export const getValueFromObjectPath = (
+	object: Record< string, unknown >,
+	path: string
+): unknown => {
 	const normalizedPath = path.split( '.' );
-	let value = object;
+	let value: unknown = object;
 	normalizedPath.forEach( ( fieldName ) => {
-		value = value?.[ fieldName ];
+		value = ( value as Record< string, unknown > | undefined )?.[
+			fieldName
+		];
 	} );
 	return value;
 };
@@ -74,14 +72,21 @@ export const getValueFromObjectPath = ( object, path ) => {
  * provided path, in order to handle all entities in the same
  * fashion(implementing`IHasNameAndId` interface).
  *
- * @param {Object[]} entities The array of entities.
- * @param {string}   path     The path to map a `name` property from the entity.
- * @return {IHasNameAndId[]} An array of entities that now implement the `IHasNameAndId` interface.
+ * @param entities The array of entities.
+ * @param path     The path to map a `name` property from the entity.
+ * @return An array of entities that now implement the `IHasNameAndId` interface.
  */
-export const mapToIHasNameAndId = ( entities, path ) => {
+export const mapToIHasNameAndId = <
+	T extends Record< string, unknown > & { id: string | number },
+>(
+	entities: T[] | null | undefined,
+	path: string
+): ( T & IHasNameAndId )[] => {
 	return ( entities || [] ).map( ( entity ) => ( {
 		...entity,
-		name: decodeEntities( getValueFromObjectPath( entity, path ) ),
+		name: decodeEntities(
+			getValueFromObjectPath( entity, path ) as string
+		),
 	} ) );
 };
 
@@ -91,7 +96,7 @@ export const mapToIHasNameAndId = ( entities, path ) => {
  * 2. A helper map with available taxonomies per post type.
  * 3. A helper map with post format support per post type.
  *
- * @return {Object} The helper object related to post types.
+ * @return The helper object related to post types.
  */
 export const usePostTypes = () => {
 	const postTypes = useSelect( ( select ) => {
@@ -107,10 +112,13 @@ export const usePostTypes = () => {
 		if ( ! postTypes?.length ) {
 			return;
 		}
-		return postTypes.reduce( ( accumulator, type ) => {
-			accumulator[ type.slug ] = type.taxonomies;
-			return accumulator;
-		}, {} );
+		return postTypes.reduce< Record< string, string[] > >(
+			( accumulator, type ) => {
+				accumulator[ type.slug ] = type.taxonomies;
+				return accumulator;
+			},
+			{}
+		);
 	}, [ postTypes ] );
 	const postTypesSelectOptions = useMemo(
 		() =>
@@ -124,11 +132,15 @@ export const usePostTypes = () => {
 		if ( ! postTypes?.length ) {
 			return {};
 		}
-		return postTypes.reduce( ( accumulator, type ) => {
-			accumulator[ type.slug ] =
-				type.supports?.[ 'post-formats' ] || false;
-			return accumulator;
-		}, {} );
+		return postTypes.reduce< Record< string, boolean > >(
+			( accumulator, type ) => {
+				accumulator[ type.slug ] = !! (
+					type as { supports?: Record< string, unknown > }
+				 ).supports?.[ 'post-formats' ];
+				return accumulator;
+			},
+			{}
+		);
 	}, [ postTypes ] );
 	return {
 		postTypesTaxonomiesMap,
@@ -140,15 +152,17 @@ export const usePostTypes = () => {
 /**
  * Hook that returns the taxonomies associated with a specific post type.
  *
- * @param {string} postType The post type from which to retrieve the associated taxonomies.
- * @return {Object[]} An array of the associated taxonomies.
+ * @param postType The post type from which to retrieve the associated taxonomies.
+ * @return An array of the associated taxonomies.
  */
-export const useTaxonomies = ( postType ) => {
+export const useTaxonomies = (
+	postType: string
+): Taxonomy< 'edit' >[] | undefined => {
 	const taxonomies = useSelect(
 		( select ) => {
 			const { getTaxonomies, getPostType } = select( coreStore );
 			// Does the post type have taxonomies?
-			if ( getPostType( postType )?.taxonomies?.length > 0 ) {
+			if ( getPostType( postType )?.taxonomies?.length! > 0 ) {
 				return getTaxonomies( {
 					type: postType,
 					per_page: -1,
@@ -168,10 +182,10 @@ export const useTaxonomies = ( postType ) => {
 /**
  * Hook that returns whether a specific post type is hierarchical.
  *
- * @param {string} postType The post type to check.
- * @return {boolean} Whether a specific post type is hierarchical.
+ * @param postType The post type to check.
+ * @return Whether a specific post type is hierarchical.
  */
-export function useIsPostTypeHierarchical( postType ) {
+export function useIsPostTypeHierarchical( postType: string ) {
 	return useSelect(
 		( select ) => {
 			const type = select( coreStore ).getPostType( postType );
@@ -184,10 +198,10 @@ export function useIsPostTypeHierarchical( postType ) {
 /**
  * List of available options to order by.
  *
- * @param {string} postType The post type to check.
- * @return {OrderByOption[]} List of order options.
+ * @param postType The post type to check.
+ * @return List of order options.
  */
-export function useOrderByOptions( postType ) {
+export function useOrderByOptions( postType: string ): OrderByOption[] {
 	const supportsCustomOrder = useSelect(
 		( select ) => {
 			const type = select( coreStore ).getPostType( postType );
@@ -197,7 +211,7 @@ export function useOrderByOptions( postType ) {
 	);
 
 	return useMemo( () => {
-		const orderByOptions = [
+		const orderByOptions: OrderByOption[] = [
 			{
 				label: __( 'Newest to oldest' ),
 				value: 'date/desc',
@@ -241,21 +255,30 @@ export function useOrderByOptions( postType ) {
  * Hook that returns the query properties' names defined by the active
  * block variation, to determine which block's filters to show.
  *
- * @param {Object} attributes Block attributes.
- * @return {string[]} An array of the query attributes.
+ * @param attributes Block attributes.
+ * @return An array of the query attributes.
  */
-export function useAllowedControls( attributes ) {
+export function useAllowedControls(
+	attributes: QueryAttributes
+): string[] | undefined {
 	return useSelect(
 		( select ) =>
-			select( blocksStore ).getActiveBlockVariation(
-				'core/query',
-				attributes
-			)?.allowedControls,
+			(
+				select( blocksStore ).getActiveBlockVariation(
+					'core/query',
+					attributes
+				) as
+					| ( BlockVariation & { allowedControls?: string[] } )
+					| undefined
+			 )?.allowedControls,
 
 		[ attributes ]
 	);
 }
-export function isControlAllowed( allowedControls, key ) {
+export function isControlAllowed(
+	allowedControls: string[] | undefined,
+	key: string
+) {
 	// Every controls is allowed if the list is not defined.
 	if ( ! allowedControls ) {
 		return true;
@@ -273,26 +296,26 @@ export function isControlAllowed( allowedControls, key ) {
  * Returns the cloned/transformed blocks and array of existing Query Loop
  * client ids for further manipulation, in order to avoid multiple recursions.
  *
- * @param {WPBlock[]}        blocks               The list of blocks to look through and transform(mutate).
- * @param {Record<string,*>} queryBlockAttributes The existing Query Loop's attributes.
- * @return {{ newBlocks: WPBlock[], queryClientIds: string[] }} An object with the cloned/transformed blocks and all the Query Loop clients from these blocks.
+ * @param blocks               The list of blocks to look through and transform(mutate).
+ * @param queryBlockAttributes The existing Query Loop's attributes.
+ * @return An object with the cloned/transformed blocks and all the Query Loop clients from these blocks.
  */
 export const getTransformedBlocksFromPattern = (
-	blocks,
-	queryBlockAttributes
+	blocks: Block[],
+	queryBlockAttributes: QueryAttributes
 ) => {
 	const {
 		query: { postType, inherit },
 		namespace,
 	} = queryBlockAttributes;
 	const clonedBlocks = blocks.map( ( block ) => cloneBlock( block ) );
-	const queryClientIds = [];
+	const queryClientIds: string[] = [];
 	const blocksQueue = [ ...clonedBlocks ];
 	while ( blocksQueue.length > 0 ) {
-		const block = blocksQueue.shift();
+		const block = blocksQueue.shift()!;
 		if ( block.name === 'core/query' ) {
 			block.attributes.query = {
-				...block.attributes.query,
+				...( block.attributes.query as Record< string, unknown > ),
 				postType,
 				inherit,
 			};
@@ -318,11 +341,14 @@ export const getTransformedBlocksFromPattern = (
  * If there are no such patterns, the default ones for Query Loop are going
  * to be suggested.
  *
- * @param {string} clientId   The block's client ID.
- * @param {Object} attributes The block's attributes.
- * @return {string} The block name to be used in the patterns suggestions.
+ * @param clientId   The block's client ID.
+ * @param attributes The block's attributes.
+ * @return The block name to be used in the patterns suggestions.
  */
-export function useBlockNameForPatterns( clientId, attributes ) {
+export function useBlockNameForPatterns(
+	clientId: string,
+	attributes: QueryAttributes
+) {
 	return useSelect(
 		( select ) => {
 			const activeVariationName = select(
@@ -370,10 +396,12 @@ export function useBlockNameForPatterns( clientId, attributes ) {
  * If the user selects this variation, the `namespace` attribute will be overridden by the
  * main `inserter` variation.
  *
- * @param {Object} attributes The block's attributes.
- * @return {WPBlockVariation[]} The block variations to be suggested in setup flow, when clicking to `start blank`.
+ * @param attributes The block's attributes.
+ * @return The block variations to be suggested in setup flow, when clicking to `start blank`.
  */
-export function useScopedBlockVariations( attributes ) {
+export function useScopedBlockVariations(
+	attributes: QueryAttributes
+): BlockVariation[] {
 	const { activeVariationName, blockVariations } = useSelect(
 		( select ) => {
 			const { getActiveBlockVariation, getBlockVariations } =
@@ -391,18 +419,20 @@ export function useScopedBlockVariations( attributes ) {
 	const variations = useMemo( () => {
 		// Filter out the variations that have defined a `namespace` attribute,
 		// which means they are 'connected' to specific variations of the block.
-		const isNotConnected = ( variation ) =>
+		const isNotConnected = ( variation: BlockVariation ) =>
 			! variation.attributes?.namespace;
 		if ( ! activeVariationName ) {
-			return blockVariations.filter( isNotConnected );
+			return blockVariations!.filter( isNotConnected );
 		}
-		const connectedVariations = blockVariations.filter( ( variation ) =>
-			variation.attributes?.namespace?.includes( activeVariationName )
+		const connectedVariations = blockVariations!.filter( ( variation ) =>
+			(
+				variation.attributes?.namespace as string[] | undefined
+			 )?.includes( activeVariationName )
 		);
 		if ( !! connectedVariations.length ) {
 			return connectedVariations;
 		}
-		return blockVariations.filter( isNotConnected );
+		return blockVariations!.filter( isNotConnected );
 	}, [ activeVariationName, blockVariations ] );
 	return variations;
 }
@@ -410,17 +440,23 @@ export function useScopedBlockVariations( attributes ) {
 /**
  * Hook that returns the block patterns for a specific block type.
  *
- * @param {string} clientId The block's client ID.
- * @param {string} name     The block type name.
- * @return {Object[]} An array of valid block patterns.
+ * @param clientId The block's client ID.
+ * @param name     The block type name.
+ * @return An array of valid block patterns.
  */
-export const usePatterns = ( clientId, name ) => {
+export const usePatterns = (
+	clientId: string,
+	name: string
+): QueryBlockPattern[] => {
 	return useSelect(
 		( select ) => {
 			const { getBlockRootClientId, getPatternsByBlockTypes } =
 				select( blockEditorStore );
 			const rootClientId = getBlockRootClientId( clientId );
-			return getPatternsByBlockTypes( name, rootClientId );
+			return getPatternsByBlockTypes(
+				name,
+				rootClientId
+			) as unknown as QueryBlockPattern[];
 		},
 		[ name, clientId ]
 	);
@@ -430,19 +466,19 @@ export const usePatterns = ( clientId, name ) => {
  * Hook that, given a block clientId, returns the titles of the unsupported
  * blocks it contains, without duplicates.
  *
- * @param {string} clientId The block's client ID.
- * @return {string[]} The titles of the unsupported blocks.
+ * @param clientId The block's client ID.
+ * @return The titles of the unsupported blocks.
  */
-export const useUnsupportedBlocks = ( clientId ) => {
+export const useUnsupportedBlocks = ( clientId: string ) => {
 	return useSelect(
 		( select ) => {
 			const { getClientIdsOfDescendants, getBlockName } =
 				select( blockEditorStore );
 			const { getBlockSupport, getBlockType } = select( blocksStore );
-			const blockTitles = new Set();
+			const blockTitles = new Set< string >();
 			getClientIdsOfDescendants( clientId ).forEach(
 				( descendantClientId ) => {
-					const blockName = getBlockName( descendantClientId );
+					const blockName = getBlockName( descendantClientId )!;
 					/*
 					 * Client side navigation can be true in two states:
 					 *  - supports.interactivity = true;
@@ -478,10 +514,10 @@ export const useUnsupportedBlocks = ( clientId ) => {
  * Helper function that returns the query context from the editor based on the
  * available template slug.
  *
- * @param {string} templateSlug Current template slug based on context.
- * @return {Object} An object with isSingular and templateType properties.
+ * @param templateSlug Current template slug based on context.
+ * @return An object with isSingular and templateType properties.
  */
-export function getQueryContextFromTemplate( templateSlug ) {
+export function getQueryContextFromTemplate( templateSlug?: string ) {
 	// In the Post Editor, the template slug is not available.
 	if ( ! templateSlug ) {
 		return { isSingular: true };

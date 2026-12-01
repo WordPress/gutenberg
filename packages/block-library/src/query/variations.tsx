@@ -5,8 +5,9 @@ import {
 	titleDateExcerpt,
 	imageDateTitle,
 } from './icons';
+import type { QueryVariation, QueryVariationInnerBlock } from './types';
 
-const postDate = [
+const postDate: QueryVariationInnerBlock = [
 	'core/post-date',
 	{
 		metadata: {
@@ -20,7 +21,7 @@ const postDate = [
 	},
 ];
 
-const variations = [
+const variations: QueryVariation[] = [
 	{
 		name: 'title-date',
 		title: __( 'Title & Date' ),

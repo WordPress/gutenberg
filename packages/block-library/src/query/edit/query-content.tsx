@@ -1,3 +1,4 @@
+import type { ElementType } from 'react';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useInstanceId } from '@wordpress/compose';
 import { useEffect, useCallback } from '@wordpress/element';
@@ -16,6 +17,7 @@ import { unlock } from '../../lock-unlock';
 import QueryInspectorControls from './inspector-controls';
 import { getQueryContextFromTemplate, useUnsupportedBlocks } from '../utils';
 import QueryToolbar from './query-toolbar';
+import type { QueryContentProps, QueryParameters, SetQuery } from '../types';
 
 const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
@@ -28,14 +30,15 @@ export default function QueryContent( {
 	context,
 	name,
 	isSelected,
-} ) {
+}: QueryContentProps ) {
 	const {
 		queryId,
 		query,
 		enhancedPagination,
-		tagName: TagName = 'div',
+		tagName: Tag = 'div',
 		query: { inherit } = {},
 	} = attributes;
+	const TagName = Tag as ElementType;
 	const { templateSlug, postType } = context;
 	const { isSingular, templateType } =
 		getQueryContextFromTemplate( templateSlug );
@@ -54,14 +57,20 @@ export default function QueryContent( {
 			kind: 'root',
 			name: 'site',
 		} )
-			? +getEntityRecord( 'root', 'site' )?.posts_per_page
-			: +getSettings().postsPerPage;
+			? +(
+					(
+						getEntityRecord( 'root', 'site' ) as
+							{ posts_per_page?: number } | undefined
+					 )?.posts_per_page ?? 0
+				)
+			: +( getSettings().postsPerPage ?? 0 );
 
 		// Gets changes made via the template area posts per page setting. These won't be saved
 		// until the page is saved, but we should reflect this setting within the query loops
 		// that inherit it.
-		const editedSettingPerPage = +getEntityRecordEdits( 'root', 'site' )
-			?.posts_per_page;
+		const editedSettingPerPage = +(
+			getEntityRecordEdits( 'root', 'site' )?.posts_per_page ?? 0
+		);
 
 		return {
 			postsPerPage:
@@ -87,7 +96,7 @@ export default function QueryContent( {
 	// Changes in query property (which is an object) need to be in the same callback,
 	// because updates are batched after the render and changes in different query properties
 	// would cause to override previous wanted changes.
-	const updateQuery = useCallback(
+	const updateQuery: SetQuery = useCallback(
 		( newQuery ) =>
 			setAttributes( ( prevAttributes ) => ( {
 				query: { ...prevAttributes.query, ...newQuery },
@@ -95,7 +104,7 @@ export default function QueryContent( {
 		[ setAttributes ]
 	);
 	useEffect( () => {
-		const newQuery = {};
+		const newQuery: Partial< QueryParameters > = {};
 		// When we inherit from global query always need to set the `perPage`
 		// based on the reading settings.
 		if ( inherit && query.perPage !== postsPerPage ) {
@@ -190,8 +199,8 @@ export default function QueryContent( {
 			</InspectorControls>
 			<InspectorControls group="advanced">
 				<HTMLElementControl
-					tagName={ TagName }
-					onChange={ ( value ) =>
+					tagName={ Tag }
+					onChange={ ( value: string ) =>
 						setAttributes( { tagName: value } )
 					}
 					clientId={ clientId }

@@ -32,8 +32,16 @@ import {
 	useOrderByOptions,
 } from '../../utils';
 import { useToolsPanelDropdownMenuProps } from '../../../utils/hooks';
+import type {
+	QueryInspectorControlsProps,
+	QueryParameters,
+	QueryTaxQuery,
+	TaxQueryTerms,
+} from '../../types';
 
-export default function QueryInspectorControls( props ) {
+export default function QueryInspectorControls(
+	props: QueryInspectorControlsProps
+) {
 	const { attributes, setQuery, isSingular, shouldExcludeCurrentPost } =
 		props;
 	const { query } = attributes;
@@ -63,15 +71,17 @@ export default function QueryInspectorControls( props ) {
 	} = usePostTypes();
 	const taxonomies = useTaxonomies( postType );
 	const isPostTypeHierarchical = useIsPostTypeHierarchical( postType );
-	const onPostTypeChange = ( newValue ) => {
-		const updateQuery = { postType: newValue };
+	const onPostTypeChange = ( newValue: string ) => {
+		const updateQuery: Partial< QueryParameters > = { postType: newValue };
 		// We need to dynamically update the `taxQuery` property,
 		// by removing any not supported taxonomy from the query.
-		const supportedTaxonomies = postTypesTaxonomiesMap[ newValue ];
+		const supportedTaxonomies = postTypesTaxonomiesMap?.[ newValue ];
 		if ( !! supportedTaxonomies?.length && !! taxQuery ) {
 			// Shared utility to build taxQuery based on supported taxonomies.
-			const buildTaxQuery = ( _taxQuery ) => {
-				return Object.entries( _taxQuery || {} ).reduce(
+			const buildTaxQuery = ( _taxQuery?: TaxQueryTerms ) => {
+				return Object.entries(
+					_taxQuery || {}
+				).reduce< TaxQueryTerms >(
 					( accumulator, [ taxonomy, terms ] ) => {
 						if ( supportedTaxonomies.includes( taxonomy ) ) {
 							accumulator[ taxonomy ] = terms;
@@ -81,7 +91,7 @@ export default function QueryInspectorControls( props ) {
 					{}
 				);
 			};
-			const updatedTaxQuery = {};
+			const updatedTaxQuery: QueryTaxQuery = {};
 			const builtIncludeTaxQuery = buildTaxQuery( taxQuery.include );
 			if ( !! Object.keys( builtIncludeTaxQuery ).length ) {
 				updatedTaxQuery.include = builtIncludeTaxQuery;
@@ -112,8 +122,8 @@ export default function QueryInspectorControls( props ) {
 	};
 	const [ querySearch, setQuerySearch ] = useState( query.search );
 	const debouncedQuerySearch = useMemo( () => {
-		return debounce( ( newQuerySearch ) => {
-			setQuery( { search: newQuerySearch } );
+		return debounce( ( newQuerySearch: unknown ) => {
+			setQuery( { search: newQuerySearch as string } );
 		}, 250 );
 	}, [ setQuery ] );
 
@@ -163,7 +173,9 @@ export default function QueryInspectorControls( props ) {
 			return (
 				themeSupports.formats &&
 				themeSupports.formats.length > 0 &&
-				themeSupports.formats.some( ( type ) => type !== 'standard' )
+				themeSupports.formats.some(
+					( type: string ) => type !== 'standard'
+				)
 			);
 		},
 		[ allowedControls, postTypeHasFormatSupport ]
@@ -285,7 +297,7 @@ export default function QueryInspectorControls( props ) {
 									label={ postTypeControlLabel }
 									onValueChange={ ( item ) => {
 										if ( item && item.value !== postType ) {
-											onPostTypeChange( item.value );
+											onPostTypeChange( item.value! );
 										}
 									} }
 									description={ postTypeControlHelp }
@@ -295,7 +307,9 @@ export default function QueryInspectorControls( props ) {
 									isBlock
 									value={ postType }
 									label={ postTypeControlLabel }
-									onChange={ onPostTypeChange }
+									onChange={ ( value ) =>
+										onPostTypeChange( value as string )
+									}
 									help={ postTypeControlHelp }
 								>
 									{ postTypesSelectOptions.map(
@@ -361,7 +375,7 @@ export default function QueryInspectorControls( props ) {
 				>
 					<ToolsPanelItem
 						label={ __( 'Items per page' ) }
-						hasValue={ () => perPage > 0 }
+						hasValue={ () => ( perPage ?? 0 ) > 0 }
 					>
 						<PerPageControl
 							perPage={ perPage }
@@ -374,7 +388,7 @@ export default function QueryInspectorControls( props ) {
 							'Offset',
 							'Number of posts to skip in a query'
 						) }
-						hasValue={ () => offset > 0 }
+						hasValue={ () => ( offset ?? 0 ) > 0 }
 						onDeselect={ () => setQuery( { offset: 0 } ) }
 					>
 						<OffsetControl
@@ -384,7 +398,7 @@ export default function QueryInspectorControls( props ) {
 					</ToolsPanelItem>
 					<ToolsPanelItem
 						label={ __( 'Max pages to show' ) }
-						hasValue={ () => pages > 0 }
+						hasValue={ () => ( pages ?? 0 ) > 0 }
 						onDeselect={ () => setQuery( { pages: 0 } ) }
 					>
 						<PagesControl pages={ pages } onChange={ setQuery } />
@@ -415,7 +429,11 @@ export default function QueryInspectorControls( props ) {
 								Object.values( taxQuery || {} ).some(
 									( value ) =>
 										Object.values( value || {} ).some(
-											( termIds ) => !! termIds?.length
+											( termIds ) =>
+												!! (
+													termIds as
+														number[] | undefined
+												 )?.length
 										)
 								)
 							}
@@ -453,7 +471,7 @@ export default function QueryInspectorControls( props ) {
 								help={ __(
 									'Filter the query by keywords that appear in the content, title, or excerpt.'
 								) }
-								value={ querySearch }
+								value={ querySearch! }
 								onChange={ ( newQuerySearch ) => {
 									debouncedQuerySearch( newQuerySearch );
 									setQuerySearch( newQuerySearch );
@@ -504,7 +522,7 @@ export default function QueryInspectorControls( props ) {
 									__(
 										'Exclude the current %s from the query.'
 									),
-									postTypeSingularName
+									postTypeSingularName!
 								) }
 								checked={ !! excludeCurrent }
 								onChange={ ( value ) => {

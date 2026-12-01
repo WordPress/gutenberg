@@ -8,9 +8,16 @@ import { speak } from '@wordpress/a11y';
 import { decodeEntities } from '@wordpress/html-entities';
 import { sprintf, _n, _x, __ } from '@wordpress/i18n';
 import { useTaxonomies } from '../../utils';
+import type {
+	QueryTaxQuery,
+	TaxQueryTerms,
+	TaxonomyControlsProps,
+	TaxonomyItemProps,
+	TermItem,
+} from '../../types';
 
-const EMPTY_ARRAY = [];
-const EMPTY_MAP = new Map();
+const EMPTY_ARRAY: never[] = [];
+const EMPTY_MAP = new Map< number, TermItem >();
 const BASE_QUERY = {
 	order: 'asc',
 	orderby: 'name',
@@ -25,16 +32,17 @@ const MAX_SEARCH_RESULTS = 20;
 /**
  * Matches items by term id.
  *
- * @param {{value: string}} item     An item from the list.
- * @param {{value: string}} selected A currently selected item.
- * @return {boolean} Whether both refer to the same term.
+ * @param item     An item from the list.
+ * @param selected A currently selected item.
+ * @return Whether both refer to the same term.
  */
-const isItemEqualToValue = ( item, selected ) => item.value === selected.value;
+const isItemEqualToValue = ( item: TermItem, selected: TermItem ) =>
+	item.value === selected.value;
 
 /**
  * Announces how many terms the list holds.
  *
- * @return {React.JSX.Element|null} The announcement, or nothing while the list is empty.
+ * @return The announcement, or nothing while the list is empty.
  */
 function ListedTermCount() {
 	const count = SearchableChipSelectControl.useFilteredItems().length;
@@ -57,12 +65,20 @@ function ListedTermCount() {
 /**
  * Explains that the server returned only part of the matching terms, and how to find more.
  *
- * @param {Object}  props
- * @param {boolean} props.isSearch Whether the terms are search results.
- * @param {number}  props.shown    The number of terms shown.
- * @param {number}  props.total    The number of matching terms.
+ * @param props
+ * @param props.isSearch Whether the terms are search results.
+ * @param props.shown    The number of terms shown.
+ * @param props.total    The number of matching terms.
  */
-function LimitedTermCount( { isSearch, shown, total } ) {
+function LimitedTermCount( {
+	isSearch,
+	shown,
+	total,
+}: {
+	isSearch: boolean;
+	shown: number;
+	total: number;
+} ) {
 	if ( ! isSearch ) {
 		return sprintf(
 			/* translators: %d: number of terms shown. */
@@ -82,7 +98,7 @@ function LimitedTermCount( { isSearch, shown, total } ) {
 	);
 }
 
-const termToItem = ( term ) => ( {
+const termToItem = ( term: { id: number; name: string } ): TermItem => ( {
 	value: String( term.id ),
 	label: decodeEntities( term.name ),
 } );
@@ -91,14 +107,16 @@ const termToItem = ( term ) => ( {
  * Turns the terms of a hierarchical taxonomy into items, keyed by term id.
  * A nested term carries the terms it sits under as its description.
  *
- * @param {Array<{id: number, name: string, parent: number}>} terms All the terms of the taxonomy.
- * @return {Map<number, {value: string, label: string, description?: string}>} The items, keyed by term id.
+ * @param terms All the terms of the taxonomy.
+ * @return The items, keyed by term id.
  */
-function getTreeItems( terms ) {
+function getTreeItems(
+	terms: { id: number; name: string; parent: number }[]
+): Map< number, TermItem > {
 	const termById = new Map( terms.map( ( term ) => [ term.id, term ] ) );
-	const items = new Map();
+	const items = new Map< number, TermItem >();
 	for ( const term of terms ) {
-		const ancestors = [];
+		const ancestors: string[] = [];
 		const visited = new Set( [ term.id ] );
 		let parent = termById.get( term.parent );
 		while ( parent && ! visited.has( parent.id ) ) {
@@ -128,10 +146,10 @@ function getTreeItems( terms ) {
  * Renders the selected terms of a hierarchical taxonomy as chips, showing the
  * terms a nested term sits under in a quieter style than its name.
  *
- * @param {Array<{value: string, label: string, description?: string}>} selected The selected items.
- * @return {React.JSX.Element[]} The chips.
+ * @param selected The selected items.
+ * @return The chips.
  */
-function renderTreeChips( selected ) {
+function renderTreeChips( selected: TermItem[] ) {
 	return selected.map( ( item ) => (
 		<SearchableChipSelectControl.ChipWithRemove
 			key={ item.value }
@@ -156,7 +174,7 @@ function renderTreeChips( selected ) {
 	) );
 }
 
-export function TaxonomyControls( { onChange, query } ) {
+export function TaxonomyControls( { onChange, query }: TaxonomyControlsProps ) {
 	const { postType, taxQuery } = query;
 
 	const taxonomies = useTaxonomies( postType );
@@ -172,10 +190,10 @@ export function TaxonomyControls( { onChange, query } ) {
 				const excludeTermIds =
 					taxQuery?.exclude?.[ taxonomy.slug ] || EMPTY_ARRAY;
 				const onChangeTaxQuery = (
-					newTermIds,
-					/** @type {'include'|'exclude'} */ key
+					newTermIds: number[],
+					key: 'include' | 'exclude'
 				) => {
-					const newPartialTaxQuery = {
+					const newPartialTaxQuery: TaxQueryTerms = {
 						...taxQuery?.[ key ],
 						[ taxonomy.slug ]: newTermIds,
 					};
@@ -183,7 +201,7 @@ export function TaxonomyControls( { onChange, query } ) {
 					if ( ! newTermIds.length ) {
 						delete newPartialTaxQuery[ taxonomy.slug ];
 					}
-					const newTaxQuery = {
+					const newTaxQuery: QueryTaxQuery = {
 						...taxQuery,
 						[ key ]: !! Object.keys( newPartialTaxQuery ).length
 							? newPartialTaxQuery
@@ -236,13 +254,13 @@ export function TaxonomyControls( { onChange, query } ) {
  * the list down, in the browser for a hierarchical taxonomy and through a
  * server side search for a flat one.
  *
- * @param {Object}   props                 The props for the component.
- * @param {Object}   props.taxonomy        The taxonomy object.
- * @param {number[]} props.termIds         An array with the block's term ids for the given taxonomy.
- * @param {number[]} props.oppositeTermIds An array with the opposite control's term ids (to exclude from suggestions).
- * @param {Function} props.onChange        Callback `onChange` function.
- * @param {string}   props.label           Label of the control.
- * @return {React.JSX.Element} The rendered component.
+ * @param props                 The props for the component.
+ * @param props.taxonomy        The taxonomy object.
+ * @param props.termIds         An array with the block's term ids for the given taxonomy.
+ * @param props.oppositeTermIds An array with the opposite control's term ids (to exclude from suggestions).
+ * @param props.onChange        Callback `onChange` function.
+ * @param props.label           Label of the control.
+ * @return The rendered component.
  */
 function TaxonomyItem( {
 	taxonomy,
@@ -250,11 +268,11 @@ function TaxonomyItem( {
 	oppositeTermIds,
 	onChange,
 	label,
-} ) {
+}: TaxonomyItemProps ) {
 	const [ hasOpened, setHasOpened ] = useState( false );
 	const [ inputValue, setInputValue ] = useState( '' );
 	const [ search, setSearch ] = useState( '' );
-	const [ value, setValue ] = useState( EMPTY_ARRAY );
+	const [ value, setValue ] = useState< TermItem[] >( EMPTY_ARRAY );
 	const debouncedSearch = useDebounce( setSearch, 250 );
 	const isHierarchical = !! taxonomy.hierarchical;
 	const needsTree = isHierarchical && ( hasOpened || !! termIds?.length );
@@ -265,8 +283,10 @@ function TaxonomyItem( {
 			}
 			const { getEntityRecords, hasFinishedResolution } =
 				select( coreStore );
-			const selectorArgs = [ 'taxonomy', taxonomy.slug, TREE_QUERY ];
-			const records = getEntityRecords( ...selectorArgs );
+			const selectorArgs: [ string, string, Record< string, unknown > ] =
+				[ 'taxonomy', taxonomy.slug, TREE_QUERY ];
+			const records = getEntityRecords( ...selectorArgs ) as
+				{ id: number; name: string; parent: number }[] | null;
 			const hasResolved = hasFinishedResolution(
 				'getEntityRecords',
 				selectorArgs
@@ -297,22 +317,27 @@ function TaxonomyItem( {
 				hasFinishedResolution,
 			} = select( coreStore );
 
-			const selectorArgs = [
-				'taxonomy',
-				taxonomy.slug,
-				{
-					...FLAT_QUERY,
-					...( search && { search } ),
-					// Leave out the opposite control's terms on the server, so
-					// they don't use up places in the page.
-					...( oppositeTermIds.length && {
-						exclude: oppositeTermIds,
-					} ),
-					per_page: search ? MAX_SEARCH_RESULTS : MAX_TERMS_TO_LIST,
-				},
-			];
+			const selectorArgs: [ string, string, Record< string, unknown > ] =
+				[
+					'taxonomy',
+					taxonomy.slug,
+					{
+						...FLAT_QUERY,
+						...( search && { search } ),
+						// Leave out the opposite control's terms on the server, so
+						// they don't use up places in the page.
+						...( oppositeTermIds.length && {
+							exclude: oppositeTermIds,
+						} ),
+						per_page: search
+							? MAX_SEARCH_RESULTS
+							: MAX_TERMS_TO_LIST,
+					},
+				];
 			return {
-				listedTerms: getEntityRecords( ...selectorArgs ) || EMPTY_ARRAY,
+				listedTerms:
+					( getEntityRecords( ...selectorArgs ) as
+						{ id: number; name: string }[] | null ) || EMPTY_ARRAY,
 				listTotal: getEntityRecordsTotalItems( ...selectorArgs ),
 				listHasResolved: hasFinishedResolution(
 					'getEntityRecords',
@@ -322,7 +347,8 @@ function TaxonomyItem( {
 		},
 		[ isHierarchical, hasOpened, search, taxonomy.slug, oppositeTermIds ]
 	);
-	const [ lastListedTerms, setLastListedTerms ] = useState( EMPTY_ARRAY );
+	const [ lastListedTerms, setLastListedTerms ] =
+		useState< { id: number; name: string }[] >( EMPTY_ARRAY );
 	useEffect( () => {
 		if ( listHasResolved ) {
 			setLastListedTerms( listedTerms );
@@ -342,7 +368,7 @@ function TaxonomyItem( {
 				...FLAT_QUERY,
 				include: termIds,
 				per_page: termIds.length,
-			} );
+			} ) as { id: number; name: string }[] | null;
 		},
 		[ isHierarchical, taxonomy.slug, termIds ]
 	);
@@ -371,7 +397,7 @@ function TaxonomyItem( {
 		setValue(
 			termIds
 				.map( ( id ) => selectedItemById.get( id ) )
-				.filter( Boolean )
+				.filter( ( item ): item is TermItem => Boolean( item ) )
 		);
 	}, [ termIds, selectedItemById ] );
 	const items = useMemo( () => {
@@ -383,13 +409,13 @@ function TaxonomyItem( {
 			: shownTerms.map( termToItem );
 		return listed.filter( ( item ) => ! excludedIds.has( item.value ) );
 	}, [ isHierarchical, treeItemById, shownTerms, oppositeTermIds ] );
-	const onInputValueChange = ( nextInputValue ) => {
+	const onInputValueChange = ( nextInputValue: string ) => {
 		setInputValue( nextInputValue );
 		if ( ! isHierarchical ) {
 			debouncedSearch( nextInputValue );
 		}
 	};
-	const onTermsChange = ( newValue ) => {
+	const onTermsChange = ( newValue: TermItem[] ) => {
 		if ( newValue.length !== value.length ) {
 			const singularName = taxonomy.labels?.singular_name ?? __( 'Term' );
 			speak(
@@ -420,7 +446,8 @@ function TaxonomyItem( {
 		: isDebouncing || ! listHasResolved;
 	// The server limits how many terms of a flat taxonomy are listed. When
 	// there are more, say so.
-	const isLimited = ! isHierarchical && listTotal > shownTerms.length;
+	const isLimited =
+		! isHierarchical && listTotal !== null && listTotal > shownTerms.length;
 	let statusContent = <ListedTermCount />;
 	if ( isPending ) {
 		statusContent = <SearchableChipSelectControl.LoadingIndicator />;
@@ -430,7 +457,7 @@ function TaxonomyItem( {
 				<LimitedTermCount
 					isSearch={ !! search }
 					shown={ items.length }
-					total={ listTotal }
+					total={ listTotal! }
 				/>
 			</div>
 		);
@@ -439,11 +466,12 @@ function TaxonomyItem( {
 		<div
 			className="block-library-query-inspector__taxonomy-control"
 			onKeyDownCapture={ ( event ) => {
+				const target = event.target as HTMLElement;
 				if (
 					event.key === 'Enter' &&
 					isPending &&
-					event.target.getAttribute( 'role' ) === 'combobox' &&
-					! event.target.getAttribute( 'aria-activedescendant' )
+					target.getAttribute( 'role' ) === 'combobox' &&
+					! target.getAttribute( 'aria-activedescendant' )
 				) {
 					event.preventDefault();
 					event.stopPropagation();
@@ -463,7 +491,7 @@ function TaxonomyItem( {
 					}
 				} }
 				filter={ isHierarchical || isPending ? undefined : null }
-				autoHighlight={ inputValue ? 'always' : true }
+				autoHighlight={ ( inputValue ? 'always' : true ) as boolean }
 				isItemEqualToValue={ isItemEqualToValue }
 				chipsContent={ isHierarchical ? renderTreeChips : undefined }
 				statusContent={ statusContent }
