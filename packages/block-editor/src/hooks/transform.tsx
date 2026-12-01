@@ -206,8 +206,7 @@ function addSaveProps(
 ) {
 	// Mirror of the skipped style in `addSaveProps()` of `./style`.
 	if (
-		shouldSkipSerialization( blockType, TRANSFORM_SUPPORT_KEY, 'rotate' ) ||
-		! hasBlockSupport( blockType, [ TRANSFORM_SUPPORT_KEY, 'fitContent' ] )
+		shouldSkipSerialization( blockType, TRANSFORM_SUPPORT_KEY, 'rotate' )
 	) {
 		return props;
 	}
@@ -235,6 +234,6 @@ export default {
 	addSaveProps,
 	attributeKeys: [ 'style' ],
 	hasSupport( name: string | BlockType ) {
-		return hasBlockSupport( name, TRANSFORM_SUPPORT_KEY );
+		return hasBlockSupport( name, [ TRANSFORM_SUPPORT_KEY, 'fitContent' ] );
 	},
 };

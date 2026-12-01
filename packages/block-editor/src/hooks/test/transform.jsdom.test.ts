@@ -112,11 +112,9 @@ describe( 'transform serialization', () => {
 		( _label, supports ) => {
 			registerTransformBlock( supports );
 
-			expect(
-				transformSupport.addSaveProps( {}, 'test/transform', {
-					style: { transform: { rotate: '15deg' } },
-				} ).className
-			).toBeUndefined();
+			expect( transformSupport.hasSupport( 'test/transform' ) ).toBe(
+				false
+			);
 		}
 	);
 
