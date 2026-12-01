@@ -1,9 +1,6 @@
 import type { Block, BlockEditProps } from '@wordpress/blocks';
 import type { ReactNode, RefObject } from 'react';
 
-export type WPNavigationLinkKind =
-	'post-type' | 'custom' | 'taxonomy' | 'post-type-archive';
-
 export interface NavigationLinkMetadata {
 	bindings?: {
 		url?: {
