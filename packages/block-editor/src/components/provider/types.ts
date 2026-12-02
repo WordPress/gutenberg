@@ -41,6 +41,12 @@ export interface BlockSelectionState {
 	selectionStart?: BlockSelection;
 	selectionEnd?: BlockSelection;
 	initialPosition?: InitialPosition;
+	/**
+	 * The client ID of the inner block controller that recorded the
+	 * selection, if one did. Controllers rendering the same entity map the
+	 * same blocks, so this tells which of them the selection is in.
+	 */
+	controllerClientId?: string;
 }
 
 /**

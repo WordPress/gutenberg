@@ -839,8 +839,9 @@ describe( 'useBlockSync hook', () => {
 			attributes: { foo: content },
 		} );
 
-		// Several controllers in one block-editor store, as on a canvas, all
-		// reading the recorded selection from the same context.
+		// Several controllers in one block-editor store, as on a canvas. As
+		// an editor does, the canvas records the selection the controllers
+		// report, and hands it back to them when they sync.
 		type ControllerProps = Omit< UseBlockSyncProps, 'value' > & {
 			clientId: string;
 			value: TestBlock[];
@@ -861,7 +862,9 @@ describe( 'useBlockSync hook', () => {
 				setRegistry( registry );
 				const [ context ] = useState( () => ( {
 					getSelection: () => selectionRef.current,
-					onChangeSelection: () => {},
+					onChangeSelection: ( selection: BlockSelectionState ) => {
+						selectionRef.current = selection;
+					},
 				} ) );
 				return (
 					<SelectionContext.Provider value={ context }>
@@ -910,12 +913,12 @@ describe( 'useBlockSync hook', () => {
 			return { registry, selectionRef, update, select, selectBlock };
 		}
 
-		it( 'does not take the selection from another controller of the same entity', () => {
-			const { registry, update, select, selectBlock, selectionRef } =
-				renderCanvas( [ 'copy-a', 'copy-b' ] );
-			let entity = [ paragraph( 'p', 1 ) ];
+		// Two copies of one entity, where only copy A reports its edits.
+		function renderCopies() {
+			const view = renderCanvas( [ 'copy-a', 'copy-b' ] );
+			const original = [ paragraph( 'p', 1 ) ];
+			let entity = original;
 			const onChangeA = ( blocks: TestBlock[] ) => ( entity = blocks );
-			const onChangeB = vi.fn();
 			const controllers = () => [
 				{
 					clientId: 'copy-a',
@@ -926,66 +929,88 @@ describe( 'useBlockSync hook', () => {
 				{
 					clientId: 'copy-b',
 					value: entity,
-					onChange: onChangeB,
-					onInput: onChangeB,
+					onChange: vi.fn(),
+					onInput: vi.fn(),
 				},
 			];
-			update( controllers() );
-			const [ cloneA ] = select().getBlocks( 'copy-a' );
-			const [ cloneB ] = select().getBlocks( 'copy-b' );
-			selectBlock( cloneA.clientId );
-			selectionRef.current = {
-				selectionStart: { clientId: 'p' },
-				selectionEnd: { clientId: 'p' },
+			view.update( controllers() );
+			return {
+				...view,
+				sync: () => view.update( controllers() ),
+				undo: () => {
+					entity = original;
+					view.update( controllers() );
+				},
+				clone: ( copy: string ) =>
+					view.select().getBlocks( copy )[ 0 ].clientId,
 			};
+		}
 
-			// Edit copy A, and hand the edited entity to both copies.
+		it( 'reports the selection with its own client ID', () => {
+			const { registry, update, select, selectBlock, selectionRef } =
+				renderCanvas( [ 'copy-a' ] );
+			const onChange = vi.fn();
+			update( [
+				{
+					clientId: 'copy-a',
+					value: [ paragraph( 'p', 1 ) ],
+					onChange,
+					onInput: onChange,
+				},
+			] );
+			const [ clone ] = select().getBlocks( 'copy-a' );
+
+			selectBlock( clone.clientId );
+			expect( selectionRef.current ).toMatchObject( {
+				selectionStart: { clientId: 'p' },
+				controllerClientId: 'copy-a',
+			} );
+
 			registry
 				.dispatch( blockEditorStore )
-				.updateBlockAttributes( cloneA.clientId, { foo: 2 } );
-			update( controllers() );
+				.updateBlockAttributes( clone.clientId, { foo: 2 } );
+			expect( onChange.mock.lastCall?.[ 1 ] ).toMatchObject( {
+				selection: {
+					selectionStart: { clientId: 'p' },
+					controllerClientId: 'copy-a',
+				},
+			} );
+		} );
+
+		// Typing in copy A hands the edited entity to copy B as well.
+		it( 'does not take a selection that another copy recorded', () => {
+			const { registry, select, selectBlock, sync, clone } =
+				renderCopies();
+			const cloneB = clone( 'copy-b' );
+			selectBlock( clone( 'copy-a' ) );
+
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clone( 'copy-a' ), { foo: 2 } );
+			sync();
 
 			// Copy B mirrors the edit onto the clone it already has.
-			const [ mirrored ] = select().getBlocks( 'copy-b' );
-			expect( mirrored.clientId ).toBe( cloneB.clientId );
-			expect( mirrored.attributes.foo ).toBe( 2 );
-			expect( select().getSelectionStart().clientId ).toBe(
-				cloneA.clientId
+			expect( clone( 'copy-b' ) ).toBe( cloneB );
+			expect( select().getBlocks( 'copy-b' )[ 0 ].attributes.foo ).toBe(
+				2
 			);
-			// Copy B only mirrored the edit, so it reports nothing back.
-			expect( onChangeB ).not.toHaveBeenCalled();
+			expect( select().getSelectionStart().clientId ).toBe(
+				clone( 'copy-a' )
+			);
 		} );
 
 		// Adding a link to a Navigation block can leave the Navigation block
-		// itself selected. That selection is in copy A too.
+		// itself selected. The root block list records that selection, and
+		// no copy maps it.
 		it( 'does not take the selection when another controller of the same entity is selected', () => {
-			const { registry, update, select, selectBlock, selectionRef } =
-				renderCanvas( [ 'copy-a', 'copy-b' ] );
-			let entity = [ paragraph( 'p', 1 ) ];
-			const onChangeA = ( blocks: TestBlock[] ) => ( entity = blocks );
-			const onChangeB = vi.fn();
-			const controllers = () => [
-				{
-					clientId: 'copy-a',
-					value: entity,
-					onChange: onChangeA,
-					onInput: onChangeA,
-				},
-				{
-					clientId: 'copy-b',
-					value: entity,
-					onChange: onChangeB,
-					onInput: onChangeB,
-				},
-			];
-			update( controllers() );
+			const { registry, select, selectBlock, selectionRef, sync } =
+				renderCopies();
 			selectBlock( 'copy-a' );
 			selectionRef.current = {
-				selectionStart: { clientId: 'p' },
-				selectionEnd: { clientId: 'p' },
+				selectionStart: { clientId: 'copy-a' },
+				selectionEnd: { clientId: 'copy-a' },
 			};
 
-			// Add a block to copy A, and hand the new entity to both copies.
 			registry
 				.dispatch( blockEditorStore )
 				.replaceInnerBlocks(
@@ -996,10 +1021,63 @@ describe( 'useBlockSync hook', () => {
 					],
 					false
 				);
-			update( controllers() );
+			sync();
 
 			expect( select().getBlocks( 'copy-b' ) ).toHaveLength( 2 );
 			expect( select().getSelectionStart().clientId ).toBe( 'copy-a' );
+		} );
+
+		// An undo hands both copies the entity as it was, with the selection
+		// that was recorded along with it.
+		it( 'restores a selection it recorded while the caret is in another copy', () => {
+			const {
+				registry,
+				select,
+				selectBlock,
+				selectionRef,
+				sync,
+				undo,
+				clone,
+			} = renderCopies();
+			selectBlock( clone( 'copy-a' ) );
+			const recorded = selectionRef.current;
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clone( 'copy-a' ), { foo: 2 } );
+			sync();
+			selectBlock( clone( 'copy-b' ) );
+
+			selectionRef.current = recorded;
+			undo();
+
+			expect( select().getBlocks( 'copy-a' )[ 0 ].attributes.foo ).toBe(
+				1
+			);
+			expect( select().getSelectionStart().clientId ).toBe(
+				clone( 'copy-a' )
+			);
+		} );
+
+		// A controller that remounts gets a new client ID, so a selection it
+		// recorded before belongs to no controller on the canvas.
+		it( 'restores a selection recorded by a controller that is gone', () => {
+			const { registry, select, selectionRef, sync, undo, clone } =
+				renderCopies();
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clone( 'copy-a' ), { foo: 2 } );
+			sync();
+
+			selectionRef.current = {
+				selectionStart: { clientId: 'p' },
+				selectionEnd: { clientId: 'p' },
+				controllerClientId: 'gone',
+			};
+			undo();
+
+			expect( [ clone( 'copy-a' ), clone( 'copy-b' ) ] ).toContain(
+				select().getSelectionStart().clientId
+			);
 		} );
 
 		// Copy B mirrors each keystroke in copy A. History ignores that,
@@ -1148,8 +1226,8 @@ describe( 'useBlockSync hook', () => {
 		);
 
 		// Post Content inside a Template Part, with the caret on Post Title
-		// next to it in the same Template Part. Only another block of the
-		// same type renders the same entity.
+		// next to it in the same Template Part, which renders another
+		// entity.
 		it( 'restores the selection when the caret is in a controller of another type', () => {
 			const { update, select, selectBlock, selectionRef } = renderCanvas(
 				[ 'part' ]
