@@ -101,6 +101,7 @@ describe( 'getTemplateItem', () => {
 		areConfigsResolved = true,
 		isCustom = false,
 		isTemplateLoaded = true,
+		hasSlug = true,
 	}: {
 		records?: Array< { id: number } >;
 		isResolved?: boolean;
@@ -108,6 +109,7 @@ describe( 'getTemplateItem', () => {
 		areConfigsResolved?: boolean;
 		isCustom?: boolean;
 		isTemplateLoaded?: boolean;
+		hasSlug?: boolean;
 	} = {} ) {
 		const getEntityRecords = vi.fn( () => records );
 		( getTemplateItem as any ).registry = {
@@ -119,7 +121,10 @@ describe( 'getTemplateItem', () => {
 					templateId: string
 				) =>
 					isTemplateLoaded
-						? { slug: templateId, is_custom: isCustom }
+						? {
+								slug: hasSlug ? templateId : undefined,
+								is_custom: isCustom,
+							}
 						: undefined,
 				getEntitiesConfig: () =>
 					areConfigsLoaded
@@ -149,6 +154,8 @@ describe( 'getTemplateItem', () => {
 
 	it.each( [
 		[ 'page-about', 'page', 'about' ],
+		// There's no fallback to the page ID: `42` is a slug.
+		[ 'page-42', 'page', '42' ],
 		[ 'single-post-hello-world', 'post', 'hello-world' ],
 		[ 'single-book-review-dune', 'book-review', 'dune' ],
 	] )( 'finds the item %s is for', ( slug, postType, itemSlug ) => {
@@ -164,13 +171,21 @@ describe( 'getTemplateItem', () => {
 		} );
 	} );
 
-	it( 'returns an empty object for a custom template', () => {
-		const getEntityRecords = setupRegistry( {
-			records: [ { id: 7 } ],
-			isCustom: true,
-		} );
-		expect( getTemplateItem( state, 'page-wide' ) ).toEqual( {} );
-		expect( getEntityRecords ).not.toHaveBeenCalled();
+	it.each( [ 'page-wide', 'page-no-title' ] )(
+		'returns an empty object for the custom template %s',
+		( slug ) => {
+			const getEntityRecords = setupRegistry( {
+				records: [ { id: 7 } ],
+				isCustom: true,
+			} );
+			expect( getTemplateItem( state, slug ) ).toEqual( {} );
+			expect( getEntityRecords ).not.toHaveBeenCalled();
+		}
+	);
+
+	it( 'returns an empty object for a template with no slug', () => {
+		setupRegistry( { hasSlug: false } );
+		expect( getTemplateItem( state, 'any-id' ) ).toEqual( {} );
 	} );
 
 	it( 'returns undefined while the template is loading', () => {
