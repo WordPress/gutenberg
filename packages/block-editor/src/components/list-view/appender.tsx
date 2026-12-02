@@ -20,8 +20,11 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		{ nestingLevel, blockCount, clientId, opensIntoOutline, ...props },
 		ref
 	) => {
-		const { setInsertedBlockClientId, appenderLabel: rootLabel } =
-			useListViewContext();
+		const {
+			setInsertedBlockClientId,
+			appenderLabel: rootLabel,
+			updateExpansion,
+		} = useListViewContext();
 		const insertedBlockClientId = useInsertedBlockClientId();
 
 		const instanceId = useInstanceId( Appender );
@@ -214,6 +217,16 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 							setInsertedBlockClientId(
 								maybeInsertedBlock.clientId
 							);
+							// The list stays open to show the new block. An
+							// empty block shows its appender expanded, but
+							// would otherwise take the expansion of its level
+							// once its first block is added.
+							if ( nestingLevel > 1 ) {
+								updateExpansion( {
+									type: 'expand',
+									clientIds: [ clientId ],
+								} );
+							}
 						}
 					} }
 				/>
