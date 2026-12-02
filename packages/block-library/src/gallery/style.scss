@@ -137,6 +137,21 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 			right: 0;
 			left: 0;
 			max-height: 100%;
+
+			// Round the bottom corners to match the image's border radius, so
+			// the scrim no longer covers them. The caption is absolutely
+			// positioned, so it shares its bottom corners with this figure,
+			// which carries the same radius as the image it wraps; inheriting
+			// gives the two an identical curve. The top corners stay square:
+			// they sit in the middle of the image.
+			//
+			// Rounding these two rather than clipping the whole figure keeps
+			// the image's shadow and the focus ring of a linked image intact.
+			//
+			// See: https://github.com/WordPress/gutenberg/issues/43586
+			border-radius: inherit;
+			border-start-start-radius: 0;
+			border-start-end-radius: 0;
 		}
 
 		// Create a background blur layer.
@@ -190,6 +205,7 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 			figcaption {
 				flex: initial;
 				background: none;
+				border-radius: 0;
 				color: inherit;
 				margin: 0;
 				padding: 10px 10px 9px;
