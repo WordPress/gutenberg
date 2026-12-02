@@ -12,6 +12,9 @@ describe( 'attachment', () => {
 			'filename',
 			'filesize',
 			'media_dimensions',
+			// Behind the media folders experiment on the server, but the
+			// module always carries its JavaScript parts.
+			'media-folders',
 			'media_thumbnail',
 			'mime_type',
 			'title',
