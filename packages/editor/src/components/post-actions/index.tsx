@@ -1,5 +1,7 @@
+import clsx from 'clsx';
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useState, useMemo } from '@wordpress/element';
+import type { ComponentProps } from 'react';
 import { __, sprintf, _x } from '@wordpress/i18n';
 import { Button as WCButton, Modal } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
@@ -16,14 +18,34 @@ import type { OnActionPerformed } from './types';
 type ActionItem = ReturnType< typeof usePostActions >[ number ];
 type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
 
+/**
+ * The actions available for a post, in a menu.
+ *
+ * @param props                   Component props.
+ * @param props.postType          The post type.
+ * @param props.postId            The post ID.
+ * @param props.onActionPerformed Called after an action runs.
+ * @param props.icon              The trigger's icon.
+ * @param props.label             The trigger's accessible label.
+ * @param props.align             How the menu aligns to its trigger.
+ * @param props.className         Extra class for the trigger.
+ */
 export default function PostActions< Item = any >( {
 	postType,
 	postId,
 	onActionPerformed,
+	icon = moreVertical,
+	label = __( 'Actions' ),
+	align = 'end',
+	className,
 }: {
 	postType?: string;
 	postId?: string | number;
 	onActionPerformed?: OnActionPerformed< Item >;
+	icon?: ComponentProps< typeof Button >[ 'icon' ];
+	label?: string;
+	align?: 'start' | 'center' | 'end';
+	className?: string;
 } ) {
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -70,15 +92,20 @@ export default function PostActions< Item = any >( {
 					render={
 						<WCButton
 							size="small"
-							icon={ moreVertical }
-							label={ __( 'Actions' ) }
+							icon={ icon }
+							label={ label }
 							accessibleWhenDisabled
-							className="editor-all-actions-button"
+							className={ clsx(
+								'editor-all-actions-button',
+								className
+							) }
 						/>
 					}
 				/>
 				<Menu.Popup
-					positioner={ <Menu.Positioner side="bottom" align="end" /> }
+					positioner={
+						<Menu.Positioner side="bottom" align={ align } />
+					}
 				>
 					<ActionsDropdownMenuGroup
 						actions={ actions }

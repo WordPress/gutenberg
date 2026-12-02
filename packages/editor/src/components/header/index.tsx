@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMediaQuery, useViewportMatch } from '@wordpress/compose';
@@ -25,10 +26,12 @@ function Header( {
 	customSaveButton,
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
+	onActionPerformed,
 }: {
 	customSaveButton?: ReactNode;
 	forceIsDirty?: boolean;
 	setEntitiesSavedStatesCallback?: PostPublishButtonProps[ 'setEntitiesSavedStatesCallback' ];
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
 } ) {
 	const isWideViewport = useViewportMatch( 'large' );
 	const isLargeViewport = useViewportMatch( 'medium' );
@@ -43,6 +46,7 @@ function Header( {
 		hasBlockSelection,
 		hasSectionRootClientId,
 		isStylesCanvasActive,
+		isIsolatingSection,
 	} = useSelect( ( select ) => {
 		const { get: getPreference } = select( preferencesStore );
 		const {
@@ -54,9 +58,11 @@ function Header( {
 		const { getStylesPath, getShowStylebook } = unlock(
 			select( editorStore )
 		);
-		const { getBlockSelectionStart, getSectionRootClientId } = unlock(
-			select( blockEditorStore )
-		);
+		const {
+			getBlockSelectionStart,
+			getSectionRootClientId,
+			getIsolatedSection,
+		} = unlock( select( blockEditorStore ) );
 
 		return {
 			postId: getCurrentPostId(),
@@ -70,6 +76,7 @@ function Header( {
 			isStylesCanvasActive:
 				!! getStylesPath()?.startsWith( '/revisions' ) ||
 				getShowStylebook(),
+			isIsolatingSection: !! getIsolatedSection(),
 		};
 	}, [] );
 
@@ -110,7 +117,7 @@ function Header( {
 							postType={ postType }
 							postId={ postId as number | null }
 						/>
-						<DocumentBar />
+						<DocumentBar onActionPerformed={ onActionPerformed } />
 					</>
 				) : undefined
 			}
@@ -122,46 +129,61 @@ function Header( {
 							postId={ postId as number | null }
 						/>
 					) }
-					{ ! customSaveButton && ! isPublishSidebarOpened && (
-						/*
-						 * This button isn't completely hidden by the publish sidebar.
-						 * We can't hide the whole toolbar when the publish sidebar is open because
-						 * we want to prevent mounting/unmounting the PostPublishButtonOrToggle DOM node.
-						 * We track that DOM node to return focus to the PostPublishButtonOrToggle
-						 * when the publish sidebar has been closed.
-						 */
-						<PostSavedState forceIsDirty={ forceIsDirty } />
-					) }
+					{ /*
+					 * An isolated global element has its own Save, beside it on
+					 * the canvas, which saves only that element. These save the
+					 * whole document, so they fade out until it is done with.
+					 * They stay mounted and keep their space, so nothing else
+					 * in the header moves; and Save sits before the sidebar
+					 * toggles, so those keep their place regardless.
+					 */ }
+					<div
+						className={ clsx( 'editor-header__document-actions', {
+							'is-stepped-aside': isIsolatingSection,
+						} ) }
+					>
+						{ ! customSaveButton && ! isPublishSidebarOpened && (
+							/*
+							 * This button isn't completely hidden by the publish sidebar.
+							 * We can't hide the whole toolbar when the publish sidebar is open because
+							 * we want to prevent mounting/unmounting the PostPublishButtonOrToggle DOM node.
+							 * We track that DOM node to return focus to the PostPublishButtonOrToggle
+							 * when the publish sidebar has been closed.
+							 */
+							<PostSavedState forceIsDirty={ forceIsDirty } />
+						) }
 
-					<PostViewLink />
+						<PostViewLink />
 
-					<PreviewDropdown
-						forceIsAutosaveable={ forceIsDirty }
-						disabled={ isStylesCanvasActive }
-					/>
+						<PreviewDropdown
+							forceIsAutosaveable={ forceIsDirty }
+							disabled={ isStylesCanvasActive }
+						/>
 
-					<PostPreviewButton
-						className="editor-header__post-preview-button"
-						forceIsAutosaveable={ forceIsDirty }
-					/>
+						<PostPreviewButton
+							className="editor-header__post-preview-button"
+							forceIsAutosaveable={ forceIsDirty }
+						/>
 
-					{ isWideViewport && canBeZoomedOut && (
-						<ZoomOutToggle disabled={ isStylesCanvasActive } />
-					) }
+						{ isWideViewport && canBeZoomedOut && (
+							<ZoomOutToggle disabled={ isStylesCanvasActive } />
+						) }
+
+						{ ! customSaveButton && (
+							<PostPublishButtonOrToggle
+								forceIsDirty={ forceIsDirty }
+								setEntitiesSavedStatesCallback={
+									setEntitiesSavedStatesCallback
+								}
+							/>
+						) }
+						{ customSaveButton }
+					</div>
 
 					{ ( isWideViewport || ! showIconLabels ) && (
 						<PinnedItems.Slot scope="core" />
 					) }
 
-					{ ! customSaveButton && (
-						<PostPublishButtonOrToggle
-							forceIsDirty={ forceIsDirty }
-							setEntitiesSavedStatesCallback={
-								setEntitiesSavedStatesCallback
-							}
-						/>
-					) }
-					{ customSaveButton }
 					<MoreMenu />
 				</>
 			}
