@@ -3,9 +3,10 @@
 
 .components-tooltip {
 	// Temporary hack, matching the @wordpress/ui Tooltip, until the design
-	// system decides how to style inverted surfaces: the foreground token is
-	// used for the background and the background token for the text, so the
-	// tooltip contrasts with the theme it renders in.
+	// system decides how tooltips look in dark themes (see
+	// https://github.com/WordPress/gutenberg/issues/87834): the foreground
+	// token is used for the background and the background token for the
+	// text, so the tooltip contrasts with the theme it renders in.
 	background: var(--wpds-color-foreground-content-neutral);
 	font-family: $default-font;
 	border-radius: var(--wpds-border-radius-md);
