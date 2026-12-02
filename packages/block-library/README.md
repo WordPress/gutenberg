@@ -75,11 +75,11 @@ To find out more about contributing to this package or Gutenberg as a whole, ple
 
     Then add `blinkingParagraph` to the list in the `getAllBlocks()` function.
 
-    If it's experimental, add the following property to `block.json`:
+    If it should not ship with WordPress core yet, add the `__experimental` property to `block.json` (see [Plugin-only and experimental blocks](#plugin-only-and-experimental-blocks)):
 
     ```json
     {
-    	"__experimental": "true"
+    	"__experimental": true
     }
     ```
 
@@ -120,6 +120,20 @@ To find out more about contributing to this package or Gutenberg as a whole, ple
     	return $content;
     }
     ```
+
+### Plugin-only and experimental blocks
+
+The `__experimental` property in a block's `block.json` file decides whether a block in this package ships with WordPress core. It is a private flag for the blocks in this package, not part of the public Block API, so third-party blocks should not use it.
+
+- `"__experimental": "pluginOnly"`: the block is only available in the Gutenberg plugin, where it is always registered. Use it for a block that is ready to use, but not yet ready to ship with WordPress core.
+- `"__experimental": true`: the block is experimental. It is registered in the Gutenberg plugin only when the "Experimental blocks" setting is enabled on the Gutenberg > Experiments page. Use it for a block that is still in development.
+- No `__experimental` property: the block is stable. It is available in the Gutenberg plugin and ships with the next WordPress release.
+
+Blocks with either value are registered by `__experimentalRegisterExperimentalCoreBlocks()`, which is only defined in the Gutenberg plugin, and are excluded from `registerCoreBlocks()` and `__experimentalGetCoreBlocks()`. The WordPress core build does not include them. The value does not depend on the editor the block is used in.
+
+Experimental blocks can change without keeping content that uses them working, because the "Experimental blocks" setting warns users about it. Plugin-only and stable blocks must keep content that uses them working. See the [backward compatibility policy](https://developer.wordpress.org/block-editor/contributors/code/backward-compatibility/).
+
+A block moves through these stages in order. When an experimental block is ready to keep content that uses it working, change its value to `"pluginOnly"`. When it is ready to ship with WordPress core, remove the `__experimental` property.
 
 ### Naming convention for PHP functions
 
