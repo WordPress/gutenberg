@@ -1122,6 +1122,14 @@ Paragra</code></pre>
 	for ( const { shortcode, block } of [
 		{ shortcode: '[acf field="text"]' },
 		{ shortcode: '[fn]A note[/fn]' },
+		{ shortcode: '[fn]A <strong>bold</strong> note[/fn]' },
+		{
+			shortcode: '[box]<div class="x">Hi</div>[/box]',
+			block: {
+				name: 'core/shortcode',
+				attributes: { text: '[box]\n<div class="x">Hi</div>\n[/box]' },
+			},
+		},
 		{
 			shortcode: '[gallery ids="1,2"]',
 			block: {
@@ -1133,7 +1141,8 @@ Paragra</code></pre>
 			},
 		},
 	] ) {
-		// Only a shortcode that converts to a block is pasted as a block.
+		// Only a shortcode that converts to a block, or whose HTML would be
+		// stripped in the text, is pasted as a block.
 		const pasted = block ?? {
 			name: 'core/paragraph',
 			attributes: { content: shortcode },
