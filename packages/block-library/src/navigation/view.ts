@@ -4,6 +4,11 @@ import {
 	getElement,
 	withSyncEvent,
 } from '@wordpress/interactivity';
+import type {
+	NavigationViewContext,
+	NavigationViewStore,
+	NavigationViewTrigger,
+} from './types';
 
 const focusableSelectors = [
 	'a[href]',
@@ -19,11 +24,13 @@ const focusableSelectors = [
  * Gets all visible focusable elements within a container.
  * Filters out elements that are hidden.
  *
- * @param {HTMLElement} ref - The container element to search within
- * @return {HTMLElement[]} Array of visible focusable elements
+ * @param ref - The container element to search within
+ * @return Array of visible focusable elements
  */
-function getFocusableElements( ref ) {
-	const focusableElements = ref.querySelectorAll( focusableSelectors );
+function getFocusableElements( ref: HTMLElement ): HTMLElement[] {
+	const focusableElements = ref.querySelectorAll< HTMLElement >(
+		focusableSelectors.join( ',' )
+	);
 	return Array.from( focusableElements ).filter( ( element ) => {
 		// Use modern checkVisibility API if available (Chrome 105+, Firefox 106+, Safari 17.4+)
 		if ( typeof element.checkVisibility === 'function' ) {
@@ -55,10 +62,10 @@ function prefersReducedMotion() {
  * overlay has no animation, e.g. when a theme sets `animation: none`. The
  * fade-out uses the same duration as the fade-in.
  *
- * @param {Element} modal The overlay element.
- * @return {number} The animation duration in milliseconds.
+ * @param modal The overlay element.
+ * @return The animation duration in milliseconds.
  */
-function getOverlayAnimationDuration( modal ) {
+function getOverlayAnimationDuration( modal: Element ): number {
 	const { animationName, animationDuration } =
 		window.getComputedStyle( modal );
 	if ( animationName === 'none' ) {
@@ -77,59 +84,59 @@ function getOverlayAnimationDuration( modal ) {
  * Ends the overlay fade-out: stops displaying the overlay and releases the
  * page scroll lock.
  *
- * @param {Object} ctx The navigation overlay context.
+ * @param ctx The navigation overlay context.
  */
-function finishClosingOverlay( ctx ) {
-	clearTimeout( ctx.closingTimeout );
+function finishClosingOverlay( ctx: NavigationViewContext ) {
+	clearTimeout( ctx.closingTimeout! );
 	ctx.closingTimeout = null;
 	ctx.isClosing = false;
 	document.documentElement.classList.remove( 'has-modal-open' );
 }
 
-const { state, actions } = store(
+const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 	'core/navigation',
 	{
 		state: {
-			get roleAttribute() {
-				const ctx = getContext();
+			get roleAttribute(): 'dialog' | null {
+				const ctx = getContext< NavigationViewContext >();
 				return ctx.type === 'overlay' && state.isMenuOpen
 					? 'dialog'
 					: null;
 			},
-			get ariaModal() {
-				const ctx = getContext();
+			get ariaModal(): 'true' | null {
+				const ctx = getContext< NavigationViewContext >();
 				return ctx.type === 'overlay' && state.isMenuOpen
 					? 'true'
 					: null;
 			},
-			get ariaLabel() {
-				const ctx = getContext();
+			get ariaLabel(): string | null | undefined {
+				const ctx = getContext< NavigationViewContext >();
 				return ctx.type === 'overlay' && state.isMenuOpen
 					? ctx.ariaLabel
 					: null;
 			},
-			get isMenuOpen() {
+			get isMenuOpen(): boolean {
 				// The menu is opened if either `click`, `hover` or `focus` is true.
 				return (
 					Object.values( state.menuOpenedBy ).filter( Boolean )
 						.length > 0
 				);
 			},
-			get isMenuClosing() {
-				return !! getContext().isClosing;
+			get isMenuClosing(): boolean {
+				return !! getContext< NavigationViewContext >().isClosing;
 			},
-			get isMenuVisible() {
+			get isMenuVisible(): boolean {
 				// The overlay stays visible while it fades out.
 				return state.isMenuOpen || state.isMenuClosing;
 			},
-			get menuOpenedBy() {
-				const ctx = getContext();
+			get menuOpenedBy(): Record< string, boolean > {
+				const ctx = getContext< NavigationViewContext >();
 				return ctx.type === 'overlay'
 					? ctx.overlayOpenedBy
 					: ctx.submenuOpenedBy;
 			},
-			get isSubmenuOpen() {
-				const ctx = getContext();
+			get isSubmenuOpen(): boolean {
+				const ctx = getContext< NavigationViewContext >();
 				const isDefaultOverlayOpen =
 					! ctx.hasCustomOverlay &&
 					Object.values( ctx.overlayOpenedBy || {} ).filter( Boolean )
@@ -144,28 +151,28 @@ const { state, actions } = store(
 			},
 		},
 		actions: {
-			openMenuOnHover( event ) {
+			openMenuOnHover( event?: PointerEvent ) {
 				// Pointer events from touch should not open the submenu on hover;
 				// touch devices toggle via the click action instead.
 				if ( event?.pointerType === 'touch' ) {
 					return;
 				}
-				const { type } = getContext();
+				const { type } = getContext< NavigationViewContext >();
 				if ( type === 'submenu' ) {
 					actions.openMenu( 'hover' );
 				}
 			},
-			closeMenuOnHover( event ) {
+			closeMenuOnHover( event?: PointerEvent ) {
 				if ( event?.pointerType === 'touch' ) {
 					return;
 				}
-				const { type } = getContext();
+				const { type } = getContext< NavigationViewContext >();
 				if ( type === 'submenu' ) {
 					actions.closeMenu( 'hover' );
 				}
 			},
 			openMenuOnClick() {
-				const ctx = getContext();
+				const ctx = getContext< NavigationViewContext >();
 				const { ref } = getElement();
 				ctx.previousFocus = ref;
 				actions.openMenu( 'click' );
@@ -178,11 +185,11 @@ const { state, actions } = store(
 				actions.openMenu( 'focus' );
 			},
 			toggleMenuOnClick() {
-				const ctx = getContext();
+				const ctx = getContext< NavigationViewContext >();
 				const { ref } = getElement();
 				// Safari won't send focus to the clicked element, so we need to manually place it: https://bugs.webkit.org/show_bug.cgi?id=22261
 				if ( window.document.activeElement !== ref ) {
-					ref.focus();
+					ref!.focus();
 				}
 				const { menuOpenedBy } = state;
 				if ( menuOpenedBy.click || menuOpenedBy.focus ) {
@@ -197,9 +204,9 @@ const { state, actions } = store(
 					actions.openMenu( 'click' );
 				}
 			},
-			handleMenuKeydown: withSyncEvent( ( event ) => {
+			handleMenuKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
 				const { type, firstFocusableElement, lastFocusableElement } =
-					getContext();
+					getContext< NavigationViewContext >();
 				if ( state.menuOpenedBy.click ) {
 					// If Escape close the menu.
 					if ( event.key === 'Escape' ) {
@@ -225,20 +232,20 @@ const { state, actions } = store(
 								firstFocusableElement
 						) {
 							event.preventDefault();
-							lastFocusableElement.focus();
+							lastFocusableElement!.focus();
 						} else if (
 							! event.shiftKey &&
 							window.document.activeElement ===
 								lastFocusableElement
 						) {
 							event.preventDefault();
-							firstFocusableElement.focus();
+							firstFocusableElement!.focus();
 						}
 					}
 				}
 			} ),
-			handleMenuFocusout: withSyncEvent( ( event ) => {
-				const { modal, type } = getContext();
+			handleMenuFocusout: withSyncEvent( ( event: FocusEvent ) => {
+				const { modal, type } = getContext< NavigationViewContext >();
 				// If focus is outside modal, and in the document, close menu
 				// event.target === The element losing focus
 				// event.relatedTarget === The element receiving focus (if any)
@@ -248,7 +255,7 @@ const { state, actions } = store(
 				// The event.relatedTarget is null when something outside the navigation menu is clicked. This is only necessary for Safari.
 				if (
 					event.relatedTarget === null ||
-					( ! modal?.contains( event.relatedTarget ) &&
+					( ! modal?.contains( event.relatedTarget as Node | null ) &&
 						event.target !== window.document.activeElement &&
 						type === 'submenu' )
 				) {
@@ -257,8 +264,8 @@ const { state, actions } = store(
 				}
 			} ),
 
-			openMenu( menuOpenedOn = 'click' ) {
-				const ctx = getContext();
+			openMenu( menuOpenedOn: NavigationViewTrigger = 'click' ) {
+				const ctx = getContext< NavigationViewContext >();
 				const { type } = ctx;
 				state.menuOpenedBy[ menuOpenedOn ] = true;
 				// Reopening while the overlay is still fading out cancels the fade.
@@ -271,8 +278,8 @@ const { state, actions } = store(
 				}
 			},
 
-			closeMenu( menuClosedOn = 'click' ) {
-				const ctx = getContext();
+			closeMenu( menuClosedOn: NavigationViewTrigger = 'click' ) {
+				const ctx = getContext< NavigationViewContext >();
 				state.menuOpenedBy[ menuClosedOn ] = false;
 				// Check if the menu is still open or not.
 				if ( ! state.isMenuOpen ) {
@@ -310,8 +317,8 @@ const { state, actions } = store(
 				}
 			},
 
-			handleOverlayAnimationEnd( event ) {
-				const ctx = getContext();
+			handleOverlayAnimationEnd( event: AnimationEvent ) {
+				const ctx = getContext< NavigationViewContext >();
 				if (
 					ctx.isClosing &&
 					event.target === event.currentTarget &&
@@ -323,10 +330,10 @@ const { state, actions } = store(
 		},
 		callbacks: {
 			initMenu() {
-				const ctx = getContext();
+				const ctx = getContext< NavigationViewContext >();
 				const { ref } = getElement();
 				if ( state.isMenuOpen ) {
-					const focusableElements = getFocusableElements( ref );
+					const focusableElements = getFocusableElements( ref! );
 					ctx.modal = ref;
 					ctx.firstFocusableElement = focusableElements[ 0 ];
 					ctx.lastFocusableElement =
@@ -336,7 +343,7 @@ const { state, actions } = store(
 			focusFirstElement() {
 				const { ref } = getElement();
 				if ( state.isMenuOpen ) {
-					const focusableElements = getFocusableElements( ref );
+					const focusableElements = getFocusableElements( ref! );
 					focusableElements?.[ 0 ]?.focus();
 				}
 			},

@@ -21,13 +21,18 @@ function createRegistryWithStores() {
 	return registry;
 }
 
-vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
+vi.mock( import( '@wordpress/data' ), ( async (
+	importOriginal: () => Promise< Record< string, unknown > >
+) => ( {
 	...( await importOriginal() ),
 	// This allows us to tweak the returned value on each test.
 	useSelect: vi.fn(),
-} ) );
+} ) ) as never );
 
-function resolveRecords( registry, menus ) {
+function resolveRecords(
+	registry: ReturnType< typeof createRegistry >,
+	menus: unknown[]
+) {
 	const dispatch = registry.dispatch( coreStore );
 	dispatch.startResolution( 'getEntityRecords', [
 		'postType',
@@ -67,10 +72,12 @@ describe( 'useNavigationMenus', () => {
 		navigationMenu3,
 	];
 
-	let registry;
+	let registry: ReturnType< typeof createRegistry >;
 	beforeEach( () => {
 		registry = createRegistryWithStores();
-		useSelect.mockImplementation( ( fn ) => fn( registry.select ) );
+		vi.mocked( useSelect ).mockImplementation( ( (
+			fn: ( select: typeof registry.select ) => unknown
+		) => fn( registry.select ) ) as never );
 	} );
 
 	it( 'Should return no information when no data is resolved', () => {
