@@ -793,90 +793,21 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/image/deprecated.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/edit.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/block-library/src/image/edit.tsx": {
 		"no-restricted-syntax": {
 			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
-	"packages/block-library/src/image/image.jsx": {
+	"packages/block-library/src/image/image.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 5
 		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
 		"no-restricted-syntax": {
 			"count": 2
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
-	"packages/block-library/src/image/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/init.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/save.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/test/transforms.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/test/use-open-image-media-editor-modal.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/transforms.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/use-max-width-observer.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/use-open-image-media-editor-modal.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/block-library/src/image/use-open-image-media-editor-modal.ts": {
 		"no-restricted-syntax": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/image/view.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
@@ -955,14 +886,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation-link/icons.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/navigation-link/index.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -973,27 +896,8 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation-link/link-ui/block-inserter.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/link-ui/dialog-wrapper.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/link-ui/index.jsx": {
+	"packages/block-library/src/navigation-link/link-ui/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"gutenberg/use-typescript": {
 			"count": 1
 		},
 		"no-restricted-syntax": {
@@ -1001,20 +905,11 @@
 		},
 		"react-hooks/refs": {
 			"count": 4
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation-link/link-ui/page-creator.jsx": {
+	"packages/block-library/src/navigation-link/link-ui/page-creator.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 5
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/block-library/src/navigation-link/save.jsx": {
@@ -1025,103 +920,13 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation-link/shared/controls.jsx": {
+	"packages/block-library/src/navigation-link/shared/controls.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 3
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation-link/shared/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/invalid-draft-display.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/select-label-text.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/test/controls.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/test/update-attributes.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/test/use-block-suggestions.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/test/use-enable-link-status-validation.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/test/use-entity-binding.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/test/use-handle-link-change.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/update-attributes.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/use-block-suggestions.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/use-enable-link-status-validation.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/use-entity-binding.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/use-handle-link-change.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/use-is-dragging-within.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/block-library/src/navigation-link/shared/use-is-dragging-within.ts": {
 		"no-restricted-syntax": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation-link/shared/use-is-invalid-link.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
@@ -1490,11 +1295,6 @@
 			"count": 1
 		}
 	},
-	"packages/block-library/src/navigation/edit/test/utils.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/block-library/src/navigation/edit/unsaved-inner-blocks.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -1535,11 +1335,6 @@
 		}
 	},
 	"packages/block-library/src/navigation/edit/use-navigation-notice.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/block-library/src/navigation/edit/utils.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
