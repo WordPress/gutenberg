@@ -351,25 +351,29 @@ function gutenberg_reject_locked_note_mutations( $response, $handler, $request )
 		}
 	}
 
-	// Moving a note adds it to the target post, so that post's lock applies too.
-	if (
-		$comment instanceof WP_Comment &&
-		'DELETE' !== $request->get_method() &&
-		is_numeric( $request['post'] ) &&
-		(int) $request['post'] !== $post_id
-	) {
-		$target_post = get_post( (int) $request['post'] );
+	/*
+	 * Moving a note to another post, or reparenting it, adds it where it lands,
+	 * so the destination's create, reply or react lock applies too.
+	 */
+	if ( $comment instanceof WP_Comment && 'DELETE' !== $request->get_method() ) {
+		$target_post_id = is_numeric( $request['post'] ) ? (int) $request['post'] : $post_id;
+		$new_parent     = is_numeric( $request['parent'] ) ? (int) $request['parent'] : (int) $comment->comment_parent;
+		$is_reaction    = 'reaction' === $comment->comment_type;
+		$moves_post     = $target_post_id !== $post_id;
+		$reparents      = ! $is_reaction && $new_parent !== (int) $comment->comment_parent;
 
-		if ( 'reaction' === $comment->comment_type ) {
-			$target_action = 'react';
-		} else {
-			// The move can reparent the note too, so go by the parent it will have.
-			$new_parent    = is_numeric( $request['parent'] ) ? (int) $request['parent'] : (int) $comment->comment_parent;
-			$target_action = $new_parent ? 'reply' : 'create';
-		}
+		if ( $moves_post || $reparents ) {
+			$target_post = $moves_post ? get_post( $target_post_id ) : $post;
 
-		if ( $target_post instanceof WP_Post && gutenberg_note_action_is_locked( $target_action, $target_post, $comment ) ) {
-			return $locked_error;
+			if ( $is_reaction ) {
+				$target_action = 'react';
+			} else {
+				$target_action = $new_parent ? 'reply' : 'create';
+			}
+
+			if ( $target_post instanceof WP_Post && gutenberg_note_action_is_locked( $target_action, $target_post, $comment ) ) {
+				return $locked_error;
+			}
 		}
 	}
 

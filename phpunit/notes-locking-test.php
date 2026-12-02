@@ -697,6 +697,33 @@ class Tests_Notes_Locking extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Reparenting a note within its post is checked against the destination action.
+	 */
+	public function test_reparenting_within_a_post_checks_the_destination_lock(): void {
+		$note_id  = $this->seed_note();
+		$other_id = $this->seed_note();
+		$reply_id = $this->seed_note( array( 'comment_parent' => $note_id ) );
+
+		add_filter(
+			'note_action_is_locked',
+			static function ( $locked, $action ) {
+				return in_array( $action, array( 'create', 'reply' ), true ) ? true : $locked;
+			},
+			10,
+			2
+		);
+
+		$this->assertLocked(
+			$this->update_note( $reply_id, array( 'parent' => 0 ) ),
+			'Expected promoting a reply to a thread to check the create lock.'
+		);
+		$this->assertLocked(
+			$this->update_note( $other_id, array( 'parent' => $note_id ) ),
+			'Expected turning a thread into a reply to check the reply lock.'
+		);
+	}
+
+	/**
 	 * A lock covers adding and removing reactions.
 	 */
 	public function test_locked_post_rejects_reactions(): void {
