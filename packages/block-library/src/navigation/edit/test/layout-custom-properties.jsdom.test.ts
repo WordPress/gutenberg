@@ -96,7 +96,11 @@ describe( 'Navigation layout custom properties', () => {
 				} )
 			);
 
-			const { css } = useStyleOverride.mock.calls.at( -1 )[ 0 ];
+			const { css } = vi
+				.mocked( useStyleOverride )
+				.mock.calls.at( -1 )![ 0 ] as {
+				css: string;
+			};
 			expect( css ).toContain(
 				`--navigation-layout-justification-setting: ${ justify };`
 			);
