@@ -8,7 +8,7 @@
 -   Name the selection checkboxes "Select [title]" instead of the item title alone ([#87220](https://github.com/WordPress/gutenberg/pull/87220)).
 -   DataForm: Add a `headingLevel` option to the `card` layout, which renders the card's title as a heading of that level ([#87390](https://github.com/WordPress/gutenberg/pull/87390)).
 -   Add `aria-haspopup="dialog"` to the triggers of actions that open a modal (`RenderModal`) ([#87231](https://github.com/WordPress/gutenberg/pull/87231)).
--   Inherit the parent container's computed background color automatically for DataViews and DataViewsPicker sticky surfaces when `--wp-dataviews-color-background` is not explicitly set.
+-   Inherit the parent container's computed background color automatically for DataViews and DataViewsPicker sticky surfaces when `--wp-dataviews-color-background` is not explicitly set ([#87753](https://github.com/WordPress/gutenberg/pull/87753)).
 
 ### Bug Fixes
 
