@@ -51,9 +51,8 @@ export function AddSubmenuItem( {
 				select( blockEditorStore );
 			const blockName = getBlockName( clientId );
 			return (
-				! blockName ||
 				! BLOCKS_THAT_CAN_BE_CONVERTED_TO_SUBMENU.includes(
-					blockName
+					blockName!
 				) ||
 				( blockName === 'core/navigation-link' &&
 					! canInsertBlockType(
