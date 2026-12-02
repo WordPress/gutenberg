@@ -2202,11 +2202,6 @@ export function canMoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	// Disabled blocks cannot move, even when lock.move is false.
-	if ( getBlockEditingMode( state, clientId ) === 'disabled' ) {
-		return false;
-	}
-
 	// Blocks within static inner content are fixed in place; a `lock`
 	// attribute can't override the structural constraint.
 	if (

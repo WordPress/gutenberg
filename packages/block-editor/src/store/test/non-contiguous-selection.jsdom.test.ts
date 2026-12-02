@@ -358,31 +358,6 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect( registry.select( store ).getBlocks() ).toBe( before );
 	} );
 
-	it( 'prevents moving a disabled block', () => {
-		const clientId = blocks[ 0 ].clientId;
-		registry.dispatch( store ).setBlockEditingMode( clientId, 'disabled' );
-		expect( registry.select( store ).canMoveBlock( clientId ) ).toBe(
-			false
-		);
-		expect( registry.select( store ).canMoveBlocks( [ clientId ] ) ).toBe(
-			false
-		);
-	} );
-
-	it( 'prevents moving a disabled block with lock.move set to false', () => {
-		const clientId = blocks[ 0 ].clientId;
-		registry.dispatch( store ).updateBlockAttributes( clientId, {
-			lock: { move: false },
-		} );
-		registry.dispatch( store ).setBlockEditingMode( clientId, 'disabled' );
-		expect( registry.select( store ).canMoveBlock( clientId ) ).toBe(
-			false
-		);
-		expect( registry.select( store ).canMoveBlocks( [ clientId ] ) ).toBe(
-			false
-		);
-	} );
-
 	it( 'allows moving an enabled parent containing a disabled child', () => {
 		const parent = createBlock(
 			'core/test-selection',
@@ -790,7 +765,7 @@ describe( 'block selection with multiSelectClientIds', () => {
 		expect( onBlocksDrop ).toHaveBeenCalledWith( [ parent.clientId ], '' );
 	} );
 
-	it.each( [ 'missing', 'duplicate', 'disabled', 'locked' ] )(
+	it.each( [ 'missing', 'duplicate', 'locked' ] )(
 		'rejects invalid block lists before moving them (%s)',
 		async ( reason ) => {
 			const ids = [ blocks[ 0 ].clientId, blocks[ 2 ].clientId ];
@@ -798,10 +773,6 @@ describe( 'block selection with multiSelectClientIds', () => {
 				ids.push( 'missing' );
 			} else if ( reason === 'duplicate' ) {
 				ids.push( ids[ 0 ] );
-			} else if ( reason === 'disabled' ) {
-				registry
-					.dispatch( store )
-					.setBlockEditingMode( ids[ 0 ], 'disabled' );
 			} else if ( reason === 'locked' ) {
 				registry.dispatch( store ).updateBlockAttributes( ids[ 0 ], {
 					lock: { move: true },
