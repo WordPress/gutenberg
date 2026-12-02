@@ -52,6 +52,9 @@ final class AutoCapitalizationTests: XCTestCase {
 	/// Taps the letters as given, without touching shift: the keyboard's own
 	/// state decides the case that lands in the field.
 	func type( _ word: String ) {
+		if key( "letters" ).exists {
+			key( "letters" ).tap()
+		}
 		for letter in word {
 			key( String( letter ) ).tap()
 		}
@@ -59,12 +62,13 @@ final class AutoCapitalizationTests: XCTestCase {
 
 	/// The line the caret is on: the focused field's text, or its last line
 	/// once the canvas is the editing host and the focused field holds the
-	/// text of every block. Padding characters do not count.
+	/// text of every block. Padding characters and a list item's bullet do
+	/// not count.
 	var caretLine: String {
 		let value = ( focusedField.value as? String ?? "" )
 			.replacingOccurrences( of: "\u{FEFF}", with: "" )
 		return value.split( separator: "\n", omittingEmptySubsequences: false )
-			.last.map( String.init ) ?? ""
+			.last.map { $0.trimmingCharacters( in: CharacterSet( charactersIn: "•· " ) ) } ?? ""
 	}
 
 	/// Waits until the field with the keyboard has one of these labels and
@@ -125,8 +129,27 @@ final class AutoCapitalizationTests: XCTestCase {
 		waitForEmptyLine( in: Self.emptyParagraph, "Return on the empty paragraph did not start another one" )
 		assertCapitalized( "The paragraph after Return in the editing host should start capitalized" )
 
+		// A list item splits differently from a paragraph. Turn this paragraph
+		// into a list with the "- " prefix; the dash is on the numbers layout.
+		key( "numbers" ).tap()
+		key( "-" ).tap()
+		key( " " ).tap()
+		waitForEmptyLine( in: [ "List text" ], "The prefix did not turn the paragraph into a list" )
+		type( "one" )
+		XCTAssertEqual( caretLine, "One", "The keyboard should have capitalized the first letter" )
+
+		key( "return" ).tap()
+		waitForEmptyLine( in: [ "List text", "Editor canvas" ], "Return did not start a new list item" )
+		assertCapitalized( "The list item after Return should start capitalized" )
+
+		// Return on an empty list item ends the list with a paragraph, a
+		// separate handler in the list item block.
+		key( "return" ).tap()
+		waitForEmptyLine( in: Self.emptyParagraph, "Return on the empty list item did not start a paragraph after the list" )
+		assertCapitalized( "The paragraph after the list should start capitalized" )
+
 		// The canvas reads as the title, a blank line, then one line per
 		// block: the earlier fields kept their text.
-		XCTAssertEqual( ( focusedField.value as? String )?.replacingOccurrences( of: "\u{FEFF}", with: "" ), "Title\n\nHello\n\n" )
+		XCTAssertEqual( ( focusedField.value as? String )?.replacingOccurrences( of: "\u{FEFF}", with: "" ), "Title\n\nHello\n\n• One\n" )
 	}
 }
