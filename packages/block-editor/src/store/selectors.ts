@@ -3666,8 +3666,7 @@ export function getBlockEditingMode(
 
 	// In normal mode, consider that an explicitly set editing mode takes over.
 	if ( state.blocks.blockEditingModes.has( clientId ) ) {
-		const mode = state.blocks.blockEditingModes.get( clientId )!;
-		return typeof mode === 'object' ? mode.mode : mode;
+		return state.blocks.blockEditingModes.get( clientId )!.mode;
 	}
 
 	return 'default';
