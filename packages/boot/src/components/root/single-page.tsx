@@ -35,6 +35,14 @@ export default function RootSinglePage() {
 	useRouteTitle();
 
 	const themeColors = useMemo( getAdminThemeColors, [] );
+	const contentColors = useMemo(
+		() => ( {
+			...themeColors,
+			// Reset to the default background color.
+			background: '#fcfcfc',
+		} ),
+		[ themeColors ]
+	);
 
 	const layoutRef = useSyncBodyBackground();
 	useRouteFocus( layoutRef );
@@ -61,17 +69,17 @@ export default function RootSinglePage() {
 					>
 						<UnsavedChangesWarning />
 						<SavePanel />
-						<SnackbarNotices
-							className={ styles[ 'notices-snackbar' ] }
-						/>
+						{ /*
+						 * Snackbars float over the content, so they take its colors
+						 * and shadow strength instead of the admin color scheme's.
+						 */ }
+						<ThemeProvider color={ contentColors }>
+							<SnackbarNotices
+								className={ styles[ 'notices-snackbar' ] }
+							/>
+						</ThemeProvider>
 						<div className={ styles.surfaces }>
-							<ThemeProvider
-								color={ {
-									...themeColors,
-									// Reset to the default background color.
-									background: '#fcfcfc',
-								} }
-							>
+							<ThemeProvider color={ contentColors }>
 								<Outlet />
 								{ /* Render Canvas in Root to prevent remounting on route changes */ }
 								{ ( canvas || canvas === null ) && (

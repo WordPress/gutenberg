@@ -156,7 +156,13 @@ function Layout() {
 						</NavigableRegion>
 					) }
 
-					<SnackbarNotices className="edit-site-layout__snackbar" />
+					{ /*
+					 * Snackbars float over the content, so they take its colors
+					 * and shadow strength instead of the admin color scheme's.
+					 */ }
+					<ThemeProvider color={ CONTENT_COLOR }>
+						<SnackbarNotices className="edit-site-layout__snackbar" />
+					</ThemeProvider>
 					<UploadProgressSnackbar />
 
 					{ isMobileViewport &&
