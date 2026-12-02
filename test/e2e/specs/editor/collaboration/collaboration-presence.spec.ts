@@ -97,12 +97,19 @@ test.describe( 'Collaboration - Presence', () => {
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
 			.click();
 
-		const overlay = editor.canvas
+		const caret = editor.canvas
 			.locator( '.collaborators-overlay-full' )
-			.first();
-		await expect(
-			overlay.locator( '.collaborators-overlay-user-cursor' )
-		).toBeVisible( { timeout: 15000 } );
+			.first()
+			.locator( '.collaborators-overlay-user-cursor' );
+		await expect( caret ).toBeVisible( { timeout: 15000 } );
+
+		// Without a motion preference, the overlay styles make the caret
+		// blink. This shows that they reached the canvas.
+		await page.emulateMedia( { reducedMotion: 'no-preference' } );
+		await expect( caret ).toHaveCSS(
+			'animation-name',
+			'collaborators-overlay-cursor-blink'
+		);
 
 		await page.emulateMedia( { reducedMotion: 'reduce' } );
 		await page
