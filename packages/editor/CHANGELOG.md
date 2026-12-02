@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `isEditedPostAutosaveable`: Wait for the current user's `getAutosave` request rather than the whole `getAutosaves` collection, so it tracks the request the editor actually makes. It no longer reports the post as autosaveable before the current user is known ([#71367](https://github.com/WordPress/gutenberg/pull/71367)).
+
 ## 16.3.0 (2026-12-02)
 
 ### New Features
