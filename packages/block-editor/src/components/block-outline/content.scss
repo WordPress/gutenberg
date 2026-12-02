@@ -1,0 +1,150 @@
+/**
+ * Block outlines.
+ *
+ * An outline says one of three things, and each has its own weight:
+ *
+ * - Active, 2px: what the pointer is over, or what has keyboard focus.
+ * - Selected, 1px: the block the inspector is showing, once focus has moved
+ *   away from it — into the sidebar, say.
+ * - Related, 1px dotted: the selection's immediate family. Selecting a
+ *   container dots the blocks it holds directly; selecting a block inside a
+ *   container dots that container.
+ *
+ * A container whose contents are locked — a pattern, a template part shown on
+ * a page, content the template only lets you write into — dots nothing inside
+ * it, because nothing inside it can be rearranged from here. That makes the
+ * dotting itself a sign of what is local and what is not.
+ *
+ * Synced blocks outline in the synced colour, everything else in the theme
+ * colour. A dotted block takes the colour of the container it belongs to.
+ *
+ * Hover, selection and relatives only show in outline mode, which the editor
+ * turns on for templates and turns off while the user is typing. Focus and
+ * highlighting show everywhere.
+ *
+ * There is no white halo, and no second colour. Each line is a single colour:
+ * the accent, mixed a little toward the block's own text colour. A theme picks
+ * its text colour to stand out from the background behind it, so on a light
+ * section the mix darkens the accent and on a dark one it lightens it, and the
+ * line contrasts either way without a halo. The outline is drawn inside the
+ * block's edges, over the block's own background, which is the background that
+ * text colour was chosen for.
+ *
+ * Mixed in Oklab, where a step toward white or black changes the lightness and
+ * leaves the hue alone, so the synced purple stays purple.
+ *
+ * What it cannot rescue is a mid-tone background, where no single colour holds
+ * contrast, and a line drawn over an image, which has no text colour to read.
+ */
+
+:root {
+	--wp-block-outline-width-active: var(--wpds-border-width-focus);
+	--wp-block-outline-width-selected: var(--wpds-border-width-xs);
+	--wp-block-outline-width-related: var(--wpds-border-width-xs);
+
+	// How far the accent is mixed toward the block's text colour.
+	--wp-block-outline-contrast-mix: 30%;
+}
+
+/**
+ * Draws a block outline on the block's `::after`, inside its edges so it never
+ * spills into a neighbour. Widths are divided by the zoom-out scale so a line
+ * stays the same thickness on screen when the canvas is scaled down.
+ *
+ * @param {String} $width The line width.
+ * @param {String} $color The line colour.
+ * @param {String} $style `solid`, or `dotted` for a related block.
+ */
+@mixin block-outline( $width, $color: var(--wp-block-outline-color), $style: solid ) {
+	$scaled-width: calc(#{$width} / var(--wp-block-editor-iframe-zoom-out-scale, 1));
+
+	content: "";
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+	pointer-events: none;
+	outline: $scaled-width $style $color;
+	outline-offset: calc(-1 * #{$scaled-width});
+	box-shadow: none;
+}
+
+// Colours.
+.block-editor-block-list__block {
+	--wp-block-outline-accent: var(--wp-admin-theme-color);
+
+	/*
+	 * `currentColor` is not resolved here but where a line uses it: it is the
+	 * text colour of the block the line is drawn on. So a dotted block mixes
+	 * its container's accent with its own text colour, not its container's.
+	 */
+	--wp-block-outline-color: color-mix(in oklab, var(--wp-block-outline-accent), currentColor var(--wp-block-outline-contrast-mix));
+
+	&.wp-block-template-part,
+	&.is-reusable {
+		--wp-block-outline-accent: var(--wp-block-synced-color);
+	}
+
+	// Handed down to the blocks a selected container holds, which are dotted
+	// in their container's accent rather than their own.
+	&.is-selected {
+		--wp-block-container-outline-color: var(--wp-block-outline-color);
+	}
+}
+
+/*
+ * Related, dotted. Both selectors are wrapped in `:where()` so they weigh
+ * nothing: hovering or focusing a related block must still draw its solid
+ * outline over the dots.
+ */
+
+// The blocks a selected container holds directly: inside it, with no other
+// block in between. Text blocks show no outline here, as they show none when
+// selected either.
+:where(
+	.is-outline-mode .block-editor-block-list__block.is-selected:not(.is-content-locked) .block-editor-block-list__block:not(.is-selected .block-editor-block-list__block .block-editor-block-list__block):not(.remove-outline, .rich-text, [contenteditable="true"], .is-editing-disabled)
+)::after {
+	@include block-outline(var(--wp-block-outline-width-related), var(--wp-block-container-outline-color), dotted);
+}
+
+// The container directly holding the selected block: it holds the selection,
+// and no block inside it does.
+:where(
+	.is-outline-mode .block-editor-block-list__block:has(.block-editor-block-list__block.is-selected):not(:has(.block-editor-block-list__block .block-editor-block-list__block.is-selected)):not(.is-content-locked, .remove-outline)
+)::after {
+	@include block-outline(var(--wp-block-outline-width-related), var(--wp-block-outline-color), dotted);
+}
+
+// Selected, once focus has moved elsewhere. Text blocks show no outline: the
+// caret already says where the selection is.
+.is-outline-mode .block-editor-block-list__block:where(:not(.remove-outline, .rich-text, [contenteditable="true"])).is-selected::after {
+	@include block-outline(var(--wp-block-outline-width-selected));
+}
+
+// Active: hovered. Comes after selected, so hovering the selected block thickens
+// its outline.
+.is-outline-mode .block-editor-block-list__block:where(:not(.remove-outline)).is-hovered::after {
+	@include block-outline(var(--wp-block-outline-width-active));
+}
+
+/*
+ * Active: focused, highlighted from the list view, or hovered where the grab
+ * cursor shows what a drag would take. These show in every editor, not only in
+ * outline mode.
+ *
+ * A pseudo element rather than the block itself, so the outline overflows any
+ * placeholder border or border on the block, and border-radius can still be
+ * set on the block.
+ */
+.block-editor-block-list__layout {
+	.block-editor-block-list__block.is-highlighted,
+	.block-editor-block-list__block.is-highlighted ~ .is-multi-selected,
+	.block-editor-block-list__block.is-hovered-draggable[draggable="true"]:not(.is-multi-selected),
+	.block-editor-block-list__block.is-hovered-draggable[data-draggable="true"]:not(.is-multi-selected),
+	.block-editor-block-list__block:not([contenteditable="true"]):focus {
+		outline: none;
+
+		&::after {
+			@include block-outline(var(--wp-block-outline-width-active));
+		}
+	}
+}
