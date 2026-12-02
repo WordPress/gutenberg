@@ -66,6 +66,13 @@ function restoreExternalIds(
 ): Block[] {
 	return blocks.map( ( block ) => {
 		const externalId = mapping.internalToExternal.get( block.clientId );
+		// A block created in this controller has no clone: its ID is its
+		// external ID too. Map it, so that the canvas knows which controller
+		// holds it when it is selected.
+		if ( externalId === undefined ) {
+			mapping.externalToInternal.set( block.clientId, block.clientId );
+			mapping.internalToExternal.set( block.clientId, block.clientId );
+		}
 		return {
 			...block,
 			// Use external ID if available, otherwise keep internal ID (for new blocks)
@@ -232,6 +239,9 @@ export default function useBlockSync( {
 		externalToInternal: new Map(),
 		internalToExternal: new Map(),
 	} );
+	// The internal IDs of the clones replaced by the last re-clone, which
+	// the mapping still translates. See `setControlledBlocks`.
+	const retiredIdsRef = useRef< Set< string > >( new Set() );
 
 	// Tracks which context selection has already been applied, to avoid
 	// duplicate restoration.
@@ -430,12 +440,31 @@ export default function useBlockSync( {
 			registry.batch( () => {
 				// Clear previous mappings and build new ones during cloning.
 				// This ensures the mapping stays in sync with the current blocks.
-				idMappingRef.current.externalToInternal.clear();
-				idMappingRef.current.internalToExternal.clear();
+				const { externalToInternal, internalToExternal } =
+					idMappingRef.current;
+				const replaced = [ ...internalToExternal ].filter(
+					( [ internalId ] ) =>
+						! retiredIdsRef.current.has( internalId )
+				);
+				externalToInternal.clear();
+				internalToExternal.clear();
 
 				const storeBlocks = controlledBlocks.map( ( block ) =>
 					cloneBlockWithMapping( block, idMappingRef.current )
 				);
+
+				// Until the next re-clone, the mapping still translates the
+				// clones it replaced. The store's selection keeps the ID of
+				// the clone it was on until a controller resets it, and the
+				// canvas needs to know which controller that clone belonged
+				// to, so that every controller picks the same target.
+				retiredIdsRef.current = new Set();
+				for ( const [ internalId, externalId ] of replaced ) {
+					if ( ! internalToExternal.has( internalId ) ) {
+						internalToExternal.set( internalId, externalId );
+						retiredIdsRef.current.add( internalId );
+					}
+				}
 
 				__unstableMarkNextChangeAsNotPersistent( {
 					history: 'ignore',

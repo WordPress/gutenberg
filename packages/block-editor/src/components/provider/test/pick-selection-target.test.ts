@@ -38,7 +38,8 @@ function selection( start: BlockSelection, end = start ): BlockSelectionState {
 	return { selectionStart: start, selectionEnd: end };
 }
 
-const noRootBlocks = () => false;
+// The store holds the clones, named `p@a`, and no block by its external ID.
+const isCloneInStore = ( clientId: string ) => clientId.includes( '@' );
 
 describe( 'pickSelectionTarget', () => {
 	it( 'returns null when there is no recorded selection', () => {
@@ -48,7 +49,7 @@ describe( 'pickSelectionTarget', () => {
 				recorded: undefined,
 				current: selection( caret( 'p@a' ) ),
 				controllers: [ a ],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBeNull();
 		expect(
@@ -56,7 +57,7 @@ describe( 'pickSelectionTarget', () => {
 				recorded: {},
 				current: selection( caret( 'p@a' ) ),
 				controllers: [ a ],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBeNull();
 	} );
@@ -70,7 +71,7 @@ describe( 'pickSelectionTarget', () => {
 					controller( 'a', [ 'p' ] ),
 					controller( 'b', [ 'p' ] ),
 				],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBeNull();
 	} );
@@ -100,7 +101,7 @@ describe( 'pickSelectionTarget', () => {
 					recorded,
 					current,
 					controllers: copies,
-					isRootBlock: noRootBlocks,
+					isRootBlock: isCloneInStore,
 				} )
 			).toBe( 'b' );
 		}
@@ -115,7 +116,7 @@ describe( 'pickSelectionTarget', () => {
 					controller( 'a', [ 'p', 'q' ] ),
 					controller( 'b', [ 'p', 'q' ] ),
 				],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBe( 'b' );
 	} );
@@ -129,7 +130,7 @@ describe( 'pickSelectionTarget', () => {
 					controller( 'a', [ 'p', 'q' ] ),
 					controller( 'b', [ 'p', 'q' ] ),
 				],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBe( 'b' );
 	} );
@@ -144,7 +145,7 @@ describe( 'pickSelectionTarget', () => {
 					controller( 'content-1', [ 'q' ] ),
 					controller( 'content-2', [ 'q' ] ),
 				],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBe( 'content-1' );
 	} );
@@ -158,7 +159,7 @@ describe( 'pickSelectionTarget', () => {
 					controller( 'a', [ 'p' ] ),
 					controller( 'b', [ 'p' ] ),
 				],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBe( 'a' );
 	} );
@@ -169,7 +170,7 @@ describe( 'pickSelectionTarget', () => {
 				recorded: selection( caret( 'gone', 0 ) ),
 				current: selection( caret( 'p@a', 0 ) ),
 				controllers: [ controller( 'a', [ 'p' ] ) ],
-				isRootBlock: noRootBlocks,
+				isRootBlock: isCloneInStore,
 			} )
 		).toBeNull();
 	} );
@@ -321,7 +322,7 @@ describe( 'pickSelectionTarget', () => {
 						recorded,
 						current,
 						controllers,
-						isRootBlock: noRootBlocks,
+						isRootBlock: isCloneInStore,
 					} );
 					answers.push( target );
 					if ( target === id ) {
@@ -375,12 +376,29 @@ describe( 'pickSelectionTarget', () => {
 				const recorded = selection( caret( 'q', 0 ) );
 				const resets: string[] = [];
 				for ( const id of order ) {
-					mappings[ id ] = controller( id, [ 'p', 'q' ], "'" );
+					// The new clones, plus the replaced ones the mapping
+					// still translates until the next re-clone.
+					const recloned = controller( id, [ 'p', 'q' ], "'" );
+					for ( const [ internal, external ] of mappings[ id ].mapping
+						.internalToExternal ) {
+						recloned.mapping.internalToExternal.set(
+							internal,
+							external
+						);
+					}
+					mappings[ id ] = recloned;
+					// Only the current clones are in the store.
+					const inStore = [ mappings.a, mappings.b ].flatMap(
+						( { mapping } ) => [
+							...mapping.externalToInternal.values(),
+						]
+					);
 					const target = pickSelectionTarget( {
 						recorded,
 						current,
 						controllers: [ mappings.a, mappings.b ],
-						isRootBlock: noRootBlocks,
+						isRootBlock: ( clientId ) =>
+							inStore.includes( clientId ),
 					} );
 					if ( target === id ) {
 						resets.push( id );

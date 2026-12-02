@@ -34,7 +34,8 @@ interface PickSelectionTargetOptions {
 	controllers: SelectionTargetController[];
 	/**
 	 * Whether a client ID is that of a block in the store itself, which the
-	 * root block list can select without translating it.
+	 * root block list can select without translating it. A selected block
+	 * that is not in the store is one its controller has replaced.
 	 */
 	isRootBlock: ( clientId: string ) => boolean;
 }
@@ -101,9 +102,12 @@ export function pickSelectionTarget( {
 			: clientId;
 
 	// 3. The selection is on the recorded block already: nobody acts when
-	// the caret is in place too, and only the holder moves it otherwise.
+	// the caret is in place too, and only the holder moves it otherwise. A
+	// selection on a clone its controller has just replaced is not in place:
+	// the holder moves it to the new clone.
 	if ( holder && toExternal( currentStart ) === recordedStart ) {
 		const isInPlace =
+			isRootBlock( currentStart! ) &&
 			toExternal( current.selectionEnd?.clientId ) ===
 				recorded.selectionEnd?.clientId &&
 			haveSameCaret( recorded.selectionStart, current.selectionStart ) &&
