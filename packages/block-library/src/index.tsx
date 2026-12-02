@@ -387,7 +387,7 @@ export const registerCoreBlocks = (
 								{ sprintf(
 									/* translators: %s: error message describing the problem */
 									__( 'Error loading block: %s' ),
-									error ?? ''
+									error as string
 								) }
 							</div>
 						);
