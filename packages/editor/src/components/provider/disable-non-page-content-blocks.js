@@ -11,24 +11,14 @@ import usePostContentBlockTypes from './use-post-content-block-types';
  */
 export default function DisableNonPageContentBlocks() {
 	const postContentBlockTypes = usePostContentBlockTypes();
-	const {
-		contentOnlyIds,
-		postContentIds,
-		templateParts,
-		supportsNonInheritedDisabled,
-	} = useSelect(
+	const { contentOnlyIds, postContentIds, templateParts } = useSelect(
 		( select ) => {
 			const { getPostBlocksByName } = unlock( select( editorStore ) );
 			const { getBlocksByName } = select( blockEditorStore );
-			// An older block editor ignores the inheritance option. Keep Post
-			// Content editable there by using its previous contentOnly mode.
 			return {
 				contentOnlyIds: getPostBlocksByName( postContentBlockTypes ),
 				postContentIds: getBlocksByName( 'core/post-content' ),
 				templateParts: getBlocksByName( 'core/template-part' ),
-				supportsNonInheritedDisabled:
-					typeof unlock( select( blockEditorStore ) )
-						.getBlockEditingModeForInnerBlocks === 'function',
 			};
 		},
 		[ postContentBlockTypes ]
@@ -114,7 +104,7 @@ export default function DisableNonPageContentBlocks() {
 		for ( const clientId of contentOnlyIds ) {
 			nextModes.set(
 				clientId,
-				supportsNonInheritedDisabled && postContentIdSet.has( clientId )
+				postContentIdSet.has( clientId )
 					? [ 'disabled', { inherited: false } ]
 					: [ 'contentOnly' ]
 			);
@@ -146,13 +136,7 @@ export default function DisableNonPageContentBlocks() {
 				}
 			}
 		} );
-	}, [
-		contentOnlyIds,
-		postContentIds,
-		templatePartChildren,
-		supportsNonInheritedDisabled,
-		registry,
-	] );
+	}, [ contentOnlyIds, postContentIds, templatePartChildren, registry ] );
 
 	// Unset on unmount only. Dependency changes are reconciled above.
 	useEffect( () => {
