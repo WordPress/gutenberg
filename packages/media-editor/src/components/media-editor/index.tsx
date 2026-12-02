@@ -39,6 +39,7 @@ import {
 	displayShortcut,
 	isAppleOS,
 	isKeyboardEvent,
+	withIgnoreIMEEvents,
 } from '@wordpress/keycodes';
 import { SnackbarNotices, store as noticesStore } from '@wordpress/notices';
 import type { Action, ActionModal, Field, Form } from '@wordpress/dataviews';
@@ -77,10 +78,11 @@ const ATTACHMENT_EMBED_QUERY = { _embed: 'author,wp:attached-to' } as const;
 const PLACEMENT_CONTROL_IDLE_MS = 300;
 
 /**
- * Identifier for the details panel, and the panel the sidebar opens on before
- * the user picks another. The sidebar tracks which panel is open rather than
- * whether one is, so a further panel is a new id here and a new entry in the
- * tab list — not a change to the state's shape.
+ * The Details panel's id. Every media type has this panel, so the sidebar
+ * shows it when the requested panel doesn't exist.
+ *
+ * The sidebar stores the open panel's id, so adding a panel only needs a new
+ * id and a new tab.
  */
 const DETAILS_PANEL = 'details';
 
@@ -151,6 +153,14 @@ export interface MediaEditorProps {
 	noticesClassName?: string;
 	noticesPortalElement?: Element | null;
 	shouldCloseOnEsc?: boolean;
+	/**
+	 * The id of the panel to open on, which is also shown as the first tab.
+	 * Below `small`, or when no tab has this id, the sidebar opens on
+	 * Details.
+	 *
+	 * @default 'details'
+	 */
+	defaultPanel?: string;
 }
 
 interface MediaEditorSidebarProps {
@@ -680,6 +690,7 @@ function MediaEditorContent( {
 	noticesClassName = 'media-editor__snackbar',
 	noticesPortalElement,
 	shouldCloseOnEsc = false,
+	defaultPanel = DETAILS_PANEL,
 }: MediaEditorProps ) {
 	const session = useMediaEditor();
 	// Width decides whether the settings panel docks beside the canvas or
@@ -870,13 +881,10 @@ function MediaEditorContent( {
 	const mediaType = getMediaTypeFromMimeType( media?.mime_type ).type;
 	const isImage = !! media && mediaType === 'image';
 
-	// Docked, the panel opens on Crop: the canvas is still beside it and
-	// cropping is what the editor is for. Below `small` an open panel covers
-	// the canvas, and crop controls with no crop in sight are not worth
-	// opening on, so Details leads there. Non-image media has no Crop tab at
-	// all (see `tabs`), so it always gets Details.
-	const currentTab =
-		chosenTab ?? ( isWide && isImage ? CROP_PANEL : DETAILS_PANEL );
+	// Below `small` the panel covers the canvas, so open on Details rather
+	// than a panel that needs the canvas in view. If no tab matches
+	// `defaultPanel`, the sidebar shows Details (see `activeTab` below).
+	const currentTab = chosenTab ?? ( isWide ? defaultPanel : DETAILS_PANEL );
 	// `null` when nothing is open, otherwise the open panel's id. Until the
 	// user opens or closes the panel, follow the breakpoint: dragging a window
 	// narrow hands the canvas the full width instead of leaving a panel
@@ -938,45 +946,47 @@ function MediaEditorContent( {
 		discardAndClose();
 	};
 
-	const handleKeyDown = ( event: ReactKeyboardEvent< HTMLElement > ) => {
-		const isUndoShortcut = isKeyboardEvent.primary( event, 'z' );
-		const isRedoShortcut =
-			isKeyboardEvent.primaryShift( event, 'z' ) ||
-			( ! isAppleOS() && isKeyboardEvent.primary( event, 'y' ) );
-		if ( ( isUndoShortcut || isRedoShortcut ) && isImage ) {
-			const target = event.target as HTMLElement;
-			const isMetadataField =
-				( target.tagName === 'INPUT' ||
-					target.tagName === 'TEXTAREA' ||
-					target.isContentEditable ) &&
-				! target.closest( `[${ CROP_CONTROL_ATTR }]` );
-			if ( ! isMetadataField ) {
-				event.preventDefault();
-				if ( isCropInteractionActive || isSaving ) {
+	const handleKeyDown = withIgnoreIMEEvents(
+		( event: ReactKeyboardEvent< HTMLElement > ) => {
+			const isUndoShortcut = isKeyboardEvent.primary( event, 'z' );
+			const isRedoShortcut =
+				isKeyboardEvent.primaryShift( event, 'z' ) ||
+				( ! isAppleOS() && isKeyboardEvent.primary( event, 'y' ) );
+			if ( ( isUndoShortcut || isRedoShortcut ) && isImage ) {
+				const target = event.target as HTMLElement;
+				const isMetadataField =
+					( target.tagName === 'INPUT' ||
+						target.tagName === 'TEXTAREA' ||
+						target.isContentEditable ) &&
+					! target.closest( `[${ CROP_CONTROL_ATTR }]` );
+				if ( ! isMetadataField ) {
+					event.preventDefault();
+					if ( isCropInteractionActive || isSaving ) {
+						return;
+					}
+					if ( isRedoShortcut ) {
+						session.redo();
+					} else {
+						session.undo();
+					}
+				}
+			}
+
+			if ( shouldCloseOnEsc ) {
+				if ( event.code !== 'Escape' && event.key !== 'Escape' ) {
 					return;
 				}
-				if ( isRedoShortcut ) {
-					session.redo();
-				} else {
-					session.undo();
+				if ( isSaving ) {
+					event.preventDefault();
+					return;
+				}
+				if ( hasChanges ) {
+					event.preventDefault();
+					setIsDiscardDialogOpen( true );
 				}
 			}
 		}
-
-		if ( shouldCloseOnEsc ) {
-			if ( event.code !== 'Escape' && event.key !== 'Escape' ) {
-				return;
-			}
-			if ( isSaving ) {
-				event.preventDefault();
-				return;
-			}
-			if ( hasChanges ) {
-				event.preventDefault();
-				setIsDiscardDialogOpen( true );
-			}
-		}
-	};
+	);
 
 	const snackbar = (
 		<SnackbarNotices
@@ -999,32 +1009,36 @@ function MediaEditorContent( {
 			/>
 		) : null;
 
-	// Crop leads, since it is what the docked panel opens on. Non-image media
-	// has nothing to crop and gets Details alone, which is why the sidebar
-	// takes this list rather than deriving it.
-	const tabs: MediaEditorTab[] = [
-		...( isImage
-			? [
-					{
-						id: CROP_PANEL,
-						title: __( 'Crop' ),
-						render: () => (
-							<MediaEditorCropPanel
-								aspectRatioValue={ aspectRatioValue }
-								onAspectRatioChange={ setAspectRatioValue }
-								aspectRatioOptions={ aspectRatioOptions }
-								disabled={ isSaving }
-							/>
-						),
-					},
-				]
-			: [] ),
-		{
-			id: DETAILS_PANEL,
-			title: __( 'Details' ),
-			render: () => <MediaForm />,
-		},
+	const cropTab: MediaEditorTab = {
+		id: CROP_PANEL,
+		title: __( 'Crop' ),
+		render: () => (
+			<MediaEditorCropPanel
+				aspectRatioValue={ aspectRatioValue }
+				onAspectRatioChange={ setAspectRatioValue }
+				aspectRatioOptions={ aspectRatioOptions }
+				disabled={ isSaving }
+			/>
+		),
+	};
+	const detailsTab: MediaEditorTab = {
+		id: DETAILS_PANEL,
+		title: __( 'Details' ),
+		render: () => <MediaForm />,
+	};
+	// Only images have a Crop tab.
+	const availableTabs: MediaEditorTab[] = [
+		...( isImage ? [ cropTab ] : [] ),
+		detailsTab,
 	];
+	// Put the default panel first and keep the others in order.
+	const defaultTab = availableTabs.find( ( tab ) => tab.id === defaultPanel );
+	const tabs = defaultTab
+		? [
+				defaultTab,
+				...availableTabs.filter( ( tab ) => tab !== defaultTab ),
+			]
+		: availableTabs;
 
 	const ruler = isImage ? (
 		<MediaEditorFineRotation

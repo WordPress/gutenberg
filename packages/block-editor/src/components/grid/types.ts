@@ -1,12 +1,7 @@
-import type {
-	CSSProperties,
-	Dispatch,
-	ReactNode,
-	Ref,
-	SetStateAction,
-} from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 import type { Layout } from '../../layouts/types';
 import type { GridRect } from './utils';
+import type { BlockStyleState, ChildLayoutBlockStyle } from '../../hooks/types';
 
 /**
  * The position and size of a block within its grid, from `style.layout`.
@@ -25,6 +20,13 @@ export interface GridItemLayout {
 export interface GridItemAttributes {
 	style?: { layout?: GridItemLayout; [ key: string ]: unknown };
 	[ key: string ]: unknown;
+}
+
+export interface GridItemDimensions {
+	offsetWidth: number;
+	offsetHeight: number;
+	scrollWidth: number;
+	scrollHeight: number;
 }
 
 /**
@@ -90,8 +92,12 @@ export interface GridItemResizerInnerProps extends Omit<
 }
 
 export interface GridItemMoversProps {
-	/** Position and size of the grid item. */
-	layout?: GridItemLayout;
+	/** Style attributes of the grid item. */
+	style?: ChildLayoutBlockStyle;
+	/** Selected style state of the grid item. */
+	selectedState?: BlockStyleState;
+	/** Whether responsive editing is enabled. */
+	isResponsiveEditing?: boolean;
 	/** Layout of the grid block. */
 	parentLayout?: Layout;
 	/** Called with the new position of the grid item. */
@@ -132,28 +138,32 @@ export interface GridVisualizerGridProps {
 export interface GridVisualizerCellProps {
 	color: string;
 	children?: ReactNode;
-	className?: string | false;
+	column?: number;
+	row?: number;
 }
 
 /**
- * A cell of a manual grid, and how it highlights the area a drag covers.
+ * An appender's position in a manual grid.
  */
 export interface GridVisualizerCellPosition {
 	column: number;
 	row: number;
 	gridClientId: string;
 	gridInfo: GridInfo;
-	setHighlightedRect: Dispatch< SetStateAction< GridRect | null > >;
 }
 
 /**
- * Drop zone handlers, called with the dragged block when it may drop.
+ * A dragged block's data for committing a drop.
  */
-export interface DropZoneWithValidationOptions {
-	validateDrag: ( srcClientId: string ) => boolean;
-	onDragEnter: ( srcClientId: string ) => void;
-	onDragLeave: () => void;
-	onDrop: ( srcClientId: string ) => void;
+export interface GridDropBlock {
+	clientId: string;
+	attributes: Record< string, unknown >;
+	selectedState: BlockStyleState | undefined;
+}
+
+export interface GridDropPlacement {
+	clientId: string;
+	rect: GridRect;
 }
 
 export interface AutoGridVisualizerProps {
@@ -163,4 +173,6 @@ export interface AutoGridVisualizerProps {
 
 export interface ManualGridVisualizerProps extends AutoGridVisualizerProps {
 	gridClientId: string;
+	gridElement: Element;
+	isDragging: boolean;
 }

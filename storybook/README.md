@@ -35,3 +35,7 @@ When a snapshot changes due to code changes or Storybook upgrades, a pull reques
 npm run storybook:build
 npm run storybook:manifest-snapshot
 ```
+
+## External requests
+
+The static smoke test (`npm run --workspace @wordpress/storybook test:smoke:build`) fails a story that requests a host other than the Storybook server. Serve story assets from Storybook, or generate them in code, such as an SVG data URI. The only exception is Gravatar (`gravatar.com` and `secure.gravatar.com`), because WordPress shows avatars from Gravatar: these requests do not fail the story.
