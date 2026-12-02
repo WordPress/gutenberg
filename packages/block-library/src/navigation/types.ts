@@ -280,7 +280,6 @@ export type NavigateToEntityRecordOptions = {
 	postId: string;
 	postType: string;
 	viewport?: string;
-	[ key: string ]: unknown;
 };
 
 export interface WithColorsProp {
