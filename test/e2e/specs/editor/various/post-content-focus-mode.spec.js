@@ -23,6 +23,7 @@ test.describe( 'Post Content focus mode', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 		await requestUtils.resetPreferences();
 		await requestUtils.deleteAllPosts();
+		await requestUtils.deleteAllBlocks();
 	} );
 
 	test( 'inserts blocks into Post Content from different selection states', async ( {
@@ -225,6 +226,79 @@ test.describe( 'Post Content focus mode', () => {
 		await expect
 			.poll( () => postContentFocusMode.getPostContentText() )
 			.toEqual( [ 'Hello-c world' ] );
+	} );
+
+	test( 'undo of creating an unsynced pattern makes its blocks editable again', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+		requestUtils,
+	} ) => {
+		// A Group without metadata, so undo removes the metadata entirely.
+		const { id } = await requestUtils.createPost( {
+			content:
+				'<!-- wp:group --><div class="wp-block-group"><!-- wp:paragraph --><p>One</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Two</p><!-- /wp:paragraph --></div><!-- /wp:group -->',
+		} );
+		await admin.editPost( id );
+		await postContentFocusMode.enableShowTemplate();
+		await postContentFocusMode.waitForPostContentVisible();
+
+		const getGroupState = () =>
+			page.evaluate( () => {
+				const { getBlocksByName, getBlocks, getBlockEditingMode } =
+					window.wp.data.select( 'core/block-editor' );
+				const [ postContentId ] =
+					getBlocksByName( 'core/post-content' );
+				const [ group ] = getBlocks( postContentId );
+				return {
+					metadata: group.attributes.metadata ?? null,
+					innerBlockEditingModes: group.innerBlocks.map( ( block ) =>
+						getBlockEditingMode( block.clientId )
+					),
+				};
+			} );
+		await expect.poll( getGroupState ).toEqual( {
+			metadata: null,
+			innerBlockEditingModes: [ 'default', 'default' ],
+		} );
+
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Group' } )
+		);
+		await editor.showBlockToolbar();
+		await page
+			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'button', { name: 'Options' } )
+			.click();
+		await page.getByRole( 'menuitem', { name: 'Create pattern' } ).click();
+		const createPatternDialog = page.getByRole( 'dialog', {
+			name: 'add pattern',
+		} );
+		await createPatternDialog
+			.getByRole( 'textbox', { name: 'Name' } )
+			.fill( 'Unsynced pattern' );
+		await createPatternDialog
+			.getByRole( 'checkbox', { name: 'Synced' } )
+			.setChecked( false );
+		await createPatternDialog
+			.getByRole( 'button', { name: 'Add' } )
+			.click();
+		await expect
+			.poll(
+				async () => ( await getGroupState() ).innerBlockEditingModes
+			)
+			.toEqual( [ 'contentOnly', 'contentOnly' ] );
+
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', { name: 'Undo' } )
+			.click();
+
+		await expect.poll( getGroupState ).toEqual( {
+			metadata: null,
+			innerBlockEditingModes: [ 'default', 'default' ],
+		} );
 	} );
 
 	// Check for regressions of https://github.com/WordPress/gutenberg/issues/76101.
