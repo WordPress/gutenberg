@@ -47,7 +47,7 @@ const isDeepEqual = (
 		}
 
 		for ( const prop in xObj ) {
-			if ( Object.prototype.hasOwnProperty.call( yObj, prop ) ) {
+			if ( yObj.hasOwnProperty( prop ) ) {
 				// Afford skipping a given property of an object.
 				if ( shouldSkip && shouldSkip( prop, xObj ) ) {
 					return true;

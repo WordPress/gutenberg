@@ -7,7 +7,7 @@ import { parse, serialize, createBlock } from '@wordpress/blocks';
 import { getUniqueTemplatePartTitle, getCleanTemplatePartSlug } from './utils';
 import { NAVIGATION_OVERLAY_TEMPLATE_PART_AREA } from '../constants';
 import { unlock } from '../../lock-unlock';
-import type { TemplatePartRecord } from '../types';
+import type { NavigationOverlayPattern, TemplatePartRecord } from '../types';
 
 /**
  * Hook to create a new overlay template part.
@@ -24,7 +24,7 @@ export default function useCreateOverlayTemplatePart(
 		( select ) =>
 			unlock( select( blockEditorStore ) ).getPatternBySlug(
 				'core/navigation-overlay'
-			) as { content?: string } | undefined,
+			) as NavigationOverlayPattern | undefined,
 		[]
 	);
 

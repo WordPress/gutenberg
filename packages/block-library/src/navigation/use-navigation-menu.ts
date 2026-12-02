@@ -1,7 +1,7 @@
 import { store as coreStore, useEntityRecords } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { PRELOADED_NAVIGATION_MENUS_QUERY } from './constants';
-import type { NavigationMenuRecord } from './types';
+import type { NavigationCoreSelect, NavigationMenuRecord } from './types';
 
 export default function useNavigationMenu( ref?: number ) {
 	const {
@@ -40,21 +40,7 @@ export default function useNavigationMenu( ref?: number ) {
 	};
 }
 
-function selectExistingMenu(
-	select: ( store: typeof coreStore ) => {
-		getEntityRecord: ( kind: string, name: string, key: number ) => unknown;
-		getEditedEntityRecord: (
-			kind: string,
-			name: string,
-			key: number
-		) => unknown;
-		hasFinishedResolution: (
-			selectorName: 'getEditedEntityRecord',
-			args?: unknown[]
-		) => boolean;
-	},
-	ref?: number
-) {
+function selectExistingMenu( select: NavigationCoreSelect, ref?: number ) {
 	if ( ! ref ) {
 		return {
 			isNavigationMenuResolved: false,
@@ -80,8 +66,8 @@ function selectExistingMenu(
 	// requiring a post update to publish to show in frontend.
 	// To achieve that, index.php must reflect this validation only for published.
 	const isNavigationMenuPublishedOrDraft =
-		editedNavigationMenu?.status === 'publish' ||
-		editedNavigationMenu?.status === 'draft';
+		editedNavigationMenu!.status === 'publish' ||
+		editedNavigationMenu!.status === 'draft';
 
 	return {
 		isNavigationMenuResolved: hasResolvedNavigationMenu,

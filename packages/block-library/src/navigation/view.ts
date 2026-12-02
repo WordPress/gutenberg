@@ -87,9 +87,7 @@ function getOverlayAnimationDuration( modal: Element ): number {
  * @param ctx The navigation overlay context.
  */
 function finishClosingOverlay( ctx: NavigationViewContext ) {
-	if ( ctx.closingTimeout ) {
-		clearTimeout( ctx.closingTimeout );
-	}
+	clearTimeout( ctx.closingTimeout! );
 	ctx.closingTimeout = null;
 	ctx.isClosing = false;
 	document.documentElement.classList.remove( 'has-modal-open' );
@@ -191,7 +189,7 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 				const { ref } = getElement();
 				// Safari won't send focus to the clicked element, so we need to manually place it: https://bugs.webkit.org/show_bug.cgi?id=22261
 				if ( window.document.activeElement !== ref ) {
-					ref?.focus();
+					ref!.focus();
 				}
 				const { menuOpenedBy } = state;
 				if ( menuOpenedBy.click || menuOpenedBy.focus ) {
@@ -234,14 +232,14 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 								firstFocusableElement
 						) {
 							event.preventDefault();
-							lastFocusableElement?.focus();
+							lastFocusableElement!.focus();
 						} else if (
 							! event.shiftKey &&
 							window.document.activeElement ===
 								lastFocusableElement
 						) {
 							event.preventDefault();
-							firstFocusableElement?.focus();
+							firstFocusableElement!.focus();
 						}
 					}
 				}
@@ -334,8 +332,8 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 			initMenu() {
 				const ctx = getContext< NavigationViewContext >();
 				const { ref } = getElement();
-				if ( state.isMenuOpen && ref ) {
-					const focusableElements = getFocusableElements( ref );
+				if ( state.isMenuOpen ) {
+					const focusableElements = getFocusableElements( ref! );
 					ctx.modal = ref;
 					ctx.firstFocusableElement = focusableElements[ 0 ];
 					ctx.lastFocusableElement =
@@ -344,8 +342,8 @@ const { state, actions }: NavigationViewStore = store< NavigationViewStore >(
 			},
 			focusFirstElement() {
 				const { ref } = getElement();
-				if ( state.isMenuOpen && ref ) {
-					const focusableElements = getFocusableElements( ref );
+				if ( state.isMenuOpen ) {
+					const focusableElements = getFocusableElements( ref! );
 					focusableElements?.[ 0 ]?.focus();
 				}
 			},

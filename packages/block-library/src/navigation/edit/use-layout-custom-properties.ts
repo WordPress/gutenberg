@@ -45,14 +45,12 @@ export default function useLayoutCustomProperties( {
 			}
 
 			const effectiveLayout = { ...layout, ...viewportLayout };
-			const justifyContent =
-				effectiveLayout.justifyContent &&
-				Object.hasOwn(
-					JUSTIFICATION_VALUES,
-					effectiveLayout.justifyContent
-				)
-					? effectiveLayout.justifyContent
-					: 'left';
+			const justifyContent = Object.hasOwn(
+				JUSTIFICATION_VALUES,
+				effectiveLayout.justifyContent!
+			)
+				? effectiveLayout.justifyContent!
+				: 'left';
 			const justification = JUSTIFICATION_VALUES[ justifyContent ];
 			const isVertical = effectiveLayout.orientation === 'vertical';
 			let align = 'center';

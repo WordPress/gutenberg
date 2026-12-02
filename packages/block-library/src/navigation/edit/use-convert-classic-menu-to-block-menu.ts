@@ -12,7 +12,7 @@ export const CLASSIC_MENU_CONVERSION_IDLE = 'idle';
 
 // This is needed to ensure that multiple components using this hook
 // do not import the same classic menu twice.
-let classicMenuBeingConvertedId: number | null = null;
+let classicMenuBeingConvertedId: number | null | undefined = null;
 
 function useConvertClassicToBlockMenu(
 	createNavigationMenu: CreateNavigationMenuFn,

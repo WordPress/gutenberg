@@ -53,7 +53,7 @@ function mapMenuItemsToBlocks(
 
 	const innerBlocks: Block[] = sortedItems.map( ( menuItem ) => {
 		if ( menuItem.type === 'block' ) {
-			const [ block ] = parse( menuItem.content?.raw! );
+			const [ block ] = parse( menuItem.content!.raw! );
 
 			if ( ! block ) {
 				return createBlock( 'core/freeform', {

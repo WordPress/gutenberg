@@ -1,6 +1,6 @@
 import type { Block } from '@wordpress/blocks';
+import type { store as coreStore } from '@wordpress/core-data';
 import type { ReactNode } from 'react';
-import type { NavigationLinkAttributes } from '../navigation-link/types';
 
 export interface NavigationColorContext {
 	textColor?: string;
@@ -194,4 +194,37 @@ export interface NavigationViewStore {
 	};
 }
 
-export type NavigationMenuBlockAttributes = NavigationLinkAttributes;
+export type NavigationCoreSelect = ( store: typeof coreStore ) => {
+	getEntityRecord: ( kind: string, name: string, key: number ) => unknown;
+	getEditedEntityRecord: (
+		kind: string,
+		name: string,
+		key: number
+	) => unknown;
+	hasFinishedResolution: (
+		selectorName: 'getEditedEntityRecord',
+		args?: unknown[]
+	) => boolean;
+};
+
+export interface CurrentThemeTemplatePartAreas {
+	stylesheet?: string;
+	default_template_part_areas?: Array< {
+		area: string;
+		icon: string;
+		label: string;
+	} >;
+}
+
+export interface TemplatePartBlockAttributes {
+	theme?: string;
+	slug?: string;
+}
+
+export interface TemplatePartAreaEntity {
+	area?: string;
+}
+
+export interface NavigationOverlayPattern {
+	content?: string;
+}

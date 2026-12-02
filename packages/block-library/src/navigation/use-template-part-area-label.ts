@@ -4,6 +4,11 @@ import { useSelect } from '@wordpress/data';
 // TODO: this util should perhaps be refactored somewhere like core-data.
 import { createTemplatePartId } from '../template-part/edit/utils/create-template-part-id';
 import { getTemplatePartIcon } from '../template-part/edit/utils/get-template-part-icon';
+import type {
+	CurrentThemeTemplatePartAreas,
+	TemplatePartAreaEntity,
+	TemplatePartBlockAttributes,
+} from './types';
 
 export default function useTemplatePartAreaLabel( clientId?: string ) {
 	return useSelect(
@@ -32,15 +37,7 @@ export default function useTemplatePartAreaLabel( clientId?: string ) {
 				select( coreStore );
 
 			const currentTheme = getCurrentTheme() as
-				| {
-						stylesheet?: string;
-						default_template_part_areas?: Array< {
-							area: string;
-							icon: string;
-							label: string;
-						} >;
-				  }
-				| undefined;
+				CurrentThemeTemplatePartAreas | undefined;
 			const defaultTemplatePartAreas =
 				currentTheme?.default_template_part_areas || [];
 
@@ -55,10 +52,8 @@ export default function useTemplatePartAreaLabel( clientId?: string ) {
 				// The 'area' usually isn't stored on the block, but instead
 				// on the entity.
 				const { theme = currentTheme?.stylesheet, slug } =
-					templatePartBlock!.attributes as {
-						theme?: string;
-						slug?: string;
-					};
+					templatePartBlock!
+						.attributes as TemplatePartBlockAttributes;
 				const templatePartEntityId = createTemplatePartId(
 					theme,
 					slug
@@ -67,7 +62,7 @@ export default function useTemplatePartAreaLabel( clientId?: string ) {
 					'postType',
 					'wp_template_part',
 					templatePartEntityId!
-				) as { area?: string } | undefined;
+				) as TemplatePartAreaEntity | undefined;
 
 				// Look up the `label` for the area in the defined areas so
 				// that an internationalized label can be used.

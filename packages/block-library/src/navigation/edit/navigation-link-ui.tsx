@@ -38,9 +38,9 @@ export function NavigationLinkUI( {
 		[ insertedBlockClientId ]
 	);
 
-	const showLinkControls =
-		!! insertedBlockName &&
-		BLOCKS_WITH_LINK_UI_SUPPORT.includes( insertedBlockName );
+	const showLinkControls = BLOCKS_WITH_LINK_UI_SUPPORT?.includes(
+		insertedBlockName!
+	);
 
 	// Get binding utilities for the inserted block
 	const { createBinding, clearBinding } = useEntityBinding( {
