@@ -7,7 +7,6 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
-import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
 	getItemTitle,
@@ -22,9 +21,6 @@ import type {
 } from '../../shared/types';
 import type { NoticeSettings } from './delete-post-with-notices';
 import { deletePostWithNotices } from './delete-post-with-notices';
-import { unlock } from '../../lock-unlock';
-
-const { PATTERN_TYPES } = unlock( patternsPrivateApis );
 
 // This action is used for templates, patterns and template parts.
 // Every other post type uses the similar `trashPostAction` which
@@ -36,7 +32,7 @@ const deletePost: ActionScriptParts< Template | TemplatePart | Pattern > = {
 			return isTemplateRemovable( post );
 		}
 		// We can only remove user patterns.
-		return post.type === PATTERN_TYPES.user;
+		return post.type === 'wp_block';
 	},
 	RenderModal: ( { items, closeModal, onActionPerformed } ) => {
 		const [ isBusy, setIsBusy ] = useState( false );

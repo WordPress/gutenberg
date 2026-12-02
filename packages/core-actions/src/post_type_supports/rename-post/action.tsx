@@ -2,7 +2,6 @@ import { useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
-import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import {
 	Button,
 	TextControl,
@@ -10,7 +9,6 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { store as noticesStore } from '@wordpress/notices';
-import { unlock } from '../../lock-unlock';
 import {
 	getItemTitle,
 	isTemplateRemovable,
@@ -22,9 +20,6 @@ import type {
 	PostWithPermissions,
 	ActionScriptParts,
 } from '../../shared/types';
-
-// Patterns.
-const { PATTERN_TYPES } = unlock( patternsPrivateApis );
 
 const renamePost: ActionScriptParts< PostWithPermissions > = {
 	isEligible( post ) {
@@ -54,7 +49,7 @@ const renamePost: ActionScriptParts< PostWithPermissions > = {
 			);
 		}
 
-		return post.type === PATTERN_TYPES.user && post.permissions?.update;
+		return post.type === 'wp_block' && post.permissions?.update;
 	},
 	RenderModal: ( { items, closeModal, onActionPerformed } ) => {
 		const [ item ] = items;
