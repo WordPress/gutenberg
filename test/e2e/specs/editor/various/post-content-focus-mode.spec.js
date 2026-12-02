@@ -776,6 +776,82 @@ test.describe( 'Post Content focus mode', () => {
 			).toEqual( [] );
 		} );
 	} );
+
+	// A block that features another post renders that post's Post Content,
+	// which is an inner block controller of the same type as the current
+	// post's, but of another entity. A caret in it must not stop an undo in
+	// the current post's Post Content from moving the caret back.
+	test.describe( 'post content of another post', () => {
+		let otherPostId;
+
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.activateTheme( 'emptytheme' );
+			await requestUtils.activatePlugin( 'gutenberg-test-block-context' );
+			( { id: otherPostId } = await requestUtils.createPost( {
+				title: 'Other post',
+				status: 'publish',
+				content:
+					'<!-- wp:paragraph --><p>Other post content</p><!-- /wp:paragraph -->',
+			} ) );
+			await requestUtils.createTemplate( 'wp_template', {
+				slug: 'singular',
+				title: 'Singular',
+				content: [
+					'<!-- wp:template-part {"slug":"header","tagName":"header","theme":"emptytheme"} /-->',
+					'<!-- wp:post-content {"layout":{"inherit":true}} /-->',
+					`<!-- wp:gutenberg/test-post-context-provider {"postId":${ otherPostId },"postType":"post"} -->`,
+					'<!-- wp:post-content {"layout":{"inherit":true}} /-->',
+					'<!-- /wp:gutenberg/test-post-context-provider -->',
+				].join( '\n' ),
+			} );
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllTemplates( 'wp_template' );
+			await requestUtils.deleteAllTemplates( 'wp_template_part' );
+			await requestUtils.deleteAllPosts();
+			await requestUtils.deactivatePlugin(
+				'gutenberg-test-block-context'
+			);
+		} );
+
+		test( 'undo moves the caret back into Post Content from the Post Content of another post', async ( {
+			admin,
+			editor,
+			page,
+			pageUtils,
+			postContentFocusMode,
+			requestUtils,
+		} ) => {
+			// A saved paragraph, so no undo level can remove it.
+			const { id } = await requestUtils.createPost( {
+				content:
+					'<!-- wp:paragraph --><p>Initial content</p><!-- /wp:paragraph -->',
+			} );
+			await admin.editPost( id );
+			await postContentFocusMode.enableShowTemplate();
+
+			const edited = editor.canvas.getByText( 'Initial content' );
+			await edited.click();
+			await page.keyboard.press( 'End' );
+			await postContentFocusMode.waitForPostContentVisible();
+			await page.keyboard.type( '-a' );
+			await expect( edited ).toHaveText( 'Initial content-a' );
+
+			// Move the caret into the other post's content.
+			await editor.canvas.getByText( 'Other post content' ).click();
+			await expect
+				.poll( () => postContentFocusMode.getSelectedBlockContent() )
+				.toBe( 'Other post content' );
+
+			await pageUtils.pressKeys( 'primary+z' );
+			await expect( edited ).toHaveText( 'Initial content' );
+
+			expect( await postContentFocusMode.getSelectedBlockContent() ).toBe(
+				'Initial content'
+			);
+		} );
+	} );
 } );
 
 class PostContentFocusMode {
@@ -862,6 +938,22 @@ class PostContentFocusMode {
 				window.wp.data.select( 'core/block-editor' );
 			const clientId = getSelectedBlockClientId();
 			return clientId ? getBlockName( clientId ) : null;
+		} );
+	}
+
+	/**
+	 * Returns the text content of the selected block.
+	 *
+	 * @return {Promise<string|null>} The selected block's content, or null.
+	 */
+	async getSelectedBlockContent() {
+		return await this.page.evaluate( () => {
+			const { getSelectedBlockClientId, getBlockAttributes } =
+				window.wp.data.select( 'core/block-editor' );
+			const clientId = getSelectedBlockClientId();
+			return clientId
+				? ( getBlockAttributes( clientId ).content?.toString() ?? null )
+				: null;
 		} );
 	}
 
