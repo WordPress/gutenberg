@@ -1298,6 +1298,52 @@ Paragra‸</code></pre>
 		] );
 	} );
 
+	test( 'should fall back to paragraph when target block is not allowed', async ( {
+		pageUtils,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { allowedBlocks: [ 'core/paragraph' ] },
+			innerBlocks: [ { name: 'core/paragraph' } ],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Empty block' } )
+			.click();
+		pageUtils.setClipboardData( {
+			plainText:
+				'Lorem ipsum.\n\nhttps://www.youtube.com/watch?v=FcTLMTyD2DU\n\nDolor sit amet.',
+			html: '<p>Lorem ipsum.</p><h2>Heading text.</h2><p>https://www.youtube.com/watch?v=FcTLMTyD2DU</p><p>Dolor sit amet.</p>',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Lorem ipsum.' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Heading text.' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: {
+							content:
+								'<a href="https://www.youtube.com/watch?v=FcTLMTyD2DU">https://www.youtube.com/watch?v=FcTLMTyD2DU</a>',
+						},
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Dolor sit amet.' },
+					},
+				],
+			},
+		] );
+	} );
+
 	test( 'should copy the block when its entire text is selected', async ( {
 		editor,
 		page,
@@ -1445,5 +1491,56 @@ Paragra‸</code></pre>
 				},
 			] );
 		} );
+	} );
+} );
+
+test.describe( 'Paste with disabled blocks (@firefox, @webkit)', () => {
+	test.beforeEach( async ( { admin, requestUtils } ) => {
+		await requestUtils.setPreferences( 'core', {
+			hiddenBlockTypes: [ 'core/embed', 'core/math' ],
+		} );
+		await admin.createNewPost();
+	} );
+
+	test.afterEach( async ( { requestUtils } ) => {
+		await requestUtils.resetPreferences();
+	} );
+
+	// See https://github.com/WordPress/gutenberg/issues/27835
+	test( 'should paste a URL among paragraphs as a link in a group', async ( {
+		pageUtils,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			innerBlocks: [ { name: 'core/paragraph' } ],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Empty block' } )
+			.click();
+		pageUtils.setClipboardData( {
+			plainText: 'a\n\nhttps://www.youtube.com/watch?v=FcTLMTyD2DU\n\nb',
+		} );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} )
+		).toHaveText( [
+			'a',
+			'https://www.youtube.com/watch?v=FcTLMTyD2DU',
+			'b',
+		] );
+	} );
+
+	test( 'should paste a formula as text', async ( { pageUtils, editor } ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		pageUtils.setClipboardData( { plainText: '$$x^2 + y$$' } );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} )
+		).toHaveText( '$$x^2 + y$$' );
 	} );
 } );
