@@ -70,6 +70,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 				) }
 				{ ...props }
 				{ ...itemAriaProps }
+				aria-current={ active ? 'true' : undefined }
 				data-active={ active ? '' : undefined }
 			>
 				<ItemLayout

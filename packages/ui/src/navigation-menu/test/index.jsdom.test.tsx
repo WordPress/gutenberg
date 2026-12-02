@@ -146,11 +146,11 @@ describe( 'NavigationMenu', () => {
 		);
 
 		expect(
-			screen.getByRole( 'button', { name: 'Templates' } )
-		).toHaveAttribute( 'data-active' );
+			screen.getByRole( 'button', { name: 'Templates', current: true } )
+		).toHaveAttribute( 'aria-expanded', 'false' );
 		expect(
-			screen.getByRole( 'button', { name: 'Tools' } )
-		).not.toHaveAttribute( 'data-active' );
+			screen.getByRole( 'button', { name: 'Tools', current: false } )
+		).toBeVisible();
 	} );
 
 	it( 'supports links that open in a new tab', () => {

@@ -77,13 +77,14 @@ export type LinkProps = Omit<
 
 export type TriggerProps = Omit<
 	NavigationItemComponentProps< typeof _NavigationMenu.Trigger >,
-	'children'
+	'aria-current' | 'children'
 > &
 	ItemLayoutProps & {
 		/**
 		 * Whether this trigger's flyout contains the current page. The trigger
-		 * is then marked like the current page, so the section stays visible
-		 * while its flyout is closed.
+		 * is then marked as the current section, visually and with
+		 * `aria-current="true"`, so the section stays identifiable while its
+		 * flyout is closed.
 		 *
 		 * @default false
 		 */
