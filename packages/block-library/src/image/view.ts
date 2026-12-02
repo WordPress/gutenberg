@@ -94,20 +94,15 @@ const COMMIT_DISTANCE_RATIO = 0.2;
 const FLICK_DISTANCE_PX = 50;
 const FLICK_MAX_DURATION_MS = 300;
 
-// Assumed line height when a wheel reports its delta in lines rather than
-// pixels. Only some mice and browsers do, and the exact value matters little:
-// it decides how far one notch of such a wheel moves the caption.
+// Approximate line height for wheel events measured in lines.
 const WHEEL_LINE_HEIGHT_PX = 16;
 
 /**
- * The distance a wheel event asks to scroll, in pixels.
- *
- * `deltaY` is in pixels for trackpads and most mice, but some report lines or
- * pages instead, while `scrollTop` is only ever pixels.
+ * Converts wheel deltas to pixels for `scrollTop`.
  *
  * @param event    The wheel event.
- * @param scroller The element being scrolled.
- * @return The distance in pixels.
+ * @param scroller The scroll container.
+ * @return The scroll distance in pixels.
  */
 function getWheelDeltaPx( event: WheelEvent, scroller: Element ): number {
 	if ( event.deltaMode === WheelEvent.DOM_DELTA_LINE ) {
@@ -486,7 +481,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 							( element ) => element === event.target
 						);
 
-						// Native Tab navigation can skip links depending on browser settings.
+						// Keep caption links in the tab order across browser settings.
 						const step = event.shiftKey ? -1 : 1;
 						const wrapTo = event.shiftKey
 							? tabbableElements.at( -1 )
@@ -502,15 +497,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					return;
 				}
 
-				// A gesture that starts on the caption belongs to the caption,
-				// so it is left to scroll natively: the `preventDefault()`
-				// below would otherwise stop the caption from scrolling at all
-				// on touch devices, and the swipe tracking that follows would
-				// drag the image sideways while the finger is reading. Touch
-				// events keep the target they started on for the whole gesture,
-				// so one test here covers the whole scroll. The caption layer
-				// sets `overscroll-behavior: contain`, which keeps the page
-				// behind from scrolling once the caption reaches its end.
+				// Let gestures that start on the caption scroll it natively.
 				if (
 					event.target instanceof Element &&
 					event.target.closest( '.wp-lightbox-caption-scroll' )
@@ -597,14 +584,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					return;
 				}
 
-				// A wheel over the caption panel already scrolls the caption,
-				// so it is left to do that natively, smoothing and all. The
-				// panel only begins below the enlarged image, though, and the
-				// image fills most of the overlay, so the pointer is usually
-				// somewhere the caption layer takes no pointer events. There
-				// the wheel would scroll the page behind instead, which
-				// `handleScroll()` immediately yanks back, leaving the caption
-				// unreachable. Carry those deltas over to the caption by hand.
+				// Let the browser scroll when the pointer is over the caption.
 				if ( target instanceof Node && scroller.contains( target ) ) {
 					return;
 				}
@@ -933,11 +913,8 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					verticalPadding = 80;
 				}
 
-				// Adds extra breathing room on every side of the enlarged image
-				// so a caption has room to sit below it without covering it.
-				// Applied to every image (not only captioned ones) so navigating
-				// a gallery never resizes the image. `padding` here is the total
-				// removed from each axis, so the per-side inset is half of it.
+				// Leave room for the caption and keep the inset consistent
+				// when navigating a gallery.
 				const imageSafeArea = 24;
 				horizontalPadding += imageSafeArea * 2;
 				verticalPadding += imageSafeArea * 2;
@@ -1154,15 +1131,8 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				}
 			},
 			setCaption() {
-				// The caption is injected imperatively rather than through a
-				// `data-wp-bind--innerHTML` binding: Preact reconciles the
-				// element's children and won't apply a plain `innerHTML` prop,
-				// so a binding leaves the node empty. This runs in a
-				// `data-wp-watch`, so it re-applies whenever the selected image
-				// (and therefore its caption) changes while navigating a
-				// gallery. The value was sanitized with `wp_kses_post()` on the
-				// server and is the same markup already shown as the on-page
-				// caption.
+				// Preact reconciles children separately from a plain innerHTML prop.
+				// This watch applies the caption HTML sanitized by wp_kses_post().
 				const { ref } = getElement();
 				if ( ! ref ) {
 					return;
