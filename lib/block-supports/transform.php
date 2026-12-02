@@ -63,7 +63,6 @@ function gutenberg_apply_transform_support( $block_type, $block_attributes ) {
 
 	$classes_and_styles = gutenberg_get_transform_classes_and_styles( array( 'style' => array( 'transform' => $transform ) ) );
 
-	// Only a block that opts in fits its content when rotated.
 	if ( ! block_has_support( $block_type, array( 'transform', 'fitContent' ), false ) ) {
 		unset( $classes_and_styles['class'] );
 	}
