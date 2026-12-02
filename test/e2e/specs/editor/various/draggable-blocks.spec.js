@@ -23,8 +23,7 @@ test.describe( 'Draggable block (@webkit)', () => {
 		await admin.createNewPost();
 	} );
 
-	// WebKit on Linux doesn't start a drag from the block toolbar.
-	test( 'can drag and drop to the top of a vertical block list (-webkit)', async ( {
+	test( 'can drag and drop to the top of a vertical block list', async ( {
 		editor,
 		page,
 	} ) => {
@@ -55,6 +54,9 @@ test.describe( 'Draggable block (@webkit)', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the upper half of the paragraph block to trigger the indicator.
 		const firstParagraph = editor.canvas.locator(
@@ -93,8 +95,7 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
-	// WebKit on Linux doesn't start a drag from the block toolbar.
-	test( 'can drag and drop to the bottom of a vertical block list (-webkit)', async ( {
+	test( 'can drag and drop to the bottom of a vertical block list', async ( {
 		editor,
 		page,
 	} ) => {
@@ -129,6 +130,9 @@ test.describe( 'Draggable block (@webkit)', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the bottom half of the paragraph block to trigger the indicator.
 		const secondParagraph = editor.canvas.locator(
@@ -173,8 +177,7 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
-	// WebKit on Linux doesn't start a drag from the block toolbar.
-	test( 'can drag and drop to the start of a horizontal block list (-webkit)', async ( {
+	test( 'can drag and drop to the start of a horizontal block list', async ( {
 		editor,
 		page,
 	} ) => {
@@ -212,6 +215,9 @@ test.describe( 'Draggable block (@webkit)', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the left half of the paragraph block to trigger the indicator.
 		const firstParagraph = editor.canvas.locator(
@@ -254,8 +260,7 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:group -->` );
 	} );
 
-	// WebKit on Linux doesn't start a drag from the block toolbar.
-	test( 'can drag and drop to the end of a horizontal block list (-webkit)', async ( {
+	test( 'can drag and drop to the end of a horizontal block list', async ( {
 		editor,
 		page,
 	} ) => {
@@ -293,6 +298,9 @@ test.describe( 'Draggable block (@webkit)', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the right half of the paragraph block to trigger the indicator.
 		const secondParagraph = editor.canvas.locator(
@@ -469,8 +477,7 @@ test.describe( 'Draggable block (@webkit)', () => {
 		}
 	} );
 
-	// WebKit on Linux doesn't start a drag from the block toolbar.
-	test( 'renders the drag chip inside the wp compat overlay slot (-webkit)', async ( {
+	test( 'renders the drag chip inside the wp compat overlay slot', async ( {
 		editor,
 		page,
 	} ) => {
@@ -489,6 +496,9 @@ test.describe( 'Draggable block (@webkit)', () => {
 		);
 		await dragHandle.hover();
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		const firstParagraph = editor.canvas.locator(
 			'role=document[name="Block: Paragraph"i] >> text=1'
