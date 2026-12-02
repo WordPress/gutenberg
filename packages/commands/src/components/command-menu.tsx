@@ -42,6 +42,9 @@ import type {
 // Namespaces item ids to avoid collisions with other elements on the page.
 const ITEM_ID_PREFIX = 'command-palette-item-';
 const inputLabel = __( 'Search commands and settings' );
+// cmdk selects the first item by default. A value that matches no item keeps
+// Enter from running a suggestion the user didn't choose.
+const NO_SELECTION = '-';
 
 /**
  * Fallback icons per command category, used when a command provides no icon of
@@ -330,6 +333,15 @@ function CommandInput( { search, setSearch }: CommandInputProps ) {
 export function CommandMenu() {
 	const { registerShortcut } = useDispatch( keyboardShortcutsStore );
 	const [ search, setSearch ] = useState( '' );
+	// cmdk selects the first item again when the search changes. Remounting
+	// when the search is cleared keeps the suggestions unselected.
+	const [ commandKey, setCommandKey ] = useState( 0 );
+	const onSearchChange = ( value: string ) => {
+		setSearch( value );
+		if ( ! value ) {
+			setCommandKey( ( key ) => key + 1 );
+		}
+	};
 	const { isOpen: paletteIsOpen, loadersLoading } = useSelect(
 		( select ) => ( {
 			isOpen: select( commandsStore ).isOpen(),
@@ -387,7 +399,12 @@ export function CommandMenu() {
 			contentLabel={ __( 'Command palette' ) }
 		>
 			<div className="commands-command-menu__container">
-				<Command label={ inputLabel } loop>
+				<Command
+					key={ commandKey }
+					label={ inputLabel }
+					loop
+					defaultValue={ NO_SELECTION }
+				>
 					<div className="commands-command-menu__header">
 						<Icon
 							className="commands-command-menu__header-search-icon"
@@ -395,7 +412,7 @@ export function CommandMenu() {
 						/>
 						<CommandInput
 							search={ search }
-							setSearch={ setSearch }
+							setSearch={ onSearchChange }
 						/>
 					</div>
 					<Command.List label={ __( 'Command suggestions' ) }>
