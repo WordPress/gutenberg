@@ -185,7 +185,16 @@ export function useBlockProps<
 	);
 	const htmlSuffix = mode === 'html' && ! __unstableIsHtml ? '-visual' : '';
 	const ffDragRef = useFirefoxDraggableCompatibility();
-	const isHoverEnabled = ! isWithinSectionBlock;
+	/*
+	 * Sections, and the blocks inside them, show no hover outline. A template
+	 * part shown on the page it belongs to is a section too, so that it can be
+	 * edited in place — but it had a hover outline there before it was one,
+	 * and that outline is how a global element marks itself out from the
+	 * page around it, so it keeps it. The blocks inside it still do not.
+	 */
+	const isHoverEnabled =
+		! isWithinSectionBlock ||
+		( isSectionBlock && name === 'core/template-part' );
 	const mergedRefs = useMergeRefs< HTMLElement >( [
 		props.ref,
 		ghostRef,

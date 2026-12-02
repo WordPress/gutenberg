@@ -15,6 +15,7 @@ import {
 	setSelectedBlockStyleStateCanvasPreview,
 	editContentOnlySection,
 	stopEditingContentOnlySection,
+	setZoomLevel,
 } from '../private-actions';
 import type { BlockEditorThunkArgs, Settings } from '../types';
 
@@ -204,6 +205,8 @@ describe( 'private actions', () => {
 				getSelectedBlockClientId: vi.fn( () => 'other-block' ),
 				isSectionBlock: vi.fn( () => true ),
 				getParentSectionBlock: vi.fn(),
+				isSyncedBlock: vi.fn( () => false ),
+				isZoomOut: vi.fn( () => false ),
 			};
 
 			editContentOnlySection( 'section-1' )(
@@ -225,6 +228,8 @@ describe( 'private actions', () => {
 				getSelectedBlockClientId: vi.fn( () => 'child-block' ),
 				isSectionBlock: vi.fn( () => false ),
 				getParentSectionBlock: vi.fn( () => 'parent-section' ),
+				isSyncedBlock: vi.fn( () => false ),
+				isZoomOut: vi.fn( () => false ),
 			};
 
 			editContentOnlySection( 'child-block' )(
@@ -236,6 +241,50 @@ describe( 'private actions', () => {
 				type: 'EDIT_CONTENT_ONLY_SECTION',
 				clientId: 'parent-section',
 			} );
+		} );
+
+		it( 'leaves zoom out to edit a global element', () => {
+			const dispatch = Object.assign( vi.fn(), {
+				selectBlock: vi.fn(),
+				resetZoomLevel: vi.fn(),
+			} ) as MockDispatch;
+			const select = {
+				getSelectedBlockClientId: vi.fn( () => 'section-1' ),
+				isSectionBlock: vi.fn( () => true ),
+				getParentSectionBlock: vi.fn(),
+				isSyncedBlock: vi.fn( () => true ),
+				isZoomOut: vi.fn( () => true ),
+			};
+
+			editContentOnlySection( 'section-1' )(
+				thunkArgs( { select, dispatch } )
+			);
+
+			expect( dispatch.resetZoomLevel ).toHaveBeenCalled();
+			expect( dispatch ).toHaveBeenCalledWith( {
+				type: 'EDIT_CONTENT_ONLY_SECTION',
+				clientId: 'section-1',
+			} );
+		} );
+
+		it( 'keeps zoom out to edit a local section', () => {
+			const dispatch = Object.assign( vi.fn(), {
+				selectBlock: vi.fn(),
+				resetZoomLevel: vi.fn(),
+			} ) as MockDispatch;
+			const select = {
+				getSelectedBlockClientId: vi.fn( () => 'section-1' ),
+				isSectionBlock: vi.fn( () => true ),
+				getParentSectionBlock: vi.fn(),
+				isSyncedBlock: vi.fn( () => false ),
+				isZoomOut: vi.fn( () => true ),
+			};
+
+			editContentOnlySection( 'section-1' )(
+				thunkArgs( { select, dispatch } )
+			);
+
+			expect( dispatch.resetZoomLevel ).not.toHaveBeenCalled();
 		} );
 	} );
 
@@ -345,6 +394,44 @@ describe( 'private actions', () => {
 			expect( dispatch.selectBlock ).not.toHaveBeenCalled();
 			expect( dispatch ).toHaveBeenCalledWith( {
 				type: 'EDIT_CONTENT_ONLY_SECTION',
+			} );
+		} );
+	} );
+
+	describe( 'setZoomLevel', () => {
+		it( 'leaves a global element edited in isolation when zooming out', () => {
+			const dispatch = vi.fn() as MockDispatch;
+			const select = {
+				getIsolatedSection: vi.fn( () => 'header' ),
+				getBlockSelectionStart: vi.fn( () => null ),
+				getSectionRootClientId: vi.fn( () => null ),
+			};
+
+			setZoomLevel( 'auto-scaled' )( thunkArgs( { select, dispatch } ) );
+
+			expect( dispatch ).toHaveBeenNthCalledWith( 1, {
+				type: 'EDIT_CONTENT_ONLY_SECTION',
+				clientId: undefined,
+			} );
+			expect( dispatch ).toHaveBeenCalledWith( {
+				type: 'SET_ZOOM_LEVEL',
+				zoom: 'auto-scaled',
+			} );
+		} );
+
+		it( 'leaves nothing when no element is isolated', () => {
+			const dispatch = vi.fn() as MockDispatch;
+			const select = {
+				getIsolatedSection: vi.fn( () => undefined ),
+				getBlockSelectionStart: vi.fn( () => null ),
+				getSectionRootClientId: vi.fn( () => null ),
+			};
+
+			setZoomLevel( 'auto-scaled' )( thunkArgs( { select, dispatch } ) );
+
+			expect( dispatch ).not.toHaveBeenCalledWith( {
+				type: 'EDIT_CONTENT_ONLY_SECTION',
+				clientId: undefined,
 			} );
 		} );
 	} );

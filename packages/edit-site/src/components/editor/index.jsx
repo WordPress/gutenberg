@@ -28,6 +28,7 @@ import useEditorIframeProps from '../block-editor/use-editor-iframe-props';
 import { getDeviceType } from '../block-editor/viewport';
 import useEditorTitle from './use-editor-title';
 import useRevisionsURLSync from './use-revisions-url-sync';
+import useIsolatedSectionURLSync from './use-isolated-section-url-sync';
 import { useIsSiteEditorLoading } from '../layout/hooks';
 import { useAdaptEditorToCanvas } from './use-adapt-editor-to-canvas';
 import {
@@ -110,6 +111,7 @@ export default function EditSiteEditor( {
 	const iframeProps = useEditorIframeProps();
 	const isEditMode = canvas === 'edit';
 	useRevisionsURLSync( isEditMode, editorPostType, editorPostId );
+	useIsolatedSectionURLSync( isEditMode );
 	const loadingProgressId = useInstanceId(
 		CanvasLoader,
 		'edit-site-editor__loading-progress'

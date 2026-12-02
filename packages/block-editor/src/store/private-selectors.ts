@@ -928,6 +928,37 @@ export function getEditedContentOnlySection( state: State ) {
 	return state.editedContentOnlySection;
 }
 
+/**
+ * Returns where the journey into or out of an isolated global element has got
+ * to, which the editor around the canvas follows so that it moves in step.
+ *
+ * @param state Global application state.
+ *
+ * @return The phase: `idle`, `recede`, `isolated` or `return`.
+ */
+export function getSectionIsolationPhase( state: State ) {
+	return state.sectionIsolationPhase;
+}
+
+/**
+ * Retrieves the client ID of the section being edited in isolation: the edited
+ * content-only section, when it is a global element — a template part or a
+ * synced pattern — whose changes reach beyond the page. The page steps back
+ * while one of these is edited. A local section, such as an unsynced pattern,
+ * is edited inline in the page instead, and this returns nothing for it.
+ *
+ * @param state Global application state.
+ *
+ * @return The client ID of the section being edited in isolation.
+ */
+export function getIsolatedSection( state: State ) {
+	const clientId = state.editedContentOnlySection;
+	if ( ! clientId ) {
+		return undefined;
+	}
+	return isSyncedBlock( state, clientId ) ? clientId : undefined;
+}
+
 export function isWithinEditedContentOnlySection(
 	state: State,
 	clientId: string

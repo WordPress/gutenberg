@@ -1,6 +1,6 @@
 import { useSelect, useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { useEffect, useRef } from '@wordpress/element';
+import { useEffect, useMemo, useRef } from '@wordpress/element';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import usePostContentBlockTypes from './use-post-content-block-types';
@@ -11,16 +11,34 @@ import usePostContentBlockTypes from './use-post-content-block-types';
  */
 export default function DisableNonPageContentBlocks() {
 	const postContentBlockTypes = usePostContentBlockTypes();
-	const { contentOnlyIds, templateParts } = useSelect(
+	const { contentOnlyIds, allTemplateParts, editedSection } = useSelect(
 		( select ) => {
 			const { getPostBlocksByName } = unlock( select( editorStore ) );
 			const { getBlocksByName } = select( blockEditorStore );
+			const { getEditedContentOnlySection } = unlock(
+				select( blockEditorStore )
+			);
 			return {
 				contentOnlyIds: getPostBlocksByName( postContentBlockTypes ),
-				templateParts: getBlocksByName( 'core/template-part' ),
+				allTemplateParts: getBlocksByName( 'core/template-part' ),
+				editedSection: getEditedContentOnlySection(),
 			};
 		},
 		[ postContentBlockTypes ]
+	);
+
+	// A template part being edited as an isolated section is editable for as
+	// long as that lasts, so this component leaves it and its contents alone.
+	// The modes below are explicit ones, which outrank what the section's own
+	// state derives, so the part has to be dropped here rather than overridden
+	// later. Memoized because `filter` returns a new array every time, which
+	// would fail useSelect's equality check and re-render without end.
+	const templateParts = useMemo(
+		() =>
+			allTemplateParts.filter(
+				( clientId ) => clientId !== editedSection
+			),
+		[ allTemplateParts, editedSection ]
 	);
 	// This is a separate `useSelect` because `templatePartChildren` is
 	// derived via flatMap, which always produces a new array. Combining it

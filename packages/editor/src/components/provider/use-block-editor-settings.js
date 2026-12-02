@@ -479,10 +479,15 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 				'wp_navigation',
 			].includes( postType ),
 			[ isNavigationPostEditorKey ]: postType === 'wp_navigation',
-			// When in template-locked mode (e.g., "Show Template" in the post editor),
-			// don't treat template parts as contentOnly sections.
+			/*
+			 * Template-locked mode — "Show template" — used to exclude template
+			 * parts from the section mechanism, which left navigating to the
+			 * part's own editor as the only way to edit a header or a footer
+			 * from the page that renders it. They are sections here too now, so
+			 * they are isolated in place instead and the page stays on screen
+			 * around them.
+			 */
 			disableContentOnlyForTemplateParts:
-				renderingMode === 'template-locked' ||
 				settings.disableContentOnlyForTemplateParts,
 			...( deviceType ? { [ deviceTypeKey ]: deviceType } : {} ),
 			[ isNavigationOverlayContextKey ]: isNavigationOverlayContext,
@@ -517,7 +522,6 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 		sectionRootClientId,
 		globalStylesData,
 		globalStylesLinksData,
-		renderingMode,
 		editMediaEntity,
 		openMediaEditorModal,
 		deviceType,

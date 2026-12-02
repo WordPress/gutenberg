@@ -8,11 +8,12 @@ import {
 	store as blockEditorStore,
 	useBlockEditingMode,
 } from '@wordpress/block-editor';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { parse } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import type { TemplatePartAttributes } from '../types';
+import { unlock } from '../../lock-unlock';
 
 type EditorLayout = NonNullable<
 	Parameters< typeof useInnerBlocksProps >[ 1 ]
@@ -21,6 +22,8 @@ type EditorLayout = NonNullable<
 type LayoutConfig = TemplatePartAttributes[ 'layout' ];
 
 interface InnerBlocksProps {
+	/** Client ID of the template part block, which isolates in place. */
+	clientId: string;
 	postId: string;
 	hasInnerBlocks?: boolean;
 	layout?: LayoutConfig;
@@ -115,16 +118,15 @@ function NonEditableTemplatePartPreview( {
 }
 
 function EditableTemplatePartInnerBlocks( {
+	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
 	tagName: TagName,
 	blockProps,
 }: InnerBlocksProps ) {
-	const onNavigateToEntityRecord = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSettings().onNavigateToEntityRecord,
-		[]
+	const { editContentOnlySection } = unlock(
+		useDispatch( blockEditorStore )
 	);
 
 	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
@@ -143,21 +145,21 @@ function EditableTemplatePartInnerBlocks( {
 
 	const blockEditingMode = useBlockEditingMode();
 
+	/*
+	 * A global element is isolated in place rather than opened in an editor of
+	 * its own, so the page it belongs to stays on screen around it and the move
+	 * between the two can be animated.
+	 */
 	const customProps =
-		blockEditingMode === 'contentOnly' && onNavigateToEntityRecord
-			? {
-					onDoubleClick: () =>
-						onNavigateToEntityRecord( {
-							postId: id,
-							postType: 'wp_template_part',
-						} ),
-				}
+		blockEditingMode === 'contentOnly'
+			? { onDoubleClick: () => editContentOnlySection( clientId ) }
 			: {};
 
 	return <TagName { ...innerBlocksProps } { ...customProps } />;
 }
 
 export default function TemplatePartInnerBlocks( {
+	clientId,
 	postId: id,
 	hasInnerBlocks,
 	layout,
@@ -192,6 +194,7 @@ export default function TemplatePartInnerBlocks( {
 
 	return (
 		<TemplatePartInnerBlocksComponent
+			clientId={ clientId }
 			postId={ id }
 			hasInnerBlocks={ hasInnerBlocks }
 			layout={ layout }

@@ -4976,6 +4976,69 @@ describe( 'state', () => {
 			} );
 		} );
 
+		describe( 'a section edited inside a disabled tree', () => {
+			// Editing a page disables everything above the page's own content,
+			// so a template part reached from the page sits inside a disabled
+			// tree. Editing it in place must not inherit that.
+			const setUp = () =>
+				dispatchActions(
+					[
+						{
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									name: 'core/group',
+									clientId: 'template',
+									attributes: {},
+									innerBlocks: [
+										partial< Block >( {
+											name: 'core/template-part',
+											clientId: 'part',
+											attributes: {},
+											innerBlocks: [
+												partial< Block >( {
+													name: 'core/paragraph',
+													clientId: 'part-paragraph',
+													attributes: {},
+													innerBlocks: [],
+												} ),
+											],
+										} ),
+									],
+								} ),
+							],
+						},
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: 'template',
+							mode: 'disabled',
+						},
+					],
+					testReducer
+				);
+
+			it( 'inherits disabled while the section is not edited', () => {
+				const { derivedBlockEditingModes } = setUp();
+				expect( derivedBlockEditingModes.get( 'part-paragraph' ) ).toBe(
+					'disabled'
+				);
+			} );
+
+			it( 'makes the section editable while it is edited', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[ { type: 'EDIT_CONTENT_ONLY_SECTION', clientId: 'part' } ],
+					testReducer,
+					setUp()
+				);
+				expect( derivedBlockEditingModes.get( 'part' ) ).toBe(
+					'default'
+				);
+				expect( derivedBlockEditingModes.get( 'part-paragraph' ) ).toBe(
+					'default'
+				);
+			} );
+		} );
+
 		describe( 'synced patterns', () => {
 			let initialState: State;
 			beforeEach( () => {
@@ -5154,6 +5217,52 @@ describe( 'state', () => {
 				);
 
 				expect( derivedBlockEditingModes ).toEqual( new Map() );
+			} );
+
+			it( 'makes a synced pattern being edited in place editable as its source, but not the patterns nested in it', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'EDIT_CONTENT_ONLY_SECTION',
+							clientId: 'root-pattern',
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				// The pattern's own blocks, and the nested pattern as a block
+				// within it, can be changed.
+				expect( derivedBlockEditingModes.get( 'root-pattern' ) ).toBe(
+					'default'
+				);
+				expect(
+					derivedBlockEditingModes.get( 'pattern-paragraph' )
+				).toBe( 'default' );
+				expect( derivedBlockEditingModes.get( 'pattern-group' ) ).toBe(
+					'default'
+				);
+				expect(
+					derivedBlockEditingModes.get(
+						'pattern-paragraph-with-overrides'
+					)
+				).toBe( 'default' );
+				expect( derivedBlockEditingModes.get( 'nested-pattern' ) ).toBe(
+					'default'
+				);
+
+				// The nested pattern's contents are edited from its own source.
+				expect(
+					derivedBlockEditingModes.get( 'nested-paragraph' )
+				).toBe( 'disabled' );
+				expect( derivedBlockEditingModes.get( 'nested-group' ) ).toBe(
+					'disabled'
+				);
+
+				// Everything outside the edited section is disabled.
+				expect( derivedBlockEditingModes.get( 'group-1' ) ).toBe(
+					'disabled'
+				);
 			} );
 
 			it( 'synced pattern inner blocks keep their editing modes when inside an editedContentOnlySection', () => {
