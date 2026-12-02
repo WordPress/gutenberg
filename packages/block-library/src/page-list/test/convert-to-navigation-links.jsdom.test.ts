@@ -13,12 +13,18 @@ const EXPECTED_ENTITY_BINDING = {
 
 // Mock createBlock to avoid creating the blocks in test environment
 // as convertToNavigationLinks calls this method internally.
-vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
+vi.mock( import( '@wordpress/blocks' ), ( async (
+	importOriginal: () => Promise< Record< string, unknown > >
+) => {
 	const blocks = await importOriginal();
 
 	return {
 		...blocks,
-		createBlock( name, attributes, innerBlocks ) {
+		createBlock(
+			name: string,
+			attributes?: Record< string, unknown >,
+			innerBlocks?: unknown[]
+		) {
 			return {
 				name,
 				attributes,
@@ -26,7 +32,7 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
 			};
 		},
 	};
-} );
+} ) as never );
 
 describe( 'page list convert to links', () => {
 	describe( 'convertToNavigationLinks', () => {
