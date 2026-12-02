@@ -23,6 +23,7 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import EditTemplateBlocksNotification from './edit-template-blocks-notification';
 import ResizableEditor from '../resizable-editor';
+import SectionIsolationBar from '../section-isolation-bar';
 import { CanvasMargin, getCanvasMarginCSS } from './canvas-margin';
 import useSelectNearestEditableBlock from './use-select-nearest-editable-block';
 import {
@@ -567,6 +568,9 @@ function VisualEditor( {
 				}
 				height={ canvasHeight }
 			>
+				{ ( isIsolated || isLeavingIsolation ) && (
+					<SectionIsolationBar isLeaving={ isLeavingIsolation } />
+				) }
 				<BlockCanvas
 					shouldIframe
 					contentRef={ contentRef }

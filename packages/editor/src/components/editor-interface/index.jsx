@@ -77,6 +77,7 @@ export default function EditorInterface( {
 	customSavePanel,
 	forceDisableBlockTools,
 	iframeProps,
+	onActionPerformed,
 } ) {
 	const {
 		mode,
@@ -228,6 +229,7 @@ export default function EditorInterface( {
 						}
 						customSaveButton={ customSaveButton }
 						forceDisableBlockTools={ forceDisableBlockTools }
+						onActionPerformed={ onActionPerformed }
 					/>
 				)
 			}
