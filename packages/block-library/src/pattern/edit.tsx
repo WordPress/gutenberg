@@ -10,6 +10,7 @@ import {
 import { store as coreStore } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { useParsePatternDependencies } from './recursion-detector';
+import { unlock } from '../lock-unlock';
 import type { PatternAttributes } from './types';
 
 const PatternEdit = ( {
@@ -33,10 +34,14 @@ const PatternEdit = ( {
 	const {
 		replaceBlocks,
 		setBlockEditingMode,
+		unsetBlockEditingMode,
 		__unstableMarkNextChangeAsNotPersistent,
 	} = useDispatch( blockEditorStore );
-	const { getBlockRootClientId, getBlockEditingMode } =
+	const { getBlockRootClientId, getBlockEditingMode, canInsertBlockType } =
 		useSelect( blockEditorStore );
+	const { getExplicitBlockEditingMode } = unlock(
+		useSelect( blockEditorStore )
+	);
 
 	const [ hasRecursionError, setHasRecursionError ] = useState( false );
 	const parsePatternDependencies = useParsePatternDependencies();
@@ -117,7 +122,18 @@ const PatternEdit = ( {
 						},
 					};
 				}
-				const rootEditingMode = getBlockEditingMode( rootClientId! );
+				if (
+					clonedBlocks.every( ( block ) =>
+						canInsertBlockType( block.name, rootClientId )
+					)
+				) {
+					__unstableMarkNextChangeAsNotPersistent();
+					replaceBlocks( clientId, clonedBlocks );
+					return;
+				}
+				const rootEditingMode = getBlockEditingMode( rootClientId );
+				const explicitMode =
+					getExplicitBlockEditingMode?.( rootClientId );
 				registry.batch( () => {
 					// Temporarily set the root block to default mode to allow replacing the pattern.
 					// This could happen when the page is disabling edits of non-content blocks.
@@ -127,7 +143,15 @@ const PatternEdit = ( {
 					replaceBlocks( clientId, clonedBlocks );
 					// Restore the root block's original mode.
 					__unstableMarkNextChangeAsNotPersistent();
-					setBlockEditingMode( rootClientId!, rootEditingMode );
+					if ( explicitMode ) {
+						setBlockEditingMode( rootClientId!, explicitMode.mode, {
+							inherited: explicitMode.inherited,
+						} );
+					} else if ( getExplicitBlockEditingMode ) {
+						unsetBlockEditingMode( rootClientId! );
+					} else {
+						setBlockEditingMode( rootClientId!, rootEditingMode );
+					}
 				} );
 			} );
 		}
@@ -138,7 +162,10 @@ const PatternEdit = ( {
 		__unstableMarkNextChangeAsNotPersistent,
 		replaceBlocks,
 		getBlockEditingMode,
+		getExplicitBlockEditingMode,
+		canInsertBlockType,
 		setBlockEditingMode,
+		unsetBlockEditingMode,
 		getBlockRootClientId,
 	] );
 

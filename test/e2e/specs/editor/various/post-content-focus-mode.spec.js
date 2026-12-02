@@ -87,6 +87,53 @@ test.describe( 'Post Content focus mode', () => {
 		).toEqual( [ 'core/heading' ] );
 	} );
 
+	test( 'keeps Post Content editable after resolving a Pattern block', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await postContentFocusMode.enableShowTemplate();
+
+		await page.evaluate( () => {
+			const store = window.wp.data.select( 'core/block-editor' );
+			const dispatch = window.wp.data.dispatch( 'core/block-editor' );
+			const [ contentId ] = store.getBlocksByName( 'core/post-content' );
+			dispatch.updateSettings( {
+				__experimentalBlockPatterns: [
+					...( store.getSettings().__experimentalBlockPatterns ||
+						[] ),
+					{
+						name: 'test/content-pattern',
+						title: 'Content pattern',
+						content:
+							'<!-- wp:paragraph --><p>Pattern text</p><!-- /wp:paragraph -->',
+					},
+				],
+			} );
+			dispatch.insertBlocks(
+				window.wp.blocks.createBlock( 'core/pattern', {
+					slug: 'test/content-pattern',
+				} ),
+				0,
+				contentId
+			);
+		} );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await expect( paragraph ).toContainText( 'Pattern text' );
+		await paragraph.getByText( 'Pattern text' ).click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( ' edited' );
+		await expect( paragraph ).toContainText( 'Pattern text edited' );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Content' } )
+		).not.toHaveAttribute( 'inert' );
+	} );
+
 	test( 'inserts blocks into Post Content from different selection states', async ( {
 		admin,
 		editor,
