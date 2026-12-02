@@ -161,6 +161,7 @@ export function useBlockProps<
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
+		isSectionIsolationSubject,
 		defaultClassName,
 		isSectionBlock,
 		isWithinSectionBlock,
@@ -267,6 +268,14 @@ export function useBlockProps<
 		'data-block': clientId,
 		'data-type': name,
 		'data-title': blockTitle,
+		/*
+		 * The element a journey into or out of isolation is about, from its
+		 * first beat to its last. The canvas tells it apart from the page
+		 * withdrawing and returning around it by this mark.
+		 */
+		'data-section-isolation-subject': isSectionIsolationSubject
+			? ''
+			: undefined,
 		inert: inertValue( isSubtreeDisabled ),
 		className: clsx(
 			'block-editor-block-list__block',

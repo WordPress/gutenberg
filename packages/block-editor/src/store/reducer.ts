@@ -2206,6 +2206,29 @@ export function sectionIsolationPhase(
 }
 
 /**
+ * Reducer returning the element the journey into or out of isolation is about.
+ * It outlives the edited section: on the way back the store has already let
+ * go of the element, but it still has a whole beat to travel home, during
+ * which it must be told apart from the page returning around it.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+export function sectionIsolationSubject(
+	state: State[ 'sectionIsolationSubject' ],
+	action: Action
+) {
+	if ( action.type === 'SET_SECTION_ISOLATION_PHASE' ) {
+		return action.phase === 'idle'
+			? undefined
+			: ( action.subject ?? state );
+	}
+	return state;
+}
+
+/**
  * Reducer returning the contentOnly block that is being edited.
  *
  * @param state  Current state.
@@ -2658,6 +2681,7 @@ const combinedReducers = combineReducers( {
 	lastBlockInserted,
 	editedContentOnlySection,
 	sectionIsolationPhase,
+	sectionIsolationSubject,
 	blockVisibility,
 	viewportModalClientIds,
 	styleOverrides,

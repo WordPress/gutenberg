@@ -457,24 +457,29 @@ export const editContentOnlySection =
 	};
 
 /**
+ * Records where the journey into or out of an isolated global element has got
+ * to. Set by the canvas, which runs the journey.
+ *
+ * @param phase   The phase the journey has reached.
+ * @param subject The element the journey is about, given when it starts.
+ * @return Action object.
+ */
+export function setSectionIsolationPhase(
+	phase: SectionIsolationPhase,
+	subject?: string
+) {
+	return {
+		type: 'SET_SECTION_ISOLATION_PHASE' as const,
+		phase,
+		subject,
+	};
+}
+
+/**
  * Action that stops editing a contentOnly section.
  *
  * @return Thunk action.
  */
-/**
- * Records where the journey into or out of an isolated global element has got
- * to. Set by the canvas, which runs the journey.
- *
- * @param phase The phase the journey has reached.
- * @return Action object.
- */
-export function setSectionIsolationPhase( phase: SectionIsolationPhase ) {
-	return {
-		type: 'SET_SECTION_ISOLATION_PHASE' as const,
-		phase,
-	};
-}
-
 export const stopEditingContentOnlySection =
 	() =>
 	( { select, dispatch }: BlockEditorThunkArgs ) => {

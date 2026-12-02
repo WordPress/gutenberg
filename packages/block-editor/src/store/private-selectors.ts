@@ -941,6 +941,18 @@ export function getSectionIsolationPhase( state: State ) {
 }
 
 /**
+ * Returns the client ID of the element the journey into or out of isolation
+ * is about, from its first beat to its last, the way home included.
+ *
+ * @param state Global application state.
+ *
+ * @return The client ID, or nothing while no journey is under way.
+ */
+export function getSectionIsolationSubject( state: State ) {
+	return state.sectionIsolationSubject;
+}
+
+/**
  * Retrieves the client ID of the section being edited in isolation: the edited
  * content-only section, when it is a global element — a template part or a
  * synced pattern — whose changes reach beyond the page. The page steps back

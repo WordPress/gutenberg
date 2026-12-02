@@ -43,6 +43,7 @@ import {
 	expandedBlock,
 	zoomLevel,
 	editedContentOnlySection,
+	sectionIsolationSubject,
 	withDerivedBlockEditingModes,
 	viewportModalClientIds,
 	selectedBlockStyleState,
@@ -4708,6 +4709,30 @@ describe( 'state', () => {
 				}
 			);
 			expect( state ).toBe( null );
+		} );
+	} );
+
+	describe( 'sectionIsolationSubject', () => {
+		it( 'names the element from the start of the journey to its end', () => {
+			let state = sectionIsolationSubject( undefined, {
+				type: 'SET_SECTION_ISOLATION_PHASE',
+				phase: 'recede',
+				subject: 'header',
+			} );
+			expect( state ).toBe( 'header' );
+
+			// Later phases keep it, the way home included.
+			state = sectionIsolationSubject( state, {
+				type: 'SET_SECTION_ISOLATION_PHASE',
+				phase: 'return',
+			} );
+			expect( state ).toBe( 'header' );
+
+			state = sectionIsolationSubject( state, {
+				type: 'SET_SECTION_ISOLATION_PHASE',
+				phase: 'idle',
+			} );
+			expect( state ).toBeUndefined();
 		} );
 	} );
 

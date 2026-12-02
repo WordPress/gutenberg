@@ -16,17 +16,6 @@ import { unlock } from '../../lock-unlock';
  * - `return`: the clearance is closing and the local content returning.
  */
 
-/**
- * Marks the element being isolated for as long as the journey lasts.
- *
- * The store forgets which section was isolated the moment the user leaves it,
- * and the block's own classes go with that — but the journey back still has a
- * whole beat to run, during which the element must keep painting the page's
- * colour over a canvas that has not finished turning back into the page. React
- * does not own this attribute, so a re-render leaves it in place.
- */
-const SUBJECT_ATTRIBUTE = 'data-section-isolation-subject';
-
 /** Ref to the element the canvas lays its blocks out in. */
 type CanvasRootRef = { current: HTMLElement | null };
 
@@ -159,9 +148,6 @@ export default function useSectionIsolation( rootRef: CanvasRootRef ) {
 	// because leaving still has to measure the element it is leaving.
 	const subjectRef = useRef< string | undefined >( undefined );
 
-	// The element carrying the subject attribute, so it can be unmarked.
-	const subjectElementRef = useRef< HTMLElement | null >( null );
-
 	// Where the element appeared just before the layout changed under it, which
 	// is where the next beat has to start from to feel continuous.
 	const fromTopRef = useRef< number | null >( null );
@@ -252,20 +238,13 @@ export default function useSectionIsolation( rootRef: CanvasRootRef ) {
 			);
 
 			/*
-			 * Every surface starts changing now, at the first beat, so the
-			 * element has to paint that colour itself from now on too: it is
-			 * usually transparent, showing the body behind it, and the body is
-			 * about to turn white.
+			 * First beat: the local content withdraws while the global element
+			 * stays exactly where the user left it. Naming the element here
+			 * marks it, through the store, for the whole journey: the block
+			 * renders the mark itself, so it survives the element being
+			 * replaced, as a template part's is while it loads.
 			 */
-			subjectElementRef.current?.removeAttribute( SUBJECT_ATTRIBUTE );
-			subjectElementRef.current = root.querySelector< HTMLElement >(
-				`[data-block="${ isolatedClientId }"]`
-			);
-			subjectElementRef.current?.setAttribute( SUBJECT_ATTRIBUTE, '' );
-
-			// First beat: the local content withdraws while the global element
-			// stays exactly where the user left it.
-			setPhase( 'recede' );
+			setPhase( 'recede', isolatedClientId );
 
 			after( recedeDuration, () => {
 				const target = root.querySelector< HTMLElement >(
@@ -316,8 +295,6 @@ export default function useSectionIsolation( rootRef: CanvasRootRef ) {
 					animation.cancel();
 				}
 			} );
-			subjectElementRef.current?.removeAttribute( SUBJECT_ATTRIBUTE );
-			subjectElementRef.current = null;
 			return;
 		}
 
