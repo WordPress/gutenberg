@@ -826,6 +826,30 @@ describe( 'useBlockSync hook', () => {
 			expect( replaceInnerBlocks ).toHaveBeenCalledTimes( 1 );
 			expect( getClones()[ 0 ].innerContent ).toEqual( [ '<p>new</p>' ] );
 		} );
+
+		// Removing an attribute can change more than the attribute. A
+		// Navigation block without a `ref` no longer controls its inner
+		// blocks, so they have to come from the value, and an update in
+		// place leaves the inner blocks of a controller alone.
+		it( 'still re-clones when an attribute is removed', () => {
+			const replaceInnerBlocks = vi.spyOn(
+				blockEditorActions,
+				'replaceInnerBlocks'
+			);
+			const { view, onChange, onInput } = renderController();
+			replaceInnerBlocks.mockClear();
+
+			view.rerender(
+				<TestWrapper
+					clientId="controller"
+					value={ [ block( {} ) ] }
+					onChange={ onChange }
+					onInput={ onInput }
+				/>
+			);
+
+			expect( replaceInnerBlocks ).toHaveBeenCalledTimes( 1 );
+		} );
 	} );
 
 	describe( 'controllers on one canvas', () => {
