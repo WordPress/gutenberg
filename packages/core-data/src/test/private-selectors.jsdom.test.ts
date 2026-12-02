@@ -99,15 +99,28 @@ describe( 'getTemplateItem', () => {
 		isResolved = true,
 		areConfigsLoaded = true,
 		areConfigsResolved = true,
+		isCustom = false,
+		isTemplateLoaded = true,
 	}: {
 		records?: Array< { id: number } >;
 		isResolved?: boolean;
 		areConfigsLoaded?: boolean;
 		areConfigsResolved?: boolean;
+		isCustom?: boolean;
+		isTemplateLoaded?: boolean;
 	} = {} ) {
 		const getEntityRecords = vi.fn( () => records );
 		( getTemplateItem as any ).registry = {
 			select: () => ( {
+				// The tests use the template's slug as its ID.
+				getEntityRecord: (
+					kind: string,
+					name: string,
+					templateId: string
+				) =>
+					isTemplateLoaded
+						? { slug: templateId, is_custom: isCustom }
+						: undefined,
 				getEntitiesConfig: () =>
 					areConfigsLoaded
 						? [ 'post', 'page', 'book', 'book-review' ].map(
@@ -148,6 +161,20 @@ describe( 'getTemplateItem', () => {
 			slug: itemSlug,
 			per_page: 1,
 		} );
+	} );
+
+	it( 'returns an empty object for a custom template', () => {
+		const getEntityRecords = setupRegistry( {
+			records: [ { id: 7 } ],
+			isCustom: true,
+		} );
+		expect( getTemplateItem( state, 'page-wide' ) ).toEqual( {} );
+		expect( getEntityRecords ).not.toHaveBeenCalled();
+	} );
+
+	it( 'returns undefined while the template is loading', () => {
+		setupRegistry( { isTemplateLoaded: false } );
+		expect( getTemplateItem( state, 'page-about' ) ).toBeUndefined();
 	} );
 
 	it( 'returns undefined while the item is being looked up', () => {

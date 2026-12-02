@@ -251,7 +251,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 
 				const templateItem =
 					post.type === 'wp_template'
-						? getTemplateItem( post.slug )
+						? getTemplateItem( post.id )
 						: undefined;
 
 				return {
@@ -269,14 +269,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					browserBackup: _getBrowserBackup(),
 				};
 			},
-			[
-				post.type,
-				post.id,
-				post.slug,
-				hasTemplate,
-				renderedOnItsOwn,
-				renderingMode,
-			]
+			[ post.type, post.id, hasTemplate, renderedOnItsOwn, renderingMode ]
 		);
 
 		const shouldRenderTemplate = hasTemplate && mode !== 'post-only';

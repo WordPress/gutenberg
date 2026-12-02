@@ -86,7 +86,7 @@ function Editor( {
 				isTemplateItemReady:
 					_post?.type !== TEMPLATE_POST_TYPE ||
 					unlock( select( coreStore ) ).getTemplateItem(
-						_post.slug
+						_post.id
 					) !== undefined,
 				error: getResolutionError( 'getEntityRecord', postArgs )
 					?.message,

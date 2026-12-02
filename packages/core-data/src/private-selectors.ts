@@ -280,22 +280,34 @@ export interface TemplateItem {
 /**
  * Returns the post type a template displays and, when the template is for a
  * specific item such as `single-post-hello-world`, the item's ID. This is the
- * reverse of `getTemplateId`.
+ * reverse of `getTemplateId`. Custom templates, such as a theme's `page-wide`,
+ * are for no item.
  *
- * @param state        State tree.
- * @param templateSlug The template's slug.
+ * @param state      State tree.
+ * @param templateId The template's ID.
  *
  * @return The post type and item ID, or `undefined` while they are still
  * being looked up.
  */
 export const getTemplateItem = createRegistrySelector(
 	( select ) =>
-		( state: State, templateSlug: string ): TemplateItem | undefined => {
+		( state: State, templateId: string ): TemplateItem | undefined => {
 			const {
 				getEntitiesConfig,
 				getEntityRecords,
 				hasFinishedResolution,
 			} = select( STORE_NAME );
+			const template = select( STORE_NAME ).getEntityRecord< {
+				slug: string;
+				is_custom?: boolean;
+			} >( 'postType', 'wp_template', templateId );
+			if ( ! template ) {
+				return undefined;
+			}
+			if ( template.is_custom ) {
+				return EMPTY_OBJECT;
+			}
+			const templateSlug = template.slug;
 			let postType: string | undefined;
 			let itemSlug: string | undefined;
 			if (
