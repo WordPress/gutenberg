@@ -395,11 +395,14 @@ function gutenberg_add_notes_lock_editor_settings( $settings, $editor_context ) 
 }
 
 /*
- * When WordPress itself carries note locking, defer to it.
+ * The REST gate and the editor setting stay on even when WordPress carries
+ * note locking: Gutenberg's comments controller replaces Core's permission
+ * checks, and the editor reads this setting's shape. Both only ever deny or
+ * overwrite, so running alongside Core is safe.
  */
 if ( ! function_exists( 'wp_note_action_is_locked' ) ) {
 	add_action( 'init', 'gutenberg_register_notes_lock_meta', 20 );
 	add_action( 'rest_api_init', 'gutenberg_register_notes_lock_meta' );
-	add_filter( 'rest_request_before_callbacks', 'gutenberg_reject_locked_note_mutations', 10, 3 );
-	add_filter( 'block_editor_settings_all', 'gutenberg_add_notes_lock_editor_settings', 10, 2 );
 }
+add_filter( 'rest_request_before_callbacks', 'gutenberg_reject_locked_note_mutations', 10, 3 );
+add_filter( 'block_editor_settings_all', 'gutenberg_add_notes_lock_editor_settings', 10, 2 );
