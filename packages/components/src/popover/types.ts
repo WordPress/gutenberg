@@ -155,9 +155,8 @@ export type PopoverProps = {
 	 * - 'unstyled':  The popover is essentially without any visible style, it
 	 *                has no background, border, outline or drop shadow, but
 	 *                the popover contents are still displayed.
-	 * - 'toolbar':   A style that has no elevation, but a high contrast with
-	 *                other elements. This is matches the style of the
-	 *                `Toolbar` component.
+	 * - 'toolbar':   Deprecated. It has no effect, and the popover uses the
+	 *                default style.
 	 *
 	 * @default undefined
 	 */
@@ -204,8 +203,7 @@ export type PopoverProps = {
 	) => DomRectWithOwnerDocument;
 	/**
 	 * Used to enable a different visual style for the popover.
-	 * _Note: this prop is deprecated. Use the `variant` prop with the
-	 * 'toolbar' value instead._
+	 * _Note: this prop is deprecated and has no effect._
 	 *
 	 * @deprecated
 	 */

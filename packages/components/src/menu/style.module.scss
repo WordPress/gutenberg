@@ -30,10 +30,6 @@
 	background-color: $components-color-background;
 	border-radius: $radius-medium;
 	box-shadow: 0 0 0 $border-width $components-color-gray-300, var(--wpds-shadow-outer-md);
-
-	&:where(.is-toolbar) {
-		box-shadow: 0 0 0 $border-width $components-color-foreground;
-	}
 }
 
 .menu-motion-root {
@@ -255,10 +251,6 @@
 
 	/* Only visible in Windows High Contrast mode */
 	outline: 2px solid transparent;
-
-	&:where(.is-toolbar) {
-		background-color: $components-color-foreground;
-	}
 }
 
 .submenu-chevron-icon {

@@ -17,6 +17,7 @@
 
 ### Deprecations
 
+-   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop and the `isAlternate` prop. Both are now no-ops, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, always use the default surface ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 -   `CustomSelectControl`: Deprecate in favor of `SelectControl` from `@wordpress/ui` ([#87076](https://github.com/WordPress/gutenberg/pull/87076)).
 
 ### Bug Fixes

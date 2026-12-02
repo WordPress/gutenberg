@@ -170,7 +170,7 @@ Used to customize the header text shown when the popover is toggled to fullscree
 
 ### `isAlternate`: `boolean`
 
-_Note: this prop is deprecated. Please use the `variant` prop with the `'toolbar'` values instead._
+_Note: this prop is deprecated and has no effect._
 
 Used to enable a different visual style for the popover.
 
@@ -243,6 +243,6 @@ Specifies the popover's style.
 
 Leave undefined for the default style. Possible values are:
 -   `unstyled`:  The popover is essentially without any visible style, it has no background, border, outline or drop shadow, but the popover contents are still displayed.
--   `toolbar`: A style that has no elevation, but a high contrast with other elements. This matches the style of the [`Toolbar` component](/packages/components/toolbar/README.md).
+-   `toolbar`: Deprecated. It has no effect, and the popover uses the default style.
 <!-- Break into two separate lists using an HTML comment -->
 -   Required: No
