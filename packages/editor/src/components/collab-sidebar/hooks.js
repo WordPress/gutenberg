@@ -56,6 +56,7 @@ import { focusNoteThread } from './utils/dom';
 import { getThreadLayout } from './utils/layout';
 import {
 	getLatestNoteActivity,
+	getNotesSeenUpTo,
 	getUnseenNoteIds,
 	setNotesLastSeen,
 } from './utils/unseen';
@@ -246,8 +247,10 @@ export function useNoteThreads( postId ) {
  * The open note threads with activity from others the current user has not
  * seen, which are flagged with a dot.
  *
- * Opening "All notes" or selecting a thread marks the notes as seen, by
- * storing the newest `date_gmt` shown rather than the current time, which
+ * Opening "All notes" marks every note as seen. Reading a thread, selected
+ * and expanded on screen, advances only as far as the oldest activity in a
+ * thread still unread, so that one keeps its dot after a reload. Either way
+ * the stored value is a `date_gmt` shown rather than the current time, which
  * keeps the comparison immune to clock skew.
  *
  * The threads that were unseen stay flagged for the session after that
@@ -263,21 +266,17 @@ export function useUnseenNotes( { postId, notes, flaggedNotes } ) {
 	const [ flaggedNoteIds, setFlaggedNoteIds ] = flaggedNotes;
 	const { set: setPreference } = useDispatch( preferencesStore );
 
-	const { lastSeenByPost, currentUserId, hasLooked } = useSelect(
+	const { lastSeenByPost, currentUserId, isAllNotesOpen } = useSelect(
 		( select ) => ( {
 			lastSeenByPost: select( preferencesStore ).get(
 				NOTES_LAST_SEEN_SCOPE,
 				NOTES_LAST_SEEN_PREFERENCE
 			),
 			currentUserId: select( coreStore ).getCurrentUser()?.id,
-			// A selected note is a number; 'new' is the add-note form, which
-			// is not reading anyone else's note.
-			hasLooked:
+			isAllNotesOpen:
 				select( interfaceStore ).getActiveComplementaryArea(
 					'core'
-				) === ALL_NOTES_SIDEBAR ||
-				typeof unlock( select( editorStore ) ).getSelectedNote() ===
-					'number',
+				) === ALL_NOTES_SIDEBAR,
 		} ),
 		[]
 	);
@@ -316,46 +315,56 @@ export function useUnseenNotes( { postId, notes, flaggedNotes } ) {
 			),
 		[ openNotes, flaggedNoteIds ]
 	);
+	const recordSeen = useCallback(
+		( timestamp ) => {
+			if (
+				! postId ||
+				! timestamp ||
+				( lastSeen && lastSeen >= timestamp )
+			) {
+				return;
+			}
+			setPreference(
+				NOTES_LAST_SEEN_SCOPE,
+				NOTES_LAST_SEEN_PREFERENCE,
+				setNotesLastSeen(
+					lastSeenByPost,
+					postId,
+					timestamp,
+					NOTES_LAST_SEEN_LIMIT
+				)
+			);
+		},
+		[ postId, lastSeen, lastSeenByPost, setPreference ]
+	);
+
 	const markNoteSeen = useCallback(
-		( noteId ) =>
-			setFlaggedNoteIds( ( current ) => {
-				if ( ! current.has( noteId ) ) {
-					return current;
-				}
-				const next = new Set( current );
-				next.delete( noteId );
-				return next;
-			} ),
-		[ setFlaggedNoteIds ]
+		( noteId ) => {
+			if ( ! flaggedNoteIds.has( noteId ) ) {
+				return;
+			}
+			const next = new Set( flaggedNoteIds );
+			next.delete( noteId );
+			setFlaggedNoteIds( next );
+			recordSeen(
+				getNotesSeenUpTo( notes, next, lastSeen, currentUserId )
+			);
+		},
+		[
+			flaggedNoteIds,
+			setFlaggedNoteIds,
+			recordSeen,
+			notes,
+			lastSeen,
+			currentUserId,
+		]
 	);
 
 	useEffect( () => {
-		if (
-			! hasLooked ||
-			! postId ||
-			! latestActivity ||
-			( lastSeen && lastSeen >= latestActivity )
-		) {
-			return;
+		if ( isAllNotesOpen ) {
+			recordSeen( latestActivity );
 		}
-		setPreference(
-			NOTES_LAST_SEEN_SCOPE,
-			NOTES_LAST_SEEN_PREFERENCE,
-			setNotesLastSeen(
-				lastSeenByPost,
-				postId,
-				latestActivity,
-				NOTES_LAST_SEEN_LIMIT
-			)
-		);
-	}, [
-		hasLooked,
-		postId,
-		latestActivity,
-		lastSeen,
-		lastSeenByPost,
-		setPreference,
-	] );
+	}, [ isAllNotesOpen, latestActivity, recordSeen ] );
 
 	return { unseenNoteIds, markNoteSeen };
 }

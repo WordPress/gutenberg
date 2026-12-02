@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
 	getLatestNoteActivity,
+	getNotesSeenUpTo,
 	getUnseenNoteIds,
 	hasUnseenNoteActivity,
 	setNotesLastSeen,
@@ -106,6 +107,47 @@ describe( 'getUnseenNoteIds', () => {
 				ME
 			)
 		).toEqual( [ 2 ] );
+	} );
+} );
+
+describe( 'getNotesSeenUpTo', () => {
+	const threads = [
+		makeThread( { id: 1, date: '2026-08-02T10:00:00' } ),
+		makeThread( {
+			id: 2,
+			date: '2026-08-01T10:00:00',
+			replies: [ makeThread( { id: 3, date: '2026-08-03T10:00:00' } ) ],
+		} ),
+		makeThread( { id: 4, author: ME, date: '2026-08-04T10:00:00' } ),
+	];
+
+	it( 'returns the newest activity when nothing is left unread', () => {
+		expect( getNotesSeenUpTo( threads, new Set(), null, ME ) ).toBe(
+			'2026-08-04T10:00:00'
+		);
+	} );
+
+	it( 'stops short of the oldest unseen activity in an unread thread', () => {
+		expect( getNotesSeenUpTo( threads, new Set( [ 1 ] ), null, ME ) ).toBe(
+			'2026-08-01T10:00:00'
+		);
+	} );
+
+	it( 'ignores activity already seen in an unread thread', () => {
+		expect(
+			getNotesSeenUpTo(
+				threads,
+				new Set( [ 2 ] ),
+				'2026-08-02T10:00:00',
+				ME
+			)
+		).toBe( '2026-08-02T10:00:00' );
+	} );
+
+	it( 'returns null when no activity predates the unread thread', () => {
+		expect(
+			getNotesSeenUpTo( threads, new Set( [ 2 ] ), null, ME )
+		).toBeNull();
 	} );
 } );
 

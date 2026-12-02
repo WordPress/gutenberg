@@ -230,6 +230,12 @@ test.describe( 'Notes: unseen dots', () => {
 			.getByRole( 'textbox', { name: 'Add title' } )
 			.click();
 
+		// Nor does it count as seen after a reload.
+		await admin.editPost( postId );
+		await expect(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		).toBeVisible();
+
 		await page
 			.getByRole( 'region', { name: 'Editor top bar' } )
 			.getByRole( 'button', { name: 'All notes' } )
@@ -238,6 +244,36 @@ test.describe( 'Notes: unseen dots', () => {
 			page
 				.getByRole( 'region', { name: 'Editor settings' } )
 				.getByRole( 'treeitem', { name: /First question/ } )
+		).toHaveAccessibleName( /, new activity$/ );
+	} );
+
+	test( 'keeps an unread thread flagged after a reload once another is read', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const postId = await createPostWithNotes( requestUtils, [
+			{ author: collaboratorId, content: 'First question' },
+			{ author: collaboratorId, content: 'Second question' },
+		] );
+		// Wide enough for the floating notes to render beside the canvas.
+		await page.setViewportSize( { width: 1500, height: 900 } );
+		await admin.editPost( postId );
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Close Settings' } )
+			.click();
+
+		const secondThread = page
+			.getByRole( 'treeitem', { name: /Second question/ } )
+			.first();
+		await expect( secondThread ).toHaveAccessibleName( /, new activity$/ );
+		await secondThread.click();
+		await expect( secondThread ).not.toHaveAccessibleName( /new activity/ );
+
+		await admin.editPost( postId );
+		await expect(
+			page.getByRole( 'treeitem', { name: /First question/ } ).first()
 		).toHaveAccessibleName( /, new activity$/ );
 	} );
 

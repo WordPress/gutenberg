@@ -78,6 +78,59 @@ export function getUnseenNoteIds< T extends NoteActivity & { id: number } >(
 }
 
 /**
+ * Returns how far "last seen" can advance without clearing a thread that is
+ * still unread: the newest activity older than the oldest unseen activity in
+ * `unreadIds`, or the newest activity overall when no unread thread has any.
+ *
+ * @param threads       Note threads, each optionally carrying a `reply` array.
+ * @param unreadIds     Ids of the threads the user has not read yet.
+ * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
+ * @param currentUserId Current user id.
+ * @return `date_gmt` to store, or `null` when there is none.
+ */
+export function getNotesSeenUpTo< T extends NoteActivity & { id: number } >(
+	threads: T[] | null | undefined,
+	unreadIds: Set< number >,
+	lastSeen: string | null | undefined,
+	currentUserId: number | null | undefined
+): string | null {
+	let cutoff: string | null = null;
+	for ( const thread of threads ?? [] ) {
+		if ( ! unreadIds.has( thread.id ) ) {
+			continue;
+		}
+		for ( const entry of [ thread, ...( thread.reply ?? [] ) ] ) {
+			const date = entry?.date_gmt;
+			if (
+				date &&
+				entry.author !== currentUserId &&
+				( ! lastSeen || date > lastSeen ) &&
+				( cutoff === null || date < cutoff )
+			) {
+				cutoff = date;
+			}
+		}
+	}
+	if ( cutoff === null ) {
+		return getLatestNoteActivity( threads );
+	}
+	let seenUpTo: string | null = null;
+	for ( const thread of threads ?? [] ) {
+		for ( const entry of [ thread, ...( thread.reply ?? [] ) ] ) {
+			const date = entry?.date_gmt;
+			if (
+				date &&
+				date < cutoff &&
+				( seenUpTo === null || date > seenUpTo )
+			) {
+				seenUpTo = date;
+			}
+		}
+	}
+	return seenUpTo;
+}
+
+/**
  * Records a post's "notes last seen" timestamp, keeping only the `limit` most
  * recently seen posts.
  *
