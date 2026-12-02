@@ -32,9 +32,9 @@ import { getTextAttributeKey, toRecord } from './utils/rich-text';
 import {
 	findNoteInBlock,
 	getBlockLevelClientIds,
-	getInlineMarkerStart,
 	getNoteRanges,
 	removeInlineNote,
+	sortNoteIdsByAnchor,
 	wrapInlineNote,
 } from './utils/note-anchor';
 import {
@@ -49,6 +49,25 @@ import { getThreadLayout } from './utils/layout';
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
 const EMPTY_ARRAY = [];
+
+/*
+ * A block's note ids in reading order, keyed by its attributes object. The
+ * store replaces that object on every change, so a block is only re-sorted
+ * when its own attributes change, not on every store update.
+ */
+const orderedNoteIdsCache = new WeakMap();
+
+function getOrderedNoteIds( attributes ) {
+	let noteIds = orderedNoteIdsCache.get( attributes );
+	if ( ! noteIds ) {
+		noteIds = sortNoteIdsByAnchor(
+			getNoteIdsFromMetadata( attributes.metadata ),
+			attributes
+		);
+		orderedNoteIdsCache.set( attributes, noteIds );
+	}
+	return noteIds;
+}
 
 /**
  * Unsent note drafts, keyed by block client ID for new notes and note ID for replies.
@@ -70,15 +89,15 @@ export function useNoteThreads( postId ) {
 		{ enabled: !! postId && typeof postId === 'number' }
 	);
 
-	const { getBlockAttributes } = useSelect( blockEditorStore );
 	const hasThreads = !! threads?.length;
 
 	/*
-	 * Flat `[ clientId, noteId, clientId, noteId, ... ]` pairs, in document
-	 * order, for blocks with notes. `useSelect` compares arrays by position
-	 * (objects by key), so moving a block with notes changes the result.
-	 * Pairs stay flat because nested arrays would never compare equal, and
-	 * the raw `noteId` keeps its store reference until the notes change.
+	 * Flat `[ clientId, noteId, clientId, noteId, ... ]` pairs, one per note,
+	 * for blocks with notes: blocks in document order, a block's notes in
+	 * reading order. `useSelect` compares arrays by position (objects by key),
+	 * so moving a block with notes, or the marked text within one, changes
+	 * the result. Pairs stay flat because nested arrays would never compare
+	 * equal.
 	 */
 	const blockNotes = useSelect(
 		( select ) => {
@@ -86,16 +105,16 @@ export function useNoteThreads( postId ) {
 				return EMPTY_ARRAY;
 			}
 
-			const {
-				getClientIdsWithDescendants,
-				getBlockAttributes: selectBlockAttributes,
-			} = select( blockEditorStore );
+			const { getClientIdsWithDescendants, getBlockAttributes } =
+				select( blockEditorStore );
 
 			const pairs = [];
 			for ( const clientId of getClientIdsWithDescendants() ) {
-				const noteId =
-					selectBlockAttributes( clientId )?.metadata?.noteId;
-				if ( noteId !== undefined ) {
+				const attributes = getBlockAttributes( clientId );
+				if ( attributes?.metadata?.noteId === undefined ) {
+					continue;
+				}
+				for ( const noteId of getOrderedNoteIds( attributes ) ) {
 					pairs.push( clientId, noteId );
 				}
 			}
@@ -111,29 +130,18 @@ export function useNoteThreads( postId ) {
 		}
 
 		/*
-		 * Single pass over blockNotes builds the forward map and reverse lookup
-		 * together. getNoteIdsFromMetadata returns numeric ids, matching the
-		 * types returned by the comments REST endpoint.
+		 * The ids in blockNotes are numeric, matching the types returned by
+		 * the comments REST endpoint. Duplicating or splitting a block copies
+		 * its notes, so a note can belong to several blocks.
 		 */
-		const blocksWithNotes = {};
-		// Duplicating or splitting a block copies its notes, so a note can
-		// belong to several blocks.
 		const clientIdsByNoteId = new Map();
 		for ( let i = 0; i < blockNotes.length; i += 2 ) {
 			const clientId = blockNotes[ i ];
-			const noteIds = getNoteIdsFromMetadata( {
-				noteId: blockNotes[ i + 1 ],
-			} );
-			if ( noteIds.length === 0 ) {
-				continue;
+			const noteId = blockNotes[ i + 1 ];
+			if ( ! clientIdsByNoteId.has( noteId ) ) {
+				clientIdsByNoteId.set( noteId, [] );
 			}
-			blocksWithNotes[ clientId ] = noteIds;
-			for ( const noteId of noteIds ) {
-				if ( ! clientIdsByNoteId.has( noteId ) ) {
-					clientIdsByNoteId.set( noteId, [] );
-				}
-				clientIdsByNoteId.get( noteId ).push( clientId );
-			}
+			clientIdsByNoteId.get( noteId ).push( clientId );
 		}
 
 		// Materialize threads; collect roots; replies linked in a second pass
@@ -166,41 +174,19 @@ export function useNoteThreads( postId ) {
 			return { notes: [], unresolvedNotes: [] };
 		}
 
-		// Order within a block: block-level notes (no inline anchor) come
-		// first as the "overall comment", then inline notes ascending by
-		// marker start offset. Ties (rare; two markers at the same offset)
-		// fall back to creation order via thread id. Blocks themselves are
-		// already iterated in document order above.
+		// blockNotes is already in display order, see `sortNoteIdsByAnchor`
+		// for the order within a block. A note shows at its first block.
 		const unresolved = [];
 		const resolved = [];
-		for ( const [ clientId, noteIds ] of Object.entries(
-			blocksWithNotes
-		) ) {
-			const attributes = getBlockAttributes( clientId );
-			const orderedThreads = noteIds
-				.map( ( noteId ) => {
-					const thread = threadsById.get( noteId );
-					if ( ! thread || thread.blockClientId !== clientId ) {
-						return null;
-					}
-					return {
-						thread,
-						start: getInlineMarkerStart( thread, attributes ),
-					};
-				} )
-				.filter( Boolean )
-				.sort( ( a, b ) => {
-					if ( a.start !== b.start ) {
-						return a.start - b.start;
-					}
-					return a.thread.id - b.thread.id;
-				} );
-			for ( const { thread } of orderedThreads ) {
-				if ( thread.status === 'hold' ) {
-					unresolved.push( thread );
-				} else if ( thread.status === 'approved' ) {
-					resolved.push( thread );
-				}
+		for ( let i = 0; i < blockNotes.length; i += 2 ) {
+			const thread = threadsById.get( blockNotes[ i + 1 ] );
+			if ( ! thread || thread.blockClientId !== blockNotes[ i ] ) {
+				continue;
+			}
+			if ( thread.status === 'hold' ) {
+				unresolved.push( thread );
+			} else if ( thread.status === 'approved' ) {
+				resolved.push( thread );
 			}
 		}
 
@@ -215,7 +201,7 @@ export function useNoteThreads( postId ) {
 			notes: [ ...unresolved, ...orphans, ...resolved ],
 			unresolvedNotes: unresolved,
 		};
-	}, [ blockNotes, threads, getBlockAttributes ] );
+	}, [ blockNotes, threads ] );
 
 	return {
 		notes,
