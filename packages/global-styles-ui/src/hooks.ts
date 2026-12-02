@@ -183,20 +183,27 @@ function hasThemeVariation( {
  * Fetches the current theme style variations that contain only the specified properties
  * and merges them with the user config.
  * @param properties
+ * @param variations Variations to use instead of the active theme's. When given, core data is not read.
  */
 export function useCurrentMergeThemeStyleVariationsWithUserConfig(
-	properties: string[] = []
+	properties: string[] = [],
+	variations?: StyleVariation[]
 ): StyleVariation[] {
-	const { variationsFromTheme } = useSelect( ( select ) => {
-		const _variationsFromTheme =
-			select(
-				coreStore
-			).__experimentalGetCurrentThemeGlobalStylesVariations?.();
+	const variationsFromTheme = useSelect(
+		( select ) => {
+			if ( variations ) {
+				return variations;
+			}
 
-		return {
-			variationsFromTheme: _variationsFromTheme || EMPTY_ARRAY,
-		};
-	}, [] );
+			return (
+				select(
+					coreStore
+				).__experimentalGetCurrentThemeGlobalStylesVariations?.() ||
+				EMPTY_ARRAY
+			);
+		},
+		[ variations ]
+	);
 
 	const { user: userVariation } = useContext( GlobalStylesContext );
 
