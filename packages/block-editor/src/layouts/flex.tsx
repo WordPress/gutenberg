@@ -592,7 +592,7 @@ function FlexLayoutJustifyContentControl( {
 	} else {
 		justificationOptions.push( {
 			value: 'stretch',
-			label: __( 'Stretch items' ),
+			label: _x( 'Stretch', 'Flex layout justification option' ),
 			icon: justifyStretch,
 		} );
 	}

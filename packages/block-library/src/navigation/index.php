@@ -49,10 +49,10 @@ function block_core_navigation_get_submenu_visibility( $attributes ) {
  * @return array<string, string> Navigation layout custom property declarations.
  *
  * @phpstan-return array{
- *     '--navigation-layout-justification-setting': 'flex-start'|'center'|'flex-end'|'space-between',
+ *     '--navigation-layout-justification-setting': 'flex-start'|'center'|'flex-end'|'space-between'|'space-around'|'space-evenly',
  *     '--navigation-layout-direction': 'column'|'row',
  *     '--navigation-layout-wrap': 'nowrap'|'wrap',
- *     '--navigation-layout-justify': 'initial'|'flex-start'|'center'|'flex-end'|'space-between',
+ *     '--navigation-layout-justify': 'initial'|'flex-start'|'center'|'flex-end'|'space-between'|'space-around'|'space-evenly',
  *     '--navigation-layout-align': 'flex-start'|'center'|'flex-end',
  * }
  */

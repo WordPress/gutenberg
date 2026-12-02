@@ -140,7 +140,7 @@ describe( 'FlexLayoutInspectorControls', () => {
 			await screen.findByRole( 'combobox', { name: 'Justification' } )
 		);
 		await user.click(
-			await screen.findByRole( 'option', { name: 'Stretch items' } )
+			await screen.findByRole( 'option', { name: 'Stretch' } )
 		);
 		expect( onChange ).toHaveBeenCalledWith( {
 			orientation: 'vertical',

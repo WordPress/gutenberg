@@ -95,7 +95,7 @@ function JustifyContentUI( {
 		{
 			name: 'stretch',
 			icon: justifyStretch,
-			title: __( 'Stretch items' ),
+			title: _x( 'Stretch', 'Flex layout justification option' ),
 			isActive: 'stretch' === value,
 			onClick: () => handleClick( 'stretch' ),
 		},
