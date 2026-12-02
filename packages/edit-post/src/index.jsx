@@ -89,9 +89,7 @@ export function initializeEditor(
 	registerLegacyWidgetBlock( { inserter: false } );
 	registerWidgetGroupBlock( { inserter: false } );
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks( {
-			enableFSEBlocks: settings.__unstableEnableFullSiteEditingBlocks,
-		} );
+		__experimentalRegisterExperimentalCoreBlocks();
 	}
 
 	// Show a console log warning if the browser is not in Standards rendering mode.

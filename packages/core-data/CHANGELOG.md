@@ -6,6 +6,12 @@
 
 -   `getAutosave`: Request the given author's autosave rather than resolving the whole collection through `getAutosaves`. WordPress stores one autosave per author and the selector only ever returns that author's, so on a post with many editors this fetches one record instead of all of them. `hasFetchedAutosaves` no longer reports on this request; use `hasFinishedResolution( 'getAutosave', [ postType, postId, authorId ] )` ([#71367](https://github.com/WordPress/gutenberg/pull/71367)).
 
+## 9.3.0 (2026-12-02)
+
+### Deprecations
+
+-   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
+
 ### Bug Fixes
 
 -   Footnotes: Skip items in the `footnotes` post meta that aren't footnotes, such as `null`, instead of throwing, which stopped the post from saving ([#86715](https://github.com/WordPress/gutenberg/pull/86715)).
@@ -16,6 +22,7 @@
 
 ### Internal
 
+-   Remove the `memize` dependency ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 
 ## 9.2.0 (2026-11-18)
