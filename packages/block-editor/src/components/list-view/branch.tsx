@@ -15,13 +15,13 @@ import {
 } from './context';
 import {
 	BLOCK_LIST_ITEM_HEIGHT,
+	countBlocks,
 	getDragDisplacementValues,
 	isClientIdSelected,
 } from './utils';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-import type { ClientIdsTreeNode } from '../../store/types';
-import type { ListViewBranchProps, ListViewExpansionState } from './types';
+import type { ListViewBranchProps } from './types';
 
 /**
  * Whether the List View offers an appender for the inner blocks of a block,
@@ -62,59 +62,6 @@ function canAppendInListView(
 	return ! (
 		( !! templateLock && templateLock !== 'contentOnly' ) ||
 		isZoomOut()
-	);
-}
-
-/**
- * Given a block, returns the total number of blocks in that subtree. This is used to help determine
- * the list position of a block.
- *
- * When a block is collapsed, we do not count their children as part of that total. In the current drag
- * implementation dragged blocks and their children are not counted.
- *
- * With nested appenders, the appender row of a block's inner blocks counts
- * too, so the positions match the rows on screen.
- *
- * @param block                   block tree
- * @param expansionState          state that notes which branches are collapsed
- * @param draggedClientIds        a list of dragged client ids
- * @param levelsExpandedByDefault how many levels, from the block's own, are expanded unless expanded or collapsed by hand.
- * @param canAppend               whether a block gets an appender row, when nested appenders are shown.
- * @return block count
- */
-function countBlocks(
-	block: ClientIdsTreeNode,
-	expansionState: ListViewExpansionState,
-	draggedClientIds: string[] | undefined,
-	levelsExpandedByDefault: number,
-	canAppend?: ( clientId: string ) => boolean
-): number {
-	const isDragged = draggedClientIds?.includes( block.clientId );
-	if ( isDragged ) {
-		return 0;
-	}
-	const appenderRows = canAppend?.( block.clientId ) ? 1 : 0;
-	// An empty block shows its appender row whether or not it is expanded.
-	if ( ! block.innerBlocks.length ) {
-		return 1 + appenderRows;
-	}
-	const isExpanded =
-		expansionState[ block.clientId ] ?? levelsExpandedByDefault > 0;
-	if ( ! isExpanded ) {
-		return 1;
-	}
-	return block.innerBlocks.reduce(
-		( count, innerBlock ) =>
-			count +
-			countBlocks(
-				innerBlock,
-				expansionState,
-				draggedClientIds,
-				levelsExpandedByDefault - 1,
-				// A block without an appender row offers none inside it.
-				appenderRows ? canAppend : undefined
-			),
-		1 + appenderRows
 	);
 }
 
@@ -235,6 +182,34 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		]
 	);
 
+	// Which empty blocks get an appender row, and so can be expanded to show
+	// it.
+	const emptyBlocksWithAppender = useSelect(
+		( select ) =>
+			showDescendantAppenders
+				? blocks
+						.filter( Boolean )
+						.map(
+							( block ) =>
+								! block.innerBlocks.length &&
+								! draggedClientIds?.includes(
+									block.clientId
+								) &&
+								canAppendInListView(
+									select,
+									block.clientId,
+									hasInnerBlockAppender
+								)
+						)
+				: undefined,
+		[
+			blocks,
+			draggedClientIds,
+			showDescendantAppenders,
+			hasInnerBlockAppender,
+		]
+	);
+
 	if ( ! canParentExpand ) {
 		return null;
 	}
@@ -300,9 +275,16 @@ function ListViewBranch( props: ListViewBranchProps ) {
 			path.length > 0 ? `${ path }_${ position }` : `${ position }`;
 		const hasNestedBlocks = !! innerBlocks?.length;
 
-		const shouldExpand = hasNestedBlocks
-			? ( expansionState[ clientId ] ?? levelsExpandedByDefault > 0 )
-			: undefined;
+		// An empty block with an appender row has a list to show, the
+		// appender for its first item, so it is expanded or collapsed like any
+		// other, and expanded unless collapsed by hand.
+		let shouldExpand: boolean | undefined;
+		if ( hasNestedBlocks ) {
+			shouldExpand =
+				expansionState[ clientId ] ?? levelsExpandedByDefault > 0;
+		} else if ( emptyBlocksWithAppender?.[ index ] ) {
+			shouldExpand = expansionState[ clientId ] ?? true;
+		}
 
 		// Make updates to the selected or dragged blocks synchronous,
 		// but asynchronous for any other block. The block just inserted from
@@ -326,11 +308,9 @@ function ListViewBranch( props: ListViewBranchProps ) {
 			( level === 1 && index === 0 ) ||
 			isLastInList;
 
-		// An empty block that takes items gets a branch that holds only its
-		// appender, which then stays put as the first item is added.
-		const showNestedBlocks =
-			! isDragged &&
-			( hasNestedBlocks ? shouldExpand : blockRowCount > 1 );
+		// An expanded empty block that takes items gets a branch that holds
+		// only its appender, which then stays put as the first item is added.
+		const showNestedBlocks = ! isDragged && !! shouldExpand;
 
 		if ( ! showBlock ) {
 			placeholderRows += 1;

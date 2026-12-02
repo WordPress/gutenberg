@@ -25,7 +25,7 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		const insertedBlockClientId = useInsertedBlockClientId();
 
 		const instanceId = useInstanceId( Appender );
-		const { directInsert, hideInserter, onlyBlockTitle, appenderLabel } =
+		const { directInsert, hideInserter, onlyBlockLabel, appenderLabel } =
 			useSelect(
 				( select ) => {
 					const {
@@ -35,6 +35,7 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 						getTemplateLock,
 						isZoomOut,
 					} = unlock( select( blockEditorStore ) );
+					const { getBlockType } = select( blocksStore );
 
 					const settings = getBlockListSettings( clientId );
 					const directInsertValue = settings?.directInsert || false;
@@ -46,33 +47,50 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 						( !! templateLock && templateLock !== 'contentOnly' ) ||
 						isZoomOut();
 
-					const allowedBlocks = opensIntoOutline
-						? getAllowedBlocks( clientId )
-						: null;
-					// The top-level + is named as the Inserter names it, for the
-					// block it adds directly.
 					const directInsertBlock =
-						opensIntoOutline &&
-						nestingLevel === 1 &&
-						directInsertValue
+						opensIntoOutline && directInsertValue
 							? getDirectInsertBlock( clientId )
 							: null;
+
+					// The top-level + is named as the Inserter names it, for the
+					// block it adds directly.
+					const topLevelLabel =
+						nestingLevel === 1 && directInsertBlock
+							? getAppenderLabel(
+									directInsertBlock,
+									getBlockType( directInsertBlock.name )
+								)
+							: null;
+
+					// A nested list that takes only one kind of block is named
+					// for that block, when the block gives an appender label.
+					// The label comes whole from the block, so no block title is
+					// changed to fit into a sentence, which would not translate.
+					const allowedBlocks =
+						opensIntoOutline && nestingLevel > 1
+							? getAllowedBlocks( clientId )
+							: null;
+					const onlyBlockType =
+						allowedBlocks?.length === 1
+							? ( allowedBlocks[ 0 ] as BlockType )
+							: null;
+					const onlyBlockLabelValue = onlyBlockType
+						? getAppenderLabel(
+								directInsertBlock?.name === onlyBlockType.name
+									? directInsertBlock
+									: {
+											name: onlyBlockType.name,
+											attributes: {},
+										},
+								onlyBlockType
+							)
+						: null;
 
 					return {
 						directInsert: directInsertValue,
 						hideInserter: hideInserterValue,
-						onlyBlockTitle:
-							allowedBlocks?.length === 1
-								? ( allowedBlocks[ 0 ] as BlockType ).title
-								: undefined,
-						appenderLabel: getAppenderLabel(
-							directInsertBlock,
-							directInsertBlock
-								? select( blocksStore ).getBlockType(
-										directInsertBlock.name
-									)
-								: null
-						),
+						onlyBlockLabel: onlyBlockLabelValue,
+						appenderLabel: topLevelLabel,
 					};
 				},
 				[ clientId, nestingLevel, opensIntoOutline ]
@@ -111,27 +129,22 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		// With nested appenders, every + shows its name, so it needs no
 		// tooltip. The top-level one is a button with its name beside the +,
 		// given by the List View or as the Inserter would give it. A nested +
-		// opens into an outline with its name, which is the block it adds to,
-		// so the appenders of different lists can be told apart, or, when its
-		// list takes only one kind of block, that block.
+		// opens into an outline with its name: the label of the only block its
+		// list takes, when that block gives one, or else the block it adds to,
+		// so the appenders of different lists can be told apart.
 		const isTopLevel = nestingLevel === 1;
 		let shownName;
 		if ( ! opensIntoOutline ) {
 			shownName = undefined;
 		} else if ( isTopLevel && ( rootLabel || appenderLabel ) ) {
 			shownName = rootLabel || appenderLabel;
-		} else if ( onlyBlockTitle ) {
-			shownName = sprintf(
-				// translators: %s: the name of the block when there is only one
-				_x( 'Add %s', 'directly add the only allowed block' ),
-				onlyBlockTitle.toLowerCase()
-			);
-		} else if ( nestingLevel > 1 ) {
+		} else if ( ! isTopLevel && onlyBlockLabel ) {
+			shownName = onlyBlockLabel;
+		} else if ( ! isTopLevel && blockTitle ) {
 			shownName = sprintf(
 				/* translators: %s: The name of the block that the new block is added to. */
 				__( 'Add to %s' ),
-				// `sprintf` formats any value for `%s`.
-				blockTitle as string
+				blockTitle
 			);
 		} else {
 			shownName = _x(
