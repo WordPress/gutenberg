@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.28.0 (2026-12-02)
+
 ### Enhancements
 
 -   Color the current sidebar item with the resting brand color, and keep the active brand color for hover and focus ([#87453](https://github.com/WordPress/gutenberg/pull/87453)).

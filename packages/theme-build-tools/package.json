@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/theme-build-tools",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"description": "Build plugins and Stylelint rules for the WordPress Design System design tokens.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -87,7 +87,7 @@
 		"postcss-scss": "^4.0.9",
 		"source-map": "^0.6.1",
 		"stylelint": "^17.14.1",
-		"vite": "^8.3.8",
+		"vite": "^8.4.0",
 		"vitest": "^5.1.1"
 	},
 	"peerDependencies": {
