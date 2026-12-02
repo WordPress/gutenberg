@@ -95,7 +95,13 @@ export function NavigationLinkUI( {
 		if ( newBlock && getBlock( insertedBlockClientId ) ) {
 			removeBlock( insertedBlockClientId, shouldAutoSelectBlock );
 		}
-		setInsertedBlockClientId( newBlock?.clientId ?? null );
+		// A Submenu needs no link, so it is added without opening its link
+		// search, as on the canvas. Closing that search would remove it.
+		setInsertedBlockClientId(
+			newBlock?.name === 'core/navigation-submenu'
+				? null
+				: ( newBlock?.clientId ?? null )
+		);
 	};
 
 	return (
