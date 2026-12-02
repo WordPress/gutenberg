@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `pasteHandler`: Return text instead of a Math block for a LaTeX formula in `INLINE` mode ([#87874](https://github.com/WordPress/gutenberg/pull/87874)).
+
 ## 17.3.0 (2026-12-02)
 
 ### New Features
