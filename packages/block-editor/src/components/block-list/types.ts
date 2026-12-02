@@ -53,6 +53,7 @@ export interface PrivateBlockContextValue {
 	isEditingDisabled?: boolean;
 	hasEditableOutline?: boolean;
 	isEditingContentOnlySection?: boolean;
+	isSectionIsolationSubject?: boolean;
 	mayDisplayControls?: boolean;
 	mayDisplayParentControls?: boolean;
 	/**
