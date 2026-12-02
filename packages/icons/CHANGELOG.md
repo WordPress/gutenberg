@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 21.1.0 (2026-12-02)
+
 ### Enhancements
 
 -   `update`: redraw the icon as two curved arrows circling each other, so it reads as a cycle. The two straight diagonal arrows it carried read closer to a resize affordance ([#87088](https://github.com/WordPress/gutenberg/pull/87088)).

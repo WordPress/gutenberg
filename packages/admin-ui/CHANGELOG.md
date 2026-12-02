@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   `getAdminThemeColors`: Darken the Modern, Fresh, and Midnight backgrounds, and the Fresh and Midnight primary colors, so the brand fill keeps a white label in the sidebar. Ectoplasm returns to Core's original purple sidebar, with a lime primary dark enough for white text ([#87673](https://github.com/WordPress/gutenberg/pull/87673)).
