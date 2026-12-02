@@ -49,7 +49,7 @@ function render_block_core_query_title( $attributes, $content, $block ) {
 			$title = sprintf(
 				/* translators: %s is the search term. */
 				__( 'Search results for: &#8220;%s&#8221;' ),
-				get_search_query()
+				'<bdi>' . esc_html( get_search_query( false ) ) . '</bdi>'
 			);
 		}
 	}
