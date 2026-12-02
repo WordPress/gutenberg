@@ -1,6 +1,7 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
 	countBlocks,
+	getAppendableClientIds,
 	getCommonDepthClientIds,
 	getDragDisplacementValues,
 } from '../utils';
@@ -363,5 +364,54 @@ describe( 'countBlocks', () => {
 		expect(
 			countBlocks( tree, {}, undefined, true, appendable( 'menu', 'a2' ) )
 		).toBe( 7 );
+	} );
+} );
+
+describe( 'getAppendableClientIds', () => {
+	const block = (
+		clientId: string,
+		innerBlocks: ClientIdsTreeNode[] = []
+	): ClientIdsTreeNode => ( { clientId, innerBlocks } );
+
+	// a
+	// ├─ a1
+	// │  └─ a1x
+	// └─ a2
+	// b
+	// └─ b1
+	const tree = [
+		block( 'a', [ block( 'a1', [ block( 'a1x' ) ] ), block( 'a2' ) ] ),
+		block( 'b', [ block( 'b1' ) ] ),
+	];
+
+	it( 'lists every block that gets an appender row', () => {
+		expect( getAppendableClientIds( tree, () => true ) ).toEqual( {
+			a: true,
+			a1: true,
+			a1x: true,
+			a2: true,
+			b: true,
+			b1: true,
+		} );
+	} );
+
+	it( 'leaves out the blocks inside a block that gets none, without checking them', () => {
+		const canAppend = vi.fn( ( clientId: string ) => clientId !== 'b' );
+		expect( getAppendableClientIds( tree, canAppend ) ).toEqual( {
+			a: true,
+			a1: true,
+			a1x: true,
+			a2: true,
+		} );
+		expect( canAppend ).not.toHaveBeenCalledWith( 'b1' );
+	} );
+
+	it( 'skips missing blocks', () => {
+		expect(
+			getAppendableClientIds(
+				[ undefined as unknown as ClientIdsTreeNode, block( 'a' ) ],
+				() => true
+			)
+		).toEqual( { a: true } );
 	} );
 } );

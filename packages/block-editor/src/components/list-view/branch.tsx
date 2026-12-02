@@ -5,14 +5,9 @@ import {
 } from '@wordpress/components';
 import { memo } from '@wordpress/element';
 import { AsyncModeProvider, useSelect } from '@wordpress/data';
-import type { SelectFunction } from '@wordpress/data';
 import { Appender } from './appender';
 import ListViewBlock from './block';
-import {
-	useInsertedBlockClientId,
-	useListViewContext,
-	useListViewTreeState,
-} from './context';
+import { useInsertedBlockClientId, useListViewTreeState } from './context';
 import {
 	BLOCK_LIST_ITEM_HEIGHT,
 	countBlocks,
@@ -22,48 +17,6 @@ import {
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import type { ListViewBranchProps } from './types';
-
-/**
- * Whether the List View offers an appender for the inner blocks of a block,
- * as the end of its expanded list or as the first item of an empty one. The
- * block must hold inner blocks and allow editing and inserting, and the List
- * View can leave out blocks by name, as the Navigation block does for its
- * links. Otherwise the row would hold nothing to focus, and the arrow keys
- * would stop at it, or it would add blocks the List View hides.
- *
- * @param select                The registry's select function.
- * @param clientId              The block.
- * @param hasInnerBlockAppender Whether a block gets an appender, given its name.
- */
-function canAppendInListView(
-	select: SelectFunction,
-	clientId: string,
-	hasInnerBlockAppender?: ( blockName: string ) => boolean
-): boolean {
-	const {
-		canEditBlock,
-		getBlockListSettings,
-		getBlockName,
-		getTemplateLock,
-		isZoomOut,
-	} = unlock( select( blockEditorStore ) );
-	if ( ! canEditBlock( clientId ) || ! getBlockListSettings( clientId ) ) {
-		return false;
-	}
-	const blockName = getBlockName( clientId );
-	if (
-		hasInnerBlockAppender &&
-		( ! blockName || ! hasInnerBlockAppender( blockName ) )
-	) {
-		return false;
-	}
-	// Should be kept in sync with the appender's own check.
-	const templateLock = getTemplateLock( clientId );
-	return ! (
-		( !! templateLock && templateLock !== 'contentOnly' ) ||
-		isZoomOut()
-	);
-}
 
 const noop = () => {};
 
@@ -86,16 +39,11 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		isLastBranch = true,
 	} = props;
 	const isTopLevel = level === 1;
-	const { hasInnerBlockAppender } = useListViewContext();
 
-	const { canParentExpand, isParentSynced, canParentAppend } = useSelect(
+	const { canParentExpand, isParentSynced } = useSelect(
 		( select ) => {
 			if ( ! parentId ) {
-				return {
-					canParentExpand: true,
-					isParentSynced: false,
-					canParentAppend: false,
-				};
+				return { canParentExpand: true, isParentSynced: false };
 			}
 			const { canEditBlock, isSyncedBlock } = unlock(
 				select( blockEditorStore )
@@ -103,32 +51,15 @@ function ListViewBranch( props: ListViewBranchProps ) {
 			return {
 				canParentExpand: canEditBlock( parentId ),
 				isParentSynced: isSyncedBlock( parentId ),
-				canParentAppend:
-					! isTopLevel &&
-					showInnerBlockAppenders &&
-					canAppendInListView(
-						select,
-						parentId,
-						hasInnerBlockAppender
-					),
 			};
 		},
-		[ parentId, isTopLevel, showInnerBlockAppenders, hasInnerBlockAppender ]
+		[ parentId ]
 	);
 
 	const syncedBranch = isSyncedBranch || isParentSynced;
 
-	// With nested appenders, every rendered list ends with an appender. A
-	// collapsed list renders no branch, so expanding a block is what shows the
-	// appender for its items.
-	const showAppender = isTopLevel ? showAppenderProp : canParentAppend;
-	// A block that offers no appender offers none for anything inside it
-	// either, such as the pages a Page List shows.
-	const showDescendantAppenders = isTopLevel
-		? showInnerBlockAppenders
-		: showAppender;
-
 	const {
+		appendableClientIds,
 		blockDropPosition,
 		blockDropTargetIndex,
 		firstDraggedBlockIndex,
@@ -137,67 +68,20 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		draggedClientIds,
 	} = useListViewTreeState();
 	const insertedBlockClientId = useInsertedBlockClientId();
+	const canAppend = ( clientId: string ) =>
+		!! appendableClientIds[ clientId ];
 
-	// The rows each block takes, appender rows included. Which blocks get an
-	// appender row depends on the store, so it is only worked out when nested
-	// appenders are shown.
-	const rowCountsWithAppenders = useSelect(
-		( select ) =>
-			showDescendantAppenders
-				? blocks
-						.filter( Boolean )
-						.map( ( block ) =>
-							countBlocks(
-								block,
-								expansionState,
-								draggedClientIds,
-								isExpanded,
-								( clientId ) =>
-									canAppendInListView(
-										select,
-										clientId,
-										hasInnerBlockAppender
-									)
-							)
-						)
-				: undefined,
-		[
-			blocks,
-			expansionState,
-			draggedClientIds,
-			isExpanded,
-			showDescendantAppenders,
-			hasInnerBlockAppender,
-		]
-	);
-
-	// Which empty blocks get an appender row, and so can be expanded to show
-	// it.
-	const emptyBlocksWithAppender = useSelect(
-		( select ) =>
-			showDescendantAppenders
-				? blocks
-						.filter( Boolean )
-						.map(
-							( block ) =>
-								! block.innerBlocks.length &&
-								! draggedClientIds?.includes(
-									block.clientId
-								) &&
-								canAppendInListView(
-									select,
-									block.clientId,
-									hasInnerBlockAppender
-								)
-						)
-				: undefined,
-		[
-			blocks,
-			draggedClientIds,
-			showDescendantAppenders,
-			hasInnerBlockAppender,
-		]
-	);
+	// With nested appenders, every rendered list ends with an appender. A
+	// collapsed list renders no branch, so expanding a block is what shows the
+	// appender for its items.
+	const showAppender = isTopLevel
+		? showAppenderProp
+		: !! parentId && canAppend( parentId );
+	// A block that offers no appender offers none for anything inside it
+	// either, such as the pages a Page List shows.
+	const showDescendantAppenders = isTopLevel
+		? showInnerBlockAppenders
+		: showAppender;
 
 	if ( ! canParentExpand ) {
 		return null;
@@ -241,9 +125,13 @@ function ListViewBranch( props: ListViewBranchProps ) {
 
 		// The next sibling is offset by this block's subtree.
 		const blockListPosition = nextPosition;
-		const blockRowCount =
-			rowCountsWithAppenders?.[ index ] ??
-			countBlocks( block, expansionState, draggedClientIds, isExpanded );
+		const blockRowCount = countBlocks(
+			block,
+			expansionState,
+			draggedClientIds,
+			isExpanded,
+			canAppend
+		);
 		nextPosition += blockRowCount;
 
 		const isDragged = !! draggedClientIds?.includes( clientId );
@@ -265,7 +153,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		let shouldExpand: boolean | undefined;
 		if ( hasNestedBlocks ) {
 			shouldExpand = expansionState[ clientId ] ?? isExpanded;
-		} else if ( emptyBlocksWithAppender?.[ index ] ) {
+		} else if ( ! isDragged && canAppend( clientId ) ) {
 			shouldExpand = expansionState[ clientId ] ?? true;
 		}
 

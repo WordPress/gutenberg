@@ -328,3 +328,29 @@ export function countBlocks(
 		1 + appenderRows
 	);
 }
+
+/**
+ * The blocks that get an appender row for their inner blocks, when nested
+ * appenders are shown. A block without one offers none for the blocks inside
+ * it either, so those are not checked.
+ *
+ * @param blocks    The block tree.
+ * @param canAppend Whether a block gets an appender row, going by the block alone.
+ * @return The client IDs of the blocks that get one.
+ */
+export function getAppendableClientIds(
+	blocks: ClientIdsTreeNode[],
+	canAppend: ( clientId: string ) => boolean
+): Partial< Record< string, true > > {
+	const appendableClientIds: Partial< Record< string, true > > = {};
+	const visit = ( list: ClientIdsTreeNode[] ) => {
+		for ( const block of list ) {
+			if ( block && canAppend( block.clientId ) ) {
+				appendableClientIds[ block.clientId ] = true;
+				visit( block.innerBlocks );
+			}
+		}
+	};
+	visit( blocks );
+	return appendableClientIds;
+}
