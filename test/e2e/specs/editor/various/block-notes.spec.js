@@ -2058,6 +2058,64 @@ test.describe( 'Block Notes', () => {
 			);
 		} );
 
+		test( 'lists inline notes in reading order after their text moves', async ( {
+			editor,
+			page,
+			blockNoteUtils,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'Alpha bravo charlie delta.' },
+			} );
+			const paragraph = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+
+			// Wrap the later word first, see the test above.
+			await paragraph.click();
+			await blockNoteUtils.selectBlockText( { start: 12, length: 7 } );
+			await blockNoteUtils.addNote( 'Charlie note' );
+			await paragraph.click();
+			await blockNoteUtils.selectBlockText( { start: 0, length: 5 } );
+			await blockNoteUtils.addNote( 'Alpha note' );
+
+			await blockNoteUtils.showAllNotes();
+			const threads = page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'treeitem', { name: /^Note: / } );
+			await expect( threads ).toHaveText( [
+				/Alpha note/,
+				/Charlie note/,
+			] );
+
+			// Swap the two marked words, keeping their notes.
+			const clientId = await paragraph.getAttribute( 'data-block' );
+			await page.evaluate( ( id ) => {
+				const { select, dispatch } = window.wp.data;
+				const container = document.createElement( 'div' );
+				container.innerHTML = String(
+					select( 'core/block-editor' ).getBlockAttributes( id )
+						.content
+				);
+				const [ first, second ] = container.querySelectorAll( 'mark' );
+				const placeholder = document.createElement( 'span' );
+				first.replaceWith( placeholder );
+				second.replaceWith( first );
+				placeholder.replaceWith( second );
+				dispatch( 'core/block-editor' ).updateBlockAttributes( id, {
+					content: container.innerHTML,
+				} );
+			}, clientId );
+
+			await expect( paragraph ).toHaveText(
+				'charlie bravo Alpha delta.'
+			);
+			await expect( threads ).toHaveText( [
+				/Charlie note/,
+				/Alpha note/,
+			] );
+		} );
+
 		test( 'selects no note while the caret is outside the inline highlights', async ( {
 			editor,
 			pageUtils,
