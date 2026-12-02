@@ -1,0 +1,46 @@
+import { Canvas, Meta } from '@storybook/addon-docs/blocks';
+import * as KnobStories from './index.story';
+
+<Meta
+	id="design-system-components-form-primitives-knob-usage-guidelines"
+	title="Components/@wordpress-ui/Form/Primitives/Knob/Usage Guidelines"
+/>
+
+# Knob
+
+`Knob` is a small dial that shows and sets a direction around a full circle, such as a gradient angle or a rotation.
+
+**Always use it beside an input that edits the same value.** The knob is an auxiliary control. It responds to the pointer only: it is not focusable, it has no keyboard interaction, and it is hidden from assistive technology. The input gives keyboard and screen reader users access to the same value, and lets everyone type an exact number.
+
+## Pair it with an input
+
+The input owns the value and its label. Pass the same value to the knob, and update it from both controls.
+
+<Canvas of={ KnobStories.WithNumberInput } />
+
+-   Label the input. The knob needs no label of its own.
+-   Give `name` to the input only, so that a form submits the number the user sees.
+-   Pass `disabled` to both controls. The knob does not read the disabled state of a surrounding `fieldset` or `Field.Root`.
+
+## Value
+
+The value is an angle in degrees. Zero points up, and the angle increases clockwise.
+
+-   Pass `value` to control the knob, or `defaultValue` to leave it uncontrolled.
+-   Pass `value={ null }` when no angle is set. The knob shows a hollow dot pointing up.
+-   `onValueChange` reports a whole number of degrees from 0 to 359. The knob shows any other value within one turn, so a field can keep 450 while the dot points where 90 does. Pressing or dragging the knob replaces it with a value from 0 to 359.
+-   The knob does not report `null` today, but the callback accepts it, so handle it.
+
+## Show other units
+
+The knob works in degrees only. To show radians, turns, or other units, convert the value between the knob and the input.
+
+<Canvas of={ KnobStories.WithUnits } />
+
+## Not supported
+
+The knob deliberately leaves out the following, at least for now:
+
+-   Use on its own, without an input.
+-   Keyboard and screen reader interaction on the knob itself.
+-   A range with a start and an end, such as a volume knob, or counting turns past 360°.

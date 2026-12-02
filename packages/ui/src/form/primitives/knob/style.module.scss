@@ -1,0 +1,96 @@
+@layer wp-ui {
+	@layer utilities, components, compositions, overrides;
+
+	@layer components {
+		.root {
+			display: inline-block;
+			inline-size: var(--wpds-dimension-size-lg);
+			aspect-ratio: 1;
+			flex: none;
+			border-radius: 50%;
+			vertical-align: middle;
+			user-select: none;
+
+			&:not([data-disabled]) {
+				touch-action: none;
+				cursor: grab;
+
+				&:active {
+					cursor: grabbing;
+				}
+			}
+
+			svg {
+				display: block;
+				inline-size: 100%;
+				block-size: 100%;
+			}
+		}
+
+		.outline {
+			fill: none;
+			stroke: var(--wpds-color-stroke-interactive-neutral);
+			stroke-width: var(--wpds-border-width-xs);
+		}
+
+		/* Each state sets `color`, which the filled and the hollow dot both use. */
+		.indicator {
+			color: var(--wpds-color-background-thumb-brand);
+			fill: currentColor;
+			stroke: none;
+			stroke-width: var(--wpds-border-width-sm);
+		}
+
+		/* A hollow dot marks a dial with no angle set. */
+		.root[data-unset] .indicator {
+			fill: none;
+			stroke: currentColor;
+		}
+
+		@media (forced-colors: none) {
+			.root:not([data-disabled]):is(:hover, :active) {
+				.outline {
+					stroke: var(--wpds-color-stroke-interactive-neutral-active);
+				}
+
+				.indicator {
+					color: var(--wpds-color-background-thumb-brand-active);
+				}
+			}
+
+			.root[data-disabled] {
+				.outline {
+					stroke: var(--wpds-color-stroke-interactive-neutral-disabled);
+				}
+
+				.indicator {
+					color: var(--wpds-color-background-thumb-brand-disabled);
+				}
+			}
+		}
+
+		@media (forced-colors: active) {
+			.root {
+				forced-color-adjust: none;
+			}
+
+			.outline {
+				stroke: ButtonText;
+			}
+
+			.indicator {
+				color: Highlight;
+			}
+
+			.root[data-disabled] {
+				.outline {
+					stroke: GrayText;
+				}
+
+				.indicator {
+					color: GrayText;
+				}
+			}
+		}
+	}
+}
