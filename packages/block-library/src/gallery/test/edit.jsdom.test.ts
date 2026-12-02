@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBlock, registerBlockType } from '@wordpress/blocks';
@@ -16,6 +16,14 @@ import {
 // @ts-expect-error Block Library does not provide public types yet.
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
+import useGetMedia from '../use-get-media';
+import type { GalleryMedia } from '../types';
+
+// The attachment records never resolve in this environment, so a test that
+// needs the images' sizes provides them through this hook.
+vi.mock( import( '../use-get-media' ), () => ( { default: vi.fn() } ) );
+
+const NO_MEDIA: GalleryMedia[] = [];
 
 globalThis.wpVitest.mockMatchMedia();
 globalThis.wpVitest.mockResizeObserver();
@@ -114,6 +122,7 @@ async function setup( block: Block | Block[], settings?: object ) {
 
 describe( 'Gallery block', () => {
 	beforeEach( () => {
+		vi.mocked( useGetMedia ).mockReturnValue( NO_MEDIA );
 		registerCoreBlocks();
 		registerBlockType( VIEWPORT_STATE_INITIALIZER, {
 			apiVersion: 3,
@@ -257,6 +266,37 @@ describe( 'Gallery block', () => {
 				await screen.findByRole( 'option', { name: 'A → Z' } )
 			);
 			expect( orderBy ).toHaveTextContent( 'A → Z' );
+		} );
+	} );
+
+	describe( 'Resolution', () => {
+		test( 'shows the saved size as unavailable when none of the images has it', async () => {
+			// Small images, with only a thumbnail and the full size.
+			const sizes = {
+				thumbnail: { source_url: 'image-150x150.jpg' },
+				full: { source_url: 'image.jpg' },
+			};
+			vi.mocked( useGetMedia ).mockReturnValue( [
+				{ id: 1, media_details: { sizes } },
+				{ id: 2, media_details: { sizes } },
+			] );
+			await setup( createGallery() );
+			await selectBlock( 'Block: Gallery' );
+
+			// The Gallery keeps its default `large` size.
+			const resolution = await screen.findByRole( 'combobox', {
+				name: 'Resolution',
+			} );
+			expect( resolution ).toHaveTextContent( 'large (unavailable)' );
+			await userEvent.click( resolution );
+			expect(
+				await screen.findByRole( 'option', {
+					name: 'large (unavailable)',
+				} )
+			).toHaveAttribute( 'aria-disabled', 'true' );
+			expect(
+				screen.getByRole( 'option', { name: 'Thumbnail' } )
+			).not.toHaveAttribute( 'aria-disabled' );
 		} );
 	} );
 
