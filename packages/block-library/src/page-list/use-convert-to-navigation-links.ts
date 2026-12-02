@@ -22,7 +22,7 @@ function createNavigationLinks( pages: PageListRecord[] = [] ): Block[] {
 	pages.forEach( ( { id, title, link: url, type, parent } ) => {
 		// See if a placeholder exists. This is created if children appear before parents in list.
 		const innerBlocks = linkMap[ id ]?.innerBlocks ?? [];
-		const linkBlock = createBlock(
+		linkMap[ id ] = createBlock(
 			'core/navigation-link',
 			{
 				id,
@@ -37,10 +37,9 @@ function createNavigationLinks( pages: PageListRecord[] = [] ): Block[] {
 			},
 			innerBlocks
 		);
-		linkMap[ id ] = linkBlock;
 
 		if ( ! parent ) {
-			navigationLinks.push( linkBlock );
+			navigationLinks.push( linkMap[ id ] as Block );
 		} else {
 			if ( ! linkMap[ parent ] ) {
 				// Use a placeholder if the child appears before parent in list.
@@ -48,7 +47,7 @@ function createNavigationLinks( pages: PageListRecord[] = [] ): Block[] {
 			}
 			// Although these variables are not referenced, they are needed to store the innerBlocks in memory.
 			const parentLinkInnerBlocks = linkMap[ parent ].innerBlocks;
-			parentLinkInnerBlocks.push( linkBlock );
+			parentLinkInnerBlocks.push( linkMap[ id ] as Block );
 		}
 	} );
 
