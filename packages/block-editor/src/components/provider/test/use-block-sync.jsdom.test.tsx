@@ -1560,6 +1560,168 @@ describe( 'useBlockSync hook', () => {
 			);
 		} );
 
+		/*
+		 * The two gaps the brief lists for the guard by block type. Each
+		 * copy here has an entity of its own. The edit made before the undo
+		 * is already in the values the copies start with; the undo hands
+		 * each copy its reverted value and records the selection from
+		 * before the edit.
+		 */
+		describe( 'undo with the caret in another controller of the same type', () => {
+			const orders = [
+				[ 'copy-a', 'copy-b' ],
+				[ 'copy-b', 'copy-a' ],
+			];
+			const cases = orders.flatMap( ( canvasOrder ) =>
+				orders.flatMap( ( syncOrder ) =>
+					[ 'in place', 're-cloning' ].map( ( kind ) => ( {
+						canvasOrder,
+						syncOrder,
+						kind,
+					} ) )
+				)
+			);
+
+			function setUp(
+				canvasOrder: string[],
+				entities: Record< string, TestBlock[] >
+			) {
+				const view = renderCanvas( canvasOrder );
+				const values = { ...entities };
+				const sync = ( syncOrder: string[] ) =>
+					view.update(
+						syncOrder.map( ( clientId ) => ( {
+							clientId,
+							value: values[ clientId ],
+						} ) )
+					);
+				const cloneOf = ( copy: string, index: number ) =>
+					view.select().getBlocks( copy )[ index ].clientId;
+				return { ...view, values, sync, cloneOf };
+			}
+
+			// Two Navigation blocks on two menus, or the Post Content of
+			// two posts: type in A, click into B, undo. Only A can show
+			// the block the undo selects, so the caret has to go back to A.
+			it.each( cases )(
+				'different entities, $kind undo, canvas $canvasOrder, synced $syncOrder: the caret goes back to A',
+				( { canvasOrder, syncOrder, kind } ) => {
+					const typed =
+						kind === 'in place'
+							? [ paragraph( 'm1', 2 ) ]
+							: [ paragraph( 'm1', 2 ), paragraph( 'added', 0 ) ];
+					const {
+						registry,
+						values,
+						sync,
+						cloneOf,
+						select,
+						selectionRef,
+					} = setUp( canvasOrder, {
+						'copy-a': typed,
+						'copy-b': [ paragraph( 'm2', 1 ) ],
+					} );
+					sync( syncOrder );
+					registry
+						.dispatch( blockEditorStore )
+						.selectionChange( cloneOf( 'copy-b', 0 ), 'foo', 0, 0 );
+
+					values[ 'copy-a' ] = [ paragraph( 'm1', 1 ) ];
+					selectionRef.current = {
+						selectionStart: caret( 'm1', 1 ),
+						selectionEnd: caret( 'm1', 1 ),
+					};
+					vi.mocked( blockEditorActions.resetSelection ).mockClear();
+					sync( syncOrder );
+
+					expect(
+						select().getBlocks( 'copy-a' )[ 0 ].attributes.foo
+					).toBe( 1 );
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-a', 0 ), 1 )
+					);
+				}
+			);
+
+			// P8: two copies of one entity. Type in A, click into B, undo.
+			// The text reverts in both and the caret stays in B, on the
+			// reverted block.
+			it.each(
+				cases.flatMap( ( c ) =>
+					[ 'the same block', 'another block' ].map(
+						( clicked ) => ( {
+							...c,
+							clicked,
+						} )
+					)
+				)
+			)(
+				'same entity, $kind undo, clicked $clicked in B, canvas $canvasOrder, synced $syncOrder: the caret lands in B',
+				( { canvasOrder, syncOrder, kind, clicked } ) => {
+					const typed =
+						kind === 'in place'
+							? [ paragraph( 'p', 2 ), paragraph( 'q', 1 ) ]
+							: [
+									paragraph( 'p', 2 ),
+									paragraph( 'q', 1 ),
+									paragraph( 'added', 0 ),
+								];
+					const {
+						registry,
+						values,
+						sync,
+						cloneOf,
+						select,
+						selectionRef,
+					} = setUp( canvasOrder, {
+						'copy-a': typed,
+						'copy-b': typed,
+					} );
+					sync( syncOrder );
+					registry
+						.dispatch( blockEditorStore )
+						.selectionChange(
+							cloneOf(
+								'copy-b',
+								clicked === 'the same block' ? 0 : 1
+							),
+							'foo',
+							0,
+							0
+						);
+
+					const reverted = [
+						paragraph( 'p', 1 ),
+						paragraph( 'q', 1 ),
+					];
+					values[ 'copy-a' ] = reverted;
+					values[ 'copy-b' ] = reverted;
+					selectionRef.current = {
+						selectionStart: caret( 'p', 1 ),
+						selectionEnd: caret( 'p', 1 ),
+					};
+					vi.mocked( blockEditorActions.resetSelection ).mockClear();
+					sync( syncOrder );
+
+					expect(
+						select().getBlocks( 'copy-a' )[ 0 ].attributes.foo
+					).toBe( 1 );
+					expect(
+						select().getBlocks( 'copy-b' )[ 0 ].attributes.foo
+					).toBe( 1 );
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-b', 0 ), 1 )
+					);
+				}
+			);
+		} );
+
 		// P12.
 		describe( 'the registry of controllers', () => {
 			it( 'holds the mapping of each mounted copy and drops an unmounted one', () => {
