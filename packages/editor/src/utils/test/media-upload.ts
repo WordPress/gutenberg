@@ -5,37 +5,49 @@ import {
 	reset,
 } from '../../components/upload-progress-snackbar/tracker';
 
-vi.mock( '@wordpress/media-utils', () => ( {
+vi.mock( import( '@wordpress/media-utils' ), () => ( {
 	uploadMedia: vi.fn(),
 } ) );
 
-vi.mock( '@wordpress/core-data', () => ( {
-	store: { name: 'core' },
-} ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: { name: 'core' },
+		} ) as unknown as typeof import( '@wordpress/core-data' )
+);
 
-vi.mock( '../../store', () => ( {
-	store: { name: 'core/editor' },
-} ) );
+vi.mock(
+	import( '../../store' ),
+	() =>
+		( {
+			store: { name: 'core/editor' },
+		} ) as unknown as typeof import( '../../store' )
+);
 
 const mockLockPostSaving = vi.fn();
 const mockLockPostAutosaving = vi.fn();
 
-vi.mock( '@wordpress/data', () => ( {
-	select: vi.fn( () => ( {
-		getCurrentPost: () => ( { id: 1 } ),
-		getEditorSettings: () => ( {
-			allowedMimeTypes: null,
-			maxUploadFileSize: 10 * 1024 * 1024,
-		} ),
-	} ) ),
-	dispatch: vi.fn( () => ( {
-		receiveEntityRecords: vi.fn(),
-		lockPostSaving: mockLockPostSaving,
-		unlockPostSaving: vi.fn(),
-		lockPostAutosaving: mockLockPostAutosaving,
-		unlockPostAutosaving: vi.fn(),
-	} ) ),
-} ) );
+vi.mock(
+	import( '@wordpress/data' ),
+	() =>
+		( {
+			select: vi.fn( () => ( {
+				getCurrentPost: () => ( { id: 1 } ),
+				getEditorSettings: () => ( {
+					allowedMimeTypes: null,
+					maxUploadFileSize: 10 * 1024 * 1024,
+				} ),
+			} ) ),
+			dispatch: vi.fn( () => ( {
+				receiveEntityRecords: vi.fn(),
+				lockPostSaving: mockLockPostSaving,
+				unlockPostSaving: vi.fn(),
+				lockPostAutosaving: mockLockPostAutosaving,
+				unlockPostAutosaving: vi.fn(),
+			} ) ),
+		} ) as unknown as typeof import( '@wordpress/data' )
+);
 
 describe( 'mediaUpload', () => {
 	beforeEach( () => {
