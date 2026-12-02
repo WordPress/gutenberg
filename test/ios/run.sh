@@ -144,6 +144,10 @@ xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShow
 for KEY in KeyboardPrediction KeyboardAutocorrection KeyboardCheckSpelling; do
 	xcrun simctl spawn "$UDID" defaults write com.apple.Preferences "$KEY" -bool false
 done
+# The first time the keyboard shows, it starts the iMessage apps view
+# service and handles no keys until that is up, up to 16 seconds on a
+# runner. Start it now. It stays running behind the app under test.
+xcrun simctl launch "$UDID" com.apple.iMessageAppsViewService > /dev/null
 
 step "Generating the Xcode project"
 ( cd test/ios && xcodegen generate --quiet )
