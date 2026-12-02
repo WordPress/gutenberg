@@ -1,3 +1,5 @@
+import type { Attachment, uploadMedia } from '@wordpress/media-utils';
+
 export interface TemplateItem {
 	title?: string;
 }
@@ -28,4 +30,34 @@ export interface SiteSettings {
 	page_on_front?: number;
 	page_for_posts?: number;
 	page_for_privacy_policy?: number;
+}
+
+export type UploadMediaArgs = Parameters< typeof uploadMedia >[ 0 ];
+
+export interface MediaUploadArgs {
+	additionalData?: UploadMediaArgs[ 'additionalData' ];
+	allowedTypes?: UploadMediaArgs[ 'allowedTypes' ];
+	filesList: UploadMediaArgs[ 'filesList' ];
+	maxUploadFileSize?: number;
+	onError?: ( message: string ) => void;
+	onFileChange?: UploadMediaArgs[ 'onFileChange' ];
+	onSuccess?: ( ...args: never[] ) => void;
+	multiple?: boolean;
+	isTransportOnly?: boolean;
+}
+
+export interface CurrentPost {
+	id?: number | string;
+	wp_id?: number;
+}
+
+export interface EditorMediaSettings {
+	allowedMimeTypes?: Record< string, string > | null;
+	maxUploadFileSize?: number;
+}
+
+export interface MediaSideloadFromUrlArgs {
+	url: string;
+	onSuccess?: ( attachment: Attachment ) => void;
+	onError?: ( message: unknown ) => void;
 }

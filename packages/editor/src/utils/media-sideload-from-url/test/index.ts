@@ -1,12 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiFetch from '@wordpress/api-fetch';
 import { select } from '@wordpress/data';
-import { transformAttachment } from '@wordpress/media-utils';
+import {
+	transformAttachment,
+	type RestAttachment,
+} from '@wordpress/media-utils';
 import mediaSideloadFromUrl from '..';
 
-vi.mock( import( '@wordpress/api-fetch' ), () => ( {
-	default: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/api-fetch' ),
+	() =>
+		( {
+			default: vi.fn(),
+		} ) as unknown as typeof import( '@wordpress/api-fetch' )
+);
 vi.mock( import( '@wordpress/data' ), () => ( {
 	select: vi.fn(),
 } ) );
@@ -17,14 +24,24 @@ vi.mock( import( '@wordpress/data' ), () => ( {
  * @wordpress/media-utils; here we only verify mediaSideloadFromUrl forwards
  * whatever it returns.
  */
-vi.mock( import( '../../../store' ), () => ( { store: 'core/editor' } ) );
-vi.mock( import( '@wordpress/media-utils' ), () => ( {
-	transformAttachment: vi.fn( ( attachment ) => ( {
-		id: attachment.id,
-		url: attachment.source_url,
-		alt: attachment.alt_text,
-	} ) ),
-} ) );
+vi.mock(
+	import( '../../../store' ),
+	() =>
+		( {
+			store: 'core/editor',
+		} ) as unknown as typeof import( '../../../store' )
+);
+vi.mock(
+	import( '@wordpress/media-utils' ),
+	() =>
+		( {
+			transformAttachment: vi.fn( ( attachment: RestAttachment ) => ( {
+				id: attachment.id,
+				url: attachment.source_url,
+				alt: attachment.alt_text,
+			} ) ),
+		} ) as unknown as typeof import( '@wordpress/media-utils' )
+);
 
 const mockRestAttachment = {
 	id: 123,
@@ -37,12 +54,14 @@ const mockRestAttachment = {
 /**
  * Sets the post returned by `getCurrentPost()` for a test.
  *
- * @param {Object|undefined} post The post object, or undefined for no post.
+ * @param post The post object, or undefined for no post.
  */
-function mockCurrentPost( post ) {
-	select.mockReturnValue( {
+function mockCurrentPost(
+	post: { id: number | string; wp_id?: number } | undefined
+) {
+	vi.mocked( select ).mockReturnValue( {
 		getCurrentPost: () => post,
-	} );
+	} as ReturnType< typeof select > );
 }
 
 describe( 'mediaSideloadFromUrl', () => {
@@ -52,7 +71,7 @@ describe( 'mediaSideloadFromUrl', () => {
 	} );
 
 	it( 'should POST to /wp/v2/media with the url, leaving sub-size generation to the server', async () => {
-		apiFetch.mockResolvedValue( mockRestAttachment );
+		vi.mocked( apiFetch ).mockResolvedValue( mockRestAttachment );
 
 		await new Promise( ( resolve ) => {
 			mediaSideloadFromUrl( {
@@ -72,7 +91,7 @@ describe( 'mediaSideloadFromUrl', () => {
 	} );
 
 	it( 'should pass the transformed attachment to onSuccess', async () => {
-		apiFetch.mockResolvedValue( mockRestAttachment );
+		vi.mocked( apiFetch ).mockResolvedValue( mockRestAttachment );
 
 		const media = await new Promise( ( resolve ) => {
 			mediaSideloadFromUrl( {
@@ -96,7 +115,7 @@ describe( 'mediaSideloadFromUrl', () => {
 	} );
 
 	it( 'should fall back to wp_id when the post id is not numeric', async () => {
-		apiFetch.mockResolvedValue( mockRestAttachment );
+		vi.mocked( apiFetch ).mockResolvedValue( mockRestAttachment );
 		// Templates and template parts expose their numeric id as `wp_id`.
 		mockCurrentPost( { id: 'my-theme//header', wp_id: 99 } );
 
@@ -115,7 +134,7 @@ describe( 'mediaSideloadFromUrl', () => {
 	} );
 
 	it( 'should omit the post param when there is no current post', async () => {
-		apiFetch.mockResolvedValue( mockRestAttachment );
+		vi.mocked( apiFetch ).mockResolvedValue( mockRestAttachment );
 		mockCurrentPost( undefined );
 
 		await new Promise( ( resolve ) => {
@@ -125,12 +144,14 @@ describe( 'mediaSideloadFromUrl', () => {
 			} );
 		} );
 
-		const { data } = apiFetch.mock.calls[ 0 ][ 0 ];
+		const { data } = vi.mocked( apiFetch ).mock.calls[ 0 ][ 0 ] as {
+			data: Record< string, unknown >;
+		};
 		expect( data ).not.toHaveProperty( 'post' );
 	} );
 
 	it( 'should pass the error message to onError on failure', async () => {
-		apiFetch.mockRejectedValue(
+		vi.mocked( apiFetch ).mockRejectedValue(
 			new Error( 'Could not download the image.' )
 		);
 
@@ -146,7 +167,7 @@ describe( 'mediaSideloadFromUrl', () => {
 	} );
 
 	it( 'should not throw when onError is omitted and the request fails', async () => {
-		apiFetch.mockRejectedValue( new Error( 'Network error' ) );
+		vi.mocked( apiFetch ).mockRejectedValue( new Error( 'Network error' ) );
 
 		expect( () =>
 			mediaSideloadFromUrl( { url: 'https://example.com/photo.jpg' } )

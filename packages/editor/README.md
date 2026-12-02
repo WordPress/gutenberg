@@ -456,16 +456,16 @@ Upload a media file when the file upload button is activated. Wrapper around upl
 
 _Parameters_
 
-- _$0_ `Object`: Parameters object passed to the function.
-- _$0.additionalData_ `?Object`: Additional data to include in the request.
-- _$0.allowedTypes_ `string`: Array with the types of media that can be uploaded, if unset all types are allowed.
-- _$0.filesList_ `Array`: List of files.
-- _$0.maxUploadFileSize_ `?number`: Maximum upload size in bytes allowed for the site.
-- _$0.onError_ `Function`: Function called when an error happens.
-- _$0.onFileChange_ `Function`: Function called each time a file or a temporary representation of the file is available.
-- _$0.onSuccess_ `Function`: Function called after the final representation of the file is available.
-- _$0.multiple_ `boolean`: Whether to allow multiple files to be uploaded.
-- _$0.isTransportOnly_ `boolean`: Whether the caller owns the upload lifecycle UX (progress tracking and save locking) and uses this function only as its server transport. Set by the `@wordpress/upload-media` queue, which counts its own items for the progress snackbar and locks saving via `useUploadSaveLock`.
+- _$0_ `MediaUploadArgs`: Parameters object passed to the function.
+- _$0.additionalData_ `MediaUploadArgs[ 'additionalData' ]`: Additional data to include in the request.
+- _$0.allowedTypes_ `MediaUploadArgs[ 'allowedTypes' ]`: Array with the types of media that can be uploaded, if unset all types are allowed.
+- _$0.filesList_ `MediaUploadArgs[ 'filesList' ]`: List of files.
+- _$0.maxUploadFileSize_ `MediaUploadArgs[ 'maxUploadFileSize' ]`: Maximum upload size in bytes allowed for the site.
+- _$0.onError_ `MediaUploadArgs[ 'onError' ]`: Function called when an error happens.
+- _$0.onFileChange_ `MediaUploadArgs[ 'onFileChange' ]`: Function called each time a file or a temporary representation of the file is available.
+- _$0.onSuccess_ `MediaUploadArgs[ 'onSuccess' ]`: Function called after the final representation of the file is available.
+- _$0.multiple_ `MediaUploadArgs[ 'multiple' ]`: Whether to allow multiple files to be uploaded.
+- _$0.isTransportOnly_ `MediaUploadArgs[ 'isTransportOnly' ]`: Whether the caller owns the upload lifecycle UX (progress tracking and save locking) and uses this function only as its server transport. Set by the `@wordpress/upload-media` queue, which counts its own items for the progress snackbar and locks saving via `useUploadSaveLock`.
 
 ### MediaUploadCheck
 
