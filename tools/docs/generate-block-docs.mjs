@@ -149,8 +149,8 @@ function readBlockJson( blockDir ) {
 function getBlockFiles( blockDir ) {
 	const dir = path.join( BLOCK_LIBRARY_DIR, blockDir );
 	return {
-		hasSaveScript: [ 'save.js', 'save.jsx' ].some( ( filename ) =>
-			fs.existsSync( path.join( dir, filename ) )
+		hasSaveScript: [ 'save.js', 'save.jsx', 'save.ts', 'save.tsx' ].some(
+			( filename ) => fs.existsSync( path.join( dir, filename ) )
 		),
 		hasIndexPhp: fs.existsSync( path.join( dir, 'index.php' ) ),
 	};
@@ -653,8 +653,13 @@ function generateBlockApiSection( blockDir ) {
 		);
 		lines.push( '' );
 	} else {
-		// Experimental notice.
-		if ( experimental ) {
+		// Plugin-only or experimental notice.
+		if ( experimental === 'pluginOnly' ) {
+			lines.push(
+				'<div class="callout callout-info">This block is <strong>only available in the Gutenberg plugin</strong> and is not yet included in WordPress core.</div>'
+			);
+			lines.push( '' );
+		} else if ( experimental ) {
 			lines.push(
 				'<div class="callout callout-warning">This block is <strong>experimental</strong> and may change or be removed without notice.</div>'
 			);
