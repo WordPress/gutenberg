@@ -18,7 +18,7 @@ async function dragTo( page, x, y ) {
 	}
 }
 
-test.describe( 'Draggable block (@webkit)', () => {
+test.describe( 'Draggable block (@firefox, @webkit)', () => {
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -177,7 +177,8 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
-	test( 'can drag and drop to the start of a horizontal block list', async ( {
+	// Firefox puts the drop indicator in the wrong spot in a row.
+	test( 'can drag and drop to the start of a horizontal block list (-firefox)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -260,7 +261,8 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:group -->` );
 	} );
 
-	test( 'can drag and drop to the end of a horizontal block list', async ( {
+	// Firefox puts the drop indicator in the wrong spot in a row.
+	test( 'can drag and drop to the end of a horizontal block list (-firefox)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -347,7 +349,7 @@ test.describe( 'Draggable block (@webkit)', () => {
 <!-- /wp:group -->` );
 	} );
 
-	test( 'can drag and drop to an empty parent block like Group or Columns (-webkit)', async ( {
+	test( 'can drag and drop to an empty parent block like Group or Columns (-firefox, -webkit)', async ( {
 		page,
 		editor,
 		pageUtils,
@@ -521,10 +523,7 @@ test.describe( 'Draggable block (@webkit)', () => {
 		await page.mouse.up();
 	} );
 
-	test( 'can directly drag an image (@firefox)', async ( {
-		page,
-		editor,
-	} ) => {
+	test( 'can directly drag an image', async ( { page, editor } ) => {
 		await editor.insertBlock( { name: 'core/image' } );
 		await editor.insertBlock( {
 			name: 'core/group',
@@ -567,9 +566,10 @@ test.describe( 'Draggable block (@webkit)', () => {
 		] );
 	} );
 
+	// Without a caret in the list, Firefox starts no drag from the bullet.
 	for ( const caretIn of [ undefined, '1', '2' ] ) {
 		test( `can drag a list item by its bullet${
-			caretIn ? ` with the caret in item ${ caretIn }` : ''
+			caretIn ? ` with the caret in item ${ caretIn }` : ' (-firefox)'
 		}`, async ( { page, editor } ) => {
 			await editor.insertBlock( {
 				name: 'core/list',
