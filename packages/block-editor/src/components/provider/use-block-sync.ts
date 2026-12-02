@@ -130,6 +130,25 @@ function areBlockFieldsEqual( block: Block, clone: Block ): boolean {
 }
 
 /**
+ * Returns whether a block no longer has an attribute that its clone has.
+ * Removing an attribute can change more than the attribute: a Navigation block
+ * without a `ref` no longer controls its inner blocks, so they have to come
+ * from the controlled value, and an update in place leaves the inner blocks of
+ * a controller alone. A removed attribute needs the blocks to be cloned again.
+ *
+ * @param block The block from the controlled value.
+ * @param clone Its clone in the block-editor store.
+ * @return Whether an attribute was removed.
+ */
+function hasRemovedAttribute( block: Block, clone: Block ): boolean {
+	return Object.keys( clone.attributes ).some(
+		( key ) =>
+			block.attributes[ key ] === undefined &&
+			clone.attributes[ key ] !== undefined
+	);
+}
+
+/**
  * useBlockSync is a side effect which handles bidirectional sync between the
  * block-editor store and a controlling data source which provides blocks. This
  * is most commonly used by the BlockEditorProvider to synchronize the contents
@@ -331,8 +350,9 @@ export default function useBlockSync( {
 
 	// Whether the controlled value has the same structure as the clones
 	// already in the store: the same external IDs in the same order, all
-	// the way down, with nothing but attributes changed. A nested
-	// controller owns its own inner blocks, so those are left to it.
+	// the way down, with nothing but attribute values changed and no
+	// attribute removed. A nested controller owns its own inner blocks, so
+	// those are left to it.
 	const hasSameStructure = ( blocks: Block[], clones: Block[] ): boolean =>
 		blocks.length === clones.length &&
 		blocks.every( ( block, index ) => {
@@ -342,6 +362,7 @@ export default function useBlockSync( {
 					clone.clientId
 				) === block.clientId &&
 				areBlockFieldsEqual( block, clone ) &&
+				! hasRemovedAttribute( block, clone ) &&
 				( areInnerBlocksControlled( clone.clientId ) ||
 					hasSameStructure( block.innerBlocks, clone.innerBlocks ) )
 			);

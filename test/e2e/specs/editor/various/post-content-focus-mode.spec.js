@@ -301,6 +301,67 @@ test.describe( 'Post Content focus mode', () => {
 		} );
 	} );
 
+	// A Navigation block with a `ref` controls its own inner blocks, which it
+	// loads from the menu. Without one, its inner blocks are part of the post.
+	// So an undo that removes the `ref` has to bring back the inner blocks the
+	// post had before.
+	test.describe( 'Navigation block in Post Content', () => {
+		test.beforeAll( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllMenus();
+			await requestUtils.createNavigationMenu( {
+				title: 'Test Menu',
+				content:
+					'<!-- wp:navigation-link {"label":"Menu link","type":"custom","url":"https://example.com/menu","kind":"custom"} /-->',
+			} );
+		} );
+
+		test.afterAll( async ( { requestUtils } ) => {
+			await requestUtils.deleteAllMenus();
+		} );
+
+		test( 'undo of choosing a menu brings back its inline links', async ( {
+			admin,
+			editor,
+			page,
+			postContentFocusMode,
+			requestUtils,
+		} ) => {
+			const { id } = await requestUtils.createPost( {
+				content:
+					'<!-- wp:navigation --><!-- wp:navigation-link {"label":"Inline link","type":"custom","url":"https://example.com/inline","kind":"custom"} /--><!-- /wp:navigation -->',
+			} );
+			await admin.editPost( id );
+			await postContentFocusMode.enableShowTemplate();
+			await postContentFocusMode.waitForPostContentVisible();
+
+			const navigation = editor.canvas.getByRole( 'document', {
+				name: 'Block: Navigation',
+			} );
+			await expect( navigation.getByText( 'Inline link' ) ).toBeVisible();
+
+			await editor.selectBlocks( navigation );
+			await editor.openDocumentSettingsSidebar();
+			await page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'button', {
+					name: 'Choose or create a Navigation Menu',
+				} )
+				.click();
+			await page
+				.getByRole( 'menuitemradio', { name: 'Test Menu' } )
+				.click();
+			await expect( navigation.getByText( 'Menu link' ) ).toBeVisible();
+
+			await page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Undo' } )
+				.click();
+
+			await expect( navigation.getByText( 'Inline link' ) ).toBeVisible();
+			await expect( navigation.getByText( 'Menu link' ) ).toBeHidden();
+		} );
+	} );
+
 	// Check for regressions of https://github.com/WordPress/gutenberg/issues/76101.
 	test.describe( 'post content inside a template part', () => {
 		test.beforeAll( async ( { requestUtils } ) => {
