@@ -13,13 +13,11 @@ type SelectItem = {
  *
  * @param items      The items, or `undefined` while they load.
  * @param savedValue The value saved in the block's attributes.
- * @param savedLabel The saved value's name, when it's known. Defaults to the value.
  * @return The items, starting with the saved value when it's missing.
  */
 export function addUnavailableItem(
 	items: SelectItem[] | undefined,
-	savedValue: string | undefined,
-	savedLabel?: string
+	savedValue: string | undefined
 ): SelectItem[] {
 	if ( ! items ) {
 		return [];
@@ -32,9 +30,9 @@ export function addUnavailableItem(
 	return [
 		{
 			label: sprintf(
-				/* translators: %s: The saved value's name or slug, such as a taxonomy, post type or image size. */
+				/* translators: %s: The saved value, such as a taxonomy or post type slug. */
 				__( '%s (unavailable)' ),
-				savedLabel || savedValue
+				savedValue
 			),
 			value: savedValue,
 			disabled: true,

@@ -50,15 +50,15 @@ export default function CategoriesEdit( {
 	} = useEntityRecords< Taxonomy >( 'root', 'taxonomy', { per_page: -1 } );
 
 	const taxonomies = allTaxonomies?.filter( ( t ) => t.visibility.public );
-	const taxonomy = allTaxonomies?.find( ( t ) => t.slug === taxonomySlug );
 	const taxonomyItems = addUnavailableItem(
 		taxonomies?.map( ( t ) => ( {
 			label: t.name,
 			value: t.slug,
 		} ) ),
-		taxonomySlug,
-		taxonomy?.name
+		taxonomySlug
 	);
+
+	const taxonomy = allTaxonomies?.find( ( t ) => t.slug === taxonomySlug );
 
 	const isHierarchicalTaxonomy =
 		! isResolvingTaxonomies && taxonomy?.hierarchical;

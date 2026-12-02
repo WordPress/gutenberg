@@ -170,27 +170,6 @@ export function useIsPostTypeHierarchical( postType: string ) {
 }
 
 /**
- * Options to order by menu order, which only post types with page attributes
- * support.
- *
- * @return List of order options.
- */
-export function getMenuOrderOptions(): OrderByOption[] {
-	return [
-		{
-			/* translators: Label for ordering posts by ascending menu order. */
-			label: __( 'Ascending by order' ),
-			value: 'menu_order/asc',
-		},
-		{
-			/* translators: Label for ordering posts by descending menu order. */
-			label: __( 'Descending by order' ),
-			value: 'menu_order/desc',
-		},
-	];
-}
-
-/**
  * List of available options to order by.
  *
  * @param postType The post type to check.
@@ -238,7 +217,18 @@ export function useOrderByOptions(
 		];
 
 		if ( supportsCustomOrder ) {
-			orderByOptions.push( ...getMenuOrderOptions() );
+			orderByOptions.push(
+				{
+					/* translators: Label for ordering posts by ascending menu order. */
+					label: __( 'Ascending by order' ),
+					value: 'menu_order/asc',
+				},
+				{
+					/* translators: Label for ordering posts by descending menu order. */
+					label: __( 'Descending by order' ),
+					value: 'menu_order/desc',
+				}
+			);
 		}
 
 		return orderByOptions;

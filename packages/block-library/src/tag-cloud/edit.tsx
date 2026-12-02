@@ -95,8 +95,7 @@ function TagCloudEdit( {
 						label: item.name,
 					};
 				} ),
-			taxonomy,
-			taxonomies?.find( ( tax ) => tax.slug === taxonomy )?.name
+			taxonomy
 		),
 	];
 

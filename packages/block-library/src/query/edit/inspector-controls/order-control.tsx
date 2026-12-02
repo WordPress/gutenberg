@@ -1,7 +1,6 @@
 import { SelectControl } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { addUnavailableItem } from '../../../utils/add-unavailable-item';
-import { getMenuOrderOptions } from '../../utils';
 import type { OrderControlProps } from '../../types';
 
 function OrderControl( {
@@ -11,11 +10,7 @@ function OrderControl( {
 	onChange,
 }: OrderControlProps ) {
 	const value = `${ orderBy }/${ order }`;
-	const items = addUnavailableItem(
-		orderByOptions,
-		value,
-		getMenuOrderOptions().find( ( item ) => item.value === value )?.label
-	);
+	const items = addUnavailableItem( orderByOptions, value );
 	return (
 		<SelectControl
 			label={ __( 'Order by' ) }

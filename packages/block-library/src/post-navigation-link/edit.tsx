@@ -117,8 +117,7 @@ export default function PostNavigationLinkEdit( {
 						label: item.name,
 					};
 				} ),
-			taxonomy,
-			taxonomies?.find( ( item ) => item.slug === taxonomy )?.name
+			taxonomy
 		),
 	];
 
