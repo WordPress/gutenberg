@@ -68,6 +68,10 @@ $footer-height: 90px;
 	.components-navigator-screen {
 		padding: variables.$grid-unit-30;
 		width: 100%;
+
+		.font-library-modal & {
+			padding-inline: calc(#{ variables.$grid-unit-30 } - var(--wpds-border-width-focus));
+		}
 	}
 }
 
