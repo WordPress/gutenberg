@@ -86,4 +86,48 @@ class Render_Block_Paragraph_Test extends WP_UnitTestCase {
 			),
 		);
 	}
+
+	/**
+	 * Plain URL labels retain their reading order when a saved paragraph is rendered.
+	 *
+	 * @dataProvider data_url_labels
+	 *
+	 * @param string $link     The link saved in the paragraph.
+	 * @param string $expected The link on the front end.
+	 */
+	public function test_isolates_plain_url_labels( $link, $expected ) {
+		$html = do_blocks( '<!-- wp:paragraph --><p>' . $link . '</p><!-- /wp:paragraph -->' );
+		$this->assertStringContainsString( $expected, $html );
+		$this->assertSame( $html, do_blocks( '<!-- wp:paragraph -->' . $html . '<!-- /wp:paragraph -->' ) );
+	}
+
+	/**
+	 * Provides saved and rendered links for bidirectional paragraphs.
+	 *
+	 * @return array[] Pairs of saved and expected links.
+	 */
+	public function data_url_labels() {
+		$link = '<a class="example" href="/destination">';
+		return array(
+			'trailing slash'           => array(
+				$link . 'https://example.org/path/</a>',
+				$link . '<bdi dir="ltr">https://example.org/path/</bdi></a>',
+			),
+			'adjacent RTL components'  => array(
+				$link . 'https://example.org/راهنما/نصب/?x=1&amp;y=2</a>',
+				$link . '<bdi dir="ltr">https://example.org/<bdi>راهنما</bdi>/<bdi>نصب</bdi>/?x=1&amp;y=2</bdi></a>',
+			),
+			'literal entity in a URL'  => array(
+				$link . 'www.example.org/?q=&amp;copy;</a>',
+				$link . '<bdi dir="ltr">www.example.org/?q=&amp;copy;</bdi></a>',
+			),
+			'plain descriptive label'  => array( $link . 'درباره ما</a>', $link . 'درباره ما</a>' ),
+			'formatted label'          => array( $link . 'https://example.org/<em>path</em></a>', $link . 'https://example.org/<em>path</em></a>' ),
+			'explicit direction'       => array( '<a href="/" dir="rtl">https://example.org/</a>', '<a href="/" dir="rtl">https://example.org/</a>' ),
+			'more than one plain link' => array(
+				$link . 'example.org/a/</a> ' . $link . 'example.org/b/</a>',
+				$link . '<bdi dir="ltr">example.org/a/</bdi></a> ' . $link . '<bdi dir="ltr">example.org/b/</bdi></a>',
+			),
+		);
+	}
 }
