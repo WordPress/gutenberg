@@ -396,3 +396,54 @@ test.describe( 'Selecting a block without a caret (@firefox, @webkit)', () => {
 		await expect.poll( getCaretBlockClientId ).not.toBe( second.clientId );
 	} );
 } );
+
+test.describe( 'Click into a block nested in a container (@firefox, @webkit)', () => {
+	test.beforeEach( async ( { admin } ) => {
+		await admin.createNewPost();
+	} );
+
+	test( 'selects a group paragraph clicked from a paragraph outside the group', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			innerBlocks: [
+				{ name: 'core/paragraph', attributes: { content: 'one' } },
+				{ name: 'core/paragraph', attributes: { content: 'two' } },
+			],
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'three' },
+		} );
+		const [ group, three ] = await editor.getBlocks( { full: true } );
+		const [ one ] = group.innerBlocks;
+		const getSelectedBlockClientId = () =>
+			page.evaluate( () =>
+				window.wp.data
+					.select( 'core/block-editor' )
+					.getSelectedBlockClientId()
+			);
+		await expect.poll( getSelectedBlockClientId ).toBe( three.clientId );
+
+		// The paragraph is wider than its text: the caret goes to the end.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph', exact: true } )
+			.first()
+			.click();
+
+		await expect.poll( getSelectedBlockClientId ).toBe( one.clientId );
+		await page.keyboard.type( 'X' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{ name: 'core/paragraph', attributes: { content: 'oneX' } },
+					{ name: 'core/paragraph', attributes: { content: 'two' } },
+				],
+			},
+			{ name: 'core/paragraph', attributes: { content: 'three' } },
+		] );
+	} );
+} );

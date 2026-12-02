@@ -20,6 +20,8 @@ export default function usePreventFocusCapture() {
 		const defaultView = node.ownerDocument.defaultView!;
 		// The editable elements made non editable by the current press.
 		const elements = new Set< HTMLElement >();
+		// The blocks around the pressed block, with the tabindex they had.
+		const tabIndexes = new Map< HTMLElement, string >();
 
 		function onPointerDown( event: PointerEvent ) {
 			const target = event.target as Element;
@@ -38,6 +40,21 @@ export default function usePreventFocusCapture() {
 				defaultView.getSelection()!.removeAllRanges();
 				element.setAttribute( 'contenteditable', 'false' );
 			}
+			// While the wrapper is the editing host, only the pressed block
+			// may take focus from it. Firefox would focus the nearest
+			// focusable element around it, such as a group block.
+			let element = target
+				.closest( '[data-block]' )
+				?.parentElement?.closest< HTMLElement >( '[tabindex]' );
+			while ( element && element !== node && element.isContentEditable ) {
+				// The selector matched the attribute.
+				tabIndexes.set( element, element.getAttribute( 'tabindex' )! );
+				element.removeAttribute( 'tabindex' );
+				element =
+					element.parentElement?.closest< HTMLElement >(
+						'[tabindex]'
+					);
+			}
 		}
 
 		function onPointerUp() {
@@ -53,6 +70,10 @@ export default function usePreventFocusCapture() {
 				}
 			}
 			elements.clear();
+			for ( const [ element, tabIndex ] of tabIndexes ) {
+				element.setAttribute( 'tabindex', tabIndex );
+			}
+			tabIndexes.clear();
 		}
 
 		// Only presses in this canvas. The shared document listener runs after
