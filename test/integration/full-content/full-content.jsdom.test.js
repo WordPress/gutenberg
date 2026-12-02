@@ -57,6 +57,11 @@ describe( 'full post content fixture', () => {
 			} )
 		);
 		unstable__bootstrapServerSideBlockDefinitions( blockDefinitions );
+
+		// The Template Slot block is only registered when the "Templates inside
+		// templates" experiment is enabled.
+		window.__experimentalTemplateInheritance = true;
+
 		registerCoreBlocks();
 
 		if ( globalThis.IS_GUTENBERG_PLUGIN ) {

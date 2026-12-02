@@ -1033,12 +1033,12 @@ Edit the different global regions of your site, like the header, footer, sidebar
 
 ## Template Slot
 
-Where the templates rendered inside this template go. What it holds is shown when the template is rendered on its own.
+Marks where other templates appear inside this one. Its contents show when this template is used on its own.
 
 -	**Name:** [core/template-slot](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-template-slot/)
 -	**Experimental:** pluginOnly
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
--	**Supports:** align (full, wide), anchor, interactivity (clientNavigation), layout, spacing (blockGap, margin, padding), ~~html~~
+-	**Supports:** align (full, wide), anchor, interactivity (clientNavigation), layout, spacing (blockGap, margin, padding), ~~html~~, ~~multiple~~
 
 ## Term Count
 
@@ -1081,7 +1081,7 @@ An advanced block that allows displaying taxonomy terms based on different query
 
 -	**Name:** [core/terms-query](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-terms-query/)
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
--	**Supports:** align (full, wide), anchor, interactivity, layout, spacing (blockGap, margin, padding), ~~html~~
+-	**Supports:** align (full, wide), anchor, interactivity, layout, spacing (blockGap, margin, padding), ~~html~~, ~~multiple~~
 -	**Attributes:** tagName, termQuery
 
 ## Text Columns (deprecated)

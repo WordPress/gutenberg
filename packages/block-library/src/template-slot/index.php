@@ -8,11 +8,13 @@
 /**
  * Renders the `core/template-slot` block on the server.
  *
- * The block holds what a template shows when it is rendered on its own. When
- * a template rendered inside this one takes its place, the blocks of that
- * template are put in the block instead, before it is rendered. Either way its
- * inner blocks are already rendered into `$content`, so the block only adds
- * its wrapper, which carries its layout and the rest of its block supports.
+ * The block holds what a template shows when it is used on its own. Its inner
+ * blocks are already rendered into `$content`, so the block only adds its
+ * wrapper, which carries its layout and the rest of its block supports.
+ *
+ * Putting the blocks of another template in the slot, so that template appears
+ * inside this one, happens before the block is rendered and is not part of
+ * this function.
  *
  * @param array  $attributes Block attributes.
  * @param string $content    The rendered inner blocks.

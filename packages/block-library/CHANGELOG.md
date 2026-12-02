@@ -4,7 +4,7 @@
 
 ### New Features
 
--   Add the experimental Template Slot block, where the templates rendered inside a template go, for the templates inside templates experiment ([#87819](https://github.com/WordPress/gutenberg/pull/87819)).
+-   Add the experimental Template Slot block, which marks where other templates appear inside a template, for the templates inside templates experiment ([#87819](https://github.com/WordPress/gutenberg/pull/87819)).
 
 ### Enhancements
 
