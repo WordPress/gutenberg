@@ -137,8 +137,13 @@ export function mediaPosition(
  * A duotone filter on the img paints that element's border and shadow too.
  * Those need their own element, outside the filter.
  *
- * @param borderProps Border classes and styles for the image.
- * @param shadowProps Shadow styles for the image.
+ * @param borderProps           Border classes and styles for the image.
+ * @param borderProps.className Classes applied for a preset border color.
+ * @param borderProps.style     Styles from the border control.
+ * @param shadowProps           Shadow styles for the image.
+ * @param shadowProps.style     Inline box shadow.
+ *
+ * @return Whether the image needs a frame around it.
  */
 export function imageNeedsFrame(
 	borderProps: { className?: string; style?: object },
@@ -146,8 +151,7 @@ export function imageNeedsFrame(
 ): boolean {
 	const hasBorder =
 		!! borderProps.className ||
-		( !! borderProps.style &&
-			Object.keys( borderProps.style ).length > 0 );
+		( !! borderProps.style && Object.keys( borderProps.style ).length > 0 );
 	const hasShadow =
 		!! shadowProps.style && Object.keys( shadowProps.style ).length > 0;
 	return hasBorder || hasShadow;
