@@ -282,6 +282,8 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 				}
 				if ( templateItemId ) {
 					postContext.postId = templateItemId;
+					// Editing the template must not change its item.
+					postContext.postIsReadOnly = true;
 				}
 			} else if (
 				! NON_CONTEXTUAL_POST_TYPES.includes( rootLevelPost.type ) ||

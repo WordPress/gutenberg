@@ -6,6 +6,7 @@
 
 -   Social Icon: Update the Dribbble icon to the current logo ([#87518](https://github.com/WordPress/gutenberg/pull/87518)).
 -   Post Title: Add text shadow support ([#87377](https://github.com/WordPress/gutenberg/pull/87377)).
+-   Post Title, Post Content, Post Excerpt, Post Author, Post Featured Image, Image: Show the post read-only when the `postIsReadOnly` block context is true ([#87735](https://github.com/WordPress/gutenberg/pull/87735)).
 
 ### Bug Fixes
 

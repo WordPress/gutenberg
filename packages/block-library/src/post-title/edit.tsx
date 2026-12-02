@@ -34,7 +34,7 @@ export default function PostTitleEdit( {
 		fitText,
 	},
 	setAttributes,
-	context: { postType, postId, queryId },
+	context: { postType, postId, queryId, postIsReadOnly },
 }: BlockEditProps< PostTitleAttributes > & {
 	context: PostTitleBlockContext;
 } ) {
@@ -50,7 +50,7 @@ export default function PostTitleEdit( {
 			 * without the proper data, resulting in returning early without
 			 * making them.
 			 */
-			if ( isDescendentOfQueryLoop ) {
+			if ( isDescendentOfQueryLoop || postIsReadOnly ) {
 				return false;
 			}
 			return select( coreStore ).canUser( 'update', {
@@ -59,7 +59,7 @@ export default function PostTitleEdit( {
 				id: postId,
 			} );
 		},
-		[ isDescendentOfQueryLoop, postType, postId ]
+		[ isDescendentOfQueryLoop, postIsReadOnly, postType, postId ]
 	);
 	const [ rawTitle = '', setTitle, fullTitle ] = useEntityProp<
 		string,

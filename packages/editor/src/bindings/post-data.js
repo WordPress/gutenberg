@@ -31,6 +31,7 @@ const postDataFields = [
  */
 export default {
 	name: 'core/post-data',
+	usesContext: [ 'postIsReadOnly' ],
 	getValues( { select, context, bindings, clientId } ) {
 		/*
 		 * BACKWARDS COMPATIBILITY: Hardcoded exception for navigation blocks.
@@ -114,8 +115,8 @@ export default {
 			return false;
 		}
 
-		// Lock editing in query loop.
-		if ( context?.query || context?.queryId ) {
+		// Lock editing in query loop, or when the post is read-only.
+		if ( context?.query || context?.queryId || context?.postIsReadOnly ) {
 			return false;
 		}
 

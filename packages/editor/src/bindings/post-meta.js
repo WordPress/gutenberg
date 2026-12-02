@@ -81,6 +81,7 @@ function getValue( { select, context, args } ) {
  */
 export default {
 	name: 'core/post-meta',
+	usesContext: [ 'postIsReadOnly' ],
 	getValues( { select, context, bindings } ) {
 		const newValues = {};
 		for ( const [ attributeName, binding ] of Object.entries( bindings ) ) {
@@ -108,8 +109,8 @@ export default {
 		);
 	},
 	canUserEditValue( { select, context, args } ) {
-		// Lock editing in query loop.
-		if ( context?.query || context?.queryId ) {
+		// Lock editing in query loop, or when the post is read-only.
+		if ( context?.query || context?.queryId || context?.postIsReadOnly ) {
 			return false;
 		}
 

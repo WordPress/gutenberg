@@ -202,6 +202,26 @@ describe( 'post-meta bindings', () => {
 
 				expect( canUser ).toBe( false );
 			} );
+
+			it( 'should return true for an editable meta field', () => {
+				const canUser = postMetaBindings.canUserEditValue( {
+					select,
+					context,
+					args: { key: 'movie_field' },
+				} );
+
+				expect( canUser ).toBe( true );
+			} );
+
+			it( 'should return false when the post is read-only', () => {
+				const canUser = postMetaBindings.canUserEditValue( {
+					select,
+					context: { ...context, postIsReadOnly: true },
+					args: { key: 'movie_field' },
+				} );
+
+				expect( canUser ).toBe( false );
+			} );
 		} );
 	} );
 } );

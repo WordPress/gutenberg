@@ -157,7 +157,7 @@ function Content( props: {
 	tagName?: TagNameType;
 } ) {
 	const {
-		context: { queryId, postType, postId } = {},
+		context: { queryId, postType, postId, postIsReadOnly } = {},
 		layoutClassNames,
 		tagName,
 	} = props;
@@ -167,7 +167,8 @@ function Content( props: {
 	}
 
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
-	const isEditable = userCanEdit && ! isDescendentOfQueryLoop;
+	const isEditable =
+		userCanEdit && ! isDescendentOfQueryLoop && ! postIsReadOnly;
 
 	return isEditable ? (
 		<EditableContent { ...props } />

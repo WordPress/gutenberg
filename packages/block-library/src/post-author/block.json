@@ -35,7 +35,7 @@
 			"role": "content"
 		}
 	},
-	"usesContext": [ "postType", "postId", "queryId" ],
+	"usesContext": [ "postType", "postId", "queryId", "postIsReadOnly" ],
 	"supports": {
 		"inserter": false,
 		"anchor": true,

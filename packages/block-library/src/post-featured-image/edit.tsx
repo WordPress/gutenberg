@@ -94,11 +94,12 @@ export default function PostFeaturedImageEdit( {
 	clientId,
 	attributes,
 	setAttributes,
-	context: { postId, postType: postTypeSlug, queryId },
+	context: { postId, postType: postTypeSlug, queryId, postIsReadOnly },
 }: BlockEditProps< PostFeaturedImageAttributes > & {
 	context: PostFeaturedImageContext;
 } ) {
-	const isDescendentOfQueryLoop = Number.isFinite( queryId );
+	// The post's image can't be changed in a Query Loop or when it's read-only.
+	const isReadOnly = Number.isFinite( queryId ) || !! postIsReadOnly;
 	const {
 		isLink,
 		aspectRatio,
@@ -300,7 +301,7 @@ export default function PostFeaturedImageEdit( {
 					hasSelectedStyleState={ hasSelectedStyleState }
 				/>
 			</InspectorControls>
-			{ ( featuredImage || isDescendentOfQueryLoop || ! postId ) && (
+			{ ( featuredImage || isReadOnly || ! postId ) && (
 				<InspectorControls>
 					<ToolsPanel
 						label={ __( 'Settings' ) }
@@ -416,13 +417,13 @@ export default function PostFeaturedImageEdit( {
 	/**
 	 * A Post Featured Image block should not have image replacement
 	 * or upload options in the following cases:
-	 * - Is placed in a Query Loop. This is a conscious decision to
+	 * - Is placed in a Query Loop or shown read-only. This is a conscious decision to
 	 * prevent content editing of different posts in Query Loop, and
 	 * this could change in the future.
 	 * - Is in a context where it does not have a postId (for example
 	 * in a template or template part).
 	 */
-	if ( ! featuredImage && ( isDescendentOfQueryLoop || ! postId ) ) {
+	if ( ! featuredImage && ( isReadOnly || ! postId ) ) {
 		return (
 			<>
 				{ controls }
@@ -524,7 +525,7 @@ export default function PostFeaturedImageEdit( {
 	return (
 		<>
 			{ ! temporaryURL && controls }
-			{ !! media && ! isDescendentOfQueryLoop && (
+			{ !! media && ! isReadOnly && (
 				<BlockControls group="other">
 					<MediaReplaceFlow
 						mediaId={ featuredImage }

@@ -20,7 +20,7 @@
 			"default": 55
 		}
 	},
-	"usesContext": [ "postId", "postType", "queryId" ],
+	"usesContext": [ "postId", "postType", "queryId", "postIsReadOnly" ],
 	"example": {
 		"viewportWidth": 350
 	},
