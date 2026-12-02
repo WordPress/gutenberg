@@ -33,16 +33,15 @@
 	.dataviews-view-table__row {
 		cursor: var(--wpds-cursor-control);
 
-		&.is-selected {
-			background-color: var(--wpds-color-background-interactive-brand-weak-active);
-		}
-
+		&.is-selected,
 		&.is-hovered {
-			background-color: var(--wpds-color-background-interactive-brand-weak-active);
-		}
+			--dataviews-view-table-row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+			background-color: var(--dataviews-view-table-row-background);
 
-		&.is-selected.is-hovered {
-			background-color: var(--wpds-color-background-interactive-brand-weak-active);
+			&,
+			& + .dataviews-view-table__row {
+				--dataviews-view-table-row-stroke: transparent;
+			}
 		}
 	}
 }

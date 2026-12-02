@@ -238,11 +238,7 @@ export default function useClipboardHandler() {
 					__unstableDeleteSelection();
 				}
 			} else if ( event.type === 'paste' || event.type === 'drop' ) {
-				const {
-					__experimentalCanUserUseUnfilteredHTML:
-						canUserUseUnfilteredHTML,
-					mediaUpload,
-				} = getSettings();
+				const { mediaUpload } = getSettings();
 				// Paste and drop events carry readable data.
 				const clipboardData = (
 					'dataTransfer' in event
@@ -295,8 +291,6 @@ export default function useClipboardHandler() {
 						HTML: html,
 						plainText,
 						mode: isFullySelected ? 'BLOCKS' : 'AUTO',
-						// @ts-expect-error `pasteHandler` ignores this option.
-						canUserUseUnfilteredHTML,
 					} );
 				}
 
