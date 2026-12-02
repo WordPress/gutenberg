@@ -13,6 +13,7 @@ import {
 	useEffect,
 	useMemo,
 	useCallback,
+	useRef,
 } from '@wordpress/element';
 import { createBlock, getDefaultBlockName } from '@wordpress/blocks';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -28,6 +29,7 @@ import {
 	DEFAULT_BLOCK_EDIT_CONTEXT,
 } from '../block-edit/context';
 import { ZoomOutSeparator } from './zoom-out-separator';
+import useSectionIsolation from '../section-isolation';
 import { unlock } from '../../lock-unlock';
 import { deviceTypeKey } from '../../store/private-keys';
 import { CanvasWindowContext } from '../iframe/canvas-window-context';
@@ -62,9 +64,12 @@ function Root( { className, ...settings }: BlockListProps ) {
 		deviceType,
 		viewportSettings,
 	} = useSelect( ( select ) => {
-		const { getSettings, isTyping, getEditedContentOnlySection } = unlock(
-			select( blockEditorStore )
-		);
+		const {
+			getSettings,
+			isTyping,
+			getEditedContentOnlySection,
+			getIsolatedSection,
+		} = unlock( select( blockEditorStore ) );
 		const editorSettings = getSettings();
 		const {
 			outlineMode,
@@ -72,16 +77,23 @@ function Root( { className, ...settings }: BlockListProps ) {
 			isPreviewMode: _isPreviewMode,
 		} = editorSettings;
 		const _editedContentOnlySection = getEditedContentOnlySection();
+		const _isolatedSection = getIsolatedSection();
 		return {
 			isOutlineMode: outlineMode && ! isTyping(),
 			/*
 			 * Spotlight fades everything but the block being worked on, which
 			 * has nothing to offer a canvas that cannot be edited — a preview
 			 * would just render most of its content faded out.
+			 *
+			 * A local section being edited, such as an unsynced pattern, uses
+			 * spotlight to dim the rest of the page. A global element has its
+			 * own treatment, in SectionIsolation, which needs the surroundings
+			 * at full strength to animate them away, so it does not.
 			 */
 			isFocusMode:
 				! _isPreviewMode &&
-				( focusMode || !! _editedContentOnlySection ),
+				( focusMode ||
+					( !! _editedContentOnlySection && ! _isolatedSection ) ),
 			isPreviewMode: _isPreviewMode,
 			editedContentOnlySection: _editedContentOnlySection,
 			deviceType:
@@ -94,6 +106,12 @@ function Root( { className, ...settings }: BlockListProps ) {
 		viewportSettings,
 		view: useContext( CanvasWindowContext ),
 	} );
+	const rootRef = useRef< HTMLElement | null >( null );
+	const {
+		isSectionIsolationActive,
+		isIsolatingSection,
+		isSectionIsolationReturning,
+	} = useSectionIsolation( rootRef );
 	const registry = useRegistry();
 	const { setBlockVisibility } = useDispatch( blockEditorStore );
 
@@ -143,6 +161,7 @@ function Root( { className, ...settings }: BlockListProps ) {
 	const innerBlocksProps = useInnerBlocksProps(
 		{
 			ref: useMergeRefs( [
+				rootRef,
 				useBlockSelectionClearer(),
 				useInBetweenInserter(),
 			] ),
@@ -150,6 +169,9 @@ function Root( { className, ...settings }: BlockListProps ) {
 				'is-outline-mode': isOutlineMode,
 				'is-focus-mode': isFocusMode,
 				'is-preview-mode': isPreviewMode,
+				'is-section-isolation-active': isSectionIsolationActive,
+				'is-isolating-section': isIsolatingSection,
+				'is-section-isolation-returning': isSectionIsolationReturning,
 			} ),
 		},
 		settings

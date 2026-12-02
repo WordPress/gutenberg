@@ -1,4 +1,3 @@
-import { isReusableBlock, isTemplatePart } from '@wordpress/blocks';
 import { isTextField } from '@wordpress/dom';
 import { ENTER, BACKSPACE, DELETE } from '@wordpress/keycodes';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -50,7 +49,6 @@ export function useEventHandlers( {
 		__unstableIsFullySelected,
 		isSectionBlock,
 		editedContentOnlySection,
-		getBlock,
 	} = unlock( useSelect( blockEditorStore ) );
 	const {
 		removeBlock,
@@ -682,17 +680,11 @@ export function useEventHandlers( {
 			 */
 			function onDoubleClick( event: MouseEvent ) {
 				const isSection = isSectionBlock( clientId );
-				const block = getBlock( clientId );
-				const isSyncedPattern = isReusableBlock( block );
-				const isTemplatePartBlock = isTemplatePart( block );
 				const isAlreadyEditing = editedContentOnlySection === clientId;
 
-				if (
-					! isSection ||
-					isAlreadyEditing ||
-					isSyncedPattern ||
-					isTemplatePartBlock
-				) {
+				// Template parts and synced patterns are edited in place, like
+				// any other section.
+				if ( ! isSection || isAlreadyEditing ) {
 					return;
 				}
 
@@ -716,9 +708,6 @@ export function useEventHandlers( {
 			isMultiSelected,
 			getBlockRootClientId,
 			getSelectedBlockClientIds,
-			getBlock,
-			isReusableBlock,
-			isTemplatePart,
 			removeBlock,
 			isZoomOut,
 			resetZoomLevel,
