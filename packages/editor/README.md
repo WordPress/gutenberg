@@ -222,7 +222,7 @@ _Parameters_
 
 _Returns_
 
-- `string`: Processed string
+- Processed string
 
 ### ColorPalette
 
