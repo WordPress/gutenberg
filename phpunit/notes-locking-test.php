@@ -523,6 +523,36 @@ class Tests_Notes_Locking extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A status change cannot carry other field changes past the edit lock.
+	 */
+	public function test_status_change_does_not_bypass_edit_lock(): void {
+		$note_id = $this->seed_note();
+
+		add_filter(
+			'note_action_is_locked',
+			static function ( $locked, $action ) {
+				return 'edit' === $action ? true : $locked;
+			},
+			10,
+			2
+		);
+
+		$this->assertLocked(
+			$this->update_note(
+				$note_id,
+				array(
+					'status'      => 'approved',
+					'author_name' => 'Changed',
+				)
+			),
+			'Expected an attribution change alongside resolving to be locked.'
+		);
+
+		$resolved = $this->update_note( $note_id, array( 'status' => 'approved' ) );
+		$this->assertSame( 200, $resolved->get_status(), 'Expected resolving alone to stay open.' );
+	}
+
+	/**
 	 * A resolution marker cannot be used to get around the create or reply lock.
 	 */
 	public function test_resolution_marker_does_not_bypass_create_or_reply_locks(): void {

@@ -234,8 +234,31 @@ function gutenberg_get_note_request_actions( $request, $comment ) {
 
 	$actions = array();
 
-	if ( null !== $request['content'] ) {
-		$actions[] = 'edit';
+	/*
+	 * Any writable field besides the status is an edit, even alongside a
+	 * status change, so resolving cannot smuggle in an attribution change.
+	 */
+	$edit_fields = array(
+		'content',
+		'author',
+		'author_email',
+		'author_ip',
+		'author_name',
+		'author_url',
+		'author_user_agent',
+		'date',
+		'date_gmt',
+		'meta',
+		'parent',
+		'post',
+		'type',
+	);
+
+	foreach ( $edit_fields as $field ) {
+		if ( null !== $request[ $field ] ) {
+			$actions[] = 'edit';
+			break;
+		}
 	}
 
 	/*
@@ -255,7 +278,7 @@ function gutenberg_get_note_request_actions( $request, $comment ) {
 		}
 	}
 
-	// Any other field on the note (author, date, meta) counts as an edit.
+	// A request that changes nothing recognizable still counts as an edit.
 	return empty( $actions ) ? array( 'edit' ) : $actions;
 }
 
