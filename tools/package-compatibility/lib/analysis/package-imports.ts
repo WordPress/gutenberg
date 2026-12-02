@@ -1,10 +1,12 @@
-import { relative } from 'node:path';
+import { relative, sep } from 'node:path';
 import { Node, SyntaxKind, VariableDeclarationKind } from 'ts-morph';
 import type {
 	Identifier,
 	PropertyAccessExpression,
 	SourceFile,
 } from 'ts-morph';
+import type { SkippedPath } from '../allowlist.ts';
+import { readAllowlist, readSourcePath } from '../allowlist.ts';
 import type { Manifest } from '../npm-artifacts.ts';
 import { createJavaScriptProject } from './javascript-project.ts';
 import {
@@ -24,8 +26,9 @@ export function readPackageImports(
 	root: string,
 	manifest: Manifest,
 	dependencies: ReadonlySet< string >,
-	bundledRequests: ReadonlySet< string >
-): Map< string, Requirement > {
+	bundledRequests: ReadonlySet< string >,
+	allowlist = readAllowlist()
+) {
 	const entry = resolvePackageEntry( root, manifest );
 	if ( ! entry ) {
 		throw new Error(
@@ -35,12 +38,29 @@ export function readPackageImports(
 	const project = createJavaScriptProject( { resolveImports: true } );
 	const visited = new Set< string >();
 	const requirements: Map< string, Requirement > = new Map();
+	const skippedPaths: SkippedPath[] = [];
+	const allowlistedSources = allowlist.get( manifest.name );
 
 	function visit( file: string ) {
 		if ( visited.has( file ) ) {
 			return;
 		}
 		visited.add( file );
+		if ( allowlistedSources ) {
+			const relativePath = readSourcePath( root, file );
+			const reason = relativePath
+				? allowlistedSources.get( relativePath )
+				: undefined;
+			if ( relativePath && reason !== undefined ) {
+				skippedPaths.push( {
+					package: manifest.name,
+					relativePath,
+					reason,
+					file: relative( root, file ).split( sep ).join( '/' ),
+				} );
+				return;
+			}
+		}
 		const source = project.addSourceFileAtPath( file );
 
 		function visitRequest( request: string ): Requirement | undefined {
@@ -75,7 +95,7 @@ export function readPackageImports(
 	}
 
 	visit( entry );
-	return requirements;
+	return { requirements, skippedPaths };
 }
 
 /**

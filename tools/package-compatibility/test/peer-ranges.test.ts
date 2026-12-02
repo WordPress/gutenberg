@@ -4,6 +4,118 @@ import { dirname, join } from 'node:path';
 import { expect, it } from 'vitest';
 import { checkPeerRanges } from '../lib/peer-ranges.ts';
 
+it.each( [
+	{
+		scenario: 'flags a source that is no longer reachable',
+		relativePath: 'src/unused.ts',
+		status: 'unmatched',
+	},
+	{
+		scenario: 'flags a source whose imports are now checkable',
+		relativePath: 'src/fallback.ts',
+		status: 'unnecessary',
+	},
+	{
+		scenario: 'flags a source that imports a missing export',
+		relativePath: 'src/fallback.ts',
+		providerSource: 'export const OtherProvider = true;',
+		status: 'unnecessary',
+	},
+	{
+		scenario: 'keeps the skip when the imports remain unverified',
+		relativePath: 'src/fallback.ts',
+		bundleSource: 'export * from "@wordpress/theme";',
+	},
+	{
+		scenario: 'keeps the skip when the newest provider cannot be checked',
+		relativePath: 'src/fallback.ts',
+		providerExports: false,
+	},
+] )(
+	'$scenario',
+	async ( {
+		relativePath,
+		status,
+		bundleSource,
+		providerSource,
+		providerExports = true,
+	} ) => {
+		const root = mkdtempSync( join( tmpdir(), 'package-compatibility-' ) );
+		const bundle = { name: '@wordpress/example', version: '2.0.0' };
+		const allowlist = new Map( [
+			[
+				bundle.name,
+				new Map( [ [ relativePath, 'Known analyzer limitation.' ] ] ),
+			],
+		] );
+		try {
+			const consumer = join( root, 'consumer' );
+			const provider = join( root, 'provider' );
+			mkdirSync( consumer );
+			mkdirSync( provider );
+			writeFileSync(
+				join( consumer, 'index.mjs' ),
+				"export * from './fallback.mjs';"
+			);
+			writeFileSync(
+				join( consumer, 'fallback.mjs' ),
+				bundleSource ??
+					'export { ThemeProvider } from "@wordpress/theme";'
+			);
+			writeFileSync(
+				join( consumer, 'fallback.mjs.map' ),
+				JSON.stringify( { version: 3, sources: [ 'src/fallback.ts' ] } )
+			);
+			writeFileSync(
+				join( provider, 'index.mjs' ),
+				providerSource ?? 'export const ThemeProvider = true;'
+			);
+			const report = await checkPeerRanges(
+				{
+					async registry() {
+						return { versions: { '1.0.0': {} } };
+					},
+					async package( name, version ) {
+						return {
+							directory:
+								name === bundle.name ? consumer : provider,
+							manifest: {
+								name,
+								version,
+								...( ( name === bundle.name ||
+									providerExports ) && {
+									exports: './index.mjs',
+								} ),
+								...( name === bundle.name && {
+									dependencies: {
+										'@wordpress/theme': '^1.0.0',
+									},
+								} ),
+							},
+						};
+					},
+				},
+				bundle,
+				{ bundledRequests: new Set(), allowlist }
+			);
+			expect( report.staleAllowlist ).toEqual(
+				status
+					? [
+							{
+								package: bundle.name,
+								relativePath,
+								reason: 'Known analyzer limitation.',
+								status,
+							},
+						]
+					: undefined
+			);
+		} finally {
+			rmSync( root, { recursive: true, force: true } );
+		}
+	}
+);
+
 it( 'finds compatible releases that provide the required root and subpath exports', async () => {
 	const root = mkdtempSync( join( tmpdir(), 'package-compatibility-' ) );
 	try {

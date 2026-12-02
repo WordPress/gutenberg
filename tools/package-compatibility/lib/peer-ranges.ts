@@ -1,10 +1,17 @@
+import { isDeepStrictEqual } from 'node:util';
+import semver from 'semver';
+import { readAllowlist } from './allowlist.ts';
+import type { Allowlist, AllowlistedPath, SkippedPath } from './allowlist.ts';
 import {
 	dependencyName,
 	isWordPressPackageName,
 } from './analysis/module-resolution.ts';
 import { readPackageImports } from './analysis/package-imports.ts';
 import type { ArtifactStore } from './npm-artifacts.ts';
-import { checkDependencyReleases } from './release-checks.ts';
+import {
+	checkDependencyRelease,
+	checkDependencyReleases,
+} from './release-checks.ts';
 import type { ReleaseCheck, RequiredExports } from './release-checks.ts';
 
 type DependencyReport = {
@@ -20,14 +27,25 @@ type DependencyReport = {
 };
 export type PackageVersion = { name: string; version: string };
 
+type AllowlistIssue = AllowlistedPath & {
+	status: 'unmatched' | 'unnecessary';
+};
+
 export type PackageReport = PackageVersion & {
 	dependencies: DependencyReport[];
+	skippedPaths?: SkippedPath[];
+	staleAllowlist?: AllowlistIssue[];
 };
+
+type PackageImports = ReturnType< typeof readPackageImports >[ 'requirements' ];
 
 export async function checkPeerRanges(
 	store: ArtifactStore,
 	{ name, version }: PackageVersion,
-	{ bundledRequests }: { bundledRequests: ReadonlySet< string > }
+	{
+		bundledRequests,
+		allowlist = readAllowlist(),
+	}: { bundledRequests: ReadonlySet< string >; allowlist?: Allowlist }
 ): Promise< PackageReport > {
 	const bundled = await store.package( name, version );
 	const manifest = bundled.manifest;
@@ -41,46 +59,44 @@ export async function checkPeerRanges(
 			isWordPressPackageName
 		)
 	);
-	if ( ! dependencies.size ) {
+	const paths = allowlist.get( name );
+	if ( ! dependencies.size && ! paths?.size ) {
 		return { name, version, dependencies: [] };
 	}
-	const imports = readPackageImports(
-		bundled.directory,
-		manifest,
-		dependencies,
-		bundledRequests
-	);
-	const results: DependencyReport[] = [];
-	for ( const dependency of [ ...dependencies ].sort() ) {
-		const used = [ ...imports ].filter(
-			( [ request ] ) => dependencyName( request ) === dependency
+	const scanImports = ( entries: Allowlist ) =>
+		readPackageImports(
+			bundled.directory,
+			manifest,
+			dependencies,
+			bundledRequests,
+			entries
 		);
-		if ( ! used.length ) {
-			continue;
-		}
+	const { requirements: imports, skippedPaths } = scanImports( allowlist );
+	const staleAllowlist = paths?.size
+		? await findStaleAllowlistEntries(
+				store,
+				name,
+				paths,
+				imports,
+				skippedPaths,
+				scanImports
+			)
+		: [];
+	const results: DependencyReport[] = [];
+	for ( const [
+		dependency,
+		{ requires, unknown },
+	] of getDependencyRequirements( imports ) ) {
 		const result: DependencyReport = {
 			name: dependency,
 			declaredRange: direct[ dependency ],
 			existingPeerRange: peers[ dependency ],
-			requires: used.map( ( [ request, requirement ] ) => ( {
-				request,
-				names: [ ...requirement.names ].sort(),
-				...( requirement.privateMembers?.size && {
-					privateMembers: [ ...requirement.privateMembers ].sort(),
-				} ),
-			} ) ),
+			requires,
 			checked: [],
 			status: 'unverified',
 		};
 		results.push( result );
-		if (
-			used.some(
-				( [ , requirement ] ) =>
-					requirement.unknown ||
-					( ! requirement.names.size &&
-						! requirement.privateMembers?.size )
-			)
-		) {
+		if ( unknown ) {
 			result.reason =
 				'The bundle uses private APIs, side effects, or an import whose required exports could not be determined statically.';
 			continue;
@@ -97,7 +113,115 @@ export async function checkPeerRanges(
 				error instanceof Error ? error.message : String( error );
 		}
 	}
-	return { name, version, dependencies: results };
+	return {
+		name,
+		version,
+		dependencies: results,
+		...( skippedPaths.length > 0 && { skippedPaths } ),
+		...( staleAllowlist.length > 0 && { staleAllowlist } ),
+	};
+}
+
+function getDependencyRequirements( imports: PackageImports ) {
+	const dependencies = new Map<
+		string,
+		{ requires: RequiredExports[]; unknown: boolean }
+	>();
+	for ( const [ request, requirement ] of imports ) {
+		const name = dependencyName( request );
+		if ( ! name ) {
+			continue;
+		}
+		const dependency = dependencies.get( name ) ?? {
+			requires: [],
+			unknown: false,
+		};
+		dependency.requires.push( {
+			request,
+			names: [ ...requirement.names ].sort(),
+			...( requirement.privateMembers?.size && {
+				privateMembers: [ ...requirement.privateMembers ].sort(),
+			} ),
+		} );
+		dependency.unknown ||=
+			requirement.unknown ||
+			( ! requirement.names.size && ! requirement.privateMembers?.size );
+		dependencies.set( name, dependency );
+	}
+	return [ ...dependencies ].sort( ( [ first ], [ second ] ) =>
+		first.localeCompare( second )
+	);
+}
+
+async function findStaleAllowlistEntries(
+	store: ArtifactStore,
+	name: string,
+	paths: ReadonlyMap< string, string >,
+	imports: PackageImports,
+	skippedPaths: SkippedPath[],
+	scanImports: (
+		allowlist: Allowlist
+	) => ReturnType< typeof readPackageImports >
+): Promise< AllowlistIssue[] > {
+	const issues: AllowlistIssue[] = [];
+	const matched = new Set(
+		skippedPaths.map( ( entry ) => entry.relativePath )
+	);
+	for ( const [ relativePath, reason ] of paths ) {
+		const entry = { package: name, relativePath, reason };
+		if ( ! matched.has( relativePath ) ) {
+			issues.push( { ...entry, status: 'unmatched' } );
+			continue;
+		}
+		const remaining = new Map( paths );
+		remaining.delete( relativePath );
+		let restored: PackageImports;
+		try {
+			restored = scanImports(
+				new Map( [ [ name, remaining ] ] )
+			).requirements;
+		} catch {
+			// An unresolved module request in the restored code can block the import scan.
+			continue;
+		}
+		const changed = new Map(
+			[ ...restored ].filter(
+				( [ request, requirement ] ) =>
+					! isDeepStrictEqual( imports.get( request ), requirement )
+			)
+		);
+		if ( await canCheckLatestProviders( store, changed ) ) {
+			issues.push( { ...entry, status: 'unnecessary' } );
+		}
+	}
+	return issues;
+}
+
+async function canCheckLatestProviders(
+	store: ArtifactStore,
+	imports: PackageImports
+) {
+	const dependencies = getDependencyRequirements( imports );
+	if ( dependencies.some( ( [ , { unknown } ] ) => unknown ) ) {
+		return false;
+	}
+	for ( const [ name, { requires } ] of dependencies ) {
+		const { versions } = await store.registry( name );
+		const latest = semver.maxSatisfying( Object.keys( versions ), '*' );
+		if ( ! latest ) {
+			return false;
+		}
+		const result = await checkDependencyRelease(
+			store,
+			name,
+			latest,
+			requires
+		);
+		if ( result.status === 'unverified' ) {
+			return false;
+		}
+	}
+	return true;
 }
 
 function summarizeReleases( result: DependencyReport ) {

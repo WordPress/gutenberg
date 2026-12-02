@@ -37,6 +37,24 @@ The command reads the bundle list from the checkout’s `@wordpress/dependency-e
 
 Exit status `0` means the checks completed with verified results. Status `1` indicates an incompatibility. Status `2` indicates an unverified result or an error.
 
+## Skip specific files
+
+Both scan modes read [allowlist.json](./allowlist.json) from this workspace. Each entry gives the package name, the path from the package root to a file in `src/`, and the reason to skip it. Paths use forward slashes and match exactly against the published JavaScript file's adjacent `.map` file.
+
+```json
+[
+	{
+		"package": "@wordpress/ui",
+		"relativePath": "src/utils/theme-provider.ts",
+		"reason": "The ThemeProvider fallback accepts either the public export or a private API."
+	}
+]
+```
+
+The scanner skips an emitted file when its source map points to one source file and that source is on the allowlist. It scans files with missing, unreadable, or multi-source maps as usual. The skip also excludes files reached only through the skipped file. The console and the JSON report list the source path, emitted file, and reason. Peer ranges and the exit status reflect the files scanned.
+
+The scanner reviews entries for the package version being checked. An entry is stale if no scanned file maps to it, or if restoring that source introduces no import analysis errors and the checker can inspect the newest stable releases for any added or changed import requirements. Missing exports count as a result the checker can report. Stale entries appear in the report under `staleAllowlist` and cause exit status `2`.
+
 ## Development
 
 Run `npm run typecheck -- tools/package-compatibility/tsconfig.json` and `npm run test:unit -- tools/package-compatibility --project=node` from the repository root.

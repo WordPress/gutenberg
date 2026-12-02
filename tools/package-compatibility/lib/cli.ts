@@ -55,6 +55,21 @@ function printPeerReport( report: PackageReport ) {
 	writeLine(
 		report.version ? `${ report.name }@${ report.version }` : report.name
 	);
+	for ( const skipped of report.skippedPaths ?? [] ) {
+		writeLine(
+			`Skipped ${ skipped.package }/${ skipped.relativePath } in ${ skipped.file }. ${ skipped.reason }`
+		);
+	}
+	for ( const entry of report.staleAllowlist ?? [] ) {
+		const path = `${ entry.package }/${ entry.relativePath }`;
+		const explanation =
+			entry.status === 'unmatched'
+				? 'No scanned file maps to this source.'
+				: 'The scanner can check this source.';
+		writeError(
+			`Stale allowlist entry ${ path }. ${ explanation } Review allowlist.json.`
+		);
+	}
 	for ( const dependency of report.dependencies ) {
 		const details = dependency.minimumVerified
 			? `oldest verified ${ dependency.minimumVerified }, suggested peer range ${ dependency.suggestedPeerRange }`
@@ -68,6 +83,7 @@ function printPeerReport( report: PackageReport ) {
 
 function getExitCode( report: PackageReport ): 0 | 1 | 2 {
 	if (
+		report.staleAllowlist?.length ||
 		report.dependencies.some( ( entry ) => entry.status === 'unverified' )
 	) {
 		return 2;

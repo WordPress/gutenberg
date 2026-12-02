@@ -1,7 +1,8 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, it } from 'vitest';
+import { readAllowlist } from '../lib/allowlist.ts';
 import { readPackageExports } from '../lib/analysis/package-exports.ts';
 import { readPackageImports } from '../lib/analysis/package-imports.ts';
 
@@ -20,7 +21,7 @@ it( 'records static namespace reads and skips guarded reads', () => {
 			if ( controls.Optional ) { alias.Optional(); }
 			export const App = () => [alias.Button(), alias['TextControl']()];`
 		);
-		const imports = readPackageImports(
+		const { requirements: imports } = readPackageImports(
 			directory,
 			manifest,
 			new Set( [ '@wordpress/components' ] ),
@@ -49,7 +50,7 @@ it( 'leaves namespace imports with unresolved uses unverified', () => {
 			export const ThemeProvider = theme.ThemeProvider ?? unlock( theme.privateApis ).ThemeProvider;
 			export const App = (name, render) => render(alias, alias.Button, icons[name]);`
 		);
-		const imports = readPackageImports(
+		const { requirements: imports } = readPackageImports(
 			directory,
 			{ name: 'bundle', version: '1.0.0', exports: './index.mjs' },
 			new Set( [
@@ -67,6 +68,77 @@ it( 'leaves namespace imports with unresolved uses unverified', () => {
 		expect( imports.get( '@wordpress/theme' ) ).toEqual( {
 			names: new Set( [ 'ThemeProvider' ] ),
 			unknown: true,
+		} );
+	} finally {
+		rmSync( directory, { recursive: true, force: true } );
+	}
+} );
+
+it( 'skips emitted files mapped only to an allowlisted source', () => {
+	const directory = mkdtempSync( join( tmpdir(), 'package-compatibility-' ) );
+	try {
+		mkdirSync( join( directory, 'nested' ) );
+		writeFileSync(
+			join( directory, 'index.mjs' ),
+			"export * from './fallback.mjs'; export * from './nested/fallback.mjs';"
+		);
+		writeFileSync(
+			join( directory, 'index.mjs.map' ),
+			JSON.stringify( { version: 3, sources: [ 'src/index.ts' ] } )
+		);
+		writeFileSync(
+			join( directory, 'fallback.mjs' ),
+			"export * from './missing.mjs';"
+		);
+		writeFileSync(
+			join( directory, 'nested', 'fallback.mjs' ),
+			"export { ThemeProvider } from '@wordpress/theme';"
+		);
+		writeFileSync(
+			join( directory, 'fallback.mjs.map' ),
+			JSON.stringify( {
+				version: 3,
+				sources: [ 'src/fallback.ts' ],
+			} )
+		);
+		writeFileSync(
+			join( directory, 'nested', 'fallback.mjs.map' ),
+			JSON.stringify( {
+				version: 3,
+				sourceRoot: '../src',
+				sources: [ 'fallback.ts', 'another-source.ts' ],
+			} )
+		);
+		const entry = {
+			package: '@wordpress/ui',
+			relativePath: 'src/fallback.ts',
+			reason: 'The compatibility fallback is reviewed separately.',
+		};
+		const allowlistPath = join( directory, 'allowlist.json' );
+		writeFileSync(
+			allowlistPath,
+			JSON.stringify( [
+				entry,
+				{
+					package: '@wordpress/fields',
+					relativePath: 'src/index.ts',
+					reason: 'This entry applies only to the fields package.',
+				},
+			] )
+		);
+		const { requirements, skippedPaths } = readPackageImports(
+			directory,
+			{ name: '@wordpress/ui', version: '1.0.0', exports: './index.mjs' },
+			new Set( [ '@wordpress/theme' ] ),
+			new Set(),
+			readAllowlist( allowlistPath )
+		);
+		expect( skippedPaths ).toEqual( [
+			{ ...entry, file: 'fallback.mjs' },
+		] );
+		expect( requirements.get( '@wordpress/theme' ) ).toEqual( {
+			names: new Set( [ 'ThemeProvider' ] ),
+			unknown: false,
 		} );
 	} finally {
 		rmSync( directory, { recursive: true, force: true } );

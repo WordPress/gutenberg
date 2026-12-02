@@ -1,0 +1,7 @@
+[
+	{
+		"package": "@wordpress/ui",
+		"relativePath": "src/utils/theme-provider.ts",
+		"reason": "The ThemeProvider fallback accepts either the public export or a private API."
+	}
+]

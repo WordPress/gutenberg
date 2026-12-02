@@ -34,7 +34,7 @@ export async function checkDependencyReleases(
 		const batch = versions.slice( offset, offset + batchSize );
 		const checks = await Promise.all(
 			batch.map( ( version ) =>
-				checkVersion( store, dependency, version, requires )
+				checkDependencyRelease( store, dependency, version, requires )
 			)
 		);
 		checked.push( ...checks );
@@ -42,7 +42,7 @@ export async function checkDependencyReleases(
 	return checked;
 }
 
-async function checkVersion(
+export async function checkDependencyRelease(
 	store: ArtifactStore,
 	dependency: string,
 	version: string,
