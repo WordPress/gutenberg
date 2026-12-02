@@ -30,15 +30,16 @@ import { cloneEvent } from './clone-event';
  * portal delivery.
  */
 const BRIDGED_EVENTS = [
-	{ native: 'dragover', react: 'onDragOver' },
-	{ native: 'mousemove', react: 'onMouseMove' },
-	{ native: 'pointerdown', react: 'onPointerDown' },
-	{ native: 'mousedown', react: 'onMouseDown' },
-	{ native: 'click', react: 'onClick' },
-	{ native: 'keydown', react: 'onKeyDown' },
+	{ native: 'dragover', react: 'onDragOver', capture: false },
+	{ native: 'mousemove', react: 'onMouseMove', capture: false },
+	{ native: 'pointerdown', react: 'onPointerDown', capture: true },
+	{ native: 'mousedown', react: 'onMouseDown', capture: true },
+	{ native: 'click', react: 'onClick', capture: true },
+	{ native: 'keydown', react: 'onKeyDown', capture: false },
 ] as const satisfies ReadonlyArray< {
 	native: string;
 	react: keyof IframeHTMLAttributes< HTMLIFrameElement >;
+	capture: boolean;
 } >;
 
 type BridgedReactEvent = ( typeof BRIDGED_EVENTS )[ number ][ 'react' ];
@@ -130,6 +131,13 @@ function getPortalBoundaryEventProps( props: IframeProps ) {
  * would race it, and a `preventDefault` relayed back from the parent would
  * reach the original event first.
  *
+ * The presses are the exception, and bridge in the capture phase, before the
+ * canvas handles them, as the capture phase of a composed dispatch runs
+ * outside in. Outside-press logic reads a press in the capture phase and then
+ * waits for it to reach what it targeted, so that a handler on the way can
+ * stop it. The copy never travels to the element inside the canvas, so only
+ * the original can do that, and it has to still be on its way.
+ *
  * Ideally, we should remove the `keydown` event bubbling in the future.
  * Keyboard shortcuts should be context dependent, e.g. actions on blocks
  * like Cmd+A should not work globally outside the block editor.
@@ -146,18 +154,23 @@ function useBubbleEvents( iframeDocument: Document | undefined ) {
 		}
 		const { frameElement } = defaultView;
 		const handlers: Record< string, ( event: Event ) => void > = {};
-		for ( const { native } of BRIDGED_EVENTS ) {
+		for ( const { native, capture } of BRIDGED_EVENTS ) {
 			handlers[ native ] = ( event ) => {
 				bubbleEvent( event, frameElement as HTMLIFrameElement );
 			};
-			iframeDocument!.addEventListener( native, handlers[ native ] );
+			iframeDocument!.addEventListener(
+				native,
+				handlers[ native ],
+				capture
+			);
 		}
 
 		return () => {
-			for ( const { native } of BRIDGED_EVENTS ) {
+			for ( const { native, capture } of BRIDGED_EVENTS ) {
 				iframeDocument!.removeEventListener(
 					native,
-					handlers[ native ]
+					handlers[ native ],
+					capture
 				);
 			}
 		};
