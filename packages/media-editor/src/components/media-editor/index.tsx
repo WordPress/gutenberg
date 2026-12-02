@@ -1262,6 +1262,9 @@ function MediaEditorContent( {
 								>
 									<MediaForm />
 								</MediaEditorPanel>
+								{ /* After Core's panels: when a plugin reuses one of
+								     their names, the plugin's panel is the one that
+								     throws, and `PluginArea` catches it. */ }
 								<PluginArea
 									scope={ MEDIA_EDITOR_PLUGIN_SCOPE }
 									onError={ handlePluginError }
