@@ -24,13 +24,6 @@ export interface MediaEditorPanelRegistration {
 	name: string;
 	/** Tab label. */
 	title: string;
-	/**
-	 * Ascending; ties sort by name. Core's Crop is 10 and Details 20. The
-	 * editor's default panel comes first whatever its order.
-	 *
-	 * @default 100
-	 */
-	order?: number;
 	/** Omitted means every type. */
 	mediaTypes?: readonly MediaType[ 'type' ][];
 }
@@ -52,8 +45,6 @@ const MediaEditorPanelsContext =
 
 export const MediaEditorPanelsProvider = MediaEditorPanelsContext.Provider;
 
-const DEFAULT_ORDER = 100;
-
 /** The `registerPlugin` scope the editor mounts. */
 export const MEDIA_EDITOR_PLUGIN_SCOPE = 'media-editor';
 
@@ -67,7 +58,7 @@ export function getPanelSlotName( name: string ) {
 /**
  * The mounted panels of one editor.
  *
- * @return The panels, sorted, and the context value to provide to them.
+ * @return The panels, in the order they mounted, and the context value to provide to them.
  */
 export function useMediaEditorPanels() {
 	const [ panels, setPanels ] = useState<
@@ -135,28 +126,18 @@ export function useMediaEditorPanels() {
 		() => ( { register, unregister, owners } ),
 		[ register, unregister, owners ]
 	);
-	const sorted = useMemo(
+	const registrations = useMemo(
 		() =>
-			Object.values( panels )
-				.map( ( { registration } ) => registration )
-				.sort( ( a, b ) => {
-					const byOrder =
-						( a.order ?? DEFAULT_ORDER ) -
-						( b.order ?? DEFAULT_ORDER );
-					return byOrder !== 0
-						? byOrder
-						: a.name.localeCompare( b.name );
-				} ),
+			Object.values( panels ).map( ( { registration } ) => registration ),
 		[ panels ]
 	);
-	return { panels: sorted, contextValue };
+	return { panels: registrations, contextValue };
 }
 
 /** A tab in the media editor's sidebar, filled with its children. */
 export default function MediaEditorPanel( {
 	name,
 	title,
-	order,
 	mediaTypes,
 	children,
 }: MediaEditorPanelProps ) {
@@ -186,10 +167,10 @@ export default function MediaEditorPanel( {
 				);
 			}
 		} );
-		register( { name, title, order, mediaTypes }, instance );
+		register( { name, title, mediaTypes }, instance );
 		// `owner` re-runs this when the panel that has the name unmounts, so
 		// a hidden panel with the same name takes the tab over.
-	}, [ name, title, order, mediaTypes, register, owner, instance ] );
+	}, [ name, title, mediaTypes, register, owner, instance ] );
 	useLayoutEffect( () => {
 		return () => unregister( name, instance );
 	}, [ name, unregister, instance ] );

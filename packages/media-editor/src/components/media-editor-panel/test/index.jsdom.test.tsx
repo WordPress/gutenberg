@@ -66,30 +66,26 @@ describe( 'MediaEditorPanel', () => {
 		).toHaveTextContent( 'Vignette controls' );
 	} );
 
-	it( 'orders tabs by order, then by name', () => {
+	it( 'lists tabs in the order their panels mount', () => {
 		render(
 			<Editor>
+				<MediaEditorPanel name="core/crop" title="Crop">
+					crop
+				</MediaEditorPanel>
+				<MediaEditorPanel name="core/details" title="Details">
+					details
+				</MediaEditorPanel>
 				<MediaEditorPanel name="plugin/b" title="B">
 					b
 				</MediaEditorPanel>
-				<MediaEditorPanel
-					name="core/details"
-					title="Details"
-					order={ 20 }
-				>
-					details
-				</MediaEditorPanel>
 				<MediaEditorPanel name="plugin/a" title="A">
 					a
-				</MediaEditorPanel>
-				<MediaEditorPanel name="core/crop" title="Crop" order={ 0 }>
-					crop
 				</MediaEditorPanel>
 			</Editor>
 		);
 
 		expect( screen.getByTestId( 'tabs' ) ).toHaveTextContent(
-			'core/crop,core/details,plugin/a,plugin/b'
+			'core/crop,core/details,plugin/b,plugin/a'
 		);
 	} );
 

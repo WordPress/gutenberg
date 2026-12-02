@@ -1251,7 +1251,6 @@ function MediaEditorContent( {
 								<MediaEditorPanel
 									name={ CROP_PANEL }
 									title={ __( 'Crop' ) }
-									order={ 10 }
 									mediaTypes={ CROP_MEDIA_TYPES }
 								>
 									{ ( { disabled } ) => (
@@ -1263,7 +1262,6 @@ function MediaEditorContent( {
 								<MediaEditorPanel
 									name={ DETAILS_PANEL }
 									title={ __( 'Details' ) }
-									order={ 20 }
 								>
 									<MediaForm />
 								</MediaEditorPanel>
