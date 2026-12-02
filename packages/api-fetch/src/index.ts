@@ -234,10 +234,17 @@ const apiFetch: ApiFetch = ( options ) => {
 					? response
 					: response.text();
 			} )
+			.then( ( text ) => {
+				if ( typeof text !== 'string' || ! text ) {
+					return Promise.reject( error );
+				}
+
+				return text;
+			} )
 			.catch( () => Promise.reject( error ) )
 			.then( ( text ) => {
 				apiFetch.nonceMiddleware!.nonce = text;
-				return apiFetch( options );
+				return enhancedHandler( options );
 			} );
 	} );
 };

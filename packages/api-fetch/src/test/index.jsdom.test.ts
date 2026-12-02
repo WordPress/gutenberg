@@ -410,6 +410,29 @@ describe( 'apiFetch', () => {
 		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'should only retry once when the refreshed nonce is still rejected', async () => {
+		apiFetch.nonceMiddleware =
+			apiFetch.createNonceMiddleware( 'old-nonce' );
+		apiFetch.use( apiFetch.nonceMiddleware );
+		apiFetch.nonceEndpoint = '/rest-nonce';
+
+		const customFetchHandler = vi.fn( async ( options ) => {
+			if ( options.url === '/rest-nonce' ) {
+				return 'still-invalid-nonce';
+			}
+
+			throw { code: 'rest_cookie_invalid_nonce' };
+		} );
+
+		apiFetch.setFetchHandler( customFetchHandler );
+
+		await expect( apiFetch( { path: '/random' } ) ).rejects.toEqual( {
+			code: 'rest_cookie_invalid_nonce',
+		} );
+		// Initial request + 1 nonce refresh + 1 retry.
+		expect( customFetchHandler ).toHaveBeenCalledTimes( 3 );
+	} );
+
 	it( 'should fail with rest_cookie_invalid_nonce after failed nonce refresh', async () => {
 		apiFetch.nonceMiddleware =
 			apiFetch.createNonceMiddleware( 'old-nonce' );
