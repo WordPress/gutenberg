@@ -74,3 +74,23 @@
 	justify-content: center;
 	padding: var(--wpds-dimension-padding-2xl);
 }
+
+.view {
+	display: flex;
+	flex-direction: column;
+	min-height: 100%;
+}
+
+.footer {
+	position: sticky;
+	bottom: 0;
+	margin-top: auto;
+	padding: var(--wpds-dimension-padding-lg);
+	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	background: var(--wpds-color-background-surface-neutral-strong);
+}
+
+.manage {
+	width: 100%;
+	justify-content: center;
+}

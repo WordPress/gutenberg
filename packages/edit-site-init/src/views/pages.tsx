@@ -1,5 +1,7 @@
+import type { ComponentType } from 'react';
 import clsx from 'clsx';
 import { useSelect, useRegistry } from '@wordpress/data';
+import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
@@ -7,10 +9,79 @@ import { home, page as pageIcon } from '@wordpress/icons';
 import { useNavigate, privateApis as routePrivateApis } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
-import { Badge, Icon, Spinner, Text } from '@wordpress/ui';
+import {
+	Badge,
+	// The rail's views are built with `@wordpress/ui` throughout.
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Button,
+	Icon,
+	Spinner,
+	Text,
+} from '@wordpress/ui';
 import styles from './pages.module.scss';
 
 const { useLocation } = unlock( routePrivateApis );
+
+/*
+ * The list route's content module, which carries the management drawer.
+ * Held in a variable so the bundler leaves the import to the page's import
+ * map, the way boot loads route modules.
+ */
+const POST_LIST_MODULE = 'wp/routes/post-list/content';
+
+interface ManageDrawerProps {
+	postType: string;
+	open: boolean;
+	onOpenChange: ( open: boolean ) => void;
+	onAddItem?: () => void;
+}
+
+let manageDrawerPromise: Promise< ComponentType< ManageDrawerProps > > | null =
+	null;
+function loadManageDrawer() {
+	manageDrawerPromise ??= import(
+		/* webpackIgnore: true */ POST_LIST_MODULE
+	).then( ( module ) => module.stage.ManageDrawer );
+	return manageDrawerPromise;
+}
+
+/**
+ * Pages management: the list for acting on many pages at once, in a drawer
+ * over the editor. It loads the first time it's asked for.
+ *
+ * @param props         Component props.
+ * @param props.open    Whether the drawer is open.
+ * @param props.onClose Closes the drawer.
+ */
+function ManagePages( {
+	open,
+	onClose,
+}: {
+	open: boolean;
+	onClose: () => void;
+} ) {
+	const navigate = useNavigate();
+	const [ ManageDrawer, setManageDrawer ] =
+		useState< ComponentType< ManageDrawerProps > | null >( null );
+	useEffect( () => {
+		if ( open && ! ManageDrawer ) {
+			loadManageDrawer().then( ( component ) =>
+				setManageDrawer( () => component )
+			);
+		}
+	}, [ open, ManageDrawer ] );
+	if ( ! ManageDrawer ) {
+		return null;
+	}
+	return (
+		<ManageDrawer
+			postType="page"
+			open={ open }
+			onOpenChange={ ( isOpen ) => ! isOpen && onClose() }
+			onAddItem={ () => navigate( { to: '/types/page/new' } ) }
+		/>
+	);
+}
 
 interface PageRecord {
 	id: number;
@@ -137,6 +208,7 @@ export function PagesView() {
 	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const registry = useRegistry();
+	const [ isManaging, setIsManaging ] = useState( false );
 
 	const { records, hasResolved, base } = useSelect( ( select ) => {
 		const { getEntityRecords, hasFinishedResolution, getEntityRecord } =
@@ -181,58 +253,76 @@ export function PagesView() {
 	const otherRows = rows.filter( ( row ) => row !== frontRow );
 
 	return (
-		<ul className={ styles.list } aria-label={ __( 'Pages' ) }>
-			{ ! frontRow && (
-				// There's no page to list for the homepage: it shows the
-				// latest posts, or its page isn't one that can be listed. The
-				// row opens it as the home route draws it.
-				<Row
-					icon={ home }
-					title={ __( 'Homepage' ) }
-					meta={ showsPage ? undefined : __( 'Latest posts' ) }
-					isCurrent={ isOnHome }
-					onClick={ () => open( '/' ) }
-				/>
-			) }
-			{ frontRow && (
-				<Row
-					icon={ home }
-					title={ titleOf( frontRow.record ) }
-					meta={ __( 'Homepage' ) }
-					badge={
-						frontRow.record.status === 'draft'
-							? __( 'Draft' )
-							: undefined
-					}
-					isCurrent={
-						isOnHome || pathname === linkTo( frontRow.record.id )
-					}
-					onClick={ () => open( linkTo( frontRow.record.id ) ) }
-				/>
-			) }
-			{ otherRows.map( ( { record, level } ) => {
-				const to = linkTo( record.id );
-				return (
+		<div className={ styles.view }>
+			<ul className={ styles.list } aria-label={ __( 'Pages' ) }>
+				{ ! frontRow && (
+					// There's no page to list for the homepage: it shows the
+					// latest posts, or its page isn't one that can be listed. The
+					// row opens it as the home route draws it.
 					<Row
-						key={ record.id }
-						icon={ pageIcon }
-						title={ titleOf( record ) }
-						meta={
-							record.id === postsPageId
-								? __( 'Posts page' )
-								: undefined
-						}
+						icon={ home }
+						title={ __( 'Homepage' ) }
+						meta={ showsPage ? undefined : __( 'Latest posts' ) }
+						isCurrent={ isOnHome }
+						onClick={ () => open( '/' ) }
+					/>
+				) }
+				{ frontRow && (
+					<Row
+						icon={ home }
+						title={ titleOf( frontRow.record ) }
+						meta={ __( 'Homepage' ) }
 						badge={
-							record.status === 'draft'
+							frontRow.record.status === 'draft'
 								? __( 'Draft' )
 								: undefined
 						}
-						level={ level }
-						isCurrent={ pathname === to }
-						onClick={ () => open( to ) }
+						isCurrent={
+							isOnHome ||
+							pathname === linkTo( frontRow.record.id )
+						}
+						onClick={ () => open( linkTo( frontRow.record.id ) ) }
 					/>
-				);
-			} ) }
-		</ul>
+				) }
+				{ otherRows.map( ( { record, level } ) => {
+					const to = linkTo( record.id );
+					return (
+						<Row
+							key={ record.id }
+							icon={ pageIcon }
+							title={ titleOf( record ) }
+							meta={
+								record.id === postsPageId
+									? __( 'Posts page' )
+									: undefined
+							}
+							badge={
+								record.status === 'draft'
+									? __( 'Draft' )
+									: undefined
+							}
+							level={ level }
+							isCurrent={ pathname === to }
+							onClick={ () => open( to ) }
+						/>
+					);
+				} ) }
+			</ul>
+			<div className={ styles.footer }>
+				<Button
+					variant="outline"
+					size="compact"
+					className={ styles.manage }
+					aria-haspopup="dialog"
+					onClick={ () => setIsManaging( true ) }
+				>
+					{ __( 'Manage pages' ) }
+				</Button>
+			</div>
+			<ManagePages
+				open={ isManaging }
+				onClose={ () => setIsManaging( false ) }
+			/>
+		</div>
 	);
 }

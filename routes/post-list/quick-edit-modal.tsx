@@ -65,7 +65,21 @@ interface QuickEditModalProps {
 	quickEditForm: Form | undefined;
 }
 
-export function QuickEditModal( {
+/**
+ * The state and actions behind quick edit, whatever container it shows in.
+ *
+ * Saving saves only the fields quick edit changed. The same post may be open
+ * in the editor with unsaved changes of its own, and those stay unsaved.
+ *
+ * @param props               Component props, as `QuickEditModal` takes them.
+ * @param props.postType      The post type of the posts to edit.
+ * @param props.postId        The posts to edit; more than one is a bulk edit.
+ * @param props.closeModal    Closes the container.
+ * @param props.onSave        Called once the edits are saved.
+ * @param props.quickEditForm The form to show.
+ * @return What a quick edit container renders and calls.
+ */
+export function useQuickEdit( {
 	postType,
 	postId,
 	closeModal,
@@ -74,9 +88,6 @@ export function QuickEditModal( {
 }: QuickEditModalProps ) {
 	const isBulk = postId.length > 1;
 
-	const [ modalElement, setModalElement ] = useState< HTMLDivElement | null >(
-		null
-	);
 	const [ localEdits, setLocalEdits ] = useState< Record< string, any > >(
 		{}
 	);
@@ -104,8 +115,10 @@ export function QuickEditModal( {
 		},
 		[ postType, postId, isBulk ]
 	);
-	const { editEntityRecord, saveEditedEntityRecord } =
-		useDispatch( coreDataStore );
+	const {
+		editEntityRecord,
+		__experimentalSaveSpecifiedEntityEdits: saveSpecifiedEntityEdits,
+	} = useDispatch( coreDataStore );
 
 	const _fields = usePostFields( { postType } );
 	const fields = useMemo(
@@ -148,22 +161,44 @@ export function QuickEditModal( {
 	}, [ postId ] );
 
 	const onSave = async () => {
+		const changedKeys = Object.keys( localEdits );
 		for ( const id of postId ) {
 			editEntityRecord( 'postType', postType, id, localEdits );
 		}
 
-		if ( isBulk ) {
+		if ( changedKeys.length ) {
 			await Promise.allSettled(
 				postId.map( ( id ) =>
-					saveEditedEntityRecord( 'postType', postType, id )
+					saveSpecifiedEntityEdits(
+						'postType',
+						postType,
+						id,
+						changedKeys
+					)
 				)
 			);
-		} else {
-			await saveEditedEntityRecord( 'postType', postType, postId[ 0 ] );
 		}
 		onSaved?.();
 		closeModal?.();
 	};
+
+	return {
+		data: { ...record, ...localEdits },
+		fields,
+		form,
+		isReady: hasFinishedResolution,
+		onChange,
+		onSave,
+	};
+}
+
+export function QuickEditModal( props: QuickEditModalProps ) {
+	const { postType, postId, closeModal } = props;
+	const { data, fields, form, isReady, onChange, onSave } =
+		useQuickEdit( props );
+	const [ modalElement, setModalElement ] = useState< HTMLDivElement | null >(
+		null
+	);
 
 	return (
 		<Modal
@@ -182,9 +217,9 @@ export function QuickEditModal( {
 				/>
 			</div>
 			<div className="dataviews-action-modal__quick-edit-content">
-				{ hasFinishedResolution && (
+				{ isReady && (
 					<DataForm
-						data={ { ...record, ...localEdits } }
+						data={ data }
 						fields={ fields }
 						form={ form }
 						onChange={ onChange }
