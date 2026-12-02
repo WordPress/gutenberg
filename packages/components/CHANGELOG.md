@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   `ToolsPanel`: Use WPDS colors for the reset label and the disabled "Reset all" menu item. Legacy `--wp-components-color-accent-darker-10` overrides no longer affect them ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
+-   `CustomSelectControl`, `FormToggle`, `Menu`, `Modal`, `Popover`, `ResizableBox`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 -   `Badge`: Use the `--wpds-typography-line-height-sm` token for its line height ([#87154](https://github.com/WordPress/gutenberg/pull/87154)).
 -   `TimePicker`: Use the WordPress UI select for choosing a month ([#87079](https://github.com/WordPress/gutenberg/pull/87079)).
 -   `QueryControls`: Use the WordPress UI select for the Order by field and show a placeholder when the current sort is missing or unavailable ([#87078](https://github.com/WordPress/gutenberg/pull/87078)).
@@ -19,8 +20,10 @@
 
 ### Bug Fixes
 
+-   `CircularOptionPicker`: In a `Popover` or `Dropdown` that focuses its first tabbable element as it opens, focus the selected option instead of the first one, so the arrow keys move from the focused option ([#86751](https://github.com/WordPress/gutenberg/pull/86751)).
 -   `ColorPalette`, `GradientPicker`: Keep focus on a palette or origin with a stable, unique `slug` when the groups are reordered or removed ([#86782](https://github.com/WordPress/gutenberg/pull/86782)).
 -   `MenuItem`: Give the `info` text of pressed items the same color as the label, so it stays readable on the pressed fill, including in forced colors mode ([#87153](https://github.com/WordPress/gutenberg/pull/87153)).
+-   `InputControl`: Use `--wpds-color-foreground-interactive-neutral` for prefix and suffix content, so icons such as the `SearchControl` search icon follow the active theme ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 -   `ConfirmDialog`: Ignore Enter key presses during IME composition ([#87378](https://github.com/WordPress/gutenberg/pull/87378)).
 -   `BoxControl`: Show the side input tooltip above `@wordpress/ui` overlays such as `Dialog` and `Popover` ([#86805](https://github.com/WordPress/gutenberg/pull/86805)).
 -   `MenuItem`: Show items with `aria-disabled` in the system disabled color in forced colors mode ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
@@ -36,6 +39,11 @@
 -   `TabPanel`: Show the selection indicator as a solid line in forced colors mode at every pixel density ([#87347](https://github.com/WordPress/gutenberg/pull/87347)).
 -   `Panel`: Keep `PanelHeader` 48px tall, including its bottom border, inside containers that apply the `reset` mixin, such as the editor sidebar ([#87333](https://github.com/WordPress/gutenberg/pull/87333)).
 -   `SandBox`: Restore current content and metadata when a same-origin iframe reloads after being moved ([#86770](https://github.com/WordPress/gutenberg/pull/86770)).
+-   `Tooltip`: Close the tooltip when its anchor scrolls fully out of view inside a scrollable container, instead of showing it outside the container ([#87650](https://github.com/WordPress/gutenberg/pull/87650)).
+-   `ResizableBox`: Keep the handle under the pointer when the box is scaled below a third and an ancestor grows with it, such as an Image in a Group with a small Scale ([#87514](https://github.com/WordPress/gutenberg/pull/87514)).
+-   `ResizableBox`: Keep the handle under the pointer when a rotated ancestor grows with the box and one measurement catches the content mid re-render, such as a centred Image in a rotated Group ([#87511](https://github.com/WordPress/gutenberg/pull/87511)).
+-   `ResizableBox`: Keep the handle under the pointer when a rotated or scaled box is released straight after a quick move ([#87515](https://github.com/WordPress/gutenberg/pull/87515)).
+-   `PaletteEdit`: Close the swatch editor when its preset is removed or moved from outside, such as on undo ([#86765](https://github.com/WordPress/gutenberg/pull/86765)).
 
 ### Internal
 
@@ -48,6 +56,7 @@
 -   Update `timezone-mock` development dependency to 1.4.3 ([#87250](https://github.com/WordPress/gutenberg/pull/87250)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
 -   Update `@types/highlight-words-core` dependency to 1.2.3 ([#87249](https://github.com/WordPress/gutenberg/pull/87249)).
+-   Update the `@ariakit/react` dependency to 0.4.44 ([#87650](https://github.com/WordPress/gutenberg/pull/87650)).
 
 ## 45.0.0 (2026-11-18)
 
