@@ -72,3 +72,9 @@ A `summary` collapses the section behind a fold labelled with it, for content lo
 The sources import nothing, so a writer job needs only a checkout and not a dependency install. `src/core.ts` covers the few pieces of `@actions/core` that are needed, and `src/github-api.ts` talks to the REST API through Node's global `fetch`.
 
 It runs straight from the TypeScript sources: the `node24` runtime strips the types on the fly, so there is no build step. Two constraints come with that, relative imports must carry their `.ts` extension, and the syntax must be erasable, which rules out enums, namespaces, parameter properties and decorators.
+
+## Playground previews
+
+The `playground-preview.yml` workflow updates the Playground section after a successful plugin build, including fork builds. It uses GitHub API metadata for that exact run to select the plugin and optional Storybook artifact IDs. The plugin badge embeds a Blueprint using the exact-ID proxy endpoint, and the Storybook badge uses the same endpoint for its Blueprint bundle. Neither link resolves a branch or PR at download time. The proxy's `artifact-id` support must be deployed before enabling this workflow.
+
+The writer runs default-branch code and never downloads build artifacts. It checks the current PR head repository, branch, and SHA against the completed run before publishing; the section also carries its commit SHA so stale results are rejected and older links are marked stale. Links appear after the build completes and expire with its artifacts. A failed build leaves the previous links in place; subsequent PR meta updates mark them stale when the head has changed.
