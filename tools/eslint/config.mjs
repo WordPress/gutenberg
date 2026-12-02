@@ -775,6 +775,7 @@ export default dedupePlugins( [
 			`test/performance/**/*.${ SCRIPT_EXT_NO_JSX }`,
 			`packages/e2e-test-utils-playwright/**/*.${ SCRIPT_EXT_NO_JSX }`,
 		],
+		ignores: vitestLintFiles,
 	} ) ),
 	{
 		...tseslint.configs.base,
@@ -783,6 +784,7 @@ export default dedupePlugins( [
 			`test/performance/**/*.${ SCRIPT_EXT_NO_JSX }`,
 			`packages/e2e-test-utils-playwright/**/*.${ SCRIPT_EXT_NO_JSX }`,
 		],
+		ignores: vitestLintFiles,
 	},
 	{
 		files: [
@@ -790,6 +792,7 @@ export default dedupePlugins( [
 			`test/performance/**/*.${ SCRIPT_EXT_NO_JSX }`,
 			`packages/e2e-test-utils-playwright/**/*.${ SCRIPT_EXT_NO_JSX }`,
 		],
+		ignores: vitestLintFiles,
 		languageOptions: {
 			parserOptions: {
 				tsconfigRootDir: rootDir,

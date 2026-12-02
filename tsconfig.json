@@ -35,6 +35,7 @@
 		{ "path": "packages/design-system-mcp" },
 		{ "path": "packages/dom" },
 		{ "path": "packages/dom-ready" },
+		{ "path": "packages/e2e-test-utils-playwright/tsconfig.test.json" },
 		{ "path": "packages/edit-post" },
 		{ "path": "packages/edit-site" },
 		{ "path": "packages/edit-widgets" },
