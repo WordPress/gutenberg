@@ -124,9 +124,12 @@ export function getBlockEditingModeForInnerBlocks(
 	clientId: string | null = ''
 ) {
 	const id = clientId ?? '';
-	const mode = state.blocks.blockEditingModes.get( id );
+	const editingMode = state.blocks.blockEditingModes.get( id );
+	// An explicitly non-inheriting disabled mode affects the wrapper only.
+	// Derived modes take precedence, for example outside an edited section.
 	if (
-		typeof mode === 'object' &&
+		editingMode?.mode === 'disabled' &&
+		editingMode.inherited === false &&
 		! state.derivedBlockEditingModes?.has( id )
 	) {
 		return 'default';
@@ -301,7 +304,10 @@ function hasExplicitDisabledParent( state: State, clientId: string ) {
 			state.blocks.blockEditingModes.get( parent );
 
 		if ( parentBlockEditingMode ) {
-			return parentBlockEditingMode === 'disabled';
+			return (
+				parentBlockEditingMode.mode === 'disabled' &&
+				parentBlockEditingMode.inherited
+			);
 		}
 
 		parent = state.blocks.parents.get( parent );
@@ -392,10 +398,7 @@ function getListViewClientIdsTreeUnmemoized(
 			const explicitBlockEditingMode =
 				_state.blocks.blockEditingModes.get( clientId );
 			if ( explicitBlockEditingMode ) {
-				return (
-					typeof explicitBlockEditingMode === 'string' &&
-					explicitBlockEditingMode !== 'disabled'
-				);
+				return explicitBlockEditingMode.mode !== 'disabled';
 			}
 
 			if ( hasExplicitDisabledParent( _state, clientId ) ) {

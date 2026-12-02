@@ -4544,6 +4544,46 @@ describe( 'state', () => {
 	} );
 
 	describe( 'blockEditingModes', () => {
+		it( 'ignores the inheritance option for modes other than disabled', () => {
+			const state = blocks( undefined, partial< Action >( {} ) );
+			const updated = blocks( state, {
+				type: 'SET_BLOCK_EDITING_MODE',
+				clientId: 'block',
+				mode: 'contentOnly',
+				options: { inherited: false },
+			} );
+			expect( updated.blockEditingModes.get( 'block' ) ).toEqual( {
+				mode: 'contentOnly',
+				inherited: true,
+			} );
+		} );
+
+		it( 'preserves a non-inherited disabled mode when blocks are reset', () => {
+			const block = partial< Block >( {
+				name: 'core/group',
+				clientId: 'block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			let state = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [ block ],
+			} );
+			state = blocks( state, {
+				type: 'SET_BLOCK_EDITING_MODE',
+				clientId: 'block',
+				mode: 'disabled',
+				options: { inherited: false },
+			} );
+			state = blocks( state, {
+				type: 'RESET_BLOCKS',
+				blocks: [ block ],
+			} );
+			expect( state.blockEditingModes.get( 'block' ) ).toEqual( {
+				mode: 'disabled',
+				inherited: false,
+			} );
+		} );
 		it( 'should return an empty map by default', () => {
 			const state = blocks( undefined, partial< Action >( {} ) );
 			expect( state.blockEditingModes ).toEqual( new Map() );
@@ -4558,7 +4598,10 @@ describe( 'state', () => {
 			} );
 			expect( newState.blockEditingModes ).toEqual(
 				new Map( [
-					[ '14501cc2-90a6-4f52-aa36-ab6e896135d1', 'default' ],
+					[
+						'14501cc2-90a6-4f52-aa36-ab6e896135d1',
+						{ mode: 'default', inherited: true },
+					],
 				] )
 			);
 		} );
@@ -4681,9 +4724,12 @@ describe( 'state', () => {
 			// editing modes for removed blocks are cleared.
 			expect( state.blockEditingModes ).toEqual(
 				new Map( [
-					[ '', 'disabled' ],
-					[ 'template-part-1', 'contentOnly' ],
-					[ 'paragraph-1', 'disabled' ],
+					[ '', { mode: 'disabled', inherited: true } ],
+					[
+						'template-part-1',
+						{ mode: 'contentOnly', inherited: true },
+					],
+					[ 'paragraph-1', { mode: 'disabled', inherited: true } ],
 				] )
 			);
 		} );

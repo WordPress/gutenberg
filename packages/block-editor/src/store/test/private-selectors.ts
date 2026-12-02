@@ -17,6 +17,7 @@ import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import {
 	isBlockInterfaceHidden,
 	getLastInsertedBlocksClientIds,
+	getBlockEditingModeForInnerBlocks,
 	isBlockSubtreeDisabled,
 	getEnabledClientIdsTree,
 	getListViewClientIdsTree,
@@ -306,6 +307,25 @@ describe( 'private selectors', () => {
 		} );
 	} );
 
+	describe( 'getBlockEditingModeForInnerBlocks', () => {
+		it( 'preserves a derived disabled mode when inheritance is turned off', () => {
+			const state = partial< State >( {
+				blocks: {
+					blockEditingModes: new Map( [
+						[ 'block', { mode: 'disabled', inherited: false } ],
+					] ),
+				},
+				derivedBlockEditingModes: new Map( [
+					[ 'block', 'disabled' ],
+				] ),
+			} );
+
+			expect( getBlockEditingModeForInnerBlocks( state, 'block' ) ).toBe(
+				'disabled'
+			);
+		} );
+	} );
+
 	describe( 'isBlockSubtreeDisabled', () => {
 		const baseState = {
 			settings: {},
@@ -407,7 +427,10 @@ describe( 'private selectors', () => {
 				blocks: {
 					...baseState.blocks,
 					blockEditingModes: new Map( [
-						[ 'ef45d5fd-5234-4fd5-ac4f-c3736c7f9337', 'disabled' ],
+						[
+							'ef45d5fd-5234-4fd5-ac4f-c3736c7f9337',
+							{ mode: 'disabled', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [
@@ -430,7 +453,9 @@ describe( 'private selectors', () => {
 				...baseState,
 				blocks: {
 					...baseState.blocks,
-					blockEditingModes: new Map( [ [ '', 'disabled' ] ] ),
+					blockEditingModes: new Map( [
+						[ '', { mode: 'disabled', inherited: true } ],
+					] ),
 				},
 				derivedBlockEditingModes: new Map( [
 					[ '6cf70164-9097-4460-bcbf-200560546988', 'disabled' ],
@@ -455,8 +480,14 @@ describe( 'private selectors', () => {
 				blocks: {
 					...baseState.blocks,
 					blockEditingModes: new Map( [
-						[ 'ef45d5fd-5234-4fd5-ac4f-c3736c7f9337', 'disabled' ],
-						[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'disabled' ],
+						[
+							'ef45d5fd-5234-4fd5-ac4f-c3736c7f9337',
+							{ mode: 'disabled', inherited: true },
+						],
+						[
+							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+							{ mode: 'disabled', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [
@@ -479,8 +510,14 @@ describe( 'private selectors', () => {
 				blocks: {
 					...baseState.blocks,
 					blockEditingModes: new Map( [
-						[ 'ef45d5fd-5234-4fd5-ac4f-c3736c7f9337', 'disabled' ],
-						[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'default' ],
+						[
+							'ef45d5fd-5234-4fd5-ac4f-c3736c7f9337',
+							{ mode: 'disabled', inherited: true },
+						],
+						[
+							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+							{ mode: 'default', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [
@@ -503,8 +540,11 @@ describe( 'private selectors', () => {
 				blocks: {
 					...baseState.blocks,
 					blockEditingModes: new Map( [
-						[ '', 'disabled' ],
-						[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'default' ],
+						[ '', { mode: 'disabled', inherited: true } ],
+						[
+							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+							{ mode: 'default', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [
@@ -671,14 +711,14 @@ describe( 'private selectors', () => {
 				blocks: {
 					...baseState.blocks,
 					blockEditingModes: new Map( [
-						[ '', 'disabled' ],
+						[ '', { mode: 'disabled', inherited: true } ],
 						[
 							'b26fc763-417d-4f01-b81c-2ec61e14a972',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 						[
 							'9b9c5c3f-2e46-4f02-9e14-9fe9515b958f',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 					] ),
 				},
@@ -714,14 +754,14 @@ describe( 'private selectors', () => {
 				blocks: {
 					...baseState.blocks,
 					blockEditingModes: new Map( [
-						[ '', 'disabled' ],
+						[ '', { mode: 'disabled', inherited: true } ],
 						[
 							'b26fc763-417d-4f01-b81c-2ec61e14a972',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 						[
 							'9b9c5c3f-2e46-4f02-9e14-9fe9515b958f',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 					] ),
 				},
@@ -942,7 +982,9 @@ describe( 'private selectors', () => {
 						...baseState.blocks.parents,
 						[ 'header-content', 'header' ],
 					] ),
-					blockEditingModes: new Map( [ [ 'header', 'disabled' ] ] ),
+					blockEditingModes: new Map( [
+						[ 'header', { mode: 'disabled', inherited: true } ],
+					] ),
 				},
 				derivedBlockEditingModes: new Map( [
 					...baseState.derivedBlockEditingModes,
@@ -997,8 +1039,11 @@ describe( 'private selectors', () => {
 						[ 'header-content', 'header' ],
 					] ),
 					blockEditingModes: new Map( [
-						[ 'header', 'disabled' ],
-						[ 'header-content', 'contentOnly' ],
+						[ 'header', { mode: 'disabled', inherited: true } ],
+						[
+							'header-content',
+							{ mode: 'contentOnly', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [
@@ -1306,8 +1351,11 @@ describe( 'private selectors', () => {
 						],
 					] ),
 					blockEditingModes: new Map( [
-						[ '', 'disabled' ],
-						[ 'e178812d-ce5e-48c7-a945-8ae4ffcbbb7c', 'default' ],
+						[ '', { mode: 'disabled', inherited: true } ],
+						[
+							'e178812d-ce5e-48c7-a945-8ae4ffcbbb7c',
+							{ mode: 'default', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [
@@ -1359,8 +1407,11 @@ describe( 'private selectors', () => {
 						],
 					] ),
 					blockEditingModes: new Map( [
-						[ '', 'disabled' ],
-						[ '9b9c5c3f-2e46-4f02-9e14-9fe9515b958f', 'default' ],
+						[ '', { mode: 'disabled', inherited: true } ],
+						[
+							'9b9c5c3f-2e46-4f02-9e14-9fe9515b958f',
+							{ mode: 'default', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [
