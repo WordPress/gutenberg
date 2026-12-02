@@ -1348,11 +1348,25 @@ export const blocks = pipe(
 		action: Action
 	) {
 		switch ( action.type ) {
-			case 'SET_BLOCK_EDITING_MODE':
-				if ( state.get( action.clientId ) === action.mode ) {
+			case 'SET_BLOCK_EDITING_MODE': {
+				const previous = state.get( action.clientId );
+				const nonInherited =
+					action.mode === 'disabled' &&
+					action.options?.inherited === false;
+				if (
+					nonInherited
+						? typeof previous === 'object'
+						: previous === action.mode
+				) {
 					return state;
 				}
-				return new Map( state ).set( action.clientId, action.mode );
+				return new Map( state ).set(
+					action.clientId,
+					nonInherited
+						? { mode: 'disabled', inherited: false }
+						: action.mode
+				);
+			}
 			case 'UNSET_BLOCK_EDITING_MODE': {
 				if ( ! state.has( action.clientId ) ) {
 					return state;
@@ -2873,7 +2887,10 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 		// It's an expensive calculation, so only do it if there are disabled blocks.
 		if ( hasDisabledBlocks ) {
 			// Look through parents to find one with an explicit block editing mode.
-			let ancestorBlockEditingMode;
+			let ancestorBlockEditingMode:
+				| BlockEditingMode
+				| { mode: 'disabled'; inherited: false }
+				| undefined;
 			let parent = state.blocks.parents.get( clientId );
 			while ( parent !== undefined ) {
 				if ( state.blocks.blockEditingModes.has( parent ) ) {

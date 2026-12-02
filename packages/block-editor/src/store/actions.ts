@@ -2374,20 +2374,24 @@ export const registerInserterMediaCategory =
  *
  * @see useBlockEditingMode
  *
- * @param {string}           clientId The block client ID, or `''` for the root container.
- * @param {BlockEditingMode} mode     The block editing mode. One of `'disabled'`,
- *                                    `'contentOnly'`, or `'default'`.
+ * @param {string}           clientId          The block client ID, or `''` for the root container.
+ * @param {BlockEditingMode} mode              The block editing mode. One of `'disabled'`,
+ *                                             `'contentOnly'`, or `'default'`.
+ * @param {Object}           options           Editing mode options.
+ * @param {boolean}          options.inherited Whether disabled mode is inherited. Defaults to true.
  *
  * @return {Object} Action object.
  */
 export function setBlockEditingMode(
 	clientId: string = '',
-	mode: BlockEditingMode
+	mode: BlockEditingMode,
+	options?: { inherited?: boolean }
 ) {
 	return {
 		type: 'SET_BLOCK_EDITING_MODE',
 		clientId,
 		mode,
+		...( options && { options } ),
 	};
 }
 

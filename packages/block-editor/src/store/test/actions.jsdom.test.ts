@@ -1902,6 +1902,16 @@ describe( 'actions', () => {
 	} );
 
 	describe( 'setBlockEditingMode', () => {
+		it( 'passes the disabled mode inheritance option to the store', () => {
+			expect(
+				setBlockEditingMode( 'block', 'disabled', { inherited: false } )
+			).toEqual( {
+				type: 'SET_BLOCK_EDITING_MODE',
+				clientId: 'block',
+				mode: 'disabled',
+				options: { inherited: false },
+			} );
+		} );
 		it( 'should return the SET_BLOCK_EDITING_MODE action', () => {
 			expect(
 				setBlockEditingMode(

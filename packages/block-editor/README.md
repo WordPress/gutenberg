@@ -1185,14 +1185,15 @@ function MyBlock( { attributes, setAttributes } ) {
   toolbar, the block movers, block settings.
 - `'default'`: Allows editing the block as normal.
 
-The mode is inherited by all of the block's inner blocks, unless they have
-their own mode.
+The mode is inherited by all of the block's inner blocks, unless they have their own mode. For `disabled`, inheritance can be turned off with `{ inherited: false }`, leaving the inner blocks editable.
 
 If called outside of a block context, the mode is applied to all blocks.
 
 _Parameters_
 
-- _mode_ `?BlockEditingMode`: The editing mode to apply. If undefined, the current editing mode is not changed.
+- _mode_ `?BlockEditingMode`: The editing mode to apply. If undefined, the current mode is not changed.
+- _options_ `BlockEditingModeOptions`: Editing mode options.
+- _options.inherited_ `boolean`: Whether disabled mode is inherited. Defaults to true.
 
 _Returns_
 

@@ -48,7 +48,12 @@ import {
 	selectedBlockStyleState,
 	styleStateViewport,
 } from '../reducer';
-import { getBlockOrder, getBlocks } from '../selectors';
+import { getBlockOrder, getBlocks, getBlockEditingMode } from '../selectors';
+import {
+	getBlockEditingModeForInnerBlocks,
+	getListViewClientIdsTree,
+	isBlockSubtreeDisabled,
+} from '../private-selectors';
 import { unlock } from '../../lock-unlock';
 import { sectionRootClientIdKey, isIsolatedEditorKey } from '.././private-keys';
 import type {
@@ -4972,6 +4977,128 @@ describe( 'state', () => {
 			it( 'returns no block editing modes when zoomed out is not active and there are no synced patterns', () => {
 				expect( initialState.derivedBlockEditingModes ).toEqual(
 					new Map()
+				);
+			} );
+
+			it( 'inherits disabled mode by default and leaves the inner list disabled', () => {
+				const state = testReducer( initialState, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-2' ) ).toBe(
+					'disabled'
+				);
+				expect(
+					getBlockEditingModeForInnerBlocks( state, 'group-1' )
+				).toBe( 'disabled' );
+				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
+					true
+				);
+			} );
+
+			it( 'disables only the wrapper under a disabled root and exposes its children in List View', () => {
+				const state = dispatchActions(
+					[
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: '',
+							mode: 'disabled',
+						},
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: 'group-1',
+							mode: 'disabled',
+							options: { inherited: false },
+						},
+					],
+					testReducer,
+					initialState
+				);
+				expect( getBlockEditingMode( state, 'group-1' ) ).toBe(
+					'disabled'
+				);
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'default'
+				);
+				expect( getBlockEditingMode( state, 'paragraph-2' ) ).toBe(
+					'default'
+				);
+				expect(
+					getBlockEditingModeForInnerBlocks( state, 'group-1' )
+				).toBe( 'default' );
+				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
+					false
+				);
+				expect( getListViewClientIdsTree( state ) ).toEqual( [
+					{ clientId: 'paragraph-1', innerBlocks: [] },
+					{
+						clientId: 'group-2',
+						innerBlocks: [
+							{ clientId: 'paragraph-2', innerBlocks: [] },
+						],
+					},
+				] );
+			} );
+
+			it( 'updates child modes when inheritance is changed or cleared', () => {
+				let state = dispatchActions(
+					[
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: '',
+							mode: 'disabled',
+						},
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: 'group-1',
+							mode: 'disabled',
+							options: { inherited: false },
+						},
+					],
+					testReducer,
+					initialState
+				);
+				state = testReducer( state, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'disabled'
+				);
+				state = testReducer( state, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+					options: { inherited: false },
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'default'
+				);
+				state = testReducer( state, {
+					type: 'UNSET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+				} );
+				expect( getBlockEditingMode( state, 'paragraph-1' ) ).toBe(
+					'disabled'
+				);
+			} );
+
+			it( 'keeps an empty non-inheriting disabled block interactive for its appender', () => {
+				let state = testReducer( initialState, {
+					type: 'REPLACE_INNER_BLOCKS',
+					rootClientId: 'group-1',
+					blocks: [],
+				} );
+				state = testReducer( state, {
+					type: 'SET_BLOCK_EDITING_MODE',
+					clientId: 'group-1',
+					mode: 'disabled',
+					options: { inherited: false },
+				} );
+				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
+					false
 				);
 			} );
 		} );
