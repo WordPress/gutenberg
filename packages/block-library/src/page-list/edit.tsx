@@ -311,7 +311,7 @@ export default function PageListEdit( {
 		onInput: NOOP,
 		onChange: NOOP,
 		value: blockList,
-	} as Parameters< typeof useInnerBlocksProps >[ 1 ] );
+	} );
 
 	const { selectBlock } = useDispatch( blockEditorStore );
 
