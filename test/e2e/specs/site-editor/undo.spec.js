@@ -187,11 +187,7 @@ test.describe( 'undo in a container duplicated from one entity', () => {
 //
 // It does not yet: a nested controller only restores the selection recorded
 // on the root record, which an undo of its own entity never changes. This is
-// unrelated to duplicated containers and predates
-// https://github.com/WordPress/gutenberg/pull/82706, which documents it as out
-// of scope. Once that is fixed, the guard that pull request adds would still
-// stop the restore: it counts two Template Parts as copies of each other
-// whatever their slugs, so it would also need to tell them apart.
+// unrelated to duplicated containers.
 test.describe( 'undo across containers of different entities', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
