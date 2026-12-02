@@ -10,8 +10,7 @@
 	}
 
 	&:hover,
-	&:active,
-	&:focus-visible {
+	&:active {
 		color: var(--wpds-color-foreground-interactive-brand-active);
 
 		.components-external-link__contents {

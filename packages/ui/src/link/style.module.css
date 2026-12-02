@@ -10,7 +10,7 @@
 			text-underline-offset: 0.2em;
 			text-decoration-thickness: from-font;
 
-			&:is(:hover, :active, :focus-visible) {
+			&:is(:hover, :active) {
 				text-decoration-thickness: max(0.12em, var(--wpds-border-width-sm));
 			}
 		}
@@ -33,8 +33,7 @@
 		}
 
 		.is-brand:hover,
-		.is-brand:active,
-		.is-brand:focus-visible {
+		.is-brand:active {
 			--_gcd-a-color: var(--wpds-color-foreground-interactive-brand-active);
 
 			color: var(--wpds-color-foreground-interactive-brand-active);
@@ -49,8 +48,7 @@
 		}
 
 		.is-neutral:hover,
-		.is-neutral:active,
-		.is-neutral:focus-visible {
+		.is-neutral:active {
 			--_gcd-a-color: var(--wpds-color-foreground-interactive-neutral-active);
 
 			color: var(--wpds-color-foreground-interactive-neutral-active);
