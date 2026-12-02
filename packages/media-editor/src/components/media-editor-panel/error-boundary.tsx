@@ -29,7 +29,7 @@ function getMessage( title: string, error: unknown ) {
 		),
 		cause: typeof message === 'string' ? message.trim() : '',
 		description: __(
-			'The rest of the editor keeps working. Reloading the page may help.'
+			'An unknown error occurred. Reload your browser to try again, or copy the error to report the problem or search.'
 		),
 	};
 }

@@ -214,7 +214,7 @@ describe( 'MediaEditorPanel', () => {
 		);
 		expect( notice ).toHaveTextContent( 'Broken panel' );
 		expect( notice ).toHaveTextContent(
-			'The rest of the editor keeps working.'
+			'An unknown error occurred. Reload your browser to try again'
 		);
 		expect(
 			screen.getByRole( 'region', { name: 'Fine' } )
