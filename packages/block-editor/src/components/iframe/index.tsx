@@ -34,7 +34,6 @@ const BRIDGED_EVENTS = [
 	{ native: 'mousemove', react: 'onMouseMove' },
 	{ native: 'pointerdown', react: 'onPointerDown' },
 	{ native: 'mousedown', react: 'onMouseDown' },
-	{ native: 'click', react: 'onClick' },
 	{ native: 'keydown', react: 'onKeyDown' },
 ] as const satisfies ReadonlyArray< {
 	native: string;
@@ -116,8 +115,9 @@ function getPortalBoundaryEventProps( props: IframeProps ) {
  *
  * - `dragover` and `mousemove` keep drag-and-drop and pointer tracking working
  *   across the frame boundary.
- * - `pointerdown`, `mousedown`, and `click` let parent-document popups treat
- *   a canvas press as an outside press.
+ * - `pointerdown` and `mousedown` let parent-document popups treat
+ *   a canvas press as an outside press without forwarding `click` to
+ *   parent-document `click` listeners.
  * - `keydown` lets parent shortcuts see canvas keystrokes.
  *
  * Pair with `getPortalBoundaryEventProps` so React ancestors do not also

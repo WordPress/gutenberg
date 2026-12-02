@@ -12,14 +12,20 @@ import { store as blockEditorStore } from '../../../store';
  * A click driven through the Playwright provider would be positioned against
  * the parent viewport, which does not address the iframe's own.
  *
- * @param element Element inside the iframe document to click.
+ * @param element Element inside the iframe document to dispatch on.
+ * @param type    Event type to dispatch (`pointerdown` or `click`).
  * @param clientX Horizontal position within the iframe's viewport.
  * @param clientY Vertical position within the iframe's viewport.
  */
-function clickInCanvas( element: Element, clientX = 0, clientY = 0 ) {
+function dispatchInCanvas(
+	element: Element,
+	type: 'pointerdown' | 'click',
+	clientX = 0,
+	clientY = 0
+) {
 	const canvasWindow = element.ownerDocument.defaultView!;
 	element.dispatchEvent(
-		new canvasWindow.PointerEvent( 'click', {
+		new canvasWindow.PointerEvent( type, {
 			bubbles: true,
 			composed: true,
 			clientX,
@@ -61,34 +67,48 @@ describe( 'Iframe', () => {
 		} );
 	} );
 
-	it( 'redispatches a canvas click on the iframe element', async () => {
+	it( 'redispatches a canvas pointerdown on the iframe element', async () => {
 		const { frame, button } = await renderCanvas();
-		const onClick = vi.fn();
-		frame.addEventListener( 'click', onClick );
+		const onPointerDown = vi.fn();
+		frame.addEventListener( 'pointerdown', onPointerDown );
 
-		clickInCanvas( button, 10, 20 );
+		dispatchInCanvas( button, 'pointerdown', 10, 20 );
 
-		expect( onClick ).toHaveBeenCalledTimes( 1 );
+		expect( onPointerDown ).toHaveBeenCalledTimes( 1 );
 		// The copy carries the canvas position, so a listener outside the
 		// canvas reads the coordinates against its own viewport.
 		const { left, top } = frame.getBoundingClientRect();
-		const [ event ] = onClick.mock.calls[ 0 ] as [ MouseEvent ];
+		const [ event ] = onPointerDown.mock.calls[ 0 ] as [ MouseEvent ];
 		expect( event.clientX ).toBe( 10 + left );
 		expect( event.clientY ).toBe( 20 + top );
 	} );
 
-	it( 'calls a React click handler outside the canvas once', async () => {
-		const onClick = vi.fn();
+	it( 'calls a React pointerdown handler outside the canvas once', async () => {
+		const onPointerDown = vi.fn();
 		const { frame, button } = await renderCanvas( ( canvas ) => (
-			// eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- A plain parent listener is the behavior under test.
-			<div onClick={ onClick }>{ canvas }</div>
+			<div onPointerDown={ onPointerDown }>{ canvas }</div>
 		) );
 
-		clickInCanvas( button );
+		dispatchInCanvas( button, 'pointerdown' );
 
-		// The click arrives twice: as the React portal bubble, and as the copy
-		// redispatched on the iframe. Only the copy reaches the handler.
-		expect( onClick ).toHaveBeenCalledTimes( 1 );
-		expect( onClick.mock.calls[ 0 ][ 0 ].target ).toBe( frame );
+		// The pointerdown arrives twice: as the React portal bubble, and as the
+		// copy redispatched on the iframe. Only the copy reaches the handler.
+		expect( onPointerDown ).toHaveBeenCalledTimes( 1 );
+		expect( onPointerDown.mock.calls[ 0 ][ 0 ].target ).toBe( frame );
+	} );
+
+	it( 'does not redispatch a canvas click onto the iframe element', async () => {
+		const onNativeClick = vi.fn();
+		const onReactClick = vi.fn();
+		const { frame, button } = await renderCanvas( ( canvas ) => (
+			// eslint-disable-next-line jsx-a11y/no-static-element-interactions, jsx-a11y/click-events-have-key-events -- A plain parent listener is the behavior under test.
+			<div onClick={ onReactClick }>{ canvas }</div>
+		) );
+		frame.addEventListener( 'click', onNativeClick );
+
+		dispatchInCanvas( button, 'click' );
+
+		expect( onNativeClick ).not.toHaveBeenCalled();
+		expect( onReactClick ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
