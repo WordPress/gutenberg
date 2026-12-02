@@ -12,6 +12,7 @@
 ### Bug Fixes
 
 -   Font Library: Read the true weight of an uploaded Thin or ExtraLight face whose `usWeightClass` is clamped to 250 or 275, so that the two no longer install as duplicates of one another ([#86814](https://github.com/WordPress/gutenberg/pull/86814)).
+-   Font Library: Keep sticky tabs and font rows from covering the scroll-area focus outline ([#87327](https://github.com/WordPress/gutenberg/pull/87327)).
 
 ## 2.2.0 (2026-11-18)
 
