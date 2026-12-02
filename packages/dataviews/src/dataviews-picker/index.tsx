@@ -36,6 +36,7 @@ import normalizeFields from '../field-types';
 import useContainerWidth from '../hooks/use-container-width';
 import useData from '../hooks/use-data';
 import { useInfiniteScroll } from '../hooks/use-infinite-scroll';
+import useInheritedBackgroundColor from '../hooks/use-inherited-background-color';
 import usePageClamp from '../hooks/use-page-clamp';
 import type { ActionButton, Field, View, SupportedLayouts } from '../types';
 import type { SelectionOrUpdater } from '../types/private';
@@ -262,6 +263,7 @@ function DataViewsPicker< Item >( {
 		setVisibleEntries?: React.Dispatch< React.SetStateAction< number[] > >;
 	};
 	const containerRef = useRef< HTMLDivElement >( null );
+	const wrapperRef = useInheritedBackgroundColor< HTMLDivElement >();
 	const [ containerWidth, resizeObserverRef ] = useContainerWidth();
 	const [ openedFilter, setOpenedFilter ] = useState< string | null >( null );
 	function setSelectionWithChange( value: SelectionOrUpdater ) {
@@ -360,7 +362,7 @@ function DataViewsPicker< Item >( {
 				intersectionObserver,
 			} }
 		>
-			<div className="dataviews-picker-wrapper">
+			<div className="dataviews-picker-wrapper" ref={ wrapperRef }>
 				{ children ?? (
 					<DefaultUI search={ search } searchLabel={ searchLabel } />
 				) }

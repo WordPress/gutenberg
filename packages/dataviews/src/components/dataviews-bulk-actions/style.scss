@@ -6,7 +6,7 @@
 	box-sizing: border-box;
 	min-height: 52px;
 	padding-inline: var(--wpds-dimension-padding-2xl);
-	background: var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong));
+	background: var(--dataviews-surface-background, var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong)));
 	border-bottom: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
 }
 

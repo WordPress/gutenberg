@@ -28,6 +28,7 @@ import normalizeFields from '../field-types';
 import useContainerWidth from '../hooks/use-container-width';
 import useData from '../hooks/use-data';
 import { useInfiniteScroll } from '../hooks/use-infinite-scroll';
+import useInheritedBackgroundColor from '../hooks/use-inherited-background-color';
 import usePageClamp from '../hooks/use-page-clamp';
 import type { SupportedLayouts, DataViewsProps, ItemWithId } from '../types';
 import type { SelectionOrUpdater } from '../types/private';
@@ -137,6 +138,7 @@ function DataViews< Item >( {
 		setVisibleEntries?: React.Dispatch< React.SetStateAction< number[] > >;
 	};
 	const containerRef = useRef< HTMLDivElement >( null );
+	const wrapperRef = useInheritedBackgroundColor< HTMLDivElement >();
 	const [ containerWidth, resizeObserverRef ] = useContainerWidth();
 	const [ openedFilter, setOpenedFilter ] = useState< string | null >( null );
 	function setSelectionWithChange( value: SelectionOrUpdater ) {
@@ -250,7 +252,7 @@ function DataViews< Item >( {
 				intersectionObserver,
 			} }
 		>
-			<div className="dataviews-wrapper">
+			<div className="dataviews-wrapper" ref={ wrapperRef }>
 				{ children ?? (
 					<DefaultUI
 						header={ header }
