@@ -2,11 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The `link-reset` and `editor-input-reset` mixins now use the `--wpds-border-radius-sm` design token for their corner radius ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
+
 ## 15.2.0 (2026-12-02)
 
 ### Enhancements
 
--   The `link-reset` and `editor-input-reset` mixins now use the `--wpds-border-radius-sm` design token for their corner radius ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
 -   The `wordpress-admin-schemes` mixin and the default custom properties now use `#006daa` for Fresh, and the mixin uses `#bf332b` for Midnight and `#606e00` for Ectoplasm, the primary colors of those schemes in `@wordpress/admin-ui` ([#87673](https://github.com/WordPress/gutenberg/pull/87673)).
 -   The `input-control` and `editor-input-reset` mixins now use the `--wpds-typography-font-size-md` design token for their font size ([#86961](https://github.com/WordPress/gutenberg/pull/86961)).
 
