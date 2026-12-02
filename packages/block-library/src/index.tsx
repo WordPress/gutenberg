@@ -135,22 +135,7 @@ import * as video from './video';
 import * as footnotes from './footnotes';
 import isBlockMetadataExperimental from './utils/is-block-metadata-experimental';
 import { unlock } from './lock-unlock';
-
-interface CoreBlockModule {
-	name: string;
-	metadata: {
-		__experimental?: boolean | string;
-		[ key: string ]: unknown;
-	};
-	init: () => unknown;
-}
-
-declare global {
-	interface Window {
-		__experimentalEnableBlockExperiments?: boolean;
-		__unstableAutoRegisterBlocks?: string[];
-	}
-}
+import type { CoreBlockModule } from './types';
 
 /**
  * Function to get all the block-library blocks in an array
