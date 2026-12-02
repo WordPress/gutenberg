@@ -532,5 +532,34 @@ describe( 'transformStyles', () => {
 
 			expect( output ).toEqual( [ input ] );
 		} );
+
+		it( 'should not rebase fragment-only URLs', () => {
+			const input = `h1 { filter: url(#blur); mask: url('#m'); }`;
+			const output = transformStyles( [
+				{
+					css: input,
+					baseURL: 'http://wp-site.local/themes/gut/css/',
+				},
+			] );
+
+			expect( output ).toEqual( [ input ] );
+		} );
+
+		it( 'should transform styles with empty URLs', () => {
+			const input = `h1 { background: url(); } h2 { background: url(images/test.png); }`;
+			const output = transformStyles(
+				[
+					{
+						css: input,
+						baseURL: 'http://wp-site.local/themes/gut/css/',
+					},
+				],
+				'.my-wrapper'
+			);
+			const expected =
+				'.my-wrapper h1 { background: url(); } .my-wrapper h2 { background: url(http://wp-site.local/themes/gut/css/images/test.png); }';
+
+			expect( output ).toEqual( [ expected ] );
+		} );
 	} );
 } );
