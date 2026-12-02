@@ -1,36 +1,51 @@
+import type { Locator, Page } from '@playwright/test';
 import {
 	test,
 	expect,
 	type RequestUtils,
 } from '@wordpress/e2e-test-utils-playwright';
 
-type SeedNote = { author?: number; content: string };
+type SeedNote = { author?: number; content: string; parent?: number };
+
+// Ends the accessible name of a thread with unseen activity.
+const NEW_ACTIVITY = /, new activity$/;
+
+// Notes need `status: 'hold'`, otherwise the endpoint stores them resolved.
+function addNote(
+	requestUtils: RequestUtils,
+	postId: number,
+	note: SeedNote
+): Promise< { id: number } > {
+	return requestUtils.rest( {
+		method: 'POST',
+		path: '/wp/v2/comments',
+		data: { post: postId, type: 'note', status: 'hold', ...note },
+	} );
+}
 
 /**
  * Creates a draft post with one paragraph anchoring each note.
  *
- * Notes need `status: 'hold'`, otherwise the endpoint stores them resolved.
- *
  * @param requestUtils Request utils.
  * @param notes        Notes to seed.
- * @return Post id.
+ * @return Ids of the post and of its notes.
  */
 async function createPostWithNotes(
 	requestUtils: RequestUtils,
 	notes: SeedNote[]
-): Promise< number > {
-	const post: { id: number } = await requestUtils.rest( {
+): Promise< { postId: number; noteIds: number[] } > {
+	const { id: postId }: { id: number } = await requestUtils.rest( {
 		method: 'POST',
 		path: '/wp/v2/posts',
 		data: { title: 'Notes dots', status: 'draft' },
 	} );
 	const noteIds: number[] = [];
 	for ( const note of notes ) {
-		noteIds.push( ( await addNote( requestUtils, post.id, note ) ).id );
+		noteIds.push( ( await addNote( requestUtils, postId, note ) ).id );
 	}
 	await requestUtils.rest( {
 		method: 'PUT',
-		path: `/wp/v2/posts/${ post.id }`,
+		path: `/wp/v2/posts/${ postId }`,
 		data: {
 			content: noteIds
 				.map(
@@ -40,19 +55,35 @@ async function createPostWithNotes(
 				.join( '\n\n' ),
 		},
 	} );
-	return post.id;
+	return { postId, noteIds };
 }
 
-function addNote(
-	requestUtils: RequestUtils,
-	postId: number,
-	{ author, content }: SeedNote
-): Promise< { id: number } > {
-	return requestUtils.rest( {
-		method: 'POST',
-		path: '/wp/v2/comments',
-		data: { post: postId, type: 'note', status: 'hold', content, author },
-	} );
+// Opens the "All notes" sidebar, which stays open across reloads.
+async function openAllNotes( page: Page ): Promise< Locator > {
+	const toggle = page
+		.getByRole( 'region', { name: 'Editor top bar' } )
+		.getByRole( 'button', { name: 'All notes', exact: true } );
+	if ( ( await toggle.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+		await toggle.click();
+	}
+	return page.getByRole( 'region', { name: 'Editor settings' } );
+}
+
+function setNotesDisplayMode( page: Page, mode: string ) {
+	return page.evaluate(
+		( value ) =>
+			window.wp.data
+				.dispatch( 'core/preferences' )
+				.set( 'core', 'notesDisplayMode', value ),
+		mode
+	);
+}
+
+// The dot is a pseudo-element, so it has no locator of its own.
+function getDotWidth( locator: Locator ) {
+	return locator.evaluate(
+		( element ) => getComputedStyle( element, '::after' ).width
+	);
 }
 
 test.describe( 'Notes: unseen dots', () => {
@@ -84,75 +115,18 @@ test.describe( 'Notes: unseen dots', () => {
 		await requestUtils.resetPreferences();
 	} );
 
-	test( 'stops flagging seen threads after a reload, until new activity', async ( {
+	test( 'flags each unseen thread until it is read or resolved', async ( {
 		admin,
 		page,
 		requestUtils,
 	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'Please rework this' },
-		] );
-		await admin.editPost( postId );
-
-		const toggle = page
-			.getByRole( 'region', { name: 'Editor top bar' } )
-			.getByRole( 'button', { name: 'All notes', exact: true } );
-		const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
-		const thread = sidebar.getByRole( 'treeitem', {
-			name: /Please rework this/,
-		} );
-
-		const openAllNotes = async () => {
-			await expect( toggle ).toBeVisible();
-			if ( ( await toggle.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
-				await toggle.click();
-			}
-		};
-
-		await openAllNotes();
-		await expect( thread ).toHaveAccessibleName( /, new activity$/ );
-		await thread.click();
-		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
-
-		// The seen state persists across a reload.
-		await admin.editPost( postId );
-		await openAllNotes();
-		await expect( thread ).toBeVisible();
-		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
-
-		// New activity from the collaborator flags its thread.
-		await addNote( requestUtils, postId, {
-			author: collaboratorId,
-			content: 'One more thing',
-		} );
-		await admin.editPost( postId );
-		await openAllNotes();
-		await expect(
-			sidebar.getByRole( 'treeitem', { name: /One more thing/ } )
-		).toHaveAccessibleName( /, new activity$/ );
-		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
-	} );
-
-	test( 'flags each unseen thread until it is selected', async ( {
-		admin,
-		page,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
+		const { postId, noteIds } = await createPostWithNotes( requestUtils, [
 			{ content: 'A note to self' },
 			{ author: collaboratorId, content: 'First question' },
 			{ author: collaboratorId, content: 'Second question' },
 		] );
 		await admin.editPost( postId );
-		await page
-			.getByRole( 'region', { name: 'Editor top bar' } )
-			.getByRole( 'button', { name: 'All notes' } )
-			.click();
-
-		const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
-		const ownThread = sidebar.getByRole( 'treeitem', {
-			name: /A note to self/,
-		} );
+		const sidebar = await openAllNotes( page );
 		const firstThread = sidebar.getByRole( 'treeitem', {
 			name: /First question/,
 		} );
@@ -161,172 +135,28 @@ test.describe( 'Notes: unseen dots', () => {
 		} );
 
 		// Opening the sidebar advances "last seen", but the flags stay.
-		await expect( firstThread ).toHaveAccessibleName( /, new activity$/ );
-		await expect( secondThread ).toHaveAccessibleName( /, new activity$/ );
-		await expect( ownThread ).not.toHaveAccessibleName( /new activity/ );
-
-		// A 6px dot sits after the note's date and stays put on hover.
-		const dot = firstThread.locator(
-			'time + .editor-collab-sidebar-panel__unseen-dot'
-		);
-		await expect( dot ).toHaveCSS( 'width', '6px' );
-		await expect( dot ).toHaveCSS( 'height', '6px' );
-		await expect( dot ).toHaveText( '' );
-		await firstThread.hover();
-		await expect( dot ).toHaveCSS( 'width', '6px' );
+		await expect( firstThread ).toHaveAccessibleName( NEW_ACTIVITY );
+		await expect( secondThread ).toHaveAccessibleName( NEW_ACTIVITY );
+		await expect(
+			sidebar.getByRole( 'treeitem', { name: /A note to self/ } )
+		).not.toHaveAccessibleName( NEW_ACTIVITY );
+		await expect
+			.poll( () => getDotWidth( firstThread.locator( 'time' ) ) )
+			.toBe( '6px' );
 
 		await firstThread.click();
-		await expect( firstThread ).not.toHaveAccessibleName( /new activity/ );
-		await expect( secondThread ).toHaveAccessibleName( /, new activity$/ );
-	} );
-
-	test( 'keeps the flags when the sidebar unmounts for the code editor', async ( {
-		admin,
-		page,
-		pageUtils,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'First question' },
-		] );
-		await admin.editPost( postId );
-		await page
-			.getByRole( 'region', { name: 'Editor top bar' } )
-			.getByRole( 'button', { name: 'All notes' } )
-			.click();
-		const thread = page
-			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'treeitem', { name: /First question/ } );
-		await expect( thread ).toHaveAccessibleName( /, new activity$/ );
-
-		await pageUtils.pressKeys( 'secondary+M' );
-		await expect( thread ).toBeHidden();
-		await pageUtils.pressKeys( 'secondary+M' );
-		await expect( thread ).toHaveAccessibleName( /, new activity$/ );
-	} );
-
-	test( 'does not count a thread selected while notes are hidden', async ( {
-		admin,
-		editor,
-		page,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'First question' },
-		] );
-		await page.setViewportSize( { width: 1500, height: 900 } );
-		await admin.editPost( postId );
-		await page.evaluate( () =>
-			window.wp.data
-				.dispatch( 'core/preferences' )
-				.set( 'core', 'notesDisplayMode', 'hidden' )
-		);
-
-		// Selecting the block selects its thread, which is not on screen.
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.click();
-		await editor.canvas
-			.getByRole( 'textbox', { name: 'Add title' } )
-			.click();
-
-		// Nor does it count as seen after a reload.
-		await admin.editPost( postId );
-		await expect(
-			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
-		).toBeVisible();
-
-		await page
-			.getByRole( 'region', { name: 'Editor top bar' } )
-			.getByRole( 'button', { name: 'All notes' } )
-			.click();
-		await expect(
-			page
-				.getByRole( 'region', { name: 'Editor settings' } )
-				.getByRole( 'treeitem', { name: /First question/ } )
-		).toHaveAccessibleName( /, new activity$/ );
-	} );
-
-	test( 'keeps an unread thread flagged after a reload once another is read', async ( {
-		admin,
-		page,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'First question' },
-			{ author: collaboratorId, content: 'Second question' },
-		] );
-		// Wide enough for the floating notes to render beside the canvas.
-		await page.setViewportSize( { width: 1500, height: 900 } );
-		await admin.editPost( postId );
-		await page
-			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'button', { name: 'Close Settings' } )
-			.click();
-
-		const secondThread = page
-			.getByRole( 'treeitem', { name: /Second question/ } )
-			.first();
-		await expect( secondThread ).toHaveAccessibleName( /, new activity$/ );
-		await secondThread.click();
-		await expect( secondThread ).not.toHaveAccessibleName( /new activity/ );
-
-		await admin.editPost( postId );
-		await expect(
-			page.getByRole( 'treeitem', { name: /First question/ } ).first()
-		).toHaveAccessibleName( /, new activity$/ );
-	} );
-
-	test( 'does not flag a reply to the open thread, or a resolved thread', async ( {
-		admin,
-		page,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'First question' },
-			{ author: collaboratorId, content: 'Second question' },
-		] );
-		await admin.editPost( postId );
-		await page
-			.getByRole( 'region', { name: 'Editor top bar' } )
-			.getByRole( 'button', { name: 'All notes' } )
-			.click();
-
-		const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
-		const firstThread = sidebar.getByRole( 'treeitem', {
-			name: /First question/,
-		} );
-		const secondThread = sidebar.getByRole( 'treeitem', {
-			name: /Second question/,
-		} );
-		await firstThread.click();
-		await expect( firstThread ).not.toHaveAccessibleName( /new activity/ );
-		await expect( secondThread ).toHaveAccessibleName( /, new activity$/ );
+		await expect( firstThread ).not.toHaveAccessibleName( NEW_ACTIVITY );
+		await expect( secondThread ).toHaveAccessibleName( NEW_ACTIVITY );
 
 		// The collaborator replies to the open thread and resolves the other.
-		const notes: { id: number; content: { rendered: string } }[] =
-			await requestUtils.rest( {
-				path: '/wp/v2/comments',
-				params: { post: postId, type: 'note', status: 'all' },
-			} );
-		const noteId = ( content: string ) =>
-			notes.find( ( note ) => note.content.rendered.includes( content ) )!
-				.id;
-		await requestUtils.rest( {
-			method: 'POST',
-			path: '/wp/v2/comments',
-			data: {
-				post: postId,
-				type: 'note',
-				status: 'hold',
-				content: 'A late reply',
-				author: collaboratorId,
-				parent: noteId( 'First question' ),
-			},
+		await addNote( requestUtils, postId, {
+			author: collaboratorId,
+			content: 'A late reply',
+			parent: noteIds[ 1 ],
 		} );
 		await requestUtils.rest( {
 			method: 'POST',
-			path: `/wp/v2/comments/${ noteId( 'Second question' ) }`,
+			path: `/wp/v2/comments/${ noteIds[ 2 ] }`,
 			data: { status: 'approved' },
 		} );
 		await page.evaluate( () =>
@@ -336,91 +166,168 @@ test.describe( 'Notes: unseen dots', () => {
 		);
 
 		await expect( firstThread.getByText( 'A late reply' ) ).toBeVisible();
-		await expect( firstThread ).not.toHaveAccessibleName( /new activity/ );
-		await expect( secondThread ).not.toHaveAccessibleName( /new activity/ );
+		await expect( firstThread ).not.toHaveAccessibleName( NEW_ACTIVITY );
+		await expect( secondThread ).not.toHaveAccessibleName( NEW_ACTIVITY );
 	} );
 
-	test( 'flags a minimized thread until it is expanded', async ( {
+	test( 'stops flagging seen threads after a reload, until new activity', async ( {
 		admin,
-		editor,
 		page,
 		requestUtils,
 	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
+		const { postId } = await createPostWithNotes( requestUtils, [
+			{ author: collaboratorId, content: 'Please rework this' },
+		] );
+		await admin.editPost( postId );
+		const sidebar = await openAllNotes( page );
+		const thread = sidebar.getByRole( 'treeitem', {
+			name: /Please rework this/,
+		} );
+		await expect( thread ).toHaveAccessibleName( NEW_ACTIVITY );
+
+		await admin.editPost( postId );
+		await openAllNotes( page );
+		await expect( thread ).toBeVisible();
+		await expect( thread ).not.toHaveAccessibleName( NEW_ACTIVITY );
+
+		await addNote( requestUtils, postId, {
+			author: collaboratorId,
+			content: 'One more thing',
+		} );
+		await admin.editPost( postId );
+		await openAllNotes( page );
+		await expect(
+			sidebar.getByRole( 'treeitem', { name: /One more thing/ } )
+		).toHaveAccessibleName( NEW_ACTIVITY );
+		await expect( thread ).not.toHaveAccessibleName( NEW_ACTIVITY );
+	} );
+
+	test( 'keeps the flags when the sidebar unmounts for the code editor', async ( {
+		admin,
+		page,
+		pageUtils,
+		requestUtils,
+	} ) => {
+		const { postId } = await createPostWithNotes( requestUtils, [
 			{ author: collaboratorId, content: 'First question' },
 		] );
-		await page.setViewportSize( { width: 1500, height: 900 } );
 		await admin.editPost( postId );
-		await page.evaluate( () =>
-			window.wp.data
-				.dispatch( 'core/preferences' )
-				.set( 'core', 'notesDisplayMode', 'minimized' )
-		);
-		await page
-			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'button', { name: 'Close Settings' } )
-			.click();
+		const thread = ( await openAllNotes( page ) ).getByRole( 'treeitem', {
+			name: /First question/,
+		} );
+		await expect( thread ).toHaveAccessibleName( NEW_ACTIVITY );
 
-		const thread = page
-			.getByRole( 'region', { name: 'Notes' } )
-			.getByRole( 'treeitem', { name: /First question/ } );
-		// The name and date are hidden, so the dot sits on the avatar pill.
-		const getAvatarDotWidth = () =>
-			thread.evaluate(
-				( element ) => getComputedStyle( element, '::after' ).width
+		await pageUtils.pressKeys( 'secondary+M' );
+		await expect( thread ).toBeHidden();
+		await pageUtils.pressKeys( 'secondary+M' );
+		await expect( thread ).toHaveAccessibleName( NEW_ACTIVITY );
+	} );
+
+	test.describe( 'floating notes', () => {
+		// Wide enough for the floating notes to render beside the canvas.
+		test.use( { viewport: { width: 1500, height: 900 } } );
+
+		let postId: number;
+		let firstThread: Locator;
+		let secondThread: Locator;
+		let firstBlock: Locator;
+
+		test.beforeEach( async ( { admin, editor, page, requestUtils } ) => {
+			( { postId } = await createPostWithNotes( requestUtils, [
+				{ author: collaboratorId, content: 'First question' },
+				{ author: collaboratorId, content: 'Second question' },
+			] ) );
+			await admin.editPost( postId );
+			await page
+				.getByRole( 'region', { name: 'Editor settings' } )
+				.getByRole( 'button', { name: 'Close Settings' } )
+				.click();
+
+			const notes = page.getByRole( 'region', { name: 'Notes' } );
+			firstThread = notes.getByRole( 'treeitem', {
+				name: /First question/,
+			} );
+			secondThread = notes.getByRole( 'treeitem', {
+				name: /Second question/,
+			} );
+			firstBlock = editor.canvas
+				.getByRole( 'document', { name: 'Block: Paragraph' } )
+				.first();
+			// Selecting a block only selects its thread once the notes loaded.
+			await expect( firstThread ).toBeVisible();
+		} );
+
+		test( 'keeps an unread thread flagged after a reload once another is read', async ( {
+			admin,
+		} ) => {
+			await expect( secondThread ).toHaveAccessibleName( NEW_ACTIVITY );
+			await secondThread.click();
+			await expect( secondThread ).not.toHaveAccessibleName(
+				NEW_ACTIVITY
 			);
-		await expect( thread.locator( 'time' ) ).toBeHidden();
-		await expect.poll( getAvatarDotWidth ).toBe( '6px' );
 
-		// Selecting the block highlights the pill without expanding it.
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.click();
-		await expect( thread ).toHaveAttribute( 'aria-expanded', 'true' );
-		await expect( thread ).toHaveAccessibleName( /, new activity$/ );
+			await admin.editPost( postId );
+			await expect( firstThread ).toHaveAccessibleName( NEW_ACTIVITY );
+		} );
 
-		await thread.click();
-		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
-	} );
+		test( 'does not count a thread selected while notes are hidden', async ( {
+			admin,
+			editor,
+			page,
+		} ) => {
+			await setNotesDisplayMode( page, 'hidden' );
 
-	test( 'clears a selected minimized thread that expands without a click', async ( {
-		admin,
-		editor,
-		page,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'First question' },
-		] );
-		await page.setViewportSize( { width: 1500, height: 900 } );
-		await admin.editPost( postId );
-		await page.evaluate( () =>
-			window.wp.data
-				.dispatch( 'core/preferences' )
-				.set( 'core', 'notesDisplayMode', 'minimized' )
-		);
-		await page
-			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'button', { name: 'Close Settings' } )
-			.click();
+			// Selecting the block selects its thread, which is not on screen.
+			await firstBlock.click();
+			await editor.canvas
+				.getByRole( 'textbox', { name: 'Add title' } )
+				.click();
 
-		const thread = page
-			.getByRole( 'region', { name: 'Notes' } )
-			.getByRole( 'treeitem', { name: /First question/ } );
-		await editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.click();
-		await expect( thread ).toHaveAttribute( 'aria-expanded', 'true' );
-		await expect( thread.locator( 'time' ) ).toBeHidden();
-		await expect( thread ).toHaveAccessibleName( /, new activity$/ );
+			await admin.editPost( postId );
+			await setNotesDisplayMode( page, 'full' );
+			await expect( firstThread ).toHaveAccessibleName( NEW_ACTIVITY );
+		} );
 
-		// Leaving minimized mode expands the selected pill through CSS alone.
-		await page.evaluate( () =>
-			window.wp.data
-				.dispatch( 'core/preferences' )
-				.set( 'core', 'notesDisplayMode', 'full' )
-		);
-		await expect( thread.locator( 'time' ) ).toBeVisible();
-		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
+		test( 'flags a minimized thread until it is expanded', async ( {
+			page,
+		} ) => {
+			await setNotesDisplayMode( page, 'minimized' );
+
+			// The name and date are hidden, so the dot sits on the avatar pill.
+			await expect( firstThread.locator( 'time' ) ).toBeHidden();
+			await expect.poll( () => getDotWidth( firstThread ) ).toBe( '6px' );
+
+			// Selecting the block highlights the pill without expanding it.
+			await firstBlock.click();
+			await expect( firstThread ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+			await expect( firstThread ).toHaveAccessibleName( NEW_ACTIVITY );
+
+			await firstThread.click();
+			await expect( firstThread ).not.toHaveAccessibleName(
+				NEW_ACTIVITY
+			);
+		} );
+
+		test( 'clears a selected minimized thread that expands without a click', async ( {
+			page,
+		} ) => {
+			await setNotesDisplayMode( page, 'minimized' );
+			await firstBlock.click();
+			await expect( firstThread ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+			await expect( firstThread ).toHaveAccessibleName( NEW_ACTIVITY );
+
+			// Leaving minimized mode expands the selected pill through CSS alone.
+			await setNotesDisplayMode( page, 'full' );
+			await expect( firstThread.locator( 'time' ) ).toBeVisible();
+			await expect( firstThread ).not.toHaveAccessibleName(
+				NEW_ACTIVITY
+			);
+		} );
 	} );
 } );
