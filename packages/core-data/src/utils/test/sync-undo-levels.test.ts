@@ -217,7 +217,13 @@ describe( 'recordEntityEdit', () => {
 		recordEntityEdit(
 			undoManager,
 			syncManager,
-			createRecord( 1, 'a', 'b' )
+			createRecord( 1, 'x', 'a' )
+		);
+		recordEntityEdit(
+			undoManager,
+			syncManager,
+			createRecord( 1, 'a', 'b' ),
+			true
 		);
 		recordEntityEdit( undoManager, syncManager );
 		recordEntityEdit(
@@ -227,9 +233,9 @@ describe( 'recordEntityEdit', () => {
 		);
 
 		expect( undoManager.undo() ).toEqual( createRecord( 1, 'b', 'c' ) );
-		expect( undoManager.undo() ).toEqual( createRecord( 1, 'a', 'b' ) );
+		expect( undoManager.undo() ).toEqual( createRecord( 1, 'x', 'b' ) );
 		expect( syncManager.undoHistory.stopCapturing ).toHaveBeenCalledTimes(
-			3
+			4
 		);
 	} );
 
