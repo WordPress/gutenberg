@@ -281,9 +281,9 @@ export default function PostDateEdit(
  * @return {Object|null} The attributes to set, or `null` if there is nothing to set.
  */
 export function getInitialAttributes(
-	{ datetime, metadata },
-	isDescendentOfQueryLoop
-) {
+	{ datetime, metadata }: Pick< PostDateAttributes, 'datetime' | 'metadata' >,
+	isDescendentOfQueryLoop: boolean
+): Partial< PostDateAttributes > | null {
 	if ( datetime !== undefined || metadata?.bindings?.datetime ) {
 		return null;
 	}
