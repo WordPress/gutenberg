@@ -15,11 +15,26 @@
 class Tests_Block_Template_Parent extends WP_UnitTestCase {
 
 	/**
+	 * An administrator, who may edit templates.
+	 *
+	 * @var int
+	 */
+	protected static $admin_id;
+
+	/**
 	 * Template posts created by a test, deleted on tear down.
 	 *
 	 * @var int[]
 	 */
 	private $template_post_ids = array();
+
+	public static function wpSetUpBeforeClass( $factory ) {
+		self::$admin_id = $factory->user->create( array( 'role' => 'administrator' ) );
+	}
+
+	public static function wpTearDownAfterClass() {
+		self::delete_user( self::$admin_id );
+	}
 
 	public function tear_down() {
 		foreach ( $this->template_post_ids as $post_id ) {
@@ -356,6 +371,32 @@ class Tests_Block_Template_Parent extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_a_template_has_a_slot() {
+		$this->assertTrue(
+			gutenberg_block_template_has_slot( '<!-- wp:group --><div><!-- wp:template-slot /--></div><!-- /wp:group -->' )
+		);
+		$this->assertFalse(
+			gutenberg_block_template_has_slot( '<!-- wp:paragraph --><p>Hi</p><!-- /wp:paragraph -->' )
+		);
+		$this->assertFalse(
+			gutenberg_block_template_has_slot( '<!-- wp:post-content /-->' ),
+			'The content block is not a slot.'
+		);
+		$this->assertFalse( gutenberg_block_template_has_slot( '' ) );
+
+		register_block_pattern(
+			'gutenberg-test/slot',
+			array(
+				'title'   => 'Slot',
+				'content' => '<!-- wp:template-slot /-->',
+			)
+		);
+		$has_slot = gutenberg_block_template_has_slot( '<!-- wp:pattern {"slug":"gutenberg-test/slot"} /-->' );
+		unregister_block_pattern( 'gutenberg-test/slot' );
+
+		$this->assertTrue( $has_slot, 'A slot in a pattern of the template is one.' );
+	}
+
 	public function test_a_parent_without_a_slot_is_not_resolved() {
 		$this->create_template( 'layout', '<!-- wp:template-part {"slug":"header"} /-->' );
 		$child_id = $this->create_template(
@@ -496,6 +537,122 @@ class Tests_Block_Template_Parent extends WP_UnitTestCase {
 		);
 	}
 
+	public function test_rest_response_reports_the_template_it_is_rendered_inside() {
+		wp_set_current_user( self::$admin_id );
+		$this->create_template( 'layout', '<!-- wp:template-slot /-->' );
+		$this->create_template( 'page-404', '<!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph -->', 'layout' );
+
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/templates/' . get_stylesheet() . '//page-404' );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 'layout', $response->get_data()['template'] );
+	}
+
+	public function test_rest_response_reports_an_empty_template_without_one() {
+		wp_set_current_user( self::$admin_id );
+		$this->create_template( 'page-404', '<!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph -->' );
+
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/templates/' . get_stylesheet() . '//page-404' );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( '', $response->get_data()['template'] );
+	}
+
+	public function test_rest_response_reports_the_fields_a_request_names_without_the_id() {
+		wp_set_current_user( self::$admin_id );
+		$this->create_template( 'layout', '<!-- wp:template-slot /-->' );
+		$this->create_template( 'page-404', '<!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph -->', 'layout' );
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/templates/' . get_stylesheet() . '//page-404' );
+		$request->set_param( '_fields', 'slug,template' );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame(
+			'layout',
+			$response->get_data()['template'],
+			'A request that names the fields it wants is answered with the template this one is rendered inside: core keeps the id in the prepared response for the fields registered on it.'
+		);
+
+		$request = new WP_REST_Request( 'GET', '/wp/v2/templates/' . get_stylesheet() . '//layout' );
+		$request->set_param( '_fields', 'slug,has_template_slot' );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertTrue(
+			$response->get_data()['has_template_slot'],
+			'A request that leaves out both the id and the content is still answered with whether the template can render one inside.'
+		);
+	}
+
+	public function test_rest_request_stores_the_template_to_render_inside() {
+		wp_set_current_user( self::$admin_id );
+		$this->create_template( 'layout', '<!-- wp:template-slot /-->' );
+		$child_id = $this->create_template( 'page-404', '<!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph -->' );
+
+		$request = new WP_REST_Request( 'PUT', '/wp/v2/templates/' . get_stylesheet() . '//page-404' );
+		$request->set_body_params( array( 'template' => 'layout' ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 'layout', $response->get_data()['template'] );
+		$this->assertSame(
+			'layout',
+			gutenberg_get_block_template_parent_slug( get_block_template( $child_id, 'wp_template' ) )
+		);
+	}
+
+	public function test_rest_request_clears_the_template_to_render_inside() {
+		wp_set_current_user( self::$admin_id );
+		$this->create_template( 'layout', '<!-- wp:template-slot /-->' );
+		$child_id = $this->create_template( 'page-404', '<!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph -->', 'layout' );
+
+		$request = new WP_REST_Request( 'PUT', '/wp/v2/templates/' . get_stylesheet() . '//page-404' );
+		$request->set_body_params( array( 'template' => '' ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '', $response->get_data()['template'] );
+		$this->assertSame(
+			'',
+			gutenberg_get_block_template_parent_slug( get_block_template( $child_id, 'wp_template' ) )
+		);
+	}
+
+	public function test_rest_response_reports_whether_a_template_can_render_one_inside() {
+		wp_set_current_user( self::$admin_id );
+		$this->create_template( 'layout', '<!-- wp:template-slot /-->' );
+		$this->create_template( 'page-404', '<!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph -->' );
+
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/templates/' . get_stylesheet() . '//layout' );
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertTrue( $response->get_data()['has_template_slot'] );
+
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/templates/' . get_stylesheet() . '//page-404' );
+		$response = rest_get_server()->dispatch( $request );
+		$this->assertFalse( $response->get_data()['has_template_slot'] );
+	}
+
+	public function test_template_parts_do_not_carry_the_field() {
+		wp_set_current_user( self::$admin_id );
+		$post_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'wp_template_part',
+				'post_name'   => 'header',
+				'post_title'  => 'Header',
+				'post_status' => 'publish',
+			)
+		);
+		wp_set_post_terms( $post_id, get_stylesheet(), 'wp_theme' );
+		wp_set_post_terms( $post_id, WP_TEMPLATE_PART_AREA_HEADER, 'wp_template_part_area' );
+		$this->template_post_ids[] = $post_id;
+
+		$request  = new WP_REST_Request( 'GET', '/wp/v2/template-parts/' . get_stylesheet() . '//header' );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertArrayNotHasKey( 'template', $response->get_data() );
+		$this->assertArrayNotHasKey( 'has_template_slot', $response->get_data() );
+	}
+
 	public function test_the_slot_keeps_its_attributes() {
 		$this->create_template( 'layout', '<!-- wp:template-slot {"align":"wide"} /-->' );
 		$child_id = $this->create_template(
@@ -556,6 +713,22 @@ class Tests_Block_Template_Parent extends WP_UnitTestCase {
 			'>The latest posts</p>',
 			$rendered,
 			'A template rendered on its own renders what its slot holds.'
+		);
+	}
+
+	public function test_rest_request_stores_a_template_that_has_no_slot_of_its_own() {
+		wp_set_current_user( self::$admin_id );
+		$this->create_template( 'layout', '<!-- wp:template-part {"slug":"header"} /-->' );
+		$this->create_template( 'page-404', '<!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph -->' );
+
+		$request = new WP_REST_Request( 'PUT', '/wp/v2/templates/' . get_stylesheet() . '//page-404' );
+		$request->set_body_params( array( 'template' => 'layout' ) );
+		$response = rest_get_server()->dispatch( $request );
+
+		$this->assertSame(
+			200,
+			$response->get_status(),
+			'Any slug the request carries is stored; the resolver is what stops at a template it cannot render inside.'
 		);
 	}
 }

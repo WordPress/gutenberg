@@ -7,6 +7,7 @@
 	"category": "theme",
 	"description": "Where the templates rendered inside this template go. What it holds is shown when the template is rendered on its own.",
 	"textdomain": "default",
+	"usesContext": [ "templateSlotId" ],
 	"supports": {
 		"anchor": true,
 		"align": [ "wide", "full" ],
