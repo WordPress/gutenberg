@@ -71,7 +71,10 @@ export default function usePreventFocusCapture() {
 			}
 			elements.clear();
 			for ( const [ element, tabIndex ] of tabIndexes ) {
-				element.setAttribute( 'tabindex', tabIndex );
+				// Keep a tabindex that other code set during the press.
+				if ( ! element.hasAttribute( 'tabindex' ) ) {
+					element.setAttribute( 'tabindex', tabIndex );
+				}
 			}
 			tabIndexes.clear();
 		}
@@ -83,15 +86,19 @@ export default function usePreventFocusCapture() {
 			'pointerdown',
 			onPointerDown as EventListener
 		);
+		// Restore in the capture phase, so a listener that stops
+		// propagation can't leave the canvas changed.
 		const unsubscribePointerUp = subscribeDelegatedListener(
 			defaultView,
 			'pointerup',
-			onPointerUp
+			onPointerUp,
+			true
 		);
 		const unsubscribePointerCancel = subscribeDelegatedListener(
 			defaultView,
 			'pointercancel',
-			onPointerUp
+			onPointerUp,
+			true
 		);
 		return () => {
 			unsubscribePointerDown();
