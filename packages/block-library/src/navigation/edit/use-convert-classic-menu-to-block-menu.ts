@@ -115,7 +115,7 @@ function useConvertClassicToBlockMenu(
 			}
 
 			// Set the ID for the currently importing classic menu.
-			classicMenuBeingConvertedId = menuId ?? null;
+			classicMenuBeingConvertedId = menuId;
 
 			if ( ! menuId || ! menuName ) {
 				setError( 'Unable to convert menu. Missing menu details.' );
