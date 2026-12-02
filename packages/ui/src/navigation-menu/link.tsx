@@ -6,7 +6,10 @@ import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import { ItemLayout, useItemLabel } from './item-layout';
 import itemLayoutStyles from './item-layout/style.module.css';
-import { useNavigationMenuContext } from './context';
+import {
+	useFlyoutPlacementValidation,
+	useNavigationMenuContext,
+} from './context';
 import styles from './style.module.scss';
 import type { LinkProps } from './types';
 
@@ -35,6 +38,7 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 	) {
 		const { depth, orientation, registerActiveLink } =
 			useNavigationMenuContext();
+		useFlyoutPlacementValidation();
 		const registrationId = useRef( {} );
 		const { labelId, suffixId, itemAriaProps } = useItemLabel( {
 			'aria-describedby': ariaDescribedBy,

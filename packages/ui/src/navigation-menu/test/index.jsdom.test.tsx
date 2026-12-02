@@ -90,9 +90,15 @@ describe( 'NavigationMenu', () => {
 								Tools
 							</NavigationMenu.Trigger>
 							<NavigationMenu.Content>
-								<NavigationMenu.Link href="/import">
-									Import
-								</NavigationMenu.Link>
+								<NavigationMenu.Root orientation="vertical">
+									<NavigationMenu.List>
+										<NavigationMenu.Item>
+											<NavigationMenu.Link href="/import">
+												Import
+											</NavigationMenu.Link>
+										</NavigationMenu.Item>
+									</NavigationMenu.List>
+								</NavigationMenu.Root>
 							</NavigationMenu.Content>
 						</NavigationMenu.Item>
 						<NavigationMenu.Item>
@@ -128,17 +134,32 @@ describe( 'NavigationMenu', () => {
 							Templates
 						</NavigationMenu.Trigger>
 						<NavigationMenu.Content>
-							<NavigationMenu.Link href="/archive" active>
-								Archive
-							</NavigationMenu.Link>
+							<NavigationMenu.Root orientation="vertical">
+								<NavigationMenu.List>
+									<NavigationMenu.Item>
+										<NavigationMenu.Link
+											href="/archive"
+											active
+										>
+											Archive
+										</NavigationMenu.Link>
+									</NavigationMenu.Item>
+								</NavigationMenu.List>
+							</NavigationMenu.Root>
 						</NavigationMenu.Content>
 					</NavigationMenu.Item>
 					<NavigationMenu.Item value="tools">
 						<NavigationMenu.Trigger>Tools</NavigationMenu.Trigger>
 						<NavigationMenu.Content>
-							<NavigationMenu.Link href="/import">
-								Import
-							</NavigationMenu.Link>
+							<NavigationMenu.Root orientation="vertical">
+								<NavigationMenu.List>
+									<NavigationMenu.Item>
+										<NavigationMenu.Link href="/import">
+											Import
+										</NavigationMenu.Link>
+									</NavigationMenu.Item>
+								</NavigationMenu.List>
+							</NavigationMenu.Root>
 						</NavigationMenu.Content>
 					</NavigationMenu.Item>
 				</NavigationMenu.List>
@@ -236,7 +257,18 @@ describe( 'NavigationMenu', () => {
 							Unpaired
 						</NavigationMenu.Trigger>
 					</NavigationMenu.Item>
+					<NavigationMenu.Item value="unrooted">
+						<NavigationMenu.Trigger>
+							Unrooted
+						</NavigationMenu.Trigger>
+						<NavigationMenu.Content keepMounted>
+							<NavigationMenu.Link href="/three">
+								Three
+							</NavigationMenu.Link>
+						</NavigationMenu.Content>
+					</NavigationMenu.Item>
 				</NavigationMenu.List>
+				<NavigationMenu.Popup />
 			</NavigationMenu.Root>
 		);
 
@@ -245,6 +277,9 @@ describe( 'NavigationMenu', () => {
 				'NavigationMenu: Trigger requires corresponding Content in the same Item.'
 			);
 		} );
+		expect( console ).toHaveWarnedWith(
+			'NavigationMenu: Content requires a nested Root with orientation="vertical" around its parts.'
+		);
 		expect( console ).toHaveWarnedWith(
 			'NavigationMenu: Outer Root requires an accessible name through aria-label or aria-labelledby.'
 		);
@@ -283,9 +318,15 @@ describe( 'NavigationMenu', () => {
 								Appearance
 							</NavigationMenu.Trigger>
 							<NavigationMenu.Content>
-								<NavigationMenu.Link href="/themes">
-									Themes
-								</NavigationMenu.Link>
+								<NavigationMenu.Root orientation="vertical">
+									<NavigationMenu.List>
+										<NavigationMenu.Item>
+											<NavigationMenu.Link href="/themes">
+												Themes
+											</NavigationMenu.Link>
+										</NavigationMenu.Item>
+									</NavigationMenu.List>
+								</NavigationMenu.Root>
 							</NavigationMenu.Content>
 						</NavigationMenu.Item>
 					</NavigationMenu.List>

@@ -10,7 +10,11 @@ import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import { ItemLayout, useItemLabel } from './item-layout';
 import itemLayoutStyles from './item-layout/style.module.css';
-import { useItemValidationContext, useNavigationMenuContext } from './context';
+import {
+	useFlyoutPlacementValidation,
+	useItemValidationContext,
+	useNavigationMenuContext,
+} from './context';
 import { Icon } from './icon';
 import styles from './style.module.scss';
 import type { TriggerProps } from './types';
@@ -34,6 +38,7 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 		ref
 	) {
 		const { depth, orientation } = useNavigationMenuContext();
+		useFlyoutPlacementValidation();
 		const itemValidationContext = useItemValidationContext();
 		const { labelId, suffixId, itemAriaProps } = useItemLabel( {
 			'aria-describedby': ariaDescribedBy,

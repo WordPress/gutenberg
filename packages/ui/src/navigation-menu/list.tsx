@@ -4,7 +4,10 @@ import { forwardRef } from '@wordpress/element';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import itemLayoutStyles from './item-layout/style.module.css';
-import { useNavigationMenuContext } from './context';
+import {
+	useFlyoutPlacementValidation,
+	useNavigationMenuContext,
+} from './context';
 import styles from './style.module.scss';
 import type { ListProps } from './types';
 
@@ -14,6 +17,7 @@ import type { ListProps } from './types';
 const List = forwardRef< HTMLUListElement, ListProps >(
 	function NavigationMenuList( { className, ...props }, ref ) {
 		const { depth, orientation } = useNavigationMenuContext();
+		useFlyoutPlacementValidation();
 
 		return (
 			<_NavigationMenu.List

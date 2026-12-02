@@ -17,6 +17,8 @@ function warn( message: string ) {
 	console.warn( `NavigationMenu: ${ message }` );
 }
 
+const noopRegistration = () => () => {};
+
 type NavigationMenuContextValue = {
 	depth: number;
 	orientation: 'horizontal' | 'vertical';
@@ -24,8 +26,19 @@ type NavigationMenuContextValue = {
 	registerItemValue: ( value: unknown ) => () => void;
 };
 
+type NavigationMenuContextProviderProps = {
+	children: ReactNode;
+	isNamed: boolean;
+	orientation: 'horizontal' | 'vertical';
+};
+
 const NavigationMenuContext =
 	createContext< NavigationMenuContextValue | null >( null );
+
+// Registers a part rendered in Content without a Root of its own in between.
+const FlyoutPlacementContext = createContext< ( () => () => void ) | null >(
+	null
+);
 
 export function useNavigationMenuContext() {
 	const context = useContext( NavigationMenuContext );
@@ -39,17 +52,17 @@ export function useNavigationMenuContext() {
 	return context;
 }
 
-export function NavigationMenuContextProvider( {
+function useDepth() {
+	const parentContext = useContext( NavigationMenuContext );
+	return parentContext ? parentContext.depth + 1 : 0;
+}
+
+function NavigationMenuContextProviderDev( {
 	children,
 	isNamed,
 	orientation,
-}: {
-	children: ReactNode;
-	isNamed: boolean;
-	orientation: 'horizontal' | 'vertical';
-} ) {
-	const parentContext = useContext( NavigationMenuContext );
-	const depth = parentContext ? parentContext.depth + 1 : 0;
+}: NavigationMenuContextProviderProps ) {
+	const depth = useDepth();
 	const activeLinksRef = useRef( new Set< object >() );
 	const itemValuesRef = useRef( new Map< unknown, number >() );
 	const scheduleValidation = useScheduleValidation( () => {
@@ -74,7 +87,7 @@ export function NavigationMenuContextProvider( {
 
 	const registerActiveLink = useCallback(
 		( id: object, active: boolean ) => {
-			if ( ! VALIDATION_ENABLED || ! active ) {
+			if ( ! active ) {
 				return () => {};
 			}
 
@@ -91,7 +104,7 @@ export function NavigationMenuContextProvider( {
 
 	const registerItemValue = useCallback(
 		( value: unknown ) => {
-			if ( ! VALIDATION_ENABLED || value === undefined ) {
+			if ( value === undefined ) {
 				return () => {};
 			}
 
@@ -116,9 +129,7 @@ export function NavigationMenuContextProvider( {
 	);
 
 	useEffect( () => {
-		if ( VALIDATION_ENABLED ) {
-			scheduleValidation();
-		}
+		scheduleValidation();
 	}, [ isNamed, scheduleValidation ] );
 
 	const contextValue = useMemo(
@@ -133,10 +144,45 @@ export function NavigationMenuContextProvider( {
 
 	return (
 		<NavigationMenuContext.Provider value={ contextValue }>
+			<FlyoutPlacementContext.Provider value={ null }>
+				{ children }
+			</FlyoutPlacementContext.Provider>
+		</NavigationMenuContext.Provider>
+	);
+}
+
+/**
+ * Production provider that only shares the depth and orientation.
+ */
+function NavigationMenuContextProviderProd( {
+	children,
+	orientation,
+}: NavigationMenuContextProviderProps ) {
+	const depth = useDepth();
+	const contextValue = useMemo(
+		() => ( {
+			depth,
+			orientation,
+			registerActiveLink: noopRegistration,
+			registerItemValue: noopRegistration,
+		} ),
+		[ depth, orientation ]
+	);
+
+	return (
+		<NavigationMenuContext.Provider value={ contextValue }>
 			{ children }
 		</NavigationMenuContext.Provider>
 	);
 }
+
+/**
+ * Shares the depth and orientation of a Root with its parts. In development,
+ * it also validates the Root's name, active links, and item values.
+ */
+export const NavigationMenuContextProvider = VALIDATION_ENABLED
+	? NavigationMenuContextProviderDev
+	: NavigationMenuContextProviderProd;
 
 type ItemValidationContextValue = {
 	registerContent: () => () => void;
@@ -150,7 +196,7 @@ export function useItemValidationContext() {
 	return useContext( ItemValidationContext );
 }
 
-export function ItemValidationProvider( {
+function ItemValidationProviderDev( {
 	children,
 	value,
 }: {
@@ -171,10 +217,6 @@ export function ItemValidationProvider( {
 
 	const registerPart = useCallback(
 		( part: 'content' | 'trigger' ) => {
-			if ( ! VALIDATION_ENABLED ) {
-				return () => {};
-			}
-
 			const countRef =
 				part === 'trigger' ? triggerCountRef : contentCountRef;
 			countRef.current += 1;
@@ -190,9 +232,7 @@ export function ItemValidationProvider( {
 
 	useEffect( () => registerItemValue( value ), [ registerItemValue, value ] );
 	useEffect( () => {
-		if ( VALIDATION_ENABLED ) {
-			scheduleValidation();
-		}
+		scheduleValidation();
 	}, [ scheduleValidation ] );
 
 	const contextValue = useMemo(
@@ -208,4 +248,61 @@ export function ItemValidationProvider( {
 			{ children }
 		</ItemValidationContext.Provider>
 	);
+}
+
+function PassThroughProvider( { children }: { children: ReactNode } ) {
+	return <>{ children }</>;
+}
+
+/**
+ * In development, validates that an Item pairs each Trigger with Content.
+ * In production, it only renders its children.
+ */
+export const ItemValidationProvider = VALIDATION_ENABLED
+	? ItemValidationProviderDev
+	: PassThroughProvider;
+
+function FlyoutPlacementProviderDev( { children }: { children: ReactNode } ) {
+	const partCountRef = useRef( 0 );
+	const scheduleValidation = useScheduleValidation( () => {
+		if ( partCountRef.current > 0 ) {
+			warn(
+				'Content requires a nested Root with orientation="vertical" around its parts.'
+			);
+		}
+	} );
+	const registerPart = useCallback( () => {
+		partCountRef.current += 1;
+		scheduleValidation();
+
+		return () => {
+			partCountRef.current -= 1;
+		};
+	}, [ scheduleValidation ] );
+
+	return (
+		<FlyoutPlacementContext.Provider value={ registerPart }>
+			{ children }
+		</FlyoutPlacementContext.Provider>
+	);
+}
+
+/**
+ * In development, warns when Content renders a List, Link, or Trigger
+ * without a nested Root. Those parts would be styled and navigated by
+ * keyboard as part of the outer menu. In production, it only renders its
+ * children.
+ */
+export const FlyoutPlacementProvider = VALIDATION_ENABLED
+	? FlyoutPlacementProviderDev
+	: PassThroughProvider;
+
+/**
+ * Registers a part with the Content it is rendered in, when no nested Root
+ * is in between.
+ */
+export function useFlyoutPlacementValidation() {
+	const registerPart = useContext( FlyoutPlacementContext );
+
+	useEffect( () => registerPart?.(), [ registerPart ] );
 }

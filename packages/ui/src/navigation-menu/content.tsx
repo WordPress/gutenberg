@@ -2,7 +2,7 @@ import { NavigationMenu as _NavigationMenu } from '@base-ui/react/navigation-men
 import clsx from 'clsx';
 import { forwardRef, useEffect } from '@wordpress/element';
 import resetStyles from '../utils/css/resets.module.css';
-import { useItemValidationContext } from './context';
+import { FlyoutPlacementProvider, useItemValidationContext } from './context';
 import styles from './style.module.scss';
 import type { ContentProps } from './types';
 
@@ -10,7 +10,7 @@ import type { ContentProps } from './types';
  * Renders flyout content in the active Viewport.
  */
 const Content = forwardRef< HTMLDivElement, ContentProps >(
-	function NavigationMenuContent( { className, ...props }, ref ) {
+	function NavigationMenuContent( { children, className, ...props }, ref ) {
 		const itemValidationContext = useItemValidationContext();
 
 		useEffect(
@@ -27,7 +27,9 @@ const Content = forwardRef< HTMLDivElement, ContentProps >(
 					className
 				) }
 				{ ...props }
-			/>
+			>
+				<FlyoutPlacementProvider>{ children }</FlyoutPlacementProvider>
+			</_NavigationMenu.Content>
 		);
 	}
 );
