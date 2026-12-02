@@ -6,7 +6,7 @@
 
 ### Breaking Changes
 
--   `Tooltip`: Content in the popup that uses `--wpds-color-*` tokens now gets the values of the `ThemeProvider` the popup renders in, not of a dark theme. Use `currentColor` for content that should match the tooltip text ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
+-   `Tooltip`: Swap the neutral background and text colors of the theme at the popup's portal container (the root theme by default), instead of using a fixed dark theme. Content in the popup that uses `--wpds-color-*` tokens now gets that theme's values, so use `currentColor` to match the tooltip text ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
 -   `Avatar`: Replace the compound API with a single component requiring `name`. Pass the image URL in `src` and its optional CORS setting in `crossOrigin`. Initials are the only fallback. The default avatar has the image role. Custom `render` elements keep their own role. Sizes now describe the intended high-DPI image size with a fixed additional footprint for the activity ring. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
 
 ### New Features
@@ -15,7 +15,6 @@
 
 ### Enhancements
 
--   `Tooltip`: Swap the neutral background and text colors of the `ThemeProvider` the popup renders in, instead of using a fixed dark theme. Tooltips are dark in light themes and light in dark themes ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
 -   `AlertDialog`, `Autocomplete`, `Combobox`, `Dialog`, `Drawer`, `Menu`, `Popover`, `Select`, `Switch`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 -   `Avatar`: Add a visual `active` state with a ring, remove inactive borders, derive a contrasting fallback fill from the ring color, fit initials to small sizes, and enlarge single initials. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
 -   `Menu.CheckboxItem` uses a larger, centered 20px checkmark ([#86974](https://github.com/WordPress/gutenberg/pull/86974)).
