@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { Slot, SlotFillProvider } from '@wordpress/components';
 import { createContext, useContext, useState } from '@wordpress/element';
 import warning from '@wordpress/warning';
@@ -188,7 +189,7 @@ describe( 'MediaEditorPanel', () => {
 		).toHaveTextContent( 'from the plugin' );
 	} );
 
-	it( 'keeps a failing panel inside its tab', () => {
+	it( 'keeps a failing panel inside its tab', async () => {
 		function Broken(): never {
 			throw new Error( 'Broken panel' );
 		}
@@ -212,9 +213,19 @@ describe( 'MediaEditorPanel', () => {
 		expect( notice ).toHaveTextContent(
 			'The "Broken" panel could not be shown'
 		);
-		expect( notice ).toHaveTextContent( 'Broken panel' );
 		expect( notice ).toHaveTextContent(
 			'An unknown error occurred. Reload your browser to try again'
+		);
+		expect( notice ).not.toHaveTextContent( 'Broken panel' );
+		const user = userEvent.setup();
+		const writeText = vi
+			.spyOn( navigator.clipboard, 'writeText' )
+			.mockResolvedValue();
+		await user.click(
+			screen.getByRole( 'button', { name: 'Copy error' } )
+		);
+		expect( writeText ).toHaveBeenCalledExactlyOnceWith(
+			expect.stringContaining( 'Broken panel' )
 		);
 		expect(
 			screen.getByRole( 'region', { name: 'Fine' } )

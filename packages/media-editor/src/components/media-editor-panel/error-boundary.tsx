@@ -1,6 +1,7 @@
 import { Component } from '@wordpress/element';
 import { speak } from '@wordpress/a11y';
-import { __, sprintf } from '@wordpress/i18n';
+import { useCopyToClipboard } from '@wordpress/compose';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import { Notice } from '@wordpress/ui';
 import type { ReactNode } from 'react';
 
@@ -15,23 +16,39 @@ interface State {
 	error: unknown;
 }
 
-function getMessage( title: string, error: unknown ) {
-	// A boundary catches whatever was thrown, which is not always an `Error`.
-	const message =
-		typeof error === 'string'
-			? error
-			: ( error as { message?: unknown } | null )?.message;
+function getMessage( title: string ) {
 	return {
 		title: sprintf(
 			/* translators: %s: the panel's title. */
 			__( 'The "%s" panel could not be shown' ),
 			title
 		),
-		cause: typeof message === 'string' ? message.trim() : '',
 		description: __(
 			'An unknown error occurred. Reload your browser to try again, or copy the error to report the problem or search.'
 		),
 	};
+}
+
+// A component, because the copy hook cannot run in the class below.
+function CopyErrorButton( { error }: { error: unknown } ) {
+	const ref = useCopyToClipboard< HTMLButtonElement >( () => {
+		// A boundary catches whatever was thrown, which is not always an `Error`.
+		const { message, stack } = ( error ?? {} ) as {
+			message?: unknown;
+			stack?: unknown;
+		};
+		return [
+			typeof message === 'string' ? message : String( error ),
+			stack,
+		]
+			.filter( ( part ) => typeof part === 'string' && part )
+			.join( '\n\n' );
+	} );
+	return (
+		<Notice.ActionButton variant="outline" ref={ ref }>
+			{ _x( 'Copy error', 'button label' ) }
+		</Notice.ActionButton>
+	);
 }
 
 /**
@@ -48,30 +65,23 @@ export default class MediaEditorPanelErrorBoundary extends Component<
 		return { hasError: true, error };
 	}
 
-	componentDidCatch( error: unknown ) {
-		const { title, cause, description } = getMessage(
-			this.props.title,
-			error
-		);
-		speak(
-			[ `${ title }.`, cause, description ].filter( Boolean ).join( ' ' ),
-			'assertive'
-		);
+	componentDidCatch() {
+		const { title, description } = getMessage( this.props.title );
+		speak( `${ title }. ${ description }`, 'assertive' );
 	}
 
 	render() {
 		if ( ! this.state.hasError ) {
 			return this.props.children;
 		}
-		const { title, cause, description } = getMessage(
-			this.props.title,
-			this.state.error
-		);
+		const { title, description } = getMessage( this.props.title );
 		return (
 			<Notice.Root intent="error">
 				<Notice.Title>{ title }</Notice.Title>
-				{ cause && <Notice.Description>{ cause }</Notice.Description> }
 				<Notice.Description>{ description }</Notice.Description>
+				<Notice.Actions>
+					<CopyErrorButton error={ this.state.error } />
+				</Notice.Actions>
 			</Notice.Root>
 		);
 	}
