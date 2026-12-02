@@ -70,14 +70,15 @@ describe( 'useDropZone', () => {
 		);
 	};
 
-	function renderWithDragCallbacks() {
+	function renderWithDragCallbacks( container?: HTMLElement ) {
 		const onDragStart = vi.fn();
 		const onDragEnd = vi.fn();
 		const { rerender } = render(
 			<ComponentWithDragCallbacks
 				onDragStart={ onDragStart }
 				onDragEnd={ onDragEnd }
-			/>
+			/>,
+			{ container }
 		);
 		// Ensure `useEffect` has run.
 		rerender(
@@ -105,6 +106,27 @@ describe( 'useDropZone', () => {
 		expect( onDragStart ).toHaveBeenCalledTimes( 1 );
 
 		fireEvent.dragEnd( document );
+		expect( onDragEnd ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'ends an iframe drag once when a drop occurs in the parent document', () => {
+		render( <iframe title="Drop zone frame" /> );
+		const iframe =
+			screen.getByTitle< HTMLIFrameElement >( 'Drop zone frame' );
+		const iframeDocument = iframe.contentDocument!;
+		const { onDragStart, onDragEnd } = renderWithDragCallbacks(
+			iframeDocument.body
+		);
+
+		fireEvent.dragOver( iframeDocument.body );
+		expect( onDragStart ).toHaveBeenCalledTimes( 1 );
+
+		fireEvent.drop( document.body );
+		expect( onDragEnd ).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining( { type: 'drop' } )
+		);
+
+		fireEvent.dragEnd( iframeDocument.body );
 		expect( onDragEnd ).toHaveBeenCalledTimes( 1 );
 	} );
 } );

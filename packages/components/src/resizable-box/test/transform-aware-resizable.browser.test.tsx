@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-react';
+import { useState } from '@wordpress/element';
 import ResizableBox from '..';
 import { measureGain } from '../utils';
 import '../style.scss';
@@ -22,7 +23,8 @@ function getBottomHandle( container: HTMLElement ) {
 async function dragBottomHandle(
 	container: HTMLElement,
 	deltaX: number,
-	deltaY: number
+	deltaY: number,
+	{ release = 'after settling' } = {}
 ) {
 	const handle = getBottomHandle( container );
 	const rect = handle.getBoundingClientRect();
@@ -41,8 +43,10 @@ async function dragBottomHandle(
 	await nextFrame();
 	window.dispatchEvent( new MouseEvent( 'mousemove', end ) );
 	// Let the transformed drag settle so the handle catches up.
-	for ( let frame = 0; frame < 30; frame++ ) {
-		await nextFrame();
+	if ( release === 'after settling' ) {
+		for ( let frame = 0; frame < 30; frame++ ) {
+			await nextFrame();
+		}
 	}
 	window.dispatchEvent( new MouseEvent( 'mouseup', end ) );
 	return end;
@@ -59,6 +63,35 @@ async function renderBox( style?: React.CSSProperties ) {
 		</div>
 	);
 	return { container, onResizeStop };
+}
+
+// Like Image: the wrapper is sized from the delta in `onResize`, which
+// renders outside `re-resizable`'s own `flushSync`.
+function ImageLike( {
+	onResizeStop,
+}: {
+	onResizeStop: ( delta: { height: number } ) => void;
+} ) {
+	const [ height, setHeight ] = useState( 200 );
+	const [ delta, setDelta ] = useState( 0 );
+	return (
+		<div style={ { padding: 200, rotate: '90deg' } }>
+			<div style={ { position: 'relative', height: height + delta } }>
+				<ResizableBox
+					size={ { width: 200, height } }
+					style={ { position: 'absolute', top: 0, left: 0 } }
+					onResize={ ( _event, _direction, _element, change ) =>
+						setDelta( change.height )
+					}
+					onResizeStop={ ( _event, _direction, _element, change ) => {
+						setHeight( height + change.height );
+						setDelta( 0 );
+						onResizeStop( change );
+					} }
+				/>
+			</div>
+		</div>
+	);
 }
 
 describe( 'TransformAwareResizable', () => {
@@ -201,4 +234,60 @@ describe( 'TransformAwareResizable', () => {
 		expect( onResizeStop ).toHaveBeenCalledTimes( 1 );
 		expect( onResizeStop.mock.calls[ 0 ][ 3 ].height ).toBeCloseTo( 40, 0 );
 	} );
+
+	it( 'keeps the handle under the pointer when released straight after one move', async () => {
+		const { container, onResizeStop } = await renderBox( {
+			rotate: '90deg',
+		} );
+		const end = await dragBottomHandle( container, -60, 0, {
+			release: 'at once',
+		} );
+		for ( let frame = 0; frame < 30; frame++ ) {
+			await nextFrame();
+		}
+		const handle = getBottomHandle( container ).getBoundingClientRect();
+		expect( onResizeStop ).toHaveBeenCalledTimes( 1 );
+		expect(
+			Math.abs( handle.x + handle.width / 2 - end.clientX )
+		).toBeLessThanOrEqual( 2 );
+	} );
+
+	it.each( [
+		[ 'in the same task as the last move', true ],
+		[ 'after the consumer renders the last move', false ],
+	] )(
+		'keeps the handle under the pointer of a consumer sized in onResize when released %s',
+		async ( _, isSameTask ) => {
+			const onResizeStop = vi.fn();
+			const { container } = await render(
+				<ImageLike onResizeStop={ onResizeStop } />
+			);
+			const handle = getBottomHandle( container );
+			const rect = handle.getBoundingClientRect();
+			const start = {
+				clientX: rect.x + rect.width / 2,
+				clientY: rect.y + rect.height / 2,
+			};
+			const end = { clientX: start.clientX - 60, clientY: start.clientY };
+			handle.dispatchEvent(
+				new MouseEvent( 'mousedown', { ...start, bubbles: true } )
+			);
+			await nextFrame();
+			window.dispatchEvent( new MouseEvent( 'mousemove', end ) );
+			if ( ! isSameTask ) {
+				await new Promise( ( resolve ) => setTimeout( resolve ) );
+			}
+			window.dispatchEvent( new MouseEvent( 'mouseup', end ) );
+			await nextFrame();
+			const after = getBottomHandle( container ).getBoundingClientRect();
+			expect( onResizeStop ).toHaveBeenCalledTimes( 1 );
+			expect( onResizeStop.mock.calls[ 0 ][ 0 ].height ).toBeCloseTo(
+				120,
+				0
+			);
+			expect(
+				Math.abs( after.x + after.width / 2 - end.clientX )
+			).toBeLessThanOrEqual( 2 );
+		}
+	);
 } );
