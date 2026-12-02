@@ -5878,17 +5878,7 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/store/defaults.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/store/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/local-autosave.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -5933,46 +5923,6 @@
 			"count": 1
 		},
 		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/attach-media-in-post/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/attach-media-in-post/invalidate-attachment-resolutions.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/attach-media-in-post/media-ids-in-blocks.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/attach-media-in-post/test/index.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/attach-media-in-post/test/invalidate-attachment-resolutions.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/is-template-revertable.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/notice-builder.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/store/utils/test/notice-builder.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
