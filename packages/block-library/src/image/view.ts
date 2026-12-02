@@ -105,17 +105,15 @@ const WHEEL_LINE_HEIGHT_PX = 16;
  * `deltaY` is in pixels for trackpads and most mice, but some report lines or
  * pages instead, while `scrollTop` is only ever pixels.
  *
- * @param {WheelEvent} event    The wheel event.
- * @param {Element}    scroller The element being scrolled.
- * @return {number} The distance in pixels.
+ * @param event    The wheel event.
+ * @param scroller The element being scrolled.
+ * @return The distance in pixels.
  */
-function getWheelDeltaPx( event, scroller ) {
-	// `WheelEvent.DOM_DELTA_LINE` and `WheelEvent.DOM_DELTA_PAGE`, spelled out
-	// because `WheelEvent` is not among this file's known globals.
-	if ( event.deltaMode === 1 ) {
+function getWheelDeltaPx( event: WheelEvent, scroller: Element ): number {
+	if ( event.deltaMode === WheelEvent.DOM_DELTA_LINE ) {
 		return event.deltaY * WHEEL_LINE_HEIGHT_PX;
 	}
-	if ( event.deltaMode === 2 ) {
+	if ( event.deltaMode === WheelEvent.DOM_DELTA_PAGE ) {
 		return event.deltaY * scroller.clientHeight;
 	}
 	return event.deltaY;
@@ -499,7 +497,8 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// sets `overscroll-behavior: contain`, which keeps the page
 				// behind from scrolling once the caption reaches its end.
 				if (
-					event.target?.closest?.( '.wp-lightbox-caption-scroll' )
+					event.target instanceof Element &&
+					event.target.closest( '.wp-lightbox-caption-scroll' )
 				) {
 					return;
 				}
@@ -566,12 +565,17 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				stopDragAnimations();
 				resetTouchDrag();
 			},
-			handleCaptionWheel: withSyncEvent( ( event ) => {
-				if ( ! state.overlayEnabled || event.ctrlKey ) {
+			handleCaptionWheel: withSyncEvent( ( event: WheelEvent ) => {
+				const { currentTarget, target } = event;
+				if (
+					! state.overlayEnabled ||
+					event.ctrlKey ||
+					! ( currentTarget instanceof Element )
+				) {
 					return;
 				}
 
-				const scroller = event.currentTarget.querySelector(
+				const scroller = currentTarget.querySelector< HTMLElement >(
 					'.wp-lightbox-caption-scroll'
 				);
 				if ( ! scroller || scroller.hidden ) {
@@ -586,7 +590,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// the wheel would scroll the page behind instead, which
 				// `handleScroll()` immediately yanks back, leaving the caption
 				// unreachable. Carry those deltas over to the caption by hand.
-				if ( event.target.closest( '.wp-lightbox-caption-scroll' ) ) {
+				if ( target instanceof Node && scroller.contains( target ) ) {
 					return;
 				}
 
