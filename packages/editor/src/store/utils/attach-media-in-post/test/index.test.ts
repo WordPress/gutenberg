@@ -7,19 +7,31 @@ import type {
 	PostTypeObject,
 } from '../types';
 
-vi.mock( '@wordpress/core-data', () => ( { store: {} } ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: {},
+		} ) as unknown as typeof import( '@wordpress/core-data' )
+);
 
 const { mockParse } = vi.hoisted( () => ( {
 	mockParse: vi.fn(),
 } ) );
 
-vi.mock( '@wordpress/blocks', () => ( { parse: mockParse } ) );
+vi.mock(
+	import( '@wordpress/blocks' ),
+	() =>
+		( {
+			parse: mockParse,
+		} ) as unknown as typeof import( '@wordpress/blocks' )
+);
 
 const { mockInvalidate } = vi.hoisted( () => ( {
 	mockInvalidate: vi.fn(),
 } ) );
 
-vi.mock( '../invalidate-attachment-resolutions', () => ( {
+vi.mock( import( '../invalidate-attachment-resolutions' ), () => ( {
 	default: mockInvalidate,
 } ) );
 

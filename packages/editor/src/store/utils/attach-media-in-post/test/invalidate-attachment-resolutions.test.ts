@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import invalidateAttachmentResolutions from '../invalidate-attachment-resolutions';
 
-vi.mock( '@wordpress/core-data', () => ( { store: {} } ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: {},
+		} ) as unknown as typeof import( '@wordpress/core-data' )
+);
 
 /**
  * Builds a registry stub whose `getCachedResolvers().getEntityRecords` returns
