@@ -134,6 +134,40 @@ test.describe( 'Post Content focus mode', () => {
 		).not.toHaveAttribute( 'inert' );
 	} );
 
+	test( 'selects all content without selecting the Post Content wrapper', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First paragraph' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Second paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+		await editor.canvas.getByText( 'First paragraph' ).click();
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					return store
+						.getSelectedBlockClientIds()
+						.map( ( id ) => store.getBlockName( id ) );
+				} )
+			)
+			.toEqual( [ 'core/paragraph', 'core/paragraph' ] );
+	} );
+
 	test( 'inserts blocks into Post Content from different selection states', async ( {
 		admin,
 		editor,
