@@ -1,20 +1,39 @@
 import { decodeEntities } from '@wordpress/html-entities';
 
+export interface TermInput {
+	id: number | string;
+	parent?: number | string;
+	name?: string;
+}
+
+export type TermTreeNode< T extends TermInput = TermInput > = T & {
+	parent: number | string | undefined;
+	children: TermTreeNode< T >[];
+};
+
+export interface TermWithName {
+	name: string;
+}
+
 /**
  * Returns terms in a tree form.
  *
- * @param {Array} flatTerms Array of terms in flat format.
+ * @param flatTerms Array of terms in flat format.
  *
- * @return {Array} Array of terms in tree format.
+ * @return Array of terms in tree format.
  */
-export function buildTermsTree( flatTerms ) {
-	const flatTermsWithParentAndChildren = flatTerms.map( ( term ) => {
-		return {
-			children: [],
-			parent: undefined,
-			...term,
-		};
-	} );
+export function buildTermsTree< T extends TermInput >(
+	flatTerms: readonly T[]
+): TermTreeNode< T >[] {
+	const flatTermsWithParentAndChildren: TermTreeNode< T >[] = flatTerms.map(
+		( term ) => {
+			return {
+				children: [],
+				parent: undefined,
+				...term,
+			};
+		}
+	);
 
 	// All terms should have a `parent` because we're about to index them by it.
 	if (
@@ -25,7 +44,10 @@ export function buildTermsTree( flatTerms ) {
 		return flatTermsWithParentAndChildren;
 	}
 
-	const termsById = Object.create( null );
+	const termsById: Record<
+		string | number,
+		TermTreeNode< T >
+	> = Object.create( null );
 	for ( const term of flatTermsWithParentAndChildren ) {
 		// The tree owns `children`, so drop whatever the input carried.
 		term.children = [];
@@ -33,9 +55,10 @@ export function buildTermsTree( flatTerms ) {
 	}
 
 	// Terms whose parent is missing are unreachable, so they are dropped.
-	const tree = [];
+	const tree: TermTreeNode< T >[] = [];
 	for ( const term of flatTermsWithParentAndChildren ) {
-		const parent = termsById[ term.parent ];
+		const parent =
+			term.parent !== undefined ? termsById[ term.parent ] : undefined;
 		if ( parent ) {
 			parent.children.push( term );
 		} else if ( `${ term.parent }` === '0' ) {
@@ -46,18 +69,18 @@ export function buildTermsTree( flatTerms ) {
 	return tree;
 }
 
-export const unescapeString = ( arg ) => {
+export const unescapeString = ( arg: string ) => {
 	return decodeEntities( arg );
 };
 
 /**
  * Returns a term object with name unescaped.
  *
- * @param {Object} term The term object to unescape.
+ * @param term The term object to unescape.
  *
- * @return {Object} Term object with name property unescaped.
+ * @return Term object with name property unescaped.
  */
-export const unescapeTerm = ( term ) => {
+export const unescapeTerm = < T extends TermWithName >( term: T ): T => {
 	return {
 		...term,
 		name: unescapeString( term.name ),
@@ -68,10 +91,12 @@ export const unescapeTerm = ( term ) => {
  * Returns an array of term objects with names unescaped.
  * The unescape of each term is performed using the unescapeTerm function.
  *
- * @param {Object[]} terms Array of term objects to unescape.
+ * @param terms Array of term objects to unescape.
  *
- * @return {Object[]} Array of term objects unescaped.
+ * @return Array of term objects unescaped.
  */
-export const unescapeTerms = ( terms ) => {
+export const unescapeTerms = < T extends TermWithName >(
+	terms?: T[] | null
+): T[] => {
 	return ( terms ?? [] ).map( unescapeTerm );
 };

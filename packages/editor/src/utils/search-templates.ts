@@ -3,16 +3,23 @@ import { unlock } from '../lock-unlock';
 
 const { searchItems } = unlock( blockEditorPrivateApis );
 
+interface TemplateItem {
+	title?: string;
+}
+
 /**
  * Filters a template list given a search term.
  *
- * @param {Array}  templates   Item list
- * @param {string} searchValue Search input.
+ * @param templates   Item list
+ * @param searchValue Search input.
  *
- * @return {Array} Filtered template list.
+ * @return Filtered template list.
  */
-export function searchTemplates( templates = [], searchValue = '' ) {
+export function searchTemplates< T extends TemplateItem >(
+	templates: T[] = [],
+	searchValue: string = ''
+): T[] {
 	return searchItems( templates, searchValue, {
-		fields: [ { get: ( template ) => template.title } ],
+		fields: [ { get: ( template: T ) => template.title } ],
 	} );
 }
