@@ -862,6 +862,64 @@ test.describe( 'Navigation block - List view editing', () => {
 		).toBeVisible();
 	} );
 
+	test( 'hides the nested appenders while an item is dragged, so the rows close up', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		await requestUtils.createNavigationMenu( {
+			title: 'Test Menu',
+			content: `<!-- wp:navigation-link {"label":"Item 1","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->
+<!-- wp:navigation-submenu {"label":"Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} -->
+<!-- wp:navigation-link {"label":"Item 2a","type":"custom","url":"https://wordpress.org/2a","kind":"custom"} /-->
+<!-- /wp:navigation-submenu -->
+<!-- wp:navigation-link {"label":"Item 3","type":"custom","url":"https://wordpress.org/3","kind":"custom"} /-->`,
+		} );
+
+		await editor.insertBlock( { name: 'core/navigation' } );
+		await editor.openDocumentSettingsSidebar();
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+			description: 'Structure for navigation menu: Test Menu',
+		} );
+		const row = ( name ) =>
+			listView
+				.getByRole( 'gridcell', { name, exact: true } )
+				.locator( 'xpath=ancestor::*[@role="row"][1]' );
+		// The space between the submenu's last item and the item after it.
+		const gapAfterSubmenu = async () => {
+			const lastInSubmenu = await row( 'Item 2a' ).boundingBox();
+			const next = await row( 'Item 3' ).boundingBox();
+			return Math.round(
+				next.y - ( lastInSubmenu.y + lastInSubmenu.height )
+			);
+		};
+		const submenuAppender = listView.getByRole( 'button', {
+			name: 'Add to Item 2',
+		} );
+
+		await expect( submenuAppender ).toBeVisible();
+		await expect.poll( gapAfterSubmenu ).toBeGreaterThan( 0 );
+
+		// Pick up Item 1 and hold it over its own place.
+		const item1 = await row( 'Item 1' ).boundingBox();
+		await row( 'Item 1' ).hover();
+		await page.mouse.down();
+		await page.mouse.move(
+			item1.x + item1.width / 2,
+			item1.y + item1.height / 2 + 4,
+			{ steps: 5 }
+		);
+		await expect( listView ).toHaveClass( /is-dragging/ );
+
+		await expect( submenuAppender ).toBeHidden();
+		await expect.poll( gapAfterSubmenu ).toBe( 0 );
+
+		await page.mouse.up();
+		await expect( submenuAppender ).toBeVisible();
+	} );
+
 	test( 'nests and un-nests menu items by dragging across the indentation', async ( {
 		page,
 		editor,
@@ -1278,10 +1336,19 @@ async function dragListViewBlockTo(
 		NESTING_LEVEL_INDENTATION * indentation +
 		NESTING_LEVEL_INDENTATION / 4;
 	let y = toRect.y + toRect.height * 0.75;
+	// The row's place in the layout, which the rows' drag transforms leave out.
+	const toRowLayoutTop = () => toRow.evaluate( ( row ) => row.offsetTop );
+	const toRowLayoutTopBefore = await toRowLayoutTop();
 
 	await from.hover();
 	await page.mouse.down();
 	await page.mouse.move( x, fromRect.y + fromRect.height / 2, { steps: 5 } );
+	// Once the drag starts, the nested appenders leave the list and the rows
+	// below them move up into their space.
+	await expect(
+		from.locator( 'xpath=ancestor::*[@role="treegrid"][1]' )
+	).toHaveClass( /is-dragging/ );
+	y += ( await toRowLayoutTop() ) - toRowLayoutTopBefore;
 	if ( overshoot ) {
 		await page.mouse.move( x, toRect.y + 6, { steps: 20 } );
 		// Disable reason: Let the rows displace before coming back down.
