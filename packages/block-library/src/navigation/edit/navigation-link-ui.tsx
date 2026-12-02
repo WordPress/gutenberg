@@ -101,7 +101,7 @@ export function NavigationLinkUI( {
 	return (
 		<LinkUI
 			clientId={ insertedBlockClientId }
-			link={ insertedBlockAttributes || {} }
+			link={ insertedBlockAttributes! }
 			allowedBlockNames={ allowedBlockNames }
 			onBlockInsert={ handleSetInsertedBlock }
 			onClose={ () => {
