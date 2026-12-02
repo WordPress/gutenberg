@@ -13,11 +13,11 @@ import deprecated from '@wordpress/deprecated';
  * except hyphens and underscores. Converts remaining string to lowercase.
  * It does not account for octets, HTML entities, or other encoded characters.
  *
- * @param {string} string Title or slug to be processed
+ * @param string Title or slug to be processed
  *
- * @return {string} Processed string
+ * @return Processed string
  */
-export function cleanForSlug( string ) {
+export function cleanForSlug( string: string ) {
 	deprecated( 'wp.editor.cleanForSlug', {
 		since: '12.7',
 		plugin: 'Gutenberg',
