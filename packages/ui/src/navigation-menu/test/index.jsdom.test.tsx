@@ -174,6 +174,62 @@ describe( 'NavigationMenu', () => {
 		).toBeVisible();
 	} );
 
+	it( 'keeps one navigation landmark while nested flyouts are open', async () => {
+		const user = userEvent.setup();
+		render(
+			<NavigationMenu.Root aria-label="Editor">
+				<NavigationMenu.List>
+					<NavigationMenu.Item value="appearance">
+						<NavigationMenu.Trigger>
+							Appearance
+						</NavigationMenu.Trigger>
+						<NavigationMenu.Content>
+							<NavigationMenu.Root orientation="vertical">
+								<NavigationMenu.List>
+									<NavigationMenu.Item value="design">
+										<NavigationMenu.Trigger>
+											Design
+										</NavigationMenu.Trigger>
+										<NavigationMenu.Content>
+											<NavigationMenu.Root orientation="vertical">
+												<NavigationMenu.List>
+													<NavigationMenu.Item>
+														<NavigationMenu.Link href="/themes">
+															Themes
+														</NavigationMenu.Link>
+													</NavigationMenu.Item>
+												</NavigationMenu.List>
+											</NavigationMenu.Root>
+										</NavigationMenu.Content>
+									</NavigationMenu.Item>
+								</NavigationMenu.List>
+								<NavigationMenu.Popup />
+							</NavigationMenu.Root>
+						</NavigationMenu.Content>
+					</NavigationMenu.Item>
+				</NavigationMenu.List>
+				<NavigationMenu.Popup />
+			</NavigationMenu.Root>
+		);
+
+		await user.click(
+			screen.getByRole( 'button', { name: 'Appearance' } )
+		);
+		await user.click(
+			await screen.findByRole( 'button', { name: 'Design' } )
+		);
+
+		expect(
+			await screen.findByRole( 'link', { name: 'Themes' } )
+		).toBeVisible();
+		expect(
+			screen.getByRole( 'button', { name: 'Design' } )
+		).toHaveAttribute( 'aria-expanded', 'true' );
+		expect( screen.getAllByRole( 'navigation' ) ).toEqual( [
+			screen.getByRole( 'navigation', { name: 'Editor' } ),
+		] );
+	} );
+
 	it( 'supports links that open in a new tab', () => {
 		render(
 			<NavigationMenu.Root aria-label="Content">
