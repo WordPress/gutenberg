@@ -291,7 +291,7 @@ export const getEntityRecord =
 				record.content as { raw?: unknown } | undefined
 			 )?.raw;
 			const getTransientBlocks = () =>
-				select.getEntityRecordEdits( kind, name, key )?.blocks as
+				select?.getEntityRecordEdits( kind, name, key )?.blocks as
 					Block[] | undefined;
 			const shouldDropTransientEdits =
 				! query &&
