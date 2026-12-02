@@ -8,10 +8,12 @@
 
 		.popup {
 			/*
-			 * Stopgap until the design system defines inverted surfaces:
-			 * swap the neutral content colors so the tooltip contrasts with
-			 * the theme it renders in (dark on light themes, light on dark
-			 * themes).
+			 * Temporary hack, until the design system decides how to style
+			 * inverted surfaces such as tooltips: the foreground token is
+			 * used for the background and the background token for the
+			 * text. The tooltip contrasts with the theme it renders in (dark
+			 * on light themes, light on dark themes), but other tokens used
+			 * inside the popup still resolve against that theme.
 			 */
 			background-color: var(--wpds-color-foreground-content-neutral);
 			padding:

@@ -2,7 +2,9 @@
 @use "@wordpress/base-styles/z-index" as *;
 
 .components-tooltip {
-	// Match the @wordpress/ui Tooltip: swap the neutral content colors so the
+	// Temporary hack, matching the @wordpress/ui Tooltip, until the design
+	// system decides how to style inverted surfaces: the foreground token is
+	// used for the background and the background token for the text, so the
 	// tooltip contrasts with the theme it renders in.
 	background: var(--wpds-color-foreground-content-neutral);
 	font-family: $default-font;
