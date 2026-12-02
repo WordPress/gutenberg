@@ -604,6 +604,8 @@ function FlexLayoutJustifyContentControl( {
 
 	return (
 		<SelectControl
+			// Remount when the options change, so Base UI does not reset and save the value on its own.
+			key={ orientation }
 			className="block-editor-hooks__flex-layout-justification-controls"
 			label={ __( 'Justification' ) }
 			items={ justificationOptions }
