@@ -22,7 +22,7 @@
 
 ### Bug Fixes
 
--   `Combobox` and `Autocomplete`: Let screen readers announce the number of items in a list and the position of each item, including a creatable item in `ListFooter`. `List` is now the element that scrolls, so set the `max-height`, `scrollbar-gutter`, and inline-end padding of an inline list on `List` instead of `ListBody` ([#87855](https://github.com/WordPress/gutenberg/pull/87855)).
+-   `Combobox` and `Autocomplete`: Let screen readers announce the number of items in a list and the position of each item, including a creatable item in `ListFooter`. `List` is now the element that scrolls, so set the `max-height`, `scrollbar-gutter`, inline-end padding, and any negative inline-end margin of an inline list on `List` instead of `ListBody`. A `ListFooter` stays at the bottom of the list only when `List` has the height limit ([#87855](https://github.com/WordPress/gutenberg/pull/87855)).
 -   `Fieldset`: Let children wrap or truncate long text in a narrow container ([#87300](https://github.com/WordPress/gutenberg/pull/87300)).
 -   `SearchableChipSelect`, `SearchableChipSelectControl`: Name the chips toolbar "Selected items" for any number of chips, so it translates correctly in languages that use the singular form for numbers other than one ([#87219](https://github.com/WordPress/gutenberg/pull/87219)).
 -   `Badge`: Stop the underline of a surrounding link from reaching the label, including when the badge is a flex or grid item ([#87074](https://github.com/WordPress/gutenberg/pull/87074)).

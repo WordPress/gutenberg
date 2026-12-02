@@ -373,21 +373,38 @@ describe( 'Combobox', () => {
 	} );
 
 	it( 'exposes the options of a scrolling list as children of the listbox', async () => {
+		const creatableItem = { id: 'create', value: 'Create new item' };
+
 		await render(
-			<Combobox.Root items={ ITEMS } inline open>
+			<Combobox.Root items={ [ ...ITEMS, creatableItem ] } inline open>
 				<Combobox.Input aria-label="Search" />
 				<Combobox.List style={ { maxHeight: 40 } }>
 					<Combobox.ListBody>
 						<Combobox.Collection>
-							{ ( item ) => (
-								<Combobox.Item key={ item.id } value={ item }>
-									<Combobox.ItemLabel>
-										{ item.value }
-									</Combobox.ItemLabel>
-								</Combobox.Item>
-							) }
+							{ ( item: Item ) =>
+								item !== creatableItem && (
+									<Combobox.Item
+										key={ item.id }
+										value={ item }
+									>
+										<Combobox.ItemLabel>
+											{ item.value }
+										</Combobox.ItemLabel>
+									</Combobox.Item>
+								)
+							}
 						</Combobox.Collection>
 					</Combobox.ListBody>
+					<Combobox.ListFooter>
+						<Combobox.Item
+							variant="creatable"
+							value={ creatableItem }
+						>
+							<Combobox.ItemLabel>
+								{ creatableItem.value }
+							</Combobox.ItemLabel>
+						</Combobox.Item>
+					</Combobox.ListFooter>
 				</Combobox.List>
 			</Combobox.Root>
 		);
@@ -395,6 +412,7 @@ describe( 'Combobox', () => {
 		// Screen readers count the options and announce their positions only
 		// when no generic wrapper sits between them and the listbox.
 		expect( await getAccessibleChildRoles( 'listbox' ) ).toEqual( [
+			'option',
 			'option',
 			'option',
 			'option',
