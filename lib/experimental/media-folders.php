@@ -134,3 +134,57 @@ add_filter(
 	10,
 	1
 );
+
+/**
+ * Adds the Folders field to the classic media modal and to the attachment
+ * details of the Media Library grid.
+ *
+ * `get_attachment_fields_to_edit()` and `get_compat_media_markup()` only list
+ * an attachment taxonomy whose `public` and `show_ui` are both true. Folders
+ * are deliberately not public — they have no archive, permalink or query var —
+ * so the field is added here rather than by claiming otherwise.
+ *
+ * The entry mirrors the one core builds for a public attachment taxonomy, so
+ * the modal renders it as core would: a text input of comma-separated slugs,
+ * made read-only for a user who cannot edit the attachment. Saving needs no
+ * work either, since `wp_ajax_save_attachment_compat()` writes every
+ * attachment taxonomy that was posted, without the `public` check the display
+ * side applies.
+ *
+ * Note this means a user who can edit the attachment can create a folder by
+ * typing a name that does not exist yet, because `wp_set_object_terms()` falls
+ * back to `wp_insert_term()`. That is core's behaviour for every attachment
+ * taxonomy, and it sidesteps the `manage_categories` requirement this
+ * taxonomy sets for `edit_terms`. Guarding it is left as an open question:
+ * the save path reads the posted values directly rather than through a
+ * filter, so refusing a term there fails the whole assignment silently.
+ *
+ * @param array   $form_fields The attachment form fields, keyed by name.
+ * @param WP_Post $post        The attachment being edited.
+ * @return array The form fields, with Folders added.
+ */
+function gutenberg_add_media_folders_to_attachment_fields( $form_fields, $post ) {
+	// Already listed because the taxonomy became public, or not registered at
+	// all because the experiment is off.
+	if ( isset( $form_fields['wp_media_folder'] ) || ! taxonomy_exists( 'wp_media_folder' ) ) {
+		return $form_fields;
+	}
+
+	$field = (array) get_taxonomy( 'wp_media_folder' );
+
+	$terms = get_object_term_cache( $post->ID, 'wp_media_folder' );
+	if ( false === $terms ) {
+		$terms = wp_get_object_terms( $post->ID, 'wp_media_folder' );
+	}
+	if ( is_wp_error( $terms ) ) {
+		return $form_fields;
+	}
+
+	$field['value']    = implode( ', ', wp_list_pluck( $terms, 'slug' ) );
+	$field['taxonomy'] = true;
+
+	$form_fields['wp_media_folder'] = $field;
+
+	return $form_fields;
+}
+add_filter( 'attachment_fields_to_edit', 'gutenberg_add_media_folders_to_attachment_fields', 10, 2 );
