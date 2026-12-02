@@ -163,24 +163,22 @@ export function pasteHandler( {
 	// empty HTML strings are included.
 	const hasShortcodes = pieces.length > 1;
 
-	// A shortcode that only the Shortcode block matches stays in the text,
-	// unless the text would strip some of its HTML.
+	// A shortcode whose block saves it unchanged was not converted, so it stays
+	// in the text, unless the text would strip some of its HTML.
 	const hasShortcodeTransforms = pieces.some( ( piece ) => {
 		if ( typeof piece === 'string' ) {
 			return false;
 		}
-		if ( piece.name !== 'core/shortcode' ) {
-			return true;
-		}
-		const content = piece.originalContent ?? '';
+		const shortcode = piece.originalContent ?? '';
 		return (
+			getBlockInnerHTML( piece ) !== shortcode ||
 			removeInvalidHTML(
-				content,
+				shortcode,
 				getPhrasingContentSchema( 'paste' ) as Parameters<
 					typeof removeInvalidHTML
 				>[ 1 ],
 				true
-			) !== content
+			) !== shortcode
 		);
 	} );
 
