@@ -10,9 +10,9 @@ const DEFAULT_RENDER = ( props: React.ComponentProps< typeof Stack > ) => (
 );
 
 /**
- * A meter that shows a measured quantity within a known range, with an
- * optional label and value.
- * Use `Meter.Label`, `aria-label`, or `aria-labelledby` to name the quantity.
+ * A meter that shows a measured quantity within a known range, with an optional
+ * label and value. Use `Meter.Label`, `aria-label`, or `aria-labelledby` to
+ * name the quantity.
  */
 const Root = forwardRef< HTMLDivElement, RootProps >( function MeterRoot(
 	{ className, render = DEFAULT_RENDER, ...props },
