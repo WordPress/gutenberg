@@ -1,6 +1,7 @@
 import { NavigationMenu as _NavigationMenu } from '@base-ui/react/navigation-menu';
 import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
+import defenseStyles from '../utils/css/global-css-defense.module.css';
 import itemLayoutStyles from './item-layout/style.module.css';
 import { ItemValidationProvider, useNavigationMenuContext } from './context';
 import styles from './style.module.scss';
@@ -22,6 +23,7 @@ const Item = forwardRef< HTMLLIElement, ItemProps >(
 				<_NavigationMenu.Item
 					ref={ ref }
 					className={ clsx(
+						defenseStyles.li,
 						orientation === 'vertical' &&
 							itemLayoutStyles[ 'alignment-wrapper' ],
 						styles.item,

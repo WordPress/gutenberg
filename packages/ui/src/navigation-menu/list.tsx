@@ -1,6 +1,7 @@
 import { NavigationMenu as _NavigationMenu } from '@base-ui/react/navigation-menu';
 import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
+import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import itemLayoutStyles from './item-layout/style.module.css';
 import { useNavigationMenuContext } from './context';
@@ -18,6 +19,7 @@ const List = forwardRef< HTMLUListElement, ListProps >(
 			<_NavigationMenu.List
 				ref={ ref }
 				className={ clsx(
+					defenseStyles.ul,
 					resetStyles[ 'box-sizing' ],
 					styles.list,
 					styles[ `list--${ orientation }` ],

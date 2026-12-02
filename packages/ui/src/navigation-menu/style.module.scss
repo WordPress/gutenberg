@@ -25,15 +25,17 @@
 			color: var(--wpds-color-foreground-interactive-neutral);
 		}
 
+		/* Margin, padding and list style come from the global CSS defense. */
 		.list {
 			box-sizing: border-box;
-			margin: 0;
-			padding: 0;
-			list-style: none;
 			min-width: 0;
 		}
 
 		.list--horizontal {
+			/* The padding leaves room for the items' focus rings. */
+			--_gcd-ul-padding-block: var(--wpds-dimension-padding-xs);
+			--_gcd-ul-padding-inline: var(--wpds-dimension-padding-xs);
+
 			display: flex;
 			flex-wrap: nowrap;
 			gap: var(--wpds-dimension-gap-xs);
@@ -41,7 +43,6 @@
 			overflow-x: auto;
 			overflow-inline: auto;
 			overscroll-behavior-inline: contain;
-			padding: var(--wpds-dimension-padding-xs);
 			scroll-padding-inline: var(--wpds-dimension-padding-xs);
 			touch-action: pan-x;
 		}
