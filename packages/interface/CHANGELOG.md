@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   `ComplementaryArea`: Add `badge` and `badgeLabel` props, rendering a dot over the pinned toolbar toggle ([#85120](https://github.com/WordPress/gutenberg/pull/85120)).
+-   Use theme colors for the header, footer, and sidebar surfaces, text, and dividers ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 
 ### Bug Fixes
 
