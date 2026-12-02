@@ -21,7 +21,7 @@ function useFrontPageId() {
 		}
 
 		const site = select( coreStore ).getEntityRecord( 'root', 'site' ) as
-			{ show_on_front?: string; page_on_front?: number } | undefined;
+			Settings | undefined;
 		return site?.show_on_front === 'page' && site?.page_on_front;
 	}, [] );
 }
