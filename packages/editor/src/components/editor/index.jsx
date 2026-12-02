@@ -4,6 +4,7 @@ import { Notice as WCNotice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { store as editorStore } from '../../store';
 import { TEMPLATE_POST_TYPE } from '../../store/constants';
+import { unlock } from '../../lock-unlock';
 import EditorInterface from '../editor-interface';
 import { ExperimentalEditorProvider } from '../provider';
 import Sidebar from '../sidebar';
@@ -34,6 +35,7 @@ function Editor( {
 		post,
 		template,
 		hasLoadedPost,
+		isTemplateItemReady,
 		error,
 		isBlockTheme,
 		showGlobalStyles,
@@ -51,6 +53,7 @@ function Editor( {
 				select( editorStore );
 
 			const postArgs = [ 'postType', postType, postId ];
+			const _post = getEntityRecord( ...postArgs );
 			// Named apart from the `renderingMode` prop, which is what this
 			// editor was told to be in rather than what it is in now.
 			const currentRenderingMode = getRenderingMode();
@@ -66,7 +69,7 @@ function Editor( {
 				: false;
 
 			return {
-				post: getEntityRecord( ...postArgs ),
+				post: _post,
 				template: templateId
 					? getEntityRecord(
 							'postType',
@@ -78,6 +81,13 @@ function Editor( {
 					'getEntityRecord',
 					postArgs
 				),
+				// Wait for the item a template is for, so the editor mounts
+				// once with the item's data instead of placeholders.
+				isTemplateItemReady:
+					_post?.type !== TEMPLATE_POST_TYPE ||
+					unlock( select( coreStore ) ).getTemplateItem(
+						_post.slug
+					) !== undefined,
 				error: getResolutionError( 'getEntityRecord', postArgs )
 					?.message,
 				isBlockTheme: _isBlockTheme,
@@ -105,7 +115,7 @@ function Editor( {
 						: error }
 				</WCNotice>
 			) }
-			{ !! post && (
+			{ !! post && isTemplateItemReady && (
 				<ExperimentalEditorProvider
 					post={ post }
 					__unstableTemplate={ template }

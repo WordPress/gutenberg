@@ -209,9 +209,10 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					isRevisionsMode: _isRevisionsMode,
 					getCurrentRevisionId: _getCurrentRevisionId,
 					getBrowserBackup: _getBrowserBackup,
-					getTemplateItem,
 				} = unlock( select( editorStore ) );
-				const { getEntityRecordEdits } = select( coreStore );
+				const { getEntityRecordEdits, getTemplateItem } = unlock(
+					select( coreStore )
+				);
 
 				// A post rendered on its own is `post-only` from its first
 				// render. The store only catches up once the effect below
@@ -251,7 +252,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 				const templateItem =
 					post.type === 'wp_template'
 						? getTemplateItem( post.slug )
-						: {};
+						: undefined;
 
 				return {
 					editorSettings: getEditorSettings(),
@@ -261,8 +262,8 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 						? _defaultMode
 						: undefined,
 					selection: entityEdits?.selection,
-					templatePostType: templateItem.postType,
-					templateItemId: templateItem.postId,
+					templatePostType: templateItem?.postType,
+					templateItemId: templateItem?.postId,
 					isInRevisionsMode: _isRevisionsMode(),
 					currentRevisionId: _getCurrentRevisionId(),
 					browserBackup: _getBrowserBackup(),

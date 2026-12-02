@@ -272,6 +272,95 @@ export const getTemplateId = createRegistrySelector(
 	}
 );
 
+export interface TemplateItem {
+	postType?: string;
+	postId?: number;
+}
+
+/**
+ * Returns the post type a template displays and, when the template is for a
+ * specific item such as `single-post-hello-world`, the item's ID. This is the
+ * reverse of `getTemplateId`.
+ *
+ * @param state        State tree.
+ * @param templateSlug The template's slug.
+ *
+ * @return The post type and item ID, or `undefined` while they are still
+ * being looked up.
+ */
+export const getTemplateItem = createRegistrySelector(
+	( select ) =>
+		( state: State, templateSlug: string ): TemplateItem | undefined => {
+			const {
+				getEntitiesConfig,
+				getEntityRecords,
+				hasFinishedResolution,
+			} = select( STORE_NAME );
+			let postType: string | undefined;
+			let itemSlug: string | undefined;
+			if (
+				templateSlug === 'page' ||
+				templateSlug?.startsWith( 'page-' )
+			) {
+				postType = 'page';
+				itemSlug = templateSlug.slice( 'page-'.length );
+			} else if ( templateSlug === 'single' ) {
+				postType = 'post';
+			} else if ( templateSlug?.startsWith( 'single-' ) ) {
+				const configs = getEntitiesConfig( 'postType' );
+				// Read the configs rather than only the resolution, which can
+				// finish without a state change that `useSelect` notices.
+				if (
+					! configs?.length &&
+					! hasFinishedResolution( 'getEntitiesConfig', [
+						'postType',
+					] )
+				) {
+					return undefined;
+				}
+				// Longest first, so `book-review` wins over `book`.
+				const names = configs
+					.map( ( { name }: { name: string } ) => name )
+					.sort( ( a: string, b: string ) => b.length - a.length );
+				const match =
+					names.length &&
+					templateSlug.match(
+						new RegExp(
+							`^single-(${ names.join( '|' ) })(?:-(.+))?$`
+						)
+					);
+				[ , postType, itemSlug ] = match || [];
+			}
+			if ( ! postType ) {
+				return EMPTY_OBJECT;
+			}
+			if ( ! itemSlug ) {
+				return { postType };
+			}
+			const query = { slug: itemSlug, per_page: 1 };
+			// This needs to be called before `hasFinishedResolution`.
+			// eslint-disable-next-line @wordpress/no-unused-vars-before-return
+			const records = getEntityRecords< { id: number } >(
+				'postType',
+				postType,
+				query
+			);
+			// A failed request also finishes resolving, so this never waits
+			// forever.
+			if (
+				! hasFinishedResolution( 'getEntityRecords', [
+					'postType',
+					postType,
+					query,
+				] )
+			) {
+				return undefined;
+			}
+			const postId = records?.[ 0 ]?.id;
+			return postId ? { postType, postId } : { postType };
+		}
+);
+
 /**
  * Returns the editor settings.
  *
