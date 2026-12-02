@@ -4,6 +4,11 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { uploadMedia } from '@wordpress/media-utils';
 import { __ } from '@wordpress/i18n';
 import { store as editorStore } from '../../store';
+import type {
+	CurrentPost,
+	EditorMediaSettings,
+	MediaUploadArgs,
+} from '../types';
 import {
 	addFiles as trackStart,
 	advance as trackAdvance,
@@ -11,30 +16,6 @@ import {
 } from '../../components/upload-progress-snackbar/tracker';
 
 const noop = () => {};
-
-type UploadMediaArgs = Parameters< typeof uploadMedia >[ 0 ];
-
-interface MediaUploadArgs {
-	additionalData?: UploadMediaArgs[ 'additionalData' ];
-	allowedTypes?: UploadMediaArgs[ 'allowedTypes' ];
-	filesList: UploadMediaArgs[ 'filesList' ];
-	maxUploadFileSize?: number;
-	onError?: ( message: string ) => void;
-	onFileChange?: UploadMediaArgs[ 'onFileChange' ];
-	onSuccess?: ( ...args: unknown[] ) => void;
-	multiple?: boolean;
-	isTransportOnly?: boolean;
-}
-
-interface CurrentPost {
-	id?: number | string;
-	wp_id?: number;
-}
-
-interface EditorMediaSettings {
-	allowedMimeTypes?: Record< string, string > | null;
-	maxUploadFileSize?: number;
-}
 
 /**
  * Upload a media file when the file upload button is activated.
@@ -85,10 +66,12 @@ export default function mediaUpload( {
 		unlockPostSaving,
 	} = dispatch( editorStore );
 
-	const editorSettings = getEditorSettings() as EditorMediaSettings;
-	const wpAllowedMimeTypes = editorSettings.allowedMimeTypes;
+	const wpAllowedMimeTypes = ( getEditorSettings() as EditorMediaSettings )
+		.allowedMimeTypes;
 	const lockKey = `image-upload-${ uuid() }`;
-	maxUploadFileSize = maxUploadFileSize || editorSettings.maxUploadFileSize;
+	maxUploadFileSize =
+		maxUploadFileSize ||
+		( getEditorSettings() as EditorMediaSettings ).maxUploadFileSize;
 	const currentPost = getCurrentPost() as CurrentPost | undefined;
 	// Templates and template parts' numerical ID is stored in `wp_id`.
 	const currentPostId =
@@ -122,9 +105,7 @@ export default function mediaUpload( {
 	}
 	let lastCompletedCount = 0;
 
-	const uploadArgs: UploadMediaArgs & {
-		onSuccess?: MediaUploadArgs[ 'onSuccess' ];
-	} = {
+	uploadMedia( {
 		allowedTypes,
 		filesList,
 		onFileChange: ( files ) => {
@@ -159,6 +140,7 @@ export default function mediaUpload( {
 				}
 			}
 		},
+		// @ts-expect-error Bug: `uploadMedia` has no `onSuccess` option, so it is never called.
 		onSuccess,
 		additionalData: {
 			...postData,
@@ -177,7 +159,5 @@ export default function mediaUpload( {
 		},
 		wpAllowedMimeTypes,
 		multiple,
-	};
-
-	uploadMedia( uploadArgs );
+	} );
 }
