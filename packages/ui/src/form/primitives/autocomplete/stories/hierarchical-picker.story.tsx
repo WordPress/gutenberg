@@ -1,14 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
 import type { ComponentType, CSSProperties } from 'react';
-import { useId, useRef, useState } from '@wordpress/element';
+import { Fragment, useId, useState } from '@wordpress/element';
 import { check, chevronRight, reset, search } from '@wordpress/icons';
 import * as Autocomplete from '../index';
-import * as Breadcrumb from '../../../../breadcrumb';
-import { Button } from '../../../../button';
 import { Icon } from '../../../../icon';
-import { Stack } from '../../../../stack';
 import { Text } from '../../../../text';
+import { VisuallyHidden } from '../../../../visually-hidden';
 import { Input } from '../../input';
 import { InputLayout } from '../../input-layout';
 import { CATEGORY_TREE, type FixtureTreeItem } from './fixtures';
@@ -40,6 +38,12 @@ interface PickerAction {
 	item: FixtureTreeItem;
 	action: 'toggle' | 'browse';
 }
+
+interface HeaderAction {
+	id: string;
+}
+
+type PickerValue = PickerAction | HeaderAction;
 
 function flattenTree( items: FixtureTreeItem[] ): FixtureTreeItem[] {
 	return items.flatMap( ( item ) => [
@@ -75,6 +79,16 @@ const ACTIONS_BY_ID = new Map(
 		],
 	] )
 );
+
+const ALL_CATEGORIES_CRUMB: HeaderAction = { id: 'crumb-all' };
+const CRUMB_BY_ID = new Map(
+	ALL_ITEMS.map( ( item ): [ string, HeaderAction ] => [
+		item.id,
+		{ id: `${ item.id }-crumb` },
+	] )
+);
+const SELECT_ALL_ACTION: HeaderAction = { id: 'select-all' };
+const CLEAR_ALL_ACTION: HeaderAction = { id: 'clear-all' };
 
 function getAncestors( item: FixtureTreeItem ): FixtureTreeItem[] {
 	const parent = PARENT_BY_ID.get( item.id );
@@ -169,13 +183,41 @@ const CHECKED_STATE_LABELS: Record< CheckedState, string > = {
 	unchecked: 'not selected',
 };
 
-const popupHeaderStyle: CSSProperties = {
-	display: 'flex',
-	flexDirection: 'column',
-	gap: 'var(--wpds-dimension-gap-sm)',
-	padding: 'var(--wpds-dimension-padding-md)',
+const popupTitleStyle: CSSProperties = {
+	paddingBlockStart: 'var(--wpds-dimension-padding-md)',
+	paddingInline: 'var(--wpds-dimension-padding-md)',
+};
+
+const listStyle: CSSProperties = {
+	gridTemplateRows: 'auto minmax(0, 1fr) auto',
+	gridTemplateAreas: '"header" "scrollable" "footer"',
+};
+
+const listHeaderStyle: CSSProperties = {
+	gridArea: 'header',
+	paddingBlock: 'var(--wp-ui-popup-padding)',
 	borderBlockEnd:
 		'var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral)',
+};
+
+const headerRowStyle: CSSProperties = {
+	display: 'flex',
+	flexWrap: 'wrap',
+	alignItems: 'center',
+};
+
+const crumbSeparatorStyle: CSSProperties = {
+	color: 'var(--wpds-color-foreground-content-neutral-weak)',
+};
+
+const currentCrumbStyle: CSSProperties = {
+	paddingInline: 'var(--wpds-dimension-padding-md)',
+};
+
+const summaryStyle: CSSProperties = {
+	marginInlineStart: 'auto',
+	paddingInline: 'var(--wpds-dimension-padding-md)',
+	color: 'var(--wpds-color-foreground-content-neutral-weak)',
 };
 
 const rowStyle: CSSProperties = {
@@ -416,16 +458,46 @@ const baseHighlightedCellStyle = {
 	outlineOffset: 'calc(-1 * var(--wpds-border-width-focus))',
 } as CSSProperties;
 
+const baseDisabledCellStyle: CSSProperties = {
+	color: 'var(--wpds-color-foreground-interactive-neutral-disabled)',
+};
+
+const baseHighlightedDisabledCellStyle: CSSProperties = {
+	outline:
+		'var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus)',
+	outlineOffset: 'calc(-1 * var(--wpds-border-width-focus))',
+};
+
 function getBaseCellStyle(
 	layout: CSSProperties
 ): ( state: BaseAutocomplete.Item.State ) => CSSProperties {
-	return ( state ) => ( {
-		...baseCellStyle,
-		cursor: 'var(--wpds-cursor-control)',
-		...layout,
-		...( state.highlighted && baseHighlightedCellStyle ),
-	} );
+	return ( state ) => {
+		if ( state.disabled ) {
+			return {
+				...baseCellStyle,
+				...layout,
+				...baseDisabledCellStyle,
+				...( state.highlighted && baseHighlightedDisabledCellStyle ),
+			};
+		}
+
+		return {
+			...baseCellStyle,
+			cursor: 'var(--wpds-cursor-control)',
+			...layout,
+			...( state.highlighted && baseHighlightedCellStyle ),
+		};
+	};
 }
+
+const headerCellStyle: CSSProperties = {
+	color: 'var(--wpds-color-foreground-interactive-brand)',
+};
+
+const baseHeaderCellStyle = getBaseCellStyle( {
+	...headerCellStyle,
+	marginInline: 'var(--wp-ui-popup-padding)',
+} );
 
 const baseCheckboxCellStyle = getBaseCellStyle( {
 	flexShrink: 0,
@@ -538,20 +610,76 @@ function BaseUIPickerRow( {
 	);
 }
 
+interface HeaderCellProps {
+	action: HeaderAction;
+	label: string;
+	disabled?: boolean;
+	isHighlighted: boolean;
+	onClick: () => void;
+}
+
+function UIHeaderCell( {
+	action,
+	label,
+	disabled,
+	isHighlighted,
+	onClick,
+}: HeaderCellProps ) {
+	return (
+		<Autocomplete.Item
+			value={ action }
+			disabled={ disabled }
+			style={ disabled || isHighlighted ? undefined : headerCellStyle }
+			onClick={ onClick }
+		>
+			<Autocomplete.ItemLabel>{ label }</Autocomplete.ItemLabel>
+		</Autocomplete.Item>
+	);
+}
+
+function BaseUIHeaderCell( {
+	action,
+	label,
+	disabled,
+	onClick,
+}: HeaderCellProps ) {
+	return (
+		<BaseAutocomplete.Item
+			value={ action }
+			disabled={ disabled }
+			style={ baseHeaderCellStyle }
+			onClick={ onClick }
+		>
+			{ label }
+		</BaseAutocomplete.Item>
+	);
+}
+
+interface PickerParts {
+	Row: ComponentType< PickerRowProps >;
+	HeaderCell: ComponentType< HeaderCellProps >;
+}
+
+const UI_PARTS: PickerParts = { Row: UIPickerRow, HeaderCell: UIHeaderCell };
+
+const BASE_UI_PARTS: PickerParts = {
+	Row: BaseUIPickerRow,
+	HeaderCell: BaseUIHeaderCell,
+};
+
 function HierarchicalPicker( {
-	RowComponent,
+	parts: { Row, HeaderCell },
 }: {
-	RowComponent: ComponentType< PickerRowProps >;
+	parts: PickerParts;
 } ) {
 	const descriptionIdPrefix = useId();
-	const inputRef = useRef< HTMLInputElement >( null );
 	const [ query, setQuery ] = useState( '' );
 	const [ path, setPath ] = useState< FixtureTreeItem[] >( [] );
 	const [ topmostSelectedIds, setTopmostSelectedIds ] = useState< string[] >(
 		[]
 	);
 	const [ highlightedAction, setHighlightedAction ] =
-		useState< PickerAction >();
+		useState< PickerValue >();
 
 	const normalizedQuery = query.trim().toLowerCase();
 	const isSearching = normalizedQuery.length > 0;
@@ -559,21 +687,39 @@ function HierarchicalPicker( {
 	const visibleItems = isSearching
 		? ALL_ITEMS.filter( ( item ) => matchesQuery( item, normalizedQuery ) )
 		: ( currentNode?.children ?? CATEGORY_TREE );
-	const visibleActions = visibleItems.flatMap(
-		( item ) => ACTIONS_BY_ID.get( item.id ) ?? []
-	);
 	const visibleCheckedStates = visibleItems.map( ( item ) =>
 		getCheckedState( item, topmostSelectedIds )
 	);
+	const crumbs =
+		currentNode && ! isSearching
+			? [
+					{
+						action: ALL_CATEGORIES_CRUMB,
+						label: 'All categories',
+						path: [],
+					},
+					...path.slice( 0, -1 ).map( ( node, index ) => ( {
+						action: CRUMB_BY_ID.get( node.id )!,
+						label: node.value,
+						path: path.slice( 0, index + 1 ),
+					} ) ),
+				]
+			: [];
+	const hasRows = visibleItems.length > 0;
+	const headerActions = [
+		...crumbs.map( ( crumb ) => crumb.action ),
+		...( hasRows ? [ SELECT_ALL_ACTION, CLEAR_ALL_ACTION ] : [] ),
+	];
+	const visibleActions: PickerValue[] = [
+		...headerActions,
+		...visibleItems.flatMap(
+			( item ) => ACTIONS_BY_ID.get( item.id ) ?? []
+		),
+	];
 
 	function browseTo( nextPath: FixtureTreeItem[] ) {
 		setPath( nextPath );
 		setQuery( '' );
-	}
-
-	function browseToAndFocusInput( nextPath: FixtureTreeItem[] ) {
-		inputRef.current?.focus();
-		browseTo( nextPath );
 	}
 
 	function setVisibleChecked( checked: boolean ) {
@@ -599,9 +745,12 @@ function HierarchicalPicker( {
 					selectedCount === 1 ? 'category' : 'categories'
 				} selected`;
 
-	const title = isSearching
-		? `Results for “${ query.trim() }”`
-		: 'All categories';
+	let title: string | undefined;
+	if ( isSearching ) {
+		title = `Results for “${ query.trim() }”`;
+	} else if ( ! currentNode ) {
+		title = 'All categories';
+	}
 
 	return (
 		<Autocomplete.Root
@@ -610,7 +759,7 @@ function HierarchicalPicker( {
 			grid
 			openOnInputClick
 			value={ query }
-			itemToStringValue={ ( action: PickerAction ) => action.id }
+			itemToStringValue={ ( value: PickerValue ) => value.id }
 			onItemHighlighted={ setHighlightedAction }
 			onValueChange={ ( nextValue, eventDetails ) => {
 				if ( eventDetails.reason === 'item-press' ) {
@@ -626,7 +775,6 @@ function HierarchicalPicker( {
 		>
 			<Autocomplete.InputGroup>
 				<Autocomplete.Input
-					ref={ inputRef }
 					aria-label="Categories"
 					placeholder="Search or browse categories"
 					render={
@@ -641,57 +789,14 @@ function HierarchicalPicker( {
 				/>
 			</Autocomplete.InputGroup>
 			<Autocomplete.Popup width="md">
-				<div style={ popupHeaderStyle }>
-					{ currentNode && ! isSearching ? (
-						<Breadcrumb.Root aria-label="Category level">
-							<Breadcrumb.ButtonItem
-								onClick={ () => browseToAndFocusInput( [] ) }
-							>
-								All categories
-							</Breadcrumb.ButtonItem>
-							{ path.slice( 0, -1 ).map( ( node, index ) => (
-								<Breadcrumb.ButtonItem
-									key={ node.id }
-									onClick={ () =>
-										browseToAndFocusInput(
-											path.slice( 0, index + 1 )
-										)
-									}
-								>
-									{ node.value }
-								</Breadcrumb.ButtonItem>
-							) ) }
-							<Breadcrumb.CurrentItem>
-								{ currentNode.value }
-							</Breadcrumb.CurrentItem>
-						</Breadcrumb.Root>
-					) : (
-						<Text variant="body-md">{ title }</Text>
-					) }
-					<Stack direction="row" gap="sm" align="center">
-						<Button
-							size="compact"
-							variant="outline"
-							disabled={ visibleCheckedStates.every(
-								( state ) => state === 'checked'
-							) }
-							onClick={ () => setVisibleChecked( true ) }
-						>
-							{ isSearching ? 'Select matches' : 'Select all' }
-						</Button>
-						<Button
-							size="compact"
-							variant="outline"
-							disabled={ visibleCheckedStates.every(
-								( state ) => state === 'unchecked'
-							) }
-							onClick={ () => setVisibleChecked( false ) }
-						>
-							{ isSearching ? 'Clear matches' : 'Clear all' }
-						</Button>
-					</Stack>
-				</div>
-				<Autocomplete.Status>{ selectionSummary }</Autocomplete.Status>
+				{ title && (
+					<Text variant="body-md" style={ popupTitleStyle }>
+						{ title }
+					</Text>
+				) }
+				<Autocomplete.Status>
+					<VisuallyHidden>{ selectionSummary }</VisuallyHidden>
+				</Autocomplete.Status>
 				<Autocomplete.Empty>No matching categories.</Autocomplete.Empty>
 				<Autocomplete.List
 					aria-label={
@@ -699,7 +804,89 @@ function HierarchicalPicker( {
 							? 'Matching categories'
 							: ( currentNode?.value ?? 'All categories' )
 					}
+					style={ listStyle }
 				>
+					{ headerActions.length > 0 && (
+						<div style={ listHeaderStyle }>
+							{ currentNode && crumbs.length > 0 && (
+								<Autocomplete.Row style={ headerRowStyle }>
+									{ crumbs.map( ( crumb ) => (
+										<Fragment key={ crumb.action.id }>
+											<HeaderCell
+												action={ crumb.action }
+												isHighlighted={
+													highlightedAction ===
+													crumb.action
+												}
+												label={ crumb.label }
+												onClick={ () =>
+													browseTo( crumb.path )
+												}
+											/>
+											<span
+												aria-hidden="true"
+												style={ crumbSeparatorStyle }
+											>
+												/
+											</span>
+										</Fragment>
+									) ) }
+									<span
+										aria-hidden="true"
+										style={ currentCrumbStyle }
+									>
+										{ currentNode.value }
+									</span>
+								</Autocomplete.Row>
+							) }
+							{ hasRows && (
+								<Autocomplete.Row style={ headerRowStyle }>
+									<HeaderCell
+										action={ SELECT_ALL_ACTION }
+										isHighlighted={
+											highlightedAction ===
+											SELECT_ALL_ACTION
+										}
+										label={
+											isSearching
+												? 'Select matches'
+												: 'Select all'
+										}
+										disabled={ visibleCheckedStates.every(
+											( state ) => state === 'checked'
+										) }
+										onClick={ () =>
+											setVisibleChecked( true )
+										}
+									/>
+									<HeaderCell
+										action={ CLEAR_ALL_ACTION }
+										isHighlighted={
+											highlightedAction ===
+											CLEAR_ALL_ACTION
+										}
+										label={
+											isSearching
+												? 'Clear matches'
+												: 'Clear all'
+										}
+										disabled={ visibleCheckedStates.every(
+											( state ) => state === 'unchecked'
+										) }
+										onClick={ () =>
+											setVisibleChecked( false )
+										}
+									/>
+									<span
+										aria-hidden="true"
+										style={ summaryStyle }
+									>
+										{ selectionSummary }
+									</span>
+								</Autocomplete.Row>
+							) }
+						</div>
+					) }
 					<Autocomplete.ListBody>
 						{ visibleItems.map( ( item, index ) => {
 							const checkedState = visibleCheckedStates[ index ];
@@ -715,7 +902,7 @@ function HierarchicalPicker( {
 							const pathId = `${ descriptionIdPrefix }-${ item.id }`;
 
 							return (
-								<RowComponent
+								<Row
 									key={ item.id }
 									item={ item }
 									checkedState={ checkedState }
@@ -764,7 +951,7 @@ function HierarchicalPicker( {
  */
 export const Default: Story = {
 	render: function Template() {
-		return <HierarchicalPicker RowComponent={ UIPickerRow } />;
+		return <HierarchicalPicker parts={ UI_PARTS } />;
 	},
 };
 
@@ -777,6 +964,6 @@ export const Default: Story = {
  */
 export const WithBaseUIItems: Story = {
 	render: function Template() {
-		return <HierarchicalPicker RowComponent={ BaseUIPickerRow } />;
+		return <HierarchicalPicker parts={ BASE_UI_PARTS } />;
 	},
 };
