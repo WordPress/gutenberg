@@ -162,8 +162,15 @@ function Layout() {
 
 					{ /*
 					 * Snackbars take the colors and shadow strength of the area
-					 * they float over: the content, or the full-screen mobile
-					 * sidebar, which keeps the admin color scheme.
+					 * they usually float over: the content, or the full-screen
+					 * mobile sidebar, which keeps the admin color scheme.
+					 *
+					 * Known limit: snackbars are fixed to the viewport, so on
+					 * desktop they can float over the admin background instead,
+					 * for example on narrow screens, with a narrowed preview, or
+					 * on routes without content. Their focus ring is then tuned
+					 * for light content and has low contrast. Snackbars need a
+					 * focus ring that doesn't depend on what is behind them.
 					 */ }
 					<ThemeProvider
 						color={
