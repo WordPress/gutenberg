@@ -146,7 +146,6 @@ export type ListViewContextValue = {
 	rootClientId?: string | null;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
 	showInnerBlockAppenders?: boolean;
-	hasInnerBlockAppender?: ( blockName: string ) => boolean;
 	appenderLabel?: string;
 	treeGridElementRef?: RefObject< HTMLElement | null >;
 	updateExpansion: UpdateListViewExpansion;
@@ -159,6 +158,8 @@ export type ListViewTreeStateContextValue = {
 	blockDropPosition?: ListViewDropPosition;
 	blockDropTargetIndex?: number | null;
 	blockIndexes: Partial< Record< string, number > >;
+	/** The blocks that get an appender row for their inner blocks. */
+	appendableClientIds: Partial< Record< string, true > >;
 	draggedClientIds?: string[];
 	expansionState: ListViewExpansionState;
 	firstDraggedBlockIndex?: number;

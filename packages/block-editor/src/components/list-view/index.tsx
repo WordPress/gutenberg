@@ -24,6 +24,7 @@ import {
 } from './context';
 import ListViewDropIndicatorPreview from './drop-indicator';
 import useBlockSelection from './use-block-selection';
+import useListViewAppendableClientIds from './use-list-view-appendable-client-ids';
 import useListViewBlockIndexes from './use-list-view-block-indexes';
 import useListViewClientIds from './use-list-view-client-ids';
 import useListViewCollapseItems from './use-list-view-collapse-items';
@@ -135,6 +136,11 @@ function ListViewComponent(
 	const { clientIdsTree, draggedClientIds, selectedClientIds } =
 		useListViewClientIds( { blocks, rootClientId } );
 	const blockIndexes = useListViewBlockIndexes( clientIdsTree );
+	const appendableClientIds = useListViewAppendableClientIds( {
+		clientIdsTree,
+		showInnerBlockAppenders: showAppender && showInnerBlockAppenders,
+		hasInnerBlockAppender,
+	} );
 
 	const { getBlock, getSelectedBlockClientIds } =
 		useSelect( blockEditorStore );
@@ -341,7 +347,6 @@ function ListViewComponent(
 			rootClientId,
 			setInsertedBlockClientId,
 			showInnerBlockAppenders: showAppender && showInnerBlockAppenders,
-			hasInnerBlockAppender,
 			appenderLabel,
 			treeGridElementRef: elementRef,
 			updateExpansion,
@@ -354,7 +359,6 @@ function ListViewComponent(
 			setInsertedBlockClientId,
 			showAppender,
 			showInnerBlockAppenders,
-			hasInnerBlockAppender,
 			appenderLabel,
 			updateExpansion,
 		]
@@ -363,6 +367,7 @@ function ListViewComponent(
 	// Values that change while expanding, collapsing, or dragging.
 	const treeStateContextValue = useMemo(
 		() => ( {
+			appendableClientIds,
 			blockDropPosition,
 			blockDropTargetIndex,
 			blockIndexes,
@@ -371,6 +376,7 @@ function ListViewComponent(
 			firstDraggedBlockIndex,
 		} ),
 		[
+			appendableClientIds,
 			blockDropPosition,
 			blockDropTargetIndex,
 			blockIndexes,
