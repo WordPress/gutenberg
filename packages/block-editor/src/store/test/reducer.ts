@@ -6349,6 +6349,45 @@ describe( 'state', () => {
 				expect( derivedBlockEditingModes ).toEqual( new Map() );
 			} );
 
+			// An inner block controller sets a removed attribute to undefined
+			// when it updates its clones in place, as on undo.
+			it( 'removes block editing modes when the `metadata` attribute is removed from the unsynced pattern', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'UPDATE_BLOCK_ATTRIBUTES',
+							clientIds: [ 'group-1' ],
+							attributes: {
+								'group-1': { metadata: undefined },
+							},
+							options: { uniqueByBlock: true },
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				expect( derivedBlockEditingModes ).toEqual( new Map() );
+			} );
+
+			it( 'keeps block editing modes when an update leaves out the `metadata` attribute', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'UPDATE_BLOCK_ATTRIBUTES',
+							clientIds: [ 'group-1' ],
+							attributes: { className: 'updated' },
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				expect( derivedBlockEditingModes ).toBe(
+					initialState.derivedBlockEditingModes
+				);
+			} );
+
 			it( 'allows explicitly set blockEditingModes to override the unsynced pattern editing modes', () => {
 				const { derivedBlockEditingModes } = dispatchActions(
 					[

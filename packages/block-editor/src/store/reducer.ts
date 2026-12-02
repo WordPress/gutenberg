@@ -3215,8 +3215,9 @@ export function withDerivedBlockEditingModes( reducer: Reducer< State > ) {
 						// a regular block but was an unsynced pattern.
 						// Check that `metadata` is part of the included attributes, as
 						// `updateBlockAttributes` merges attributes, if it isn't present
-						// the previous `metadata` would be retained.
-						attributes.metadata &&
+						// the previous `metadata` would be retained. It can be present
+						// but undefined, which removes it.
+						Object.hasOwn( attributes, 'metadata' ) &&
 						! attributes.metadata?.patternName &&
 						state.blocks.attributes.get( clientId )?.metadata
 							?.patternName
