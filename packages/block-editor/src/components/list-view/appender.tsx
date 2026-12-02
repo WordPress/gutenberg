@@ -63,9 +63,8 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 							: null;
 
 					// A nested list that takes only one kind of block is named
-					// for that block, when the block gives an appender label.
-					// The label comes whole from the block, so no block title is
-					// changed to fit into a sentence, which would not translate.
+					// for that block, as the Inserter names it: the block's own
+					// appender label, or else "Add" and the block's title.
 					const allowedBlocks =
 						opensIntoOutline && nestingLevel > 1
 							? getAllowedBlocks( clientId )
@@ -75,7 +74,7 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 							? ( allowedBlocks[ 0 ] as BlockType )
 							: null;
 					const onlyBlockLabelValue = onlyBlockType
-						? getAppenderLabel(
+						? ( getAppenderLabel(
 								directInsertBlock?.name === onlyBlockType.name
 									? directInsertBlock
 									: {
@@ -83,7 +82,15 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 											attributes: {},
 										},
 								onlyBlockType
-							)
+							) ??
+							sprintf(
+								// translators: %s: the name of the block when there is only one
+								_x(
+									'Add %s',
+									'directly add the only allowed block'
+								),
+								onlyBlockType.title.toLowerCase()
+							) )
 						: null;
 
 					return {
@@ -129,9 +136,9 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 		// With nested appenders, every + shows its name, so it needs no
 		// tooltip. The top-level one is a button with its name beside the +,
 		// given by the List View or as the Inserter would give it. A nested +
-		// opens into an outline with its name: the label of the only block its
-		// list takes, when that block gives one, or else the block it adds to,
-		// so the appenders of different lists can be told apart.
+		// opens into an outline with its name: the only block its list takes,
+		// as the Inserter names it, or else the block it adds to, so the
+		// appenders of different lists can be told apart.
 		const isTopLevel = nestingLevel === 1;
 		let shownName;
 		if ( ! opensIntoOutline ) {
