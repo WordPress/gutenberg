@@ -68,9 +68,10 @@ function NavigationEditStage() {
 					<div className={ styles.menu }>
 						<NavigationMenuEditor id={ navigationId } />
 					</div>
-					<div className={ styles.footer }>
-						<AutoAddPagesToggle id={ navigationId } />
-					</div>
+					<AutoAddPagesToggle
+						id={ navigationId }
+						className={ styles.footer }
+					/>
 				</Stack>
 			</div>
 		</Page>

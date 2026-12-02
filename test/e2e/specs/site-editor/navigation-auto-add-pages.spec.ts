@@ -82,7 +82,7 @@ test.describe( 'Navigation sidebar: Auto add new pages', () => {
 			.poll( () => distanceFromBottom( page, toggle ) )
 			.toBeLessThan( 200 );
 		await expect( toggle ).toHaveAccessibleDescription(
-			'Pages published from now on are added to this menu. Existing pages are not.'
+			'Adds pages to this navigation when they are published.'
 		);
 		await expect( toggle ).not.toBeChecked();
 		await toggle.click();
@@ -103,6 +103,56 @@ test.describe( 'Navigation sidebar: Auto add new pages', () => {
 				return savedMenu.meta[ META_KEY ];
 			} )
 			.toBe( true );
+	} );
+
+	test( 'publishing a page keeps the menu screen as it is, and shows the new link', async ( {
+		admin,
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await requestUtils.rest< { id: number } >( {
+			method: 'POST',
+			path: '/wp/v2/navigation',
+			data: {
+				title: 'Main menu',
+				status: 'publish',
+				content:
+					'<!-- wp:navigation-link {"label":"Home","url":"https://example.com","kind":"custom"} /-->',
+				meta: { [ META_KEY ]: true },
+			},
+		} );
+
+		await admin.visitSiteEditor( {
+			postId: menu.id,
+			postType: 'wp_navigation',
+		} );
+		const sidebar = page.getByRole( 'region', {
+			name: 'Navigation',
+		} );
+		const tree = sidebar.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		await expect( tree ).toContainText( 'Home' );
+		const toggle = sidebar.locator( 'footer' ).getByRole( 'switch', {
+			name: 'Auto add new pages',
+		} );
+		await toggle.focus();
+
+		// A page published from this editor, as the "Create page" option of
+		// the menu's link search does.
+		await page.evaluate( () =>
+			window.wp.data
+				.dispatch( 'core' )
+				.saveEntityRecord( 'postType', 'page', {
+					title: 'Published here',
+					status: 'publish',
+				} )
+		);
+
+		await expect( tree ).toContainText( 'Published here' );
+		// The screen wasn't swapped for a loading state while the menu was
+		// fetched again, so focus stays where it was.
+		await expect( toggle ).toBeFocused();
 	} );
 
 	test( 'a duplicated menu keeps the setting', async ( {
@@ -201,7 +251,7 @@ test.describe( 'Navigation menu screen: Auto add new pages', () => {
 			.poll( () => distanceFromBottom( page, toggle ) )
 			.toBeLessThan( 200 );
 		await expect( toggle ).toHaveAccessibleDescription(
-			'Pages published from now on are added to this menu. Existing pages are not.'
+			'Adds pages to this navigation when they are published.'
 		);
 		await expect( toggle ).not.toBeChecked();
 		await toggle.click();
