@@ -19,6 +19,7 @@ import { type ReactNode } from 'react';
 import { ThemeProvider } from '../theme-provider';
 import { useThemeProviderStyles } from '../use-theme-provider-styles';
 import { DEFAULT_SEED_COLORS } from '../color-ramps';
+import { shadowTokensCSS } from '../shadow';
 
 describe( 'useThemeProviderStyles', () => {
 	describe( 'resolvedSettings', () => {
@@ -174,6 +175,24 @@ describe( 'useThemeProviderStyles', () => {
 			).toBe(
 				styles[ '--wpds-color-background-surface-neutral-strong' ]
 			);
+		} );
+
+		it( 'scales the shadows for the neutral surface color, not the seed', () => {
+			// Both seeds generate the same neutral surface color, `#9d9d9d`.
+			const expected = Object.fromEntries( shadowTokensCSS( '#9d9d9d' ) )[
+				'--wpds-shadow-outer-md'
+			];
+
+			for ( const background of [ '#777777', '#999999' ] ) {
+				const styles = renderHook( () =>
+					useThemeProviderStyles( { color: { background } } )
+				).result.current.themeProviderStyles;
+
+				expect(
+					styles[ '--wpds-color-background-surface-neutral' ]
+				).toBe( '#9d9d9d' );
+				expect( styles[ '--wpds-shadow-outer-md' ] ).toBe( expected );
+			}
 		} );
 
 		it( 're-emits inherited color tokens so portaled subtrees can re-apply them', () => {
