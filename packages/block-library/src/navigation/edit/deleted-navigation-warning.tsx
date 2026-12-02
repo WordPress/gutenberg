@@ -2,8 +2,12 @@ import { Warning } from '@wordpress/block-editor';
 import { Button, Notice as WCNotice } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState, createInterpolateElement } from '@wordpress/element';
+import type { DeletedNavigationWarningProps } from '../types';
 
-function DeletedNavigationWarning( { onCreateNew, isNotice = false } ) {
+function DeletedNavigationWarning( {
+	onCreateNew,
+	isNotice = false,
+}: DeletedNavigationWarningProps ) {
 	const [ isButtonDisabled, setIsButtonDisabled ] = useState( false );
 
 	const handleButtonClick = () => {

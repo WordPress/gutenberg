@@ -3,6 +3,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useState, useCallback } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import menuItemsToBlocks from '../menu-items-to-blocks';
+import type { CreateNavigationMenuFn, WPNavMenuItem } from '../types';
 
 export const CLASSIC_MENU_CONVERSION_SUCCESS = 'success';
 export const CLASSIC_MENU_CONVERSION_ERROR = 'error';
@@ -11,32 +12,32 @@ export const CLASSIC_MENU_CONVERSION_IDLE = 'idle';
 
 // This is needed to ensure that multiple components using this hook
 // do not import the same classic menu twice.
-let classicMenuBeingConvertedId = null;
+let classicMenuBeingConvertedId: number | null | undefined = null;
 
 function useConvertClassicToBlockMenu(
-	createNavigationMenu,
+	createNavigationMenu: CreateNavigationMenuFn,
 	{ throwOnError = false } = {}
 ) {
 	const registry = useRegistry();
 	const { editEntityRecord } = useDispatch( coreStore );
 
 	const [ status, setStatus ] = useState( CLASSIC_MENU_CONVERSION_IDLE );
-	const [ error, setError ] = useState( null );
+	const [ error, setError ] = useState< string | null >( null );
 
 	const convertClassicMenuToBlockMenu = useCallback(
-		async ( menuId, menuName, postStatus = 'publish' ) => {
+		async ( menuId: number, menuName: string, postStatus = 'publish' ) => {
 			let navigationMenu;
-			let classicMenuItems;
+			let classicMenuItems: WPNavMenuItem[] | null;
 
 			// 1. Fetch the classic Menu items.
 			try {
-				classicMenuItems = await registry
+				classicMenuItems = ( await registry
 					.resolveSelect( coreStore )
 					.getMenuItems( {
 						menus: menuId,
 						per_page: -1,
 						context: 'view',
-					} );
+					} ) ) as WPNavMenuItem[] | null;
 			} catch ( err ) {
 				throw new Error(
 					sprintf(
@@ -62,7 +63,7 @@ function useConvertClassicToBlockMenu(
 			}
 
 			// 2. Convert the classic items into blocks.
-			const { innerBlocks } = menuItemsToBlocks( classicMenuItems );
+			const { innerBlocks } = menuItemsToBlocks( classicMenuItems )!;
 
 			// 3. Create the `wp_navigation` Post with the blocks.
 			try {
@@ -86,7 +87,7 @@ function useConvertClassicToBlockMenu(
 					{
 						status: 'publish',
 					},
-					{ throwOnError: true }
+					{ throwOnError: true } as Record< string, unknown >
 				);
 			} catch ( err ) {
 				throw new Error(
@@ -107,7 +108,7 @@ function useConvertClassicToBlockMenu(
 	);
 
 	const convert = useCallback(
-		async ( menuId, menuName, postStatus ) => {
+		async ( menuId?: number, menuName?: string, postStatus?: string ) => {
 			// Check whether this classic menu is being imported already.
 			if ( classicMenuBeingConvertedId === menuId ) {
 				return;
@@ -136,7 +137,7 @@ function useConvertClassicToBlockMenu(
 					classicMenuBeingConvertedId = null;
 					return navigationMenu;
 				} )
-				.catch( ( err ) => {
+				.catch( ( err: Error ) => {
 					setError( err?.message );
 					// Reset the ID for the currently importing classic menu.
 					setStatus( CLASSIC_MENU_CONVERSION_ERROR );

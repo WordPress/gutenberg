@@ -12,7 +12,7 @@ export default function NavigationMenuNameControl() {
 	return (
 		<TextControl
 			label={ __( 'Menu name' ) }
-			value={ title }
+			value={ title as string }
 			onChange={ updateTitle }
 		/>
 	);
