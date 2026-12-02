@@ -7,6 +7,7 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import OverlayMenuIcon from './overlay-menu-icon';
 import { createTemplatePartId } from '../../template-part/edit/utils/create-template-part-id';
+import type { ResponsiveWrapperProps } from '../types';
 
 export default function ResponsiveWrapper( {
 	children,
@@ -21,7 +22,7 @@ export default function ResponsiveWrapper( {
 	icon,
 	overlay,
 	onNavigateToEntityRecord,
-} ) {
+}: ResponsiveWrapperProps ) {
 	const currentTheme = useSelect(
 		( select ) => select( coreStore ).getCurrentTheme()?.stylesheet,
 		[]
@@ -39,7 +40,7 @@ export default function ResponsiveWrapper( {
 		! hasCustomOverlay && {
 			'has-text-color':
 				!! overlayTextColor.color || !! overlayTextColor?.class,
-			[ getColorClassName( 'color', overlayTextColor?.slug ) ]:
+			[ getColorClassName( 'color', overlayTextColor?.slug ) as string ]:
 				!! overlayTextColor?.slug,
 			'has-background':
 				!! overlayBackgroundColor.color ||
@@ -47,7 +48,7 @@ export default function ResponsiveWrapper( {
 			[ getColorClassName(
 				'background-color',
 				overlayBackgroundColor?.slug
-			) ]: !! overlayBackgroundColor?.slug,
+			) as string ]: !! overlayBackgroundColor?.slug,
 		},
 		{
 			'is-menu-open': isOpen,
@@ -57,11 +58,11 @@ export default function ResponsiveWrapper( {
 
 	const styles = ! hasCustomOverlay
 		? {
-				color: ! overlayTextColor?.slug && overlayTextColor?.color,
-				backgroundColor:
-					! overlayBackgroundColor?.slug &&
+				color: ( ! overlayTextColor?.slug &&
+					overlayTextColor?.color ) as string | undefined,
+				backgroundColor: ( ! overlayBackgroundColor?.slug &&
 					overlayBackgroundColor?.color &&
-					overlayBackgroundColor.color,
+					overlayBackgroundColor.color ) as string | undefined,
 			}
 		: {};
 
@@ -90,7 +91,7 @@ export default function ResponsiveWrapper( {
 			);
 
 			onNavigateToEntityRecord( {
-				postId: templatePartId,
+				postId: templatePartId!,
 				postType: 'wp_template_part',
 			} );
 			return;
@@ -105,7 +106,9 @@ export default function ResponsiveWrapper( {
 				<Button
 					__next40pxDefaultSize
 					aria-haspopup="true"
-					aria-label={ hasIcon && __( 'Open menu' ) }
+					aria-label={
+						( hasIcon && __( 'Open menu' ) ) as string | undefined
+					}
 					className={ openButtonClasses }
 					onClick={ handleToggleClick }
 				>
@@ -121,13 +124,16 @@ export default function ResponsiveWrapper( {
 			>
 				<div
 					className="wp-block-navigation__responsive-close"
-					tabIndex="-1"
+					tabIndex={ -1 }
 				>
 					<div { ...dialogProps }>
 						<Button
 							__next40pxDefaultSize
 							className="wp-block-navigation__responsive-container-close"
-							aria-label={ hasIcon && __( 'Close menu' ) }
+							aria-label={
+								( hasIcon && __( 'Close menu' ) ) as
+									string | undefined
+							}
 							onClick={ () => onToggle( false ) }
 						>
 							{ hasIcon && <Icon icon={ close } /> }

@@ -1,10 +1,15 @@
 import { useInnerBlocksProps } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
 import { Disabled } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { useContext, useEffect, useRef } from '@wordpress/element';
 import { areBlocksDirty } from './are-blocks-dirty';
 import { DEFAULT_BLOCK, SELECT_NAVIGATION_MENUS_ARGS } from '../constants';
+import type {
+	UnsavedInnerBlocksProps,
+	UnsavedInnerBlocksSelectResult,
+} from '../types';
 
 const EMPTY_OBJECT = {};
 
@@ -12,8 +17,8 @@ export default function UnsavedInnerBlocks( {
 	blocks,
 	createNavigationMenu,
 	hasSelection,
-} ) {
-	const originalBlocksRef = useRef();
+}: UnsavedInnerBlocksProps ) {
+	const originalBlocksRef = useRef< Block[] | undefined >( undefined );
 
 	useEffect( () => {
 		// Initially store the uncontrolled inner blocks for
@@ -68,7 +73,7 @@ export default function UnsavedInnerBlocks( {
 			};
 		},
 		[ isDisabled ]
-	);
+	) as UnsavedInnerBlocksSelectResult;
 
 	// Automatically save the uncontrolled blocks.
 	useEffect( () => {

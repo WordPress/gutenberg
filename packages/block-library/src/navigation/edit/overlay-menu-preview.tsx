@@ -6,8 +6,13 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import OverlayMenuIcon from './overlay-menu-icon';
+import type { OverlayMenuPreviewProps } from '../types';
 
-export default function OverlayMenuPreview( { setAttributes, hasIcon, icon } ) {
+export default function OverlayMenuPreview( {
+	setAttributes,
+	hasIcon,
+	icon,
+}: OverlayMenuPreviewProps ) {
 	return (
 		<>
 			<ToolsPanelItem
@@ -38,18 +43,28 @@ export default function OverlayMenuPreview( { setAttributes, hasIcon, icon } ) {
 					className="wp-block-navigation__overlay-menu-icon-toggle-group"
 					label={ __( 'Icon' ) }
 					value={ icon }
-					onChange={ ( value ) => setAttributes( { icon: value } ) }
+					onChange={ ( value ) =>
+						setAttributes( { icon: value as string } )
+					}
 					isBlock
 				>
 					<ToggleGroupControlOption
 						value="handle"
 						aria-label={ __( 'handle' ) }
-						label={ <OverlayMenuIcon icon="handle" /> }
+						label={
+							(
+								<OverlayMenuIcon icon="handle" />
+							 ) as unknown as string
+						}
 					/>
 					<ToggleGroupControlOption
 						value="menu"
 						aria-label={ __( 'menu' ) }
-						label={ <OverlayMenuIcon icon="menu" /> }
+						label={
+							(
+								<OverlayMenuIcon icon="menu" />
+							 ) as unknown as string
+						}
 					/>
 				</ToggleGroupControl>
 			</ToolsPanelItem>

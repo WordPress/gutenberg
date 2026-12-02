@@ -1,7 +1,10 @@
 import { Icon, navigation } from '@wordpress/icons';
 import { __ } from '@wordpress/i18n';
+import type { PlaceholderPreviewProps } from '../../types';
 
-const PlaceholderPreview = ( { isVisible = true } ) => {
+const PlaceholderPreview = ( {
+	isVisible = true,
+}: PlaceholderPreviewProps ) => {
 	return (
 		<div
 			aria-hidden={ ! isVisible ? true : undefined }

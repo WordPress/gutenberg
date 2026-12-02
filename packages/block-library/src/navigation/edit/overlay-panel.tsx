@@ -8,25 +8,26 @@ import OverlayTemplatePartSelector from './overlay-template-part-selector';
 import OverlayVisibilityControl from './overlay-visibility-control';
 import OverlayMenuPreviewButton from './overlay-menu-preview-button';
 import OverlayPreview from './overlay-preview';
+import type { OverlayPanelProps } from '../types';
 
 /**
  * Overlay Panel component for Navigation block.
  *
- * @param {Object}   props                           Component props.
- * @param {string}   props.overlayMenu               Overlay menu setting ('never', 'mobile', 'always').
- * @param {string}   props.overlay                   Currently selected overlay template part ID.
- * @param {Function} props.setAttributes             Function to update block attributes.
- * @param {Function} props.onNavigateToEntityRecord  Function to navigate to template part editor.
- * @param {boolean}  props.overlayMenuPreview        Whether overlay menu preview is open.
- * @param {Function} props.setOverlayMenuPreview     Function to toggle overlay menu preview.
- * @param {boolean}  props.hasIcon                   Whether the overlay menu has an icon.
- * @param {string}   props.icon                      Icon type for overlay menu.
- * @param {string}   props.overlayMenuPreviewClasses CSS classes for overlay menu preview button.
- * @param {string}   props.overlayMenuPreviewId      ID for overlay menu preview.
- * @param {boolean}  props.isResponsive              Whether overlay menu is responsive.
- * @param {string}   props.currentTheme              Current theme stylesheet name.
- * @param {boolean}  props.hasOverlays               Whether any overlay template parts exist.
- * @return {React.JSX.Element}                       The overlay panel component or null if overlay is disabled.
+ * @param props                           Component props.
+ * @param props.overlayMenu               Overlay menu setting ('never', 'mobile', 'always').
+ * @param props.overlay                   Currently selected overlay template part ID.
+ * @param props.setAttributes             Function to update block attributes.
+ * @param props.onNavigateToEntityRecord  Function to navigate to template part editor.
+ * @param props.overlayMenuPreview        Whether overlay menu preview is open.
+ * @param props.setOverlayMenuPreview     Function to toggle overlay menu preview.
+ * @param props.hasIcon                   Whether the overlay menu has an icon.
+ * @param props.icon                      Icon type for overlay menu.
+ * @param props.overlayMenuPreviewClasses CSS classes for overlay menu preview button.
+ * @param props.overlayMenuPreviewId      ID for overlay menu preview.
+ * @param props.isResponsive              Whether overlay menu is responsive.
+ * @param props.currentTheme              Current theme stylesheet name.
+ * @param props.hasOverlays               Whether any overlay template parts exist.
+ * @return The overlay panel component or null if overlay is disabled.
  */
 export default function OverlayPanel( {
 	overlayMenu,
@@ -42,7 +43,7 @@ export default function OverlayPanel( {
 	isResponsive,
 	currentTheme,
 	hasOverlays,
-} ) {
+}: OverlayPanelProps ) {
 	const [ isCreatingOverlay, setIsCreatingOverlay ] = useState( false );
 
 	return (

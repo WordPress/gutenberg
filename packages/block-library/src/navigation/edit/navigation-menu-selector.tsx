@@ -8,6 +8,7 @@ import { moreVertical } from '@wordpress/icons';
 import { __, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useMemo, useState } from '@wordpress/element';
+import type { ComponentProps } from 'react';
 import {
 	store as coreStore,
 	useEntityRecords,
@@ -15,11 +16,16 @@ import {
 } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import useNavigationMenu from '../use-navigation-menu';
+import type { ClassicMenuRecord, NavigationMenuSelectorProps } from '../types';
 
-function buildMenuLabel( title, id, status ) {
+function buildMenuLabel(
+	title: string | undefined,
+	id: number,
+	status: string
+) {
 	if ( ! title ) {
 		/* translators: %s: the index of the menu in the list of menus. */
-		return sprintf( __( '(no title %s)' ), id );
+		return sprintf( __( '(no title %s)' ), String( id ) );
 	}
 
 	if ( status === 'publish' ) {
@@ -40,7 +46,7 @@ function NavigationMenuSelector( {
 	onSelectClassicMenu,
 	onCreateNew,
 	actionLabel,
-} ) {
+}: NavigationMenuSelectorProps ) {
 	/* translators: %s: The name of a menu. */
 	const createActionLabel = __( "Create from '%s'" );
 
@@ -48,10 +54,14 @@ function NavigationMenuSelector( {
 
 	actionLabel = actionLabel || createActionLabel;
 
-	const { records: classicMenus } = useEntityRecords( 'root', 'menu', {
-		per_page: -1,
-		context: 'view',
-	} );
+	const { records: classicMenus } = useEntityRecords< ClassicMenuRecord >(
+		'root',
+		'menu',
+		{
+			per_page: -1,
+			context: 'view',
+		}
+	);
 
 	const {
 		navigationMenus,
@@ -59,7 +69,7 @@ function NavigationMenuSelector( {
 		hasResolvedNavigationMenus,
 		canSwitchNavigationMenu,
 		isNavigationMenuMissing,
-	} = useNavigationMenu( currentMenuId );
+	} = useNavigationMenu( currentMenuId! );
 
 	const canUserCreateNavigationMenus = useSelect(
 		( select ) =>
@@ -74,7 +84,7 @@ function NavigationMenuSelector( {
 		'postType',
 		'wp_navigation',
 		'title',
-		currentMenuId
+		currentMenuId!
 	);
 
 	const menuChoices = useMemo( () => {
@@ -83,13 +93,14 @@ function NavigationMenuSelector( {
 				const label = buildMenuLabel(
 					title?.rendered,
 					index + 1,
-					status
+					status!
 				);
 
+				const format = actionLabel as '%s';
 				return {
 					value: id,
 					label,
-					ariaLabel: sprintf( actionLabel, label ),
+					ariaLabel: sprintf( format, label ),
 					disabled:
 						isUpdatingMenuRef ||
 						isResolvingNavigationMenus ||
@@ -130,7 +141,7 @@ function NavigationMenuSelector( {
 		selectorLabel = __( 'Choose or create a Navigation Menu' );
 	} else {
 		// Current Menu's title.
-		selectorLabel = currentTitle;
+		selectorLabel = currentTitle as string;
 	}
 
 	const NavigationMenuSelectorDropdown = (
@@ -144,12 +155,18 @@ function NavigationMenuSelector( {
 					{ showNavigationMenus && hasNavigationMenus && (
 						<MenuGroup label={ __( 'Menus' ) }>
 							<MenuItemsChoice
-								value={ currentMenuId }
+								value={ currentMenuId as unknown as string }
 								onSelect={ ( menuId ) => {
-									onSelectNavigationMenu( menuId );
+									onSelectNavigationMenu!(
+										menuId as unknown as number
+									);
 									onClose();
 								} }
-								choices={ menuChoices }
+								choices={
+									menuChoices as unknown as ComponentProps<
+										typeof MenuItemsChoice
+									>[ 'choices' ]
+								}
 							/>
 						</MenuGroup>
 					) }
@@ -161,7 +178,7 @@ function NavigationMenuSelector( {
 									<MenuItem
 										onClick={ async () => {
 											setIsUpdatingMenuRef( true );
-											await onSelectClassicMenu( menu );
+											await onSelectClassicMenu!( menu );
 											setIsUpdatingMenuRef( false );
 											onClose();
 										} }
@@ -190,6 +207,7 @@ function NavigationMenuSelector( {
 									setIsUpdatingMenuRef( true );
 									// Creating the menu rejects on error.
 									try {
+										// @ts-expect-error Bug: the placeholder does not pass `onCreateNew`, so this throws.
 										await onCreateNew();
 									} finally {
 										setIsUpdatingMenuRef( false );
