@@ -9,8 +9,11 @@ import {
 	__experimentalConfirmDialog as ConfirmDialog,
 	__unstableAnimatePresence as AnimatePresence,
 	__unstableMotion as motion,
+	Slot,
+	SlotFillProvider,
 } from '@wordpress/components';
 import { Stack, Tabs, VisuallyHidden } from '@wordpress/ui';
+import { PluginArea } from '@wordpress/plugins';
 import { useReducedMotion, useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -42,6 +45,7 @@ import {
 	withIgnoreIMEEvents,
 } from '@wordpress/keycodes';
 import { SnackbarNotices, store as noticesStore } from '@wordpress/notices';
+import { inertValue } from '@wordpress/react-inert-value';
 import type { Action, ActionModal, Field, Form } from '@wordpress/dataviews';
 import type {
 	KeyboardEvent as ReactKeyboardEvent,
@@ -57,6 +61,13 @@ import MediaEditorFineRotation from '../media-editor-fine-rotation';
 import MediaEditorCropPanel from '../media-editor-crop-panel';
 import MediaEditorImageControls from '../media-editor-image-controls';
 import MediaForm from '../media-form';
+import MediaEditorPanel, {
+	MEDIA_EDITOR_PLUGIN_SCOPE,
+	MediaEditorPanelsProvider,
+	getPanelSlotName,
+	useMediaEditorPanels,
+	type MediaEditorPanelFillProps,
+} from '../media-editor-panel';
 import { getMediaTypeFromMimeType } from '../../utils';
 import { MediaEditorStateProvider, useMediaEditor } from '../../state';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
@@ -78,15 +89,18 @@ const ATTACHMENT_EMBED_QUERY = { _embed: 'author,wp:attached-to' } as const;
 const PLACEMENT_CONTROL_IDLE_MS = 300;
 
 /**
- * Identifier for the details panel, and the panel the sidebar opens on before
- * the user picks another. The sidebar tracks which panel is open rather than
- * whether one is, so a further panel is a new id here and a new entry in the
- * tab list — not a change to the state's shape.
+ * The Details panel's id. Every media type has this panel, so the sidebar
+ * shows it when the requested panel doesn't exist.
+ *
+ * The sidebar stores the open panel's id, so adding a panel only needs a new
+ * id and a new tab.
  */
-const DETAILS_PANEL = 'details';
+const DETAILS_PANEL = 'core/details';
 
 /** Identifier for the crop panel. Images only; other media has nothing to crop. */
-const CROP_PANEL = 'crop';
+const CROP_PANEL = 'core/crop';
+
+const CROP_MEDIA_TYPES = [ 'image' ] as const;
 
 // Matches the editor's sidebar in `ComplementaryArea`.
 const SIDEBAR_ANIMATION_DURATION = 0.3;
@@ -152,6 +166,14 @@ export interface MediaEditorProps {
 	noticesClassName?: string;
 	noticesPortalElement?: Element | null;
 	shouldCloseOnEsc?: boolean;
+	/**
+	 * The id of the panel to open on, which is also shown as the first tab.
+	 * Below `small`, or when no tab has this id, the sidebar opens on
+	 * Details.
+	 *
+	 * @default 'core/details'
+	 */
+	defaultPanel?: string;
 }
 
 interface MediaEditorSidebarProps {
@@ -211,6 +233,10 @@ function MediaEditorSidebar( {
 						value={ tab.id }
 						tabIndex={ -1 }
 						className="media-editor__panel"
+						// A save reads the session once and then waits, so
+						// nothing in the panel may act on it meanwhile.
+						// `inert` covers panels that ignore `disabled`.
+						inert={ inertValue( disabled ) }
 					>
 						<Stack direction="column" gap="lg">
 							{ tab.render() }
@@ -284,6 +310,20 @@ function useMediaEditorFrameContext(): MediaEditorFrameContextValue {
 		);
 	}
 	return context;
+}
+
+function CropPanelContent( { disabled }: MediaEditorPanelFillProps ) {
+	const { aspectRatioPresets } = useMediaEditorFrameContext();
+	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
+		useCropOptions( { aspectRatioPresets } );
+	return (
+		<MediaEditorCropPanel
+			aspectRatioValue={ aspectRatioValue }
+			onAspectRatioChange={ setAspectRatioValue }
+			aspectRatioOptions={ aspectRatioOptions }
+			disabled={ disabled }
+		/>
+	);
 }
 
 export interface HeaderActionsProps {
@@ -681,6 +721,7 @@ function MediaEditorContent( {
 	noticesClassName = 'media-editor__snackbar',
 	noticesPortalElement,
 	shouldCloseOnEsc = false,
+	defaultPanel = DETAILS_PANEL,
 }: MediaEditorProps ) {
 	const session = useMediaEditor();
 	// Width decides whether the settings panel docks beside the canvas or
@@ -732,7 +773,23 @@ function MediaEditorContent( {
 
 	const { clearEntityRecordEdits, editEntityRecord, invalidateResolution } =
 		useDispatch( coreStore );
-	const { removeAllNotices } = useDispatch( noticesStore );
+	const { createErrorNotice, removeAllNotices } = useDispatch( noticesStore );
+	// `PluginArea` drops a plugin whose render throws; tell the user.
+	const handlePluginError = useCallback(
+		( name: string ) => {
+			createErrorNotice(
+				sprintf(
+					/* translators: %s: plugin name */
+					__(
+						'The "%s" plugin has encountered an error and cannot be rendered.'
+					),
+					name
+				),
+				{ type: 'snackbar', context: MEDIA_EDITOR_NOTICES_CONTEXT }
+			);
+		},
+		[ createErrorNotice ]
+	);
 
 	const [ isDiscardDialogOpen, setIsDiscardDialogOpen ] = useState( false );
 	const [ isPlacementActive, setIsPlacementActive ] = useState( false );
@@ -866,18 +923,17 @@ function MediaEditorContent( {
 	}, [ clearEntityRecordEdits, id, onEditOriginal, originalId ] );
 
 	// A bare replacement has no image editor change, so OR the flag in explicitly.
+	// Nothing saves named edits (`session.edits`), so `hasOutputEdits` leaves
+	// them out: counting them would enable Save for a change it then drops.
 	const hasChanges = session.hasOutputEdits || hasEdits || isSourceReplaced;
 
 	const mediaType = getMediaTypeFromMimeType( media?.mime_type ).type;
 	const isImage = !! media && mediaType === 'image';
 
-	// Docked, the panel opens on Crop: the canvas is still beside it and
-	// cropping is what the editor is for. Below `small` an open panel covers
-	// the canvas, and crop controls with no crop in sight are not worth
-	// opening on, so Details leads there. Non-image media has no Crop tab at
-	// all (see `tabs`), so it always gets Details.
-	const currentTab =
-		chosenTab ?? ( isWide && isImage ? CROP_PANEL : DETAILS_PANEL );
+	// Below `small` the panel covers the canvas, so open on Details rather
+	// than a panel that needs the canvas in view. If no tab matches
+	// `defaultPanel`, the sidebar shows Details (see `activeTab` below).
+	const currentTab = chosenTab ?? ( isWide ? defaultPanel : DETAILS_PANEL );
 	// `null` when nothing is open, otherwise the open panel's id. Until the
 	// user opens or closes the panel, follow the breakpoint: dragging a window
 	// narrow hands the canvas the full width instead of leaving a panel
@@ -898,8 +954,6 @@ function MediaEditorContent( {
 	const togglePanel = useCallback( () => {
 		setChosenPanel( activePanel ? null : currentTab );
 	}, [ activePanel, currentTab ] );
-	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
-		useCropOptions( { aspectRatioPresets } );
 	const { isSaving, save: saveMediaEditor } = useSaveMediaEditor( {
 		session,
 		id,
@@ -1002,32 +1056,31 @@ function MediaEditorContent( {
 			/>
 		) : null;
 
-	// Crop leads, since it is what the docked panel opens on. Non-image media
-	// has nothing to crop and gets Details alone, which is why the sidebar
-	// takes this list rather than deriving it.
-	const tabs: MediaEditorTab[] = [
-		...( isImage
-			? [
-					{
-						id: CROP_PANEL,
-						title: __( 'Crop' ),
-						render: () => (
-							<MediaEditorCropPanel
-								aspectRatioValue={ aspectRatioValue }
-								onAspectRatioChange={ setAspectRatioValue }
-								aspectRatioOptions={ aspectRatioOptions }
-								disabled={ isSaving }
-							/>
-						),
-					},
-				]
-			: [] ),
-		{
-			id: DETAILS_PANEL,
-			title: __( 'Details' ),
-			render: () => <MediaForm />,
-		},
-	];
+	const { panels, contextValue: panelsContextValue } = useMediaEditorPanels();
+	const availableTabs: MediaEditorTab[] = panels
+		.filter(
+			( panel ) =>
+				! panel.mediaTypes || panel.mediaTypes.includes( mediaType )
+		)
+		.map( ( panel ) => ( {
+			id: panel.name,
+			title: panel.title,
+			render: () => (
+				<Slot
+					bubblesVirtually
+					name={ getPanelSlotName( panel.name ) }
+					fillProps={ { disabled: isSaving } }
+				/>
+			),
+		} ) );
+	// Put the default panel first and keep the others in order.
+	const defaultTab = availableTabs.find( ( tab ) => tab.id === defaultPanel );
+	const tabs = defaultTab
+		? [
+				defaultTab,
+				...availableTabs.filter( ( tab ) => tab !== defaultTab ),
+			]
+		: availableTabs;
 
 	const ruler = isImage ? (
 		<MediaEditorFineRotation
@@ -1037,23 +1090,7 @@ function MediaEditorContent( {
 	) : null;
 
 	const children = (
-		<MediaEditorProvider
-			value={ media ?? undefined }
-			onChange={ handleChange }
-			settings={ {
-				// Disable the fields while saving, so the guard in
-				// `handleChange` is not silently swallowing typing.
-				// `readOnly` would swap the field's layout mid-save;
-				// disabled keeps it in place and greys it out.
-				fields: isSaving
-					? fields.map( ( field ) => ( {
-							...field,
-							isDisabled: true,
-						} ) )
-					: fields,
-				form,
-			} }
-		>
+		<>
 			<div className="media-editor">
 				{ ! media ? (
 					<div className="media-editor__loading">
@@ -1107,25 +1144,31 @@ function MediaEditorContent( {
 									exit="closed"
 									transition={ sidebarTransition }
 								>
-									<MediaEditorSidebar
-										tabs={ tabs }
-										// Swapping the edited media can drop the
-										// Crop tab out from under an open panel —
-										// saving a crop moves the editor to a new
-										// id, which may resolve as non-image.
-										// Fall back rather than hand `Tabs.Root`
-										// a value no tab matches.
-										activeTab={
-											tabs.some(
-												( tab ) =>
-													tab.id === activePanel
-											)
-												? activePanel
-												: DETAILS_PANEL
-										}
-										onSelectTab={ selectPanel }
-										disabled={ isSaving }
-									/>
+									{ /* Panels announce their tabs after the
+									     first render. Waiting for them outside
+									     this container would slide it in on
+									     every open. */ }
+									{ tabs.length > 0 && (
+										<MediaEditorSidebar
+											tabs={ tabs }
+											// Swapping the edited media can drop the
+											// Crop tab out from under an open panel —
+											// saving a crop moves the editor to a new
+											// id, which may resolve as non-image.
+											// Fall back rather than hand `Tabs.Root`
+											// a value no tab matches.
+											activeTab={
+												tabs.some(
+													( tab ) =>
+														tab.id === activePanel
+												)
+													? activePanel
+													: DETAILS_PANEL
+											}
+											onSelectTab={ selectPanel }
+											disabled={ isSaving }
+										/>
+									) }
 								</motion.div>
 							) }
 						</AnimatePresence>
@@ -1149,7 +1192,7 @@ function MediaEditorContent( {
 			{ noticesPortalElement
 				? createPortal( snackbar, noticesPortalElement )
 				: snackbar }
-		</MediaEditorProvider>
+		</>
 	);
 
 	// Rebuilt each render, like the elements it replaces: consumers re-render
@@ -1178,7 +1221,56 @@ function MediaEditorContent( {
 	return (
 		<MediaEditorFrameContext.Provider value={ contextValue }>
 			{ renderFrame( {
-				children,
+				children: (
+					<MediaEditorProvider
+						value={ media ?? undefined }
+						onChange={ handleChange }
+						settings={ {
+							// Disable the fields while saving, so the guard in
+							// `handleChange` is not silently swallowing typing.
+							// `readOnly` would swap the field's layout mid-save;
+							// disabled keeps it in place and greys it out.
+							fields: isSaving
+								? fields.map( ( field ) => ( {
+										...field,
+										isDisabled: true,
+									} ) )
+								: fields,
+							form,
+						} }
+					>
+						<SlotFillProvider>
+							<MediaEditorPanelsProvider
+								value={ panelsContextValue }
+							>
+								{ /* Inside the session and `MediaEditorProvider`, so
+								     panel content can read both. */ }
+								<MediaEditorPanel
+									name={ CROP_PANEL }
+									title={ __( 'Crop' ) }
+									mediaTypes={ CROP_MEDIA_TYPES }
+								>
+									{ ( { disabled } ) => (
+										<CropPanelContent
+											disabled={ disabled }
+										/>
+									) }
+								</MediaEditorPanel>
+								<MediaEditorPanel
+									name={ DETAILS_PANEL }
+									title={ __( 'Details' ) }
+								>
+									<MediaForm />
+								</MediaEditorPanel>
+								<PluginArea
+									scope={ MEDIA_EDITOR_PLUGIN_SCOPE }
+									onError={ handlePluginError }
+								/>
+								{ children }
+							</MediaEditorPanelsProvider>
+						</SlotFillProvider>
+					</MediaEditorProvider>
+				),
 				isImage,
 				layout,
 				onRequestClose: handleRequestClose,
