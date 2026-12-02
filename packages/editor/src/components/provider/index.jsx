@@ -41,7 +41,7 @@ import PatternDuplicateModal from '../pattern-duplicate-modal';
 import TemplatePartMenuItems from '../template-part-menu-items';
 import MediaEditorModalMount from '../media/media-editor-modal';
 import { getCanvasWidthByDeviceType } from '../../utils/device-type';
-import { isRenderedOnItsOwn } from './template-around';
+import { getTemplateAround, isRenderedOnItsOwn } from './template-around';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { PatternsMenuItems } = unlock( editPatternsPrivateApis );
@@ -139,6 +139,51 @@ function useBlockEditorProps( post, template, mode ) {
 }
 
 /**
+ * Returns the template the template of a post is rendered inside, if any.
+ *
+ * With the templates inside templates experiment a template can name another
+ * template to be rendered inside, in that one's template slot block, so the
+ * front end renders a post inside its template and that template inside the
+ * one it names. The canvas renders the same when it shows the template.
+ *
+ * @param {Object}  post     The post being edited.
+ * @param {?Object} template The template of the post.
+ * @return {?Object|undefined} The template, `null` when there is none, or `undefined` while it resolves.
+ */
+function useTemplateAroundTemplate( post, template ) {
+	return useSelect(
+		( select ) => {
+			// A template rendered inside another is the template being
+			// edited, which the host already names the other one for.
+			if (
+				! template ||
+				post.type === 'wp_template' ||
+				template.type !== 'wp_template'
+			) {
+				return null;
+			}
+
+			const outerTemplateId = unlock( select( coreStore ) ).getTemplateId(
+				'wp_template',
+				template.id
+			);
+			if ( ! outerTemplateId ) {
+				return outerTemplateId;
+			}
+
+			return (
+				select( coreStore ).getEditedEntityRecord(
+					'postType',
+					'wp_template',
+					outerTemplateId
+				) || undefined
+			);
+		},
+		[ post.type, template ]
+	);
+}
+
+/**
  * This component provides the editor context and manages the state of the block editor.
  *
  * @param {Object}  props                                The component props.
@@ -176,8 +221,9 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		renderingMode: requestedRenderingMode,
 		children,
 		BlockEditorProviderComponent = ExperimentalBlockEditorProvider,
-		__unstableTemplate: template,
+		__unstableTemplate: _template,
 	} ) => {
+		const template = getTemplateAround( post, _template );
 		const hasTemplate = !! template;
 		// A post rendered on its own has no other mode than `post-only`,
 		// whatever mode the caller names. Waiting for a template would wait
@@ -188,6 +234,12 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			requestedRenderingMode && renderedOnItsOwn
 				? 'post-only'
 				: requestedRenderingMode;
+		const outerTemplate = useTemplateAroundTemplate( post, template );
+		// The template the canvas renders at its root when it shows the
+		// template: the one the post's template is rendered inside, if any.
+		const canvasTemplate = outerTemplate || template;
+		const hasResolvedCanvasTemplate =
+			hasTemplate && outerTemplate !== undefined;
 		const {
 			editorSettings,
 			selection,
@@ -234,7 +286,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 				 */
 				const hasResolvedDefaultMode =
 					_defaultMode === 'template-locked'
-						? hasTemplate
+						? hasResolvedCanvasTemplate
 						: _defaultMode !== undefined;
 				// Wait until the default mode is retrieved and start rendering canvas.
 				const isRenderingModeReady = _defaultMode !== undefined;
@@ -264,14 +316,43 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					browserBackup: _getBrowserBackup(),
 				};
 			},
-			[ post.type, post.id, hasTemplate, renderedOnItsOwn, renderingMode ]
+			[
+				post.type,
+				post.id,
+				hasResolvedCanvasTemplate,
+				renderedOnItsOwn,
+				renderingMode,
+			]
 		);
 
 		const shouldRenderTemplate = hasTemplate && mode !== 'post-only';
-		const rootLevelPost = shouldRenderTemplate ? template : post;
+		const rootLevelPost = shouldRenderTemplate ? canvasTemplate : post;
+		/*
+		 * A template can name the template it is rendered inside, in which case
+		 * the canvas shows that one around it and the template being edited is
+		 * what its template slot block renders, the way a page is what the
+		 * post content block of its template renders.
+		 */
+		const isTemplateInsideTemplate =
+			shouldRenderTemplate &&
+			post.type === 'wp_template' &&
+			template.id !== post.id;
+		/*
+		 * The template of a post can name a template too, in which case the
+		 * canvas shows that one at its root, the post's template in its slot,
+		 * and the post in the content block of its template, as the front end
+		 * renders it.
+		 */
+		const isPostTemplateInsideTemplate =
+			shouldRenderTemplate && !! outerTemplate;
 		const defaultBlockContext = useMemo( () => {
 			const postContext = {};
 			// If it is a template, try to inherit the post type from the name.
+			// A template rendered inside another is given the same context, so
+			// that the blocks of the template around it, such as a title block
+			// in its header, stand for the post that template renders rather
+			// than for the template; its template slot block is told which
+			// template to render through `templateSlotId`.
 			if ( post.type === 'wp_template' ) {
 				if ( post.slug === 'page' ) {
 					postContext.postType = 'page';
@@ -297,14 +378,35 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 				postContext.postType = post.type;
 			}
 
+			/*
+			 * The template the blocks being edited belong to. For a template
+			 * rendered inside another that is the template itself: the blocks
+			 * in the slot are its own, and what they stand for — an archive, a
+			 * category, an author — follows from its slug rather than from the
+			 * slug of the template around them.
+			 */
+			let templateSlug;
+			let templateSlotId;
+			if ( isTemplateInsideTemplate ) {
+				templateSlug = post.slug;
+				templateSlotId = post.id;
+			} else if ( isPostTemplateInsideTemplate ) {
+				templateSlug = template.slug;
+				templateSlotId = template.id;
+			} else if ( rootLevelPost.type === 'wp_template' ) {
+				templateSlug = rootLevelPost.slug;
+			}
+
 			return {
 				...postContext,
-				templateSlug:
-					rootLevelPost.type === 'wp_template'
-						? rootLevelPost.slug
-						: undefined,
+				templateSlug,
+				templateSlotId,
 			};
 		}, [
+			isTemplateInsideTemplate,
+			isPostTemplateInsideTemplate,
+			template?.id,
+			template?.slug,
 			shouldRenderTemplate,
 			post.id,
 			post.type,
@@ -322,7 +424,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		);
 		const [ blocks, onInput, onChange ] = useBlockEditorProps(
 			post,
-			template,
+			canvasTemplate,
 			mode
 		);
 
@@ -419,10 +521,12 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			return () => updateEditorSettings( { renderingMode: undefined } );
 		}, [ settings, renderingMode, updateEditorSettings ] );
 
-		// Synchronizes the active template with the state.
+		// Synchronizes the active template with the state. Named from the prop
+		// rather than the template to render around the post, so a canvas that
+		// stands for a template still reports which one it is editing.
 		useEffect( () => {
-			setCurrentTemplateId( template?.id );
-		}, [ template?.id, setCurrentTemplateId ] );
+			setCurrentTemplateId( _template?.id );
+		}, [ _template?.id, setCurrentTemplateId ] );
 
 		// Sets the right rendering mode when loading the editor.
 		useEffect( () => {
@@ -479,7 +583,11 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 									<PatternsMenuItems />
 									<TemplatePartMenuItems />
 									{ mode === 'template-locked' && (
-										<DisableNonPageContentBlocks />
+										<DisableNonPageContentBlocks
+											isTemplateInsideTemplate={
+												isTemplateInsideTemplate
+											}
+										/>
 									) }
 									{ type === 'wp_navigation' && (
 										<NavigationBlockEditingMode />
