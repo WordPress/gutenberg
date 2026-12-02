@@ -28,10 +28,6 @@ $footer-height: 90px;
 		}
 	}
 
-	.font-library__footer {
-		inset-inline-start: 0;
-	}
-
 	.font-library__subtitle {
 		text-transform: uppercase;
 		font-weight: var(--wpds-typography-font-weight-emphasis);
@@ -86,6 +82,10 @@ $footer-height: 90px;
 	flex-grow: 0 !important;
 	flex-shrink: 0;
 	height: $footer-height;
+
+	.font-library-modal & {
+		inset-inline-start: 0;
+	}
 }
 
 .font-library__page-selection {
