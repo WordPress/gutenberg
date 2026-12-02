@@ -138,7 +138,13 @@ function ListViewComponent(
 	const blockIndexes = useListViewBlockIndexes( clientIdsTree );
 	const appendableClientIds = useListViewAppendableClientIds( {
 		clientIdsTree,
-		showInnerBlockAppenders: showAppender && showInnerBlockAppenders,
+		// The nested appenders leave the list while blocks are dragged, and
+		// the rows below them close up, so the rows that move aside for the
+		// drop leave no gaps.
+		showInnerBlockAppenders:
+			showAppender &&
+			showInnerBlockAppenders &&
+			! draggedClientIds?.length,
 		hasInnerBlockAppender,
 	} );
 
