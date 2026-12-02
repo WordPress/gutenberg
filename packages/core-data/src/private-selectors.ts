@@ -349,7 +349,12 @@ export const getTemplateItem = createRegistrySelector(
 			if ( ! itemSlug ) {
 				return { postType };
 			}
-			const query = { slug: itemSlug, per_page: 1 };
+			// Without a status, the REST API finds only published items.
+			const query = {
+				slug: itemSlug,
+				status: [ 'publish', 'future', 'draft', 'pending', 'private' ],
+				per_page: 1,
+			};
 			// This needs to be called before `hasFinishedResolution`.
 			// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 			const records = getEntityRecords< { id: number } >(

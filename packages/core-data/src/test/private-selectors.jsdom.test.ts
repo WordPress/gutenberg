@@ -159,6 +159,7 @@ describe( 'getTemplateItem', () => {
 		} );
 		expect( getEntityRecords ).toHaveBeenCalledWith( 'postType', postType, {
 			slug: itemSlug,
+			status: [ 'publish', 'future', 'draft', 'pending', 'private' ],
 			per_page: 1,
 		} );
 	} );
