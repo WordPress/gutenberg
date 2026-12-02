@@ -65,7 +65,7 @@
 
 		/*
 		 * Typography styles for an item list. Combobox and Autocomplete get this
-		 * via `.list`. Select applies it directly so Select.List can own overflow.
+		 * via `.list`. Select applies it directly.
 		 */
 		.list-chrome {
 			--_wp-ui-popup-selection-offset: 0px;
