@@ -1,8 +1,8 @@
 # Theme compatibility fixture
 
-This manual fixture opens a `@wordpress/ui` tooltip. In published UI versions such as `0.15.1`, the tooltip popup mounts `ThemeProvider`. Since [#87817](https://github.com/WordPress/gutenberg/pull/87817), the checkout's tooltip no longer does, so the checkout bundle does not exercise the UI compatibility fallback. It builds the same public consumer against a published UI package and the checkout's built UI package. The normal `@wordpress/scripts` configuration supplies dependency extraction. WordPress loads `wp-theme` and the shared private API runtime through the generated asset dependencies.
+This manual fixture opens a `@wordpress/ui` tooltip. In published UI versions such as `0.15.1`, the tooltip popup mounts `ThemeProvider`. Since [#87817](https://github.com/WordPress/gutenberg/pull/87817), the checkout's tooltip no longer does, so the checkout bundle does not exercise the UI compatibility fallback. It builds the same public consumer against a published UI package and the checkout's built UI package. The normal `@wordpress/scripts` configuration supplies dependency extraction. For the published bundle, WordPress loads `wp-theme` and the shared private API runtime through the generated asset dependencies. The fixture enqueues the `wp-theme` stylesheet for both bundles.
 
-Use it with [Testing published packages across WordPress versions](../../../../docs/contributors/code/package-runtime-compatibility.md). It checks the main UI entrypoint and the theme script dependency. It does not establish compatibility for every UI component, other package entrypoints, or every WordPress release.
+Use it with [Testing published packages across WordPress versions](../../../../docs/contributors/code/package-runtime-compatibility.md). It checks the main UI entrypoint and the published bundle's theme script dependency. It does not establish compatibility for every UI component, other package entrypoints, or every WordPress release.
 
 ## Compatibility boundaries
 
@@ -19,7 +19,7 @@ npm install --prefix "$theme_consumer" --save-exact --ignore-scripts @wordpress/
 npm exec --no --workspace @wordpress/scripts -- webpack --config ../../tools/validation/fixtures/theme-compatibility/webpack.config.cjs --env oldUi="$theme_consumer"
 ```
 
-The output is `build/old/index.js` and `build/new/index.js` in this directory. Each has its own `index.asset.php`. Confirm that the published bundle's asset file includes `wp-theme` and `wp-private-apis`. The UI package must be bundled, while theme and private API locks must come from WordPress. Do not replace these dependencies with mocks or separate bundled copies.
+The output is `build/old/index.js` and `build/new/index.js` in this directory. Each has its own `index.asset.php`. Confirm that the published bundle's asset file includes `wp-theme` and `wp-private-apis`. The UI package must be bundled. For the published bundle, theme and private API locks must come from WordPress. Do not replace these dependencies with mocks or separate bundled copies.
 
 ## Run in WordPress
 
