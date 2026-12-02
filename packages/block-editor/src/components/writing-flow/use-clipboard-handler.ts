@@ -75,6 +75,8 @@ export default function useClipboardHandler() {
 	const notifyCopy = useNotifyCopy();
 
 	return useRefEffect< HTMLElement >( ( node ) => {
+		const { ownerDocument } = node;
+
 		// Text dropped is inserted the way it would be pasted at the drop
 		// point.
 		function moveSelectionToDropPoint( event: DragEvent ) {
@@ -118,7 +120,7 @@ export default function useClipboardHandler() {
 		}
 
 		function handleCopyCut(
-			event: WritingFlowClipboardEvent,
+			event: ClipboardEvent,
 			selectedBlockClientIds: string[],
 			isWholeSingleBlockCopy: boolean
 		) {
@@ -156,13 +158,8 @@ export default function useClipboardHandler() {
 					blocks = [ head, ...inBetweenBlocks, tail ];
 				}
 
-				// The selected blocks exist, and copy and cut events are
-				// clipboard events.
-				setClipboardBlocks(
-					event as ClipboardEvent,
-					blocks as Block[],
-					registry
-				);
+				// The selected blocks exist.
+				setClipboardBlocks( event, blocks as Block[], registry );
 			}
 
 			if ( event.type === 'cut' ) {
@@ -173,8 +170,7 @@ export default function useClipboardHandler() {
 					removeBlocks( selectedBlockClientIds );
 				} else {
 					setContentEditableWrapper(
-						( event.target as Element ).ownerDocument
-							.activeElement as HTMLElement,
+						ownerDocument.activeElement as HTMLElement,
 						false
 					);
 					__unstableDeleteSelection();
@@ -274,7 +270,7 @@ export default function useClipboardHandler() {
 			if (
 				! hasMultiSelection() &&
 				isBlockEntirelySelected(
-					( event.target as Element ).ownerDocument,
+					ownerDocument,
 					selectedBlockClientIds[ 0 ]
 				)
 			) {
@@ -332,8 +328,8 @@ export default function useClipboardHandler() {
 			}
 
 			if (
-				event.type === 'drop' &&
-				! moveSelectionToDropPoint( event as DragEvent )
+				'dataTransfer' in event &&
+				! moveSelectionToDropPoint( event )
 			) {
 				return;
 			}
@@ -352,23 +348,22 @@ export default function useClipboardHandler() {
 				! hasMultiSelection() &&
 				! isSelectedFieldBound() &&
 				isBlockEntirelySelected(
-					( event.target as Element ).ownerDocument,
+					ownerDocument,
 					selectedBlockClientIds[ 0 ]
 				);
+
+			const activeElement = ownerDocument.activeElement as HTMLElement;
 
 			// Let native copy/paste behaviour take over in input fields.
 			// But always handle multiple selected blocks.
 			if ( ! hasMultiSelection() ) {
-				// Clipboard events reach the listener from elements.
-				const { ownerDocument } = event.target as Element;
 				// If copying, only consider actual text selection as selection.
 				// Otherwise, any focus on an input field is considered.
 				const hasSelection =
 					event.type === 'copy' || event.type === 'cut'
 						? documentHasUncollapsedSelection( ownerDocument )
 						: documentHasSelection( ownerDocument ) &&
-							! ( ownerDocument.activeElement as HTMLElement )
-								.isContentEditable;
+							! activeElement.isContentEditable;
 
 				// Let native copy behaviour take over in input fields.
 				if ( hasSelection && ! isWholeSingleBlockCopy ) {
@@ -376,33 +371,31 @@ export default function useClipboardHandler() {
 				}
 			}
 
-			const { activeElement } = ( event.target as Element ).ownerDocument;
-
 			if ( ! node.contains( activeElement ) ) {
 				return;
 			}
 
-			if ( event.type === 'copy' || event.type === 'cut' ) {
+			if ( 'dataTransfer' in event || event.type === 'paste' ) {
+				handlePaste( event, selectedBlockClientIds );
+			} else {
 				handleCopyCut(
 					event,
 					selectedBlockClientIds,
 					isWholeSingleBlockCopy
 				);
-			} else {
-				handlePaste( event, selectedBlockClientIds );
 			}
 		}
 
-		node.ownerDocument.addEventListener( 'copy', handler );
-		node.ownerDocument.addEventListener( 'cut', handler );
-		node.ownerDocument.addEventListener( 'paste', handler );
-		node.ownerDocument.addEventListener( 'drop', handler, true );
+		ownerDocument.addEventListener( 'copy', handler );
+		ownerDocument.addEventListener( 'cut', handler );
+		ownerDocument.addEventListener( 'paste', handler );
+		ownerDocument.addEventListener( 'drop', handler, true );
 
 		return () => {
-			node.ownerDocument.removeEventListener( 'copy', handler );
-			node.ownerDocument.removeEventListener( 'cut', handler );
-			node.ownerDocument.removeEventListener( 'paste', handler );
-			node.ownerDocument.removeEventListener( 'drop', handler, true );
+			ownerDocument.removeEventListener( 'copy', handler );
+			ownerDocument.removeEventListener( 'cut', handler );
+			ownerDocument.removeEventListener( 'paste', handler );
+			ownerDocument.removeEventListener( 'drop', handler, true );
 		};
 	}, [] );
 }
