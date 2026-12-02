@@ -461,7 +461,7 @@ export default function useBlockSync( {
 			// outgoing changes, because dispatching resetSelection between
 			// keystrokes breaks the isUpdatingSameBlockAttribute chain and
 			// creates per-character undo levels.
-			reconciler.request();
+			reconciler.request( clientId ?? ROOT_SELECTION_TARGET );
 		}
 	}, [ controlledBlocks, clientId ] );
 

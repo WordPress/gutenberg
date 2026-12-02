@@ -34,19 +34,15 @@ export interface SelectionReconciler {
 	getControllers: () => ReadonlyMap< string, ClientIdMapping >;
 	/**
 	 * Asks for the selection to be reconciled with the canvas, once the
-	 * controllers syncing now have all synced.
+	 * controllers syncing now have all synced. Called by a controller that
+	 * has just taken its blocks from outside.
 	 */
-	request: () => void;
+	request: ( owner: SelectionOwner ) => void;
 	/**
 	 * Notes that a controller replaced the clones the selection was on. The
 	 * selection, in external IDs, is to be put back on its new clones.
 	 */
 	noteReplaced: ( clientId: string, selection: BlockSelectionState ) => void;
-	/**
-	 * Notes a selection the canvas reported to be recorded. A recorded
-	 * selection the canvas reported itself already is where the canvas is.
-	 */
-	noteReported: ( selection: BlockSelectionState ) => void;
 	/**
 	 * Runs a pending reconciliation now.
 	 */
@@ -61,22 +57,6 @@ export interface SelectionReconciler {
 	 * back as an edit.
 	 */
 	isRestoring: () => boolean;
-}
-
-function isSameSelection(
-	a: BlockSelectionState | undefined,
-	b: BlockSelectionState | undefined
-) {
-	const isSame = ( x?: BlockSelection, y?: BlockSelection ) =>
-		x?.clientId === y?.clientId &&
-		x?.attributeKey === y?.attributeKey &&
-		x?.offset === y?.offset;
-	return (
-		!! a &&
-		!! b &&
-		isSame( a.selectionStart, b.selectionStart ) &&
-		isSame( a.selectionEnd, b.selectionEnd )
-	);
 }
 
 /**
@@ -96,7 +76,8 @@ export function createSelectionReconciler(
 	let isPending = false;
 	let isScheduled = false;
 	let isRestoringSelection = false;
-	let lastReported: BlockSelectionState | undefined;
+	// The controllers that took blocks from outside since the last run.
+	const synced = new Set< SelectionOwner >();
 	let replaced: {
 		clientId: string;
 		selection: BlockSelectionState;
@@ -127,37 +108,45 @@ export function createSelectionReconciler(
 	const reconcile = () => {
 		const { getBlockName, getSelectionStart, getSelectionEnd } = select();
 		const lastReplaced = replaced;
+		const changed = new Set( synced );
 		replaced = null;
+		synced.clear();
 
-		// A recorded selection that the canvas did not report itself, such
-		// as one an undo brings back, says where the selection should be.
-		// Otherwise the selection stays where it is, carried over to new
-		// clones if its controller replaced them.
-		const recorded = getSelection();
-		const isFromOutside =
-			!! recorded?.selectionStart?.clientId &&
-			! isSameSelection( recorded, lastReported );
-		const wanted = isFromOutside ? recorded : lastReplaced?.selection;
-		if ( ! wanted ) {
-			return;
+		const pick = ( wanted: BlockSelectionState | undefined ) =>
+			pickSelectionTarget( {
+				recorded: wanted,
+				current: {
+					selectionStart: getSelectionStart(),
+					selectionEnd: getSelectionEnd(),
+				},
+				controllers: getControllersInCanvasOrder(),
+				// A selected block that is gone was in the controller that
+				// replaced it.
+				getHolder: ( clientId ) =>
+					getBlockName( clientId )
+						? getOwner( clientId )
+						: lastReplaced?.clientId,
+				isRootBlock: ( clientId ) => !! getBlockName( clientId ),
+			} );
+
+		// The recorded selection says where the selection should be, but
+		// only blocks that just came from outside, as after an undo, are
+		// brought to it. Typing in one copy of a menu does not take that
+		// copy's blocks from outside, so a record that has fallen behind the
+		// caret never pulls the caret back.
+		let wanted = getSelection();
+		let target = pick( wanted );
+		if (
+			target === null ||
+			target === UNREACHABLE_SELECTION ||
+			! changed.has( target )
+		) {
+			// Otherwise the selection stays where it is, put back on the new
+			// clones if its controller replaced the ones it was on.
+			wanted = lastReplaced?.selection;
+			target = pick( wanted );
 		}
-
-		const target = pickSelectionTarget( {
-			recorded: wanted,
-			current: {
-				selectionStart: getSelectionStart(),
-				selectionEnd: getSelectionEnd(),
-			},
-			controllers: getControllersInCanvasOrder(),
-			// A selected block that is gone was in the controller that
-			// replaced it.
-			getHolder: ( clientId ) =>
-				getBlockName( clientId )
-					? getOwner( clientId )
-					: lastReplaced?.clientId,
-			isRootBlock: ( clientId ) => !! getBlockName( clientId ),
-		} );
-		if ( target === null || target === UNREACHABLE_SELECTION ) {
+		if ( ! wanted || target === null || target === UNREACHABLE_SELECTION ) {
 			return;
 		}
 
@@ -208,7 +197,8 @@ export function createSelectionReconciler(
 			};
 		},
 		getControllers: () => controllers,
-		request() {
+		request( owner ) {
+			synced.add( owner );
 			isPending = true;
 			if ( ! isScheduled ) {
 				isScheduled = true;
@@ -217,9 +207,6 @@ export function createSelectionReconciler(
 		},
 		noteReplaced( clientId, selection ) {
 			replaced = { clientId, selection };
-		},
-		noteReported( selection ) {
-			lastReported = selection;
 		},
 		flush,
 		getOwner,
@@ -236,7 +223,6 @@ export const noopSelectionReconciler: SelectionReconciler = {
 	getControllers: () => new Map(),
 	request: () => {},
 	noteReplaced: () => {},
-	noteReported: () => {},
 	flush: () => {},
 	getOwner: () => ROOT_SELECTION_TARGET,
 	isRestoring: () => false,

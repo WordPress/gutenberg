@@ -1377,14 +1377,8 @@ describe( 'useBlockSync hook', () => {
 		// that record, so the record falls behind the caret. The other copy
 		// mirroring the typing must not pull the caret back to the click.
 		it( 'leaves the caret alone while typing after a reported click', () => {
-			const {
-				registry,
-				sync,
-				cloneOf,
-				select,
-				selectionRef,
-				reconciler,
-			} = renderCopies( [ 'copy-a', 'copy-b' ], [ paragraph( 'p', 1 ) ] );
+			const { registry, sync, cloneOf, select, selectionRef } =
+				renderCopies( [ 'copy-a', 'copy-b' ], [ paragraph( 'p', 1 ) ] );
 			const { selectionChange, updateBlockAttributes } =
 				registry.dispatch( blockEditorStore );
 			sync( [ 'copy-a', 'copy-b' ] );
@@ -1394,7 +1388,6 @@ describe( 'useBlockSync hook', () => {
 				selectionStart: caret( 'p', 0 ),
 				selectionEnd: caret( 'p', 0 ),
 			};
-			reconciler.noteReported( click );
 			selectionRef.current = click;
 			vi.mocked( blockEditorActions.resetSelection ).mockClear();
 

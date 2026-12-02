@@ -436,12 +436,8 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 		const selectionContextValue = useMemo(
 			() => ( {
 				getSelection: () => selectionRef.current,
-				onChangeSelection: ( selection: BlockSelectionState ) => {
-					// A selection the canvas reports is where the canvas
-					// already is, so the reconciler leaves it alone.
-					reconciler.noteReported( selection );
-					onChangeSelectionRef.current( selection );
-				},
+				onChangeSelection: ( ...args: [ BlockSelectionState ] ) =>
+					onChangeSelectionRef.current( ...args ),
 				reconciler,
 			} ),
 			[ reconciler ]
