@@ -70,6 +70,74 @@ test.describe( 'Collaboration - Presence', () => {
 		).toBeVisible();
 	} );
 
+	test( 'Jumping to a collaborator does not pulse their caret with reduced motion', async ( {
+		collaborationUtils,
+		requestUtils,
+		editor,
+		page,
+	} ) => {
+		const post = await requestUtils.createPost( {
+			title: 'Presence Test - Reduced motion',
+			status: 'draft',
+			date_gmt: new Date().toISOString(),
+		} );
+		await collaborationUtils.openCollaborativeSession( post.id );
+		const { editor2 } = collaborationUtils;
+
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Paragraph with a collaborator' },
+		} );
+		await expect
+			.poll( () => editor2.getBlocks(), { timeout: 8000 } )
+			.toHaveLength( 1 );
+
+		// The collaborator parks a caret in the paragraph.
+		await editor2.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.click();
+
+		const overlay = editor.canvas
+			.locator( '.collaborators-overlay-full' )
+			.first();
+		await expect(
+			overlay.locator( '.collaborators-overlay-user-cursor' )
+		).toBeVisible( { timeout: 15000 } );
+
+		await page.emulateMedia( { reducedMotion: 'reduce' } );
+		await page
+			.getByRole( 'button', { name: /Collaborators list/ } )
+			.click();
+		await page
+			.locator( '.editor-collaborators-presence__list-item', {
+				hasText: 'Test Collaborator',
+			} )
+			.click();
+
+		await expect( page.locator( '#a11y-speak-polite' ) ).toHaveText(
+			'Scrolled to cursor'
+		);
+
+		// While the caret is highlighted, neither it nor its avatar animates.
+		// The canvas can hold more than one copy of the overlay, and only the
+		// copy that owns the jump target highlights it.
+		const highlighted = editor.canvas.locator(
+			'.collaborators-overlay-cursor-highlighted'
+		);
+		await expect( highlighted ).toHaveCount( 1 );
+		const animationNames = await highlighted.evaluate( ( element ) =>
+			Array.from(
+				element.querySelectorAll(
+					'.collaborators-overlay-user-cursor, .collaborators-overlay-user-label'
+				),
+				( child ) =>
+					element.ownerDocument.defaultView!.getComputedStyle( child )
+						.animationName
+			)
+		);
+		expect( animationNames ).toEqual( [ 'none', 'none' ] );
+	} );
+
 	test( 'A collaborator whose user profile request fails appears with a fallback name and initials avatar', async ( {
 		collaborationUtils,
 		requestUtils,
