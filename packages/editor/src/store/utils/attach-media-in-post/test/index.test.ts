@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import attachMediaInPost from '..';
 import type {
 	AttachmentRecord,
+	MediaAttachRegistry,
 	MediaBlock,
 	PostToAttachMedia,
 	PostTypeObject,
@@ -66,7 +67,7 @@ function createRegistry( {
 		select: () => ( {} ),
 		resolveSelect: () => ( { getEntityRecords, getPostType } ),
 		dispatch: () => ( { saveEntityRecord } ),
-	};
+	} as unknown as MediaAttachRegistry;
 
 	return { registry, getEntityRecords, getPostType, saveEntityRecord };
 }

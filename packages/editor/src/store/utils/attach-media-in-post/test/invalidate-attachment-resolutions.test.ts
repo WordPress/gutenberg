@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import invalidateAttachmentResolutions from '../invalidate-attachment-resolutions';
+import type { MediaAttachRegistry } from '../types';
 
 vi.mock(
 	import( '@wordpress/core-data' ),
@@ -25,7 +26,7 @@ function createRegistry(
 			getCachedResolvers: () => ( { getEntityRecords: entityRecords } ),
 		} ),
 		dispatch: () => ( { invalidateResolution } ),
-	};
+	} as unknown as MediaAttachRegistry;
 
 	return { registry, invalidateResolution };
 }

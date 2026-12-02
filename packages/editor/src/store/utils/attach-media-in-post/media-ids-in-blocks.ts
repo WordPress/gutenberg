@@ -61,9 +61,9 @@ export default function getMediaIdsInBlocks( blocks: MediaBlock[] ): number[] {
 			return;
 		}
 
-		const id = block.attributes?.[ attribute ];
+		const id = block.attributes?.[ attribute ] as number;
 
-		if ( typeof id === 'number' && Number.isInteger( id ) && id > 0 ) {
+		if ( Number.isInteger( id ) && id > 0 ) {
 			mediaIds.add( id );
 		}
 	} );

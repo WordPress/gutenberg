@@ -18,16 +18,16 @@ import type { MediaAttachRegistry } from './types';
 export default function invalidateAttachmentResolutions(
 	registry: MediaAttachRegistry
 ) {
-	const resolvers = registry.select( coreStore ).getCachedResolvers?.();
+	const resolvers = registry.select( coreStore ).getCachedResolvers();
 
 	// These behave like a Map, with the selector's arguments as the key.
-	const entityRecordResolutions = resolvers?.getEntityRecords;
+	const entityRecordResolutions = resolvers.getEntityRecords;
 
 	entityRecordResolutions?.forEach( ( _value, args ) => {
 		if ( args[ 0 ] === 'postType' && args[ 1 ] === 'attachment' ) {
 			registry
 				.dispatch( coreStore )
-				.invalidateResolution?.( 'getEntityRecords', args );
+				.invalidateResolution( 'getEntityRecords', args );
 		}
 	} );
 }

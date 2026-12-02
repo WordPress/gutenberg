@@ -1,5 +1,11 @@
 import { __ } from '@wordpress/i18n';
 import { ATTACHMENT_POST_TYPE } from '../constants';
+import type {
+	NoticeAction,
+	SaveFailData,
+	SaveSuccessData,
+	TrashFailData,
+} from './types';
 
 const AUTO_SAVE_FAILURE_NOTICE = __(
 	'Auto-save failed. You can also save manually.'
@@ -12,56 +18,6 @@ const AUTO_SAVE_NO_RESPONSE_FAILURE_NOTICE = __(
 const AUTO_SAVE_OFFLINE_FAILURE_NOTICE = __(
 	'Auto-save failed because you were offline. You can also save manually once you’re back online.'
 );
-
-interface NoticeAction {
-	label: string;
-	url?: string;
-	openInNewTab: boolean;
-}
-
-interface PostTypeLabels {
-	item_trashed: string;
-	item_reverted_to_draft: string;
-	item_published: string;
-	item_published_privately: string;
-	item_scheduled: string;
-	item_updated: string;
-	view_item: string;
-}
-
-interface PostTypeObject {
-	viewable?: boolean;
-	labels: PostTypeLabels;
-}
-
-interface PostData {
-	status: string;
-	type?: string;
-	link?: string;
-}
-
-interface SaveSuccessData {
-	previousPost: PostData;
-	post: PostData;
-	postType: PostTypeObject;
-	options?: { isAutosave?: boolean };
-}
-
-interface SaveError {
-	code?: string | number;
-	message?: string;
-}
-
-interface SaveFailData {
-	post: { status: string };
-	edits: { status?: string };
-	error: SaveError;
-	options?: { isAutosave?: boolean };
-}
-
-interface TrashFailData {
-	error: SaveError;
-}
 
 /**
  * Builds the arguments for a success notification dispatch.
@@ -109,12 +65,13 @@ export function getNotificationArgumentsForSaveSuccess(
 	} else if ( ! isPublished && willPublish ) {
 		// If publishing or scheduling a post, show the corresponding
 		// publish message.
-		const publishMessages: Record< string, string > = {
-			publish: postType.labels.item_published,
-			private: postType.labels.item_published_privately,
-			future: postType.labels.item_scheduled,
-		};
-		noticeMessage = publishMessages[ post.status ];
+		noticeMessage = (
+			{
+				publish: postType.labels.item_published,
+				private: postType.labels.item_published_privately,
+				future: postType.labels.item_scheduled,
+			} as Record< string, string >
+		 )[ post.status ];
 	} else {
 		// Generic fallback notice.
 		noticeMessage = postType.labels.item_updated;
@@ -175,8 +132,8 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 		};
 
 		let noticeMessage =
-			! isPublished && edits.status && edits.status in messages
-				? messages[ edits.status ]
+			! isPublished && edits.status! in messages
+				? messages[ edits.status! ]
 				: messages.default;
 
 		if ( options?.isAutosave ) {
@@ -202,8 +159,8 @@ export function getNotificationArgumentsForSaveFail( data: SaveFailData ) {
 	};
 
 	let noticeMessage =
-		! isPublished && edits.status && edits.status in messages
-			? messages[ edits.status ]
+		! isPublished && edits.status! in messages
+			? messages[ edits.status! ]
 			: messages.default;
 
 	if ( options?.isAutosave ) {

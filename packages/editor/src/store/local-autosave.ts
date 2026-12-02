@@ -1,15 +1,8 @@
 import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
 import { unlock } from '../lock-unlock';
+import type { LocalAutosaveBackup } from './utils/types';
 
 const { CRDT_AUTOSAVE_SNAPSHOT_KEY } = unlock( coreDataPrivateApis );
-
-interface LocalAutosaveBackup {
-	post_title: string;
-	content: string;
-	excerpt: string;
-	time: number;
-	[ key: string ]: unknown;
-}
 
 /**
  * Function returning a sessionStorage key to set or retrieve a given post's

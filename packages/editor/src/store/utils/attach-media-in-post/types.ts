@@ -1,4 +1,7 @@
 import type { store as coreStore } from '@wordpress/core-data';
+import type { PostTypeObject } from '../types';
+
+export type { PostTypeObject };
 
 export interface MediaBlock {
 	name: string;
@@ -11,17 +14,13 @@ export interface AttachmentRecord {
 	post?: number | null;
 }
 
-export interface PostTypeObject {
-	viewable?: boolean;
-}
-
 export interface MediaAttachRegistry {
 	select: ( store: typeof coreStore ) => {
-		getCachedResolvers?: () => {
-			getEntityRecords?: Map< unknown[], unknown >;
+		getCachedResolvers: () => {
+			getEntityRecords: Map< unknown[], unknown > | undefined;
 		};
 	};
-	resolveSelect?: ( store: typeof coreStore ) => {
+	resolveSelect: ( store: typeof coreStore ) => {
 		getPostType: (
 			postType: string
 		) => Promise< PostTypeObject | undefined >;
@@ -32,11 +31,8 @@ export interface MediaAttachRegistry {
 		) => Promise< AttachmentRecord[] | undefined >;
 	};
 	dispatch: ( store: typeof coreStore ) => {
-		invalidateResolution?: (
-			selectorName: string,
-			args: unknown[]
-		) => void;
-		saveEntityRecord?: (
+		invalidateResolution: ( selectorName: string, args: unknown[] ) => void;
+		saveEntityRecord: (
 			kind: string,
 			name: string,
 			record: Record< string, unknown >

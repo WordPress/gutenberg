@@ -77,7 +77,7 @@ async function attach(
 	// Templates and the like have no front end of their own, so an image can't
 	// really belong to one — and `savePost` saves those too.
 	const postTypeObject = await registry
-		.resolveSelect?.( coreStore )
+		.resolveSelect( coreStore )
 		.getPostType( postType );
 
 	if ( ! postTypeObject?.viewable ) {
@@ -111,7 +111,7 @@ async function attach(
 	// `resolveSelect` waits for the data. A plain `select` would start the
 	// request and return `undefined` straight away.
 	const media = await registry
-		.resolveSelect?.( coreStore )
+		.resolveSelect( coreStore )
 		.getEntityRecords( 'postType', 'attachment', {
 			include: mediaIds,
 			per_page: MAX_MEDIA_TO_ATTACH,
@@ -130,7 +130,7 @@ async function attach(
 	// `allSettled` so one image the user can't edit doesn't stop the others.
 	const results = await Promise.allSettled(
 		unattached.map( ( item ) =>
-			saveEntityRecord?.( 'postType', 'attachment', {
+			saveEntityRecord( 'postType', 'attachment', {
 				id: item.id,
 				post: postId,
 			} )
