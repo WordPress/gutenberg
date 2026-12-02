@@ -1077,6 +1077,8 @@ Paragra‸</code></pre>
 		await page.keyboard.press( 'ArrowLeft' );
 
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
@@ -1088,7 +1090,7 @@ Paragra‸</code></pre>
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content: 'b]',
+					content: 'b‸]',
 				},
 			},
 		] );
@@ -1112,6 +1114,8 @@ Paragra‸</code></pre>
 			html: '<p>a</p><p>b</p>',
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
@@ -1124,7 +1128,7 @@ Paragra‸</code></pre>
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content: 'bB',
+					content: 'b‸B',
 				},
 			},
 		] );
@@ -1133,21 +1137,25 @@ Paragra‸</code></pre>
 	// See https://github.com/WordPress/gutenberg/issues/28149
 	test( 'should not convert pasted date string into an ordered list', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		await editor.insertBlock( { name: 'core/paragraph' } );
 		pageUtils.setClipboardData( { plainText: '4. May 2026' } );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: '4. May 2026' },
+				attributes: { content: '4. May 2026‸' },
 			},
 		] );
 	} );
 
 	test( 'should replace the default block on paste when the content is unmodified', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		await editor.insertBlock( {
@@ -1162,6 +1170,8 @@ Paragra‸</code></pre>
 			attributes: { metadata: { name: 'Test' } },
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
@@ -1174,7 +1184,7 @@ Paragra‸</code></pre>
 			{
 				name: 'core/heading',
 				attributes: {
-					content: 'AB',
+					content: 'AB‸',
 					level: 2,
 				},
 			},
@@ -1202,6 +1212,8 @@ Paragra‸</code></pre>
 			.getByRole( 'document', { name: 'Empty block' } )
 			.click();
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
@@ -1210,7 +1222,7 @@ Paragra‸</code></pre>
 			},
 			{
 				name: 'core/heading',
-				attributes: { content: 'A heading', level: 3 },
+				attributes: { content: 'A heading‸', level: 3 },
 			},
 		] );
 
@@ -1223,13 +1235,15 @@ Paragra‸</code></pre>
 		await editor.canvas.getByText( 'existing' ).click();
 		await page.keyboard.press( 'ArrowDown' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{ name: 'core/heading' },
 			{ name: 'core/heading' },
 			{
 				name: 'core/paragraph',
-				attributes: { content: 'existing A heading' },
+				attributes: { content: 'existing A heading‸' },
 			},
 		] );
 
@@ -1237,13 +1251,15 @@ Paragra‸</code></pre>
 		// pasting into an empty block.
 		await pageUtils.pressKeys( 'primary+a' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{ name: 'core/heading' },
 			{ name: 'core/heading' },
 			{
 				name: 'core/heading',
-				attributes: { content: 'A heading', level: 3 },
+				attributes: { content: 'A heading‸', level: 3 },
 			},
 		] );
 	} );
@@ -1300,6 +1316,8 @@ Paragra‸</code></pre>
 			await editor.canvas.getByText( 'existing' ).click();
 			await page.keyboard.press( 'ArrowDown' );
 			await pageUtils.pressKeys( 'primary+v' );
+			// Ensure the selection is correct.
+			await page.keyboard.type( '‸' );
 
 			await expect.poll( editor.getBlocks ).toMatchObject( [
 				{
@@ -1315,7 +1333,7 @@ Paragra‸</code></pre>
 				{
 					name: 'core/paragraph',
 					attributes: {
-						content: 'existing Value of the text custom field',
+						content: 'existing Value of the text custom field‸',
 					},
 				},
 			] );

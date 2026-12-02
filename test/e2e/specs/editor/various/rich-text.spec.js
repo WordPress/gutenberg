@@ -744,6 +744,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 
 	test( 'should not nest pasted text color in the active text color', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		const mark = ( color, text ) =>
@@ -768,11 +769,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+a' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: mark( 'vivid-red', 'b' ) },
+				attributes: { content: mark( 'vivid-red', 'b' ) + '‸' },
 			},
 			{
 				name: 'core/paragraph',
@@ -783,6 +786,7 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 
 	test( 'should not nest pasted italic in active italic, keeping the order', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		await editor.insertBlock( {
@@ -794,11 +798,13 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		await pageUtils.pressKeys( 'shift+ArrowLeft' );
 		pageUtils.setClipboardData( { html: '<em>x</em>' } );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: '<em><strong>ax</strong></em>' },
+				attributes: { content: '<em><strong>ax</strong></em>‸' },
 			},
 		] );
 	} );
