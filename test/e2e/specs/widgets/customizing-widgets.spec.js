@@ -685,6 +685,11 @@ test.describe( 'Widgets Customizer', () => {
 		const optionsMenu = page.getByRole( 'menu', { name: 'Options' } );
 		await expect( optionsMenu ).toBeVisible();
 
+		// Wait for the preview to load, so the click lands inside the iframe
+		// rather than on its wrapper.
+		await expect(
+			widgetsCustomizerPage.previewFrame.locator( 'body' )
+		).toBeVisible();
 		await page.locator( '#customize-preview' ).click();
 
 		await expect( optionsMenu ).toBeHidden();
