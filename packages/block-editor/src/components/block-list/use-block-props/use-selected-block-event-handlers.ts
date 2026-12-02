@@ -185,10 +185,8 @@ export function useEventHandlers( {
 				event: DragEvent,
 				clientIds: string[],
 				rect: DOMRect,
-				toParentVector: (
-					x: number,
-					y: number
-				) => { x: number; y: number }
+				invertedScale: number,
+				inverseParentFrame: DOMMatrix | undefined
 			) {
 				const { ownerDocument } = node;
 				const index = clientIds.indexOf( clientId );
@@ -209,11 +207,18 @@ export function useEventHandlers( {
 					scale: number,
 					turn = 0
 				) => {
-					const offset = toParentVector(
-						x - from.left - ( from.width * ( 1 - scale ) ) / 2,
-						y - from.top - ( from.height * ( 1 - scale ) ) / 2
-					);
-					return `translate(${ offset.x }px, ${ offset.y }px) scale(${ scale }) rotate(${ turn }deg)`;
+					const offsetX =
+						x - from.left - ( from.width * ( 1 - scale ) ) / 2;
+					const offsetY =
+						y - from.top - ( from.height * ( 1 - scale ) ) / 2;
+					const offset = inverseParentFrame?.transformPoint( {
+						x: offsetX,
+						y: offsetY,
+						w: 0,
+					} );
+					return `translate(${ offset?.x ?? offsetX * invertedScale }px, ${
+						offset?.y ?? offsetY * invertedScale
+					}px) scale(${ scale }) rotate(${ turn }deg)`;
 				};
 				const left = event.clientX + PILE_OFFSET;
 				const top = event.clientY + PILE_OFFSET;
@@ -276,22 +281,23 @@ export function useEventHandlers( {
 				countBadge.className = 'block-editor-block-list__drag-count';
 				countBadge.textContent = String( clientIds.length );
 				ownerDocument.body.appendChild( countBadge );
-				const badgeFrame = getLayoutFrame(
-					ownerDocument.body
-				)?.inverse();
+				const badgeFrame = inverseParentFrame
+					? getLayoutFrame( ownerDocument.body )?.inverse()
+					: undefined;
 
 				function positionCountBadge(
 					clientX: number,
 					clientY: number
 				) {
-					const point = {
-						x: clientX + PILE_OFFSET + width,
-						y: clientY + PILE_OFFSET,
-					};
-					const { x, y } =
-						badgeFrame?.transformPoint( point ) ?? point;
-					countBadge.style.left = `${ x - 12 }px`;
-					countBadge.style.top = `${ y - 12 }px`;
+					const x = clientX + PILE_OFFSET + width;
+					const y = clientY + PILE_OFFSET;
+					const point = badgeFrame?.transformPoint( { x, y } );
+					countBadge.style.left = `${
+						( point?.x ?? x * invertedScale ) - 12
+					}px`;
+					countBadge.style.top = `${
+						( point?.y ?? y * invertedScale ) - 12
+					}px`;
 				}
 				positionCountBadge( event.clientX, event.clientY );
 
@@ -397,17 +403,17 @@ export function useEventHandlers( {
 				dataTransfer.setDragImage( dragElement, 0, 0 );
 
 				const rect = node.getBoundingClientRect();
-				const inverseParentFrame = getLayoutFrame(
-					node.parentElement
-				)?.inverse();
-				const toParentVector = ( x: number, y: number ) =>
-					inverseParentFrame?.transformPoint( { x, y, w: 0 } ) ?? {
-						x,
-						y,
-					};
-				const dragGeometry = isDirectBlockDrag
-					? getBlockDragGeometry( node, rect, event )
+				// Only grid sources need their painted axes for Canvas interactivity.
+				const useGridGeometry =
+					window.__experimentalEnableGridInteractivity &&
+					node.closest( '.is-layout-grid' );
+				const inverseParentFrame = useGridGeometry
+					? getLayoutFrame( node.parentElement )?.inverse()
 					: undefined;
+				const dragGeometry =
+					useGridGeometry && isDirectBlockDrag
+						? getBlockDragGeometry( node, rect, event )
+						: undefined;
 
 				// Remove the id and leave it on a shallow clone so that drop
 				// target calculations are correct.
@@ -418,6 +424,22 @@ export function useEventHandlers( {
 				// @ts-expect-error Bug: this sets the ID to `"null"`, not removes it.
 				node.id = null;
 				node.after( clone );
+
+				let invertedScale = 1;
+				if ( ! useGridGeometry ) {
+					for (
+						let parent = node.parentElement;
+						parent;
+						parent = parent.parentElement
+					) {
+						const { scale } =
+							defaultView.getComputedStyle( parent );
+						if ( scale && scale !== 'none' ) {
+							invertedScale = 1 / parseFloat( scale );
+							break;
+						}
+					}
+				}
 
 				const originalNodeProperties: Record< string, string > = {};
 				for ( const property of [
@@ -455,10 +477,26 @@ export function useEventHandlers( {
 
 				node.style.zIndex = '1000';
 				node.style.transition = 'transform 0.2s ease-out';
-				if ( dragGeometry ) {
-					blockDragOffsets.set( node, dragGeometry.offsets );
-					node.style.transform = dragGeometry.transform;
+				if ( isDirectBlockDrag ) {
 					node.style.opacity = '0.9';
+					if ( dragGeometry ) {
+						blockDragOffsets.set( node, dragGeometry.offsets );
+						node.style.transform = dragGeometry.transform;
+					} else {
+						const originX = originClientX - rect.left;
+						const originY = originClientY - rect.top;
+						const dragScale =
+							rect.height > 200 ? 200 / rect.height : 1;
+						blockDragOffsets.set( node, {
+							left: originX * dragScale,
+							right: ( rect.width - originX ) * dragScale,
+							top: originY * dragScale,
+						} );
+						node.style.transformOrigin = `${ originX * invertedScale }px ${
+							originY * invertedScale
+						}px`;
+						node.style.transform = `scale(${ dragScale })`;
+					}
 				}
 
 				// If the block has no background color, use the parent's
@@ -483,7 +521,13 @@ export function useEventHandlers( {
 				}
 
 				const pile = isMultiSelectionDrag
-					? startPile( event, clientIds, rect, toParentVector )
+					? startPile(
+							event,
+							clientIds,
+							rect,
+							invertedScale,
+							inverseParentFrame
+						)
 					: undefined;
 
 				let hasStarted = false;
@@ -530,12 +574,16 @@ export function useEventHandlers( {
 					const scrollLeft = defaultView.scrollX;
 					const scrollTopDelta = scrollTop - originScrollTop;
 					const scrollLeftDelta = scrollLeft - originScrollLeft;
-					const { x, y } = toParentVector(
-						pointerXDelta + scrollLeftDelta,
-						pointerYDelta + scrollTopDelta
-					);
-					node.style.top = `${ y }px`;
-					node.style.left = `${ x }px`;
+					const x = pointerXDelta + scrollLeftDelta;
+					const y = pointerYDelta + scrollTopDelta;
+					if ( inverseParentFrame ) {
+						const { a, b, c, d } = inverseParentFrame;
+						node.style.top = `${ b * x + d * y }px`;
+						node.style.left = `${ a * x + c * y }px`;
+					} else {
+						node.style.top = `${ y * invertedScale }px`;
+						node.style.left = `${ x * invertedScale }px`;
+					}
 					pile?.move( lastClientX, lastClientY );
 				}
 

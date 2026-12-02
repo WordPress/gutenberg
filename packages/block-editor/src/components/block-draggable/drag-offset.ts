@@ -3,13 +3,15 @@ import { getLayoutFrame } from '../../utils/dom';
 type DragOffset = { x: number; y: number };
 
 /**
- * Offsets from the painted top corners of a directly dragged block to the
- * pointer, in its document's viewport coordinates.
+ * Offsets between the pointer and a directly dragged block's top corners,
+ * in its document's viewport coordinates. Grid sources use signed vectors
+ * because the corners can have different vertical offsets after rotation.
  * DataTransfer cannot supply it during dragover, when its data is protected.
  */
 export const blockDragOffsets = new WeakMap<
 	Element,
-	{ topLeft: DragOffset; topRight: DragOffset }
+	| { left: number; right: number; top: number }
+	| { topLeft: DragOffset; topRight: DragOffset }
 >();
 
 /**

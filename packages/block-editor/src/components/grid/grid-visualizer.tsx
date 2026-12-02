@@ -476,9 +476,16 @@ function useGridVisualizerDropZone(
 			? blockDragOffsets.get( blockElement )
 			: undefined;
 		if ( dragOffset && blockElement ) {
-			let { x, y } = isRightToLeft
-				? dragOffset.topRight
-				: dragOffset.topLeft;
+			const corner = isRightToLeft ? 'topRight' : 'topLeft';
+			let { x, y } =
+				'topLeft' in dragOffset
+					? dragOffset[ corner ]
+					: {
+							x: isRightToLeft
+								? -dragOffset.right
+								: dragOffset.left,
+							y: dragOffset.top,
+						};
 			const frame = blockElement.ownerDocument.defaultView
 				?.frameElement as HTMLElement | null;
 			if ( frame && frame.ownerDocument === dropZone.ownerDocument ) {
