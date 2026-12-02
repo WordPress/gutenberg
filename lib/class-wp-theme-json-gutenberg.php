@@ -2809,19 +2809,21 @@ class WP_Theme_JSON_Gutenberg {
 	 * `.has-rotation` rule in the block library common styles. Flex and grid
 	 * children keep their layout's size. A block with its own rotation is
 	 * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
+	 * The fitted box moves to where its text alignment puts the text.
 	 * Mirror of `getRotationFitContentRuleset()` in the global styles engine.
 	 *
 	 * @since 7.3.0
 	 *
 	 * @param string      $selector     Block or block style variation selector.
 	 * @param array       $declarations The node's declarations.
-	 * @param array       $nodes        Nodes whose `dimensions.width` takes precedence.
+	 * @param array       $nodes        The node and the nodes it layers over, nearest first.
 	 * @param string|null $block_name   Block name, whose `transform.fitContent` support opts in.
 	 * @return string The ruleset, or an empty string.
 	 */
 	protected static function get_rotation_fit_content_ruleset( $selector, $declarations, $nodes, $block_name ) {
-		$rotate = array_column( $declarations, 'value', 'name' )['rotate'] ?? null;
-		if ( null === $rotate || _gutenberg_is_zero_rotation( $rotate ) ) {
+		$values = array_column( $declarations, 'value', 'name' );
+		$rotate = $values['rotate'] ?? null;
+		if ( null === $rotate && ! isset( $values['text-align'] ) ) {
 			return '';
 		}
 
@@ -2836,15 +2838,60 @@ class WP_Theme_JSON_Gutenberg {
 			}
 		}
 
-		return static::to_ruleset(
-			':root :where(' . static::append_to_selector( $selector, ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):not([style*="rotate:"])' ) . ')',
-			array(
-				array(
-					'name'  => 'width',
-					'value' => 'fit-content',
-				),
-			)
+		$exclusions = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)';
+		// Mirror of the `.has-rotation` margins in the block library common styles.
+		$text_align_margins = array(
+			'center' => array( 'margin-left', 'margin-right' ),
+			'right'  => array( 'margin-left' ),
+			'left'   => array( 'margin-right' ),
 		);
+		$to_margins         = static function ( $properties ) {
+			return array_map(
+				static function ( $property ) {
+					return array(
+						'name'  => $property,
+						'value' => 'auto',
+					);
+				},
+				$properties
+			);
+		};
+
+		$ruleset = '';
+		if ( null !== $rotate && ! _gutenberg_is_zero_rotation( $rotate ) ) {
+			$fit_selector = ':root :where(' . static::append_to_selector( $selector, $exclusions . ':not([style*="rotate:"])' ) . ')';
+			$ruleset     .= static::to_ruleset(
+				$fit_selector,
+				array(
+					array(
+						'name'  => 'width',
+						'value' => 'fit-content',
+					),
+				)
+			);
+			foreach ( $text_align_margins as $text_align => $properties ) {
+				$ruleset .= static::to_ruleset( $fit_selector . ':where(.has-text-align-' . $text_align . ')', $to_margins( $properties ) );
+			}
+		}
+
+		// A text alignment from Global Styles has no class to key the margins on.
+		$text_align     = null;
+		$nearest_rotate = $rotate;
+		foreach ( $nodes as $node ) {
+			$text_align     ??= $node['typography']['textAlign'] ?? null;
+			$nearest_rotate ??= $node['transform']['rotate'] ?? null;
+		}
+		if ( is_string( $text_align ) && isset( $text_align_margins[ $text_align ] ) ) {
+			$rotated  = null !== $nearest_rotate && ! _gutenberg_is_zero_rotation( $nearest_rotate )
+				? ':where(.has-rotation, :not([style*="rotate:"]))'
+				: '.has-rotation';
+			$ruleset .= static::to_ruleset(
+				':root :where(' . static::append_to_selector( $selector, $exclusions . ':not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)' . $rotated ) . ')',
+				$to_margins( $text_align_margins[ $text_align ] )
+			);
+		}
+
+		return $ruleset;
 	}
 
 	/**

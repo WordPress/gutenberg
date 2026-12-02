@@ -32,6 +32,19 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => ( {
 const mockedSelect = vi.mocked( select ) as Mock;
 const mockedGetBlockSupport = vi.mocked( getBlockSupport ) as Mock;
 
+const FIT_CONTENT_EXCLUSIONS =
+	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)';
+
+const getFitContentRuleset = ( selector: string ) => {
+	const fitSelector = `:root :where(${ selector }${ FIT_CONTENT_EXCLUSIONS }:not([style*="rotate:"]))`;
+	return (
+		`${ fitSelector }{width: fit-content;}` +
+		`${ fitSelector }:where(.has-text-align-center){margin-left: auto;margin-right: auto;}` +
+		`${ fitSelector }:where(.has-text-align-right){margin-left: auto;}` +
+		`${ fitSelector }:where(.has-text-align-left){margin-right: auto;}`
+	);
+};
+
 const mockFitContent = ( blockName: string ) =>
 	mockedGetBlockSupport.mockImplementation( ( name, path, defaultValue ) =>
 		name === blockName && path === 'transform.fitContent'
@@ -2035,15 +2048,51 @@ describe( 'global styles renderer', () => {
 				{ ...minimalStyleOptions, variationStyles: true }
 			);
 
-			const fitContent =
-				':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):not([style*="rotate:"])){width: fit-content;}';
 			expect( result ).toEqual(
 				':root :where(.wp-block-heading){rotate: 15deg;}' +
-					`:root :where(.wp-block-heading${ fitContent }` +
+					getFitContentRuleset( '.wp-block-heading' ) +
 					'@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}' +
-					`:root :where(.wp-block-heading${ fitContent }}` +
+					getFitContentRuleset( '.wp-block-heading' ) +
+					'}' +
 					':root :where(.wp-block-heading.is-style-tilted){rotate: -5deg;}' +
-					`:root :where(.wp-block-heading.is-style-tilted${ fitContent }`
+					getFitContentRuleset( '.wp-block-heading.is-style-tilted' )
+			);
+		} );
+
+		it( 'moves a fitted block to its Global Styles text alignment', () => {
+			mockFitContent( 'core/heading' );
+			const tree = {
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': {
+							typography: { textAlign: 'center' },
+							'@mobile': {
+								transform: { rotate: '5deg' },
+							},
+						},
+					},
+				},
+			} as unknown as GlobalStylesConfig;
+
+			const result = transformToStyles(
+				Object.freeze( tree ),
+				{ 'core/heading': { selector: '.wp-block-heading' } },
+				false,
+				false,
+				true,
+				true,
+				minimalStyleOptions
+			);
+
+			const textAlignSelector = `.wp-block-heading${ FIT_CONTENT_EXCLUSIONS }:not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)`;
+			expect( result ).toEqual(
+				':root :where(.wp-block-heading){text-align: center;}' +
+					`:root :where(${ textAlignSelector }.has-rotation){margin-left: auto;margin-right: auto;}` +
+					'@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}' +
+					getFitContentRuleset( '.wp-block-heading' ) +
+					`:root :where(${ textAlignSelector }:where(.has-rotation, :not([style*="rotate:"]))){margin-left: auto;margin-right: auto;}` +
+					'}'
 			);
 		} );
 

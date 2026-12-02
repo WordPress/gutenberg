@@ -1760,16 +1760,27 @@ export const generateCustomProperties = (
 	return ruleset;
 };
 
+const FIT_CONTENT_EXCLUSIONS =
+	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)';
+
+// Mirror of the `.has-rotation` margins in the block library common styles.
+const TEXT_ALIGN_MARGINS: Record< string, string > = {
+	center: 'margin-left: auto;margin-right: auto;',
+	right: 'margin-left: auto;',
+	left: 'margin-right: auto;',
+};
+
 /**
  * Returns a ruleset that fits a rotated block to its content, like the
  * `.has-rotation` rule in the block library common styles. Flex and grid
  * children keep their layout's size. A block with its own rotation is
  * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
+ * The fitted box moves to where its text alignment puts the text.
  * Mirror of `get_rotation_fit_content_ruleset()` in PHP.
  *
  * @param selector     Block or block style variation selector.
  * @param declarations The node's declarations.
- * @param nodes        Nodes whose `dimensions.width` takes precedence.
+ * @param nodes        The node and the nodes it layers over, nearest first.
  * @param blockName    Block name, whose `transform.fitContent` support opts in.
  * @return The ruleset, or an empty string.
  */
@@ -1779,23 +1790,57 @@ function getRotationFitContentRuleset(
 	nodes: any[],
 	blockName: string
 ): string {
-	const rotate = declarations
-		.find( ( declaration ) => declaration.startsWith( 'rotate:' ) )
-		?.slice( 'rotate:'.length )
-		.trim();
+	const getDeclaration = ( property: string ) =>
+		declarations
+			.find( ( declaration ) =>
+				declaration.startsWith( `${ property }:` )
+			)
+			?.slice( property.length + 1 )
+			.trim();
+	const rotate = getDeclaration( 'rotate' );
 	if (
-		! rotate ||
-		isZeroRotation( rotate ) ||
+		( ! rotate && ! getDeclaration( 'text-align' ) ) ||
 		nodes.some( ( node ) => node?.dimensions?.width !== undefined ) ||
 		! getBlockSupport( blockName, 'transform.fitContent', false )
 	) {
 		return '';
 	}
 
-	return `:root :where(${ appendToSelector(
-		selector,
-		':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):not([style*="rotate:"])'
-	) }){width: fit-content;}`;
+	let ruleset = '';
+	if ( rotate && ! isZeroRotation( rotate ) ) {
+		const fitSelector = `:root :where(${ appendToSelector(
+			selector,
+			`${ FIT_CONTENT_EXCLUSIONS }:not([style*="rotate:"])`
+		) })`;
+		ruleset += `${ fitSelector }{width: fit-content;}`;
+		Object.entries( TEXT_ALIGN_MARGINS ).forEach(
+			( [ textAlign, margins ] ) => {
+				ruleset += `${ fitSelector }:where(.has-text-align-${ textAlign }){${ margins }}`;
+			}
+		);
+	}
+
+	// A text alignment from Global Styles has no class to key the margins on.
+	const findNearest = ( getValue: ( node: any ) => unknown ) =>
+		nodes.map( getValue ).find( ( value ) => value !== undefined );
+	const textAlign = findNearest( ( node ) => node?.typography?.textAlign );
+	if (
+		typeof textAlign === 'string' &&
+		Object.hasOwn( TEXT_ALIGN_MARGINS, textAlign )
+	) {
+		const nearestRotate =
+			rotate ?? findNearest( ( node ) => node?.transform?.rotate );
+		const rotated =
+			nearestRotate !== undefined && ! isZeroRotation( nearestRotate )
+				? ':where(.has-rotation, :not([style*="rotate:"]))'
+				: '.has-rotation';
+		ruleset += `:root :where(${ appendToSelector(
+			selector,
+			`${ FIT_CONTENT_EXCLUSIONS }:not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)${ rotated }`
+		) }){${ TEXT_ALIGN_MARGINS[ textAlign ] }}`;
+	}
+
+	return ruleset;
 }
 
 /**

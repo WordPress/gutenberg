@@ -69,8 +69,29 @@
 // the content keeps the turn in place. Any width set on the block still wins.
 // Flex and grid children keep the size their layout gives them. Fit text sizes
 // its font to the box, so it keeps its width too.
-:root :where(.has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)) {
+$fit-content: ".has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)";
+
+:root :where(#{$fit-content}) {
 	width: fit-content;
+}
+
+// A flow layout puts the narrower box at the start of the line, away from its
+// aligned text. Text alignment is physical, so these margins are too. They
+// match the specificity of the text alignment classes, which also beats the
+// editor's margin reset in Columns.
+:root .has-text-align-center:where(#{$fit-content}) {
+	margin-left: auto;
+	margin-right: auto;
+}
+
+:root .has-text-align-right:where(#{$fit-content}) {
+	/*rtl:ignore*/
+	margin-left: auto;
+}
+
+:root .has-text-align-left:where(#{$fit-content}) {
+	/*rtl:ignore*/
+	margin-right: auto;
 }
 
 // This tag marks the end of the styles that apply to editing canvas contents and need to be manipulated when we resize the editor.

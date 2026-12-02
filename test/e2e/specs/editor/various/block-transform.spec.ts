@@ -394,6 +394,87 @@ test.describe( 'Transform block support', () => {
 		expect( await heading.evaluate( isSameWidthAsSibling ) ).toBe( true );
 	} );
 
+	test( 'moves a rotated heading to its text alignment in a column', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/columns',
+			innerBlocks: [
+				{
+					name: 'core/column',
+					innerBlocks: [
+						{
+							name: 'core/heading',
+							attributes: {
+								content: 'Centred',
+								style: {
+									typography: { textAlign: 'center' },
+									transform: { rotate: '8deg' },
+								},
+							},
+						},
+						{
+							name: 'core/heading',
+							attributes: {
+								content: 'Right',
+								style: {
+									typography: { textAlign: 'right' },
+									transform: { rotate: '8deg' },
+								},
+							},
+						},
+						{
+							name: 'core/paragraph',
+							attributes: { content: 'Level' },
+						},
+					],
+				},
+				{ name: 'core/column' },
+			],
+		} );
+
+		// Measured unrotated, so the gaps are those of the box in its column.
+		const getGaps = ( locator: Locator ) =>
+			locator.evaluate( ( element: HTMLElement ) => {
+				const { rotate } = element.style;
+				element.style.rotate = 'none';
+				const box = element.getBoundingClientRect();
+				const line = (
+					element.parentElement?.querySelector( 'p' ) as HTMLElement
+				 ).getBoundingClientRect();
+				element.style.rotate = rotate;
+				return {
+					start: Math.round( box.left - line.left ),
+					end: Math.round( line.right - box.right ),
+				};
+			} );
+		const expectPlaced = async ( centred: Locator, right: Locator ) => {
+			const centredGaps = await getGaps( centred );
+			expect( centredGaps.start ).toBeGreaterThan( 0 );
+			expect(
+				Math.abs( centredGaps.start - centredGaps.end )
+			).toBeLessThanOrEqual( 1 );
+			const rightGaps = await getGaps( right );
+			expect( rightGaps.start ).toBeGreaterThan( 0 );
+			expect( rightGaps.end ).toBe( 0 );
+		};
+
+		const editorHeadings = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		await expect( editorHeadings.first() ).toHaveClass( /has-rotation/ );
+		await expectPlaced( editorHeadings.first(), editorHeadings.last() );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		await expectPlaced(
+			page.getByRole( 'heading', { name: 'Centred' } ),
+			page.getByRole( 'heading', { name: 'Right' } )
+		);
+	} );
+
 	test( 'saves only the axis a user sets over a Global Styles axis', async ( {
 		editor,
 		page,
