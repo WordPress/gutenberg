@@ -229,8 +229,11 @@
 			color: inherit;
 		}
 
+		/*
+		 * The indicator stays inline: a line can always break before an
+		 * inline-block, even after a no-break space.
+		 */
 		.external-link-indicator {
-			display: inline-block;
 			line-height: 1;
 			margin-inline-start: var(--wpds-dimension-gap-xs);
 			font-weight: var(--wpds-typography-font-weight-default);
@@ -238,11 +241,12 @@
 		}
 
 		.external-link-indicator::after {
-			content: "\2197";
+			/* WORD JOINER prevents a break before the arrow, as in Link. */
+			content: "\2060\2197";
 		}
 
 		.external-link-indicator:dir(rtl)::after {
-			content: "\2196";
+			content: "\2060\2196";
 		}
 
 		.icon {
