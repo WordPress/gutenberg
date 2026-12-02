@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+
+type BlockRepresentation = Parameters< Editor[ 'insertBlock' ] >[ 0 ];
 
 const getRotate = ( locator: Locator ) =>
 	locator.evaluate(
@@ -15,7 +18,9 @@ const getTranslate = ( locator: Locator ) =>
 	);
 
 // Post content is a constrained layout, where a rotated block keeps its width.
-const inFlowGroup = ( innerBlocks: object[] ) => ( {
+const inFlowGroup = (
+	innerBlocks: BlockRepresentation[]
+): BlockRepresentation => ( {
 	name: 'core/group',
 	attributes: { layout: { type: 'default' } },
 	innerBlocks,
