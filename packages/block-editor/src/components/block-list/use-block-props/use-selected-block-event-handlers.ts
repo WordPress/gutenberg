@@ -49,6 +49,7 @@ export function useEventHandlers( {
 		__unstableIsFullySelected,
 		isSectionBlock,
 		editedContentOnlySection,
+		getBlockName,
 	} = unlock( useSelect( blockEditorStore ) );
 	const {
 		removeBlock,
@@ -682,9 +683,14 @@ export function useEventHandlers( {
 				const isSection = isSectionBlock( clientId );
 				const isAlreadyEditing = editedContentOnlySection === clientId;
 
-				// Template parts and synced patterns are edited in place, like
-				// any other section.
-				if ( ! isSection || isAlreadyEditing ) {
+				// Template parts are edited in place, like any other section.
+				// A synced pattern handles its own double-click, since only it
+				// knows whether the user may edit its source.
+				if (
+					! isSection ||
+					isAlreadyEditing ||
+					getBlockName( clientId ) === 'core/block'
+				) {
 					return;
 				}
 
@@ -708,6 +714,7 @@ export function useEventHandlers( {
 			isMultiSelected,
 			getBlockRootClientId,
 			getSelectedBlockClientIds,
+			getBlockName,
 			removeBlock,
 			isZoomOut,
 			resetZoomLevel,
