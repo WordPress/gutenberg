@@ -349,6 +349,25 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 		$this->assertFalse( $title_filter );
 	}
 
+	public function test_a_page_published_by_a_user_without_unfiltered_html_leaves_the_menu_title_alone() {
+		$menu_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'wp_navigation',
+				'post_status' => 'publish',
+				'post_title'  => 'Products & Services',
+			)
+		);
+		update_post_meta( $menu_id, self::META_KEY, true );
+		$filter = $this->log_in_editor_without_unfiltered_html();
+
+		$this->publish_new_page( array( 'post_title' => 'Contact' ) );
+		kses_remove_filters();
+		remove_filter( 'map_meta_cap', $filter, 10 );
+
+		$this->assertSame( 'Products & Services', get_post( $menu_id )->post_title );
+		$this->assertCount( 1, $this->get_menu_blocks( $menu_id ) );
+	}
+
 	public function test_the_new_link_label_is_filtered_when_the_publisher_cannot_post_unfiltered_html() {
 		$menu_id = $this->create_menu( '', true );
 		$page_id = self::factory()->post->create(
@@ -589,6 +608,18 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 
 		$this->assertSame(
 			array( 'Alpha', 'Bravo', 'Charlie' ),
+			$this->get_labels( $this->get_menu_blocks( $menu_id ) )
+		);
+	}
+
+	public function test_titles_with_accents_sort_as_the_page_list_sorts_them() {
+		$zebra_id = $this->publish_new_page( array( 'post_title' => 'Zebra' ) );
+		$menu_id  = $this->create_menu( $this->page_link_markup( $zebra_id ), true );
+
+		$this->publish_new_page( array( 'post_title' => 'Éclair' ) );
+
+		$this->assertSame(
+			array( 'Éclair', 'Zebra' ),
 			$this->get_labels( $this->get_menu_blocks( $menu_id ) )
 		);
 	}

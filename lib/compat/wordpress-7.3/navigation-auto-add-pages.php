@@ -209,7 +209,9 @@ function gutenberg_navigation_insert_page_link( &$blocks, $page, $link ) {
 		}
 		$order = $sibling->menu_order <=> $page->menu_order;
 		if ( 0 === $order ) {
-			$order = strcasecmp( $sibling->post_title, $page->post_title );
+			// Close to the database's collation, by which the Page List sorts
+			// titles: case and accents are ignored.
+			$order = strcasecmp( remove_accents( $sibling->post_title ), remove_accents( $page->post_title ) );
 		}
 		if ( $order > 0 ) {
 			$before = $index;
@@ -291,10 +293,23 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		)
 	);
 
-	// Whether, and at which priority, kses filters content the current user
-	// saves.
-	$kses_priority   = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
-	$filters_content = false !== $kses_priority;
+	// The kses filters on the post fields the current user saves, with their
+	// priorities. They're there when the user can't post unfiltered HTML.
+	$kses_filters = array();
+	foreach (
+		array(
+			'title_save_pre'            => 'wp_filter_kses',
+			'content_save_pre'          => 'wp_filter_post_kses',
+			'excerpt_save_pre'          => 'wp_filter_post_kses',
+			'content_filtered_save_pre' => 'wp_filter_post_kses',
+		) as $hook => $callback
+	) {
+		$priority = has_filter( $hook, $callback );
+		if ( false !== $priority ) {
+			$kses_filters[] = array( $hook, $callback, $priority );
+		}
+	}
+	$filters_content = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
 
 	foreach ( $menus as $menu ) {
 		$blocks = parse_blocks( $menu->post_content );
@@ -314,25 +329,28 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		 *
 		 * @var array<int|string, array{blockName: string|null, attrs: array<mixed>, innerBlocks: array<array<mixed>>, innerHTML: string, innerContent: array<mixed>}> $blocks
 		 */
+		$content = serialize_blocks( $blocks );
+
 		// The menu's items were filtered when they were saved, by a user
 		// allowed to save them. Filtering them again here, as the user who
 		// publishes the page, would strip what that user can't post, such as
 		// an icon in a link's label. Only the new link's label comes from this
-		// user, so only it is filtered (above), and the content filter is
-		// lifted for this save alone.
-		if ( false !== $kses_priority ) {
-			remove_filter( 'content_save_pre', 'wp_filter_post_kses', $kses_priority );
+		// user, so only it is filtered (above), and the kses filters are
+		// lifted for this save alone, which also writes back the menu's
+		// title.
+		foreach ( $kses_filters as list( $hook, $callback, $priority ) ) {
+			remove_filter( $hook, $callback, $priority );
 		}
 		try {
 			wp_update_post(
 				array(
 					'ID'           => $menu->ID,
-					'post_content' => wp_slash( serialize_blocks( $blocks ) ),
+					'post_content' => wp_slash( $content ),
 				)
 			);
 		} finally {
-			if ( false !== $kses_priority ) {
-				add_filter( 'content_save_pre', 'wp_filter_post_kses', $kses_priority );
+			foreach ( $kses_filters as list( $hook, $callback, $priority ) ) {
+				add_filter( $hook, $callback, $priority );
 			}
 		}
 	}

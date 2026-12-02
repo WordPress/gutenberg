@@ -477,27 +477,37 @@ describe( 'getEntityRecord', () => {
 
 		async function refetch( {
 			storedContent = SAVED_CONTENT,
+			storedContentBeforeFetch = storedContent,
 			fetchedContent,
 			hasUnsavedChanges = false,
 			label = 'Home',
 		}: {
 			storedContent?: string;
+			// The stored content when the request goes out, if a save
+			// changes it while the request is out.
+			storedContentBeforeFetch?: string;
 			fetchedContent: string;
 			hasUnsavedChanges?: boolean;
 			// The label in the blocks held as an edit.
 			label?: string;
 		} ) {
-			apiFetchMock.mockImplementation( () => ( {
-				json: () =>
-					Promise.resolve( {
-						id: 1,
-						content: { raw: fetchedContent },
-					} ),
-			} ) );
+			let hasFetched = false;
+			apiFetchMock.mockImplementation( () => {
+				hasFetched = true;
+				return {
+					json: () =>
+						Promise.resolve( {
+							id: 1,
+							content: { raw: fetchedContent },
+						} ),
+				};
+			} );
 			const select = {
 				getRawEntityRecord: vi.fn( () => ( {
 					id: 1,
-					content: storedContent,
+					content: hasFetched
+						? storedContent
+						: storedContentBeforeFetch,
 				} ) ),
 				getEntityRecordEdits: vi.fn( () => ( {
 					blocks: [ createBlock( 'test/link', { label } ) ],
@@ -554,6 +564,20 @@ describe( 'getEntityRecord', () => {
 			// changes the blocks, which are a transient edit, so the record
 			// doesn't count as changed.
 			await refetch( {
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
+				label: 'Home page',
+			} );
+
+			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
+		} );
+
+		it( 'keeps the blocks when a save changed the content while the request was out', async () => {
+			// A save that lands while the request is out stores newer content
+			// than the response carries.
+			const newerContent = '<!-- wp:test/link {"label":"Home page"} /-->';
+			await refetch( {
+				storedContentBeforeFetch: SAVED_CONTENT,
+				storedContent: newerContent,
 				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
 				label: 'Home page',
 			} );

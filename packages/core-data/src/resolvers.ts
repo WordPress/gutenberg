@@ -135,6 +135,20 @@ export const getEntityRecord =
 				...entityConfig.baseURLParams,
 				...query,
 			} );
+			// The record's saved content, as stored. Not every caller of the
+			// resolver provides `select` in tests.
+			const getSavedContent = () =>
+				(
+					select?.getRawEntityRecord( kind, name, key ) as
+						{ content?: unknown } | undefined
+				 )?.content;
+			// A save that lands while the request is out stores content newer
+			// than the response carries.
+			const savedContentBeforeFetch =
+				! query && entityConfig.transientEdits
+					? getSavedContent()
+					: undefined;
+
 			const response = await apiFetch( { path, parse: false } );
 			const record: RestRecord = await response.json();
 			const permissions = getUserPermissionsFromAllowHeader(
@@ -271,15 +285,11 @@ export const getEntityRecord =
 			// those edits and let the editor parse the new content, but only
 			// when the blocks hold nothing beyond the saved content. Typing
 			// that continues in the same attribute after a save changes only
-			// the blocks, and must not be lost.
+			// the blocks, and must not be lost. Nor must a save that landed
+			// while the request was out.
 			const fetchedContent = (
 				record.content as { raw?: unknown } | undefined
 			 )?.raw;
-			const getSavedContent = () =>
-				(
-					select.getRawEntityRecord( kind, name, key ) as
-						{ content?: unknown } | undefined
-				 )?.content;
 			const getTransientBlocks = () =>
 				select.getEntityRecordEdits( kind, name, key )?.blocks as
 					Block[] | undefined;
@@ -290,6 +300,7 @@ export const getEntityRecord =
 				Array.isArray( getTransientBlocks() ) &&
 				! select.hasEditsForEntityRecord( kind, name, key ) &&
 				typeof getSavedContent() === 'string' &&
+				getSavedContent() === savedContentBeforeFetch &&
 				getSavedContent() !== fetchedContent &&
 				__unstableSerializeAndClean( getTransientBlocks()! ) ===
 					getSavedContent();
