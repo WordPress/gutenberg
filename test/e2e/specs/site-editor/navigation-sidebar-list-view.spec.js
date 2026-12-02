@@ -1817,6 +1817,23 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			await page.keyboard.press( 'ArrowDown' );
 			await page.keyboard.press( 'Shift+ArrowUp' );
 			await expect.poll( selectedItems ).toEqual( [ 'Nested Item' ] );
+
+			// Focus that reaches an appender some other way starts from the
+			// row above it too, not from the row the arrow keys last left.
+			await link( 'Top Level Item 1' ).focus();
+			await page.keyboard.press( 'ArrowDown' );
+			const nestedAppender = listView.getByRole( 'button', {
+				name: 'Add to Nested Submenu',
+				exact: true,
+			} );
+			await nestedAppender.click();
+			await expect(
+				page.getByRole( 'combobox', { name: 'Search or type URL' } )
+			).toBeFocused();
+			await page.keyboard.press( 'Escape' );
+			await expect( nestedAppender ).toBeFocused();
+			await page.keyboard.press( 'Shift+ArrowUp' );
+			await expect.poll( selectedItems ).toEqual( [ 'Nested Item' ] );
 		} );
 
 		test( 'renders every row in view while scrolling a long menu', async ( {
