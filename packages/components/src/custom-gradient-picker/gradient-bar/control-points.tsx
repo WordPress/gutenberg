@@ -254,7 +254,12 @@ function ControlPoints( {
 	};
 
 	// Sorting the new value can give the moved point another index, but the
-	// focused button keeps the old index. Move focus to the moved point.
+	// focused button keeps the old index. Move focus to the moved point when
+	// the parent applies the value of the last key press that moved a point,
+	// even after it renders the old value again. Any other value cancels the
+	// move and leaves focus where it is. Points match when their positions and serialized
+	// colors match, so a changed value that serializes to the same points
+	// counts as applied.
 	useIsomorphicLayoutEffect( () => {
 		const move = keyboardMoveRef.current;
 		// The parent can render again before it applies the new value.
