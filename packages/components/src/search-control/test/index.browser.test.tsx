@@ -71,6 +71,25 @@ describe( 'SearchControl', () => {
 			);
 		} );
 
+		it( 'should keep the Reset search button out of the Tab order', async () => {
+			await render(
+				<>
+					<Component onChange={ vi.fn() } />
+					<button type="button">Next</button>
+				</>
+			);
+
+			await userEvent.type( screen.getByRole( 'searchbox' ), 'test' );
+			expect(
+				screen.getByRole( 'button', { name: 'Reset search' } )
+			).toBeVisible();
+
+			await userEvent.tab();
+			expect(
+				screen.getByRole( 'button', { name: 'Next' } )
+			).toHaveFocus();
+		} );
+
 		it( 'should render a Close button (instead of Reset) when onClose function is provided', async () => {
 			const onChangeSpy = vi.fn();
 			const onCloseSpy = vi.fn();
@@ -105,6 +124,12 @@ describe( 'SearchControl', () => {
 			expect( onCloseSpy ).toHaveBeenCalledTimes( 1 );
 			expect( searchInput ).toHaveValue( 'test' ); // no change
 			expect( onChangeSpy ).toHaveBeenCalledTimes( 'test'.length ); // no change
+
+			searchInput.focus();
+			await userEvent.tab();
+			expect(
+				screen.getByRole( 'button', { name: 'Close search' } )
+			).toHaveFocus();
 		} );
 	} );
 } );

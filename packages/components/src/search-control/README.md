@@ -28,6 +28,8 @@ function MySearchControl( { className, setState } ) {
 }
 ```
 
+The button that resets the search is not in the Tab order, like the clear button of a native search field, so the field is a single Tab stop. Keyboard users clear the field by deleting its text.
+
 ### Props
 
 The set of props accepted by the component will be specified below.
