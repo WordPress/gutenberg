@@ -334,20 +334,40 @@ function gutenberg_reject_locked_note_mutations( $response, $handler, $request )
 		$post_id = (int) $request['post'];
 	}
 
+	$locked_error = new WP_Error(
+		'rest_notes_locked',
+		__( 'Notes are locked for this post.', 'gutenberg' ),
+		array( 'status' => 403 )
+	);
+
+	// A missing post is left to the controller to report.
 	$post = get_post( $post_id );
 
-	if ( ! $post instanceof WP_Post ) {
-		// Let the controller produce its own error for a missing post.
-		return $response;
+	if ( $post instanceof WP_Post ) {
+		foreach ( gutenberg_get_note_request_actions( $request, $comment ) as $action ) {
+			if ( gutenberg_note_action_is_locked( $action, $post, $comment ) ) {
+				return $locked_error;
+			}
+		}
 	}
 
-	foreach ( gutenberg_get_note_request_actions( $request, $comment ) as $action ) {
-		if ( gutenberg_note_action_is_locked( $action, $post, $comment ) ) {
-			return new WP_Error(
-				'rest_notes_locked',
-				__( 'Notes are locked for this post.', 'gutenberg' ),
-				array( 'status' => 403 )
-			);
+	// Moving a note adds it to the target post, so that post's lock applies too.
+	if (
+		$comment instanceof WP_Comment &&
+		'DELETE' !== $request->get_method() &&
+		is_numeric( $request['post'] ) &&
+		(int) $request['post'] !== $post_id
+	) {
+		$target_post = get_post( (int) $request['post'] );
+
+		if ( 'reaction' === $comment->comment_type ) {
+			$target_action = 'react';
+		} else {
+			$target_action = $comment->comment_parent ? 'reply' : 'create';
+		}
+
+		if ( $target_post instanceof WP_Post && gutenberg_note_action_is_locked( $target_action, $target_post, $comment ) ) {
+			return $locked_error;
 		}
 	}
 

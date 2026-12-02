@@ -642,6 +642,26 @@ class Tests_Notes_Locking extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Moving a note onto a locked post is refused, even when its own post is unlocked.
+	 */
+	public function test_moving_a_note_onto_a_locked_post_is_locked(): void {
+		$note_id = $this->seed_note();
+		$target  = self::factory()->post->create(
+			array(
+				'post_author' => self::$editor->ID,
+				'post_status' => 'publish',
+			)
+		);
+		$this->assertIsInt( $target, 'Expected the target post to be created.' );
+		update_post_meta( $target, '_wp_notes_locked', true );
+
+		$this->assertLocked(
+			$this->update_note( $note_id, array( 'post' => $target ) ),
+			'Expected moving a note onto a locked post to be locked.'
+		);
+	}
+
+	/**
 	 * A lock covers adding and removing reactions.
 	 */
 	public function test_locked_post_rejects_reactions(): void {
