@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Iframe: Load the editor canvas with `srcdoc` instead of a blob URL, so a service worker that controls the editor also handles the canvas' requests in Chrome ([#87707](https://github.com/WordPress/gutenberg/pull/87707)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
