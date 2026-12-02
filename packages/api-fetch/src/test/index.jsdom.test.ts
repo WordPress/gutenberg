@@ -333,6 +333,81 @@ describe( 'apiFetch', () => {
 		await expect( apiFetch( { path: '/random' } ) ).resolves.toEqual( {
 			code: 'success',
 		} );
+		expect( fetchMock ).toHaveBeenCalledWith(
+			'/rest-nonce',
+			expect.objectContaining( {
+				credentials: 'include',
+			} )
+		);
+	} );
+
+	it( 'should use a custom fetch handler when refreshing the nonce', async () => {
+		apiFetch.nonceMiddleware =
+			apiFetch.createNonceMiddleware( 'old-nonce' );
+		apiFetch.use( apiFetch.nonceMiddleware );
+		apiFetch.nonceEndpoint = '/rest-nonce';
+
+		const customFetchHandler = vi.fn( async ( options ) => {
+			if ( options.url === '/rest-nonce' ) {
+				return {
+					ok: true,
+					status: 200,
+					text: async () => 'new-nonce',
+				} as Response;
+			}
+
+			if ( options.headers?.[ 'X-WP-Nonce' ] === 'new-nonce' ) {
+				return { code: 'success' };
+			}
+
+			throw { code: 'rest_cookie_invalid_nonce' };
+		} );
+
+		apiFetch.setFetchHandler( customFetchHandler );
+
+		await expect( apiFetch( { path: '/random' } ) ).resolves.toEqual( {
+			code: 'success',
+		} );
+		expect( fetchMock ).not.toHaveBeenCalled();
+		expect( customFetchHandler ).toHaveBeenCalledWith( {
+			url: '/rest-nonce',
+			parse: false,
+		} );
+		expect( apiFetch.nonceMiddleware.nonce ).toBe( 'new-nonce' );
+	} );
+
+	it( 'should rethrow rest_cookie_invalid_nonce without fetching when nonceEndpoint is unset', async () => {
+		apiFetch.nonceMiddleware =
+			apiFetch.createNonceMiddleware( 'old-nonce' );
+		apiFetch.use( apiFetch.nonceMiddleware );
+
+		fetchMock.mockResolvedValue( {
+			ok: false,
+			status: 403,
+			json: async () => ( { code: 'rest_cookie_invalid_nonce' } ),
+		} as Response );
+
+		await expect( apiFetch( { path: '/random' } ) ).rejects.toEqual( {
+			code: 'rest_cookie_invalid_nonce',
+			data: { status: 403 },
+		} );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
+	} );
+
+	it( 'should rethrow rest_cookie_invalid_nonce without fetching when nonceMiddleware is unset', async () => {
+		apiFetch.nonceEndpoint = '/rest-nonce';
+
+		fetchMock.mockResolvedValue( {
+			ok: false,
+			status: 403,
+			json: async () => ( { code: 'rest_cookie_invalid_nonce' } ),
+		} as Response );
+
+		await expect( apiFetch( { path: '/random' } ) ).rejects.toEqual( {
+			code: 'rest_cookie_invalid_nonce',
+			data: { status: 403 },
+		} );
+		expect( fetchMock ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'should fail with rest_cookie_invalid_nonce after failed nonce refresh', async () => {

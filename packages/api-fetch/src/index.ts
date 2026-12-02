@@ -205,22 +205,36 @@ const apiFetch: ApiFetch = ( options ) => {
 	);
 
 	return enhancedHandler( options ).catch( ( error ) => {
-		if ( error.code !== 'rest_cookie_invalid_nonce' ) {
+		if (
+			error?.code !== 'rest_cookie_invalid_nonce' ||
+			! apiFetch.nonceEndpoint ||
+			! apiFetch.nonceMiddleware
+		) {
 			return Promise.reject( error );
 		}
 
 		// If the nonce is invalid, refresh it and try again.
-		return globalThis
-			.fetch( apiFetch.nonceEndpoint! )
+		return fetchHandler( {
+			url: apiFetch.nonceEndpoint,
+			parse: false,
+		} )
 			.then( ( response ) => {
 				// If the nonce refresh fails, it means we failed to recover from the original
 				// `rest_cookie_invalid_nonce` error and that it's time to finally re-throw it.
-				if ( ! response.ok ) {
+				if (
+					response &&
+					typeof response === 'object' &&
+					'ok' in response &&
+					! response.ok
+				) {
 					return Promise.reject( error );
 				}
 
-				return response.text();
+				return typeof response === 'string'
+					? response
+					: response.text();
 			} )
+			.catch( () => Promise.reject( error ) )
 			.then( ( text ) => {
 				apiFetch.nonceMiddleware!.nonce = text;
 				return apiFetch( options );
