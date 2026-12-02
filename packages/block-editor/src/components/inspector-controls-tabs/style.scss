@@ -1,3 +1,16 @@
-.block-editor-block-inspector__tabs [role="tablist"] {
-	width: 100%;
+.block-editor-block-inspector__tabs {
+	[role="tablist"] {
+		width: 100%;
+	}
+
+	// Trim the padding a little so labelled tabs still fit alongside icon-only ones.
+	[aria-orientation="horizontal"] {
+		.block-editor-block-inspector__tab-with-label {
+			padding-inline: $grid-unit-10;
+
+			> span {
+				gap: $grid-unit-05;
+			}
+		}
+	}
 }
