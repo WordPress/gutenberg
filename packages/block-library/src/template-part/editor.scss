@@ -28,22 +28,6 @@
 	z-index: 2; // Above the BlockPreview z-index: 1 overlay in the scrolling list.
 }
 
-// We don't use .is-outline-mode in this case so colors take effect properly in the block editor.
-.block-editor-block-list__block:not(.remove-outline).wp-block-template-part,
-.block-editor-block-list__block:not(.remove-outline).is-reusable {
-
-	&.is-highlighted::after,
-	&.is-selected::after {
-		outline-color: var(--wp-block-synced-color);
-	}
-
-	&.block-editor-block-list__block:not([contenteditable]):focus {
-		&::after {
-			outline-color: var(--wp-block-synced-color);
-		}
-	}
-}
-
 .is-outline-mode .block-editor-block-list__block:not(.remove-outline).wp-block-template-part.has-editable-outline::after {
 	border: none;
 }

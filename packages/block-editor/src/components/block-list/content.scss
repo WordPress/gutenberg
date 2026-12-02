@@ -80,27 +80,7 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 		}
 	}
 
-	// Block highlight, and navigation mode, and focus, and hover where the
-	// grab cursor shows what a drag would take.
-	// This piece of code has gone back and forth between using a pseudo element
-	// vs. styling the block directly. Ultimately we likely need a pseudo element
-	// (unless styles like focus and selection overlay can be rendered as separate elements),
-	// since things like border-radius need to be able to be set on the block itself.
-	.block-editor-block-list__block.is-highlighted,
-	.block-editor-block-list__block.is-highlighted ~ .is-multi-selected,
-	.block-editor-block-list__block.is-hovered-draggable[draggable="true"]:not(.is-multi-selected),
-	.block-editor-block-list__block.is-hovered-draggable[data-draggable="true"]:not(.is-multi-selected),
-	.block-editor-block-list__block:not([contenteditable="true"]):focus {
-		outline: none;
-
-		// We're using a pseudo element to overflow placeholder borders
-		// and any border inside the block itself.
-		&::after {
-			@include selected-block-focus();
-			z-index: 1;
-		}
-	}
-
+	// Block highlight, focus and hover outlines live in block-outline/content.scss.
 
 	// Hidden blocks.
 	// In order for the block toolbar to render correctly, blocks cannot be hidden.
@@ -207,33 +187,6 @@ _::-webkit-full-page-media, _:future, :root [data-has-multi-selection="true"] .b
 	&[contenteditable],
 	[contenteditable] {
 		cursor: text;
-	}
-}
-
-.is-outline-mode .block-editor-block-list__block:not(.remove-outline) {
-	&.is-hovered:not(.is-selected),
-	&:not(.rich-text):not([contenteditable="true"]).is-selected {
-
-		&::after {
-			@include selected-block-focus();
-		}
-	}
-}
-
-// Colorize outlines for template parts and synced patterns (.is-reusable).
-.is-outline-mode .block-editor-block-list__block:not(.remove-outline).wp-block-template-part,
-.is-outline-mode .block-editor-block-list__block:not(.remove-outline).is-reusable {
-
-	&.is-hovered::after,
-	&.is-selected::after,
-	&.is-highlighted::after {
-		outline-color: var(--wp-block-synced-color);
-	}
-
-	&.block-editor-block-list__block:not([contenteditable]):focus {
-		&::after {
-			outline-color: var(--wp-block-synced-color);
-		}
 	}
 }
 

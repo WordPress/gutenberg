@@ -277,6 +277,10 @@ export function useBlockProps<
 				'has-editable-outline': hasEditableOutline,
 				'has-negative-margin': hasNegativeMargin,
 				'is-editing-content-only-section': isEditingContentOnlySection,
+				// Nothing inside can be rearranged from here: a section, or a
+				// block that is not fully editable.
+				'is-content-locked':
+					isSectionBlock || blockEditingMode !== 'default',
 				'is-block-hidden': isBlockCurrentlyHidden,
 			},
 			className,
