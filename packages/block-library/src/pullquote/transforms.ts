@@ -1,7 +1,10 @@
 import { createBlock } from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
 import { create, join, toHTMLString } from '@wordpress/rich-text';
-import type { PullQuoteAttributes } from './types';
+import type {
+	PullQuoteAttributes,
+	PullQuoteTransformBlockAttributes,
+} from './types';
 
 const transforms = {
 	from: [
@@ -9,9 +12,7 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph' ],
-			transform: (
-				attributes: Array< { content?: string; anchor?: string } >
-			) => {
+			transform: ( attributes: PullQuoteTransformBlockAttributes[] ) => {
 				return createBlock( 'core/pullquote', {
 					value: toHTMLString( {
 						value: join(
@@ -31,10 +32,7 @@ const transforms = {
 			transform: ( {
 				content,
 				anchor,
-			}: {
-				content?: string;
-				anchor?: string;
-			} ) => {
+			}: PullQuoteTransformBlockAttributes ) => {
 				return createBlock( 'core/pullquote', {
 					value: content,
 					anchor,
