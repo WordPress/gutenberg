@@ -48,7 +48,7 @@ export const VIEWPORT_STATE_BY_DEVICE_TYPE = {
 export function getDeviceTypeByCanvasWidth(
 	canvasWidth: number | string | undefined,
 	viewportSettings?: ViewportSettings
-): 'Desktop' | 'Tablet' | 'Mobile' {
+): string {
 	const width = getViewportBreakpointValueInPixels( canvasWidth );
 	const breakpoints = getViewportBreakpoints( viewportSettings );
 
