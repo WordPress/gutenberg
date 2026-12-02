@@ -30,10 +30,10 @@ export default function DisableNonPageContentBlocks( {
 			const { getPostBlocksByName, getTemplatePartsOutsidePostBlocks } =
 				unlock( select( editorStore ) );
 			return {
-				// A template can hold more than one slot, and only the one
-				// rendering the template being edited holds it, as its
-				// controlled inner blocks: any other holds blocks of the
-				// template around it, which stay locked with it.
+				// Only the slot rendering the template being edited holds it,
+				// as its controlled inner blocks. A slot in one of the
+				// template parts around it holds blocks of that template part,
+				// which stay locked with it.
 				contentOnlyIds: getPostBlocksByName(
 					contentBlockTypes,
 					isTemplateInsideTemplate

@@ -20,7 +20,7 @@ describe( 'getAvailableTemplates', () => {
 	it( 'offers the templates with a slot, other than the template itself', () => {
 		const all = templates(
 			{ slug: 'layout', has_template_slot: true },
-			{ slug: 'page-404', has_template_slot: true },
+			{ slug: 'page-404', has_template_slot: false },
 			{ slug: 'blank', has_template_slot: false }
 		);
 
@@ -33,7 +33,7 @@ describe( 'getAvailableTemplates', () => {
 		const all = templates(
 			{ slug: 'base', has_template_slot: true },
 			{ slug: 'layout', template: 'base', has_template_slot: true },
-			{ slug: 'page-404', has_template_slot: true }
+			{ slug: 'page-404', has_template_slot: false }
 		);
 
 		expect(
@@ -53,11 +53,22 @@ describe( 'getAvailableTemplates', () => {
 		).toEqual( [] );
 	} );
 
+	it( 'offers nothing to a template with a slot of its own', () => {
+		const all = templates(
+			{ slug: 'base', has_template_slot: true },
+			{ slug: 'layout', has_template_slot: true }
+		);
+
+		expect(
+			slugs( getAvailableTemplates( all, { slug: 'layout' } ) )
+		).toEqual( [] );
+	} );
+
 	it( 'keeps the template already named, whatever it holds', () => {
 		const all = templates(
 			{ slug: 'base', has_template_slot: true },
 			{ slug: 'layout', template: 'base', has_template_slot: false },
-			{ slug: 'page-404', template: 'layout', has_template_slot: true }
+			{ slug: 'page-404', template: 'layout', has_template_slot: false }
 		);
 
 		expect(

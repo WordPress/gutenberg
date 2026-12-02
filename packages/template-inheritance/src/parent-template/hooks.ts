@@ -56,10 +56,11 @@ function namesTemplate( template: WpTemplate ): boolean {
  *
  * Templates nest one level deep, which is all the editor and the front end
  * render: a template can name one that is rendered on its own, and only when
- * no other template is rendered inside it. That leaves out the template
- * itself, every template that names one of its own, every template when the
- * edited one has templates rendered inside it, and every template with no template
- * slot block to render it in.
+ * no other template is rendered inside it and it has no template slot block of
+ * its own. That leaves out the template itself, every template that names one
+ * of its own, every template when the edited one has templates rendered inside
+ * it or a slot to render them in, and every template with no template slot
+ * block to render it in.
  *
  * @param templates Every template of the site.
  * @param record    The template being edited.
@@ -75,9 +76,12 @@ export function getAvailableTemplates(
 	}
 
 	// A template other templates are rendered inside would put them two
-	// levels deep if it named one of its own.
+	// levels deep if it named one of its own, and so would one with a slot to
+	// render them in.
 	const hasTemplatesInside = templates.some(
-		( template ) => ( template as { template?: string } ).template === slug
+		( template ) =>
+			( template as { template?: string } ).template === slug ||
+			( template.slug === slug && hasTemplateSlot( template ) )
 	);
 
 	return templates.filter( ( template ) => {
