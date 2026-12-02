@@ -146,8 +146,7 @@ describe( 'Tooltip', () => {
 	} );
 
 	describe( 'theme', () => {
-		// Resolves the page's tokens, so the assertions don't depend on the
-		// values that the color ramps generate.
+		// Reads the page's tokens, so assertions don't hardcode ramp values.
 		function PageTokens() {
 			return (
 				<div

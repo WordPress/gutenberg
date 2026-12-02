@@ -8,14 +8,9 @@
 
 		.popup {
 			/*
-			 * Temporary hack, until the design system decides how tooltips
-			 * look in dark themes (see
-			 * https://github.com/WordPress/gutenberg/issues/87834): the
-			 * foreground token is used for the background and the background
-			 * token for the text. The tooltip contrasts with the theme it
-			 * renders in (dark on light themes, light on dark themes), but
-			 * other tokens used inside the popup still resolve against that
-			 * theme.
+			 * Temporary hack: swap the foreground and background tokens to
+			 * invert the theme. Other tokens inside the popup are not
+			 * inverted. See https://github.com/WordPress/gutenberg/issues/87834.
 			 */
 			background-color: var(--wpds-color-foreground-content-neutral);
 			padding:
