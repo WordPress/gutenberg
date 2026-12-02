@@ -542,4 +542,4 @@ export type GetEditedTemplatePartRecord = (
 	name: string,
 	recordId: string,
 	query?: Record< string, unknown >
-) => { content?: string; blocks?: ReturnType< typeof parse > } | undefined;
+) => { content?: string; blocks?: Block[] } | undefined;
