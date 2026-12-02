@@ -6,6 +6,10 @@
 
 -   The `input-control` and `editor-input-reset` mixins now use the `--wpds-typography-font-size-md` design token for their font size ([#86961](https://github.com/WordPress/gutenberg/pull/86961)).
 
+### Internal
+
+-   Remove the unused `.components-popover.more-menu__content` z-index entry ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+
 ## 15.1.0 (2026-11-18)
 
 ### Enhancements
