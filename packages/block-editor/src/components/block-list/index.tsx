@@ -325,8 +325,8 @@ function Items( {
 	// One ghost per empty period: regenerated when the list empties again
 	// or the default block changes, stable in between so the client ID,
 	// and with it the DOM, survives materialization.
-	// The ghost shows the empty post placeholder only while it renders: the
-	// block it inserts keeps its own attributes, so the text is never saved.
+	// The empty post placeholder shows only while the ghost does: the
+	// inserted block keeps its own attributes, so the text is never saved.
 	const { ghostBlock, ghostAttributes } = useMemo( () => {
 		const block = ghostBlockName
 			? createBlock( ghostBlockName, ghostBlockAttributes )
