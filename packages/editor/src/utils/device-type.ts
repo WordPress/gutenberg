@@ -2,17 +2,11 @@ import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-
 import { __ } from '@wordpress/i18n';
 import { desktop, tablet, mobile } from '@wordpress/icons';
 import { unlock } from '../lock-unlock';
+import type { DeviceType, ViewportSettings } from './types';
 
 const { getViewportBreakpoints, getViewportBreakpointValueInPixels } = unlock(
 	globalStylesEnginePrivateApis
 );
-
-type DeviceType = 'Desktop' | 'Tablet' | 'Mobile';
-
-interface ViewportSettings {
-	mobile?: string;
-	tablet?: string;
-}
 
 const VIEWPORT_KEY_BY_DEVICE_TYPE: Partial<
 	Record< string, 'tablet' | 'mobile' >

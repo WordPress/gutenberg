@@ -1,12 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-
-interface SiteSettings {
-	page_on_front?: number;
-	page_for_posts?: number;
-	page_for_privacy_policy?: number;
-}
+import type { SiteSettings } from './types';
 
 /**
  * Custom hook to get the page type badge for the current post on edit site view.

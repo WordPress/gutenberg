@@ -1,26 +1,12 @@
 import { decodeEntities } from '@wordpress/html-entities';
-
-export interface TermInput {
-	id: number | string;
-	parent?: number | string;
-	name?: string;
-}
-
-export type TermTreeNode< T extends TermInput = TermInput > = T & {
-	parent: number | string | undefined;
-	children: TermTreeNode< T >[];
-};
-
-export interface TermWithName {
-	name: string;
-}
+import type { TermInput, TermTreeNode, TermWithName } from './types';
 
 /**
  * Returns terms in a tree form.
  *
- * @param flatTerms Array of terms in flat format.
+ * @param {Array} flatTerms Array of terms in flat format.
  *
- * @return Array of terms in tree format.
+ * @return {Array} Array of terms in tree format.
  */
 export function buildTermsTree< T extends TermInput >(
 	flatTerms: readonly T[]
@@ -57,8 +43,7 @@ export function buildTermsTree< T extends TermInput >(
 	// Terms whose parent is missing are unreachable, so they are dropped.
 	const tree: TermTreeNode< T >[] = [];
 	for ( const term of flatTermsWithParentAndChildren ) {
-		const parent =
-			term.parent !== undefined ? termsById[ term.parent ] : undefined;
+		const parent = termsById[ term.parent! ];
 		if ( parent ) {
 			parent.children.push( term );
 		} else if ( `${ term.parent }` === '0' ) {
@@ -76,9 +61,9 @@ export const unescapeString = ( arg: string ) => {
 /**
  * Returns a term object with name unescaped.
  *
- * @param term The term object to unescape.
+ * @param {Object} term The term object to unescape.
  *
- * @return Term object with name property unescaped.
+ * @return {Object} Term object with name property unescaped.
  */
 export const unescapeTerm = < T extends TermWithName >( term: T ): T => {
 	return {
@@ -91,9 +76,9 @@ export const unescapeTerm = < T extends TermWithName >( term: T ): T => {
  * Returns an array of term objects with names unescaped.
  * The unescape of each term is performed using the unescapeTerm function.
  *
- * @param terms Array of term objects to unescape.
+ * @param {Object[]} terms Array of term objects to unescape.
  *
- * @return Array of term objects unescaped.
+ * @return {Object[]} Array of term objects unescaped.
  */
 export const unescapeTerms = < T extends TermWithName >(
 	terms?: T[] | null
