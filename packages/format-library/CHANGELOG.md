@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Math format: Keep LaTeX that cannot be parsed when the content is saved, instead of removing it. Until the formula is corrected, its source is shown as text ([#87657](https://github.com/WordPress/gutenberg/pull/87657)).
+
 ## 6.2.0 (2026-11-18)
 
 ### New Features

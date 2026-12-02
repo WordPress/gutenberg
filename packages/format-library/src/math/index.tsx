@@ -10,6 +10,7 @@ import {
 import type { RichTextValue } from '@wordpress/rich-text';
 import { RichTextToolbarButton } from '@wordpress/block-editor';
 import { Popover as WCPopover } from '@wordpress/components';
+import { escapeHTML } from '@wordpress/escape-html';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	ValidatedInputControl,
@@ -34,6 +35,29 @@ interface InlineMathUIProps {
 
 const name = 'core/math';
 const title = __( 'Math' );
+
+/**
+ * Returns the inner HTML of a math object whose LaTeX could not be rendered,
+ * because it is invalid or the converter has not loaded yet.
+ *
+ * An object without inner HTML is dropped when the content is saved, and its
+ * LaTeX source with it. Keep the source instead, so it can be corrected later:
+ * in an `<mtext>`, so browsers display it as text, and in an annotation, like
+ * the MathML of a rendered formula. Browsers don't display an annotation on
+ * its own.
+ *
+ * @param latex The LaTeX source.
+ * @return The inner HTML, or an empty string when there is no source.
+ */
+function getUnrenderedMathHTML( latex: string ) {
+	if ( ! latex ) {
+		return '';
+	}
+
+	const source = escapeHTML( latex );
+
+	return `<semantics><mtext>${ source }</mtext><annotation encoding="application/x-tex">${ source }</annotation></semantics>`;
+}
 
 function InlineUI( {
 	value,
@@ -83,7 +107,7 @@ function InlineUI( {
 			attributes: {
 				'data-latex': newLatex,
 			},
-			innerHTML: mathML,
+			innerHTML: mathML || getUnrenderedMathHTML( newLatex ),
 		};
 
 		onChange( {
@@ -177,7 +201,7 @@ function Edit( {
 			newValue = insertObject( value, {
 				type: name,
 				attributes: { 'data-latex': selectedText },
-				innerHTML,
+				innerHTML: innerHTML || getUnrenderedMathHTML( selectedText ),
 			} );
 			newValue.start = newValue.end - 1;
 		}
