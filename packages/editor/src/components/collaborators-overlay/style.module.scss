@@ -19,10 +19,9 @@
 // `MAX_BLOCK_LABEL_AVATARS` in `overlay.tsx`.
 $max-block-label-avatars: 3;
 
-:global(.block-canvas-cover) {
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
+// Lift the cover that holds the overlay above the blocks. The cover positions
+// itself; other fills of the cover keep their own stacking.
+:global(.block-canvas-cover):has(> .overlay) {
 	z-index: 20000;
 }
 
