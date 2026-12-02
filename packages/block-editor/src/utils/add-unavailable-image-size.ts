@@ -1,6 +1,4 @@
-import { useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
-import { store as blockEditorStore } from '../store';
 
 type ImageSizeItem = {
 	label: string;
@@ -17,17 +15,10 @@ type ImageSizeItem = {
  * @param value   The saved image size slug.
  * @return The options, starting with the saved size when it's missing.
  */
-export function useImageSizeItems(
+export function addUnavailableImageSize(
 	options: ImageSizeItem[],
 	value: string | undefined
 ): ImageSizeItem[] {
-	const imageSizes = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSettings().imageSizes as
-				{ name: string; slug: string }[] | undefined,
-		[]
-	);
-
 	// Without options there's nothing to compare, e.g. while the image loads.
 	if (
 		! value ||
@@ -40,10 +31,9 @@ export function useImageSizeItems(
 	return [
 		{
 			label: sprintf(
-				/* translators: %s: The name or slug of an image size. */
+				/* translators: %s: The slug of an image size, such as `large`. */
 				__( '%s (unavailable)' ),
-				imageSizes?.find( ( { slug } ) => slug === value )?.name ||
-					value
+				value
 			),
 			value,
 			disabled: true,

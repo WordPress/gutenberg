@@ -7,7 +7,7 @@ import {
 } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { __, sprintf } from '@wordpress/i18n';
-import { useImageSizeItems } from '../../utils/use-image-size-items';
+import { addUnavailableImageSize } from '../../utils/add-unavailable-image-size';
 import useDimensionHandler from './use-dimension-handler';
 import type { ImageSizeControlProps } from './types';
 
@@ -56,7 +56,7 @@ export default function ImageSizeControl( {
 }: ImageSizeControlProps ) {
 	const { currentHeight, currentWidth, updateDimension, updateDimensions } =
 		useDimensionHandler( height, width, imageHeight, imageWidth, onChange );
-	const imageSizeItems = useImageSizeItems( imageSizeOptions, slug );
+	const imageSizeItems = addUnavailableImageSize( imageSizeOptions, slug );
 
 	/**
 	 * Updates the dimensions for the given scale.

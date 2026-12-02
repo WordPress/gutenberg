@@ -1,7 +1,7 @@
 import { __experimentalToolsPanelItem as ToolsPanelItem } from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { __, _x } from '@wordpress/i18n';
-import { useImageSizeItems } from '../../utils/use-image-size-items';
+import { addUnavailableImageSize } from '../../utils/add-unavailable-image-size';
 import type { ResolutionOption, ResolutionToolProps } from './types';
 
 const DEFAULT_SIZE_OPTIONS: ResolutionOption[] = [
@@ -33,7 +33,7 @@ export default function ResolutionTool( {
 	resetAllFilter,
 }: ResolutionToolProps ) {
 	const displayValue = value ?? defaultValue;
-	const items = useImageSizeItems( options, displayValue );
+	const items = addUnavailableImageSize( options, displayValue );
 	return (
 		<ToolsPanelItem
 			hasValue={ () => displayValue !== defaultValue }
