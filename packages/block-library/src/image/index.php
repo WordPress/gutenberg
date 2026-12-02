@@ -183,7 +183,44 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	 * as-is. There's nothing that this code can knowingly modify to add the
 	 * lightbox behavior.
 	 */
-	$processor = new WP_HTML_Tag_Processor( $block_content );
+	$processor = new class( $block_content ) extends WP_HTML_Tag_Processor {
+		/**
+		 * Extracts a caption starting at the selected figure's opening tag.
+		 *
+		 * @return string Sanitized caption HTML, or an empty string.
+		 */
+		public function block_core_image_get_lightbox_caption(): string {
+			$figure_depth  = 1;
+			$caption_start = null;
+			$query         = array( 'tag_closers' => 'visit' );
+
+			while ( $figure_depth > 0 && $this->next_tag( $query ) ) {
+				$tag = $this->get_tag();
+				if ( 'FIGURE' === $tag ) {
+					$figure_depth += $this->is_tag_closer() ? -1 : 1;
+					continue;
+				}
+				if ( 1 !== $figure_depth || 'FIGCAPTION' !== $tag ) {
+					continue;
+				}
+
+				if ( ! $this->is_tag_closer() ) {
+					if ( null !== $caption_start ) {
+						return '';
+					}
+					$this->set_bookmark( 'caption' );
+					$opener        = $this->bookmarks['caption'];
+					$caption_start = $opener->start + $opener->length;
+				} elseif ( null !== $caption_start ) {
+					$this->set_bookmark( 'caption' );
+					$caption_end = $this->bookmarks['caption']->start;
+					return wp_kses_post( substr( $this->get_updated_html(), $caption_start, $caption_end - $caption_start ) );
+				}
+			}
+
+			return '';
+		}
+	};
 
 	if ( $processor->next_tag( 'figure' ) ) {
 		$processor->set_bookmark( 'figure' );
@@ -230,23 +267,11 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	$figure_class_names = $processor->get_attribute( 'class' );
 	$figure_styles      = $processor->get_attribute( 'style' );
 
-	/*
-	 * Extract the caption so it can be shown inside the lightbox overlay.
-	 *
-	 * The lightbox duplicates the image into a shared overlay but not the
-	 * surrounding markup, so the caption has to be carried over explicitly. The
-	 * rendered content is read here (rather than the block's `caption`
-	 * attribute) so that all sources are covered with one code path: single
-	 * image blocks, static gallery images, and dynamic gallery images whose
-	 * caption comes from the attachment's `post_excerpt`. By this point the
-	 * render filter has already stripped an empty `<figcaption>`, so a match
-	 * here is a real caption. `wp_kses_post()` keeps the stored value safe to
-	 * inject as HTML regardless of what upstream filters produced; the same
-	 * markup is already rendered visibly as the on-page caption.
-	 */
+	// Read the rendered caption so dynamic gallery images are covered too.
 	$caption = '';
-	if ( preg_match( '/<figcaption[^>]*>(.*)<\/figcaption>/s', $block_content, $caption_match ) ) {
-		$caption = wp_kses_post( $caption_match[1] );
+	if ( false !== stripos( $block_content, '<figcaption' ) ) {
+		$caption = $processor->block_core_image_get_lightbox_caption();
+		$processor->seek( 'figure' );
 	}
 
 	// Create unique id and set the image metadata in the state.
