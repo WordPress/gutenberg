@@ -9,7 +9,9 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ 'core/paragraph' ],
-			transform: ( attributes: Array< { content?: string } > ) => {
+			transform: (
+				attributes: Array< { content?: string; anchor?: string } >
+			) => {
 				return createBlock( 'core/pullquote', {
 					value: toHTMLString( {
 						value: join(
@@ -19,8 +21,7 @@ const transforms = {
 							'\n'
 						),
 					} ),
-					// @ts-expect-error Bug: `attributes` is an array, so the anchor is always lost.
-					anchor: attributes.anchor,
+					anchor: attributes[ 0 ]?.anchor,
 				} );
 			},
 		},
