@@ -1137,6 +1137,77 @@ test.describe( 'Multi-block selection (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	test( 'should select by dragging from inside a multi block selection', async ( {
+		page,
+		editor,
+	} ) => {
+		for ( const content of [ 'One two three', 'Second', 'Third' ] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+
+		const box = await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph', exact: true } )
+			.first()
+			.boundingBox();
+		// Click past the text so the caret lands at the end.
+		await page.mouse.click( box.x + box.width - 4, box.y + box.height / 2 );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'Shift+ArrowDown' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const { getSelectionStart, getSelectionEnd } =
+						window.wp.data.select( 'core/block-editor' );
+					return [ getSelectionStart(), getSelectionEnd() ].map(
+						( { offset } ) => offset
+					);
+				} )
+			)
+			.toEqual( [ 11, 6 ] );
+
+		// Press inside the selection, after the "S" of "Second", and drag
+		// past the end of "Third".
+		const second = await editor.canvas
+			.getByText( 'Second', { exact: true } )
+			.boundingBox();
+		const third = await editor.canvas
+			.getByText( 'Third', { exact: true } )
+			.boundingBox();
+		await page.mouse.move( second.x + 10, second.y + second.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move(
+			third.x + third.width + 2,
+			third.y + third.height / 2,
+			{ steps: 10 }
+		);
+		await page.mouse.up();
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const {
+						getSelectionStart,
+						getSelectionEnd,
+						getBlockIndex,
+					} = window.wp.data.select( 'core/block-editor' );
+					return [ getSelectionStart(), getSelectionEnd() ].map(
+						( { clientId, attributeKey, offset } ) => [
+							getBlockIndex( clientId ),
+							attributeKey,
+							offset,
+						]
+					);
+				} )
+			)
+			.toEqual( [
+				[ 1, 'content', 1 ],
+				[ 2, 'content', 5 ],
+			] );
+	} );
+
 	test( 'should select the whole paragraph on triple click', async ( {
 		page,
 		editor,
@@ -2127,6 +2198,70 @@ test.describe( 'Multi-block selection (@firefox, @webkit)', () => {
 						attributes: { content: 'a paragraph' },
 					},
 				] );
+		} );
+
+		test( 'should extend the text selection within a block edited as HTML', async ( {
+			page,
+			editor,
+			multiBlockSelectionUtils,
+		} ) => {
+			for ( const content of [ '1', '2', '3' ] ) {
+				await editor.insertBlock( {
+					name: 'core/paragraph',
+					attributes: { content },
+				} );
+			}
+
+			const paragraphs = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			await editor.selectBlocks( paragraphs.nth( 1 ) );
+			await editor.clickBlockOptionsMenuItem( 'Edit as HTML' );
+
+			const textarea = paragraphs.nth( 1 ).getByRole( 'textbox' );
+			await textarea.click();
+			// Home and End do not move the caret within a line on macOS.
+			await textarea.evaluate( ( element ) =>
+				element.setSelectionRange(
+					element.value.length,
+					element.value.length
+				)
+			);
+			await page.keyboard.type( '<b' );
+
+			// The selection extends natively within the textarea, rather than
+			// multi-selecting the adjacent block.
+			await page.keyboard.press( 'Shift+ArrowLeft' );
+			await page.keyboard.press( 'Shift+ArrowLeft' );
+			await expect( textarea ).toBeFocused();
+			await expect
+				.poll( () =>
+					textarea.evaluate( ( element ) => [
+						element.selectionStart,
+						element.selectionEnd,
+					] )
+				)
+				.toEqual( [ 8, 10 ] );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [ { name: 'core/paragraph' } ] );
+
+			await textarea.evaluate( ( element ) =>
+				element.setSelectionRange( 0, 0 )
+			);
+			await page.keyboard.press( 'Shift+ArrowRight' );
+			await expect( textarea ).toBeFocused();
+			await expect
+				.poll( () =>
+					textarea.evaluate( ( element ) => [
+						element.selectionStart,
+						element.selectionEnd,
+					] )
+				)
+				.toEqual( [ 0, 1 ] );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [ { name: 'core/paragraph' } ] );
 		} );
 
 		test( 'should not scroll the canvas when the selection spans a scrolled page', async ( {

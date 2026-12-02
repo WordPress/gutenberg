@@ -58,7 +58,6 @@ export function createPasteListener(
 			tagName,
 			onReplace,
 			__unstableEmbedURLOnPaste,
-			preserveWhiteSpace,
 			pastePlainText,
 			registry,
 		} = pasteProps;
@@ -180,8 +179,6 @@ export function createPasteListener(
 			mode,
 			// Fields render HTML tags.
 			tagName: tagName as string,
-			// @ts-expect-error The paste handler ignores `preserveWhiteSpace`.
-			preserveWhiteSpace,
 		} );
 
 		if ( typeof content === 'string' ) {

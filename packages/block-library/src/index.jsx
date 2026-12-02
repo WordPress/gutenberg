@@ -264,11 +264,6 @@ const getAllBlocks = () => {
 		breadcrumbs,
 	];
 
-	if ( window?.__experimentalEnableBlockExperiments ) {
-		// Blocks added here are only registered when the "Block experiments"
-		// option is enabled in the Gutenberg > Experiments settings page.
-	}
-
 	blocks.push( classic );
 
 	return blocks.filter( Boolean );
@@ -407,28 +402,34 @@ export const registerCoreBlocks = (
 };
 
 /**
- * Function to register experimental core blocks depending on editor settings.
+ * Function to register the core blocks that are only available in the
+ * Gutenberg plugin, based on the `__experimental` field of their `block.json`
+ * file:
  *
- * @param {boolean} enableFSEBlocks Whether to enable the full site editing blocks.
+ * - `"pluginOnly"`: Always registered.
+ * - `true`: Only registered when the "Experimental blocks" setting is enabled
+ *   on the Gutenberg > Experiments page.
+ *
+ * This function is only defined in the Gutenberg plugin.
+ *
  * @example
  * ```js
  * import { __experimentalRegisterExperimentalCoreBlocks } from '@wordpress/block-library';
  *
- * __experimentalRegisterExperimentalCoreBlocks( settings );
+ * __experimentalRegisterExperimentalCoreBlocks();
  * ```
  */
 export const __experimentalRegisterExperimentalCoreBlocks =
 	globalThis.IS_GUTENBERG_PLUGIN
-		? ( { enableFSEBlocks } = {} ) => {
-				const enabledExperiments = [ enableFSEBlocks ? 'fse' : null ];
+		? () => {
 				getAllBlocks()
 					.filter( ( { metadata } ) =>
 						isBlockMetadataExperimental( metadata )
 					)
 					.filter(
 						( { metadata: { __experimental } } ) =>
-							__experimental === true ||
-							enabledExperiments.includes( __experimental )
+							__experimental === 'pluginOnly' ||
+							window?.__experimentalEnableBlockExperiments
 					)
 					.forEach( ( { init } ) => init() );
 			}
