@@ -272,7 +272,7 @@ export default function NavigationSubmenuEdit( {
 		renderAppender: hasChildren
 			? InnerBlocks.DefaultBlockAppender
 			: isSelected && InnerBlocks.ButtonBlockAppender,
-	} as Parameters< typeof useInnerBlocksProps >[ 1 ] );
+	} );
 
 	const ParentElement = openSubmenusOnClick ? 'button' : 'a';
 
