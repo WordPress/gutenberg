@@ -70,6 +70,12 @@
 		text-decoration: none;
 		color: currentColor;
 	}
+
+	// Button's pressed color comes from the surrounding theme, which is light
+	// behind the dark snackbar.
+	&:active {
+		color: $white;
+	}
 }
 
 .components-snackbar__content {
