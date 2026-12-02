@@ -8,7 +8,7 @@
 
 ### New Features
 
--   Add `SearchInput` component, a search field with a search icon and a clear button. The clear button is not in the Tab order, like the clear button of a native search field ([#87465](https://github.com/WordPress/gutenberg/pull/87465)).
+-   Add `SearchInput` component, a search field with a search icon and a clear button. The clear button is not in the Tab order, like the clear button of a native search field ([#87465](https://github.com/WordPress/gutenberg/pull/87465), [#87856](https://github.com/WordPress/gutenberg/pull/87856)).
 
 ### Enhancements
 

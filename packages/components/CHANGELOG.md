@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `SearchControl`: Remove the "Reset search" button from the Tab order, like the clear button of a native search field. It still works with a pointer and screen readers. The close button of the deprecated `onClose` prop stays in the Tab order.
+-   `SearchControl`: Remove the "Reset search" button from the Tab order, like the clear button of a native search field. It still works with a pointer and screen readers. The close button of the deprecated `onClose` prop stays in the Tab order ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
 -   `ToolsPanel`: Use WPDS colors for the reset label and the disabled "Reset all" menu item. Legacy `--wp-components-color-accent-darker-10` overrides no longer affect them ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
 -   `CustomSelectControl`, `FormToggle`, `Menu`, `Modal`, `Popover`, `ResizableBox`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 -   `Badge`: Use the `--wpds-typography-line-height-sm` token for its line height ([#87154](https://github.com/WordPress/gutenberg/pull/87154)).
