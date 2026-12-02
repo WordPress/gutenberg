@@ -1,5 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 import triggerFetch from '@wordpress/api-fetch';
+import {
+	createBlock,
+	registerBlockType,
+	unregisterBlockType,
+} from '@wordpress/blocks';
 import type { Mock } from 'vitest';
 import { getEntitySyncManager } from '../entity-sync';
 import {
@@ -446,30 +459,58 @@ describe( 'getEntityRecord', () => {
 			edits: { blocks: undefined, selection: undefined },
 			meta: { undo: undefined },
 		};
+		const SAVED_CONTENT = '<!-- wp:test/link {"label":"Home"} /-->';
+
+		beforeAll( () => {
+			registerBlockType( 'test/link', {
+				apiVersion: 3,
+				title: 'Test Link',
+				category: 'text',
+				attributes: { label: { type: 'string' } },
+				save: () => null,
+			} );
+		} );
+
+		afterAll( () => {
+			unregisterBlockType( 'test/link' );
+		} );
 
 		async function refetch( {
-			storedContent,
+			storedContent = SAVED_CONTENT,
+			storedContentBeforeFetch = storedContent,
 			fetchedContent,
-			hasUnsavedChanges,
+			hasUnsavedChanges = false,
+			label = 'Home',
 		}: {
-			storedContent: string;
+			storedContent?: string;
+			// The stored content when the request goes out, if a save
+			// changes it while the request is out.
+			storedContentBeforeFetch?: string;
 			fetchedContent: string;
-			hasUnsavedChanges: boolean;
+			hasUnsavedChanges?: boolean;
+			// The label in the blocks held as an edit.
+			label?: string;
 		} ) {
-			apiFetchMock.mockImplementation( () => ( {
-				json: () =>
-					Promise.resolve( {
-						id: 1,
-						content: { raw: fetchedContent },
-					} ),
-			} ) );
+			let hasFetched = false;
+			apiFetchMock.mockImplementation( () => {
+				hasFetched = true;
+				return {
+					json: () =>
+						Promise.resolve( {
+							id: 1,
+							content: { raw: fetchedContent },
+						} ),
+				};
+			} );
 			const select = {
 				getRawEntityRecord: vi.fn( () => ( {
 					id: 1,
-					content: storedContent,
+					content: hasFetched
+						? storedContent
+						: storedContentBeforeFetch,
 				} ) ),
 				getEntityRecordEdits: vi.fn( () => ( {
-					blocks: [ { name: 'core/navigation-link' } ],
+					blocks: [ createBlock( 'test/link', { label } ) ],
 					selection: {},
 				} ) ),
 				hasEditsForEntityRecord: vi.fn( () => hasUnsavedChanges ),
@@ -493,10 +534,7 @@ describe( 'getEntityRecord', () => {
 
 		it( 'drops the blocks when the content changed on the server and nothing is unsaved', async () => {
 			await refetch( {
-				storedContent: '<!-- wp:navigation-link /-->',
-				fetchedContent:
-					'<!-- wp:navigation-link /--><!-- wp:navigation-link /-->',
-				hasUnsavedChanges: false,
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
 			} );
 
 			expect( dispatch ).toHaveBeenCalledWith( dropEditsAction );
@@ -514,10 +552,34 @@ describe( 'getEntityRecord', () => {
 
 		it( 'keeps the blocks when there are unsaved changes', async () => {
 			await refetch( {
-				storedContent: '<!-- wp:navigation-link /-->',
-				fetchedContent:
-					'<!-- wp:navigation-link /--><!-- wp:navigation-link /-->',
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
 				hasUnsavedChanges: true,
+			} );
+
+			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
+		} );
+
+		it( 'keeps the blocks when they hold typing that was not saved', async () => {
+			// Typing that continues in the same attribute after a save only
+			// changes the blocks, which are a transient edit, so the record
+			// doesn't count as changed.
+			await refetch( {
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
+				label: 'Home page',
+			} );
+
+			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
+		} );
+
+		it( 'keeps the blocks when a save changed the content while the request was out', async () => {
+			// A save that lands while the request is out stores newer content
+			// than the response carries.
+			const newerContent = '<!-- wp:test/link {"label":"Home page"} /-->';
+			await refetch( {
+				storedContentBeforeFetch: SAVED_CONTENT,
+				storedContent: newerContent,
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
+				label: 'Home page',
 			} );
 
 			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
@@ -525,13 +587,54 @@ describe( 'getEntityRecord', () => {
 
 		it( 'keeps the blocks when the content is unchanged', async () => {
 			await refetch( {
-				storedContent: '<!-- wp:navigation-link /-->',
-				fetchedContent: '<!-- wp:navigation-link /-->',
-				hasUnsavedChanges: false,
+				fetchedContent: SAVED_CONTENT,
 			} );
 
 			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
 		} );
+	} );
+} );
+
+describe( 'getEntityRecord.shouldInvalidate', () => {
+	const receivePage = ( persistedEdits?: Record< string, unknown > ) => ( {
+		type: 'RECEIVE_ITEMS',
+		kind: 'postType',
+		name: 'page',
+		items: [ { id: 2 } ],
+		persistedEdits,
+	} );
+	const shouldInvalidateMenus = ( action: unknown ) =>
+		getEntityRecord.shouldInvalidate(
+			action as Parameters<
+				typeof getEntityRecord.shouldInvalidate
+			>[ 0 ],
+			'postType',
+			'wp_navigation'
+		);
+
+	it( 'invalidates menus when a page is published', () => {
+		expect(
+			shouldInvalidateMenus( receivePage( { status: 'publish' } ) )
+		).toBe( true );
+	} );
+
+	it( 'leaves menus alone when a page is fetched or saved without publishing', () => {
+		expect( shouldInvalidateMenus( receivePage() ) ).toBe( false );
+		expect(
+			shouldInvalidateMenus( receivePage( { status: 'draft' } ) )
+		).toBe( false );
+		expect(
+			shouldInvalidateMenus( receivePage( { title: 'Renamed' } ) )
+		).toBe( false );
+	} );
+
+	it( 'leaves menus alone when another post type is published', () => {
+		expect(
+			shouldInvalidateMenus( {
+				...receivePage( { status: 'publish' } ),
+				name: 'post',
+			} )
+		).toBe( false );
 	} );
 } );
 

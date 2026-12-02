@@ -333,6 +333,41 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 		$this->assert_page_link_block( $blocks[1], $page_id );
 	}
 
+	public function test_publishing_leaves_the_kses_filters_as_they_were() {
+		$this->create_menu( $this->link_with_markup(), true );
+		$filter = $this->log_in_editor_without_unfiltered_html();
+		// A site that lets this user keep markup in titles.
+		remove_filter( 'title_save_pre', 'wp_filter_kses' );
+
+		$this->publish_new_page( array( 'post_title' => 'Contact' ) );
+		$content_filter = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+		$title_filter   = has_filter( 'title_save_pre', 'wp_filter_kses' );
+		kses_remove_filters();
+		remove_filter( 'map_meta_cap', $filter, 10 );
+
+		$this->assertSame( 10, $content_filter );
+		$this->assertFalse( $title_filter );
+	}
+
+	public function test_a_page_published_by_a_user_without_unfiltered_html_leaves_the_menu_title_alone() {
+		$menu_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'wp_navigation',
+				'post_status' => 'publish',
+				'post_title'  => 'Products & Services',
+			)
+		);
+		update_post_meta( $menu_id, self::META_KEY, true );
+		$filter = $this->log_in_editor_without_unfiltered_html();
+
+		$this->publish_new_page( array( 'post_title' => 'Contact' ) );
+		kses_remove_filters();
+		remove_filter( 'map_meta_cap', $filter, 10 );
+
+		$this->assertSame( 'Products & Services', get_post( $menu_id )->post_title );
+		$this->assertCount( 1, $this->get_menu_blocks( $menu_id ) );
+	}
+
 	public function test_the_new_link_label_is_filtered_when_the_publisher_cannot_post_unfiltered_html() {
 		$menu_id = $this->create_menu( '', true );
 		$page_id = self::factory()->post->create(
@@ -629,6 +664,55 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 		);
 
 		$this->assertSame( $content, get_post( $menu_id )->post_content );
+	}
+
+	public function test_a_page_list_with_an_invalid_parent_page_shows_all_pages() {
+		// The block falls back to its default, 0, for a value that isn't an
+		// integer, and then shows every page.
+		$content = '<!-- wp:navigation-link {"label":"Home","url":"https://example.com","kind":"custom"} /--><!-- wp:page-list {"parentPageID":"3abc"} /-->';
+		$menu_id = $this->create_menu( $content, true );
+
+		$this->publish_new_page();
+
+		$this->assertSame( $content, get_post( $menu_id )->post_content );
+	}
+
+	public function test_a_child_of_an_unpublished_page_is_not_left_to_the_page_list() {
+		// The Page List lists published pages under published parents, so it
+		// doesn't show a child of a private page. The menu links to the
+		// private page, so the child is nested under that link.
+		$parent_id = $this->publish_new_page(
+			array(
+				'post_title'  => 'Members',
+				'post_status' => 'private',
+			)
+		);
+		wp_update_post(
+			array(
+				'ID'          => $parent_id,
+				'post_status' => 'private',
+			)
+		);
+		$menu_id = $this->create_menu(
+			sprintf(
+				'<!-- wp:navigation-link {"label":"Members","type":"page","kind":"post-type","id":%d,"url":"%s"} /--><!-- wp:page-list /-->',
+				$parent_id,
+				get_permalink( $parent_id )
+			),
+			true
+		);
+
+		$child_id = $this->publish_new_page(
+			array(
+				'post_title'  => 'Perks',
+				'post_parent' => $parent_id,
+			)
+		);
+
+		$blocks = $this->get_menu_blocks( $menu_id );
+		$this->assertSame( 'core/navigation-submenu', $blocks[0]['blockName'] );
+		$this->assertCount( 1, $blocks[0]['innerBlocks'] );
+		$this->assert_page_link_block( $blocks[0]['innerBlocks'][0], $child_id );
 	}
 
 	public function test_a_menu_with_a_page_list_is_untouched() {
