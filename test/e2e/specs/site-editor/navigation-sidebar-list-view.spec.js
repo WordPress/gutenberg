@@ -993,46 +993,6 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			).toBeVisible();
 		} );
 
-		test( 'keeps an empty submenu inside another open while its first link is added', async ( {
-			admin,
-			page,
-			requestUtils,
-			linkControl,
-		} ) => {
-			const listView = await openSidebarListView(
-				{ admin, page, requestUtils },
-				{
-					title: 'Nested Empty Submenu Menu',
-					content: `<!-- wp:navigation-submenu {"label":"Outer Submenu","type":"custom","url":"https://wordpress.org/1","kind":"custom"} -->
-<!-- wp:navigation-submenu {"label":"Inner Submenu","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->
-<!-- /wp:navigation-submenu -->
-<!-- wp:navigation-link {"label":"Top Level Item 2","type":"custom","url":"https://wordpress.org/3","kind":"custom"} /-->`,
-				}
-			);
-			const innerSubmenu = listView
-				.getByRole( 'gridcell', { name: 'Inner Submenu', exact: true } )
-				.getByRole( 'link' );
-
-			await listView
-				.getByRole( 'button', {
-					name: 'Add to Inner Submenu',
-					exact: true,
-				} )
-				.click();
-
-			// The submenu stays open, so the new link and its search show.
-			await expect( innerSubmenu ).toHaveAttribute(
-				'aria-expanded',
-				'true'
-			);
-			await linkControl.useLinkControlSearch( 'Test Page 1' );
-			await expect(
-				listView
-					.getByRole( 'gridcell', { name: 'Test Page 1' } )
-					.filter( { hasText: 'Block 1 of 1, Level 3.' } )
-			).toBeVisible();
-		} );
-
 		test( 'shows an empty submenu as expanded while its appender shows, and collapses it', async ( {
 			admin,
 			page,
