@@ -284,18 +284,18 @@ export function getDragDisplacementValues( {
  * With nested appenders, the appender row of a block's inner blocks counts
  * too, so the positions match the rows on screen.
  *
- * @param block                   block tree
- * @param expansionState          state that notes which branches are collapsed
- * @param draggedClientIds        a list of dragged client ids
- * @param levelsExpandedByDefault how many levels, from the block's own, are expanded unless expanded or collapsed by hand.
- * @param canAppend               whether a block gets an appender row, when nested appenders are shown.
+ * @param block               block tree
+ * @param expansionState      state that notes which branches are collapsed
+ * @param draggedClientIds    a list of dragged client ids
+ * @param isExpandedByDefault flag to determine the default fallback expanded state.
+ * @param canAppend           whether a block gets an appender row, when nested appenders are shown.
  * @return block count
  */
 export function countBlocks(
 	block: ClientIdsTreeNode,
 	expansionState: ListViewExpansionState,
 	draggedClientIds: string[] | undefined,
-	levelsExpandedByDefault: number,
+	isExpandedByDefault: boolean | undefined,
 	canAppend?: ( clientId: string ) => boolean
 ): number {
 	const isDragged = draggedClientIds?.includes( block.clientId );
@@ -310,8 +310,7 @@ export function countBlocks(
 			? 2
 			: 1;
 	}
-	const isExpanded =
-		expansionState[ block.clientId ] ?? levelsExpandedByDefault > 0;
+	const isExpanded = expansionState[ block.clientId ] ?? isExpandedByDefault;
 	if ( ! isExpanded ) {
 		return 1;
 	}
@@ -322,7 +321,7 @@ export function countBlocks(
 				innerBlock,
 				expansionState,
 				draggedClientIds,
-				levelsExpandedByDefault - 1,
+				isExpandedByDefault,
 				// A block without an appender row offers none inside it.
 				appenderRows ? canAppend : undefined
 			),

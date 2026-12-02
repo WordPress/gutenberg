@@ -79,23 +79,12 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		listPosition = 0,
 		fixedListWindow,
 		isExpanded,
-		expandedLevels,
 		parentId,
 		isSyncedBranch = false,
 		showAppender: showAppenderProp = true,
 		showInnerBlockAppenders = false,
 		isLastBranch = true,
 	} = props;
-	// How many levels, from this list's own, are expanded unless expanded or
-	// collapsed by hand.
-	let levelsExpandedByDefault = 0;
-	if ( isExpanded ) {
-		levelsExpandedByDefault =
-			expandedLevels === undefined
-				? Infinity
-				: expandedLevels - level + 1;
-	}
-
 	const isTopLevel = level === 1;
 	const { hasInnerBlockAppender } = useListViewContext();
 
@@ -162,7 +151,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 								block,
 								expansionState,
 								draggedClientIds,
-								levelsExpandedByDefault,
+								isExpanded,
 								( clientId ) =>
 									canAppendInListView(
 										select,
@@ -176,7 +165,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 			blocks,
 			expansionState,
 			draggedClientIds,
-			levelsExpandedByDefault,
+			isExpanded,
 			showDescendantAppenders,
 			hasInnerBlockAppender,
 		]
@@ -254,12 +243,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		const blockListPosition = nextPosition;
 		const blockRowCount =
 			rowCountsWithAppenders?.[ index ] ??
-			countBlocks(
-				block,
-				expansionState,
-				draggedClientIds,
-				levelsExpandedByDefault
-			);
+			countBlocks( block, expansionState, draggedClientIds, isExpanded );
 		nextPosition += blockRowCount;
 
 		const isDragged = !! draggedClientIds?.includes( clientId );
@@ -280,8 +264,7 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		// other, and expanded unless collapsed by hand.
 		let shouldExpand: boolean | undefined;
 		if ( hasNestedBlocks ) {
-			shouldExpand =
-				expansionState[ clientId ] ?? levelsExpandedByDefault > 0;
+			shouldExpand = expansionState[ clientId ] ?? isExpanded;
 		} else if ( emptyBlocksWithAppender?.[ index ] ) {
 			shouldExpand = expansionState[ clientId ] ?? true;
 		}
@@ -373,7 +356,6 @@ function ListViewBranch( props: ListViewBranchProps ) {
 						isBranchSelected={ isSelectedBranch }
 						selectedClientIds={ selectedClientIds }
 						isExpanded={ isExpanded }
-						expandedLevels={ expandedLevels }
 						isSyncedBranch={ syncedBranch }
 						showInnerBlockAppenders={ showDescendantAppenders }
 						isLastBranch={ isLastInList }

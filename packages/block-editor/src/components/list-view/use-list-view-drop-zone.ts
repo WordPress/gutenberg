@@ -564,14 +564,6 @@ export default function useListViewDropZone( {
 			if ( target ) {
 				onBlockDrop( event );
 			}
-			// A block dropped inside another is shown there, however soon
-			// it was dropped after the block would have expanded.
-			if ( target?.dropPosition === 'inside' && target.rootClientId ) {
-				updateExpansion( {
-					type: 'expand',
-					clientIds: [ target.rootClientId ],
-				} );
-			}
 			// Use `undefined` value to indicate that the drag has concluded.
 			// This allows styling rules that are active only when a user is
 			// dragging to be removed.

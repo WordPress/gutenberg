@@ -116,8 +116,6 @@ export default function NavigationMenuContent( { rootClientId } ) {
 					additionalBlockContent={ SidebarNavigationLinkUI }
 					showContentPopover
 					isExpanded
-					// One level of submenus is open at first.
-					expandedLevels={ 1 }
 				/>
 			) }
 			<div className="edit-site-sidebar-navigation-screen-navigation-menus__helper-block-editor">
