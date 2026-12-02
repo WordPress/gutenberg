@@ -55,10 +55,12 @@ function Layout() {
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const showCanvas =
 		!! areas.preview && ( ! isMobileViewport || canvas === 'edit' );
-	// On mobile, the sidebar fills the screen unless the canvas or
-	// `mobileContent` is shown.
-	const isMobileSidebarFullScreen =
-		isMobileViewport && canvas !== 'edit' && ! areas.mobileContent;
+	// On mobile, one area fills the screen. Unless it's the canvas or
+	// `mobileContent`, it has the admin background.
+	const isMobileAdminBackground =
+		isMobileViewport &&
+		! showCanvas &&
+		! ( canvas !== 'edit' && areas.mobileContent );
 	const mobileToggleRef = useRef();
 	const sidebarRegionRef = useRef();
 	const navigateRegionsProps = useNavigateRegions();
@@ -162,8 +164,8 @@ function Layout() {
 
 					{ /*
 					 * Snackbars take the colors and shadow strength of the area
-					 * they usually float over: the content, or the full-screen
-					 * mobile sidebar, which keeps the admin color scheme.
+					 * they usually float over: the content, or a full-screen
+					 * mobile area with the admin background, such as the sidebar.
 					 *
 					 * Known limit: snackbars are fixed to the viewport, so on
 					 * desktop they can float over the admin background instead,
@@ -174,9 +176,7 @@ function Layout() {
 					 */ }
 					<ThemeProvider
 						color={
-							isMobileSidebarFullScreen
-								? undefined
-								: CONTENT_COLOR
+							isMobileAdminBackground ? undefined : CONTENT_COLOR
 						}
 					>
 						<SnackbarNotices className="edit-site-layout__snackbar" />
