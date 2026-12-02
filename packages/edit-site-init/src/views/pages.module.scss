@@ -43,11 +43,13 @@
 		--row-foreground: var(--wpds-color-foreground-interactive-neutral-weak-active);
 	}
 
-	// The page open in the editor. Selecting it again does nothing, so it
-	// has no hover state; keyboard focus still shows the ring.
+	// The page open in the editor. Its row is a surface of its own, seeded
+	// with the strong neutral fill (see `Row`), so it takes that surface's
+	// colours, and so does everything in it. Selecting it again does
+	// nothing, so it has no hover state; keyboard focus still shows the ring.
 	&.is-current {
-		--row-background: var(--wpds-color-background-interactive-neutral-strong);
-		--row-foreground: var(--wpds-color-foreground-interactive-neutral-strong);
+		--row-background: var(--wpds-color-background-surface-neutral);
+		--row-foreground: var(--wpds-color-foreground-content-neutral);
 
 		cursor: default;
 	}
@@ -91,10 +93,6 @@
 	white-space: nowrap;
 	text-align: end;
 	color: var(--wpds-color-foreground-content-neutral-weak);
-
-	.is-current & {
-		color: inherit;
-	}
 }
 
 .badge {
@@ -143,4 +141,40 @@
 .status:not(:empty) {
 	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
 	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+// A row with a control laid over its end. The link still spans the row, and
+// the row shows its hover state while the pointer is anywhere on it.
+.item {
+	// The selected row's surface is seeded with this (see `Row`).
+	--selected-seed: var(--wpds-color-background-interactive-neutral-strong);
+
+	position: relative;
+
+	&.has-action .row {
+		padding-inline-end: calc(24px + var(--wpds-dimension-padding-sm) * 2);
+	}
+
+	// The page open in the editor keeps its fill: it has no hover state.
+	&:hover .row:not(.is-current) {
+		--row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+		--row-foreground: var(--wpds-color-foreground-interactive-neutral-weak-active);
+	}
+}
+
+.action {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: var(--wpds-dimension-padding-sm);
+	display: flex;
+	align-items: center;
+	opacity: 0;
+
+	// Shown while the row is hovered, anything in it has focus, or the dialog
+	// its control opened is open.
+	.item:hover &,
+	.item:focus-within &,
+	&:has([aria-expanded="true"]) {
+		opacity: 1;
+	}
 }

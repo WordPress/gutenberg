@@ -1,11 +1,16 @@
 import type { ComponentType } from 'react';
 import clsx from 'clsx';
 import { useSelect, useRegistry } from '@wordpress/data';
-import { useEffect, useState } from '@wordpress/element';
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { home, page as pageIcon } from '@wordpress/icons';
+import { cog, home, page as pageIcon } from '@wordpress/icons';
 import {
 	Link,
 	useNavigate,
@@ -13,6 +18,7 @@ import {
 } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
+import { ThemeProvider } from '@wordpress/theme';
 import {
 	Badge,
 	// The rail's views are built with `@wordpress/ui` throughout.
@@ -20,11 +26,14 @@ import {
 	Button,
 	Icon,
 	// eslint-disable-next-line @wordpress/use-recommended-components
+	IconButton,
+	// eslint-disable-next-line @wordpress/use-recommended-components
 	SearchInput,
 	Spinner,
 	Text,
 } from '@wordpress/ui';
 import styles from './pages.module.scss';
+import { HomepageSettings } from './homepage-settings';
 
 const { useLocation } = unlock( routePrivateApis );
 
@@ -165,6 +174,19 @@ function toRows( records: PageRecord[] ) {
 	return rows;
 }
 
+/*
+ * The selected row's fill. The row becomes a surface of its own, seeded with
+ * the strong neutral fill's value where the list is, so the text, badges and
+ * controls in it take colours that work on that fill. The stylesheet exposes
+ * the token's value as this property.
+ */
+const SELECTED_SEED = '--selected-seed';
+
+// `ThemeProvider` seeds must be opaque sRGB colours, as tokens resolve to.
+const isSeed = ( value: string ) =>
+	/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test( value ) ||
+	/^rgb\(\s*\d/i.test( value );
+
 function Row( {
 	icon,
 	title,
@@ -174,6 +196,7 @@ function Row( {
 	isCurrent,
 	to,
 	onSelect,
+	action,
 }: {
 	icon: React.JSX.Element;
 	title: string;
@@ -183,45 +206,82 @@ function Row( {
 	isCurrent: boolean;
 	to: string;
 	onSelect: ( to: string ) => void;
+	/**
+	 * A control for the row, such as a settings button. A button can't sit
+	 * inside the link, so it's laid over the row's end, and the row still
+	 * spans the list.
+	 */
+	action?: React.ReactNode;
 } ) {
+	const itemRef = useRef< HTMLLIElement >( null );
+	const [ seed, setSeed ] = useState< string | null >( null );
+	// Read where the row sits, outside its own surface.
+	useLayoutEffect( () => {
+		if ( ! isCurrent || ! itemRef.current ) {
+			return;
+		}
+		const value = getComputedStyle( itemRef.current )
+			.getPropertyValue( SELECTED_SEED )
+			.trim();
+		if ( isSeed( value ) && value !== seed ) {
+			setSeed( value );
+		}
+	}, [ isCurrent, seed ] );
+
 	return (
-		<li>
+		<li
+			ref={ itemRef }
+			className={ clsx( styles.item, {
+				[ styles[ 'has-action' ] ]: !! action,
+				[ styles[ 'is-current' ] ]: isCurrent,
+			} ) }
+		>
 			{ /*
-			 * A link, so the route preloads its data while the pointer
-			 * rests on the row, and the page can open in a new tab.
+			 * Every row has a provider, so selecting one changes only its
+			 * seed and never remounts the link, which would lose focus.
+			 * Without a seed it inherits the list's theme.
 			 */ }
-			<Link
-				to={ to }
-				className={ clsx( styles.row, {
-					[ styles[ 'is-current' ] ]: isCurrent,
-				} ) }
-				style={ { '--level': level } as React.CSSProperties }
-				aria-current={ isCurrent ? 'page' : undefined }
-				onClick={ ( event: React.MouseEvent ) => {
-					// A modified click opens a new tab, and this one stays.
-					if (
-						! event.metaKey &&
-						! event.ctrlKey &&
-						! event.shiftKey &&
-						! event.altKey
-					) {
-						onSelect( to );
-					}
-				} }
+			<ThemeProvider
+				color={ isCurrent && seed ? { background: seed } : undefined }
 			>
-				<Icon className={ styles.icon } icon={ icon } size={ 20 } />
-				<Text className={ styles.title }>{ title }</Text>
-				{ meta && (
-					<Text variant="body-sm" className={ styles.meta }>
-						{ meta }
-					</Text>
-				) }
-				{ badge && (
-					<Badge intent="draft" className={ styles.badge }>
-						{ badge }
-					</Badge>
-				) }
-			</Link>
+				{ /*
+				 * A link, so the route preloads its data while the pointer
+				 * rests on the row, and the page can open in a new tab.
+				 */ }
+				<Link
+					to={ to }
+					className={ clsx( styles.row, {
+						[ styles[ 'is-current' ] ]: isCurrent,
+					} ) }
+					style={ { '--level': level } as React.CSSProperties }
+					aria-current={ isCurrent ? 'page' : undefined }
+					onClick={ ( event: React.MouseEvent ) => {
+						// A modified click opens a new tab, and this one stays.
+						if (
+							! event.metaKey &&
+							! event.ctrlKey &&
+							! event.shiftKey &&
+							! event.altKey
+						) {
+							onSelect( to );
+						}
+					} }
+				>
+					<Icon className={ styles.icon } icon={ icon } size={ 20 } />
+					<Text className={ styles.title }>{ title }</Text>
+					{ meta && (
+						<Text variant="body-sm" className={ styles.meta }>
+							{ meta }
+						</Text>
+					) }
+					{ badge && (
+						<Badge intent="draft" className={ styles.badge }>
+							{ badge }
+						</Badge>
+					) }
+				</Link>
+				{ action && <div className={ styles.action }>{ action }</div> }
+			</ThemeProvider>
 		</li>
 	);
 }
@@ -237,6 +297,7 @@ export function PagesView() {
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ isManaging, setIsManaging ] = useState( false );
+	const [ isEditingHomepage, setIsEditingHomepage ] = useState( false );
 	const [ search, setSearch ] = useState( '' );
 	/*
 	 * The row just selected, highlighted straight away rather than once the
@@ -246,21 +307,34 @@ export function PagesView() {
 	useEffect( () => setPendingPath( null ), [ pathname ] );
 	const currentPath = pendingPath ?? pathname;
 
-	const { records, hasResolved, base } = useSelect( ( select ) => {
-		const { getEntityRecords, hasFinishedResolution, getEntityRecord } =
-			select( coreStore );
-		return {
-			records: getEntityRecords( 'postType', 'page', PAGES_QUERY ) as
-				PageRecord[] | null,
-			hasResolved: hasFinishedResolution( 'getEntityRecords', [
-				'postType',
-				'page',
-				PAGES_QUERY,
-			] ),
-			base: getEntityRecord( 'root', '__unstableBase' ) as
-				SiteBase | undefined,
-		};
-	}, [] );
+	const { records, hasResolved, base, canEditSettings } = useSelect(
+		( select ) => {
+			const {
+				getEntityRecords,
+				hasFinishedResolution,
+				getEntityRecord,
+				canUser,
+			} = select( coreStore );
+			return {
+				// The Reading settings need `manage_options`, which the site
+				// editor alone doesn't.
+				canEditSettings: !! canUser( 'update', {
+					kind: 'root',
+					name: 'site',
+				} ),
+				records: getEntityRecords( 'postType', 'page', PAGES_QUERY ) as
+					PageRecord[] | null,
+				hasResolved: hasFinishedResolution( 'getEntityRecords', [
+					'postType',
+					'page',
+					PAGES_QUERY,
+				] ),
+				base: getEntityRecord( 'root', '__unstableBase' ) as
+					SiteBase | undefined,
+			};
+		},
+		[]
+	);
 
 	const showsPage = base?.show_on_front === 'page';
 	const frontPageId = showsPage ? toPageId( base?.page_on_front ) : null;
@@ -280,6 +354,19 @@ export function PagesView() {
 	}
 
 	const rows = toRows( records ?? [] );
+
+	const homepageAction = canEditSettings ? (
+		<IconButton
+			icon={ cog }
+			size="small"
+			variant="minimal"
+			tone="neutral"
+			label={ __( 'Homepage settings' ) }
+			aria-haspopup="dialog"
+			aria-expanded={ isEditingHomepage }
+			onClick={ () => setIsEditingHomepage( true ) }
+		/>
+	) : undefined;
 	// The front page comes first, like the homepage row it stands in for.
 	const frontRow = rows.find( ( { record } ) => record.id === frontPageId );
 
@@ -335,6 +422,7 @@ export function PagesView() {
 						isCurrent={ isOnHome }
 						to="/"
 						onSelect={ setPendingPath }
+						action={ homepageAction }
 					/>
 				) }
 				{ frontRow && showFrontRow && (
@@ -353,6 +441,7 @@ export function PagesView() {
 						}
 						to={ linkTo( frontRow.record.id ) }
 						onSelect={ setPendingPath }
+						action={ homepageAction }
 					/>
 				) }
 				{ otherRows.map( ( { record, level } ) => {
@@ -395,6 +484,19 @@ export function PagesView() {
 				open={ isManaging }
 				onClose={ () => setIsManaging( false ) }
 			/>
+			{ canEditSettings && (
+				<HomepageSettings
+					open={ isEditingHomepage }
+					onClose={ () => setIsEditingHomepage( false ) }
+					// Like Settings › Reading, only published pages.
+					pages={ rows
+						.filter( ( { record } ) => record.status === 'publish' )
+						.map( ( { record } ) => ( {
+							id: record.id,
+							title: titleOf( record ),
+						} ) ) }
+				/>
+			) }
 		</div>
 	);
 }

@@ -41,6 +41,7 @@
 		"@wordpress/preferences": "file:../preferences",
 		"@wordpress/route": "file:../route",
 		"@wordpress/routes-lock-unlock": "file:../../routes/lock-unlock",
+		"@wordpress/theme": "file:../theme",
 		"@wordpress/ui": "file:../ui",
 		"clsx": "^2.1.1"
 	},
