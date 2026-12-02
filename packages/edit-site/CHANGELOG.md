@@ -8,6 +8,7 @@
 
 -   Remove the empty `search` query arg from the Patterns URL after resetting the filters or clearing the search ([#87383](https://github.com/WordPress/gutenberg/pull/87383)).
 -   Navigation: Keep selected links readable on hover and keyboard focus when a custom theme changes the selection color ([#87177](https://github.com/WordPress/gutenberg/pull/87177)).
+-   Snackbars use the content colors, so their focus ring stays readable over light content. Over the full-screen mobile sidebar, they keep the admin color scheme's colors ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 
 ## 8.2.0 (2026-11-18)
 
