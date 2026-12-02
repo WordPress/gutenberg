@@ -278,7 +278,7 @@ export const AsyncItems: Story = {
 /**
  * The suggestion list can be rendered inline by enabling `inline` and `open`.
  *
- * To keep the items clear of a classic scrollbar, give `Autocomplete.ListBody` an
+ * To keep the items clear of a classic scrollbar, give `Autocomplete.List` an
  * inline-end padding. Also set `scrollbar-gutter: stable` on it, so that the
  * items keep their width when the scrollbar appears or disappears.
  */
@@ -290,9 +290,6 @@ export const Inline: Story = {
 			config: {
 				rules: [
 					{ id: 'scrollable-region-focusable', enabled: false },
-					// axe flags the focusable ListBody, which is a generic wrapper.
-					// The listbox still owns its options.
-					{ id: 'aria-required-children', enabled: false },
 				],
 			},
 		},
@@ -320,15 +317,15 @@ export const Inline: Story = {
 				/>
 				<div style={ { marginTop: 8 } }>
 					<Autocomplete.Empty>No commands found.</Autocomplete.Empty>
-					<Autocomplete.List>
-						<Autocomplete.ListBody
-							style={ {
-								maxHeight: 200,
-								scrollbarGutter: 'stable',
-								paddingInlineEnd:
-									'var(--wpds-dimension-padding-xs)',
-							} }
-						>
+					<Autocomplete.List
+						style={ {
+							maxHeight: 200,
+							scrollbarGutter: 'stable',
+							paddingInlineEnd:
+								'var(--wpds-dimension-padding-xs)',
+						} }
+					>
+						<Autocomplete.ListBody>
 							<Autocomplete.Collection>
 								{ ( command: FixtureItem ) => (
 									<Autocomplete.Item
@@ -716,9 +713,6 @@ export const Grid: Story = {
 			config: {
 				rules: [
 					{ id: 'scrollable-region-focusable', enabled: false },
-					// axe flags the focusable ListBody, which is a generic wrapper.
-					// The grid still owns its rows.
-					{ id: 'aria-required-children', enabled: false },
 				],
 			},
 		},
@@ -742,8 +736,11 @@ export const Grid: Story = {
 					} }
 				>
 					<Autocomplete.Empty>No matching emojis.</Autocomplete.Empty>
-					<Autocomplete.List aria-label="Emojis">
-						<Autocomplete.ListBody style={ { maxHeight: 240 } }>
+					<Autocomplete.List
+						aria-label="Emojis"
+						style={ { maxHeight: 240 } }
+					>
+						<Autocomplete.ListBody>
 							<Autocomplete.Collection>
 								{ (
 									group: ( typeof EMOJI_GROUPS )[ number ]
@@ -805,9 +802,9 @@ export const Grid: Story = {
  * from each item's `onClick`. To open the popover somewhere other than its
  * trigger, such as at the caret, pass an `anchor` to `Popover.Positioner`.
  *
- * If the list scrolls, set `scrollbar-gutter: stable` on `Autocomplete.ListBody`
+ * If the list scrolls, set `scrollbar-gutter: stable` on `Autocomplete.List`
  * to prevent width changes when its scrollbar appears or disappears. To keep
- * the scrollbar clear of the last column, extend the list body into the popover's
+ * the scrollbar clear of the last column, extend the list into the popover's
  * padding with a negative inline-end margin and the same inline-end padding.
  */
 export const InlineInPopover: Story = {
@@ -857,17 +854,18 @@ export const InlineInPopover: Story = {
 								<Autocomplete.Empty>
 									No matching emojis.
 								</Autocomplete.Empty>
-								<Autocomplete.List aria-label="Emojis">
-									<Autocomplete.ListBody
-										style={ {
-											maxHeight: 240,
-											scrollbarGutter: 'stable',
-											marginInlineEnd:
-												'calc(-1 * var(--wpds-dimension-padding-lg))',
-											paddingInlineEnd:
-												'var(--wpds-dimension-padding-lg)',
-										} }
-									>
+								<Autocomplete.List
+									aria-label="Emojis"
+									style={ {
+										maxHeight: 240,
+										scrollbarGutter: 'stable',
+										marginInlineEnd:
+											'calc(-1 * var(--wpds-dimension-padding-lg))',
+										paddingInlineEnd:
+											'var(--wpds-dimension-padding-lg)',
+									} }
+								>
+									<Autocomplete.ListBody>
 										<Autocomplete.Collection>
 											{ (
 												group: ( typeof EMOJI_GROUPS )[ number ]

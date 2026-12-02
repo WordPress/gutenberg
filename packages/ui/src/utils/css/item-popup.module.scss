@@ -81,24 +81,18 @@
 		}
 
 		/*
-		 * Footer layout for Combobox and Autocomplete. Select does not
-		 * use this class, because Select.List must be the overflow box.
+		 * The listbox is the scroll container, so that no focusable wrapper
+		 * sits between it and its options in the accessibility tree.
 		 */
-		.list {
-			composes: list-chrome;
-
-			display: grid;
-			grid-template-rows: minmax(0, 1fr) auto;
-			grid-template-areas: "scrollable" "footer";
-		}
-
 		.list-scroller {
+			--_wp-ui-list-scroller-padding-block: var(--wp-ui-popup-padding);
+
 			overflow-block: auto;
 			overscroll-behavior: contain;
 			scroll-padding-block: var(--wp-ui-popup-padding);
 
 			&:not(:empty) {
-				padding-block: var(--wp-ui-popup-padding);
+				padding-block: var(--_wp-ui-list-scroller-padding-block);
 			}
 
 			/* Add the group label's min-height, so highlighted items don't scroll under a stuck label. */
@@ -107,17 +101,34 @@
 			}
 		}
 
-		.list-scrollable-container {
-			composes: list-scroller;
+		/*
+		 * Combobox and Autocomplete pad the ListBody and ListFooter instead of
+		 * the list, so that an empty body takes no space and the footer can
+		 * stick to the bottom edge.
+		 */
+		.list {
+			composes: list-chrome list-scroller;
 
-			grid-area: scrollable;
+			--_wp-ui-list-scroller-padding-block: 0px;
+
+			/* Add the footer's height, so highlighted items don't scroll under it. */
+			&:has(> .list-footer) {
+				scroll-padding-block-end: calc(var(--wpds-dimension-size-md) + 2 * var(--wp-ui-popup-padding, 0px) + var(--wpds-border-width-xs));
+			}
+		}
+
+		.list-body:not(:empty) {
+			padding-block: var(--wp-ui-popup-padding);
 		}
 
 		.list-footer {
-			grid-area: footer;
+			position: sticky;
+			inset-block-end: 0;
+			z-index: 1;
 			padding-block: var(--wp-ui-popup-padding);
+			background-color: var(--wpds-color-background-surface-neutral-strong);
 
-			.list-scrollable-container:not(:empty) + & {
+			.list-body:not(:empty) + & {
 				border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 			}
 		}
@@ -140,7 +151,7 @@
 			 */
 			.list-scroller & {
 				position: sticky;
-				inset-block-start: calc(-1 * var(--wp-ui-popup-padding, 0px));
+				inset-block-start: calc(-1 * var(--_wp-ui-list-scroller-padding-block, 0px));
 				z-index: 1;
 				background-color: var(--wpds-color-background-surface-neutral-strong);
 			}
@@ -305,6 +316,11 @@
 
 		:where(.popup) .status {
 			grid-area: status;
+		}
+
+		/* Clip stuck group labels and the footer to the popup's rounded corners. */
+		:where(.popup) .list-scroller {
+			border-radius: calc(var(--wpds-border-radius-md) - var(--wpds-border-width-xs));
 		}
 
 		/* A VisuallyHidden child still makes Status :not(:empty). Chrome only

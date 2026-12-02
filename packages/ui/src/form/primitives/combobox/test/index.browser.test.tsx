@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
-import { userEvent } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import { createRef } from '@wordpress/element';
 import * as Combobox from '../index';
 import * as Tooltip from '../../../../tooltip';
@@ -15,6 +15,61 @@ const ITEMS = [
 ];
 
 type Item = ( typeof ITEMS )[ number ];
+
+type FrameTree = {
+	frame: { id: string; url: string };
+	childFrames?: FrameTree[];
+};
+
+type AXNode = {
+	nodeId: string;
+	ignored: boolean;
+	role?: { value: string };
+	childIds?: string[];
+};
+
+function findFrameId( tree: FrameTree, url: string ): string | undefined {
+	if ( tree.frame.url === url ) {
+		return tree.frame.id;
+	}
+	for ( const child of tree.childFrames ?? [] ) {
+		const id = findFrameId( child, url );
+		if ( id ) {
+			return id;
+		}
+	}
+	return undefined;
+}
+
+async function getAccessibleChildRoles( role: string ) {
+	// The Playwright provider adds `send`, which the shared test types lack.
+	const session = cdp() as unknown as {
+		send: ( method: string, params?: object ) => Promise< unknown >;
+	};
+	const { frameTree } = ( await session.send( 'Page.getFrameTree' ) ) as {
+		frameTree: FrameTree;
+	};
+	// The test runs in an iframe, which has its own tree.
+	const { nodes } = ( await session.send( 'Accessibility.getFullAXTree', {
+		frameId: findFrameId( frameTree, window.location.href ),
+	} ) ) as { nodes: AXNode[] };
+	const nodesById = new Map( nodes.map( ( node ) => [ node.nodeId, node ] ) );
+	const getChildren = ( node: AXNode ): AXNode[] =>
+		( node.childIds ?? [] ).flatMap( ( id ) => {
+			const child = nodesById.get( id );
+			if ( ! child ) {
+				return [];
+			}
+			return child.ignored ? getChildren( child ) : [ child ];
+		} );
+	const parent = nodes.find(
+		( node ) => ! node.ignored && node.role?.value === role
+	);
+
+	return parent
+		? getChildren( parent ).map( ( node ) => node.role?.value )
+		: [];
+}
 
 function renderDisabledMultiSelect( disabled: boolean ) {
 	return render(
@@ -290,8 +345,8 @@ describe( 'Combobox', () => {
 			<>
 				<Combobox.Root items={ ITEMS } inline open>
 					<Combobox.Input aria-label="Search" />
-					<Combobox.List>
-						<Combobox.ListBody style={ { maxHeight: 40 } }>
+					<Combobox.List style={ { maxHeight: 40 } }>
+						<Combobox.ListBody>
 							<Combobox.Collection>
 								{ ( item ) => (
 									<Combobox.Item
@@ -315,6 +370,35 @@ describe( 'Combobox', () => {
 		await user.keyboard( '{Tab}' );
 
 		expect( screen.getByRole( 'button', { name: 'After' } ) ).toHaveFocus();
+	} );
+
+	it( 'exposes the options of a scrolling list as children of the listbox', async () => {
+		await render(
+			<Combobox.Root items={ ITEMS } inline open>
+				<Combobox.Input aria-label="Search" />
+				<Combobox.List style={ { maxHeight: 40 } }>
+					<Combobox.ListBody>
+						<Combobox.Collection>
+							{ ( item ) => (
+								<Combobox.Item key={ item.id } value={ item }>
+									<Combobox.ItemLabel>
+										{ item.value }
+									</Combobox.ItemLabel>
+								</Combobox.Item>
+							) }
+						</Combobox.Collection>
+					</Combobox.ListBody>
+				</Combobox.List>
+			</Combobox.Root>
+		);
+
+		// Screen readers count the options and announce their positions only
+		// when no generic wrapper sits between them and the listbox.
+		expect( await getAccessibleChildRoles( 'listbox' ) ).toEqual( [
+			'option',
+			'option',
+			'option',
+		] );
 	} );
 
 	describe( 'portal', () => {
