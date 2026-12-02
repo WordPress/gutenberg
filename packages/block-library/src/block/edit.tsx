@@ -112,6 +112,7 @@ function ReusableBlockControl( {
 	canOverrideBlocks,
 	hasContent,
 	handleEditOriginal,
+	isEditingSource,
 	resetContent,
 }: ReusableBlockControlProps ) {
 	const canUserEdit = useSelect(
@@ -130,7 +131,9 @@ function ReusableBlockControl( {
 				<BlockControls group="other">
 					<ToolbarGroup>
 						<ToolbarButton onClick={ handleEditOriginal }>
-							{ __( 'Edit original' ) }
+							{ isEditingSource
+								? __( 'Exit pattern' )
+								: __( 'Edit original' ) }
 						</ToolbarButton>
 					</ToolbarGroup>
 				</BlockControls>
@@ -228,7 +231,7 @@ function ReusableBlockEdit( {
 
 	const { __unstableMarkLastChangeAsPersistent } =
 		useDispatch( blockEditorStore );
-	const { editContentOnlySection } = unlock(
+	const { editContentOnlySection, stopEditingContentOnlySection } = unlock(
 		useDispatch( blockEditorStore )
 	);
 	const { editEntityRecord } = useDispatch( coreStore );
@@ -372,6 +375,10 @@ function ReusableBlockEdit( {
 	} );
 
 	const handleEditOriginal = () => {
+		if ( isEditingSource ) {
+			stopEditingContentOnlySection();
+			return;
+		}
 		if ( canIsolateInPlace ) {
 			editContentOnlySection( clientId );
 			return;
@@ -416,8 +423,8 @@ function ReusableBlockEdit( {
 					 * Where the pattern is edited in place, the toolbar's
 					 * Edit original does that, and a second way in from the
 					 * inspector that opens another editor would compete with
-					 * it. While it is being edited, the bar above it is the
-					 * way out, so the toolbar offers no way in.
+					 * it. While it is being edited, the same toolbar button is
+					 * the way out, as well as the bar above it.
 					 */ }
 					{ ! canIsolateInPlace && (
 						<EditOriginalInspectorButton
@@ -431,11 +438,11 @@ function ReusableBlockEdit( {
 						canOverrideBlocks={ canOverrideBlocks }
 						hasContent={ !! content }
 						handleEditOriginal={
-							! isEditingSource &&
-							( canIsolateInPlace || onNavigateToEntityRecord )
+							canIsolateInPlace || onNavigateToEntityRecord
 								? handleEditOriginal
 								: undefined
 						}
+						isEditingSource={ isEditingSource }
 						resetContent={ resetContent }
 					/>
 				</>
