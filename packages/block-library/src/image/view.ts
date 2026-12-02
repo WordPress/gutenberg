@@ -203,10 +203,30 @@ async function waitForImage( img: HTMLImageElement | null ): Promise< void > {
 	}
 }
 
-const focusableSelectors = [
-	'.wp-lightbox-close-button',
-	'.wp-lightbox-navigation-button',
-];
+/**
+ * Finds tabbable caption links and lightbox buttons.
+ *
+ * @param overlay The lightbox dialog.
+ * @return Elements in sequential focus order.
+ */
+function getTabbableElements( overlay: HTMLElement ): HTMLElement[] {
+	return Array.from(
+		overlay.querySelectorAll< HTMLElement >( 'a[href], button' )
+	)
+		.filter(
+			( element ) =>
+				element.tabIndex >= 0 &&
+				! element.matches( ':disabled' ) &&
+				! element.closest( '[inert]' ) &&
+				element.getClientRects().length > 0 &&
+				window.getComputedStyle( element ).visibility === 'visible'
+		)
+		.sort(
+			( a, b ) =>
+				( a.tabIndex || Number.MAX_SAFE_INTEGER ) -
+				( b.tabIndex || Number.MAX_SAFE_INTEGER )
+		);
+}
 
 /**
  * Returns the appropriate src URL for an image.
@@ -457,28 +477,23 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					} else if ( event.key === 'ArrowRight' ) {
 						actions.showNextImage( event );
 					} else if ( event.key === 'Tab' ) {
-						// Traps focus within the overlay.
-						const focusableElements = Array.from(
-							document.querySelectorAll< HTMLElement >(
-								focusableSelectors as unknown as string
-							)
-						);
-						const firstFocusableElement = focusableElements[ 0 ];
-						const lastFocusableElement =
-							focusableElements[ focusableElements.length - 1 ];
-						if (
-							event.shiftKey &&
-							event.target === firstFocusableElement
-						) {
-							event.preventDefault();
-							lastFocusableElement.focus();
-						} else if (
-							! event.shiftKey &&
-							event.target === lastFocusableElement
-						) {
-							event.preventDefault();
-							firstFocusableElement.focus();
+						const { ref } = getElement();
+						if ( ! ref || event.defaultPrevented ) {
+							return;
 						}
+						const tabbableElements = getTabbableElements( ref );
+						const index = tabbableElements.findIndex(
+							( element ) => element === event.target
+						);
+
+						// Native Tab navigation can skip links depending on browser settings.
+						const step = event.shiftKey ? -1 : 1;
+						const wrapTo = event.shiftKey
+							? tabbableElements.at( -1 )
+							: tabbableElements[ 0 ];
+						const next = tabbableElements[ index + step ] ?? wrapTo;
+						event.preventDefault();
+						next?.focus();
 					}
 				}
 			} ),
