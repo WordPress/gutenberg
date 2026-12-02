@@ -20,7 +20,6 @@ export type PageListEditProps = BlockEditProps< PageListAttributes > & {
 export interface PageListRecord {
 	id: number;
 	link: string;
-	url?: string;
 	menu_order?: number;
 	parent: number;
 	title: {
