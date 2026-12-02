@@ -2,6 +2,7 @@ import { camelCase } from 'change-case';
 import { addQueryArgs } from '@wordpress/url';
 import { decodeEntities } from '@wordpress/html-entities';
 import apiFetch from '@wordpress/api-fetch';
+import { __unstableSerializeAndClean } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { STORE_NAME } from './name';
 import {
@@ -267,22 +268,31 @@ export const getEntityRecord =
 			// a transient edit, and the editor shows them in place of the
 			// content. A refetch can bring content changed on the server, as
 			// when publishing a page adds a link to a Navigation Menu, so drop
-			// those edits when nothing is unsaved and the editor parses the
-			// new content.
+			// those edits and let the editor parse the new content, but only
+			// when the blocks hold nothing beyond the saved content. Typing
+			// that continues in the same attribute after a save changes only
+			// the blocks, and must not be lost.
 			const fetchedContent = (
 				record.content as { raw?: unknown } | undefined
 			 )?.raw;
+			const getSavedContent = () =>
+				(
+					select.getRawEntityRecord( kind, name, key ) as
+						{ content?: unknown } | undefined
+				 )?.content;
+			const getTransientBlocks = () =>
+				select.getEntityRecordEdits( kind, name, key )?.blocks as
+					Block[] | undefined;
 			const shouldDropTransientEdits =
 				! query &&
 				!! entityConfig.transientEdits &&
 				typeof fetchedContent === 'string' &&
-				select.getEntityRecordEdits( kind, name, key )?.blocks !==
-					undefined &&
+				Array.isArray( getTransientBlocks() ) &&
 				! select.hasEditsForEntityRecord( kind, name, key ) &&
-				(
-					select.getRawEntityRecord( kind, name, key ) as
-						{ content?: unknown } | undefined
-				 )?.content !== fetchedContent;
+				typeof getSavedContent() === 'string' &&
+				getSavedContent() !== fetchedContent &&
+				__unstableSerializeAndClean( getTransientBlocks()! ) ===
+					getSavedContent();
 
 			registry.batch( () => {
 				if ( shouldDropTransientEdits ) {

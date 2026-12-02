@@ -1,5 +1,18 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	afterAll,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from 'vitest';
 import triggerFetch from '@wordpress/api-fetch';
+import {
+	createBlock,
+	registerBlockType,
+	unregisterBlockType,
+} from '@wordpress/blocks';
 import type { Mock } from 'vitest';
 import { getEntitySyncManager } from '../entity-sync';
 import {
@@ -446,15 +459,33 @@ describe( 'getEntityRecord', () => {
 			edits: { blocks: undefined, selection: undefined },
 			meta: { undo: undefined },
 		};
+		const SAVED_CONTENT = '<!-- wp:test/link {"label":"Home"} /-->';
+
+		beforeAll( () => {
+			registerBlockType( 'test/link', {
+				apiVersion: 3,
+				title: 'Test Link',
+				category: 'text',
+				attributes: { label: { type: 'string' } },
+				save: () => null,
+			} );
+		} );
+
+		afterAll( () => {
+			unregisterBlockType( 'test/link' );
+		} );
 
 		async function refetch( {
-			storedContent,
+			storedContent = SAVED_CONTENT,
 			fetchedContent,
-			hasUnsavedChanges,
+			hasUnsavedChanges = false,
+			label = 'Home',
 		}: {
-			storedContent: string;
+			storedContent?: string;
 			fetchedContent: string;
-			hasUnsavedChanges: boolean;
+			hasUnsavedChanges?: boolean;
+			// The label in the blocks held as an edit.
+			label?: string;
 		} ) {
 			apiFetchMock.mockImplementation( () => ( {
 				json: () =>
@@ -469,7 +500,7 @@ describe( 'getEntityRecord', () => {
 					content: storedContent,
 				} ) ),
 				getEntityRecordEdits: vi.fn( () => ( {
-					blocks: [ { name: 'core/navigation-link' } ],
+					blocks: [ createBlock( 'test/link', { label } ) ],
 					selection: {},
 				} ) ),
 				hasEditsForEntityRecord: vi.fn( () => hasUnsavedChanges ),
@@ -493,10 +524,7 @@ describe( 'getEntityRecord', () => {
 
 		it( 'drops the blocks when the content changed on the server and nothing is unsaved', async () => {
 			await refetch( {
-				storedContent: '<!-- wp:navigation-link /-->',
-				fetchedContent:
-					'<!-- wp:navigation-link /--><!-- wp:navigation-link /-->',
-				hasUnsavedChanges: false,
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
 			} );
 
 			expect( dispatch ).toHaveBeenCalledWith( dropEditsAction );
@@ -514,10 +542,20 @@ describe( 'getEntityRecord', () => {
 
 		it( 'keeps the blocks when there are unsaved changes', async () => {
 			await refetch( {
-				storedContent: '<!-- wp:navigation-link /-->',
-				fetchedContent:
-					'<!-- wp:navigation-link /--><!-- wp:navigation-link /-->',
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
 				hasUnsavedChanges: true,
+			} );
+
+			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
+		} );
+
+		it( 'keeps the blocks when they hold typing that was not saved', async () => {
+			// Typing that continues in the same attribute after a save only
+			// changes the blocks, which are a transient edit, so the record
+			// doesn't count as changed.
+			await refetch( {
+				fetchedContent: SAVED_CONTENT + SAVED_CONTENT,
+				label: 'Home page',
 			} );
 
 			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
@@ -525,9 +563,7 @@ describe( 'getEntityRecord', () => {
 
 		it( 'keeps the blocks when the content is unchanged', async () => {
 			await refetch( {
-				storedContent: '<!-- wp:navigation-link /-->',
-				fetchedContent: '<!-- wp:navigation-link /-->',
-				hasUnsavedChanges: false,
+				fetchedContent: SAVED_CONTENT,
 			} );
 
 			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );

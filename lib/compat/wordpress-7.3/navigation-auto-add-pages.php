@@ -125,6 +125,29 @@ function gutenberg_navigation_blocks_link_to_page( $blocks, $page_id ) {
 }
 
 /**
+ * Checks whether a Page List block lists a page.
+ *
+ * Like the Page List block, it lists published pages under published parent
+ * pages: every page or, with a parent page set, the pages under that page.
+ *
+ * @param int     $parent_page_id The Page List's parent page, or 0 for all pages.
+ * @param WP_Post $page           The page.
+ * @return bool Whether the Page List lists the page.
+ */
+function gutenberg_navigation_page_list_lists_page( $parent_page_id, $page ) {
+	foreach ( get_post_ancestors( $page ) as $ancestor_id ) {
+		if ( $parent_page_id === (int) $ancestor_id ) {
+			return true;
+		}
+		if ( 'publish' !== get_post_status( $ancestor_id ) ) {
+			return false;
+		}
+	}
+
+	return 0 === $parent_page_id;
+}
+
+/**
  * Checks whether a Page List block in a tree shows a page.
  *
  * A Page List shows every page or, with `parentPageID` set, the pages under
@@ -141,9 +164,10 @@ function gutenberg_navigation_page_list_shows_page( $blocks, $page ) {
 		}
 		if ( 'core/page-list' === ( $block['blockName'] ?? null ) ) {
 			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
-			// Read as the Page List block reads it when it renders.
-			$parent_page_id = isset( $attrs['parentPageID'] ) && is_scalar( $attrs['parentPageID'] ) ? (int) $attrs['parentPageID'] : 0;
-			if ( 0 === $parent_page_id || in_array( $parent_page_id, get_post_ancestors( $page ), true ) ) {
+			// A value that isn't an integer fails the block's attribute
+			// validation, which falls back to the default, 0.
+			$parent_page_id = isset( $attrs['parentPageID'] ) && is_numeric( $attrs['parentPageID'] ) && rest_is_integer( $attrs['parentPageID'] ) ? (int) $attrs['parentPageID'] : 0;
+			if ( gutenberg_navigation_page_list_lists_page( $parent_page_id, $page ) ) {
 				return true;
 			}
 		}
@@ -202,7 +226,9 @@ function gutenberg_navigation_insert_page_link( &$blocks, $page, $link ) {
  * page's parent, in page order among the parent's other links.
  *
  * A Navigation Link for the page becomes a Navigation Submenu with the same
- * attributes, so the link keeps working as before and gains a submenu.
+ * attributes. With submenus set to open on click, the parent's item then
+ * opens the submenu instead of the page, as a parent page does in a Page
+ * List.
  *
  * @param array<mixed>         $blocks Parsed blocks, modified in place.
  * @param WP_Post              $page   The child page.
@@ -265,8 +291,10 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		)
 	);
 
-	// Whether kses filters content saved by the current user.
-	$filters_content = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+	// Whether, and at which priority, kses filters content the current user
+	// saves.
+	$kses_priority   = has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+	$filters_content = false !== $kses_priority;
 
 	foreach ( $menus as $menu ) {
 		$blocks = parse_blocks( $menu->post_content );
@@ -290,9 +318,10 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		// allowed to save them. Filtering them again here, as the user who
 		// publishes the page, would strip what that user can't post, such as
 		// an icon in a link's label. Only the new link's label comes from this
-		// user, so only it is filtered (above).
-		if ( $filters_content ) {
-			kses_remove_filters();
+		// user, so only it is filtered (above), and the content filter is
+		// lifted for this save alone.
+		if ( false !== $kses_priority ) {
+			remove_filter( 'content_save_pre', 'wp_filter_post_kses', $kses_priority );
 		}
 		try {
 			wp_update_post(
@@ -302,8 +331,8 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 				)
 			);
 		} finally {
-			if ( $filters_content ) {
-				kses_init_filters();
+			if ( false !== $kses_priority ) {
+				add_filter( 'content_save_pre', 'wp_filter_post_kses', $kses_priority );
 			}
 		}
 	}
