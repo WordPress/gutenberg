@@ -168,6 +168,103 @@ test.describe( 'Post Content focus mode', () => {
 			.toEqual( [ 'core/paragraph', 'core/paragraph' ] );
 	} );
 
+	test( 'inserts between blocks inside the unselectable Post Content wrapper', async ( {
+		admin,
+		editor,
+		page,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'First paragraph' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/heading',
+			attributes: { content: 'Second heading' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+		await editor.canvas.getByText( 'First paragraph' ).click();
+		const heading = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		const box = await heading.boundingBox();
+		await page.mouse.move( box.x + box.width / 2, box.y - 10, {
+			steps: 10,
+		} );
+		await page.getByRole( 'button', { name: 'Add block' } ).click();
+		const quickInserter = page.locator(
+			'.block-editor-inserter__quick-inserter'
+		);
+		await quickInserter
+			.getByRole( 'searchbox', { name: 'Search' } )
+			.fill( 'Image' );
+		await quickInserter
+			.getByRole( 'option', { name: 'Image', exact: true } )
+			.click();
+		await expect
+			.poll( () => postContentFocusMode.getPostContentInnerBlockNames() )
+			.toEqual( [ 'core/paragraph', 'core/image', 'core/heading' ] );
+	} );
+
+	test( 'uses a custom appender inside an unselectable wrapper', async ( {
+		admin,
+		editor,
+		page,
+	} ) => {
+		await admin.createNewPost();
+		await page.evaluate( () => {
+			const { createElement } = window.wp.element;
+			const {
+				useBlockProps,
+				useInnerBlocksProps,
+				useBlockEditingMode,
+				InnerBlocks,
+			} = window.wp.blockEditor;
+			window.wp.blocks.registerBlockType( 'test/disabled-wrapper', {
+				apiVersion: 3,
+				title: 'Disabled wrapper',
+				category: 'design',
+				edit: () => {
+					useBlockEditingMode( 'disabled', { inherited: false } );
+					const props = useInnerBlocksProps( useBlockProps(), {
+						allowedBlocks: [ 'core/paragraph' ],
+						renderAppender: InnerBlocks.ButtonBlockAppender,
+					} );
+					return createElement( 'div', props );
+				},
+				save: () => null,
+			} );
+			window.wp.data
+				.dispatch( 'core/block-editor' )
+				.insertBlocks(
+					window.wp.blocks.createBlock( 'test/disabled-wrapper' )
+				);
+		} );
+		const wrapper = editor.canvas.getByRole( 'document', {
+			name: 'Block: Disabled wrapper',
+		} );
+		await wrapper.getByRole( 'button', { name: 'Add Paragraph' } ).click();
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const store = window.wp.data.select( 'core/block-editor' );
+					const [ id ] = store.getBlocksByName(
+						'test/disabled-wrapper'
+					);
+					return store.getBlockOrder( id ).map( store.getBlockName );
+				} )
+			)
+			.toEqual( [ 'core/paragraph' ] );
+		const paragraph = wrapper.getByRole( 'document', {
+			name: 'Empty block; start writing or type forward slash to choose a block',
+		} );
+		await expect( paragraph ).toBeVisible();
+		await page.keyboard.type( 'New paragraph' );
+		await expect( wrapper.getByText( 'New paragraph' ) ).toBeVisible();
+		await expect( wrapper ).not.toHaveClass( /is-selected/ );
+	} );
+
 	test( 'inserts blocks into Post Content from different selection states', async ( {
 		admin,
 		editor,

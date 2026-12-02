@@ -32,11 +32,11 @@
 // selection.
 .block-list-appender:only-child:has(.block-editor-button-block-appender) {
 	// One level of nesting
-	.is-layout-constrained.block-editor-block-list__block:not(.is-selected) > &,
-	.is-layout-flow.block-editor-block-list__block:not(.is-selected) > &,
+	.is-layout-constrained.block-editor-block-list__block:not(.is-selected):not(.is-editing-disabled) > &,
+	.is-layout-flow.block-editor-block-list__block:not(.is-selected):not(.is-editing-disabled) > &,
 	// Legacy groups have an inner container so need to be targeted separately
-	.block-editor-block-list__block:not(.is-selected) > .is-layout-constrained.wp-block-group__inner-container > &,
-	.block-editor-block-list__block:not(.is-selected) > .is-layout-flow.wp-block-group__inner-container > & {
+	.block-editor-block-list__block:not(.is-selected):not(.is-editing-disabled) > .is-layout-constrained.wp-block-group__inner-container > &,
+	.block-editor-block-list__block:not(.is-selected):not(.is-editing-disabled) > .is-layout-flow.wp-block-group__inner-container > & {
 		pointer-events: none;
 
 		&::after {
