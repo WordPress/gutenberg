@@ -7,6 +7,7 @@ import { createRef } from '@wordpress/element';
 import type { ProviderProps } from '../types';
 import * as Tooltip from '../index';
 import { useEnableWpCompatOverlaySlot } from '../../utils/use-enable-wp-compat-overlay-slot';
+import { ThemeProvider } from '../../utils/theme-provider';
 
 // Test wrapper that sets delay={0} to avoid real-time delays in tests.
 function TestProvider( { children, ...props }: ProviderProps ) {
@@ -141,6 +142,63 @@ describe( 'Tooltip', () => {
 			expect( screen.getByTestId( 'wrapper' ) ).not.toContainElement(
 				content
 			);
+		} );
+	} );
+
+	describe( 'theme', () => {
+		// Reads the page's tokens, so assertions don't hardcode ramp values.
+		function PageTokens() {
+			return (
+				<div
+					data-testid="page-tokens"
+					style={ {
+						backgroundColor:
+							'var(--wpds-color-foreground-content-neutral)',
+						color: 'var(--wpds-color-background-surface-neutral)',
+						boxShadow: 'var(--wpds-shadow-outer-sm)',
+					} }
+				/>
+			);
+		}
+
+		async function openTooltip( background: string ) {
+			await render(
+				<ThemeProvider isRoot color={ { background } }>
+					<PageTokens />
+					<TestProvider>
+						<Tooltip.Root>
+							<Tooltip.Trigger>Hover me</Tooltip.Trigger>
+							<Tooltip.Popup>Tooltip content</Tooltip.Popup>
+						</Tooltip.Root>
+					</TestProvider>
+				</ThemeProvider>
+			);
+
+			await userEvent.hover(
+				screen.getByRole( 'button', { name: 'Hover me' } )
+			);
+			const content = await screen.findByText( 'Tooltip content' );
+			await expect.element( content ).toBeVisible();
+
+			return {
+				popup: getComputedStyle( content ),
+				pageTokens: getComputedStyle(
+					screen.getByTestId( 'page-tokens' )
+				),
+			};
+		}
+
+		it( 'inverts the neutral colors of a dark theme', async () => {
+			const { popup, pageTokens } = await openTooltip( '#1e1e1e' );
+
+			expect( popup.backgroundColor ).toBe( pageTokens.backgroundColor );
+			expect( popup.color ).toBe( pageTokens.color );
+		} );
+
+		it( 'uses the shadow of a light page', async () => {
+			const { popup, pageTokens } = await openTooltip( '#ffffff' );
+
+			expect( popup.boxShadow ).toBe( pageTokens.boxShadow );
 		} );
 	} );
 
