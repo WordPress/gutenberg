@@ -294,6 +294,7 @@ describe( 'normalizeFormFields', () => {
 				layout: {
 					type: 'card',
 					isCollapsible: true,
+					displayDescription: 'when-open',
 					isOpened: true,
 					summary: [],
 					withHeader: true,
@@ -307,6 +308,7 @@ describe( 'normalizeFormFields', () => {
 							isOpened: true,
 							summary: [],
 							isCollapsible: true,
+							displayDescription: 'when-open',
 						},
 					},
 				],
@@ -322,10 +324,27 @@ describe( 'normalizeFormFields', () => {
 			expect( result.layout ).toEqual( {
 				type: 'card',
 				isCollapsible: true,
+				displayDescription: 'when-open',
 				isOpened: true,
 				summary: [],
 				withHeader: true,
 				headingLevel: 3,
+			} );
+		} );
+
+		it( 'card: keeps displayDescription when withHeader=true', () => {
+			const form: Form = {
+				layout: { type: 'card', displayDescription: 'always' },
+				fields: [ 'field1' ],
+			};
+			const result = normalizeForm( form );
+			expect( result.layout ).toEqual( {
+				type: 'card',
+				isCollapsible: true,
+				isOpened: true,
+				summary: [],
+				withHeader: true,
+				displayDescription: 'always',
 			} );
 		} );
 
@@ -378,6 +397,7 @@ describe( 'normalizeFormFields', () => {
 				layout: {
 					type: 'card',
 					isCollapsible: true,
+					displayDescription: 'when-open',
 					withHeader: true,
 					isOpened: false,
 					summary: [ { id: 'field1', visibility: 'always' } ],
@@ -391,6 +411,7 @@ describe( 'normalizeFormFields', () => {
 							isOpened: false,
 							summary: [ { id: 'field1', visibility: 'always' } ],
 							isCollapsible: true,
+							displayDescription: 'when-open',
 						},
 					},
 				],
@@ -408,6 +429,7 @@ describe( 'normalizeFormFields', () => {
 						{ id: 'field1', visibility: 'always' },
 					],
 					isCollapsible: true,
+					displayDescription: 'when-open',
 				},
 				fields: [ 'field1' ],
 			};
@@ -422,6 +444,7 @@ describe( 'normalizeFormFields', () => {
 						{ id: 'field1', visibility: 'always' },
 					],
 					isCollapsible: true,
+					displayDescription: 'when-open',
 				},
 				fields: [
 					{
@@ -435,6 +458,7 @@ describe( 'normalizeFormFields', () => {
 								{ id: 'field1', visibility: 'always' },
 							],
 							isCollapsible: true,
+							displayDescription: 'when-open',
 						},
 					},
 				],
@@ -519,6 +543,7 @@ describe( 'normalizeFormFields', () => {
 						layout: {
 							type: 'card',
 							isCollapsible: true,
+							displayDescription: 'when-open',
 							withHeader: true,
 							isOpened: false,
 							summary: [],
@@ -648,6 +673,7 @@ describe( 'normalizeFormFields', () => {
 				type: 'card',
 				withHeader: true,
 				isCollapsible: true,
+				displayDescription: 'when-open',
 				isOpened: true,
 				summary: [],
 			};

@@ -1,7 +1,7 @@
 import { useMemo, useState } from '@wordpress/element';
 import { Badge } from '@wordpress/ui';
 import DataForm from '../index';
-import type { Field, Form } from '../../types';
+import type { CardDescriptionDisplay, Field, Form } from '../../types';
 
 const LayoutCardComponent = ( {
 	withHeader,
@@ -9,12 +9,14 @@ const LayoutCardComponent = ( {
 	isCollapsible,
 	isOpened,
 	headingLevel,
+	displayDescription,
 }: {
 	withHeader: boolean;
 	withSummary: boolean;
 	isCollapsible: boolean;
 	isOpened?: boolean;
 	headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+	displayDescription?: CardDescriptionDisplay;
 } ) => {
 	type Customer = {
 		name: string;
@@ -168,6 +170,7 @@ const LayoutCardComponent = ( {
 		isCollapsible: collapsible,
 		isOpened: opened,
 		headingLevel: level,
+		displayDescription: descriptionDisplay,
 	}: {
 		summary?: string | string[] | { id: string; visibility: 'always' }[];
 		withSummary?: boolean;
@@ -175,6 +178,7 @@ const LayoutCardComponent = ( {
 		isCollapsible?: boolean;
 		isOpened?: boolean;
 		headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
+		displayDescription?: CardDescriptionDisplay;
 	} ) => {
 		return {
 			type: 'card' as const,
@@ -186,6 +190,7 @@ const LayoutCardComponent = ( {
 						isCollapsible: collapsible,
 						isOpened: opened,
 						headingLevel: level,
+						displayDescription: descriptionDisplay,
 					} ),
 		};
 	};
@@ -203,6 +208,7 @@ const LayoutCardComponent = ( {
 						isCollapsible,
 						isOpened,
 						headingLevel,
+						displayDescription,
 					} ),
 					label: 'Customer',
 					description:
@@ -263,12 +269,14 @@ const LayoutCardComponent = ( {
 				{
 					id: 'fileDetails',
 					label: 'File details',
+					description: 'The size, dimensions, and type of the file.',
 					layout: getCardLayoutFromStoryArgs( {
 						withHeader,
 						withSummary,
 						isCollapsible,
 						isOpened,
 						headingLevel,
+						displayDescription,
 					} ),
 					children: [ 'fileSize', 'dimensions', 'fileType' ],
 				},
@@ -287,7 +295,14 @@ const LayoutCardComponent = ( {
 				},
 			],
 		} ),
-		[ withHeader, withSummary, isCollapsible, isOpened, headingLevel ]
+		[
+			withHeader,
+			withSummary,
+			isCollapsible,
+			isOpened,
+			headingLevel,
+			displayDescription,
+		]
 	);
 
 	return (

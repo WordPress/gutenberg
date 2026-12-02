@@ -1103,6 +1103,105 @@ describe( 'DataForm component', () => {
 			expect( screen.queryByRole( 'heading' ) ).not.toBeInTheDocument();
 		} );
 
+		it( 'shows the description of a card only while the card is open by default', async () => {
+			const user = userEvent.setup();
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: { type: 'card', isOpened: false },
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								description: 'The main details of the post.',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			expect(
+				screen.getByText( 'The main details of the post.' )
+			).not.toBeVisible();
+
+			await user.click(
+				screen.getByRole( 'button', { name: /main card/i } )
+			);
+
+			expect(
+				screen.getByText( 'The main details of the post.' )
+			).toBeVisible();
+		} );
+
+		it( 'shows the description of a collapsed card in its header when displayDescription is always', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: {
+							type: 'card',
+							isOpened: false,
+							displayDescription: 'always',
+						},
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								description: 'The main details of the post.',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			expect(
+				screen.getByText( 'The main details of the post.' )
+			).toBeVisible();
+			expect(
+				screen.getByRole( 'button', { name: /main card/i } )
+			).toHaveAccessibleDescription( 'The main details of the post.' );
+		} );
+
+		it( 'shows the description of a static card in its header when displayDescription is always', () => {
+			render(
+				<Dataform
+					onChange={ noop }
+					fields={ fields }
+					form={ {
+						layout: {
+							type: 'card',
+							isCollapsible: false,
+							displayDescription: 'always',
+						},
+						fields: [
+							{
+								id: 'mainCard',
+								label: 'Main card',
+								description: 'The main details of the post.',
+								children: [ 'title' ],
+							},
+						],
+					} }
+					data={ data }
+				/>
+			);
+
+			const description = screen.getByText(
+				'The main details of the post.'
+			);
+			expect( description ).toBeVisible();
+			// No toggle describes it, so it mustn't be hidden from assistive
+			// technology.
+			expect( isInaccessible( description ) ).toBe( false );
+		} );
+
 		const fieldsWithRequiredTitle = fields.map( ( field ) =>
 			field.id === 'title'
 				? { ...field, isValid: { required: true } }

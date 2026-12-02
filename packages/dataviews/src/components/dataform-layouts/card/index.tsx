@@ -81,6 +81,7 @@ function HeaderContent< Item >( {
 	data,
 	fields,
 	label,
+	description,
 	layout,
 	isOpen,
 	touched,
@@ -89,6 +90,7 @@ function HeaderContent< Item >( {
 	data: Item;
 	fields: NormalizedField< Item >[];
 	label: string | undefined;
+	description: string | undefined;
 	layout: NormalizedCardLayout;
 	isOpen: boolean;
 	touched: boolean;
@@ -109,7 +111,7 @@ function HeaderContent< Item >( {
 			? ( `h${ layout.headingLevel }` as const )
 			: undefined;
 
-	const description = ( hasBadge || hasSummary ) && (
+	const status = ( hasBadge || hasSummary ) && (
 		<>
 			{ hasBadge && <ValidationBadge validity={ validity } /> }
 			{ hasSummary && (
@@ -126,7 +128,7 @@ function HeaderContent< Item >( {
 		</>
 	);
 
-	return (
+	const titleRow = (
 		<Stack
 			align="center"
 			justify="space-between"
@@ -135,24 +137,50 @@ function HeaderContent< Item >( {
 			<Card.Title render={ HeadingTag && <HeadingTag /> }>
 				{ label }
 			</Card.Title>
-			{ description &&
+			{ status &&
 				( layout.isCollapsible ? (
 					<CollapsibleCard.HeaderDescription className="dataforms-layouts-card__field-header-content-description">
-						{ description }
+						{ status }
 					</CollapsibleCard.HeaderDescription>
 				) : (
-					// A static card has no toggle for the description to
-					// describe, so it is plain, readable text instead. It renders
-					// as a div because the summary is a div, which a span can't
+					// A static card has no toggle for the status to describe,
+					// so it is plain, readable text instead. It renders as a
+					// div because the summary is a div, which a span can't
 					// contain.
 					<Text
 						render={ <div /> }
 						variant="body-md"
 						className="dataforms-layouts-card__field-header-content-description"
 					>
-						{ description }
+						{ status }
 					</Text>
 				) ) }
+		</Stack>
+	);
+
+	if ( ! description ) {
+		return titleRow;
+	}
+
+	return (
+		<Stack direction="column" gap="xs">
+			{ titleRow }
+			{ layout.isCollapsible ? (
+				// The header is the button that toggles the card, so the
+				// description reaches assistive technology as the button's
+				// description.
+				<CollapsibleCard.HeaderDescription className="dataforms-layouts-card__field-header-description">
+					{ description }
+				</CollapsibleCard.HeaderDescription>
+			) : (
+				<Text
+					render={ <p /> }
+					variant="body-md"
+					className="dataforms-layouts-card__field-header-description"
+				>
+					{ description }
+				</Text>
+			) }
 		</Stack>
 	);
 }
@@ -166,6 +194,7 @@ function BodyContent< Item >( {
 	markWhenOptional,
 	validity,
 	withHeader,
+	withDescription,
 }: {
 	data: Item;
 	field: FieldLayoutProps< Item >[ 'field' ];
@@ -175,11 +204,12 @@ function BodyContent< Item >( {
 	markWhenOptional?: boolean;
 	validity: FieldLayoutProps< Item >[ 'validity' ];
 	withHeader: boolean;
+	withDescription: boolean;
 } ) {
 	if ( field.children ) {
 		return (
 			<>
-				{ field.description && (
+				{ withDescription && field.description && (
 					<div className="dataforms-layouts-card__field-description">
 						{ field.description }
 					</div>
@@ -308,6 +338,14 @@ export default function FormCardField< Item >( {
 		withHeader = !! label && layout.withHeader;
 	}
 
+	// Only a card that groups fields shows a description of its own. It goes
+	// in the header when it's to stay visible while the card is collapsed.
+	const description = field.children ? field.description : undefined;
+	const isDescriptionInHeader =
+		withHeader &&
+		layout.withHeader &&
+		layout.displayDescription === 'always';
+
 	const bodyContent = (
 		<BodyContent
 			data={ data }
@@ -318,6 +356,7 @@ export default function FormCardField< Item >( {
 			markWhenOptional={ markWhenOptional }
 			validity={ validity }
 			withHeader={ withHeader }
+			withDescription={ ! isDescriptionInHeader }
 		/>
 	);
 
@@ -334,6 +373,7 @@ export default function FormCardField< Item >( {
 			data={ data }
 			fields={ fields }
 			label={ label }
+			description={ isDescriptionInHeader ? description : undefined }
 			layout={ layout }
 			isOpen={ isCollapsible ? !! isOpen : true }
 			touched={ touched }
