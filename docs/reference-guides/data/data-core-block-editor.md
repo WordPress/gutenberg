@@ -226,7 +226,7 @@ The mode can be one of three options:
 
 Blocks can set a mode using the `useBlockEditingMode` hook.
 
-The mode is inherited by all of the block's inner blocks, unless they have their own mode. For `disabled`, inheritance can be turned off with `{ inherited: false }` when setting the mode.
+By default, `disabled` is inherited by inner blocks unless they have their own mode. Pass `{ inherited: false }` when setting the mode to disable only the block itself. The other modes are not inherited.
 
 A template lock can also set a mode. If the template lock is `'contentOnly'`, the block's mode is overridden to `'contentOnly'` if the block has a content role attribute, or `'disabled'` otherwise.
 
