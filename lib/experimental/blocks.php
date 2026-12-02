@@ -117,3 +117,22 @@ function gutenberg_register_block_style( $block_name, $style_properties ) {
 
 	return $result;
 }
+
+/**
+ * Unregisters the Template Slot block unless the "Templates inside templates"
+ * experiment is enabled, so that the server does not offer it either, as the
+ * editor does not.
+ *
+ * Runs after the core blocks are registered, which the plugin does on `init`
+ * at priority 20.
+ */
+function gutenberg_unregister_template_slot_block_unless_experiment_enabled() {
+	if ( gutenberg_is_experiment_enabled( 'gutenberg-template-inheritance' ) ) {
+		return;
+	}
+
+	if ( WP_Block_Type_Registry::get_instance()->is_registered( 'core/template-slot' ) ) {
+		unregister_block_type( 'core/template-slot' );
+	}
+}
+add_action( 'init', 'gutenberg_unregister_template_slot_block_unless_experiment_enabled', 30 );

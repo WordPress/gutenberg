@@ -97,23 +97,13 @@ function SlottedTemplate( { templateId }: { templateId: string } ) {
 }
 
 /**
- * Renders what the slot holds.
+ * Renders what the slot holds: what the template shows when it is rendered on
+ * its own.
  *
- * For the slot of a template that is what the template shows when it is
- * rendered on its own. A template renders the templates inside it in its first
- * slot only, so any other slot it holds shows its blocks whatever is rendered.
- *
- * @param props                  Component props.
- * @param props.clientId         Client ID of the block.
- * @param props.isSlotOfTemplate Whether the block is the slot of the template it is in, which is its first.
+ * @param props          Component props.
+ * @param props.clientId Client ID of the block.
  */
-function OwnContent( {
-	clientId,
-	isSlotOfTemplate,
-}: {
-	clientId: string;
-	isSlotOfTemplate: boolean;
-} ) {
+function OwnContent( { clientId }: { clientId: string } ) {
 	const hasInnerBlocks = useSelect(
 		( select ) => select( blockEditorStore ).getBlockCount( clientId ) > 0,
 		[ clientId ]
@@ -124,13 +114,9 @@ function OwnContent( {
 			: InnerBlocks.ButtonBlockAppender,
 		placeholder: (
 			<p className="wp-block-template-slot__placeholder">
-				{ isSlotOfTemplate
-					? __(
-							'Templates rendered inside this one go here. Add the blocks to show when it is rendered on its own.'
-						)
-					: __(
-							'Only the first Template Slot of a template holds the templates rendered inside it. Add the blocks to show here.'
-						) }
+				{ __(
+					'Other templates appear here. Add the blocks this template shows when it’s used on its own.'
+				) }
 			</p>
 		),
 	} );
@@ -139,44 +125,30 @@ function OwnContent( {
 }
 
 /**
- * Tells where a slot stands among the slots on the canvas.
+ * Tells whether a slot belongs to the template at the root of the canvas.
  *
- * A template renders the templates inside it in its first slot, here and on
- * the front end, which looks for it among the blocks of that template alone:
- * not among the ones of its template parts, nor among the ones of a template
- * rendered in the slot, whose slots are that template's own.
- *
+ * A template renders the templates inside it in its slot, which the front end
+ * looks for among the blocks of that template alone: not among the ones of its
+ * template parts, nor among the ones of a template rendered in the slot.
  * Whatever a block renders on the canvas that way is its controlled inner
- * blocks. So two slots belong to the same template when the nearest block
- * above each with controlled inner blocks is the same, and to the template at
- * the root of the canvas when there is none.
+ * blocks, so the slot belongs to the root template when no block above it has
+ * controlled inner blocks.
+ *
+ * A template holds one slot at most, since the block can only be used once, and
+ * a template with a slot of its own is never shown inside another.
  *
  * @param clientId Client ID of the slot.
- * @return Whether the slot is the first of the template it is in, and whether that template is the one at the root of the canvas.
+ * @return Whether the slot belongs to the template at the root of the canvas.
  */
-function useSlotPosition( clientId: string ) {
+function useIsInRootTemplate( clientId: string ) {
 	return useSelect(
 		( select ) => {
-			const {
-				getBlocksByName,
-				getBlockParents,
-				areInnerBlocksControlled,
-			} = select( blockEditorStore );
-			const getController = ( slotClientId: string ) =>
-				getBlockParents( slotClientId, true ).find(
-					( parentClientId ) =>
-						areInnerBlocksControlled( parentClientId )
-				);
-			const controller = getController( clientId );
+			const { getBlockParents, areInnerBlocksControlled } =
+				select( blockEditorStore );
 
-			return {
-				isFirstOfTemplate:
-					getBlocksByName( 'core/template-slot' ).find(
-						( slotClientId ) =>
-							getController( slotClientId ) === controller
-					) === clientId,
-				isInRootTemplate: controller === undefined,
-			};
+			return ! getBlockParents( clientId ).some( ( parentClientId ) =>
+				areInnerBlocksControlled( parentClientId )
+			);
 		},
 		[ clientId ]
 	);
@@ -191,18 +163,13 @@ export default function TemplateSlotEdit( {
 	clientId,
 	context: { templateSlotId },
 }: TemplateSlotEditProps ) {
-	const { isFirstOfTemplate, isInRootTemplate } = useSlotPosition( clientId );
+	const isInRootTemplate = useIsInRootTemplate( clientId );
 
 	// The editor names the template to render for the template at the root
 	// of the canvas, which renders it in its slot.
-	if ( templateSlotId && isInRootTemplate && isFirstOfTemplate ) {
+	if ( templateSlotId && isInRootTemplate ) {
 		return <SlottedTemplate templateId={ templateSlotId } />;
 	}
 
-	return (
-		<OwnContent
-			clientId={ clientId }
-			isSlotOfTemplate={ isFirstOfTemplate }
-		/>
-	);
+	return <OwnContent clientId={ clientId } />;
 }

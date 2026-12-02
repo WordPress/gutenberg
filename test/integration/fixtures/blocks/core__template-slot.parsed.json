@@ -1,0 +1,17 @@
+[
+	{
+		"blockName": "core/template-slot",
+		"attrs": {},
+		"innerBlocks": [
+			{
+				"blockName": "core/paragraph",
+				"attrs": {},
+				"innerBlocks": [],
+				"innerHTML": "\n<p>Shown when this template is used on its own.</p>\n",
+				"innerContent": [ "\n<p>Shown when this template is used on its own.</p>\n" ]
+			}
+		],
+		"innerHTML": "\n\n",
+		"innerContent": [ "\n", null, "\n" ]
+	}
+]

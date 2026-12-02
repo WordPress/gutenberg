@@ -218,8 +218,7 @@ test.describe( 'Template rendered inside another template', () => {
 			slug: 'shell',
 			title: 'Shell',
 			content: `<!-- wp:post-title /-->
-<!-- wp:template-slot /-->
-<!-- wp:template-slot --><!-- wp:paragraph --><p>Shell aside</p><!-- /wp:paragraph --><!-- /wp:template-slot -->`,
+<!-- wp:template-slot /-->`,
 		} );
 		await createTemplateInside( requestUtils, {
 			slug: 'search',
@@ -246,21 +245,14 @@ test.describe( 'Template rendered inside another template', () => {
 			editor.canvas.getByRole( 'document', { name: 'Block: Heading' } )
 		).toBeVisible();
 
-		// A slot after the first holds what it does for that template.
-		await expect( editor.canvas.getByText( 'Shell aside' ) ).toBeVisible();
-
 		const editingModes = await page.evaluate( () => {
-			const { getBlocksByName, getBlockOrder, getBlockEditingMode } =
+			const { getBlocksByName, getBlockEditingMode } =
 				window.wp.data.select( 'core/block-editor' );
 			const [ title ] = getBlocksByName( 'core/post-title' );
-			const [ slot, otherSlot ] = getBlocksByName( 'core/template-slot' );
+			const [ slot ] = getBlocksByName( 'core/template-slot' );
 			return {
 				title: getBlockEditingMode( title ),
 				slot: getBlockEditingMode( slot ),
-				otherSlot: getBlockEditingMode( otherSlot ),
-				otherSlotContent: getBlockEditingMode(
-					getBlockOrder( otherSlot )[ 0 ]
-				),
 			};
 		} );
 
@@ -273,24 +265,20 @@ test.describe( 'Template rendered inside another template', () => {
 			 */
 			title: 'disabled',
 			slot: 'contentOnly',
-			/*
-			 * Only the first slot of a template is where the templates rendered
-			 * inside it go. What another holds belongs to the template around,
-			 * so editing it here would be lost when the template being edited is
-			 * saved.
-			 */
-			otherSlot: 'disabled',
-			otherSlotContent: 'disabled',
 		} );
 	} );
 
-	test( 'keeps what a slot of the template being edited holds', async ( {
+	test( 'renders a template with a slot of its own on its own', async ( {
 		admin,
 		editor,
 		page,
 		requestUtils,
 	} ) => {
-		// The layout template, created before each test, is the one around.
+		/*
+		 * Templates nest one level deep: a template that has templates rendered
+		 * inside it is not rendered inside another, even when it names one. The
+		 * layout template, created before each test, is the one it names.
+		 */
 		await createTemplateInside( requestUtils, {
 			slug: 'search',
 			title: 'Search',
@@ -305,46 +293,28 @@ test.describe( 'Template rendered inside another template', () => {
 			canvas: 'edit',
 		} );
 
-		await page.getByRole( 'button', { name: 'View', exact: true } ).click();
-		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Show template' } )
-			.click();
-		await page.keyboard.press( 'Escape' );
-
 		await expect(
-			editor.canvas.getByText( 'Shared footer' )
+			editor.canvas.getByText( 'Results on their own' )
 		).toBeVisible();
-
-		/*
-		 * A template rendered inside another can have a slot too, for the
-		 * templates rendered inside it. It is not where the template itself is
-		 * rendered, so it holds what it does when the template is edited on its
-		 * own, as a second slot on the canvas rather than a second use of a
-		 * block that can be used once.
-		 */
-		const ownSlotText = editor.canvas
-			.getByRole( 'document', { name: 'Block: Paragraph' } )
-			.filter( { hasText: 'Results on their own' } );
-		await expect( ownSlotText ).toBeVisible();
+		await expect( editor.canvas.getByText( 'Shared footer' ) ).toBeHidden();
 		await expect(
 			editor.canvas.getByText( 'This block can only be used once.' )
 		).toBeHidden();
 
-		await ownSlotText.click();
-		await page.keyboard.press( 'End' );
-		await page.keyboard.type( '!' );
+		// There is no template around it to show.
+		await page.getByRole( 'button', { name: 'View', exact: true } ).click();
 		await expect(
-			editor.canvas.getByText( 'Results on their own!' )
-		).toBeVisible();
+			page.getByRole( 'menuitemcheckbox', { name: 'Show template' } )
+		).toBeHidden();
+		await page.keyboard.press( 'Escape' );
 
 		// The front end renders it the same way.
 		await page.goto( '/?s=anything' );
 		await expect(
 			page.getByRole( 'heading', { name: 'Results' } )
 		).toBeVisible();
-		await expect( page.getByText( 'Shared footer' ) ).toBeVisible();
 		await expect( page.getByText( 'Results on their own' ) ).toBeVisible();
-		await expect( page.getByText( 'Shown on its own' ) ).toBeHidden();
+		await expect( page.getByText( 'Shared footer' ) ).toBeHidden();
 	} );
 
 	test( 'renders the template in the slot of the template around it rather than one in its template parts', async ( {

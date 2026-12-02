@@ -162,6 +162,21 @@ describe( 'getTemplateId', () => {
 		).toBe( 'theme//layout' );
 	} );
 
+	it( 'returns null for a template with a slot of its own', () => {
+		setUpRegistry( {
+			editedTemplate: {
+				slug: 'search',
+				template: 'layout',
+				has_template_slot: true,
+			},
+			templates: [ layout ],
+		} );
+
+		expect(
+			getTemplateId( partialState( {} ), 'wp_template', 'theme//search' )
+		).toBeNull();
+	} );
+
 	it( 'returns undefined until the templates are received', () => {
 		setUpRegistry( {
 			editedTemplate: { slug: 'page-404', template: 'layout' },

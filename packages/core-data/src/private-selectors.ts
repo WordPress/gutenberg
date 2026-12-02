@@ -205,7 +205,13 @@ export const getTemplateId = createRegistrySelector(
 				return;
 			}
 
-			if ( ! editedTemplate.template ) {
+			// A template with a slot of its own has templates rendered inside
+			// it, so it is rendered on its own: templates nest one level deep.
+			if (
+				! editedTemplate.template ||
+				( editedTemplate as { has_template_slot?: boolean } )
+					.has_template_slot
+			) {
 				return null;
 			}
 
