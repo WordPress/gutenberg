@@ -1,5 +1,6 @@
 import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
 import { unlock } from '../lock-unlock';
+import type { LocalAutosaveBackup } from './utils/types';
 
 const { CRDT_AUTOSAVE_SNAPSHOT_KEY } = unlock( coreDataPrivateApis );
 
@@ -12,30 +13,33 @@ const { CRDT_AUTOSAVE_SNAPSHOT_KEY } = unlock( coreDataPrivateApis );
  *
  * @see https://github.com/WordPress/wordpress-develop/blob/6dad32d2aed47e6c0cf2aee8410645f6d7aba6bd/src/wp-login.php#L103
  *
- * @param {string}  postId    Post ID.
- * @param {boolean} isPostNew Whether post new.
+ * @param postId    Post ID.
+ * @param isPostNew Whether post new.
  *
- * @return {string} sessionStorage key
+ * @return sessionStorage key
  */
-function postKey( postId, isPostNew ) {
+function postKey( postId: number | string, isPostNew: boolean ): string {
 	return `wp-autosave-block-editor-post-${
 		isPostNew ? 'auto-draft' : postId
 	}`;
 }
 
-export function localAutosaveGet( postId, isPostNew ) {
+export function localAutosaveGet(
+	postId: number | string,
+	isPostNew: boolean
+) {
 	return window.sessionStorage.getItem( postKey( postId, isPostNew ) );
 }
 
 export function localAutosaveSet(
-	postId,
-	isPostNew,
-	title,
-	content,
-	excerpt,
-	crdtSnapshot
+	postId: number | string,
+	isPostNew: boolean,
+	title: string,
+	content: string,
+	excerpt: string,
+	crdtSnapshot?: string
 ) {
-	const backup = {
+	const backup: LocalAutosaveBackup = {
 		post_title: title,
 		content,
 		excerpt,
@@ -70,15 +74,20 @@ export function localAutosaveSet(
 /**
  * Returns the CRDT snapshot recorded in a parsed local autosave backup, if any.
  *
- * @param {Object|null} backup Parsed local autosave backup.
+ * @param backup Parsed local autosave backup.
  *
- * @return {string|undefined} Base64-encoded snapshot, or undefined when the
- *                            backup does not record one.
+ * @return Base64-encoded snapshot, or undefined when the
+ *         backup does not record one.
  */
-export function localAutosaveGetSnapshot( backup ) {
-	return backup?.[ CRDT_AUTOSAVE_SNAPSHOT_KEY ];
+export function localAutosaveGetSnapshot(
+	backup: LocalAutosaveBackup | null | undefined
+): string | undefined {
+	return backup?.[ CRDT_AUTOSAVE_SNAPSHOT_KEY ] as string | undefined;
 }
 
-export function localAutosaveClear( postId, isPostNew ) {
+export function localAutosaveClear(
+	postId: number | string,
+	isPostNew: boolean
+) {
 	window.sessionStorage.removeItem( postKey( postId, isPostNew ) );
 }

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.46.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Keep an image whose sub-sizes a multisite storage limit rejected, instead of deleting it, and list uploads that are missing sub-sizes so the editor can warn about them ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
