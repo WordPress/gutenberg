@@ -4,20 +4,21 @@ import { useRegistry } from '@wordpress/data';
 import { useContext, useCallback } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import useTemplatePartAreaLabel from '../use-template-part-area-label';
+import type { NavigationMenuRecord } from '../types';
 
 const DRAFT_MENU_PARAMS = [
 	'postType',
 	'wp_navigation',
 	{ status: 'draft', per_page: -1 },
-];
+] as const;
 
 const PUBLISHED_MENU_PARAMS = [
 	'postType',
 	'wp_navigation',
 	{ per_page: -1, status: 'publish' },
-];
+] as const;
 
-export default function useGenerateDefaultNavigationTitle( clientId ) {
+export default function useGenerateDefaultNavigationTitle( clientId?: string ) {
 	// The block will be disabled in a block preview, use this as a way of
 	// avoiding the side-effects of this component for block previews.
 	const isDisabled = useContext( Disabled.Context );
@@ -36,10 +37,10 @@ export default function useGenerateDefaultNavigationTitle( clientId ) {
 		}
 		const { getEntityRecords } = registry.resolveSelect( coreStore );
 
-		const [ draftNavigationMenus, navigationMenus ] = await Promise.all( [
+		const [ draftNavigationMenus, navigationMenus ] = ( await Promise.all( [
 			getEntityRecords( ...DRAFT_MENU_PARAMS ),
 			getEntityRecords( ...PUBLISHED_MENU_PARAMS ),
-		] );
+		] ) ) as [ NavigationMenuRecord[], NavigationMenuRecord[] ];
 
 		const title = area
 			? sprintf(

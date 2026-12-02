@@ -5,26 +5,28 @@ import useLayoutCustomProperties from '../use-layout-custom-properties';
 
 const mockGetResponsiveMediaQueries = vi.fn();
 
-vi.mock( import( '@wordpress/block-editor' ), () => ( {
+vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 	useSettings: vi.fn(),
 	useStyleOverride: vi.fn(),
-} ) );
+} ) ) as never );
 
-vi.mock( import( '@wordpress/global-styles-engine' ), () => ( {
+vi.mock( import( '@wordpress/global-styles-engine' ), ( () => ( {
 	privateApis: {},
-} ) );
+} ) ) as never );
 
-vi.mock( import( '../../../lock-unlock' ), () => ( {
+vi.mock( import( '../../../lock-unlock' ), ( () => ( {
 	unlock: () => ( {
-		getResponsiveMediaQueries: ( ...args ) =>
+		getResponsiveMediaQueries: ( ...args: unknown[] ) =>
 			mockGetResponsiveMediaQueries( ...args ),
 	} ),
-} ) );
+} ) ) as never );
 
 describe( 'Navigation layout custom properties', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		useSettings.mockReturnValue( [ { mobile: 480, tablet: 782 } ] );
+		vi.mocked( useSettings ).mockReturnValue( [
+			{ mobile: 480, tablet: 782 },
+		] as never );
 		mockGetResponsiveMediaQueries.mockReturnValue( {
 			'@tablet': '@media (480px < width <= 782px)',
 			'@mobile': '@media (width <= 480px)',
@@ -55,7 +57,11 @@ describe( 'Navigation layout custom properties', () => {
 					} )
 				);
 
-				const { css } = useStyleOverride.mock.calls.at( -1 )[ 0 ];
+				const { css } = vi
+					.mocked( useStyleOverride )
+					.mock.calls.at( -1 )![ 0 ] as {
+					css: string;
+				};
 				expect( css ).toContain(
 					'--navigation-layout-direction: column;'
 				);

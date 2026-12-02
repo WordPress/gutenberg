@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
+import type { Block } from '@wordpress/blocks';
 import { areBlocksDirty } from '../are-blocks-dirty';
 
 describe( 'areBlocksDirty', () => {
 	it( 'should be clean if the blocks are the same', () => {
 		expect(
 			areBlocksDirty(
-				[ { name: 'core/paragraph', content: 'I am not dirty.' } ],
-				[ { name: 'core/paragraph', content: 'I am not dirty.' } ]
+				[
+					{ name: 'core/paragraph', content: 'I am not dirty.' },
+				] as unknown as Block[],
+				[
+					{ name: 'core/paragraph', content: 'I am not dirty.' },
+				] as unknown as Block[]
 			)
 		).toBe( false );
 	} );
@@ -14,8 +19,12 @@ describe( 'areBlocksDirty', () => {
 	it( `should be dirty if the blocks' attributes are different`, () => {
 		expect(
 			areBlocksDirty(
-				[ { name: 'core/paragraph', content: 'I am not dirty.' } ],
-				[ { name: 'core/paragraph', content: 'I am actually dirty.' } ]
+				[
+					{ name: 'core/paragraph', content: 'I am not dirty.' },
+				] as unknown as Block[],
+				[
+					{ name: 'core/paragraph', content: 'I am actually dirty.' },
+				] as unknown as Block[]
 			)
 		).toBe( true );
 	} );
@@ -23,11 +32,14 @@ describe( 'areBlocksDirty', () => {
 	it( `should be dirty if the blocks' attributes don't match`, () => {
 		expect(
 			areBlocksDirty(
-				[ { name: 'core/paragraph' }, { dropCap: false } ],
+				[
+					{ name: 'core/paragraph' },
+					{ dropCap: false },
+				] as unknown as Block[],
 				[
 					{ name: 'core/paragraph' },
 					{ content: 'I am actually dirty.' },
-				]
+				] as unknown as Block[]
 			)
 		).toBe( true );
 	} );
@@ -45,7 +57,7 @@ describe( 'areBlocksDirty', () => {
 							},
 						],
 					},
-				],
+				] as unknown as Block[],
 				[
 					{
 						name: 'core/social-links',
@@ -62,7 +74,7 @@ describe( 'areBlocksDirty', () => {
 							},
 						],
 					},
-				]
+				] as unknown as Block[]
 			)
 		).toBe( true );
 	} );
@@ -77,14 +89,14 @@ describe( 'areBlocksDirty', () => {
 							name: 'core/page-list',
 							innerBlocks: [],
 						},
-					],
+					] as unknown as Block[],
 					[
 						{ name: 'core/paragraph' },
 						{
 							name: 'core/page-list',
 							innerBlocks: [ { name: 'core/page-list-item' } ],
 						},
-					]
+					] as unknown as Block[]
 				)
 			).toBe( false );
 		} );
@@ -101,7 +113,7 @@ describe( 'areBlocksDirty', () => {
 							name: 'core/page-list',
 							innerBlocks: [],
 						},
-					],
+					] as unknown as Block[],
 					[
 						{
 							name: 'core/paragraph',
@@ -111,7 +123,7 @@ describe( 'areBlocksDirty', () => {
 							name: 'core/page-list',
 							innerBlocks: [ { name: 'core/page-list-item' } ],
 						},
-					]
+					] as unknown as Block[]
 				)
 			).toBe( true );
 		} );
