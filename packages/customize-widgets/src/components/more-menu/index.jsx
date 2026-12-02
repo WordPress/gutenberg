@@ -1,6 +1,6 @@
 import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
-import { useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
 import { keyboardShortcut } from '@wordpress/keycodes';
@@ -29,6 +29,33 @@ export default function MoreMenu() {
 	const { toggle } = useDispatch( preferencesStore );
 
 	const [ isMenuOpen, setIsMenuOpen ] = useState( false );
+	const menuTriggerRef = useRef();
+
+	/*
+	 * Close the menu when the preview is clicked. The preview is an iframe, so
+	 * its clicks never reach the outside press handling of the menu, but focus
+	 * moving into it blurs the window. Switching to another browser tab blurs
+	 * the window too, without moving focus to an iframe, and keeps the menu.
+	 */
+	useEffect( () => {
+		if ( ! isMenuOpen ) {
+			return;
+		}
+		const ownerDocument = menuTriggerRef.current?.ownerDocument;
+		const ownerWindow = ownerDocument?.defaultView;
+		if ( ! ownerWindow ) {
+			return;
+		}
+		function closeOnFocusInIframe() {
+			if ( ownerDocument.activeElement?.tagName === 'IFRAME' ) {
+				setIsMenuOpen( false );
+			}
+		}
+		ownerWindow.addEventListener( 'blur', closeOnFocusInIframe );
+		return () => {
+			ownerWindow.removeEventListener( 'blur', closeOnFocusInIframe );
+		};
+	}, [ isMenuOpen ] );
 
 	return (
 		<>
@@ -38,6 +65,7 @@ export default function MoreMenu() {
 				onOpenChange={ setIsMenuOpen }
 			>
 				<Menu.Trigger
+					ref={ menuTriggerRef }
 					render={
 						<Button
 							size="compact"
@@ -50,21 +78,6 @@ export default function MoreMenu() {
 				/>
 				<Menu.Popup
 					className="customize-widgets-more-menu__popup"
-					onBlur={ ( event ) => {
-						/*
-						 * Close the menu when the preview is clicked. The
-						 * preview is an iframe, so its clicks never reach the
-						 * outside press handling of the menu. Focus moving into
-						 * it has no related target, while the document keeps
-						 * focus, unlike switching to another browser tab.
-						 */
-						if (
-							! event.relatedTarget &&
-							event.currentTarget.ownerDocument.hasFocus()
-						) {
-							setIsMenuOpen( false );
-						}
-					} }
 					positioner={ <Menu.Positioner align="end" /> }
 				>
 					<Menu.Group>
