@@ -16,38 +16,6 @@
  * @return string Returns the block content.
  */
 function render_block_core_file( $attributes, $content ) {
-	// Leave out a download button without text, which would be a link without
-	// an accessible name.
-	$processor = new class( $content ) extends WP_HTML_Tag_Processor {
-		/**
-		 * Returns the span of a bookmark.
-		 *
-		 * @since 7.3.0
-		 *
-		 * @param string $name Bookmark name.
-		 * @return WP_HTML_Span The bookmark's span.
-		 */
-		public function block_core_file_get_bookmark_span( $name ) {
-			return $this->bookmarks[ $name ];
-		}
-	};
-	if ( $processor->next_tag( array( 'class_name' => 'wp-block-file__button' ) ) ) {
-		$processor->set_bookmark( 'button' );
-		// Skip whitespace and line breaks, which don't give the link a name.
-		while (
-			$processor->next_token() &&
-			( 'BR' === $processor->get_tag() || ( '#text' === $processor->get_token_type() && '' === trim( $processor->get_modifiable_text() ) ) )
-		) {
-			continue;
-		}
-		if ( 'A' === $processor->get_tag() && $processor->is_tag_closer() ) {
-			$processor->set_bookmark( 'closer' );
-			$start   = $processor->block_core_file_get_bookmark_span( 'button' )->start;
-			$closer  = $processor->block_core_file_get_bookmark_span( 'closer' );
-			$content = substr_replace( $content, '', $start, ( $closer->start + $closer->length ) - $start );
-		}
-	}
-
 	if ( empty( $attributes['displayPreview'] ) ) {
 		return $content;
 	}
