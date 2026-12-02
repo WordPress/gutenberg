@@ -495,7 +495,7 @@ export default function NavigationLinkEdit( {
 									// Removing the only item swaps the parent's appender, so
 									// focus the new one once it has rendered.
 									if ( isOnlyChild ) {
-										container?.ownerDocument.defaultView?.requestAnimationFrame(
+										container?.ownerDocument.defaultView!.requestAnimationFrame(
 											() => focusAppender( container )
 										);
 									}
