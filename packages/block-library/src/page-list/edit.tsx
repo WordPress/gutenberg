@@ -353,8 +353,8 @@ export default function PageListEdit( {
 									}
 									onChange={ ( value ) =>
 										setAttributes( {
-											parentPageID:
-												value as unknown as number,
+											parentPageID: ( value ??
+												0 ) as number,
 										} )
 									}
 									help={ __(
