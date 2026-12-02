@@ -220,4 +220,44 @@ describe( 'getTemplateItem', () => {
 			expect( getTemplateItem( state, slug ) ).toEqual( {} );
 		}
 	);
+
+	it( 'returns the same object while the item does not change', () => {
+		setupRegistry( { records: [ { id: 7 } ] } );
+		expect( getTemplateItem( state, 'page-about' ) ).toBe(
+			getTemplateItem( state, 'page-about' )
+		);
+	} );
+
+	it( 'returns the same empty object for templates with no item', () => {
+		setupRegistry();
+		expect( getTemplateItem( state, 'index' ) ).toBe(
+			getTemplateItem( state, 'category-news' )
+		);
+	} );
+
+	it( 'returns the item once the lookup finishes', () => {
+		let isResolved = false;
+		const records: Array< { id: number } > = [];
+		( getTemplateItem as any ).registry = {
+			select: () => ( {
+				getEntityRecord: (
+					kind: string,
+					name: string,
+					id: string
+				) => ( {
+					slug: id,
+					is_custom: false,
+				} ),
+				getEntityRecords: () => records,
+				hasFinishedResolution: () => isResolved,
+			} ),
+		};
+		expect( getTemplateItem( state, 'page-about' ) ).toBeUndefined();
+		isResolved = true;
+		records.push( { id: 7 } );
+		expect( getTemplateItem( state, 'page-about' ) ).toEqual( {
+			postType: 'page',
+			postId: 7,
+		} );
+	} );
 } );

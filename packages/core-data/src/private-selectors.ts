@@ -289,94 +289,102 @@ export interface TemplateItem {
  * @return The post type and item ID, or `undefined` while they are still
  * being looked up.
  */
-export const getTemplateItem = createRegistrySelector(
-	( select ) =>
-		( state: State, templateId: string ): TemplateItem | undefined => {
-			const {
-				getEntitiesConfig,
-				getEntityRecords,
-				hasFinishedResolution,
-			} = select( STORE_NAME );
-			const template = select( STORE_NAME ).getEntityRecord< {
-				slug: string;
-				is_custom?: boolean;
-			} >( 'postType', 'wp_template', templateId );
-			if ( ! template ) {
-				return undefined;
-			}
-			if ( template.is_custom ) {
-				return EMPTY_OBJECT;
-			}
-			const templateSlug = template.slug;
-			let postType: string | undefined;
-			let itemSlug: string | undefined;
+export const getTemplateItem = createRegistrySelector( ( select ) => {
+	/**
+	 * Looks up the template's item as plain values: whether it is resolved,
+	 * then the post type and item ID.
+	 *
+	 * @param templateId The template's ID.
+	 */
+	const lookUp = ( templateId: string ): [ boolean, string?, number? ] => {
+		const { getEntitiesConfig, getEntityRecords, hasFinishedResolution } =
+			select( STORE_NAME );
+		const template = select( STORE_NAME ).getEntityRecord< {
+			slug: string;
+			is_custom?: boolean;
+		} >( 'postType', 'wp_template', templateId );
+		if ( ! template ) {
+			return [ false ];
+		}
+		if ( template.is_custom ) {
+			return [ true ];
+		}
+		const templateSlug = template.slug;
+		let postType: string | undefined;
+		let itemSlug: string | undefined;
+		if ( templateSlug === 'page' || templateSlug?.startsWith( 'page-' ) ) {
+			postType = 'page';
+			itemSlug = templateSlug.slice( 'page-'.length );
+		} else if ( templateSlug === 'single' ) {
+			postType = 'post';
+		} else if ( templateSlug?.startsWith( 'single-' ) ) {
+			const configs = getEntitiesConfig( 'postType' );
+			// Read the configs rather than only the resolution, which can
+			// finish without a state change that `useSelect` notices.
 			if (
-				templateSlug === 'page' ||
-				templateSlug?.startsWith( 'page-' )
+				! configs?.length &&
+				! hasFinishedResolution( 'getEntitiesConfig', [ 'postType' ] )
 			) {
-				postType = 'page';
-				itemSlug = templateSlug.slice( 'page-'.length );
-			} else if ( templateSlug === 'single' ) {
-				postType = 'post';
-			} else if ( templateSlug?.startsWith( 'single-' ) ) {
-				const configs = getEntitiesConfig( 'postType' );
-				// Read the configs rather than only the resolution, which can
-				// finish without a state change that `useSelect` notices.
-				if (
-					! configs?.length &&
-					! hasFinishedResolution( 'getEntitiesConfig', [
-						'postType',
-					] )
-				) {
-					return undefined;
-				}
-				// Longest first, so `book-review` wins over `book`.
-				const names = configs
-					.map( ( { name }: { name: string } ) => name )
-					.sort( ( a: string, b: string ) => b.length - a.length );
-				const match =
-					names.length &&
-					templateSlug.match(
-						new RegExp(
-							`^single-(${ names.join( '|' ) })(?:-(.+))?$`
-						)
-					);
-				[ , postType, itemSlug ] = match || [];
+				return [ false ];
 			}
-			if ( ! postType ) {
-				return EMPTY_OBJECT;
-			}
-			if ( ! itemSlug ) {
-				return { postType };
-			}
-			// Without a status, the REST API finds only published items.
-			const query = {
-				slug: itemSlug,
-				status: [ 'publish', 'future', 'draft', 'pending', 'private' ],
-				per_page: 1,
-			};
-			// This needs to be called before `hasFinishedResolution`.
-			// eslint-disable-next-line @wordpress/no-unused-vars-before-return
-			const records = getEntityRecords< { id: number } >(
+			// Longest first, so `book-review` wins over `book`.
+			const names = configs
+				.map( ( { name }: { name: string } ) => name )
+				.sort( ( a: string, b: string ) => b.length - a.length );
+			const match =
+				names.length &&
+				templateSlug.match(
+					new RegExp( `^single-(${ names.join( '|' ) })(?:-(.+))?$` )
+				);
+			[ , postType, itemSlug ] = match || [];
+		}
+		if ( ! postType ) {
+			return [ true ];
+		}
+		if ( ! itemSlug ) {
+			return [ true, postType ];
+		}
+		// Without a status, the REST API finds only published items.
+		const query = {
+			slug: itemSlug,
+			status: [ 'publish', 'future', 'draft', 'pending', 'private' ],
+			per_page: 1,
+		};
+		// This needs to be called before `hasFinishedResolution`.
+		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
+		const records = getEntityRecords< { id: number } >(
+			'postType',
+			postType,
+			query
+		);
+		// A failed request also finishes resolving, so this never waits
+		// forever.
+		if (
+			! hasFinishedResolution( 'getEntityRecords', [
 				'postType',
 				postType,
-				query
-			);
-			// A failed request also finishes resolving, so this never waits
-			// forever.
-			if (
-				! hasFinishedResolution( 'getEntityRecords', [
-					'postType',
-					postType,
-					query,
-				] )
-			) {
-				return undefined;
-			}
-			const postId = records?.[ 0 ]?.id;
-			return postId ? { postType, postId } : { postType };
+				query,
+			] )
+		) {
+			return [ false ];
 		}
-);
+		return [ true, postType, records?.[ 0 ]?.id ];
+	};
+
+	// The plain values are the dependants, so the same object is returned
+	// until the item changes, including when a lookup finishes or fails.
+	return createSelector(
+		( state: State, templateId: string ): TemplateItem | undefined => {
+			const item = lookUp( templateId );
+			if ( ! item[ 1 ] ) {
+				return item[ 0 ] ? EMPTY_OBJECT : undefined;
+			}
+			const [ , postType, postId ] = item;
+			return postId ? { postType, postId } : { postType };
+		},
+		( state: State, templateId: string ) => lookUp( templateId )
+	);
+} );
 
 /**
  * Returns the editor settings.
