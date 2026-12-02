@@ -51,13 +51,17 @@ add_action( 'init', 'gutenberg_register_navigation_auto_add_pages_meta' );
  *
  * @param WP_Post      $page         The page to link to.
  * @param array<mixed> $inner_blocks Optional. Parsed blocks nested under the link.
+ * @param bool         $filter_label Optional. Whether to filter the label with
+ *                                   kses, for a user who can't post unfiltered
+ *                                   HTML. Default false.
  * @return array<string, mixed> A parsed block.
  */
-function gutenberg_navigation_build_page_link_block( $page, $inner_blocks = array() ) {
+function gutenberg_navigation_build_page_link_block( $page, $inner_blocks = array(), $filter_label = false ) {
+	$label = '' !== $page->post_title ? $page->post_title : __( '(no title)', 'gutenberg' );
 	return array(
 		'blockName'    => empty( $inner_blocks ) ? 'core/navigation-link' : 'core/navigation-submenu',
 		'attrs'        => array(
-			'label'    => '' !== $page->post_title ? $page->post_title : __( '(no title)', 'gutenberg' ),
+			'label'    => $filter_label ? wp_kses_post( $label ) : $label,
 			'type'     => 'page',
 			'id'       => (int) $page->ID,
 			'url'      => get_permalink( $page ),
@@ -121,20 +125,29 @@ function gutenberg_navigation_blocks_link_to_page( $blocks, $page_id ) {
 }
 
 /**
- * Checks whether any block in a tree is a Page List block.
+ * Checks whether a Page List block in a tree shows a page.
+ *
+ * A Page List shows every page or, with `parentPageID` set, the pages under
+ * that page.
  *
  * @param array<mixed> $blocks Parsed blocks.
- * @return bool Whether the tree has a Page List block.
+ * @param WP_Post      $page   The page.
+ * @return bool Whether a Page List block in the tree shows the page.
  */
-function gutenberg_navigation_blocks_have_page_list( $blocks ) {
+function gutenberg_navigation_page_list_shows_page( $blocks, $page ) {
 	foreach ( $blocks as $block ) {
 		if ( ! is_array( $block ) ) {
 			continue;
 		}
 		if ( 'core/page-list' === ( $block['blockName'] ?? null ) ) {
-			return true;
+			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
+			// Read as the Page List block reads it when it renders.
+			$parent_page_id = isset( $attrs['parentPageID'] ) && is_scalar( $attrs['parentPageID'] ) ? (int) $attrs['parentPageID'] : 0;
+			if ( 0 === $parent_page_id || in_array( $parent_page_id, get_post_ancestors( $page ), true ) ) {
+				return true;
+			}
 		}
-		if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) && gutenberg_navigation_blocks_have_page_list( $block['innerBlocks'] ) ) {
+		if ( ! empty( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) && gutenberg_navigation_page_list_shows_page( $block['innerBlocks'], $page ) ) {
 			return true;
 		}
 	}
@@ -183,7 +196,7 @@ function gutenberg_navigation_nest_block_under_page( &$blocks, $page, $link ) {
  *
  * A top-level page is appended to the menu. A child page is appended under
  * the link to its parent, which becomes a submenu; a menu with no link
- * to the parent is left alone, and so is a menu with a Page List block, which
+ * to the parent is left alone, and so is a menu with a Page List block that
  * already shows the page. Like `_wp_auto_add_pages_to_menu()` for classic
  * menus, only the transition into `publish` counts, and a page the menu
  * already links to is not added again.
@@ -210,13 +223,16 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		)
 	);
 
+	// Whether kses filters content saved by the current user.
+	$filters_content = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
+
 	foreach ( $menus as $menu ) {
 		$blocks = parse_blocks( $menu->post_content );
-		if ( gutenberg_navigation_blocks_have_page_list( $blocks ) || gutenberg_navigation_blocks_link_to_page( $blocks, $post->ID ) ) {
+		if ( gutenberg_navigation_page_list_shows_page( $blocks, $post ) || gutenberg_navigation_blocks_link_to_page( $blocks, $post->ID ) ) {
 			continue;
 		}
 
-		$link = gutenberg_navigation_build_page_link_block( $post );
+		$link = gutenberg_navigation_build_page_link_block( $post, array(), $filters_content );
 		if ( empty( $post->post_parent ) ) {
 			$blocks[] = $link;
 		} elseif ( ! gutenberg_navigation_nest_block_under_page( $blocks, $post, $link ) ) {
@@ -228,12 +244,26 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		 *
 		 * @var array<int|string, array{blockName: string|null, attrs: array<mixed>, innerBlocks: array<array<mixed>>, innerHTML: string, innerContent: array<mixed>}> $blocks
 		 */
-		wp_update_post(
-			array(
-				'ID'           => $menu->ID,
-				'post_content' => wp_slash( serialize_blocks( $blocks ) ),
-			)
-		);
+		// The menu's items were filtered when they were saved, by a user
+		// allowed to save them. Filtering them again here, as the user who
+		// publishes the page, would strip what that user can't post, such as
+		// an icon in a link's label. Only the new link's label comes from this
+		// user, so only it is filtered (above).
+		if ( $filters_content ) {
+			kses_remove_filters();
+		}
+		try {
+			wp_update_post(
+				array(
+					'ID'           => $menu->ID,
+					'post_content' => wp_slash( serialize_blocks( $blocks ) ),
+				)
+			);
+		} finally {
+			if ( $filters_content ) {
+				kses_init_filters();
+			}
+		}
 	}
 }
 add_action( 'transition_post_status', 'gutenberg_navigation_auto_add_page_on_publish', 10, 3 );

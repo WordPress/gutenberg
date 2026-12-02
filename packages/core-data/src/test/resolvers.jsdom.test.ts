@@ -427,6 +427,112 @@ describe( 'getEntityRecord', () => {
 
 		expect( syncManager.load ).not.toHaveBeenCalled();
 	} );
+
+	describe( 'a refetch of a record whose blocks are held as an edit', () => {
+		const MENU_ENTITIES = [
+			{
+				name: 'wp_navigation',
+				kind: 'postType',
+				baseURL: '/wp/v2/navigation',
+				baseURLParams: { context: 'edit' },
+				transientEdits: { blocks: true, selection: true },
+			},
+		];
+		const dropEditsAction = {
+			type: 'EDIT_ENTITY_RECORD',
+			kind: 'postType',
+			name: 'wp_navigation',
+			recordId: 1,
+			edits: { blocks: undefined, selection: undefined },
+			meta: { undo: undefined },
+		};
+
+		async function refetch( {
+			storedContent,
+			fetchedContent,
+			hasUnsavedChanges,
+		}: {
+			storedContent: string;
+			fetchedContent: string;
+			hasUnsavedChanges: boolean;
+		} ) {
+			apiFetchMock.mockImplementation( () => ( {
+				json: () =>
+					Promise.resolve( {
+						id: 1,
+						content: { raw: fetchedContent },
+					} ),
+			} ) );
+			const select = {
+				getRawEntityRecord: vi.fn( () => ( {
+					id: 1,
+					content: storedContent,
+				} ) ),
+				getEntityRecordEdits: vi.fn( () => ( {
+					blocks: [ { name: 'core/navigation-link' } ],
+					selection: {},
+				} ) ),
+				hasEditsForEntityRecord: vi.fn( () => hasUnsavedChanges ),
+			};
+			await getEntityRecord(
+				'postType',
+				'wp_navigation',
+				1
+			)(
+				thunkArgs( {
+					dispatch,
+					registry,
+					select,
+					resolveSelect: {
+						getEntityConfig: mockEntityConfig( MENU_ENTITIES ),
+						getEditedEntityRecord: vi.fn(),
+					},
+				} )
+			);
+		}
+
+		it( 'drops the blocks when the content changed on the server and nothing is unsaved', async () => {
+			await refetch( {
+				storedContent: '<!-- wp:navigation-link /-->',
+				fetchedContent:
+					'<!-- wp:navigation-link /--><!-- wp:navigation-link /-->',
+				hasUnsavedChanges: false,
+			} );
+
+			expect( dispatch ).toHaveBeenCalledWith( dropEditsAction );
+			// Dropped before the new record arrives, so the editor parses it.
+			expect(
+				dispatch.mock.invocationCallOrder[
+					dispatch.mock.calls.findIndex(
+						( [ action ] ) => action?.type === 'EDIT_ENTITY_RECORD'
+					)
+				]
+			).toBeLessThan(
+				dispatch.receiveEntityRecords.mock.invocationCallOrder[ 0 ]
+			);
+		} );
+
+		it( 'keeps the blocks when there are unsaved changes', async () => {
+			await refetch( {
+				storedContent: '<!-- wp:navigation-link /-->',
+				fetchedContent:
+					'<!-- wp:navigation-link /--><!-- wp:navigation-link /-->',
+				hasUnsavedChanges: true,
+			} );
+
+			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
+		} );
+
+		it( 'keeps the blocks when the content is unchanged', async () => {
+			await refetch( {
+				storedContent: '<!-- wp:navigation-link /-->',
+				fetchedContent: '<!-- wp:navigation-link /-->',
+				hasUnsavedChanges: false,
+			} );
+
+			expect( dispatch ).not.toHaveBeenCalledWith( dropEditsAction );
+		} );
+	} );
 } );
 
 describe( 'getEntityRecords', () => {

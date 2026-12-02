@@ -263,7 +263,42 @@ export const getEntityRecord =
 				} );
 			}
 
+			// After a save, the blocks parsed from a record's content stay as
+			// a transient edit, and the editor shows them in place of the
+			// content. A refetch can bring content changed on the server, as
+			// when publishing a page adds a link to a Navigation Menu, so drop
+			// those edits when nothing is unsaved and the editor parses the
+			// new content.
+			const fetchedContent = (
+				record.content as { raw?: unknown } | undefined
+			 )?.raw;
+			const shouldDropTransientEdits =
+				! query &&
+				!! entityConfig.transientEdits &&
+				typeof fetchedContent === 'string' &&
+				select.getEntityRecordEdits( kind, name, key )?.blocks !==
+					undefined &&
+				! select.hasEditsForEntityRecord( kind, name, key ) &&
+				(
+					select.getRawEntityRecord( kind, name, key ) as
+						{ content?: unknown } | undefined
+				 )?.content !== fetchedContent;
+
 			registry.batch( () => {
+				if ( shouldDropTransientEdits ) {
+					dispatch( {
+						type: 'EDIT_ENTITY_RECORD',
+						kind,
+						name,
+						recordId: key,
+						edits: Object.fromEntries(
+							Object.keys(
+								entityConfig.transientEdits ?? {}
+							).map( ( edit ) => [ edit, undefined ] )
+						),
+						meta: { undo: undefined },
+					} );
+				}
 				dispatch.receiveEntityRecords( kind, name, record, query );
 				dispatch.receiveUserPermissions( receiveUserPermissionArgs );
 				dispatch.finishResolutions( 'canUser', canUserResolutionsArgs );
