@@ -5,6 +5,15 @@ import type {
 	RefObject,
 } from 'react';
 
+declare global {
+	interface Window {
+		/**
+		 * Whether the inline section picker experiment is enabled.
+		 */
+		__experimentalInlineSectionPicker?: boolean;
+	}
+}
+
 /**
  * The ref holding the editor content, which the block tools popovers scroll
  * with.
@@ -48,6 +57,8 @@ export interface InbetweenInsertionPointPopoverProps extends InsertionPointProps
 export type InsertionPointOpenRefValue = MutableRefObject< boolean >;
 
 export interface ZoomOutModeInserterButtonProps {
+	/** Whether the inline section picker it opens is open. */
+	isPressed?: boolean;
 	onClick?: () => void;
 }
 
