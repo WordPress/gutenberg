@@ -29,6 +29,7 @@ export default function useClickSelection() {
 		canMoveBlocks,
 		getSelectedBlockClientIds,
 		canHostEditableRoot,
+		getBlockEditingMode,
 	} = unlock( useSelect( blockEditorStore ) );
 	return useRefEffect< HTMLElement >(
 		( node ) => {
@@ -58,6 +59,12 @@ export default function useClickSelection() {
 				const clickedClientId = getBlockClientId(
 					event.target as Node
 				);
+				if (
+					clickedClientId &&
+					getBlockEditingMode( clickedClientId ) === 'disabled'
+				) {
+					return;
+				}
 
 				// A press on a block that is edited on its own element: give
 				// focus back to the field with the caret before the browser
@@ -263,6 +270,7 @@ export default function useClickSelection() {
 			canMoveBlocks,
 			getSelectedBlockClientIds,
 			canHostEditableRoot,
+			getBlockEditingMode,
 		]
 	);
 }
