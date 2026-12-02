@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 20.2.0 (2026-12-02)
+
 ### New Features
 
 -   Add the Transform panel and its `transform` inspector controls group, for the new transform block support. Rotation is its first control ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
