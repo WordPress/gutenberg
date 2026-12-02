@@ -188,9 +188,9 @@ Use `onColorWarnings` to receive structured warnings after the provider calculat
 
 The callback reports failures from the generated ramp checks and a defined set of semantic foreground/background pairs. It does not validate every possible token pairing. It receives an empty array when all checked targets are met. Ramp warnings identify the affected ramp and step. Contrast warnings identify the semantic foreground/background token pair and include the required and achieved contrast values. React may invoke the callback more than once in development under Strict Mode.
 
-The contrast warnings also cover the focus-ring color and the resting and active strong brand fills against all three neutral surfaces and the brand surface at a 3:1 minimum. They use the final generated colors after seed adjustments. These checks report failures without adjusting the colors. Text pairs retain their 4.5:1 minimum.
+The contrast warnings also cover the focus-ring color and the resting and active strong brand fills against all three neutral surfaces and the brand surface at a 3:1 minimum. Menus can use a solid brand fill to indicate keyboard focus, so a contrasting ring color alone is not enough. The primary ramp adjusts its fills and focus ring when these constraints are not met, and moves its seed when the text on its fills or its active state still falls short. Brand text targets 4.5:1 on the three neutral surfaces and the brand surface. These checks use the final generated colors after these adjustments. Unresolved pairs still produce warnings.
 
-For example, with the default primary `#3858e9` and background `#1e1e1e`, the resting strong brand fill has 2.93:1 contrast against `background.surface.neutral` and 2.69:1 against `background.surface.neutral-strong`. The focus ring, active fill, and text pairs still meet their targets. Choose a different primary or background seed to resolve the reported pair; for example, the default primary with background `#000000` meets these checked contrast targets.
+For example, with the default primary `#3858e9` and background `#1e1e1e`, the primary fill adjusts to `#4367f9` so the brand fills and focus ring meet the checked 3:1 targets. The supplied primary seed remains available through the resolved provider settings and legacy admin color variables.
 
 ### TypeScript props and warnings
 
@@ -228,6 +228,15 @@ The `cornerRadius` prop sets the overall roundness preset for the theme subtree.
 ### Light and dark themes
 
 `ThemeProvider` has no light or dark mode. It accepts color seeds and turns them into semantic design tokens. Consumers define light and dark themes by choosing those seeds: a light background seed makes the generated color ramp favor darker contrasting colors, while a dark background seed makes it favor lighter contrasting colors. The primary seed controls the accent color rather than the overall light or dark appearance.
+
+### Shadows
+
+The background seed also sets the strength of the `--wpds-shadow-outer-*` tokens. `ThemeProvider` scales them for its neutral surface color: the value of `--wpds-color-background-surface-neutral` that it generates from the seed, which can differ slightly from the seed itself. With the default background seed, the shadows match the `$elevation-*` shadows in `@wordpress/base-styles`. Black shadows show less against a dark color, so every layer's opacity is scaled to darken the neutral surface color by about the same perceived amount (CIELAB lightness) as it darkens white: about 1.3× for `#bbbbbb`, 3.2× for `#3d3d3d`, and up to 5× for the darkest colors, with no single layer above 25%. Near black, a shadow has little left to darken, so it shows less. See [Raising a surface](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/docs/tokens.md#raising-a-surface) for which shadow to use for each kind of surface.
+
+A shadow falls on whatever is painted behind an element on screen, but a CSS custom property takes its value from the element's parents in the markup. The shadow tokens can't detect what is behind an element, so they assume that the area behind a surface uses the neutral surface color of the provider the surface is rendered in. That holds when you paint that area with `--wpds-color-background-surface-neutral` from the same provider. Two layouts break the assumption, and the consumer has to handle both:
+
+- **A surface has its own `ThemeProvider` to change its own colors**, such as a dark panel on a light page. Resolve the shadow token outside the inner provider, for example in a custom property on a wrapper element, and use that value for the surface's shadow.
+- **A floating layer is rendered inside one provider but appears over an area painted with a different provider's colors.** For example, a notice list rendered inside a dark sidebar can float over light content. Render the layer under the provider of the area it covers, or wrap it in a `ThemeProvider` with that area's background seed. The provider's wrapper element uses `display: contents`, so it doesn't change how the layer is positioned. It does regenerate the color tokens inside the layer, so check that the layer's own colors still look right. A layer that renders through a portal mounts outside any provider you wrap it in, so place its portal container under the provider of the area it covers instead.
 
 ### Nesting Providers
 
