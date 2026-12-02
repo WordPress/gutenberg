@@ -117,6 +117,214 @@ export default function useClipboardHandler() {
 			);
 		}
 
+		function handleCopyCut(
+			event: WritingFlowClipboardEvent,
+			selectedBlockClientIds: string[],
+			isWholeSingleBlockCopy: boolean
+		) {
+			const isSelectionMergeable = __unstableIsSelectionMergeable();
+			const shouldHandleWholeBlocks =
+				__unstableIsSelectionCollapsed() ||
+				__unstableIsFullySelected() ||
+				isWholeSingleBlockCopy;
+			const expandSelectionIsNeeded =
+				! shouldHandleWholeBlocks && ! isSelectionMergeable;
+			event.preventDefault();
+
+			if ( selectedBlockClientIds.length === 1 ) {
+				flashBlock( selectedBlockClientIds[ 0 ] );
+			}
+			// If we have a partial selection that is not mergeable, just
+			// expand the selection to the whole blocks.
+			if ( expandSelectionIsNeeded ) {
+				__unstableExpandSelection();
+			} else {
+				notifyCopy( event.type, selectedBlockClientIds );
+				let blocks: ( Block | null )[];
+				// Check if we have partial selection.
+				if ( shouldHandleWholeBlocks ) {
+					blocks = getBlocksByClientId( selectedBlockClientIds );
+				} else {
+					const [ head, tail ] =
+						__unstableGetSelectedBlocksWithPartialSelection();
+					const inBetweenBlocks = getBlocksByClientId(
+						selectedBlockClientIds.slice(
+							1,
+							selectedBlockClientIds.length - 1
+						)
+					);
+					blocks = [ head, ...inBetweenBlocks, tail ];
+				}
+
+				// The selected blocks exist, and copy and cut events are
+				// clipboard events.
+				setClipboardBlocks(
+					event as ClipboardEvent,
+					blocks as Block[],
+					registry
+				);
+			}
+
+			if ( event.type === 'cut' ) {
+				// We need to also check if at the start we needed to
+				// expand the selection, as in this point we might have
+				// programmatically fully selected the blocks above.
+				if ( shouldHandleWholeBlocks && ! expandSelectionIsNeeded ) {
+					removeBlocks( selectedBlockClientIds );
+				} else {
+					setContentEditableWrapper(
+						( event.target as Element ).ownerDocument
+							.activeElement as HTMLElement,
+						false
+					);
+					__unstableDeleteSelection();
+				}
+			}
+		}
+
+		function handlePaste(
+			event: WritingFlowClipboardEvent,
+			selectedBlockClientIds: string[]
+		) {
+			// Paste and drop events carry readable data.
+			const clipboardData = (
+				'dataTransfer' in event
+					? event.dataTransfer
+					: event.clipboardData
+			)!;
+			const isInternal = clipboardData.getData( 'rich-text' ) === 'true';
+			if ( isInternal ) {
+				return;
+			}
+			const { plainText, html, files } = getPasteEventData( {
+				clipboardData,
+			} )!;
+			// eslint-disable-next-line @wordpress/no-unused-vars-before-return
+			const isFullySelected = __unstableIsFullySelected();
+			let blocks: Block[] | string = [];
+
+			if ( files.length ) {
+				const { mediaUpload } = getSettings();
+				if ( ! mediaUpload ) {
+					event.preventDefault();
+					return;
+				}
+
+				const fromTransforms = getBlockTransforms( 'from' );
+				blocks = files
+					.reduce< ( Block | Block[] )[] >( ( accumulator, file ) => {
+						const transformation = findTransform(
+							fromTransforms,
+							( transform ) =>
+								transform.type === 'files' &&
+								// Files transforms define a matcher.
+								transform.isMatch!( [ file ] )
+						);
+						if ( transformation ) {
+							accumulator.push(
+								// The predicate only matches files transforms, which transform.
+								( transformation as BlockFilesTransform )
+									.transform!( [ file ] )
+							);
+						}
+						return accumulator;
+					}, [] )
+					.flat();
+			} else {
+				blocks = pasteHandler( {
+					HTML: html,
+					plainText,
+					mode: isFullySelected ? 'BLOCKS' : 'AUTO',
+				} );
+			}
+
+			// Inline paste: let rich text handle it.
+			if ( typeof blocks === 'string' ) {
+				return;
+			}
+
+			if ( isFullySelected ) {
+				replaceBlocks(
+					selectedBlockClientIds,
+					blocks,
+					blocks.length - 1,
+					-1
+				);
+				event.preventDefault();
+				return;
+			}
+
+			// If a block doesn't support splitting, let rich text paste
+			// inline.
+			if (
+				! hasMultiSelection() &&
+				! hasBlockSupport(
+					// The selected block has a name.
+					getBlockName( selectedBlockClientIds[ 0 ] )!,
+					'splitting',
+					false
+				) &&
+				! event.__deprecatedOnSplit
+			) {
+				return;
+			}
+
+			// Pasting over an entirely selected block replaces it, the
+			// equivalent of pasting into an empty block.
+			if (
+				! hasMultiSelection() &&
+				isBlockEntirelySelected(
+					( event.target as Element ).ownerDocument,
+					selectedBlockClientIds[ 0 ]
+				)
+			) {
+				replaceBlocks(
+					selectedBlockClientIds,
+					blocks,
+					blocks.length - 1,
+					-1
+				);
+				event.preventDefault();
+				return;
+			}
+
+			const [ firstSelectedClientId ] = selectedBlockClientIds;
+			const rootClientId = getBlockRootClientId( firstSelectedClientId );
+
+			const newBlocks: Block[] = [];
+
+			for ( const block of blocks ) {
+				if ( canInsertBlockType( block.name, rootClientId ) ) {
+					newBlocks.push( block );
+				} else {
+					// If a block cannot be inserted in a root block, try
+					// converting it to that root block type and insert the
+					// inner blocks.
+					// Example: paragraphs cannot be inserted into a list,
+					// so convert the paragraphs to a list for list items.
+					const rootBlockName = getBlockName( rootClientId );
+					const switchedBlocks =
+						block.name !== rootBlockName
+							? // A block that cannot be inserted has a root block.
+								switchToBlockType( block, rootBlockName! )
+							: [ block ];
+
+					if ( ! switchedBlocks ) {
+						return;
+					}
+
+					for ( const switchedBlock of switchedBlocks ) {
+						for ( const innerBlock of switchedBlock.innerBlocks ) {
+							newBlocks.push( innerBlock );
+						}
+					}
+				}
+			}
+
+			__unstableSplitSelection( newBlocks );
+			event.preventDefault();
+		}
+
 		function handler( event: WritingFlowClipboardEvent ) {
 			if ( event.defaultPrevented ) {
 				// This was likely already handled in rich-text/use-paste-handler.js.
@@ -136,13 +344,9 @@ export default function useClipboardHandler() {
 				return;
 			}
 
-			// Whether the entire content of a block whose editable element
-			// is the block itself is selected: copying all of a heading's
-			// text should copy the heading block. Fields within a larger
-			// block, like a caption, are not the block element and keep
-			// the native copy.
-			// Whether the entire text of a single selected block is
-			// copied, in which case the block itself is copied.
+			// Copying all of a heading's text should copy the heading block.
+			// Fields within a larger block, like a caption, keep the native
+			// copy, as do bound fields.
 			const isWholeSingleBlockCopy =
 				event.type === 'copy' &&
 				! hasMultiSelection() &&
@@ -178,209 +382,14 @@ export default function useClipboardHandler() {
 				return;
 			}
 
-			const isSelectionMergeable = __unstableIsSelectionMergeable();
-			const shouldHandleWholeBlocks =
-				__unstableIsSelectionCollapsed() ||
-				__unstableIsFullySelected() ||
-				isWholeSingleBlockCopy;
-			const expandSelectionIsNeeded =
-				! shouldHandleWholeBlocks && ! isSelectionMergeable;
 			if ( event.type === 'copy' || event.type === 'cut' ) {
-				event.preventDefault();
-
-				if ( selectedBlockClientIds.length === 1 ) {
-					flashBlock( selectedBlockClientIds[ 0 ] );
-				}
-				// If we have a partial selection that is not mergeable, just
-				// expand the selection to the whole blocks.
-				if ( expandSelectionIsNeeded ) {
-					__unstableExpandSelection();
-				} else {
-					notifyCopy( event.type, selectedBlockClientIds );
-					let blocks: ( Block | null )[];
-					// Check if we have partial selection.
-					if ( shouldHandleWholeBlocks ) {
-						blocks = getBlocksByClientId( selectedBlockClientIds );
-					} else {
-						const [ head, tail ] =
-							__unstableGetSelectedBlocksWithPartialSelection();
-						const inBetweenBlocks = getBlocksByClientId(
-							selectedBlockClientIds.slice(
-								1,
-								selectedBlockClientIds.length - 1
-							)
-						);
-						blocks = [ head, ...inBetweenBlocks, tail ];
-					}
-
-					// The selected blocks exist, and copy and cut events are
-					// clipboard events.
-					setClipboardBlocks(
-						event as ClipboardEvent,
-						blocks as Block[],
-						registry
-					);
-				}
-			}
-
-			if ( event.type === 'cut' ) {
-				// We need to also check if at the start we needed to
-				// expand the selection, as in this point we might have
-				// programmatically fully selected the blocks above.
-				if ( shouldHandleWholeBlocks && ! expandSelectionIsNeeded ) {
-					removeBlocks( selectedBlockClientIds );
-				} else {
-					setContentEditableWrapper(
-						( event.target as Element ).ownerDocument
-							.activeElement as HTMLElement,
-						false
-					);
-					__unstableDeleteSelection();
-				}
-			} else if ( event.type === 'paste' || event.type === 'drop' ) {
-				const { mediaUpload } = getSettings();
-				// Paste and drop events carry readable data.
-				const clipboardData = (
-					'dataTransfer' in event
-						? event.dataTransfer
-						: event.clipboardData
-				)!;
-				const isInternal =
-					clipboardData.getData( 'rich-text' ) === 'true';
-				if ( isInternal ) {
-					return;
-				}
-				const { plainText, html, files } = getPasteEventData( {
-					clipboardData,
-				} )!;
-				const isFullySelected = __unstableIsFullySelected();
-				let blocks: Block[] | string = [];
-
-				if ( files.length ) {
-					if ( ! mediaUpload ) {
-						event.preventDefault();
-						return;
-					}
-
-					const fromTransforms = getBlockTransforms( 'from' );
-					blocks = files
-						.reduce< ( Block | Block[] )[] >(
-							( accumulator, file ) => {
-								const transformation = findTransform(
-									fromTransforms,
-									( transform ) =>
-										transform.type === 'files' &&
-										// Files transforms define a matcher.
-										transform.isMatch!( [ file ] )
-								);
-								if ( transformation ) {
-									accumulator.push(
-										// The predicate only matches files transforms, which transform.
-										(
-											transformation as BlockFilesTransform
-										 ).transform!( [ file ] )
-									);
-								}
-								return accumulator;
-							},
-							[]
-						)
-						.flat();
-				} else {
-					blocks = pasteHandler( {
-						HTML: html,
-						plainText,
-						mode: isFullySelected ? 'BLOCKS' : 'AUTO',
-					} );
-				}
-
-				// Inline paste: let rich text handle it.
-				if ( typeof blocks === 'string' ) {
-					return;
-				}
-
-				if ( isFullySelected ) {
-					replaceBlocks(
-						selectedBlockClientIds,
-						blocks,
-						blocks.length - 1,
-						-1
-					);
-					event.preventDefault();
-					return;
-				}
-
-				// If a block doesn't support splitting, let rich text paste
-				// inline.
-				if (
-					! hasMultiSelection() &&
-					! hasBlockSupport(
-						// The selected block has a name.
-						getBlockName( selectedBlockClientIds[ 0 ] )!,
-						'splitting',
-						false
-					) &&
-					! event.__deprecatedOnSplit
-				) {
-					return;
-				}
-
-				// Pasting over an entirely selected block replaces it, the
-				// equivalent of pasting into an empty block.
-				if (
-					! hasMultiSelection() &&
-					isBlockEntirelySelected(
-						( event.target as Element ).ownerDocument,
-						selectedBlockClientIds[ 0 ]
-					)
-				) {
-					replaceBlocks(
-						selectedBlockClientIds,
-						blocks,
-						blocks.length - 1,
-						-1
-					);
-					event.preventDefault();
-					return;
-				}
-
-				const [ firstSelectedClientId ] = selectedBlockClientIds;
-				const rootClientId = getBlockRootClientId(
-					firstSelectedClientId
+				handleCopyCut(
+					event,
+					selectedBlockClientIds,
+					isWholeSingleBlockCopy
 				);
-
-				const newBlocks: Block[] = [];
-
-				for ( const block of blocks ) {
-					if ( canInsertBlockType( block.name, rootClientId ) ) {
-						newBlocks.push( block );
-					} else {
-						// If a block cannot be inserted in a root block, try
-						// converting it to that root block type and insert the
-						// inner blocks.
-						// Example: paragraphs cannot be inserted into a list,
-						// so convert the paragraphs to a list for list items.
-						const rootBlockName = getBlockName( rootClientId );
-						const switchedBlocks =
-							block.name !== rootBlockName
-								? // A block that cannot be inserted has a root block.
-									switchToBlockType( block, rootBlockName! )
-								: [ block ];
-
-						if ( ! switchedBlocks ) {
-							return;
-						}
-
-						for ( const switchedBlock of switchedBlocks ) {
-							for ( const innerBlock of switchedBlock.innerBlocks ) {
-								newBlocks.push( innerBlock );
-							}
-						}
-					}
-				}
-
-				__unstableSplitSelection( newBlocks );
-				event.preventDefault();
+			} else {
+				handlePaste( event, selectedBlockClientIds );
 			}
 		}
 
