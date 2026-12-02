@@ -8,39 +8,39 @@ import {
 	reset,
 } from '../../../components/upload-progress-snackbar/tracker';
 
-vi.mock( import( '@wordpress/media-utils' ), () => ( {
+vi.mock( '@wordpress/media-utils', () => ( {
 	uploadMedia: vi.fn(),
 } ) );
 
 // The module under test only reaches the stores through `select`/`dispatch`,
 // so they stand in for the whole data layer here - importing the real editor
 // store pulls in most of the editor.
-vi.mock( import( '@wordpress/data' ), () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	select: vi.fn(),
 	dispatch: vi.fn(),
 } ) );
-vi.mock( import( '@wordpress/core-data' ), () => ( { store: 'core' } ) );
-vi.mock( import( '../../../store' ), () => ( { store: 'core/editor' } ) );
+vi.mock( '@wordpress/core-data', () => ( { store: 'core' } ) );
+vi.mock( '../../../store', () => ( { store: 'core/editor' } ) );
 
-function file( name ) {
+function file( name: string ) {
 	return new window.File( [ 'x' ], name, { type: 'image/png' } );
 }
 
 describe( 'mediaUpload', () => {
 	beforeEach( () => {
 		reset();
-		uploadMedia.mockClear();
-		select.mockReturnValue( {
+		vi.mocked( uploadMedia ).mockClear();
+		vi.mocked( select ).mockReturnValue( {
 			getCurrentPost: () => ( { id: 1 } ),
 			getEditorSettings: () => ( {} ),
-		} );
-		dispatch.mockReturnValue( {
+		} as ReturnType< typeof select > );
+		vi.mocked( dispatch ).mockReturnValue( {
 			receiveEntityRecords: vi.fn(),
 			lockPostSaving: vi.fn(),
 			unlockPostSaving: vi.fn(),
 			lockPostAutosaving: vi.fn(),
 			unlockPostAutosaving: vi.fn(),
-		} );
+		} as ReturnType< typeof dispatch > );
 	} );
 
 	it( 'uploads a batch when the caller takes more than one file', () => {

@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import apiFetch from '@wordpress/api-fetch';
+import type { SubSizeData } from '@wordpress/media-utils';
 import mediaFinalize from '..';
 import { receiveFinalizedAttachment } from '../../media-upload/finalized-attachments';
 
-vi.mock( import( '@wordpress/api-fetch' ), () => ( {
+vi.mock( '@wordpress/api-fetch', () => ( {
 	default: vi.fn(),
 } ) );
 
-vi.mock( import( '../../media-upload/finalized-attachments' ), () => ( {
+vi.mock( '../../media-upload/finalized-attachments', () => ( {
 	receiveFinalizedAttachment: vi.fn(),
 } ) );
 
@@ -25,9 +26,9 @@ describe( 'mediaFinalize', () => {
 	} );
 
 	it( 'should call the finalize endpoint with the correct path, method, and sub_sizes', async () => {
-		apiFetch.mockResolvedValue( mockRestAttachment );
+		vi.mocked( apiFetch ).mockResolvedValue( mockRestAttachment );
 
-		const subSizes = [
+		const subSizes: SubSizeData[] = [
 			{
 				image_size: 'thumbnail',
 				width: 150,
@@ -48,7 +49,7 @@ describe( 'mediaFinalize', () => {
 	} );
 
 	it( 'should send empty sub_sizes array by default', async () => {
-		apiFetch.mockResolvedValue( mockRestAttachment );
+		vi.mocked( apiFetch ).mockResolvedValue( mockRestAttachment );
 
 		await mediaFinalize( 123 );
 
@@ -60,7 +61,7 @@ describe( 'mediaFinalize', () => {
 	} );
 
 	it( 'should return the transformed attachment with the scaled URL so the block can pick up srcset', async () => {
-		apiFetch.mockResolvedValue( mockRestAttachment );
+		vi.mocked( apiFetch ).mockResolvedValue( mockRestAttachment );
 
 		const result = await mediaFinalize( 123 );
 
@@ -74,7 +75,7 @@ describe( 'mediaFinalize', () => {
 	} );
 
 	it( 'should return undefined when the response is empty', async () => {
-		apiFetch.mockResolvedValue( undefined );
+		vi.mocked( apiFetch ).mockResolvedValue( undefined );
 
 		const result = await mediaFinalize( 123 );
 
@@ -82,7 +83,7 @@ describe( 'mediaFinalize', () => {
 	} );
 
 	it( 'should propagate errors from apiFetch', async () => {
-		apiFetch.mockRejectedValue( new Error( 'Network error' ) );
+		vi.mocked( apiFetch ).mockRejectedValue( new Error( 'Network error' ) );
 
 		await expect( mediaFinalize( 456 ) ).rejects.toThrow( 'Network error' );
 	} );
@@ -96,7 +97,7 @@ describe( 'mediaFinalize', () => {
 			...mockRestAttachment,
 			media_details: { sizes: { thumbnail: {} } },
 		};
-		apiFetch.mockResolvedValue( finalized );
+		vi.mocked( apiFetch ).mockResolvedValue( finalized );
 
 		await mediaFinalize( 123 );
 
@@ -106,7 +107,7 @@ describe( 'mediaFinalize', () => {
 	} );
 
 	it( 'should store nothing when the response is empty', async () => {
-		apiFetch.mockResolvedValue( undefined );
+		vi.mocked( apiFetch ).mockResolvedValue( undefined );
 
 		await mediaFinalize( 123 );
 

@@ -5,22 +5,22 @@ import {
 	reset,
 } from '../../components/upload-progress-snackbar/tracker';
 
-vi.mock( import( '@wordpress/media-utils' ), () => ( {
+vi.mock( '@wordpress/media-utils', () => ( {
 	uploadMedia: vi.fn(),
 } ) );
 
-vi.mock( import( '@wordpress/core-data' ), () => ( {
+vi.mock( '@wordpress/core-data', () => ( {
 	store: { name: 'core' },
 } ) );
 
-vi.mock( import( '../../store' ), () => ( {
+vi.mock( '../../store', () => ( {
 	store: { name: 'core/editor' },
 } ) );
 
 const mockLockPostSaving = vi.fn();
 const mockLockPostAutosaving = vi.fn();
 
-vi.mock( import( '@wordpress/data' ), () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	select: vi.fn( () => ( {
 		getCurrentPost: () => ( { id: 1 } ),
 		getEditorSettings: () => ( {
