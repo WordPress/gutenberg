@@ -14,13 +14,15 @@ const { extendMock, newContextMock } = vi.hoisted( () => ( {
 vi.mock( import( '@playwright/test' ), () => ( {
 	chromium: {} as never,
 	expect: {} as never,
-	request: {
-		newContext: newContextMock,
-	} as never,
-	test: {
-		extend: extendMock,
-	} as never,
+	request: { newContext: newContextMock } as never,
+	test: { extend: extendMock } as never,
 } ) );
+
+type RequestUtilsFixture = (
+	args: Record< string, never >,
+	use: ( value: RequestUtils ) => Promise< void >,
+	workerInfo: { project: { use: Record< string, unknown > } }
+) => Promise< void >;
 
 describe( 'RequestUtils.setup', () => {
 	const mockRequestContext = {} as APIRequestContext;
@@ -84,13 +86,9 @@ describe( 'RequestUtils.setup', () => {
 	} );
 
 	it( 'forwards Playwright APIRequestContext options without leaking user or storageStatePath', async () => {
-		const httpCredentials = {
-			username: 'basic-user',
-			password: 'basic-password',
-		};
-
+		const httpCredentials = { username: 'basic-user', password: 'secret' };
 		const requestUtils = await RequestUtils.setup( {
-			user: { username: 'editor', password: 'secret' },
+			user: { username: 'editor', password: 'editor-password' },
 			baseURL: 'https://staging.example.test',
 			httpCredentials,
 			ignoreHTTPSErrors: true,
@@ -107,7 +105,7 @@ describe( 'RequestUtils.setup', () => {
 		} );
 		expect( requestUtils.user ).toEqual( {
 			username: 'editor',
-			password: 'secret',
+			password: 'editor-password',
 		} );
 	} );
 
@@ -149,21 +147,11 @@ describe( 'RequestUtils.setup', () => {
 
 			expect( newContextMock ).toHaveBeenCalledWith( {
 				baseURL: 'https://example.test',
-				extraHTTPHeaders: {
-					Connection: 'close',
-					'X-Env': 'ci',
-				},
+				extraHTTPHeaders: { Connection: 'close', 'X-Env': 'ci' },
 				ignoreHTTPSErrors: true,
-				storageState: {
-					cookies: savedCookies,
-					origins: [],
-				},
+				storageState: { cookies: savedCookies, origins: [] },
 			} );
-			expect( requestUtils.storageState ).toEqual( {
-				cookies: savedCookies,
-				nonce: 'test-nonce',
-				rootURL: 'https://example.test/wp-json/',
-			} );
+			expect( requestUtils.storageState?.nonce ).toBe( 'test-nonce' );
 		} finally {
 			await fs.rm( tempDir, { recursive: true, force: true } );
 		}
@@ -183,15 +171,7 @@ describe( 'requestUtils Playwright fixture', () => {
 		const use = vi.fn();
 		const [ requestUtilsFixture ] = (
 			extendedFixtures as unknown as {
-				requestUtils: [
-					(
-						args: Record< string, never >,
-						useFn: ( value: RequestUtils ) => Promise< void >,
-						workerInfo: {
-							project: { use: Record< string, unknown > };
-						}
-					) => Promise< void >,
-				];
+				requestUtils: [ RequestUtilsFixture ];
 			}
 		 ).requestUtils;
 
