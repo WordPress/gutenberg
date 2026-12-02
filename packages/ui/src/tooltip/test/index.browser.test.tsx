@@ -4,10 +4,10 @@ import { screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 import { createRef } from '@wordpress/element';
-import { ThemeProvider } from '@wordpress/theme';
 import type { ProviderProps } from '../types';
 import * as Tooltip from '../index';
 import { useEnableWpCompatOverlaySlot } from '../../utils/use-enable-wp-compat-overlay-slot';
+import { ThemeProvider } from '../../utils/theme-provider';
 
 // Test wrapper that sets delay={0} to avoid real-time delays in tests.
 function TestProvider( { children, ...props }: ProviderProps ) {

@@ -3,8 +3,8 @@ import { screen } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { userEvent } from 'vitest/browser';
 import '@wordpress/theme/design-tokens.css';
-import { ThemeProvider } from '@wordpress/theme';
 import { Calendar, RangeCalendar } from '..';
+import { ThemeProvider } from '../../utils/theme-provider';
 import { getDateButton, getDateCell } from './__utils__';
 
 const TEST_DATE = new Date( 2026, 0, 15 );
