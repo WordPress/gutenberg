@@ -151,35 +151,35 @@ function areBlockFieldsEqual( block: Block, clone: Block ): boolean {
  *   controllers.
  * - Passes selection state from the block-editor store to the controlling entity.
  *
- * @param props          Props for the block sync hook
- * @param props.clientId The client ID of the inner block controller.
- *                       If none is passed, then it is assumed to be a
- *                       root controller rather than an inner block
- *                       controller.
- * @param props.value    The control value for the blocks. This value
- *                       is used to initialize the block-editor store
- *                       and for resetting the blocks to incoming
- *                       changes like undo.
- * @param props.onChange Function to call when a persistent
- *                       change has been made in the block-editor blocks
- *                       for the given clientId. For example, after
- *                       this function is called, an entity is marked
- *                       dirty because it has changes to save.
- * @param props.onInput  Function to call when a non-persistent
- *                       change has been made in the block-editor blocks
- *                       for the given clientId. When this is called,
- *                       controlling sources do not become dirty.
- * @param props.source   What the inner block controller renders, such as
- *                       the entity it syncs its inner blocks with.
- *                       Controllers that render the same source are
- *                       copies of each other.
+ * @param props            Props for the block sync hook
+ * @param props.clientId   The client ID of the inner block controller.
+ *                         If none is passed, then it is assumed to be a
+ *                         root controller rather than an inner block
+ *                         controller.
+ * @param props.value      The control value for the blocks. This value
+ *                         is used to initialize the block-editor store
+ *                         and for resetting the blocks to incoming
+ *                         changes like undo.
+ * @param props.onChange   Function to call when a persistent
+ *                         change has been made in the block-editor blocks
+ *                         for the given clientId. For example, after
+ *                         this function is called, an entity is marked
+ *                         dirty because it has changes to save.
+ * @param props.onInput    Function to call when a non-persistent
+ *                         change has been made in the block-editor blocks
+ *                         for the given clientId. When this is called,
+ *                         controlling sources do not become dirty.
+ * @param props.syncSource What the inner block controller renders, such as
+ *                         the entity it syncs its inner blocks with.
+ *                         Controllers that render the same source are
+ *                         copies of each other.
  */
 export default function useBlockSync( {
 	clientId = null,
 	value: controlledBlocks,
 	onChange = noop,
 	onInput = noop,
-	source,
+	syncSource,
 }: UseBlockSyncProps ) {
 	const registry = useRegistry();
 	const { getSelection, onChangeSelection } = useContext( SelectionContext );
@@ -332,8 +332,8 @@ export default function useBlockSync( {
 		const blockName = getBlockName( clientId );
 		const isCopy = ( holderId: string ) => {
 			const holderSource = getControlledInnerBlocksSource( holderId );
-			return source && holderSource
-				? holderSource === source
+			return syncSource && holderSource
+				? holderSource === syncSource
 				: getBlockName( holderId ) === blockName;
 		};
 		return (
@@ -514,12 +514,12 @@ export default function useBlockSync( {
 	// Record what this controller renders, so that the other controllers can
 	// tell whether it is a copy of them.
 	useEffect( () => {
-		if ( ! clientId || ! source ) {
+		if ( ! clientId || ! syncSource ) {
 			return;
 		}
-		setControlledInnerBlocksSource( clientId, source );
+		setControlledInnerBlocksSource( clientId, syncSource );
 		return () => setControlledInnerBlocksSource( clientId, undefined );
-	}, [ clientId, source, setControlledInnerBlocksSource ] );
+	}, [ clientId, syncSource, setControlledInnerBlocksSource ] );
 
 	// Determine if blocks need to be reset when they change.
 	// Also restores selection from context after blocks are set.

@@ -30,7 +30,7 @@ export type DirectInsert = boolean | ( ( ...args: never[] ) => unknown );
  */
 export interface InnerBlocksOptions extends Pick<
 	UseBlockSyncProps,
-	'value' | 'onChange' | 'onInput'
+	'value' | 'onChange' | 'onInput' | 'syncSource'
 > {
 	/** Block names which are permitted in inner blocks. */
 	allowedBlocks?: boolean | string[];

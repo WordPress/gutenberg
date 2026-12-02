@@ -212,3 +212,21 @@ const DEFAULT_BLOCK = { name: 'core/paragraph', attributes: { content: 'Lorem ip
 When `true`, the appender inserts `defaultBlock` directly and skips the inserter dropdown, **including any registered inserter variations** of that block type. Use this to opt out of the variation picker; otherwise leave unset.
 
 Note: redundant when `allowedBlocks` resolves to a single block type with no variations, the appender already inserts directly.
+
+### `syncSource`
+
+- **Type:** `String`
+- **Default:** `undefined`.
+
+For inner blocks controlled with `value` and `onChange`: a name for what they render, such as the entity they sync with. Blocks that render one source in several places, such as two Navigation blocks on the same menu, pass the same `syncSource`, so that editing one copy doesn't move the selection into another.
+
+```jsx
+const innerBlocksProps = useInnerBlocksProps( blockProps, {
+	value: blocks,
+	onInput,
+	onChange,
+	syncSource: `postType/wp_navigation/${ menuId }`,
+} );
+```
+
+Controlled inner blocks without a `syncSource` count as copies of any controlled inner blocks of the same block type.

@@ -22,9 +22,7 @@ import { useCanEditEntity } from '../utils/hooks';
 import { unlock } from '../lock-unlock';
 import type { PostContentAttributes, PostContentBlockContext } from './types';
 
-const { HTMLElementControl, ControlledInnerBlocksSourceContext } = unlock(
-	blockEditorPrivateApis
-);
+const { HTMLElementControl } = unlock( blockEditorPrivateApis );
 
 type TagNameType = 'div' | 'main' | 'section' | 'article';
 
@@ -86,18 +84,21 @@ function EditableContentLoaded( {
 	blocks,
 	onInput,
 	onChange,
+	syncSource,
 	tagName: TagName = 'div',
 }: {
 	blockProps: Record< string, unknown >;
 	blocks: Block[] | undefined;
 	onInput: ReturnType< typeof useEntityBlockEditor >[ 1 ];
 	onChange: ReturnType< typeof useEntityBlockEditor >[ 2 ];
+	syncSource: string | undefined;
 	tagName?: TagNameType;
 } ) {
 	const props = useInnerBlocksProps( blockProps, {
 		value: blocks,
 		onInput,
 		onChange,
+		syncSource,
 	} );
 	return <TagName { ...props } />;
 }
@@ -142,21 +143,18 @@ function EditableContent( {
 	}
 
 	return (
-		<ControlledInnerBlocksSourceContext.Provider
-			value={
+		<EditableContentLoaded
+			blockProps={ blockProps }
+			blocks={ blocks }
+			onInput={ onInput }
+			onChange={ onChange }
+			syncSource={
 				postType && postId
 					? `postType/${ postType }/${ postId }`
 					: undefined
 			}
-		>
-			<EditableContentLoaded
-				blockProps={ blockProps }
-				blocks={ blocks }
-				onInput={ onInput }
-				onChange={ onChange }
-				tagName={ TagName }
-			/>
-		</ControlledInnerBlocksSourceContext.Provider>
+			tagName={ TagName }
+		/>
 	);
 }
 

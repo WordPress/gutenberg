@@ -8,6 +8,7 @@
 -   Add `getTransformClassesAndStyles()`, for blocks that apply transform styles to an inner element ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add an Offset control with X and Y axes to the Transform panel, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
 -   Add a Scale control to the Transform panel, for the `transform.scale` block support ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
+-   `useInnerBlocksProps`, `InnerBlocks`: Add a `syncSource` option that names what controlled inner blocks render, such as the entity they sync with. Blocks that render the same source are treated as copies of each other ([#87777](https://github.com/WordPress/gutenberg/pull/87777)).
 
 ### Enhancements
 

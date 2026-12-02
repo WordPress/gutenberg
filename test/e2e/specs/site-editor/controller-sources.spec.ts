@@ -43,8 +43,8 @@ test.describe( 'Inner block controller sources', () => {
 			content:
 				'<!-- wp:paragraph --><p>Synced pattern content</p><!-- /wp:paragraph -->',
 		} );
-		// A synced pattern controls its inner blocks but records no entity,
-		// so it must not take on the source of the template part around it.
+		// A synced pattern inside a template part records its own entity,
+		// not the template part's.
 		await requestUtils.createTemplate( 'wp_template_part', {
 			slug: 'part-a',
 			title: 'Part A',
@@ -131,7 +131,7 @@ test.describe( 'Inner block controller sources', () => {
 					'part-a': 'postType/wp_template_part/emptytheme//part-a',
 					'part-b': 'postType/wp_template_part/emptytheme//part-b',
 				},
-				syncedPattern: [ 'none' ],
+				syncedPattern: [ `postType/wp_block/${ pattern.id }` ],
 			} );
 	} );
 } );

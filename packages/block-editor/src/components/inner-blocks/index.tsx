@@ -5,7 +5,7 @@ import type {
 } from 'react';
 import clsx from 'clsx';
 import { useMergeRefs } from '@wordpress/compose';
-import { forwardRef, useContext, useMemo, memo } from '@wordpress/element';
+import { forwardRef, useMemo, memo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import {
 	getBlockSupport,
@@ -22,7 +22,6 @@ import { BlockContextProvider } from '../block-context';
 import { useBlockEditContext } from '../block-edit/context';
 import useAutoGridDrop from '../grid/use-auto-grid-drop';
 import useBlockSync from '../provider/use-block-sync';
-import { ControlledInnerBlocksSourceContext } from '../provider/controlled-inner-blocks-source-context';
 import { store as blockEditorStore } from '../../store';
 import useBlockDropZone from '../use-block-drop-zone';
 import { normalizeLegacyLayout } from '../../layouts/utils';
@@ -182,15 +181,8 @@ function UncontrolledInnerBlocks( props: InnerBlocksProps ) {
  * @param props The component props.
  */
 function ControlledInnerBlocks( props: InnerBlocksProps ) {
-	const source = useContext( ControlledInnerBlocksSourceContext );
-	useBlockSync( { ...props, source } );
-	// The source belongs to this controller alone, so a controller nested in
-	// it that provides none does not take it on.
-	return (
-		<ControlledInnerBlocksSourceContext.Provider value={ undefined }>
-			<UncontrolledInnerBlocks { ...props } />
-		</ControlledInnerBlocksSourceContext.Provider>
-	);
+	useBlockSync( props );
+	return <UncontrolledInnerBlocks { ...props } />;
 }
 
 // The statics are assigned below.

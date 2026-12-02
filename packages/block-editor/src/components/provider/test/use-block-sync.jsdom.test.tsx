@@ -1205,7 +1205,7 @@ describe( 'useBlockSync hook', () => {
 			);
 			const part = {
 				clientId: 'part',
-				source: 'part-entity',
+				syncSource: 'part-entity',
 				value: [
 					paragraph( 'title', 0 ),
 					paragraph( 'content-host', 0 ),
@@ -1216,7 +1216,7 @@ describe( 'useBlockSync hook', () => {
 				select().getBlocks( 'part' );
 			const content = {
 				clientId: contentHostClone.clientId,
-				source: 'content-entity',
+				syncSource: 'content-entity',
 				value: [ paragraph( 'content-block', 1 ) ],
 			};
 			update( [ part, content ] );
@@ -1254,14 +1254,14 @@ describe( 'useBlockSync hook', () => {
 			const controllers = () => [
 				{
 					clientId: 'copy-a',
-					source: 'entity',
+					syncSource: 'entity',
 					value: entity,
 					onChange: onChangeA,
 					onInput: onChangeA,
 				},
 				{
 					clientId: 'copy-b',
-					source: 'entity',
+					syncSource: 'entity',
 					value: entity,
 					onChange: vi.fn(),
 					onInput: vi.fn(),
@@ -1300,10 +1300,10 @@ describe( 'useBlockSync hook', () => {
 				value: [ paragraph( 'p', 0 ) ],
 			};
 
-			update( [ { ...controller, source: 'menu-1' } ] );
+			update( [ { ...controller, syncSource: 'menu-1' } ] );
 			expect( source() ).toBe( 'menu-1' );
 
-			update( [ { ...controller, source: 'menu-2' } ] );
+			update( [ { ...controller, syncSource: 'menu-2' } ] );
 			expect( source() ).toBe( 'menu-2' );
 
 			update( [] );

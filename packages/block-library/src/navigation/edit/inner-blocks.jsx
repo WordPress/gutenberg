@@ -3,15 +3,11 @@ import {
 	useInnerBlocksProps,
 	InnerBlocks,
 	store as blockEditorStore,
-	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import PlaceholderPreview from './placeholder/placeholder-preview';
 import { DEFAULT_BLOCK, PRIORITIZED_INSERTER_BLOCKS } from '../constants';
-import { unlock } from '../../lock-unlock';
-
-const { ControlledInnerBlocksSourceContext } = unlock( blockEditorPrivateApis );
 
 export default function NavigationInnerBlocks( {
 	clientId,
@@ -93,6 +89,9 @@ export default function NavigationInnerBlocks( {
 			value: blocks,
 			onInput,
 			onChange,
+			syncSource: menuId
+				? `postType/wp_navigation/${ menuId }`
+				: undefined,
 			prioritizedInserterBlocks: PRIORITIZED_INSERTER_BLOCKS,
 			defaultBlock: DEFAULT_BLOCK,
 			directInsert: true,
@@ -105,11 +104,5 @@ export default function NavigationInnerBlocks( {
 		}
 	);
 
-	return (
-		<ControlledInnerBlocksSourceContext.Provider
-			value={ menuId ? `postType/wp_navigation/${ menuId }` : undefined }
-		>
-			<div { ...innerBlocksProps } />
-		</ControlledInnerBlocksSourceContext.Provider>
-	);
+	return <div { ...innerBlocksProps } />;
 }

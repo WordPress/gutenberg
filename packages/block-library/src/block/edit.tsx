@@ -276,6 +276,7 @@ function ReusableBlockEdit( {
 		value: blocks,
 		onInput: NOOP,
 		onChange: NOOP,
+		syncSource: ref ? `postType/wp_block/${ ref }` : undefined,
 		renderAppender: blocks?.length
 			? undefined
 			: InnerBlocks.ButtonBlockAppender,

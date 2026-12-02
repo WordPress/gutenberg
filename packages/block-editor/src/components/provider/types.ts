@@ -93,7 +93,7 @@ export interface UseBlockSyncProps {
 	 * blocks with. Controllers that render the same source are copies of
 	 * each other.
 	 */
-	source?: string;
+	syncSource?: string;
 }
 
 /**
