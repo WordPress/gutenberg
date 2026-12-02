@@ -24,6 +24,69 @@ test.describe( 'Post Content focus mode', () => {
 		await requestUtils.resetPreferences();
 	} );
 
+	test( 'keeps Post Content unselectable while its blocks remain editable and visible in List View', async ( {
+		admin,
+		editor,
+		page,
+		pageUtils,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Page paragraph' },
+		} );
+		await postContentFocusMode.enableShowTemplate();
+
+		const postContent = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content',
+			exact: true,
+		} );
+		await expect( postContent ).toBeVisible();
+		await expect( postContent ).not.toHaveAttribute( 'inert' );
+		// Provide a reliably empty area on the wrapper to click.
+		await postContent.evaluate( ( element ) => {
+			element.style.padding = '40px';
+		} );
+		await page.evaluate( () => {
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock();
+		} );
+		const box = await postContent.boundingBox();
+		await page.mouse.click( box.x + 10, box.y + 10 );
+		await expect( postContent ).not.toHaveClass( /is-selected/ );
+
+		const paragraph = editor.canvas.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await paragraph.getByText( 'Page paragraph' ).click();
+		await page.keyboard.press( 'End' );
+		await page.keyboard.type( ' edited' );
+		await expect( paragraph ).toContainText( 'Page paragraph edited' );
+
+		await pageUtils.pressKeys( 'access+o' );
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+		} );
+		await expect(
+			listView.getByRole( 'gridcell', { name: 'Content', exact: true } )
+		).not.toBeAttached();
+		await expect(
+			listView.getByRole( 'gridcell', { name: 'Paragraph', exact: true } )
+		).toBeVisible();
+	} );
+
+	test( 'inserts into an empty Post Content block with the template shown', async ( {
+		admin,
+		postContentFocusMode,
+	} ) => {
+		await admin.createNewPost();
+		await postContentFocusMode.enableShowTemplate();
+		await postContentFocusMode.insertBlockViaGlobalInserter( 'Heading' );
+		expect(
+			await postContentFocusMode.getPostContentInnerBlockNames()
+		).toEqual( [ 'core/heading' ] );
+	} );
+
 	test( 'inserts blocks into Post Content from different selection states', async ( {
 		admin,
 		editor,
