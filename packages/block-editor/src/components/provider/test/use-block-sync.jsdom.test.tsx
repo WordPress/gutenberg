@@ -1104,6 +1104,66 @@ describe( 'useBlockSync hook', () => {
 			);
 		} );
 
+		// Some selections reach a controller with no controller recorded on
+		// them, such as the one core-data shifts when a collaborator's edit
+		// moves the caret, or the one restored on returning from editing a
+		// pattern. A copy then has to find out from the canvas that the
+		// selection belongs to another copy.
+		it( 'does not take a selection recorded by no controller while the caret is in another copy', () => {
+			const {
+				registry,
+				select,
+				selectBlock,
+				selectionRef,
+				undo,
+				sync,
+				clone,
+			} = renderCopies();
+			selectBlock( clone( 'copy-a' ) );
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clone( 'copy-a' ), { foo: 2 } );
+			sync();
+
+			selectionRef.current = {
+				selectionStart: { clientId: 'p' },
+				selectionEnd: { clientId: 'p' },
+			};
+			undo();
+
+			expect( select().getSelectionStart().clientId ).toBe(
+				clone( 'copy-a' )
+			);
+		} );
+
+		it( 'does not take a selection recorded by a controller that is gone while the caret is in another copy', () => {
+			const {
+				registry,
+				select,
+				selectBlock,
+				selectionRef,
+				undo,
+				sync,
+				clone,
+			} = renderCopies();
+			selectBlock( clone( 'copy-a' ) );
+			registry
+				.dispatch( blockEditorStore )
+				.updateBlockAttributes( clone( 'copy-a' ), { foo: 2 } );
+			sync();
+
+			selectionRef.current = {
+				selectionStart: { clientId: 'p' },
+				selectionEnd: { clientId: 'p' },
+				controllerClientId: 'gone',
+			};
+			undo();
+
+			expect( select().getSelectionStart().clientId ).toBe(
+				clone( 'copy-a' )
+			);
+		} );
+
 		// Copy B mirrors each keystroke in copy A. History ignores that,
 		// or every keystroke would start an undo level of its own.
 		it( 'keeps typing in one copy in a single undo level while another copy mirrors it', () => {

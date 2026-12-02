@@ -258,17 +258,19 @@ export default function useBlockSync( {
 		// controller recorded the selection. Several controllers can render
 		// the same entity, such as two Navigation blocks using one menu, and
 		// each of them maps its blocks: only the one that recorded the
-		// selection restores it. When that controller is no longer on the
-		// canvas, such as after it remounted, any controller that maps the
-		// block owns it.
+		// selection restores it. Some selections name no controller on the
+		// canvas: core-data records one without a controller when a
+		// collaborator's edit shifts the caret, and the one a controller
+		// recorded before it remounted names a client ID that is gone.
+		// Those are left alone while the caret is in another copy.
 		// The root controller (no clientId) owns it if the block
 		// exists directly in the store.
 		const recordedBy = selection.controllerClientId;
 		const isOurs = clientId
 			? idMappingRef.current.externalToInternal.has( startClientId ) &&
-				( ! recordedBy ||
-					recordedBy === clientId ||
-					! areInnerBlocksControlled( recordedBy ) )
+				( recordedBy && areInnerBlocksControlled( recordedBy )
+					? recordedBy === clientId
+					: ! isSelectionHeldByAnotherController() )
 			: !! getBlockName( startClientId );
 
 		if ( isOurs ) {
@@ -301,6 +303,65 @@ export default function useBlockSync( {
 			);
 			isRestoringSelectionRef.current = false;
 		}
+	};
+
+	// Whether the block-editor's current selection sits inside a *different*
+	// inner block controller of the same block type.
+	//
+	// Several controllers can render one entity — two Navigation blocks using
+	// the same menu, two Post Content blocks showing the same post. Each keeps
+	// private clones of that entity's blocks, but they all map the same
+	// external IDs, so each of them recognizes the entity's selection as its
+	// own. A controller that finds the selection already sitting in another
+	// controller is therefore looking at a selection that belongs to a copy
+	// other than itself. This only decides for a selection that names no
+	// controller on the canvas: one that does belongs to that controller.
+	//
+	// The root controller is never one of several instances, and a selection
+	// held by the root block list belongs to no controller at all.
+	const isSelectionHeldByAnotherController = () => {
+		if ( clientId === null ) {
+			return false;
+		}
+
+		const currentStartClientId = getSelectionStart()?.clientId;
+		if ( ! currentStartClientId ) {
+			return false;
+		}
+
+		// One of our own clones, so the selection is already where it
+		// belongs and there is no need to walk the tree for it.
+		if (
+			idMappingRef.current.internalToExternal.has( currentStartClientId )
+		) {
+			return false;
+		}
+
+		// A selection anywhere inside this controller is in this copy, even
+		// one inside a controller nested in it, such as a synced pattern
+		// inside Post Content. Outside it, another copy is a controller of
+		// the same block type, such as a second Navigation block. One of
+		// another type, such as a Template Part around Post Title, renders
+		// another entity, and the root block list belongs to no controller.
+		// The selected block counts as well as its parents: adding a link to
+		// a Navigation block can leave that Navigation block selected.
+		// Two controllers of one type that render different entities, such
+		// as Template Parts on different slugs, count as copies too. Where
+		// that is wrong it only skips a restore, leaving the selection where
+		// it is.
+		const holders = [
+			...getBlockParents( currentStartClientId ),
+			currentStartClientId,
+		];
+		const blockName = getBlockName( clientId );
+		return (
+			! holders.includes( clientId ) &&
+			holders.some(
+				( holderId ) =>
+					areInnerBlocksControlled( holderId ) &&
+					getBlockName( holderId ) === blockName
+			)
+		);
 	};
 
 	// Whether the controlled value has the same structure as the clones
