@@ -15,6 +15,7 @@ import {
 } from '@wordpress/block-editor';
 import { isURL, prependHTTP } from '@wordpress/url';
 import { useState, useEffect, useRef, useCallback } from '@wordpress/element';
+import type { KeyboardEvent } from 'react';
 import { VisuallyHidden } from '@wordpress/ui';
 import { link as linkIcon, addSubmenu } from '@wordpress/icons';
 import { useMergeRefs, useInstanceId } from '@wordpress/compose';
@@ -31,6 +32,7 @@ import {
 	useIsDraggingWithin,
 	selectLabelText,
 } from './shared';
+import type { NavigationLinkEditProps } from './types';
 
 const DEFAULT_BLOCK = { name: 'core/navigation-link' };
 const NESTING_BLOCK_NAMES = [
@@ -45,13 +47,15 @@ const NESTING_BLOCK_NAMES = [
  * appender once it has items, so the appender that opened the Link UI may no
  * longer be there to receive focus when the Link UI closes.
  *
- * @param {?Element} container The block list container element.
+ * @param container The block list container element.
  */
-function focusAppender( container ) {
-	container?.querySelector( ':scope > .block-list-appender button' )?.focus();
+function focusAppender( container?: Element | null ) {
+	container
+		?.querySelector< HTMLElement >( ':scope > .block-list-appender button' )
+		?.focus();
 }
 
-function getMissingText( type ) {
+function getMissingText( type?: string ): string {
 	let missingText = '';
 
 	switch ( type ) {
@@ -88,7 +92,7 @@ export default function NavigationLinkEdit( {
 	onReplace,
 	context,
 	clientId,
-} ) {
+}: NavigationLinkEditProps ) {
 	const { id, label, type, url, description, kind, metadata } = attributes;
 	const { maxNestingLevel } = context;
 
@@ -101,12 +105,14 @@ export default function NavigationLinkEdit( {
 	const [ isLinkOpen, setIsLinkOpen ] = useState( isSelected && ! url );
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
-	const listItemRef = useRef( null );
+	const [ popoverAnchor, setPopoverAnchor ] = useState< HTMLElement | null >(
+		null
+	);
+	const listItemRef = useRef< HTMLDivElement | null >( null );
 	const isDraggingWithin = useIsDraggingWithin( listItemRef );
 	const itemLabelPlaceholder = __( 'Add label…' );
-	const ref = useRef();
-	const linkUIref = useRef();
+	const ref = useRef< HTMLElement | null >( null );
+	const linkUIref = useRef< HTMLDivElement | null >( null );
 	// A link is "new" only if it has an undefined label
 	// After the link is created, even if no label is provided, it's set to an empty string.
 	const isNewLink = useRef( label === undefined );
@@ -208,7 +214,7 @@ export default function NavigationLinkEdit( {
 	// be lost during the new block selection process.
 	useEffect( () => {
 		if ( isNewLink.current && isSelected ) {
-			selectBlock( parentBlockClientId );
+			selectBlock( parentBlockClientId! );
 		}
 	}, [] ); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -241,7 +247,7 @@ export default function NavigationLinkEdit( {
 
 		// We just created a link and the block is now selected.
 		// If the label looks like a URL, focus and select the label text.
-		if ( isURL( prependHTTP( label ) ) && /^.+\.[a-z]+/.test( label ) ) {
+		if ( isURL( prependHTTP( label! ) ) && /^.+\.[a-z]+/.test( label! ) ) {
 			// Focus and select the label text.
 			selectLabelText( ref );
 		} else {
@@ -253,7 +259,7 @@ export default function NavigationLinkEdit( {
 			// or submenu, the appender that opened the link UI (or the add submenu
 			// toolbar button) is gone. In this case, we need to return focus to the
 			// parent's appender if the user closes the link ui using the keyboard.
-			const parentBlocks = getBlocks( parentBlockClientId );
+			const parentBlocks = getBlocks( parentBlockClientId! );
 			if (
 				parentBlocks.length === 1 &&
 				parentBlocks[ 0 ].clientId === clientId
@@ -292,7 +298,7 @@ export default function NavigationLinkEdit( {
 		customBackgroundColor,
 	} = getColors( context, ! isTopLevelLink );
 
-	function onKeyDown( event ) {
+	function onKeyDown( event: KeyboardEvent< HTMLDivElement > ) {
 		if ( isKeyboardEvent.primary( event, 'k' ) ) {
 			// Required to prevent the command center from opening,
 			// as it shares the CMD+K shortcut.
@@ -311,23 +317,29 @@ export default function NavigationLinkEdit( {
 		: undefined;
 
 	const blockProps = useBlockProps( {
-		ref: useMergeRefs( [ setPopoverAnchor, listItemRef ] ),
+		ref: useMergeRefs< HTMLDivElement >( [
+			setPopoverAnchor,
+			listItemRef,
+		] ),
 		className: clsx( 'wp-block-navigation-item', {
 			'is-editing': isSelected || isParentOfSelectedBlock,
 			'is-dragging-within': isDraggingWithin,
 			'has-link': !! url,
 			'has-child': hasChildren,
 			'has-text-color': !! textColor || !! customTextColor,
-			[ getColorClassName( 'color', textColor ) ]: !! textColor,
+			[ getColorClassName( 'color', textColor ) as string ]: !! textColor,
 			'has-background': !! backgroundColor || customBackgroundColor,
-			[ getColorClassName( 'background-color', backgroundColor ) ]:
-				!! backgroundColor,
+			[ getColorClassName(
+				'background-color',
+				backgroundColor
+			) as string ]: !! backgroundColor,
 		} ),
 		'aria-describedby': missingEntityDescriptionId,
 		'aria-invalid': hasMissingEntity,
 		style: {
-			color: ! textColor && customTextColor,
-			backgroundColor: ! backgroundColor && customBackgroundColor,
+			color: ( ! textColor && customTextColor ) as string | undefined,
+			backgroundColor: ( ! backgroundColor && customBackgroundColor ) as
+				string | undefined,
 		},
 		onKeyDown,
 	} );
@@ -367,6 +379,7 @@ export default function NavigationLinkEdit( {
 			<BlockControls>
 				<ToolbarGroup>
 					<ToolbarButton
+						// @ts-expect-error -- ToolbarButton props type does not include name.
 						name="link"
 						icon={ linkIcon }
 						title={ __( 'Link' ) }
@@ -377,6 +390,7 @@ export default function NavigationLinkEdit( {
 					/>
 					{ ! isAtMaxNesting && (
 						<ToolbarButton
+							// @ts-expect-error -- ToolbarButton props type does not include name.
 							name="submenu"
 							icon={ addSubmenu }
 							title={ __( 'Add submenu' ) }
@@ -474,14 +488,14 @@ export default function NavigationLinkEdit( {
 									const container =
 										listItemRef.current?.parentElement;
 									const isOnlyChild =
-										getBlocks( parentBlockClientId )
+										getBlocks( parentBlockClientId! )
 											.length === 1;
 									onReplace( [] );
 
 									// Removing the only item swaps the parent's appender, so
 									// focus the new one once it has rendered.
 									if ( isOnlyChild ) {
-										container?.ownerDocument.defaultView.requestAnimationFrame(
+										container?.ownerDocument.defaultView!.requestAnimationFrame(
 											() => focusAppender( container )
 										);
 									}
