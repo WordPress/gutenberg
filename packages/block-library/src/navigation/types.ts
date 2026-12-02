@@ -1,4 +1,4 @@
-import type { Block, BlockEditProps, parse } from '@wordpress/blocks';
+import type { Block, BlockEditProps } from '@wordpress/blocks';
 import type { store as coreStore } from '@wordpress/core-data';
 import type { ComponentType, ReactNode, RefObject } from 'react';
 
