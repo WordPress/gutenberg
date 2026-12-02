@@ -32,7 +32,7 @@ function gutenberg_initialize_experiments_settings() {
 				array(
 					'id'          => 'gutenberg-inline-section-picker',
 					'label'       => __( 'Inline section picker', 'gutenberg' ),
-					'description' => __( 'Opens a picker of section patterns in place, between sections, when you add a section in zoom out, instead of opening the inserter sidebar.', 'gutenberg' ),
+					'description' => __( 'Adds a section picker that opens in place between sections: from the + button in zoom out, in place of the inserter sidebar, and from Add section buttons above and below the selected section otherwise.', 'gutenberg' ),
 				),
 			),
 		),

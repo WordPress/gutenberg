@@ -20,6 +20,7 @@ import { store as blockEditorStore } from '../../store';
 import { groupBlocks } from '../../utils/group-blocks';
 import usePopoverScroll from '../block-popover/use-popover-scroll';
 import ZoomOutModeInserters from './zoom-out-mode-inserters';
+import SectionInserters from './section-inserters';
 import { useShowBlockTools } from './use-show-block-tools';
 import { unlock } from '../../lock-unlock';
 import usePasteStyles from '../use-paste-styles';
@@ -334,6 +335,12 @@ export default function BlockTools( {
 						ref={ gridVisualizerRef }
 					/>
 				</div>
+				{ ! isZoomOutMode &&
+					! isTyping &&
+					! isDragging &&
+					window.__experimentalInlineSectionPicker && (
+						<SectionInserters />
+					) }
 				{ isZoomOutMode && ! isDragging && (
 					<ZoomOutModeInserters
 						// @ts-expect-error The inserters ignore `__unstableContentRef`.

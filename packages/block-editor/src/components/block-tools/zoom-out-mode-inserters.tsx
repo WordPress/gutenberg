@@ -1,18 +1,10 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Dropdown } from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import BlockPopoverInbetween from '../block-popover/inbetween';
 import ZoomOutModeInserterButton from './zoom-out-mode-inserter-button';
-import ZoomOutModeSectionPicker from './zoom-out-mode-section-picker';
+import SectionPickerDropdown from './section-picker-dropdown';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-
-const SECTION_PICKER_POPOVER_PROPS = {
-	className: 'block-editor-zoom-out-section-picker__popover',
-	placement: 'bottom',
-	offset: 12,
-	shift: true,
-} as const;
 
 function ZoomOutModeInserters() {
 	const [ isReady, setIsReady ] = useState( false );
@@ -103,28 +95,17 @@ function ZoomOutModeInserters() {
 			nextClientId={ nextClientId }
 		>
 			{ hasSectionPicker ? (
-				<Dropdown
+				<SectionPickerDropdown
 					// A new place for the section starts closed.
 					key={ insertionIndex }
-					focusOnMount="firstElement"
-					popoverProps={ SECTION_PICKER_POPOVER_PROPS }
+					insertionIndex={ insertionIndex }
 					renderToggle={ ( { isOpen, onToggle } ) => (
 						<ZoomOutModeInserterButton
 							isPressed={ isOpen }
 							onClick={ onToggle }
 						/>
 					) }
-					renderContent={ ( { onClose } ) => (
-						<ZoomOutModeSectionPicker
-							insertionIndex={ insertionIndex }
-							onClose={ onClose }
-							onViewAll={ () => {
-								onClose();
-								openInserterSidebar();
-							} }
-							rootClientId={ sectionRootClientId }
-						/>
-					) }
+					rootClientId={ sectionRootClientId }
 				/>
 			) : (
 				<ZoomOutModeInserterButton onClick={ openInserterSidebar } />

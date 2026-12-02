@@ -461,3 +461,8 @@
 .block-editor-zoom-out-section-picker__blank-description {
 	color: $gray-700;
 }
+
+// Outside zoom out, the button between sections has a label, so it isn't round.
+.components-popover.block-editor-block-popover__inbetween .block-editor-block-tools__section-inserter-button {
+	white-space: nowrap;
+}
