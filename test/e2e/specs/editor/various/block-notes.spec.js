@@ -3343,6 +3343,7 @@ test.describe( 'Block Notes', () => {
 							.getEditorSettings().lockedNoteActions
 				)
 			).toEqual( {
+				postLocked: true,
 				unlocked: [],
 				locked: [
 					'create',
