@@ -744,7 +744,6 @@ export default function LatestPostsEdit( {
 								.trim()
 								.split( ' ', excerptLength )
 								.join( ' ' ) }
-							{ /* eslint-disable-next-line @wordpress/i18n-no-concatenation -- The excerpt is the post's own content, not part of a translatable sentence. */ }
 							{ createInterpolateElement(
 								sprintf(
 									/* translators: 1: Hidden accessibility text: Post title */

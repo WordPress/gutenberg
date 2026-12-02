@@ -1,7 +1,8 @@
 import { mergeProps, useRender } from '@base-ui/react';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import {
 	cloneElement,
+	createInterpolateElement,
 	forwardRef,
 	useEffect,
 	useId,
@@ -21,26 +22,28 @@ function appendRequiredIndicator(
 	required: boolean | undefined,
 	markWhenOptional: boolean | undefined
 ) {
-	let suffix;
+	let format;
 	if ( required && ! markWhenOptional ) {
-		suffix = __( '(Required)' );
+		/* translators: %s: Field label. */
+		format = __( '%s (Required)' );
 	} else if ( ! required && markWhenOptional ) {
-		suffix = __( '(Optional)' );
+		/* translators: %s: Field label. */
+		format = __( '%s (Optional)' );
 	}
 
-	if ( ! suffix ) {
+	if ( ! format ) {
 		return label;
 	}
 
 	if ( typeof label === 'string' ) {
-		return `${ label } ${ suffix }`;
+		return sprintf( format, label );
 	}
 
-	return (
-		<>
-			{ label } { suffix }
-		</>
-	);
+	// Translators can still move a label that is an element, which
+	// `createInterpolateElement()` puts in place of the `<Label />` tag.
+	return createInterpolateElement( sprintf( format, '<Label />' ), {
+		Label: <>{ label }</>,
+	} );
 }
 
 const VALIDITY_VISIBLE_ATTRIBUTE = 'data-validity-visible';

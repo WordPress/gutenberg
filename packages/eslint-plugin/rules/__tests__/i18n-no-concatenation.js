@@ -83,7 +83,23 @@ ruleTester.run( 'i18n-no-concatenation', rule, {
 			code: `<p>{ __( 'Total' ) }{ ' ' }</p>`,
 		},
 		{
-			code: `<p>{ __( 'Saved.' ) } { count }</p>`,
+			code: `<p>{ __( 'Saved.' ) } { count + 1 }</p>`,
+		},
+		{
+			// Variables and calls may hold elements, so they are not counted.
+			code: `<p>{ __( 'Total:' ) } { count }</p>`,
+		},
+		{
+			code: `<p>{ excerpt.trim() }{ createInterpolateElement( __( '… <a>Read more</a>' ), { a: <a href={ url } /> } ) }</p>`,
+		},
+		{
+			code: `<p>{ __( 'هل أنت متأكد؟' ) } <a href={ url }>{ __( 'المزيد' ) }</a></p>`,
+		},
+		{
+			code: `<p>{ __( 'They said "Done."' ) } <a href={ url }>{ __( 'Undo' ) }</a></p>`,
+		},
+		{
+			code: `<p>{ __( 'Loading…' ) } <a href={ url }>{ __( 'Cancel' ) }</a></p>`,
 		},
 		{
 			code: `downloadBlob( __( 'patterns-export' ) + '.zip', blob )`,
@@ -145,7 +161,15 @@ ruleTester.run( 'i18n-no-concatenation', rule, {
 			errors: [ { messageId: 'concatenated' } ],
 		},
 		{
-			code: `<p>{ __( 'Total:' ) } { count }</p>`,
+			code: `<p>{ __( 'Read the' ) } <Link href={ url }>{ __( 'guide' ) }</Link></p>`,
+			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			code: `<p>{ __( 'Total:' ) } { count + 1 }</p>`,
+			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			code: `<p>{ __( 'Total' ) }{ ':' }</p>`,
 			errors: [ { messageId: 'concatenated' } ],
 		},
 		{
@@ -153,7 +177,7 @@ ruleTester.run( 'i18n-no-concatenation', rule, {
 			errors: [ { messageId: 'concatenated' } ],
 		},
 		{
-			code: `<p>{ isNew ? __( 'Created' ) : __( 'Updated' ) } { date }</p>`,
+			code: `<p>{ isNew ? __( 'Created' ) : __( 'Updated' ) }: { date }</p>`,
 			errors: [ { messageId: 'concatenated' } ],
 		},
 		{

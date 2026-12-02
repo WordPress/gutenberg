@@ -8,7 +8,7 @@
 
 ### Bug Fixes
 
--   Form controls: Translate the parentheses of the "(Required)" and "(Optional)" label suffixes, so languages that use other brackets can change them ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   Form controls: Translate the "(Required)" and "(Optional)" label suffixes together with the label, so translators can change their order and brackets ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 
 ### Internal
 

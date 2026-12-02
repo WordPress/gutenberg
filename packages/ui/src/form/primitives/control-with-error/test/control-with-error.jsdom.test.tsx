@@ -1,11 +1,44 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
-import { useCallback, useState } from '@wordpress/element';
+import { useCallback, useId, useState } from '@wordpress/element';
 import { ValidatedInputControl } from './fixtures/validated-input-control';
+import { ControlWithError } from '../index';
 
 globalThis.wpVitest.mockMatchMedia();
 
 describe( 'ControlWithError', () => {
+	describe( 'Required indicator', () => {
+		function LabeledInput( {
+			label,
+			...restProps
+		}: {
+			label?: React.ReactNode;
+		} & React.InputHTMLAttributes< HTMLInputElement > ) {
+			const id = useId();
+			return (
+				<>
+					<label htmlFor={ id }>{ label }</label>
+					<input id={ id } { ...restProps } />
+				</>
+			);
+		}
+
+		it( 'translates the indicator together with a label that is an element', () => {
+			render(
+				<ControlWithError required getValidityTarget={ () => null }>
+					<LabeledInput
+						label={ <span className="custom-label">URL</span> }
+					/>
+				</ControlWithError>
+			);
+
+			expect(
+				screen.getByRole( 'textbox', { name: 'URL (Required)' } )
+			).toBeVisible();
+			expect( screen.getByText( 'URL' ) ).toHaveClass( 'custom-label' );
+		} );
+	} );
+
 	describe( 'Async Validation', () => {
 		beforeEach( () => {
 			vi.useFakeTimers( {

@@ -16,6 +16,6 @@ export function getTitleWithFallbackName( post: PostWithParent ) {
 		: sprintf(
 				/* translators: %d: Post ID. */
 				__( '#%d (no title)' ),
-				post?.id
+				post.id
 			);
 }

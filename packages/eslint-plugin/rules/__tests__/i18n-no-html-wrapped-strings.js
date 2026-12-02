@@ -43,6 +43,9 @@ ruleTester.run( 'i18n-no-html-wrapped-strings', rule, {
 			code: `__( '<span aria-label="Required">*</span>' )`,
 		},
 		{
+			code: `__( '<p class="notice">Text</p>' )`,
+		},
+		{
 			code: `__( '<br />Line' )`,
 		},
 		{
@@ -63,7 +66,7 @@ ruleTester.run( 'i18n-no-html-wrapped-strings', rule, {
 			],
 		},
 		{
-			code: `__( '<p class="notice">Text with <em>emphasis</em>.</p>' )`,
+			code: `__( '<p>Text with <em>emphasis</em>.</p>' )`,
 			errors: [ { messageId: 'htmlWrapped', data: { tagName: 'p' } } ],
 		},
 		{

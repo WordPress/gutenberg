@@ -1,53 +1,27 @@
+const { TRANSLATION_FUNCTIONS } = require( '../utils/constants' );
 const {
-	TRANSLATION_FUNCTIONS,
 	getTextContentFromNode,
-	getTranslateFunctionName,
-	getTranslateFunctionArgs,
-} = require( '../utils' );
+} = require( '../utils/get-text-content-from-node' );
 const {
-	getSprintfPlaceholders,
-} = require( '../utils/get-sprintf-placeholders' );
+	getTranslateFunctionName,
+} = require( '../utils/get-translate-function-name' );
+const {
+	getTranslateFunctionArgs,
+} = require( '../utils/get-translate-function-args' );
 
 /**
- * Matches an opening tag at the start of a string, capturing the tag name and
- * its attributes.
+ * Matches an opening tag without attributes at the start of a string, as
+ * written for `createInterpolateElement()`, capturing the tag name. Elements
+ * with attributes are not reported: their attributes may hold placeholders,
+ * a link target or text that translators need to see.
  *
  * @type {RegExp}
  */
-const REGEXP_OPENING_TAG =
-	/^<([a-zA-Z][\w.-]*)((?:\s+[^\s"'=<>/]+(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+))?)*)\s*>/;
-
-/**
- * Matches a single attribute, capturing its name and value.
- *
- * @type {RegExp}
- */
-const REGEXP_ATTRIBUTE =
-	/([^\s"'=<>/]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
-
-/**
- * Attributes whose values are text shown or announced to users. When the
- * wrapping element has one of these, as in `<abbr title="…">`, the attribute
- * text needs translating together with the content.
- *
- * @type {Set<string>}
- */
-const TRANSLATABLE_ATTRIBUTES = new Set( [
-	'alt',
-	'aria-description',
-	'aria-label',
-	'aria-placeholder',
-	'aria-roledescription',
-	'aria-valuetext',
-	'label',
-	'placeholder',
-	'title',
-] );
+const REGEXP_OPENING_TAG = /^<([a-zA-Z][\w.-]*)>/;
 
 /**
  * Returns the name of the element wrapping the whole string, or `null` if the
- * string is not wrapped in a single element, or if moving the element out of
- * the string could lose something translators need.
+ * string is not wrapped in a single element without attributes.
  *
  * @param {string} string Translatable string.
  *
@@ -60,33 +34,7 @@ function getWrappingTagName( string ) {
 		return null;
 	}
 
-	const [ fullOpeningTag, tagName, attributes ] = openingTag;
-
-	for ( const [ , name, ...values ] of attributes.matchAll(
-		REGEXP_ATTRIBUTE
-	) ) {
-		const value = values.find( ( v ) => v !== undefined ) ?? '';
-
-		// Placeholders in attributes, as in `<option value="%s">`, need
-		// translators to see the element.
-		if ( getSprintfPlaceholders( value ).length ) {
-			return null;
-		}
-
-		// The link target may need to be localized.
-		if ( tagName.toLowerCase() === 'a' && name.toLowerCase() === 'href' ) {
-			return null;
-		}
-
-		// Text in attributes, as in `<abbr title="…">`, needs translating
-		// with the content.
-		if (
-			TRANSLATABLE_ATTRIBUTES.has( name.toLowerCase() ) &&
-			value.trim()
-		) {
-			return null;
-		}
-	}
+	const [ fullOpeningTag, tagName ] = openingTag;
 
 	// Find the closing tag that matches the opening tag, allowing for nested
 	// elements with the same name.
@@ -116,6 +64,7 @@ function getWrappingTagName( string ) {
 	return null;
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
 		type: 'suggestion',

@@ -1,8 +1,12 @@
 const {
 	getTranslateFunctionName,
+} = require( '../utils/get-translate-function-name' );
+const {
 	getTranslateFunctionArgs,
+} = require( '../utils/get-translate-function-args' );
+const {
 	getTextContentFromNode,
-} = require( '../utils' );
+} = require( '../utils/get-text-content-from-node' );
 const {
 	getSprintfPlaceholders,
 	getSprintfArgumentPositions,
@@ -17,7 +21,7 @@ const {
  * variable, counts as one value: passing an array variable is rare, and a
  * forgotten argument usually looks like `sprintf( format, value )`.
  *
- * @param {Object[]} args Argument nodes after the format string.
+ * @param {import('estree').CallExpression['arguments']} args Argument nodes after the format string.
  *
  * @return {?number} Number of arguments.
  */
@@ -57,6 +61,7 @@ function getPlaceholderKeys( placeholders ) {
 		.sort();
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
 		type: 'problem',
@@ -84,12 +89,7 @@ module.exports = {
 			CallExpression( node ) {
 				const { callee, arguments: args } = node;
 
-				const functionName =
-					callee.property && callee.property.name
-						? callee.property.name
-						: callee.name;
-
-				if ( functionName !== 'sprintf' ) {
+				if ( getTranslateFunctionName( callee ) !== 'sprintf' ) {
 					return;
 				}
 
@@ -113,6 +113,7 @@ module.exports = {
 					return;
 				}
 
+				/** @type {unknown[]} */
 				let candidates;
 				switch ( args[ 0 ].type ) {
 					case 'Literal':
@@ -134,7 +135,9 @@ module.exports = {
 							argFunctionName,
 							args[ 0 ].arguments,
 							false
-						).map( getTextContentFromNode );
+						).map( ( arg ) =>
+							arg ? getTextContentFromNode( arg ) : false
+						);
 
 						// An unknown function call may produce a valid string
 						// value. Ideally its result is verified, but this is
@@ -173,9 +176,9 @@ module.exports = {
 					return;
 				}
 
-				const placeholderLists = candidates.map(
-					getSprintfPlaceholders
-				);
+				const placeholderLists = /** @type {string[]} */ (
+					candidates
+				).map( getSprintfPlaceholders );
 
 				// Prioritize placeholder number consistency over matching
 				// placeholder, since it's a more common error to omit a
@@ -228,8 +231,9 @@ module.exports = {
 				);
 
 				if ( mismatchIndex !== -1 ) {
-					const format = ( placeholders ) =>
-						placeholders.map( ( { raw } ) => raw ).join( ', ' );
+					const format = (
+						/** @type {import('../utils/get-sprintf-placeholders').SprintfPlaceholder[]} */ placeholders
+					) => placeholders.map( ( { raw } ) => raw ).join( ', ' );
 
 					context.report( {
 						node,
@@ -262,7 +266,9 @@ module.exports = {
 					return;
 				}
 
-				const expected = Math.max( ...requiredCounts );
+				const expected = Math.max(
+					.../** @type {number[]} */ ( requiredCounts )
+				);
 
 				if ( actual !== expected ) {
 					context.report( {
