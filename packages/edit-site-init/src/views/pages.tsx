@@ -6,7 +6,11 @@ import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { home, page as pageIcon } from '@wordpress/icons';
-import { useNavigate, privateApis as routePrivateApis } from '@wordpress/route';
+import {
+	Link,
+	useNavigate,
+	privateApis as routePrivateApis,
+} from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
 import {
@@ -168,7 +172,8 @@ function Row( {
 	badge,
 	level = 1,
 	isCurrent,
-	onClick,
+	to,
+	onSelect,
 }: {
 	icon: React.JSX.Element;
 	title: string;
@@ -176,18 +181,33 @@ function Row( {
 	badge?: string;
 	level?: number;
 	isCurrent: boolean;
-	onClick: () => void;
+	to: string;
+	onSelect: ( to: string ) => void;
 } ) {
 	return (
 		<li>
-			<button
-				type="button"
+			{ /*
+			 * A link, so the route preloads its data while the pointer
+			 * rests on the row, and the page can open in a new tab.
+			 */ }
+			<Link
+				to={ to }
 				className={ clsx( styles.row, {
 					[ styles[ 'is-current' ] ]: isCurrent,
 				} ) }
 				style={ { '--level': level } as React.CSSProperties }
-				aria-current={ isCurrent || undefined }
-				onClick={ onClick }
+				aria-current={ isCurrent ? 'page' : undefined }
+				onClick={ ( event: React.MouseEvent ) => {
+					// A modified click opens a new tab, and this one stays.
+					if (
+						! event.metaKey &&
+						! event.ctrlKey &&
+						! event.shiftKey &&
+						! event.altKey
+					) {
+						onSelect( to );
+					}
+				} }
 			>
 				<Icon className={ styles.icon } icon={ icon } size={ 20 } />
 				<Text className={ styles.title }>{ title }</Text>
@@ -201,7 +221,7 @@ function Row( {
 						{ badge }
 					</Badge>
 				) }
-			</button>
+			</Link>
 		</li>
 	);
 }
@@ -214,11 +234,17 @@ function Row( {
  * is no page for it, so its row opens the homepage as the site draws it.
  */
 export function PagesView() {
-	const navigate = useNavigate();
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ isManaging, setIsManaging ] = useState( false );
 	const [ search, setSearch ] = useState( '' );
+	/*
+	 * The row just selected, highlighted straight away rather than once the
+	 * route has loaded and the URL has caught up.
+	 */
+	const [ pendingPath, setPendingPath ] = useState< string | null >( null );
+	useEffect( () => setPendingPath( null ), [ pathname ] );
+	const currentPath = pendingPath ?? pathname;
 
 	const { records, hasResolved, base } = useSelect( ( select ) => {
 		const { getEntityRecords, hasFinishedResolution, getEntityRecord } =
@@ -239,15 +265,11 @@ export function PagesView() {
 	const showsPage = base?.show_on_front === 'page';
 	const frontPageId = showsPage ? toPageId( base?.page_on_front ) : null;
 	const postsPageId = showsPage ? toPageId( base?.page_for_posts ) : null;
-	const isOnHome = pathname === '/';
+	const isOnHome = currentPath === '/';
 
 	const linkTo = ( id: number ) =>
-		registry.select( bootStore ).getEntityLink( 'page', id );
-	const open = ( to: string | undefined ) => {
-		if ( to && to !== pathname ) {
-			navigate( { to } );
-		}
-	};
+		registry.select( bootStore ).getEntityLink( 'page', id ) ??
+		`/types/page/edit/${ id }`;
 
 	if ( ! hasResolved || ! base ) {
 		return (
@@ -311,7 +333,8 @@ export function PagesView() {
 						title={ __( 'Homepage' ) }
 						meta={ showsPage ? undefined : __( 'Latest posts' ) }
 						isCurrent={ isOnHome }
-						onClick={ () => open( '/' ) }
+						to="/"
+						onSelect={ setPendingPath }
 					/>
 				) }
 				{ frontRow && showFrontRow && (
@@ -326,9 +349,10 @@ export function PagesView() {
 						}
 						isCurrent={
 							isOnHome ||
-							pathname === linkTo( frontRow.record.id )
+							currentPath === linkTo( frontRow.record.id )
 						}
-						onClick={ () => open( linkTo( frontRow.record.id ) ) }
+						to={ linkTo( frontRow.record.id ) }
+						onSelect={ setPendingPath }
 					/>
 				) }
 				{ otherRows.map( ( { record, level } ) => {
@@ -349,8 +373,9 @@ export function PagesView() {
 									: undefined
 							}
 							level={ level }
-							isCurrent={ pathname === to }
-							onClick={ () => open( to ) }
+							isCurrent={ currentPath === to }
+							to={ to }
+							onSelect={ setPendingPath }
 						/>
 					);
 				} ) }

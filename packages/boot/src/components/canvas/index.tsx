@@ -1,10 +1,18 @@
-import { useState, useEffect, useMemo } from '@wordpress/element';
+import {
+	useState,
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+} from '@wordpress/element';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { useNavigate, useSearch } from '@wordpress/route';
 import { __ } from '@wordpress/i18n';
 import { inertValue } from '@wordpress/react-inert-value';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import { usePrevious } from '@wordpress/compose';
+import { store as editorStore } from '@wordpress/editor';
 import { store as bootStore } from '../../store';
 import type { CanvasData } from '../../store/types';
 import BootBackButton from './back-button';
@@ -126,6 +134,32 @@ export default function Canvas( { canvas }: CanvasProps ) {
 			} );
 	}, [] );
 
+	/*
+	 * The editor keeps its canvas when it opens something else, scroll
+	 * position included. Start each newly opened entity at its top, once the
+	 * editor shows it, so the old one doesn't jump first.
+	 */
+	const containerRef = useRef< HTMLDivElement >( null );
+	const editorEntity = useSelect( ( select ) => {
+		const { getCurrentPostType, getCurrentPostId } = select( editorStore );
+		const id = getCurrentPostId();
+		return id ? `${ getCurrentPostType() }:${ id }` : null;
+	}, [] );
+	const previousEditorEntity = usePrevious( editorEntity );
+	useLayoutEffect( () => {
+		if (
+			! previousEditorEntity ||
+			! editorEntity ||
+			previousEditorEntity === editorEntity
+		) {
+			return;
+		}
+		const iframe = containerRef.current?.querySelector< HTMLIFrameElement >(
+			'iframe[name="editor-canvas"]'
+		);
+		iframe?.contentDocument?.scrollingElement?.scrollTo( 0, 0 );
+	}, [ editorEntity, previousEditorEntity ] );
+
 	// Nothing for the editor to open, so show the site the route configures.
 	if ( ! hasEntity && isBlockTheme === false ) {
 		return <SitePreview />;
@@ -168,7 +202,10 @@ export default function Canvas( { canvas }: CanvasProps ) {
 
 	// Render the editor with canvas data
 	return (
-		<div style={ { height: '100%', position: 'relative' } }>
+		<div
+			ref={ containerRef }
+			style={ { height: '100%', position: 'relative' } }
+		>
 			<div
 				style={ { height: '100%' } }
 				inert={ inertValue( canvas.isPreview ) }
