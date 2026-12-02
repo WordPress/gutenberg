@@ -1,7 +1,7 @@
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import { request } from '@playwright/test';
-import type { APIRequestContext, Cookie } from '@playwright/test';
+import type { APIRequest, APIRequestContext, Cookie } from '@playwright/test';
 import { WP_ADMIN_USER, WP_BASE_URL } from '../config';
 import type { User } from './login';
 import { login } from './login';
@@ -39,6 +39,16 @@ interface StorageState {
 	rootURL: string;
 }
 
+type RequestContextOptions = Omit<
+	NonNullable< Parameters< APIRequest[ 'newContext' ] >[ 0 ] >,
+	'storageState'
+>;
+
+interface RequestUtilsSetupOptions extends RequestContextOptions {
+	user?: User;
+	storageStatePath?: string;
+}
+
 class RequestUtils {
 	request: APIRequestContext;
 	user: User;
@@ -53,11 +63,9 @@ class RequestUtils {
 		user,
 		storageStatePath,
 		baseURL = WP_BASE_URL,
-	}: {
-		user?: User;
-		storageStatePath?: string;
-		baseURL?: string;
-	} ) {
+		extraHTTPHeaders,
+		...requestContextOptions
+	}: RequestUtilsSetupOptions = {} ) {
 		let storageState: StorageState | undefined;
 		if ( storageStatePath ) {
 			await fs.mkdir( path.dirname( storageStatePath ), {
@@ -80,11 +88,23 @@ class RequestUtils {
 			}
 		}
 
+		const hasConnectionHeader =
+			extraHTTPHeaders !== undefined &&
+			Object.keys( extraHTTPHeaders ).some(
+				( key ) => key.toLowerCase() === 'connection'
+			);
+
 		const requestContext = await request.newContext( {
+			...requestContextOptions,
 			baseURL,
 			// Playwright keeps idle keep-alive sockets with no timeout, so a
 			// request sent as the server closes one fails with "socket hang up".
-			extraHTTPHeaders: { Connection: 'close' },
+			extraHTTPHeaders: hasConnectionHeader
+				? extraHTTPHeaders
+				: {
+						Connection: 'close',
+						...extraHTTPHeaders,
+					},
 			storageState: storageState && {
 				cookies: storageState.cookies,
 				origins: [],
@@ -218,5 +238,5 @@ class RequestUtils {
 		setGutenbergExperiments.bind( this );
 }
 
-export type { StorageState };
+export type { RequestUtilsSetupOptions, StorageState };
 export { RequestUtils };

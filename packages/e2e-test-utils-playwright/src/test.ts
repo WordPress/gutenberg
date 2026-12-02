@@ -174,8 +174,28 @@ const test = base.extend<
 	},
 	requestUtils: [
 		async ( {}, use, workerInfo ) => {
+			const {
+				baseURL,
+				clientCertificates,
+				extraHTTPHeaders,
+				httpCredentials,
+				ignoreHTTPSErrors,
+				proxy,
+				userAgent,
+			} = workerInfo.project.use;
+
 			const requestUtils = await RequestUtils.setup( {
-				baseURL: workerInfo.project.use.baseURL,
+				...( baseURL !== undefined && { baseURL } ),
+				...( clientCertificates !== undefined && {
+					clientCertificates,
+				} ),
+				...( extraHTTPHeaders !== undefined && { extraHTTPHeaders } ),
+				...( httpCredentials !== undefined && { httpCredentials } ),
+				...( ignoreHTTPSErrors !== undefined && {
+					ignoreHTTPSErrors,
+				} ),
+				...( proxy !== undefined && { proxy } ),
+				...( userAgent !== undefined && { userAgent } ),
 				storageStatePath: STORAGE_STATE_PATH,
 			} );
 

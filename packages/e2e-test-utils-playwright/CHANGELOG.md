@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `RequestUtils`: Support Playwright `APIRequestContext` options (such as `extraHTTPHeaders`, `httpCredentials`, and `ignoreHTTPSErrors`) in `RequestUtils.setup()` and forward them from the Playwright project configuration in the `requestUtils` fixture.
+
 ### Internal
 
 -   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).
