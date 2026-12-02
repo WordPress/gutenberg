@@ -1,0 +1,39 @@
+/**
+ * The proposed font size scale: 10 / 12 / 14 / 16 / 20, against the theme
+ * package's 11 / 12 / 13 / 15 / 20.
+ *
+ * It is set here rather than in `packages/theme/tokens/typography.json`
+ * because a token source change happens at build time. It would reach every
+ * consumer, with this experiment on or off. Every font size in the packages
+ * reads these properties at runtime, so overriding the values moves the whole
+ * admin, React-rendered screens included, and only while the experiment is
+ * enabled. 40-typography.css then applies the roles to WordPress's own
+ * selectors.
+ *
+ * `body` rather than `:root`: the theme package defines the tokens on `:root`
+ * without a layer, so it would beat a layered `:root` rule. A value declared
+ * on `body` is closer to the text than the one inherited from `:root`, so it
+ * wins without any cascade work. 05-scheme-tokens.css relies on the same
+ * thing.
+ *
+ * Not covered: the block editor canvas is a separate document that this
+ * stylesheet does not reach, so text inside it keeps the theme package's
+ * values.
+ *
+ * Setting `--wpds-*` properties is reserved for the theme package.
+ *
+ * DELETE WHEN: the scale changes in `@wordpress/theme` itself, or the proposal
+ * is rejected.
+ */
+
+@layer wpds-overrides, wp-legacy, wpds;
+
+@layer wpds {
+	body {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- Gated preview of a proposed token scale; see above. */
+		--wpds-typography-font-size-xs: 10px;
+		--wpds-typography-font-size-md: 14px;
+		--wpds-typography-font-size-lg: 16px;
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
+	}
+}
