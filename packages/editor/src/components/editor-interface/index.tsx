@@ -77,6 +77,7 @@ export interface EditorInterfaceProps {
 	customSaveButton?: ReactNode;
 	customSavePanel?: ReactNode;
 	iframeProps?: Record< string, unknown >;
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
 }
 
 export default function EditorInterface( {
@@ -88,6 +89,7 @@ export default function EditorInterface( {
 	customSaveButton,
 	customSavePanel,
 	iframeProps,
+	onActionPerformed,
 }: EditorInterfaceProps ) {
 	const {
 		mode,
@@ -238,6 +240,7 @@ export default function EditorInterface( {
 							setEntitiesSavedStatesCallback as () => void
 						}
 						customSaveButton={ customSaveButton }
+						onActionPerformed={ onActionPerformed }
 					/>
 				)
 			}
