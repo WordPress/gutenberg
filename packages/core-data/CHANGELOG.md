@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Invalidate the loaded `wp_navigation` records when a page publish is received, so a Navigation block picks up the link that "Auto add new pages" appended on the server without a reload ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
+-   `getEntityRecord`: When a refetch brings content that changed on the server and the record has no unsaved changes, drop the blocks kept as an edit since its last save, so the editor shows the new content ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
 
 ## 9.3.0 (2026-12-02)
 

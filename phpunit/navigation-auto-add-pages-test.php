@@ -29,6 +29,9 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 		parent::set_up();
 		// The test framework unregisters every meta key after each test.
 		gutenberg_register_navigation_auto_add_pages_meta();
+		// Content is saved unfiltered, as by an administrator, unless a test
+		// turns kses on.
+		kses_remove_filters();
 	}
 
 	public function tear_down() {
@@ -92,6 +95,44 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 		);
 		wp_publish_post( $page_id );
 		return $page_id;
+	}
+
+	/**
+	 * Logs in an Editor who can publish pages but can't post unfiltered HTML,
+	 * as on multisite or with `DISALLOW_UNFILTERED_HTML`, and turns kses on.
+	 *
+	 * @return callable The `map_meta_cap` filter, to remove after the test.
+	 */
+	private function log_in_editor_without_unfiltered_html() {
+		$deny_unfiltered_html = static function ( $caps, $cap ) {
+			return 'unfiltered_html' === $cap ? array( 'do_not_allow' ) : $caps;
+		};
+		add_filter( 'map_meta_cap', $deny_unfiltered_html, 10, 2 );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		kses_init();
+		return $deny_unfiltered_html;
+	}
+
+	/**
+	 * A menu item whose label and URL hold markup and an ampersand, which
+	 * kses would strip or encode.
+	 *
+	 * @return string Serialized Navigation Link block.
+	 */
+	private function link_with_markup() {
+		return serialize_block(
+			array(
+				'blockName'    => 'core/navigation-link',
+				'attrs'        => array(
+					'label' => '<svg viewBox="0 0 24 24"><path d="M0 0h24v24H0z"></path></svg> Home',
+					'url'   => 'https://example.com/?a=1&b=2',
+					'kind'  => 'custom',
+				),
+				'innerBlocks'  => array(),
+				'innerHTML'    => '',
+				'innerContent' => array(),
+			)
+		);
 	}
 
 	private function page_link_markup( $page_id ) {
@@ -261,38 +302,78 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 		$this->assert_page_link_block( $this->get_menu_blocks( $second_id )[0], $page_id );
 	}
 
-	public function test_a_published_page_can_be_edited_by_a_user_without_unfiltered_html() {
+	public function test_a_page_published_by_a_user_without_unfiltered_html_is_added() {
 		$menu_id = $this->create_menu( '', true );
-		$author  = self::factory()->user->create( array( 'role' => 'author' ) );
-		wp_set_current_user( $author );
-		kses_init();
+		$filter  = $this->log_in_editor_without_unfiltered_html();
 
 		$page_id = $this->publish_new_page( array( 'post_title' => 'Terms & "Conditions"' ) );
+		kses_remove_filters();
+		remove_filter( 'map_meta_cap', $filter, 10 );
 
 		$blocks = $this->get_menu_blocks( $menu_id );
 		$this->assertCount( 1, $blocks );
 		$this->assert_page_link_block( $blocks[0], $page_id );
-		kses_remove_filters();
 	}
 
-	public function test_a_page_published_with_no_current_user_is_added_with_its_title_intact() {
-		// A scheduled page publishes from cron, where there is no user and
-		// kses filters the menu content on save.
-		$menu_id = $this->create_menu(
-			'<!-- wp:navigation-link {"label":"Home","url":"https://example.com","kind":"custom"} /-->',
-			true
-		);
+	public function test_a_page_published_by_a_user_without_unfiltered_html_leaves_the_menus_markup_alone() {
+		// The menu was saved by someone allowed to post unfiltered HTML. A
+		// page published by someone who isn't must not filter it again.
+		$menu_id = $this->create_menu( $this->link_with_markup(), true );
 		$before  = $this->get_menu_blocks( $menu_id );
-		wp_set_current_user( 0 );
-		kses_init();
+		$this->assertStringStartsWith( '<svg', $before[0]['attrs']['label'] );
+		$filter = $this->log_in_editor_without_unfiltered_html();
 
-		$page_id = $this->publish_new_page( array( 'post_title' => 'Tom & Jerry\'s <Big> "Day"' ) );
+		$page_id = $this->publish_new_page( array( 'post_title' => 'Contact' ) );
+		kses_remove_filters();
+		remove_filter( 'map_meta_cap', $filter, 10 );
 
 		$blocks = $this->get_menu_blocks( $menu_id );
 		$this->assertCount( 2, $blocks );
 		$this->assertSame( $before[0], $blocks[0] );
 		$this->assert_page_link_block( $blocks[1], $page_id );
+	}
+
+	public function test_the_new_link_label_is_filtered_when_the_publisher_cannot_post_unfiltered_html() {
+		$menu_id = $this->create_menu( '', true );
+		$page_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'draft',
+				'post_title'  => 'Offers',
+			)
+		);
+		// A title kses didn't filter, as when an administrator saved it.
+		$title = 'Offers<script>alert(1)</script>';
+		$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->posts, array( 'post_title' => $title ), array( 'ID' => $page_id ) );
+		clean_post_cache( $page_id );
+		$filter = $this->log_in_editor_without_unfiltered_html();
+
+		wp_publish_post( $page_id );
 		kses_remove_filters();
+		remove_filter( 'map_meta_cap', $filter, 10 );
+
+		$blocks = $this->get_menu_blocks( $menu_id );
+		$this->assertCount( 1, $blocks );
+		$this->assertStringNotContainsString( '<script', $blocks[0]['attrs']['label'] );
+		$this->assertSame( wp_kses_post( $title ), $blocks[0]['attrs']['label'] );
+	}
+
+	public function test_a_page_published_with_no_current_user_is_added_with_its_title_intact() {
+		// A scheduled page publishes from cron, where there is no user and
+		// kses filters the menu content on save.
+		$menu_id = $this->create_menu( $this->link_with_markup(), true );
+		$before  = $this->get_menu_blocks( $menu_id );
+		$this->assertStringStartsWith( '<svg', $before[0]['attrs']['label'] );
+		wp_set_current_user( 0 );
+		kses_init();
+
+		$page_id = $this->publish_new_page( array( 'post_title' => 'Tom & Jerry\'s <Big> "Day"' ) );
+		kses_remove_filters();
+
+		$blocks = $this->get_menu_blocks( $menu_id );
+		$this->assertCount( 2, $blocks );
+		$this->assertSame( $before[0], $blocks[0] );
+		$this->assert_page_link_block( $blocks[1], $page_id );
 	}
 
 	/*
@@ -536,6 +617,58 @@ class Gutenberg_Navigation_Auto_Add_Pages_Test extends WP_Test_REST_TestCase {
 			array( 'First', 'Second', 'Third' ),
 			$this->get_labels( $blocks[0]['innerBlocks'] )
 		);
+	}
+
+	public function test_a_page_list_limited_to_one_parent_page_does_not_stop_other_pages() {
+		$services_id = $this->publish_new_page( array( 'post_title' => 'Services' ) );
+		$menu_id     = $this->create_menu(
+			sprintf(
+				'<!-- wp:navigation-link {"label":"Home","url":"https://example.com","kind":"custom"} /--><!-- wp:navigation-submenu {"label":"Services","url":"https://example.com/services","kind":"custom"} --><!-- wp:page-list {"parentPageID":%d} /--><!-- /wp:navigation-submenu -->',
+				$services_id
+			),
+			true
+		);
+
+		$page_id = $this->publish_new_page( array( 'post_title' => 'Contact' ) );
+
+		$blocks = $this->get_menu_blocks( $menu_id );
+		$this->assertCount( 3, $blocks );
+		$this->assert_page_link_block( $blocks[2], $page_id );
+	}
+
+	public function test_a_page_shown_by_a_page_list_limited_to_its_ancestor_is_not_added() {
+		$services_id   = $this->publish_new_page( array( 'post_title' => 'Services' ) );
+		$consulting_id = $this->publish_new_page(
+			array(
+				'post_title'  => 'Consulting',
+				'post_parent' => $services_id,
+			)
+		);
+		// The Page List shows every page under Services, and the menu also
+		// links to Services and Consulting, so without the Page List the new
+		// pages would be nested under those links.
+		$content = sprintf(
+			'<!-- wp:navigation-submenu {"label":"Services","type":"page","kind":"post-type","id":%1$d,"url":"%2$s"} --><!-- wp:page-list {"parentPageID":%1$d} /--><!-- /wp:navigation-submenu -->%3$s',
+			$services_id,
+			get_permalink( $services_id ),
+			$this->page_link_markup( $consulting_id )
+		);
+		$menu_id = $this->create_menu( $content, true );
+
+		$this->publish_new_page(
+			array(
+				'post_title'  => 'Design',
+				'post_parent' => $services_id,
+			)
+		);
+		$this->publish_new_page(
+			array(
+				'post_title'  => 'Strategy',
+				'post_parent' => $consulting_id,
+			)
+		);
+
+		$this->assertSame( $content, get_post( $menu_id )->post_content );
 	}
 
 	public function test_a_menu_with_a_page_list_is_untouched() {
