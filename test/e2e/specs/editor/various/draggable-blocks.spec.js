@@ -18,7 +18,7 @@ async function dragTo( page, x, y ) {
 	}
 }
 
-test.describe( 'Draggable block', () => {
+test.describe( 'Draggable block (@firefox, @webkit)', () => {
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -54,6 +54,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the upper half of the paragraph block to trigger the indicator.
 		const firstParagraph = editor.canvas.locator(
@@ -127,6 +130,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the bottom half of the paragraph block to trigger the indicator.
 		const secondParagraph = editor.canvas.locator(
@@ -171,7 +177,8 @@ test.describe( 'Draggable block', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
-	test( 'can drag and drop to the start of a horizontal block list', async ( {
+	// Firefox puts the drop indicator in the wrong spot in a row.
+	test( 'can drag and drop to the start of a horizontal block list (-firefox)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -209,6 +216,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the left half of the paragraph block to trigger the indicator.
 		const firstParagraph = editor.canvas.locator(
@@ -251,7 +261,8 @@ test.describe( 'Draggable block', () => {
 <!-- /wp:group -->` );
 	} );
 
-	test( 'can drag and drop to the end of a horizontal block list', async ( {
+	// Firefox puts the drop indicator in the wrong spot in a row.
+	test( 'can drag and drop to the end of a horizontal block list (-firefox)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -289,6 +300,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the right half of the paragraph block to trigger the indicator.
 		const secondParagraph = editor.canvas.locator(
@@ -335,7 +349,7 @@ test.describe( 'Draggable block', () => {
 <!-- /wp:group -->` );
 	} );
 
-	test( 'can drag and drop to an empty parent block like Group or Columns', async ( {
+	test( 'can drag and drop to an empty parent block like Group or Columns (-firefox, -webkit)', async ( {
 		page,
 		editor,
 		pageUtils,
@@ -380,6 +394,18 @@ test.describe( 'Draggable block', () => {
 		const testImageName = '10x10_e2e_test_image_z9T8jK.png';
 		const testImagePath = `./assets/${ testImageName }`;
 
+		// The drop indicator uses the admin color scheme's accent color.
+		const getThemeColor = ( locator ) =>
+			locator.evaluate( ( element ) => {
+				const probe = element.ownerDocument.createElement( 'div' );
+				probe.style.backgroundColor = 'var(--wp-admin-theme-color)';
+				element.parentElement.append( probe );
+				const { backgroundColor } =
+					element.ownerDocument.defaultView.getComputedStyle( probe );
+				probe.remove();
+				return backgroundColor;
+			} );
+
 		{
 			const { dragOver, drop } =
 				await pageUtils.dragFiles( testImagePath );
@@ -391,16 +417,16 @@ test.describe( 'Draggable block', () => {
 				name: 'Add block',
 			} );
 
+			const accent = await getThemeColor( rowAppender );
+			expect( accent ).not.toBe( 'rgba(0, 0, 0, 0)' );
+
 			await dragOver( rowAppender );
 			// Expect to show the drop indicator blue background.
 			// This is technically an implementation detail but easier to test in this case.
 			await expect(
 				rowAppender,
 				'Dragging over the button block appender should show the blue background'
-			).toHaveCSS(
-				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
-			);
+			).toHaveCSS( 'background-color', accent );
 
 			const { width: rowWidth } = await rowBlock.boundingBox();
 			await dragOver( rowBlock, { position: { x: rowWidth - 10 } } );
@@ -409,10 +435,7 @@ test.describe( 'Draggable block', () => {
 			await expect(
 				rowAppender,
 				'Dragging over the empty group block but outside the appender should still show the blue background'
-			).toHaveCSS(
-				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
-			);
+			).toHaveCSS( 'background-color', accent );
 
 			await drop();
 			await expect( rowAppender ).toBeHidden();
@@ -445,12 +468,16 @@ test.describe( 'Draggable block', () => {
 			// inactive empty column's appender before measuring its position.
 			await dragOver( columnsBlock );
 			await expect( columnAppender ).toBeVisible();
+
+			const accent = await getThemeColor( columnAppender );
+			expect( accent ).not.toBe( 'rgba(0, 0, 0, 0)' );
+
 			await dragOver( columnAppender );
 			// Expect to show the drop indicator blue background.
 			// This is technically an implementation detail but easier to test in this case.
 			await expect( columnAppender ).toHaveCSS(
 				'background-color',
-				/rgb\(0, 124, 186\)|rgb\(56, 88, 233\)/
+				accent
 			);
 
 			await drop();
@@ -491,6 +518,9 @@ test.describe( 'Draggable block', () => {
 		);
 		await dragHandle.hover();
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		const firstParagraph = editor.canvas.locator(
 			'role=document[name="Block: Paragraph"i] >> text=1'
@@ -556,10 +586,11 @@ test.describe( 'Draggable block', () => {
 		] );
 	} );
 
+	// Without a caret in the list, Firefox starts no drag from the bullet.
 	for ( const caretIn of [ undefined, '1', '2' ] ) {
 		test( `can drag a list item by its bullet${
-			caretIn ? ` with the caret in item ${ caretIn }` : ''
-		} (@webkit)`, async ( { page, editor } ) => {
+			caretIn ? ` with the caret in item ${ caretIn }` : ' (-firefox)'
+		}`, async ( { page, editor } ) => {
 			await editor.insertBlock( {
 				name: 'core/list',
 				innerBlocks: [
@@ -643,7 +674,7 @@ test.describe( 'Draggable block', () => {
 		} );
 	}
 
-	test( 'stops editing the canvas after a press on a bullet when another block is selected (@webkit)', async ( {
+	test( 'stops editing the canvas after a press on a bullet when another block is selected', async ( {
 		page,
 		editor,
 		pageUtils,

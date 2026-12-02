@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   `registerBlockType`: Make the `settings` properties optional when the first argument is a block name, since `block.json` metadata registered on the server provides them ([#87623](https://github.com/WordPress/gutenberg/pull/87623)).
 -   `BlockEditProps`: Add the `name` prop passed to a block's `edit` component ([#87485](https://github.com/WordPress/gutenberg/pull/87485)).
 -   `BlockConfiguration`: Type `example.attributes` as `Partial< Attributes >` instead of the `BlockType` attribute schema ([#87543](https://github.com/WordPress/gutenberg/pull/87543)).
 -   `BlockVariation`: Type `attributes` as `Partial< Attributes >` ([#87551](https://github.com/WordPress/gutenberg/pull/87551)).
@@ -22,6 +23,7 @@
 -   `BlockVariation`: Type `icon` as `BlockTypeIcon`, so it accepts icon descriptors ([#87557](https://github.com/WordPress/gutenberg/pull/87557)).
 -   `BlockConfiguration`: Allow `getEditWrapperProps` to return `undefined` ([#87654](https://github.com/WordPress/gutenberg/pull/87654)).
 -   `BlockEditProps`: Add optional `toggleSelection` prop ([#87682](https://github.com/WordPress/gutenberg/pull/87682)).
+-   Paste handling: remove Microsoft Word comments and their markers from pasted content ([#86812](https://github.com/WordPress/gutenberg/pull/86812)).
 
 ### Internal
 
