@@ -152,7 +152,6 @@ export const SizeAndOverflowPlayground: StoryObj< typeof Tabs.Root > = {
 				>
 					<Tabs.List
 						style={ {
-							maxWidth: '100%',
 							width: fullWidth ? '100%' : undefined,
 						} }
 					>
@@ -364,7 +363,6 @@ export const MinimalTabsOverflow: StoryObj< typeof Tabs.Root > = {
 				<Tabs.List
 					variant="minimal"
 					aria-label="Resizable minimal tabs"
-					style={ { maxWidth: '100%' } }
 				>
 					{ [ 'Content', 'Settings', 'Preview' ].map( ( label ) => (
 						<Tabs.Tab key={ label } value={ label }>

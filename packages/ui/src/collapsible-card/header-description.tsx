@@ -9,8 +9,8 @@ const DEFAULT_TAG = <div />;
 
 /**
  * Secondary content placed in the collapsible card header that describes
- * the trigger button via `aria-describedby`. Use it for supplementary
- * information such as status badges or summary values.
+ * the trigger button via `aria-describedby`. Use it for a short status or
+ * summary value, such as a badge or "3 items configured".
  *
  * Must be rendered inside `CollapsibleCard.Header`.
  *
@@ -18,8 +18,9 @@ const DEFAULT_TAG = <div />;
  * assistive technologies consume it only through the `aria-describedby`
  * relationship on the trigger, avoiding double announcements.
  *
- * Avoid interactive elements (buttons, links, inputs) inside this
- * component — the entire header is the toggle trigger.
+ * Don't place interactive elements (links, buttons, inputs) or rich content
+ * in the description, since it is part of the header's button. Place
+ * longer explanations and links at the start of `CollapsibleCard.Content`.
  */
 export const HeaderDescription = forwardRef<
 	HTMLDivElement,
