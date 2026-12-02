@@ -1114,6 +1114,64 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				.toEqual( [ 2, 1 ] );
 		} );
 
+		test( 'keeps a submenu made by dropping an item into a link open', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				{
+					title: 'Drop Into Link Menu',
+					content: `<!-- wp:navigation-submenu {"label":"Item A","type":"custom","url":"https://wordpress.org/a","kind":"custom"} -->
+<!-- wp:navigation-link {"label":"Item B","type":"custom","url":"https://wordpress.org/b","kind":"custom"} /-->
+<!-- /wp:navigation-submenu -->
+<!-- wp:navigation-link {"label":"Item C","type":"custom","url":"https://wordpress.org/c","kind":"custom"} /-->`,
+				},
+				'Item C'
+			);
+			const itemB = listView.getByRole( 'gridcell', {
+				name: 'Item B',
+				exact: true,
+			} );
+			const itemC = listView.getByRole( 'gridcell', {
+				name: 'Item C',
+				exact: true,
+			} );
+
+			// Drag Item C onto the bottom half of Item B, with the cursor a
+			// level to the right of Item B's, to nest it inside Item B.
+			const rowB = await itemB
+				.locator( 'xpath=ancestor::*[@role="row"][1]' )
+				.boundingBox();
+			const x = rowB.x + 24 * 3 + 12;
+			const y = rowB.y + rowB.height * 0.75;
+			await itemC.hover();
+			await page.mouse.down();
+			await page.mouse.move( x, y, { steps: 20 } );
+			// Dispatch a final dragover at the drop position; see
+			// https://playwright.dev/docs/input#dragging-manually
+			await page.mouse.move( x + 1, y, { steps: 2 } );
+			await expect(
+				page.locator(
+					'.block-editor-list-view-drop-indicator--preview'
+				)
+			).toBeVisible();
+			await page.mouse.up();
+
+			// Item B is now a submenu holding Item C, and stays open to show
+			// it.
+			await expect(
+				listView
+					.getByRole( 'row', { level: 3 } )
+					.getByRole( 'gridcell', { name: 'Item C', exact: true } )
+			).toBeVisible();
+			await expect( itemB.getByRole( 'link' ) ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+		} );
+
 		test( 'moves from a nested appender to its parent with the Left arrow key', async ( {
 			admin,
 			page,
