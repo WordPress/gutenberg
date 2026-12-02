@@ -298,11 +298,11 @@ const NOOP = () => {};
 /**
  * Builds block components for pattern-backed PHP-only blocks.
  *
- * @param {string} blockName Registered block name.
- * @param {string} markup    Pattern markup.
- * @return {{ edit: Function, save: Function }} Block components.
+ * @param blockName Registered block name.
+ * @param markup    Pattern markup.
+ * @return Block components.
  */
-function createPatternBlockComponents( blockName, markup ) {
+function createPatternBlockComponents( blockName: string, markup: string ) {
 	function save() {
 		// The markup stays in the registration, so an instance only saves attributes.
 		return null;
