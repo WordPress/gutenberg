@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import type { CSSProperties } from 'react';
+import { Autocomplete as BaseAutocomplete } from '@base-ui/react/autocomplete';
+import type { ComponentType, CSSProperties } from 'react';
 import { useId, useRef, useState } from '@wordpress/element';
 import { check, chevronRight, reset, search } from '@wordpress/icons';
 import * as Autocomplete from '../index';
@@ -249,15 +250,22 @@ const checkboxIconStyle: CSSProperties = {
 	inset: 'calc(0px - var(--wpds-border-width-xs))',
 };
 
-function CheckboxIndicator( { checkedState }: { checkedState: CheckedState } ) {
+function CheckboxIndicator( {
+	checkedState,
+	style,
+}: {
+	checkedState: CheckedState;
+	style?: CSSProperties;
+} ) {
 	return (
 		<span
 			aria-hidden="true"
-			style={
-				checkedState === 'unchecked'
+			style={ {
+				...( checkedState === 'unchecked'
 					? checkboxStyle
-					: checkboxCheckedStyle
-			}
+					: checkboxCheckedStyle ),
+				...style,
+			} }
 		>
 			{ checkedState !== 'unchecked' && (
 				<Icon
@@ -301,7 +309,240 @@ function RowLabel( {
 	);
 }
 
-function HierarchicalPicker() {
+interface PickerRowProps {
+	item: FixtureTreeItem;
+	checkedState: CheckedState;
+	toggleAction: PickerAction;
+	browseAction?: PickerAction;
+	pathLabel?: string;
+	pathId: string;
+	isBrowseHighlighted: boolean;
+	onToggle: () => void;
+	onBrowse: () => void;
+}
+
+function UIPickerRow( {
+	item,
+	checkedState,
+	toggleAction,
+	browseAction,
+	pathLabel,
+	pathId,
+	isBrowseHighlighted,
+	onToggle,
+	onBrowse,
+}: PickerRowProps ) {
+	return (
+		<Autocomplete.Row style={ rowStyle }>
+			<Autocomplete.Item
+				value={ toggleAction }
+				aria-label={ `${ item.value }, ${ CHECKED_STATE_LABELS[ checkedState ] }` }
+				aria-describedby={ pathLabel ? pathId : undefined }
+				style={ checkboxCellStyle }
+				onClick={ onToggle }
+			>
+				<Autocomplete.ItemLabel>
+					<CheckboxIndicator checkedState={ checkedState } />
+				</Autocomplete.ItemLabel>
+			</Autocomplete.Item>
+			{ browseAction ? (
+				<Autocomplete.Item
+					value={ browseAction }
+					aria-label={ `Browse ${ item.value }` }
+					style={ labelCellStyle }
+					onClick={ onBrowse }
+				>
+					<Autocomplete.ItemLabel style={ labelLayoutStyle }>
+						<RowLabel
+							item={ item }
+							hasChevron
+							isHighlighted={ isBrowseHighlighted }
+						/>
+					</Autocomplete.ItemLabel>
+					{ pathLabel && (
+						<Autocomplete.ItemDescription id={ pathId }>
+							{ pathLabel }
+						</Autocomplete.ItemDescription>
+					) }
+				</Autocomplete.Item>
+			) : (
+				<div aria-hidden="true" style={ leafLabelCellStyle }>
+					<Text variant="body-md" style={ labelLayoutStyle }>
+						<RowLabel item={ item } hasChevron={ false } />
+					</Text>
+					{ pathLabel && (
+						<Text
+							id={ pathId }
+							variant="body-sm"
+							style={ weakTextStyle }
+						>
+							{ pathLabel }
+						</Text>
+					) }
+				</div>
+			) }
+		</Autocomplete.Row>
+	);
+}
+
+const baseRowStyle: CSSProperties = {
+	display: 'flex',
+	gap: 'var(--wp-ui-popup-padding)',
+	marginInline: 'var(--wp-ui-popup-padding)',
+};
+
+const baseCellStyle = {
+	'--_picker-weak-color': 'var(--wpds-color-foreground-content-neutral-weak)',
+	display: 'flex',
+	alignItems: 'center',
+	gap: 'var(--wpds-dimension-gap-xs)',
+	minWidth: 0,
+	minHeight: 'var(--wpds-dimension-size-md)',
+	paddingBlock: 'var(--wpds-dimension-padding-xs)',
+	paddingInline: 'var(--wpds-dimension-padding-sm)',
+	borderRadius: 'var(--wpds-border-radius-sm)',
+	lineHeight: 'var(--wpds-typography-line-height-xs)',
+	userSelect: 'none',
+} as CSSProperties;
+
+const baseHighlightedCellStyle = {
+	'--_picker-weak-color': 'currentColor',
+	'--_picker-checkbox-outline':
+		'var(--wpds-border-width-xs) solid currentColor',
+	backgroundColor:
+		'var(--wpds-color-background-interactive-brand-strong-active)',
+	color: 'var(--wpds-color-foreground-interactive-brand-strong-active)',
+	outline: 'var(--wpds-border-width-focus) solid transparent',
+	outlineOffset: 'calc(-1 * var(--wpds-border-width-focus))',
+} as CSSProperties;
+
+function getBaseCellStyle(
+	layout: CSSProperties
+): ( state: BaseAutocomplete.Item.State ) => CSSProperties {
+	return ( state ) => ( {
+		...baseCellStyle,
+		cursor: 'var(--wpds-cursor-control)',
+		...layout,
+		...( state.highlighted && baseHighlightedCellStyle ),
+	} );
+}
+
+const baseCheckboxCellStyle = getBaseCellStyle( {
+	flexShrink: 0,
+	justifyContent: 'center',
+	width: 'var(--wpds-dimension-size-md)',
+	paddingInline: 0,
+} );
+
+const baseLabelCellStyle = getBaseCellStyle( { flex: 1 } );
+
+const baseCheckboxOutlineStyle: CSSProperties = {
+	outline: 'var(--_picker-checkbox-outline, none)',
+	outlineOffset: 'var(--wpds-border-width-xs)',
+};
+
+const baseTextStyle: CSSProperties = {
+	display: 'flex',
+	flexDirection: 'column',
+	flex: 1,
+	minWidth: 0,
+};
+
+const baseWeakTextStyle: CSSProperties = {
+	color: 'var(--_picker-weak-color)',
+};
+
+const baseDescriptionStyle: CSSProperties = {
+	...baseWeakTextStyle,
+	fontSize: 'var(--wpds-typography-font-size-sm)',
+};
+
+function BaseRowContent( {
+	item,
+	pathLabel,
+	pathId,
+	hasChevron,
+}: Pick< PickerRowProps, 'item' | 'pathLabel' | 'pathId' > & {
+	hasChevron: boolean;
+} ) {
+	return (
+		<>
+			<span style={ baseTextStyle }>
+				<span>{ item.value }</span>
+				{ pathLabel && (
+					<span id={ pathId } style={ baseDescriptionStyle }>
+						{ pathLabel }
+					</span>
+				) }
+			</span>
+			<span style={ baseWeakTextStyle }>{ item.count }</span>
+			{ hasChevron ? (
+				<Icon icon={ chevronRight } size={ 16 } />
+			) : (
+				<span style={ chevronSpacerStyle } />
+			) }
+		</>
+	);
+}
+
+function BaseUIPickerRow( {
+	item,
+	checkedState,
+	toggleAction,
+	browseAction,
+	pathLabel,
+	pathId,
+	onToggle,
+	onBrowse,
+}: PickerRowProps ) {
+	return (
+		<Autocomplete.Row style={ baseRowStyle }>
+			<BaseAutocomplete.Item
+				value={ toggleAction }
+				aria-label={ `${ item.value }, ${ CHECKED_STATE_LABELS[ checkedState ] }` }
+				aria-describedby={ pathLabel ? pathId : undefined }
+				style={ baseCheckboxCellStyle }
+				onClick={ onToggle }
+			>
+				<CheckboxIndicator
+					checkedState={ checkedState }
+					style={ baseCheckboxOutlineStyle }
+				/>
+			</BaseAutocomplete.Item>
+			{ browseAction ? (
+				<BaseAutocomplete.Item
+					value={ browseAction }
+					aria-label={ `Browse ${ item.value }` }
+					aria-describedby={ pathLabel ? pathId : undefined }
+					style={ baseLabelCellStyle }
+					onClick={ onBrowse }
+				>
+					<BaseRowContent
+						item={ item }
+						pathLabel={ pathLabel }
+						pathId={ pathId }
+						hasChevron
+					/>
+				</BaseAutocomplete.Item>
+			) : (
+				<div aria-hidden="true" style={ { ...baseCellStyle, flex: 1 } }>
+					<BaseRowContent
+						item={ item }
+						pathLabel={ pathLabel }
+						pathId={ pathId }
+						hasChevron={ false }
+					/>
+				</div>
+			) }
+		</Autocomplete.Row>
+	);
+}
+
+function HierarchicalPicker( {
+	RowComponent,
+}: {
+	RowComponent: ComponentType< PickerRowProps >;
+} ) {
 	const descriptionIdPrefix = useId();
 	const inputRef = useRef< HTMLInputElement >( null );
 	const [ query, setQuery ] = useState( '' );
@@ -474,93 +715,32 @@ function HierarchicalPicker() {
 							const pathId = `${ descriptionIdPrefix }-${ item.id }`;
 
 							return (
-								<Autocomplete.Row
+								<RowComponent
 									key={ item.id }
-									style={ rowStyle }
-								>
-									<Autocomplete.Item
-										value={ toggleAction }
-										aria-label={ `${ item.value }, ${ CHECKED_STATE_LABELS[ checkedState ] }` }
-										aria-describedby={
-											pathLabel ? pathId : undefined
-										}
-										style={ checkboxCellStyle }
-										onClick={ () =>
-											setTopmostSelectedIds(
-												( currentSelectedIds ) =>
-													applyChecked(
-														currentSelectedIds,
-														item,
-														checkedState !==
-															'checked'
-													)
-											)
-										}
-									>
-										<Autocomplete.ItemLabel>
-											<CheckboxIndicator
-												checkedState={ checkedState }
-											/>
-										</Autocomplete.ItemLabel>
-									</Autocomplete.Item>
-									{ browseAction ? (
-										<Autocomplete.Item
-											value={ browseAction }
-											aria-label={ `Browse ${ item.value }` }
-											style={ labelCellStyle }
-											onClick={ () =>
-												browseTo( [
-													...ancestors,
+									item={ item }
+									checkedState={ checkedState }
+									toggleAction={ toggleAction }
+									browseAction={ browseAction }
+									pathLabel={ pathLabel }
+									pathId={ pathId }
+									isBrowseHighlighted={
+										!! browseAction &&
+										highlightedAction === browseAction
+									}
+									onToggle={ () =>
+										setTopmostSelectedIds(
+											( currentSelectedIds ) =>
+												applyChecked(
+													currentSelectedIds,
 													item,
-												] )
-											}
-										>
-											<Autocomplete.ItemLabel
-												style={ labelLayoutStyle }
-											>
-												<RowLabel
-													item={ item }
-													hasChevron
-													isHighlighted={
-														highlightedAction ===
-														browseAction
-													}
-												/>
-											</Autocomplete.ItemLabel>
-											{ pathLabel && (
-												<Autocomplete.ItemDescription
-													id={ pathId }
-												>
-													{ pathLabel }
-												</Autocomplete.ItemDescription>
-											) }
-										</Autocomplete.Item>
-									) : (
-										<div
-											aria-hidden="true"
-											style={ leafLabelCellStyle }
-										>
-											<Text
-												variant="body-md"
-												style={ labelLayoutStyle }
-											>
-												<RowLabel
-													item={ item }
-													hasChevron={ false }
-												/>
-											</Text>
-											{ pathLabel && (
-												<Text
-													id={ pathId }
-													variant="body-sm"
-													style={ weakTextStyle }
-												>
-													{ pathLabel }
-												</Text>
-											) }
-										</div>
-									) }
-								</Autocomplete.Row>
+													checkedState !== 'checked'
+												)
+										)
+									}
+									onBrowse={ () =>
+										browseTo( [ ...ancestors, item ] )
+									}
+								/>
 							);
 						} ) }
 					</Autocomplete.ListBody>
@@ -584,6 +764,19 @@ function HierarchicalPicker() {
  */
 export const Default: Story = {
 	render: function Template() {
-		return <HierarchicalPicker />;
+		return <HierarchicalPicker RowComponent={ UIPickerRow } />;
+	},
+};
+
+/**
+ * The same picker, with each cell rendered by Base UI's unstyled
+ * `Autocomplete.Item` instead of `Autocomplete.Item` from this package. The
+ * cells take any content and style themselves from the item state, so they
+ * need no `ItemLabel`, layout overrides, or highlight tracking. In exchange,
+ * the story re-creates the item's layout, highlight, and forced-colors styles.
+ */
+export const WithBaseUIItems: Story = {
+	render: function Template() {
+		return <HierarchicalPicker RowComponent={ BaseUIPickerRow } />;
 	},
 };
