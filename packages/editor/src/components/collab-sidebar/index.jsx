@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useMemo, useRef, useState } from '@wordpress/element';
+import { useRef, useState } from '@wordpress/element';
 import { useViewportMatch } from '@wordpress/compose';
 import { __experimentalUseSlot as useSlot } from '@wordpress/components';
 import { useShortcut } from '@wordpress/keyboard-shortcuts';
@@ -67,15 +67,7 @@ function NotesSidebar( { postId, drafts, flaggedNotes } ) {
 		}, [] );
 	const { getActiveComplementaryArea } = useSelect( interfaceStore );
 	const { notes, unresolvedNotes } = useNoteThreads( postId );
-	const { unseenNoteIds, markNoteSeen } = useUnseenNotes( {
-		postId,
-		notes,
-		flaggedNotes,
-	} );
-	const unseenNotes = useMemo(
-		() => ( { unseenNoteIds, markNoteSeen } ),
-		[ unseenNoteIds, markNoteSeen ]
-	);
+	const unseenNotes = useUnseenNotes( { postId, notes, flaggedNotes } );
 	const { onStart, onDiscard } = useNoteActions();
 	// Here rather than in `Notes`, which unmounts with its surface: a draft
 	// must be restored on block selection even while no note is shown.

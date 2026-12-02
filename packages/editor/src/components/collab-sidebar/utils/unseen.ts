@@ -1,133 +1,93 @@
-// `date_gmt` is a fixed-width `Y-m-d\TH:i:s` string, so the helpers below
-// compare timestamps as strings. Parsing them as `Date` would read them as
-// local time.
+/*
+ * `date_gmt` is a fixed-width `Y-m-d\TH:i:s` string, so timestamps compare
+ * and sort as strings. Parsing them as `Date` would read them as local time.
+ */
 
 /**
  * A note or reply, with only the fields the unseen-activity checks read.
  */
 export interface NoteActivity {
+	id: number;
 	author?: number;
 	date_gmt?: string;
 	reply?: NoteActivity[];
 }
 
 /**
- * Returns the newest `date_gmt` across the given note threads and their replies.
+ * Returns the dates of the thread's notes and replies by other users that
+ * postdate `lastSeen`.
  *
- * @param threads Note threads, each optionally carrying a `reply` array.
- * @return Newest `date_gmt` found, or `null` when there is none.
- */
-export function getLatestNoteActivity(
-	threads: NoteActivity[] | null | undefined
-): string | null {
-	let latest: string | null = null;
-	for ( const thread of threads ?? [] ) {
-		for ( const entry of [ thread, ...( thread?.reply ?? [] ) ] ) {
-			const date = entry?.date_gmt;
-			if ( date && ( latest === null || date > latest ) ) {
-				latest = date;
-			}
-		}
-	}
-	return latest;
-}
-
-/**
- * Whether the thread, or one of its replies, has activity by somebody other
- * than the current user since `lastSeen`.
- *
- * @param thread        Note thread, optionally carrying a `reply` array.
+ * @param thread        Note thread.
  * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
  * @param currentUserId Current user id. Without it nothing counts.
- * @return Whether there is unseen activity.
+ * @return Unseen `date_gmt` values.
  */
-export function hasUnseenNoteActivity(
-	thread: NoteActivity | null | undefined,
-	lastSeen: string | null | undefined,
-	currentUserId: number | null | undefined
-): boolean {
-	if ( ! thread || ! currentUserId ) {
-		return false;
+function getUnseenDates(
+	thread: NoteActivity,
+	lastSeen?: string,
+	currentUserId?: number
+): string[] {
+	if ( ! currentUserId ) {
+		return [];
 	}
-	return [ thread, ...( thread.reply ?? [] ) ].some(
-		( entry ) =>
-			!! entry?.date_gmt &&
-			entry.author !== currentUserId &&
-			( ! lastSeen || entry.date_gmt > lastSeen )
-	);
+	return [ thread, ...( thread.reply ?? [] ) ]
+		.filter( ( note ) => note.author !== currentUserId )
+		.map( ( note ) => note.date_gmt )
+		.filter(
+			( date ): date is string =>
+				!! date && ( ! lastSeen || date > lastSeen )
+		);
 }
 
 /**
- * Returns the ids of the threads with unseen activity, as `hasUnseenNoteActivity` defines it.
+ * Returns the ids of the threads with activity by other users since `lastSeen`.
  *
- * @param threads       Note threads, each optionally carrying a `reply` array.
+ * @param threads       Note threads.
  * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
  * @param currentUserId Current user id. Without it nothing counts.
  * @return Ids of the threads with unseen activity.
  */
-export function getUnseenNoteIds< T extends NoteActivity & { id: number } >(
-	threads: T[] | null | undefined,
-	lastSeen: string | null | undefined,
-	currentUserId: number | null | undefined
+export function getUnseenNoteIds(
+	threads: NoteActivity[],
+	lastSeen?: string,
+	currentUserId?: number
 ): number[] {
-	return ( threads ?? [] )
-		.filter( ( thread ) =>
-			hasUnseenNoteActivity( thread, lastSeen, currentUserId )
+	return threads
+		.filter(
+			( thread ) =>
+				getUnseenDates( thread, lastSeen, currentUserId ).length > 0
 		)
 		.map( ( thread ) => thread.id );
 }
 
 /**
- * Returns how far "last seen" can advance without clearing a thread that is
- * still unread: the newest activity older than the oldest unseen activity in
- * `unreadIds`, or the newest activity overall when no unread thread has any.
+ * Returns the newest `date_gmt` that "last seen" can advance to without
+ * passing unseen activity in a thread that is still unread.
  *
- * @param threads       Note threads, each optionally carrying a `reply` array.
- * @param unreadIds     Ids of the threads the user has not read yet.
+ * @param threads       Note threads.
+ * @param unreadIds     Ids of the threads still unread. None by default.
  * @param lastSeen      `date_gmt` the user last saw the post's notes, if ever.
  * @param currentUserId Current user id.
- * @return `date_gmt` to store, or `null` when there is none.
+ * @return `date_gmt` to store, if there is one.
  */
-export function getNotesSeenUpTo< T extends NoteActivity & { id: number } >(
-	threads: T[] | null | undefined,
-	unreadIds: Set< number >,
-	lastSeen: string | null | undefined,
-	currentUserId: number | null | undefined
-): string | null {
-	let cutoff: string | null = null;
-	for ( const thread of threads ?? [] ) {
-		if ( ! unreadIds.has( thread.id ) ) {
-			continue;
-		}
-		for ( const entry of [ thread, ...( thread.reply ?? [] ) ] ) {
-			const date = entry?.date_gmt;
-			if (
-				date &&
-				entry.author !== currentUserId &&
-				( ! lastSeen || date > lastSeen ) &&
-				( cutoff === null || date < cutoff )
-			) {
-				cutoff = date;
-			}
-		}
-	}
-	if ( cutoff === null ) {
-		return getLatestNoteActivity( threads );
-	}
-	let seenUpTo: string | null = null;
-	for ( const thread of threads ?? [] ) {
-		for ( const entry of [ thread, ...( thread.reply ?? [] ) ] ) {
-			const date = entry?.date_gmt;
-			if (
-				date &&
-				date < cutoff &&
-				( seenUpTo === null || date > seenUpTo )
-			) {
-				seenUpTo = date;
-			}
-		}
-	}
-	return seenUpTo;
+export function getNotesSeenUpTo(
+	threads: NoteActivity[],
+	unreadIds: Set< number > = new Set(),
+	lastSeen?: string,
+	currentUserId?: number
+): string | undefined {
+	const [ oldestUnseen ] = threads
+		.filter( ( thread ) => unreadIds.has( thread.id ) )
+		.flatMap( ( thread ) =>
+			getUnseenDates( thread, lastSeen, currentUserId )
+		)
+		.sort();
+	return threads
+		.flatMap( ( thread ) => [ thread, ...( thread.reply ?? [] ) ] )
+		.map( ( note ) => note.date_gmt )
+		.filter( ( date ) => date && ( ! oldestUnseen || date < oldestUnseen ) )
+		.sort()
+		.pop();
 }
 
 /**
@@ -141,7 +101,7 @@ export function getNotesSeenUpTo< T extends NoteActivity & { id: number } >(
  * @return New map.
  */
 export function setNotesLastSeen(
-	lastSeen: Record< string, string > | null | undefined,
+	lastSeen: Record< string, string > | undefined,
 	postId: number,
 	timestamp: string,
 	limit: number
@@ -150,10 +110,9 @@ export function setNotesLastSeen(
 		...lastSeen,
 		[ postId ]: timestamp,
 	};
-	const entries = Object.entries( updated );
-	if ( entries.length <= limit ) {
-		return Object.fromEntries( entries );
-	}
-	entries.sort( ( [ , a ], [ , b ] ) => b.localeCompare( a ) );
-	return Object.fromEntries( entries.slice( 0, limit ) );
+	return Object.fromEntries(
+		Object.entries( updated )
+			.sort( ( [ , a ], [ , b ] ) => b.localeCompare( a ) )
+			.slice( 0, limit )
+	);
 }
