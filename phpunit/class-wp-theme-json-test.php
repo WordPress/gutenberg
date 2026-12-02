@@ -3496,6 +3496,38 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'p.is-style-tilted:not', $css );
 	}
 
+	public function test_get_stylesheet_leaves_a_rotated_block_to_a_width_from_its_block_type() {
+		$theme_json = new WP_Theme_JSON_Gutenberg(
+			array(
+				'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+				'styles'  => array(
+					'blocks' => array(
+						'core/heading' => array(
+							'transform' => array( 'rotate' => '15deg' ),
+						),
+					),
+				),
+			),
+			'default'
+		);
+
+		$css = $theme_json->get_stylesheet(
+			array( 'styles' ),
+			null,
+			array(
+				'skip_root_layout_styles' => true,
+				'text_clip_base_blocks'   => array(
+					'core/heading' => array(
+						'dimensions' => array( 'width' => '20rem' ),
+					),
+				),
+			)
+		);
+
+		$this->assertStringContainsString( ':root :where(.wp-block-heading){rotate: 15deg;}', $css );
+		$this->assertStringNotContainsString( 'fit-content', $css );
+	}
+
 	public function test_get_stylesheet_leaves_a_rotated_block_to_its_width() {
 		register_block_style(
 			'core/heading',

@@ -4697,10 +4697,7 @@ class WP_Theme_JSON_Gutenberg {
 			$block_rules .= static::get_rotation_fit_content_ruleset(
 				$selector,
 				$declarations,
-				array(
-					_wp_array_get( $this->theme_json, $block_metadata['path'], array() ),
-					_wp_array_get( $this->theme_json, array_slice( $block_metadata['path'], 0, 3 ), array() ),
-				),
+				array_merge( array( _wp_array_get( $this->theme_json, $block_metadata['path'], array() ) ), $base_styles ),
 				$block_metadata['path'][2]
 			);
 		}
