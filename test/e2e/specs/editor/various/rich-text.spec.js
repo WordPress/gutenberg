@@ -734,6 +734,67 @@ test.describe( 'RichText (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	test( 'should not nest pasted text color in the active text color', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		const mark = ( color, text ) =>
+			`<mark style="background-color:rgba(0, 0, 0, 0)" class="has-inline-color has-${ color }-color">${ text }</mark>`;
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: mark( 'vivid-green-cyan', 'cd' ) },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: mark( 'vivid-red', 'ab' ) },
+		} );
+
+		// Copy the red "b".
+		await editor.canvas.getByText( 'ab', { exact: true } ).click();
+		await pageUtils.pressKeys( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft' );
+		await pageUtils.pressKeys( 'primary+c' );
+
+		// Paste it over all the green text.
+		await pageUtils.pressKeys( 'ArrowRight' );
+		await pageUtils.pressKeys( 'ArrowUp' );
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: mark( 'vivid-red', 'b' ) },
+			},
+			{
+				name: 'core/paragraph',
+				attributes: { content: mark( 'vivid-red', 'ab' ) },
+			},
+		] );
+	} );
+
+	test( 'should not nest pasted italic in active italic, keeping the order', async ( {
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: '<em><strong>ab</strong></em>' },
+		} );
+		await editor.canvas.getByText( 'ab', { exact: true } ).click();
+		await pageUtils.pressKeys( 'End' );
+		await pageUtils.pressKeys( 'shift+ArrowLeft' );
+		pageUtils.setClipboardData( { html: '<em>x</em>' } );
+		await pageUtils.pressKeys( 'primary+v' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: '<em><strong>ax</strong></em>' },
+			},
+		] );
+	} );
+
 	// For some reason, tabbing in the highlight popover doesn't work in WebKit.
 	test( 'should preserve internal formatting (-webkit, -firefox)', async ( {
 		page,
