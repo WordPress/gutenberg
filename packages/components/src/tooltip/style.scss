@@ -3,7 +3,7 @@
 
 .components-tooltip {
 	// Match the @wordpress/ui Tooltip: swap the neutral content colors so the
-	// tooltip contrasts with the surrounding theme.
+	// tooltip contrasts with the theme it renders in.
 	background: var(--wpds-color-foreground-content-neutral);
 	font-family: $default-font;
 	border-radius: var(--wpds-border-radius-md);

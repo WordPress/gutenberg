@@ -10,7 +10,7 @@
 			/*
 			 * Stopgap until the design system defines inverted surfaces:
 			 * swap the neutral content colors so the tooltip contrasts with
-			 * the surrounding theme (dark on light themes, light on dark
+			 * the theme it renders in (dark on light themes, light on dark
 			 * themes).
 			 */
 			background-color: var(--wpds-color-foreground-content-neutral);
