@@ -7,9 +7,11 @@
 -   Social Icon: Update the Dribbble icon to the current logo ([#87518](https://github.com/WordPress/gutenberg/pull/87518)).
 -   Post Title: Add text shadow support ([#87377](https://github.com/WordPress/gutenberg/pull/87377)).
 -   Post Title, Post Content, Post Excerpt, Post Author, Post Featured Image, Image: Show the post read-only when the `postIsReadOnly` block context is true ([#87735](https://github.com/WordPress/gutenberg/pull/87735)).
+-   Image: Show the image caption inside the lightbox ("Enlarge on click"), for both single images and gallery images ([#81500](https://github.com/WordPress/gutenberg/pull/81500)).
 
 ### Bug Fixes
 
+-   Playlist Track: Remove the option to hide a track ([#87790](https://github.com/WordPress/gutenberg/pull/87790)).
 -   Breadcrumbs: Build the parent item the same way as the ancestor items ([#87756](https://github.com/WordPress/gutenberg/pull/87756)).
 -   Breadcrumbs: Leave out ancestor pages the visitor can't view, such as private or draft pages, so their titles aren't shown to logged-out visitors ([#87731](https://github.com/WordPress/gutenberg/pull/87731)).
 -   Terms Query: When the saved taxonomy isn't available in the editor, show it as a disabled "(unavailable)" option instead of showing nothing ([#87724](https://github.com/WordPress/gutenberg/pull/87724)).
@@ -47,9 +49,11 @@
 -   Table: Account for merged cells (`colspan` and `rowspan`) when inserting, deleting or aligning a column, so the action applies to the right cells and the table stays aligned ([#86811](https://github.com/WordPress/gutenberg/pull/86811)).
 -   Audio: Let the player shrink to fit a content area narrower than 300px, so the page does not scroll horizontally on small screens or at high zoom. Players that size to their content (left or right aligned, or in a Row or Stack) keep their 300px width when there is room ([#86264](https://github.com/WordPress/gutenberg/pull/86264)).
 -   Post Excerpt: Generate the excerpt in the editor with the REST API's `excerpt_length` parameter, the same way the block is rendered on the front end, instead of filtering `excerpt_length` for every admin request ([#69090](https://github.com/WordPress/gutenberg/pull/69090)).
+-   Image: Keep the lightbox image on whole pixels, so the enlarged image is no longer blurry ([#85271](https://github.com/WordPress/gutenberg/pull/85271)).
 
 ### Internal
 
+-   Replace the `"fse"` value of the `__experimental` field of `block.json` with `"pluginOnly"`, for blocks that are always available in the Gutenberg plugin but not shipped with WordPress core. Blocks with `true` are now only registered when the "Experimental blocks" setting is enabled ([#87737](https://github.com/WordPress/gutenberg/pull/87737)).
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 

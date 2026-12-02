@@ -276,6 +276,7 @@ export interface LightboxImageMetadata {
 	lightboxSrcset?: string;
 	figureStyles?: string;
 	imgStyles?: string;
+	caption?: string;
 	imageRef?: Pick<
 		HTMLImageElement,
 		| 'getBoundingClientRect'
@@ -354,6 +355,7 @@ export interface LightboxStore {
 		handleTouchStart: ( event: TouchEvent ) => void;
 		handleTouchCancel: () => void;
 		handleTouchEnd: ( event: TouchEvent ) => void;
+		handleCaptionWheel: ( event: WheelEvent ) => void;
 		handleScroll: () => void;
 		preloadImage: () => void;
 		preloadImageWithDelay: () => void;
@@ -365,5 +367,6 @@ export interface LightboxStore {
 		setOverlayFocus: () => void;
 		setInertElements: () => void;
 		initTriggerButton: () => void;
+		setCaption: () => void;
 	};
 }

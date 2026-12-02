@@ -390,7 +390,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 	 *
 	 * @covers WP_Navigation_Block_Renderer::get_responsive_container_markup
 	 *
-	 * @see https://github.com/WordPress/gutenberg/issues/77510
+	 * @link https://github.com/WordPress/gutenberg/issues/77510
 	 */
 	public function test_shortcode_block_in_navigation_overlay_is_rendered() {
 		add_shortcode(
@@ -510,7 +510,7 @@ class WP_Navigation_Block_Renderer_Test extends WP_UnitTestCase {
 	 *
 	 * @covers WP_Navigation_Block_Renderer::render
 	 *
-	 * @see https://github.com/WordPress/gutenberg/issues/82288
+	 * @link https://github.com/WordPress/gutenberg/issues/82288
 	 */
 	public function test_submenu_detection_is_not_shared_between_navigation_blocks() {
 		$view_module = '@wordpress/block-library/navigation/view';
