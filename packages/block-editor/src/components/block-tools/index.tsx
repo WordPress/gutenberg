@@ -339,11 +339,12 @@ export default function BlockTools( {
 					! isTyping &&
 					! isDragging &&
 					window.__experimentalInlineSectionPicker && (
-						<SectionInserters />
+						<SectionInserters
+							__unstableContentRef={ __unstableContentRef }
+						/>
 					) }
 				{ isZoomOutMode && ! isDragging && (
 					<ZoomOutModeInserters
-						// @ts-expect-error The inserters ignore `__unstableContentRef`.
 						__unstableContentRef={ __unstableContentRef }
 					/>
 				) }

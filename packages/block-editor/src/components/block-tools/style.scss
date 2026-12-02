@@ -303,18 +303,15 @@
 }
 
 /**
- * Inline section picker, opened from the button between sections in zoom out.
+ * Inline section picker, opened in a gap between two sections.
  */
-// The in-between popover it opens from turns pointer events off.
-.block-editor-zoom-out-section-picker__popover,
-.block-editor-zoom-out-section-picker__popover * {
-	pointer-events: all;
-}
-
-.block-editor-zoom-out-section-picker__popover .components-popover__content {
-	width: min(960px, calc(100vw - #{$grid-unit-40}));
-	padding: $grid-unit-20 $grid-unit-30 $grid-unit-30;
+.block-editor-inline-section-picker {
 	box-sizing: border-box;
+	max-width: calc(100vw - #{$grid-unit-40});
+	padding: $grid-unit-20 $grid-unit-30 $grid-unit-30;
+	border-radius: $radius-large;
+	background: $white;
+	box-shadow: $elevation-large;
 }
 
 .block-editor-zoom-out-section-picker {

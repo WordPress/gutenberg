@@ -57,8 +57,6 @@ export interface InbetweenInsertionPointPopoverProps extends InsertionPointProps
 export type InsertionPointOpenRefValue = MutableRefObject< boolean >;
 
 export interface ZoomOutModeInserterButtonProps {
-	/** Whether the inline section picker it opens is open. */
-	isPressed?: boolean;
 	onClick?: () => void;
 }
 

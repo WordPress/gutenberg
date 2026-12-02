@@ -2,13 +2,20 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import BlockPopoverInbetween from '../block-popover/inbetween';
 import ZoomOutModeInserterButton from './zoom-out-mode-inserter-button';
-import SectionPickerDropdown from './section-picker-dropdown';
+import InlineSectionPicker from './inline-section-picker';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import type { ContentRef } from './types';
 
-function ZoomOutModeInserters() {
+function ZoomOutModeInserters( {
+	__unstableContentRef,
+}: {
+	__unstableContentRef?: ContentRef;
+} ) {
 	const [ isReady, setIsReady ] = useState( false );
 	const hasSectionPicker = !! window.__experimentalInlineSectionPicker;
+	// Where the inline section picker is open, if it is.
+	const [ pickerIndex, setPickerIndex ] = useState< number | null >( null );
 	const {
 		hasSelection,
 		blockOrder,
@@ -89,27 +96,37 @@ function ZoomOutModeInserters() {
 		} );
 	};
 
+	if ( hasSectionPicker && pickerIndex === insertionIndex ) {
+		return (
+			<InlineSectionPicker
+				contentRef={ __unstableContentRef }
+				insertionIndex={ insertionIndex }
+				nextClientId={ nextClientId }
+				onClose={ () => setPickerIndex( null ) }
+				onViewAll={ () => {
+					setPickerIndex( null );
+					openInserterSidebar();
+				} }
+				previousClientId={ previousClientId }
+				rootClientId={ sectionRootClientId }
+			/>
+		);
+	}
+
 	return (
 		<BlockPopoverInbetween
 			previousClientId={ previousClientId }
 			nextClientId={ nextClientId }
 		>
-			{ hasSectionPicker ? (
-				<SectionPickerDropdown
-					// A new place for the section starts closed.
-					key={ insertionIndex }
-					insertionIndex={ insertionIndex }
-					renderToggle={ ( { isOpen, onToggle } ) => (
-						<ZoomOutModeInserterButton
-							isPressed={ isOpen }
-							onClick={ onToggle }
-						/>
-					) }
-					rootClientId={ sectionRootClientId }
-				/>
-			) : (
-				<ZoomOutModeInserterButton onClick={ openInserterSidebar } />
-			) }
+			<ZoomOutModeInserterButton
+				onClick={ () => {
+					if ( hasSectionPicker ) {
+						setPickerIndex( insertionIndex );
+						return;
+					}
+					openInserterSidebar();
+				} }
+			/>
 		</BlockPopoverInbetween>
 	);
 }
