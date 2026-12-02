@@ -2,11 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
+
 ## 45.1.0 (2026-12-02)
 
 ### Enhancements
 
--   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
 -   `ToolsPanel`: Use WPDS colors for the reset label and the disabled "Reset all" menu item. Legacy `--wp-components-color-accent-darker-10` overrides no longer affect them ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
 -   `Tooltip`: Swap the neutral background and text colors of the theme at the tooltip's portal container (the root theme by default), instead of using fixed dark colors ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
 -   `CustomSelectControl`, `FormToggle`, `Menu`, `Modal`, `Popover`, `ResizableBox`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
