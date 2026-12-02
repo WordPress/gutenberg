@@ -8,6 +8,7 @@ import type { DataRegistry } from '@wordpress/data';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
+	ClientIdMapping,
 	RegistryProvidedProps,
 	UseBlockSyncProps,
 } from '../types';
@@ -21,6 +22,7 @@ vi.mock( import( '../../../store/actions' ), async ( importOriginal ) => {
 	return {
 		...actions,
 		resetBlocks: vi.fn( actions.resetBlocks ),
+		resetSelection: vi.fn( actions.resetSelection ),
 		replaceInnerBlocks: vi.fn( actions.replaceInnerBlocks ),
 		setHasControlledInnerBlocks: vi.fn(
 			actions.setHasControlledInnerBlocks
@@ -871,6 +873,7 @@ describe( 'useBlockSync hook', () => {
 		type CanvasProps = {
 			setRegistry: ( registry: DataRegistry ) => void;
 			selectionRef: { current?: BlockSelectionState };
+			controllerMap: Map< string, ClientIdMapping >;
 			controllers: ControllerProps[];
 		};
 		function Controller( props: ControllerProps ) {
@@ -879,12 +882,18 @@ describe( 'useBlockSync hook', () => {
 		}
 		const Canvas = withRegistryProvider(
 			( props: RegistryProvidedProps ) => {
-				const { registry, setRegistry, selectionRef, controllers } =
-					props as RegistryProvidedProps & CanvasProps;
+				const {
+					registry,
+					setRegistry,
+					selectionRef,
+					controllerMap,
+					controllers,
+				} = props as RegistryProvidedProps & CanvasProps;
 				setRegistry( registry );
 				const [ context ] = useState( () => ( {
 					getSelection: () => selectionRef.current,
 					onChangeSelection: () => {},
+					controllers: controllerMap,
 				} ) );
 				return (
 					<SelectionContext.Provider value={ context }>
@@ -902,6 +911,7 @@ describe( 'useBlockSync hook', () => {
 		function renderCanvas( hostClientIds: string[] ) {
 			let registry!: DataRegistry;
 			const selectionRef: CanvasProps[ 'selectionRef' ] = {};
+			const controllerMap: CanvasProps[ 'controllerMap' ] = new Map();
 			const setRegistry = ( reg: DataRegistry ) => {
 				if ( ! registry ) {
 					registry = reg;
@@ -916,6 +926,7 @@ describe( 'useBlockSync hook', () => {
 				<Canvas
 					setRegistry={ setRegistry }
 					selectionRef={ selectionRef }
+					controllerMap={ controllerMap }
 					controllers={ [] }
 				/>
 			);
@@ -924,13 +935,22 @@ describe( 'useBlockSync hook', () => {
 					<Canvas
 						setRegistry={ setRegistry }
 						selectionRef={ selectionRef }
+						controllerMap={ controllerMap }
 						controllers={ controllers }
 					/>
 				);
 			const select = () => registry.select( blockEditorStore );
 			const selectBlock = ( clientId: string ) =>
 				registry.dispatch( blockEditorStore ).selectBlock( clientId );
-			return { registry, selectionRef, update, select, selectBlock };
+			return {
+				registry,
+				selectionRef,
+				controllerMap,
+				view,
+				update,
+				select,
+				selectBlock,
+			};
 		}
 
 		it( 'does not take the selection from another controller of the same entity', () => {
@@ -1273,6 +1293,328 @@ describe( 'useBlockSync hook', () => {
 			expect( select().getSelectionStart() ).toEqual(
 				caret( clone().clientId, 5 )
 			);
+		} );
+
+		/*
+		 * Copies of one entity, each a controller with its host block on the
+		 * canvas. They are rendered, and so synced, in `syncOrder`, which
+		 * can differ from their order on the canvas. Every copy reports its
+		 * changes to the entity and records the selection it reports, as
+		 * the entity's edits do.
+		 */
+		function renderCopies( canvasOrder: string[], blocks: TestBlock[] ) {
+			const view = renderCanvas( canvasOrder );
+			const entity = { blocks };
+			const report: UseBlockSyncProps[ 'onChange' ] = (
+				reported,
+				{ selection }
+			) => {
+				entity.blocks = reported as TestBlock[];
+				view.selectionRef.current = selection;
+			};
+			const sync = ( syncOrder: string[] ) =>
+				view.update(
+					syncOrder.map( ( clientId ) => ( {
+						clientId,
+						value: entity.blocks,
+						onChange: report,
+						onInput: report,
+					} ) )
+				);
+			const cloneOf = ( copy: string, index: number ) =>
+				view.select().getBlocks( copy )[ index ].clientId;
+			// An undo: the entity goes back to `reverted`, recording
+			// `recorded` as the selection.
+			const undo = (
+				reverted: TestBlock[],
+				recorded: BlockSelectionState,
+				syncOrder: string[]
+			) => {
+				entity.blocks = reverted;
+				view.selectionRef.current = recorded;
+				vi.mocked( blockEditorActions.resetSelection ).mockClear();
+				sync( syncOrder );
+			};
+			return { ...view, entity, sync, cloneOf, undo };
+		}
+
+		function permutations< T >( items: T[] ): T[][] {
+			if ( items.length <= 1 ) {
+				return [ items ];
+			}
+			return items.flatMap( ( item, index ) =>
+				permutations( [
+					...items.slice( 0, index ),
+					...items.slice( index + 1 ),
+				] ).map( ( rest ) => [ item, ...rest ] )
+			);
+		}
+
+		const caret = ( clientId: string, offset: number ) => ( {
+			clientId,
+			attributeKey: 'foo',
+			offset,
+		} );
+
+		describe( 'one controller restores a recorded selection', () => {
+			// P9 and P10, with attributes changing only, so that every
+			// copy updates its clones in place.
+			const cases = [ 2, 3 ].flatMap( ( count ) => {
+				const copies = [ 'copy-a', 'copy-b', 'copy-c' ].slice(
+					0,
+					count
+				);
+				return permutations( copies ).flatMap( ( syncOrder ) =>
+					[
+						[ 'the same block, another offset', 0 ],
+						[ 'another block', 1 ],
+					].map( ( [ what, recordedIndex ] ) => ( {
+						count,
+						syncOrder,
+						what: what as string,
+						recordedIndex: recordedIndex as number,
+					} ) )
+				);
+			} );
+
+			it.each( cases )(
+				'$count copies synced as $syncOrder, recording $what: only the copy holding the caret resets it',
+				( { syncOrder, recordedIndex } ) => {
+					const copies = [ ...syncOrder ].sort();
+					const holder = copies[ copies.length - 1 ];
+					const { registry, sync, cloneOf, undo, select } =
+						renderCopies( copies, [
+							paragraph( 'p', 1 ),
+							paragraph( 'q', 1 ),
+						] );
+					sync( syncOrder );
+					registry
+						.dispatch( blockEditorStore )
+						.selectionChange( cloneOf( holder, 0 ), 'foo', 1, 1 );
+
+					const recordedId = [ 'p', 'q' ][ recordedIndex ];
+					undo(
+						[ paragraph( 'p', 2 ), paragraph( 'q', 2 ) ],
+						{
+							selectionStart: caret( recordedId, 3 ),
+							selectionEnd: caret( recordedId, 3 ),
+						},
+						syncOrder
+					);
+
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( holder, recordedIndex ), 3 )
+					);
+				}
+			);
+
+			it( 'resets nothing when the caret already is where the record puts it', () => {
+				const { registry, sync, cloneOf, undo, select } = renderCopies(
+					[ 'copy-a', 'copy-b' ],
+					[ paragraph( 'p', 1 ) ]
+				);
+				sync( [ 'copy-a', 'copy-b' ] );
+				registry
+					.dispatch( blockEditorStore )
+					.selectionChange( cloneOf( 'copy-b', 0 ), 'foo', 3, 3 );
+
+				undo(
+					[ paragraph( 'p', 2 ) ],
+					{
+						selectionStart: caret( 'p', 3 ),
+						selectionEnd: caret( 'p', 3 ),
+					},
+					[ 'copy-a', 'copy-b' ]
+				);
+
+				expect(
+					blockEditorActions.resetSelection
+				).not.toHaveBeenCalled();
+				expect( select().getSelectionStart() ).toEqual(
+					caret( cloneOf( 'copy-b', 0 ), 3 )
+				);
+			} );
+		} );
+
+		// P11: a structural change in copy A, then its undo, whichever copy
+		// comes first on the canvas and whichever syncs first.
+		describe( 'structural changes in one copy', () => {
+			const edits: Array<
+				[
+					string,
+					(
+						registry: DataRegistry,
+						cloneOf: ( copy: string, index: number ) => string
+					) => void,
+				]
+			> = [
+				[
+					'adds a block',
+					// As the Navigation block's appender does: the new block
+					// is added and selected in one change.
+					( registry ) =>
+						registry.batch( () => {
+							const { getBlocks } =
+								registry.select( blockEditorStore );
+							const { replaceInnerBlocks, selectBlock } =
+								registry.dispatch( blockEditorStore );
+							const [ p, q ] = getBlocks( 'copy-a' );
+							replaceInnerBlocks( 'copy-a', [
+								p,
+								paragraph( 'added', 0 ) as Block,
+								q,
+							] );
+							selectBlock( 'added' );
+						} ),
+				],
+				[
+					'removes a block',
+					( registry, cloneOf ) =>
+						registry
+							.dispatch( blockEditorStore )
+							.removeBlock( cloneOf( 'copy-a', 1 ), true ),
+				],
+				[
+					'moves a block',
+					( registry, cloneOf ) =>
+						registry
+							.dispatch( blockEditorStore )
+							.moveBlocksDown(
+								[ cloneOf( 'copy-a', 0 ) ],
+								'copy-a'
+							),
+				],
+			];
+			const cases = edits.flatMap( ( [ name, edit ] ) =>
+				[
+					[ 'copy-a', 'copy-b' ],
+					[ 'copy-b', 'copy-a' ],
+				].flatMap( ( canvasOrder ) =>
+					[
+						[ 'copy-a', 'copy-b' ],
+						[ 'copy-b', 'copy-a' ],
+					].map( ( syncOrder ) => ( {
+						name,
+						edit,
+						canvasOrder,
+						syncOrder,
+					} ) )
+				)
+			);
+
+			it.each( cases )(
+				'copy A $name, canvas $canvasOrder, synced $syncOrder',
+				( { edit, canvasOrder, syncOrder } ) => {
+					const original = [
+						paragraph( 'p', 1 ),
+						paragraph( 'q', 1 ),
+					];
+					const {
+						registry,
+						sync,
+						cloneOf,
+						undo,
+						select,
+						selectionRef,
+					} = renderCopies( canvasOrder, original );
+					sync( syncOrder );
+					registry
+						.dispatch( blockEditorStore )
+						.selectionChange( cloneOf( 'copy-a', 1 ), 'foo', 1, 1 );
+					// What the edit records as the selection before it.
+					const before = {
+						selectionStart: caret( 'q', 1 ),
+						selectionEnd: caret( 'q', 1 ),
+					};
+
+					edit( registry, cloneOf );
+					const afterEdit = select().getSelectionStart().clientId!;
+					sync( syncOrder );
+
+					// The selection stays where the edit left it, in A.
+					expect( select().getSelectionStart().clientId ).toBe(
+						afterEdit
+					);
+					expect( select().getBlockParents( afterEdit ) ).toContain(
+						'copy-a'
+					);
+					expect(
+						selectionRef.current?.selectionStart
+					).toBeDefined();
+
+					undo( original, before, syncOrder );
+
+					// The undo puts the caret back in A, on its clone of q.
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					const [ , qInA ] = select().getBlocks( 'copy-a' );
+					expect( qInA.attributes.foo ).toBe( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( qInA.clientId, 1 )
+					);
+				}
+			);
+		} );
+
+		// P12.
+		describe( 'the registry of controllers', () => {
+			it( 'holds the mapping of each mounted copy and drops an unmounted one', () => {
+				const { sync, controllerMap, cloneOf } = renderCopies(
+					[ 'copy-a', 'copy-b' ],
+					[ paragraph( 'p', 1 ) ]
+				);
+				sync( [ 'copy-a', 'copy-b' ] );
+				expect( [ ...controllerMap.keys() ].sort() ).toEqual( [
+					'copy-a',
+					'copy-b',
+				] );
+				expect(
+					controllerMap.get( 'copy-b' )?.externalToInternal.get( 'p' )
+				).toBe( cloneOf( 'copy-b', 0 ) );
+
+				sync( [ 'copy-a' ] );
+				expect( [ ...controllerMap.keys() ] ).toEqual( [ 'copy-a' ] );
+			} );
+
+			it( 'maps the new blocks of a copy switched to another entity', () => {
+				const { update, controllerMap, select } = renderCopies(
+					[ 'copy-a' ],
+					[]
+				);
+				update( [
+					{ clientId: 'copy-a', value: [ paragraph( 'p', 1 ) ] },
+				] );
+				const mapping = controllerMap.get( 'copy-a' );
+				update( [
+					{ clientId: 'copy-a', value: [ paragraph( 'other', 1 ) ] },
+				] );
+
+				expect( controllerMap.get( 'copy-a' ) ).toBe( mapping );
+				expect( mapping?.externalToInternal.has( 'p' ) ).toBe( false );
+				expect( mapping?.externalToInternal.get( 'other' ) ).toBe(
+					select().getBlocks( 'copy-a' )[ 0 ].clientId
+				);
+			} );
+
+			it( 'is empty after 50 mounts and unmounts', () => {
+				const { update, controllerMap } = renderCopies(
+					[ 'copy-a', 'copy-b' ],
+					[]
+				);
+				for ( let i = 0; i < 50; i++ ) {
+					update( [
+						{ clientId: 'copy-a', value: [ paragraph( 'p', i ) ] },
+						{ clientId: 'copy-b', value: [ paragraph( 'p', i ) ] },
+					] );
+					expect( controllerMap.size ).toBe( 2 );
+					update( [] );
+				}
+				expect( controllerMap.size ).toBe( 0 );
+			} );
 		} );
 	} );
 } );

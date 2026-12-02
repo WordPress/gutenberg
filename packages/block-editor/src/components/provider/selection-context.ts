@@ -10,8 +10,12 @@ const noop = () => {};
  *                   Using a getter instead of a value avoids re-rendering the entire
  *                   block editor tree on every keystroke.
  * - `onChangeSelection`: Callback to report selection changes with external IDs back to the entity.
+ * - `controllers`: The ID mapping of every inner block controller on the canvas, keyed by
+ *                  its client ID. It is kept out of the block-editor store, since a change
+ *                  to the blocks state would end a typing run in the undo history.
  */
 export const SelectionContext = createContext< SelectionContextValue >( {
 	getSelection: () => undefined,
 	onChangeSelection: noop,
+	controllers: new Map(),
 } );

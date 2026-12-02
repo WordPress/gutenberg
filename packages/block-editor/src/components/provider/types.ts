@@ -49,6 +49,12 @@ export interface BlockSelectionState {
 export interface SelectionContextValue {
 	getSelection: () => BlockSelectionState | undefined;
 	onChangeSelection: ( selection: BlockSelectionState ) => void;
+	/**
+	 * The inner block controllers on the canvas: the mapping of each, keyed
+	 * by the client ID of the block that holds its clones. Every controller
+	 * reads it to decide which one restores a recorded selection.
+	 */
+	controllers: Map< string, ClientIdMapping >;
 }
 
 /**

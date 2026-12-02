@@ -4,6 +4,10 @@ import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import { SelectionContext } from './selection-context';
+import {
+	pickSelectionTarget,
+	ROOT_SELECTION_TARGET,
+} from './pick-selection-target';
 import type { BlockSelection } from '../../store/types';
 import type {
 	BlockSelectionState,
@@ -195,7 +199,8 @@ export default function useBlockSync( {
 	onInput = noop,
 }: UseBlockSyncProps ) {
 	const registry = useRegistry();
-	const { getSelection, onChangeSelection } = useContext( SelectionContext );
+	const { getSelection, onChangeSelection, controllers } =
+		useContext( SelectionContext );
 
 	const {
 		resetBlocks,
@@ -212,6 +217,7 @@ export default function useBlockSync( {
 		getSelectionEnd,
 		getBlockParents,
 		areInnerBlocksControlled,
+		getClientIdsWithDescendants,
 	} = registry.select( blockEditorStore );
 
 	const pendingChangesRef = useRef< {
@@ -234,6 +240,37 @@ export default function useBlockSync( {
 	// change that was just restored from context (which would loop).
 	const isRestoringSelectionRef = useRef( false );
 
+	// Registers this controller's mapping with the canvas while it is
+	// mounted. The mapping object is the one cloning fills, so a re-clone
+	// is visible without registering again. Declared before the effect
+	// that syncs blocks, so that a controller is registered by the time it
+	// first restores a selection.
+	useEffect( () => {
+		if ( ! clientId ) {
+			return;
+		}
+		const mapping = idMappingRef.current;
+		controllers.set( clientId, mapping );
+		return () => {
+			if ( controllers.get( clientId ) === mapping ) {
+				controllers.delete( clientId );
+			}
+		};
+	}, [ controllers, clientId ] );
+
+	// The registered controllers in the order their blocks appear on the
+	// canvas, so that the answer does not depend on which one mounted first.
+	const getControllersInCanvasOrder = () => {
+		const order = getClientIdsWithDescendants();
+		return [ ...controllers ]
+			.map( ( [ id, mapping ] ) => ( {
+				clientId: id,
+				mapping,
+				index: order.indexOf( id ),
+			} ) )
+			.sort( ( a, b ) => a.index - b.index );
+	};
+
 	// Restores selection from the SelectionContext using the current
 	// idMapping.  Called after blocks are (re-)cloned so that the
 	// mapping is guaranteed to be fresh.
@@ -246,18 +283,22 @@ export default function useBlockSync( {
 			return;
 		}
 
-		const startClientId = selection.selectionStart.clientId;
+		// Several controllers can show the same blocks, such as two
+		// Navigation blocks on one menu, and every one of them can show
+		// this selection. They all ask the same question of the same canvas,
+		// so they get the same answer, and only the one it names acts.
+		// See https://github.com/WordPress/gutenberg/issues/79096.
+		const target = pickSelectionTarget( {
+			recorded: selection,
+			current: {
+				selectionStart: getSelectionStart(),
+				selectionEnd: getSelectionEnd(),
+			},
+			controllers: getControllersInCanvasOrder(),
+			isRootBlock: ( id ) => !! getBlockName( id ),
+		} );
 
-		// Check if this selection belongs to this controller.
-		// Inner block controllers (clientId is set) own the block if
-		// the external ID appears in their clone mapping.
-		// The root controller (no clientId) owns it if the block
-		// exists directly in the store.
-		const isOurs = clientId
-			? idMappingRef.current.externalToInternal.has( startClientId )
-			: !! getBlockName( startClientId );
-
-		if ( isOurs ) {
+		if ( target === ( clientId ?? ROOT_SELECTION_TARGET ) ) {
 			appliedSelectionRef.current = selection;
 			// Inner block controllers need to convert external→internal
 			// IDs via the clone mapping; the root controller uses
@@ -287,65 +328,6 @@ export default function useBlockSync( {
 			);
 			isRestoringSelectionRef.current = false;
 		}
-	};
-
-	// Whether the block-editor's current selection sits inside a *different*
-	// inner block controller of the same block type.
-	//
-	// Several controllers can render one entity — two Navigation blocks using
-	// the same menu, two Post Content blocks showing the same post. Each keeps
-	// private clones of that entity's blocks, but they all map the same
-	// external IDs, so each of them recognizes the entity's selection as its
-	// own. A controller that finds the selection already sitting in another
-	// controller is therefore looking at a selection that belongs to a copy
-	// other than itself.
-	//
-	// The root controller is never one of several instances, and a selection
-	// held by the root block list belongs to no controller at all.
-	const isSelectionHeldByAnotherController = () => {
-		if ( clientId === null ) {
-			return false;
-		}
-
-		const currentStartClientId = getSelectionStart()?.clientId;
-		if ( ! currentStartClientId ) {
-			return false;
-		}
-
-		// One of our own clones, so the selection is already where it
-		// belongs and there is no need to walk the tree for it.
-		if (
-			idMappingRef.current.internalToExternal.has( currentStartClientId )
-		) {
-			return false;
-		}
-
-		// A selection anywhere inside this controller is in this copy, even
-		// one inside a controller nested in it, such as a synced pattern
-		// inside Post Content. Outside it, another copy is a controller of
-		// the same block type, such as a second Navigation block. One of
-		// another type, such as a Template Part around Post Title, renders
-		// another entity, and the root block list belongs to no controller.
-		// The selected block counts as well as its parents: adding a link to
-		// a Navigation block can leave that Navigation block selected.
-		// Two controllers of one type that render different entities, such
-		// as Template Parts on different slugs, count as copies too. Telling
-		// them apart would need each controller to record its entity in the
-		// store. The block type is the simpler check, and where it is wrong
-		// it only skips a restore, leaving the selection where it is.
-		const holders = [
-			...getBlockParents( currentStartClientId ),
-			currentStartClientId,
-		];
-		const blockName = getBlockName( clientId );
-		return (
-			! holders.includes( clientId ) &&
-			holders.some(
-				( holderId ) =>
-					areInnerBlocksControlled( holderId ) &&
-					getBlockName( holderId ) === blockName
-			)
-		);
 	};
 
 	// Whether the controlled value has the same structure as the clones
@@ -548,20 +530,13 @@ export default function useBlockSync( {
 			pendingChangesRef.current.outgoing = [];
 			setControlledBlocks();
 
-			// An edit made in another block rendering this same entity
-			// arrives here as an external change too, but that one must not
-			// move the selection: the caret is in the block being edited,
-			// and restoring would drag it — and the canvas — into this copy.
-			// See https://github.com/WordPress/gutenberg/issues/79096.
-			if ( ! isSelectionHeldByAnotherController() ) {
-				// Restore selection from context if it targets our scope.
-				// Only done when blocks were reset from an external source
-				// (undo/redo, entity navigation) — NOT for outgoing changes,
-				// because dispatching resetSelection between keystrokes
-				// breaks the isUpdatingSameBlockAttribute chain and creates
-				// per-character undo levels.
-				restoreSelection();
-			}
+			// Restore selection from context if it targets our scope.
+			// Only done when blocks were reset from an external source
+			// (undo/redo, entity navigation) — NOT for outgoing changes,
+			// because dispatching resetSelection between keystrokes breaks
+			// the isUpdatingSameBlockAttribute chain and creates per-
+			// character undo levels.
+			restoreSelection();
 		}
 	}, [ controlledBlocks, clientId ] );
 

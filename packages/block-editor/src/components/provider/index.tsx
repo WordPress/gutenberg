@@ -24,6 +24,7 @@ import type { Settings } from '../../store/types';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
+	ClientIdMapping,
 	MediaUploadFunction,
 	MediaUploadOptions,
 	RegistryProvidedProps,
@@ -418,13 +419,25 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 		const onChangeSelectionRef = useRef( props.onChangeSelection ?? noop );
 		onChangeSelectionRef.current = props.onChangeSelection ?? noop;
 
+		// The inner block controllers on this canvas register their ID
+		// mappings here. It is a plain object and not store state, because
+		// any change to the blocks state ends a typing run in the history.
+		const controllersRef = useRef< Map< string, ClientIdMapping > | null >(
+			null
+		);
+		if ( ! controllersRef.current ) {
+			controllersRef.current = new Map();
+		}
+		const controllers = controllersRef.current;
+
 		const selectionContextValue = useMemo(
 			() => ( {
 				getSelection: () => selectionRef.current,
 				onChangeSelection: ( ...args: [ BlockSelectionState ] ) =>
 					onChangeSelectionRef.current( ...args ),
+				controllers,
 			} ),
-			[]
+			[ controllers ]
 		);
 
 		const children = (
