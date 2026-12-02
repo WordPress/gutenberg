@@ -1167,6 +1167,13 @@ test.describe( 'Client-side media processing', () => {
 			'1024x768_e2e_test_image_size.jpeg'
 		);
 
+		const image = imageBlock.getByRole( 'img', {
+			name: 'This image has an empty alt attribute',
+		} );
+		await expect( image ).toHaveAttribute( 'src', /^https?:\/\//, {
+			timeout: 30_000,
+		} );
+
 		await mediaProcessingUtils.waitForUploadQueueEmpty();
 
 		await editor.openDocumentSettingsSidebar();
