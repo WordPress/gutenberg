@@ -6,6 +6,10 @@
 
 -   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using a fixed dark theme. Content inside `Tooltip.Popup` now inherits `--wpds-color-*` values from the theme at the portal container (the root theme by default) ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
 
+### Internal
+
+-   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
+
 ## 0.28.0 (2026-12-02)
 
 ### Breaking Changes
@@ -41,7 +45,6 @@
 
 ### Internal
 
--   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
 -   Update `@testing-library/user-event` development dependency to 14.6.13 ([#87240](https://github.com/WordPress/gutenberg/pull/87240)).
 -   Update `tabbable` dependency to 6.5.2 ([#87239](https://github.com/WordPress/gutenberg/pull/87239)).
 -   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).
