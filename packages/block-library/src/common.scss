@@ -50,6 +50,13 @@
 	text-align: right;
 }
 
+// Keep trailing punctuation with inline code in mixed-direction prose.
+:where(:not(pre) > code:not([dir])) {
+	/*!rtl:ignore*/
+	direction: ltr;
+	unicode-bidi: isolate;
+}
+
 // A text gradient makes the letters transparent. A block instance's text or
 // link color, or a color applied to selected text, fills them again. The
 // :root prefix beats a gradient from global styles, while the block
