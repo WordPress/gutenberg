@@ -61,7 +61,7 @@ Use `active` only for the one link representing the current page. It produces `a
 
 Pair each `NavigationMenu.Trigger` with one `NavigationMenu.Content` in the same `NavigationMenu.Item`. Wrap the links inside a flyout in a nested `NavigationMenu.Root` with `orientation="vertical"`. It gives them flyout styles and vertical arrow-key navigation, and a development warning flags flyout parts placed in `NavigationMenu.Content` without it. Nested roots render neutral containers rather than additional navigation landmarks.
 
-Do not render a `NavigationMenu` inside a `Popover` or `Menu` popup. Base UI treats a menu there as nested and throws an error. `Dialog` and `Drawer` do not have this limit.
+Do not render a `NavigationMenu` inside a `Popover` or `Menu` popup. Base UI treats a menu there as nested and throws an error ([mui/base-ui#6397](https://github.com/mui/base-ui/issues/6397)). `Dialog` and `Drawer` do not have this limit.
 
 Set `orientation="vertical"` on the outer `NavigationMenu.Root` for a sidebar. Its flyouts open to the side, so they never cover the items that follow.
 
