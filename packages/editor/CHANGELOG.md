@@ -32,6 +32,7 @@
 -   `DocumentOutline`: Render the outline items as buttons instead of links, so selecting one no longer changes the page URL or adds a browser history entry ([#87483](https://github.com/WordPress/gutenberg/pull/87483)).
 -   `DocumentTools`: Fix arrow key navigation in the toolbar below the medium breakpoint ([#84175](https://github.com/WordPress/gutenberg/pull/84175)).
 -   Make punctuation keys in the keyboard shortcuts dialog readable by screen readers ([#85490](https://github.com/WordPress/gutenberg/pull/85490)).
+-   `mediaUpload`: Upload at most two calls to the server at once and queue the rest, so adding many images to a Gallery or Playlist block without client-side media processing no longer sends every upload at the same time ([#87482](https://github.com/WordPress/gutenberg/pull/87482)).
 
 ### Internal
 
