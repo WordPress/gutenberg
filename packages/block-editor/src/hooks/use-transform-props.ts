@@ -6,8 +6,9 @@ import { unlock } from '../lock-unlock';
 const { isZeroRotation } = unlock( globalStylesEnginePrivateApis );
 
 // This utility is intended to assist where the serialization of the transform
-// block support is being skipped for a block but the transform related styles
-// still need to be generated so they can be applied to inner elements.
+// block support is being skipped for a block but the transform related CSS
+// classes & styles still need to be generated so they can be applied to inner
+// elements.
 
 /**
  * Provides the class name and inline styles for a block's transform support
