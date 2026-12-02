@@ -24,7 +24,6 @@ import {
 	useCallback,
 	useContext,
 	useEffect,
-	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
@@ -69,7 +68,7 @@ import MediaEditorPanel, {
 	useMediaEditorPanels,
 	type MediaEditorPanelFillProps,
 } from '../media-editor-panel';
-import { getMediaTypeFromMimeType, type MediaType } from '../../utils';
+import { getMediaTypeFromMimeType } from '../../utils';
 import { MediaEditorStateProvider, useMediaEditor } from '../../state';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorKeyboardShortcutsModal from '../media-editor-keyboard-shortcuts-modal';
@@ -257,7 +256,6 @@ function MediaEditorSidebar( {
  */
 interface MediaEditorFrameContextValue {
 	isImage: boolean;
-	mediaType: MediaType[ 'type' ];
 	isSaving: boolean;
 	hasMedia: boolean;
 	hasChanges: boolean;
@@ -314,10 +312,10 @@ function useMediaEditorFrameContext(): MediaEditorFrameContextValue {
 	return context;
 }
 
-/** Core's Crop panel, built on the panel context alone. */
 function CropPanelContent( { disabled }: MediaEditorPanelFillProps ) {
+	const { aspectRatioPresets } = useMediaEditorFrameContext();
 	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
-		useMediaEditorPanelContext();
+		useCropOptions( { aspectRatioPresets } );
 	return (
 		<MediaEditorCropPanel
 			aspectRatioValue={ aspectRatioValue }
@@ -1201,7 +1199,6 @@ function MediaEditorContent( {
 	// as they always did, but the cluster component types stay stable.
 	const contextValue: MediaEditorFrameContextValue = {
 		isImage,
-		mediaType,
 		isSaving,
 		hasMedia: !! media,
 		hasChanges,
@@ -1303,76 +1300,5 @@ MediaEditor.PanelToggle = PanelToggle;
 MediaEditor.MoreMenu = MoreMenu;
 MediaEditor.HistoryActions = HistoryActions;
 MediaEditor.SaveActions = SaveActions;
-
-/**
- * What a sidebar panel may read and do. Less than the session on purpose:
- * adding a field later is free, removing a public one is not.
- */
-export interface MediaEditorPanelContextValue {
-	mediaType: MediaType[ 'type' ];
-	isSaving: boolean;
-	hasChanges: boolean;
-	/** The selected aspect-ratio preset's key. */
-	aspectRatioValue: string;
-	/** Free and Original, then the host's presets or the defaults. */
-	aspectRatioOptions: AspectRatioPreset[];
-	setAspectRatioValue: ( presetKey: string ) => void;
-	/** A quarter turn: `1` clockwise, `-1` anticlockwise. */
-	rotate: ( direction: 1 | -1 ) => void;
-	flipHorizontal: () => void;
-	flipVertical: () => void;
-}
-
-/**
- * Must be used within `MediaEditor`.
- *
- * @return What a sidebar panel may read and do.
- */
-export function useMediaEditorPanelContext(): MediaEditorPanelContextValue {
-	const { mediaType, isSaving, hasChanges, aspectRatioPresets } =
-		useMediaEditorFrameContext();
-	const { imageEditor } = useMediaEditor();
-	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
-		useCropOptions( { aspectRatioPresets } );
-	const { snapRotate90, toggleFlip } = imageEditor;
-	// A change made during a save is dropped when the save succeeds. `inert`
-	// does not reach a panel's popover or a callback kept from before the
-	// save, so the setters check the latest value when they run.
-	const isSavingRef = useRef( isSaving );
-	useLayoutEffect( () => {
-		isSavingRef.current = isSaving;
-	}, [ isSaving ] );
-	return useMemo( () => {
-		function unlessSaving< Args extends unknown[] >(
-			setter: ( ...args: Args ) => void
-		) {
-			return ( ...args: Args ) => {
-				if ( ! isSavingRef.current ) {
-					setter( ...args );
-				}
-			};
-		}
-		return {
-			mediaType,
-			isSaving,
-			hasChanges,
-			aspectRatioValue,
-			aspectRatioOptions,
-			setAspectRatioValue: unlessSaving( setAspectRatioValue ),
-			rotate: unlessSaving( snapRotate90 ),
-			flipHorizontal: unlessSaving( () => toggleFlip( 'horizontal' ) ),
-			flipVertical: unlessSaving( () => toggleFlip( 'vertical' ) ),
-		};
-	}, [
-		mediaType,
-		isSaving,
-		hasChanges,
-		aspectRatioValue,
-		aspectRatioOptions,
-		setAspectRatioValue,
-		snapRotate90,
-		toggleFlip,
-	] );
-}
 
 export default MediaEditor;
