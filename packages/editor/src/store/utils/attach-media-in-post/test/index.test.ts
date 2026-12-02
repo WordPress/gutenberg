@@ -1,23 +1,29 @@
 import { describe, expect, it, vi } from 'vitest';
 import attachMediaInPost from '..';
+import type {
+	AttachmentRecord,
+	MediaBlock,
+	PostToAttachMedia,
+	PostTypeObject,
+} from '../types';
 
-vi.mock( import( '@wordpress/core-data' ), () => ( { store: {} } ) );
+vi.mock( '@wordpress/core-data', () => ( { store: {} } ) );
 
 const { mockParse } = vi.hoisted( () => ( {
 	mockParse: vi.fn(),
 } ) );
 
-vi.mock( import( '@wordpress/blocks' ), () => ( { parse: mockParse } ) );
+vi.mock( '@wordpress/blocks', () => ( { parse: mockParse } ) );
 
 const { mockInvalidate } = vi.hoisted( () => ( {
 	mockInvalidate: vi.fn(),
 } ) );
 
-vi.mock( import( '../invalidate-attachment-resolutions' ), () => ( {
+vi.mock( '../invalidate-attachment-resolutions', () => ( {
 	default: mockInvalidate,
 } ) );
 
-const imageBlock = ( id ) => ( {
+const imageBlock = ( id: number ): MediaBlock => ( {
 	name: 'core/image',
 	attributes: { id },
 	innerBlocks: [],
@@ -29,11 +35,17 @@ const imageBlock = ( id ) => ( {
  * Blocks are not in here: they are passed to `attachMediaInPost` as part of the
  * post, precisely so this cannot read the canvas by accident.
  *
- * @param {Object}   options
- * @param {Object[]} [options.media]    Records `getEntityRecords` resolves to.
- * @param {Object}   [options.postType] What `getPostType` resolves to.
+ * @param options
+ * @param options.media    Records `getEntityRecords` resolves to.
+ * @param options.postType What `getPostType` resolves to.
  */
-function createRegistry( { media = [], postType = { viewable: true } } = {} ) {
+function createRegistry( {
+	media = [],
+	postType = { viewable: true },
+}: {
+	media?: AttachmentRecord[];
+	postType?: PostTypeObject;
+} = {} ) {
 	const getEntityRecords = vi.fn().mockResolvedValue( media );
 	const getPostType = vi.fn().mockResolvedValue( postType );
 	const saveEntityRecord = vi.fn().mockResolvedValue( {} );
@@ -50,10 +62,13 @@ function createRegistry( { media = [], postType = { viewable: true } } = {} ) {
 /**
  * The post being saved, with whatever blocks the case needs.
  *
- * @param {Object[]} blocks            The post's own blocks.
- * @param {string}   [previousContent] The post's content before the save.
+ * @param blocks          The post's own blocks.
+ * @param previousContent The post's content before the save.
  */
-const post = ( blocks, previousContent ) => ( {
+const post = (
+	blocks: MediaBlock[],
+	previousContent?: string
+): PostToAttachMedia => ( {
 	id: 7,
 	type: 'post',
 	blocks,

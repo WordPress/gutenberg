@@ -1,3 +1,5 @@
+import type { MediaBlock } from './types';
+
 /**
  * Which attribute each block keeps its image ID in. Adding Cover, Media & Text,
  * Video, Audio or File is a one-line change.
@@ -8,7 +10,7 @@
  * inside them, and the old format that kept its own list of IDs is converted to
  * those blocks when the post is parsed.
  */
-const MEDIA_ID_ATTRIBUTES = {
+const MEDIA_ID_ATTRIBUTES: Record< string, string > = {
 	'core/image': 'id',
 };
 
@@ -22,11 +24,11 @@ const SHARED_CONTENT_BLOCKS = [ 'core/block', 'core/template-part' ];
 /**
  * Flattens a block tree into a list, skipping shared content.
  *
- * @param {Object[]} blocks Blocks to flatten.
- * @return {Object[]} Every block that belongs to this post.
+ * @param blocks Blocks to flatten.
+ * @return Every block that belongs to this post.
  */
-function flattenBlocks( blocks ) {
-	const result = [];
+function flattenBlocks( blocks: MediaBlock[] ): MediaBlock[] {
+	const result: MediaBlock[] = [];
 
 	blocks.forEach( ( block ) => {
 		result.push( block );
@@ -46,11 +48,11 @@ function flattenBlocks( blocks ) {
  * keyed on the list exactly as given — so reordering two images would otherwise
  * fetch a set we already have.
  *
- * @param {Object[]} blocks The post's blocks.
- * @return {number[]} Image IDs, lowest first, with duplicates removed.
+ * @param blocks The post's blocks.
+ * @return Image IDs, lowest first, with duplicates removed.
  */
-export default function getMediaIdsInBlocks( blocks ) {
-	const mediaIds = new Set();
+export default function getMediaIdsInBlocks( blocks: MediaBlock[] ): number[] {
+	const mediaIds = new Set< number >();
 
 	flattenBlocks( blocks ).forEach( ( block ) => {
 		const attribute = MEDIA_ID_ATTRIBUTES[ block.name ];
@@ -61,7 +63,7 @@ export default function getMediaIdsInBlocks( blocks ) {
 
 		const id = block.attributes?.[ attribute ];
 
-		if ( Number.isInteger( id ) && id > 0 ) {
+		if ( typeof id === 'number' && Number.isInteger( id ) && id > 0 ) {
 			mediaIds.add( id );
 		}
 	} );
