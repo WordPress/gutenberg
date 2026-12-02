@@ -1261,6 +1261,9 @@ Paragra</code></pre>
 			const boundParagraph = editor.canvas
 				.getByRole( 'document', { name: 'Block: Paragraph' } )
 				.first();
+			await expect( boundParagraph ).toHaveText(
+				'Value of the text custom field'
+			);
 			await editor.selectBlocks( boundParagraph );
 			await boundParagraph.click();
 			await pageUtils.pressKeys( 'primary+a' );
