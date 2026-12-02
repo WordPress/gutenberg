@@ -1761,19 +1761,20 @@ export const generateCustomProperties = (
 };
 
 const FIT_CONTENT_EXCLUSIONS =
-	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)';
+	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
 
 // Mirror of the `.has-rotation` margins in the block library common styles.
 const TEXT_ALIGN_MARGINS: Record< string, string > = {
-	center: 'margin-left: auto;margin-right: auto;',
-	right: 'margin-left: auto;',
-	left: 'margin-right: auto;',
+	center: 'margin-left: auto !important;margin-right: auto !important;',
+	right: 'margin-left: auto !important;',
+	left: 'margin-right: auto !important;',
 };
 
 /**
  * Returns a ruleset that fits a rotated block to its content, like the
- * `.has-rotation` rule in the block library common styles. Flex and grid
- * children keep their layout's size. A block with its own rotation is
+ * `.has-rotation` rule in the block library common styles. Only children
+ * of a flow layout fit, since other layouts and classic themes set margins
+ * that would move the narrower box. A block with its own rotation is
  * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
  * The fitted box moves to where its text alignment puts the text.
  * Mirror of `get_rotation_fit_content_ruleset()` in PHP.

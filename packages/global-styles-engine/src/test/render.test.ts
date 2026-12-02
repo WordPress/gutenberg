@@ -33,15 +33,15 @@ const mockedSelect = vi.mocked( select ) as Mock;
 const mockedGetBlockSupport = vi.mocked( getBlockSupport ) as Mock;
 
 const FIT_CONTENT_EXCLUSIONS =
-	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)';
+	':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
 
 const getFitContentRuleset = ( selector: string ) => {
 	const fitSelector = `:root :where(${ selector }${ FIT_CONTENT_EXCLUSIONS }:not([style*="rotate:"]))`;
 	return (
 		`${ fitSelector }{width: fit-content;}` +
-		`${ fitSelector }:where(.has-text-align-center){margin-left: auto;margin-right: auto;}` +
-		`${ fitSelector }:where(.has-text-align-right){margin-left: auto;}` +
-		`${ fitSelector }:where(.has-text-align-left){margin-right: auto;}`
+		`${ fitSelector }:where(.has-text-align-center){margin-left: auto !important;margin-right: auto !important;}` +
+		`${ fitSelector }:where(.has-text-align-right){margin-left: auto !important;}` +
+		`${ fitSelector }:where(.has-text-align-left){margin-right: auto !important;}`
 	);
 };
 
@@ -2088,10 +2088,10 @@ describe( 'global styles renderer', () => {
 			const textAlignSelector = `.wp-block-heading${ FIT_CONTENT_EXCLUSIONS }:not(.has-text-align-left):not(.has-text-align-center):not(.has-text-align-right)`;
 			expect( result ).toEqual(
 				':root :where(.wp-block-heading){text-align: center;}' +
-					`:root :where(${ textAlignSelector }.has-rotation){margin-left: auto;margin-right: auto;}` +
+					`:root :where(${ textAlignSelector }.has-rotation){margin-left: auto !important;margin-right: auto !important;}` +
 					'@media (width <= 480px){:root :where(.wp-block-heading){rotate: 5deg;}' +
 					getFitContentRuleset( '.wp-block-heading' ) +
-					`:root :where(${ textAlignSelector }:where(.has-rotation, :not([style*="rotate:"]))){margin-left: auto;margin-right: auto;}` +
+					`:root :where(${ textAlignSelector }:where(.has-rotation, :not([style*="rotate:"]))){margin-left: auto !important;margin-right: auto !important;}` +
 					'}'
 			);
 		} );

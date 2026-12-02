@@ -2806,8 +2806,9 @@ class WP_Theme_JSON_Gutenberg {
 
 	/**
 	 * Returns a ruleset that fits a rotated block to its content, like the
-	 * `.has-rotation` rule in the block library common styles. Flex and grid
-	 * children keep their layout's size. A block with its own rotation is
+	 * `.has-rotation` rule in the block library common styles. Only children
+	 * of a flow layout fit, since other layouts and classic themes set margins
+	 * that would move the narrower box. A block with its own rotation is
 	 * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
 	 * The fitted box moves to where its text alignment puts the text.
 	 * Mirror of `getRotationFitContentRuleset()` in the global styles engine.
@@ -2838,7 +2839,7 @@ class WP_Theme_JSON_Gutenberg {
 			}
 		}
 
-		$exclusions = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text)';
+		$exclusions = ':not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)';
 		// Mirror of the `.has-rotation` margins in the block library common styles.
 		$text_align_margins = array(
 			'center' => array( 'margin-left', 'margin-right' ),
@@ -2850,7 +2851,7 @@ class WP_Theme_JSON_Gutenberg {
 				static function ( $property ) {
 					return array(
 						'name'  => $property,
-						'value' => 'auto',
+						'value' => 'auto !important',
 					);
 				},
 				$properties
