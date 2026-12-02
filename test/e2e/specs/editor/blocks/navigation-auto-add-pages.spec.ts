@@ -87,6 +87,92 @@ test.describe( 'Navigation block: Auto add new pages', () => {
 		).toContainText( 'Auto added page', { timeout: 10000 } );
 	} );
 
+	test( 'a menu saved earlier in the session shows the new link, and saving it again keeps the link', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await createAutoAddMenu( requestUtils, {
+			title: 'Main menu',
+			content:
+				'<!-- wp:navigation-link {"label":"Home","url":"https://example.com","kind":"custom"} /-->',
+		} );
+
+		await admin.createNewPost( {
+			postType: 'page',
+			title: 'Auto added page',
+		} );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menu.id },
+		} );
+		const navigationBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Navigation',
+		} );
+		const homeLink = navigationBlock.getByRole( 'document', {
+			name: 'Block: Custom Link',
+		} );
+		const topBar = page.getByRole( 'region', { name: 'Editor top bar' } );
+		const getMenuContent = async () => {
+			const savedMenu = await requestUtils.rest( {
+				path: `/wp/v2/navigation/${ menu.id }`,
+				params: { context: 'edit' },
+			} );
+			return savedMenu.content.raw as string;
+		};
+		const renameHomeAndSave = async ( suffix: string ) => {
+			// Select the Navigation block first, which lifts its overlay.
+			await editor.selectBlocks( navigationBlock );
+			await homeLink.click();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.type( suffix );
+			await topBar
+				.getByRole( 'button', { name: 'Save', exact: true } )
+				.click();
+			await page
+				.getByRole( 'region', { name: 'Editor publish' } )
+				.getByRole( 'button', { name: 'Save', exact: true } )
+				.click();
+		};
+
+		// Edit the menu and save it before the page is published.
+		await renameHomeAndSave( ' page' );
+		await expect.poll( getMenuContent ).toContain( '"label":"Home page"' );
+		// Saving leaves the panel open on the pre-publish checks.
+		await page
+			.getByRole( 'region', { name: 'Editor publish' } )
+			.getByRole( 'button', { name: 'Cancel' } )
+			.click();
+
+		await editor.publishPost();
+		await expect
+			.poll( getMenuContent )
+			.toContain( '"label":"Auto added page"' );
+
+		// The server appended the link; the block must pick it up without a
+		// reload, though the menu's blocks were edited earlier.
+		const pageLink = navigationBlock.getByRole( 'document', {
+			name: 'Block: Page Link',
+		} );
+		await expect( pageLink ).toContainText( 'Auto added page', {
+			timeout: 10000,
+		} );
+
+		// Saving the menu again must keep the link the server added.
+		await page
+			.getByRole( 'region', { name: 'Editor publish' } )
+			.getByRole( 'button', { name: 'Close panel' } )
+			.click();
+		await renameHomeAndSave( ' again' );
+		await expect
+			.poll( getMenuContent )
+			.toContain( '"label":"Home page again"' );
+		expect( await getMenuContent() ).toContain(
+			'"label":"Auto added page"'
+		);
+	} );
+
 	test( 'a child page is nested under the link to its parent', async ( {
 		admin,
 		editor,
