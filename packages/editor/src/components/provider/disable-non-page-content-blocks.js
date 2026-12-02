@@ -115,13 +115,13 @@ export default function DisableNonPageContentBlocks() {
 			nextModes.set(
 				clientId,
 				supportsNonInheritedDisabled && postContentIdSet.has( clientId )
-					? 'disabled-self'
-					: 'contentOnly'
+					? [ 'disabled', { inherited: false } ]
+					: [ 'contentOnly' ]
 			);
 		}
 		for ( const clientId of templatePartChildren ) {
 			if ( ! nextModes.has( clientId ) ) {
-				nextModes.set( clientId, 'disabled' );
+				nextModes.set( clientId, [ 'disabled' ] );
 			}
 		}
 
@@ -135,16 +135,14 @@ export default function DisableNonPageContentBlocks() {
 					unsetBlockEditingMode( clientId );
 				}
 			}
-			for ( const [ clientId, mode ] of nextModes ) {
-				if ( previousModes.get( clientId ) !== mode ) {
+			for ( const [ clientId, args ] of nextModes ) {
+				const previous = previousModes.get( clientId );
+				if (
+					previous?.[ 0 ] !== args[ 0 ] ||
+					previous?.[ 1 ]?.inherited !== args[ 1 ]?.inherited
+				) {
 					__unstableMarkNextChangeAsNotPersistent();
-					if ( mode === 'disabled-self' ) {
-						setBlockEditingMode( clientId, 'disabled', {
-							inherited: false,
-						} );
-					} else {
-						setBlockEditingMode( clientId, mode );
-					}
+					setBlockEditingMode( clientId, ...args );
 				}
 			}
 		} );
