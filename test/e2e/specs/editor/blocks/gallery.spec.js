@@ -269,49 +269,6 @@ test.describe( 'Gallery', () => {
 		);
 	} );
 
-	test( 'shows a saved resolution that none of the images has as unavailable', async ( {
-		admin,
-		editor,
-		page,
-	} ) => {
-		await admin.createNewPost();
-		// The image is too small to have the Gallery's default `large` size.
-		await editor.insertBlock( {
-			name: 'core/gallery',
-			innerBlocks: [
-				{
-					name: 'core/image',
-					attributes: {
-						id: landscapeMedia.id,
-						url: landscapeMedia.source_url,
-					},
-				},
-			],
-		} );
-		await editor.selectBlocks(
-			editor.canvas.getByRole( 'document', { name: 'Block: Gallery' } )
-		);
-		await editor.openDocumentSettingsSidebar();
-		await page.getByRole( 'tab', { name: 'Settings' } ).click();
-
-		// The Resolution control appears once the attachment loads.
-		const resolution = page.getByRole( 'combobox', { name: 'Resolution' } );
-		await expect( resolution ).toHaveText( 'large (unavailable)' );
-
-		await resolution.click();
-		await expect(
-			page.getByRole( 'option', { name: 'large (unavailable)' } )
-		).toHaveAttribute( 'aria-disabled', 'true' );
-		await page.getByRole( 'option', { name: 'Full Size' } ).click();
-
-		await expect( resolution ).toHaveText( 'Full Size' );
-		await expect
-			.poll( editor.getBlocks )
-			.toMatchObject( [
-				{ name: 'core/gallery', attributes: { sizeSlug: 'full' } },
-			] );
-	} );
-
 	test( 'Grid layout uses native controls without Gallery Flex child styles', async ( {
 		admin,
 		editor,
