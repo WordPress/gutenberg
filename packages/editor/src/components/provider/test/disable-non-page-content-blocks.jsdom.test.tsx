@@ -75,4 +75,67 @@ describe( 'DisableNonPageContentBlocks', () => {
 			'contentOnly'
 		);
 	} );
+
+	it( 'keeps existing editing modes when the block tree is unchanged', () => {
+		selectors.getBlockEditingModeForInnerBlocks = () => 'default';
+		const { rerender } = render( <DisableNonPageContentBlocks /> );
+		actions.setBlockEditingMode.mockClear();
+		actions.unsetBlockEditingMode.mockClear();
+
+		rerender( <DisableNonPageContentBlocks /> );
+
+		expect( actions.setBlockEditingMode ).not.toHaveBeenCalled();
+		expect( actions.unsetBlockEditingMode ).not.toHaveBeenCalled();
+	} );
+
+	it( 'updates the editing mode when a block becomes Post Content', () => {
+		selectors.getBlockEditingModeForInnerBlocks = () => 'default';
+		const getBlocksByName = vi
+			.spyOn( selectors, 'getBlocksByName' )
+			.mockReturnValue( [] );
+		const { rerender } = render( <DisableNonPageContentBlocks /> );
+		actions.setBlockEditingMode.mockClear();
+		getBlocksByName.mockImplementation( ( name ) =>
+			name === 'core/post-content' ? [ 'content' ] : []
+		);
+
+		rerender( <DisableNonPageContentBlocks /> );
+
+		expect( actions.setBlockEditingMode ).toHaveBeenCalledWith(
+			'content',
+			'disabled',
+			{ inherited: false }
+		);
+	} );
+
+	it( 'updates inheritance when a disabled block becomes Post Content', () => {
+		selectors.getBlockEditingModeForInnerBlocks = () => 'default';
+		const getPostBlocksByName = vi
+			.spyOn( selectors, 'getPostBlocksByName' )
+			.mockReturnValue( [] );
+		vi.spyOn( selectors, 'getBlocksByName' ).mockImplementation(
+			( name ) => {
+				if ( name === 'core/template-part' ) {
+					return [ 'part' ];
+				}
+				return name === 'core/post-content' ? [ 'content' ] : [];
+			}
+		);
+		vi.spyOn( selectors, 'getBlockOrder' ).mockReturnValue( [ 'content' ] );
+		const { rerender } = render( <DisableNonPageContentBlocks /> );
+		expect( actions.setBlockEditingMode ).toHaveBeenCalledWith(
+			'content',
+			'disabled'
+		);
+		actions.setBlockEditingMode.mockClear();
+		getPostBlocksByName.mockReturnValue( [ 'content' ] );
+
+		rerender( <DisableNonPageContentBlocks /> );
+
+		expect( actions.setBlockEditingMode ).toHaveBeenCalledWith(
+			'content',
+			'disabled',
+			{ inherited: false }
+		);
+	} );
 } );
