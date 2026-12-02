@@ -157,7 +157,7 @@ export interface OffsetControlProps {
 export interface OrderControlProps {
 	order?: string;
 	orderBy?: string;
-	orderByOptions?: OrderByOption[];
+	orderByOptions: OrderByOption[] | undefined;
 	onChange: SetQuery;
 }
 
