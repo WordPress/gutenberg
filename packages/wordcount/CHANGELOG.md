@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   The package is also available as the `@wordpress/wordcount` script module ([#87850](https://github.com/WordPress/gutenberg/pull/87850)).
+
 ### Bug Fixes
 
 -   Count words separated by a non-breaking space or another Unicode space as separate words ([#87026](https://github.com/WordPress/gutenberg/pull/87026)).
