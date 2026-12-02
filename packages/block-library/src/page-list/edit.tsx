@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { createBlock } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import {
 	InspectorControls,
 	BlockControls,
@@ -25,6 +26,13 @@ import { useEntityRecords } from '@wordpress/core-data';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useConvertToNavigationLinks } from './use-convert-to-navigation-links';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import type {
+	BlockContentProps,
+	DetachPageListDialogProps,
+	PageListEditProps,
+	PageListRecord,
+	PageTreeOption,
+} from './types';
 
 // We only show the detach option when page count is <= MAX_PAGE_COUNT
 // Performance of Navigation Links is not good past this value.
@@ -33,7 +41,11 @@ const NOOP = () => {};
 
 // Shown from both the block toolbar and the Settings panel so the two entry
 // points explain the change identically.
-function DetachPageListDialog( { isBusy, onConfirm, onCancel } ) {
+function DetachPageListDialog( {
+	isBusy,
+	onConfirm,
+	onCancel,
+}: DetachPageListDialogProps ) {
 	return (
 		<ConfirmDialog
 			isOpen
@@ -59,7 +71,7 @@ function BlockContent( {
 	blockList,
 	pages,
 	parentPageID,
-} ) {
+}: BlockContentProps ) {
 	if ( ! hasResolvedPages ) {
 		return (
 			<div { ...blockProps }>
@@ -121,6 +133,8 @@ function BlockContent( {
 	if ( pages.length > 0 ) {
 		return <ul { ...innerBlocksProps }></ul>;
 	}
+
+	return null;
 }
 
 export default function PageListEdit( {
@@ -128,15 +142,13 @@ export default function PageListEdit( {
 	clientId,
 	attributes,
 	setAttributes,
-} ) {
+}: PageListEditProps ) {
 	const { parentPageID } = attributes;
 	const [ isConfirmingDetach, setIsConfirmingDetach ] = useState( false );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
-	const { records: pages, hasResolved: hasResolvedPages } = useEntityRecords(
-		'postType',
-		'page',
-		{
+	const { records: pages, hasResolved: hasResolvedPages } =
+		useEntityRecords< PageListRecord >( 'postType', 'page', {
 			per_page: MAX_PAGE_COUNT,
 			_fields: [ 'id', 'link', 'menu_order', 'parent', 'title', 'type' ],
 			// TODO: When https://core.trac.wordpress.org/ticket/39037 REST API support for multiple orderby
@@ -144,17 +156,16 @@ export default function PageListEdit( {
 			// sort.
 			orderby: 'menu_order',
 			order: 'asc',
-		}
-	);
+		} );
 
 	const allowConvertToLinks =
 		'showSubmenuIcon' in context &&
-		pages?.length > 0 &&
-		pages?.length <= MAX_PAGE_COUNT;
+		pages?.length! > 0 &&
+		pages?.length! <= MAX_PAGE_COUNT;
 
 	const pagesByParentId = useMemo( () => {
 		if ( pages === null ) {
-			return new Map();
+			return new Map< number, PageListRecord[] >();
 		}
 
 		// TODO: Once the REST API supports passing multiple values to
@@ -164,30 +175,30 @@ export default function PageListEdit( {
 			if ( a.menu_order === b.menu_order ) {
 				return a.title.rendered.localeCompare( b.title.rendered );
 			}
-			return a.menu_order - b.menu_order;
+			return a.menu_order! - b.menu_order!;
 		} );
 
 		return sortedPages.reduce( ( accumulator, page ) => {
 			const { parent } = page;
 			if ( accumulator.has( parent ) ) {
-				accumulator.get( parent ).push( page );
+				accumulator.get( parent )!.push( page );
 			} else {
 				accumulator.set( parent, [ page ] );
 			}
 			return accumulator;
-		}, new Map() );
+		}, new Map< number, PageListRecord[] >() );
 	}, [ pages ] );
 
 	const blockProps = useBlockProps( {
 		className: clsx( 'wp-block-page-list', {
 			'has-text-color': !! context.textColor,
-			[ getColorClassName( 'color', context.textColor ) ]:
+			[ getColorClassName( 'color', context.textColor ) as string ]:
 				!! context.textColor,
 			'has-background': !! context.backgroundColor,
 			[ getColorClassName(
 				'background-color',
 				context.backgroundColor
-			) ]: !! context.backgroundColor,
+			) as string ]: !! context.backgroundColor,
 			'open-on-click': context.submenuVisibility === 'click',
 			'open-always': context.submenuVisibility === 'always',
 		} ),
@@ -195,16 +206,16 @@ export default function PageListEdit( {
 	} );
 
 	const pagesTree = useMemo(
-		function makePagesTree( parentId = 0, level = 0 ) {
+		function makePagesTree( parentId = 0, level = 0 ): PageTreeOption[] {
 			const childPages = pagesByParentId.get( parentId );
 
 			if ( ! childPages?.length ) {
 				return [];
 			}
 
-			return childPages.reduce( ( tree, page ) => {
+			return childPages.reduce< PageTreeOption[] >( ( tree, page ) => {
 				const hasChildren = pagesByParentId.has( page.id );
-				const item = {
+				const item: PageTreeOption = {
 					value: page.id,
 					label: '— '.repeat( level ) + page.title.rendered,
 					rawName: page.title.rendered,
@@ -220,14 +231,14 @@ export default function PageListEdit( {
 	);
 
 	const blockList = useMemo(
-		function getBlockList( parentId = parentPageID ) {
+		function getBlockList( parentId = parentPageID ): Block[] {
 			const childPages = pagesByParentId.get( parentId );
 
 			if ( ! childPages?.length ) {
 				return [];
 			}
 
-			return childPages.reduce( ( template, page ) => {
+			return childPages.reduce< Block[] >( ( template, page ) => {
 				const hasChildren = pagesByParentId.has( page.id );
 				const pageProps = {
 					id: page.id,
@@ -241,6 +252,7 @@ export default function PageListEdit( {
 						page.title?.rendered?.trim() !== ''
 							? page.title?.rendered
 							: __( '(no title)' ),
+					// @ts-expect-error Bug: `url` is not a page field, so `link` is always undefined.
 					link: page.url,
 					hasChildren,
 				};
@@ -307,7 +319,7 @@ export default function PageListEdit( {
 	useEffect( () => {
 		if ( hasSelectedChild || hasDraggedChild ) {
 			setIsConfirmingDetach( true );
-			selectBlock( parentClientId );
+			selectBlock( parentClientId! );
 		}
 	}, [ hasSelectedChild, hasDraggedChild, parentClientId, selectBlock ] );
 
@@ -334,11 +346,16 @@ export default function PageListEdit( {
 								<ComboboxControl
 									className="editor-page-attributes__parent"
 									label={ __( 'Parent' ) }
-									value={ parentPageID }
-									options={ pagesTree }
+									value={ parentPageID as unknown as string }
+									options={
+										pagesTree as unknown as Parameters<
+											typeof ComboboxControl
+										>[ 0 ][ 'options' ]
+									}
 									onChange={ ( value ) =>
 										setAttributes( {
-											parentPageID: value ?? 0,
+											parentPageID: ( value ??
+												0 ) as number,
 										} )
 									}
 									help={ __(
