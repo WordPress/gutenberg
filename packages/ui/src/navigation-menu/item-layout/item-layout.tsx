@@ -28,7 +28,16 @@ export function ItemLayout( {
 			<span className={ styles[ 'item-content' ] }>
 				<ItemLabel id={ labelId }>
 					{ children }
-					{ labelTrailing && <> { labelTrailing }</> }
+					{ /*
+					 * A no-break space keeps trailing content, such as the
+					 * new-tab indicator, on the line of the label's last word.
+					 */ }
+					{ labelTrailing && (
+						<>
+							{ '\u00A0' }
+							{ labelTrailing }
+						</>
+					) }
 				</ItemLabel>
 				{ hasContent( suffix ) && (
 					<span

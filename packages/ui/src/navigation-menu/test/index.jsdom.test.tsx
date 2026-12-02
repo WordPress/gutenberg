@@ -191,8 +191,9 @@ describe( 'NavigationMenu', () => {
 			</NavigationMenu.Root>
 		);
 
+		// The label and indicator are joined by a no-break space.
 		const link = screen.getByRole( 'link', {
-			name: 'WordPress.org (opens in a new tab)',
+			name: /^WordPress\.org\s\(opens in a new tab\)$/,
 		} );
 
 		expect( link ).toHaveAttribute( 'target', '_blank' );
