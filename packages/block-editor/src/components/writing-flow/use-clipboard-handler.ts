@@ -21,6 +21,13 @@ import { getBlockClientId } from '../../utils/dom';
 import { getTextDropPoint } from '../rich-text/event-listeners/drag-and-drop';
 import type { WritingFlowClipboardEvent } from './types';
 
+type PasteResult =
+	// Rich text or the browser pastes.
+	| { type: 'native' }
+	// Handled without inserting anything.
+	| { type: 'none' }
+	| { type: 'replace' | 'split'; blocks: Block[] };
+
 /**
  * Whether the DOM selection entirely spans the content of the given block,
  * and the block's editable element is the block element itself, like a
@@ -178,10 +185,20 @@ export default function useClipboardHandler() {
 			}
 		}
 
-		function handlePaste(
+		function getPasteResult(
 			event: WritingFlowClipboardEvent,
 			selectedBlockClientIds: string[]
-		) {
+		): PasteResult {
+			const isMultiSelection = hasMultiSelection();
+			const isEntireBlockSelected =
+				! isMultiSelection &&
+				isBlockEntirelySelected(
+					ownerDocument,
+					selectedBlockClientIds[ 0 ]
+				);
+			const isFullySelected = __unstableIsFullySelected();
+			const mode = isFullySelected ? 'BLOCKS' : 'AUTO';
+
 			// Paste and drop events carry readable data.
 			const clipboardData = (
 				'dataTransfer' in event
@@ -190,20 +207,17 @@ export default function useClipboardHandler() {
 			)!;
 			const isInternal = clipboardData.getData( 'rich-text' ) === 'true';
 			if ( isInternal ) {
-				return;
+				return { type: 'native' };
 			}
 			const { plainText, html, files } = getPasteEventData( {
 				clipboardData,
 			} )!;
-			// eslint-disable-next-line @wordpress/no-unused-vars-before-return
-			const isFullySelected = __unstableIsFullySelected();
 			let blocks: Block[] | string = [];
 
 			if ( files.length ) {
 				const { mediaUpload } = getSettings();
 				if ( ! mediaUpload ) {
-					event.preventDefault();
-					return;
+					return { type: 'none' };
 				}
 
 				const fromTransforms = getBlockTransforms( 'from' );
@@ -230,30 +244,23 @@ export default function useClipboardHandler() {
 				blocks = pasteHandler( {
 					HTML: html,
 					plainText,
-					mode: isFullySelected ? 'BLOCKS' : 'AUTO',
+					mode,
 				} );
 			}
 
 			// Inline paste: let rich text handle it.
 			if ( typeof blocks === 'string' ) {
-				return;
+				return { type: 'native' };
 			}
 
 			if ( isFullySelected ) {
-				replaceBlocks(
-					selectedBlockClientIds,
-					blocks,
-					blocks.length - 1,
-					-1
-				);
-				event.preventDefault();
-				return;
+				return { type: 'replace', blocks };
 			}
 
 			// If a block doesn't support splitting, let rich text paste
 			// inline.
 			if (
-				! hasMultiSelection() &&
+				! isMultiSelection &&
 				! hasBlockSupport(
 					// The selected block has a name.
 					getBlockName( selectedBlockClientIds[ 0 ] )!,
@@ -262,26 +269,13 @@ export default function useClipboardHandler() {
 				) &&
 				! event.__deprecatedOnSplit
 			) {
-				return;
+				return { type: 'native' };
 			}
 
 			// Pasting over an entirely selected block replaces it, the
 			// equivalent of pasting into an empty block.
-			if (
-				! hasMultiSelection() &&
-				isBlockEntirelySelected(
-					ownerDocument,
-					selectedBlockClientIds[ 0 ]
-				)
-			) {
-				replaceBlocks(
-					selectedBlockClientIds,
-					blocks,
-					blocks.length - 1,
-					-1
-				);
-				event.preventDefault();
-				return;
+			if ( isEntireBlockSelected ) {
+				return { type: 'replace', blocks };
 			}
 
 			const [ firstSelectedClientId ] = selectedBlockClientIds;
@@ -306,7 +300,7 @@ export default function useClipboardHandler() {
 							: [ block ];
 
 					if ( ! switchedBlocks ) {
-						return;
+						return { type: 'native' };
 					}
 
 					for ( const switchedBlock of switchedBlocks ) {
@@ -317,8 +311,31 @@ export default function useClipboardHandler() {
 				}
 			}
 
-			__unstableSplitSelection( newBlocks );
+			return { type: 'split', blocks: newBlocks };
+		}
+
+		function handlePaste(
+			event: WritingFlowClipboardEvent,
+			selectedBlockClientIds: string[]
+		) {
+			const result = getPasteResult( event, selectedBlockClientIds );
+
+			if ( result.type === 'native' ) {
+				return;
+			}
+
 			event.preventDefault();
+
+			if ( result.type === 'replace' ) {
+				replaceBlocks(
+					selectedBlockClientIds,
+					result.blocks,
+					result.blocks.length - 1,
+					-1
+				);
+			} else if ( result.type === 'split' ) {
+				__unstableSplitSelection( result.blocks );
+			}
 		}
 
 		function handler( event: WritingFlowClipboardEvent ) {
