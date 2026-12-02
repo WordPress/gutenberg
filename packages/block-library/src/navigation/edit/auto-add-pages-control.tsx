@@ -89,7 +89,8 @@ type Props = {
  * It belongs to the Navigation Menu rather than to the block, so a change is
  * an edit to the menu record and is saved along with the block's other menu
  * edits. It renders nothing, wrapper included, for a user who cannot update
- * the menu.
+ * the menu, or when the server has no such setting, as in a WordPress release
+ * without it.
  *
  * A Page List of all pages already shows every new page, so a menu that
  * holds one shows the setting as on. Switching it off then replaces the Page
@@ -106,27 +107,30 @@ export default function AutoAddPagesControl( {
 	menuId,
 	className = 'wp-block-navigation__auto-add-pages',
 }: Props ) {
-	const { canUpdate, isEnabled, editedBlocks, content } = useSelect(
-		( select ) => {
-			const { canUser, getEditedEntityRecord } = select( coreStore );
-			const record = getEditedEntityRecord(
-				'postType',
-				'wp_navigation',
-				menuId
-			) as NavigationMenuRecord | undefined;
-			return {
-				canUpdate: !! canUser( 'update', {
-					kind: 'postType',
-					name: 'wp_navigation',
-					id: menuId,
-				} ),
-				isEnabled: !! record?.meta?.[ META_KEY ],
-				editedBlocks: record?.blocks,
-				content: record?.content,
-			};
-		},
-		[ menuId ]
-	);
+	const { canUpdate, hasSetting, isEnabled, editedBlocks, content } =
+		useSelect(
+			( select ) => {
+				const { canUser, getEditedEntityRecord } = select( coreStore );
+				const record = getEditedEntityRecord(
+					'postType',
+					'wp_navigation',
+					menuId
+				) as NavigationMenuRecord | undefined;
+				return {
+					canUpdate: !! canUser( 'update', {
+						kind: 'postType',
+						name: 'wp_navigation',
+						id: menuId,
+					} ),
+					// The REST API lists every registered meta key.
+					hasSetting: !! record?.meta && META_KEY in record.meta,
+					isEnabled: !! record?.meta?.[ META_KEY ],
+					editedBlocks: record?.blocks,
+					content: record?.content,
+				};
+			},
+			[ menuId ]
+		);
 	// The menu's blocks, as edited. A menu the editor has not loaded yet only
 	// has its content.
 	const menuBlocks = useMemo(
@@ -146,7 +150,7 @@ export default function AutoAddPagesControl( {
 		!! pages && totalItems !== null && totalItems <= MAX_PAGE_COUNT;
 	const { editEntityRecord } = useDispatch( coreStore );
 
-	if ( ! canUpdate ) {
+	if ( ! canUpdate || ! hasSetting ) {
 		return null;
 	}
 

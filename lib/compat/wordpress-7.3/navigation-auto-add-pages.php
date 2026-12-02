@@ -125,6 +125,29 @@ function gutenberg_navigation_blocks_link_to_page( $blocks, $page_id ) {
 }
 
 /**
+ * Checks whether a Page List block lists a page.
+ *
+ * Like the Page List block, it lists published pages under published parent
+ * pages: every page or, with a parent page set, the pages under that page.
+ *
+ * @param int     $parent_page_id The Page List's parent page, or 0 for all pages.
+ * @param WP_Post $page           The page.
+ * @return bool Whether the Page List lists the page.
+ */
+function gutenberg_navigation_page_list_lists_page( $parent_page_id, $page ) {
+	foreach ( get_post_ancestors( $page ) as $ancestor_id ) {
+		if ( $parent_page_id === (int) $ancestor_id ) {
+			return true;
+		}
+		if ( 'publish' !== get_post_status( $ancestor_id ) ) {
+			return false;
+		}
+	}
+
+	return 0 === $parent_page_id;
+}
+
+/**
  * Checks whether a Page List block in a tree shows a page.
  *
  * A Page List shows every page or, with `parentPageID` set, the pages under
@@ -141,9 +164,10 @@ function gutenberg_navigation_page_list_shows_page( $blocks, $page ) {
 		}
 		if ( 'core/page-list' === ( $block['blockName'] ?? null ) ) {
 			$attrs = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
-			// Read as the Page List block reads it when it renders.
-			$parent_page_id = isset( $attrs['parentPageID'] ) && is_scalar( $attrs['parentPageID'] ) ? (int) $attrs['parentPageID'] : 0;
-			if ( 0 === $parent_page_id || in_array( $parent_page_id, get_post_ancestors( $page ), true ) ) {
+			// A value that isn't an integer fails the block's attribute
+			// validation, which falls back to the default, 0.
+			$parent_page_id = isset( $attrs['parentPageID'] ) && is_numeric( $attrs['parentPageID'] ) && rest_is_integer( $attrs['parentPageID'] ) ? (int) $attrs['parentPageID'] : 0;
+			if ( gutenberg_navigation_page_list_lists_page( $parent_page_id, $page ) ) {
 				return true;
 			}
 		}
@@ -160,7 +184,9 @@ function gutenberg_navigation_page_list_shows_page( $blocks, $page ) {
  * to the page's parent.
  *
  * A Navigation Link for the page becomes a Navigation Submenu with the same
- * attributes, so the link keeps working as before and gains a submenu.
+ * attributes. With submenus set to open on click, the parent's item then
+ * opens the submenu instead of the page, as a parent page does in a Page
+ * List.
  *
  * @param array<mixed>         $blocks Parsed blocks, modified in place.
  * @param WP_Post              $page   The child page.
@@ -223,7 +249,22 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		)
 	);
 
-	// Whether kses filters content saved by the current user.
+	// The kses filters on the post fields the current user saves, with their
+	// priorities. They're there when the user can't post unfiltered HTML.
+	$kses_filters = array();
+	foreach (
+		array(
+			'title_save_pre'            => 'wp_filter_kses',
+			'content_save_pre'          => 'wp_filter_post_kses',
+			'excerpt_save_pre'          => 'wp_filter_post_kses',
+			'content_filtered_save_pre' => 'wp_filter_post_kses',
+		) as $hook => $callback
+	) {
+		$priority = has_filter( $hook, $callback );
+		if ( false !== $priority ) {
+			$kses_filters[] = array( $hook, $callback, $priority );
+		}
+	}
 	$filters_content = false !== has_filter( 'content_save_pre', 'wp_filter_post_kses' );
 
 	foreach ( $menus as $menu ) {
@@ -244,24 +285,28 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 		 *
 		 * @var array<int|string, array{blockName: string|null, attrs: array<mixed>, innerBlocks: array<array<mixed>>, innerHTML: string, innerContent: array<mixed>}> $blocks
 		 */
+		$content = serialize_blocks( $blocks );
+
 		// The menu's items were filtered when they were saved, by a user
 		// allowed to save them. Filtering them again here, as the user who
 		// publishes the page, would strip what that user can't post, such as
 		// an icon in a link's label. Only the new link's label comes from this
-		// user, so only it is filtered (above).
-		if ( $filters_content ) {
-			kses_remove_filters();
+		// user, so only it is filtered (above), and the kses filters are
+		// lifted for this save alone, which also writes back the menu's
+		// title.
+		foreach ( $kses_filters as list( $hook, $callback, $priority ) ) {
+			remove_filter( $hook, $callback, $priority );
 		}
 		try {
 			wp_update_post(
 				array(
 					'ID'           => $menu->ID,
-					'post_content' => wp_slash( serialize_blocks( $blocks ) ),
+					'post_content' => wp_slash( $content ),
 				)
 			);
 		} finally {
-			if ( $filters_content ) {
-				kses_init_filters();
+			foreach ( $kses_filters as list( $hook, $callback, $priority ) ) {
+				add_filter( $hook, $callback, $priority );
 			}
 		}
 	}
