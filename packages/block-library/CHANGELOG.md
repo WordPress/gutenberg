@@ -10,6 +10,7 @@
 
 ### Bug Fixes
 
+-   Tabs: Apply the block's italic font style to the tab labels, not only to the panel content ([#87803](https://github.com/WordPress/gutenberg/pull/87803)).
 -   Playlist Track: Remove the option to hide a track ([#87790](https://github.com/WordPress/gutenberg/pull/87790)).
 -   Breadcrumbs: Build the parent item the same way as the ancestor items ([#87756](https://github.com/WordPress/gutenberg/pull/87756)).
 -   Breadcrumbs: Leave out ancestor pages the visitor can't view, such as private or draft pages, so their titles aren't shown to logged-out visitors ([#87731](https://github.com/WordPress/gutenberg/pull/87731)).
