@@ -24,7 +24,8 @@ type Props = {
  *
  * It belongs to the Navigation Menu rather than to the block, so a change is
  * an edit to the menu record and is saved along with the block's other menu
- * edits. It renders nothing for a user who cannot update the menu.
+ * edits. It renders nothing for a user who cannot update the menu, or when the
+ * server has no such setting, as in a WordPress release without it.
  *
  * @param props
  * @param props.menuId
@@ -34,7 +35,7 @@ export default function AutoAddPagesControl( {
 	menuId,
 	className = 'wp-block-navigation__auto-add-pages',
 }: Props ) {
-	const { canUpdate, isEnabled } = useSelect(
+	const { canUpdate, hasSetting, isEnabled } = useSelect(
 		( select ) => {
 			const { canUser, getEditedEntityRecord } = select( coreStore );
 			const record = getEditedEntityRecord(
@@ -48,6 +49,8 @@ export default function AutoAddPagesControl( {
 					name: 'wp_navigation',
 					id: menuId,
 				} ),
+				// The REST API lists every registered meta key.
+				hasSetting: !! record?.meta && META_KEY in record.meta,
 				isEnabled: !! record?.meta?.[ META_KEY ],
 			};
 		},
@@ -55,7 +58,7 @@ export default function AutoAddPagesControl( {
 	);
 	const { editEntityRecord } = useDispatch( coreStore );
 
-	if ( ! canUpdate ) {
+	if ( ! canUpdate || ! hasSetting ) {
 		return null;
 	}
 
@@ -70,7 +73,7 @@ export default function AutoAddPagesControl( {
 			<SwitchControl
 				label={ __( 'Auto add new pages' ) }
 				description={ __(
-					'Pages published from now on are added to this menu. Existing pages are not.'
+					'Adds pages to this navigation when they are published.'
 				) }
 				checked={ isEnabled }
 				onCheckedChange={ setEnabled }

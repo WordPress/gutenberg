@@ -12,20 +12,33 @@ type NavigationMenuRecord = {
 
 /**
  * The menu's "Auto add new pages" setting. A change is an edit to the menu record
- * and is saved with the screen's other changes.
+ * and is saved with the screen's other changes. It renders nothing, wrapper
+ * included, when the server has no such setting, as in a WordPress release
+ * without it.
  *
  * @param props
- * @param props.id The `wp_navigation` post ID.
+ * @param props.id        The `wp_navigation` post ID.
+ * @param props.className Class for the wrapper.
  */
-export default function AutoAddPagesToggle( { id }: { id: number } ) {
-	const isEnabled = useSelect(
+export default function AutoAddPagesToggle( {
+	id,
+	className,
+}: {
+	id: number;
+	className?: string;
+} ) {
+	const { hasSetting, isEnabled } = useSelect(
 		( select ) => {
 			const record = select( coreStore ).getEditedEntityRecord(
 				'postType',
 				NAVIGATION_POST_TYPE,
 				id
 			) as NavigationMenuRecord | undefined;
-			return !! record?.meta?.[ META_KEY ];
+			return {
+				// The REST API lists every registered meta key.
+				hasSetting: !! record?.meta && META_KEY in record.meta,
+				isEnabled: !! record?.meta?.[ META_KEY ],
+			};
 		},
 		[ id ]
 	);
@@ -37,14 +50,20 @@ export default function AutoAddPagesToggle( { id }: { id: number } ) {
 		} );
 	};
 
+	if ( ! hasSetting ) {
+		return null;
+	}
+
 	return (
-		<SwitchControl
-			label={ __( 'Auto add new pages' ) }
-			description={ __(
-				'Pages published from now on are added to this menu. Existing pages are not.'
-			) }
-			checked={ isEnabled }
-			onCheckedChange={ onCheckedChange }
-		/>
+		<div className={ className }>
+			<SwitchControl
+				label={ __( 'Auto add new pages' ) }
+				description={ __(
+					'Adds pages to this navigation when they are published.'
+				) }
+				checked={ isEnabled }
+				onCheckedChange={ onCheckedChange }
+			/>
+		</div>
 	);
 }

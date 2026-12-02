@@ -595,6 +595,49 @@ describe( 'getEntityRecord', () => {
 	} );
 } );
 
+describe( 'getEntityRecord.shouldInvalidate', () => {
+	const receivePage = ( persistedEdits?: Record< string, unknown > ) => ( {
+		type: 'RECEIVE_ITEMS',
+		kind: 'postType',
+		name: 'page',
+		items: [ { id: 2 } ],
+		persistedEdits,
+	} );
+	const shouldInvalidateMenus = ( action: unknown ) =>
+		getEntityRecord.shouldInvalidate(
+			action as Parameters<
+				typeof getEntityRecord.shouldInvalidate
+			>[ 0 ],
+			'postType',
+			'wp_navigation'
+		);
+
+	it( 'invalidates menus when a page is published', () => {
+		expect(
+			shouldInvalidateMenus( receivePage( { status: 'publish' } ) )
+		).toBe( true );
+	} );
+
+	it( 'leaves menus alone when a page is fetched or saved without publishing', () => {
+		expect( shouldInvalidateMenus( receivePage() ) ).toBe( false );
+		expect(
+			shouldInvalidateMenus( receivePage( { status: 'draft' } ) )
+		).toBe( false );
+		expect(
+			shouldInvalidateMenus( receivePage( { title: 'Renamed' } ) )
+		).toBe( false );
+	} );
+
+	it( 'leaves menus alone when another post type is published', () => {
+		expect(
+			shouldInvalidateMenus( {
+				...receivePage( { status: 'publish' } ),
+				name: 'post',
+			} )
+		).toBe( false );
+	} );
+} );
+
 describe( 'getEntityRecords', () => {
 	const POST_TYPES = {
 		post: { slug: 'post' },
