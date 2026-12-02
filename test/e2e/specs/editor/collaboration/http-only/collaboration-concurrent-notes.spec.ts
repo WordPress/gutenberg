@@ -125,7 +125,8 @@ test.describe( 'Collaboration - concurrent notes on the same block', () => {
 		for ( const pg of [ page, page2 ] ) {
 			const toggleButton = pg
 				.getByRole( 'region', { name: 'Editor top bar' } )
-				.getByRole( 'button', { name: 'All notes', exact: true } );
+				// Not `exact`: the name gains ", new activity" with unseen notes.
+				.getByRole( 'button', { name: 'All notes' } );
 			await expect( toggleButton ).toBeVisible( { timeout: 10000 } );
 			if (
 				( await toggleButton.getAttribute( 'aria-expanded' ) ) ===
