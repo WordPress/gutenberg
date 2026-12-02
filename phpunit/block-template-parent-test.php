@@ -367,7 +367,7 @@ class Tests_Block_Template_Parent extends WP_UnitTestCase {
 		$this->assertSame(
 			'<!-- wp:template-slot --><!-- wp:paragraph --><p>Not found</p><!-- /wp:paragraph --><!-- /wp:template-slot --><!-- wp:template-slot /-->',
 			gutenberg_resolve_block_template_parents( $child->id, $child->content ),
-			'The first slot of a template is its slot, as in the editor, and any other keeps what it holds.'
+			'The editor allows one slot, but content written with two uses the first, and the other keeps what it holds.'
 		);
 	}
 
@@ -395,6 +395,52 @@ class Tests_Block_Template_Parent extends WP_UnitTestCase {
 		unregister_block_pattern( 'gutenberg-test/slot' );
 
 		$this->assertTrue( $has_slot, 'A slot in a pattern of the template is one.' );
+	}
+
+	public function test_a_template_with_a_slot_of_its_own_is_not_resolved() {
+		$this->create_template(
+			'base',
+			'<!-- wp:template-part {"slug":"header"} /--><!-- wp:template-slot /-->'
+		);
+		$layout_id = $this->create_template(
+			'layout',
+			'<!-- wp:group --><div class="wp-block-group"><!-- wp:template-slot /--></div><!-- /wp:group -->',
+			'base'
+		);
+
+		$layout = get_block_template( $layout_id, 'wp_template' );
+
+		$this->assertNull(
+			gutenberg_resolve_block_template_parents( $layout->id, $layout->content ),
+			'A template that has templates rendered inside it is rendered on its own, even when it names one.'
+		);
+	}
+
+	public function test_a_template_with_a_slot_in_a_pattern_is_not_resolved() {
+		register_block_pattern(
+			'gutenberg-test/slot',
+			array(
+				'title'   => 'Slot',
+				'content' => '<!-- wp:template-slot /-->',
+			)
+		);
+
+		$this->create_template(
+			'base',
+			'<!-- wp:template-part {"slug":"header"} /--><!-- wp:template-slot /-->'
+		);
+		$layout_id = $this->create_template(
+			'layout',
+			'<!-- wp:pattern {"slug":"gutenberg-test/slot"} /-->',
+			'base'
+		);
+
+		$layout = get_block_template( $layout_id, 'wp_template' );
+		$result = gutenberg_resolve_block_template_parents( $layout->id, $layout->content );
+
+		unregister_block_pattern( 'gutenberg-test/slot' );
+
+		$this->assertNull( $result, 'A slot in a pattern of the template counts as its own.' );
 	}
 
 	public function test_a_parent_without_a_slot_is_not_resolved() {

@@ -126,7 +126,7 @@ function OwnContent( {
 			<p className="wp-block-template-slot__placeholder">
 				{ isSlotOfTemplate
 					? __(
-							'Templates rendered inside this one go here. Add the blocks to show when it is rendered on its own.'
+							'Other templates appear here. Add the blocks this template shows when it’s used on its own.'
 						)
 					: __(
 							'Only the first Template Slot of a template holds the templates rendered inside it. Add the blocks to show here.'

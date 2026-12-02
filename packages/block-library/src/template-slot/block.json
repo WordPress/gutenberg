@@ -5,13 +5,14 @@
 	"name": "core/template-slot",
 	"title": "Template Slot",
 	"category": "theme",
-	"description": "Where the templates rendered inside this template go. What it holds is shown when the template is rendered on its own.",
+	"description": "Marks where other templates appear inside this one. Its contents show when this template is used on its own.",
 	"textdomain": "default",
 	"usesContext": [ "templateSlotId" ],
 	"supports": {
 		"anchor": true,
 		"align": [ "wide", "full" ],
 		"html": false,
+		"multiple": false,
 		"layout": true,
 		"spacing": {
 			"blockGap": true,
