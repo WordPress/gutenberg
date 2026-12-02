@@ -249,7 +249,6 @@ describe( 'useClipboardHandler', () => {
 				const end = getSelectionEnd();
 				const isSelected = start.attributeKey === 'content';
 				return {
-					isSelected,
 					start: isSelected ? start.offset : undefined,
 					end: isSelected ? end.offset : undefined,
 				};
@@ -258,7 +257,6 @@ describe( 'useClipboardHandler', () => {
 				value: 'Bound <strong>text</strong>',
 				selectionStart: selection.start,
 				selectionEnd: selection.end,
-				__unstableIsSelected: selection.isSelected,
 				onChange: vi.fn(),
 				onSelectionChange( start, end ) {
 					actions.selectionChange(
