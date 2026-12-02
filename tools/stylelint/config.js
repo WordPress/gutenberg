@@ -178,7 +178,13 @@ module.exports = {
 						ignore: [
 							// Doesn't affect RTL styles
 							'border-bottom',
+							'border-bottom-color',
+							'border-bottom-style',
+							'border-bottom-width',
 							'border-top',
+							'border-top-color',
+							'border-top-style',
+							'border-top-width',
 							'width',
 							'min-width',
 							'max-width',
@@ -193,6 +199,8 @@ module.exports = {
 							'padding-bottom',
 							'scroll-margin-top',
 							'scroll-margin-bottom',
+							'scroll-padding-top',
+							'scroll-padding-bottom',
 							'top',
 							'bottom',
 						],
