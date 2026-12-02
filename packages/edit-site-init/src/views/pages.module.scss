@@ -1,9 +1,17 @@
 @use "@wordpress/base-styles/mixins" as *;
 
 .list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-xs);
 	list-style: none;
 	margin: 0;
 	padding: var(--wpds-dimension-padding-md);
+
+	// wp-admin gives every list item a bottom margin; the list sets the gap.
+	> li {
+		margin: 0;
+	}
 }
 
 .row {
@@ -35,21 +43,23 @@
 		--row-foreground: var(--wpds-color-foreground-interactive-neutral-weak-active);
 	}
 
+	// The page open in the editor. Selecting it again does nothing, so it
+	// has no hover state; keyboard focus still shows the ring.
 	&.is-current {
 		--row-background: var(--wpds-color-background-interactive-neutral-strong);
 		--row-foreground: var(--wpds-color-foreground-interactive-neutral-strong);
 
-		&:hover,
-		&:focus-visible {
-			--row-background: var(--wpds-color-background-interactive-neutral-strong-active);
-			--row-foreground: var(--wpds-color-foreground-interactive-neutral-strong-active);
-		}
+		cursor: default;
 	}
 
-	// wp-admin styles every focused link (`a:focus`) with a ring, radius and
-	// colour of its own. Keep the row's, whatever moved focus to it.
+	// wp-admin colours hovered and focused links (`a:hover`, `a:focus`), and
+	// gives focused ones a ring and radius too. Keep the row's own.
+	&:hover,
 	&:focus {
 		color: var(--row-foreground);
+	}
+
+	&:focus {
 		border-radius: var(--wpds-border-radius-sm);
 		box-shadow: none;
 	}
