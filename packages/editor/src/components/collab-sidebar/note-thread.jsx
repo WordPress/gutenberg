@@ -109,14 +109,10 @@ export function NoteThread( {
 	const [ hasFocus, setHasFocus ] = useState( false );
 	const { lockedActions } = useNoteLock();
 
-	/*
-	 * On a resolved thread the form reopens the note rather than replying to
-	 * it, so which lock applies depends on the thread's status.
-	 */
+	// On a resolved thread the form reopens the note as well as replying.
 	const canSubmitReply =
-		'approved' === note.status
-			? ! lockedActions.has( 'resolve' )
-			: ! lockedActions.has( 'reply' );
+		! lockedActions.has( 'reply' ) &&
+		( 'approved' !== note.status || ! lockedActions.has( 'resolve' ) );
 
 	const registerThread = floating?.registerThread;
 	const unregisterThread = floating?.unregisterThread;
