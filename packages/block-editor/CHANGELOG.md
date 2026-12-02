@@ -4,6 +4,7 @@
 
 ### New Features
 
+-   Selection: Select non-contiguous blocks in the canvas and List View, including with the keyboard. Change block settings, drag, duplicate, cut, copy, paste, and delete with non-contiguous selections ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Add the Transform panel and its `transform` inspector controls group, for the new transform block support. Rotation is its first control ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add `getTransformClassesAndStyles()`, for blocks that apply transform styles to an inner element ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add an Offset control with X and Y axes to the Transform panel, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).

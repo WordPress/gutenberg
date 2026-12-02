@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   List: Disable indent and outdent for non-contiguous selections or selections spanning different lists ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
 -   Social Icon: Update the Dribbble icon to the current logo ([#87518](https://github.com/WordPress/gutenberg/pull/87518)).
 -   Post Title: Add text shadow support ([#87377](https://github.com/WordPress/gutenberg/pull/87377)).
 

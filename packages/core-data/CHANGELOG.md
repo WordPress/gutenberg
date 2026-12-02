@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Real-time collaboration: Preserve non-contiguous block selections through undo and redo and share them with other users ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ### Deprecations
 
 -   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).

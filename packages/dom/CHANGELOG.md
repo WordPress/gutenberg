@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `focus.focusable.isFocusable()` to check whether an individual element is focusable ([#87334](https://github.com/WordPress/gutenberg/pull/87334)).
+
 ### Internal
 
 -   Add private helpers that read CSS transforms, and a dependency on `@wordpress/private-apis` ([#87406](https://github.com/WordPress/gutenberg/pull/87406)).
