@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { render } from '@testing-library/react';
 import DisableNonPageContentBlocks from '../disable-non-page-content-blocks';
 
@@ -7,7 +7,6 @@ const { selectors, actions, registry } = vi.hoisted( () => {
 		getPostBlocksByName: () => string[];
 		getBlocksByName: ( name: string ) => string[];
 		getBlockOrder: () => string[];
-		getBlockEditingModeForInnerBlocks?: () => string;
 	} = {
 		getPostBlocksByName: () => [ 'content', 'title' ],
 		getBlocksByName: ( name ) =>
@@ -48,12 +47,7 @@ vi.mock( import( '../../../lock-unlock' ), async ( importOriginal ) => {
 } );
 
 describe( 'DisableNonPageContentBlocks', () => {
-	beforeEach( () => {
-		delete selectors.getBlockEditingModeForInnerBlocks;
-	} );
-
-	it( 'disables only the Post Content wrapper when the block editor supports it', () => {
-		selectors.getBlockEditingModeForInnerBlocks = () => 'default';
+	it( 'disables only the Post Content wrapper', () => {
 		render( <DisableNonPageContentBlocks /> );
 
 		expect( actions.setBlockEditingMode ).toHaveBeenCalledWith(
@@ -67,17 +61,7 @@ describe( 'DisableNonPageContentBlocks', () => {
 		);
 	} );
 
-	it( 'keeps Post Content editable with an older block editor', () => {
-		render( <DisableNonPageContentBlocks /> );
-
-		expect( actions.setBlockEditingMode ).toHaveBeenCalledWith(
-			'content',
-			'contentOnly'
-		);
-	} );
-
 	it( 'keeps existing editing modes when the block tree is unchanged', () => {
-		selectors.getBlockEditingModeForInnerBlocks = () => 'default';
 		const { rerender } = render( <DisableNonPageContentBlocks /> );
 		actions.setBlockEditingMode.mockClear();
 		actions.unsetBlockEditingMode.mockClear();
@@ -89,7 +73,6 @@ describe( 'DisableNonPageContentBlocks', () => {
 	} );
 
 	it( 'updates the editing mode when a block becomes Post Content', () => {
-		selectors.getBlockEditingModeForInnerBlocks = () => 'default';
 		const getBlocksByName = vi
 			.spyOn( selectors, 'getBlocksByName' )
 			.mockReturnValue( [] );
@@ -109,7 +92,6 @@ describe( 'DisableNonPageContentBlocks', () => {
 	} );
 
 	it( 'updates inheritance when a disabled block becomes Post Content', () => {
-		selectors.getBlockEditingModeForInnerBlocks = () => 'default';
 		const getPostBlocksByName = vi
 			.spyOn( selectors, 'getPostBlocksByName' )
 			.mockReturnValue( [] );
