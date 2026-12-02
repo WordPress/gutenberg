@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { page, layout, navigation, siteLogo } from '@wordpress/icons';
 import { store as bootStore } from '@wordpress/boot';
 import { Placeholder } from './placeholder';
+import { PagesView } from './pages';
 
 /**
  * Registers the site editor's views in the editor's rail. The editor adds the
@@ -10,19 +11,26 @@ import { Placeholder } from './placeholder';
  */
 export function registerViews() {
 	const views = [
-		{ id: 'pages', label: __( 'Pages' ), icon: page },
+		{
+			id: 'pages',
+			label: __( 'Pages' ),
+			icon: page,
+			component: PagesView,
+		},
 		{ id: 'templates', label: __( 'Templates' ), icon: layout },
 		{ id: 'menus', label: __( 'Menus' ), icon: navigation },
 		{ id: 'identity', label: __( 'Identity' ), icon: siteLogo },
 	];
 
-	views.forEach( ( { id, label, icon }, order ) => {
+	views.forEach( ( { id, label, icon, component }, order ) => {
 		dispatch( bootStore ).registerView( {
 			id,
 			label,
 			icon,
 			order,
-			component: () => <Placeholder icon={ icon } title={ label } />,
+			component:
+				component ??
+				( () => <Placeholder icon={ icon } title={ label } /> ),
 		} );
 	} );
 }

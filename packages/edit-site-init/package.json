@@ -31,11 +31,16 @@
 	"wpScriptModuleExports": "./build-module/index.mjs",
 	"dependencies": {
 		"@wordpress/boot": "file:../boot",
+		"@wordpress/core-data": "file:../core-data",
 		"@wordpress/data": "file:../data",
+		"@wordpress/html-entities": "file:../html-entities",
 		"@wordpress/i18n": "file:../i18n",
 		"@wordpress/icons": "file:../icons",
 		"@wordpress/preferences": "file:../preferences",
-		"@wordpress/ui": "file:../ui"
+		"@wordpress/route": "file:../route",
+		"@wordpress/routes-lock-unlock": "file:../../routes/lock-unlock",
+		"@wordpress/ui": "file:../ui",
+		"clsx": "^2.1.1"
 	},
 	"peerDependencies": {
 		"@types/react": "^18 || ^19",
