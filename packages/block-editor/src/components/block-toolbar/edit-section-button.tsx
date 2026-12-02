@@ -26,6 +26,24 @@ function getTemplatePartEditLabel( area?: string ) {
 	return __( 'Edit template part' );
 }
 
+/**
+ * The way back out of a global element edited in place, named after it.
+ *
+ * @param area The template part's area.
+ * @return The button label.
+ */
+function getTemplatePartExitLabel( area?: string ) {
+	if ( area === 'header' ) {
+		return __( 'Exit header' );
+	}
+
+	if ( area === 'footer' ) {
+		return __( 'Exit footer' );
+	}
+
+	return __( 'Exit template part' );
+}
+
 export default function EditSectionButton( { clientId }: ClientIdProps ) {
 	const {
 		isSectionBlock,
@@ -67,16 +85,17 @@ export default function EditSectionButton( { clientId }: ClientIdProps ) {
 
 	const isEditing = isEditingContentOnlySection;
 
-	// A template part being edited in place is closed from the bar above it,
-	// which offers Done, Cancel and Save, so the toolbar has no way out of its
-	// own to offer.
-	if ( isTemplatePartBlock && isEditing ) {
-		return null;
-	}
-
+	/*
+	 * The bar above an isolated element closes it too, but the toolbar keeps
+	 * its own way out, in the same button that led in: focus has somewhere to
+	 * stay when the element opens, and the exit sits where the entrance was
+	 * rather than leaving "Edit navigation" in its place.
+	 */
 	let label;
 	if ( isTemplatePartBlock ) {
-		label = getTemplatePartEditLabel( area );
+		label = isEditing
+			? getTemplatePartExitLabel( area )
+			: getTemplatePartEditLabel( area );
 	} else {
 		label = isEditing
 			? /* translators: Button label to leave pattern editing mode. */
