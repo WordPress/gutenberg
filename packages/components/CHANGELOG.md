@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
+### Bug Fixes
+
+-   `Snackbar`: Keep the action text white while it is pressed. Before, it turned dark on the dark snackbar when pressed with the keyboard ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
 ## 45.1.0 (2026-12-02)
 
 ### Enhancements
@@ -9,7 +17,6 @@
 -   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
 -   `ToolsPanel`: Use WPDS colors for the reset label and the disabled "Reset all" menu item. Legacy `--wp-components-color-accent-darker-10` overrides no longer affect them ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
 -   `CustomSelectControl`, `FormToggle`, `Menu`, `Modal`, `Popover`, `ResizableBox`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
--   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   `Badge`: Use the `--wpds-typography-line-height-sm` token for its line height ([#87154](https://github.com/WordPress/gutenberg/pull/87154)).
 -   `TimePicker`: Use the WordPress UI select for choosing a month ([#87079](https://github.com/WordPress/gutenberg/pull/87079)).
 -   `QueryControls`: Use the WordPress UI select for the Order by field and show a placeholder when the current sort is missing or unavailable ([#87078](https://github.com/WordPress/gutenberg/pull/87078)).
@@ -24,7 +31,6 @@
 
 ### Bug Fixes
 
--   `Snackbar`: Keep the action text white while it is pressed. Before, it turned dark on the dark snackbar when pressed with the keyboard ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   `CircularOptionPicker`: In a `Popover` or `Dropdown` that focuses its first tabbable element as it opens, focus the selected option instead of the first one, so the arrow keys move from the focused option ([#86751](https://github.com/WordPress/gutenberg/pull/86751)).
 -   `ColorPalette`, `GradientPicker`: Keep focus on a palette or origin with a stable, unique `slug` when the groups are reordered or removed ([#86782](https://github.com/WordPress/gutenberg/pull/86782)).
 -   `MenuItem`: Give the `info` text of pressed items the same color as the label, so it stays readable on the pressed fill, including in forced colors mode ([#87153](https://github.com/WordPress/gutenberg/pull/87153)).

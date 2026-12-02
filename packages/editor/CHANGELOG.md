@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
 ## 16.3.0 (2026-12-02)
 
 ### New Features
@@ -15,7 +19,6 @@
 
 ### Bug Fixes
 
--   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   `DocumentOutline`: Flag the first heading when it skips a level, such as an H3 straight after the title ([#87632](https://github.com/WordPress/gutenberg/pull/87632)).
 -   Warn when an image uploads without all of its sizes, for example when a multisite site is out of storage space ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep the form to add a term usable after creating a term fails, instead of ignoring every later attempt ([#87498](https://github.com/WordPress/gutenberg/pull/87498)).
