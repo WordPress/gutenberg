@@ -306,12 +306,18 @@
  * Inline section picker, opened in a gap between two sections.
  */
 .block-editor-inline-section-picker {
+	--block-editor-inline-section-picker-inset: #{$grid-unit-30};
 	box-sizing: border-box;
-	max-width: calc(100vw - #{$grid-unit-40});
-	padding: $grid-unit-20 $grid-unit-30 $grid-unit-30;
-	border-radius: $radius-large;
+	padding: $grid-unit-20 var(--block-editor-inline-section-picker-inset) $grid-unit-30;
 	background: $white;
 	box-shadow: $elevation-large;
+}
+
+// The cards run to the edges of the canvas, and scroll in from them.
+.block-editor-inline-section-picker .block-editor-zoom-out-section-picker__track {
+	margin-inline: calc(-1 * var(--block-editor-inline-section-picker-inset));
+	padding-inline: var(--block-editor-inline-section-picker-inset);
+	scroll-padding-inline: var(--block-editor-inline-section-picker-inset);
 }
 
 .block-editor-zoom-out-section-picker {
@@ -353,7 +359,8 @@
 .block-editor-zoom-out-section-picker__track {
 	display: grid;
 	grid-auto-flow: column;
-	grid-auto-columns: calc((100% - #{$grid-unit-20 * 3}) / 4);
+	// Four across, but no bigger than a card needs to be on a wide canvas.
+	grid-auto-columns: clamp(200px, calc((100% - #{$grid-unit-20 * 3}) / 4), 320px);
 	gap: $grid-unit-20;
 	margin: 0;
 	padding: 0 0 $grid-unit-10;

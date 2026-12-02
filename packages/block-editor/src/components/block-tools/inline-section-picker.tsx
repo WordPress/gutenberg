@@ -1,7 +1,7 @@
 /**
  * The inline section picker, opened in place between two sections: the
  * sections are pushed apart to open a gap as tall as the picker, and the
- * picker sits in that gap, as wide as the sections.
+ * picker sits in that gap, as wide as the canvas.
  *
  * The gap is a margin on the section before it, or on the section after it
  * when it opens at the top, so the canvas lays out around it as it would
@@ -23,9 +23,6 @@ import ZoomOutModeSectionPicker from './zoom-out-mode-section-picker';
 const GAP = 16;
 // The picker's height until it has been measured.
 const ESTIMATED_HEIGHT = 440;
-// Narrower than this, as sections can be when zoomed out, its cards can't
-// be made out.
-const MIN_WIDTH = 560;
 
 export interface InlineSectionPickerProps {
 	/** The section root, where the section goes. */
@@ -42,6 +39,24 @@ export interface InlineSectionPickerProps {
 	onViewAll: () => void;
 	/** The editor content, to scroll through the picker. */
 	contentRef?: RefObject< HTMLElement | null >;
+}
+
+/**
+ * The canvas's left edge and width, in the coordinates of the document the
+ * blocks are in. In an iframe that is the whole frame; otherwise it is the
+ * editor's styles wrapper.
+ *
+ * @param element A block in the canvas.
+ * @return The left edge and the width.
+ */
+function getCanvasBounds( element: Element ) {
+	const { ownerDocument } = element;
+	if ( ownerDocument.defaultView?.frameElement ) {
+		return { left: 0, width: ownerDocument.documentElement.clientWidth };
+	}
+	const wrapper = element.closest( '.editor-styles-wrapper' ) ?? element;
+	const { left, width } = wrapper.getBoundingClientRect();
+	return { left, width };
 }
 
 /**
@@ -105,10 +120,11 @@ export default function InlineSectionPicker( {
 			contextElement: neighbour,
 			getBoundingClientRect() {
 				const rect = neighbour.getBoundingClientRect();
+				const canvas = getCanvasBounds( neighbour );
 				return new window.DOMRect(
-					rect.left,
+					canvas.left,
 					previousElement ? rect.bottom : rect.top,
-					rect.width,
+					canvas.width,
 					0
 				);
 			},
@@ -119,10 +135,7 @@ export default function InlineSectionPicker( {
 		return null;
 	}
 
-	const width = Math.max(
-		neighbour.getBoundingClientRect().width - GAP * 2,
-		MIN_WIDTH
-	);
+	const { width } = getCanvasBounds( neighbour );
 
 	return (
 		<WCPopover
