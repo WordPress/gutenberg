@@ -26,6 +26,8 @@ describe( 'receiveFinalizedAttachment', () => {
 		vi.clearAllMocks();
 		( dispatch as unknown as Mock ).mockReturnValue( {
 			receiveEntityRecords,
+			__unstableAcquireStoreLock: vi.fn(),
+			__unstableReleaseStoreLock: vi.fn(),
 		} );
 	} );
 
@@ -34,7 +36,7 @@ describe( 'receiveFinalizedAttachment', () => {
 		consumeFinalizedAttachment( 123 );
 	} );
 
-	it( 'receives the record under both queries the editor resolves attachments with', () => {
+	it( 'receives the record under both queries the editor resolves attachments with', async () => {
 		const record: Partial< Attachment > = {
 			id: 123,
 			media_details: {
@@ -50,7 +52,7 @@ describe( 'receiveFinalizedAttachment', () => {
 			},
 		};
 
-		receiveFinalizedAttachment( record );
+		await receiveFinalizedAttachment( record );
 
 		expect( receiveEntityRecords ).toHaveBeenCalledTimes( 2 );
 		expect( receiveEntityRecords ).toHaveBeenCalledWith(
@@ -67,19 +69,19 @@ describe( 'receiveFinalizedAttachment', () => {
 		);
 	} );
 
-	it( 'receives the record on its own, so list queries are left alone', () => {
+	it( 'receives the record on its own, so list queries are left alone', async () => {
 		// core-data only merges an item list into a query's results when the
 		// received items are an array; a lone record must stay a lone record.
-		receiveFinalizedAttachment( { id: 123 } );
+		await receiveFinalizedAttachment( { id: 123 } );
 
 		for ( const call of receiveEntityRecords.mock.calls ) {
 			expect( Array.isArray( call[ 2 ] ) ).toBe( false );
 		}
 	} );
 
-	it( 'ignores a response without an ID', () => {
-		receiveFinalizedAttachment( {} );
-		receiveFinalizedAttachment(
+	it( 'ignores a response without an ID', async () => {
+		await receiveFinalizedAttachment( {} );
+		await receiveFinalizedAttachment(
 			undefined as unknown as Partial< Attachment >
 		);
 
@@ -92,11 +94,13 @@ describe( 'consumeFinalizedAttachment', () => {
 		vi.clearAllMocks();
 		( dispatch as unknown as Mock ).mockReturnValue( {
 			receiveEntityRecords,
+			__unstableAcquireStoreLock: vi.fn(),
+			__unstableReleaseStoreLock: vi.fn(),
 		} );
 	} );
 
-	it( 'reports an attachment whose finalized record was received', () => {
-		receiveFinalizedAttachment( { id: 456 } );
+	it( 'reports an attachment whose finalized record was received', async () => {
+		await receiveFinalizedAttachment( { id: 456 } );
 
 		expect( consumeFinalizedAttachment( 456 ) ).toBe( true );
 	} );
@@ -105,8 +109,8 @@ describe( 'consumeFinalizedAttachment', () => {
 		expect( consumeFinalizedAttachment( 789 ) ).toBe( false );
 	} );
 
-	it( 'forgets the attachment once consumed, so a later upload is not skipped', () => {
-		receiveFinalizedAttachment( { id: 456 } );
+	it( 'forgets the attachment once consumed, so a later upload is not skipped', async () => {
+		await receiveFinalizedAttachment( { id: 456 } );
 
 		expect( consumeFinalizedAttachment( 456 ) ).toBe( true );
 		expect( consumeFinalizedAttachment( 456 ) ).toBe( false );
