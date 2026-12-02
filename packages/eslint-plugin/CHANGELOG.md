@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   `use-recommended-components`: Add `Knob` from `@wordpress/ui` as use with caution ([#86890](https://github.com/WordPress/gutenberg/pull/86890)).
 -   `use-recommended-components`: Mark `CustomSelectControl` as deprecated and suggest composing `Select` for the small size ([#87076](https://github.com/WordPress/gutenberg/pull/87076)).
 
 ### Internal
