@@ -4,10 +4,7 @@ import { mergeProps, useRender } from '@base-ui/react';
 import type { ComboboxListFooterProps } from './types';
 import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
 
-// The list reserves this much scroll padding, so that highlighted items
-// don't scroll under the footer. A description or a wrapped label makes the
-// footer taller than one item row.
-const setListFooterBlockSize: ResizeObserverCallback = ( [ entry ] ) => {
+const writeFooterBlockSizeToList: ResizeObserverCallback = ( [ entry ] ) => {
 	const blockSize = entry?.borderBoxSize?.[ 0 ]?.blockSize;
 	if ( blockSize === undefined ) {
 		return;
@@ -25,7 +22,9 @@ const setListFooterBlockSize: ResizeObserverCallback = ( [ entry ] ) => {
  */
 export const ListFooter = forwardRef< HTMLDivElement, ComboboxListFooterProps >(
 	function UnforwardedListFooter( { render, ...props }, ref ) {
-		const resizeObserverRef = useResizeObserver( setListFooterBlockSize );
+		const resizeObserverRef = useResizeObserver(
+			writeFooterBlockSizeToList
+		);
 		const element = useRender( {
 			defaultTagName: 'div',
 			render,

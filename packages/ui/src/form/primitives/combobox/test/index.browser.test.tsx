@@ -409,8 +409,6 @@ describe( 'Combobox', () => {
 			</Combobox.Root>
 		);
 
-		// Screen readers count the options and announce their positions only
-		// when no generic wrapper sits between them and the listbox.
 		expect( await getAccessibleChildRoles( 'listbox' ) ).toEqual( [
 			'option',
 			'option',
