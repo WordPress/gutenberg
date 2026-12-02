@@ -111,3 +111,123 @@ CSS;
 	wp_add_inline_style( 'admin-bar', $css );
 }
 add_action( 'site-editor-v2_init', 'gutenberg_site_editor_enable_admin_bar' );
+
+/**
+ * Returns the URL a wp-admin menu entry links to, as wp-admin's own menu
+ * resolves it in `wp-admin/menu-header.php`.
+ *
+ * @param string $slug        The entry's menu slug.
+ * @param string $parent_slug The slug of the top-level entry it sits under,
+ *                            or an empty string for a top-level entry.
+ * @return string The URL.
+ */
+function gutenberg_site_editor_v2_admin_menu_url( $slug, $parent_slug = '' ) {
+	$file = $slug;
+	$pos  = strpos( $file, '?' );
+	if ( false !== $pos ) {
+		$file = substr( $file, 0, $pos );
+	}
+
+	$hook           = get_plugin_page_hook( $slug, $parent_slug ? $parent_slug : 'admin.php' );
+	$is_plugin_page = ! empty( $hook ) || (
+		'index.php' !== $slug
+		&& file_exists( WP_PLUGIN_DIR . "/$file" )
+		&& ! file_exists( ABSPATH . "/wp-admin/$file" )
+	);
+
+	if ( ! $is_plugin_page ) {
+		return admin_url( $slug );
+	}
+
+	// A plugin page under a core screen keeps that screen in its URL.
+	if ( $parent_slug && str_contains( $parent_slug, '.php' ) && file_exists( ABSPATH . "/wp-admin/$parent_slug" ) ) {
+		return add_query_arg( 'page', $slug, admin_url( $parent_slug ) );
+	}
+
+	return add_query_arg( 'page', $slug, admin_url( 'admin.php' ) );
+}
+
+/**
+ * Returns a wp-admin menu label as plain text. Counts such as pending
+ * updates are appended in a trailing `<span>`, so everything from the first
+ * one is dropped along with the markup.
+ *
+ * @param string $label The label as registered.
+ * @return string The label as plain text.
+ */
+function gutenberg_site_editor_v2_admin_menu_label( $label ) {
+	$label = preg_replace( '/<span[\s>].*$/s', '', (string) $label );
+	return trim( html_entity_decode( wp_strip_all_tags( $label ), ENT_QUOTES, get_bloginfo( 'charset' ) ) );
+}
+
+/**
+ * Prints wp-admin's menu, as the current user sees it, for the site icon
+ * menu in the editor header.
+ *
+ * WordPress has already removed the entries the user can't access from the
+ * `$menu` and `$submenu` globals, so only what wp-admin itself would show is
+ * printed.
+ */
+function gutenberg_site_editor_v2_print_admin_menu() {
+	global $menu, $submenu;
+
+	$items = array();
+	foreach ( (array) $menu as $entry ) {
+		if ( empty( $entry[2] ) ) {
+			continue;
+		}
+
+		if ( isset( $entry[4] ) && str_contains( $entry[4], 'wp-menu-separator' ) ) {
+			// Collapse repeated separators, and never start with one.
+			if ( $items && 'separator' !== end( $items )['type'] ) {
+				$items[] = array( 'type' => 'separator' );
+			}
+			continue;
+		}
+
+		$label = gutenberg_site_editor_v2_admin_menu_label( $entry[0] );
+		if ( '' === $label ) {
+			continue;
+		}
+
+		$children = array();
+		foreach ( (array) ( $submenu[ $entry[2] ] ?? array() ) as $child ) {
+			$child_label = gutenberg_site_editor_v2_admin_menu_label( $child[0] ?? '' );
+			if ( '' === $child_label || empty( $child[2] ) ) {
+				continue;
+			}
+			$children[] = array(
+				'label' => $child_label,
+				'url'   => esc_url_raw( gutenberg_site_editor_v2_admin_menu_url( $child[2], $entry[2] ) ),
+			);
+		}
+
+		$items[] = array(
+			'type'     => 'item',
+			'label'    => $label,
+			// wp-admin links a top-level entry to its first submenu item.
+			'url'      => $children ? $children[0]['url'] : esc_url_raw( gutenberg_site_editor_v2_admin_menu_url( $entry[2] ) ),
+			'children' => $children,
+		);
+	}
+
+	if ( $items && 'separator' === end( $items )['type'] ) {
+		array_pop( $items );
+	}
+
+	wp_print_inline_script_tag(
+		wp_json_encode( $items, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_SLASHES ),
+		array(
+			'type' => 'application/json',
+			'id'   => 'wp-admin-menu-data',
+		)
+	);
+}
+
+/**
+ * Prints wp-admin's menu on the site editor page.
+ */
+function gutenberg_site_editor_v2_enable_admin_menu() {
+	add_action( 'admin_footer-site-editor-v2', 'gutenberg_site_editor_v2_print_admin_menu' );
+}
+add_action( 'site-editor-v2_init', 'gutenberg_site_editor_v2_enable_admin_menu' );

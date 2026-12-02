@@ -8,6 +8,8 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as bootStore } from '../../store';
 import type { CanvasData } from '../../store/types';
 import BootBackButton from './back-button';
+import SiteMenu from '../site-menu';
+import { useRail } from '../rail';
 import SitePreview from './site-preview';
 import useNavigateToEntityRecord, {
 	useActionPerformed,
@@ -57,6 +59,8 @@ export default function Canvas( { canvas }: CanvasProps ) {
 	 * the theme is still being read.
 	 */
 	const hasEntity = !! ( canvas.postType && canvas.postId );
+	const rail = useRail();
+	const hasRail = !! rail;
 	const isBlockTheme = useSelect(
 		( select ) =>
 			(
@@ -147,10 +151,19 @@ export default function Canvas( { canvas }: CanvasProps ) {
 
 	// Render back button in full-screen mode (when not preview)
 	// Uses render prop pattern to receive fillProps from Slot
+	// With the rail there's no list to go back to, so the site icon opens
+	// wp-admin's menu instead.
 	const backButton = ! canvas.isPreview
-		? ( { length }: { length: number } ) => (
-				<BootBackButton length={ length } />
-			)
+		? ( { length }: { length: number } ) => {
+				if ( length > 1 ) {
+					return null;
+				}
+				return hasRail ? (
+					<SiteMenu />
+				) : (
+					<BootBackButton length={ length } />
+				);
+			}
 		: undefined;
 
 	// Render the editor with canvas data
@@ -168,6 +181,7 @@ export default function Canvas( { canvas }: CanvasProps ) {
 					backButton={ backButton }
 					onActionPerformed={ onActionPerformed }
 					initialViewport={ getDeviceType( viewport ) }
+					rail={ rail }
 				/>
 			</div>
 			{ canvas.isPreview && editLink && (

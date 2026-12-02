@@ -47,6 +47,9 @@ $z-layers: (
 	// Show sidebar above wp-admin navigation bar for mobile viewports:
 	// #wpadminbar { z-index: 99999 }
 	".interface-interface-skeleton__sidebar": 100000,
+	// The rail stays above the secondary sidebar in greater than small
+	// viewports, so panels slide out from behind it.
+	".interface-interface-skeleton__rail {greater than small}": 100001,
 	".editor-layout__toggle-sidebar-panel": 100000,
 	".editor-post-publish-panel": 100001,
 	// For larger views, the wp-admin navbar dropdown should be at top of

@@ -5,13 +5,14 @@ import { __, _x } from '@wordpress/i18n';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
 import { listView, plus } from '@wordpress/icons';
-import { useCallback } from '@wordpress/element';
+import { useCallback, useContext } from '@wordpress/element';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 import EditorHistoryRedo from '../editor-history/redo';
 import EditorHistoryUndo from '../editor-history/undo';
+import { RailContext } from '../editor-interface/rail';
 
 function DocumentTools( { className, disableBlockTools = false } ) {
 	const { setIsInserterOpened, setIsListViewOpened } =
@@ -61,6 +62,8 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 		}
 	};
 
+	// The rail holds the inserter and List View when the editor shows one.
+	const hasRail = useContext( RailContext );
 	const isWideViewport = useViewportMatch( 'wide' );
 	// Undo and redo aren't rendered below this, so they stay out of the roving tabindex.
 	const isMediumViewport = useViewportMatch( 'medium' );
@@ -100,7 +103,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 			variant="unstyled"
 		>
 			<div className="editor-document-tools__left">
-				{ ! isDistractionFree && (
+				{ ! isDistractionFree && ! hasRail && (
 					<ToolbarButton
 						ref={ inserterSidebarToggleRef }
 						className="editor-document-tools__inserter-toggle"
@@ -137,7 +140,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 								/>
 							</>
 						) }
-						{ ! isDistractionFree && (
+						{ ! isDistractionFree && ! hasRail && (
 							<ToolbarButton
 								className="editor-document-tools__document-overview-toggle"
 								icon={ listView }

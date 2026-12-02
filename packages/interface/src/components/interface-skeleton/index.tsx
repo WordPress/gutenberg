@@ -65,6 +65,7 @@ function InterfaceSkeleton(
 		header,
 		editorNotices,
 		sidebar,
+		rail,
 		secondarySidebar,
 		content,
 		actions,
@@ -87,6 +88,8 @@ function InterfaceSkeleton(
 		header: _x( 'Header', 'header landmark area' ),
 		/* translators: accessibility text for the content landmark region. */
 		body: __( 'Content' ),
+		/* translators: accessibility text for the landmark region holding the icons that open each view, such as List View. */
+		rail: __( 'Views' ),
 		/* translators: accessibility text for the secondary sidebar landmark region. */
 		secondarySidebar: __( 'Block Library' ),
 		/* translators: accessibility text for the settings landmark region. */
@@ -148,6 +151,14 @@ function InterfaceSkeleton(
 					</div>
 				) }
 				<div className="interface-interface-skeleton__body">
+					{ !! rail && (
+						<NavigableRegion
+							className="interface-interface-skeleton__rail"
+							ariaLabel={ mergedLabels.rail }
+						>
+							{ rail }
+						</NavigableRegion>
+					) }
 					<AnimatePresence initial={ false }>
 						{ !! secondarySidebar && (
 							<NavigableRegion

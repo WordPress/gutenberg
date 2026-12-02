@@ -10,7 +10,13 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useViewportMatch } from '@wordpress/compose';
-import { useState, useCallback, useLayoutEffect } from '@wordpress/element';
+import {
+	useState,
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+} from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { InlineNotices } from '@wordpress/notices';
 import { ThemeProvider } from '@wordpress/theme';
@@ -21,6 +27,7 @@ import TemplateValidationNotice from '../template-validation-notice';
 import Header from '../header';
 import InserterSidebar from '../inserter-sidebar';
 import ListViewSidebar from '../list-view-sidebar';
+import Rail, { RailContext, RailViewPanel } from './rail';
 import {
 	RevisionsHeader,
 	RevisionsCanvas,
@@ -77,6 +84,7 @@ export default function EditorInterface( {
 	customSavePanel,
 	forceDisableBlockTools,
 	iframeProps,
+	rail,
 } ) {
 	const {
 		mode,
@@ -139,6 +147,32 @@ export default function EditorInterface( {
 	const { setIsListViewOpened } = useDispatch( editorStore );
 	const registry = useRegistry();
 
+	/*
+	 * A host can pass views of its own for the rail, which then also holds
+	 * the inserter and List View in place of the header's toggles. All of
+	 * them open in the secondary sidebar, one at a time.
+	 */
+	const hasRail = !! rail && ! isPreviewMode && ! isDistractionFree;
+	const openRailView = hasRail
+		? rail.views.find( ( view ) => view.id === rail.openViewId )
+		: undefined;
+	const railRef = useRef( rail );
+	// Declared before the effects that read it, so they see this render's.
+	useLayoutEffect( () => {
+		railRef.current = rail;
+	} );
+
+	// Opening the inserter or List View, from the rail or anywhere else, such
+	// as a block's inserter or a shortcut, closes the host's view.
+	useEffect( () => {
+		if (
+			( isInserterOpened || isListViewOpened ) &&
+			railRef.current?.openViewId
+		) {
+			railRef.current.onChangeView( null );
+		}
+	}, [ isInserterOpened, isListViewOpened ] );
+
 	// Apply the `showListViewByDefault` preference whenever the editor enters
 	// edit mode: on mount for editors that are always editable (the post
 	// editor), and on the preview → edit transition for the site editors,
@@ -154,7 +188,9 @@ export default function EditorInterface( {
 			! isPreviewMode &&
 				isMediumOrBigger &&
 				!! get( 'core', 'showListViewByDefault' ) &&
-				! get( 'core', 'distractionFree' )
+				! get( 'core', 'distractionFree' ) &&
+				// A view the host left open stays open.
+				! railRef.current?.openViewId
 		);
 	}, [ isPreviewMode, registry, setIsListViewOpened ] );
 
@@ -163,9 +199,12 @@ export default function EditorInterface( {
 	useCollaboratorNotifications( postId, postType );
 
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const secondarySidebarLabel = isListViewOpened
-		? __( 'Document Overview' )
-		: __( 'Block Library' );
+	let secondarySidebarLabel = __( 'Block Library' );
+	if ( isListViewOpened ) {
+		secondarySidebarLabel = __( 'Document Overview' );
+	} else if ( openRailView ) {
+		secondarySidebarLabel = openRailView.label;
+	}
 	const shouldShowStylesCanvas =
 		showStylebook || stylesPath?.startsWith( '/revisions' );
 	const shouldShowBlockEditor = ! shouldShowStylesCanvas;
@@ -209,122 +248,144 @@ export default function EditorInterface( {
 	}
 
 	return (
-		<InterfaceSkeleton
-			isDistractionFree={ isDistractionFree }
-			className={ clsx( 'editor-editor-interface', className, {
-				'is-entity-save-view-open': !! entitiesSavedStatesCallback,
-				'is-distraction-free': isDistractionFree && ! isPreviewMode,
-			} ) }
-			labels={ {
-				...interfaceLabels,
-				secondarySidebar: secondarySidebarLabel,
-			} }
-			header={
-				! isPreviewMode && (
-					<Header
-						forceIsDirty={ forceIsDirty }
-						setEntitiesSavedStatesCallback={
-							setEntitiesSavedStatesCallback
-						}
-						customSaveButton={ customSaveButton }
-						forceDisableBlockTools={ forceDisableBlockTools }
-					/>
-				)
-			}
-			editorNotices={ <Notices /> }
-			secondarySidebar={
-				! isPreviewMode &&
-				mode === 'visual' &&
-				( ( isInserterOpened && <InserterSidebar /> ) ||
-					( isListViewOpened && <ListViewSidebar /> ) )
-			}
-			sidebar={
-				! isPreviewMode &&
-				! isDistractionFree && <ComplementaryArea.Slot scope="core" />
-			}
-			content={
-				<>
-					{ ! isDistractionFree && ! isPreviewMode && <Notices /> }
-					{ shouldShowStylesCanvas && <StylesCanvas /> }
-					{ shouldShowBlockEditor && (
-						<>
-							{ ! isPreviewMode && mode === 'text' && (
-								<TextEditor
-									// We should auto-focus the canvas (title) on load.
-									// eslint-disable-next-line jsx-a11y/no-autofocus
-									autoFocus={ autoFocus }
-								/>
-							) }
-							{ ! isPreviewMode &&
-								! isLargeViewport &&
-								mode === 'visual' && (
-									<BlockToolbar
-										hideDragHandle
-										{ ...{
-											[ blockToolbarShowPlaceholderKey ]: true,
-										} }
+		<RailContext.Provider value={ hasRail }>
+			<InterfaceSkeleton
+				isDistractionFree={ isDistractionFree }
+				className={ clsx( 'editor-editor-interface', className, {
+					'is-entity-save-view-open': !! entitiesSavedStatesCallback,
+					'is-distraction-free': isDistractionFree && ! isPreviewMode,
+				} ) }
+				labels={ {
+					...interfaceLabels,
+					secondarySidebar: secondarySidebarLabel,
+				} }
+				header={
+					! isPreviewMode && (
+						<Header
+							forceIsDirty={ forceIsDirty }
+							setEntitiesSavedStatesCallback={
+								setEntitiesSavedStatesCallback
+							}
+							customSaveButton={ customSaveButton }
+							forceDisableBlockTools={ forceDisableBlockTools }
+						/>
+					)
+				}
+				editorNotices={ <Notices /> }
+				rail={
+					hasRail && (
+						<Rail
+							views={ rail.views }
+							openViewId={ openRailView?.id ?? null }
+							onChangeView={ rail.onChangeView }
+						/>
+					)
+				}
+				secondarySidebar={
+					! isPreviewMode &&
+					( ( mode === 'visual' &&
+						( ( isInserterOpened && <InserterSidebar /> ) ||
+							( isListViewOpened && <ListViewSidebar /> ) ) ) ||
+						( openRailView && (
+							<RailViewPanel
+								key={ openRailView.id }
+								view={ openRailView }
+								onClose={ () => rail.onChangeView( null ) }
+							/>
+						) ) )
+				}
+				sidebar={
+					! isPreviewMode &&
+					! isDistractionFree && (
+						<ComplementaryArea.Slot scope="core" />
+					)
+				}
+				content={
+					<>
+						{ ! isDistractionFree && ! isPreviewMode && (
+							<Notices />
+						) }
+						{ shouldShowStylesCanvas && <StylesCanvas /> }
+						{ shouldShowBlockEditor && (
+							<>
+								{ ! isPreviewMode && mode === 'text' && (
+									<TextEditor
+										// We should auto-focus the canvas (title) on load.
+										// eslint-disable-next-line jsx-a11y/no-autofocus
+										autoFocus={ autoFocus }
 									/>
 								) }
-							{ ( isPreviewMode || mode === 'visual' ) && (
-								<VisualEditor
-									contentRef={ contentRef }
-									// We should auto-focus the canvas (title) on load.
-									// eslint-disable-next-line jsx-a11y/no-autofocus
-									autoFocus={ autoFocus }
-									iframeProps={ iframeProps }
+								{ ! isPreviewMode &&
+									! isLargeViewport &&
+									mode === 'visual' && (
+										<BlockToolbar
+											hideDragHandle
+											{ ...{
+												[ blockToolbarShowPlaceholderKey ]: true,
+											} }
+										/>
+									) }
+								{ ( isPreviewMode || mode === 'visual' ) && (
+									<VisualEditor
+										contentRef={ contentRef }
+										// We should auto-focus the canvas (title) on load.
+										// eslint-disable-next-line jsx-a11y/no-autofocus
+										autoFocus={ autoFocus }
+										iframeProps={ iframeProps }
+									/>
+								) }
+								{ children }
+								<CollaboratorsOverlay
+									postId={ postId }
+									postType={ postType }
 								/>
-							) }
-							{ children }
-							<CollaboratorsOverlay
-								postId={ postId }
-								postType={ postType }
+							</>
+						) }
+					</>
+				}
+				footer={
+					! isPreviewMode &&
+					! isDistractionFree &&
+					isLargeViewport &&
+					showBlockBreadcrumbs &&
+					shouldShowBlockEditor &&
+					mode === 'visual' && (
+						<Stack
+							direction="row"
+							align="center"
+							className="editor-editor-interface__footer"
+						>
+							<BlockBreadcrumb
+								className="editor-editor-interface__breadcrumbs"
+								rootLabelText={
+									postTypeLabel
+										? decodeEntities( postTypeLabel )
+										: undefined
+								}
 							/>
-						</>
-					) }
-				</>
-			}
-			footer={
-				! isPreviewMode &&
-				! isDistractionFree &&
-				isLargeViewport &&
-				showBlockBreadcrumbs &&
-				shouldShowBlockEditor &&
-				mode === 'visual' && (
-					<Stack
-						direction="row"
-						align="center"
-						className="editor-editor-interface__footer"
-					>
-						<BlockBreadcrumb
-							className="editor-editor-interface__breadcrumbs"
-							rootLabelText={
-								postTypeLabel
-									? decodeEntities( postTypeLabel )
-									: undefined
-							}
-						/>
-						{ hasCanvasWidth && <ViewportStatus /> }
-					</Stack>
-				)
-			}
-			actions={
-				! isPreviewMode
-					? customSavePanel || (
-							<SavePublishPanels
-								closeEntitiesSavedStates={
-									closeEntitiesSavedStates
-								}
-								isEntitiesSavedStatesOpen={
-									entitiesSavedStatesCallback
-								}
-								setEntitiesSavedStatesCallback={
-									setEntitiesSavedStatesCallback
-								}
-								forceIsDirtyPublishPanel={ forceIsDirty }
-							/>
-						)
-					: undefined
-			}
-		/>
+							{ hasCanvasWidth && <ViewportStatus /> }
+						</Stack>
+					)
+				}
+				actions={
+					! isPreviewMode
+						? customSavePanel || (
+								<SavePublishPanels
+									closeEntitiesSavedStates={
+										closeEntitiesSavedStates
+									}
+									isEntitiesSavedStatesOpen={
+										entitiesSavedStatesCallback
+									}
+									setEntitiesSavedStatesCallback={
+										setEntitiesSavedStatesCallback
+									}
+									forceIsDirtyPublishPanel={ forceIsDirty }
+								/>
+							)
+						: undefined
+				}
+			/>
+		</RailContext.Provider>
 	);
 }

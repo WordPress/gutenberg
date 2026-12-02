@@ -206,3 +206,22 @@ html.interface-interface-skeleton__html-container {
 		}
 	}
 }
+
+.interface-interface-skeleton__rail {
+	flex-shrink: 0;
+	position: relative;
+	width: $header-height;
+	box-sizing: border-box;
+	background: var(--wpds-color-background-surface-neutral);
+	color: var(--wpds-color-foreground-content-neutral);
+	border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	box-shadow: $border-width 0 0 0 var(--wpds-color-stroke-surface-neutral);
+	outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
+	overflow-y: auto;
+
+	// Panels in the secondary sidebar slide out from behind the rail. On
+	// smaller viewports the secondary sidebar covers the screen, rail included.
+	@include break-medium() {
+		z-index: z-index(".interface-interface-skeleton__rail {greater than small}");
+	}
+}

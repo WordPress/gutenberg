@@ -32,8 +32,10 @@
 	"dependencies": {
 		"@wordpress/boot": "file:../boot",
 		"@wordpress/data": "file:../data",
+		"@wordpress/i18n": "file:../i18n",
 		"@wordpress/icons": "file:../icons",
-		"@wordpress/preferences": "file:../preferences"
+		"@wordpress/preferences": "file:../preferences",
+		"@wordpress/ui": "file:../ui"
 	},
 	"peerDependencies": {
 		"@types/react": "^18 || ^19",

@@ -1,4 +1,5 @@
 @use "@wordpress/base-styles/variables" as *;
+@use "@wordpress/base-styles/mixins" as *;
 
 .editor-editor-interface__breadcrumbs {
 	flex: 1 1 auto;
@@ -43,4 +44,49 @@
 	left: 0;
 	top: 0;
 	right: 0;
+}
+
+.editor-rail {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-md);
+	padding-block: var(--wpds-dimension-padding-md);
+}
+
+.editor-rail__button.is-unavailable {
+	opacity: 0.4;
+}
+
+.editor-rail-panel {
+	display: flex;
+	flex-direction: column;
+	height: 100%;
+	background: var(--wpds-color-background-surface-neutral-strong);
+	color: var(--wpds-color-foreground-content-neutral);
+
+	@include break-medium {
+		width: $secondary-sidebar-width;
+	}
+}
+
+.editor-rail-panel__header {
+	flex: none;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	height: $grid-unit-60;
+	box-sizing: border-box;
+	padding-inline: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-sm);
+	border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
+
+	h2 {
+		margin: 0;
+	}
+}
+
+.editor-rail-panel__content {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
 }

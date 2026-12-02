@@ -197,7 +197,43 @@ export interface Route {
 	route_module?: string;
 }
 
+/**
+ * A view in the editor's rail, shown in the panel beside it when its icon is
+ * pressed.
+ *
+ * Registering any view swaps the navigation sidebar for the rail, which the
+ * editor on the canvas shows below its header.
+ */
+export interface View {
+	/**
+	 * Unique identifier, also used to remember which view is open.
+	 */
+	id: string;
+
+	/**
+	 * Name of the view, used for its rail icon and its panel heading.
+	 */
+	label: string;
+
+	/**
+	 * Icon shown in the rail. Must be an icon from `@wordpress/icons`.
+	 */
+	icon: React.JSX.Element;
+
+	/**
+	 * The view's content, rendered in the panel.
+	 */
+	component: ComponentType;
+
+	/**
+	 * Position in the rail, lowest first. Views without one follow, in the
+	 * order they were registered.
+	 */
+	order?: number;
+}
+
 export interface State {
+	views: Record< string, View >;
 	menuItems: Record< string, MenuItem >;
 	routes: Route[];
 	dashboardLink?: string;

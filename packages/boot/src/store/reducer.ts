@@ -2,6 +2,7 @@ import type { Action } from './actions';
 import type { State } from './types';
 
 const initialState: State = {
+	views: {},
 	menuItems: {},
 	routes: [],
 	dashboardLink: undefined,
@@ -34,6 +35,15 @@ export function reducer( state: State = initialState, action: Action ): State {
 						...state.menuItems[ action.id ],
 						...action.updates,
 					},
+				},
+			};
+
+		case 'REGISTER_VIEW':
+			return {
+				...state,
+				views: {
+					...state.views,
+					[ action.view.id ]: action.view,
 				},
 			};
 

@@ -1,0 +1,34 @@
+@use "@wordpress/base-styles/variables";
+
+.trigger {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: variables.$header-height;
+	height: variables.$header-height;
+	// The editor header indents whatever fills its back button slot; the
+	// site icon sits flush with the start of the header instead.
+	margin-inline-start: calc(-1 * #{variables.$grid-unit-10});
+	padding: 0;
+	border: none;
+	border-radius: 0;
+	background: var(--wpds-color-background-surface-neutral-weak);
+	color: var(--wpds-color-foreground-content-neutral);
+	cursor: var(--wpds-cursor-control);
+
+	&:focus-visible {
+		outline: var(--wpds-border-width-focus) solid var(--wpds-color-stroke-focus);
+		outline-offset: calc(-1 * var(--wpds-border-width-focus));
+	}
+}
+
+.icon {
+	fill: currentColor;
+}
+
+.image {
+	width: variables.$grid-unit-40;
+	height: variables.$grid-unit-40;
+	object-fit: cover;
+	border-radius: var(--wpds-border-radius-md);
+}
