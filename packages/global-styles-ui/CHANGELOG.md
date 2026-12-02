@@ -5,6 +5,11 @@
 ### Enhancements
 
 -   Show the Transform panel on block screens for blocks that support a rotation ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
+-   Additional CSS: Add a Reset action to the Additional CSS screen and to the Advanced panel of each block screen, restoring the theme's default CSS ([#77670](https://github.com/WordPress/gutenberg/pull/77670)).
+
+### Bug Fixes
+
+-   Font Library: Read the true weight of an uploaded Thin or ExtraLight face whose `usWeightClass` is clamped to 250 or 275, so that the two no longer install as duplicates of one another ([#86814](https://github.com/WordPress/gutenberg/pull/86814)).
 
 ## 2.2.0 (2026-11-18)
 
