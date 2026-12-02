@@ -4,11 +4,15 @@ import type { SubSizeData } from '@wordpress/media-utils';
 import mediaFinalize from '..';
 import { receiveFinalizedAttachment } from '../../media-upload/finalized-attachments';
 
-vi.mock( '@wordpress/api-fetch', () => ( {
-	default: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/api-fetch' ),
+	() =>
+		( {
+			default: vi.fn(),
+		} ) as unknown as typeof import( '@wordpress/api-fetch' )
+);
 
-vi.mock( '../../media-upload/finalized-attachments', () => ( {
+vi.mock( import( '../../media-upload/finalized-attachments' ), () => ( {
 	receiveFinalizedAttachment: vi.fn(),
 } ) );
 

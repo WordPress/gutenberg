@@ -7,10 +7,14 @@ import {
 } from '@wordpress/media-utils';
 import mediaSideloadFromUrl from '..';
 
-vi.mock( '@wordpress/api-fetch', () => ( {
-	default: vi.fn(),
-} ) );
-vi.mock( '@wordpress/data', () => ( {
+vi.mock(
+	import( '@wordpress/api-fetch' ),
+	() =>
+		( {
+			default: vi.fn(),
+		} ) as unknown as typeof import( '@wordpress/api-fetch' )
+);
+vi.mock( import( '@wordpress/data' ), () => ( {
 	select: vi.fn(),
 } ) );
 /*
@@ -20,14 +24,24 @@ vi.mock( '@wordpress/data', () => ( {
  * @wordpress/media-utils; here we only verify mediaSideloadFromUrl forwards
  * whatever it returns.
  */
-vi.mock( '../../../store', () => ( { store: 'core/editor' } ) );
-vi.mock( '@wordpress/media-utils', () => ( {
-	transformAttachment: vi.fn( ( attachment: RestAttachment ) => ( {
-		id: attachment.id,
-		url: attachment.source_url,
-		alt: attachment.alt_text,
-	} ) ),
-} ) );
+vi.mock(
+	import( '../../../store' ),
+	() =>
+		( {
+			store: 'core/editor',
+		} ) as unknown as typeof import( '../../../store' )
+);
+vi.mock(
+	import( '@wordpress/media-utils' ),
+	() =>
+		( {
+			transformAttachment: vi.fn( ( attachment: RestAttachment ) => ( {
+				id: attachment.id,
+				url: attachment.source_url,
+				alt: attachment.alt_text,
+			} ) ),
+		} ) as unknown as typeof import( '@wordpress/media-utils' )
+);
 
 const mockRestAttachment = {
 	id: 123,
