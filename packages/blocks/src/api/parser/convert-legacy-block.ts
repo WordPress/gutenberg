@@ -103,6 +103,121 @@ export function convertLegacyBlockNameAndAttributes(
 		}
 	}
 
+	// Copy the legacy text alignment to the block support, since templates
+	// skip deprecations. Keep the legacy attribute for deprecations.
+	if ( typeof attributes.textAlign === 'string' && attributes.textAlign ) {
+		const textStyle = ( newAttributes.style ?? {} ) as Record<
+			string,
+			unknown
+		>;
+		const typography = ( textStyle.typography ?? {} ) as Record<
+			string,
+			unknown
+		>;
+		if ( ! typography.textAlign ) {
+			newAttributes.style = {
+				...textStyle,
+				typography: {
+					...typography,
+					textAlign: attributes.textAlign,
+				},
+			};
+		}
+	}
+
+	// Copy the legacy Button width and border radius to the block supports,
+	// since templates skip deprecations. Keep the legacy attributes for
+	// deprecations.
+	if ( name === 'core/button' ) {
+		const buttonStyle = ( newAttributes.style ?? {} ) as Record<
+			string,
+			unknown
+		>;
+
+		const normalizedWidth =
+			typeof attributes.width === 'string'
+				? Number( attributes.width )
+				: attributes.width;
+		const legacyWidth =
+			typeof normalizedWidth === 'number' &&
+			! Number.isNaN( normalizedWidth )
+				? normalizedWidth
+				: undefined;
+
+		const dimensions = ( buttonStyle.dimensions ?? {} ) as Record<
+			string,
+			unknown
+		>;
+		if ( legacyWidth && ! dimensions.width ) {
+			newAttributes.style = {
+				...buttonStyle,
+				dimensions: {
+					...dimensions,
+					width: `${ legacyWidth }%`,
+				},
+			};
+		}
+
+		const legacyBorderRadius =
+			typeof attributes.borderRadius === 'number'
+				? attributes.borderRadius
+				: undefined;
+
+		const border = ( (
+			newAttributes.style as Record< string, unknown > | undefined
+		 )?.border ?? {} ) as Record< string, unknown >;
+		if ( legacyBorderRadius && ! border.radius ) {
+			newAttributes.style = {
+				...( newAttributes.style as Record< string, unknown > ),
+				border: {
+					...border,
+					radius: `${ legacyBorderRadius }px`,
+				},
+			};
+		}
+	}
+
+	// Copy the legacy Buttons and Navigation layout attributes to the flex
+	// layout block support, since templates skip deprecations. Keep the
+	// legacy attributes for deprecations.
+	if ( name === 'core/buttons' || name === 'core/navigation' ) {
+		const justification = (
+			name === 'core/buttons'
+				? attributes.contentJustification
+				: attributes.itemsJustification
+		) as string | undefined;
+		const legacyOrientation = attributes.orientation as string | undefined;
+
+		if (
+			! newAttributes.layout &&
+			( justification || legacyOrientation )
+		) {
+			newAttributes.layout = {
+				type: 'flex',
+				...( justification && { justifyContent: justification } ),
+				...( legacyOrientation && {
+					orientation: legacyOrientation,
+				} ),
+			};
+		}
+	}
+
+	// Copy the legacy Latest Posts layout attributes to the layout block
+	// support, since templates skip deprecations. Keep the legacy attributes
+	// for deprecations.
+	if ( name === 'core/latest-posts' && ! newAttributes.layout ) {
+		const legacyPostLayout = attributes.postLayout;
+
+		if ( legacyPostLayout ) {
+			newAttributes.layout = {
+				type: legacyPostLayout === 'grid' ? 'grid' : 'default',
+				...( legacyPostLayout === 'grid' && attributes.columns
+					? { columnCount: Number( attributes.columns ) }
+					: {} ),
+			};
+		}
+	}
+
 	// Column count was stored as a string from WP 6.3-6.6. Convert it to a number.
 	const layout = attributes.layout as Record< string, unknown > | undefined;
 	if ( layout?.type === 'grid' && typeof layout?.columnCount === 'string' ) {
