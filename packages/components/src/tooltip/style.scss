@@ -1,15 +1,13 @@
-@use "@wordpress/base-styles/colors" as *;
 @use "@wordpress/base-styles/variables" as *;
 @use "@wordpress/base-styles/z-index" as *;
 
 .components-tooltip {
-	// @wordpress/ui Tooltip uses a surface token inside a ThemeProvider fixed to
-	// #1e1e1e. Without that dark theme context, the token can resolve to a light
-	// background. Use the same fixed color here to keep the tooltip dark.
-	background: $gray-900;
+	// Match the @wordpress/ui Tooltip: swap the neutral content colors so the
+	// tooltip contrasts with the surrounding theme.
+	background: var(--wpds-color-foreground-content-neutral);
 	font-family: $default-font;
 	border-radius: var(--wpds-border-radius-md);
-	color: $gray-100;
+	color: var(--wpds-color-background-surface-neutral);
 	text-align: center;
 	line-height: 1.4;
 	font-size: 12px;
