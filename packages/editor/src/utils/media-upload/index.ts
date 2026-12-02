@@ -4,6 +4,11 @@ import { store as coreDataStore } from '@wordpress/core-data';
 import { uploadMedia } from '@wordpress/media-utils';
 import { __ } from '@wordpress/i18n';
 import { store as editorStore } from '../../store';
+import type {
+	CurrentPost,
+	EditorMediaSettings,
+	MediaUploadArgs,
+} from '../types';
 import {
 	addFiles as trackStart,
 	advance as trackAdvance,
@@ -16,19 +21,19 @@ const noop = () => {};
  * Upload a media file when the file upload button is activated.
  * Wrapper around uploadMedia() that injects the current post ID.
  *
- * @param {Object}   $0                   Parameters object passed to the function.
- * @param {?Object}  $0.additionalData    Additional data to include in the request.
- * @param {string}   $0.allowedTypes      Array with the types of media that can be uploaded, if unset all types are allowed.
- * @param {Array}    $0.filesList         List of files.
- * @param {?number}  $0.maxUploadFileSize Maximum upload size in bytes allowed for the site.
- * @param {Function} $0.onError           Function called when an error happens.
- * @param {Function} $0.onFileChange      Function called each time a file or a temporary representation of the file is available.
- * @param {Function} $0.onSuccess         Function called after the final representation of the file is available.
- * @param {boolean}  $0.multiple          Whether to allow multiple files to be uploaded.
- * @param {boolean}  $0.isTransportOnly   Whether the caller owns the upload lifecycle UX (progress tracking and
- *                                        save locking) and uses this function only as its server transport. Set
- *                                        by the `@wordpress/upload-media` queue, which counts its own items for
- *                                        the progress snackbar and locks saving via `useUploadSaveLock`.
+ * @param $0                   Parameters object passed to the function.
+ * @param $0.additionalData    Additional data to include in the request.
+ * @param $0.allowedTypes      Array with the types of media that can be uploaded, if unset all types are allowed.
+ * @param $0.filesList         List of files.
+ * @param $0.maxUploadFileSize Maximum upload size in bytes allowed for the site.
+ * @param $0.onError           Function called when an error happens.
+ * @param $0.onFileChange      Function called each time a file or a temporary representation of the file is available.
+ * @param $0.onSuccess         Function called after the final representation of the file is available.
+ * @param $0.multiple          Whether to allow multiple files to be uploaded.
+ * @param $0.isTransportOnly   Whether the caller owns the upload lifecycle UX (progress tracking and
+ *                             save locking) and uses this function only as its server transport. Set
+ *                             by the `@wordpress/upload-media` queue, which counts its own items for
+ *                             the progress snackbar and locks saving via `useUploadSaveLock`.
  */
 export default function mediaUpload( {
 	additionalData = {},
@@ -40,7 +45,7 @@ export default function mediaUpload( {
 	onSuccess,
 	multiple = true,
 	isTransportOnly = false,
-} ) {
+}: MediaUploadArgs ) {
 	// A caller that takes a single file refuses a multi-file batch outright.
 	// `uploadMedia()` makes the same check, but reports the refusal as one
 	// error for the whole batch, which would leave every other file in it
@@ -61,11 +66,13 @@ export default function mediaUpload( {
 		unlockPostSaving,
 	} = dispatch( editorStore );
 
-	const wpAllowedMimeTypes = getEditorSettings().allowedMimeTypes;
+	const wpAllowedMimeTypes = ( getEditorSettings() as EditorMediaSettings )
+		.allowedMimeTypes;
 	const lockKey = `image-upload-${ uuid() }`;
 	maxUploadFileSize =
-		maxUploadFileSize || getEditorSettings().maxUploadFileSize;
-	const currentPost = getCurrentPost();
+		maxUploadFileSize ||
+		( getEditorSettings() as EditorMediaSettings ).maxUploadFileSize;
+	const currentPost = getCurrentPost() as CurrentPost | undefined;
 	// Templates and template parts' numerical ID is stored in `wp_id`.
 	const currentPostId =
 		typeof currentPost?.id === 'number'
@@ -133,6 +140,7 @@ export default function mediaUpload( {
 				}
 			}
 		},
+		// @ts-expect-error Bug: `uploadMedia` has no `onSuccess` option, so it is never called.
 		onSuccess,
 		additionalData: {
 			...postData,

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 8.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Remove the empty `search` query arg from the Patterns URL after resetting the filters or clearing the search ([#87383](https://github.com/WordPress/gutenberg/pull/87383)).

@@ -2,6 +2,7 @@ import { parse } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import getMediaIdsInBlocks from './media-ids-in-blocks';
 import invalidateAttachmentResolutions from './invalidate-attachment-resolutions';
+import type { MediaAttachRegistry, PostToAttachMedia } from './types';
 
 /**
  * Max number of images a single save will attach. Past this the post is left alone.
@@ -23,9 +24,9 @@ const MAX_MEDIA_TO_ATTACH = 100;
  * isn't always an `Error` — often it's a plain object — so writing it into a
  * string would print "[object Object]".
  *
- * @param {*} reason Whatever the failure carried.
+ * @param reason Whatever the failure carried.
  */
-function warnAttachFailed( reason ) {
+function warnAttachFailed( reason: unknown ) {
 	// eslint-disable-next-line no-console
 	console.warn( 'Could not attach media to the post.', reason );
 }
@@ -39,17 +40,20 @@ function warnAttachFailed( reason ) {
  * Given the content from before the save, only images added since are
  * attached, so ones that were already in the post are left alone.
  *
- * @param {Object}   registry               A `@wordpress/data` registry.
- * @param {Object}   post                   The post that was saved.
- * @param {number}   post.id                Its ID.
- * @param {string}   post.type              Its post type.
- * @param {Object[]} post.blocks            The post's own blocks — not the ones on screen.
- *                                          With "Show template" on, the editor shows the
- *                                          template with the post inside it, so what's on
- *                                          screen also includes the template's images.
- * @param {string}   [post.previousContent] The post's content before the save.
+ * @param registry             A `@wordpress/data` registry.
+ * @param post                 The post that was saved.
+ * @param post.id              Its ID.
+ * @param post.type            Its post type.
+ * @param post.blocks          The post's own blocks — not the ones on screen.
+ *                             With "Show template" on, the editor shows the
+ *                             template with the post inside it, so what's on
+ *                             screen also includes the template's images.
+ * @param post.previousContent The post's content before the save.
  */
-export default async function attachMediaInPost( registry, post ) {
+export default async function attachMediaInPost(
+	registry: MediaAttachRegistry,
+	post: PostToAttachMedia
+) {
 	try {
 		await attach( registry, post );
 	} catch ( error ) {
@@ -61,8 +65,8 @@ export default async function attachMediaInPost( registry, post ) {
 }
 
 async function attach(
-	registry,
-	{ id: postId, type: postType, blocks, previousContent }
+	registry: MediaAttachRegistry,
+	{ id: postId, type: postType, blocks, previousContent }: PostToAttachMedia
 ) {
 	let mediaIds = getMediaIdsInBlocks( blocks );
 
