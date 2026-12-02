@@ -29,11 +29,10 @@ const Popup = forwardRef< HTMLElement, PopupProps >(
 					render={ render ?? <div /> }
 					dir={ direction }
 					className={ clsx(
-						styles.surface,
+						styles.popup,
 						depth > 0
 							? styles[ 'nested-motion' ]
 							: styles[ 'root-motion' ],
-						styles.popup,
 						className
 					) }
 					{ ...props }

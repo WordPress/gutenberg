@@ -18,7 +18,7 @@ type AlignOffsetFunction = Exclude<
 function useArrowPadding() {
 	const [ arrowPadding, setArrowPadding ] = useState< number >();
 	const measureRef = useCallback( ( node: HTMLDivElement | null ) => {
-		const popup = node?.querySelector( `.${ styles.surface }` );
+		const popup = node?.querySelector( `.${ styles.popup }` );
 
 		if ( ! popup ) {
 			return;
@@ -36,7 +36,7 @@ function useArrowPadding() {
 // The distance from the popup's edge to its first item: the popup border and
 // the content padding. Read while positioning, once the content is rendered.
 function getItemInset( positioner: HTMLDivElement | null ) {
-	const popup = positioner?.querySelector( `.${ styles.surface }` );
+	const popup = positioner?.querySelector( `.${ styles.popup }` );
 	const content = popup?.querySelector( `.${ styles.content }` );
 
 	if ( ! popup || ! content ) {

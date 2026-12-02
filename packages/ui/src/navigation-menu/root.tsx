@@ -41,7 +41,6 @@ function NavigationMenuRoot< Value = unknown >(
 						styles.root,
 						className
 					) }
-					data-orientation={ orientation }
 					orientation={ orientation }
 					{ ...props }
 				>

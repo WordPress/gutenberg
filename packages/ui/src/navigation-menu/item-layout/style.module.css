@@ -162,28 +162,21 @@
 				var(--wpds-motion-easing-expressive);
 		}
 
+		/* A down chevron flips while its flyout is open. */
 		.item-chevron--block-end {
 			rotate: 0deg;
 
-			&.item-chevron--rotate-on-open {
-				[data-popup-open] & {
-					rotate: 180deg;
-				}
+			[data-popup-open] & {
+				rotate: 180deg;
 			}
 		}
 
+		/* A side chevron keeps pointing to where its flyout opens. */
 		.item-chevron--inline-end {
 			rotate: 0deg;
 
 			&:dir(rtl) {
 				rotate: 180deg;
-			}
-
-			&.item-chevron--rotate-on-open {
-				[data-popup-open] &,
-				[data-popup-open] &:dir(rtl) {
-					rotate: 90deg;
-				}
 			}
 		}
 

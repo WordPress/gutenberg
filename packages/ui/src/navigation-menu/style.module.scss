@@ -48,7 +48,7 @@
 
 		.list--vertical {
 			width: max-content;
-			min-width: var(--_wp-ui-navigation-menu-list-min-width, 160px);
+			min-width: 160px;
 			max-width: 100%;
 		}
 
@@ -130,6 +130,12 @@
 		.interactive--top-level.interactive--vertical {
 			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-md);
 			--_wp-ui-navigation-item-trailing-gap: var(--wpds-dimension-gap-md);
+			/*
+			 * The uncropped chevron glyph's own empty space separates it from a
+			 * suffix, so the visible gap matches the one between the label and
+			 * the suffix.
+			 */
+			--_wp-ui-navigation-item-trailing-after-suffix-gap: 0px;
 		}
 
 		/*
@@ -139,14 +145,6 @@
 		 */
 		.list--vertical:has(> .item > .interactive [data-wp-ui-item-layout-trailing]) > .item > .interactive:not(:has([data-wp-ui-item-layout-trailing])) {
 			--_wp-ui-navigation-item-trailing-reserve: calc(var(--_wp-ui-navigation-item-trailing-after-suffix-gap) + var(--wpds-dimension-size-sm) + var(--_wp-ui-navigation-item-trailing-end-offset));
-		}
-
-		/*
-		 * The chevron glyph's own empty space separates it from a suffix, so
-		 * the visible gap matches the one between the label and the suffix.
-		 */
-		.interactive--top-level {
-			--_wp-ui-navigation-item-trailing-after-suffix-gap: 0px;
 		}
 
 		.interactive--top-level:has(> [data-wp-ui-item-layout-prefix]),
@@ -260,30 +258,8 @@
 		 * how wide the flyout is.
 		 */
 		.positioner {
-			z-index: var(--_wp-ui-navigation-menu-z-index, initial);
 			width: var(--positioner-width);
 			height: var(--positioner-height);
-		}
-
-		.surface {
-			--_wp-ui-navigation-popup-padding: var(--wpds-dimension-padding-xs);
-			--_wp-ui-navigation-popup-min-width: 160px;
-			--_wp-ui-navigation-popup-max-width: var(--wpds-dimension-surface-width-md);
-
-			box-sizing: border-box;
-			max-height: min(var(--available-height), 480px, 60dvh);
-			min-width: min(var(--available-width), max(var(--anchor-width, 0px), var(--_wp-ui-navigation-popup-min-width)));
-			max-width: min(var(--available-width), var(--_wp-ui-navigation-popup-max-width));
-			overflow-block: auto;
-			overscroll-behavior: none;
-			padding: var(--_wp-ui-navigation-popup-padding);
-			scroll-padding: var(--_wp-ui-navigation-popup-padding);
-			border-radius: var(--wpds-border-radius-md);
-			border:
-				var(--wpds-border-width-xs) solid
-				var(--wpds-color-stroke-surface-neutral);
-			box-shadow: variables.$elevation-medium;
-			background-color: var(--wpds-color-background-surface-neutral-strong);
 		}
 
 		.root-motion {
@@ -295,14 +271,20 @@
 		}
 
 		.popup {
-			--_wp-ui-navigation-popup-padding: 0px;
-			--_wp-ui-navigation-popup-min-width: var(--_wp-ui-navigation-menu-popup-min-width, 160px);
-			--_wp-ui-navigation-popup-max-width: var(--_wp-ui-navigation-menu-popup-max-width, var(--wpds-dimension-surface-width-md));
-
+			box-sizing: border-box;
 			width: var(--popup-width);
 			height: var(--popup-height);
-			transform-origin: var(--transform-origin);
+			max-height: min(var(--available-height), 480px, 60dvh);
+			min-width: min(var(--available-width), max(var(--anchor-width, 0px), 160px));
+			max-width: min(var(--available-width), var(--wpds-dimension-surface-width-md));
 			overflow: visible;
+			border-radius: var(--wpds-border-radius-md);
+			border:
+				var(--wpds-border-width-xs) solid
+				var(--wpds-color-stroke-surface-neutral);
+			box-shadow: variables.$elevation-medium;
+			background-color: var(--wpds-color-background-surface-neutral-strong);
+			transform-origin: var(--transform-origin);
 			outline: 0;
 
 			@media not ( prefers-reduced-motion ) {
@@ -333,7 +315,7 @@
 			box-sizing: border-box;
 			width: max-content;
 			min-width: 100%;
-			max-width: calc(min(var(--available-width), var(--_wp-ui-navigation-menu-popup-max-width, var(--wpds-dimension-surface-width-md))) - 2 * var(--wpds-border-width-xs));
+			max-width: calc(min(var(--available-width), var(--wpds-dimension-surface-width-md)) - 2 * var(--wpds-border-width-xs));
 			padding: var(--wpds-dimension-padding-xs);
 			max-height: min(var(--available-height), 480px, 60dvh);
 			overflow-block: auto;

@@ -31,7 +31,6 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 			'aria-describedby': ariaDescribedBy,
 			'aria-label': ariaLabel,
 			'aria-labelledby': ariaLabelledBy,
-			rel,
 			...props
 		},
 		ref
@@ -68,7 +67,6 @@ const Link = forwardRef< HTMLAnchorElement, LinkProps >(
 				closeOnClick={ closeOnClick }
 				{ ...props }
 				{ ...itemAriaProps }
-				rel={ rel }
 				target={ openInNewTab ? '_blank' : undefined }
 				className={ clsx(
 					defenseStyles.a,

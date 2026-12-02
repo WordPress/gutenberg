@@ -15,7 +15,6 @@ export function Icon() {
 				direction={
 					orientation === 'horizontal' ? 'block-end' : 'inline-end'
 				}
-				rotateOnOpen={ orientation === 'horizontal' }
 			/>
 		</_NavigationMenu.Icon>
 	);

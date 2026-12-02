@@ -89,19 +89,19 @@ function AppearanceLinks() {
 	);
 }
 
+// Stands in for a router's link component, which renders a native anchor.
+const RouterLink = forwardRef< HTMLAnchorElement, React.ComponentProps< 'a' > >(
+	function UnforwardedRouterLink( { children, ...props }, ref ) {
+		return (
+			<a ref={ ref } data-router-link="true" { ...props }>
+				{ children }
+			</a>
+		);
+	}
+);
+
 export const FlatNavigation: Story = {
 	render: function Render() {
-		const RouterLink = forwardRef<
-			HTMLAnchorElement,
-			React.ComponentProps< 'a' >
-		>( function UnforwardedRouterLink( { children, ...props }, ref ) {
-			return (
-				<a ref={ ref } data-router-link="true" { ...props }>
-					{ children }
-				</a>
-			);
-		} );
-
 		return (
 			<NavigationMenu.Root aria-label="Editor">
 				<NavigationMenu.List>

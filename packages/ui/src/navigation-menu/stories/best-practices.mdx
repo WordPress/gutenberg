@@ -65,7 +65,7 @@ Set `orientation="vertical"` on the outer `NavigationMenu.Root` for a sidebar. I
 
 Mark a `NavigationMenu.Trigger` as `active` when its flyout contains the current page. The trigger is then shown as the current section and gets `aria-current="true"`. Flyout links are not rendered while the flyout is closed, so the trigger cannot detect this itself.
 
-Pass the label as text children. Use `prefix` for an icon and `suffix` for supporting content such as a count. Items do not take descriptions or keyboard shortcuts.
+Pass the label as text children. Use `prefix` for an icon and `suffix` for supporting content such as a count. The suffix describes the item, so screen readers announce it after the label. Add visually hidden text when a number alone needs context. Items do not take separate descriptions or keyboard shortcuts.
 
 Use 24px icons in top-level items and 16px icons in flyouts, so items keep their 32px height.
 
