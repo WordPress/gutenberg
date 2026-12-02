@@ -34,6 +34,8 @@ import {
 	ToolbarGroup,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { ComponentType } from 'react';
 import { speak } from '@wordpress/a11y';
 import { page } from '@wordpress/icons';
 import { createBlock, getBlockSupport } from '@wordpress/blocks';
@@ -69,17 +71,28 @@ import {
 	DEFAULT_BLOCK,
 	NAVIGATION_OVERLAY_TEMPLATE_PART_AREA,
 } from '../constants';
+import type {
+	ClassicMenuRecord,
+	ColorToolsProps,
+	NavigationAddPageButtonProps,
+	NavigationColorSetting,
+	NavigationEditProps,
+	NavigationLayoutSupportConfig,
+	NavigationMenuBlockAttributes,
+	TemplatePartRecord,
+	UseLayoutCustomPropertiesOptions,
+} from '../types';
 
 const { isNavigationPostEditorKey } = unlock( blockEditorPrivateApis );
 
 /**
  * Component that renders the Add page button for the Navigation block.
  *
- * @param {Object} props          Component props.
- * @param {string} props.clientId Block client ID.
- * @return {React.JSX.Element} The Add page button component or null if not applicable.
+ * @param props          Component props.
+ * @param props.clientId Block client ID.
+ * @return The Add page button component or null if not applicable.
  */
-function NavigationAddPageButton( { clientId } ) {
+function NavigationAddPageButton( { clientId }: NavigationAddPageButtonProps ) {
 	const { insertBlock } = useDispatch( blockEditorStore );
 	const { getBlockCount } = useSelect( blockEditorStore );
 
@@ -101,6 +114,7 @@ function NavigationAddPageButton( { clientId } ) {
 		<BlockControls>
 			<ToolbarGroup>
 				<ToolbarButton
+					// @ts-expect-error -- ToolbarButton props type does not include name.
 					name="add-page"
 					icon={ page }
 					onClick={ onAddPage }
@@ -124,14 +138,20 @@ function ColorTools( {
 	clientId,
 	navRef,
 	hasCustomOverlay,
-} ) {
-	const [ detectedBackgroundColor, setDetectedBackgroundColor ] = useState();
-	const [ detectedColor, setDetectedColor ] = useState();
+}: ColorToolsProps ) {
+	const [ detectedBackgroundColor, setDetectedBackgroundColor ] = useState<
+		string | undefined
+	>();
+	const [ detectedColor, setDetectedColor ] = useState<
+		string | undefined
+	>();
 	const [
 		detectedOverlayBackgroundColor,
 		setDetectedOverlayBackgroundColor,
-	] = useState();
-	const [ detectedOverlayColor, setDetectedOverlayColor ] = useState();
+	] = useState< string | undefined >();
+	const [ detectedOverlayColor, setDetectedOverlayColor ] = useState<
+		string | undefined
+	>();
 
 	// Detect if we're editing inside an overlay template part.
 	const isWithinOverlay = useSelect( () => isWithinNavigationOverlay(), [] );
@@ -167,7 +187,7 @@ function ColorTools( {
 		return null;
 	}
 
-	const colorSettings = [
+	const colorSettings: NavigationColorSetting[] = [
 		{
 			colorValue: textColor.color,
 			label: __( 'Text' ),
@@ -254,7 +274,7 @@ function Navigation( {
 	// navigation block settings.
 	customPlaceholder: CustomPlaceholder = null,
 	__unstableLayoutClassNames: layoutClassNames,
-} ) {
+}: NavigationEditProps ) {
 	const {
 		submenuVisibility,
 		overlayMenu,
@@ -274,11 +294,11 @@ function Navigation( {
 	useLayoutCustomProperties( {
 		clientId,
 		layout: attributes.layout,
-		style: attributes.style,
+		style: attributes.style as UseLayoutCustomPropertiesOptions[ 'style' ],
 	} );
 
 	const setRef = useCallback(
-		( postId ) => {
+		( postId: number | undefined ) => {
 			setAttributes( { ref: postId } );
 		},
 		[ setAttributes ]
@@ -429,13 +449,14 @@ function Navigation( {
 	);
 
 	// Check if any overlay template parts exist
-	const { records: overlayTemplateParts } = useEntityRecords(
-		'postType',
-		'wp_template_part',
-		{
-			per_page: -1,
-		}
-	);
+	const { records: overlayTemplateParts } =
+		useEntityRecords< TemplatePartRecord >(
+			'postType',
+			'wp_template_part',
+			{
+				per_page: -1,
+			}
+		);
 	const hasOverlays =
 		overlayTemplateParts?.some(
 			( templatePart ) =>
@@ -495,7 +516,10 @@ function Navigation( {
 		classicMenuConversionStatus === CLASSIC_MENU_CONVERSION_PENDING;
 
 	const handleUpdateMenu = useCallback(
-		( menuId, options = { focusNavigationBlock: false } ) => {
+		(
+			menuId: number | undefined,
+			options = { focusNavigationBlock: false }
+		) => {
 			const { focusNavigationBlock } = options;
 			setRef( menuId );
 			if ( focusNavigationBlock ) {
@@ -547,7 +571,7 @@ function Navigation( {
 		__unstableMarkNextChangeAsNotPersistent,
 	] );
 
-	const navRef = useRef();
+	const navRef = useRef< HTMLElement | null >( null );
 
 	// Detect if we're editing inside an overlay template part.
 	const isWithinOverlay = useSelect( () => isWithinNavigationOverlay(), [] );
@@ -609,7 +633,10 @@ function Navigation( {
 			setAttributes( {
 				submenuVisibility: 'always',
 				layout: {
-					...getBlockSupport( name, 'layout' )?.default,
+					...(
+						getBlockSupport( name!, 'layout' ) as
+							NavigationLayoutSupportConfig | undefined
+					 )?.default,
 					...attributes.layout,
 					orientation: 'vertical',
 				},
@@ -641,30 +668,32 @@ function Navigation( {
 				'no-wrap': flexWrap === 'nowrap',
 				'is-responsive': isResponsive,
 				'has-text-color': !! textColor.color || !! textColor?.class,
-				[ getColorClassName( 'color', textColor?.slug ) ]:
+				[ getColorClassName( 'color', textColor?.slug ) as string ]:
 					!! textColor?.slug,
 				'has-background':
 					!! backgroundColor.color || backgroundColor.class,
 				[ getColorClassName(
 					'background-color',
 					backgroundColor?.slug
-				) ]: !! backgroundColor?.slug,
+				) as string ]: !! backgroundColor?.slug,
 				[ `has-text-decoration-${ textDecoration }` ]: textDecoration,
 				'block-editor-block-content-overlay': hasBlockOverlay,
 			},
 			layoutClassNames
 		),
 		style: {
-			color: ! textColor?.slug && textColor?.color,
-			backgroundColor: ! backgroundColor?.slug && backgroundColor?.color,
+			color: ( ! textColor?.slug && textColor?.color ) as
+				string | undefined,
+			backgroundColor: ( ! backgroundColor?.slug &&
+				backgroundColor?.color ) as string | undefined,
 		},
 	} );
 
-	const onSelectClassicMenu = async ( classicMenu ) => {
+	const onSelectClassicMenu = async ( classicMenu: ClassicMenuRecord ) => {
 		return convertClassicMenu( classicMenu.id, classicMenu.name, 'draft' );
 	};
 
-	const onSelectNavigationMenu = ( menuId ) => {
+	const onSelectNavigationMenu = ( menuId: number ) => {
 		handleUpdateMenu( menuId );
 	};
 
@@ -838,9 +867,11 @@ function Navigation( {
 										label={ __( 'Submenu Visibility' ) }
 										value={ submenuVisibility }
 										onChange={ ( value ) => {
-											const newAttributes = {
-												submenuVisibility: value,
-											};
+											const newAttributes: Partial< NavigationMenuBlockAttributes > =
+												{
+													submenuVisibility:
+														value as string,
+												};
 											const prevSubmenuVisibility =
 												submenuVisibility;
 											// If "always" is selected, hide the arrow because the formatting is broken for it when using center alignment.
@@ -884,6 +915,7 @@ function Navigation( {
 											showSubmenuIcon: true,
 										} )
 									}
+									// @ts-expect-error -- ToolsPanelItem props type does not include isDisabled.
 									isDisabled={
 										submenuVisibility === 'click' ||
 										submenuVisibility === 'always'
@@ -1174,7 +1206,10 @@ function Navigation( {
 												!! CustomPlaceholder
 											}
 											templateLock={ templateLock }
-											orientation={ orientation }
+											orientation={
+												orientation as
+													'horizontal' | 'vertical'
+											}
 										/>
 									) }
 								</ResponsiveWrapper>
@@ -1192,4 +1227,8 @@ export default withColors(
 	{ backgroundColor: 'color' },
 	{ overlayBackgroundColor: 'color' },
 	{ overlayTextColor: 'color' }
-)( Navigation );
+)(
+	Navigation as unknown as ComponentType< Record< string, unknown > >
+) as unknown as ComponentType<
+	BlockEditProps< NavigationMenuBlockAttributes >
+>;
