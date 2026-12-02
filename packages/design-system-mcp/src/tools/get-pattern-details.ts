@@ -1,7 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { getPatternDetail } from '../data.ts';
 import { findEach } from '../find-each.ts';
+import type { Data } from '../data.ts';
 
 const inputSchema = z.object( {
 	slug: z
@@ -14,7 +14,10 @@ const inputSchema = z.object( {
 		),
 } );
 
-export async function handler( { slug }: z.infer< typeof inputSchema > ) {
+export async function handler(
+	{ slug }: z.infer< typeof inputSchema >,
+	{ getPatternDetail }: Pick< Data, 'getPatternDetail' >
+) {
 	const { found, missing } = await findEach( slug, getPatternDetail );
 	const list = missing.map( ( key ) => `"${ key }"` ).join( ', ' );
 
@@ -51,8 +54,9 @@ export async function handler( { slug }: z.infer< typeof inputSchema > ) {
  * Register the get_pattern_details tool.
  *
  * @param server - The MCP server instance.
+ * @param data   - The source of design system data.
  */
-export function register( server: McpServer ): void {
+export function register( server: McpServer, data: Data ): void {
 	server.registerTool(
 		'get_pattern_details',
 		{
@@ -64,6 +68,6 @@ export function register( server: McpServer ): void {
 				readOnlyHint: true,
 			},
 		},
-		handler
+		( input ) => handler( input, data )
 	);
 }

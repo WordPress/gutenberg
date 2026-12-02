@@ -1,15 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Data } from '../../data';
 import { handler } from '../get-component-details';
-import { getComponentDetail } from '../../data';
 import { formatComponentDetail } from '../../format';
 import type { ComponentDetail } from '../../types';
 
-vi.mock( import( '../../data' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	getComponentDetail: vi.fn(),
-} ) );
-
-const mockGetComponentDetail = vi.mocked( getComponentDetail );
+const mockGetComponentDetail = vi.fn< Data[ 'getComponentDetail' ] >();
+const data = { getComponentDetail: mockGetComponentDetail };
 
 function fakeDetail( name: string ): ComponentDetail {
 	return {
@@ -31,7 +27,7 @@ describe( 'handler', () => {
 		const button = fakeDetail( 'Button' );
 		mockGetComponentDetail.mockResolvedValueOnce( button );
 
-		const result = await handler( { name: 'Button' } );
+		const result = await handler( { name: 'Button' }, data );
 
 		expect( mockGetComponentDetail ).toHaveBeenCalledTimes( 1 );
 		expect( mockGetComponentDetail ).toHaveBeenCalledWith( 'Button' );
@@ -49,7 +45,7 @@ describe( 'handler', () => {
 			.mockResolvedValueOnce( button )
 			.mockResolvedValueOnce( tabs );
 
-		const result = await handler( { name: [ 'Button', 'Tabs' ] } );
+		const result = await handler( { name: [ 'Button', 'Tabs' ] }, data );
 
 		expect( mockGetComponentDetail.mock.calls ).toEqual( [
 			[ 'Button' ],
@@ -73,7 +69,7 @@ describe( 'handler', () => {
 			.mockResolvedValueOnce( button )
 			.mockResolvedValueOnce( null );
 
-		const result = await handler( { name: [ 'Button', 'Nope' ] } );
+		const result = await handler( { name: [ 'Button', 'Nope' ] }, data );
 
 		expect( result ).toEqual( {
 			content: [
@@ -94,9 +90,10 @@ describe( 'handler', () => {
 			.mockResolvedValueOnce( null )
 			.mockResolvedValueOnce( null );
 
-		const result = await handler( {
-			name: [ 'Button', 'Nope', 'AlsoNope' ],
-		} );
+		const result = await handler(
+			{ name: [ 'Button', 'Nope', 'AlsoNope' ] },
+			data
+		);
 
 		expect( result ).toEqual( {
 			content: [
@@ -113,7 +110,7 @@ describe( 'handler', () => {
 	it( 'returns isError when no components are found', async () => {
 		mockGetComponentDetail.mockResolvedValue( null );
 
-		const result = await handler( { name: [ 'Foo', 'Bar' ] } );
+		const result = await handler( { name: [ 'Foo', 'Bar' ] }, data );
 
 		expect( result ).toEqual( {
 			content: [

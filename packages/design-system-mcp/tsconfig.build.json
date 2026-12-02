@@ -4,7 +4,6 @@
 	"compilerOptions": {
 		"allowImportingTsExtensions": true,
 		"module": "nodenext",
-		"moduleResolution": "nodenext",
-		"types": [ "node" ]
+		"moduleResolution": "nodenext"
 	}
 }

@@ -1,13 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Data } from '../../data';
 import { handler } from '../get-pattern-details';
-import { getPatternDetail } from '../../data';
 
-vi.mock( import( '../../data' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	getPatternDetail: vi.fn(),
-} ) );
-
-const mockGetPatternDetail = vi.mocked( getPatternDetail );
+const mockGetPatternDetail = vi.fn< Data[ 'getPatternDetail' ] >();
+const data = { getPatternDetail: mockGetPatternDetail };
 
 describe( 'handler', () => {
 	beforeEach( () => {
@@ -22,7 +18,7 @@ describe( 'handler', () => {
 			content: '# Destructive Actions\n\nGuidance.',
 		} );
 
-		const result = await handler( { slug: 'destructive-actions' } );
+		const result = await handler( { slug: 'destructive-actions' }, data );
 
 		expect( result ).toEqual( {
 			content: [
@@ -37,7 +33,7 @@ describe( 'handler', () => {
 	it( 'points to get_patterns when no patterns are found', async () => {
 		mockGetPatternDetail.mockResolvedValue( null );
 
-		const result = await handler( { slug: [ 'foo', 'bar' ] } );
+		const result = await handler( { slug: [ 'foo', 'bar' ] }, data );
 
 		expect( result ).toEqual( {
 			content: [
