@@ -3,8 +3,8 @@
 This page lists the blocks included in the block-library package.
 
 -   Items marked with a strikeout (~~strikeout~~) are explicitly disabled.
--   Blocks marked with **Experimental:** true are only available when Gutenberg is active.
--   Blocks marked with **Experimental:** fse are only available in the Site Editor.
+-   Blocks marked with **Experimental:** pluginOnly are only available when Gutenberg is active.
+-   Blocks marked with **Experimental:** true are only available when Gutenberg is active and the "Experimental blocks" setting is enabled on the Gutenberg > Experiments page.
 
 <!-- START TOKEN(Deprecated blocks) -->
 **Deprecated blocks** — the following blocks are deprecated and should not be used in new content.
@@ -175,7 +175,7 @@ Display content in multiple columns, with blocks added to each column.
 This block is deprecated. Please use the Avatar block instead.
 
 -	**Name:** [core/comment-author-avatar](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-comment-author-avatar/)
--	**Experimental:** fse
+-	**Experimental:** pluginOnly
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 -	**Ancestor:** core/comment-template
 -	**Supports:** color (background, ~~text~~), interactivity (clientNavigation), spacing (margin, padding), ~~html~~, ~~inserter~~
@@ -637,7 +637,7 @@ The author name.
 This block is deprecated. Please use the Comments block instead.
 
 -	**Name:** [core/post-comment](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/core-block-post-comment/)
--	**Experimental:** fse
+-	**Experimental:** pluginOnly
 -	**Category:** [theme](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-theme/)
 -	**Allowed Blocks:** core/avatar, core/comment-author-name, core/comment-content, core/comment-date, core/comment-edit-link, core/comment-reply-link
 -	**Supports:** interactivity (clientNavigation), ~~html~~, ~~inserter~~
@@ -998,7 +998,7 @@ Create structured content in rows and columns to display information.
 Summarize your post with a list of headings. Add HTML anchors to Heading blocks to link them here.
 
 -	**Name:** [core/table-of-contents](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/core-block-table-of-contents/)
--	**Experimental:** true
+-	**Experimental:** pluginOnly
 -	**Category:** [design](https://developer.wordpress.org/block-editor/reference-guides/core-blocks/core-blocks-design/)
 -	**Supports:** anchor, ariaLabel, background (backgroundImage, backgroundSize, gradient), color (background, gradients, link, text), interactivity (clientNavigation), shadow, spacing (margin, padding), typography (fontSize, lineHeight, textAlign), ~~html~~
 -	**Attributes:** maxLevel, onlyIncludeCurrentPage, ordered

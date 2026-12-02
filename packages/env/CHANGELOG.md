@@ -591,10 +591,10 @@
 ### New Features
 
 -   URLs for ZIP files are now supported as core, plugin, and theme sources.
--   The `.wp-env.json` coniguration file now accepts a `config` object for setting `wp-config.php` values.
+-   The `.wp-env.json` configuration file now accepts a `config` object for setting `wp-config.php` values.
 -   A `.wp-env.override.json` configuration file can now be used to override fields from `.wp-env.json`.
 -   You may now override the directory in which `wp-env` creates generated files with the `WP_ENV_HOME` environment variable. The default directory is `~/.wp-env/` (or `~/wp-env/` on Linux).
--   The `.wp-env.json` coniguration file now accepts `port` and `testsPort` options which can be used to set the ports on which the docker instance is mounted.
+-   The `.wp-env.json` configuration file now accepts `port` and `testsPort` options which can be used to set the ports on which the docker instance is mounted.
 
 ## 1.0.0 (2020-02-10)
 

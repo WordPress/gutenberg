@@ -142,7 +142,7 @@ function makeBlockAttributesSerializable(
 /**
  * Recursively removes properties which cannot be serialized from a list of block objects.
  *
- * @param blocks Eemove unserializable properties from each block object in this set.
+ * @param blocks Remove unserializable properties from each block object in this set.
  * @return Copies of the provided blocks without the unserializable properties.
  */
 function makeBlocksSerializable( blocks: Block[] ): Block[] {
