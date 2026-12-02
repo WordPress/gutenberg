@@ -138,7 +138,7 @@ export function useConvertToNavigationLinks( {
 
 	return () => {
 		const navigationLinks = convertToNavigationLinks(
-			pages ?? undefined,
+			pages!,
 			parentPageID
 		);
 
