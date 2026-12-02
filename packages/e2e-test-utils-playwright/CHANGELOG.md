@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `RequestUtils`: Support Playwright `APIRequestContext` options (such as `extraHTTPHeaders`, `httpCredentials`, and `ignoreHTTPSErrors`) in `RequestUtils.setup()` and forward them from the Playwright project configuration in the `requestUtils` fixture.
+-   `RequestUtils`: Support Playwright `APIRequestContext` options (such as `extraHTTPHeaders`, `httpCredentials`, and `ignoreHTTPSErrors`) in `RequestUtils.setup()` and forward them from the Playwright project configuration in the `requestUtils` fixture ([#87816](https://github.com/WordPress/gutenberg/pull/87816)).
 
 ### Internal
 
