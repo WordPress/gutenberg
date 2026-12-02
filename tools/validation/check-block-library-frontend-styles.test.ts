@@ -67,6 +67,7 @@ test( 'reports admin tokens referenced in frontend stylesheets', () => {
 			'  /*rtl:raw: color: var( --wp-admin-theme-color-darker-10 ); */',
 			'}',
 		].join( '\n' ),
+		'classic.css': '.a { color: var(--wp-admin-theme-color--rgb); }',
 	} );
 
 	expect( result.status ).toBe( 1 );
@@ -81,7 +82,10 @@ test( 'reports admin tokens referenced in frontend stylesheets', () => {
 		'cover/style.css:2: --wp-admin-theme-color-darker-10'
 	);
 	expect( result.stderr ).toContain(
-		'Found 3 admin design token references'
+		'classic.css:1: --wp-admin-theme-color--rgb'
+	);
+	expect( result.stderr ).toContain(
+		'Found 4 admin design token references'
 	);
 } );
 
