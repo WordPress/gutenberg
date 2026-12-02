@@ -159,6 +159,27 @@ body:has(.is-root-container.is-section-isolation-returning) {
 		}
 	}
 
+	/*
+	 * Returning, the page's content comes back the way it left: growing back
+	 * to size as it fades in, once the element has set off home. It returns
+	 * from `display: none`, and nothing that was not rendered can transition,
+	 * so this is an animation, which runs as the content is rendered again
+	 * and holds the withdrawn look through its delay.
+	 */
+	&.is-section-isolation-returning #{$withdrawing} {
+		animation: section-isolation-return var(--wp-isolation-recede-duration) var(--wp-isolation-recede-easing) var(--wp-isolation-return-delay) both;
+		transform-origin: center top;
+
+		// A nested block returns with its parent.
+		.block-editor-block-list__block {
+			animation: none;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
+	}
+
 	// The element being edited. Its elevation arrives with the zoom, not after
 	// it, so it is timed with the travel and waits for nothing.
 	.block-editor-block-list__block.is-editing-content-only-section {
@@ -196,4 +217,11 @@ body:has(.is-root-container.is-section-isolation-returning) {
 	 * bleed or a stray edge.
 	 */
 	overflow: var(--wp-isolation-overflow);
+}
+
+@keyframes section-isolation-return {
+	from {
+		opacity: 0;
+		transform: scale(var(--wp-isolation-recede-scale)) translateY(var(--wp-isolation-recede-shift));
+	}
 }
