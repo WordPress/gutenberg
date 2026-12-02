@@ -5,6 +5,11 @@
 ### Enhancements
 
 -   Navigation: Add an "Auto add new pages" menu setting. While it is on, publishing a page adds a link to the menu, as classic menus do: a top-level page is added, and a child page is nested under the link to its parent, which becomes a submenu ([#84508](https://github.com/WordPress/gutenberg/pull/84508)).
+
+## 12.3.0 (2026-12-02)
+
+### Enhancements
+
 -   Add TypeScript type declarations (`build-types`) to package exports ([#87802](https://github.com/WordPress/gutenberg/pull/87802)).
 -   Social Icon: Update the Dribbble icon to the current logo ([#87518](https://github.com/WordPress/gutenberg/pull/87518)).
 -   Post Title: Add text shadow support ([#87377](https://github.com/WordPress/gutenberg/pull/87377)).

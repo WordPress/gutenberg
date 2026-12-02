@@ -1,3 +1,5 @@
+type PathKey = string | number;
+
 /**
  * Sets the value at path of object.
  * If a portion of path doesn’t exist, it’s created.
@@ -12,16 +14,20 @@
  *
  * @todo Needs to be deduplicated with its copy in `@wordpress/core-data`.
  *
- * @param {Object} object Object to modify
- * @param {Array}  path   Path of the property to set.
- * @param {*}      value  Value to set.
+ * @param object Object to modify
+ * @param path   Path of the property to set.
+ * @param value  Value to set.
  */
-export default function setNestedValue( object, path, value ) {
+export default function setNestedValue< T extends Record< PathKey, unknown > >(
+	object: T,
+	path: PathKey[],
+	value: unknown
+): T {
 	if ( ! object || typeof object !== 'object' ) {
 		return object;
 	}
 
-	path.reduce( ( acc, key, idx ) => {
+	path.reduce< Record< PathKey, unknown > >( ( acc, key, idx ) => {
 		if ( acc[ key ] === undefined ) {
 			if ( Number.isInteger( path[ idx + 1 ] ) ) {
 				acc[ key ] = [];
@@ -32,7 +38,7 @@ export default function setNestedValue( object, path, value ) {
 		if ( idx === path.length - 1 ) {
 			acc[ key ] = value;
 		}
-		return acc[ key ];
+		return acc[ key ] as Record< PathKey, unknown >;
 	}, object );
 
 	return object;

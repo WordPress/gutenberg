@@ -19,28 +19,40 @@ vi.mock( import( '@wordpress/data' ), () => ( {
 	select: vi.fn(),
 	dispatch: vi.fn(),
 } ) );
-vi.mock( import( '@wordpress/core-data' ), () => ( { store: 'core' } ) );
-vi.mock( import( '../../../store' ), () => ( { store: 'core/editor' } ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: 'core',
+		} ) as unknown as typeof import( '@wordpress/core-data' )
+);
+vi.mock(
+	import( '../../../store' ),
+	() =>
+		( {
+			store: 'core/editor',
+		} ) as unknown as typeof import( '../../../store' )
+);
 
-function file( name ) {
+function file( name: string ) {
 	return new window.File( [ 'x' ], name, { type: 'image/png' } );
 }
 
 describe( 'mediaUpload', () => {
 	beforeEach( () => {
 		reset();
-		uploadMedia.mockClear();
-		select.mockReturnValue( {
+		vi.mocked( uploadMedia ).mockClear();
+		vi.mocked( select ).mockReturnValue( {
 			getCurrentPost: () => ( { id: 1 } ),
 			getEditorSettings: () => ( {} ),
-		} );
-		dispatch.mockReturnValue( {
+		} as ReturnType< typeof select > );
+		vi.mocked( dispatch ).mockReturnValue( {
 			receiveEntityRecords: vi.fn(),
 			lockPostSaving: vi.fn(),
 			unlockPostSaving: vi.fn(),
 			lockPostAutosaving: vi.fn(),
 			unlockPostAutosaving: vi.fn(),
-		} );
+		} as ReturnType< typeof dispatch > );
 	} );
 
 	it( 'uploads a batch when the caller takes more than one file', () => {

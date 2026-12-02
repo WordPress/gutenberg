@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 45.1.0 (2026-12-02)
+
 ### Enhancements
 
 -   `ToolsPanel`: Use WPDS colors for the reset label and the disabled "Reset all" menu item. Legacy `--wp-components-color-accent-darker-10` overrides no longer affect them ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
