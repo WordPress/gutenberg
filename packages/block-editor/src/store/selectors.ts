@@ -45,7 +45,7 @@ import {
 	getClientIdsTree,
 	DEFAULT_BLOCK_STYLE_STATE,
 	getStyleStateViewport,
-	getBlockEditingModeForInnerBlocks,
+	getInheritedBlockEditingMode,
 } from './private-selectors';
 import type {
 	InserterItem,
@@ -1838,7 +1838,7 @@ const canInsertBlockTypeUnmemoized = (
 		return false;
 	}
 
-	const blockEditingMode = getBlockEditingModeForInnerBlocks(
+	const inheritedBlockEditingMode = getInheritedBlockEditingMode(
 		state,
 		rootClientId
 	);
@@ -1855,7 +1855,7 @@ const canInsertBlockTypeUnmemoized = (
 	// reach the content-insertion logic further down (lines 1748-1772)
 	// which conditionally permits it where a sibling paragraph exists.
 	if (
-		blockEditingMode === 'disabled' &&
+		inheritedBlockEditingMode === 'disabled' &&
 		( ! isWithinSection || blockName !== getDefaultBlockName() )
 	) {
 		return false;
@@ -1883,6 +1883,7 @@ const canInsertBlockTypeUnmemoized = (
 	) {
 		return false;
 	}
+	const blockEditingMode = getBlockEditingMode( state, rootClientId );
 
 	/*
 	 * In content only mode, check if this container allows insertion.
@@ -1900,7 +1901,7 @@ const canInsertBlockTypeUnmemoized = (
 		isWithinSection &&
 		( isParentSectionBlock ||
 			blockEditingMode === 'contentOnly' ||
-			blockEditingMode === 'disabled' ) &&
+			inheritedBlockEditingMode === 'disabled' ) &&
 		! isContainerInsertableToInContentOnlyMode(
 			state,
 			blockName!,
@@ -2131,10 +2132,7 @@ export function canRemoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	const rootBlockEditingMode = getBlockEditingModeForInnerBlocks(
-		state,
-		rootClientId
-	);
+	const rootBlockEditingMode = getBlockEditingMode( state, rootClientId );
 	const blockName = getBlockName( state, clientId );
 	const defaultBlockName = getDefaultBlockName();
 
@@ -2170,7 +2168,7 @@ export function canRemoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	return rootBlockEditingMode !== 'disabled';
+	return getInheritedBlockEditingMode( state, rootClientId ) !== 'disabled';
 }
 
 /**
@@ -2236,10 +2234,7 @@ export function canMoveBlock( state: State, clientId: string ) {
 	// have a `getBlockEditingMode` of 'default', not 'contentOnly' — the
 	// 'contentOnly' mode is only set on their *children*.
 	const isParentSectionBlock = !! isSectionBlock( state, rootClientId! );
-	const rootBlockEditingMode = getBlockEditingModeForInnerBlocks(
-		state,
-		rootClientId
-	);
+	const rootBlockEditingMode = getBlockEditingMode( state, rootClientId );
 	if (
 		isBlockWithinSection &&
 		( isParentSectionBlock || rootBlockEditingMode === 'contentOnly' ) &&
@@ -2252,7 +2247,7 @@ export function canMoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	return rootBlockEditingMode !== 'disabled';
+	return getInheritedBlockEditingMode( state, rootClientId ) !== 'disabled';
 }
 
 /**

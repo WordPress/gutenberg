@@ -17,7 +17,7 @@ import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import {
 	isBlockInterfaceHidden,
 	getLastInsertedBlocksClientIds,
-	getBlockEditingModeForInnerBlocks,
+	getInheritedBlockEditingMode,
 	isBlockSubtreeDisabled,
 	getEnabledClientIdsTree,
 	getListViewClientIdsTree,
@@ -307,7 +307,43 @@ describe( 'private selectors', () => {
 		} );
 	} );
 
-	describe( 'getBlockEditingModeForInnerBlocks', () => {
+	describe( 'getInheritedBlockEditingMode', () => {
+		it( 'returns the parent contentOnly mode without calculating the child mode', () => {
+			const state = partial< State >( {
+				blocks: {
+					parents: new Map( [ [ 'child', 'parent' ] ] ),
+					blockEditingModes: new Map( [
+						[ 'parent', { mode: 'contentOnly', inherited: true } ],
+						[ 'child', { mode: 'default', inherited: true } ],
+					] ),
+				},
+				derivedBlockEditingModes: new Map(),
+			} );
+
+			expect( getInheritedBlockEditingMode( state, 'parent' ) ).toBe(
+				'contentOnly'
+			);
+			expect( getBlockEditingMode( state, 'child' ) ).toBe( 'default' );
+		} );
+
+		it( 'returns the parent mode without calculating a child override', () => {
+			const state = partial< State >( {
+				blocks: {
+					parents: new Map( [ [ 'child', 'parent' ] ] ),
+					blockEditingModes: new Map( [
+						[ 'parent', { mode: 'disabled', inherited: false } ],
+						[ 'child', { mode: 'disabled', inherited: true } ],
+					] ),
+				},
+				derivedBlockEditingModes: new Map(),
+			} );
+
+			expect( getInheritedBlockEditingMode( state, 'parent' ) ).toBe(
+				'default'
+			);
+			expect( getBlockEditingMode( state, 'child' ) ).toBe( 'disabled' );
+		} );
+
 		it( 'preserves a derived disabled mode when inheritance is turned off', () => {
 			const state = partial< State >( {
 				blocks: {
@@ -320,7 +356,7 @@ describe( 'private selectors', () => {
 				] ),
 			} );
 
-			expect( getBlockEditingModeForInnerBlocks( state, 'block' ) ).toBe(
+			expect( getInheritedBlockEditingMode( state, 'block' ) ).toBe(
 				'disabled'
 			);
 		} );
