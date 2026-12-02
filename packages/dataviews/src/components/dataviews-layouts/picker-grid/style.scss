@@ -138,8 +138,10 @@
 
 			.dataviews-view-picker-grid__field-name {
 				width: 35%;
-				// One row tall, so the label centres on the value's first line.
-				line-height: var(--wpds-dimension-size-sm);
+				// At least one row tall, with its content centred, so the label
+				// lines up with the value's first line.
+				min-height: var(--wpds-dimension-size-sm);
+				align-content: center;
 				color: var(--wpds-color-foreground-content-neutral-weak);
 				overflow: hidden;
 				text-overflow: ellipsis;
