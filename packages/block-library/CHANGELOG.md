@@ -10,7 +10,7 @@
 
 ### Bug Fixes
 
--   Navigation Submenu: Wrap inner blocks that don't render a list item, such as Login/out, in a list item, so the submenu stays a valid list ([#87810](https://github.com/WordPress/gutenberg/issues/87810)).
+-   Navigation Submenu: Wrap inner blocks that don't render a list item, such as Login/out, in a list item, so the submenu stays a valid list ([#87811](https://github.com/WordPress/gutenberg/pull/87811)).
 -   File: Don't save a download button with no text, which rendered as a link without an accessible name. Existing blocks are updated when edited ([#87664](https://github.com/WordPress/gutenberg/pull/87664)).
 -   Login/out: Apply the "Redirect to current URL" setting to the login form, so turning it off sends users to the Dashboard after logging in, as the "Log in" link does ([#87808](https://github.com/WordPress/gutenberg/pull/87808)).
 -   Playlist Track: Remove the option to hide a track ([#87790](https://github.com/WordPress/gutenberg/pull/87790)).
