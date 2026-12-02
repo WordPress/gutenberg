@@ -1,5 +1,3 @@
-@use "@wordpress/base-styles/variables" as *;
-
 /**
  * Editing a global element in place.
  *
@@ -49,13 +47,9 @@
 	 */
 	--wp-isolation-overflow: visible;
 
-	/*
-	 * `@wordpress/theme` has no elevation tokens — the set covers border,
-	 * color, cursor, dimension, motion and typography — so this is the
-	 * smallest of the base-styles elevations, the one popovers use. It wants
-	 * to become `--wpds-elevation-*` once such a token exists.
-	 */
-	--wp-isolation-elevation: #{$elevation-x-small};
+	// The design system's shadow for a surface raised slightly above its
+	// surroundings, such as a content frame, which is what this is.
+	--wp-isolation-elevation: var(--wpds-shadow-outer-xs);
 }
 
 // The page's own content while an element is isolated: every block that
