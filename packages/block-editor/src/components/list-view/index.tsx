@@ -336,6 +336,7 @@ function ListViewComponent(
 			listViewInstanceId: instanceId,
 			rootClientId,
 			setInsertedBlockClientId,
+			showInnerBlockAppenders: showAppender && showInnerBlockAppenders,
 			hasInnerBlockAppender,
 			appenderLabel,
 			treeGridElementRef: elementRef,
@@ -347,6 +348,8 @@ function ListViewComponent(
 			instanceId,
 			rootClientId,
 			setInsertedBlockClientId,
+			showAppender,
+			showInnerBlockAppenders,
 			hasInnerBlockAppender,
 			appenderLabel,
 			updateExpansion,
@@ -467,6 +470,7 @@ export default forwardRef< HTMLElement, ListViewProps >( ( props, ref ) => {
 			{ ...props }
 			showAppender={ false }
 			showInnerBlockAppenders={ false }
+			expandedLevels={ undefined }
 			rootClientId={ null }
 			onSelect={ null }
 			additionalBlockContent={ null }

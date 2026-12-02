@@ -181,6 +181,7 @@ function ListViewBlock( {
 		setInsertedBlockClientId,
 		treeGridElementRef,
 		rootClientId,
+		showInnerBlockAppenders,
 	} = useListViewContext();
 	const isMatch = useShortcutEventMatch();
 
@@ -636,10 +637,13 @@ function ListViewBlock( {
 			id={ `list-view-${ listViewInstanceId }-block-${ clientId }` }
 			style={
 				// The anchor that the line of an appender for this block's
-				// items runs down from. React styles take custom properties.
-				{
-					'--list-view-block-anchor': `--list-view-block-${ clientId }`,
-				} as CSSProperties
+				// items runs down from, in a List View that draws those lines.
+				// React styles take custom properties.
+				showInnerBlockAppenders
+					? ( {
+							'--list-view-block-anchor': `--list-view-block-${ clientId }`,
+						} as CSSProperties )
+					: undefined
 			}
 			data-block={ clientId }
 			// @ts-expect-error Bug: `canEditBlock` is the selector, so it is always truthy.

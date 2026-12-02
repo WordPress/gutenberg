@@ -145,6 +145,7 @@ export type ListViewContextValue = {
 	listViewInstanceId?: number | string;
 	rootClientId?: string | null;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+	showInnerBlockAppenders?: boolean;
 	hasInnerBlockAppender?: ( blockName: string ) => boolean;
 	appenderLabel?: string;
 	treeGridElementRef?: RefObject< HTMLElement | null >;
@@ -174,8 +175,6 @@ export type ListViewProps = {
 	showBlockMovers?: boolean;
 	/** Flag to determine whether nested levels are expanded by default. Defaults to `false`. */
 	isExpanded?: boolean;
-	/** How many levels of blocks are expanded by default when `isExpanded` is set, counted from the top level. Every level is when it is not set. */
-	expandedLevels?: number;
 	/** Flag to move focus into the list when it mounts. Defaults to `false`. */
 	focusOnMount?: boolean;
 	/** Optional accessible description for the tree grid component. */
@@ -183,6 +182,8 @@ export type ListViewProps = {
 };
 
 export type PrivateListViewProps = ListViewProps & {
+	/** How many levels of blocks are expanded by default when `isExpanded` is set, counted from the top level. Every level is when it is not set. */
+	expandedLevels?: number;
 	/** Flag to show or hide the block appender. Defaults to `false`. */
 	showAppender?: boolean;
 	/** Flag to also end every expanded nested list with an appender when `showAppender` is set. Defaults to `false`. */

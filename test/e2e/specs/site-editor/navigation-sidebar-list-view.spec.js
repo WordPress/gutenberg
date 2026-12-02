@@ -968,16 +968,16 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			);
 
 			// The Buttons block is expanded, so its appender is there without
-			// selecting anything. A Buttons block takes only Buttons, so the
-			// appender is named for the block it adds, and shows that name.
+			// selecting anything. The Button block gives no appender label of
+			// its own, so the appender is named for the block it adds to.
 			const appender = listView.getByRole( 'button', {
-				name: 'Add button',
+				name: 'Add to Buttons',
 				exact: true,
 			} );
 			await appender.hover();
 			await expect(
 				appender.locator( '.list-view-appender__outline' )
-			).toHaveText( 'Add button' );
+			).toHaveText( 'Add to Buttons' );
 			await appender.click();
 
 			// The new Button follows the first one inside the Buttons block.
@@ -1011,18 +1011,18 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				.poll( () => appenderLevels( listView ) )
 				.toEqual( [ 2, 1 ] );
 
-			// A Social Icons block takes only Social Icons, so the appender is
-			// named for the block it adds, and shows that name.
+			// The Social Icon block gives no appender label of its own, so the
+			// appender is named for the block it adds to.
 			const appender = listView
 				.getByRole( 'row', { level: 2 } )
 				.getByRole( 'button', {
-					name: 'Add social icon',
+					name: 'Add to Social Icons',
 					exact: true,
 				} );
 			await appender.focus();
 			await expect(
 				appender.locator( '.list-view-appender__outline' )
-			).toHaveText( 'Add social icon' );
+			).toHaveText( 'Add to Social Icons' );
 			await page.keyboard.press( 'Enter' );
 			await page.getByRole( 'option', { name: 'WordPress' } ).click();
 
@@ -1070,6 +1070,48 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					.getByRole( 'gridcell', { name: 'Test Page 1' } )
 					.filter( { hasText: 'Block 1 of 1, Level 2.' } )
 			).toBeVisible();
+		} );
+
+		test( 'shows an empty submenu as expanded while its appender shows, and collapses it', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				{
+					title: 'Collapsible Empty Submenu Menu',
+					content: `<!-- wp:navigation-submenu {"label":"Empty Submenu","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->
+<!-- wp:navigation-link {"label":"Top Level Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->`,
+				}
+			);
+			const submenu = listView
+				.getByRole( 'gridcell', {
+					name: 'Empty Submenu',
+					exact: true,
+				} )
+				.getByRole( 'link' );
+
+			// The row owns the appender row below it, so it says it is
+			// expanded.
+			await expect( submenu ).toHaveAttribute( 'aria-expanded', 'true' );
+			await expect
+				.poll( () => appenderLevels( listView ) )
+				.toEqual( [ 2, 1 ] );
+
+			// It collapses like any other, taking its appender with it.
+			await submenu.focus();
+			await page.keyboard.press( 'ArrowLeft' );
+			await expect( submenu ).toHaveAttribute( 'aria-expanded', 'false' );
+			await expect
+				.poll( () => appenderLevels( listView ) )
+				.toEqual( [ 1 ] );
+
+			await page.keyboard.press( 'ArrowRight' );
+			await expect( submenu ).toHaveAttribute( 'aria-expanded', 'true' );
+			await expect
+				.poll( () => appenderLevels( listView ) )
+				.toEqual( [ 2, 1 ] );
 		} );
 
 		test( 'moves from a nested appender to its parent with the Left arrow key', async ( {

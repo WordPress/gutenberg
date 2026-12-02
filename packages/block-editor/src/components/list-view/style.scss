@@ -25,9 +25,11 @@
 
 	// The rows that move aside to open a gap for the drop would cover the
 	// appender rows, which stay in place. The top-level appender comes after
-	// every block, so no row moves over it.
+	// every block, so no row moves over it. The rows keep their space, so
+	// nothing below them moves when the drag starts, and the render window,
+	// which counts them, still matches the rows on screen.
 	&.is-dragging .block-editor-list-view-appender-row:not([aria-level="1"]) {
-		display: none;
+		visibility: hidden;
 	}
 }
 
@@ -668,6 +670,9 @@ svg {
 	// holds both ends of every line.
 	position: relative;
 	isolation: isolate;
+	// Anchor names are made from client IDs, so a block shown in two of these
+	// lists at once anchors each line in its own list only.
+	anchor-scope: all;
 
 	@for $i from 0 to $block-navigation-max-indent {
 		.block-editor-list-view-appender-row[aria-level="#{ $i + 1 }"]
