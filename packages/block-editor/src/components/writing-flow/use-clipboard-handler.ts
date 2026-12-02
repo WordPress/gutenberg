@@ -128,6 +128,20 @@ export default function useClipboardHandler() {
 			);
 		}
 
+		function getPartiallySelectedBlocks(
+			selectedBlockClientIds: string[]
+		) {
+			const [ head, tail ] =
+				__unstableGetSelectedBlocksWithPartialSelection();
+			const inBetweenBlocks = getBlocksByClientId(
+				selectedBlockClientIds.slice(
+					1,
+					selectedBlockClientIds.length - 1
+				)
+			);
+			return [ head, ...inBetweenBlocks, tail ];
+		}
+
 		function handleCopyCut(
 			event: ClipboardEvent,
 			selectedBlockClientIds: string[],
@@ -151,31 +165,16 @@ export default function useClipboardHandler() {
 				__unstableExpandSelection();
 			} else {
 				notifyCopy( event.type, selectedBlockClientIds );
-				let blocks: ( Block | null )[];
-				// Check if we have partial selection.
-				if ( shouldHandleWholeBlocks ) {
-					blocks = getBlocksByClientId( selectedBlockClientIds );
-				} else {
-					const [ head, tail ] =
-						__unstableGetSelectedBlocksWithPartialSelection();
-					const inBetweenBlocks = getBlocksByClientId(
-						selectedBlockClientIds.slice(
-							1,
-							selectedBlockClientIds.length - 1
-						)
-					);
-					blocks = [ head, ...inBetweenBlocks, tail ];
-				}
+				const blocks = shouldHandleWholeBlocks
+					? getBlocksByClientId( selectedBlockClientIds )
+					: getPartiallySelectedBlocks( selectedBlockClientIds );
 
 				// The selected blocks exist.
 				setClipboardBlocks( event, blocks as Block[], registry );
 			}
 
 			if ( event.type === 'cut' ) {
-				// We need to also check if at the start we needed to
-				// expand the selection, as in this point we might have
-				// programmatically fully selected the blocks above.
-				if ( shouldHandleWholeBlocks && ! expandSelectionIsNeeded ) {
+				if ( shouldHandleWholeBlocks ) {
 					removeBlocks( selectedBlockClientIds );
 				} else {
 					setContentEditableWrapper(
@@ -294,7 +293,6 @@ export default function useClipboardHandler() {
 			selectedBlockClientIds: string[]
 		) {
 			const result = getPasteResult( event, selectedBlockClientIds );
-
 			if ( result.type === 'native' ) {
 				return;
 			}
@@ -327,7 +325,6 @@ export default function useClipboardHandler() {
 			}
 
 			const selectedBlockClientIds = getSelectedBlockClientIds();
-
 			if ( selectedBlockClientIds.length === 0 ) {
 				return;
 			}
