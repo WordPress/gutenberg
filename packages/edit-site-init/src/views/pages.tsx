@@ -15,6 +15,8 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Button,
 	Icon,
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	SearchInput,
 	Spinner,
 	Text,
 } from '@wordpress/ui';
@@ -110,6 +112,13 @@ const toPageId = ( value: unknown ) => {
 	const id = Number( value );
 	return Number.isInteger( id ) && id > 0 ? id : null;
 };
+
+// Folds case and accents, so "cafe" finds "Café".
+const normalize = ( text: string ) =>
+	text
+		.normalize( 'NFD' )
+		.replace( /\p{Diacritic}/gu, '' )
+		.toLocaleLowerCase();
 
 const titleOf = ( record: PageRecord ) =>
 	decodeEntities( record.title?.rendered ?? '' ) || __( '(no title)' );
@@ -209,6 +218,7 @@ export function PagesView() {
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ isManaging, setIsManaging ] = useState( false );
+	const [ search, setSearch ] = useState( '' );
 
 	const { records, hasResolved, base } = useSelect( ( select ) => {
 		const { getEntityRecords, hasFinishedResolution, getEntityRecord } =
@@ -250,12 +260,49 @@ export function PagesView() {
 	const rows = toRows( records ?? [] );
 	// The front page comes first, like the homepage row it stands in for.
 	const frontRow = rows.find( ( { record } ) => record.id === frontPageId );
-	const otherRows = rows.filter( ( row ) => row !== frontRow );
+
+	/*
+	 * Searching matches titles, and the homepage by name too. Matches are
+	 * listed flat, since a match's parent may not match.
+	 */
+	const query = normalize( search.trim() );
+	const isSearching = query !== '';
+	const matches = ( ...texts: string[] ) =>
+		! isSearching ||
+		texts.some( ( text ) => normalize( text ).includes( query ) );
+	const showHomepageRow =
+		! frontRow &&
+		matches(
+			__( 'Homepage' ),
+			...( showsPage ? [] : [ __( 'Latest posts' ) ] )
+		);
+	const showFrontRow =
+		!! frontRow && matches( titleOf( frontRow.record ), __( 'Homepage' ) );
+	const otherRows = rows
+		.filter( ( row ) => row !== frontRow )
+		.filter( ( { record } ) => matches( titleOf( record ) ) )
+		.map( ( row ) => ( isSearching ? { ...row, level: 1 } : row ) );
+	const hasResults = showHomepageRow || showFrontRow || otherRows.length > 0;
 
 	return (
 		<div className={ styles.view }>
+			<div className={ styles.search }>
+				<SearchInput
+					size="compact"
+					aria-label={ __( 'Search pages' ) }
+					placeholder={ __( 'Search pages' ) }
+					value={ search }
+					onValueChange={ ( value ) => setSearch( value ) }
+				/>
+			</div>
+			{ /* Announces when nothing matches, as the list empties. */ }
+			<div role="status" className={ styles.status }>
+				{ ! hasResults && (
+					<Text variant="body-sm">{ __( 'No pages found.' ) }</Text>
+				) }
+			</div>
 			<ul className={ styles.list } aria-label={ __( 'Pages' ) }>
-				{ ! frontRow && (
+				{ showHomepageRow && (
 					// There's no page to list for the homepage: it shows the
 					// latest posts, or its page isn't one that can be listed. The
 					// row opens it as the home route draws it.
@@ -267,7 +314,7 @@ export function PagesView() {
 						onClick={ () => open( '/' ) }
 					/>
 				) }
-				{ frontRow && (
+				{ frontRow && showFrontRow && (
 					<Row
 						icon={ home }
 						title={ titleOf( frontRow.record ) }
