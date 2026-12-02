@@ -1,11 +1,9 @@
 import {
 	pasteHandler,
-	findTransform,
-	getBlockTransforms,
 	hasBlockSupport,
 	switchToBlockType,
 } from '@wordpress/blocks';
-import type { Block, BlockFilesTransform } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import {
 	documentHasSelection,
 	documentHasUncollapsedSelection,
@@ -15,7 +13,11 @@ import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
-import { setClipboardBlocks, setContentEditableWrapper } from './utils';
+import {
+	getBlocksFromFiles,
+	setClipboardBlocks,
+	setContentEditableWrapper,
+} from './utils';
 import { getPasteEventData } from '../../utils/pasting';
 import { getBlockClientId } from '../../utils/dom';
 import { getTextDropPoint } from '../rich-text/event-listeners/drag-and-drop';
@@ -212,41 +214,14 @@ export default function useClipboardHandler() {
 			const { plainText, html, files } = getPasteEventData( {
 				clipboardData,
 			} )!;
-			let blocks: Block[] | string = [];
 
-			if ( files.length ) {
-				const { mediaUpload } = getSettings();
-				if ( ! mediaUpload ) {
-					return { type: 'none' };
-				}
-
-				const fromTransforms = getBlockTransforms( 'from' );
-				blocks = files
-					.reduce< ( Block | Block[] )[] >( ( accumulator, file ) => {
-						const transformation = findTransform(
-							fromTransforms,
-							( transform ) =>
-								transform.type === 'files' &&
-								// Files transforms define a matcher.
-								transform.isMatch!( [ file ] )
-						);
-						if ( transformation ) {
-							accumulator.push(
-								// The predicate only matches files transforms, which transform.
-								( transformation as BlockFilesTransform )
-									.transform!( [ file ] )
-							);
-						}
-						return accumulator;
-					}, [] )
-					.flat();
-			} else {
-				blocks = pasteHandler( {
-					HTML: html,
-					plainText,
-					mode,
-				} );
+			if ( files.length && ! getSettings().mediaUpload ) {
+				return { type: 'none' };
 			}
+
+			const blocks = files.length
+				? getBlocksFromFiles( files )
+				: pasteHandler( { HTML: html, plainText, mode } );
 
 			// Inline paste: let rich text handle it.
 			if ( typeof blocks === 'string' ) {
