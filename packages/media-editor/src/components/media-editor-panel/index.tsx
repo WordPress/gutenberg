@@ -168,8 +168,9 @@ export default function MediaEditorPanel( {
 			}
 		} );
 		register( { name, title, mediaTypes }, instance );
-		// `owner` re-runs this when the panel that has the name unmounts, so
-		// a hidden panel with the same name takes the tab over.
+		// When two panels share a name, the second waits for the first to
+		// unmount. `owner` changes at that point, which re-runs this effect
+		// and gives the second panel the tab.
 	}, [ name, title, mediaTypes, register, owner, instance ] );
 	useLayoutEffect( () => {
 		return () => unregister( name, instance );
