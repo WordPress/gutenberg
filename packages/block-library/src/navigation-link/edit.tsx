@@ -352,7 +352,7 @@ export default function NavigationLinkEdit( {
 			defaultBlock: DEFAULT_BLOCK,
 			directInsert: true,
 			renderAppender: false,
-		} as Parameters< typeof useInnerBlocksProps >[ 1 ]
+		}
 	);
 
 	const needsValidLink =
