@@ -37,10 +37,10 @@ function CopyErrorButton( { error }: { error: unknown } ) {
 			message?: unknown;
 			stack?: unknown;
 		};
-		return [
-			typeof message === 'string' ? message : String( error ),
-			stack,
-		]
+		const text = [ error, message ].find(
+			( part ) => typeof part === 'string' && part
+		);
+		return [ text ?? 'An unknown error occurred.', stack ]
 			.filter( ( part ) => typeof part === 'string' && part )
 			.join( '\n\n' );
 	} );

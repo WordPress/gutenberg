@@ -249,7 +249,7 @@ describe( 'MediaEditorPanel', () => {
 		).toHaveTextContent( 'The "Broken" panel could not be shown' );
 	} );
 
-	it( 'keeps a panel that throws a falsy value inside its tab', () => {
+	it( 'keeps a panel that throws a falsy value inside its tab', async () => {
 		function Broken(): never {
 			throw null;
 		}
@@ -265,6 +265,16 @@ describe( 'MediaEditorPanel', () => {
 		expect(
 			screen.getByRole( 'region', { name: 'Broken' } )
 		).toHaveTextContent( 'The "Broken" panel could not be shown' );
+		const user = userEvent.setup();
+		const writeText = vi
+			.spyOn( navigator.clipboard, 'writeText' )
+			.mockResolvedValue();
+		await user.click(
+			screen.getByRole( 'button', { name: 'Copy error' } )
+		);
+		expect( writeText ).toHaveBeenCalledExactlyOnceWith(
+			'An unknown error occurred.'
+		);
 	} );
 
 	it( 'names the plugin scope when rendered outside the editor', () => {
