@@ -172,6 +172,7 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 		hiddenBlockTypes,
 		canUseUnfilteredHTML,
 		userCanCreatePages,
+		canEditTemplateParts,
 		pageOnFront,
 		pageForPosts,
 		restBlockPatternCategories,
@@ -266,6 +267,12 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 				userCanCreatePages: canUser( 'create', {
 					kind: 'postType',
 					name: 'page',
+				} ),
+				// Template parts take the same capability to create as to
+				// change, so this says whether the user can edit them at all.
+				canEditTemplateParts: !! canUser( 'create', {
+					kind: 'postType',
+					name: 'wp_template_part',
 				} ),
 				pageOnFront: siteSettings?.page_on_front,
 				pageForPosts: siteSettings?.page_for_posts,
@@ -485,10 +492,13 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 			 * part's own editor as the only way to edit a header or a footer
 			 * from the page that renders it. They are sections here too now, so
 			 * they are isolated in place instead and the page stays on screen
-			 * around them.
+			 * around them — for users who can edit template parts. For anyone
+			 * else they stay locked on the page, as before, rather than offering
+			 * an edit that could never be saved.
 			 */
 			disableContentOnlyForTemplateParts:
-				settings.disableContentOnlyForTemplateParts,
+				settings.disableContentOnlyForTemplateParts ||
+				! canEditTemplateParts,
 			...( deviceType ? { [ deviceTypeKey ]: deviceType } : {} ),
 			[ isNavigationOverlayContextKey ]: isNavigationOverlayContext,
 		};
@@ -515,6 +525,7 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 		undo,
 		createPageEntity,
 		userCanCreatePages,
+		canEditTemplateParts,
 		pageOnFront,
 		pageForPosts,
 		postType,

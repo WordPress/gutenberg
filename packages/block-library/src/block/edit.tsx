@@ -240,7 +240,8 @@ function ReusableBlockEdit( {
 	 * A synced pattern on a page is edited in place, as a global element: the
 	 * page steps back and the pattern's own source is what changes. Where it
 	 * cannot be — inside another synced pattern, say — "Edit original" still
-	 * opens it in its own editor.
+	 * opens it in its own editor. Either way, only for a user who can change
+	 * the pattern's source.
 	 */
 	const { isEditingSource, canIsolateInPlace } = useSelect(
 		( select ) => {
@@ -248,14 +249,22 @@ function ReusableBlockEdit( {
 				select( blockEditorStore )
 			);
 			const _isEditingSource = getEditedContentOnlySection() === clientId;
+			const canUserEditSource =
+				!! ref &&
+				!! select( coreStore ).canUser( 'update', {
+					kind: 'postType',
+					name: 'wp_block',
+					id: ref,
+				} );
 			return {
 				isEditingSource: _isEditingSource,
 				// A section stops counting as one while it is being edited.
 				canIsolateInPlace:
-					_isEditingSource || isSectionBlock( clientId ),
+					canUserEditSource &&
+					( _isEditingSource || isSectionBlock( clientId ) ),
 			};
 		},
-		[ clientId ]
+		[ clientId, ref ]
 	);
 
 	// Editing the source needs the pattern's editable record, which the
@@ -362,6 +371,15 @@ function ReusableBlockEdit( {
 			layout && layoutClasses,
 			{ [ `align${ alignment }` ]: alignment }
 		),
+		// The block editor leaves a synced pattern's double-click to it, since
+		// only it knows whether the user may edit the source.
+		onDoubleClick:
+			canIsolateInPlace && ! isEditingSource
+				? ( event: React.MouseEvent ) => {
+						event.preventDefault();
+						editContentOnlySection( clientId );
+					}
+				: undefined,
 	} );
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {

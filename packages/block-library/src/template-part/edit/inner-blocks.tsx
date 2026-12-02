@@ -128,6 +128,19 @@ function EditableTemplatePartInnerBlocks( {
 	const { editContentOnlySection } = unlock(
 		useDispatch( blockEditorStore )
 	);
+	// A part is only a section, and so only isolated in place, where the
+	// user can edit template parts; elsewhere it opens as it did before.
+	const { canIsolateInPlace, onNavigateToEntityRecord } = useSelect(
+		( select ) => ( {
+			canIsolateInPlace: unlock(
+				select( blockEditorStore )
+			).isSectionBlock( clientId ),
+			onNavigateToEntityRecord:
+				select( blockEditorStore ).getSettings()
+					.onNavigateToEntityRecord,
+		} ),
+		[ clientId ]
+	);
 
 	const [ blocks, onInput, onChange ] = useEntityBlockEditor(
 		'postType',
@@ -150,10 +163,23 @@ function EditableTemplatePartInnerBlocks( {
 	 * its own, so the page it belongs to stays on screen around it and the move
 	 * between the two can be animated.
 	 */
-	const customProps =
-		blockEditingMode === 'contentOnly'
-			? { onDoubleClick: () => editContentOnlySection( clientId ) }
-			: {};
+	let customProps = {};
+	if ( blockEditingMode === 'contentOnly' && canIsolateInPlace ) {
+		customProps = {
+			onDoubleClick: () => editContentOnlySection( clientId ),
+		};
+	} else if (
+		blockEditingMode === 'contentOnly' &&
+		onNavigateToEntityRecord
+	) {
+		customProps = {
+			onDoubleClick: () =>
+				onNavigateToEntityRecord( {
+					postId: id,
+					postType: 'wp_template_part',
+				} ),
+		};
+	}
 
 	return <TagName { ...innerBlocksProps } { ...customProps } />;
 }
