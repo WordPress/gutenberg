@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { useRef, useMemo } from '@wordpress/element';
+import { useRef, useMemo, useCallback } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import {
 	Placeholder,
@@ -21,7 +21,11 @@ import {
 	InnerBlocks,
 } from '@wordpress/block-editor';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
-import { getBlockBindingsSource, parse } from '@wordpress/blocks';
+import {
+	getBlockBindingsSource,
+	parse,
+	__unstableSerializeAndClean,
+} from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { unlock } from '../lock-unlock';
 import EditOriginalInspectorButton from '../utils/edit-original-inspector-button';
@@ -224,6 +228,92 @@ function ReusableBlockEdit( {
 
 	const { __unstableMarkLastChangeAsPersistent } =
 		useDispatch( blockEditorStore );
+	const { editContentOnlySection } = unlock(
+		useDispatch( blockEditorStore )
+	);
+	const { editEntityRecord } = useDispatch( coreStore );
+
+	/*
+	 * A synced pattern on a page is edited in place, as a global element: the
+	 * page steps back and the pattern's own source is what changes. Where it
+	 * cannot be — inside another synced pattern, say — "Edit original" still
+	 * opens it in its own editor.
+	 */
+	const { isEditingSource, canIsolateInPlace } = useSelect(
+		( select ) => {
+			const { isSectionBlock, getEditedContentOnlySection } = unlock(
+				select( blockEditorStore )
+			);
+			const _isEditingSource = getEditedContentOnlySection() === clientId;
+			return {
+				isEditingSource: _isEditingSource,
+				// A section stops counting as one while it is being edited.
+				canIsolateInPlace:
+					_isEditingSource || isSectionBlock( clientId ),
+			};
+		},
+		[ clientId ]
+	);
+
+	// Editing the source needs the pattern's editable record, which the
+	// record selection above then prefers.
+	useSelect(
+		( select ) => {
+			if ( isEditingSource && ref ) {
+				select( coreStore ).getEditedEntityRecord(
+					'postType',
+					'wp_block',
+					ref
+				);
+			}
+		},
+		[ isEditingSource, ref ]
+	);
+
+	/*
+	 * While its source is being edited, changes to the pattern's blocks are
+	 * changes to the pattern itself, as when it is open in its own editor.
+	 * Otherwise they go nowhere: an instance only changes through overrides.
+	 */
+	const onSourceInput = useCallback(
+		(
+			newBlocks: Block[],
+			{ selection, ...rest }: Record< string, unknown > = {}
+		) => {
+			editEntityRecord(
+				'postType',
+				'wp_block',
+				ref!,
+				{ selection, blocks: newBlocks },
+				{ isCached: true, ...rest }
+			);
+		},
+		[ ref, editEntityRecord ]
+	);
+	const onSourceChange = useCallback(
+		(
+			newBlocks: Block[],
+			{ selection, ...rest }: Record< string, unknown > = {}
+		) => {
+			editEntityRecord(
+				'postType',
+				'wp_block',
+				ref!,
+				{
+					selection,
+					blocks: newBlocks,
+					content: ( {
+						blocks: blocksForSerialization = [],
+					}: {
+						blocks?: Block[];
+					} ) =>
+						__unstableSerializeAndClean( blocksForSerialization ),
+				},
+				{ isCached: false, ...rest }
+			);
+		},
+		[ ref, editEntityRecord ]
+	);
 
 	const {
 		onNavigateToEntityRecord,
@@ -274,14 +364,18 @@ function ReusableBlockEdit( {
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
 		layout,
 		value: blocks,
-		onInput: NOOP,
-		onChange: NOOP,
+		onInput: isEditingSource ? onSourceInput : NOOP,
+		onChange: isEditingSource ? onSourceChange : NOOP,
 		renderAppender: blocks?.length
 			? undefined
 			: InnerBlocks.ButtonBlockAppender,
 	} );
 
 	const handleEditOriginal = () => {
+		if ( canIsolateInPlace ) {
+			editContentOnlySection( clientId );
+			return;
+		}
 		onNavigateToEntityRecord!( {
 			postId: ref!,
 			postType: 'wp_block',
@@ -318,17 +412,27 @@ function ReusableBlockEdit( {
 		<>
 			{ ! isResolving && ! isMissing && (
 				<>
-					<EditOriginalInspectorButton
-						clientId={ clientId }
-						postType="wp_block"
-						postId={ ref }
-					/>
+					{ /*
+					 * Where the pattern is edited in place, the toolbar's
+					 * Edit original does that, and a second way in from the
+					 * inspector that opens another editor would compete with
+					 * it. While it is being edited, the bar above it is the
+					 * way out, so the toolbar offers no way in.
+					 */ }
+					{ ! canIsolateInPlace && (
+						<EditOriginalInspectorButton
+							clientId={ clientId }
+							postType="wp_block"
+							postId={ ref }
+						/>
+					) }
 					<ReusableBlockControl
 						recordId={ ref }
 						canOverrideBlocks={ canOverrideBlocks }
 						hasContent={ !! content }
 						handleEditOriginal={
-							onNavigateToEntityRecord
+							! isEditingSource &&
+							( canIsolateInPlace || onNavigateToEntityRecord )
 								? handleEditOriginal
 								: undefined
 						}

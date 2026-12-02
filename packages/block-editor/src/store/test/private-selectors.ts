@@ -33,6 +33,7 @@ import {
 	getViewportModalClientIds,
 	isSectionBlock,
 	isSyncedBlock,
+	getIsolatedSection,
 	getParentSectionBlock,
 	isSelectedBlockStyleStateShownOnCanvas,
 	shouldRenderBlockListView,
@@ -2557,6 +2558,41 @@ describe( 'private selectors', () => {
 				editedContentOnlySection: 'block-1',
 			} );
 			expect( isSyncedBlock( state, 'block-1' ) ).toBe( true );
+		} );
+	} );
+
+	describe( 'getIsolatedSection', () => {
+		const createState = ( blockName: string, edited?: string ) =>
+			partial< State >( {
+				editedContentOnlySection: edited,
+				blocks: {
+					byClientId: new Map( [
+						[ 'block-1', { name: blockName } ],
+					] ),
+					attributes: new Map( [ [ 'block-1', {} ] ] ),
+					parents: new Map( [ [ 'block-1', '' ] ] ),
+				},
+			} );
+
+		it.each( [ 'core/template-part', 'core/block' ] )(
+			'returns a global element being edited (%s)',
+			( blockName ) => {
+				expect(
+					getIsolatedSection( createState( blockName, 'block-1' ) )
+				).toBe( 'block-1' );
+			}
+		);
+
+		it( 'returns nothing for a local section being edited', () => {
+			expect(
+				getIsolatedSection( createState( 'core/group', 'block-1' ) )
+			).toBeUndefined();
+		} );
+
+		it( 'returns nothing when no section is being edited', () => {
+			expect(
+				getIsolatedSection( createState( 'core/template-part' ) )
+			).toBeUndefined();
 		} );
 	} );
 

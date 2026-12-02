@@ -36,6 +36,50 @@
 		padding-right: $grid-unit-30;
 	}
 
+	/*
+	 * Isolating a global element on its page. The editor is a single surface
+	 * and that surface reaches behind the canvas, so stepping back from the
+	 * page reveals the editor's own white rather than a second backdrop.
+	 *
+	 * These states follow the canvas's own phases, from the store, so nothing
+	 * here repeats its timings. The colour changes at the first beat, while
+	 * the page's content withdraws, and holds for the whole journey, the way
+	 * back included: it only turns back once the clearance has closed and the
+	 * strip it would show in is gone.
+	 */
+	&.is-section-isolation-active {
+		/*
+		 * The canvas background is the surface the site editor sits on, the
+		 * one that shows below its UI and around a zoomed canvas. Setting it
+		 * rather than painting over it carries the change to everything keyed
+		 * to it at once, the iframe's own backdrop included.
+		 */
+		--wp-editor-canvas-background: var(--wpds-color-background-surface-neutral-strong);
+
+		@media (prefers-reduced-motion: no-preference) {
+			transition: background-color var(--wpds-motion-duration-lg) var(--wpds-motion-easing-balanced);
+		}
+	}
+
+	/*
+	 * Once the page has withdrawn, the clearance opens: room above the canvas
+	 * for the bar that names the element, and as much below it, so the
+	 * element still sits in the middle. On the way back it closes over the
+	 * time the element takes to travel home. Both only while isolating, so
+	 * other padding changes, such as a device preview, keep the usual pace.
+	 */
+	&.is-isolating-section {
+		padding-top: $grid-unit-80;
+		padding-bottom: $grid-unit-80;
+	}
+
+	&.is-isolating-section,
+	&.is-leaving-isolation {
+		@media (prefers-reduced-motion: no-preference) {
+			transition: padding var(--wpds-motion-duration-xl) var(--wpds-motion-easing-expressive);
+		}
+	}
+
 	// Keeps extra scrollbars from appearing when block toolbars overflow. Unlike
 	// `hidden`, `clip` isn't a scroll container, so scrolling a block into view
 	// can't move the canvas. It keeps the automatic minimum height, though, which
