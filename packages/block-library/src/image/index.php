@@ -187,6 +187,8 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 		/**
 		 * Extracts a caption starting at the selected figure's opening tag.
 		 *
+		 * @since 7.3.0
+		 *
 		 * @return string Sanitized caption HTML, or an empty string.
 		 */
 		public function block_core_image_get_lightbox_caption(): string {
