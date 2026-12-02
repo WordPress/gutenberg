@@ -12,6 +12,10 @@
 -   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).
 -   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
 
+### Documentation
+
+-   `Page`: Describe that `breadcrumbs` needs a `@wordpress/route` router and an `ariaLabel`, and set `ariaLabel` in the examples that have no title ([#87369](https://github.com/WordPress/gutenberg/pull/87369)).
+
 ## 3.2.0 (2026-11-18)
 
 ### Internal
