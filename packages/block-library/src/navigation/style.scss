@@ -185,6 +185,7 @@ $navigation-icon-size: 24px;
 		background-color: inherit;
 		color: inherit;
 		position: absolute;
+		// Needed so it renders on top of sticky and fixed blocks which have z-index: 10.
 		z-index: 11;
 		display: flex;
 		flex-direction: column;
@@ -532,6 +533,22 @@ button.wp-block-navigation-item__content {
 .wp-block-navigation__container:only-child,
 .wp-block-page-list:only-child {
 	flex-grow: 1;
+}
+
+/**
+ * Z-index
+ */
+
+// Sticky and fixed blocks get `z-index: 10` from the position block support.
+// While a submenu or the overlay menu is open inside one, lift it above the
+// others, so that a later sticky block doesn't cover the menu.
+:is(.is-position-sticky, .is-position-fixed):has(
+	.wp-block-navigation .has-child:hover,
+	.wp-block-navigation .has-child:focus-within,
+	.wp-block-navigation-submenu__toggle[aria-expanded="true"],
+	.wp-block-navigation__responsive-container.is-menu-open
+) {
+	z-index: 11;
 }
 
 
