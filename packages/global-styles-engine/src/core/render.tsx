@@ -1763,8 +1763,8 @@ export const generateCustomProperties = (
 /**
  * Returns a ruleset that fits a rotated block to its content, like the
  * `.has-rotation` rule in the block library common styles. Flex and grid
- * children keep their layout's size. A block that sets its own rotation,
- * such as `0deg` to undo this one, is left to the `.has-rotation` rule.
+ * children keep their layout's size. A block with its own rotation is
+ * skipped: `.has-rotation` fits it, and `0deg` keeps its full width.
  * Mirror of `get_rotation_fit_content_ruleset()` in PHP.
  *
  * @param selector     Block or block style variation selector.
