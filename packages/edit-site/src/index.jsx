@@ -36,9 +36,7 @@ export function initializeEditor( id, settings ) {
 	registerLegacyWidgetBlock( { inserter: false } );
 	registerWidgetGroupBlock( { inserter: false } );
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks( {
-			enableFSEBlocks: true,
-		} );
+		__experimentalRegisterExperimentalCoreBlocks();
 	}
 
 	// We dispatch actions and update the store synchronously before rendering

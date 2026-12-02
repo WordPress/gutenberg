@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Inner block controllers rendering the same entity, such as two Navigation blocks on the same menu, two Post Content blocks, or two Template Parts on the same slug, no longer move the selection into each other, lose keystrokes, or split typing in one of them into an undo level per character ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
+
+## 20.2.0 (2026-12-02)
+
 ### New Features
 
 -   Add the Transform panel and its `transform` inspector controls group, for the new transform block support. Rotation is its first control ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
@@ -11,12 +17,14 @@
 
 ### Enhancements
 
+-   Use theme colors for inserter tiles, pattern previews, inspector panels, the tabbed sidebar, the List View hover state, and the block toolbar surface and icon ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 -   List View: Mount a row's Options menu on first hover or focus. A custom `blockSettingsMenu` must render its toggle on its first render ([#87265](https://github.com/WordPress/gutenberg/pull/87265)).
 -   List View: Keep only the first and last rows of the whole list mounted outside the render window, not those of every expanded branch ([#87266](https://github.com/WordPress/gutenberg/pull/87266)).
 -   `registerInserterMediaCategory`: Accept `file` as a `mediaType`, for documents and other non-media files. Its items are inserted as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).
 
 ### Bug Fixes
 
+-   `ImageSizeControl`, `ResolutionTool`: When the saved image size isn't one of the options, show it as a disabled "(unavailable)" option instead of the first size ([#87754](https://github.com/WordPress/gutenberg/pull/87754)).
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
 -   List View: Use the theme's brand colors for selected labels, anchor badges and action focus rings. When design tokens are loaded, setting `--wp-admin-theme-color` alone no longer changes the selected row's fill ([#87177](https://github.com/WordPress/gutenberg/pull/87177)).
 -   Block tools: Ignore keyboard shortcuts and Escape to exit pattern editing during IME composition ([#87355](https://github.com/WordPress/gutenberg/pull/87355)).
@@ -43,7 +51,8 @@
 -   Inspector: Show the Styles tab for blocks whose only style controls are in the `background`, `filter` or `elements` groups ([#87403](https://github.com/WordPress/gutenberg/pull/87403)).
 -   RichText: Hide the slash inserter in a block that cannot be removed, instead of throwing when an item is picked ([#87152](https://github.com/WordPress/gutenberg/pull/87152)).
 -   Block toolbar: Return focus to the block with Tab or Escape after a toolbar action replaces the block's element, such as changing a heading's level ([#87360](https://github.com/WordPress/gutenberg/pull/87360)).
--   Inner block controllers rendering the same entity, such as two Navigation blocks on the same menu, two Post Content blocks, or two Template Parts on the same slug, no longer move the selection into each other, lose keystrokes, or split typing in one of them into an undo level per character ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
+-   RichText: Pasting formatted text into text with the same kind of format, such as bold into bold or one text color into another, no longer nests the tags ([#73912](https://github.com/WordPress/gutenberg/pull/73912)).
+-   Restore drops into specific Canvas cells and support dragging multiple selected blocks into or within a Canvas ([#86998](https://github.com/WordPress/gutenberg/pull/86998)).
 
 ### Internal
 

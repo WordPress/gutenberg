@@ -71,19 +71,16 @@ export function useNoteThreads( postId ) {
 	);
 
 	const { getBlockAttributes } = useSelect( blockEditorStore );
-	const { clientIds } = useSelect( ( select ) => {
-		const { getClientIdsWithDescendants } = select( blockEditorStore );
-		return {
-			clientIds: getClientIdsWithDescendants(),
-		};
-	}, [] );
-
-	// The note IDs of each block, in the order of `clientIds`. They are
-	// selected to react to note IDs that arrive from collaborators during
-	// real-time collaboration. `useSelect` compares the entries one by one,
-	// so the result only changes when the note IDs of a block change.
 	const hasThreads = !! threads?.length;
-	const noteIdsByBlock = useSelect(
+
+	/*
+	 * Flat `[ clientId, noteId, clientId, noteId, ... ]` pairs, in document
+	 * order, for blocks with notes. `useSelect` compares arrays by position
+	 * (objects by key), so moving a block with notes changes the result.
+	 * Pairs stay flat because nested arrays would never compare equal, and
+	 * the raw `noteId` keeps its store reference until the notes change.
+	 */
+	const blockNotes = useSelect(
 		( select ) => {
 			if ( ! hasThreads ) {
 				return EMPTY_ARRAY;
@@ -94,10 +91,15 @@ export function useNoteThreads( postId ) {
 				getBlockAttributes: selectBlockAttributes,
 			} = select( blockEditorStore );
 
-			return getClientIdsWithDescendants().map(
-				( clientId ) =>
-					selectBlockAttributes( clientId )?.metadata?.noteId
-			);
+			const pairs = [];
+			for ( const clientId of getClientIdsWithDescendants() ) {
+				const noteId =
+					selectBlockAttributes( clientId )?.metadata?.noteId;
+				if ( noteId !== undefined ) {
+					pairs.push( clientId, noteId );
+				}
+			}
+			return pairs;
 		},
 		[ hasThreads ]
 	);
@@ -109,7 +111,7 @@ export function useNoteThreads( postId ) {
 		}
 
 		/*
-		 * Single pass over clientIds builds the forward map and reverse lookup
+		 * Single pass over blockNotes builds the forward map and reverse lookup
 		 * together. getNoteIdsFromMetadata returns numeric ids, matching the
 		 * types returned by the comments REST endpoint.
 		 */
@@ -117,9 +119,10 @@ export function useNoteThreads( postId ) {
 		// Duplicating or splitting a block copies its notes, so a note can
 		// belong to several blocks.
 		const clientIdsByNoteId = new Map();
-		for ( const [ index, clientId ] of clientIds.entries() ) {
+		for ( let i = 0; i < blockNotes.length; i += 2 ) {
+			const clientId = blockNotes[ i ];
 			const noteIds = getNoteIdsFromMetadata( {
-				noteId: noteIdsByBlock[ index ],
+				noteId: blockNotes[ i + 1 ],
 			} );
 			if ( noteIds.length === 0 ) {
 				continue;
@@ -212,7 +215,7 @@ export function useNoteThreads( postId ) {
 			notes: [ ...unresolved, ...orphans, ...resolved ],
 			unresolvedNotes: unresolved,
 		};
-	}, [ clientIds, noteIdsByBlock, threads, getBlockAttributes ] );
+	}, [ blockNotes, threads, getBlockAttributes ] );
 
 	return {
 		notes,
@@ -1039,6 +1042,7 @@ export function useFloatingBoard( {
 	selectedNoteId,
 	isFloating,
 	sidebarRef,
+	orderedBlockIds,
 } ) {
 	const [ store ] = useState( createBoardStore );
 
@@ -1053,7 +1057,7 @@ export function useFloatingBoard( {
 	// Moving blocks shifts anchors without resizing anything or re-registering.
 	useLayoutEffect( () => {
 		store.requestMeasure();
-	}, [ store, threads ] );
+	}, [ store, threads, orderedBlockIds ] );
 
 	// Derived during render, so a resize reaches the screen in the same paint.
 	const { positions: notePositions, contentHeight } = useMemo(

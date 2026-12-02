@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 3.3.0 (2026-12-02)
+
 ### Enhancements
 
 -   Add the `flushLocalUpdates` option for sync providers and the optional `supportsDeferredUpdates` result. A provider that applies local updates before each remote update lets the sync manager keep local updates off the typing hot path ([#86991](https://github.com/WordPress/gutenberg/pull/86991)).
