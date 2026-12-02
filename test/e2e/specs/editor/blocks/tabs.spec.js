@@ -974,5 +974,32 @@ test.describe( 'Tabs', () => {
 			).toHaveAttribute( 'aria-selected', 'true' );
 			await expect( target ).toBeInViewport();
 		} );
+
+		test( 'applies the italic font style of the Tabs block to the tab labels', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				...createTabs( [ 'Tab 1', 'Tab 2' ], [ 'Panel 1', 'Panel 2' ] ),
+				attributes: {
+					style: { typography: { fontStyle: 'italic' } },
+				},
+			} );
+
+			await expect(
+				editor.canvas.getByRole( 'tab', { name: 'Tab 1' } )
+			).toHaveCSS( 'font-style', 'italic' );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			await expect(
+				page.getByRole( 'tab', { name: 'Tab 1' } )
+			).toHaveCSS( 'font-style', 'italic' );
+			await expect( page.getByText( 'Panel 1' ) ).toHaveCSS(
+				'font-style',
+				'italic'
+			);
+		} );
 	} );
 } );
