@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Export `sideloadMedia`, previously only available as a private API ([#84988](https://github.com/WordPress/gutenberg/pull/84988)).
+
 ### Bug Fixes
 
 -   `sideloadMedia`: Report a sideload rejected by a multisite storage limit with the `STORAGE_LIMIT_REACHED` error code ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
