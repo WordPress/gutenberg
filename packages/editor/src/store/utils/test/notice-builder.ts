@@ -28,7 +28,11 @@ describe( 'getNotificationArgumentsForSaveSuccess()', () => {
 		actions: [],
 		type: 'snackbar',
 	};
-	[
+	const saveSuccessCases: [
+		string,
+		[ string, string, boolean ],
+		unknown[],
+	][] = [
 		[
 			'when previous post is not published and post will not be published',
 			[ 'draft', 'draft', false ],
@@ -79,7 +83,8 @@ describe( 'getNotificationArgumentsForSaveSuccess()', () => {
 			[ 'publish', 'trash', true ],
 			[ 'trash', defaultExpectedAction ],
 		],
-	].forEach(
+	];
+	saveSuccessCases.forEach(
 		( [
 			description,
 			[ previousPostStatus, postStatus, isViewable ],
@@ -105,7 +110,13 @@ describe( 'getNotificationArgumentsForSaveFail()', () => {
 	const post = { status: 'publish' };
 	const edits = { status: 'publish' };
 	const defaultExpectedAction = { id: 'editor-save' };
-	[
+	const saveFailCases: [
+		string,
+		string,
+		[ string, string ],
+		unknown[],
+		{ isAutosave?: boolean }?,
+	][] = [
 		[
 			'when error code is `rest_autosave_no_changes`',
 			'rest_autosave_no_changes',
@@ -168,7 +179,8 @@ describe( 'getNotificationArgumentsForSaveFail()', () => {
 			],
 			{ isAutosave: true },
 		],
-	].forEach(
+	];
+	saveFailCases.forEach(
 		( [
 			description,
 			errorCode,
@@ -193,7 +205,11 @@ describe( 'getNotificationArgumentsForSaveFail()', () => {
 	);
 } );
 describe( 'getNotificationArgumentsForTrashFail()', () => {
-	[
+	const trashFailCases: [
+		string,
+		{ code: string | number; message?: string },
+		string,
+	][] = [
 		[
 			'when there is an error message and the error code is not "unknown_error"',
 			{ message: 'foo', code: '' },
@@ -209,7 +225,8 @@ describe( 'getNotificationArgumentsForTrashFail()', () => {
 			{ code: 42 },
 			'Trashing failed',
 		],
-	].forEach( ( [ description, error, message ] ) => {
+	];
+	trashFailCases.forEach( ( [ description, error, message ] ) => {
 		it( description, () => {
 			const expectedValue = [ message, { id: 'editor-trash-fail' } ];
 			expect( getNotificationArgumentsForTrashFail( { error } ) ).toEqual(

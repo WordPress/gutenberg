@@ -1,5 +1,5 @@
 import { dispatch } from '@wordpress/data';
-import { store as coreDataStore } from '@wordpress/core-data';
+import { store as coreDataStore, type Attachment } from '@wordpress/core-data';
 import { consumeFinalizedAttachment } from './finalized-attachments';
 
 /**
@@ -12,9 +12,11 @@ import { consumeFinalizedAttachment } from './finalized-attachments';
  * there is nothing left to fetch. An upload the server processed on its own
  * never goes through `finalize`, so its record is invalidated and refetched.
  *
- * @param {Object[]} attachments Array of attachment objects from the upload queue.
+ * @param attachments Array of attachment objects from the upload queue.
  */
-export default function mediaUploadOnSuccess( attachments ) {
+export default function mediaUploadOnSuccess(
+	attachments: Partial< Attachment >[]
+) {
 	const { invalidateResolution } = dispatch( coreDataStore );
 	for ( const attachment of attachments ) {
 		if ( ! attachment.id || consumeFinalizedAttachment( attachment.id ) ) {

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 15.2.0 (2026-12-02)
+
 ### Enhancements
 
 -   The `link-reset` and `editor-input-reset` mixins now use the `--wpds-border-radius-sm` design token for their corner radius ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
