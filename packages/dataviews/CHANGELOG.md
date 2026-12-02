@@ -9,6 +9,7 @@
 -   DataForm: Add a `headingLevel` option to the `card` layout, which renders the card's title as a heading of that level ([#87390](https://github.com/WordPress/gutenberg/pull/87390)).
 -   Add `aria-haspopup="dialog"` to the triggers of actions that open a modal (`RenderModal`) ([#87231](https://github.com/WordPress/gutenberg/pull/87231)).
 -   Keep selected and hovered rows and grid cards, table header buttons, title links, and DataForm panel fields in neutral colors instead of switching to the brand color, and mark the selected item of the list layout with a gray line and selected grid cards with a dark ring. The ring around a selected grid card is drawn outside the preview, so it stays visible on any image. Filter options now match the `Select` and `Menu` items in `@wordpress/ui`, with a check mark for the selected options ([#87452](https://github.com/WordPress/gutenberg/pull/87452)).
+-   Draw the focus rings of item titles and table thumbnails like the other DataViews focus rings, in place of the admin theme color shadow and the browser default ring ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 
 ### Bug Fixes
 
@@ -18,6 +19,9 @@
 -   Keep hiding empty badge fields in the `grid` and `pickerGrid` layouts with the updated `Badge` from `@wordpress/ui` ([#87074](https://github.com/WordPress/gutenberg/pull/87074)).
 -   Add a ring around the selection checkbox in the `grid` and `pickerGrid` layouts, so it stays visible on any preview ([#87223](https://github.com/WordPress/gutenberg/pull/87223)).
 -   List layout: The up and down arrow keys on an item's actions button move focus to the adjacent row when one item ID is a prefix of another, such as `1` and `12`, instead of jumping to the wrong row ([#84541](https://github.com/WordPress/gutenberg/pull/84541)).
+-   Keep focus rings clear of the scroll container: the `grid` and `pickerGrid` layouts leave room above their first row, and the `pickerTable` layout draws the ring of the active row inside it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
+-   Show a single focus ring on grid previews, and on grid cards focused with the arrow keys, which also showed the browser's default ring. The card's ring now sits outside the card. On a selected preview, grid card or picker grid card, the focus ring is drawn past the selection ring, so both stay visible ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
+-   Leave room around the links and buttons a field renders in a `grid`, `list` or `activity` item title, so the title no longer clips their focus rings when they fit in it ([#87691](https://github.com/WordPress/gutenberg/pull/87691)).
 
 ### Internal
 

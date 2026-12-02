@@ -124,7 +124,7 @@ div.dataviews-view-list {
 			&::before {
 				position: absolute;
 				content: "";
-				inset: var(--wp-admin-border-width-focus);
+				inset: var(--wpds-border-width-focus);
 				border-radius: var(--wpds-border-radius-sm);
 				@include outset-ring__focus();
 				// Keep the focus ring inside the item.
@@ -137,7 +137,10 @@ div.dataviews-view-list {
 		min-height: var(--wpds-dimension-size-sm);
 		line-height: var(--wpds-typography-line-height-md);
 		overflow: hidden;
+		@include dataviews-focus-ring-room;
 		// The field should be in front of the main button in case it has a link/button.
+		// Its room for focus rings, like the rest of the field, then takes
+		// clicks that would otherwise reach the main button.
 		&:has(a, button) {
 			z-index: 1;
 		}

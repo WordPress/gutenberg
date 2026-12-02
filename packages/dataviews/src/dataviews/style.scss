@@ -1,5 +1,17 @@
 @use "@wordpress/base-styles/mixins" as *;
 
+// Room inside a field that clips its overflow for the focus rings of the links
+// and buttons in it, which are drawn outside them by the ring's width plus its
+// offset. The negative margin keeps the field's size and position. Fields
+// without links or buttons keep their clipping edge.
+@mixin dataviews-focus-ring-room {
+	&:has(a, button) {
+		box-sizing: content-box;
+		padding: calc(2 * var(--wpds-border-width-focus));
+		margin: calc(-2 * var(--wpds-border-width-focus));
+	}
+}
+
 @mixin dataviews-refreshing {
 	opacity: 0.5;
 	pointer-events: none;
@@ -113,7 +125,12 @@
 			color: var(--wpds-color-foreground-interactive-neutral-active);
 			text-decoration: underline;
 		}
-		@include link-reset();
+		&:focus {
+			@include outset-ring__focus();
+			border-radius: var(--wpds-border-radius-sm);
+			// Defend against the focus ring from WordPress common.css on `a:focus`.
+			box-shadow: none;
+		}
 	}
 
 	button.components-button.is-link {
@@ -139,7 +156,13 @@
 		color: var(--wpds-color-foreground-interactive-neutral-active);
 		text-decoration: underline;
 	}
-	@include link-reset();
+	&:focus {
+		@include outset-ring__focus();
+		border-radius: var(--wpds-border-radius-sm);
+		// Defend against the focus ring from WordPress common.css on `a:focus`,
+		// for links rendered by `renderItemLink`.
+		box-shadow: none;
+	}
 }
 
 .dataviews__view-actions--infinite-scroll {
