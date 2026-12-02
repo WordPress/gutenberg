@@ -89,8 +89,8 @@ class RequestUtils {
 		}
 
 		const hasConnectionHeader =
-			extraHTTPHeaders !== undefined &&
-			Object.keys( extraHTTPHeaders ).some(
+			Boolean( extraHTTPHeaders ) &&
+			Object.keys( extraHTTPHeaders! ).some(
 				( key ) => key.toLowerCase() === 'connection'
 			);
 
@@ -100,7 +100,7 @@ class RequestUtils {
 			// Playwright keeps idle keep-alive sockets with no timeout, so a
 			// request sent as the server closes one fails with "socket hang up".
 			extraHTTPHeaders: hasConnectionHeader
-				? extraHTTPHeaders
+				? { ...extraHTTPHeaders }
 				: {
 						Connection: 'close',
 						...extraHTTPHeaders,
