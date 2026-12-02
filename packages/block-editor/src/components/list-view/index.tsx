@@ -256,17 +256,23 @@ function ListViewComponent(
 		}
 	}, [] );
 	// Tree grid rows carry `data-block`, except appender rows. A move off an
-	// appender row goes on from the block row that focus last left, or else
-	// from the row it moves to.
+	// appender row that the arrow keys moved to goes on from the block row
+	// that focus last left, or else from the row it moves to.
 	const lastBlockRowRef = useRef< string | undefined >( undefined );
+	const lastEndRowRef = useRef< HTMLElement | undefined >( undefined );
 	const focusRow = useCallback(
 		(
 			event: KeyboardEvent,
 			startRow: HTMLElement,
 			endRow: HTMLElement
 		) => {
+			// Focus that reached the row by a click or Tab has no block row
+			// to go on from.
+			const isArrivedByKey = startRow === lastEndRowRef.current;
+			lastEndRowRef.current = endRow;
 			const clientId =
-				startRow?.dataset?.block ?? lastBlockRowRef.current;
+				startRow?.dataset?.block ??
+				( isArrivedByKey ? lastBlockRowRef.current : undefined );
 			// Home and End jump past the rows next to the one they move to.
 			const isJump = event.keyCode === HOME || event.keyCode === END;
 			lastBlockRowRef.current =
