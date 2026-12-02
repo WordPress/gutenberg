@@ -3020,7 +3020,7 @@ describe( 'selectors', () => {
 					order: new Map(),
 					blockEditingModes: new Map(
 						Object.entries( {
-							'': 'disabled',
+							'': { mode: 'disabled', inherited: true },
 						} )
 					),
 				},
@@ -3211,7 +3211,7 @@ describe( 'selectors', () => {
 					order: new Map(),
 					blockEditingModes: new Map(
 						Object.entries( {
-							block1: 'disabled',
+							block1: { mode: 'disabled', inherited: true },
 						} )
 					),
 				},
@@ -5635,7 +5635,10 @@ describe( 'getBlockEditingMode', () => {
 			...baseState,
 			blocks: {
 				blockEditingModes: new Map( [
-					[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'disabled' ],
+					[
+						'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+						{ mode: 'disabled', inherited: true },
+					],
 				] ),
 			},
 		} );
@@ -5649,7 +5652,10 @@ describe( 'getBlockEditingMode', () => {
 			...baseState,
 			blocks: {
 				blockEditingModes: new Map( [
-					[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'contentOnly' ],
+					[
+						'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+						{ mode: 'contentOnly', inherited: true },
+					],
 				] ),
 			},
 		} );
@@ -5666,7 +5672,7 @@ describe( 'getBlockEditingMode', () => {
 					blockEditingModes: new Map( [
 						[
 							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 					] ),
 				},
@@ -5689,7 +5695,7 @@ describe( 'getBlockEditingMode', () => {
 					blockEditingModes: new Map( [
 						[
 							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
-							'contentOnly',
+							{ mode: 'contentOnly', inherited: true },
 						],
 					] ),
 				},
@@ -5710,7 +5716,10 @@ describe( 'getBlockEditingMode', () => {
 				...baseState,
 				blocks: {
 					blockEditingModes: new Map( [
-						[ 'b3247f75-fd94-4fef-97f9-5bfd162cc416', 'default' ],
+						[
+							'b3247f75-fd94-4fef-97f9-5bfd162cc416',
+							{ mode: 'default', inherited: true },
+						],
 					] ),
 				},
 				derivedBlockEditingModes: new Map( [

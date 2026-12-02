@@ -528,7 +528,7 @@ export interface BlocksState {
 	controlledInnerBlocks: Set< string >;
 	blockEditingModes: Map<
 		string,
-		BlockEditingMode | { mode: 'disabled'; inherited: false }
+		{ mode: BlockEditingMode; inherited: boolean }
 	>;
 	tree: Map< string, BlockTreeNode >;
 	isPersistentChange?: boolean;
