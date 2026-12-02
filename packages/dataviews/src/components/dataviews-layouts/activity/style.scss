@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/mixins" as *;
 @use "../../../dataviews/style" as *;
 
 .dataviews-view-activity {
@@ -32,12 +33,21 @@
 			flex: 1;
 			overflow: hidden;
 
+			&:not(.dataviews-view-activity__item-title--clickable) {
+				@include dataviews-focus-ring-room;
+			}
+
 			&--clickable {
 				cursor: var(--wpds-cursor-control);
 
+				&:focus {
+					// Defend against the focus ring from WordPress common.css on
+					// `a:focus`, for links rendered by `renderItemLink`.
+					box-shadow: none;
+				}
+
 				&:focus-visible {
-					outline: var(--wp-admin-border-width-focus) solid var(--wpds-color-stroke-focus);
-					outline-offset: var(--wp-admin-border-width-focus);
+					@include outset-ring__focus();
 					border-radius: var(--wpds-border-radius-sm);
 				}
 			}
