@@ -22,7 +22,7 @@ async function createPostWithNotes(
 	const post: { id: number } = await requestUtils.rest( {
 		method: 'POST',
 		path: '/wp/v2/posts',
-		data: { title: 'Notes badge', status: 'draft' },
+		data: { title: 'Notes dots', status: 'draft' },
 	} );
 	const noteIds: number[] = [];
 	for ( const note of notes ) {
@@ -55,7 +55,7 @@ function addNote(
 	} );
 }
 
-test.describe( 'Notes: unseen badge', () => {
+test.describe( 'Notes: unseen dots', () => {
 	let collaboratorId: number;
 
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -84,73 +84,53 @@ test.describe( 'Notes: unseen badge', () => {
 		await requestUtils.resetPreferences();
 	} );
 
-	test( 'flags a collaborator’s note until the sidebar is opened', async ( {
+	test( 'stops flagging seen threads after a reload, until new activity', async ( {
 		admin,
 		page,
 		requestUtils,
 	} ) => {
 		const postId = await createPostWithNotes( requestUtils, [
-			{ content: 'A note to self' },
 			{ author: collaboratorId, content: 'Please rework this' },
 		] );
 		await admin.editPost( postId );
 
 		const toggle = page
 			.getByRole( 'region', { name: 'Editor top bar' } )
-			.getByRole( 'button', { name: 'All notes' } );
-		const badge = page.locator( '.interface-complementary-area__badge' );
+			.getByRole( 'button', { name: 'All notes', exact: true } );
+		const sidebar = page.getByRole( 'region', { name: 'Editor settings' } );
+		const thread = sidebar.getByRole( 'treeitem', {
+			name: /Please rework this/,
+		} );
 
-		await expect( badge ).toBeVisible();
-		await expect( toggle ).toHaveAccessibleName(
-			'All notes, new activity'
-		);
+		const openAllNotes = async () => {
+			await expect( toggle ).toBeVisible();
+			if ( ( await toggle.getAttribute( 'aria-expanded' ) ) !== 'true' ) {
+				await toggle.click();
+			}
+		};
 
-		await toggle.click();
-		await expect( badge ).toBeHidden();
-		await expect( toggle ).toHaveAccessibleName( 'All notes' );
+		await openAllNotes();
+		await expect( thread ).toHaveAccessibleName( /, new activity$/ );
+		await thread.click();
+		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
 
-		// The cleared state persists across a reload.
+		// The seen state persists across a reload.
 		await admin.editPost( postId );
-		await expect( toggle ).toBeVisible();
-		await expect( badge ).toBeHidden();
+		await openAllNotes();
+		await expect( thread ).toBeVisible();
+		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
 
-		// New activity from the collaborator brings it back.
+		// New activity from the collaborator flags its thread.
 		await addNote( requestUtils, postId, {
 			author: collaboratorId,
 			content: 'One more thing',
 		} );
 		await admin.editPost( postId );
-		await expect( badge ).toBeVisible();
-	} );
-
-	test( 'clears when a thread is selected', async ( {
-		admin,
-		page,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'Worth a second look' },
-		] );
-		// Wide enough for the floating notes to render beside the canvas.
-		await page.setViewportSize( { width: 1500, height: 900 } );
-		await admin.editPost( postId );
-
-		const badge = page.locator( '.interface-complementary-area__badge' );
-		await expect( badge ).toBeVisible();
-
-		await page
-			.getByRole( 'region', { name: 'Editor settings' } )
-			.getByRole( 'button', { name: 'Close Settings' } )
-			.click();
-		const thread = page
-			.getByRole( 'treeitem', { name: /Worth a second look/ } )
-			.first();
-		await expect( thread ).toBeVisible();
-		// The floating note being on screen does not count as seen.
-		await expect( badge ).toBeVisible();
-
-		await thread.click();
-		await expect( badge ).toBeHidden();
+		await openAllNotes();
+		await expect(
+			sidebar.getByRole( 'treeitem', { name: /One more thing/ } )
+		).toHaveAccessibleName( /, new activity$/ );
+		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
 	} );
 
 	test( 'flags each unseen thread until it is selected', async ( {
@@ -406,31 +386,5 @@ test.describe( 'Notes: unseen badge', () => {
 		);
 		await expect( thread.locator( 'time' ) ).toBeVisible();
 		await expect( thread ).not.toHaveAccessibleName( /new activity/ );
-	} );
-
-	test( 'starting a note of your own does not clear the badge', async ( {
-		admin,
-		page,
-		editor,
-		requestUtils,
-	} ) => {
-		const postId = await createPostWithNotes( requestUtils, [
-			{ author: collaboratorId, content: 'Still needs reading' },
-		] );
-		await admin.editPost( postId );
-
-		const badge = page.locator( '.interface-complementary-area__badge' );
-		await expect( badge ).toBeVisible();
-
-		// A fresh block: selecting the noted one would select its thread.
-		await editor.insertBlock( {
-			name: 'core/paragraph',
-			attributes: { content: 'My paragraph' },
-		} );
-		await editor.clickBlockOptionsMenuItem( 'Add note' );
-		await expect(
-			page.getByRole( 'textbox', { name: 'New note', exact: true } )
-		).toBeFocused();
-		await expect( badge ).toBeVisible();
 	} );
 } );

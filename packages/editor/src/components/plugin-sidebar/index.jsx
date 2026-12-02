@@ -20,8 +20,6 @@ import { ComplementaryArea } from '@wordpress/interface';
  * @param {React.ReactElement}    [props.render]                        An element that replaces the sidebar's default `div` root element. Its `className` and `style` are merged with the root element's own, e.g. `render={ <div className="my-sidebar" /> }` adds a class name to the root element.
  * @param {boolean}               [props.isPinnable=true]               Whether to allow to pin sidebar to the toolbar. When set to `true` it also automatically renders a corresponding menu item.
  * @param {WPBlockTypeIconRender} [props.icon=inherits from the plugin] The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
- * @param {boolean}               [props.badge]                         Shows a dot over the pinned toolbar toggle, flagging that the sidebar has something new. Pass `badgeLabel` so it is announced.
- * @param {string}                [props.badgeLabel]                    Accessible label for the pinned toolbar toggle while a badge is shown, replacing `title` so the badge is announced.
  *
  * @example
  * ```js

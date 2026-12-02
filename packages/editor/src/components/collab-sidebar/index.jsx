@@ -67,7 +67,7 @@ function NotesSidebar( { postId, drafts, flaggedNotes } ) {
 		}, [] );
 	const { getActiveComplementaryArea } = useSelect( interfaceStore );
 	const { notes, unresolvedNotes } = useNoteThreads( postId );
-	const { hasUnseenNotes, unseenNoteIds, markNoteSeen } = useUnseenNotes( {
+	const { unseenNoteIds, markNoteSeen } = useUnseenNotes( {
 		postId,
 		notes,
 		flaggedNotes,
@@ -196,8 +196,6 @@ function NotesSidebar( { postId, drafts, flaggedNotes } ) {
 						</h2>
 					}
 					icon={ commentIcon }
-					badge={ hasUnseenNotes }
-					badgeLabel={ __( 'All notes, new activity' ) }
 					closeLabel={ __( 'Close Notes' ) }
 				>
 					{ ( notes.length > 0 ||

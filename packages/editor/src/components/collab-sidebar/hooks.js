@@ -243,8 +243,8 @@ export function useNoteThreads( postId ) {
 }
 
 /**
- * Whether the post has note activity from others the current user has not
- * seen, which the "All notes" toggle flags with a dot.
+ * The open note threads with activity from others the current user has not
+ * seen, which are flagged with a dot.
  *
  * Opening "All notes" or selecting a thread marks the notes as seen, by
  * storing the newest `date_gmt` shown rather than the current time, which
@@ -257,7 +257,7 @@ export function useNoteThreads( postId ) {
  * @param {?number} options.postId       Post the notes belong to.
  * @param {Array}   options.notes        Every note thread loaded for the post.
  * @param {Array}   options.flaggedNotes `useState` pair holding the flagged thread ids, owned by a component that outlives the sidebar.
- * @return {{hasUnseenNotes: boolean, unseenNoteIds: Set<number>, markNoteSeen: (noteId: number) => void}} Whether there is unseen activity, the open threads to flag as new, and a way to unflag one.
+ * @return {{unseenNoteIds: Set<number>, markNoteSeen: (noteId: number) => void}} The open threads to flag as new, and a way to unflag one.
  */
 export function useUnseenNotes( { postId, notes, flaggedNotes } ) {
 	const [ flaggedNoteIds, setFlaggedNoteIds ] = flaggedNotes;
@@ -297,7 +297,6 @@ export function useUnseenNotes( { postId, notes, flaggedNotes } ) {
 		() => getUnseenNoteIds( openNotes, lastSeen, currentUserId ),
 		[ openNotes, lastSeen, currentUserId ]
 	);
-	const hasUnseenNotes = unseenIds.length > 0;
 
 	// Collects the unseen threads before `lastSeen` advances past them.
 	useEffect( () => {
@@ -358,7 +357,7 @@ export function useUnseenNotes( { postId, notes, flaggedNotes } ) {
 		setPreference,
 	] );
 
-	return { hasUnseenNotes, unseenNoteIds, markNoteSeen };
+	return { unseenNoteIds, markNoteSeen };
 }
 
 export function useNoteActions() {

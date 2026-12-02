@@ -929,8 +929,6 @@ _Parameters_
 - _props.render_ `[React.ReactElement]`: An element that replaces the sidebar's default `div` root element. Its `className` and `style` are merged with the root element's own, e.g. `render={ <div className="my-sidebar" /> }` adds a class name to the root element.
 - _props.isPinnable_ `[boolean]`: Whether to allow to pin sidebar to the toolbar. When set to `true` it also automatically renders a corresponding menu item.
 - _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
-- _props.badge_ `[boolean]`: Shows a dot over the pinned toolbar toggle, flagging that the sidebar has something new. Pass `badgeLabel` so it is announced.
-- _props.badgeLabel_ `[string]`: Accessible label for the pinned toolbar toggle while a badge is shown, replacing `title` so the badge is announced.
 
 ### PluginSidebarMoreMenuItem
 
