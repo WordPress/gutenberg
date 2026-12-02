@@ -292,26 +292,28 @@ describe( 'countBlocks', () => {
 			clientIds.includes( clientId );
 
 	it( 'counts a collapsed block as one row', () => {
-		expect( countBlocks( tree, {}, undefined, false ) ).toBe( 1 );
+		expect( countBlocks( tree, {}, undefined, 0 ) ).toBe( 1 );
 	} );
 
-	it( 'counts every row when blocks are expanded by default', () => {
-		expect( countBlocks( tree, {}, undefined, true ) ).toBe( 6 );
+	it( 'counts every row when every level is expanded', () => {
+		expect( countBlocks( tree, {}, undefined, Infinity ) ).toBe( 6 );
+	} );
+
+	it( 'expands only as many levels as given by default', () => {
+		// menu, a, b; a's items stay collapsed.
+		expect( countBlocks( tree, {}, undefined, 1 ) ).toBe( 3 );
+		// menu, a, a1, a2, b; a2's item stays collapsed.
+		expect( countBlocks( tree, {}, undefined, 2 ) ).toBe( 5 );
 	} );
 
 	it( 'follows blocks expanded or collapsed by hand over the default', () => {
-		// menu, a, a1, a2, b; a2's item stays collapsed.
-		expect( countBlocks( tree, { a2: false }, undefined, true ) ).toBe( 5 );
-		expect( countBlocks( tree, { a: false }, undefined, true ) ).toBe( 3 );
-		// menu, a, b; a stays collapsed.
-		expect( countBlocks( tree, { menu: true }, undefined, false ) ).toBe(
-			3
-		);
+		expect( countBlocks( tree, { a2: true }, undefined, 2 ) ).toBe( 6 );
+		expect( countBlocks( tree, { a: false }, undefined, 2 ) ).toBe( 3 );
 	} );
 
 	it( 'leaves out dragged blocks and their items', () => {
-		expect( countBlocks( tree, {}, [ 'a' ], true ) ).toBe( 2 );
-		expect( countBlocks( tree, {}, [ 'menu' ], true ) ).toBe( 0 );
+		expect( countBlocks( tree, {}, [ 'a' ], Infinity ) ).toBe( 2 );
+		expect( countBlocks( tree, {}, [ 'menu' ], Infinity ) ).toBe( 0 );
 	} );
 
 	it( 'adds an appender row to each expanded block that gets one', () => {
@@ -322,7 +324,7 @@ describe( 'countBlocks', () => {
 				tree,
 				{},
 				undefined,
-				true,
+				Infinity,
 				appendable( 'menu', 'a', 'a2', 'b' )
 			)
 		).toBe( 10 );
@@ -333,9 +335,9 @@ describe( 'countBlocks', () => {
 		expect(
 			countBlocks(
 				tree,
-				{ a: false },
+				{},
 				undefined,
-				true,
+				1,
 				appendable( 'menu', 'a', 'a2', 'b' )
 			)
 		).toBe( 5 );
@@ -344,25 +346,31 @@ describe( 'countBlocks', () => {
 	it( 'expands an empty block with an appender unless collapsed by hand', () => {
 		const empty = block( 'empty' );
 		expect(
-			countBlocks( empty, {}, undefined, false, appendable( 'empty' ) )
+			countBlocks( empty, {}, undefined, 0, appendable( 'empty' ) )
 		).toBe( 2 );
 		expect(
 			countBlocks(
 				empty,
 				{ empty: false },
 				undefined,
-				true,
+				Infinity,
 				appendable( 'empty' )
 			)
 		).toBe( 1 );
-		expect( countBlocks( empty, {}, undefined, true ) ).toBe( 1 );
+		expect( countBlocks( empty, {}, undefined, Infinity ) ).toBe( 1 );
 	} );
 
 	it( 'offers no appender inside a block that has none', () => {
 		// menu, a, a1, a2, a2x, b, plus the appender of menu only: a takes
 		// none, so neither does a2 inside it.
 		expect(
-			countBlocks( tree, {}, undefined, true, appendable( 'menu', 'a2' ) )
+			countBlocks(
+				tree,
+				{},
+				undefined,
+				Infinity,
+				appendable( 'menu', 'a2' )
+			)
 		).toBe( 7 );
 	} );
 } );

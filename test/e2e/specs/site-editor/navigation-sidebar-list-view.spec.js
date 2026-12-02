@@ -444,6 +444,31 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			return listView;
 		};
 
+		// Opens submenus below the top level, which are collapsed at first.
+		const expandItems = async ( listView, titles ) => {
+			for ( const title of titles ) {
+				const link = listView
+					.locator( '[role="row"][data-block]', {
+						has: listView
+							.page()
+							.locator(
+								'.block-editor-list-view-block-select-button__title',
+								{ hasText: new RegExp( `^${ title }$` ) }
+							),
+					} )
+					.getByRole( 'link' );
+				await expect( link ).toHaveAttribute(
+					'aria-expanded',
+					'false'
+				);
+				await link
+					.locator( '.block-editor-list-view__expander svg' )
+					.click();
+				await expect( link ).toHaveAttribute( 'aria-expanded', 'true' );
+			}
+			await listView.page().mouse.move( 0, 0 );
+		};
+
 		// The nesting levels of the appender rows, top to bottom. The
 		// top-level appender is always present, so `[ 1 ]` means no nested
 		// appender is shown.
@@ -577,20 +602,29 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			// The Page List shows the site's pages and saves nothing added to
 			// it, so only the menu's own appender is offered. A menu that is
 			// only a Page List lists the pages at the top level, and offers
-			// no appender at all.
-			for ( const [ content, levels ] of [
+			// no appender at all. The parent page is opened when it starts
+			// collapsed, below the top level.
+			for ( const [ content, levels, collapsed ] of [
 				[
 					'<!-- wp:page-list /-->' +
 						'<!-- wp:navigation-link {"label":"Top Level Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->',
 					[ 1 ],
+					[ 'Parent Page' ],
 				],
-				[ '<!-- wp:page-list /-->', [] ],
+				[ '<!-- wp:page-list /-->', [], [] ],
 			] ) {
 				const listView = await openSidebarListView(
 					{ admin, page, requestUtils },
 					{ title: 'Page List Menu', content },
-					'Child Page'
+					'Parent Page'
 				);
+				await expandItems( listView, collapsed );
+				await expect(
+					listView.getByRole( 'gridcell', {
+						name: 'Child Page',
+						exact: true,
+					} )
+				).toBeVisible();
 				await expect
 					.poll( () => appenderLevels( listView ) )
 					.toEqual( levels );
@@ -607,6 +641,49 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			);
 		} );
 
+		test( 'opens one level of submenus at first', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			const link = ( title ) =>
+				listView
+					.locator( '[role="row"][data-block]', {
+						has: page.locator(
+							'.block-editor-list-view-block-select-button__title',
+							{ hasText: new RegExp( `^${ title }$` ) }
+						),
+					} )
+					.getByRole( 'link' );
+
+			// The top-level submenu shows its items, and the submenu among
+			// them starts collapsed, with no appender for its items.
+			await expect( link( 'Top Level Item 1' ) ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+			await expect( link( 'Submenu Item' ) ).toBeVisible();
+			await expect( link( 'Nested Submenu' ) ).toHaveAttribute(
+				'aria-expanded',
+				'false'
+			);
+			await expect( link( 'Nested Item' ) ).toBeHidden();
+			await expect
+				.poll( () => appenderLevels( listView ) )
+				.toEqual( [ 2, 1 ] );
+
+			// It opens like any other.
+			await expandItems( listView, [ 'Nested Submenu' ] );
+			await expect( link( 'Nested Item' ) ).toBeVisible();
+			await expect
+				.poll( () => appenderLevels( listView ) )
+				.toEqual( [ 3, 2, 1 ] );
+		} );
+
 		test( 'shows an appender for every expanded submenu', async ( {
 			admin,
 			page,
@@ -617,6 +694,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const item = ( name ) =>
 				listView.getByRole( 'gridcell', { name, exact: true } );
 
@@ -727,6 +805,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 
 			// For each appender, top to bottom, the block it adds to. The
 			// top-level appender adds to the menu itself.
@@ -1035,6 +1114,64 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				.toEqual( [ 2, 1 ] );
 		} );
 
+		test( 'keeps a submenu made by dropping an item into a link open', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				{
+					title: 'Drop Into Link Menu',
+					content: `<!-- wp:navigation-submenu {"label":"Item A","type":"custom","url":"https://wordpress.org/a","kind":"custom"} -->
+<!-- wp:navigation-link {"label":"Item B","type":"custom","url":"https://wordpress.org/b","kind":"custom"} /-->
+<!-- /wp:navigation-submenu -->
+<!-- wp:navigation-link {"label":"Item C","type":"custom","url":"https://wordpress.org/c","kind":"custom"} /-->`,
+				},
+				'Item C'
+			);
+			const itemB = listView.getByRole( 'gridcell', {
+				name: 'Item B',
+				exact: true,
+			} );
+			const itemC = listView.getByRole( 'gridcell', {
+				name: 'Item C',
+				exact: true,
+			} );
+
+			// Drag Item C onto the bottom half of Item B, with the cursor a
+			// level to the right of Item B's, to nest it inside Item B.
+			const rowB = await itemB
+				.locator( 'xpath=ancestor::*[@role="row"][1]' )
+				.boundingBox();
+			const x = rowB.x + 24 * 3 + 12;
+			const y = rowB.y + rowB.height * 0.75;
+			await itemC.hover();
+			await page.mouse.down();
+			await page.mouse.move( x, y, { steps: 20 } );
+			// Dispatch a final dragover at the drop position; see
+			// https://playwright.dev/docs/input#dragging-manually
+			await page.mouse.move( x + 1, y, { steps: 2 } );
+			await expect(
+				page.locator(
+					'.block-editor-list-view-drop-indicator--preview'
+				)
+			).toBeVisible();
+			await page.mouse.up();
+
+			// Item B is now a submenu holding Item C, and stays open to show
+			// it.
+			await expect(
+				listView
+					.getByRole( 'row', { level: 3 } )
+					.getByRole( 'gridcell', { name: 'Item C', exact: true } )
+			).toBeVisible();
+			await expect( itemB.getByRole( 'link' ) ).toHaveAttribute(
+				'aria-expanded',
+				'true'
+			);
+		} );
+
 		test( 'moves from a nested appender to its parent with the Left arrow key', async ( {
 			admin,
 			page,
@@ -1044,6 +1181,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 
 			await listView
 				.getByRole( 'row', { level: 3 } )
@@ -1070,6 +1208,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const appenderRow = listView.locator(
 				'.block-editor-list-view-appender-row[aria-level="3"]'
 			);
@@ -1186,6 +1325,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const appenderRow = listView.locator(
 				'.block-editor-list-view-appender-row[aria-level="3"]'
 			);
@@ -1279,6 +1419,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const appenderRow = listView.locator(
 				'.block-editor-list-view-appender-row[aria-level="3"]'
 			);
@@ -1410,6 +1551,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const appenderRow = listView.locator(
 				'.block-editor-list-view-appender-row[aria-level="3"]'
 			);
@@ -1506,6 +1648,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					{ admin, page, requestUtils },
 					nestedMenuFixture
 				);
+				await expandItems( listView, [ 'Nested Submenu' ] );
 				const addButton = listView
 					.locator(
 						'.block-editor-list-view-appender-row[aria-level="3"]'
@@ -1739,6 +1882,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					{ admin, page, requestUtils },
 					nestedMenuFixture
 				);
+				await expandItems( listView, [ 'Nested Submenu' ] );
 				const selectedItems = () =>
 					listView
 						.locator(
@@ -1785,6 +1929,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const selectedItems = () =>
 				listView
 					.locator(
@@ -1965,6 +2110,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				{ admin, page, requestUtils },
 				nestedMenuFixture
 			);
+			await expandItems( listView, [ 'Nested Submenu' ] );
 			const linkRow = listView.getByRole( 'row' ).filter( {
 				has: page.getByRole( 'link', {
 					name: 'Top Level Item 2',
