@@ -31,27 +31,36 @@ type NavigationMenuRecord = {
 	blocks?: Block[];
 };
 
-function hasPageList( blocks: Block[] ): boolean {
+/**
+ * Whether a block is a Page List of every page. A Page List limited to one
+ * parent page shows only the pages under it, so the server still adds other
+ * new pages next to it.
+ *
+ * @param block The block.
+ */
+function isPageListOfAllPages( block: Block ): boolean {
+	return block.name === 'core/page-list' && ! block.attributes.parentPageID;
+}
+
+function hasPageListOfAllPages( blocks: Block[] ): boolean {
 	return blocks.some(
 		( block ) =>
-			block.name === 'core/page-list' || hasPageList( block.innerBlocks )
+			isPageListOfAllPages( block ) ||
+			hasPageListOfAllPages( block.innerBlocks )
 	);
 }
 
 /**
- * Replaces every Page List in a tree of blocks with links to its pages, the
- * links the Page List shows inside a Navigation block.
+ * Replaces every Page List of all pages in a tree of blocks with links to the
+ * pages, the links the Page List shows inside a Navigation block.
  *
  * @param blocks The blocks.
  * @param pages  The pages, sorted as the Page List sorts them.
  */
 function replacePageLists( blocks: Block[], pages: PageRecord[] ): Block[] {
 	return blocks.flatMap( ( block ) =>
-		block.name === 'core/page-list'
-			? convertToNavigationLinks(
-					pages,
-					block.attributes.parentPageID as number | undefined
-				)
+		isPageListOfAllPages( block )
+			? convertToNavigationLinks( pages )
 			: [
 					{
 						...block,
@@ -82,11 +91,12 @@ type Props = {
  * edits. It renders nothing, wrapper included, for a user who cannot update
  * the menu.
  *
- * A Page List already shows every new page, so a menu that holds one shows
- * the setting as on. Switching it off then replaces the Page List with links
- * to the pages it shows, in the same edit, so one undo brings the Page List
- * back. A Page List with more pages than it can turn into links keeps the
- * setting on.
+ * A Page List of all pages already shows every new page, so a menu that
+ * holds one shows the setting as on. Switching it off then replaces the Page
+ * List with links to the pages it shows, in the same edit, so one undo brings
+ * the Page List back. A Page List with more pages than it can turn into links
+ * keeps the setting on. A Page List limited to one parent page leaves the
+ * setting as saved.
  *
  * @param props
  * @param props.menuId
@@ -125,7 +135,7 @@ export default function AutoAddPagesControl( {
 			( typeof content === 'string' ? parse( content ) : [] ),
 		[ editedBlocks, content ]
 	);
-	const hasMenuPageList = hasPageList( menuBlocks );
+	const hasMenuPageList = hasPageListOfAllPages( menuBlocks );
 	const { records: pages, totalItems } = useEntityRecords< PageRecord >(
 		'postType',
 		'page',

@@ -571,6 +571,50 @@ test.describe( 'Navigation block: Page List converts to links on edit', () => {
 			} );
 	} );
 
+	test( 'a Page List limited to one parent page leaves the setting as saved', async ( {
+		admin,
+		editor,
+		requestUtils,
+		pageListMenu,
+	} ) => {
+		const services = await publishPage( requestUtils, {
+			title: 'Services',
+		} );
+		await publishPage( requestUtils, {
+			title: 'Consulting',
+			parent: services.id,
+		} );
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Services menu',
+			content: `<!-- wp:navigation-link {"label":"Home","url":"https://example.com","kind":"custom"} /--><!-- wp:page-list {"parentPageID":${ services.id }} /-->`,
+		} );
+		await admin.createNewPost();
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menu.id },
+		} );
+		await expect(
+			editor.canvas
+				.getByRole( 'document', { name: 'Block: Page List' } )
+				.getByRole( 'document', { name: 'Block: Page Link' } )
+		).toHaveCount( 1, { timeout: 10000 } );
+
+		// The Page List shows only the pages under Services, so other new
+		// pages depend on the setting, which reads as saved and changes the
+		// setting alone.
+		const toggle = await pageListMenu.getAutoAddToggle();
+		await expect( toggle ).not.toBeChecked();
+		await toggle.click();
+		await expect( toggle ).toBeChecked();
+		await expect
+			.poll( () => pageListMenu.getState( menu.id ) )
+			.toMatchObject( {
+				pageLists: 1,
+				autoAdd: true,
+				labels: [ 'Home', 'Consulting' ],
+			} );
+	} );
+
 	test( 'switching the setting off turns the Page List into links, and one undo brings it back', async ( {
 		page,
 		pageListMenu,
