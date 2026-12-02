@@ -28,8 +28,6 @@ function MySearchControl( { className, setState } ) {
 }
 ```
 
-On an editable field, the button that resets the search is not in the Tab order, like the clear button of a native search field. To clear the field with the keyboard, select its text and press Backspace or Delete. On a read-only field, where the text cannot be deleted, Tab reaches the button. When `onClose` is provided, Tab also reaches the close button.
-
 ### Props
 
 The set of props accepted by the component will be specified below.

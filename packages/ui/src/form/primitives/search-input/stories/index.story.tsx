@@ -28,9 +28,6 @@ export const Default: Story = {};
 /**
  * The clear button appears once the field has a value. It clears the field
  * and moves focus back to it.
- *
- * Like the clear button of a native search field, it is not in the Tab order,
- * so keyboard users clear the field by deleting its text.
  */
 export const WithValue: Story = {
 	args: {
