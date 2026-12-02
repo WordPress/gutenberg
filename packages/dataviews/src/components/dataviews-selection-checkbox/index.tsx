@@ -43,10 +43,6 @@ export default function DataViewsSelectionCheckbox< Item >( {
 			disabled={ disabled }
 			checked={ checked }
 			onCheckedChange={ () => {
-				if ( disabled ) {
-					return;
-				}
-
 				// Toggle in/out of selection array
 				onChangeSelection(
 					isInSelectionArray

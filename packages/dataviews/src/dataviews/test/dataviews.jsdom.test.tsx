@@ -1141,7 +1141,8 @@ describe( 'DataViews component', () => {
 			expect( onClickItem ).not.toHaveBeenCalled();
 		} );
 
-		it( 'disables the checkbox of items with no eligible bulk action', () => {
+		it( 'disables the checkbox of items with no eligible bulk action', async () => {
+			const user = userEvent.setup();
 			render(
 				<DataViewWrapper
 					view={ {
@@ -1171,6 +1172,22 @@ describe( 'DataViews component', () => {
 					name: `Select ${ data[ 1 ].title }`,
 				} )
 			).toHaveAttribute( 'data-disabled' );
+
+			act( () =>
+				screen
+					.getByRole( 'checkbox', {
+						name: `Select ${ data[ 0 ].title }`,
+					} )
+					.focus()
+			);
+			// Tab skips the second row's checkbox.
+			await user.tab();
+			await user.tab();
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
+			).toHaveFocus();
 		} );
 
 		it( 'passes only eligible items to a bulk action callback', async () => {
