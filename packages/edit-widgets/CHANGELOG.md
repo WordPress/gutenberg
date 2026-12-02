@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Migrate the Options menu to `Menu` from `@wordpress/ui`, and remove the `EditWidgetsToolsMoreMenuGroup` slot ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+-   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
 
 ### Bug Fixes
 
