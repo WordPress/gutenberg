@@ -11,7 +11,7 @@
 
 ### Bug Fixes
 
--   Gallery: When none of the images has the saved Resolution, show it as a disabled "(unavailable)" option instead of the first available size ([#87751](https://github.com/WordPress/gutenberg/pull/87751)).
+-   Navigation: Show a selected overlay template part that no longer exists as a disabled "(unavailable)" option, like the other block settings, instead of an enabled "(missing)" option ([#87797](https://github.com/WordPress/gutenberg/pull/87797)).
 -   File: Don't save a download button with no text, which rendered as a link without an accessible name. Existing blocks are updated when edited ([#87664](https://github.com/WordPress/gutenberg/pull/87664)).
 -   Login/out: Apply the "Redirect to current URL" setting to the login form, so turning it off sends users to the Dashboard after logging in, as the "Log in" link does ([#87808](https://github.com/WordPress/gutenberg/pull/87808)).
 -   Playlist Track: Remove the option to hide a track ([#87790](https://github.com/WordPress/gutenberg/pull/87790)).
@@ -53,6 +53,7 @@
 -   Audio: Let the player shrink to fit a content area narrower than 300px, so the page does not scroll horizontally on small screens or at high zoom. Players that size to their content (left or right aligned, or in a Row or Stack) keep their 300px width when there is room ([#86264](https://github.com/WordPress/gutenberg/pull/86264)).
 -   Post Excerpt: Generate the excerpt in the editor with the REST API's `excerpt_length` parameter, the same way the block is rendered on the front end, instead of filtering `excerpt_length` for every admin request ([#69090](https://github.com/WordPress/gutenberg/pull/69090)).
 -   Image: Keep the lightbox image on whole pixels, so the enlarged image is no longer blurry ([#85271](https://github.com/WordPress/gutenberg/pull/85271)).
+-   Gallery: When none of the images has the saved Resolution, show it as a disabled "(unavailable)" option instead of the first available size ([#87751](https://github.com/WordPress/gutenberg/pull/87751)).
 
 ### Internal
 
