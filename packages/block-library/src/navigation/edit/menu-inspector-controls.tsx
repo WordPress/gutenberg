@@ -15,6 +15,7 @@ import LeafMoreMenu from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
 import NavigationListViewHeader from './navigation-list-view-header';
 import type {
+	MainContentProps,
 	MenuInspectorControlsProps,
 	NavigationBlockContextValue,
 } from '../types';
@@ -27,15 +28,6 @@ const {
 	useListViewPanelState,
 	useBlockDisplayTitle,
 } = unlock( blockEditorPrivateApis );
-
-interface MainContentProps {
-	clientId: string;
-	currentMenuId?: number | null;
-	isLoading?: boolean;
-	isNavigationMenuMissing?: boolean;
-	onCreateNew: () => Promise< unknown > | void;
-	expandRevision: () => void;
-}
 
 const MainContent = ( {
 	clientId,
@@ -56,7 +48,7 @@ const MainContent = ( {
 		useDispatch( blockEditorStore )
 	);
 
-	const { navigationMenu } = useNavigationMenu( currentMenuId ?? undefined );
+	const { navigationMenu } = useNavigationMenu( currentMenuId! );
 
 	if ( currentMenuId && isNavigationMenuMissing ) {
 		return (
@@ -129,7 +121,8 @@ const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 	if ( ! showBlockTitle ) {
 		return (
 			<InspectorControls group="list">
-				<PanelBody title={ undefined }>
+				{ /* @ts-expect-error `title` does not accept null. */ }
+				<PanelBody title={ null }>
 					<NavigationListViewHeader
 						clientId={ clientId }
 						blockEditingMode={ blockEditingMode }

@@ -35,7 +35,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
-import type { ComponentType, RefObject } from 'react';
+import type { ComponentType } from 'react';
 import { speak } from '@wordpress/a11y';
 import { page } from '@wordpress/icons';
 import { createBlock, getBlockSupport } from '@wordpress/blocks';
@@ -73,11 +73,14 @@ import {
 } from '../constants';
 import type {
 	ClassicMenuRecord,
+	ColorToolsProps,
+	NavigationAddPageButtonProps,
+	NavigationColorSetting,
 	NavigationEditProps,
+	NavigationLayoutSupportConfig,
 	NavigationMenuBlockAttributes,
 	TemplatePartRecord,
 	UseLayoutCustomPropertiesOptions,
-	WithColorsProp,
 } from '../types';
 
 const { isNavigationPostEditorKey } = unlock( blockEditorPrivateApis );
@@ -89,7 +92,7 @@ const { isNavigationPostEditorKey } = unlock( blockEditorPrivateApis );
  * @param props.clientId Block client ID.
  * @return The Add page button component or null if not applicable.
  */
-function NavigationAddPageButton( { clientId }: { clientId: string } ) {
+function NavigationAddPageButton( { clientId }: NavigationAddPageButtonProps ) {
 	const { insertBlock } = useDispatch( blockEditorStore );
 	const { getBlockCount } = useSelect( blockEditorStore );
 
@@ -121,20 +124,6 @@ function NavigationAddPageButton( { clientId }: { clientId: string } ) {
 			</ToolbarGroup>
 		</BlockControls>
 	);
-}
-
-interface ColorToolsProps {
-	textColor: WithColorsProp;
-	setTextColor: ( value: string | undefined ) => void;
-	backgroundColor: WithColorsProp;
-	setBackgroundColor: ( value: string | undefined ) => void;
-	overlayTextColor: WithColorsProp;
-	setOverlayTextColor: ( value: string | undefined ) => void;
-	overlayBackgroundColor: WithColorsProp;
-	setOverlayBackgroundColor: ( value: string | undefined ) => void;
-	clientId: string;
-	navRef: RefObject< HTMLElement | null >;
-	hasCustomOverlay: boolean;
 }
 
 function ColorTools( {
@@ -198,19 +187,12 @@ function ColorTools( {
 		return null;
 	}
 
-	const colorSettings: {
-		colorValue: string | undefined;
-		label: string;
-		onColorChange: ( value: string | undefined ) => void;
-		resetAllFilter: () => void;
-		clearable: boolean;
-		enableAlpha: boolean;
-	}[] = [
+	const colorSettings: NavigationColorSetting[] = [
 		{
 			colorValue: textColor.color,
 			label: __( 'Text' ),
 			onColorChange: setTextColor,
-			resetAllFilter: () => setTextColor( undefined ),
+			resetAllFilter: () => setTextColor(),
 			clearable: true,
 			enableAlpha: true,
 		},
@@ -218,7 +200,7 @@ function ColorTools( {
 			colorValue: backgroundColor.color,
 			label: __( 'Background' ),
 			onColorChange: setBackgroundColor,
-			resetAllFilter: () => setBackgroundColor( undefined ),
+			resetAllFilter: () => setBackgroundColor(),
 			clearable: true,
 			enableAlpha: true,
 		},
@@ -233,7 +215,7 @@ function ColorTools( {
 					? __( 'Submenu text' )
 					: __( 'Submenu & overlay text' ),
 			onColorChange: setOverlayTextColor,
-			resetAllFilter: () => setOverlayTextColor( undefined ),
+			resetAllFilter: () => setOverlayTextColor(),
 			clearable: true,
 			enableAlpha: true,
 		},
@@ -244,7 +226,7 @@ function ColorTools( {
 					? __( 'Submenu background' )
 					: __( 'Submenu & overlay background' ),
 			onColorChange: setOverlayBackgroundColor,
-			resetAllFilter: () => setOverlayBackgroundColor( undefined ),
+			resetAllFilter: () => setOverlayBackgroundColor(),
 			clearable: true,
 			enableAlpha: true,
 		}
@@ -467,15 +449,16 @@ function Navigation( {
 	);
 
 	// Check if any overlay template parts exist
-	const { records: overlayTemplateParts } = useEntityRecords(
-		'postType',
-		'wp_template_part',
-		{
-			per_page: -1,
-		}
-	);
+	const { records: overlayTemplateParts } =
+		useEntityRecords< TemplatePartRecord >(
+			'postType',
+			'wp_template_part',
+			{
+				per_page: -1,
+			}
+		);
 	const hasOverlays =
-		( overlayTemplateParts as TemplatePartRecord[] | null )?.some(
+		overlayTemplateParts?.some(
 			( templatePart ) =>
 				templatePart.area === NAVIGATION_OVERLAY_TEMPLATE_PART_AREA
 		) ?? false;
@@ -651,8 +634,8 @@ function Navigation( {
 				submenuVisibility: 'always',
 				layout: {
 					...(
-						getBlockSupport( name || '', 'layout' ) as
-							{ default?: Record< string, unknown > } | undefined
+						getBlockSupport( name!, 'layout' ) as
+							NavigationLayoutSupportConfig | undefined
 					 )?.default,
 					...attributes.layout,
 					orientation: 'vertical',
@@ -685,24 +668,24 @@ function Navigation( {
 				'no-wrap': flexWrap === 'nowrap',
 				'is-responsive': isResponsive,
 				'has-text-color': !! textColor.color || !! textColor?.class,
-				[ getColorClassName( 'color', textColor?.slug ) || '' ]:
+				[ getColorClassName( 'color', textColor?.slug ) as string ]:
 					!! textColor?.slug,
 				'has-background':
 					!! backgroundColor.color || backgroundColor.class,
 				[ getColorClassName(
 					'background-color',
 					backgroundColor?.slug
-				) || '' ]: !! backgroundColor?.slug,
+				) as string ]: !! backgroundColor?.slug,
 				[ `has-text-decoration-${ textDecoration }` ]: textDecoration,
 				'block-editor-block-content-overlay': hasBlockOverlay,
 			},
 			layoutClassNames
 		),
 		style: {
-			color: ( ! textColor?.slug && textColor?.color ) || undefined,
-			backgroundColor:
-				( ! backgroundColor?.slug && backgroundColor?.color ) ||
-				undefined,
+			color: ( ! textColor?.slug && textColor?.color ) as
+				string | undefined,
+			backgroundColor: ( ! backgroundColor?.slug &&
+				backgroundColor?.color ) as string | undefined,
 		},
 	} );
 

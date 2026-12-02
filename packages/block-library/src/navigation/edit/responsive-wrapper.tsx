@@ -39,16 +39,16 @@ export default function ResponsiveWrapper( {
 		'wp-block-navigation__responsive-container',
 		! hasCustomOverlay && {
 			'has-text-color':
-				!! overlayTextColor?.color || !! overlayTextColor?.class,
-			[ getColorClassName( 'color', overlayTextColor?.slug ) || '' ]:
+				!! overlayTextColor.color || !! overlayTextColor?.class,
+			[ getColorClassName( 'color', overlayTextColor?.slug ) as string ]:
 				!! overlayTextColor?.slug,
 			'has-background':
-				!! overlayBackgroundColor?.color ||
+				!! overlayBackgroundColor.color ||
 				overlayBackgroundColor?.class,
 			[ getColorClassName(
 				'background-color',
 				overlayBackgroundColor?.slug
-			) || '' ]: !! overlayBackgroundColor?.slug,
+			) as string ]: !! overlayBackgroundColor?.slug,
 		},
 		{
 			'is-menu-open': isOpen,
@@ -58,13 +58,11 @@ export default function ResponsiveWrapper( {
 
 	const styles = ! hasCustomOverlay
 		? {
-				color:
-					( ! overlayTextColor?.slug && overlayTextColor?.color ) ||
-					undefined,
-				backgroundColor:
-					( ! overlayBackgroundColor?.slug &&
-						overlayBackgroundColor?.color ) ||
-					undefined,
+				color: ( ! overlayTextColor?.slug &&
+					overlayTextColor?.color ) as string | undefined,
+				backgroundColor: ( ! overlayBackgroundColor?.slug &&
+					overlayBackgroundColor?.color &&
+					overlayBackgroundColor.color ) as string | undefined,
 			}
 		: {};
 
@@ -93,7 +91,7 @@ export default function ResponsiveWrapper( {
 			);
 
 			onNavigateToEntityRecord( {
-				postId: templatePartId || '',
+				postId: templatePartId!,
 				postType: 'wp_template_part',
 			} );
 			return;
@@ -108,13 +106,13 @@ export default function ResponsiveWrapper( {
 				<Button
 					__next40pxDefaultSize
 					aria-haspopup="true"
-					aria-label={ hasIcon ? __( 'Open menu' ) : undefined }
+					aria-label={
+						( hasIcon && __( 'Open menu' ) ) as string | undefined
+					}
 					className={ openButtonClasses }
 					onClick={ handleToggleClick }
 				>
-					{ hasIcon && (
-						<OverlayMenuIcon icon={ icon ?? undefined } />
-					) }
+					{ hasIcon && <OverlayMenuIcon icon={ icon } /> }
 					{ ! hasIcon && __( 'Menu' ) }
 				</Button>
 			) }
@@ -133,7 +131,8 @@ export default function ResponsiveWrapper( {
 							__next40pxDefaultSize
 							className="wp-block-navigation__responsive-container-close"
 							aria-label={
-								hasIcon ? __( 'Close menu' ) : undefined
+								( hasIcon && __( 'Close menu' ) ) as
+									string | undefined
 							}
 							onClick={ () => onToggle( false ) }
 						>

@@ -18,6 +18,7 @@ import useCreateOverlayTemplatePart from './use-create-overlay';
 import DeletedOverlayWarning from './deleted-overlay-warning';
 import { NAVIGATION_OVERLAY_TEMPLATE_PART_AREA } from '../constants';
 import type {
+	NavigateToEntityRecordOptions,
 	OverlayTemplatePartSelectorProps,
 	TemplatePartRecord,
 } from '../types';
@@ -51,9 +52,13 @@ export default function OverlayTemplatePartSelector( {
 		records: templateParts,
 		isResolving,
 		hasResolved,
-	} = useEntityRecords( 'postType', 'wp_template_part', {
-		per_page: -1,
-	} );
+	} = useEntityRecords< TemplatePartRecord >(
+		'postType',
+		'wp_template_part',
+		{
+			per_page: -1,
+		}
+	);
 
 	const { createErrorNotice } = useDispatch( noticesStore );
 
@@ -76,7 +81,7 @@ export default function OverlayTemplatePartSelector( {
 		if ( ! templateParts ) {
 			return [];
 		}
-		return ( templateParts as TemplatePartRecord[] ).filter(
+		return templateParts.filter(
 			( templatePart ) =>
 				templatePart.area === NAVIGATION_OVERLAY_TEMPLATE_PART_AREA
 		);
@@ -113,11 +118,11 @@ export default function OverlayTemplatePartSelector( {
 			( templatePart ) => {
 				const label = templatePart.title?.rendered
 					? decodeEntities( templatePart.title.rendered )
-					: ( templatePart.slug ?? '' );
+					: templatePart.slug!;
 
 				return {
 					label,
-					value: templatePart.slug ?? '',
+					value: templatePart.slug!,
 				};
 			}
 		);
@@ -163,11 +168,10 @@ export default function OverlayTemplatePartSelector( {
 		const theme = selectedTemplatePart.theme || currentTheme;
 		const templatePartId = createTemplatePartId( theme, overlay );
 
-		const params: { postId: string; postType: string; viewport?: string } =
-			{
-				postId: templatePartId || '',
-				postType: 'wp_template_part',
-			};
+		const params: NavigateToEntityRecordOptions = {
+			postId: templatePartId!,
+			postType: 'wp_template_part',
+		};
 		if ( overlayMenu === 'mobile' ) {
 			params.viewport = 'mobile';
 		}
@@ -181,29 +185,20 @@ export default function OverlayTemplatePartSelector( {
 			const templatePart = ( await createOverlayTemplatePart() ) as
 				TemplatePartRecord | undefined;
 
-			if ( ! templatePart ) {
-				setIsCreating( false );
-				return;
-			}
-
 			setAttributes( {
-				overlay: templatePart.slug,
+				overlay: templatePart!.slug,
 			} );
 
 			// Navigate to the new overlay for editing
 			// Create the full ID using theme and slug
 			if ( onNavigateToEntityRecord ) {
-				const theme = templatePart.theme || currentTheme;
+				const theme = templatePart!.theme || currentTheme;
 				const templatePartId = createTemplatePartId(
 					theme,
-					templatePart.slug
+					templatePart!.slug
 				);
-				const params: {
-					postId: string;
-					postType: string;
-					viewport?: string;
-				} = {
-					postId: templatePartId || '',
+				const params: NavigateToEntityRecordOptions = {
+					postId: templatePartId!,
 					postType: 'wp_template_part',
 				};
 				if ( overlayMenu === 'mobile' ) {
@@ -268,7 +263,7 @@ export default function OverlayTemplatePartSelector( {
 					__( 'Edit overlay: %s' ),
 					selectedTemplatePart.title?.rendered
 						? decodeEntities( selectedTemplatePart.title.rendered )
-						: ( selectedTemplatePart.slug ?? '' )
+						: selectedTemplatePart.slug!
 				)
 			: __( 'Edit overlay' );
 	}, [ selectedTemplatePart ] );
@@ -342,9 +337,7 @@ export default function OverlayTemplatePartSelector( {
 								description={ helpText }
 							/>
 						</FlexBlock>
-						{ Boolean(
-							overlay && hasResolved && selectedTemplatePart
-						) && (
+						{ overlay && hasResolved && selectedTemplatePart && (
 							<FlexItem>
 								<Button
 									__next40pxDefaultSize

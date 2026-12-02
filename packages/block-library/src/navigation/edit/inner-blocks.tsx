@@ -93,7 +93,7 @@ export default function NavigationInnerBlocks( {
 			prioritizedInserterBlocks: PRIORITIZED_INSERTER_BLOCKS,
 			defaultBlock: DEFAULT_BLOCK,
 			directInsert: true,
-			orientation: orientation ?? undefined,
+			orientation,
 			templateLock,
 			renderAppender,
 			placeholder: showPlaceholder ? placeholder : undefined,

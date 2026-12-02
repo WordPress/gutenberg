@@ -1,4 +1,4 @@
-import type { Block, BlockEditProps } from '@wordpress/blocks';
+import type { Block, BlockEditProps, parse } from '@wordpress/blocks';
 import type { store as coreStore } from '@wordpress/core-data';
 import type { ComponentType, ReactNode, RefObject } from 'react';
 
@@ -273,6 +273,16 @@ export interface NavigationMenuBlockAttributes {
 	} & Record< string, unknown >;
 }
 
+export type NavigationSetAttributes =
+	BlockEditProps< NavigationMenuBlockAttributes >[ 'setAttributes' ];
+
+export type NavigateToEntityRecordOptions = {
+	postId: string;
+	postType: string;
+	viewport?: string;
+	[ key: string ]: unknown;
+};
+
 export interface WithColorsProp {
 	color?: string;
 	class?: string;
@@ -281,28 +291,22 @@ export interface WithColorsProp {
 }
 
 export interface OverlayMenuIconProps {
-	icon?: string;
+	icon?: string | null;
 }
 
 export interface OverlayVisibilityControlProps {
 	overlayMenu?: string;
-	setAttributes: (
-		attributes: Partial< NavigationMenuBlockAttributes >
-	) => void;
+	setAttributes: NavigationSetAttributes;
 }
 
 export interface OverlayMenuPreviewControlsProps {
 	hasIcon?: boolean;
 	icon?: string;
-	setAttributes: (
-		attributes: Partial< NavigationMenuBlockAttributes >
-	) => void;
+	setAttributes: NavigationSetAttributes;
 }
 
 export interface OverlayMenuPreviewProps {
-	setAttributes: (
-		attributes: Partial< NavigationMenuBlockAttributes >
-	) => void;
+	setAttributes: NavigationSetAttributes;
 	hasIcon?: boolean;
 	icon?: string;
 }
@@ -313,9 +317,7 @@ export interface OverlayMenuPreviewButtonProps {
 	setOverlayMenuPreview: ( isOpen: boolean ) => void;
 	hasIcon?: boolean;
 	icon?: string;
-	setAttributes: (
-		attributes: Partial< NavigationMenuBlockAttributes >
-	) => void;
+	setAttributes: NavigationSetAttributes;
 	overlayMenuPreviewClasses?: string;
 	overlayMenuPreviewId?: string;
 	containerStyle?: Record< string, string | number | undefined >;
@@ -324,14 +326,10 @@ export interface OverlayMenuPreviewButtonProps {
 export interface OverlayPanelProps {
 	overlayMenu?: string;
 	overlay?: string;
-	setAttributes: (
-		attributes: Partial< NavigationMenuBlockAttributes >
+	setAttributes: NavigationSetAttributes;
+	onNavigateToEntityRecord?: (
+		options: NavigateToEntityRecordOptions
 	) => void;
-	onNavigateToEntityRecord?: ( options: {
-		postId: string;
-		postType: string;
-		viewport?: string;
-	} ) => void;
 	overlayMenuPreview: boolean;
 	setOverlayMenuPreview: ( isOpen: boolean ) => void;
 	hasIcon?: boolean;
@@ -351,14 +349,10 @@ export interface OverlayPreviewProps {
 export interface OverlayTemplatePartSelectorProps {
 	overlay?: string;
 	overlayMenu?: string;
-	setAttributes: (
-		attributes: Partial< NavigationMenuBlockAttributes >
+	setAttributes: NavigationSetAttributes;
+	onNavigateToEntityRecord?: (
+		options: NavigateToEntityRecordOptions
 	) => void;
-	onNavigateToEntityRecord?: ( options: {
-		postId: string;
-		postType: string;
-		viewport?: string;
-	} ) => void;
 	isCreatingOverlay?: boolean;
 	setIsCreatingOverlay?: ( isCreating: boolean ) => void;
 }
@@ -374,16 +368,14 @@ export interface ResponsiveWrapperProps {
 	isResponsive?: boolean;
 	onToggle: ( isOpen: boolean ) => void;
 	isHiddenByDefault?: boolean;
-	overlayBackgroundColor?: WithColorsProp;
-	overlayTextColor?: WithColorsProp;
+	overlayBackgroundColor: WithColorsProp;
+	overlayTextColor: WithColorsProp;
 	hasIcon?: boolean;
 	icon?: string | null;
 	overlay?: string;
-	onNavigateToEntityRecord?: ( options: {
-		postId: string;
-		postType: string;
-		viewport?: string;
-	} ) => void;
+	onNavigateToEntityRecord?: (
+		options: NavigateToEntityRecordOptions
+	) => void;
 }
 
 export interface NavigationMenuSelectorProps {
@@ -429,7 +421,7 @@ export interface MenuInspectorControlsProps {
 export interface NavigationInnerBlocksProps {
 	clientId: string;
 	hasCustomPlaceholder?: boolean;
-	orientation?: 'horizontal' | 'vertical' | null;
+	orientation?: 'horizontal' | 'vertical';
 	templateLock?: string | false;
 }
 
@@ -457,10 +449,10 @@ export interface NavigationPlaceholderProps {
 }
 
 export interface NavigationEditProps extends BlockEditProps< NavigationMenuBlockAttributes > {
-	setTextColor: ( value: string | undefined ) => void;
-	setBackgroundColor: ( value: string | undefined ) => void;
-	setOverlayTextColor: ( value: string | undefined ) => void;
-	setOverlayBackgroundColor: ( value: string | undefined ) => void;
+	setTextColor: ( value?: string ) => void;
+	setBackgroundColor: ( value?: string ) => void;
+	setOverlayTextColor: ( value?: string ) => void;
+	setOverlayBackgroundColor: ( value?: string ) => void;
 	textColor: WithColorsProp;
 	backgroundColor: WithColorsProp;
 	overlayTextColor: WithColorsProp;
@@ -486,3 +478,69 @@ export interface UnsavedInnerBlocksSelectResult {
 	isSaving?: boolean;
 	hasResolvedAllNavigationMenus?: boolean;
 }
+
+export interface DeprecatedNavigationAttributes {
+	navigationMenuId?: number;
+	layout?: Record< string, unknown >;
+	itemsJustification?: string;
+	orientation?: string;
+	openSubmenusOnClick?: boolean | null;
+	submenuVisibility?: string;
+	rgbTextColor?: string;
+	rgbBackgroundColor?: string;
+	textColor?: string;
+	backgroundColor?: string;
+	style?: {
+		typography?: Record< string, string >;
+		[ key: string ]: unknown;
+	};
+	isResponsive?: boolean;
+	[ key: string ]: unknown;
+}
+
+export interface NavigationAddPageButtonProps {
+	clientId: string;
+}
+
+export interface ColorToolsProps {
+	textColor: WithColorsProp;
+	setTextColor: ( value?: string ) => void;
+	backgroundColor: WithColorsProp;
+	setBackgroundColor: ( value?: string ) => void;
+	overlayTextColor: WithColorsProp;
+	setOverlayTextColor: ( value?: string ) => void;
+	overlayBackgroundColor: WithColorsProp;
+	setOverlayBackgroundColor: ( value?: string ) => void;
+	clientId: string;
+	navRef: RefObject< HTMLElement | null >;
+	hasCustomOverlay: boolean;
+}
+
+export interface NavigationColorSetting {
+	colorValue: string | undefined;
+	label: string;
+	onColorChange: ( value?: string ) => void;
+	resetAllFilter: () => void;
+	clearable: boolean;
+	enableAlpha: boolean;
+}
+
+export interface NavigationLayoutSupportConfig {
+	default?: Record< string, unknown >;
+}
+
+export interface MainContentProps {
+	clientId: string;
+	currentMenuId?: number | null;
+	isLoading?: boolean;
+	isNavigationMenuMissing?: boolean;
+	onCreateNew: () => Promise< unknown > | void;
+	expandRevision: () => void;
+}
+
+export type GetEditedTemplatePartRecord = (
+	kind: string,
+	name: string,
+	recordId: string,
+	query?: Record< string, unknown >
+) => { content?: string; blocks?: ReturnType< typeof parse > } | undefined;

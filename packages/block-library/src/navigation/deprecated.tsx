@@ -1,25 +1,7 @@
 import { InnerBlocks } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
 import migrateFontFamily from '../utils/migrate-font-family';
-
-interface DeprecatedNavigationAttributes {
-	navigationMenuId?: number;
-	layout?: Record< string, unknown >;
-	itemsJustification?: string;
-	orientation?: string;
-	openSubmenusOnClick?: boolean | null;
-	submenuVisibility?: string;
-	rgbTextColor?: string;
-	rgbBackgroundColor?: string;
-	textColor?: string;
-	backgroundColor?: string;
-	style?: {
-		typography?: Record< string, string >;
-		[ key: string ]: unknown;
-	};
-	isResponsive?: boolean;
-	[ key: string ]: unknown;
-}
+import type { DeprecatedNavigationAttributes } from './types';
 
 const TYPOGRAPHY_PRESET_DEPRECATION_MAP: Record< string, string > = {
 	fontStyle: 'var:preset|font-style|',

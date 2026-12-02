@@ -54,10 +54,14 @@ function NavigationMenuSelector( {
 
 	actionLabel = actionLabel || createActionLabel;
 
-	const { records: classicMenus } = useEntityRecords( 'root', 'menu', {
-		per_page: -1,
-		context: 'view',
-	} );
+	const { records: classicMenus } = useEntityRecords< ClassicMenuRecord >(
+		'root',
+		'menu',
+		{
+			per_page: -1,
+			context: 'view',
+		}
+	);
 
 	const {
 		navigationMenus,
@@ -65,7 +69,7 @@ function NavigationMenuSelector( {
 		hasResolvedNavigationMenus,
 		canSwitchNavigationMenu,
 		isNavigationMenuMissing,
-	} = useNavigationMenu( currentMenuId ?? undefined );
+	} = useNavigationMenu( currentMenuId! );
 
 	const canUserCreateNavigationMenus = useSelect(
 		( select ) =>
@@ -80,7 +84,7 @@ function NavigationMenuSelector( {
 		'postType',
 		'wp_navigation',
 		'title',
-		currentMenuId ? String( currentMenuId ) : undefined
+		currentMenuId!
 	);
 
 	const menuChoices = useMemo( () => {
@@ -89,10 +93,10 @@ function NavigationMenuSelector( {
 				const label = buildMenuLabel(
 					title?.rendered,
 					index + 1,
-					status || ''
+					status!
 				);
 
-				const format = ( actionLabel ?? '%s' ) as '%s';
+				const format = actionLabel as '%s';
 				return {
 					value: id,
 					label,
@@ -137,7 +141,7 @@ function NavigationMenuSelector( {
 		selectorLabel = __( 'Choose or create a Navigation Menu' );
 	} else {
 		// Current Menu's title.
-		selectorLabel = ( currentTitle as string ) || '';
+		selectorLabel = currentTitle as string;
 	}
 
 	const NavigationMenuSelectorDropdown = (
@@ -153,7 +157,7 @@ function NavigationMenuSelector( {
 							<MenuItemsChoice
 								value={ currentMenuId as unknown as string }
 								onSelect={ ( menuId ) => {
-									onSelectNavigationMenu?.(
+									onSelectNavigationMenu!(
 										menuId as unknown as number
 									);
 									onClose();
@@ -168,35 +172,31 @@ function NavigationMenuSelector( {
 					) }
 					{ showClassicMenus && hasClassicMenus && (
 						<MenuGroup label={ __( 'Import Classic Menus' ) }>
-							{ ( classicMenus as ClassicMenuRecord[] )?.map(
-								( menu ) => {
-									const label = decodeEntities( menu.name );
-									return (
-										<MenuItem
-											onClick={ async () => {
-												setIsUpdatingMenuRef( true );
-												await onSelectClassicMenu?.(
-													menu
-												);
-												setIsUpdatingMenuRef( false );
-												onClose();
-											} }
-											key={ menu.id }
-											aria-label={ sprintf(
-												createActionLabel,
-												label
-											) }
-											disabled={
-												isUpdatingMenuRef ||
-												isResolvingNavigationMenus ||
-												! hasResolvedNavigationMenus
-											}
-										>
-											{ label }
-										</MenuItem>
-									);
-								}
-							) }
+							{ classicMenus?.map( ( menu ) => {
+								const label = decodeEntities( menu.name );
+								return (
+									<MenuItem
+										onClick={ async () => {
+											setIsUpdatingMenuRef( true );
+											await onSelectClassicMenu!( menu );
+											setIsUpdatingMenuRef( false );
+											onClose();
+										} }
+										key={ menu.id }
+										aria-label={ sprintf(
+											createActionLabel,
+											label
+										) }
+										disabled={
+											isUpdatingMenuRef ||
+											isResolvingNavigationMenus ||
+											! hasResolvedNavigationMenus
+										}
+									>
+										{ label }
+									</MenuItem>
+								);
+							} ) }
 						</MenuGroup>
 					) }
 
@@ -207,7 +207,8 @@ function NavigationMenuSelector( {
 									setIsUpdatingMenuRef( true );
 									// Creating the menu rejects on error.
 									try {
-										await onCreateNew?.();
+										// @ts-expect-error Bug: the placeholder does not pass `onCreateNew`, so this throws.
+										await onCreateNew();
 									} finally {
 										setIsUpdatingMenuRef( false );
 									}

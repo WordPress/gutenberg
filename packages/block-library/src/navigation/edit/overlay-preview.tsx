@@ -6,7 +6,10 @@ import { Spinner as WCSpinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { BlockPreview } from '@wordpress/block-editor';
 import { createTemplatePartId } from '../../template-part/edit/utils/create-template-part-id';
-import type { OverlayPreviewProps } from '../types';
+import type {
+	GetEditedTemplatePartRecord,
+	OverlayPreviewProps,
+} from '../types';
 
 /**
  * Component that displays a read-only visual preview of the selected overlay template part.
@@ -41,14 +44,7 @@ export default function OverlayPreview( {
 				select( coreStore );
 
 			const editedRecord = (
-				getEditedEntityRecord as (
-					kind: string,
-					name: string,
-					recordId: string,
-					query?: Record< string, unknown >
-				) =>
-					| { content?: string; blocks?: ReturnType< typeof parse > }
-					| undefined
+				getEditedEntityRecord as GetEditedTemplatePartRecord
 			 )( 'postType', 'wp_template_part', templatePartId, {
 				context: 'view',
 			} );
