@@ -1,0 +1,126 @@
+name: Link Playground previews
+
+on: # zizmor: ignore[dangerous-triggers] Reads build metadata only; executes trunk code, never PR artifacts.
+    workflow_run:
+        workflows: ['Build Gutenberg Plugin Zip']
+        types: [completed]
+
+permissions: {}
+
+jobs:
+    find-pull-request:
+        if: ${{ github.repository == 'WordPress/gutenberg' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' }}
+        runs-on: 'ubuntu-slim'
+        permissions:
+            contents: read
+            pull-requests: read
+        timeout-minutes: 5
+        outputs:
+            pr-number: ${{ steps.find.outputs.pr-number }}
+        steps:
+            - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+              id: find
+              with:
+                  script: |
+                      const run = context.payload.workflow_run;
+                      // Fork runs may have an empty pull_requests array. Resolve the
+                      // commit through GitHub, never through an uploaded PR-number file.
+                      const pulls = await github.paginate(
+                        github.rest.repos.listPullRequestsAssociatedWithCommit,
+                        { ...context.repo, commit_sha: run.head_sha, per_page: 100 }
+                      );
+                      const pull = pulls.find( ( pr ) =>
+                        pr.state === 'open' &&
+                        pr.base.repo.full_name === context.payload.repository.full_name &&
+                        pr.head.repo?.id === run.head_repository.id &&
+                        pr.head.ref === run.head_branch &&
+                        pr.head.sha === run.head_sha
+                      );
+                      if ( pull ) core.setOutput( 'pr-number', pull.number );
+
+    playground:
+        name: Update Playground preview links
+        needs: find-pull-request
+        if: ${{ needs.find-pull-request.outputs.pr-number }}
+        runs-on: 'ubuntu-slim'
+        permissions:
+            actions: read
+            contents: read
+            pull-requests: write
+        timeout-minutes: 5
+        concurrency:
+            group: pr-meta-${{ needs.find-pull-request.outputs.pr-number }}
+            cancel-in-progress: false
+            queue: max
+        steps:
+            # This privileged workflow only runs default-branch code. It reads
+            # artifact metadata but never downloads or executes PR build output.
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: trunk
+                  sparse-checkout: tools/pr-meta
+                  show-progress: ${{ runner.debug == '1' && 'true' || 'false' }}
+                  persist-credentials: false
+
+            - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+              id: links
+              env:
+                  PR_NUMBER: ${{ needs.find-pull-request.outputs.pr-number }}
+              with:
+                  script: |
+                      const run = context.payload.workflow_run;
+                      const { data: pull } = await github.rest.pulls.get( {
+                        ...context.repo, pull_number: Number( process.env.PR_NUMBER ),
+                      } );
+                      // Recheck after acquiring the comment lock: an older build
+                      // must not replace the links for a newer PR revision.
+                      if ( pull.state !== 'open' || pull.head.sha !== run.head_sha ||
+                        pull.head.repo?.id !== run.head_repository.id ||
+                        pull.head.ref !== run.head_branch ) return;
+
+                      const artifacts = await github.paginate(
+                        github.rest.actions.listWorkflowRunArtifacts,
+                        { ...context.repo, run_id: run.id, per_page: 100 }
+                      );
+                      const plugin = artifacts.find( ( artifact ) =>
+                        artifact.name === 'gutenberg.zip' && ! artifact.expired
+                      );
+                      if ( ! plugin ) return;
+                      // Requires plugin-proxy.php's artifact-id route to be deployed.
+                      const artifactUrl = ( id ) =>
+                        `https://playground.wordpress.net/plugin-proxy.php?org=WordPress&repo=gutenberg&artifact-id=${ id }`;
+                      const blueprint = {
+                        landingPage: '/wp-admin/',
+                        features: { networking: true },
+                        steps: [
+                          {
+                            step: 'installPlugin',
+                            pluginData: { resource: 'url', url: artifactUrl( plugin.id ) },
+                            options: { activate: true },
+                          },
+                          { step: 'login', username: 'admin', password: 'password' },
+                        ],
+                      };
+                      const preview = 'https://playground.wordpress.net/#' +
+                        encodeURIComponent( JSON.stringify( blueprint ) );
+                      let body = `[![Preview in WordPress Playground](https://img.shields.io/badge/Preview-WordPress%20Playground-3858e9?logo=wordpress)](${ preview })`;
+                      const storybook = artifacts.find( ( artifact ) =>
+                        artifact.name === 'storybook-preview.zip' && ! artifact.expired
+                      );
+                      if ( storybook ) {
+                        const url = 'https://playground.wordpress.net/?blueprint-url=' +
+                          encodeURIComponent( artifactUrl( storybook.id ) ) + '&mode=seamless';
+                        body += ` [![Preview in Storybook](https://img.shields.io/badge/Preview-Storybook-ff4785?logo=storybook)](${ url })`;
+                      }
+                      core.setOutput( 'body', body );
+
+            - uses: ./tools/pr-meta
+              if: ${{ steps.links.outputs.body }}
+              with:
+                  repo-token: ${{ secrets.GITHUB_TOKEN }}
+                  section: playground
+                  body: ${{ steps.links.outputs.body }}
+                  pr-number: ${{ needs.find-pull-request.outputs.pr-number }}
+                  commit-sha: ${{ github.event.workflow_run.head_sha }}
+                  run-url: ${{ github.event.workflow_run.html_url }}
+                  require-base-contains: d5eff1a2e1201f8644b2732d46fe0320670ef93e
