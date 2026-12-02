@@ -144,7 +144,7 @@ export default function MediaEditorPanel( {
 	const context = useContext( MediaEditorPanelsContext );
 	if ( ! context ) {
 		throw new Error(
-			`MediaEditorPanel is rendered outside the media editor. A plugin registers its panel with scope "${ MEDIA_EDITOR_PLUGIN_SCOPE }" so the editor mounts it: registerPlugin( name, { scope: "${ MEDIA_EDITOR_PLUGIN_SCOPE }", render } ).`
+			'MediaEditorPanel is rendered outside the media editor.'
 		);
 	}
 	const { register, unregister, owners } = context;

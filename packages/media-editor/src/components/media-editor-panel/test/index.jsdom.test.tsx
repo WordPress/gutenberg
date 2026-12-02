@@ -277,14 +277,14 @@ describe( 'MediaEditorPanel', () => {
 		);
 	} );
 
-	it( 'names the plugin scope when rendered outside the editor', () => {
+	it( 'throws when rendered outside the editor', () => {
 		expect( () =>
 			render(
 				<MediaEditorPanel name="plugin/vignette" title="Vignette">
 					content
 				</MediaEditorPanel>
 			)
-		).toThrow( 'scope "media-editor"' );
+		).toThrow( 'MediaEditorPanel is rendered outside the media editor.' );
 	} );
 
 	it( 'keeps the first of two panels that share a name, and warns', () => {
