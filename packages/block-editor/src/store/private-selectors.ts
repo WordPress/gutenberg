@@ -113,6 +113,28 @@ export function getBlockWithoutAttributes( state: State, clientId: string ) {
 }
 
 /**
+ * Returns the editing mode governing a block's inner list.
+ *
+ * @param state    Global application state.
+ * @param clientId The block client ID.
+ * @return The inner list's editing mode.
+ */
+export function getBlockEditingModeForInnerBlocks(
+	state: State,
+	clientId: string | null = ''
+) {
+	const id = clientId ?? '';
+	const mode = state.blocks.blockEditingModes.get( id );
+	if (
+		typeof mode === 'object' &&
+		! state.derivedBlockEditingModes?.has( id )
+	) {
+		return 'default';
+	}
+	return getBlockEditingMode( state, id );
+}
+
+/**
  * Returns true if all of the descendants of a block with the given client ID
  * have an editing mode of 'disabled', or false otherwise.
  *
@@ -122,9 +144,17 @@ export function getBlockWithoutAttributes( state: State, clientId: string ) {
  * @return Whether the block descendants are disabled.
  */
 export const isBlockSubtreeDisabled = ( state: State, clientId: string ) => {
+	if (
+		getBlockEditingMode( state, clientId ) === 'disabled' &&
+		getBlockEditingModeForInnerBlocks( state, clientId ) !== 'disabled'
+	) {
+		return false;
+	}
 	const isChildSubtreeDisabled = ( childClientId: string ): boolean => {
 		return (
 			getBlockEditingMode( state, childClientId ) === 'disabled' &&
+			getBlockEditingModeForInnerBlocks( state, childClientId ) ===
+				'disabled' &&
 			getBlockOrder( state, childClientId ).every(
 				isChildSubtreeDisabled
 			)
@@ -362,7 +392,10 @@ function getListViewClientIdsTreeUnmemoized(
 			const explicitBlockEditingMode =
 				_state.blocks.blockEditingModes.get( clientId );
 			if ( explicitBlockEditingMode ) {
-				return explicitBlockEditingMode !== 'disabled';
+				return (
+					typeof explicitBlockEditingMode === 'string' &&
+					explicitBlockEditingMode !== 'disabled'
+				);
 			}
 
 			if ( hasExplicitDisabledParent( _state, clientId ) ) {

@@ -2906,6 +2906,39 @@ describe( 'selectors', () => {
 	} );
 
 	describe( 'canInsertBlockType', () => {
+		it( 'allows inserting, moving and removing children of a non-inheriting disabled block', () => {
+			const state = partial< State >( {
+				blocks: {
+					byClientId: new Map( [
+						[ 'parent', { name: 'core/test-block-a' } ],
+						[ 'child', { name: 'core/test-block-b' } ],
+					] ),
+					attributes: new Map( [
+						[ 'parent', {} ],
+						[ 'child', {} ],
+					] ),
+					parents: new Map( [
+						[ 'parent', '' ],
+						[ 'child', 'parent' ],
+					] ),
+					order: new Map( [
+						[ '', [ 'parent' ] ],
+						[ 'parent', [ 'child' ] ],
+					] ),
+					blockEditingModes: new Map( [
+						[ 'parent', { mode: 'disabled', inherited: false } ],
+					] ),
+				},
+				blockListSettings: new Map( [ [ 'parent', {} ] ] ),
+				settings: {},
+				derivedBlockEditingModes: new Map(),
+			} );
+			expect(
+				canInsertBlockType( state, 'core/test-block-b', 'parent' )
+			).toBe( true );
+			expect( canMoveBlock( state, 'child' ) ).toBe( true );
+			expect( canRemoveBlock( state, 'child' ) ).toBe( true );
+		} );
 		it( 'should deny blocks that are not registered', () => {
 			const state = partial< State >( {
 				blocks: {

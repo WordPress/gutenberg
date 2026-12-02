@@ -45,6 +45,7 @@ import {
 	getClientIdsTree,
 	DEFAULT_BLOCK_STYLE_STATE,
 	getStyleStateViewport,
+	getBlockEditingModeForInnerBlocks,
 } from './private-selectors';
 import type {
 	InserterItem,
@@ -1837,7 +1838,10 @@ const canInsertBlockTypeUnmemoized = (
 		return false;
 	}
 
-	const blockEditingMode = getBlockEditingMode( state, rootClientId ?? '' );
+	const blockEditingMode = getBlockEditingModeForInnerBlocks(
+		state,
+		rootClientId
+	);
 
 	// Compute section context early so the disabled check below can use it.
 	const isParentSectionBlock = !! isSectionBlock( state, rootClientId! );
@@ -2127,7 +2131,10 @@ export function canRemoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	const rootBlockEditingMode = getBlockEditingMode( state, rootClientId );
+	const rootBlockEditingMode = getBlockEditingModeForInnerBlocks(
+		state,
+		rootClientId
+	);
 	const blockName = getBlockName( state, clientId );
 	const defaultBlockName = getDefaultBlockName();
 
@@ -2229,7 +2236,10 @@ export function canMoveBlock( state: State, clientId: string ) {
 	// have a `getBlockEditingMode` of 'default', not 'contentOnly' — the
 	// 'contentOnly' mode is only set on their *children*.
 	const isParentSectionBlock = !! isSectionBlock( state, rootClientId! );
-	const rootBlockEditingMode = getBlockEditingMode( state, rootClientId );
+	const rootBlockEditingMode = getBlockEditingModeForInnerBlocks(
+		state,
+		rootClientId
+	);
 	if (
 		isBlockWithinSection &&
 		( isParentSectionBlock || rootBlockEditingMode === 'contentOnly' ) &&
@@ -2242,7 +2252,7 @@ export function canMoveBlock( state: State, clientId: string ) {
 		return false;
 	}
 
-	return getBlockEditingMode( state, rootClientId ) !== 'disabled';
+	return rootBlockEditingMode !== 'disabled';
 }
 
 /**
@@ -3622,7 +3632,8 @@ export function __unstableIsWithinBlockOverlay(
  * Blocks can set a mode using the `useBlockEditingMode` hook.
  *
  * The mode is inherited by all of the block's inner blocks, unless they have
- * their own mode.
+ * their own mode. For `disabled`, inheritance can be turned off with
+ * `{ inherited: false }` when setting the mode.
  *
  * A template lock can also set a mode. If the template lock is `'contentOnly'`,
  * the block's mode is overridden to `'contentOnly'` if the block has a content
@@ -3655,7 +3666,8 @@ export function getBlockEditingMode(
 
 	// In normal mode, consider that an explicitly set editing mode takes over.
 	if ( state.blocks.blockEditingModes.has( clientId ) ) {
-		return state.blocks.blockEditingModes.get( clientId )!;
+		const mode = state.blocks.blockEditingModes.get( clientId )!;
+		return typeof mode === 'object' ? mode.mode : mode;
 	}
 
 	return 'default';

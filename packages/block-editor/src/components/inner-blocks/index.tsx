@@ -245,7 +245,7 @@ export function useInnerBlocksProps<
 				isZoomOut,
 				getTemplateLock,
 				getBlockRootClientId,
-				getBlockEditingMode,
+				getBlockEditingModeForInnerBlocks,
 				getBlockSettings,
 				getSectionRootClientId,
 			} = unlock( select( blockEditorStore ) );
@@ -264,7 +264,8 @@ export function useInnerBlocksProps<
 
 			const { hasBlockSupport, getBlockType } = select( blocksStore );
 			const blockName = getBlockName( clientId );
-			const blockEditingMode = getBlockEditingMode( clientId );
+			const blockEditingMode =
+				getBlockEditingModeForInnerBlocks( clientId );
 			const parentClientId = getBlockRootClientId( clientId );
 			const [ defaultLayout ] = getBlockSettings( clientId, 'layout' );
 
