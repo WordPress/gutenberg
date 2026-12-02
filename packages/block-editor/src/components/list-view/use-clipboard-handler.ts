@@ -26,6 +26,7 @@ export default function useClipboardHandler( {
 		getSelectedBlockClientIds,
 		canInsertBlockType,
 		canRemoveBlocks,
+		getSettings,
 	} = useSelect( blockEditorStore );
 	const { flashBlock, removeBlocks, replaceBlocks, insertBlocks } =
 		useDispatch( blockEditorStore );
@@ -108,6 +109,10 @@ export default function useClipboardHandler( {
 			const { plainText, html, files } = getPasteEventData( {
 				clipboardData: event.clipboardData!,
 			} )!;
+
+			if ( files.length && ! getSettings().mediaUpload ) {
+				return;
+			}
 
 			const blocks = files.length
 				? getBlocksFromFiles( files )
