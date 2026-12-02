@@ -470,7 +470,7 @@
 		border-radius: var(--wpds-border-radius-xs);
 
 		&:not(:only-child) {
-			box-shadow: 0 0 0 2px var(--list-view-selected-background, #{$white});
+			box-shadow: 0 0 0 var(--wpds-border-width-sm) var(--list-view-selected-background, #{$white});
 		}
 
 		&:not(:first-child) {
