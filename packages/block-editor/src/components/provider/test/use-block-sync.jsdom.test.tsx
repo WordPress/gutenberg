@@ -8,13 +8,14 @@ import type { DataRegistry } from '@wordpress/data';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
-	ClientIdMapping,
 	RegistryProvidedProps,
 	UseBlockSyncProps,
 } from '../types';
 import useBlockSync from '../use-block-sync';
 import withRegistryProvider from '../with-registry-provider';
 import { SelectionContext } from '../selection-context';
+import { createSelectionReconciler } from '../selection-reconciler';
+import type { SelectionReconciler } from '../selection-reconciler';
 import * as blockEditorActions from '../../../store/actions';
 import { store as blockEditorStore } from '../../../store';
 vi.mock( import( '../../../store/actions' ), async ( importOriginal ) => {
@@ -873,7 +874,7 @@ describe( 'useBlockSync hook', () => {
 		type CanvasProps = {
 			setRegistry: ( registry: DataRegistry ) => void;
 			selectionRef: { current?: BlockSelectionState };
-			controllerMap: Map< string, ClientIdMapping >;
+			reconcilerRef: { current?: SelectionReconciler };
 			controllers: ControllerProps[];
 		};
 		function Controller( props: ControllerProps ) {
@@ -886,15 +887,24 @@ describe( 'useBlockSync hook', () => {
 					registry,
 					setRegistry,
 					selectionRef,
-					controllerMap,
+					reconcilerRef,
 					controllers,
 				} = props as RegistryProvidedProps & CanvasProps;
 				setRegistry( registry );
-				const [ context ] = useState( () => ( {
-					getSelection: () => selectionRef.current,
-					onChangeSelection: () => {},
-					controllers: controllerMap,
-				} ) );
+				const [ context ] = useState( () => {
+					// Reconciles when the test says so, after each update,
+					// instead of after the current task.
+					reconcilerRef.current = createSelectionReconciler(
+						registry,
+						() => selectionRef.current,
+						() => {}
+					);
+					return {
+						getSelection: () => selectionRef.current,
+						onChangeSelection: () => {},
+						reconciler: reconcilerRef.current,
+					};
+				} );
 				return (
 					<SelectionContext.Provider value={ context }>
 						{ controllers.map( ( controller ) => (
@@ -911,7 +921,7 @@ describe( 'useBlockSync hook', () => {
 		function renderCanvas( hostClientIds: string[] ) {
 			let registry!: DataRegistry;
 			const selectionRef: CanvasProps[ 'selectionRef' ] = {};
-			const controllerMap: CanvasProps[ 'controllerMap' ] = new Map();
+			const reconcilerRef: CanvasProps[ 'reconcilerRef' ] = {};
 			const setRegistry = ( reg: DataRegistry ) => {
 				if ( ! registry ) {
 					registry = reg;
@@ -926,25 +936,29 @@ describe( 'useBlockSync hook', () => {
 				<Canvas
 					setRegistry={ setRegistry }
 					selectionRef={ selectionRef }
-					controllerMap={ controllerMap }
+					reconcilerRef={ reconcilerRef }
 					controllers={ [] }
 				/>
 			);
-			const update = ( controllers: ControllerProps[] ) =>
+			const update = ( controllers: ControllerProps[] ) => {
 				view.rerender(
 					<Canvas
 						setRegistry={ setRegistry }
 						selectionRef={ selectionRef }
-						controllerMap={ controllerMap }
+						reconcilerRef={ reconcilerRef }
 						controllers={ controllers }
 					/>
 				);
+				reconcilerRef.current!.flush();
+			};
+			const controllerMap = reconcilerRef.current!.getControllers();
 			const select = () => registry.select( blockEditorStore );
 			const selectBlock = ( clientId: string ) =>
 				registry.dispatch( blockEditorStore ).selectBlock( clientId );
 			return {
 				registry,
 				selectionRef,
+				reconciler: reconcilerRef.current!,
 				controllerMap,
 				view,
 				update,
@@ -1023,9 +1037,10 @@ describe( 'useBlockSync hook', () => {
 			];
 			update( controllers() );
 			selectBlock( 'copy-a' );
+			// Selecting the Navigation block records it as the selection.
 			selectionRef.current = {
-				selectionStart: { clientId: 'p' },
-				selectionEnd: { clientId: 'p' },
+				selectionStart: { clientId: 'copy-a' },
+				selectionEnd: { clientId: 'copy-a' },
 			};
 
 			// Add a block to copy A, and hand the new entity to both copies.
@@ -1354,6 +1369,47 @@ describe( 'useBlockSync hook', () => {
 			clientId,
 			attributeKey: 'foo',
 			offset,
+		} );
+
+		// The recorded selection of a canvas showing another entity's
+		// blocks, such as a Navigation menu, is the one the canvas last
+		// reported, such as a click. Typing in one copy changes the menu, not
+		// that record, so the record falls behind the caret. The other copy
+		// mirroring the typing must not pull the caret back to the click.
+		it( 'leaves the caret alone while typing after a reported click', () => {
+			const {
+				registry,
+				sync,
+				cloneOf,
+				select,
+				selectionRef,
+				reconciler,
+			} = renderCopies( [ 'copy-a', 'copy-b' ], [ paragraph( 'p', 1 ) ] );
+			const { selectionChange, updateBlockAttributes } =
+				registry.dispatch( blockEditorStore );
+			sync( [ 'copy-a', 'copy-b' ] );
+
+			selectionChange( cloneOf( 'copy-a', 0 ), 'foo', 0, 0 );
+			const click = {
+				selectionStart: caret( 'p', 0 ),
+				selectionEnd: caret( 'p', 0 ),
+			};
+			reconciler.noteReported( click );
+			selectionRef.current = click;
+			vi.mocked( blockEditorActions.resetSelection ).mockClear();
+
+			selectionChange( cloneOf( 'copy-a', 0 ), 'foo', 3, 3 );
+			updateBlockAttributes( cloneOf( 'copy-a', 0 ), { foo: 2 } );
+			selectionRef.current = click;
+			sync( [ 'copy-a', 'copy-b' ] );
+
+			expect( select().getBlocks( 'copy-b' )[ 0 ].attributes.foo ).toBe(
+				2
+			);
+			expect( blockEditorActions.resetSelection ).not.toHaveBeenCalled();
+			expect( select().getSelectionStart() ).toEqual(
+				caret( cloneOf( 'copy-a', 0 ), 3 )
+			);
 		} );
 
 		describe( 'one controller restores a recorded selection', () => {

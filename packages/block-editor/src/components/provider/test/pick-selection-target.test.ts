@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { BlockSelection } from '../../../store/types';
 import type { BlockSelectionState, ClientIdMapping } from '../types';
 import {
-	pickSelectionTarget,
+	pickSelectionTarget as pickWithHolder,
 	ROOT_SELECTION_TARGET,
+	UNREACHABLE_SELECTION,
 } from '../pick-selection-target';
 import type { SelectionTargetController } from '../pick-selection-target';
 
@@ -40,6 +41,26 @@ function selection( start: BlockSelection, end = start ): BlockSelectionState {
 
 // The store holds the clones, named `p@a`, and no block by its external ID.
 const isCloneInStore = ( clientId: string ) => clientId.includes( '@' );
+
+/*
+ * The holder as the store's block tree gives it: a clone `p@a` belongs to the
+ * controller `a`, any other block in the store to the root block list.
+ */
+function pickSelectionTarget(
+	options: Omit< Parameters< typeof pickWithHolder >[ 0 ], 'getHolder' >
+) {
+	return pickWithHolder( {
+		...options,
+		getHolder: ( clientId ) => {
+			if ( clientId.includes( '@' ) ) {
+				return clientId.split( '@' )[ 1 ].replace( /'/g, '' );
+			}
+			return options.isRootBlock( clientId )
+				? ROOT_SELECTION_TARGET
+				: undefined;
+		},
+	} );
+}
 
 describe( 'pickSelectionTarget', () => {
 	it( 'returns null when there is no recorded selection', () => {
@@ -164,7 +185,7 @@ describe( 'pickSelectionTarget', () => {
 		).toBe( 'a' );
 	} );
 
-	it( 'returns null when no controller can show the recorded block', () => {
+	it( 'reports when no controller can show the recorded block', () => {
 		expect(
 			pickSelectionTarget( {
 				recorded: selection( caret( 'gone', 0 ) ),
@@ -172,7 +193,7 @@ describe( 'pickSelectionTarget', () => {
 				controllers: [ controller( 'a', [ 'p' ] ) ],
 				isRootBlock: isCloneInStore,
 			} )
-		).toBeNull();
+		).toBe( UNREACHABLE_SELECTION );
 	} );
 
 	describe( 'the root block list', () => {
@@ -351,62 +372,5 @@ describe( 'pickSelectionTarget', () => {
 				);
 			}
 		} );
-	} );
-
-	/*
-	 * P10 and P11 after a structural change. Each copy clones its blocks
-	 * again in its own effect and then asks, as the hook does, so a copy
-	 * asks with its new mapping while the copies after it still have their
-	 * old ones. The store's selection keeps the ID of the clone it was on
-	 * until someone resets it.
-	 */
-	describe( 'after each copy clones its blocks again', () => {
-		it.each( [
-			[ 'a', 'b' ],
-			[ 'b', 'a' ],
-		] )(
-			'puts the caret back in the copy that held it, syncing %s then %s',
-			( ...order ) => {
-				const mappings: Record< string, SelectionTargetController > = {
-					a: controller( 'a', [ 'p', 'q' ] ),
-					b: controller( 'b', [ 'p', 'q' ] ),
-				};
-				// The caret is in copy B; undo records it on `q`.
-				let current = selection( caret( 'p@b', 4 ) );
-				const recorded = selection( caret( 'q', 0 ) );
-				const resets: string[] = [];
-				for ( const id of order ) {
-					// The new clones, plus the replaced ones the mapping
-					// still translates until the next re-clone.
-					const recloned = controller( id, [ 'p', 'q' ], "'" );
-					for ( const [ internal, external ] of mappings[ id ].mapping
-						.internalToExternal ) {
-						recloned.mapping.internalToExternal.set(
-							internal,
-							external
-						);
-					}
-					mappings[ id ] = recloned;
-					// Only the current clones are in the store.
-					const inStore = [ mappings.a, mappings.b ].flatMap(
-						( { mapping } ) => [
-							...mapping.externalToInternal.values(),
-						]
-					);
-					const target = pickSelectionTarget( {
-						recorded,
-						current,
-						controllers: [ mappings.a, mappings.b ],
-						isRootBlock: ( clientId ) =>
-							inStore.includes( clientId ),
-					} );
-					if ( target === id ) {
-						resets.push( id );
-						current = selection( caret( `q@${ id }'`, 0 ) );
-					}
-				}
-				expect( resets ).toEqual( [ 'b' ] );
-			}
-		);
 	} );
 } );

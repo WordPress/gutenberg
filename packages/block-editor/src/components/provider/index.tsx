@@ -20,11 +20,12 @@ import BlockKeyboardShortcuts from '../block-keyboard-shortcuts';
 import useMediaUploadSettings from './use-media-upload-settings';
 import { mediaUploadOnSuccessKey } from '../../store/private-keys';
 import { SelectionContext } from './selection-context';
+import { createSelectionReconciler } from './selection-reconciler';
+import type { SelectionReconciler } from './selection-reconciler';
 import type { Settings } from '../../store/types';
 import type {
 	BlockEditorProviderProps,
 	BlockSelectionState,
-	ClientIdMapping,
 	MediaUploadFunction,
 	MediaUploadOptions,
 	RegistryProvidedProps,
@@ -419,25 +420,31 @@ export const ExperimentalBlockEditorProvider = withRegistryProvider(
 		const onChangeSelectionRef = useRef( props.onChangeSelection ?? noop );
 		onChangeSelectionRef.current = props.onChangeSelection ?? noop;
 
-		// The inner block controllers on this canvas register their ID
-		// mappings here. It is a plain object and not store state, because
-		// any change to the blocks state ends a typing run in the history.
-		const controllersRef = useRef< Map< string, ClientIdMapping > | null >(
-			null
-		);
-		if ( ! controllersRef.current ) {
-			controllersRef.current = new Map();
+		// The canvas restores a recorded selection in one place, once its
+		// inner block controllers have synced. It is a plain object and not
+		// store state, because any change to the blocks state ends a typing
+		// run in the history.
+		const reconcilerRef = useRef< SelectionReconciler | null >( null );
+		if ( ! reconcilerRef.current ) {
+			reconcilerRef.current = createSelectionReconciler(
+				registry,
+				() => selectionRef.current
+			);
 		}
-		const controllers = controllersRef.current;
+		const reconciler = reconcilerRef.current;
 
 		const selectionContextValue = useMemo(
 			() => ( {
 				getSelection: () => selectionRef.current,
-				onChangeSelection: ( ...args: [ BlockSelectionState ] ) =>
-					onChangeSelectionRef.current( ...args ),
-				controllers,
+				onChangeSelection: ( selection: BlockSelectionState ) => {
+					// A selection the canvas reports is where the canvas
+					// already is, so the reconciler leaves it alone.
+					reconciler.noteReported( selection );
+					onChangeSelectionRef.current( selection );
+				},
+				reconciler,
 			} ),
-			[ controllers ]
+			[ reconciler ]
 		);
 
 		const children = (

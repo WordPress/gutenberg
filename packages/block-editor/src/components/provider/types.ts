@@ -3,6 +3,7 @@ import type { ObservableMap } from '@wordpress/compose';
 import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import type { BlockEventHandlers } from '../writing-flow/types';
+import type { SelectionReconciler } from './selection-reconciler';
 import type {
 	BlockSelection,
 	InitialPosition,
@@ -50,11 +51,10 @@ export interface SelectionContextValue {
 	getSelection: () => BlockSelectionState | undefined;
 	onChangeSelection: ( selection: BlockSelectionState ) => void;
 	/**
-	 * The inner block controllers on the canvas: the mapping of each, keyed
-	 * by the client ID of the block that holds its clones. Every controller
-	 * reads it to decide which one restores a recorded selection.
+	 * The canvas's selection reconciler, which restores a recorded
+	 * selection once all inner block controllers have synced.
 	 */
-	controllers: Map< string, ClientIdMapping >;
+	reconciler: SelectionReconciler;
 }
 
 /**
