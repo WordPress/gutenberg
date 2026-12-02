@@ -12,6 +12,9 @@
 	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	border-radius: var(--wpds-border-radius-sm);
 	box-shadow: var(--wpds-shadow-outer-sm);
+	// Keep the border inside the height, so the chip stays centered on the
+	// pointer.
+	box-sizing: border-box;
 	color: var(--wpds-color-foreground-content-neutral);
 	cursor: grabbing;
 	display: inline-flex;
@@ -81,7 +84,6 @@
 .block-draggable-invalid-drag-token {
 	.block-editor-block-draggable-chip__disabled.block-editor-block-draggable-chip__disabled {
 		background-color: var(--wpds-color-background-surface-neutral-strong);
-		border-radius: inherit;
 		opacity: 1;
 	}
 }
