@@ -28,7 +28,7 @@ export function useInBetweenInserter() {
 		getSettings,
 		getTemplateLock,
 		__unstableIsWithinBlockOverlay,
-		getBlockEditingModeForInnerBlocks,
+		getInheritedBlockEditingMode,
 		getBlockName,
 		getBlockAttributes,
 		getParentSectionBlock,
@@ -80,7 +80,7 @@ export function useInBetweenInserter() {
 
 				if (
 					getTemplateLock( rootClientId ) ||
-					getBlockEditingModeForInnerBlocks( rootClientId ) ===
+					getInheritedBlockEditingMode( rootClientId ) ===
 						'disabled' ||
 					getBlockName( rootClientId ) === 'core/block' ||
 					( rootClientId &&

@@ -50,7 +50,7 @@ import {
 } from '../reducer';
 import { getBlockOrder, getBlocks, getBlockEditingMode } from '../selectors';
 import {
-	getBlockEditingModeForInnerBlocks,
+	getInheritedBlockEditingMode,
 	getListViewClientIdsTree,
 	isBlockSubtreeDisabled,
 } from '../private-selectors';
@@ -5278,9 +5278,9 @@ describe( 'state', () => {
 				expect( getBlockEditingMode( state, 'paragraph-2' ) ).toBe(
 					'disabled'
 				);
-				expect(
-					getBlockEditingModeForInnerBlocks( state, 'group-1' )
-				).toBe( 'disabled' );
+				expect( getInheritedBlockEditingMode( state, 'group-1' ) ).toBe(
+					'disabled'
+				);
 				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
 					true
 				);
@@ -5313,9 +5313,9 @@ describe( 'state', () => {
 				expect( getBlockEditingMode( state, 'paragraph-2' ) ).toBe(
 					'default'
 				);
-				expect(
-					getBlockEditingModeForInnerBlocks( state, 'group-1' )
-				).toBe( 'default' );
+				expect( getInheritedBlockEditingMode( state, 'group-1' ) ).toBe(
+					'default'
+				);
 				expect( isBlockSubtreeDisabled( state, 'group-1' ) ).toBe(
 					false
 				);

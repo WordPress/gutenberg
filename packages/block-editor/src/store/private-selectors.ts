@@ -113,13 +113,16 @@ export function getBlockWithoutAttributes( state: State, clientId: string ) {
 }
 
 /**
- * Returns the editing mode governing a block's inner list.
+ * Returns the editing mode available for inheritance from a parent block.
+ * This reads the parent's effective mode and its disabled inheritance option;
+ * it does not calculate the full cascade or an individual child's editing mode.
+ * For other modes it returns the parent's mode, not a guarantee of inheritance.
  *
  * @param state    Global application state.
- * @param clientId The block client ID.
- * @return The inner list's editing mode.
+ * @param clientId The parent block client ID.
+ * @return The parent's editing mode for inheritance.
  */
-export function getBlockEditingModeForInnerBlocks(
+export function getInheritedBlockEditingMode(
 	state: State,
 	clientId: string | null = ''
 ) {
@@ -149,14 +152,14 @@ export function getBlockEditingModeForInnerBlocks(
 export const isBlockSubtreeDisabled = ( state: State, clientId: string ) => {
 	if (
 		getBlockEditingMode( state, clientId ) === 'disabled' &&
-		getBlockEditingModeForInnerBlocks( state, clientId ) !== 'disabled'
+		getInheritedBlockEditingMode( state, clientId ) !== 'disabled'
 	) {
 		return false;
 	}
 	const isChildSubtreeDisabled = ( childClientId: string ): boolean => {
 		return (
 			getBlockEditingMode( state, childClientId ) === 'disabled' &&
-			getBlockEditingModeForInnerBlocks( state, childClientId ) ===
+			getInheritedBlockEditingMode( state, childClientId ) ===
 				'disabled' &&
 			getBlockOrder( state, childClientId ).every(
 				isChildSubtreeDisabled
