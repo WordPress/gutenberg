@@ -425,13 +425,6 @@
 			}
 		}
 
-		.arrow-fill {
-			fill: var(--wpds-color-background-surface-neutral-strong);
-		}
-
-		.arrow-stroke {
-			fill: var(--wpds-color-stroke-surface-neutral);
-		}
 
 		@media ( forced-colors: active ) {
 			.interactive[data-active] {
