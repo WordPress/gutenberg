@@ -1,7 +1,5 @@
 import { Arrow } from './arrow';
-import { Backdrop } from './backdrop';
 import { Content } from './content';
-import { Icon } from './icon';
 import { Item } from './item';
 import { Link } from './link';
 import { List } from './list';
@@ -10,13 +8,10 @@ import { Portal } from './portal';
 import { Positioner } from './positioner';
 import { Root } from './root';
 import { Trigger } from './trigger';
-import { Viewport } from './viewport';
 
 export {
 	Arrow,
-	Backdrop,
 	Content,
-	Icon,
 	Item,
 	Link,
 	List,
@@ -25,5 +20,4 @@ export {
 	Positioner,
 	Root,
 	Trigger,
-	Viewport,
 };

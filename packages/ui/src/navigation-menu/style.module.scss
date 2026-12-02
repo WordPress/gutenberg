@@ -381,13 +381,6 @@
 			transition: none;
 		}
 
-		.backdrop {
-			position: fixed;
-			inset: 0;
-			z-index: var(--_wp-ui-navigation-menu-z-index, initial);
-			background-color: transparent;
-		}
-
 		/*
 		 * The border lives on the popup itself, so the arrow is positioned
 		 * from inside it and lands one border width off on both axes. A

@@ -23,14 +23,11 @@ const meta: Meta< typeof NavigationMenu.Root > = {
 		'NavigationMenu.Item': NavigationMenu.Item,
 		'NavigationMenu.Link': NavigationMenu.Link,
 		'NavigationMenu.Trigger': NavigationMenu.Trigger,
-		'NavigationMenu.Icon': NavigationMenu.Icon,
 		'NavigationMenu.Content': NavigationMenu.Content,
 		'NavigationMenu.Popup': NavigationMenu.Popup,
 		'NavigationMenu.Portal': NavigationMenu.Portal,
 		'NavigationMenu.Positioner': NavigationMenu.Positioner,
-		'NavigationMenu.Viewport': NavigationMenu.Viewport,
 		'NavigationMenu.Arrow': NavigationMenu.Arrow,
-		'NavigationMenu.Backdrop': NavigationMenu.Backdrop,
 	},
 	argTypes: {
 		children: { control: false },
@@ -51,7 +48,6 @@ function DefaultPopup( { arrow = false }: { arrow?: boolean } ) {
 	return (
 		<NavigationMenu.Popup>
 			{ arrow && <NavigationMenu.Arrow /> }
-			<NavigationMenu.Viewport />
 		</NavigationMenu.Popup>
 	);
 }
@@ -462,7 +458,6 @@ export const CustomPositioning: Story = {
 					}
 				>
 					<NavigationMenu.Arrow />
-					<NavigationMenu.Viewport />
 				</NavigationMenu.Popup>
 			</NavigationMenu.Root>
 		);

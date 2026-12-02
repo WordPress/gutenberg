@@ -1,11 +1,6 @@
 import { NavigationMenu as _NavigationMenu } from '@base-ui/react/navigation-menu';
 import clsx from 'clsx';
-import {
-	Children,
-	forwardRef,
-	isValidElement,
-	useEffect,
-} from '@wordpress/element';
+import { forwardRef, useEffect } from '@wordpress/element';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import { ItemLayout, useItemLabel } from './item-layout';
@@ -46,13 +41,6 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 			'aria-labelledby': ariaLabelledBy,
 			suffix,
 		} );
-		const childArray = Children.toArray( children );
-		const customIcon = childArray.find(
-			( child ) => isValidElement( child ) && child.type === Icon
-		);
-		const contentChildren = customIcon
-			? childArray.filter( ( child ) => child !== customIcon )
-			: children;
 
 		useEffect(
 			() => itemValidationContext?.registerTrigger(),
@@ -83,9 +71,9 @@ const Trigger = forwardRef< HTMLButtonElement, TriggerProps >(
 					prefix={ prefix }
 					suffix={ suffix }
 					suffixId={ suffixId }
-					trailing={ customIcon ?? <Icon /> }
+					trailing={ <Icon /> }
 				>
-					{ contentChildren }
+					{ children }
 				</ItemLayout>
 			</_NavigationMenu.Trigger>
 		);

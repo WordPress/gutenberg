@@ -7,28 +7,21 @@ import { ThemeProvider } from '../utils/theme-provider';
 import { useNavigationMenuContext } from './context';
 import { Portal } from './portal';
 import { Positioner } from './positioner';
+import { Viewport } from './viewport';
 import styles from './style.module.scss';
 import type { PopupProps } from './types';
 
 /**
- * Renders the active navigation flyout with shared popup chrome.
+ * Renders the active navigation flyout with shared popup chrome, and the
+ * viewport that shows the active Content.
  */
 const Popup = forwardRef< HTMLElement, PopupProps >(
 	function NavigationMenuPopup(
-		{
-			backdrop = false,
-			children,
-			className,
-			portal,
-			positioner,
-			render,
-			...props
-		},
+		{ children, className, portal, positioner, render, ...props },
 		ref
 	) {
 		const { depth } = useNavigationMenuContext();
 		const direction = useDirection();
-		const backdropElement = backdrop || null;
 		const popupContent = (
 			<ThemeProvider>
 				<_NavigationMenu.Popup
@@ -46,6 +39,7 @@ const Popup = forwardRef< HTMLElement, PopupProps >(
 					{ ...props }
 				>
 					{ children }
+					<Viewport />
 				</_NavigationMenu.Popup>
 			</ThemeProvider>
 		);
@@ -55,14 +49,7 @@ const Popup = forwardRef< HTMLElement, PopupProps >(
 			popupContent
 		);
 
-		return renderSlotWithChildren(
-			portal,
-			<Portal />,
-			<>
-				{ backdropElement }
-				{ positionedPopup }
-			</>
-		);
+		return renderSlotWithChildren( portal, <Portal />, positionedPopup );
 	}
 );
 

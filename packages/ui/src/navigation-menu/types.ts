@@ -91,14 +91,6 @@ export type TriggerProps = Omit<
 		active?: boolean;
 	};
 
-export type IconProps = ComponentProps< typeof _NavigationMenu.Icon > & {
-	/**
-	 * Custom decorative icon content. The standard directional chevron is used
-	 * when omitted.
-	 */
-	children?: ReactNode;
-};
-
 export type ContentProps = ComponentProps< typeof _NavigationMenu.Content > & {
 	children?: ReactNode;
 };
@@ -115,14 +107,13 @@ export type ArrowProps = ComponentProps< typeof _NavigationMenu.Arrow > & {
 	children?: ReactNode;
 };
 
-export type BackdropProps = ComponentProps< typeof _NavigationMenu.Backdrop >;
-
 export interface PopupProps extends Omit<
 	ComponentProps< typeof _NavigationMenu.Popup >,
 	'children'
 > {
 	/**
-	 * The viewport, optional arrow, and any advanced popup content.
+	 * Optional content rendered before the viewport, such as
+	 * `NavigationMenu.Arrow`.
 	 */
 	children?: ReactNode;
 
@@ -137,10 +128,4 @@ export interface PopupProps extends Omit<
 	 * `NavigationMenu.Positioner` with orientation-aware defaults.
 	 */
 	positioner?: ReactElement< Omit< PositionerProps, 'children' > >;
-
-	/**
-	 * Optional backdrop element, or `false` to explicitly disable one.
-	 * No backdrop is rendered by default.
-	 */
-	backdrop?: ReactElement< Omit< BackdropProps, 'children' > > | false;
 }

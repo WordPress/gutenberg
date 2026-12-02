@@ -304,7 +304,7 @@ describe( 'NavigationMenu', () => {
 		expect( explicitCurrentProps ).toBeDefined();
 	} );
 
-	it( 'supports custom portal, positioner, backdrop, and arrow slots', async () => {
+	it( 'supports custom portal, positioner, and arrow slots', async () => {
 		const user = userEvent.setup();
 		const containerRef = createRef< HTMLDivElement >();
 
@@ -337,12 +337,8 @@ describe( 'NavigationMenu', () => {
 						positioner={
 							<NavigationMenu.Positioner data-testid="positioner" />
 						}
-						backdrop={
-							<NavigationMenu.Backdrop data-testid="backdrop" />
-						}
 					>
 						<NavigationMenu.Arrow data-testid="arrow" />
-						<NavigationMenu.Viewport />
 					</NavigationMenu.Popup>
 				</NavigationMenu.Root>
 			</div>
@@ -356,9 +352,6 @@ describe( 'NavigationMenu', () => {
 		const portalContainer = screen.getByTestId( 'portal-container' );
 		expect( portalContainer ).toContainElement(
 			screen.getByTestId( 'positioner' )
-		);
-		expect( portalContainer ).toContainElement(
-			screen.getByTestId( 'backdrop' )
 		);
 		expect( screen.getByTestId( 'arrow' ) ).toBeVisible();
 	} );
