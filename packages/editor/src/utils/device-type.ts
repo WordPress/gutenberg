@@ -2,19 +2,22 @@ import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-
 import { __ } from '@wordpress/i18n';
 import { desktop, tablet, mobile } from '@wordpress/icons';
 import { unlock } from '../lock-unlock';
+import type { DeviceType, ViewportSettings } from './types';
 
 const { getViewportBreakpoints, getViewportBreakpointValueInPixels } = unlock(
 	globalStylesEnginePrivateApis
 );
 
-const VIEWPORT_KEY_BY_DEVICE_TYPE = {
+const VIEWPORT_KEY_BY_DEVICE_TYPE: Partial<
+	Record< string, 'tablet' | 'mobile' >
+> = {
 	Tablet: 'tablet',
 	Mobile: 'mobile',
 };
 
-const DESKTOP_DEVICE_TYPE = 'Desktop';
-const TABLET_DEVICE_TYPE = 'Tablet';
-const MOBILE_DEVICE_TYPE = 'Mobile';
+const DESKTOP_DEVICE_TYPE: DeviceType = 'Desktop';
+const TABLET_DEVICE_TYPE: DeviceType = 'Tablet';
+const MOBILE_DEVICE_TYPE: DeviceType = 'Mobile';
 const DEVICE_PREVIEW_WIDTH_OFFSET = 1;
 
 /** Labels and icons shared by device preview controls and viewport status. */
@@ -28,8 +31,6 @@ export const DEVICE_TYPE_METADATA = {
  * Maps a device preview type to its corresponding viewport style state. Used
  * when Responsive editing is enabled so the device preview drives which
  * viewport block style edits are applied to.
- *
- * @type {Object}
  */
 export const VIEWPORT_STATE_BY_DEVICE_TYPE = {
 	Desktop: 'default',
@@ -40,11 +41,14 @@ export const VIEWPORT_STATE_BY_DEVICE_TYPE = {
 /**
  * Gets the most appropriate device type based on the canvas width.
  *
- * @param {number|string|undefined} canvasWidth      The canvas width.
- * @param {Object}                  viewportSettings Optional viewport breakpoint settings.
- * @return {string} The device type.
+ * @param canvasWidth      The canvas width.
+ * @param viewportSettings Optional viewport breakpoint settings.
+ * @return The device type.
  */
-export function getDeviceTypeByCanvasWidth( canvasWidth, viewportSettings ) {
+export function getDeviceTypeByCanvasWidth(
+	canvasWidth: number | string | undefined,
+	viewportSettings?: ViewportSettings
+): string {
 	const width = getViewportBreakpointValueInPixels( canvasWidth );
 	const breakpoints = getViewportBreakpoints( viewportSettings );
 
@@ -71,11 +75,14 @@ export function getDeviceTypeByCanvasWidth( canvasWidth, viewportSettings ) {
  * breakpoint to avoid browser zoom rounding the iframe viewport outside the
  * intended media query.
  *
- * @param {string} deviceType       The device type.
- * @param {Object} viewportSettings Optional viewport breakpoint settings.
- * @return {number|undefined} The device preview width in pixels.
+ * @param deviceType       The device type.
+ * @param viewportSettings Optional viewport breakpoint settings.
+ * @return The device preview width in pixels.
  */
-export function getCanvasWidthByDeviceType( deviceType, viewportSettings ) {
+export function getCanvasWidthByDeviceType(
+	deviceType: DeviceType | string,
+	viewportSettings?: ViewportSettings
+): number | undefined {
 	const viewportKey = VIEWPORT_KEY_BY_DEVICE_TYPE[ deviceType ];
 
 	if ( ! viewportKey ) {

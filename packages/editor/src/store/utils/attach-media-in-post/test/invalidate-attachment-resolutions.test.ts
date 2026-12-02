@@ -1,15 +1,24 @@
 import { describe, expect, it, vi } from 'vitest';
 import invalidateAttachmentResolutions from '../invalidate-attachment-resolutions';
+import type { MediaAttachRegistry } from '../types';
 
-vi.mock( import( '@wordpress/core-data' ), () => ( { store: {} } ) );
+vi.mock(
+	import( '@wordpress/core-data' ),
+	() =>
+		( {
+			store: {},
+		} ) as unknown as typeof import( '@wordpress/core-data' )
+);
 
 /**
  * Builds a registry stub whose `getCachedResolvers().getEntityRecords` returns
  * the supplied map, and records the invalidations.
  *
- * @param {Map|undefined} entityRecords Cached `getEntityRecords` resolutions.
+ * @param entityRecords Cached `getEntityRecords` resolutions.
  */
-function createRegistry( entityRecords ) {
+function createRegistry(
+	entityRecords: Map< unknown[], unknown > | undefined
+) {
 	const invalidateResolution = vi.fn();
 
 	const registry = {
@@ -17,7 +26,7 @@ function createRegistry( entityRecords ) {
 			getCachedResolvers: () => ( { getEntityRecords: entityRecords } ),
 		} ),
 		dispatch: () => ( { invalidateResolution } ),
-	};
+	} as unknown as MediaAttachRegistry;
 
 	return { registry, invalidateResolution };
 }
@@ -38,7 +47,7 @@ describe( 'invalidateAttachmentResolutions', () => {
 		const posts = [ 'postType', 'post', { per_page: 10 } ];
 
 		const { registry, invalidateResolution } = createRegistry(
-			new Map( [
+			new Map< unknown[], unknown >( [
 				[ attachmentsPage1, {} ],
 				[ attachmentsPage2, {} ],
 				[ posts, {} ],

@@ -1,4 +1,5 @@
 import { store as coreStore } from '@wordpress/core-data';
+import type { MediaAttachRegistry } from './types';
 
 /**
  * Clears the cached lists of media, so anything showing media by post asks the
@@ -12,9 +13,11 @@ import { store as coreStore } from '@wordpress/core-data';
  * `@wordpress/media-utils` has its own copy of this for when its modals close.
  * Kept separate rather than shared across packages for one caller.
  *
- * @param {Object} registry A `@wordpress/data` registry.
+ * @param registry A `@wordpress/data` registry.
  */
-export default function invalidateAttachmentResolutions( registry ) {
+export default function invalidateAttachmentResolutions(
+	registry: MediaAttachRegistry
+) {
 	const resolvers = registry.select( coreStore ).getCachedResolvers();
 
 	// These behave like a Map, with the selector's arguments as the key.
