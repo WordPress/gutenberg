@@ -302,9 +302,12 @@
 	bottom: $grid-unit-10;
 }
 
-// Marks a thread with unseen activity, after its first note's date.
-.editor-collab-sidebar-panel__unseen-dot {
-	flex-shrink: 0;
+// Marks a thread with unseen activity after its first note's date. Replies are tree items.
+.editor-collab-sidebar-panel__thread.is-unseen > .editor-collab-sidebar-panel__note:not([role="treeitem"]) .editor-collab-sidebar-panel__user-time::after {
+	content: "";
+	display: inline-block;
+	margin-inline-start: var(--wpds-dimension-gap-sm);
+	vertical-align: middle;
 	@include unseen-dot;
 }
 
