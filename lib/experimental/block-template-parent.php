@@ -52,6 +52,39 @@ function gutenberg_parse_block_template_blocks( $content ) {
 }
 
 /**
+ * Returns whether a template has a `core/template-slot` block to render a
+ * template inside.
+ *
+ * @param string $content Serialized blocks of the template.
+ * @return bool Whether it has a slot.
+ */
+function gutenberg_block_template_has_slot( $content ) {
+	return gutenberg_blocks_have_template_slot( gutenberg_parse_block_template_blocks( $content ) );
+}
+
+/**
+ * Returns whether a list of parsed blocks holds a `core/template-slot` block.
+ *
+ * @access private
+ *
+ * @param array $blocks Parsed blocks to search.
+ * @return bool Whether one of them, at any depth, is the slot.
+ */
+function gutenberg_blocks_have_template_slot( $blocks ) {
+	foreach ( $blocks as $block ) {
+		if ( GUTENBERG_TEMPLATE_SLOT_BLOCK === $block['blockName'] ) {
+			return true;
+		}
+
+		if ( ! empty( $block['innerBlocks'] ) && gutenberg_blocks_have_template_slot( $block['innerBlocks'] ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+/**
  * Remembers the templates read while answering the request, and returns them.
  *
  * `locate_block_template()` reads the candidates of the template hierarchy to
@@ -170,8 +203,9 @@ function gutenberg_get_block_template_parent_slug( $template ) {
  *
  * Walks the tree in document order, with the template's patterns resolved, and
  * uses the first slot it reaches, at whatever depth, keeping the blocks that
- * surround it. A template can hold more than one: the first is its slot, here
- * and in the editor, and any other keeps what it holds.
+ * surround it. The editor lets a template hold only one slot, but its content
+ * can still be written with more: the first is then its slot, and any other
+ * keeps what it holds.
  *
  * @param string $parent_content Serialized blocks of the template to substitute into.
  * @param string $child_content  Serialized blocks to put in the slot.
@@ -265,15 +299,17 @@ function gutenberg_fill_template_slot( $slot, $child_blocks ) {
 /**
  * Renders a template inside the template assigned to it.
  *
- * Only one level: a template is rendered inside the template it names, and the
- * template it names is not rendered inside another in turn, even when it names
- * one for its own requests. That is all the editor shows around a template, so
- * the front end matches the canvas, and it leaves no loop to guard against
- * beyond a template naming itself.
+ * Only one level: a template is either rendered inside another or has other
+ * templates rendered inside it, never both. A template with a
+ * `core/template-slot` block of its own is rendered on its own, even when it
+ * names a template, and the template it names is not rendered inside another
+ * in turn. That is all the editor shows around a template, so the front end
+ * matches the canvas, and it leaves no loop to guard against beyond a template
+ * naming itself.
  *
  * Renders the template on its own when it names no template, names itself,
- * names one that is not there or is empty, or names one with no
- * `core/template-slot` block to render it in.
+ * has a slot of its own, names one that is not there or is empty, or names one
+ * with no `core/template-slot` block to render it in.
  *
  * @param string $template_id ID of the template being rendered, as `theme//slug`.
  * @param string $content     Serialized blocks of the template being rendered.
@@ -292,6 +328,12 @@ function gutenberg_resolve_block_template_parents( $template_id, $content ) {
 
 	$parent_id = $template->theme . '//' . $parent_slug;
 	if ( $parent_id === $template_id ) {
+		return null;
+	}
+
+	// A template with a slot of its own has templates rendered inside it, so it
+	// is not rendered inside another.
+	if ( gutenberg_block_template_has_slot( $content ) ) {
 		return null;
 	}
 
