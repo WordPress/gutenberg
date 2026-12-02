@@ -1,25 +1,26 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { NavigationViewContext, NavigationViewStore } from '../types';
 
-let mockRegisteredStore;
-let mockCurrentContext;
+let mockRegisteredStore: NavigationViewStore | null;
+let mockCurrentContext: Partial< NavigationViewContext > | null;
 
-vi.mock( import( '@wordpress/interactivity' ), () => ( {
-	store: ( name, config ) => {
+vi.mock( import( '@wordpress/interactivity' ), ( () => ( {
+	store: ( _name: string, config: NavigationViewStore ) => {
 		mockRegisteredStore = config;
 		return config;
 	},
 	getContext: () => mockCurrentContext,
 	getElement: () => ( { ref: {} } ),
-	withSyncEvent: ( fn ) => fn,
-} ) );
+	withSyncEvent: ( fn: unknown ) => fn,
+} ) ) as never );
 
 describe( 'Navigation view script', () => {
 	beforeEach( async () => {
 		vi.resetModules();
 		mockRegisteredStore = null;
 		mockCurrentContext = null;
-		// Import the view.js script to register the store
-		await import( '../view.js' );
+		// Import the view.ts script to register the store
+		await import( '../view' );
 	} );
 
 	it( 'updates submenuOpenedBy.hover when hovering a submenu inside an open overlay', () => {
@@ -30,24 +31,28 @@ describe( 'Navigation view script', () => {
 			overlayOpenedBy: { click: true, hover: false, focus: false },
 		};
 
-		const { state, actions } = mockRegisteredStore;
+		const { state, actions } = mockRegisteredStore!;
 
 		// Verify initial state
 		expect( state.isSubmenuOpen ).toBe( true ); // because overlay is open
-		expect( mockCurrentContext.submenuOpenedBy.hover ).toBe( false );
+		expect( mockCurrentContext.submenuOpenedBy!.hover ).toBe( false );
 
 		// Simulate hover enter
-		actions.openMenuOnHover( { pointerType: 'mouse' } );
+		actions.openMenuOnHover( {
+			pointerType: 'mouse',
+		} as unknown as PointerEvent );
 
 		// Verify that hover state is tracked even though submenu is already "open" visually
-		expect( mockCurrentContext.submenuOpenedBy.hover ).toBe( true );
+		expect( mockCurrentContext.submenuOpenedBy!.hover ).toBe( true );
 		expect( state.isSubmenuOpen ).toBe( true ); // remains true
 
 		// Simulate hover leave
-		actions.closeMenuOnHover( { pointerType: 'mouse' } );
+		actions.closeMenuOnHover( {
+			pointerType: 'mouse',
+		} as unknown as PointerEvent );
 
 		// Verify hover state is cleared
-		expect( mockCurrentContext.submenuOpenedBy.hover ).toBe( false );
+		expect( mockCurrentContext.submenuOpenedBy!.hover ).toBe( false );
 		expect( state.isSubmenuOpen ).toBe( true ); // remains true because overlay is still open
 	} );
 
@@ -61,7 +66,7 @@ describe( 'Navigation view script', () => {
 			hasCustomOverlay: true,
 		};
 
-		const { state, actions } = mockRegisteredStore;
+		const { state, actions } = mockRegisteredStore!;
 
 		expect( state.isSubmenuOpen ).toBe( false );
 

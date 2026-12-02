@@ -2,12 +2,18 @@ import { describe, expect, it, vi } from 'vitest';
 import menuItemsToBlocks from '../menu-items-to-blocks';
 
 // Mock createBlock to avoid creating the blocks in test environment.
-vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
+vi.mock( import( '@wordpress/blocks' ), ( async (
+	importOriginal: () => Promise< Record< string, unknown > >
+) => {
 	const blocks = await importOriginal();
 
 	return {
 		...blocks,
-		createBlock( name, attributes, innerBlocks ) {
+		createBlock(
+			name: string,
+			attributes?: Record< string, unknown >,
+			innerBlocks?: unknown[]
+		) {
 			return {
 				name,
 				attributes,
@@ -15,7 +21,7 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
 			};
 		},
 	};
-} );
+} ) as never );
 
 describe( 'converting menu items to blocks', () => {
 	it( 'converts an flat structure of menu item objects to blocks', () => {

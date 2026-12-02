@@ -1,14 +1,18 @@
 import { useCallback, useRef } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 import { store as noticeStore } from '@wordpress/notices';
+import type { UseNavigationNoticeOptions } from '../types';
 
-function useNavigationNotice( { name, message = '' } = {} ) {
-	const noticeRef = useRef();
+function useNavigationNotice( {
+	name,
+	message = '',
+}: UseNavigationNoticeOptions = {} ) {
+	const noticeRef = useRef< string | null | undefined >( null );
 
 	const { createWarningNotice, removeNotice } = useDispatch( noticeStore );
 
 	const showNotice = useCallback(
-		( customMsg ) => {
+		( customMsg?: string ) => {
 			if ( noticeRef.current ) {
 				return;
 			}
