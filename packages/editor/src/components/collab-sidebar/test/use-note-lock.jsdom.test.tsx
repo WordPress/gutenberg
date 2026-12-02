@@ -19,7 +19,11 @@ function renderWithState( {
 	lockedNoteActions,
 	meta,
 }: {
-	lockedNoteActions?: { unlocked?: string[]; locked?: string[] };
+	lockedNoteActions?: {
+		unlocked?: string[];
+		locked?: string[];
+		postLocked?: boolean;
+	};
 	meta?: Record< string, unknown >;
 } ) {
 	( useSelect as Mock ).mockImplementation(
@@ -85,6 +89,31 @@ describe( 'useNoteLock', () => {
 	it( 'unlocks once the meta is cleared mid-session', () => {
 		const { lockedActions } = renderWithState( {
 			lockedNoteActions: { unlocked: [], locked: ALL_ACTIONS },
+			meta: { _wp_notes_locked: false },
+		} );
+
+		expect( lockedActions.size ).toBe( 0 );
+	} );
+
+	it( 'falls back to the lock state at load when the post has no meta', () => {
+		const { isFullyLocked } = renderWithState( {
+			lockedNoteActions: {
+				unlocked: [],
+				locked: ALL_ACTIONS,
+				postLocked: true,
+			},
+		} );
+
+		expect( isFullyLocked ).toBe( true );
+	} );
+
+	it( 'prefers the live meta over the lock state at load', () => {
+		const { lockedActions } = renderWithState( {
+			lockedNoteActions: {
+				unlocked: [],
+				locked: ALL_ACTIONS,
+				postLocked: true,
+			},
 			meta: { _wp_notes_locked: false },
 		} );
 

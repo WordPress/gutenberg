@@ -493,8 +493,9 @@ class Tests_Notes_Locking extends WP_UnitTestCase {
 		$settings = apply_filters( 'block_editor_settings_all', array(), $context );
 		$this->assertSame(
 			array(
-				'unlocked' => array(),
-				'locked'   => array( 'create', 'reply', 'edit', 'resolve', 'delete', 'react' ),
+				'unlocked'   => array(),
+				'locked'     => array( 'create', 'reply', 'edit', 'resolve', 'delete', 'react' ),
+				'postLocked' => false,
 			),
 			$settings['lockedNoteActions'],
 			'Expected nothing locked until the post is locked.'
@@ -514,11 +515,23 @@ class Tests_Notes_Locking extends WP_UnitTestCase {
 		$settings = apply_filters( 'block_editor_settings_all', array(), $context );
 		$this->assertSame(
 			array(
-				'unlocked' => array( 'delete' ),
-				'locked'   => array( 'create', 'reply', 'edit', 'resolve', 'delete' ),
+				'unlocked'   => array( 'delete' ),
+				'locked'     => array( 'create', 'reply', 'edit', 'resolve', 'delete' ),
+				'postLocked' => false,
 			),
 			$settings['lockedNoteActions'],
 			'Expected the filter to shape both lock states.'
+		);
+
+		$this->lock_post();
+		$this->assertSame(
+			array(
+				'unlocked'   => array( 'delete' ),
+				'locked'     => array( 'create', 'reply', 'edit', 'resolve', 'delete' ),
+				'postLocked' => true,
+			),
+			gutenberg_add_notes_lock_editor_settings( array(), $context )['lockedNoteActions'],
+			'Expected the current lock state for post types whose REST response omits meta.'
 		);
 	}
 

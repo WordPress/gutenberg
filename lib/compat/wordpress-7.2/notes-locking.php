@@ -366,18 +366,23 @@ function gutenberg_reject_locked_note_mutations( $response, $handler, $request )
  *
  * @since 7.2.0
  *
- * @param array                   $settings       Default editor settings.
+ * @param array<string, mixed>    $settings       Default editor settings.
  * @param WP_Block_Editor_Context $editor_context The current block editor context.
- * @return array Filtered editor settings.
+ * @return array<string, mixed> Filtered editor settings.
  */
 function gutenberg_add_notes_lock_editor_settings( $settings, $editor_context ) {
 	if ( empty( $editor_context->post ) ) {
 		return $settings;
 	}
 
+	/*
+	 * `postLocked` is the meta's value at load, for post types whose REST
+	 * response omits post meta (no `custom-fields` support).
+	 */
 	$locked_actions = array(
-		'unlocked' => array(),
-		'locked'   => array(),
+		'unlocked'   => array(),
+		'locked'     => array(),
+		'postLocked' => (bool) get_post_meta( $editor_context->post->ID, '_wp_notes_locked', true ),
 	);
 
 	foreach ( gutenberg_get_note_lock_actions() as $action ) {

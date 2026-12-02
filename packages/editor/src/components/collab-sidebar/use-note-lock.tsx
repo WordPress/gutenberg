@@ -20,11 +20,12 @@ export type NoteAction = ( typeof NOTE_LOCK_ACTIONS )[ number ];
 
 /**
  * The locked actions the server computed at editor load, for each value of the
- * `_wp_notes_locked` post meta.
+ * `_wp_notes_locked` post meta, and that meta's value at load.
  */
 type LockedNoteActionsSetting = {
 	unlocked?: NoteAction[];
 	locked?: NoteAction[];
+	postLocked?: boolean;
 };
 
 /**
@@ -33,7 +34,8 @@ type LockedNoteActionsSetting = {
  * The `lockedNoteActions` editor setting holds the server's answer, filters
  * included, for both an unlocked and a locked post. The `_wp_notes_locked`
  * post meta, read live off the post entity, picks between them, so a lock
- * applied or lifted mid-session takes effect on the next post refresh.
+ * applied or lifted mid-session takes effect on the next post refresh. When
+ * the entity carries no meta, the lock state at load picks instead.
  *
  * The result gates affordances only. Every mutation is enforced server-side, so
  * a stale snapshot costs a rejected request and an error notice, not a bypass.
@@ -47,15 +49,18 @@ export function useNoteLock(): {
 	const settingsLockedActions = useSelect( ( select ) => {
 		const { getEditorSettings, getCurrentPostAttribute } =
 			select( editorStore );
-		const isPostLocked = !! (
-			getCurrentPostAttribute( 'meta' ) as
-				{ _wp_notes_locked?: boolean } | undefined
-		 )?._wp_notes_locked;
 		const setting = (
 			getEditorSettings() as {
 				lockedNoteActions?: LockedNoteActionsSetting;
 			}
 		 ).lockedNoteActions;
+		const metaLock = (
+			getCurrentPostAttribute( 'meta' ) as
+				{ _wp_notes_locked?: boolean } | undefined
+		 )?._wp_notes_locked;
+		// Post types without `custom-fields` support omit meta from REST.
+		const isPostLocked =
+			typeof metaLock === 'boolean' ? metaLock : !! setting?.postLocked;
 		// Without a server snapshot, a locked post locks everything.
 		return isPostLocked
 			? ( setting?.locked ?? NOTE_LOCK_ACTIONS )
