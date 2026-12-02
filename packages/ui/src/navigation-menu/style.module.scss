@@ -160,15 +160,11 @@
 		}
 
 		/*
-		 * Top-level suffixes, such as counts, keep their regular weight and weak
-		 * color in every state, so only the label marks the current page.
-		 * The extra class outranks the rule that lets muted slots inherit the
-		 * item color.
+		 * Top-level suffixes, such as counts, keep their regular weight in
+		 * every state, so only the label is bold on the current page. Their
+		 * color follows the muted slots: weak at rest, and the item color on
+		 * a highlighted background, where the weak color lacks contrast.
 		 */
-		.interactive.interactive--top-level:not([data-disabled], [aria-disabled="true"]) [data-wp-ui-item-layout-suffix] {
-			color: var(--wpds-color-foreground-content-neutral-weak);
-		}
-
 		.interactive--top-level [data-wp-ui-item-layout-suffix] {
 			font-weight: var(--wpds-typography-font-weight-default);
 			font-variant-numeric: tabular-nums;

@@ -166,16 +166,6 @@ test.describe( 'NavigationMenu', () => {
 			'font-variant-numeric',
 			'tabular-nums'
 		);
-
-		const colors = await link.evaluate( ( element ) => ( {
-			label: getComputedStyle(
-				element.querySelector( '[data-wp-ui-navigation-item-label]' )!
-			).color,
-			suffix: getComputedStyle(
-				element.querySelector( '[data-wp-ui-item-layout-suffix]' )!
-			).color,
-		} ) );
-		expect( colors.suffix ).not.toBe( colors.label );
 	} );
 
 	test( 'positions flyouts by their full size', async ( { page } ) => {
