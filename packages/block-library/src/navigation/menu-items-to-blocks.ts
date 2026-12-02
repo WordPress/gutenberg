@@ -1,15 +1,25 @@
 import { createBlock, parse } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { applyFilters } from '@wordpress/hooks';
 import { buildNavigationLinkEntityBinding } from '../navigation-link/shared/use-entity-binding';
+import type { MenuItemsToBlocksResult, WPNavMenuItem } from './types';
 
 /**
  * Convert a flat menu item structure to a nested blocks structure.
  *
- * @param {Object[]} menuItems An array of menu items.
+ * @param menuItems An array of menu items.
  *
- * @return {WPBlock[]} An array of blocks.
+ * @return An array of blocks.
  */
-export default function menuItemsToBlocks( menuItems ) {
+export default function menuItemsToBlocks(
+	menuItems: WPNavMenuItem[]
+): MenuItemsToBlocksResult;
+export default function menuItemsToBlocks(
+	menuItems?: WPNavMenuItem[] | null
+): MenuItemsToBlocksResult | null;
+export default function menuItemsToBlocks(
+	menuItems?: WPNavMenuItem[] | null
+): MenuItemsToBlocksResult | null {
 	if ( ! menuItems ) {
 		return null;
 	}
@@ -20,27 +30,30 @@ export default function menuItemsToBlocks( menuItems ) {
 		'blocks.navigation.__unstableMenuItemsToBlocks',
 		blocks,
 		menuItems
-	);
+	) as MenuItemsToBlocksResult;
 }
 
 /**
  * A recursive function that maps menu item nodes to blocks.
  *
- * @param {WPNavMenuItem[]} menuItems An array of WPNavMenuItem items.
- * @param {number}          level     An integer representing the nesting level.
- * @return {Object} Object containing innerBlocks and mapping.
+ * @param menuItems An array of WPNavMenuItem items.
+ * @param level     An integer representing the nesting level.
+ * @return Object containing innerBlocks and mapping.
  */
-function mapMenuItemsToBlocks( menuItems, level = 0 ) {
-	let mapping = {};
+function mapMenuItemsToBlocks(
+	menuItems: WPNavMenuItem[],
+	level = 0
+): MenuItemsToBlocksResult {
+	let mapping: Record< number, string > = {};
 
 	// The menuItem should be in menu_order sort order.
 	const sortedItems = menuItems.toSorted(
 		( a, b ) => a.menu_order - b.menu_order
 	);
 
-	const innerBlocks = sortedItems.map( ( menuItem ) => {
+	const innerBlocks: Block[] = sortedItems.map( ( menuItem ) => {
 		if ( menuItem.type === 'block' ) {
-			const [ block ] = parse( menuItem.content.raw );
+			const [ block ] = parse( menuItem.content!.raw! );
 
 			if ( ! block ) {
 				return createBlock( 'core/freeform', {
@@ -65,7 +78,7 @@ function mapMenuItemsToBlocks( menuItems, level = 0 ) {
 		const {
 			innerBlocks: nestedBlocks = [], // alias to avoid shadowing
 			mapping: nestedMapping = {}, // alias to avoid shadowing
-		} = menuItem.children?.length
+		}: Partial< MenuItemsToBlocksResult > = menuItem.children?.length
 			? mapMenuItemsToBlocks( menuItem.children, level + 1 )
 			: {};
 
@@ -91,50 +104,32 @@ function mapMenuItemsToBlocks( menuItems, level = 0 ) {
 }
 
 /**
- * A WP nav_menu_item object.
- * For more documentation on the individual fields present on a menu item please see:
- * https://core.trac.wordpress.org/browser/tags/5.7.1/src/wp-includes/nav-menu.php#L789
- *
- * @typedef WPNavMenuItem
- *
- * @property {Object} title       stores the raw and rendered versions of the title/label for this menu item.
- * @property {Array}  xfn         the XFN relationships expressed in the link of this menu item.
- * @property {Array}  classes     the HTML class attributes for this menu item.
- * @property {string} attr_title  the HTML title attribute for this menu item.
- * @property {string} object      The type of object originally represented, such as 'category', 'post', or 'attachment'.
- * @property {string} object_id   The DB ID of the original object this menu item represents, e.g. ID for posts and term_id for categories.
- * @property {string} description The description of this menu item.
- * @property {string} url         The URL to which this menu item points.
- * @property {string} type        The family of objects originally represented, such as 'post_type' or 'taxonomy'.
- * @property {string} target      The target attribute of the link element for this menu item.
- */
-
-/**
  * Convert block attributes to menu item.
  *
- * @param {WPNavMenuItem} menuItem  the menu item to be converted to block attributes.
- * @param {string}        blockType The block type.
- * @param {number}        level     An integer representing the nesting level.
- * @return {Object} the block attributes converted from the WPNavMenuItem item.
+ * @param menuItem  the menu item to be converted to block attributes.
+ * @param blockType The block type.
+ * @param level     An integer representing the nesting level.
+ * @return the block attributes converted from the WPNavMenuItem item.
  */
 function menuItemToBlockAttributes(
-	{
+	menuItem: WPNavMenuItem,
+	blockType: string,
+	level: number
+): Record< string, unknown > {
+	let { object } = menuItem;
+	const {
 		title: menuItemTitleField,
 		xfn,
 		classes,
 		// eslint-disable-next-line camelcase
 		attr_title,
-		object,
 		// eslint-disable-next-line camelcase
 		object_id,
 		description,
 		url,
 		type: menuItemTypeField,
 		target,
-	},
-	blockType,
-	level
-) {
+	} = menuItem;
 	// For historical reasons, the `core/navigation-link` variation type is `tag`
 	// whereas WP Core expects `post_tag` as the `object` type.
 	// To avoid writing a block migration we perform a conversion here.
@@ -197,29 +192,35 @@ function menuItemToBlockAttributes(
  *
  * This is useful for building linked lists of data from flat data structures.
  *
- * @param {Array}  dataset  linked data to be rearranged into a hierarchical tree based on relational fields.
- * @param {string} id       the property which uniquely identifies each entry within the array.
- * @param {*}      relation the property which identifies how the current item is related to other items in the data (if at all).
- * @return {Array} a nested array of parent/child relationships
+ * @param dataset  linked data to be rearranged into a hierarchical tree based on relational fields.
+ * @param id       the property which uniquely identifies each entry within the array.
+ * @param relation the property which identifies how the current item is related to other items in the data (if at all).
+ * @return a nested array of parent/child relationships
  */
-function createDataTree( dataset, id = 'id', relation = 'parent' ) {
-	const hashTable = Object.create( null );
-	const dataTree = [];
+function createDataTree(
+	dataset: WPNavMenuItem[],
+	id: keyof WPNavMenuItem = 'id',
+	relation: keyof WPNavMenuItem = 'parent'
+): WPNavMenuItem[] {
+	const hashTable: Record< string, WPNavMenuItem > = Object.create( null );
+	const dataTree: WPNavMenuItem[] = [];
 
 	for ( const data of dataset ) {
-		hashTable[ data[ id ] ] = {
+		const idKey = String( data[ id ] );
+		const relationVal = data[ relation ];
+		const relationKey = relationVal ? String( relationVal ) : '';
+		hashTable[ idKey ] = {
 			...data,
 			children: [],
 		};
-		if ( data[ relation ] ) {
-			hashTable[ data[ relation ] ] = hashTable[ data[ relation ] ] || {};
-			hashTable[ data[ relation ] ].children =
-				hashTable[ data[ relation ] ].children || [];
-			hashTable[ data[ relation ] ].children.push(
-				hashTable[ data[ id ] ]
-			);
+		if ( relationKey ) {
+			hashTable[ relationKey ] =
+				hashTable[ relationKey ] || ( {} as WPNavMenuItem );
+			hashTable[ relationKey ].children =
+				hashTable[ relationKey ].children || [];
+			hashTable[ relationKey ].children.push( hashTable[ idKey ] );
 		} else {
-			dataTree.push( hashTable[ data[ id ] ] );
+			dataTree.push( hashTable[ idKey ] );
 		}
 	}
 
