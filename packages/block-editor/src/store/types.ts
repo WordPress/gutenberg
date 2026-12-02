@@ -7,7 +7,10 @@ import type {
 } from '@wordpress/blocks';
 import type { ThunkArgs, select as globalSelect } from '@wordpress/data';
 import type { Color } from '@wordpress/global-styles-engine';
-import type { BlockEditingMode } from '../components/block-editing-mode';
+import type {
+	BlockEditingMode,
+	BlockEditingModeOptions,
+} from '../components/block-editing-mode';
 import type { EditorStylesStyle } from '../components/editor-styles/types';
 import type {
 	BlockVisibility,
@@ -523,7 +526,10 @@ export interface BlocksState {
 	order: Map< string, string[] >;
 	parents: Map< string, string >;
 	controlledInnerBlocks: Set< string >;
-	blockEditingModes: Map< string, BlockEditingMode >;
+	blockEditingModes: Map<
+		string,
+		BlockEditingMode | { mode: 'disabled'; inherited: false }
+	>;
 	tree: Map< string, BlockTreeNode >;
 	isPersistentChange?: boolean;
 	isIgnoredChange?: boolean;
@@ -751,6 +757,7 @@ export type Action =
 			type: 'SET_BLOCK_EDITING_MODE';
 			clientId: string;
 			mode: BlockEditingMode;
+			options?: BlockEditingModeOptions;
 	  }
 	| { type: 'SET_BLOCK_EXPANDED_IN_LIST_VIEW'; clientId: string | null }
 	| {

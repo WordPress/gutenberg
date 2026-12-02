@@ -13,8 +13,9 @@ import {
 	getSectionRootClientId,
 	isSectionBlock,
 	getParentSectionBlock,
+	getBlockEditingModeForInnerBlocks,
 } from './private-selectors';
-import { getBlockEditingMode, getBlockRootClientId } from './selectors';
+import { getBlockRootClientId } from './selectors';
 import { INSERTER_PATTERN_TYPES } from '../components/inserter/block-patterns-tab/utils';
 import type {
 	BlockAttributes,
@@ -179,7 +180,7 @@ export const getInsertBlockTypeDependants: (
 			state.blocks.order.get( rootClientId || '' ),
 			state.settings.allowedBlockTypes,
 			state.settings.templateLock,
-			getBlockEditingMode( state, rootClientId! ),
+			getBlockEditingModeForInnerBlocks( state, rootClientId ),
 			getSectionRootClientId( state ),
 			isSectionBlock( state, rootClientId! ),
 			getParentSectionBlock( state, rootClientId! ),

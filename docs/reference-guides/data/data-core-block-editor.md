@@ -226,7 +226,7 @@ The mode can be one of three options:
 
 Blocks can set a mode using the `useBlockEditingMode` hook.
 
-The mode is inherited by all of the block's inner blocks, unless they have their own mode.
+The mode is inherited by all of the block's inner blocks, unless they have their own mode. For `disabled`, inheritance can be turned off with `{ inherited: false }` when setting the mode.
 
 A template lock can also set a mode. If the template lock is `'contentOnly'`, the block's mode is overridden to `'contentOnly'` if the block has a content role attribute, or `'disabled'` otherwise.
 
@@ -1706,6 +1706,8 @@ _Parameters_
 
 - _clientId_ `string`: The block client ID, or `''` for the root container.
 - _mode_ `BlockEditingMode`: The block editing mode. One of `'disabled'`, `'contentOnly'`, or `'default'`.
+- _options_ `Object`: Editing mode options.
+- _options.inherited_ `boolean`: Whether disabled mode is inherited. Defaults to true.
 
 _Returns_
 

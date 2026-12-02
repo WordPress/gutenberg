@@ -427,7 +427,7 @@ function GridTools( {
 		( select ) => {
 			const {
 				getBlockRootClientId,
-				getBlockEditingMode,
+				getBlockEditingModeForInnerBlocks,
 				getTemplateLock,
 				getBlockAttributes,
 				getSettings,
@@ -441,7 +441,8 @@ function GridTools( {
 			// The Canvas renders the overlay during a multi-selection drag.
 			if (
 				getTemplateLock( _rootClientId ) ||
-				getBlockEditingMode( _rootClientId ) !== 'default' ||
+				getBlockEditingModeForInnerBlocks( _rootClientId ) !==
+					'default' ||
 				( isManualGrid && getDraggedBlockClientIds().length > 1 )
 			) {
 				return {
