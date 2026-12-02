@@ -295,7 +295,7 @@ describe( 'Gallery block', () => {
 				} )
 			).toHaveAttribute( 'aria-disabled', 'true' );
 			expect(
-				screen.getByRole( 'option', { name: 'Thumbnail' } )
+				await screen.findByRole( 'option', { name: 'Thumbnail' } )
 			).not.toHaveAttribute( 'aria-disabled' );
 		} );
 	} );

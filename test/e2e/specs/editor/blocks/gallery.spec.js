@@ -307,7 +307,9 @@ test.describe( 'Gallery', () => {
 		await expect( resolution ).toHaveText( 'Full Size' );
 		await expect
 			.poll( editor.getBlocks )
-			.toMatchObject( [ { attributes: { sizeSlug: 'full' } } ] );
+			.toMatchObject( [
+				{ name: 'core/gallery', attributes: { sizeSlug: 'full' } },
+			] );
 	} );
 
 	test( 'Grid layout uses native controls without Gallery Flex child styles', async ( {
