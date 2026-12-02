@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 import { page, userEvent } from 'vitest/browser';
 import { createRef } from '@wordpress/element';
 import { ThemeProvider } from '@wordpress/theme';
+import '@wordpress/theme/design-tokens.css';
 import type { ProviderProps } from '../types';
 import * as Tooltip from '../index';
 import { useEnableWpCompatOverlaySlot } from '../../utils/use-enable-wp-compat-overlay-slot';
@@ -153,8 +154,9 @@ describe( 'Tooltip', () => {
 					data-testid="page-tokens"
 					style={ {
 						backgroundColor:
-							'var(--wpds-color-foreground-content-neutral)',
-						color: 'var(--wpds-color-background-surface-neutral)',
+							'var(--wpds-color-background-surface-neutral-strong)',
+						color: 'var(--wpds-color-foreground-content-neutral)',
+						borderColor: 'var(--wpds-color-stroke-surface-neutral)',
 						boxShadow: 'var(--wpds-shadow-outer-sm)',
 					} }
 				/>
@@ -188,11 +190,12 @@ describe( 'Tooltip', () => {
 			};
 		}
 
-		it( 'inverts the neutral colors of a dark theme', async () => {
+		it( 'uses the surface colors of a dark theme', async () => {
 			const { popup, pageTokens } = await openTooltip( '#1e1e1e' );
 
 			expect( popup.backgroundColor ).toBe( pageTokens.backgroundColor );
 			expect( popup.color ).toBe( pageTokens.color );
+			expect( popup.borderTopColor ).toBe( pageTokens.borderTopColor );
 		} );
 
 		it( 'uses the shadow of a light page', async () => {
