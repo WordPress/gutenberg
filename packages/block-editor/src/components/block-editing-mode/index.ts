@@ -29,9 +29,9 @@ export type { BlockEditingMode, BlockEditingModeOptions };
  *   toolbar, the block movers, block settings.
  * - `'default'`: Allows editing the block as normal.
  *
- * The mode is inherited by all of the block's inner blocks, unless they have their own mode. For `disabled`, inheritance can be turned off with `{ inherited: false }`, leaving the inner blocks editable.
+ * By default, `disabled` is inherited by inner blocks unless they have their own mode. Pass `{ inherited: false }` to disable only the block itself. The other modes are not inherited.
  *
- * If called outside of a block context, the mode is applied to all blocks.
+ * Outside a block context, the mode is set on the editor root and follows the same inheritance rules.
  *
  * @param {?BlockEditingMode}       mode              The editing mode to apply. If undefined, the current mode is not changed.
  * @param {BlockEditingModeOptions} options           Editing mode options.
