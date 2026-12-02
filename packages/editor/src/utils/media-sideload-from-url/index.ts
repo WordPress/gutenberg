@@ -2,23 +2,12 @@ import apiFetch from '@wordpress/api-fetch';
 import { select } from '@wordpress/data';
 import {
 	transformAttachment,
-	type Attachment,
 	type RestAttachment,
 } from '@wordpress/media-utils';
 import { store as editorStore } from '../../store';
+import type { CurrentPost, MediaSideloadFromUrlArgs } from '../types';
 
 const noop = () => {};
-
-interface MediaSideloadFromUrlArgs {
-	url: string;
-	onSuccess?: ( attachment: Attachment ) => void;
-	onError?: ( message: unknown ) => void;
-}
-
-interface CurrentPost {
-	id?: number | string;
-	wp_id?: number;
-}
 
 /**
  * Sideloads an external image into the media library from its URL.
