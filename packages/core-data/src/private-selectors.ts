@@ -299,10 +299,11 @@ export const getTemplateItem = createRegistrySelector( ( select ) => {
 	const lookUp = ( templateId: string ): [ boolean, string?, number? ] => {
 		const { getEntitiesConfig, getEntityRecords, hasFinishedResolution } =
 			select( STORE_NAME );
-		const template = select( STORE_NAME ).getEntityRecord< {
-			slug: string;
-			is_custom?: boolean;
-		} >( 'postType', 'wp_template', templateId );
+		const template = select( STORE_NAME ).getEntityRecord(
+			'postType',
+			'wp_template',
+			templateId
+		) as { slug?: string; is_custom?: boolean } | undefined;
 		if ( ! template ) {
 			return [ false ];
 		}
@@ -351,12 +352,8 @@ export const getTemplateItem = createRegistrySelector( ( select ) => {
 			per_page: 1,
 		};
 		// This needs to be called before `hasFinishedResolution`.
-		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
-		const records = getEntityRecords< { id: number } >(
-			'postType',
-			postType,
-			query
-		);
+		const records = getEntityRecords( 'postType', postType, query ) as
+			Array< { id: number } > | null | undefined;
 		// A failed request also finishes resolving, so this never waits
 		// forever.
 		if (
