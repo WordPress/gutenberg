@@ -70,4 +70,5 @@ export type SuffixItemProps = Pick<
 	'onChange' | 'onClose'
 > & {
 	searchRef: React.RefObject< HTMLInputElement | null >;
+	readOnly?: boolean;
 };

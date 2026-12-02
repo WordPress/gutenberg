@@ -90,6 +90,23 @@ describe( 'SearchControl', () => {
 			).toHaveFocus();
 		} );
 
+		it( 'should keep the Reset search button in the Tab order of a read-only field', async () => {
+			const onChangeSpy = vi.fn();
+			await render(
+				<SearchControl value="test" onChange={ onChangeSpy } readOnly />
+			);
+
+			screen.getByRole( 'searchbox' ).focus();
+			await userEvent.tab();
+			const resetButton = screen.getByRole( 'button', {
+				name: 'Reset search',
+			} );
+			expect( resetButton ).toHaveFocus();
+
+			await userEvent.keyboard( '{Enter}' );
+			expect( onChangeSpy ).toHaveBeenLastCalledWith( '' );
+		} );
+
 		it( 'should render a Close button (instead of Reset) when onClose function is provided', async () => {
 			const onChangeSpy = vi.fn();
 			const onCloseSpy = vi.fn();

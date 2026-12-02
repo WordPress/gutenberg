@@ -14,7 +14,12 @@ import type { WordPressComponentProps } from '../context/wordpress-component';
 import type { SearchControlProps, SuffixItemProps } from './types';
 import styles from './style.module.scss';
 
-function SuffixItem( { searchRef, onChange, onClose }: SuffixItemProps ) {
+function SuffixItem( {
+	searchRef,
+	onChange,
+	onClose,
+	readOnly,
+}: SuffixItemProps ) {
 	if ( onClose ) {
 		deprecated( '`onClose` prop in wp.components.SearchControl', {
 			since: '6.8',
@@ -33,7 +38,7 @@ function SuffixItem( { searchRef, onChange, onClose }: SuffixItemProps ) {
 				icon={ closeSmall }
 				label={ onClose ? __( 'Close search' ) : __( 'Reset search' ) }
 				onClick={ onClose ?? onReset }
-				tabIndex={ onClose ? undefined : -1 }
+				tabIndex={ onClose || readOnly ? undefined : -1 }
 			/>
 		</InputControlSuffixWrapper>
 	);
@@ -103,6 +108,7 @@ function UnforwardedSearchControl(
 						searchRef={ searchRef }
 						onChange={ onChange }
 						onClose={ onClose }
+						readOnly={ filteredRestProps.readOnly }
 					/>
 				)
 			}
