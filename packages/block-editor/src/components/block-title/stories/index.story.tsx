@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { registerCoreBlocks } from '@wordpress/block-library';
-import { createBlock } from '@wordpress/blocks';
+import { createBlock, getBlockType } from '@wordpress/blocks';
 import { ExperimentalBlockEditorProvider } from '../../provider';
 import BlockTitle from '../';
 
-// Register core blocks for the story environment
-registerCoreBlocks();
+// Register core blocks for the story environment, unless another story
+// registered them already.
+if ( ! getBlockType( 'core/paragraph' ) ) {
+	registerCoreBlocks();
+}
 
 // Sample blocks for testing
 const blocks = [ createBlock( 'core/paragraph' ) ];
