@@ -69,7 +69,7 @@ Before we begin modifying the scaffolded block, it's important to review the plu
 Next, look at the [File structure of a block](https://developer.wordpress.org/block-editor/getting-started/fundamentals/file-structure-of-a-block/) documentation for a thorough overview of what each file does. Don't worry if this is overwhelming right now. You will learn how to use each file throughout this tutorial.
 
 <div class="callout callout-info">
-	Since you scaffolded a dynamic block, you will not see a <code>save.js</code> file. Later in the tutorial, you will add this file to the plugin to enable static rendering, so stay tuned.
+	Since you scaffolded a dynamic block, you will not see a <code>save.jsx</code> file. Later in the tutorial, you will add this file to the plugin to enable static rendering, so stay tuned.
 </div>
 
 ## Initial setup
@@ -150,7 +150,7 @@ Update the [`supports`](https://developer.wordpress.org/block-editor/getting-sta
 
 Note that when you enable text color support with `"text": true`, the background color is also enabled by default. You are welcome to keep it enabled, but it's not required for this tutorial, so you can manually set `"background": false`.
 
-Save the file and select the block in the Editor. You will now see both Color and Typography panels in the Settings Sidebar. Try modifying the settings and see what happens.
+Save the file and select the block in the Editor. You will now see both Color and Typography panels in the Settings Panel. Try modifying the settings and see what happens.
 
 ![The block in the Editor with block supports](https://developer.wordpress.org/files/2023/12/block-tutorial-5.png)
 
@@ -248,9 +248,9 @@ Save the `index.js` file and refresh the Editor. You will now see the calendar i
 
 At this point, the block's icon and description are correct, and block supports allow you to change the font size and text color. Now, it's time to move on to the actual functionality of the block.
 
-### Updating edit.js
+### Updating edit.jsx
 
-The [`edit.js`](https://developer.wordpress.org/block-editor/getting-started/fundamentals/file-structure-of-a-block/#edit-js) file controls how the block functions and appears in the Editor. Right now, the user sees the message "Copyright Date Block – hello from the editor!". Let's change that.
+The [`edit.jsx`](https://developer.wordpress.org/block-editor/getting-started/fundamentals/file-structure-of-a-block/#edit-jsx) file controls how the block functions and appears in the Editor. Right now, the user sees the message "Copyright Date Block – hello from the editor!". Let's change that.
 
 Open the file and see that the `Edit()` function returns a paragraph tag with the default message.
 
@@ -294,7 +294,7 @@ export default function Edit() {
 }
 ```
 
-Save the `edit.js` file and refresh the Editor. You will now see the copyright symbol (©) followed by the current year.
+Save the `edit.jsx` file and refresh the Editor. You will now see the copyright symbol (©) followed by the current year.
 
 ![The block in the Editor displays the correct content](https://developer.wordpress.org/files/2023/12/block-tutorial-8.png)
 
@@ -329,7 +329,7 @@ Save the file and confirm that the block appears correctly in the Editor and on 
 
 When you use the `create-block` package to scaffold a block, it might include files that you don't need. In the case of this tutorial, the block doesn't use stylesheets or front end JavaScript. Clean up the plugin's `src/` folder with the following actions.
 
-1. In the `edit.js` file, remove the lines that import `editor.scss`
+1. In the `edit.jsx` file, remove the lines that import `editor.scss`
 2. In the `index.js` file, remove the lines that import `style.scss`
 3. Delete the editor.scss, style.scss, and view.js files
 
@@ -369,9 +369,9 @@ You must indicate the `type` when defining attributes. In this case, the `showSt
 
 Save the file, and you can now move on to the Editor.
 
-### Updating edit.js
+### Updating edit.jsx
 
-Open the `edit.js` file. You will need to accomplish two tasks.
+Open the `edit.jsx` file. You will need to accomplish two tasks.
 
 - Add a user interface that allows the user to enter a starting year, toggle the functionality on or off, and store these settings as attributes.
 - Update the block to display the correct content depending on the defined attributes.
@@ -382,7 +382,7 @@ Earlier in this tutorial, you added block supports that automatically created Co
 
 ##### Inspector controls
 
-The `InspectorControls` belongs to the [`@wordpress/block-editor`](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-block-editor/) package, so you can import it into the `edit.js` file by adding the component name on line 14. The result should look like this.
+The `InspectorControls` belongs to the [`@wordpress/block-editor`](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-block-editor/) package, so you can import it into the `edit.jsx` file by adding the component name on line 14. The result should look like this.
 
 ```js
 import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
@@ -412,7 +412,7 @@ Save the file and refresh the Editor. When selecting the block, you should see t
 
 Now, let's use a few more Core components to add a custom panel and the user interface for the starting year functionality. You will want to import [`PanelBody`](https://developer.wordpress.org/block-editor/reference-guides/components/panel/#panelbody), [`TextControl`](https://developer.wordpress.org/block-editor/reference-guides/components/text-control/), and [`ToggleControl`](https://developer.wordpress.org/block-editor/reference-guides/components/toggle-control/) from the [`@wordpress/components`](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-components/) package.
 
-Add the following line below the other imports in the `edit.js` file.
+Add the following line below the other imports in the `edit.jsx` file.
 
 ```js
 import { PanelBody, TextControl, ToggleControl } from '@wordpress/components';
@@ -731,7 +731,7 @@ Adding static rendering is also a good exploration of how block content is store
 
 ### Adding a save function
 
-Start by adding a new file named `save.js` to the `src/` folder. In this file, add the following.
+Start by adding a new file named `save.jsx` to the `src/` folder. In this file, add the following.
 
 ```js
 import { useBlockProps } from '@wordpress/block-editor';
@@ -745,7 +745,7 @@ export default function save() {
 }
 ```
 
-This should look similar to the original `edit.js` file, and you can refer to the [block wrapper](https://developer.wordpress.org/block-editor/getting-started/fundamentals/block-wrapper/#the-save-components-markup) documentation for additional information.
+This should look similar to the original `edit.jsx` file, and you can refer to the [block wrapper](https://developer.wordpress.org/block-editor/getting-started/fundamentals/block-wrapper/#the-save-components-markup) documentation for additional information.
 
 Next, in the `index.js` file, import this `save()` function and add a save property to the `registerBlockType()` function. Here's a simplified view of the updated file.
 
@@ -765,7 +765,7 @@ registerBlockType( metadata.name, {
 	When defining properties of an object, if the property name and the variable name are the same, you can use shorthand property names. This is why the code above uses <code>save</code> instead of <code>save: save</code>.
 </div>
 
-Save both `save.js` and `index.js` files and refresh the Editor. It should look like this.
+Save both `save.jsx` and `index.js` files and refresh the Editor. It should look like this.
 
 ![A block validation error message in the Editor](https://developer.wordpress.org/files/2023/12/block-tutorial-15.png)
 
@@ -791,9 +791,9 @@ After performing block recovery, open the Code editor and you will see the marku
 
 You will often encounter block validation errors when building a block with static rendering, and that's ok. The output of the `save()` function must match the HTML in the post content exactly, which may end up out of sync as you add functionality. So long as there are no validation errors when you're completely finished building the block, you will be all set.
 
-### Updating save.js
+### Updating save.jsx
 
-Next, let's update the output of the `save()` function to display the correct content. Start by copying the same approach used in `edit.js`.
+Next, let's update the output of the `save()` function to display the correct content. Start by copying the same approach used in `edit.jsx`.
 
 1. Add the `attributes` parameter to the function
 2. Define the `showStartingYear` and `startingYear` variables
@@ -861,7 +861,7 @@ Open the `block.json` file and add a new attribute called `fallbackCurrentYear` 
 },
 ```
 
-Next, open the `save.js` file and use the new `fallbackCurrentYear` attribute in place of `currentYear`. Your updated `save()` function should look like this.
+Next, open the `save.jsx` file and use the new `fallbackCurrentYear` attribute in place of `currentYear`. Your updated `save()` function should look like this.
 
 ```js
 export default function save( { attributes } ) {
@@ -911,13 +911,13 @@ export default function save( { attributes } ) {
 }
 ```
 
-Save both the `block.json` and `save.js` files; you won't need to make any more changes.
+Save both the `block.json` and `save.jsx` files; you won't need to make any more changes.
 
-#### Setting the attribute in edit.js
+#### Setting the attribute in edit.jsx
 
 The `save()` function now uses the new `fallbackCurrentYear`, so it needs to be set somewhere. Let's use the `Edit()` function.
 
-Open the `edit.js` file and start by defining the `fallbackCurrentYear` variable at the top of the `Edit()` functional alongside the other attributes. Next, review what's happening in the function.
+Open the `edit.jsx` file and start by defining the `fallbackCurrentYear` variable at the top of the `Edit()` function alongside the other attributes. Next, review what's happening in the function.
 
 When the block loads in the Editor, the `currentYear` variable is defined. The function then uses this variable to set the content of the block.
 
@@ -975,7 +975,7 @@ $current_year = date( "Y" );
 // Determine which content to display.
 if ( isset( $attributes['fallbackCurrentYear'] ) && $attributes['fallbackCurrentYear'] === $current_year ) {
 
-	// The current year is the same as the fallback, so use the block content saved in the database (by the save.js function).
+	// The current year is the same as the fallback, so use the block content saved in the database (by the save.jsx function).
 	$block_content = $content;
 } else {
 

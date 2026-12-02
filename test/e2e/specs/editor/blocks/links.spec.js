@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Links', () => {
@@ -42,21 +39,22 @@ test.describe( 'Links', () => {
 		await editor.clickBlockToolbarButton( 'Link' );
 
 		// Trigger the autocomplete suggestion list and select the first suggestion.
-		await page.keyboard.type( 'Post to create a' );
+		await page
+			.getByRole( 'combobox', {
+				name: 'Search or type URL',
+			} )
+			.fill( 'Post to create a' );
 		await page.getByRole( 'option', { name: titleText } ).click();
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content:
-						'Here comes a link: <a href="http://localhost:8889/?p=' +
-						postId +
-						'" data-type="post" data-id="' +
-						postId +
-						'">' +
-						titleText +
-						'</a>',
+					content: expect.stringMatching(
+						new RegExp(
+							`Here comes a link: <a href="[^"]*" data-type="post" data-id="${ postId }">${ titleText }</a>`
+						)
+					),
 				},
 			},
 		] );
@@ -80,7 +78,11 @@ test.describe( 'Links', () => {
 		await editor.clickBlockToolbarButton( 'Link' );
 
 		// Type a URL.
-		await page.keyboard.type( 'https://wordpress.org/gutenberg' );
+		await page
+			.getByRole( 'combobox', {
+				name: 'Search or type URL',
+			} )
+			.fill( 'https://wordpress.org/gutenberg' );
 
 		// Submit the link.
 		await pageUtils.pressKeys( 'Enter' );
@@ -116,41 +118,9 @@ test.describe( 'Links', () => {
 
 		await expect(
 			page.getByRole( 'combobox', {
-				name: 'Link',
+				name: 'Search or type URL',
 			} )
 		).toHaveValue( '' );
-	} );
-
-	test( `can be created without any text selected`, async ( {
-		page,
-		editor,
-		pageUtils,
-	} ) => {
-		// Create a block with some text.
-		await editor.insertBlock( {
-			name: 'core/paragraph',
-		} );
-		await page.keyboard.type( 'This is Gutenberg: ' );
-
-		// Press Cmd+K to insert a link.
-		await pageUtils.pressKeys( 'primary+K' );
-
-		// Type a URL.
-		await page.keyboard.type( 'https://wordpress.org/gutenberg' );
-
-		// Press Enter to apply the link.
-		await pageUtils.pressKeys( 'Enter' );
-
-		// A link with the URL as its text should have been inserted.
-		await expect.poll( editor.getBlocks ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: {
-					content:
-						'This is Gutenberg: <a href="https://wordpress.org/gutenberg">https://wordpress.org/gutenberg</a>',
-				},
-			},
-		] );
 	} );
 
 	test( `will automatically create a link if selected text is a valid HTTP based URL`, async ( {
@@ -184,6 +154,34 @@ test.describe( 'Links', () => {
 		] );
 	} );
 
+	test( `will automatically create a tel link that keeps the plus if selected text is a phone number`, async ( {
+		page,
+		editor,
+		pageUtils,
+	} ) => {
+		// Create a block with a phone number.
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+		} );
+		await page.keyboard.type( '+44 20 7946 0958' );
+
+		// Select the phone number.
+		await pageUtils.pressKeys( 'shift+Home' );
+
+		// Click on the Link button.
+		await editor.clickBlockToolbarButton( 'Link' );
+
+		// A tel link that keeps the plus should have been inserted.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: '<a href="tel:+442079460958">+44 20 7946 0958</a>',
+				},
+			},
+		] );
+	} );
+
 	test( `does not create link when link ui is closed without submission`, async ( {
 		page,
 		editor,
@@ -202,7 +200,11 @@ test.describe( 'Links', () => {
 		await editor.clickBlockToolbarButton( 'Link' );
 
 		// Type a URL.
-		await page.keyboard.type( 'https://wordpress.org/gutenberg' );
+		await page
+			.getByRole( 'combobox', {
+				name: 'Search or type URL',
+			} )
+			.fill( 'https://wordpress.org/gutenberg' );
 
 		// Click somewhere else - it doesn't really matter where.
 		await editor.canvas
@@ -252,6 +254,61 @@ test.describe( 'Links', () => {
 		] );
 	} );
 
+	test( 'preserves manually added attributes when editing a link', async ( {
+		editor,
+		page,
+		LinkUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content:
+					'<a href="https://wordpress.org" id="manual-link" class="button" rel="sponsored nofollow" title="Tooltip" data-pizza="Pepperoni">Custom link</a>',
+			},
+		} );
+
+		const link = editor.canvas.getByRole( 'link', { name: 'Custom link' } );
+		await link.click();
+		const linkPopover = LinkUtils.getLinkPopover();
+		await linkPopover.getByRole( 'button', { name: 'Edit' } ).click();
+		await page
+			.getByPlaceholder( 'Search or type URL' )
+			.fill( 'https://wordpress.org/gutenberg' );
+		await linkPopover.getByRole( 'button', { name: 'Advanced' } ).click();
+		await linkPopover.getByLabel( 'Open in new tab' ).check();
+		await linkPopover.getByRole( 'button', { name: 'Apply' } ).click();
+
+		await expect( link ).toHaveAttribute(
+			'href',
+			'https://wordpress.org/gutenberg'
+		);
+		await expect( link ).toHaveAttribute( 'target', '_blank' );
+		await expect( link ).toHaveAttribute( 'rel', 'sponsored nofollow' );
+		await expect( link ).toHaveAttribute( 'data-pizza', 'Pepperoni' );
+		await expect( link ).toHaveAttribute( 'id', 'manual-link' );
+		await expect( link ).toHaveAttribute( 'class', 'button' );
+		await expect( link ).toHaveAttribute( 'title', 'Tooltip' );
+
+		// Clearing link settings should leave the unmanaged rel token alone.
+		await link.click();
+		await linkPopover.getByRole( 'button', { name: 'Edit' } ).click();
+		await linkPopover.getByLabel( 'Open in new tab' ).uncheck();
+		await linkPopover.getByLabel( 'nofollow' ).uncheck();
+		await linkPopover.getByRole( 'button', { name: 'Apply' } ).click();
+		await expect( link ).not.toHaveAttribute( 'target' );
+		await expect( link ).toHaveAttribute( 'rel', 'sponsored' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: expect.stringContaining(
+						'data-pizza="Pepperoni"'
+					),
+				},
+			},
+		] );
+	} );
+
 	test( `can remove existing links`, async ( { editor, LinkUtils } ) => {
 		await LinkUtils.createLink();
 
@@ -289,6 +346,10 @@ test.describe( 'Links', () => {
 
 		const linkPopover = LinkUtils.getLinkPopover();
 		await expect( linkPopover ).toBeVisible();
+		// The URL field takes focus in a timeout after the popover mounts.
+		await expect(
+			linkPopover.getByRole( 'combobox', { name: 'Search or type URL' } )
+		).toBeFocused();
 
 		// Pressing "left" should not close the dialog.
 		await pageUtils.pressKeys( 'ArrowLeft' );
@@ -319,6 +380,10 @@ test.describe( 'Links', () => {
 		const linkPopover = LinkUtils.getLinkPopover();
 
 		await expect( linkPopover ).toBeVisible();
+		// The URL field takes focus in a timeout after the popover mounts.
+		await expect(
+			linkPopover.getByRole( 'combobox', { name: 'Search or type URL' } )
+		).toBeFocused();
 
 		// Pressing arrow key should not close the dialog.
 		await pageUtils.pressKeys( 'ArrowLeft' );
@@ -341,7 +406,7 @@ test.describe( 'Links', () => {
 		// Make a collapsed selection inside the link.
 		await pageUtils.pressKeys( 'ArrowLeft' );
 		await pageUtils.pressKeys( 'ArrowRight' );
-		await pageUtils.pressKeys( 'primary+k' );
+		await editor.clickBlockToolbarButton( 'Link' );
 
 		const linkPopover = LinkUtils.getLinkPopover();
 		await linkPopover.getByRole( 'button', { name: 'Edit' } ).click();
@@ -393,7 +458,7 @@ test.describe( 'Links', () => {
 		await pageUtils.pressKeys( 'primary+k' );
 
 		const urlInput = page.getByRole( 'combobox', {
-			name: 'Link',
+			name: 'Search or type URL',
 		} );
 
 		// Expect the "Link" combobox to be visible and focused
@@ -405,7 +470,7 @@ test.describe( 'Links', () => {
 		await expect(
 			page.getByRole( 'option', {
 				// "post" disambiguates from the "Create page" option.
-				name: `${ titleText } post`,
+				name: new RegExp( `${ titleText }.*post` ),
 			} )
 		).toBeVisible();
 
@@ -473,7 +538,9 @@ test.describe( 'Links', () => {
 		await pageUtils.pressKeys( 'shiftAlt+ArrowLeft' );
 		await pageUtils.pressKeys( 'primary+K' );
 		const linkPopover = LinkUtils.getLinkPopover();
-		await page.keyboard.type( URL );
+		await page
+			.getByRole( 'combobox', { name: 'Search or type URL' } )
+			.fill( URL );
 		await pageUtils.pressKeys( 'Enter' );
 
 		await expect( linkPopover ).toBeVisible();
@@ -485,14 +552,16 @@ test.describe( 'Links', () => {
 		await pageUtils.pressKeys( 'End' );
 		await expect( linkPopover ).toBeHidden();
 
-		// Move the caret back into the link text and the link popover
-		// should not be displayed.
-		await pageUtils.pressKeys( 'ArrowLeft' );
+		// Move the caret back into and selects the link text.
+		await pageUtils.pressKeys( 'shiftAlt+ArrowLeft' );
 		await expect( linkPopover ).toBeHidden();
 
 		// Switch the Link UI into "Edit" mode via keyboard shortcut
 		// and check that the input has the correct value.
 		await pageUtils.pressKeys( 'primary+K' );
+		await expect(
+			linkPopover.locator( `a[href="${ URL }"]` )
+		).toBeFocused();
 		await pageUtils.pressKeys( 'Tab' );
 		await pageUtils.pressKeys( 'Enter' );
 
@@ -545,7 +614,7 @@ test.describe( 'Links', () => {
 		// Insert a Link.
 		await editor.clickBlockToolbarButton( 'Link' );
 
-		await page.keyboard.type( 'http://#test.com' );
+		await page.keyboard.type( 'http://#example.com' );
 		await pageUtils.pressKeys( 'Enter' );
 		expect(
 			page.getByText(
@@ -576,6 +645,10 @@ test.describe( 'Links', () => {
 
 		// Expect link popover to be visible
 		await expect( linkPopover ).toBeVisible();
+		// The URL field takes focus in a timeout after the popover mounts.
+		await expect(
+			linkPopover.getByRole( 'combobox', { name: 'Search or type URL' } )
+		).toBeFocused();
 
 		// Type a URL.
 		await page.keyboard.type( 'https://wordpress.org/gutenberg' );
@@ -615,7 +688,7 @@ test.describe( 'Links', () => {
 		await expect( checkbox ).toBeFocused();
 
 		// Tab back to the Submit and apply the link.
-		await linkPopover.getByRole( 'button', { name: 'Save' } ).click();
+		await linkPopover.getByRole( 'button', { name: 'Apply' } ).click();
 
 		// The link should have been inserted.
 		await expect.poll( editor.getBlocks ).toMatchObject( [
@@ -623,7 +696,7 @@ test.describe( 'Links', () => {
 				name: 'core/paragraph',
 				attributes: {
 					content:
-						'This is <a href="https://wordpress.org/gutenberg" target="_blank" rel="noreferrer noopener">Gutenberg</a>',
+						'This is <a href="https://wordpress.org/gutenberg" target="_blank">Gutenberg</a>',
 				},
 			},
 		] );
@@ -647,22 +720,22 @@ test.describe( 'Links', () => {
 
 		// Close the link control to return the caret to the canvas
 		const linkPopover = LinkUtils.getLinkPopover();
+		await page
+			.getByRole( 'combobox', { name: 'Search or type URL' } )
+			.fill( 'w.org' );
 
-		await page.keyboard.type( 'w.org' );
-
-		// Submit the link
+		// Submit the link and close the popover.
 		await page.keyboard.press( 'Enter' );
-
-		// Close the Link Popover.
-		await pageUtils.pressKeys( 'Escape' );
+		await page.keyboard.press( 'Escape' );
 
 		await expect( linkPopover ).toBeHidden();
 
+		// LinkControl normalizes bare domains to https://
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content: 'This is <a href="http://w.org">WordPress</a>',
+					content: 'This is <a href="https://w.org">WordPress</a>',
 				},
 			},
 		] );
@@ -683,18 +756,60 @@ test.describe( 'Links', () => {
 		await page.keyboard.type( 'wordpress.org' );
 
 		// Save the link.
-		await linkPopover.getByRole( 'button', { name: 'Save' } ).click();
+		await linkPopover.getByRole( 'button', { name: 'Apply' } ).click();
 
 		// Link UI should be closed.
 		await expect( linkPopover ).toBeHidden();
 
 		// The link should have been updated.
+		// LinkControl normalizes bare domains to https://
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
 				attributes: {
 					content:
-						'This is <a href="http://wordpress.org">WordPress</a>',
+						'This is <a href="https://wordpress.org">WordPress</a>',
+				},
+			},
+		] );
+	} );
+
+	test( 'correctly updates the link when caret at outer edge of format boundary', async ( {
+		page,
+		editor,
+		LinkUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content:
+					'<a href="https://wordpress.org/gutenberg">Gutenberg</a> is awesome',
+			},
+		} );
+
+		// Change the link text by typing to trigger a RichText value change.
+		await editor.canvas
+			.getByRole( 'link', { name: 'Gutenberg' } )
+			.dblclick();
+		await page.keyboard.type( 'Block Editor' );
+
+		const linkPopover = LinkUtils.getLinkPopover();
+		await expect( linkPopover ).toBeVisible();
+
+		// Edit only the URL.
+		await linkPopover.getByRole( 'button', { name: 'Edit' } ).click();
+		await linkPopover
+			.getByPlaceholder( 'Search or type URL' )
+			.fill( 'https://wordpress.org' );
+		await linkPopover.getByRole( 'button', { name: 'Apply' } ).click();
+
+		// The link should have the updated URL.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content:
+						'<a href="https://wordpress.org">Block Editor</a> is awesome',
 				},
 			},
 		] );
@@ -712,12 +827,16 @@ test.describe( 'Links', () => {
 		} );
 		await page.keyboard.type( 'This is Gutenberg WordPress' );
 
+		const urlInput = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+		} );
+
 		// Select "WordPress".
 		await pageUtils.pressKeys( 'shiftAlt+ArrowLeft' );
 
 		// Create a link.
 		await pageUtils.pressKeys( 'primary+k' );
-		await page.keyboard.type( 'w.org' );
+		await urlInput.fill( 'w.org' );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'Escape' );
 
@@ -730,7 +849,7 @@ test.describe( 'Links', () => {
 		// Create a link.
 		await pageUtils.pressKeys( 'primary+k' );
 
-		await page.keyboard.type( 'https://wordpress.org/plugins/gutenberg/' );
+		await urlInput.fill( 'https://wordpress.org/plugins/gutenberg/' );
 		await page.keyboard.press( 'Enter' );
 
 		// Press the "Edit" button
@@ -837,14 +956,14 @@ test.describe( 'Links', () => {
 		await linkPopover.getByLabel( 'nofollow' ).click();
 
 		// Save the link
-		await linkPopover.getByRole( 'button', { name: 'Save' } ).click();
+		await linkPopover.getByRole( 'button', { name: 'Apply' } ).click();
 
 		// Expect correct attributes to be set on the underlying link.
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content: `<a href="https://wordpress.org/gutenberg" target="_blank" rel="noreferrer noopener nofollow">Gutenberg</a>`,
+					content: `<a href="https://wordpress.org/gutenberg" target="_blank" rel="nofollow">Gutenberg</a>`,
 				},
 			},
 		] );
@@ -865,7 +984,7 @@ test.describe( 'Links', () => {
 		await linkPopover.getByLabel( 'nofollow' ).click();
 
 		// Save the link
-		await linkPopover.getByRole( 'button', { name: 'Save' } ).click();
+		await linkPopover.getByRole( 'button', { name: 'Apply' } ).click();
 
 		// Expect correct attributes to be set on the underlying link.
 		await expect.poll( editor.getBlocks ).toMatchObject( [
@@ -942,12 +1061,16 @@ test.describe( 'Links', () => {
 
 			await richTextLink.click();
 
-			// Check focus remains in the RichText.
-			await expect(
-				editor.canvas.getByRole( 'document', {
-					name: 'Block: Paragraph',
-				} )
-			).toBeFocused();
+			// Check the selection remains in the RichText.
+			await expect
+				.poll( () =>
+					editor.ownsSelection(
+						editor.canvas.getByRole( 'document', {
+							name: 'Block: Paragraph',
+						} )
+					)
+				)
+				.toBe( true );
 
 			// Type to modify the link text.
 			await page.keyboard.type( ' is awesome' );
@@ -1015,7 +1138,6 @@ test.describe( 'Links', () => {
 		test( 'should not display text input when initially creating the link', async ( {
 			page,
 			editor,
-			pageUtils,
 			LinkUtils,
 		} ) => {
 			// Create a block with some text.
@@ -1024,8 +1146,8 @@ test.describe( 'Links', () => {
 			} );
 			await page.keyboard.type( 'This is Gutenberg: ' );
 
-			// Press Cmd+K to insert a link.
-			await pageUtils.pressKeys( 'primary+k' );
+			// Insert a link
+			await editor.clickBlockToolbarButton( 'Link' );
 
 			const linkPopover = LinkUtils.getLinkPopover();
 
@@ -1048,8 +1170,8 @@ test.describe( 'Links', () => {
 			// Make a collapsed selection inside the link. This is used
 			// as a stress test to ensure we can find the link text from a
 			// collapsed RichTextValue that contains a link format.
-			await pageUtils.pressKeys( 'ArrowLeft' );
-			await pageUtils.pressKeys( 'ArrowRight' );
+			await pageUtils.pressKeys( 'End' );
+			await pageUtils.pressKeys( 'shiftAlt+ArrowLeft' );
 			await pageUtils.pressKeys( 'primary+k' );
 
 			const linkPopover = LinkUtils.getLinkPopover();
@@ -1090,7 +1212,11 @@ test.describe( 'Links', () => {
 			await editor.clickBlockToolbarButton( 'Link' );
 
 			// Type a URL.
-			await page.keyboard.type( 'https://wordpress.org/gutenberg' );
+			await page
+				.getByRole( 'combobox', {
+					name: 'Search or type URL',
+				} )
+				.fill( 'https://wordpress.org/gutenberg' );
 
 			// Click on the Submit button.
 			await pageUtils.pressKeys( 'Enter' );
@@ -1128,11 +1254,9 @@ test.describe( 'Links', () => {
 			await optionsButton.click();
 
 			await expect( linkPopover ).toBeHidden();
-			// Expect focus on Top toolbar button within dropdown
+			// Expect focus to have moved into the dropdown
 			await expect(
-				page.getByRole( 'menuitemcheckbox', {
-					name: 'Top toolbar Access all block and document tools in a single place',
-				} )
+				page.getByRole( 'menu', { name: 'Options' } )
 			).toBeFocused();
 			// Press Escape
 			await pageUtils.pressKeys( 'Escape' );
@@ -1162,7 +1286,11 @@ test.describe( 'Links', () => {
 			await editor.clickBlockToolbarButton( 'Link' );
 
 			// Type a URL.
-			await page.keyboard.type( 'www.wordpress.org' );
+			await page
+				.getByRole( 'combobox', {
+					name: 'Search or type URL',
+				} )
+				.fill( 'www.wordpress.org' );
 
 			// Update the link.
 			await pageUtils.pressKeys( 'Enter' );
@@ -1190,16 +1318,134 @@ test.describe( 'Links', () => {
 			await pageUtils.pressKeys( 'Enter' );
 
 			// Check that the correct (i.e. last) instance of "a" was replaced with "z".
+			// LinkControl normalizes bare domains to https://
 			await expect.poll( editor.getBlocks ).toMatchObject( [
 				{
 					name: 'core/paragraph',
 					attributes: {
 						content:
-							'a b c <a href="http://www.wordpress.org">z</a>',
+							'a b c <a href="https://www.wordpress.org">z</a>',
 					},
 				},
 			] );
 		} );
+	} );
+
+	test( 'should maintain focus when correcting invalid URL after validation error', async ( {
+		page,
+		editor,
+		pageUtils,
+	} ) => {
+		// Create a paragraph with text and select it
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( 'Link text' );
+
+		// Select the text
+		await pageUtils.pressKeys( 'primary+a' );
+
+		// Open link UI
+		await pageUtils.pressKeys( 'primary+k' );
+
+		const urlInput = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+		} );
+
+		// Type an invalid URL (no TLD, has spaces)
+		await urlInput.fill( 'wordpress' );
+
+		// Try to submit - this should trigger validation error
+		await pageUtils.pressKeys( 'Enter' );
+
+		// Verify validation error is shown
+		await expect(
+			page.getByText( 'Please enter a valid URL.' )
+		).toBeVisible();
+
+		// Verify focus is still on the input
+		await expect( urlInput ).toBeFocused();
+
+		// Bug fix: focus gets stolen after first character
+		await page.keyboard.type( '.org', { delay: 100 } );
+
+		// Verify the full input value is now the corrected URL
+		await expect( urlInput ).toHaveValue( 'wordpress.org' );
+
+		// Verify focus is still on the input
+		await expect( urlInput ).toBeFocused();
+	} );
+
+	test( 'does not fire search requests while an IME composition is in progress', async ( {
+		page,
+		editor,
+		pageUtils,
+	} ) => {
+		// Create a block with some text and select some of it.
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+		} );
+		await page.keyboard.type( 'This is Gutenberg' );
+		await pageUtils.pressKeys( 'shiftAlt+ArrowLeft' );
+
+		// Open the Link UI.
+		await pageUtils.pressKeys( 'primary+k' );
+
+		const urlInput = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+		} );
+		await expect( urlInput ).toBeFocused();
+
+		// Track link search requests that carry a search term. The initial
+		// suggestions request has an empty search term and is ignored.
+		const searchedTerms = [];
+		page.on( 'request', ( request ) => {
+			const url = request.url();
+			if (
+				! url.includes( 'wp/v2/search' ) &&
+				! url.includes( 'wp%2Fv2%2Fsearch' )
+			) {
+				return;
+			}
+			const searchTerm = new URL( url ).searchParams.get( 'search' );
+			if ( searchTerm ) {
+				searchedTerms.push( searchTerm );
+			}
+		} );
+
+		// Compose text with an IME. CDP is only available in Chromium, which
+		// is the only project this untagged test runs in.
+		const cdpSession = await page.context().newCDPSession( page );
+		await cdpSession.send( 'Input.imeSetComposition', {
+			text: 'ほ',
+			selectionStart: 1,
+			selectionEnd: 1,
+		} );
+		await cdpSession.send( 'Input.imeSetComposition', {
+			text: 'ほん',
+			selectionStart: 2,
+			selectionEnd: 2,
+		} );
+
+		// The composed text is visible in the input.
+		await expect( urlInput ).toHaveValue( 'ほん' );
+
+		// Wait past the suggestions debounce to verify that no search request
+		// fires for the intermediate composition value. A fixed wait is
+		// required because the expected outcome is that nothing happens.
+		// eslint-disable-next-line no-restricted-syntax, playwright/no-wait-for-timeout
+		await page.waitForTimeout( 500 );
+		expect( searchedTerms ).toHaveLength( 0 );
+
+		// Confirm the composition: search requests fire for the confirmed
+		// value only. A single suggestions update fans out to one request
+		// per search type, so assert on the searched terms, not the count.
+		await cdpSession.send( 'Input.insertText', { text: 'ほんだ' } );
+		await expect( urlInput ).toHaveValue( 'ほんだ' );
+		await expect.poll( () => searchedTerms.length ).toBeGreaterThan( 0 );
+		expect( searchedTerms.every( ( term ) => term === 'ほんだ' ) ).toBe(
+			true
+		);
 	} );
 } );
 
@@ -1242,7 +1488,11 @@ class LinkUtils {
 		await expect( linkPopover ).toBeVisible();
 
 		// Type a URL.
-		await this.page.keyboard.type( 'https://wordpress.org/gutenberg' );
+		await linkPopover
+			.getByRole( 'combobox', {
+				name: 'Search or type URL',
+			} )
+			.fill( 'https://wordpress.org/gutenberg' );
 
 		// Submit the link.
 		await this.pageUtils.pressKeys( 'Enter' );

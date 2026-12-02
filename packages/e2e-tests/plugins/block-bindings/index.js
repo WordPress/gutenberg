@@ -1,10 +1,4 @@
-const { unlock } =
-	wp.privateApis.__dangerousOptInToUnstableAPIsOnlyForCoreModules(
-		'I acknowledge private features are not for use in themes or plugins and doing so will break in the next version of WordPress.',
-		'@wordpress/blocks'
-	);
-
-const { registerBlockBindingsSource } = unlock( wp.blocks.privateApis );
+const { registerBlockBindingsSource } = wp.blocks;
 const { fieldsList } = window.testingBindings || {};
 
 const getValues = ( { bindings } ) => {
@@ -14,22 +8,34 @@ const getValues = ( { bindings } ) => {
 	}
 	return newValues;
 };
-const setValues = ( { registry, bindings } ) => {
+const setValues = ( { dispatch, context, bindings } ) => {
+	const newMeta = {};
 	Object.values( bindings ).forEach( ( { args, newValue } ) => {
-		// Example of what could be done.
-		registry.dispatch( 'core' ).editEntityRecord( 'postType', 'post', 1, {
-			meta: { [ args?.key ]: newValue },
-		} );
+		newMeta[ args.key ] = newValue;
 	} );
+
+	dispatch( 'core' ).editEntityRecord(
+		'postType',
+		context?.postType,
+		context?.postId,
+		{
+			meta: newMeta,
+		}
+	);
 };
 
 registerBlockBindingsSource( {
 	name: 'testing/complete-source',
-	label: 'Complete Source',
 	getValues,
 	setValues,
 	canUserEditValue: () => true,
-	getFieldsList: () => fieldsList,
+	getFieldsList() {
+		return Object.entries( fieldsList || {} ).map( ( [ key, field ] ) => ( {
+			label: field.label || key,
+			type: field.type || 'string',
+			args: field.args || { key },
+		} ) );
+	},
 } );
 
 registerBlockBindingsSource( {

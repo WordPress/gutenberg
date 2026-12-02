@@ -1,25 +1,15 @@
-/**
- * External dependencies
- */
 import clsx from 'clsx';
-
-/**
- * WordPress dependencies
- */
 import { __, isRTL } from '@wordpress/i18n';
 import { useInstanceId } from '@wordpress/compose';
 import { useCallback } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
+import { Tooltip, useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import Cell from './cell';
 import { Composite } from '../composite';
-import { GridContainer, GridRow } from './styles';
 import AlignmentMatrixControlIcon from './icon';
 import { GRID, getItemId, getItemValue } from './utils';
 import type { WordPressComponentProps } from '../context';
 import type { AlignmentMatrixControlProps } from './types';
+import styles from './style.module.scss';
 
 function UnforwardedAlignmentMatrixControl( {
 	className,
@@ -31,6 +21,8 @@ function UnforwardedAlignmentMatrixControl( {
 	width = 92,
 	...props
 }: WordPressComponentProps< AlignmentMatrixControlProps, 'div', false > ) {
+	useEnableWpCompatOverlaySlot();
+
 	const baseId = useInstanceId(
 		UnforwardedAlignmentMatrixControl,
 		'alignment-matrix-control',
@@ -49,37 +41,51 @@ function UnforwardedAlignmentMatrixControl( {
 		[ baseId, onChange ]
 	);
 
-	const classes = clsx( 'component-alignment-matrix-control', className );
+	const classes = clsx(
+		'component-alignment-matrix-control',
+		styles[ 'grid-container' ],
+		className
+	);
 
 	return (
-		<Composite
-			defaultActiveId={ getItemId( baseId, defaultValue ) }
-			activeId={ getItemId( baseId, value ) }
-			setActiveId={ setActiveId }
-			rtl={ isRTL() }
-			render={
-				<GridContainer
-					{ ...props }
-					aria-label={ label }
-					className={ classes }
-					id={ baseId }
-					role="grid"
-					size={ width }
-				/>
-			}
-		>
-			{ GRID.map( ( cells, index ) => (
-				<Composite.Row render={ <GridRow role="row" /> } key={ index }>
-					{ cells.map( ( cell ) => (
-						<Cell
-							id={ getItemId( baseId, cell ) }
-							key={ cell }
-							value={ cell }
-						/>
-					) ) }
-				</Composite.Row>
-			) ) }
-		</Composite>
+		<Tooltip.Provider>
+			<Composite
+				defaultActiveId={ getItemId( baseId, defaultValue ) }
+				activeId={ getItemId( baseId, value ) }
+				setActiveId={ setActiveId }
+				rtl={ isRTL() }
+				render={
+					<div
+						{ ...props }
+						className={ classes }
+						aria-label={ label }
+						id={ baseId }
+						role="grid"
+						style={ { width: `${ width }px` } }
+					/>
+				}
+			>
+				{ GRID.map( ( cells, index ) => (
+					<Composite.Row
+						render={
+							<div
+								className={ styles[ 'grid-row' ] }
+								role="row"
+							/>
+						}
+						key={ index }
+					>
+						{ cells.map( ( cell ) => (
+							<Cell
+								id={ getItemId( baseId, cell ) }
+								key={ cell }
+								value={ cell }
+							/>
+						) ) }
+					</Composite.Row>
+				) ) }
+			</Composite>
+		</Tooltip.Provider>
 	);
 }
 

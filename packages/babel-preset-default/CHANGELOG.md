@@ -2,6 +2,149 @@
 
 ## Unreleased
 
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+-   Build the polyfill without `core-js-builder`. The built files now use ES2015 syntax ([#81914](https://github.com/WordPress/gutenberg/pull/81914)).
+
+## 10.2.0 (2026-11-18)
+
+### Internal
+
+-   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
+
+## 10.1.0 (2026-11-04)
+
+### Enhancements
+
+-   Always polyfill `Array.prototype.toSorted`, even when all supported browsers implement it natively ([#86159](https://github.com/WordPress/gutenberg/pull/86159)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.0.5 ([#86173](https://github.com/WordPress/gutenberg/pull/86173)).
+
+## 10.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+### Enhancements
+
+-   Add list of included polyfills to header comment when generating the bundle ([#84835](https://github.com/WordPress/gutenberg/pull/84835))
+
+## 9.0.0 (2026-10-07)
+
+### Breaking Changes
+
+-   Upgrade React to v19 ([#83941](https://github.com/WordPress/gutenberg/pull/83941)).
+
+## 8.56.0 (2026-09-23)
+
+## 8.55.0 (2026-09-10)
+
+## 8.54.0 (2026-08-26)
+
+## 8.53.0 (2026-08-12)
+
+
+## 8.52.0 (2026-07-29)
+
+## 8.51.0 (2026-07-14)
+
+## 8.50.0 (2026-07-01)
+
+## 8.49.0 (2026-06-24)
+
+## 8.48.1 (2026-06-16)
+
+## 8.48.0 (2026-06-10)
+
+## 8.47.0 (2026-05-27)
+
+## 8.46.0 (2026-05-14)
+
+## 8.45.0 (2026-04-29)
+
+## 8.44.0 (2026-04-15)
+
+## 8.43.0 (2026-04-01)
+
+## 8.42.0 (2026-03-18)
+
+## 8.41.0 (2026-03-04)
+
+## 8.40.0 (2026-02-18)
+
+## 8.39.0 (2026-01-29)
+
+## 8.38.0 (2026-01-16)
+
+## 8.36.0 (2025-11-26)
+
+## 8.35.0 (2025-11-12)
+
+## 8.34.0 (2025-10-29)
+
+## 8.33.0 (2025-10-17)
+
+## 8.32.0 (2025-10-01)
+
+## 8.31.0 (2025-09-17)
+
+## 8.30.0 (2025-09-03)
+
+## 8.29.0 (2025-08-20)
+
+## 8.28.0 (2025-08-07)
+
+## 8.27.0 (2025-07-23)
+
+## 8.26.0 (2025-06-25)
+
+## 8.25.0 (2025-06-04)
+
+## 8.24.0 (2025-05-22)
+
+## 8.23.0 (2025-05-07)
+
+## 8.22.0 (2025-04-11)
+
+## 8.21.0 (2025-03-27)
+
+## 8.20.0 (2025-03-13)
+
+## 8.19.0 (2025-02-28)
+
+## 8.18.0 (2025-02-12)
+
+## 8.17.0 (2025-01-29)
+
+## 8.16.0 (2025-01-15)
+
+## 8.15.0 (2025-01-02)
+
+## 8.14.0 (2024-12-11)
+
+## 8.13.0 (2024-11-27)
+
+## 8.12.0 (2024-11-16)
+
+## 8.11.0 (2024-10-30)
+
+## 8.10.0 (2024-10-16)
+
+### Enhancements
+
+-   The bundled `@babel/core` dependency has been updated from requiring `^7.16.0` to requiring `7.25.7` ([#36244](https://github.com/WordPress/gutenberg/pull/36244)).
+-   The bundled `@babel/plugin-transform-react-jsx` dependency has been updated from requiring `^7.16.0` to requiring `7.25.7` ([#36244](https://github.com/WordPress/gutenberg/pull/36244)).
+-   The bundled `@babel/plugin-transform-runtime` dependency has been updated from requiring `^7.16.0` to requiring `7.25.7` ([#36244](https://github.com/WordPress/gutenberg/pull/36244)).
+-   The bundled `@babel/preset-env` dependency has been updated from requiring `^7.16.0` to requiring `7.25.7` ([#36244](https://github.com/WordPress/gutenberg/pull/36244)).
+-   The bundled `@babel/preset-typescript` dependency has been updated from requiring `^7.16.0` to requiring `7.25.7` ([#36244](https://github.com/WordPress/gutenberg/pull/36244)).
+-   The bundled `@babel/runtime` dependency has been updated from requiring `^7.16.0` to requiring `7.25.7` ([#36244](https://github.com/WordPress/gutenberg/pull/36244)).
+
+## 8.9.0 (2024-10-03)
+
 ### Bug Fixes
 
 -   Fix a bug in 8.8.1 due to missing files in the published package ([#65481](https://github.com/WordPress/gutenberg/pull/65481)).

@@ -1,30 +1,28 @@
-/**
- * External dependencies
- */
-import type { Meta, StoryFn } from '@storybook/react';
-
-/**
- * WordPress dependencies
- */
+import type { Meta, StoryFn } from '@storybook/react-vite';
+import { fn } from 'storybook/test';
 import { useState } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import CustomSelectControl from '..';
 
 const meta: Meta< typeof CustomSelectControl > = {
-	title: 'Components/CustomSelectControl',
+	title: 'Components/@wordpress-components/Deprecated/CustomSelectControl',
 	component: CustomSelectControl,
+	id: 'components-customselectcontrol',
 	argTypes: {
-		onChange: { control: { type: null } },
-		value: { control: { type: null } },
+		onChange: { control: false },
+		value: { control: false },
+	},
+	args: {
+		onChange: fn(),
 	},
 	parameters: {
-		actions: { argTypesRegex: '^on.*' },
 		controls: { expanded: true },
 		docs: {
 			source: { excludeDecorators: true },
+		},
+		componentStatus: {
+			status: 'not-recommended',
+			whereUsed: 'global',
+			notes: 'Deprecated. Use [`SelectControl`](?path=/docs/design-system-components-form-selectcontrol--docs) from `@wordpress/ui` instead. See the [migration guide](?path=/docs/components-customselectcontrol--migration-guide).',
 		},
 	},
 	decorators: [
@@ -130,6 +128,32 @@ WithHints.args = {
 			key: 'full',
 			name: 'Full Size',
 			hint: '1600x1600',
+		},
+	],
+};
+
+export const WithCustomColors = Template.bind( {} );
+WithCustomColors.args = {
+	label: 'Custom colors',
+	options: [
+		{ key: 'default', name: 'Default' },
+		{
+			key: 'aquamarine',
+			name: 'Aquamarine',
+			style: {
+				backgroundColor: '#7fffd4',
+				color: '#16352b',
+				fontWeight: 600,
+			},
+		},
+		{
+			key: 'rose',
+			name: 'Rose',
+			style: {
+				backgroundColor: '#fff3f6',
+				color: '#6b2345',
+				fontStyle: 'italic',
+			},
 		},
 	],
 };

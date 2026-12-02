@@ -1,98 +1,104 @@
-/**
- * WordPress dependencies
- */
-import { __, sprintf } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
-import CustomSelectControl from '../custom-select-control';
-import { parseQuantityAndUnitFromRawValue } from '../unit-control';
+import { __ } from '@wordpress/i18n';
+import { useInstanceId } from '@wordpress/compose';
+import { SelectControl, useEnableWpCompatOverlaySlot } from '@wordpress/ui';
 import type {
 	FontSizePickerSelectProps,
 	FontSizePickerSelectOption,
 } from './types';
-import { getCommonSizeUnit, isSimpleCssValue } from './utils';
+import { generateFontSizeHint } from './utils';
+import { VisuallyHidden } from '../visually-hidden';
+import styles from './style.module.scss';
 
 const DEFAULT_OPTION: FontSizePickerSelectOption = {
-	key: 'default',
-	name: __( 'Default' ),
-	value: undefined,
-};
-
-const CUSTOM_OPTION: FontSizePickerSelectOption = {
-	key: 'custom',
-	name: __( 'Custom' ),
+	value: null,
+	label: __( 'Default' ),
 };
 
 const FontSizePickerSelect = ( props: FontSizePickerSelectProps ) => {
-	const {
-		__next40pxDefaultSize,
-		fontSizes,
-		value,
-		disableCustomFontSizes,
-		size,
-		onChange,
-		onSelectCustom,
-	} = props;
+	const { fontSizes, value, valueMode = 'literal', onChange } = props;
 
-	const areAllSizesSameUnit = !! getCommonSizeUnit( fontSizes );
+	useEnableWpCompatOverlaySlot();
+	const descriptionId = useInstanceId(
+		FontSizePickerSelect,
+		'font-size-picker__description'
+	);
 
 	const options: FontSizePickerSelectOption[] = [
 		DEFAULT_OPTION,
-		...fontSizes.map( ( fontSize ) => {
-			let hint;
-			if ( areAllSizesSameUnit ) {
-				const [ quantity ] = parseQuantityAndUnitFromRawValue(
-					fontSize.size
-				);
-				if ( quantity !== undefined ) {
-					hint = String( quantity );
-				}
-			} else if ( isSimpleCssValue( fontSize.size ) ) {
-				hint = String( fontSize.size );
-			}
-			return {
-				key: fontSize.slug,
-				name: fontSize.name || fontSize.slug,
-				value: fontSize.size,
-				hint,
-			};
-		} ),
-		...( disableCustomFontSizes ? [] : [ CUSTOM_OPTION ] ),
+		...fontSizes.map( ( fontSize ) => ( {
+			value: fontSize.slug,
+			label: fontSize.name || fontSize.slug,
+			size: fontSize.size,
+			description: generateFontSizeHint( fontSize ),
+		} ) ),
 	];
 
-	const selectedOption = value
-		? options.find( ( option ) => option.value === value ) ?? CUSTOM_OPTION
-		: DEFAULT_OPTION;
+	const selectedOption = ( () => {
+		if ( value === undefined ) {
+			return DEFAULT_OPTION;
+		}
+
+		// If valueMode is 'slug', find by slug
+		if ( valueMode === 'slug' ) {
+			const optionBySlug = options.find(
+				( option ) => option.value === value
+			);
+			if ( optionBySlug ) {
+				return optionBySlug;
+			}
+		}
+
+		// If valueMode is 'literal', find by value (size)
+		return (
+			options.find( ( option ) => option.size === value ) ??
+			DEFAULT_OPTION
+		);
+	} )();
 
 	return (
-		<CustomSelectControl
-			__next40pxDefaultSize={ __next40pxDefaultSize }
-			className="components-font-size-picker__select"
-			label={ __( 'Font size' ) }
-			hideLabelFromVision
-			describedBy={ sprintf(
-				// translators: %s: Currently selected font size.
-				__( 'Currently selected font size: %s' ),
-				selectedOption.name
-			) }
-			options={ options }
-			value={ selectedOption }
-			showSelectedHint
-			onChange={ ( {
-				selectedItem,
-			}: {
-				selectedItem: FontSizePickerSelectOption;
-			} ) => {
-				if ( selectedItem === CUSTOM_OPTION ) {
-					onSelectCustom();
-				} else {
-					onChange( selectedItem.value );
+		<>
+			<SelectControl
+				className="components-font-size-picker__select"
+				label={ __( 'Font size' ) }
+				hideLabelFromVision
+				items={ options }
+				value={ selectedOption }
+				popupWidth="anchor"
+				trigger={
+					<SelectControl.Trigger aria-describedby={ descriptionId }>
+						{ ( item ) => (
+							<>
+								{ item.label }
+								{ item.description && (
+									<span
+										className={ styles[ 'selected-hint' ] }
+										aria-hidden="true"
+									>
+										{ item.description }
+									</span>
+								) }
+							</>
+						) }
+					</SelectControl.Trigger>
 				}
-			} }
-			size={ size }
-		/>
+				onValueChange={ ( item ) => {
+					// Default can represent a custom value that still needs clearing.
+					if (
+						item?.value === selectedOption.value &&
+						( item?.value !== null || value === undefined )
+					) {
+						return;
+					}
+					const matchingFontSize = fontSizes.find(
+						( fontSize ) => fontSize.slug === item?.value
+					);
+					onChange( matchingFontSize?.size, matchingFontSize );
+				} }
+			/>
+			<VisuallyHidden id={ descriptionId }>
+				{ selectedOption.description }
+			</VisuallyHidden>
+		</>
 	);
 };
 

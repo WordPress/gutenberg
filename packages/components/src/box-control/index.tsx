@@ -1,38 +1,25 @@
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
 import { useInstanceId } from '@wordpress/compose';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
+import warning from '@wordpress/warning';
+import { Tooltip } from '@wordpress/ui';
 import { BaseControl } from '../base-control';
-import AllInputControl from './all-input-control';
-import InputControls from './input-controls';
-import AxialInputControls from './axial-input-controls';
+import BoxInputControl from './box-input-control';
 import LinkedButton from './linked-button';
+import Button from '../button';
 import { Grid } from '../grid';
-import {
-	FlexedBoxControlIcon,
-	InputWrapper,
-	ResetButton,
-	LinkedButtonWrapper,
-} from './styles/box-control-styles';
-import { parseQuantityAndUnitFromRawValue } from '../unit-control/utils';
+import { HStack } from '../h-stack';
 import {
 	DEFAULT_VALUES,
-	getInitialSide,
-	isValuesMixed,
+	isValueMixed,
 	isValuesDefined,
+	getAllowedSides,
+	getSelectedUnits,
 } from './utils';
 import { useControlledState } from '../utils/hooks';
-import type {
-	BoxControlIconProps,
-	BoxControlProps,
-	BoxControlValue,
-} from './types';
+import type { BoxControlProps, BoxControlValue } from './types';
+import styles from './style.module.scss';
 
 const defaultInputProps = {
 	min: 0,
@@ -51,28 +38,24 @@ function useUniqueId( idProp?: string ) {
  * used as an input control for values like `padding` or `margin`.
  *
  * ```jsx
+ * import { useState } from 'react';
  * import { BoxControl } from '@wordpress/components';
- * import { useState } from '@wordpress/element';
  *
  * function Example() {
- * 	const [ values, setValues ] = useState( {
- * 		top: '50px',
- * 		left: '10%',
- * 		right: '10%',
- * 		bottom: '50px',
- * 	} );
+ *   const [ values, setValues ] = useState( {
+ *     top: '50px',
+ *     left: '10%',
+ *     right: '10%',
+ *     bottom: '50px',
+ *   } );
  *
- * 	return (
- * 		<BoxControl
- * 			values={ values }
- * 			onChange={ ( nextValues ) => setValues( nextValues ) }
- * 		/>
- * 	);
+ *   return (
+ *     <BoxControl values={ values } onChange={ setValues } />
+ *   );
  * };
  * ```
  */
 function BoxControl( {
-	__next40pxDefaultSize = false,
 	id: idProp,
 	inputProps = defaultInputProps,
 	onChange = noop,
@@ -83,6 +66,8 @@ function BoxControl( {
 	splitOnAxis = false,
 	allowReset = true,
 	resetValues = DEFAULT_VALUES,
+	presets,
+	presetKey,
 	onMouseOver,
 	onMouseOut,
 }: BoxControlProps ) {
@@ -95,36 +80,21 @@ function BoxControl( {
 
 	const [ isDirty, setIsDirty ] = useState( hasInitialValue );
 	const [ isLinked, setIsLinked ] = useState(
-		! hasInitialValue || ! isValuesMixed( inputValues ) || hasOneSide
-	);
-
-	const [ side, setSide ] = useState< BoxControlIconProps[ 'side' ] >(
-		getInitialSide( isLinked, splitOnAxis )
+		! hasInitialValue || ! isValueMixed( inputValues ) || hasOneSide
 	);
 
 	// Tracking selected units via internal state allows filtering of CSS unit
 	// only values from being saved while maintaining preexisting unit selection
 	// behaviour. Filtering CSS only values prevents invalid style values.
-	const [ selectedUnits, setSelectedUnits ] = useState< BoxControlValue >( {
-		top: parseQuantityAndUnitFromRawValue( valuesProp?.top )[ 1 ],
-		right: parseQuantityAndUnitFromRawValue( valuesProp?.right )[ 1 ],
-		bottom: parseQuantityAndUnitFromRawValue( valuesProp?.bottom )[ 1 ],
-		left: parseQuantityAndUnitFromRawValue( valuesProp?.left )[ 1 ],
-	} );
+	const [ selectedUnits, setSelectedUnits ] = useState< BoxControlValue >(
+		getSelectedUnits( valuesProp )
+	);
 
 	const id = useUniqueId( idProp );
 	const headingId = `${ id }-heading`;
 
 	const toggleLinked = () => {
 		setIsLinked( ! isLinked );
-		setSide( getInitialSide( ! isLinked, splitOnAxis ) );
-	};
-
-	const handleOnFocus = (
-		_event: React.FocusEvent< HTMLInputElement >,
-		{ side: nextSide }: { side: typeof side }
-	) => {
-		setSide( nextSide );
 	};
 
 	const handleOnChange = ( nextValues: BoxControlValue ) => {
@@ -136,71 +106,97 @@ function BoxControl( {
 	const handleOnReset = () => {
 		onChange( resetValues );
 		setValues( resetValues );
-		setSelectedUnits( resetValues );
+		setSelectedUnits( getSelectedUnits( resetValues ) );
 		setIsDirty( false );
 	};
 
 	const inputControlProps = {
+		onMouseOver,
+		onMouseOut,
 		...inputProps,
 		onChange: handleOnChange,
-		onFocus: handleOnFocus,
 		isLinked,
 		units,
 		selectedUnits,
 		setSelectedUnits,
 		sides,
 		values: inputValues,
-		onMouseOver,
-		onMouseOut,
-		__next40pxDefaultSize,
+		presets,
+		presetKey,
 	};
 
-	return (
-		<Grid
-			id={ id }
-			columns={ 3 }
-			templateColumns="1fr min-content min-content"
-			role="group"
-			aria-labelledby={ headingId }
-		>
-			<BaseControl.VisualLabel id={ headingId }>
-				{ label }
-			</BaseControl.VisualLabel>
-			{ isLinked && (
-				<InputWrapper>
-					<FlexedBoxControlIcon side={ side } sides={ sides } />
-					<AllInputControl { ...inputControlProps } />
-				</InputWrapper>
-			) }
-			{ ! hasOneSide && (
-				<LinkedButtonWrapper>
-					<LinkedButton
-						onClick={ toggleLinked }
-						isLinked={ isLinked }
-					/>
-				</LinkedButtonWrapper>
-			) }
+	const sidesToRender = getAllowedSides( sides );
 
-			{ ! isLinked && splitOnAxis && (
-				<AxialInputControls { ...inputControlProps } />
-			) }
-			{ ! isLinked && ! splitOnAxis && (
-				<InputControls { ...inputControlProps } />
-			) }
-			{ allowReset && (
-				<ResetButton
-					className="component-box-control__reset-button"
-					variant="secondary"
-					size="small"
-					onClick={ handleOnReset }
-					disabled={ ! isDirty }
-				>
-					{ __( 'Reset' ) }
-				</ResetButton>
-			) }
-		</Grid>
+	if ( ( presets && ! presetKey ) || ( ! presets && presetKey ) ) {
+		const definedProp = presets ? 'presets' : 'presetKey';
+		const missingProp = presets ? 'presetKey' : 'presets';
+		warning(
+			`wp.components.BoxControl: the '${ missingProp }' prop is required when the '${ definedProp }' prop is defined.`
+		);
+	}
+
+	return (
+		<Tooltip.Provider>
+			<Grid
+				id={ id }
+				columns={ 3 }
+				templateColumns="1fr min-content min-content"
+				role="group"
+				aria-labelledby={ headingId }
+			>
+				<BaseControl.VisualLabel id={ headingId }>
+					{ label }
+				</BaseControl.VisualLabel>
+				{ isLinked && (
+					<HStack className={ styles[ 'input-wrapper' ] }>
+						<BoxInputControl side="all" { ...inputControlProps } />
+					</HStack>
+				) }
+				{ ! hasOneSide && (
+					<div className={ styles[ 'linked-button-wrapper' ] }>
+						<LinkedButton
+							onClick={ toggleLinked }
+							isLinked={ isLinked }
+						/>
+					</div>
+				) }
+
+				{ ! isLinked &&
+					splitOnAxis &&
+					[ 'vertical', 'horizontal' ].map( ( axis ) => (
+						<BoxInputControl
+							key={ axis }
+							side={ axis as 'horizontal' | 'vertical' }
+							{ ...inputControlProps }
+						/>
+					) ) }
+				{ ! isLinked &&
+					! splitOnAxis &&
+					Array.from( sidesToRender ).map( ( axis ) => (
+						<BoxInputControl
+							key={ axis }
+							side={ axis }
+							{ ...inputControlProps }
+						/>
+					) ) }
+				{ allowReset && (
+					<Button
+						className={ clsx(
+							styles[ 'reset-button' ],
+							'component-box-control__reset-button'
+						) }
+						variant="secondary"
+						size="small"
+						onClick={ handleOnReset }
+						disabled={ ! isDirty }
+						accessibleWhenDisabled
+					>
+						{ __( 'Reset' ) }
+					</Button>
+				) }
+			</Grid>
+		</Tooltip.Provider>
 	);
 }
 
-export { applyValueToSides } from './utils';
 export default BoxControl;

@@ -1,6 +1,4 @@
-/**
- * Internal dependencies
- */
+import { describe, expect, it, test } from 'vitest';
 import {
 	filterUnitsWithSettings,
 	useCustomUnits,
@@ -25,6 +23,19 @@ describe( 'UnitControl utils', () => {
 			expect( units ).toEqual( [ { value: 'px', label: 'pixel' } ] );
 		} );
 
+		it( 'should support opting into container query units', () => {
+			const units = useCustomUnits( {
+				availableUnits: [ 'px', 'cqi', 'cqw' ],
+			} );
+
+			// Units are returned in the order of `ALL_CSS_UNITS`.
+			expect( units.map( ( { value } ) => value ) ).toEqual( [
+				'px',
+				'cqw',
+				'cqi',
+			] );
+		} );
+
 		it( 'should add default values to available units', () => {
 			const cssUnits = [
 				{ value: 'px', label: 'pixel' },
@@ -40,6 +51,42 @@ describe( 'UnitControl utils', () => {
 				{ value: 'px', label: 'pixel', default: 10 },
 				{ value: '%', label: 'percent', default: 10 },
 			] );
+		} );
+
+		it( 'should not mutate default units argument definiton', () => {
+			const unitsA = useCustomUnits( {
+				availableUnits: [ 'px', 'em', 'rem' ],
+				defaultValues: { px: 8, em: 0.5, rem: 0.5 },
+			} );
+
+			const unitsB = useCustomUnits( {
+				availableUnits: [ 'px', 'em', 'rem' ],
+				defaultValues: { px: 16, em: 1, rem: 1 },
+			} );
+
+			expect( unitsA ).not.toEqual( unitsB );
+		} );
+
+		it( 'should not mutate custom units argument definitions', () => {
+			const units = [
+				{ value: 'px', label: 'pixel' },
+				{ value: 'em', label: 'em' },
+				{ value: 'rem', label: 'rem' },
+			];
+
+			const unitsA = useCustomUnits( {
+				availableUnits: [ 'px', 'em', 'rem' ],
+				defaultValues: { px: 8, em: 0.5, rem: 0.5 },
+				units,
+			} );
+
+			const unitsB = useCustomUnits( {
+				availableUnits: [ 'px', 'em', 'rem' ],
+				defaultValues: { px: 16, em: 1, rem: 1 },
+				units,
+			} );
+
+			expect( unitsA ).not.toEqual( unitsB );
 		} );
 
 		it( 'should add default values to available units even if the default values are strings', () => {
@@ -264,6 +311,8 @@ describe( 'UnitControl utils', () => {
 			[ '2rem', 2, 'rem' ],
 			[ '1.4vw', 1.4, 'vw' ],
 			[ '0.4vh', 0.4, 'vh' ],
+			[ '50cqi', 50, 'cqi' ],
+			[ '12.5cqmin', 12.5, 'cqmin' ],
 			[ '-5px', -5, 'px' ],
 			// Complex CSS values that shouldn't parse.
 			[ 'abs(-15px)', undefined, undefined ],

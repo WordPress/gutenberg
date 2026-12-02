@@ -1,21 +1,11 @@
-/**
- * External dependencies
- */
 import * as Ariakit from '@ariakit/react';
 import clsx from 'clsx';
-
-/**
- * WordPress dependencies
- */
 import { useInstanceId } from '@wordpress/compose';
+import deprecated from '@wordpress/deprecated';
 import { __, sprintf } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
-import _CustomSelect from '../custom-select-control-v2/custom-select';
-import CustomSelectItem from '../custom-select-control-v2/item';
-import * as Styled from '../custom-select-control-v2/styles';
+import CustomSelect from './custom-select';
+import CustomSelectItem from './item';
+import styles from './style.module.scss';
 import type { CustomSelectProps, CustomSelectOption } from './types';
 import { VisuallyHidden } from '../visually-hidden';
 
@@ -42,20 +32,34 @@ function applyOptionDeprecations( {
 	};
 }
 
-function getDescribedBy( currentValue: string, describedBy?: string ) {
+function getDescribedBy( currentName: string, describedBy?: string ) {
 	if ( describedBy ) {
 		return describedBy;
 	}
 
 	// translators: %s: The selected option.
-	return sprintf( __( 'Currently selected: %s' ), currentValue );
+	return sprintf( __( 'Currently selected: %s' ), currentName );
 }
 
+/**
+ * `CustomSelectControl` is a dropdown for selecting a single option from a
+ * list, with support for custom styling.
+ *
+ * @deprecated Use `SelectControl` from `@wordpress/ui` instead.
+ */
 function CustomSelectControl< T extends CustomSelectOption >(
 	props: CustomSelectProps< T >
 ) {
+	deprecated( 'wp.components.CustomSelectControl', {
+		since: '7.3',
+		version: '7.6',
+		alternative: 'SelectControl from @wordpress/ui',
+		link: 'https://wordpress.github.io/gutenberg/?path=/docs/components-customselectcontrol--migration-guide',
+	} );
+
 	const {
-		__next40pxDefaultSize = false,
+		// Prevent passing legacy props to internal component.
+		__next40pxDefaultSize: _next40pxDefaultSize,
 		describedBy,
 		options,
 		onChange,
@@ -71,11 +75,11 @@ function CustomSelectControl< T extends CustomSelectOption >(
 		'custom-select-control__description'
 	);
 
-	// Forward props + store from v2 implementation
+	// Keep the legacy callback contract while using the internal select store.
 	const store = Ariakit.useSelectStore< string >( {
 		async setValue( nextValue ) {
 			const nextOption = options.find(
-				( item ) => item.name === nextValue
+				( item ) => item.key === nextValue
 			);
 
 			if ( ! onChange || ! nextOption ) {
@@ -99,33 +103,36 @@ function CustomSelectControl< T extends CustomSelectOption >(
 			};
 			onChange( changeObject );
 		},
-		value: value?.name,
+		value: value?.key,
 		// Setting the first option as a default value when no value is provided
 		// is already done natively by the underlying Ariakit component,
 		// but doing this explicitly avoids the `onChange` callback from firing
 		// on initial render, thus making this implementation closer to the v1.
-		defaultValue: options[ 0 ]?.name,
+		defaultValue: options[ 0 ]?.key,
 	} );
 
 	const children = options
 		.map( applyOptionDeprecations )
 		.map( ( { name, key, hint, style, className } ) => {
 			const withHint = (
-				<Styled.WithHintItemWrapper>
+				<div className={ styles[ 'hint-wrapper' ] }>
 					<span>{ name }</span>
-					<Styled.WithHintItemHint
+					<span
 						// Keeping the classname for legacy reasons
-						className="components-custom-select-control__item-hint"
+						className={ clsx(
+							styles[ 'item-hint' ],
+							'components-custom-select-control__item-hint'
+						) }
 					>
 						{ hint }
-					</Styled.WithHintItemHint>
-				</Styled.WithHintItemWrapper>
+					</span>
+				</div>
 			);
 
 			return (
 				<CustomSelectItem
 					key={ key }
-					value={ name }
+					value={ key }
 					children={ hint ? withHint : name }
 					style={ style }
 					className={ clsx(
@@ -140,63 +147,53 @@ function CustomSelectControl< T extends CustomSelectOption >(
 			);
 		} );
 
-	const { value: currentValue } = store.getState();
+	const currentValue = Ariakit.useStoreState( store, 'value' );
 
-	const renderSelectedValueHint = () => {
-		const selectedOptionHint = options
+	const selectedOption =
+		options
 			?.map( applyOptionDeprecations )
-			?.find( ( { name } ) => currentValue === name )?.hint;
+			?.find( ( { key } ) => currentValue === key ) ?? options[ 0 ];
+
+	const renderSelectedValue = () => {
+		if ( ! showSelectedHint || ! selectedOption.hint ) {
+			return selectedOption?.name;
+		}
 
 		return (
-			<Styled.SelectedExperimentalHintWrapper>
-				{ currentValue }
-				{ selectedOptionHint && (
-					<Styled.SelectedExperimentalHintItem
-						// Keeping the classname for legacy reasons
-						className="components-custom-select-control__hint"
-					>
-						{ selectedOptionHint }
-					</Styled.SelectedExperimentalHintItem>
-				) }
-			</Styled.SelectedExperimentalHintWrapper>
+			<div className={ styles[ 'selected-hint-wrapper' ] }>
+				{ selectedOption?.name }
+				<span
+					// Keeping the classname for legacy reasons
+					className={ clsx(
+						styles[ 'selected-hint' ],
+						'components-custom-select-control__hint'
+					) }
+				>
+					{ selectedOption?.hint }
+				</span>
+			</div>
 		);
 	};
 
-	const translatedSize = ( () => {
-		if (
-			( __next40pxDefaultSize && size === 'default' ) ||
-			size === '__unstable-large'
-		) {
-			return 'default';
-		}
-		if ( ! __next40pxDefaultSize && size === 'default' ) {
-			return 'compact';
-		}
-		return size;
-	} )();
-
 	return (
 		<>
-			<_CustomSelect
+			<CustomSelect
 				aria-describedby={ descriptionId }
-				renderSelectedValue={
-					showSelectedHint ? renderSelectedValueHint : undefined
-				}
-				size={ translatedSize }
+				renderSelectedValue={ renderSelectedValue }
+				size={ size }
 				store={ store }
 				className={ clsx(
 					// Keeping the classname for legacy reasons
 					'components-custom-select-control',
 					classNameProp
 				) }
-				isLegacy
 				{ ...restProps }
 			>
 				{ children }
-			</_CustomSelect>
+			</CustomSelect>
 			<VisuallyHidden>
 				<span id={ descriptionId }>
-					{ getDescribedBy( currentValue, describedBy ) }
+					{ getDescribedBy( selectedOption?.name, describedBy ) }
 				</span>
 			</VisuallyHidden>
 		</>
