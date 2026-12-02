@@ -1,10 +1,9 @@
 import clsx from 'clsx';
 import { colord } from 'colord';
-import { useInstanceId } from '@wordpress/compose';
+import { useInstanceId, useIsomorphicLayoutEffect } from '@wordpress/compose';
 import {
 	forwardRef,
 	useEffect,
-	useLayoutEffect,
 	useRef,
 	useState,
 	useMemo,
@@ -129,6 +128,7 @@ type KeyboardMove = {
 	point: ControlPoint;
 	rank: number;
 	previousControlPoints: ControlPoint[];
+	newControlPoints: ControlPoint[];
 };
 
 function isSamePoint( first: ControlPoint, second: ControlPoint ) {
@@ -136,6 +136,24 @@ function isSamePoint( first: ControlPoint, second: ControlPoint ) {
 		first.position === second.position &&
 		colord( first.color ).toRgbString() ===
 			colord( second.color ).toRgbString()
+	);
+}
+
+// Compares points in any order, because the parent sorts the new value.
+function hasSamePoints( first: ControlPoint[], second: ControlPoint[] ) {
+	const unmatched = [ ...second ];
+	return (
+		first.length === second.length &&
+		first.every( ( point ) => {
+			const index = unmatched.findIndex( ( other ) =>
+				isSamePoint( point, other )
+			);
+			if ( index === -1 ) {
+				return false;
+			}
+			unmatched.splice( index, 1 );
+			return true;
+		} )
 	);
 }
 
@@ -229,6 +247,7 @@ function ControlPoints( {
 					.slice( 0, index )
 					.filter( ( other ) => isSamePoint( other, point ) ).length,
 				previousControlPoints: controlPoints,
+				newControlPoints,
 			};
 		}
 		onChange( newControlPoints );
@@ -236,20 +255,22 @@ function ControlPoints( {
 
 	// Sorting the new value can give the moved point another index, but the
 	// focused button keeps the old index. Move focus to the moved point.
-	useLayoutEffect( () => {
+	useIsomorphicLayoutEffect( () => {
 		const move = keyboardMoveRef.current;
 		// The parent can render again before it applies the new value.
 		if (
 			! move ||
-			( controlPoints.length === move.previousControlPoints.length &&
-				controlPoints.every( ( point, index ) =>
-					isSamePoint( point, move.previousControlPoints[ index ] )
-				) )
+			hasSamePoints( controlPoints, move.previousControlPoints )
 		) {
 			return;
 		}
 		keyboardMoveRef.current = undefined;
-		if ( ! move.button.matches( ':focus' ) ) {
+		// Any other value means that the parent rejected or changed the move,
+		// so the moved point cannot be identified.
+		if (
+			! hasSamePoints( controlPoints, move.newControlPoints ) ||
+			! move.button.matches( ':focus' )
+		) {
 			return;
 		}
 		const targetIndex = controlPoints

@@ -556,6 +556,42 @@ describe( 'CustomGradientBar', () => {
 		expect( blue ).toHaveFocus();
 	} );
 
+	it( 'does not move focus when the parent rejects a move and later changes another control point', async () => {
+		const user = userEvent.setup();
+		const points = [
+			{ position: 40, color: 'rgb(255,0,0)' },
+			{ position: 50, color: 'rgb(255,0,0)' },
+			{ position: 70, color: 'rgb(0,0,255)' },
+		];
+		const props = {
+			background: 'linear-gradient(90deg, red, blue)',
+			hasGradient: true,
+			onChange: vi.fn(),
+		};
+		const view = await render(
+			<CustomGradientBar { ...props } value={ points } />
+		);
+		const [ first ] = screen.getAllByRole( 'button', {
+			name: /Gradient control point/,
+		} );
+		first.focus();
+		await user.keyboard( '[ArrowRight]' );
+
+		// The parent ignores the move, then changes the last point's color.
+		await view.rerender(
+			<CustomGradientBar
+				{ ...props }
+				value={ [
+					points[ 0 ],
+					points[ 1 ],
+					{ ...points[ 2 ], color: 'rgb(0,128,0)' },
+				] }
+			/>
+		);
+
+		expect( first ).toHaveFocus();
+	} );
+
 	it( 'keeps focus on a moved control point when the parent renders before applying the move', async () => {
 		const user = userEvent.setup();
 		const points = [
