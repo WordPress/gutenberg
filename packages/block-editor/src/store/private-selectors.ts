@@ -141,6 +141,20 @@ export function getInheritedBlockEditingMode(
 }
 
 /**
+ * Returns the explicitly set editing mode and its inheritance option.
+ *
+ * @param state    Global application state.
+ * @param clientId The block client ID.
+ * @return The explicit editing mode, or undefined if none is set.
+ */
+export function getExplicitBlockEditingMode(
+	state: State,
+	clientId: string | null = ''
+) {
+	return state.blocks.blockEditingModes.get( clientId ?? '' );
+}
+
+/**
  * Returns true if all of the descendants of a block with the given client ID
  * have an editing mode of 'disabled', or false otherwise.
  *
