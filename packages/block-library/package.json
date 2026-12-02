@@ -32,6 +32,7 @@
 	"module": "build-module/index.mjs",
 	"exports": {
 		".": {
+			"types": "./build-types/index.d.ts",
 			"import": "./build-module/index.mjs",
 			"require": "./build/index.cjs"
 		},
@@ -52,6 +53,7 @@
 		"./tabs/view": "./build-module/tabs/view.mjs",
 		"./video/view": "./build-module/video/view.mjs"
 	},
+	"types": "build-types",
 	"wpStyleEntryPoints": [
 		"src/*.scss",
 		"src/*/style.scss",

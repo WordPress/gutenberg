@@ -1,19 +1,13 @@
-import { createBlock, type Block } from '@wordpress/blocks';
+import { createBlock } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { buildNavigationLinkEntityBinding } from '../navigation-link/shared';
-
-/**
- * A page, as the Page List block fetches it.
- */
-type Page = {
-	id: number;
-	title?: { rendered?: string };
-	link?: string;
-	type?: string;
-	parent?: number;
-};
+import type {
+	PageListRecord,
+	UseConvertToNavigationLinksOptions,
+} from './types';
 
 /**
  * A page's link, or a placeholder holding the links of a parent page that
@@ -30,7 +24,7 @@ type LinkOrPlaceholder = Pick< Block, 'innerBlocks' > & Partial< Block >;
  *         link by page ID (`linkMap`), including pages whose parent isn't
  *         among the pages.
  */
-function createNavigationLinks( pages: Page[] = [] ) {
+function createNavigationLinks( pages: PageListRecord[] = [] ) {
 	const POST_TYPE_KIND = 'post-type';
 	const linkMap: Record< number, LinkOrPlaceholder > = {};
 	const navigationLinks: Block[] = [];
@@ -73,7 +67,7 @@ function createNavigationLinks( pages: Page[] = [] ) {
 }
 
 export function convertToNavigationLinks(
-	pages: Page[] = [],
+	pages: PageListRecord[] = [],
 	parentPageID: number | null = null
 ): Block[] {
 	const { navigationLinks: topLevelLinks, linkMap } =
@@ -113,21 +107,19 @@ export function useConvertToNavigationLinks( {
 	pages,
 	parentClientId,
 	parentPageID,
-}: {
-	clientId: string;
-	pages: Page[];
-	parentClientId: string;
-	parentPageID?: number | null;
-} ) {
+}: UseConvertToNavigationLinksOptions ) {
 	const { replaceBlock, selectBlock } = useDispatch( blockEditorStore );
 
 	return () => {
-		const navigationLinks = convertToNavigationLinks( pages, parentPageID );
+		const navigationLinks = convertToNavigationLinks(
+			pages!,
+			parentPageID
+		);
 
 		// Replace the Page List block with the Navigation Links.
 		replaceBlock( clientId, navigationLinks );
 
 		// Select the Navigation block to reveal the changes.
-		selectBlock( parentClientId );
+		selectBlock( parentClientId! );
 	};
 }

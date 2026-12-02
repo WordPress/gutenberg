@@ -9,6 +9,7 @@ import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { SwitchControl } from '@wordpress/ui';
 import { convertToNavigationLinks } from '../../page-list/use-convert-to-navigation-links';
+import type { PageListRecord } from '../../page-list/types';
 
 const META_KEY = 'wp_navigation_auto_add_pages';
 
@@ -22,11 +23,7 @@ const PAGES_QUERY = {
 	order: 'asc',
 };
 
-type PageRecord = {
-	id: number;
-	menu_order: number;
-	title: { rendered: string };
-};
+type PageRecord = PageListRecord & { menu_order: number };
 
 type NavigationMenuRecord = {
 	meta?: Record< string, unknown >;
