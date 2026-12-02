@@ -1,0 +1,14 @@
+@layer wp-ui {
+	@layer utilities, components, compositions, overrides;
+
+	@layer components {
+		/* Shared by the default arrows of Popover and NavigationMenu. */
+		.fill {
+			fill: var(--wpds-color-background-surface-neutral-strong);
+		}
+
+		.stroke {
+			fill: var(--wpds-color-stroke-surface-neutral);
+		}
+	}
+}

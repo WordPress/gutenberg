@@ -8,6 +8,7 @@
 
 ### Enhancements
 
+-   `use-recommended-components`: Recognize `NavigationMenu` from `@wordpress/ui` as use-with-caution ([#80446](https://github.com/WordPress/gutenberg/pull/80446)).
 -   `use-recommended-components`: Mark `CustomSelectControl` as deprecated and suggest composing `Select` for the small size ([#87076](https://github.com/WordPress/gutenberg/pull/87076)).
 
 ### Internal

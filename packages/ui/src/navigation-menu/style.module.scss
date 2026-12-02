@@ -1,0 +1,426 @@
+@use "@wordpress/base-styles/variables";
+@use "../utils/css/mixins";
+
+@layer wp-ui {
+	@layer utilities, components, compositions, overrides;
+
+	@layer components {
+		/* Defaults match Menu items, which flyout items copy. */
+		.root {
+			--_wp-ui-navigation-item-padding-inline: var(--wpds-dimension-padding-sm);
+			--_wp-ui-navigation-item-padding-inline-start: var(--wpds-dimension-padding-sm);
+			--_wp-ui-navigation-item-padding-block: var(--wpds-dimension-padding-sm);
+			--_wp-ui-navigation-item-min-height: var(--wpds-dimension-size-md);
+			--_wp-ui-navigation-item-prefix-gap: 0px;
+			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-xl);
+			--_wp-ui-navigation-item-trailing-gap: var(--wpds-dimension-gap-xl);
+			--_wp-ui-navigation-item-trailing-after-suffix-gap: var(--wpds-dimension-gap-md);
+			--_wp-ui-navigation-item-trailing-end-offset: calc(-1 * var(--wpds-dimension-gap-sm));
+
+			min-width: 0;
+			max-width: 100%;
+			font-family: var(--wpds-typography-font-family-body);
+			font-size: var(--wpds-typography-font-size-md);
+			line-height: var(--wpds-typography-line-height-sm);
+			color: var(--wpds-color-foreground-interactive-neutral);
+		}
+
+		/* Margin, padding and list style come from the global CSS defense. */
+		.list {
+			box-sizing: border-box;
+			min-width: 0;
+		}
+
+		.list--horizontal {
+			/* The padding leaves room for the items' focus rings. */
+			--_gcd-ul-padding-block: var(--wpds-dimension-padding-xs);
+			--_gcd-ul-padding-inline: var(--wpds-dimension-padding-xs);
+
+			display: flex;
+			flex-wrap: nowrap;
+			gap: var(--wpds-dimension-gap-xs);
+			max-width: 100%;
+			overflow-x: auto;
+			overflow-inline: auto;
+			overscroll-behavior-inline: contain;
+			scroll-padding-inline: var(--wpds-dimension-padding-xs);
+		}
+
+		.list--vertical {
+			width: max-content;
+			min-width: 160px;
+			max-width: 100%;
+		}
+
+		.item {
+			min-width: 0;
+		}
+
+		.list--horizontal > .item {
+			flex: none;
+		}
+
+		.interactive {
+			--_gcd-a-color: inherit;
+			--_gcd-a-border-radius: var(--wpds-border-radius-sm);
+			--_gcd-button-box-sizing: border-box;
+			--_gcd-button-font-family: inherit;
+			--_gcd-button-font-size: inherit;
+			--_gcd-button-font-weight: inherit;
+
+			appearance: none;
+			padding-block: var(--_wp-ui-navigation-item-padding-block);
+			padding-inline: 0;
+			border: 0;
+			border-radius: var(--wpds-border-radius-sm);
+			background: transparent;
+			color: inherit;
+			font: inherit;
+			text-align: start;
+			text-decoration: none;
+			user-select: none;
+			cursor: var(--wpds-cursor-control);
+			scroll-margin: var(--wpds-dimension-padding-xs);
+		}
+
+		.interactive[href] {
+			/* stylelint-disable-next-line declaration-property-value-disallowed-list -- Links use the native pointer cursor. */
+			cursor: pointer;
+		}
+
+		.interactive--horizontal {
+			--_gcd-a-color: var(--wpds-color-foreground-interactive-neutral-weak);
+
+			width: max-content;
+			max-width: none;
+			min-inline-size: var(--wpds-dimension-size-md);
+			color: var(--wpds-color-foreground-interactive-neutral-weak);
+		}
+
+		.interactive--vertical {
+			--_gcd-a-color: var(--wpds-color-foreground-interactive-neutral);
+			width: 100%;
+			max-width: 100%;
+			color: var(--wpds-color-foreground-interactive-neutral);
+		}
+
+		.interactive:has(> [data-wp-ui-item-layout-prefix]) {
+			--_wp-ui-navigation-item-prefix-gap: var(--wpds-dimension-gap-xs);
+		}
+
+		/*
+		 * Top-level items share the compact item used by Tabs and ToggleGroup.
+		 * The list carries the values too, so a vertical list's subgrid uses them.
+		 */
+		.list--top-level,
+		.interactive--top-level {
+			--_wp-ui-navigation-item-padding-inline: var(--wpds-dimension-padding-sm);
+			--_wp-ui-navigation-item-padding-inline-start: var(--wpds-dimension-padding-sm);
+			--_wp-ui-navigation-item-padding-block: 0px;
+			/* The chevron glyph has empty space on each side of its box. */
+			--_wp-ui-navigation-item-trailing-end-offset: calc(-1 * var(--wpds-dimension-padding-xs));
+		}
+
+		.interactive--top-level.interactive--horizontal {
+			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-sm);
+			--_wp-ui-navigation-item-trailing-gap: var(--wpds-dimension-gap-xs);
+			--_wp-ui-navigation-item-trailing-after-suffix-gap: var(--wpds-dimension-gap-xs);
+		}
+
+		.interactive--top-level.interactive--vertical {
+			--_wp-ui-navigation-item-suffix-gap: var(--wpds-dimension-gap-md);
+			--_wp-ui-navigation-item-trailing-gap: var(--wpds-dimension-gap-md);
+			/*
+			 * The uncropped chevron glyph's own empty space separates it from a
+			 * suffix, so the visible gap matches the one between the label and
+			 * the suffix.
+			 */
+			--_wp-ui-navigation-item-trailing-after-suffix-gap: 0px;
+		}
+
+		/*
+		 * When any item in a vertical list has a chevron, the others hold its
+		 * space, so suffixes such as counts end on one line. The space matches
+		 * what the chevron takes after a suffix.
+		 */
+		.list--vertical:has(> .item > .interactive [data-wp-ui-item-layout-trailing]) > .item > .interactive:not(:has([data-wp-ui-item-layout-trailing])) {
+			--_wp-ui-navigation-item-trailing-reserve: calc(var(--_wp-ui-navigation-item-trailing-after-suffix-gap) + var(--wpds-dimension-size-sm) + var(--_wp-ui-navigation-item-trailing-end-offset));
+		}
+
+		.interactive--top-level:has(> [data-wp-ui-item-layout-prefix]),
+		.list--top-level:has(> .item > .interactive > [data-wp-ui-item-layout-prefix]) {
+			--_wp-ui-navigation-item-padding-inline-start: var(--wpds-dimension-padding-xs);
+		}
+
+		/* Top-level icons take the label color. Flyout icons stay muted, as in Menu. */
+		.interactive--top-level > [data-wp-ui-item-layout-prefix] {
+			color: inherit;
+		}
+
+		/*
+		 * Top-level suffixes, such as counts, keep their regular weight in
+		 * every state, so only the label is bold on the current page. Their
+		 * color follows the muted slots: weak at rest, and the item color on
+		 * a highlighted background, where the weak color lacks contrast.
+		 */
+		.interactive--top-level [data-wp-ui-item-layout-suffix] {
+			font-weight: var(--wpds-typography-font-weight-default);
+			font-variant-numeric: tabular-nums;
+		}
+
+		.interactive--horizontal:is(:hover, :focus-visible, [data-popup-open], [data-active]):not([data-disabled], [aria-disabled="true"]) {
+			--_gcd-a-color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+		}
+
+		.interactive--vertical:is(:hover, :focus-visible, [data-popup-open], [data-active]):not([data-disabled], [aria-disabled="true"]) {
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			color: var(--wpds-color-foreground-interactive-neutral);
+		}
+
+		.interactive:focus-visible {
+			@include mixins.focus-ring();
+		}
+
+		/*
+		 * Flyout items use the Menu highlight. It also marks keyboard focus,
+		 * so it replaces the focus ring.
+		 */
+		.interactive--nested:is(:hover, :focus-visible):not([data-disabled], [aria-disabled="true"]) {
+			--_gcd-a-color: var(--wpds-color-foreground-interactive-brand-strong-active);
+			--_gcd-a-outline: none;
+			--_gcd-div-outline: none;
+
+			background-color: var(--wpds-color-background-interactive-brand-strong-active);
+			color: var(--wpds-color-foreground-interactive-brand-strong-active);
+			outline: none;
+
+			@media ( forced-colors: active ) {
+				--_gcd-a-color: HighlightText;
+
+				forced-color-adjust: none;
+				background-color: Highlight;
+				color: HighlightText;
+			}
+		}
+
+		.interactive[data-active] {
+			/* Triggers are buttons, whose weight comes from the CSS defense. */
+			--_gcd-button-font-weight: var(--wpds-typography-font-weight-emphasis);
+
+			font-weight: var(--wpds-typography-font-weight-emphasis);
+
+			[data-wp-ui-navigation-item-label] {
+				font-weight: inherit;
+			}
+		}
+
+		.interactive:is([data-disabled], [aria-disabled="true"]) {
+			--_gcd-a-color: var(--wpds-color-foreground-interactive-neutral-disabled);
+			cursor: default;
+			background-color: var(--wpds-color-background-interactive-neutral-weak-disabled);
+			color: var(--wpds-color-foreground-interactive-neutral-disabled);
+		}
+
+		.interactive:is(:hover, :focus-visible, [data-popup-open], [data-active])
+		[data-wp-ui-item-layout-muted],
+		.interactive:is([data-disabled], [aria-disabled="true"]) [data-wp-ui-item-layout-muted] {
+			color: inherit;
+		}
+
+		/*
+		 * The indicator stays inline: a line can always break before an
+		 * inline-block, even after a no-break space.
+		 */
+		.external-link-indicator {
+			line-height: 1;
+			margin-inline-start: var(--wpds-dimension-gap-xs);
+			font-weight: var(--wpds-typography-font-weight-default);
+			text-decoration: none;
+		}
+
+		.external-link-indicator::after {
+			/* WORD JOINER prevents a break before the arrow, as in Link. */
+			content: "\2060\2197";
+		}
+
+		.external-link-indicator:dir(rtl)::after {
+			content: "\2060\2196";
+		}
+
+		.icon {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+		}
+
+		/*
+		 * Base UI positions this box, so it must take the flyout's size.
+		 * Without it the box is 0x0: centered or end-aligned flyouts and their
+		 * arrows land in the wrong place, and collision handling cannot see
+		 * how wide the flyout is.
+		 */
+		.positioner {
+			width: var(--positioner-width);
+			height: var(--positioner-height);
+		}
+
+		.root-motion {
+			composes: dropdown-motion from "../utils/css/dropdown-motion.module.css";
+		}
+
+		.nested-motion {
+			composes: dropdown-motion--fade-only from "../utils/css/dropdown-motion.module.css";
+		}
+
+		.popup {
+			box-sizing: border-box;
+			width: var(--popup-width);
+			height: var(--popup-height);
+			max-height: min(var(--available-height), 480px, 60dvh);
+			min-width: min(var(--available-width), max(var(--anchor-width, 0px), 160px));
+			max-width: min(var(--available-width), var(--wpds-dimension-surface-width-md));
+			overflow: visible;
+			border-radius: var(--wpds-border-radius-md);
+			border:
+				var(--wpds-border-width-xs) solid
+				var(--wpds-color-stroke-surface-neutral);
+			box-shadow: variables.$elevation-medium;
+			background-color: var(--wpds-color-background-surface-neutral-strong);
+			transform-origin: var(--transform-origin);
+			outline: 0;
+
+			@media not ( prefers-reduced-motion ) {
+				transition-property: width, height, transform, opacity;
+				transition-duration:
+					var(--wp-ui-dropdown-slide-duration),
+					var(--wp-ui-dropdown-slide-duration),
+					var(--wp-ui-dropdown-slide-duration),
+					var(--wp-ui-dropdown-fade-duration);
+				transition-timing-function:
+					var(--wp-ui-dropdown-slide-easing),
+					var(--wp-ui-dropdown-slide-easing),
+					var(--wp-ui-dropdown-slide-easing),
+					var(--wp-ui-dropdown-fade-easing);
+				will-change: width, height, transform, opacity;
+			}
+		}
+
+		.viewport {
+			border-radius: inherit;
+			position: relative;
+			width: 100%;
+			height: 100%;
+			overflow: hidden;
+		}
+
+		.content {
+			box-sizing: border-box;
+			width: max-content;
+			min-width: 100%;
+			max-width: calc(min(var(--available-width), var(--wpds-dimension-surface-width-md)) - 2 * var(--wpds-border-width-xs));
+			padding: var(--wpds-dimension-padding-xs);
+			max-height: min(var(--available-height), 480px, 60dvh);
+			overflow-block: auto;
+			overflow-inline: hidden;
+			overscroll-behavior: contain;
+			scroll-padding: var(--wpds-dimension-padding-xs);
+			outline: 0;
+			opacity: 1;
+			translate: 0;
+
+			@media not ( prefers-reduced-motion ) {
+				transition:
+					opacity var(--wpds-motion-duration-sm) linear,
+					translate var(--wpds-motion-duration-sm)
+					var(--wpds-motion-easing-expressive);
+			}
+
+			&[data-starting-style],
+			&[data-ending-style] {
+				opacity: 0;
+			}
+
+			&[data-starting-style][data-activation-direction="left"],
+			&[data-ending-style][data-activation-direction="right"] {
+				translate: calc(-1 * var(--wpds-dimension-gap-sm));
+			}
+
+			&[data-starting-style][data-activation-direction="right"],
+			&[data-ending-style][data-activation-direction="left"] {
+				translate: var(--wpds-dimension-gap-sm);
+			}
+
+			&[data-starting-style][data-activation-direction="up"],
+			&[data-ending-style][data-activation-direction="down"] {
+				translate: 0 calc(-1 * var(--wpds-dimension-gap-sm));
+			}
+
+			&[data-starting-style][data-activation-direction="down"],
+			&[data-ending-style][data-activation-direction="up"] {
+				translate: 0 var(--wpds-dimension-gap-sm);
+			}
+		}
+
+		.positioner[data-instant] :is(.popup, .content) {
+			transition: none;
+		}
+
+		/*
+		 * The border lives on the popup itself, so the arrow is positioned
+		 * from inside it and lands one border width off on both axes. A
+		 * negative margin moves it back out: an absolutely positioned element
+		 * only responds to the margins on the sides its insets are set from.
+		 */
+		.arrow {
+			display: flex;
+			margin: calc(-1 * var(--wpds-border-width-xs));
+
+			/*
+			 * When the popup shifts to stay in view and the arrow can no
+			 * longer point at the trigger, it is pinned near a corner instead.
+			 */
+			&[data-uncentered] {
+				display: none;
+			}
+
+			&[data-side="top"] {
+				bottom: -8px;
+				rotate: 180deg;
+			}
+
+			&[data-side="bottom"] {
+				top: -8px;
+			}
+
+			&[data-side="left"],
+			&[data-side="inline-start"]:dir(ltr),
+			&[data-side="inline-end"]:dir(rtl) {
+				/* stylelint-disable-next-line logical-css/require-logical-properties -- This group resolves to the physical left side in both text directions. */
+				right: -13px;
+				rotate: 90deg;
+			}
+
+			&[data-side="right"],
+			&[data-side="inline-end"]:dir(ltr),
+			&[data-side="inline-start"]:dir(rtl) {
+				/* stylelint-disable-next-line logical-css/require-logical-properties -- This group resolves to the physical right side in both text directions. */
+				left: -13px;
+				rotate: -90deg;
+			}
+		}
+
+
+		@media ( forced-colors: active ) {
+			.interactive[data-active] {
+				outline: var(--wpds-border-width-focus) solid Highlight;
+			}
+
+			.interactive:is([data-disabled], [aria-disabled="true"]) {
+				--_gcd-a-color: GrayText;
+				color: GrayText;
+			}
+		}
+	}
+}

@@ -1,0 +1,55 @@
+import { NavigationMenu as _NavigationMenu } from '@base-ui/react/navigation-menu';
+import { useDirection } from '@base-ui/react/direction-provider';
+import clsx from 'clsx';
+import { forwardRef } from '@wordpress/element';
+import { renderSlotWithChildren } from '../utils/render-slot-with-children';
+import { ThemeProvider } from '../utils/theme-provider';
+import { useNavigationMenuContext } from './context';
+import { Portal } from './portal';
+import { Positioner } from './positioner';
+import { Viewport } from './viewport';
+import styles from './style.module.scss';
+import type { PopupProps } from './types';
+
+/**
+ * Renders the active navigation flyout with shared popup chrome, and the
+ * viewport that shows the active Content.
+ */
+const Popup = forwardRef< HTMLElement, PopupProps >(
+	function NavigationMenuPopup(
+		{ children, className, portal, positioner, render, ...props },
+		ref
+	) {
+		const { depth } = useNavigationMenuContext();
+		const direction = useDirection();
+		const popupContent = (
+			<ThemeProvider>
+				<_NavigationMenu.Popup
+					ref={ ref }
+					render={ render ?? <div /> }
+					dir={ direction }
+					className={ clsx(
+						styles.popup,
+						depth > 0
+							? styles[ 'nested-motion' ]
+							: styles[ 'root-motion' ],
+						className
+					) }
+					{ ...props }
+				>
+					{ children }
+					<Viewport />
+				</_NavigationMenu.Popup>
+			</ThemeProvider>
+		);
+		const positionedPopup = renderSlotWithChildren(
+			positioner,
+			<Positioner />,
+			popupContent
+		);
+
+		return renderSlotWithChildren( portal, <Portal />, positionedPopup );
+	}
+);
+
+export { Popup };
