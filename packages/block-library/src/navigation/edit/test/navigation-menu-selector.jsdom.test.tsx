@@ -64,10 +64,16 @@ const classicMenusFixture = [
  * Mocks `useNavigationMenu` and seeds the create permission the selector reads
  * with `canUser`, so the resolver doesn't send a request.
  *
- * @param {Object}  value                              Value returned by `useNavigationMenu`.
- * @param {boolean} value.canUserCreateNavigationMenus Whether the user can create menus.
+ * @param value                              Value returned by `useNavigationMenu`.
+ * @param value.canUserCreateNavigationMenus Whether the user can create menus.
  */
-function mockNavigationMenu( { canUserCreateNavigationMenus, ...value } ) {
+function mockNavigationMenu( {
+	canUserCreateNavigationMenus,
+	...value
+}: {
+	canUserCreateNavigationMenus?: boolean;
+	[ key: string ]: unknown;
+} ) {
 	const { receiveUserPermission, finishResolution } = dispatch( coreStore );
 	receiveUserPermission(
 		'create/postType/wp_navigation',
@@ -77,7 +83,15 @@ function mockNavigationMenu( { canUserCreateNavigationMenus, ...value } ) {
 	finishResolution( 'canUser', [
 		{ kind: 'postType', name: 'wp_navigation' },
 	] );
-	useNavigationMenu.mockReturnValue( value );
+	vi.mocked( useNavigationMenu ).mockReturnValue( value as never );
+}
+
+function mockUseEntityRecords(
+	value: Partial< ReturnType< typeof useEntityRecords > >
+) {
+	vi.mocked( useEntityRecords ).mockReturnValue(
+		value as ReturnType< typeof useEntityRecords >
+	);
 }
 
 describe( 'NavigationMenuSelector', () => {
@@ -88,7 +102,7 @@ describe( 'NavigationMenuSelector', () => {
 			canUserCreateNavigationMenus: true,
 			canSwitchNavigationMenu: true,
 		} );
-		useEntityRecords.mockReturnValue( {
+		mockUseEntityRecords( {
 			records: [],
 		} );
 	} );
@@ -502,7 +516,7 @@ describe( 'NavigationMenuSelector', () => {
 			it( 'should not show classic menus if there are no classic menus', async () => {
 				const user = userEvent.setup();
 
-				useEntityRecords.mockReturnValue( {
+				mockUseEntityRecords( {
 					records: [],
 				} );
 
@@ -524,7 +538,7 @@ describe( 'NavigationMenuSelector', () => {
 					canUserCreateNavigationMenus: false,
 				} );
 
-				useEntityRecords.mockReturnValue( {
+				mockUseEntityRecords( {
 					records: classicMenusFixture,
 				} );
 
@@ -546,7 +560,7 @@ describe( 'NavigationMenuSelector', () => {
 					canUserCreateNavigationMenus: true,
 				} );
 
-				useEntityRecords.mockReturnValue( {
+				mockUseEntityRecords( {
 					records: classicMenusFixture,
 				} );
 
@@ -583,7 +597,7 @@ describe( 'NavigationMenuSelector', () => {
 					canUserCreateNavigationMenus: true,
 				} );
 
-				useEntityRecords.mockReturnValue( {
+				mockUseEntityRecords( {
 					records: classicMenusFixture,
 				} );
 
@@ -615,7 +629,7 @@ describe( 'NavigationMenuSelector', () => {
 					canUserCreateNavigationMenus: true,
 				} );
 
-				useEntityRecords.mockReturnValue( {
+				mockUseEntityRecords( {
 					records: classicMenusFixture,
 				} );
 
@@ -648,7 +662,7 @@ describe( 'NavigationMenuSelector', () => {
 					canUserCreateNavigationMenus: true,
 				} );
 
-				useEntityRecords.mockReturnValue( {
+				mockUseEntityRecords( {
 					records: classicMenusFixture,
 				} );
 

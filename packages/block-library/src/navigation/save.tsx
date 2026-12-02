@@ -1,6 +1,10 @@
 import { InnerBlocks } from '@wordpress/block-editor';
+import type { BlockSaveProps } from '@wordpress/blocks';
+import type { NavigationMenuBlockAttributes } from './types';
 
-export default function save( { attributes } ) {
+export default function save( {
+	attributes,
+}: BlockSaveProps< NavigationMenuBlockAttributes > ) {
 	if ( attributes.ref ) {
 		// Avoid rendering inner blocks when a ref is defined.
 		// When this id is defined the inner blocks are loaded from the

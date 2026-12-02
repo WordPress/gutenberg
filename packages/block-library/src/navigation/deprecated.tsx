@@ -1,22 +1,26 @@
 import { InnerBlocks } from '@wordpress/block-editor';
 import { compose } from '@wordpress/compose';
 import migrateFontFamily from '../utils/migrate-font-family';
+import type { DeprecatedNavigationAttributes } from './types';
 
-const TYPOGRAPHY_PRESET_DEPRECATION_MAP = {
+const TYPOGRAPHY_PRESET_DEPRECATION_MAP: Record< string, string > = {
 	fontStyle: 'var:preset|font-style|',
 	fontWeight: 'var:preset|font-weight|',
 	textDecoration: 'var:preset|text-decoration|',
 	textTransform: 'var:preset|text-transform|',
 };
 
-const migrateIdToRef = ( { navigationMenuId, ...attributes } ) => {
+const migrateIdToRef = ( {
+	navigationMenuId,
+	...attributes
+}: DeprecatedNavigationAttributes ) => {
 	return {
 		...attributes,
 		ref: navigationMenuId,
 	};
 };
 
-const migrateWithLayout = ( attributes ) => {
+const migrateWithLayout = ( attributes: DeprecatedNavigationAttributes ) => {
 	if ( !! attributes.layout ) {
 		return attributes;
 	}
@@ -39,7 +43,9 @@ const migrateWithLayout = ( attributes ) => {
 	return updatedAttributes;
 };
 
-const migrateOpenSubmenusOnClick = ( attributes ) => {
+const migrateOpenSubmenusOnClick = (
+	attributes: DeprecatedNavigationAttributes
+) => {
 	const { openSubmenusOnClick, ...restAttributes } = attributes;
 
 	// Don't migrate if openSubmenusOnClick doesn't exist
@@ -166,7 +172,7 @@ const v7 = {
 	save() {
 		return <InnerBlocks.Content />;
 	},
-	isEligible: ( { openSubmenusOnClick } ) =>
+	isEligible: ( { openSubmenusOnClick }: DeprecatedNavigationAttributes ) =>
 		openSubmenusOnClick !== null && openSubmenusOnClick !== undefined,
 	migrate: migrateOpenSubmenusOnClick,
 };
@@ -253,7 +259,8 @@ const v6 = {
 	save() {
 		return <InnerBlocks.Content />;
 	},
-	isEligible: ( { navigationMenuId } ) => !! navigationMenuId,
+	isEligible: ( { navigationMenuId }: DeprecatedNavigationAttributes ) =>
+		!! navigationMenuId,
 	migrate: migrateIdToRef,
 };
 
@@ -343,7 +350,10 @@ const v5 = {
 	save() {
 		return <InnerBlocks.Content />;
 	},
-	isEligible: ( { itemsJustification, orientation } ) =>
+	isEligible: ( {
+		itemsJustification,
+		orientation,
+	}: DeprecatedNavigationAttributes ) =>
 		!! itemsJustification || !! orientation,
 	migrate: compose(
 		migrateIdToRef,
@@ -438,12 +448,14 @@ const v4 = {
 		migrateFontFamily,
 		migrateOpenSubmenusOnClick
 	),
-	isEligible( { style } ) {
-		return style?.typography?.fontFamily;
+	isEligible( { style }: DeprecatedNavigationAttributes ) {
+		return Boolean( style?.typography?.fontFamily );
 	},
 };
 
-const migrateIsResponsive = function ( attributes ) {
+const migrateIsResponsive = function (
+	attributes: DeprecatedNavigationAttributes
+) {
 	delete attributes.isResponsive;
 	return {
 		...attributes,
@@ -451,13 +463,15 @@ const migrateIsResponsive = function ( attributes ) {
 	};
 };
 
-const migrateTypographyPresets = function ( attributes ) {
+const migrateTypographyPresets = function (
+	attributes: DeprecatedNavigationAttributes
+) {
 	return {
 		...attributes,
 		style: {
 			...attributes.style,
 			typography: Object.fromEntries(
-				Object.entries( attributes.style.typography ?? {} ).map(
+				Object.entries( attributes.style!.typography ?? {} ).map(
 					( [ key, value ] ) => {
 						const prefix = TYPOGRAPHY_PRESET_DEPRECATION_MAP[ key ];
 						if ( prefix && value.startsWith( prefix ) ) {
@@ -554,7 +568,7 @@ const deprecated = [
 				__experimentalTextDecoration: true,
 			},
 		},
-		isEligible( attributes ) {
+		isEligible( attributes: DeprecatedNavigationAttributes ) {
 			return attributes.isResponsive;
 		},
 		migrate: compose(
@@ -615,7 +629,7 @@ const deprecated = [
 		save() {
 			return <InnerBlocks.Content />;
 		},
-		isEligible( attributes ) {
+		isEligible( attributes: DeprecatedNavigationAttributes ) {
 			if ( ! attributes.style || ! attributes.style.typography ) {
 				return false;
 			}
@@ -670,8 +684,10 @@ const deprecated = [
 				type: 'boolean',
 			},
 		},
-		isEligible( attribute ) {
-			return attribute.rgbTextColor || attribute.rgbBackgroundColor;
+		isEligible( attribute: DeprecatedNavigationAttributes ) {
+			return Boolean(
+				attribute.rgbTextColor || attribute.rgbBackgroundColor
+			);
 		},
 		supports: {
 			align: [ 'wide', 'full' ],
@@ -679,19 +695,22 @@ const deprecated = [
 			html: false,
 			inserter: true,
 		},
-		migrate: compose( migrateIdToRef, ( attributes ) => {
-			const { rgbTextColor, rgbBackgroundColor, ...restAttributes } =
-				attributes;
-			return {
-				...restAttributes,
-				customTextColor: attributes.textColor
-					? undefined
-					: attributes.rgbTextColor,
-				customBackgroundColor: attributes.backgroundColor
-					? undefined
-					: attributes.rgbBackgroundColor,
-			};
-		} ),
+		migrate: compose(
+			migrateIdToRef,
+			( attributes: DeprecatedNavigationAttributes ) => {
+				const { rgbTextColor, rgbBackgroundColor, ...restAttributes } =
+					attributes;
+				return {
+					...restAttributes,
+					customTextColor: attributes.textColor
+						? undefined
+						: attributes.rgbTextColor,
+					customBackgroundColor: attributes.backgroundColor
+						? undefined
+						: attributes.rgbBackgroundColor,
+				};
+			}
+		),
 		save() {
 			return <InnerBlocks.Content />;
 		},

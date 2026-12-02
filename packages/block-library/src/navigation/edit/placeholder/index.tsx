@@ -10,6 +10,7 @@ import { useEffect } from '@wordpress/element';
 import { useEntityRecords } from '@wordpress/core-data';
 import PlaceholderPreview from './placeholder-preview';
 import NavigationMenuSelector from '../navigation-menu-selector';
+import type { NavigationPlaceholderProps } from '../../types';
 
 export default function NavigationPlaceholder( {
 	isSelected,
@@ -20,7 +21,7 @@ export default function NavigationPlaceholder( {
 	onSelectNavigationMenu,
 	onSelectClassicMenu,
 	onCreateEmpty,
-} ) {
+}: NavigationPlaceholderProps ) {
 	const { isResolving: isResolvingMenus, hasResolved: hasResolvedMenus } =
 		useEntityRecords( 'root', 'menu', { per_page: -1, context: 'view' } );
 

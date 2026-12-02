@@ -3,21 +3,22 @@ import { __ } from '@wordpress/i18n';
 import { Icon, close } from '@wordpress/icons';
 import OverlayMenuIcon from './overlay-menu-icon';
 import OverlayMenuPreviewControls from './overlay-menu-preview-controls';
+import type { OverlayMenuPreviewButtonProps } from '../types';
 
 /**
  * Overlay Menu Preview Button component.
  *
- * @param {Object}   props                           Component props.
- * @param {boolean}  props.isResponsive              Whether overlay menu is responsive.
- * @param {boolean}  props.overlayMenuPreview        Whether overlay menu preview is open.
- * @param {Function} props.setOverlayMenuPreview     Function to toggle overlay menu preview.
- * @param {boolean}  props.hasIcon                   Whether the overlay menu has an icon.
- * @param {string}   props.icon                      Icon type for overlay menu.
- * @param {Function} props.setAttributes             Function to update block attributes.
- * @param {string}   props.overlayMenuPreviewClasses CSS classes for overlay menu preview button.
- * @param {string}   props.overlayMenuPreviewId      ID for overlay menu preview.
- * @param {string}   props.containerStyle            Optional style for the preview container.
- * @return {React.JSX.Element}                       The overlay menu preview button or null if not responsive.
+ * @param props                           Component props.
+ * @param props.isResponsive              Whether overlay menu is responsive.
+ * @param props.overlayMenuPreview        Whether overlay menu preview is open.
+ * @param props.setOverlayMenuPreview     Function to toggle overlay menu preview.
+ * @param props.hasIcon                   Whether the overlay menu has an icon.
+ * @param props.icon                      Icon type for overlay menu.
+ * @param props.setAttributes             Function to update block attributes.
+ * @param props.overlayMenuPreviewClasses CSS classes for overlay menu preview button.
+ * @param props.overlayMenuPreviewId      ID for overlay menu preview.
+ * @param props.containerStyle            Optional style for the preview container.
+ * @return The overlay menu preview button or null if not responsive.
  */
 export default function OverlayMenuPreviewButton( {
 	isResponsive,
@@ -29,7 +30,7 @@ export default function OverlayMenuPreviewButton( {
 	overlayMenuPreviewClasses,
 	overlayMenuPreviewId,
 	containerStyle,
-} ) {
+}: OverlayMenuPreviewButtonProps ) {
 	if ( ! isResponsive ) {
 		return null;
 	}

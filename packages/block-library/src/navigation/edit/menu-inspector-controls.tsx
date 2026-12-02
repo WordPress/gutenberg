@@ -14,6 +14,11 @@ import useNavigationMenu from '../use-navigation-menu';
 import LeafMoreMenu from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
 import NavigationListViewHeader from './navigation-list-view-header';
+import type {
+	MainContentProps,
+	MenuInspectorControlsProps,
+	NavigationBlockContextValue,
+} from '../types';
 
 const actionLabel =
 	/* translators: %s: The name of a menu. */ __( "Switch to '%s'" );
@@ -31,7 +36,7 @@ const MainContent = ( {
 	isNavigationMenuMissing,
 	onCreateNew,
 	expandRevision,
-} ) => {
+}: MainContentProps ) => {
 	const hasChildren = useSelect(
 		( select ) => {
 			return !! select( blockEditorStore ).getBlockCount( clientId );
@@ -43,7 +48,7 @@ const MainContent = ( {
 		useDispatch( blockEditorStore )
 	);
 
-	const { navigationMenu } = useNavigationMenu( currentMenuId );
+	const { navigationMenu } = useNavigationMenu( currentMenuId! );
 
 	if ( currentMenuId && isNavigationMenuMissing ) {
 		return (
@@ -59,7 +64,8 @@ const MainContent = ( {
 		? sprintf(
 				/* translators: %s: The name of a menu. */
 				__( 'Structure for Navigation Menu: %s' ),
-				navigationMenu?.title || __( 'Untitled menu' )
+				( navigationMenu?.title as unknown as string ) ||
+					__( 'Untitled menu' )
 			)
 		: __(
 				'You have not yet created any menus. Displaying a list of your Pages'
@@ -86,7 +92,7 @@ const MainContent = ( {
 	);
 };
 
-const MenuInspectorControls = ( props ) => {
+const MenuInspectorControls = ( props: MenuInspectorControlsProps ) => {
 	const {
 		clientId,
 		currentMenuId = null,
@@ -97,8 +103,9 @@ const MenuInspectorControls = ( props ) => {
 		blockEditingMode,
 	} = props;
 
-	const { isSelectionWithinCurrentSection } =
-		useContext( PrivateBlockContext );
+	const { isSelectionWithinCurrentSection } = useContext(
+		PrivateBlockContext
+	) as NavigationBlockContextValue;
 
 	const blockTitle = useBlockDisplayTitle( {
 		clientId,
@@ -114,6 +121,7 @@ const MenuInspectorControls = ( props ) => {
 	if ( ! showBlockTitle ) {
 		return (
 			<InspectorControls group="list">
+				{ /* @ts-expect-error `title` does not accept null. */ }
 				<PanelBody title={ null }>
 					<NavigationListViewHeader
 						clientId={ clientId }

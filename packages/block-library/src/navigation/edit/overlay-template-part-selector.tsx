@@ -17,18 +17,23 @@ import { createTemplatePartId } from '../../template-part/edit/utils/create-temp
 import useCreateOverlayTemplatePart from './use-create-overlay';
 import DeletedOverlayWarning from './deleted-overlay-warning';
 import { NAVIGATION_OVERLAY_TEMPLATE_PART_AREA } from '../constants';
+import type {
+	NavigateToEntityRecordOptions,
+	OverlayTemplatePartSelectorProps,
+	TemplatePartRecord,
+} from '../types';
 
 /**
  * Overlay Template Part Selector component.
  *
- * @param {Object}   props                          Component props.
- * @param {string}   props.overlay                  Currently selected overlay template part ID.
- * @param {string}   props.overlayMenu              Overlay visibility setting ('never', 'mobile', 'always').
- * @param {Function} props.setAttributes            Function to update block attributes.
- * @param {Function} props.onNavigateToEntityRecord Function to navigate to template part editor.
- * @param {boolean}  props.isCreatingOverlay        Whether an overlay is being created (lifted state).
- * @param {Function} props.setIsCreatingOverlay     Function to set creating overlay state (lifted state).
- * @return {React.JSX.Element} The overlay template part selector component.
+ * @param props                          Component props.
+ * @param props.overlay                  Currently selected overlay template part ID.
+ * @param props.overlayMenu              Overlay visibility setting ('never', 'mobile', 'always').
+ * @param props.setAttributes            Function to update block attributes.
+ * @param props.onNavigateToEntityRecord Function to navigate to template part editor.
+ * @param props.isCreatingOverlay        Whether an overlay is being created (lifted state).
+ * @param props.setIsCreatingOverlay     Function to set creating overlay state (lifted state).
+ * @return The overlay template part selector component.
  */
 export default function OverlayTemplatePartSelector( {
 	overlay,
@@ -37,7 +42,7 @@ export default function OverlayTemplatePartSelector( {
 	onNavigateToEntityRecord,
 	isCreatingOverlay,
 	setIsCreatingOverlay,
-} ) {
+}: OverlayTemplatePartSelectorProps ) {
 	const headingId = useInstanceId(
 		OverlayTemplatePartSelector,
 		'wp-block-navigation__overlay-selector-heading'
@@ -47,9 +52,13 @@ export default function OverlayTemplatePartSelector( {
 		records: templateParts,
 		isResolving,
 		hasResolved,
-	} = useEntityRecords( 'postType', 'wp_template_part', {
-		per_page: -1,
-	} );
+	} = useEntityRecords< TemplatePartRecord >(
+		'postType',
+		'wp_template_part',
+		{
+			per_page: -1,
+		}
+	);
 
 	const { createErrorNotice } = useDispatch( noticesStore );
 
@@ -109,11 +118,11 @@ export default function OverlayTemplatePartSelector( {
 			( templatePart ) => {
 				const label = templatePart.title?.rendered
 					? decodeEntities( templatePart.title.rendered )
-					: templatePart.slug;
+					: templatePart.slug!;
 
 				return {
 					label,
-					value: templatePart.slug,
+					value: templatePart.slug!,
 				};
 			}
 		);
@@ -139,7 +148,7 @@ export default function OverlayTemplatePartSelector( {
 		selectedTemplatePart,
 	] );
 
-	const handleSelectChange = ( value ) => {
+	const handleSelectChange = ( value: string | null ) => {
 		setAttributes( {
 			overlay: value || undefined,
 		} );
@@ -159,8 +168,8 @@ export default function OverlayTemplatePartSelector( {
 		const theme = selectedTemplatePart.theme || currentTheme;
 		const templatePartId = createTemplatePartId( theme, overlay );
 
-		const params = {
-			postId: templatePartId,
+		const params: NavigateToEntityRecordOptions = {
+			postId: templatePartId!,
 			postType: 'wp_template_part',
 		};
 		if ( overlayMenu === 'mobile' ) {
@@ -173,22 +182,23 @@ export default function OverlayTemplatePartSelector( {
 		try {
 			setIsCreating( true );
 
-			const templatePart = await createOverlayTemplatePart();
+			const templatePart = ( await createOverlayTemplatePart() ) as
+				TemplatePartRecord | undefined;
 
 			setAttributes( {
-				overlay: templatePart.slug,
+				overlay: templatePart!.slug,
 			} );
 
 			// Navigate to the new overlay for editing
 			// Create the full ID using theme and slug
 			if ( onNavigateToEntityRecord ) {
-				const theme = templatePart.theme || currentTheme;
+				const theme = templatePart!.theme || currentTheme;
 				const templatePartId = createTemplatePartId(
 					theme,
-					templatePart.slug
+					templatePart!.slug
 				);
-				const params = {
-					postId: templatePartId,
+				const params: NavigateToEntityRecordOptions = {
+					postId: templatePartId!,
 					postType: 'wp_template_part',
 				};
 				if ( overlayMenu === 'mobile' ) {
@@ -253,7 +263,7 @@ export default function OverlayTemplatePartSelector( {
 					__( 'Edit overlay: %s' ),
 					selectedTemplatePart.title?.rendered
 						? decodeEntities( selectedTemplatePart.title.rendered )
-						: selectedTemplatePart.slug
+						: selectedTemplatePart.slug!
 				)
 			: __( 'Edit overlay' );
 	}, [ selectedTemplatePart ] );
