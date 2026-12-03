@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 6.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   `sideloadMedia`: Report a sideload rejected by a multisite storage limit with the `STORAGE_LIMIT_REACHED` error code ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
