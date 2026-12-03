@@ -60,12 +60,15 @@ describe( 'CollaboratorAvatar', () => {
 	} );
 
 	it( 'shows the status indicator over a dimmed avatar at full opacity', async () => {
+		// A grid cell stretches its item in both directions by default.
 		await render(
-			<CollaboratorAvatar
-				name="Alex Morgan"
-				dimmed
-				statusIndicator={ indicator }
-			/>
+			<div style={ { display: 'grid', width: 120, height: 120 } }>
+				<CollaboratorAvatar
+					name="Alex Morgan"
+					dimmed
+					statusIndicator={ indicator }
+				/>
+			</div>
 		);
 		const avatar = screen.getByRole( 'img', { name: 'Alex Morgan' } );
 		const indicatorElement = screen.getByTestId( 'indicator' );

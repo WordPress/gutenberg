@@ -1,9 +1,13 @@
 // The wrapper keeps the status indicator out of the dimmed avatar, so the
-// indicator stays at full opacity.
+// indicator stays at full opacity. It keeps the size of the avatar, even in
+// a flex or grid container that stretches it, so the indicator stays
+// centered on the avatar.
 .root {
 	position: relative;
 	display: inline-flex;
 	flex-shrink: 0;
+	inline-size: fit-content;
+	block-size: fit-content;
 	vertical-align: middle;
 }
 
