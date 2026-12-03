@@ -243,17 +243,14 @@ function App() {
 
 Each level is a fixed table of contrast targets for every role, such as body text, weak text, field edges, separators and surfaces:
 
-- `'more'` strengthens every role by the same visible step. Weak text reaches at least 7:1, field edges and separators reach 3:1, and body text uses pure black or white where it can.
-- `'less'` softens text, strokes and surfaces. Weak text still meets WCAG AA (4.5:1), and focus indicators keep at least 3:1.
+- `'more'` raises weak text, links and the labels on solid fills to WCAG AAA (7:1), strengthens field edges, separators and surfaces, and uses pure black or white for body text. Status text and pressed states keep their standard colors, so they still differ from links and body text.
+- `'less'` softens text, separators, field edges and surfaces, for people who prefer a quieter interface. Weak text and links still meet WCAG AA (4.5:1), and focus indicators keep at least 3:1. Field edges fall below the WCAG minimum for non-text contrast (3:1), so offer `'less'` as a choice rather than a default.
 
-Some roles follow extra rules:
-
-- On dark backgrounds, white limits body text to about 17:1. At `'more'`, weak text and links stop at about 11:1, so they still read as a step below body text.
-- Solid fills, such as buttons, and the text on them keep their standard contrast at `'less'`. At `'more'`, the primary seed can be darkened or lightened so the label on it reaches a higher target. Where that would make the fill weaker against the background, the seed is kept and the label settles for 4.5:1.
+Solid fills, such as buttons, and the text on them keep their standard contrast at `'less'`. At `'more'`, the primary seed can be darkened or lightened so the label on it reaches 7:1. Where that would make the fill weaker against the background, the seed is kept and the label keeps its standard contrast.
 
 Any level other than `'standard'` generates every color ramp at runtime, instead of using the prebuilt default ramps.
 
-To follow the user's operating system preference, map `prefers-contrast` to the setting:
+To follow the user's operating system preference, map `prefers-contrast` to the setting. When forced colors are active, such as with a Windows contrast theme, the browser replaces most colors and can report either `prefers-contrast` value, so use `'standard'`. No operating system offers a setting for less contrast outside forced colors, so `'less'` is mostly useful as an in-app preference.
 
 ```tsx
 import { useEffect, useState } from '@wordpress/element';
@@ -264,19 +261,29 @@ type ContrastLevel = 'less' | 'standard' | 'more';
 function useSystemContrast() {
 	const [ contrast, setContrast ] = useState< ContrastLevel >( 'standard' );
 	useEffect( () => {
+		const forced = window.matchMedia( '(forced-colors: active)' );
 		const more = window.matchMedia( '(prefers-contrast: more)' );
 		const less = window.matchMedia( '(prefers-contrast: less)' );
-		const update = () =>
-			setContrast(
-				more.matches ? 'more' : less.matches ? 'less' : 'standard'
-			);
-		update();
-		more.addEventListener( 'change', update );
-		less.addEventListener( 'change', update );
-		return () => {
-			more.removeEventListener( 'change', update );
-			less.removeEventListener( 'change', update );
+		const queries = [ forced, more, less ];
+		const update = () => {
+			if ( forced.matches ) {
+				setContrast( 'standard' );
+			} else if ( more.matches ) {
+				setContrast( 'more' );
+			} else if ( less.matches ) {
+				setContrast( 'less' );
+			} else {
+				setContrast( 'standard' );
+			}
 		};
+		update();
+		queries.forEach( ( query ) =>
+			query.addEventListener( 'change', update )
+		);
+		return () =>
+			queries.forEach( ( query ) =>
+				query.removeEventListener( 'change', update )
+			);
 	}, [] );
 	return contrast;
 }

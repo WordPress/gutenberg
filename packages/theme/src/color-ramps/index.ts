@@ -1,11 +1,7 @@
 import { ColorSpace, get, OKLCH, sRGB } from 'colorjs.io/fn';
 import { buildRamp } from './lib/index.ts';
+import { clampAccentScaleReferenceLightness } from './lib/utils.ts';
 import {
-	clampAccentScaleReferenceLightness,
-	computeBetterFgColorDirection,
-} from './lib/utils.ts';
-import {
-	BG_RAMP_CONFIG,
 	ACCENT_RAMP_CONFIG,
 	PRIMARY_RAMP_CONFIGS,
 } from './lib/ramp-configs.ts';
@@ -14,11 +10,7 @@ import type {
 	RampDirection,
 	Ramp,
 } from './lib/types.ts';
-import {
-	clampToGamut,
-	getContrast,
-	parseSeedColor,
-} from './lib/color-utils.ts';
+import { getContrast } from './lib/color-utils.ts';
 import { CONTRAST_COMBINATIONS } from './lib/constants.ts';
 import { NEUTRAL_CONTRAST_SURFACES } from '../semantic-color-contrast-pairs.ts';
 import {
@@ -44,16 +36,7 @@ export function buildBgRamp( seed: string, level: ContrastLevel = 'standard' ) {
 		throw new Error( 'Seed color must be a non-empty string' );
 	}
 
-	if ( level === 'standard' ) {
-		return buildRamp( seed, BG_RAMP_CONFIG );
-	}
-
-	// The config depends on whether the page is dark, which is the direction
-	// the ramp takes from its seed.
-	const { better: direction } = computeBetterFgColorDirection(
-		clampToGamut( parseSeedColor( seed ) )
-	);
-	return buildRamp( seed, getRampConfig( 'bg', level, direction ) );
+	return buildRamp( seed, getRampConfig( 'bg', level ) );
 }
 
 // How much an accent fill's contrast with the page may drop at `more`

@@ -46,8 +46,11 @@ type LevelTable = Partial<
  * text against the raised surface (`surface3`). A step without a value at a
  * level keeps its standard config.
  *
- * `more` moves every role as far again from `standard` as an intermediate
- * level would (more = intermediate² ÷ standard), so the step up is visible.
+ * `more` raises weak text, links and labels on fills to WCAG AAA (7:1) and
+ * body text to black or white. Status text and pressed states keep their
+ * standard config, so they still differ from links and body text in tone and
+ * hue. `less` softens text, separators and field edges, while weak text and
+ * links keep WCAG AA and the focus ring keeps 3:1.
  */
 const BG_TABLE: LevelTable = {
 	// Surfaces.
@@ -63,7 +66,7 @@ const BG_TABLE: LevelTable = {
 	// Text.
 	fgSurface1: { less: 1.8, more: 4.5 },
 	fgSurface2: { less: 2.6, more: 6 }, // Disabled text.
-	fgSurface3: { less: 4.5, more: 11.3 }, // Weak text keeps WCAG AA.
+	fgSurface3: { less: 4.5, more: 7 }, // Weak text.
 	fgSurface4: { less: 9, more: 'pure' }, // Body text.
 	// The neutral fill follows body text above standard and holds below it.
 	bgFillInverted2: { more: 'pure' },
@@ -77,21 +80,12 @@ const ACCENT_TABLE: LevelTable = {
 	...BG_TABLE,
 	stroke1: { less: 1.1, more: 4.05 }, // Notice and brand surface borders.
 	stroke3: { less: 3, more: 4.5 }, // Focus ring: at least 3:1 at every level.
-	fgSurface3: { less: 4.5, more: 11.3 }, // Brand text and links.
-	fgSurface4: { less: 7, more: 14.3 },
+	fgSurface3: { less: 4.5, more: 7 }, // Brand text and links.
+	// Status text and pressed states keep their standard config at `more`, so
+	// they keep room to differ from links.
+	fgSurface4: { less: 7 },
 	bgFillInverted2: {},
-	fgFill: { more: 10.9 },
-};
-
-/**
- * On dark pages white is the ceiling, so body text stops near 16.7:1. At
- * `more`, weak and brand text are capped below it so they still read as a
- * different tier: 9.4 against the raised surface is about 11:1 against the
- * page. Accent strong text is capped at 12.
- */
-const DARK_PAGE_CAPS: Partial< Record< keyof Ramp, number > > = {
-	fgSurface3: 9.4,
-	fgSurface4: 12,
+	fgFill: { more: 7 },
 };
 
 /**
@@ -141,8 +135,7 @@ function levelStepConfig(
 	step: RampStepConfig,
 	target: LevelTarget,
 	level: Exclude< ContrastLevel, 'standard' >,
-	isAccent: boolean,
-	direction: RampDirection
+	isAccent: boolean
 ): RampStepConfig {
 	if ( SURFACE_STEPS.includes( name ) ) {
 		return withTarget( step, target as number );
@@ -186,18 +179,6 @@ function levelStepConfig(
 		);
 	}
 
-	const cap = DARK_PAGE_CAPS[ name ];
-	if (
-		level === 'more' &&
-		direction === 'lighter' &&
-		cap !== undefined &&
-		( name === 'fgSurface3' || isAccent )
-	) {
-		return withTarget( step, Math.min( target, cap ), {
-			lightness: undefined,
-		} );
-	}
-
 	if ( level === 'more' ) {
 		// Never weaker than the standard lightness preference.
 		return withTarget( step, target );
@@ -221,14 +202,15 @@ const configCache = new Map< string, RampConfig >();
  * @param kind      Whether the config is for the background, the primary
  *                  ramp, or another accent ramp.
  * @param level     The contrast level.
- * @param direction The background ramp's main direction: `lighter` for a dark
- *                  page.
+ * @param direction The background ramp's main direction, which picks the
+ *                  primary ramp's config: `lighter` for a dark page.
+ *                  Other ramps don't depend on it.
  * @return The ramp config.
  */
 export function getRampConfig(
 	kind: 'bg' | 'primary' | 'accent',
 	level: ContrastLevel,
-	direction: RampDirection
+	direction: RampDirection = 'darker'
 ): RampConfig {
 	const base = {
 		bg: BG_RAMP_CONFIG,
@@ -238,7 +220,7 @@ export function getRampConfig(
 	if ( level === 'standard' ) {
 		return base;
 	}
-	const key = `${ kind }:${ level }:${ direction }`;
+	const key = `${ kind }:${ level }:${ kind === 'primary' ? direction : '' }`;
 	const cached = configCache.get( key );
 	if ( cached ) {
 		return cached;
@@ -258,8 +240,7 @@ export function getRampConfig(
 				base[ name ],
 				target,
 				level,
-				isAccent,
-				direction
+				isAccent
 			);
 		}
 	}

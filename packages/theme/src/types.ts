@@ -68,12 +68,15 @@ export interface ThemeProviderSettings {
 	 * The contrast level of the generated theme colors.
 	 *
 	 * - `'standard'`: the default colors.
-	 * - `'more'`: stronger text, strokes and surface separation. Weak text
-	 *   reaches at least 7:1, and body text uses pure black or white. This is
-	 *   the level to use for `prefers-contrast: more`.
-	 * - `'less'`: softer text and strokes, for `prefers-contrast: less`. Weak
-	 *   text still meets WCAG AA, focus indicators keep at least 3:1, and
-	 *   solid fills and the text on them keep their standard contrast.
+	 * - `'more'`: stronger text, strokes and surface separation. Weak text,
+	 *   links and the labels on solid fills reach WCAG AAA (7:1), and body
+	 *   text uses pure black or white. Status text and pressed states keep
+	 *   their standard colors. This is the level to use for
+	 *   `prefers-contrast: more`.
+	 * - `'less'`: softer text, strokes and field edges, for people who prefer
+	 *   a quieter interface. Weak text and links still meet WCAG AA, focus
+	 *   indicators keep at least 3:1, and solid fills and the text on them
+	 *   keep their standard contrast.
 	 *
 	 * Any level other than `'standard'` generates every color ramp at
 	 * runtime. Unknown values are treated as `'standard'`.

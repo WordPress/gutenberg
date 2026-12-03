@@ -35,13 +35,13 @@ const THEMES: Array< {
 	{
 		title: 'Dark',
 		description:
-			'The Fresh admin scheme. At More, weak text and links stop at about 11:1 so they still read as a step below body text.',
+			'The Fresh admin scheme. At More, status text keeps its color while body text turns white.',
 		color: { primary: '#3858e9', background: '#25292b' },
 	},
 	{
 		title: 'Mid-tone brand',
 		description:
-			'A mid-tone primary seed. At More the brand color is darkened so its button label can reach the higher target.',
+			'A mid-tone primary seed. At More the brand color is darkened so its button label can reach 7:1.',
 		color: { primary: '#2f8f83', background: '#fcfcfc' },
 	},
 ];

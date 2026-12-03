@@ -1,3 +1,4 @@
+import { ColorSpace, get, OKLCH, sRGB } from 'colorjs.io/fn';
 import { describe, expect, it } from 'vitest';
 import {
 	buildAccentRamp,
@@ -23,6 +24,13 @@ const BACKGROUNDS = [ LIGHT, DARK, SIDEBAR ];
 
 const ACCENT_NAMES = [
 	'primary',
+	'info',
+	'success',
+	'caution',
+	'warning',
+	'error',
+] as const;
+const STATUS_NAMES = [
 	'info',
 	'success',
 	'caution',
@@ -77,7 +85,21 @@ function roles( theme: ReturnType< typeof buildTheme > ) {
 			accents.primary.ramp.fgFill,
 			accents.primary.ramp.bgFill1
 		),
+		// How far a pressed link is from a resting one.
+		pressedLink: getContrast(
+			accents.primary.ramp.fgSurface3,
+			accents.primary.ramp.fgSurface4
+		),
+		pressedErrorLink: getContrast(
+			accents.error.ramp.fgSurface3,
+			accents.error.ramp.fgSurface4
+		),
 	};
+}
+
+function chroma( color: string ) {
+	ColorSpace.register( sRGB );
+	return get( color, [ OKLCH, 'c' ] ) ?? 0;
 }
 
 describe( 'contrast levels', () => {
@@ -154,13 +176,42 @@ describe( 'contrast levels', () => {
 		expect( buildBgRamp( LIGHT, 'more' ).ramp.fgSurface4 ).toBe( '#000' );
 	} );
 
-	it.each( [ DARK, SIDEBAR ] )(
-		'keeps weak text and links below body text at more on %s',
+	it.each( BACKGROUNDS )(
+		'stops weak text and links near AAA at more on %s',
 		( background ) => {
 			const more = roles( buildTheme( background, 'more' ) );
-			expect( more.weak ).toBeLessThan( 12 );
-			expect( more.link ).toBeLessThan( 12 );
-			expect( more.body / more.weak ).toBeGreaterThan( 1.3 );
+			// 7:1 against the raised surface, a little more against the page.
+			expect( more.weak ).toBeLessThan( 9 );
+			expect( more.link ).toBeLessThan( 9 );
+			expect( more.body / more.weak ).toBeGreaterThan( 1.5 );
+		}
+	);
+
+	it.each( BACKGROUNDS )(
+		'keeps pressed links apart from resting links at every level on %s',
+		( background ) => {
+			for ( const level of CONTRAST_LEVELS ) {
+				const r = roles( buildTheme( background, level ) );
+				expect( r.pressedLink ).toBeGreaterThanOrEqual( 1.5 );
+				expect( r.pressedErrorLink ).toBeGreaterThanOrEqual( 1.5 );
+			}
+		}
+	);
+
+	it.each( BACKGROUNDS )(
+		'keeps the tint of status text at every level on %s',
+		( background ) => {
+			const standard = buildTheme( background, 'standard' );
+			for ( const level of CONTRAST_LEVELS ) {
+				const { bg, accents } = buildTheme( background, level );
+				for ( const name of STATUS_NAMES ) {
+					const text = accents[ name ].ramp.fgSurface4;
+					expect( text ).not.toBe( bg.ramp.fgSurface4 );
+					expect( chroma( text ) ).toBeGreaterThanOrEqual(
+						chroma( standard.accents[ name ].ramp.fgSurface4 ) * 0.9
+					);
+				}
+			}
 		}
 	);
 
@@ -210,10 +261,10 @@ describe( 'contrast levels', () => {
 	);
 
 	it.each( [ '#3858e9', '#2f8f83' ] )(
-		'darkens the brand fill %s at more on a light page so its label reaches the higher target',
+		'darkens the brand fill %s at more on a light page so its label reaches AAA',
 		( primary ) => {
 			const more = roles( buildTheme( LIGHT, 'more', primary ) );
-			expect( more.brandLabel ).toBeGreaterThanOrEqual( 10.9 );
+			expect( more.brandLabel ).toBeGreaterThanOrEqual( 7 );
 		}
 	);
 } );
@@ -256,6 +307,15 @@ describe( 'getRampConfig', () => {
 	it( 'memoizes configs', () => {
 		expect( getRampConfig( 'bg', 'more', 'lighter' ) ).toBe(
 			getRampConfig( 'bg', 'more', 'lighter' )
+		);
+	} );
+
+	it( 'uses the direction only for the primary ramp', () => {
+		expect( getRampConfig( 'bg', 'more', 'lighter' ) ).toBe(
+			getRampConfig( 'bg', 'more' )
+		);
+		expect( getRampConfig( 'primary', 'more', 'lighter' ) ).not.toBe(
+			getRampConfig( 'primary', 'more', 'darker' )
 		);
 	} );
 
