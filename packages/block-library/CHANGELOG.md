@@ -35,6 +35,7 @@
 -   Navigation: Load the menu a `ref` points to only when it is a navigation menu, and show the fallback otherwise ([#89010](https://github.com/WordPress/gutenberg/pull/89010)).
 -   Gallery: Stop showing the "all files need to be image formats" notice when images are selected from the experimental media upload modal ([#89007](https://github.com/WordPress/gutenberg/pull/89007)).
 -   Tabs: Save the default tab as an `isDefault` attribute on its Tab Panel instead of the Tabs block's `activeTabIndex`, so it stays on the same tab panel when tab panels are moved, duplicated or deleted ([#87156](https://github.com/WordPress/gutenberg/pull/87156)).
+-   Embed: Cap the minimum width an embed is given inside a Cover block at the space available, and drop the minimum height for responsive embeds. A Cover narrower than 320px, one inside a column say, clipped its own embed ([#83106](https://github.com/WordPress/gutenberg/pull/83106)).
 
 ## 12.4.0 (2026-12-16)
 
@@ -245,7 +246,6 @@
 -   Categories: Don't run the dropdown label through `sprintf()`. ([#85930](https://github.com/WordPress/gutenberg/pull/85930))
 -   Social Icons: Restore the larger icon size for the Logos Only style ([#85506](https://github.com/WordPress/gutenberg/pull/85506)).
 -   Post Title: Render the title of the post supplied through block context when it differs from the global post ([#85495](https://github.com/WordPress/gutenberg/pull/85495)).
--   Embed: Cap the minimum width an embed is given inside a Cover block at the space available, and drop the minimum height for responsive embeds. A Cover narrower than 320px, one inside a column say, clipped its own embed ([#83106](https://github.com/WordPress/gutenberg/pull/83106)).
 
 ## 12.0.0 (2026-10-20)
 
