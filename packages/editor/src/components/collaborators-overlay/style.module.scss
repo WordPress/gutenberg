@@ -7,8 +7,8 @@
 // document, so the Avatar styles are scoped to the overlay and don't change
 // the avatars in the editor header.
 //
-// Class names that other code uses (the Avatar classes, the block canvas
-// cover, the highlighted block, and the hooks that tests query) stay global.
+// Class names that other code uses (the Avatar classes, the highlighted
+// block, and the hooks that tests query) stay global.
 
 @use "sass:meta";
 @use "@wordpress/base-styles/colors" as *;
@@ -19,15 +19,12 @@
 // `MAX_BLOCK_LABEL_AVATARS` in `overlay.tsx`.
 $max-block-label-avatars: 3;
 
-// Lift the cover that holds the overlay above the blocks. The cover positions
-// itself; other fills of the cover keep their own stacking.
-:global(.block-canvas-cover):has(> .overlay) {
-	z-index: 20000;
-}
-
 .overlay {
 	position: absolute;
 	inset: 0;
+	// Lift the overlay above the blocks. The block canvas cover has no
+	// `z-index`, so it doesn't create a stacking context.
+	z-index: 20000;
 
 	:global {
 		@include meta.load-css("../collaborators-presence/avatar/styles");
