@@ -495,11 +495,7 @@ if ( ! class_exists( 'WP_Sync_Post_Meta_Storage' ) ) {
 				)
 			);
 
-			if ( false === $deleted_rows ) {
-				return false;
-			}
-
-			return true;
+			return false !== $deleted_rows;
 		}
 	}
 }
