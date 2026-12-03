@@ -26,17 +26,37 @@ describe( 'CollaboratorAvatar', () => {
 		await render(
 			<>
 				<CollaboratorAvatar name="Reference" />
+				<CollaboratorAvatar name="Colored" color="#008a20" />
 				<CollaboratorAvatar name="Dimmed" color="#008a20" dimmed />
 			</>
 		);
 		const avatar = screen.getByRole( 'img', { name: 'Dimmed' } );
 		const reference = getComputedStyle( screen.getByText( 'R' ) );
+		const colored = getComputedStyle( screen.getByText( 'C' ) );
 		const fallback = getComputedStyle( screen.getByText( 'D' ) );
 
 		expect( getComputedStyle( avatar ).opacity ).toBe( '0.5' );
 		expect( getComputedStyle( avatar ).filter ).toBe( 'grayscale(1)' );
+		expect( colored.backgroundColor ).not.toBe( reference.backgroundColor );
 		expect( fallback.backgroundColor ).toBe( reference.backgroundColor );
 		expect( fallback.color ).toBe( reference.color );
+	} );
+
+	it( 'keeps the status indicator out of the accessible name', async () => {
+		await render(
+			<button>
+				<CollaboratorAvatar
+					name="Alex Morgan"
+					dimmed
+					statusIndicator={ <span>Offline</span> }
+				/>
+			</button>
+		);
+
+		expect( screen.getByText( 'Offline' ) ).toBeVisible();
+		expect( screen.getByRole( 'button' ) ).toHaveAccessibleName(
+			'Alex Morgan'
+		);
 	} );
 
 	it( 'shows the status indicator over a dimmed avatar at full opacity', async () => {

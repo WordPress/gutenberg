@@ -47,7 +47,10 @@ export default function CollaboratorAvatar( {
 				className={ clsx( className, dimmed && styles.dimmed ) }
 			/>
 			{ dimmed && !! statusIndicator && (
-				<span className={ styles[ 'status-indicator' ] }>
+				<span
+					className={ styles[ 'status-indicator' ] }
+					aria-hidden="true"
+				>
 					<WCIcon icon={ statusIndicator } />
 				</span>
 			) }
