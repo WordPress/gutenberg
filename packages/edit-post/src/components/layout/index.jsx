@@ -540,6 +540,7 @@ function Layout( {
 						} else {
 							document.location.href = addQueryArgs( 'edit.php', {
 								post_type: deletedItem.type,
+								deleted: 1,
 							} );
 						}
 					}
