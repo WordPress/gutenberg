@@ -1,5 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
+import type { Editor } from '@wordpress/e2e-test-utils-playwright';
+
+type BlockRepresentation = Parameters< Editor[ 'insertBlock' ] >[ 0 ];
 
 const getRotate = ( locator: Locator ) =>
 	locator.evaluate(
@@ -13,6 +16,31 @@ const getTranslate = ( locator: Locator ) =>
 	locator.evaluate(
 		( element ) => window.getComputedStyle( element ).translate
 	);
+
+// Post content is a constrained layout, where a rotated block keeps its width.
+const inFlowGroup = (
+	innerBlocks: BlockRepresentation[]
+): BlockRepresentation => ( {
+	name: 'core/group',
+	attributes: { layout: { type: 'default' } },
+	innerBlocks,
+} );
+
+// Measured unrotated, so the gaps are those of the box in its container.
+const getGaps = ( locator: Locator ) =>
+	locator.evaluate( ( element: HTMLElement ) => {
+		const { rotate } = element.style;
+		element.style.rotate = 'none';
+		const box = element.getBoundingClientRect();
+		const line = (
+			element.parentElement?.querySelector( 'p' ) as HTMLElement
+		 ).getBoundingClientRect();
+		element.style.rotate = rotate;
+		return {
+			start: Math.round( box.left - line.left ),
+			end: Math.round( line.right - box.right ),
+		};
+	} );
 
 async function showTransformControl( page: Page, name: RegExp ) {
 	await page
@@ -37,16 +65,19 @@ test.describe( 'Transform block support', () => {
 		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
-	test( 'saves the rotation inline on the block wrapper', async ( {
+	test( 'saves the rotation and fits the block to its content', async ( {
 		editor,
 		page,
 	} ) => {
-		await editor.insertBlock( {
-			name: 'core/group',
-			innerBlocks: [
-				{ name: 'core/paragraph', attributes: { content: 'Tilted' } },
-			],
-		} );
+		await editor.insertBlock(
+			inFlowGroup( [
+				{ name: 'core/heading', attributes: { content: 'Tilted' } },
+				{ name: 'core/paragraph', attributes: { content: 'Level' } },
+			] )
+		);
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Heading' } )
+		);
 		await editor.openDocumentSettingsSidebar();
 		await showTransformControl( page, /Rotation/ );
 		await page
@@ -56,19 +87,528 @@ test.describe( 'Transform block support', () => {
 
 		await expect
 			.poll( editor.getEditedPostContent )
-			.toContain( '<div class="wp-block-group" style="rotate:30deg">' );
+			.toContain(
+				'<h2 class="wp-block-heading has-rotation" style="rotate:30deg">'
+			);
 
-		const editorGroup = editor.canvas.getByRole( 'document', {
-			name: 'Block: Group',
+		const editorHeading = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
 		} );
-		await expect.poll( () => getRotate( editorGroup ) ).toBe( '30deg' );
+		await expect.poll( () => getRotate( editorHeading ) ).toBe( '30deg' );
 
 		const postId = await editor.publishPost();
 		await page.goto( `/?p=${ postId }` );
 
-		const group = page.locator( '.wp-block-group' );
-		await expect( group ).toHaveAttribute( 'style', 'rotate:30deg' );
-		expect( await getRotate( group ) ).toBe( '30deg' );
+		const heading = page.getByRole( 'heading', { name: 'Tilted' } );
+		await expect( heading ).toHaveAttribute( 'style', 'rotate:30deg' );
+		expect( await getRotate( heading ) ).toBe( '30deg' );
+		expect(
+			await heading.evaluate(
+				( element: HTMLElement ) =>
+					element.offsetWidth <
+					( element.nextElementSibling as HTMLElement ).offsetWidth
+			)
+		).toBe( true );
+	} );
+
+	test( 'keeps the grid size of a rotated grid item', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { layout: { type: 'grid', columnCount: 2 } },
+			innerBlocks: [
+				{
+					name: 'core/heading',
+					attributes: {
+						content: 'Tilted',
+						style: { transform: { rotate: '4deg' } },
+					},
+				},
+				{ name: 'core/paragraph', attributes: { content: 'Level' } },
+			],
+		} );
+
+		const isSameWidthAsSibling = ( element: HTMLElement ) =>
+			element.offsetWidth ===
+			( element.nextElementSibling as HTMLElement ).offsetWidth;
+
+		const editorHeading = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		await expect.poll( () => getRotate( editorHeading ) ).toBe( '4deg' );
+		await expect( editorHeading ).toHaveClass( /has-rotation/ );
+		expect( await editorHeading.evaluate( isSameWidthAsSibling ) ).toBe(
+			true
+		);
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const heading = page.getByRole( 'heading', { name: 'Tilted' } );
+		expect( await getRotate( heading ) ).toBe( '4deg' );
+		await expect( heading ).toHaveClass( /has-rotation/ );
+		expect( await heading.evaluate( isSameWidthAsSibling ) ).toBe( true );
+	} );
+
+	test( 'keeps the width of a rotated video', async ( { editor, page } ) => {
+		await editor.insertBlock( {
+			name: 'core/video',
+			attributes: {
+				src: 'https://example.com/video.mp4',
+				caption: 'Caption',
+				style: { transform: { rotate: '4deg' } },
+			},
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'After' },
+		} );
+
+		const editorVideo = editor.canvas.locator( 'figure.wp-block-video' );
+		await expect.poll( () => getRotate( editorVideo ) ).toBe( '4deg' );
+		await expect( editorVideo ).not.toHaveClass( /has-rotation/ );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const video = page.locator( 'figure.wp-block-video' );
+		expect( await getRotate( video ) ).toBe( '4deg' );
+		await expect( video ).not.toHaveClass( /has-rotation/ );
+		expect(
+			await video.evaluate(
+				( element: HTMLElement ) =>
+					element.offsetWidth ===
+					( element.nextElementSibling as HTMLElement ).offsetWidth
+			)
+		).toBe( true );
+	} );
+
+	test( 'keeps the width of rotated containers', async ( {
+		editor,
+		page,
+	} ) => {
+		const rotate = { transform: { rotate: '4deg' } };
+		const paragraphs = [
+			{ name: 'core/paragraph', attributes: { content: 'One' } },
+			{ name: 'core/paragraph', attributes: { content: 'Two' } },
+			{ name: 'core/paragraph', attributes: { content: 'Three' } },
+		];
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { className: 'is-plain', style: rotate },
+			innerBlocks: [ paragraphs[ 0 ] ],
+		} );
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: {
+				className: 'is-row',
+				layout: {
+					type: 'flex',
+					flexWrap: 'nowrap',
+					justifyContent: 'space-between',
+				},
+				style: rotate,
+			},
+			innerBlocks: paragraphs.slice( 0, 2 ),
+		} );
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: {
+				className: 'is-grid',
+				layout: { type: 'grid', columnCount: 3 },
+				style: rotate,
+			},
+			innerBlocks: paragraphs,
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { className: 'is-level', content: 'Level' },
+		} );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const levelWidth = await page
+			.locator( '.is-level' )
+			.evaluate( ( element: HTMLElement ) => element.offsetWidth );
+		for ( const className of [ 'is-plain', 'is-row', 'is-grid' ] ) {
+			const group = page.locator( `.wp-block-group.${ className }` );
+			expect( await getRotate( group ) ).toBe( '4deg' );
+			await expect( group ).not.toHaveClass( /has-rotation/ );
+			expect(
+				await group.evaluate(
+					( element: HTMLElement ) => element.offsetWidth
+				)
+			).toBe( levelWidth );
+		}
+	} );
+
+	test( 'does not fit a block with a zero rotation', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': { transform: { rotate: '0deg' } },
+					},
+				},
+			},
+		} );
+
+		try {
+			await editor.insertBlock(
+				inFlowGroup( [
+					{
+						name: 'core/heading',
+						attributes: { content: 'Global' },
+					},
+					{
+						name: 'core/heading',
+						attributes: {
+							content: 'Level',
+							style: { transform: { rotate: '0deg' } },
+						},
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'After' },
+					},
+				] )
+			);
+
+			await expect
+				.poll( editor.getEditedPostContent )
+				.toContain(
+					'<h2 class="wp-block-heading" style="rotate:0deg">Level</h2>'
+				);
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const isSameWidthAsSibling = ( element: HTMLElement ) =>
+				element.offsetWidth ===
+				( element.nextElementSibling as HTMLElement ).offsetWidth;
+			for ( const name of [ 'Global', 'Level' ] ) {
+				const heading = page.getByRole( 'heading', { name } );
+				expect( await getRotate( heading ) ).toBe( '0deg' );
+				await expect( heading ).not.toHaveClass( /has-rotation/ );
+				expect( await heading.evaluate( isSameWidthAsSibling ) ).toBe(
+					true
+				);
+			}
+		} finally {
+			await requestUtils.resetThemeGlobalStyles();
+		}
+	} );
+
+	test( 'lets a zero rotation undo the fit of a Global Styles rotation', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const stylesPostId =
+			await requestUtils.getCurrentThemeGlobalStylesPostId();
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/global-styles/${ stylesPostId }`,
+			data: {
+				id: stylesPostId,
+				settings: {},
+				styles: {
+					blocks: {
+						'core/heading': { transform: { rotate: '8deg' } },
+					},
+				},
+			},
+		} );
+
+		try {
+			await page.reload();
+			await editor.insertBlock(
+				inFlowGroup( [
+					{
+						name: 'core/heading',
+						attributes: { content: 'Global' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'Between' },
+					},
+					{
+						name: 'core/heading',
+						attributes: {
+							content: 'Level',
+							style: { transform: { rotate: '0deg' } },
+						},
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'After' },
+					},
+				] )
+			);
+
+			const isSameWidthAsSibling = ( element: HTMLElement ) =>
+				element.offsetWidth ===
+				( element.nextElementSibling as HTMLElement ).offsetWidth;
+			const editorHeadings = editor.canvas.getByRole( 'document', {
+				name: 'Block: Heading',
+			} );
+			await expect
+				.poll( () => getRotate( editorHeadings.first() ) )
+				.toBe( '8deg' );
+			expect(
+				await editorHeadings.first().evaluate( isSameWidthAsSibling )
+			).toBe( false );
+			expect( await getRotate( editorHeadings.last() ) ).toBe( '0deg' );
+			expect(
+				await editorHeadings.last().evaluate( isSameWidthAsSibling )
+			).toBe( true );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const global = page.getByRole( 'heading', { name: 'Global' } );
+			expect( await getRotate( global ) ).toBe( '8deg' );
+			expect( await global.evaluate( isSameWidthAsSibling ) ).toBe(
+				false
+			);
+			const level = page.getByRole( 'heading', { name: 'Level' } );
+			expect( await getRotate( level ) ).toBe( '0deg' );
+			expect( await level.evaluate( isSameWidthAsSibling ) ).toBe( true );
+		} finally {
+			await requestUtils.resetThemeGlobalStyles();
+		}
+	} );
+
+	test( 'keeps the width of a rotated fit text heading', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock(
+			inFlowGroup( [
+				{
+					name: 'core/heading',
+					attributes: {
+						content: 'Fitted',
+						fitText: true,
+						style: { transform: { rotate: '10deg' } },
+					},
+				},
+				{ name: 'core/paragraph', attributes: { content: 'After' } },
+			] )
+		);
+
+		const isSameWidthAsSibling = ( element: HTMLElement ) =>
+			element.offsetWidth ===
+			( element.nextElementSibling as HTMLElement ).offsetWidth;
+		const editorHeading = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		await expect( editorHeading ).toHaveClass( /has-rotation/ );
+		expect( await editorHeading.evaluate( isSameWidthAsSibling ) ).toBe(
+			true
+		);
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		const heading = page.getByRole( 'heading', { name: 'Fitted' } );
+		await expect( heading ).toHaveClass( /has-rotation/ );
+		expect( await heading.evaluate( isSameWidthAsSibling ) ).toBe( true );
+	} );
+
+	test( 'moves a rotated heading to its text alignment in a column', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/columns',
+			innerBlocks: [
+				{
+					name: 'core/column',
+					innerBlocks: [
+						{
+							name: 'core/heading',
+							attributes: {
+								content: 'Centred',
+								style: {
+									typography: { textAlign: 'center' },
+									transform: { rotate: '8deg' },
+								},
+							},
+						},
+						{
+							name: 'core/heading',
+							attributes: {
+								content: 'Right',
+								style: {
+									typography: { textAlign: 'right' },
+									transform: { rotate: '8deg' },
+								},
+							},
+						},
+						{
+							name: 'core/paragraph',
+							attributes: { content: 'Level' },
+						},
+					],
+				},
+				{ name: 'core/column' },
+			],
+		} );
+
+		const expectPlaced = async ( centred: Locator, right: Locator ) => {
+			const centredGaps = await getGaps( centred );
+			expect( centredGaps.start ).toBeGreaterThan( 0 );
+			expect(
+				Math.abs( centredGaps.start - centredGaps.end )
+			).toBeLessThanOrEqual( 1 );
+			const rightGaps = await getGaps( right );
+			expect( rightGaps.start ).toBeGreaterThan( 0 );
+			expect( rightGaps.end ).toBe( 0 );
+		};
+
+		const editorHeadings = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		await expect( editorHeadings.first() ).toHaveClass( /has-rotation/ );
+		await expectPlaced( editorHeadings.first(), editorHeadings.last() );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		await expectPlaced(
+			page.getByRole( 'heading', { name: 'Centred' } ),
+			page.getByRole( 'heading', { name: 'Right' } )
+		);
+	} );
+
+	test( 'keeps the width of a rotated heading in a constrained layout', async ( {
+		editor,
+		page,
+	} ) => {
+		const rotate = { transform: { rotate: '8deg' } };
+		await editor.insertBlock( {
+			name: 'core/heading',
+			attributes: { content: 'Default', style: rotate },
+		} );
+		await editor.insertBlock( {
+			name: 'core/heading',
+			attributes: {
+				content: 'Right',
+				style: { ...rotate, typography: { textAlign: 'right' } },
+			},
+		} );
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: {
+				layout: { type: 'constrained', justifyContent: 'right' },
+			},
+			innerBlocks: [
+				{
+					name: 'core/heading',
+					attributes: { content: 'Justified', style: rotate },
+				},
+				{ name: 'core/paragraph', attributes: { content: 'Inner' } },
+			],
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Level' },
+		} );
+
+		const isFullWidth = ( element: HTMLElement ) => {
+			const line = element.parentElement?.querySelector(
+				':scope > p'
+			) as HTMLElement;
+			return element.offsetWidth === line.offsetWidth;
+		};
+		const editorHeadings = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		await expect( editorHeadings ).toHaveCount( 3 );
+		for ( const editorHeading of await editorHeadings.all() ) {
+			await expect( editorHeading ).toHaveClass( /has-rotation/ );
+			expect( await editorHeading.evaluate( isFullWidth ) ).toBe( true );
+		}
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		for ( const name of [ 'Default', 'Right', 'Justified' ] ) {
+			const heading = page.getByRole( 'heading', { name } );
+			await expect( heading ).toHaveClass( /has-rotation/ );
+			expect( await heading.evaluate( isFullWidth ) ).toBe( true );
+		}
+	} );
+
+	test( 'keeps a rotated heading at its text alignment over its margins', async ( {
+		editor,
+		page,
+	} ) => {
+		const style = {
+			transform: { rotate: '8deg' },
+			spacing: { margin: { left: '48px', right: '48px' } },
+		};
+		await editor.insertBlock(
+			inFlowGroup( [
+				{
+					name: 'core/heading',
+					attributes: {
+						content: 'Centred',
+						style: {
+							...style,
+							typography: { textAlign: 'center' },
+						},
+					},
+				},
+				{
+					name: 'core/heading',
+					attributes: {
+						content: 'Right',
+						style: { ...style, typography: { textAlign: 'right' } },
+					},
+				},
+				{ name: 'core/paragraph', attributes: { content: 'Level' } },
+			] )
+		);
+
+		const expectPlaced = async ( centred: Locator, right: Locator ) => {
+			const centredGaps = await getGaps( centred );
+			expect( centredGaps.start ).toBeGreaterThan( 48 );
+			expect(
+				Math.abs( centredGaps.start - centredGaps.end )
+			).toBeLessThanOrEqual( 1 );
+			const rightGaps = await getGaps( right );
+			expect( rightGaps.start ).toBeGreaterThan( 48 );
+			expect( rightGaps.end ).toBe( 48 );
+		};
+
+		const editorHeadings = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+		} );
+		await expect( editorHeadings.first() ).toHaveClass( /has-rotation/ );
+		await expectPlaced( editorHeadings.first(), editorHeadings.last() );
+
+		const postId = await editor.publishPost();
+		await page.goto( `/?p=${ postId }` );
+
+		await expectPlaced(
+			page.getByRole( 'heading', { name: 'Centred' } ),
+			page.getByRole( 'heading', { name: 'Right' } )
+		);
 	} );
 
 	test( 'saves only the axis a user sets over a Global Styles axis', async ( {
