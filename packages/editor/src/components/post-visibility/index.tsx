@@ -15,39 +15,48 @@ import { store as editorStore } from '../../store';
 /**
  * Allows users to set the visibility of a post.
  *
- * @param {Object}   props         The component props.
- * @param {Function} props.onClose Function to call when the popover is closed.
- * @return {React.ReactNode} The rendered component.
+ * @param props         The component props.
+ * @param props.onClose Function to call when the popover is closed.
+ * @return The rendered component.
  */
-export default function PostVisibility( props ) {
+export default function PostVisibility( props: { onClose?: () => void } ) {
 	return <PrivatePostVisibility { ...props } showPopoverHeader />;
 }
 
 /**
  * Allows users to set the visibility of a post.
  *
- * @param {Object}   props                   The component props.
- * @param {Function} props.onClose           Function to call when the popover is closed.
- * @param {boolean}  props.showPopoverHeader Whether to render the popover header. Set it
- *                                           to `false` when the component is rendered
- *                                           inline, where the surrounding UI already
- *                                           provides a heading.
- * @return {React.ReactNode} The rendered component.
+ * @param props                   The component props.
+ * @param props.onClose           Function to call when the popover is closed.
+ * @param props.showPopoverHeader Whether to render the popover header. Set it
+ *                                to `false` when the component is rendered
+ *                                inline, where the surrounding UI already
+ *                                provides a heading.
+ * @return The rendered component.
  */
-export function PrivatePostVisibility( { onClose, showPopoverHeader } ) {
+export function PrivatePostVisibility( {
+	onClose,
+	showPopoverHeader,
+}: {
+	onClose?: () => void;
+	showPopoverHeader?: boolean;
+} ) {
 	const instanceId = useInstanceId( PrivatePostVisibility );
 
 	const { status, visibility, password } = useSelect( ( select ) => ( {
-		status: select( editorStore ).getEditedPostAttribute( 'status' ),
+		status: select( editorStore ).getEditedPostAttribute(
+			'status'
+		) as string,
 		visibility: select( editorStore ).getEditedPostVisibility(),
-		password: select( editorStore ).getEditedPostAttribute( 'password' ),
+		password: select( editorStore ).getEditedPostAttribute( 'password' ) as
+			string | undefined,
 	} ) );
 
 	const { editPost } = useDispatch( editorStore );
 
 	const [ hasPassword, setHasPassword ] = useState( !! password );
 
-	function updateVisibility( value ) {
+	function updateVisibility( value: string ) {
 		const nextValues = {
 			public: {
 				status: visibility === 'private' ? 'draft' : status,
@@ -60,11 +69,11 @@ export function PrivatePostVisibility( { onClose, showPopoverHeader } ) {
 			},
 		};
 
-		editPost( nextValues[ value ] );
+		editPost( nextValues[ value as keyof typeof nextValues ] );
 		setHasPassword( value === 'password' );
 	}
 
-	const updatePassword = ( value ) => {
+	const updatePassword = ( value: string ) => {
 		editPost( { password: value } );
 	};
 
@@ -76,7 +85,7 @@ export function PrivatePostVisibility( { onClose, showPopoverHeader } ) {
 				<InspectorPopoverHeader
 					title={ __( 'Visibility' ) }
 					help={ help }
-					onClose={ onClose }
+					onClose={ onClose! }
 				/>
 			) }
 			<VStack spacing={ 4 }>
@@ -94,7 +103,7 @@ export function PrivatePostVisibility( { onClose, showPopoverHeader } ) {
 					<TextControl
 						label={ __( 'Password' ) }
 						onChange={ updatePassword }
-						value={ password }
+						value={ password! }
 						placeholder={ __( 'Use a secure password' ) }
 						type="text"
 						id={ `editor-post-visibility__password-input-${ instanceId }` }

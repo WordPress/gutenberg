@@ -44,7 +44,7 @@ export default function PublishButtonLabel() {
 				select( editorStore ).hasNonPostEntityChanges(),
 			isPostSavingLocked: select( editorStore ).isPostSavingLocked(),
 			postStatusHasChanged: !! getPostEdits()?.status,
-			postStatus: getEditedPostAttribute( 'status' ),
+			postStatus: getEditedPostAttribute( 'status' ) as string,
 		};
 	}, [] );
 	if ( isPublishing ) {

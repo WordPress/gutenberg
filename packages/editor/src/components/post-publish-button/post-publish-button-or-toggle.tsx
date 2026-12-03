@@ -1,6 +1,7 @@
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import PostPublishButton from './index';
+import type { PostPublishButtonProps } from './index';
 import { store as editorStore } from '../../store';
 import { ATTACHMENT_POST_TYPE } from '../../store/constants';
 
@@ -10,6 +11,9 @@ const IS_BUTTON = 'button';
 export default function PostPublishButtonOrToggle( {
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
+}: {
+	forceIsDirty?: boolean;
+	setEntitiesSavedStatesCallback?: PostPublishButtonProps[ 'setEntitiesSavedStatesCallback' ];
 } ) {
 	let component;
 	const isSmallerThanMediumViewport = useViewportMatch( 'medium', '<' );
@@ -40,8 +44,9 @@ export default function PostPublishButtonOrToggle( {
 			isPublishSidebarOpened:
 				select( editorStore ).isPublishSidebarOpened(),
 			isScheduled: select( editorStore ).isCurrentPostScheduled(),
-			postStatus:
-				select( editorStore ).getEditedPostAttribute( 'status' ),
+			postStatus: select( editorStore ).getEditedPostAttribute(
+				'status'
+			) as string,
 			postStatusHasChanged: select( editorStore ).getPostEdits()?.status,
 			postType: select( editorStore ).getCurrentPostType(),
 		};

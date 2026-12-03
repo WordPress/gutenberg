@@ -1495,12 +1495,12 @@ Allows users to set the visibility of a post.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.onClose_ `Function`: Function to call when the popover is closed.
+- _props_ `{ onClose?: () => void; }`: The component props.
+- _props.onClose_ `{ onClose?: () => void; }`: Function to call when the popover is closed.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostVisibilityCheck
 
@@ -1508,12 +1508,12 @@ Determines if the current post can be edited (published) and passes this informa
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.render_ `Function`: Function to render the component. Receives an object with a `canEdit` property.
+- _props_ `{ render: ( props: { canEdit: boolean; } ) => ReactNode; }`: The component props.
+- _props.render_ `( props: { canEdit: boolean; } ) => ReactNode`: Function to render the component. Receives an object with a `canEdit` property.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostVisibilityLabel
 

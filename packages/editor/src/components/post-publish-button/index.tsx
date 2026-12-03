@@ -5,6 +5,23 @@ import { store as editorStore } from '../../store';
 
 const noop = () => {};
 
+export interface PostPublishButtonProps {
+	forceIsDirty?: boolean;
+	isOpen?: boolean;
+	isToggle?: boolean;
+	onSubmit?: () => void;
+	onToggle?: () => void;
+	setEntitiesSavedStatesCallback?: (
+		fn: () => (
+			savedEntities: Array< {
+				kind: string;
+				name: string;
+				key: string | number;
+			} >
+		) => void
+	) => void;
+}
+
 export function PostPublishButton( {
 	forceIsDirty,
 	isOpen,
@@ -12,7 +29,7 @@ export function PostPublishButton( {
 	onSubmit = noop,
 	onToggle,
 	setEntitiesSavedStatesCallback,
-} ) {
+}: PostPublishButtonProps ) {
 	const {
 		hasPublishAction,
 		isBeingScheduled,
@@ -53,46 +70,50 @@ export function PostPublishButton( {
 
 	const { editPost, savePost } = useDispatch( editorStore );
 
-	const savePostStatus = ( status ) => {
+	const savePostStatus = ( status: string ) => {
 		editPost( { status }, { undoIgnore: true } );
 		savePost();
 	};
 
-	const createOnClick =
-		( callback ) =>
-		( ...args ) => {
-			// If a post with non-post entities is published, but the user
-			// elects to not save changes to the non-post entities, those
-			// entities will still be dirty when the Publish button is clicked.
-			// We also need to check that the `setEntitiesSavedStatesCallback`
-			// prop was passed. See https://github.com/WordPress/gutenberg/pull/37383
-			if ( hasNonPostEntityChanges && setEntitiesSavedStatesCallback ) {
-				// The modal for multiple entity saving will open. If the post
-				// entity is checked when it closes, run the held callback.
-				const onClose = ( savedEntities ) => {
-					if (
-						savedEntities &&
-						savedEntities.some(
-							( elt ) =>
-								elt.kind === 'postType' &&
-								elt.name === postType &&
-								elt.key === postId
-						)
-					) {
-						callback( ...args );
-					}
-				};
+	const createOnClick = ( callback: () => void ) => () => {
+		// If a post with non-post entities is published, but the user
+		// elects to not save changes to the non-post entities, those
+		// entities will still be dirty when the Publish button is clicked.
+		// We also need to check that the `setEntitiesSavedStatesCallback`
+		// prop was passed. See https://github.com/WordPress/gutenberg/pull/37383
+		if ( hasNonPostEntityChanges && setEntitiesSavedStatesCallback ) {
+			// The modal for multiple entity saving will open. If the post
+			// entity is checked when it closes, run the held callback.
+			const onClose = (
+				savedEntities: Array< {
+					kind: string;
+					name: string;
+					key: string | number;
+				} >
+			) => {
+				if (
+					savedEntities &&
+					savedEntities.some(
+						( elt ) =>
+							elt.kind === 'postType' &&
+							elt.name === postType &&
+							elt.key === postId
+					)
+				) {
+					callback();
+				}
+			};
 
-				// Open the save panel by setting its callback.
-				// To set a function on the useState hook, we must set it
-				// with another function (() => myFunction). Passing the
-				// function on its own will cause an error when called.
-				setEntitiesSavedStatesCallback( () => onClose );
-				return noop;
-			}
+			// Open the save panel by setting its callback.
+			// To set a function on the useState hook, we must set it
+			// with another function (() => myFunction). Passing the
+			// function on its own will cause an error when called.
+			setEntitiesSavedStatesCallback( () => onClose );
+			return noop;
+		}
 
-			return callback( ...args );
-		};
+		return callback();
+	};
 
 	const isButtonDisabled =
 		isPostSavingLocked ||
@@ -118,7 +139,7 @@ export function PostPublishButton( {
 	// If it has changed though explicitly, we need to respect that.
 	let publishStatus = 'publish';
 	if ( postStatusHasChanged ) {
-		publishStatus = postStatus;
+		publishStatus = postStatus as string;
 	} else if ( ! hasPublishAction ) {
 		publishStatus = 'pending';
 	} else if ( visibility === 'private' ) {
@@ -140,16 +161,18 @@ export function PostPublishButton( {
 		if ( isToggleDisabled ) {
 			return;
 		}
-		onToggle();
+		onToggle!();
 	};
 
 	const buttonProps = {
 		'aria-disabled': isButtonDisabled,
 		className: 'editor-post-publish-button',
 		isBusy: ! isAutoSaving && isSaving,
-		variant: 'primary',
+		variant: 'primary' as const,
 		onClick: createOnClick( onClickButton ),
-		'aria-haspopup': hasNonPostEntityChanges ? 'dialog' : undefined,
+		'aria-haspopup': hasNonPostEntityChanges
+			? ( 'dialog' as const )
+			: undefined,
 	};
 
 	const toggleProps = {
@@ -157,10 +180,12 @@ export function PostPublishButton( {
 		'aria-expanded': isOpen,
 		className: 'editor-post-publish-panel__toggle',
 		isBusy: isSaving && isPublished,
-		variant: 'primary',
-		size: 'compact',
+		variant: 'primary' as const,
+		size: 'compact' as const,
 		onClick: createOnClick( onClickToggle ),
-		'aria-haspopup': hasNonPostEntityChanges ? 'dialog' : undefined,
+		'aria-haspopup': hasNonPostEntityChanges
+			? ( 'dialog' as const )
+			: undefined,
 	};
 	const componentProps = isToggle ? toggleProps : buttonProps;
 	return (
