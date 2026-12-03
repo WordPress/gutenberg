@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import clsx from 'clsx';
 import memoize from 'memize';
 import { renderToString } from '@wordpress/element';
@@ -96,18 +97,24 @@ export function rewriteXToTwitter< T extends string | undefined >( url: T ): T {
 export const isFromWordPress = ( html?: string ): boolean | '' | undefined =>
 	html && html.includes( 'class="wp-embedded-content"' );
 
-export const getPhotoHtml = ( photo: EmbedPreviewData ): string => {
+/**
+ * Builds the editor preview of a photo embed.
+ *
+ * @param photo The photo embed preview.
+ * @return The photo image.
+ */
+export const getPhotoPreview = ( photo: EmbedPreviewData ): ReactElement => {
 	// If full image url not found use thumbnail.
-	const imageUrl = photo.url || photo.thumbnail_url;
+	const hasFullSize = !! photo.url;
 
-	// 100% width for the preview so it fits nicely into the document, some "thumbnails" are
-	// actually the full size photo.
-	const photoPreview = (
-		<p>
-			<img src={ imageUrl } alt={ photo.title } width="100%" />
-		</p>
+	return (
+		<img
+			src={ hasFullSize ? photo.url : photo.thumbnail_url }
+			alt={ photo.title ?? '' }
+			width={ hasFullSize ? photo.width : photo.thumbnail_width }
+			height={ hasFullSize ? photo.height : photo.thumbnail_height }
+		/>
 	);
-	return renderToString( photoPreview );
 };
 
 /**
