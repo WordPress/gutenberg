@@ -252,7 +252,9 @@ function Iframe( {
 				( event.target as Element ).tagName === 'A' &&
 				( event.target as Element )
 					.getAttribute( 'href' )
-					?.startsWith( '#' )
+					?.startsWith( '#' ) &&
+				// Links in editable text open the link UI, they don't scroll.
+				! ( event.target as HTMLElement ).isContentEditable
 			) {
 				event.preventDefault();
 				// Manually handle link fragment navigation within the iframe. The iframe's

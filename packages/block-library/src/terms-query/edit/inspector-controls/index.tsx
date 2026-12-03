@@ -38,7 +38,7 @@ export default function TermsQueryInspectorControls( {
 
 	const taxonomies = usePublicTaxonomies();
 
-	const isTaxonomyHierarchical = taxonomies.find(
+	const isTaxonomyHierarchical = taxonomies?.find(
 		( _taxonomy ) => _taxonomy.slug === taxonomy
 	)?.hierarchical;
 	const inheritQuery = !! inherit;
