@@ -1,11 +1,13 @@
 import { useEffect } from '@wordpress/element';
 import { useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
+import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
 import type { Field } from '@wordpress/dataviews';
 import type { BasePostWithEmbeddedAuthor } from '../../dataviews/types';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
-import { useFields } from '../../dataviews/fields-loader';
+
+const { useEntityFields } = unlock( coreDataPrivateApis );
 
 function usePostFields( {
 	postType,
@@ -19,7 +21,7 @@ function usePostFields( {
 		registerPostTypeSchema( postType );
 	}, [ registerPostTypeSchema, postType ] );
 
-	const { fields, error } = useFields< BasePostWithEmbeddedAuthor >( {
+	const { fields, error } = useEntityFields( {
 		kind: 'postType',
 		name: postType,
 	} );

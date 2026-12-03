@@ -20,10 +20,7 @@ import {
 	getEditorSettings,
 	getCurrentPostRevisionsCount,
 } from './selectors';
-import {
-	getEntityFields as _getEntityFields,
-	isEntityReady as _isEntityReady,
-} from '../dataviews/store/private-selectors';
+import { isEntityReady as _isEntityReady } from '../dataviews/store/private-selectors';
 import { unlock } from '../lock-unlock';
 import { STORE_NAME } from './constants';
 
@@ -172,10 +169,6 @@ export const getPostIcon = createRegistrySelector(
 
 export function isEntityReady( state, ...args ) {
 	return _isEntityReady( state.dataviews, ...args );
-}
-
-export function getEntityFields( state, ...args ) {
-	return _getEntityFields( state.dataviews, ...args );
 }
 
 /**

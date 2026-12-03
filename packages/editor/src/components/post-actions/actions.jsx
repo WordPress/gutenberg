@@ -1,7 +1,10 @@
 import { useDispatch } from '@wordpress/data';
 import { useMemo, useEffect } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
-import { useEntityActions } from '../../dataviews/entity-actions-loader';
+import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
+import { unlock } from '../../lock-unlock';
+
+const { useEntityActions } = unlock( coreDataPrivateApis );
 
 export function usePostActions( { postType, onActionPerformed, context } ) {
 	const { actions: defaultActions, error } = useEntityActions( {

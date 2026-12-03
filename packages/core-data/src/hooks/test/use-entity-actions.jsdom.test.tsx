@@ -2,11 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import apiFetch from '@wordpress/api-fetch';
 import { createRegistry, RegistryProvider } from '@wordpress/data';
-import { store as coreStore } from '@wordpress/core-data';
+import { store as coreStore } from '../..';
 import {
 	resolveEntityActionsConfig,
 	useEntityActions,
-} from '../entity-actions-loader';
+} from '../use-entity-actions';
 
 vi.mock( import( '@wordpress/api-fetch' ) );
 
