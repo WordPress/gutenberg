@@ -100,32 +100,23 @@ jobs:
                   sudo xcode-select -s "$XCODE"
                   xcodebuild -version
 
+            # Jobs 6 to 10 run without Spotlight indexing, 1 to 5 with it.
+            - name: Turn Spotlight indexing off
+              if: ${{ matrix.n > 5 }}
+              run: sudo mdutil -a -i off
+
             - name: Run the tests
               run: |
-                  # The busiest processes, disk use and swap every 2 seconds.
-                  OUT=test/ios/build/host
-                  mkdir -p $OUT
-                  while sleep 2; do date -u +%T; ps -Aro pcpu,state,comm | head -10; sysctl vm.loadavg vm.swapusage; done > $OUT/cpu.log &
-                  ( while :; do date -u +%T; iostat -d -w 2 -c 2 | tail -1; done ) > $OUT/disk.log &
-                  # A dump of what every process waits for, kernel included,
-                  # when a simulator process takes over 4 seconds to launch.
-                  ( SEEN=' '
-                  while sleep 1; do
-                      for PID in $( pgrep -x xpcproxy_sim ); do
-                          AGE=$( ps -o etime= -p "$PID" | tr -d ' ' )
-                          [[ "$AGE" > 00:04 && "$SEEN" != *" $PID "* ]] || continue
-                          SEEN="$SEEN$PID "
-                          [ "$( ls $OUT | grep -c spindump )" -lt 8 ] || continue
-                          sudo spindump -notarget 1 10 -noBinary -o "$OUT/spindump-$( date -u +%H%M%S )-$PID.txt" > /dev/null 2>&1
-                      done
-                  done ) &
+                  mkdir -p test/ios/build/host
+                  while sleep 10; do echo "$( date -u +%T ) $( sysctl -n vm.loadavg )"; done > test/ios/build/host/load.log &
                   ./test/ios/run.sh -only-testing:SafariTests/AutoCapitalizationTests
 
-            - name: Save the Mac's own log
+            - name: Save how long the keyboard took to launch
               if: ${{ always() }}
               run: |
-                  sudo log show --last 10m --info --debug --style compact --timezone UTC --predicate 'process IN {"kernel", "syspolicyd", "amfid", "XprotectService", "trustd", "taskgated-helper", "endpointsecurityd", "diskimagesiod", "simdiskimaged"}' 2>/dev/null | gzip > test/ios/build/host/system.log.gz
-                  sudo chmod -R a+r test/ios/build/host
+                  OUT=test/ios/build/host
+                  ps -Aro time,pcpu,comm | sort -rn | head -60 > $OUT/cpu-totals.txt
+                  xcrun simctl spawn booted log show --last 20m --info --debug --style compact --timezone UTC --predicate 'process == "launchd_sim" AND ( eventMessage CONTAINS "service state: xpcproxy" OR eventMessage CONTAINS "Successfully spawned" )' > $OUT/launches.txt || true
 
             - name: Archive the test results
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
