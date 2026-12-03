@@ -83,14 +83,15 @@
 .editor-collab-sidebar-panel__add-note {
 	position: relative;
 	padding: $grid-unit-20;
-	border-radius: $radius-large;
-	border: $border-width solid $gray-300;
-	background-color: $gray-100;
+	border-radius: var(--wpds-border-radius-lg);
+	border: $border-width solid var(--wpds-color-stroke-surface-neutral);
+	background-color: var(--wpds-color-background-surface-neutral-weak);
+	color: var(--wpds-color-foreground-content-neutral);
 	overflow: hidden;
 	width: auto;
 
 	&.is-selected {
-		background-color: $white;
+		background-color: var(--wpds-color-background-surface-neutral-strong);
 		box-shadow: $elevation-medium;
 		z-index: 1;
 	}
@@ -131,7 +132,7 @@
 	font-weight: 400;
 	line-height: 16px;
 	text-align: left;
-	color: $gray-700;
+	color: var(--wpds-color-foreground-content-neutral-weak);
 	overflow-wrap: anywhere;
 }
 
@@ -140,7 +141,7 @@
 	font-weight: 400;
 	line-height: 16px;
 	text-align: left;
-	color: $gray-700;
+	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
 .editor-collab-sidebar-panel__show-more-button {
@@ -178,17 +179,6 @@
 	}
 }
 
-.editor-collab-sidebar-panel__user-avatar {
-	aspect-ratio: 1;
-	overflow: hidden;
-	border-radius: $radius-round;
-	flex-shrink: 0;
-	border-width: var(--wp-admin-border-width-focus);
-	border-style: solid;
-	padding: var(--wp-admin-border-width-focus);
-	background: $white;
-}
-
 .editor-collab-sidebar-panel__note-actions {
 	margin-left: auto;
 
@@ -220,7 +210,7 @@
 
 .editor-collab-sidebar-panel__deleted-block-notice {
 	font-weight: var(--wpds-typography-font-weight-emphasis);
-	color: $gray-700;
+	color: var(--wpds-color-foreground-content-neutral-weak);
 }
 
 .editor-collab-sidebar-panel__resolution-text {
