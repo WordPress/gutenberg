@@ -293,29 +293,11 @@ _Returns_
 
 ### EditorHistoryRedo
 
-Renders the redo button for the editor history.
-
-_Parameters_
-
-- _props_ `Object`: - Props.
-- _ref_ `Ref`: - Forwarded ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered component.
+Undocumented declaration.
 
 ### EditorHistoryUndo
 
-Renders the undo button for the editor history.
-
-_Parameters_
-
-- _props_ `Object`: - Props.
-- _ref_ `Ref`: - Forwarded ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered component.
+Undocumented declaration.
 
 ### EditorKeyboardShortcuts
 
@@ -1454,13 +1436,13 @@ A component which renders its own children only if the current editor post type 
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered if post type supports.
-- _props.supportKeys_ `(string|string[])`: String or string array of keys to test.
+- _props_ `{ children?: ReactNode; supportKeys: string | string[]; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered if post type supports.
+- _props.supportKeys_ `string | string[]`: String or string array of keys to test.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered.
+- The component to be rendered.
 
 ### PostURL
 
@@ -1651,13 +1633,13 @@ Checks if the current theme supports specific features and renders the children 
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The children to render if the theme supports the specified features.
-- _props.supportKeys_ `string|string[]`: The key(s) of the theme support(s) to check.
+- _props_ `{ children?: ReactNode; supportKeys?: string | string[]; }`: The component props.
+- _props.children_ `ReactNode`: The children to render if the theme supports the specified features.
+- _props.supportKeys_ `string | string[]`: The key(s) of the theme support(s) to check.
 
 _Returns_
 
-- `React.ReactNode`: The rendered children if the theme supports the specified features, otherwise null.
+- The rendered children if the theme supports the specified features, otherwise null.
 
 ### TimeToRead
 
@@ -1665,7 +1647,7 @@ Component for showing Time To Read in Content.
 
 _Returns_
 
-- `React.ReactNode`: The rendered TimeToRead component.
+- The rendered TimeToRead component.
 
 ### transformStyles
 
@@ -1788,7 +1770,7 @@ Renders the word count of the post content.
 
 _Returns_
 
-- `React.ReactNode`: The rendered WordCount component.
+- The rendered WordCount component.
 
 ### WritingFlow
 

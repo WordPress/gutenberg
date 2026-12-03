@@ -1,6 +1,11 @@
 // Block Creation Components.
 import deprecated from '@wordpress/deprecated';
 import { forwardRef } from '@wordpress/element';
+import type {
+	ComponentType,
+	ForwardRefExoticComponent,
+	RefAttributes,
+} from 'react';
 import {
 	Autocomplete as RootAutocomplete,
 	AlignmentToolbar as RootAlignmentToolbar,
@@ -58,28 +63,45 @@ import {
 
 export { default as ServerSideRender } from '@wordpress/server-side-render';
 
-function deprecateComponent( name, Wrapped, staticsToHoist = [] ) {
-	const Component = forwardRef( ( props, ref ) => {
-		deprecated( 'wp.editor.' + name, {
-			since: '5.3',
-			alternative: 'wp.blockEditor.' + name,
-			version: '6.2',
-		} );
+type DeprecatedComponent = ForwardRefExoticComponent<
+	Record< string, unknown > & RefAttributes< unknown >
+> &
+	Record< string, unknown >;
 
-		return <Wrapped ref={ ref } { ...props } />;
-	} );
+function deprecateComponent(
+	name: string,
+	Wrapped: unknown,
+	staticsToHoist: string[] = []
+): DeprecatedComponent {
+	const WrappedComponent = Wrapped as ComponentType<
+		Record< string, unknown >
+	>;
+	const Component = forwardRef< unknown, Record< string, unknown > >(
+		( props, ref ) => {
+			deprecated( 'wp.editor.' + name, {
+				since: '5.3',
+				alternative: 'wp.blockEditor.' + name,
+				version: '6.2',
+			} );
+
+			return <WrappedComponent ref={ ref } { ...props } />;
+		}
+	) as DeprecatedComponent;
 
 	staticsToHoist.forEach( ( staticName ) => {
 		Component[ staticName ] = deprecateComponent(
 			name + '.' + staticName,
-			Wrapped[ staticName ]
+			( Wrapped as Record< string, unknown > )[ staticName ]
 		);
 	} );
 
 	return Component;
 }
 
-function deprecateFunction( name, func ) {
+function deprecateFunction(
+	name: string,
+	func: ( ...args: never[] ) => unknown
+): ( ...args: never[] ) => unknown {
 	return ( ...args ) => {
 		deprecated( 'wp.editor.' + name, {
 			since: '5.3',
@@ -97,7 +119,7 @@ function deprecateFunction( name, func ) {
 const RichText = deprecateComponent( 'RichText', RootRichText, [ 'Content' ] );
 RichText.isEmpty = deprecateFunction(
 	'RichText.isEmpty',
-	RootRichText.isEmpty
+	RootRichText.isEmpty as ( ...args: never[] ) => unknown
 );
 
 export { RichText };

@@ -4384,6 +4384,16 @@
 			"count": 1
 		}
 	},
+	"packages/editor/src/components/post-panel-row/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/post-panel-section/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
 	"packages/editor/src/components/post-pending-status/check.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
