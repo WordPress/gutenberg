@@ -4,6 +4,7 @@ import { page, layout, navigation, siteLogo } from '@wordpress/icons';
 import { store as bootStore } from '@wordpress/boot';
 import { Placeholder } from './placeholder';
 import { PagesView } from './pages';
+import { TemplatesView } from './templates';
 
 /**
  * Registers the site editor's views in the editor's rail. The editor adds the
@@ -17,7 +18,12 @@ export function registerViews() {
 			icon: page,
 			component: PagesView,
 		},
-		{ id: 'templates', label: __( 'Templates' ), icon: layout },
+		{
+			id: 'templates',
+			label: __( 'Templates' ),
+			icon: layout,
+			component: TemplatesView,
+		},
 		{ id: 'menus', label: __( 'Menus' ), icon: navigation },
 		{ id: 'identity', label: __( 'Identity' ), icon: siteLogo },
 	];

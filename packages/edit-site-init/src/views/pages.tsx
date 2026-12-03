@@ -1,30 +1,16 @@
-import type { ComponentType } from 'react';
-import clsx from 'clsx';
 import { useSelect, useRegistry } from '@wordpress/data';
-import {
-	useEffect,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
 import { cog, home, page as pageIcon } from '@wordpress/icons';
-import {
-	Link,
-	useNavigate,
-	privateApis as routePrivateApis,
-} from '@wordpress/route';
+import { useNavigate, privateApis as routePrivateApis } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
-import { ThemeProvider } from '@wordpress/theme';
 import {
-	Badge,
 	// The rail's views are built with `@wordpress/ui` throughout.
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Button,
-	Icon,
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	IconButton,
 	// eslint-disable-next-line @wordpress/use-recommended-components
@@ -32,71 +18,12 @@ import {
 	Spinner,
 	Text,
 } from '@wordpress/ui';
-import styles from './pages.module.scss';
+import styles from './list.module.scss';
 import { HomepageSettings } from './homepage-settings';
+import { Manage, POST_LIST_MODULE } from './manage';
+import { Row, normalize } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
-
-/*
- * The list route's content module, which carries the management drawer.
- * Held in a variable so the bundler leaves the import to the page's import
- * map, the way boot loads route modules.
- */
-const POST_LIST_MODULE = 'wp/routes/post-list/content';
-
-interface ManageDrawerProps {
-	postType: string;
-	open: boolean;
-	onOpenChange: ( open: boolean ) => void;
-	onAddItem?: () => void;
-}
-
-let manageDrawerPromise: Promise< ComponentType< ManageDrawerProps > > | null =
-	null;
-function loadManageDrawer() {
-	manageDrawerPromise ??= import(
-		/* webpackIgnore: true */ POST_LIST_MODULE
-	).then( ( module ) => module.stage.ManageDrawer );
-	return manageDrawerPromise;
-}
-
-/**
- * Pages management: the list for acting on many pages at once, in a drawer
- * over the editor. It loads the first time it's asked for.
- *
- * @param props         Component props.
- * @param props.open    Whether the drawer is open.
- * @param props.onClose Closes the drawer.
- */
-function ManagePages( {
-	open,
-	onClose,
-}: {
-	open: boolean;
-	onClose: () => void;
-} ) {
-	const navigate = useNavigate();
-	const [ ManageDrawer, setManageDrawer ] =
-		useState< ComponentType< ManageDrawerProps > | null >( null );
-	useEffect( () => {
-		if ( open && ! ManageDrawer ) {
-			loadManageDrawer().then( ( component ) =>
-				setManageDrawer( () => component )
-			);
-		}
-	}, [ open, ManageDrawer ] );
-	if ( ! ManageDrawer ) {
-		return null;
-	}
-	return (
-		<ManageDrawer
-			postType="page"
-			open={ open }
-			onOpenChange={ ( isOpen ) => ! isOpen && onClose() }
-			onAddItem={ () => navigate( { to: '/types/page/new' } ) }
-		/>
-	);
-}
 
 interface PageRecord {
 	id: number;
@@ -125,13 +52,6 @@ const toPageId = ( value: unknown ) => {
 	const id = Number( value );
 	return Number.isInteger( id ) && id > 0 ? id : null;
 };
-
-// Folds case and accents, so "cafe" finds "Café".
-const normalize = ( text: string ) =>
-	text
-		.normalize( 'NFD' )
-		.replace( /\p{Diacritic}/gu, '' )
-		.toLocaleLowerCase();
 
 const titleOf = ( record: PageRecord ) =>
 	decodeEntities( record.title?.rendered ?? '' ) || __( '(no title)' );
@@ -174,118 +94,6 @@ function toRows( records: PageRecord[] ) {
 	return rows;
 }
 
-/*
- * The selected row's fill. The row becomes a surface of its own, seeded with
- * the strong neutral fill's value where the list is, so the text, badges and
- * controls in it take colours that work on that fill. The stylesheet exposes
- * the token's value as this property.
- */
-const SELECTED_SEED = '--selected-seed';
-
-// `ThemeProvider` seeds must be opaque sRGB colours, as tokens resolve to.
-const isSeed = ( value: string ) =>
-	/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test( value ) ||
-	/^rgb\(\s*\d/i.test( value );
-
-function Row( {
-	icon,
-	title,
-	meta,
-	badge,
-	level = 1,
-	isCurrent,
-	to,
-	onSelect,
-	action,
-}: {
-	icon: React.JSX.Element;
-	title: string;
-	meta?: string;
-	badge?: string;
-	level?: number;
-	isCurrent: boolean;
-	to: string;
-	onSelect: ( to: string ) => void;
-	/**
-	 * A control for the row, such as a settings button. A button can't sit
-	 * inside the link, so it's laid over the row's end, and the row still
-	 * spans the list.
-	 */
-	action?: React.ReactNode;
-} ) {
-	const itemRef = useRef< HTMLLIElement >( null );
-	const [ seed, setSeed ] = useState< string | null >( null );
-	// Read where the row sits, outside its own surface.
-	useLayoutEffect( () => {
-		if ( ! isCurrent || ! itemRef.current ) {
-			return;
-		}
-		const value = getComputedStyle( itemRef.current )
-			.getPropertyValue( SELECTED_SEED )
-			.trim();
-		if ( isSeed( value ) && value !== seed ) {
-			setSeed( value );
-		}
-	}, [ isCurrent, seed ] );
-
-	return (
-		<li
-			ref={ itemRef }
-			className={ clsx( styles.item, {
-				[ styles[ 'has-action' ] ]: !! action,
-				[ styles[ 'is-current' ] ]: isCurrent,
-			} ) }
-		>
-			{ /*
-			 * Every row has a provider, so selecting one changes only its
-			 * seed and never remounts the link, which would lose focus.
-			 * Without a seed it inherits the list's theme.
-			 */ }
-			<ThemeProvider
-				color={ isCurrent && seed ? { background: seed } : undefined }
-			>
-				{ /*
-				 * A link, so the route preloads its data while the pointer
-				 * rests on the row, and the page can open in a new tab.
-				 */ }
-				<Link
-					to={ to }
-					className={ clsx( styles.row, {
-						[ styles[ 'is-current' ] ]: isCurrent,
-					} ) }
-					style={ { '--level': level } as React.CSSProperties }
-					aria-current={ isCurrent ? 'page' : undefined }
-					onClick={ ( event: React.MouseEvent ) => {
-						// A modified click opens a new tab, and this one stays.
-						if (
-							! event.metaKey &&
-							! event.ctrlKey &&
-							! event.shiftKey &&
-							! event.altKey
-						) {
-							onSelect( to );
-						}
-					} }
-				>
-					<Icon className={ styles.icon } icon={ icon } size={ 20 } />
-					<Text className={ styles.title }>{ title }</Text>
-					{ meta && (
-						<Text variant="body-sm" className={ styles.meta }>
-							{ meta }
-						</Text>
-					) }
-					{ badge && (
-						<Badge intent="draft" className={ styles.badge }>
-							{ badge }
-						</Badge>
-					) }
-				</Link>
-				{ action && <div className={ styles.action }>{ action }</div> }
-			</ThemeProvider>
-		</li>
-	);
-}
-
 /**
  * The site's pages, as a tree by parent. Selecting a page opens it in the
  * editor.
@@ -296,6 +104,7 @@ function Row( {
 export function PagesView() {
 	const { pathname } = useLocation();
 	const registry = useRegistry();
+	const navigate = useNavigate();
 	const [ isManaging, setIsManaging ] = useState( false );
 	const [ isEditingHomepage, setIsEditingHomepage ] = useState( false );
 	const [ search, setSearch ] = useState( '' );
@@ -480,9 +289,12 @@ export function PagesView() {
 					{ __( 'Manage pages' ) }
 				</Button>
 			</div>
-			<ManagePages
+			<Manage
+				module={ POST_LIST_MODULE }
+				postType="page"
 				open={ isManaging }
 				onClose={ () => setIsManaging( false ) }
+				onAddItem={ () => navigate( { to: '/types/page/new' } ) }
 			/>
 			{ canEditSettings && (
 				<HomepageSettings

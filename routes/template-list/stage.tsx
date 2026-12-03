@@ -21,6 +21,7 @@ import { unlock } from '@wordpress/routes-lock-unlock';
 import type { ViewListEntry, ViewOverrides } from './view-utils';
 import { previewField } from './fields/preview';
 import AddNewTemplate from './add-new-template';
+import { ManageDrawer } from './manage-drawer';
 // Unlock WordPress private APIs
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
 const { useEntityRecordsWithPermissions } = unlock( corePrivateApis );
@@ -288,4 +289,9 @@ function TemplateListView( {
 	);
 }
 
-export const stage = TemplateList;
+/*
+ * The route's content module only re-exports `stage`, so the management
+ * drawer travels with it, for the site editor's Templates view to load on
+ * demand.
+ */
+export const stage = Object.assign( TemplateList, { ManageDrawer } );
