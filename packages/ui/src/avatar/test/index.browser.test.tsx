@@ -185,6 +185,31 @@ describe( 'Avatar colors', () => {
 } );
 
 describe( 'Avatar layout', () => {
+	it.each( [
+		[ 'xs', 19 ],
+		[ 'sm', 27 ],
+		[ 'md', 35 ],
+		[ 'lg', 43 ],
+		[ 'xl', 67 ],
+	] as const )(
+		'reserves the documented footprint for size %s',
+		async ( size, footprint ) => {
+			await render(
+				<>
+					<Avatar name="Inactive" size={ size } />
+					<Avatar name="Active" size={ size } active />
+				</>
+			);
+			for ( const name of [ 'Inactive', 'Active' ] ) {
+				const rect = screen
+					.getByRole( 'img', { name } )
+					.getBoundingClientRect();
+				expect( rect.width ).toBe( footprint );
+				expect( rect.height ).toBe( footprint );
+			}
+		}
+	);
+
 	it( 'centers initials inside the activity ring in RTL', async () => {
 		await render(
 			<div dir="rtl">

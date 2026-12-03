@@ -45,10 +45,20 @@ export type AvatarProps = Omit<
 	 */
 	active?: boolean;
 	/**
-	 * The intended image size on high-DPI screens. The outer footprint also
-	 * reserves room for the activity ring. It remains constant across display
-	 * densities and activity states; the image adjusts
-	 * to the theme's focus-ring width within that space.
+	 * The intended image size on high-DPI screens. The outer footprint adds
+	 * 3px for the activity ring, whether or not the avatar is active, so
+	 * turning `active` on or off never shifts the layout. Lay out the content
+	 * around the avatar against the footprint:
+	 *
+	 * - `xs`: a 16px image in a 19px footprint.
+	 * - `sm`: a 24px image in a 27px footprint.
+	 * - `md`: a 32px image in a 35px footprint.
+	 * - `lg`: a 40px image in a 43px footprint.
+	 * - `xl`: a 64px image in a 67px footprint.
+	 *
+	 * The footprint is the same at every display density. The image adjusts
+	 * to the theme's focus-ring width within it, so on standard-density
+	 * screens, where the ring is wider, the image is 1px smaller.
 	 *
 	 * @default "md"
 	 */
