@@ -7,6 +7,7 @@ on:
             - trunk
             - 'release/**'
             - 'wp/**'
+            - try/ios-keyboard-freeze
 
 # Cancels all previous workflow runs for pull requests that have not completed.
 concurrency:
@@ -50,9 +51,13 @@ jobs:
                   overwrite: true
 
     safari:
-        name: Safari on an iOS simulator
+        name: Safari on an iOS simulator (${{ matrix.n }})
         # Safari and the iOS keyboard only run on Apple hardware.
         runs-on: macos-15
+        strategy:
+            fail-fast: false
+            matrix:
+                n: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
         needs: build
         timeout-minutes: 40
         if: ${{ !cancelled() && needs.build.result != 'skipped' }}
@@ -96,14 +101,19 @@ jobs:
                   xcodebuild -version
 
             - name: Run the tests
-              run: ./test/ios/run.sh
+              run: |
+                  # The busiest processes every 2 seconds.
+                  mkdir -p test/ios/build
+                  while sleep 2; do date -u +%T; ps -Aro pcpu,comm | head -8; done > test/ios/build/cpu.log &
+                  ./test/ios/run.sh -only-testing:SafariTests/AutoCapitalizationTests
 
             - name: Archive the test results
               uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
               if: ${{ always() }}
               with:
-                  name: ios-test-results
+                  name: ios-test-results-${{ matrix.n }}
                   path: |
                       test/ios/build/results.xcresult
                       test/ios/build/server.log
+                      test/ios/build/cpu.log
                   if-no-files-found: ignore
