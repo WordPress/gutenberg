@@ -2,7 +2,6 @@ import { store as coreStore } from '@wordpress/core-data';
 import { resolveSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { store as editorStore } from '@wordpress/editor';
 import { notFound } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 
@@ -68,7 +67,7 @@ export const route = {
 		// fatal: the stage reports a failure to load the fields, and the editor
 		// falls back to its default form, so neither blocks the route.
 		await Promise.all( [
-			unlock( resolveSelect( editorStore ) )
+			unlock( resolveSelect( coreStore ) )
 				.getEntityFields( 'postType', 'attachment' )
 				.catch( () => {} ),
 			unlock( resolveSelect( coreStore ) )

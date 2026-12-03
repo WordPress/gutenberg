@@ -1,14 +1,11 @@
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
-import type { Field } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
-import { store as editorStore } from '../../store';
-import { unlock } from '../../lock-unlock';
+import { store as coreStore } from '../';
+import { unlock } from '../lock-unlock';
+import type { EntityField } from '../private-selectors';
 
-export { resolveFieldsConfig } from './resolve-fields-config';
-export type { FieldsConfig } from './resolve-fields-config';
-
-const EMPTY_FIELDS: Field< any >[] = [];
+const EMPTY_FIELDS: EntityField[] = [];
 
 /**
  * Turns a rejection into an `Error` a screen can show.
@@ -39,7 +36,7 @@ function toError( value: unknown ): Error {
 /**
  * Returns the fields of an entity.
  *
- * Reads them with the private `getEntityFields` selector of the editor store,
+ * Reads them with the private `getEntityFields` selector of the core data store,
  * whose resolver requests the fields registered on the server from the
  * `/wp/v2/entity-fields` route, imports the script modules registered along
  * with them, and merges their JavaScript parts in. Every caller of the same
@@ -53,14 +50,14 @@ function toError( value: unknown ): Error {
  *         they are still loading, and the error when they could not be
  *         requested.
  */
-export function useFields< Item = any >( {
+export function useEntityFields( {
 	kind,
 	name,
 }: {
 	kind: string;
 	name: string;
 } ): {
-	fields: Field< Item >[];
+	fields: EntityField[];
 	isLoading: boolean;
 	error?: Error;
 } {
@@ -70,9 +67,9 @@ export function useFields< Item = any >( {
 				getEntityFields,
 				hasFinishedResolution,
 				getResolutionError,
-			} = unlock( select( editorStore ) );
+			} = unlock( select( coreStore ) );
 			return {
-				fields: getEntityFields( kind, name ) as Field< Item >[],
+				fields: getEntityFields( kind, name ),
 				isLoading: ! hasFinishedResolution( 'getEntityFields', [
 					kind,
 					name,

@@ -371,6 +371,32 @@ export function getFieldsConfig(
 }
 
 /**
+ * A field of an entity: its server data, with the JavaScript parts of its
+ * script modules merged in. It is a DataViews `Field`.
+ */
+export type EntityField = { id: string } & Record< string, any >;
+
+/**
+ * Returns the fields of an entity: the fields registered on the server, with
+ * the JavaScript parts of their script modules merged in.
+ *
+ * @param state Data state.
+ * @param kind  Entity kind.
+ * @param name  Entity name.
+ *
+ * @return The fields, empty until they are resolved.
+ */
+export function getEntityFields(
+	state: State,
+	kind: string,
+	name: string
+): EntityField[] {
+	return state.entityFields?.[ kind ]?.[ name ] ?? EMPTY_ENTITY_FIELDS;
+}
+
+const EMPTY_ENTITY_FIELDS: EntityField[] = [];
+
+/**
  * The actions registered on the server for an entity, as returned by the
  * `/wp/v2/entity-actions` route.
  */

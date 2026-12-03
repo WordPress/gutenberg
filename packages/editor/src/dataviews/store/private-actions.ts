@@ -1,29 +1,6 @@
-import type { Field } from '@wordpress/dataviews';
 import { doAction } from '@wordpress/hooks';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-
-/**
- * Receives the fields of an entity, as the `getEntityFields` resolver
- * resolves them from the server.
- *
- * @param kind   Entity kind.
- * @param name   Entity name.
- * @param fields The fields.
- * @return Action object.
- */
-export function receiveEntityFields< Item >(
-	kind: string,
-	name: string,
-	fields: Field< Item >[]
-) {
-	return {
-		type: 'RECEIVE_ENTITY_FIELDS' as const,
-		kind,
-		name,
-		fields,
-	};
-}
 
 export function setIsReady( kind: string, name: string ) {
 	return {

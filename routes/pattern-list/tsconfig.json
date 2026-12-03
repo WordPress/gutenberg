@@ -16,7 +16,6 @@
 		{ "path": "../../packages/core-data/tsconfig.build.json" },
 		{ "path": "../../packages/data/tsconfig.build.json" },
 		{ "path": "../../packages/dataviews/tsconfig.build.json" },
-		{ "path": "../../packages/editor/tsconfig.build.json" },
 		{ "path": "../../packages/element/tsconfig.build.json" },
 		{ "path": "../../packages/i18n/tsconfig.build.json" },
 		{ "path": "../../packages/lazy-editor/tsconfig.build.json" },

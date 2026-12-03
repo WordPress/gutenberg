@@ -18,6 +18,8 @@
 
 ### Internal
 
+-   Add the private `usePostFields` and `usePostActions` hooks, moved from `@wordpress/editor` ([#87704](https://github.com/WordPress/gutenberg/pull/87704)).
+-   Load the entity fields and actions: add the private `getEntityFields` selector and the private `useEntityFields` and `useEntityActions` hooks, moved from `@wordpress/editor` ([#87703](https://github.com/WordPress/gutenberg/pull/87703)).
 -   Remove the `memize` dependency ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 

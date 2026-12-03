@@ -7,7 +7,11 @@ import type { ConnectionStatus } from '@wordpress/sync';
 import { STORE_NAME } from './name';
 import { getEntitySyncManager } from './entity-sync';
 import { createSyncUndoLevelRecord } from './utils/sync-undo-levels';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
+import type {
+	EntityActionsConfig,
+	EntityField,
+	FieldsConfig,
+} from './private-selectors';
 import type {
 	ActionOf,
 	CoreDataThunkArgs,
@@ -230,6 +234,29 @@ export function receiveFieldsConfig(
 		kind,
 		name,
 		config,
+	};
+}
+
+/**
+ * Returns an action object used to receive the fields of an entity, as the
+ * `getEntityFields` resolver resolves them.
+ *
+ * @param kind   Entity kind.
+ * @param name   Entity name.
+ * @param fields The fields.
+ *
+ * @return Action object.
+ */
+export function receiveEntityFields(
+	kind: string,
+	name: string,
+	fields: EntityField[]
+): ActionOf< 'RECEIVE_ENTITY_FIELDS' > {
+	return {
+		type: 'RECEIVE_ENTITY_FIELDS',
+		kind,
+		name,
+		fields,
 	};
 }
 

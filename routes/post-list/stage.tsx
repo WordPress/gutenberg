@@ -24,7 +24,6 @@ import {
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useEffect, useMemo } from '@wordpress/element';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { __ } from '@wordpress/i18n';
 import { drawerRight } from '@wordpress/icons';
 import type { Post } from '@wordpress/core-data';
@@ -38,8 +37,8 @@ import {
 import { ViewTabCount } from './view-tab-count';
 import { QuickEditModal } from './quick-edit-modal';
 // Unlock WordPress private APIs
-const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
+const { useEntityRecordsWithPermissions, usePostActions, usePostFields } =
+	unlock( coreDataPrivateApis );
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 /**
  * Style dependencies

@@ -200,17 +200,23 @@ Private exports:
 - `EntitiesSavedStatesExtensible`
 - `getTemplateInfo`
 - `getTemplatePartIcon`
+- `useEntityActions`
+- `useEntityFields`
 - `useEntityRecordsWithPermissions`
+- `usePostActions`
+- `usePostFields`
 
 ### `core` store
 
 Private actions:
 - `receiveEntityActionsConfig`
+- `receiveEntityFields`
 - `receiveRegisteredPostMeta`
 - `editMediaEntity`
 
 Private selectors:
 - `getEntityActionsConfig`
+- `getEntityFields`
 - `getBlockPatternsForPostType`
 - `getEntityRecordPermissions`
 - `getEntityRecordsPermissions`
