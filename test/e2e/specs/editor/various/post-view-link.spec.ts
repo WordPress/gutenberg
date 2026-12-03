@@ -33,14 +33,11 @@ test.describe( 'Post view link (@firefox, @webkit)', () => {
 		] );
 		await viewTab.waitForLoadState();
 
-		// A named window gets no implicit `noopener`, unlike `_blank`, so the
-		// editor clears the opener itself.
 		expect( await viewTab.evaluate( () => window.opener === null ) ).toBe(
 			true
 		);
 
-		// The second click navigates the tab the post is already in. Waiting
-		// for that navigation fails if the click opened another tab instead.
+		// Waiting for this navigation fails if another tab opened instead.
 		await Promise.all( [
 			viewTab.waitForEvent( 'domcontentloaded' ),
 			viewLink.click(),

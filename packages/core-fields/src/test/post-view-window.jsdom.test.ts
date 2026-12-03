@@ -151,8 +151,6 @@ function clickOn(
 }
 
 describe( 'onPostViewLinkClick', () => {
-	// A named target gets no implicit `noopener`, so clear the opener before
-	// the post loads.
 	it( 'opens the named window with its opener cleared', () => {
 		const viewWindow = fakeWindow();
 		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
@@ -168,8 +166,6 @@ describe( 'onPostViewLinkClick', () => {
 		expect( event.preventDefault ).toHaveBeenCalled();
 	} );
 
-	// A window whose opener is cleared can no longer be found by name in
-	// WebKit, so it is held rather than reopened.
 	it( 'reuses the window the post was last viewed in', () => {
 		const viewWindow = fakeWindow();
 		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
@@ -190,8 +186,6 @@ describe( 'onPostViewLinkClick', () => {
 	} );
 
 	it( 'opens another window when the held one refuses to navigate', () => {
-		// A sandboxed frame, such as WordPress Playground, may navigate a
-		// window it opened only while it is still the opener.
 		const refusing = {
 			opener: {},
 			closed: false,
@@ -238,7 +232,6 @@ describe( 'onPostViewLinkClick', () => {
 		expect( event.preventDefault ).not.toHaveBeenCalled();
 	} );
 
-	// `rel="noopener"` covers the link the browser follows here.
 	it( 'follows the link normally when the window is blocked', () => {
 		vi.spyOn( window, 'open' ).mockReturnValue( null );
 		const event = clickOn( {
@@ -271,8 +264,6 @@ describe( 'onPostViewLinkClick', () => {
 } );
 
 describe( 'getPostViewLinkProps', () => {
-	// A named target, unlike `_blank`, gets no implicit `noopener`, and the
-	// browser follows the link whenever the click handler does not.
 	it( 'adds noopener to a named link', () => {
 		expect( getPostViewLinkProps( 'wp-post-1' ) ).toEqual( {
 			target: 'wp-post-1',

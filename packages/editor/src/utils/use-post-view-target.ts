@@ -4,10 +4,7 @@ import { getPostViewTarget } from './post-view-target';
 
 /**
  * Returns the target for a front-end link to a post. See `getPostViewTarget`.
- *
- * The site's home URL comes from the REST index, which every role can read and
- * the editor preloads, rather than from site settings, which need
- * `manage_options`.
+ * The home URL comes from the REST index, which every role can read.
  *
  * @param postId The ID of the post being viewed.
  * @param url    The front-end URL the link points to.
