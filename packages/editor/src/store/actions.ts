@@ -35,6 +35,16 @@ import { unlock } from '../lock-unlock';
 import { setCanvasWidth } from './private-actions';
 import { getCanvasWidthByDeviceType } from '../utils/device-type';
 import { AUTOSAVE_RETRY_SLOT } from './constants';
+import type {
+	BlockInserterPanelState,
+	EditorSettings,
+	EditorThunkArgs,
+	PostLockState,
+	PostRecord,
+	RenderingMode,
+	SavePostError,
+	SavePostOptions,
+} from './types';
 
 const { getEntitySnapshot } = unlock( coreDataPrivateApis );
 
@@ -62,7 +72,7 @@ const LINE_BREAK_ELEMENTS = 'p, div, li, h1, h2, h3, h4, h5, h6, tr';
  *
  * @return {string} The message as plain text.
  */
-function getFailureDetails( message ) {
+function getFailureDetails( message: string ): string {
 	// Only parse when there is a tag: parsing a message that merely contains a
 	// `<`, as a parse error does, would take everything after it.
 	if ( ! /<\/?[a-z][^>]*>/i.test( message ) ) {
@@ -78,7 +88,7 @@ function getFailureDetails( message ) {
 		element.remove();
 	}
 	for ( const link of body.querySelectorAll( 'a[href]' ) ) {
-		const href = link.getAttribute( 'href' ).trim();
+		const href = link.getAttribute( 'href' )!.trim();
 		const text = link.textContent.trim();
 		if ( /^https?:\/\//i.test( href ) && text !== href ) {
 			link.append( text ? ` (${ href })` : href );
@@ -98,25 +108,29 @@ function getFailureDetails( message ) {
  * Returns an action generator used in signalling that editor has initialized with
  * the specified post object and editor settings.
  *
- * @param {Object} post       Post object.
- * @param {Object} edits      Initial edited attributes object.
- * @param {Array}  [template] Block Template.
+ * @param post     Post object.
+ * @param edits    Initial edited attributes object.
+ * @param template Block Template.
  */
 export const setupEditor =
-	( post, edits, template ) =>
-	( { dispatch } ) => {
-		dispatch.setEditedPost( post.type, post.id );
+	(
+		post: PostRecord,
+		edits?: Record< string, unknown >,
+		template?: Parameters< typeof synchronizeBlocksWithTemplate >[ 1 ]
+	) =>
+	( { dispatch }: EditorThunkArgs ) => {
+		dispatch.setEditedPost( post.type!, post.id! );
 		// Apply a template for new posts only, if exists.
 		const isNewPost = post.status === 'auto-draft';
 		if ( isNewPost && template ) {
 			// In order to ensure maximum of a single parse during setup, edits are
 			// included as part of editor setup action. Assume edited content as
 			// canonical if provided, falling back to post.
-			let content;
-			if ( 'content' in edits ) {
-				content = edits.content;
+			let content: string;
+			if ( 'content' in edits! ) {
+				content = edits.content as string;
 			} else {
-				content = post.content.raw;
+				content = ( post.content as { raw: string } ).raw;
 			}
 			let blocks = parse( content );
 			blocks = synchronizeBlocksWithTemplate( blocks, template );
@@ -126,10 +140,12 @@ export const setupEditor =
 		}
 		if (
 			edits &&
-			Object.entries( edits ).some(
-				( [ key, edit ] ) =>
-					edit !== ( post[ key ]?.raw ?? post[ key ] )
-			)
+			Object.entries( edits ).some( ( [ key, edit ] ) => {
+				return (
+					edit !==
+					( ( post[ key ] as { raw?: unknown } )?.raw ?? post[ key ] )
+				);
+			} )
 		) {
 			dispatch.editPost( edits );
 		}
@@ -192,23 +208,26 @@ export function updatePost() {
  *
  * @param {Object} post Post object.
  */
-export function setupEditorState( post ) {
+export function setupEditorState( post: PostRecord ) {
 	deprecated( "wp.data.dispatch( 'core/editor' ).setupEditorState", {
 		since: '6.5',
 		alternative: "wp.data.dispatch( 'core/editor' ).setEditedPost",
 	} );
-	return setEditedPost( post.type, post.id );
+	return setEditedPost( post.type!, post.id! );
 }
 
 /**
  * Returns an action that sets the current post Type and post ID.
  *
- * @param {string} postType Post Type.
- * @param {string} postId   Post ID.
+ * @param postType Post Type.
+ * @param postId   Post ID.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setEditedPost( postType, postId ) {
+export function setEditedPost(
+	postType: string | null,
+	postId: number | string | null
+) {
 	return {
 		type: 'SET_EDITED_POST',
 		postType,
@@ -220,8 +239,8 @@ export function setEditedPost( postType, postId ) {
  * Returns an action object used in signalling that attributes of the post have
  * been edited.
  *
- * @param {Object} edits     Post attributes to edit.
- * @param {Object} [options] Options for the edit.
+ * @param edits     Post attributes to edit.
+ * @param [options] Options for the edit.
  *
  * @example
  * ```js
@@ -229,25 +248,31 @@ export function setEditedPost( postType, postId ) {
  * wp.data.dispatch( 'core/editor' ).editPost( { title: `${ newTitle }` } );
  * ```
  *
- * @return {Object} Action object
+ * @return Action object
  */
 export const editPost =
-	( edits, options ) =>
-	( { select, registry } ) => {
+	( edits: Record< string, unknown >, options?: Record< string, unknown > ) =>
+	( { select, registry }: EditorThunkArgs ) => {
 		const { id, type } = select.getCurrentPost();
 		registry
 			.dispatch( coreStore )
-			.editEntityRecord( 'postType', type, id, edits, options );
+			.editEntityRecord(
+				'postType',
+				type as string,
+				id as string | number,
+				edits,
+				options
+			);
 	};
 
 /**
  * Action for saving the current post in the editor.
  *
- * @param {Object} [options]
+ * @param [options]
  */
 export const savePost =
-	( options = {} ) =>
-	async ( { select, dispatch, registry } ) => {
+	( options: SavePostOptions = {} ) =>
+	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
 		if ( ! select.isEditedPostSaveable() ) {
 			return;
 		}
@@ -260,26 +285,26 @@ export const savePost =
 		// the save finishes works from what was saved for the post itself.
 		const savedBlocks = select.getEditorBlocks();
 
-		let edits = {
+		let edits: Record< string, unknown > = {
 			id: previousRecord.id,
 			...registry
 				.select( coreStore )
 				.getEntityRecordNonTransientEdits(
 					'postType',
-					previousRecord.type,
-					previousRecord.id
+					previousRecord.type as string,
+					previousRecord.id as string | number
 				),
 			content,
 		};
 		dispatch( { type: 'REQUEST_POST_UPDATE_START', options } );
 
-		let error = false;
+		let error: unknown = false;
 		try {
-			edits = await applyFiltersAsync(
+			edits = ( await applyFiltersAsync(
 				'editor.preSavePost',
 				edits,
 				options
-			);
+			) ) as Record< string, unknown >;
 		} catch ( err ) {
 			error = err;
 		}
@@ -290,14 +315,15 @@ export const savePost =
 					.dispatch( coreStore )
 					.saveEntityRecord(
 						'postType',
-						previousRecord.type,
+						previousRecord.type as string,
 						edits,
 						options
 					);
 			} catch ( err ) {
+				const errObj = err as SavePostError;
 				error =
-					err.message && err.code !== 'unknown_error'
-						? err.message
+					errObj.message && errObj.code !== 'unknown_error'
+						? errObj.message
 						: __( 'An error occurred while updating.' );
 			}
 		}
@@ -307,8 +333,8 @@ export const savePost =
 				.select( coreStore )
 				.getLastEntitySaveError(
 					'postType',
-					previousRecord.type,
-					previousRecord.id
+					previousRecord.type as string,
+					previousRecord.id as string | number
 				);
 		}
 
@@ -385,24 +411,31 @@ export const savePost =
 			// updates the post itself (see `WP_REST_Autosaves_Controller`), so
 			// images added since the last manual save may already be in it.
 			const isDraft = [ 'draft', 'auto-draft' ].includes(
-				previousRecord.status
+				previousRecord.status!
 			);
 
-			attachMediaInPost( registry, {
-				id: previousRecord.id,
-				type: previousRecord.type,
-				blocks: savedBlocks,
-				previousContent: isDraft ? undefined : previousRecord.content,
-			} );
+			attachMediaInPost(
+				registry as unknown as Parameters<
+					typeof attachMediaInPost
+				>[ 0 ],
+				{
+					id: previousRecord.id as number,
+					type: previousRecord.type as string,
+					blocks: savedBlocks,
+					previousContent: isDraft
+						? undefined
+						: ( previousRecord.content as string | undefined ),
+				}
+			);
 		}
 
 		if ( error ) {
 			const args = getNotificationArgumentsForSaveFail( {
 				post: previousRecord,
 				edits,
-				error,
+				error: error as SavePostError,
 				options,
-			} );
+			} ) as [ string, Record< string, unknown > ] | [];
 			// A failed manual save is the notice to act on, so a failed autosave
 			// doesn't add a second one next to it.
 			if (
@@ -411,19 +444,24 @@ export const savePost =
 			) {
 				// A PHP fatal error's message, with its stack trace, comes in
 				// `data.error`, apart from the generic message WordPress shows.
-				const phpError = error.data?.error?.message;
-				const status = error.data?.status;
+				const phpError = ( error as SavePostError ).data?.error
+					?.message;
+				const status = ( error as SavePostError ).data?.status;
 				const message =
-					error.message &&
-					! CLIENT_GENERATED_ERROR_CODES.includes( error.code )
-						? getFailureDetails( error.message )
+					( error as SavePostError ).message &&
+					! CLIENT_GENERATED_ERROR_CODES.includes(
+						( error as SavePostError ).code!
+					)
+						? getFailureDetails(
+								( error as SavePostError ).message!
+							)
 						: '';
 				const summary = [
-					Number.isInteger( status ) && status >= 400
+					Number.isInteger( status ) && status! >= 400
 						? sprintf(
 								/* translators: %d: HTTP status code, such as 500. */
 								__( 'Error code %d.' ),
-								status
+								status!
 							)
 						: '',
 					message,
@@ -437,7 +475,10 @@ export const savePost =
 					.filter( Boolean )
 					.join( '\n\n' );
 				if ( details ) {
-					args[ 1 ] = { ...args[ 1 ], details };
+					args[ 1 ] = {
+						...args[ 1 ],
+						details,
+					};
 				}
 				if ( options.isAutosave ) {
 					const { NOTICE_SLOT } = unlock( noticesPrivateApis );
@@ -451,18 +492,23 @@ export const savePost =
 			}
 		} else {
 			const updatedRecord = select.getCurrentPost();
+			const postType = await registry
+				.resolveSelect( coreStore )
+				.getPostType( updatedRecord.type as string );
 			const args = getNotificationArgumentsForSaveSuccess( {
 				previousPost: previousRecord,
 				post: updatedRecord,
-				postType: await registry
-					.resolveSelect( coreStore )
-					.getPostType( updatedRecord.type ),
+				postType: postType as unknown as Parameters<
+					typeof getNotificationArgumentsForSaveSuccess
+				>[ 0 ][ 'postType' ],
 				options,
 			} );
 			if ( args.length ) {
 				registry
 					.dispatch( noticesStore )
-					.createSuccessNotice( ...args );
+					.createSuccessNotice(
+						...( args as [ string, Record< string, unknown > ] )
+					);
 			}
 			// Make sure that any edits after saving create an undo level and are
 			// considered for change detection.
@@ -496,13 +542,13 @@ export function refreshPost() {
  */
 export const trashPost =
 	( { force = false } = {} ) =>
-	async ( { select, dispatch, registry } ) => {
-		const postTypeSlug = select.getCurrentPostType();
+	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
+		const postTypeSlug = select.getCurrentPostType() as string;
 		const postType = await registry
 			.resolveSelect( coreStore )
 			.getPostType( postTypeSlug );
 		const { rest_base: restBase, rest_namespace: restNamespace = 'wp/v2' } =
-			postType;
+			postType as { rest_base?: string; rest_namespace?: string };
 		dispatch( { type: 'REQUEST_POST_DELETE_START' } );
 		try {
 			const post = select.getCurrentPost();
@@ -531,11 +577,14 @@ export const trashPost =
 				await dispatch.savePost();
 			}
 		} catch ( error ) {
-			registry
-				.dispatch( noticesStore )
-				.createErrorNotice(
-					...getNotificationArgumentsForTrashFail( { error } )
-				);
+			registry.dispatch( noticesStore ).createErrorNotice(
+				...( getNotificationArgumentsForTrashFail( {
+					error: error as {
+						code?: string | number;
+						message?: string;
+					},
+				} ) as [ string, Record< string, unknown > ] )
+			);
 		}
 		dispatch( { type: 'REQUEST_POST_DELETE_FINISH' } );
 	};
@@ -546,19 +595,26 @@ export const trashPost =
  * autosaving (e.g. on the Web, the post might be committed to Session
  * Storage).
  *
- * @param {Object}  [options]       Extra flags to identify the autosave.
- * @param {boolean} [options.local] Whether to perform a local autosave.
+ * @param [options]       Extra flags to identify the autosave.
+ * @param [options.local] Whether to perform a local autosave.
  */
 export const autosave =
-	( { local = false, ...options } = {} ) =>
-	async ( { select, dispatch } ) => {
+	( {
+		local = false,
+		...options
+	}: { local?: boolean; [ key: string ]: unknown } = {} ) =>
+	async ( { select, dispatch }: EditorThunkArgs ) => {
 		const post = select.getCurrentPost();
 
 		if ( local ) {
 			const isPostNew = select.isEditedPostNew();
-			const title = select.getEditedPostAttribute( 'title' );
-			const content = select.getEditedPostAttribute( 'content' );
-			const excerpt = select.getEditedPostAttribute( 'excerpt' );
+			const title = select.getEditedPostAttribute( 'title' ) as string;
+			const content = select.getEditedPostAttribute(
+				'content'
+			) as string;
+			const excerpt = select.getEditedPostAttribute(
+				'excerpt'
+			) as string;
 
 			// Capture the CRDT snapshot in the same tick as the content reads
 			// so it describes exactly the content being backed up. Undefined
@@ -570,12 +626,12 @@ export const autosave =
 			);
 
 			localAutosaveSet(
-				post.id,
+				post.id as number | string,
 				isPostNew,
 				title,
 				content,
 				excerpt,
-				crdtSnapshot
+				crdtSnapshot as string | undefined
 			);
 		} else {
 			await dispatch.savePost( { isAutosave: true, ...options } );
@@ -585,20 +641,20 @@ export const autosave =
 /**
  * Save for preview.
  *
- * @param {Object}  [options]                     Options object.
- * @param {boolean} [options.forceIsAutosaveable] Whether to force the post to be autosaveable.
+ * @param [options]                     Options object.
+ * @param [options.forceIsAutosaveable] Whether to force the post to be autosaveable.
  *
- * @return {Function} Thunk that saves for preview and returns the preview link.
+ * @return Thunk that saves for preview and returns the preview link.
  */
 export const __unstableSaveForPreview =
-	( { forceIsAutosaveable } = {} ) =>
-	async ( { select, dispatch } ) => {
+	( { forceIsAutosaveable }: { forceIsAutosaveable?: boolean } = {} ) =>
+	async ( { select, dispatch }: EditorThunkArgs ) => {
 		if (
 			( forceIsAutosaveable || select.isEditedPostAutosaveable() ) &&
 			! select.isPostLocked()
 		) {
 			const isDraft = [ 'draft', 'auto-draft' ].includes(
-				select.getEditedPostAttribute( 'status' )
+				select.getEditedPostAttribute( 'status' ) as string
 			);
 			if ( isDraft ) {
 				await dispatch.savePost( { isPreview: true } );
@@ -615,7 +671,7 @@ export const __unstableSaveForPreview =
  */
 export const redo =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditorThunkArgs ) => {
 		registry.dispatch( coreStore ).redo();
 	};
 
@@ -624,7 +680,7 @@ export const redo =
  */
 export const undo =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditorThunkArgs ) => {
 		registry.dispatch( coreStore ).undo();
 	};
 
@@ -645,10 +701,10 @@ export function createUndoLevel() {
 /**
  * Action that locks the editor.
  *
- * @param {Object} lock Details about the post lock status, user, and nonce.
- * @return {Object} Action object.
+ * @param lock Details about the post lock status, user, and nonce.
+ * @return Action object.
  */
-export function updatePostLock( lock ) {
+export function updatePostLock( lock: PostLockState ) {
 	return {
 		type: 'UPDATE_POST_LOCK',
 		lock,
@@ -660,7 +716,7 @@ export function updatePostLock( lock ) {
  */
 export const enablePublishSidebar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditorThunkArgs ) => {
 		registry
 			.dispatch( preferencesStore )
 			.set( 'core', 'isPublishSidebarEnabled', true );
@@ -671,7 +727,7 @@ export const enablePublishSidebar =
  */
 export const disablePublishSidebar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditorThunkArgs ) => {
 		registry
 			.dispatch( preferencesStore )
 			.set( 'core', 'isPublishSidebarEnabled', false );
@@ -720,7 +776,7 @@ export const disablePublishSidebar =
  *
  * @return {Object} Action object
  */
-export function lockPostSaving( lockName ) {
+export function lockPostSaving( lockName: string ) {
 	return {
 		type: 'LOCK_POST_SAVING',
 		lockName,
@@ -730,7 +786,7 @@ export function lockPostSaving( lockName ) {
 /**
  * Action that unlocks post saving.
  *
- * @param {string} lockName The lock name.
+ * @param lockName The lock name.
  *
  * @example
  * ```
@@ -738,9 +794,9 @@ export function lockPostSaving( lockName ) {
  * wp.data.dispatch( 'core/editor' ).unlockPostSaving( 'mylock' );
  * ```
  *
- * @return {Object} Action object
+ * @return Action object
  */
-export function unlockPostSaving( lockName ) {
+export function unlockPostSaving( lockName: string ) {
 	return {
 		type: 'UNLOCK_POST_SAVING',
 		lockName,
@@ -750,7 +806,7 @@ export function unlockPostSaving( lockName ) {
 /**
  * Action that locks post autosaving.
  *
- * @param {string} lockName The lock name.
+ * @param lockName The lock name.
  *
  * @example
  * ```
@@ -758,9 +814,9 @@ export function unlockPostSaving( lockName ) {
  * wp.data.dispatch( 'core/editor' ).lockPostAutosaving( 'mylock' );
  * ```
  *
- * @return {Object} Action object
+ * @return Action object
  */
-export function lockPostAutosaving( lockName ) {
+export function lockPostAutosaving( lockName: string ) {
 	return {
 		type: 'LOCK_POST_AUTOSAVING',
 		lockName,
@@ -770,7 +826,7 @@ export function lockPostAutosaving( lockName ) {
 /**
  * Action that unlocks post autosaving.
  *
- * @param {string} lockName The lock name.
+ * @param lockName The lock name.
  *
  * @example
  * ```
@@ -778,9 +834,9 @@ export function lockPostAutosaving( lockName ) {
  * wp.data.dispatch( 'core/editor' ).unlockPostAutosaving( 'mylock' );
  * ```
  *
- * @return {Object} Action object
+ * @return Action object
  */
-export function unlockPostAutosaving( lockName ) {
+export function unlockPostAutosaving( lockName: string ) {
 	return {
 		type: 'UNLOCK_POST_AUTOSAVING',
 		lockName,
@@ -790,26 +846,48 @@ export function unlockPostAutosaving( lockName ) {
 /**
  * Returns an action object used to signal that the blocks have been updated.
  *
- * @param {Array}  blocks    Block Array.
- * @param {Object} [options] Optional options.
+ * @param blocks                                    Block Array.
+ * @param [options]                                 Optional options.
+ * @param [options.__unstableShouldCreateUndoLevel] Whether to create an undo level.
+ * @param [options.selection]                       Selection to apply.
  */
 export const resetEditorBlocks =
-	( blocks, options = {} ) =>
-	( { select, dispatch, registry } ) => {
+	(
+		blocks: unknown[],
+		options: {
+			__unstableShouldCreateUndoLevel?: boolean;
+			selection?: unknown;
+		} = {}
+	) =>
+	( { select, dispatch, registry }: EditorThunkArgs ) => {
 		const { __unstableShouldCreateUndoLevel, selection } = options;
-		const edits = { blocks, selection };
+		const edits: {
+			blocks: unknown[];
+			selection: unknown;
+			content?: ( record: {
+				blocks?: Parameters< typeof __unstableSerializeAndClean >[ 0 ];
+			} ) => string;
+		} = { blocks, selection };
 
 		if ( __unstableShouldCreateUndoLevel !== false ) {
 			const { id, type } = select.getCurrentPost();
 			const noChange =
-				registry
-					.select( coreStore )
-					.getEditedEntityRecord( 'postType', type, id ).blocks ===
-				edits.blocks;
+				(
+					registry
+						.select( coreStore )
+						.getEditedEntityRecord(
+							'postType',
+							type as string,
+							id as string | number
+						) as PostRecord | undefined
+				 )?.blocks === edits.blocks;
 			if ( noChange ) {
-				registry
-					.dispatch( coreStore )
-					.__unstableCreateUndoLevel( 'postType', type, id );
+				(
+					registry.dispatch( coreStore )
+						.__unstableCreateUndoLevel as (
+						...args: unknown[]
+					) => void
+				 )( 'postType', type as string, id as string | number );
 				return;
 			}
 
@@ -826,11 +904,11 @@ export const resetEditorBlocks =
 /*
  * Returns an action object used in signalling that the post editor settings have been updated.
  *
- * @param {Object} settings Updated settings
+ * @param settings Updated settings
  *
- * @return {Object} Action object
+ * @return Action object
  */
-export function updateEditorSettings( settings ) {
+export function updateEditorSettings( settings: Partial< EditorSettings > ) {
 	return {
 		type: 'UPDATE_EDITOR_SETTINGS',
 		settings,
@@ -843,11 +921,11 @@ export function updateEditorSettings( settings ) {
  * -   `post-only`: This mode extracts the post blocks from the template and renders only those. The idea is to allow the user to edit the post/page in isolation without the wrapping template.
  * -   `template-locked`: This mode renders both the template and the post blocks but the template blocks are locked and can't be edited. The post blocks are editable.
  *
- * @param {string} mode Mode (one of 'post-only' or 'template-locked').
+ * @param mode Mode (one of 'post-only' or 'template-locked').
  */
 export const setRenderingMode =
-	( mode ) =>
-	( { dispatch, registry, select } ) => {
+	( mode: RenderingMode | string ) =>
+	( { dispatch, registry, select }: EditorThunkArgs ) => {
 		const settings = select.getEditorSettings();
 
 		// An editor opened with a rendering mode of its own is showing what
@@ -874,12 +952,12 @@ export const setRenderingMode =
 /**
  * Action that changes the width of the editing canvas.
  *
- * @param {string} deviceType
+ * @param deviceType
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setDeviceType( deviceType ) {
-	return ( { dispatch, registry } ) => {
+export function setDeviceType( deviceType: string ) {
+	return ( { dispatch, registry }: EditorThunkArgs ) => {
 		const viewportSettings = unlock(
 			registry.select( blockEditorStore )
 		).getSettings().__experimentalFeatures?.viewport;
@@ -887,30 +965,35 @@ export function setDeviceType( deviceType ) {
 			deviceType,
 			viewportSettings
 		);
-		dispatch( setCanvasWidth( width ) );
+		dispatch(
+			setCanvasWidth( width ) as unknown as Parameters<
+				EditorThunkArgs[ 'dispatch' ]
+			>[ 0 ]
+		);
 	};
 }
 
 /**
  * Returns an action object used to enable or disable a panel in the editor.
  *
- * @param {string} panelName A string that identifies the panel to enable or disable.
+ * @param panelName A string that identifies the panel to enable or disable.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const toggleEditorPanelEnabled =
-	( panelName ) =>
-	( { registry } ) => {
+	( panelName: string ) =>
+	( { registry }: EditorThunkArgs ) => {
 		const inactivePanels =
-			registry
+			( registry
 				.select( preferencesStore )
-				.get( 'core', 'inactivePanels' ) ?? [];
+				.get( 'core', 'inactivePanels' ) as string[] | undefined ) ??
+			[];
 
 		const isPanelInactive = !! inactivePanels?.includes( panelName );
 
 		// If the panel is inactive, remove it to enable it, else add it to
 		// make it inactive.
-		let updatedInactivePanels;
+		let updatedInactivePanels: string[];
 		if ( isPanelInactive ) {
 			updatedInactivePanels = inactivePanels.filter(
 				( invactivePanelName ) => invactivePanelName !== panelName
@@ -927,20 +1010,21 @@ export const toggleEditorPanelEnabled =
 /**
  * Opens a closed panel and closes an open panel.
  *
- * @param {string} panelName A string that identifies the panel to open or close.
+ * @param panelName A string that identifies the panel to open or close.
  */
 export const toggleEditorPanelOpened =
-	( panelName ) =>
-	( { registry } ) => {
+	( panelName: string ) =>
+	( { registry }: EditorThunkArgs ) => {
 		const openPanels =
-			registry.select( preferencesStore ).get( 'core', 'openPanels' ) ??
-			[];
+			( registry
+				.select( preferencesStore )
+				.get( 'core', 'openPanels' ) as string[] | undefined ) ?? [];
 
 		const isPanelOpen = !! openPanels?.includes( panelName );
 
 		// If the panel is open, remove it to close it, else add it to
 		// make it open.
-		let updatedOpenPanels;
+		let updatedOpenPanels: string[];
 		if ( isPanelOpen ) {
 			updatedOpenPanels = openPanels.filter(
 				( openPanelName ) => openPanelName !== panelName
@@ -957,11 +1041,11 @@ export const toggleEditorPanelOpened =
 /**
  * Returns an action object used to remove a panel from the editor.
  *
- * @param {string} panelName A string that identifies the panel to remove.
+ * @param panelName A string that identifies the panel to remove.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function removeEditorPanel( panelName ) {
+export function removeEditorPanel( panelName: string ) {
 	return {
 		type: 'REMOVE_PANEL',
 		panelName,
@@ -971,22 +1055,22 @@ export function removeEditorPanel( panelName ) {
 /**
  * Returns an action object used to open/close the inserter.
  *
- * @param {boolean|Object} value                Whether the inserter should be
- *                                              opened (true) or closed (false).
- *                                              To specify an insertion point,
- *                                              use an object.
- * @param {string}         value.rootClientId   The root client ID to insert at.
- * @param {number}         value.insertionIndex The index to insert at.
- * @param {string}         value.filterValue    A query to filter the inserter results.
- * @param {Function}       value.onSelect       A callback when an item is selected.
- * @param {string}         value.tab            The tab to open in the inserter.
- * @param {string}         value.category       The category to initialize in the inserter.
+ * @param value                Whether the inserter should be
+ *                             opened (true) or closed (false).
+ *                             To specify an insertion point,
+ *                             use an object.
+ * @param value.rootClientId   The root client ID to insert at.
+ * @param value.insertionIndex The index to insert at.
+ * @param value.filterValue    A query to filter the inserter results.
+ * @param value.onSelect       A callback when an item is selected.
+ * @param value.tab            The tab to open in the inserter.
+ * @param value.category       The category to initialize in the inserter.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const setIsInserterOpened =
-	( value ) =>
-	( { dispatch, registry } ) => {
+	( value: BlockInserterPanelState ) =>
+	( { dispatch, registry }: EditorThunkArgs ) => {
 		if (
 			typeof value === 'object' &&
 			value.hasOwnProperty( 'rootClientId' ) &&
@@ -1007,10 +1091,10 @@ export const setIsInserterOpened =
 /**
  * Returns an action object used to open/close the list view.
  *
- * @param {boolean} isOpen A boolean representing whether the list view should be opened or closed.
- * @return {Object} Action object.
+ * @param isOpen A boolean representing whether the list view should be opened or closed.
+ * @return Action object.
  */
-export function setIsListViewOpened( isOpen ) {
+export function setIsListViewOpened( isOpen: boolean ) {
 	return {
 		type: 'SET_IS_LIST_VIEW_OPENED',
 		isOpen,
@@ -1022,12 +1106,12 @@ export function setIsListViewOpened( isOpen ) {
  * Distraction free mode expects there are no sidebars, as due to the
  * z-index values set, you can't close sidebars.
  *
- * @param {Object}  [options={}]                Optional configuration object
- * @param {boolean} [options.createNotice=true] Whether to create a notice
+ * @param [options={}]                Optional configuration object
+ * @param [options.createNotice=true] Whether to create a notice
  */
 export const toggleDistractionFree =
-	( { createNotice = true } = {} ) =>
-	( { dispatch, registry } ) => {
+	( { createNotice = true }: { createNotice?: boolean } = {} ) =>
+	( { dispatch, registry }: EditorThunkArgs ) => {
 		const isDistractionFree = registry
 			.select( preferencesStore )
 			.get( 'core', 'distractionFree' );
@@ -1096,7 +1180,7 @@ export const toggleDistractionFree =
  */
 export const toggleSpotlightMode =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditorThunkArgs ) => {
 		registry.dispatch( preferencesStore ).toggle( 'core', 'focusMode' );
 
 		const isFocusMode = registry
@@ -1131,7 +1215,7 @@ export const toggleSpotlightMode =
  */
 export const toggleTopToolbar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditorThunkArgs ) => {
 		registry.dispatch( preferencesStore ).toggle( 'core', 'fixedToolbar' );
 
 		const isTopToolbar = registry
@@ -1168,8 +1252,8 @@ export const toggleTopToolbar =
  * @param {string} mode The editor mode.
  */
 export const switchEditorMode =
-	( mode ) =>
-	( { dispatch, registry } ) => {
+	( mode: string ) =>
+	( { dispatch, registry }: EditorThunkArgs ) => {
 		registry.dispatch( preferencesStore ).set( 'core', 'editorMode', mode );
 
 		if ( mode !== 'visual' ) {
@@ -1232,16 +1316,20 @@ export function togglePublishSidebar() {
  */
 
 const getBlockEditorAction =
-	( name ) =>
-	( ...args ) =>
-	( { registry } ) => {
+	( name: string ) =>
+	( ...args: unknown[] ) =>
+	( { registry }: EditorThunkArgs ) => {
 		deprecated( "`wp.data.dispatch( 'core/editor' )." + name + '`', {
 			since: '5.3',
 			alternative:
 				"`wp.data.dispatch( 'core/block-editor' )." + name + '`',
 			version: '6.2',
 		} );
-		registry.dispatch( blockEditorStore )[ name ]( ...args );
+		const dispatchers = registry.dispatch( blockEditorStore ) as Record<
+			string,
+			( ...actionArgs: unknown[] ) => unknown
+		>;
+		dispatchers[ name ]( ...args );
 	};
 
 /**

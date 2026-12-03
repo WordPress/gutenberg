@@ -16,16 +16,23 @@ import {
 } from '../utils/device-type';
 import { unlock } from '../lock-unlock';
 import { BROWSER_BACKUP_NOTICE_ID, STORE_NAME } from './constants';
+import type {
+	EditorThunkArgs,
+	PostRecord,
+	RestorableFields,
+	TemplateItem,
+	TemplateToRevert,
+} from './types';
 export * from '../dataviews/store/private-actions';
 
 /**
  * Returns an action object used to set which template is currently being used/edited.
  *
- * @param {string} id Template Id.
+ * @param id Template Id.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setCurrentTemplateId( id ) {
+export function setCurrentTemplateId( id: string | null ) {
 	return {
 		type: 'SET_CURRENT_TEMPLATE_ID',
 		id,
@@ -35,11 +42,11 @@ export function setCurrentTemplateId( id ) {
 /**
  * Create a block based template.
  *
- * @param {?Object} template Template to create and assign.
+ * @param template Template to create and assign.
  */
 export const createTemplate =
-	( template ) =>
-	async ( { select, dispatch, registry } ) => {
+	( template: Record< string, unknown > ) =>
+	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
 		const savedTemplate = await registry
 			.dispatch( coreStore )
 			.saveEntityRecord( 'postType', 'wp_template', template );
@@ -47,10 +54,10 @@ export const createTemplate =
 			.dispatch( coreStore )
 			.editEntityRecord(
 				'postType',
-				select.getCurrentPostType(),
-				select.getCurrentPostId(),
+				select.getCurrentPostType() as string,
+				select.getCurrentPostId() as string | number,
 				{
-					template: savedTemplate.slug,
+					template: ( savedTemplate as { slug?: string } ).slug,
 				}
 			);
 		const { defaultRenderingMode, renderingMode } =
@@ -82,15 +89,16 @@ export const createTemplate =
 /**
  * Update the provided block types to be visible.
  *
- * @param {string[]} blockNames Names of block types to show.
+ * @param blockNames Names of block types to show.
  */
 export const showBlockTypes =
-	( blockNames ) =>
-	( { registry } ) => {
+	( blockNames: string | string[] ) =>
+	( { registry }: EditorThunkArgs ) => {
 		const existingBlockNames =
-			registry
+			( registry
 				.select( preferencesStore )
-				.get( 'core', 'hiddenBlockTypes' ) ?? [];
+				.get( 'core', 'hiddenBlockTypes' ) as string[] | undefined ) ??
+			[];
 
 		const newBlockNames = existingBlockNames.filter(
 			( type ) =>
@@ -107,15 +115,16 @@ export const showBlockTypes =
 /**
  * Update the provided block types to be hidden.
  *
- * @param {string[]} blockNames Names of block types to hide.
+ * @param blockNames Names of block types to hide.
  */
 export const hideBlockTypes =
-	( blockNames ) =>
-	( { registry } ) => {
+	( blockNames: string | string[] ) =>
+	( { registry }: EditorThunkArgs ) => {
 		const existingBlockNames =
-			registry
+			( registry
 				.select( preferencesStore )
-				.get( 'core', 'hiddenBlockTypes' ) ?? [];
+				.get( 'core', 'hiddenBlockTypes' ) as string[] | undefined ) ??
+			[];
 
 		const mergedBlockNames = new Set( [
 			...existingBlockNames,
@@ -130,14 +139,14 @@ export const hideBlockTypes =
 /**
  * Reverts a template to its original theme-provided file.
  *
- * @param {Object}  template            The template to revert.
- * @param {Object}  [options]
- * @param {boolean} [options.allowUndo] Whether to allow the user to undo
- *                                      reverting the template. Default true.
+ * @param template            The template to revert.
+ * @param [options]
+ * @param [options.allowUndo] Whether to allow the user to undo
+ *                            reverting the template. Default true.
  */
 export const revertTemplate =
-	( template, { allowUndo = true } = {} ) =>
-	async ( { registry } ) => {
+	( template: TemplateToRevert, { allowUndo = true } = {} ) =>
+	async ( { registry }: EditorThunkArgs ) => {
 		const noticeId = 'edit-site-template-reverted';
 		registry.dispatch( noticesStore ).removeNotice( noticeId );
 		if ( ! isTemplateRevertable( template ) ) {
@@ -171,7 +180,9 @@ export const revertTemplate =
 				{ context: 'edit', source: template.origin }
 			);
 
-			const fileTemplate = await apiFetch( { path: fileTemplatePath } );
+			const fileTemplate = ( await apiFetch( {
+				path: fileTemplatePath,
+			} ) ) as PostRecord | undefined;
 			if ( ! fileTemplate ) {
 				registry
 					.dispatch( noticesStore )
@@ -186,6 +197,8 @@ export const revertTemplate =
 
 			const serializeBlocks = ( {
 				blocks: blocksForSerialization = [],
+			}: {
+				blocks?: Parameters< typeof __unstableSerializeAndClean >[ 0 ];
 			} ) => __unstableSerializeAndClean( blocksForSerialization );
 
 			const edited = registry
@@ -194,7 +207,7 @@ export const revertTemplate =
 					'postType',
 					template.type,
 					template.id
-				);
+				) as PostRecord;
 
 			// We are fixing up the undo level here to make sure we can undo
 			// the revert in the header toolbar correctly.
@@ -212,14 +225,22 @@ export const revertTemplate =
 				}
 			);
 
-			const blocks = parse( fileTemplate?.content?.raw );
+			const blocks = parse(
+				( fileTemplate?.content as { raw?: string } | undefined )
+					?.raw as string
+			);
 			registry
 				.dispatch( coreStore )
-				.editEntityRecord( 'postType', template.type, fileTemplate.id, {
-					content: serializeBlocks,
-					blocks,
-					source: 'theme',
-				} );
+				.editEntityRecord(
+					'postType',
+					template.type,
+					fileTemplate.id as string | number,
+					{
+						content: serializeBlocks,
+						blocks,
+						source: 'theme',
+					}
+				);
 
 			if ( allowUndo ) {
 				const undoRevert = () => {
@@ -228,7 +249,7 @@ export const revertTemplate =
 						.editEntityRecord(
 							'postType',
 							template.type,
-							edited.id,
+							edited.id as string | number,
 							{
 								content: serializeBlocks,
 								blocks: edited.blocks,
@@ -252,8 +273,9 @@ export const revertTemplate =
 			}
 		} catch ( error ) {
 			const errorMessage =
-				error.message && error.code !== 'unknown_error'
-					? error.message
+				( error as { message?: string } ).message &&
+				( error as { code?: string } ).code !== 'unknown_error'
+					? ( error as { message: string } ).message
 					: __( 'Template revert failed. Please reload.' );
 			registry
 				.dispatch( noticesStore )
@@ -264,11 +286,11 @@ export const revertTemplate =
 /**
  * Action that removes an array of templates, template parts or patterns.
  *
- * @param {Array} items An array of template,template part or pattern objects to remove.
+ * @param items An array of template,template part or pattern objects to remove.
  */
 export const removeTemplates =
-	( items ) =>
-	async ( { registry } ) => {
+	( items: TemplateItem[] ) =>
+	async ( { registry }: EditorThunkArgs ) => {
 		const isResetting = items.every( ( item ) => item?.has_theme_file );
 
 		const promiseResult = await Promise.allSettled(
@@ -292,13 +314,13 @@ export const removeTemplates =
 			if ( items.length === 1 ) {
 				// Depending on how the entity was retrieved its title might be
 				// an object or simple string.
-				let title;
+				let title!: string;
 				if ( typeof items[ 0 ].title === 'string' ) {
 					title = items[ 0 ].title;
 				} else if ( typeof items[ 0 ].title?.rendered === 'string' ) {
-					title = items[ 0 ].title?.rendered;
+					title = items[ 0 ].title.rendered;
 				} else if ( typeof items[ 0 ].title?.raw === 'string' ) {
-					title = items[ 0 ].title?.raw;
+					title = items[ 0 ].title.raw;
 				}
 				successMessage = isResetting
 					? sprintf(
@@ -328,8 +350,16 @@ export const removeTemplates =
 			let errorMessage;
 			// If we were trying to delete a single template.
 			if ( promiseResult.length === 1 ) {
-				if ( promiseResult[ 0 ].reason?.message ) {
-					errorMessage = promiseResult[ 0 ].reason.message;
+				if (
+					(
+						promiseResult[ 0 ] as {
+							reason?: { message?: string };
+						}
+					 ).reason?.message
+				) {
+					errorMessage = (
+						promiseResult[ 0 ] as { reason: { message: string } }
+					 ).reason.message;
 				} else {
 					errorMessage = isResetting
 						? __( 'An error occurred while reverting the item.' )
@@ -337,13 +367,22 @@ export const removeTemplates =
 				}
 				// If we were trying to delete a multiple templates
 			} else {
-				const errorMessages = new Set();
+				const errorMessages = new Set< string >();
 				const failedPromises = promiseResult.filter(
-					( { status } ) => status === 'rejected'
+					( result ): result is PromiseRejectedResult =>
+						result.status === 'rejected'
 				);
 				for ( const failedPromise of failedPromises ) {
-					if ( failedPromise.reason?.message ) {
-						errorMessages.add( failedPromise.reason.message );
+					if (
+						(
+							failedPromise.reason as
+								{ message?: string } | undefined
+						 )?.message
+					) {
+						errorMessages.add(
+							( failedPromise.reason as { message: string } )
+								.message
+						);
 					}
 				}
 				if ( errorMessages.size === 0 ) {
@@ -396,23 +435,26 @@ export const removeTemplates =
  * @param {string} mode The rendering mode to set as default.
  */
 export const setDefaultRenderingMode =
-	( mode ) =>
-	( { select, registry } ) => {
-		const postType = select.getCurrentPostType();
+	( mode: string ) =>
+	( { select, registry }: EditorThunkArgs ) => {
+		const postType = select.getCurrentPostType() as string;
 		const theme = registry
 			.select( coreStore )
 			.getCurrentTheme()?.stylesheet;
 		const renderingModes =
-			registry
-				.select( preferencesStore )
-				.get( 'core', 'renderingModes' )?.[ theme ] ?? {};
+			(
+				registry
+					.select( preferencesStore )
+					.get( 'core', 'renderingModes' ) as
+					Record< string, Record< string, string > > | undefined
+			 )?.[ theme! ] ?? {};
 
 		if ( renderingModes[ postType ] === mode ) {
 			return;
 		}
 
 		const newModes = {
-			[ theme ]: {
+			[ theme! ]: {
 				...renderingModes,
 				[ postType ]: mode,
 			},
@@ -426,10 +468,10 @@ export const setDefaultRenderingMode =
 /**
  * Set the current global styles navigation path.
  *
- * @param {string} path The navigation path.
- * @return {Object} Action object.
+ * @param path The navigation path.
+ * @return Action object.
  */
-export function setStylesPath( path ) {
+export function setStylesPath( path: string ) {
 	return {
 		type: 'SET_STYLES_PATH',
 		path,
@@ -439,10 +481,10 @@ export function setStylesPath( path ) {
 /**
  * Set whether the stylebook is visible.
  *
- * @param {boolean} show Whether to show the stylebook.
- * @return {Object} Action object.
+ * @param show Whether to show the stylebook.
+ * @return Action object.
  */
-export function setShowStylebook( show ) {
+export function setShowStylebook( show: boolean ) {
 	return {
 		type: 'SET_SHOW_STYLEBOOK',
 		show,
@@ -452,7 +494,7 @@ export function setShowStylebook( show ) {
 /**
  * Reset the global styles navigation to initial state.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export function resetStylesNavigation() {
 	return {
@@ -463,10 +505,10 @@ export function resetStylesNavigation() {
 /**
  * Set the width of the canvas.
  *
- * @param {number} width The width of the canvas in pixels.
+ * @param width The width of the canvas in pixels.
  */
-export function setCanvasWidth( width ) {
-	return ( { dispatch, registry } ) => {
+export function setCanvasWidth( width: number | undefined ) {
+	return ( { dispatch, registry }: EditorThunkArgs ) => {
 		dispatch( {
 			type: 'SET_CANVAS_WIDTH',
 			width,
@@ -488,7 +530,9 @@ export function setCanvasWidth( width ) {
 			unlock(
 				registry.dispatch( blockEditorStore )
 			).setStyleStateViewport(
-				VIEWPORT_STATE_BY_DEVICE_TYPE[ deviceType ] ?? 'default'
+				( VIEWPORT_STATE_BY_DEVICE_TYPE as Record< string, string > )[
+					deviceType
+				] ?? 'default'
 			);
 		}
 	};
@@ -497,10 +541,10 @@ export function setCanvasWidth( width ) {
 /**
  * Set the calculated canvas height for the footer viewport status.
  *
- * @param {number|undefined} height Canvas height in pixels, or undefined when unconstrained.
- * @return {Object} Action object.
+ * @param height Canvas height in pixels, or undefined when unconstrained.
+ * @return Action object.
  */
-export function setCanvasHeight( height ) {
+export function setCanvasHeight( height: number | undefined ) {
 	return {
 		type: 'SET_CANVAS_HEIGHT',
 		height,
@@ -510,10 +554,10 @@ export function setCanvasHeight( height ) {
 /**
  * Set the measured canvas width without changing the requested width.
  *
- * @param {number|undefined} width Rendered canvas width in pixels.
- * @return {Object} Action object.
+ * @param width Rendered canvas width in pixels.
+ * @return Action object.
  */
-export function setPhysicalCanvasWidth( width ) {
+export function setPhysicalCanvasWidth( width: number | undefined ) {
 	return {
 		type: 'SET_PHYSICAL_CANVAS_WIDTH',
 		width,
@@ -524,10 +568,10 @@ export function setPhysicalCanvasWidth( width ) {
  * Set the current revision ID for revisions preview mode.
  * Pass a revision ID to enter revisions mode, or null to exit.
  *
- * @param {number|null} revisionId The revision ID, or null to exit revisions mode.
- * @return {Object} Action object.
+ * @param revisionId The revision ID, or null to exit revisions mode.
+ * @return Action object.
  */
-export function setCurrentRevisionId( revisionId ) {
+export function setCurrentRevisionId( revisionId: number | null ) {
 	return {
 		type: 'SET_CURRENT_REVISION_ID',
 		revisionId,
@@ -538,13 +582,13 @@ export function setCurrentRevisionId( revisionId ) {
  * Set the current revisions page number and select the newest
  * revision on that page once it loads.
  *
- * @param {number} page The page number.
+ * @param page The page number.
  */
 export const setRevisionPage =
-	( page ) =>
-	async ( { dispatch, select, registry } ) => {
-		const postType = select.getCurrentPostType();
-		const postId = select.getCurrentPostId();
+	( page: number ) =>
+	async ( { dispatch, select, registry }: EditorThunkArgs ) => {
+		const postType = select.getCurrentPostType() as string;
+		const postId = select.getCurrentPostId() as string | number;
 		const entityConfig = registry
 			.select( coreStore )
 			.getEntityConfig( 'postType', postType );
@@ -562,12 +606,18 @@ export const setRevisionPage =
 		registry.batch( () => {
 			dispatch( { type: 'SET_REVISION_PAGE', page } );
 			if ( revisions?.length ) {
-				dispatch.setCurrentRevisionId( revisions[ 0 ][ revisionKey ] );
+				dispatch.setCurrentRevisionId(
+					( revisions[ 0 ] as Record< string, unknown > )[
+						revisionKey
+					]
+				);
 			}
 		} );
 	};
 
-function createRevisionsLoadFailedNotice( registry ) {
+function createRevisionsLoadFailedNotice(
+	registry: EditorThunkArgs[ 'registry' ]
+) {
 	registry
 		.dispatch( noticesStore )
 		.createNotice( 'warning', __( 'Revisions could not be loaded.' ), {
@@ -579,17 +629,17 @@ function createRevisionsLoadFailedNotice( registry ) {
 /**
  * Open a revision from a shared URL and select the page that contains it.
  *
- * @param {number} revisionId The revision ID to open.
+ * @param revisionId The revision ID to open.
  */
 export const openRevision =
-	( revisionId ) =>
-	async ( { dispatch, select, registry } ) => {
+	( revisionId: number ) =>
+	async ( { dispatch, select, registry }: EditorThunkArgs ) => {
 		// Set the revision before loading its page so the canvas and slider
 		// can show loading states.
 		dispatch.setCurrentRevisionId( revisionId );
 
-		const postType = select.getCurrentPostType();
-		const postId = select.getCurrentPostId();
+		const postType = select.getCurrentPostType() as string;
+		const postId = select.getCurrentPostId() as string | number;
 		const entityConfig = registry
 			.select( coreStore )
 			.getEntityConfig( 'postType', postType );
@@ -620,7 +670,9 @@ export const openRevision =
 		}
 
 		const index = revisions.findIndex(
-			( revision ) => revision[ revisionKey ] === revisionId
+			( revision ) =>
+				( revision as Record< string, unknown > )[ revisionKey ] ===
+				revisionId
 		);
 		if ( index === -1 ) {
 			// Autosaves can be missing from the collection when revisions are
@@ -630,7 +682,7 @@ export const openRevision =
 			try {
 				revision = await apiFetch( {
 					path: addQueryArgs(
-						entityConfig.getRevisionsUrl( postId, revisionId ),
+						entityConfig!.getRevisionsUrl( postId, revisionId ),
 						{ context: 'edit' }
 					),
 				} );
@@ -638,7 +690,10 @@ export const openRevision =
 				if ( select.getCurrentRevisionId() !== revisionId ) {
 					return;
 				}
-				if ( error?.data?.status !== 404 ) {
+				if (
+					( error as { data?: { status?: number } } )?.data
+						?.status !== 404
+				) {
 					createRevisionsLoadFailedNotice( registry );
 					return;
 				}
@@ -682,7 +737,7 @@ export const openRevision =
  * @param {boolean} showDiff Whether to show diff highlighting.
  * @return {Object} Action object.
  */
-export function setShowRevisionDiff( showDiff ) {
+export function setShowRevisionDiff( showDiff: boolean ) {
 	return {
 		type: 'SET_SHOW_REVISION_DIFF',
 		showDiff,
@@ -693,14 +748,24 @@ export function setShowRevisionDiff( showDiff ) {
  * Opens the revisions view on the backup kept in the browser, compared with
  * what the editor shows. Nothing is saved.
  *
- * @param {Object} backup         The backup.
- * @param {string} backup.title   The backed up title.
- * @param {string} backup.content The backed up content.
- * @param {string} backup.excerpt The backed up excerpt.
- * @param {number} [backup.time]  When the backup was made, in milliseconds.
- * @return {Object} Action object.
+ * @param backup         The backup.
+ * @param backup.title   The backed up title.
+ * @param backup.content The backed up content.
+ * @param backup.excerpt The backed up excerpt.
+ * @param backup.time    When the backup was made, in milliseconds.
+ * @return Action object.
  */
-export function viewBrowserBackup( { title, content, excerpt, time } ) {
+export function viewBrowserBackup( {
+	title,
+	content,
+	excerpt,
+	time,
+}: {
+	title: string;
+	content: string;
+	excerpt: string;
+	time?: number;
+} ) {
 	return {
 		type: 'VIEW_BROWSER_BACKUP',
 		backup: {
@@ -721,7 +786,7 @@ export function viewBrowserBackup( { title, content, excerpt, time } ) {
  */
 export const restoreBrowserBackup =
 	() =>
-	async ( { select, dispatch, registry } ) => {
+	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
 		const backup = select.getBrowserBackup();
 		if ( ! backup ) {
 			return;
@@ -730,7 +795,7 @@ export const restoreBrowserBackup =
 		// A save that is already in progress would make the save below a
 		// no-op, so wait for it to finish.
 		if ( select.isSavingPost() ) {
-			await new Promise( ( resolve ) => {
+			await new Promise< void >( ( resolve ) => {
 				const unsubscribe = registry.subscribe( () => {
 					if ( ! select.isSavingPost() ) {
 						unsubscribe();
@@ -743,9 +808,9 @@ export const restoreBrowserBackup =
 		// Save the current content first so that it is stored as a revision.
 		if (
 			shouldSaveBeforeRestore( select, {
-				title: backup.title.raw,
-				content: backup.content.raw,
-				excerpt: backup.excerpt.raw,
+				title: ( backup.title as { raw: string } ).raw,
+				content: ( backup.content as { raw: string } ).raw,
+				excerpt: ( backup.excerpt as { raw: string } ).raw,
 			} )
 		) {
 			await dispatch.savePost();
@@ -768,10 +833,12 @@ export const restoreBrowserBackup =
 
 		dispatch.setCurrentRevisionId( null );
 		dispatch.editPost( {
-			title: backup.title.raw,
-			excerpt: backup.excerpt.raw,
+			title: ( backup.title as { raw: string } ).raw,
+			excerpt: ( backup.excerpt as { raw: string } ).raw,
 		} );
-		dispatch.resetEditorBlocks( parse( backup.content.raw ) );
+		dispatch.resetEditorBlocks(
+			parse( ( backup.content as { raw: string } ).raw )
+		);
 		registry
 			.dispatch( noticesStore )
 			.removeNotice( BROWSER_BACKUP_NOTICE_ID );
@@ -792,7 +859,9 @@ export const restoreBrowserBackup =
  *
  * @param {Object} registry The data registry.
  */
-function createRestoreWhileSavingNotice( registry ) {
+function createRestoreWhileSavingNotice(
+	registry: EditorThunkArgs[ 'registry' ]
+) {
 	registry.dispatch( noticesStore ).createErrorNotice(
 		__(
 			'The revision could not be restored while the post is saving. Wait for the save to finish, then try again.'
@@ -815,16 +884,21 @@ const UNPUBLISHED_POST_STATUSES = [ 'auto-draft', 'draft', 'pending' ];
  * Returns whether the given post fields differ from the edits a restore would
  * apply.
  *
- * @param {Object} fields         The post's title, content, excerpt, and meta.
- * @param {string} fields.title   The post title.
- * @param {string} fields.content The post content.
- * @param {string} fields.excerpt The post excerpt.
- * @param {Object} fields.meta    The post meta.
- * @param {Object} edits          The edits the restore would apply.
- * @return {boolean} Whether restoring would replace different content.
+ * @param fields         The post's title, content, excerpt, and meta.
+ * @param fields.title   The post title.
+ * @param fields.content The post content.
+ * @param fields.excerpt The post excerpt.
+ * @param fields.meta    The post meta.
+ * @param edits          The edits the restore would apply.
+ * @return Whether restoring would replace different content.
  */
-function hasContentToReplace( fields, edits ) {
-	const hasDifferentFields = [ 'title', 'content', 'excerpt' ].some(
+function hasContentToReplace(
+	fields: RestorableFields,
+	edits: RestorableFields
+): boolean {
+	const hasDifferentFields = (
+		[ 'title', 'content', 'excerpt' ] as const
+	 ).some(
 		( attribute ) =>
 			edits[ attribute ] !== undefined &&
 			fields[ attribute ] !== edits[ attribute ]
@@ -839,7 +913,7 @@ function hasContentToReplace( fields, edits ) {
 	return Object.keys( edits.meta ).some(
 		( key ) =>
 			JSON.stringify( fields.meta?.[ key ] ) !==
-			JSON.stringify( edits.meta[ key ] )
+			JSON.stringify( edits.meta![ key ] )
 	);
 }
 
@@ -848,10 +922,10 @@ function hasContentToReplace( fields, edits ) {
  * stopped before the request, such as by an `editor.preSavePost` filter, does
  * not record a save error, so a post that is still dirty is treated as failed.
  *
- * @param {Object} select The editor store selectors.
- * @return {boolean} Whether the save failed.
+ * @param select The editor store selectors.
+ * @return Whether the save failed.
  */
-function didSaveFail( select ) {
+function didSaveFail( select: EditorThunkArgs[ 'select' ] ): boolean {
 	return select.didPostSaveRequestFail() || select.isEditedPostDirty();
 }
 
@@ -860,25 +934,31 @@ function didSaveFail( select ) {
  * replaces it: the post is saveable, neither its saved nor its edited status
  * is public, and the restore would change it.
  *
- * @param {Object} select The editor store selectors.
- * @param {Object} edits  The edits the restore would apply.
- * @return {boolean} Whether to save first.
+ * @param select The editor store selectors.
+ * @param edits  The edits the restore would apply.
+ * @return Whether to save first.
  */
-function shouldSaveBeforeRestore( select, edits ) {
+function shouldSaveBeforeRestore(
+	select: EditorThunkArgs[ 'select' ],
+	edits: RestorableFields
+): boolean {
 	return (
 		select.isEditedPostSaveable() &&
 		UNPUBLISHED_POST_STATUSES.includes(
-			select.getCurrentPostAttribute( 'status' )
+			select.getCurrentPostAttribute( 'status' ) as string
 		) &&
 		UNPUBLISHED_POST_STATUSES.includes(
-			select.getEditedPostAttribute( 'status' )
+			select.getEditedPostAttribute( 'status' ) as string
 		) &&
 		hasContentToReplace(
 			{
-				title: select.getEditedPostAttribute( 'title' ),
+				title: select.getEditedPostAttribute( 'title' ) as
+					string | undefined,
 				content: select.getEditedPostContent(),
-				excerpt: select.getEditedPostAttribute( 'excerpt' ),
-				meta: select.getEditedPostAttribute( 'meta' ),
+				excerpt: select.getEditedPostAttribute( 'excerpt' ) as
+					string | undefined,
+				meta: select.getEditedPostAttribute( 'meta' ) as
+					Record< string, unknown > | undefined,
 			},
 			edits
 		)
@@ -893,13 +973,13 @@ function shouldSaveBeforeRestore( select, edits ) {
  * as a revision. Otherwise content that only exists in the editor or in an
  * autosave could be lost when the restored revision is saved.
  *
- * @param {number} revisionId The revision ID to restore.
+ * @param revisionId The revision ID to restore.
  */
 export const restoreRevision =
-	( revisionId ) =>
-	async ( { select, dispatch, registry } ) => {
-		const postType = select.getCurrentPostType();
-		const postId = select.getCurrentPostId();
+	( revisionId: number ) =>
+	async ( { select, dispatch, registry }: EditorThunkArgs ) => {
+		const postType = select.getCurrentPostType() as string;
+		const postId = select.getCurrentPostId() as string | number;
 
 		const entityConfig = registry
 			.select( coreStore )
@@ -910,7 +990,7 @@ export const restoreRevision =
 		// in the store. The _fields parameter matches the query used by
 		// getRevisions so the result is served from cache without an
 		// extra API call.
-		const revision = await registry
+		const revision = ( await registry
 			.resolveSelect( coreStore )
 			.getRevision( 'postType', postType, postId, revisionId, {
 				context: 'edit',
@@ -927,22 +1007,22 @@ export const restoreRevision =
 						revisionKey,
 					] ),
 				].join(),
-			} );
+			} ) ) as PostRecord | undefined;
 
 		if ( ! revision ) {
 			return;
 		}
 
 		// Build the edits object with all restorable fields from the revision.
-		const edits = {
+		const edits: RestorableFields & { blocks: undefined } = {
 			blocks: undefined,
-			content: revision.content.raw,
+			content: ( revision.content as { raw?: string } ).raw,
 		};
-		if ( revision.title?.raw !== undefined ) {
-			edits.title = revision.title.raw;
+		if ( ( revision.title as { raw?: string } )?.raw !== undefined ) {
+			edits.title = ( revision.title as { raw?: string } ).raw;
 		}
-		if ( revision.excerpt?.raw !== undefined ) {
-			edits.excerpt = revision.excerpt.raw;
+		if ( ( revision.excerpt as { raw?: string } )?.raw !== undefined ) {
+			edits.excerpt = ( revision.excerpt as { raw?: string } ).raw;
 		}
 		if ( revision.meta !== undefined ) {
 			edits.meta = revision.meta;
@@ -980,13 +1060,18 @@ export const restoreRevision =
 		}
 
 		// Keep the saved fields that the restore replaces, so it can be undone.
-		const previousFields = {
-			title: select.getCurrentPostAttribute( 'title' ),
-			content: select.getCurrentPostAttribute( 'content' ),
-			excerpt: select.getCurrentPostAttribute( 'excerpt' ),
+		const previousFields: RestorableFields = {
+			title: select.getCurrentPostAttribute( 'title' ) as
+				string | undefined,
+			content: select.getCurrentPostAttribute( 'content' ) as
+				string | undefined,
+			excerpt: select.getCurrentPostAttribute( 'excerpt' ) as
+				string | undefined,
 		};
 		if ( edits.meta !== undefined ) {
-			const savedMeta = select.getCurrentPostAttribute( 'meta' ) ?? {};
+			const savedMeta =
+				( select.getCurrentPostAttribute( 'meta' ) as
+					Record< string, unknown > | undefined ) ?? {};
 			previousFields.meta = Object.fromEntries(
 				Object.keys( edits.meta ).map( ( key ) => [
 					key,
@@ -1071,7 +1156,7 @@ export const restoreRevision =
 			sprintf(
 				/* translators: %s: Date and time of the revision. */
 				__( 'Restored to revision from %s.' ),
-				dateI18n( getDateSettings().formats.datetime, revision.date )
+				dateI18n( getDateSettings().formats.datetime, revision.date! )
 			),
 			{
 				type: 'snackbar',
@@ -1096,7 +1181,10 @@ export const restoreRevision =
  * @param {boolean}                [options.focus] Whether to focus the selected note. Default false.
  * @return {Object} Action object.
  */
-export function selectNote( noteId, options = { focus: false } ) {
+export function selectNote(
+	noteId: number | 'new' | undefined,
+	options: { focus?: boolean } = { focus: false }
+) {
 	return {
 		type: 'SELECT_NOTE',
 		noteId,
