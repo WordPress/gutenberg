@@ -1,5 +1,11 @@
 let previousMessage = '';
 
+/*
+ * Element names are checked in a document without a browsing context, so
+ * creating one never runs a custom element's constructor.
+ */
+let inertDocument: Document | undefined;
+
 /**
  * Check whether the text between angle brackets is an HTML tag or comment.
  *
@@ -8,15 +14,20 @@ let previousMessage = '';
  * @return Whether the text is markup.
  */
 function isMarkup( content: string ): boolean {
-	if ( content.startsWith( '!' ) ) {
+	if ( /^!(?:--|doctype\b)/i.test( content ) ) {
 		return true;
 	}
 
 	const tagName = content.match( /^\/?([a-z][a-z0-9-]*)(?:[\s/]|$)/i )?.[ 1 ];
 
-	return (
-		!! tagName &&
-		! ( document.createElement( tagName ) instanceof HTMLUnknownElement )
+	if ( ! tagName ) {
+		return false;
+	}
+
+	inertDocument ??= document.implementation.createHTMLDocument( '' );
+
+	return ! (
+		inertDocument.createElement( tagName ) instanceof HTMLUnknownElement
 	);
 }
 
@@ -35,8 +46,10 @@ export default function filterMessage( message: string ): string {
 	 * stripped out and replaced with a space. Browsers will collapse multiple
 	 * spaces natively.
 	 *
-	 * Only HTML elements and comments are stripped. Other text in angle
-	 * brackets, such as the `<draft>` in a filename, is part of the message.
+	 * Only HTML elements, including custom elements, and comments are
+	 * stripped. Other text in angle brackets, such as the `<draft>` in a
+	 * filename, is part of the message. SVG and MathML tags are not HTML
+	 * elements, so they are kept too.
 	 */
 	message = message.replace( /<([^<>]+)>/g, ( match, content: string ) =>
 		isMarkup( content ) ? ' ' : match
@@ -47,7 +60,7 @@ export default function filterMessage( message: string ): string {
 	 * a `no-break space` to force them to think identical strings are different.
 	 */
 	if ( previousMessage === message ) {
-		message += '\u00A0';
+		message += ' ';
 	}
 
 	previousMessage = message;
