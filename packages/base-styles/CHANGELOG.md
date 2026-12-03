@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   The `link-reset` and `editor-input-reset` mixins now use the `--wpds-border-radius-sm` design token for their corner radius ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
+
 ### Internal
 
 -   Remove the unused `.components-popover.more-menu__content` z-index entry ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
