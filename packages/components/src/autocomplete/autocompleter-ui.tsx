@@ -126,7 +126,6 @@ export function AutocompleterUI( {
 		useState< HTMLElement | null >( null );
 	const debouncedSpeak = useDebounce( speak, 500 );
 	const onClickOutside = useEvent( reset );
-	const onFocusOutside = useEvent( reset );
 	const onItemsChange = useEvent( ( nextItems: KeyedOption[] ) => {
 		onChangeOptions( nextItems );
 		debouncedSpeak(
@@ -166,66 +165,6 @@ export function AutocompleterUI( {
 				ownerDocument.removeEventListener( 'touchstart', listener );
 			};
 		}, [] ),
-		useRefEffect(
-			( node: HTMLElement ) => {
-				const content = contentRef.current;
-				if ( ! content ) {
-					return;
-				}
-				// When the content is inside an editing host, the host holds focus.
-				const editingHost =
-					content.parentElement?.closest< HTMLElement >(
-						'[contenteditable]'
-					);
-				const focusElement = editingHost?.isContentEditable
-					? editingHost
-					: content;
-				const { ownerDocument } = node;
-				let blurCheckTimeoutId: ReturnType< typeof setTimeout >;
-
-				// As in `useFocusOutside`, wait a tick so that focus moving into
-				// the popover can cancel the check.
-				function queueBlurCheck( event: FocusEvent ) {
-					clearTimeout( blurCheckTimeoutId );
-					// Focus moved into the list copy for screen readers.
-					const relatedTarget = event.relatedTarget as Element | null;
-					if (
-						listBoxId &&
-						relatedTarget?.closest( '[role="listbox"]' )?.id ===
-							listBoxId
-					) {
-						return;
-					}
-					blurCheckTimeoutId = setTimeout( () => {
-						// Stay open when the whole window loses focus.
-						if ( ownerDocument.hasFocus() ) {
-							onFocusOutside( event );
-						}
-					}, 0 );
-				}
-
-				function cancelBlurCheck() {
-					clearTimeout( blurCheckTimeoutId );
-				}
-
-				focusElement.addEventListener( 'focusout', queueBlurCheck );
-				focusElement.addEventListener( 'focusin', cancelBlurCheck );
-				node.addEventListener( 'focusin', cancelBlurCheck );
-				return () => {
-					cancelBlurCheck();
-					focusElement.removeEventListener(
-						'focusout',
-						queueBlurCheck
-					);
-					focusElement.removeEventListener(
-						'focusin',
-						cancelBlurCheck
-					);
-					node.removeEventListener( 'focusin', cancelBlurCheck );
-				};
-			},
-			[ contentRef, listBoxId ]
-		),
 	] );
 
 	useLayoutEffect( () => {
