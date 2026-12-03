@@ -5,7 +5,7 @@ import {
 	type ComponentChild,
 	type ContainerNode,
 } from 'preact';
-import { parseIslandNamespace, toVdom } from './vdom';
+import { getInteractiveNamespace, parseDirectiveValue, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
 	disposeRegions,
@@ -543,8 +543,10 @@ export function renderHTML(
 			: containerElement;
 	const namespaceIsland = namespaceContainer?.closest( islandSelector );
 	const namespace = namespaceIsland
-		? parseIslandNamespace(
-				namespaceIsland.getAttribute( islandAttribute ) ?? ''
+		? getInteractiveNamespace(
+				parseDirectiveValue(
+					namespaceIsland.getAttribute( islandAttribute ) ?? ''
+				).value
 			)
 		: null;
 	const vdoms = nodes.map( ( node ) => toVdom( node, namespace ) );

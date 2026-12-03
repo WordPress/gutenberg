@@ -133,7 +133,7 @@ export interface BlockVariation<
 	/**
 	 * An icon helping to visualize the variation.
 	 */
-	icon?: Icon;
+	icon?: BlockTypeIcon;
 	/**
 	 * Indicates whether the current variation is
 	 * the default one. Defaults to `false`.
@@ -142,7 +142,7 @@ export interface BlockVariation<
 	/**
 	 * Values which override block attributes.
 	 */
-	attributes?: Attributes;
+	attributes?: Partial< Attributes >;
 	/**
 	 * Initial configuration of nested blocks.
 	 */
@@ -212,6 +212,20 @@ export interface BlockAttribute {
 	role?: string;
 	__experimentalRole?: string;
 	query?: Record< string, BlockAttribute >;
+	items?: BlockAttribute;
+	/**
+	 * Definitions of the properties of an `object` attribute, by name.
+	 */
+	properties?: Record< string, BlockAttribute >;
+	/**
+	 * Whether no two items of an `array` attribute are the same. During
+	 * real-time collaboration, the items that collaborators add to or remove
+	 * from such a list at the same time are all kept. Without it, one
+	 * collaborator's list replaces the other's.
+	 *
+	 * Items must be strings or numbers.
+	 */
+	uniqueItems?: boolean;
 	enum?: unknown[];
 	multiline?: string;
 	__unstablePreserveWhiteSpace?: boolean;
@@ -302,6 +316,18 @@ export interface BlockFilesTransform extends BlockTransformBase {
 		files: File[],
 		onChange?: ( id: string, attributes: Record< string, unknown > ) => void
 	) => Block | Block[];
+}
+
+/**
+ * A transform triggered by typing text that matches a pattern.
+ */
+export interface BlockInputTransform extends BlockTransformBase {
+	type: 'input';
+	/**
+	 * The pattern the whole text has to match for the transform to apply.
+	 */
+	regExp: RegExp;
+	transform: () => Block | Block[];
 }
 
 /**
@@ -419,6 +445,7 @@ export type BlockTransform<
 	| BlockBlockTransform< Attributes >
 	| BlockEnterTransform
 	| BlockFilesTransform
+	| BlockInputTransform
 	| BlockPrefixTransform
 	| BlockRawTransform
 	| BlockShortcodeTransform;
@@ -436,8 +463,11 @@ export type NormalizedBlockTransform<
  *
  * @see BlockType.example
  */
-export type BlockExampleInnerBlock = Partial< BlockType > &
-	Pick< BlockType, 'name' | 'attributes' > & {
+export type BlockExampleInnerBlock = Partial<
+	Omit< BlockType, 'attributes' >
+> &
+	Pick< BlockType, 'name' > & {
+		attributes?: Record< string, unknown >;
 		innerBlocks?: BlockExampleInnerBlock[];
 	};
 
@@ -498,7 +528,11 @@ export interface BlockType<
 	 *
 	 * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-metadata/#example
 	 */
-	example?: Partial< BlockType > & {
+	example?: Partial< Omit< BlockType, 'attributes' > > & {
+		/**
+		 * Attribute values for the block preview.
+		 */
+		attributes?: Partial< Attributes >;
 		innerBlocks?: BlockExampleInnerBlock[];
 		/**
 		 * Static HTML fragments interleaved with inner blocks, where `null`
@@ -685,7 +719,7 @@ export interface BlockType<
 	 */
 	getEditWrapperProps?: (
 		attrs: Attributes
-	) => Record< string, string | number | boolean >;
+	) => Record< string, string | number | boolean > | undefined;
 	/**
 	 * A function that defines how new attributes are merged with existing ones.
 	 */
@@ -712,10 +746,10 @@ export interface BlockType<
 export interface BlockDeprecation<
 	NewAttributes extends Record< string, unknown > = Record< string, unknown >,
 	OldAttributes extends Record< string, unknown > = Record< string, unknown >,
-> extends Pick<
-	BlockType< OldAttributes >,
-	'attributes' | 'save' | 'supports'
-> {
+>
+	extends
+		Pick< BlockType< OldAttributes >, 'attributes' | 'supports' >,
+		Partial< Pick< BlockType< OldAttributes >, 'save' > > {
 	/**
 	 * A function which, given the attributes and inner blocks of the
 	 * parsed block, returns true if the deprecation can handle the
@@ -1121,14 +1155,14 @@ export interface SpacingProps {
 	 *
 	 * (default) false
 	 */
-	margin: boolean | CSSDirection[];
+	margin: boolean | CSSDirection[] | AxialDirection[];
 
 	/**
 	 * Enable padding control UI for all or specified element directions.
 	 *
 	 * (default) false
 	 */
-	padding: boolean | CSSDirection[];
+	padding: boolean | CSSDirection[] | AxialDirection[];
 
 	/**
 	 * Whether to skip the serialization to HTML markup.
@@ -1499,6 +1533,10 @@ export interface BlockEditProps<
 	Attributes extends Record< string, unknown > = Record< string, unknown >,
 > extends BlockSaveProps< Attributes > {
 	/**
+	 * The block's name.
+	 */
+	name: string;
+	/**
 	 * The block's client ID.
 	 */
 	clientId: string;
@@ -1520,6 +1558,33 @@ export interface BlockEditProps<
 	 * Context values inherited from ancestor blocks.
 	 */
 	context: Record< string, unknown >;
+	/**
+	 * Inserts blocks after this block. Undefined when the block is locked
+	 * against insertion.
+	 */
+	insertBlocksAfter?: ( blocks: Block | Block[] ) => void;
+	/**
+	 * Merges this block with the previous block, or the next block if
+	 * `forward` is true. Undefined when the block cannot be removed.
+	 */
+	mergeBlocks?: ( forward: boolean ) => void;
+	/**
+	 * Replaces this block, selecting the block at `indexToSelect`.
+	 * Undefined when the block cannot be removed.
+	 */
+	onReplace?: (
+		blocks: Block | Block[],
+		indexToSelect?: number | null,
+		initialPosition?: 0 | -1 | null
+	) => void;
+	/**
+	 * Removes this block. Undefined when the block cannot be removed.
+	 */
+	onRemove?: () => void;
+	/**
+	 * Toggles block selection.
+	 */
+	toggleSelection?: ( isSelectionEnabled?: boolean ) => void;
 }
 
 /**

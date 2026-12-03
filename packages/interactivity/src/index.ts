@@ -10,10 +10,15 @@ import {
 	hydrateRegions,
 	getRegionRootFragment,
 } from './hydration';
-import { parseDirectiveValue, toVdom } from './vdom';
+import {
+	getInteractiveNamespace,
+	parseDirectiveName,
+	parseDirectiveValue,
+	toVdom,
+} from './vdom';
 import { directive } from './hooks';
 import { getNamespace } from './namespaces';
-import { getScope } from './scopes';
+import { getScope, runWithoutScope } from './scopes';
 import { parseServerData, populateServerData } from './store';
 import { proxifyState } from './proxies';
 import {
@@ -56,6 +61,12 @@ export type { RenderHTMLMode } from './render';
 const requiredConsent =
 	'I acknowledge that using private APIs means my theme or plugin will inevitably break in the next version of WordPress.';
 
+/**
+ * Returns the consent-gated private APIs used by internal consumers.
+ *
+ * @param lock Required acknowledgment of private API use.
+ * @return The private interactivity APIs.
+ */
 export const privateApis = (
 	lock: 'I acknowledge that using private APIs means my theme or plugin will inevitably break in the next version of WordPress.'
 ) => {
@@ -64,8 +75,13 @@ export const privateApis = (
 			getRegionRootFragment,
 			initialVdomPromise,
 			toVdom,
+			// Parses directive attribute names for internal consumers.
+			parseDirectiveName,
 			// Shares the directive-value interpretation with internal consumers.
 			parseDirectiveValue,
+			// Shares the rules that turn a `data-wp-interactive` value into a
+			// namespace with internal consumers.
+			getInteractiveNamespace,
 			directive,
 			getNamespace,
 			h,
@@ -83,6 +99,8 @@ export const privateApis = (
 			warn,
 			afterNextFrame,
 			getScope,
+			/** Runs a callback without a directive scope and restores the caller's stack. */
+			runWithoutScope,
 		};
 	}
 

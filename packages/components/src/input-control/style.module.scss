@@ -26,7 +26,7 @@
 .root {
 	box-sizing: border-box;
 	position: relative;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	padding-block-start: 0;
 }
 
@@ -38,6 +38,7 @@
 	flex: 1;
 	position: relative;
 	background-color: $components-color-background;
+	color: var(--wpds-color-foreground-interactive-neutral);
 
 	&:where(.is-disabled) {
 		color: var(--wpds-color-foreground-interactive-neutral-disabled);
@@ -159,16 +160,8 @@
 		color: var(--wpds-color-foreground-interactive-neutral-disabled);
 	}
 
-	&::-webkit-input-placeholder {
-		color: $components-color-dark-gray-placeholder;
-	}
-
-	&::-moz-placeholder {
-		color: $components-color-dark-gray-placeholder;
-	}
-
-	&:-ms-input-placeholder {
-		color: $components-color-dark-gray-placeholder;
+	&::placeholder {
+		color: var(--wpds-color-foreground-interactive-neutral-weak);
 	}
 
 	&[type="date"],
@@ -214,11 +207,6 @@
 	padding-block: 0;
 	max-width: 100%;
 	z-index: 1;
-}
-
-.label-wrapper.label-wrapper {
-	// Keep the label's space over FlexItem's max-width in either style order.
-	max-width: calc(100% - 10px);
 }
 
 @mixin prefix-suffix-padding($property) {

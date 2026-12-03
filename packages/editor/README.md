@@ -130,7 +130,7 @@ Example:
 
 Monitors the changes made to the edited post and triggers autosave if necessary.
 
-The post is checked every `interval` seconds and autosaved when there is something new to save.
+The post is autosaved every `interval` seconds while there is something new to save. A failed autosave to the server is retried every `interval` seconds.
 
 _Usage_
 
@@ -222,7 +222,7 @@ _Parameters_
 
 _Returns_
 
-- `string`: Processed string
+- Processed string
 
 ### ColorPalette
 
@@ -271,7 +271,7 @@ Renders a document outline component.
 _Parameters_
 
 - _props_ `Object`: Props.
-- _props.onSelect_ `Function`: Function to be called when an outline item is selected
+- _props.onSelect_ `[() => void]`: Function to be called when an outline item is selected
 - _props.hasOutlineItemsDisabled_ `boolean`: Indicates whether the outline items are disabled.
 
 _Returns_
@@ -295,27 +295,9 @@ _Returns_
 
 Renders the redo button for the editor history.
 
-_Parameters_
-
-- _props_ `Object`: - Props.
-- _ref_ `Ref`: - Forwarded ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered component.
-
 ### EditorHistoryUndo
 
 Renders the undo button for the editor history.
-
-_Parameters_
-
-- _props_ `Object`: - Props.
-- _ref_ `Ref`: - Forwarded ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered component.
 
 ### EditorKeyboardShortcuts
 
@@ -456,16 +438,16 @@ Upload a media file when the file upload button is activated. Wrapper around upl
 
 _Parameters_
 
-- _$0_ `Object`: Parameters object passed to the function.
-- _$0.additionalData_ `?Object`: Additional data to include in the request.
-- _$0.allowedTypes_ `string`: Array with the types of media that can be uploaded, if unset all types are allowed.
-- _$0.filesList_ `Array`: List of files.
-- _$0.maxUploadFileSize_ `?number`: Maximum upload size in bytes allowed for the site.
-- _$0.onError_ `Function`: Function called when an error happens.
-- _$0.onFileChange_ `Function`: Function called each time a file or a temporary representation of the file is available.
-- _$0.onSuccess_ `Function`: Function called after the final representation of the file is available.
-- _$0.multiple_ `boolean`: Whether to allow multiple files to be uploaded.
-- _$0.isTransportOnly_ `boolean`: Whether the caller owns the upload lifecycle UX (progress tracking and save locking) and uses this function only as its server transport. Set by the `@wordpress/upload-media` queue, which counts its own items for the progress snackbar and locks saving via `useUploadSaveLock`.
+- _$0_ `MediaUploadArgs`: Parameters object passed to the function.
+- _$0.additionalData_ `MediaUploadArgs[ 'additionalData' ]`: Additional data to include in the request.
+- _$0.allowedTypes_ `MediaUploadArgs[ 'allowedTypes' ]`: Array with the types of media that can be uploaded, if unset all types are allowed.
+- _$0.filesList_ `MediaUploadArgs[ 'filesList' ]`: List of files.
+- _$0.maxUploadFileSize_ `MediaUploadArgs[ 'maxUploadFileSize' ]`: Maximum upload size in bytes allowed for the site.
+- _$0.onError_ `MediaUploadArgs[ 'onError' ]`: Function called when an error happens.
+- _$0.onFileChange_ `MediaUploadArgs[ 'onFileChange' ]`: Function called each time a file or a temporary representation of the file is available.
+- _$0.onSuccess_ `MediaUploadArgs[ 'onSuccess' ]`: Function called after the final representation of the file is available.
+- _$0.multiple_ `MediaUploadArgs[ 'multiple' ]`: Whether to allow multiple files to be uploaded.
+- _$0.isTransportOnly_ `MediaUploadArgs[ 'isTransportOnly' ]`: Whether the caller owns the upload lifecycle UX (progress tracking and save locking) and uses this function only as its server transport. Set by the `@wordpress/upload-media` queue, which counts its own items for the progress snackbar and locks saving via `useUploadSaveLock`.
 
 ### MediaUploadCheck
 
@@ -923,8 +905,10 @@ _Parameters_
 - _props_ `Object`: Element props.
 - _props.name_ `string`: A string identifying the sidebar. Must be unique for every sidebar registered within the scope of your plugin.
 - _props.children_ `[React.ReactNode]`: Children to be rendered.
-- _props.className_ `[string]`: An optional class name added to the sidebar body.
+- _props.className_ `[string]`: An optional class name added to the panel that wraps the sidebar contents. To add a class name to the sidebar's root element, use `render` instead.
 - _props.title_ `string`: Title displayed at the top of the sidebar.
+- _props.header_ `[React.ReactNode]`: A custom header that replaces the default title and pin button.
+- _props.render_ `[React.ReactElement]`: An element that replaces the sidebar's default `div` root element. Its `className` and `style` are merged with the root element's own, e.g. `render={ <div className="my-sidebar" /> }` adds a class name to the root element.
 - _props.isPinnable_ `[boolean]`: Whether to allow to pin sidebar to the toolbar. When set to `true` it also automatically renders a corresponding menu item.
 - _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
 
@@ -1452,13 +1436,13 @@ A component which renders its own children only if the current editor post type 
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered if post type supports.
-- _props.supportKeys_ `(string|string[])`: String or string array of keys to test.
+- _props_ `{ children?: ReactNode; supportKeys: string | string[]; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered if post type supports.
+- _props.supportKeys_ `string | string[]`: String or string array of keys to test.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered.
+- The component to be rendered.
 
 ### PostURL
 
@@ -1546,6 +1530,18 @@ _Returns_
 
 Undocumented declaration.
 
+### registerCoreBlockBindingsSources
+
+Function to register core block bindings sources provided by the editor.
+
+_Usage_
+
+```js
+import { registerCoreBlockBindingsSources } from '@wordpress/editor';
+
+registerCoreBlockBindingsSources();
+```
+
 ### registerEntityAction
 
 > **Deprecated** since Gutenberg 24.3. Register the action in PHP on the `wp_entity_actions_api_init` action instead, with a script module for its JavaScript parts.
@@ -1558,7 +1554,7 @@ _Parameters_
 
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _config_ `Action`: Action configuration.
+- _config_ `Action< Item >`: Action configuration.
 
 ### registerEntityField
 
@@ -1572,7 +1568,7 @@ _Parameters_
 
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _config_ `Field`: Field configuration.
+- _config_ `Field< Item >`: Field configuration.
 
 ### RichText
 
@@ -1637,13 +1633,13 @@ Checks if the current theme supports specific features and renders the children 
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The children to render if the theme supports the specified features.
-- _props.supportKeys_ `string|string[]`: The key(s) of the theme support(s) to check.
+- _props_ `{ children?: ReactNode; supportKeys?: string | string[]; }`: The component props.
+- _props.children_ `ReactNode`: The children to render if the theme supports the specified features.
+- _props.supportKeys_ `string | string[]`: The key(s) of the theme support(s) to check.
 
 _Returns_
 
-- `React.ReactNode`: The rendered children if the theme supports the specified features, otherwise null.
+- The rendered children if the theme supports the specified features, otherwise null.
 
 ### TimeToRead
 
@@ -1651,7 +1647,7 @@ Component for showing Time To Read in Content.
 
 _Returns_
 
-- `React.ReactNode`: The rendered TimeToRead component.
+- The rendered TimeToRead component.
 
 ### transformStyles
 
@@ -1691,7 +1687,7 @@ Warns the user if there are unsaved changes before leaving the editor. Compatibl
 
 _Returns_
 
-- `React.ReactNode`: The component.
+- The component.
 
 ### URLInput
 
@@ -1774,7 +1770,7 @@ Renders the word count of the post content.
 
 _Returns_
 
-- `React.ReactNode`: The rendered WordCount component.
+- The rendered WordCount component.
 
 ### WritingFlow
 

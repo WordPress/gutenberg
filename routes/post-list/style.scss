@@ -4,6 +4,8 @@
 .routes-post-list__tabs-wrapper {
 	border-bottom: 1px solid $gray-100;
 	padding: 0 $grid-unit-30;
+	flex-shrink: 0;
+	overflow-x: auto;
 }
 
 .dataviews-action-modal__quick-edit {
@@ -15,7 +17,7 @@
 		height: calc(100% - #{$grid-unit-20 * 2});
 		max-height: calc(100% - #{$grid-unit-20 * 2});
 		max-width: 400px;
-		border-radius: $radius-large;
+		border-radius: var(--wpds-border-radius-lg);
 		position: relative;
 		animation-name: none;
 

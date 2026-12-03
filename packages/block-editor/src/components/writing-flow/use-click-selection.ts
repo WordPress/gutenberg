@@ -2,7 +2,12 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
 import { setContentEditableWrapper } from './utils';
-import { getBlockClientId } from '../../utils/dom';
+import {
+	getBlockClientId,
+	getSelectionEditableElement,
+	isBlockElementOutsideFields,
+} from '../../utils/dom';
+import { unlock } from '../../lock-unlock';
 
 // iOS WebKit places the caret on the tap itself, before the mouse events it
 // synthesizes from it. Other engines place it in the mousedown's default
@@ -18,16 +23,66 @@ export default function useClickSelection() {
 		getBlockSelectionStart,
 		getSelectionStart,
 		hasMultiSelection,
-	} = useSelect( blockEditorStore );
+		isBlockMultiSelected,
+		isAncestorMultiSelected,
+		__unstableIsFullySelected,
+		canMoveBlocks,
+		getSelectedBlockClientIds,
+		canHostEditableRoot,
+	} = unlock( useSelect( blockEditorStore ) );
 	return useRefEffect< HTMLElement >(
 		( node ) => {
 			let pointerType: string | undefined;
+			let isFocusedOnPointerDown = false;
+			// The block to collapse a multi-selection to on click, recorded
+			// on mousedown. See the comment in `onMouseDown`.
+			let clickCollapseClientId: string | undefined;
 
 			function onPointerDown( event: PointerEvent ) {
 				pointerType = event.pointerType;
+				// iOS places the caret on a tap only in a focused page. A tap
+				// on a page that lost focus, as when the keyboard is swiped
+				// away, focuses it again before mousedown.
+				isFocusedOnPointerDown = node.matches( ':focus' );
+
+				// A press on a block's own element outside its fields, such as
+				// a list item's bullet: stop editing so the browser drags the
+				// block instead of placing a caret.
+				if ( isBlockElementOutsideFields( event.target as Element ) ) {
+					setContentEditableWrapper( node, false );
+				}
 			}
 
 			function onMouseDown( event: MouseEvent ) {
+				// Mouse events reach the listener from nodes.
+				const clickedClientId = getBlockClientId(
+					event.target as Node
+				);
+
+				// A press on a block that is edited on its own element: give
+				// focus back to the field with the caret before the browser
+				// handles the press, so it handles a press into another field.
+				// A press inside the focused editing host loses the caret once
+				// focus moves to the field: Firefox drops it, and iOS moves it.
+				if (
+					node.contentEditable === 'true' &&
+					clickedClientId &&
+					! canHostEditableRoot( clickedClientId )
+				) {
+					const field = getSelectionEditableElement(
+						// A mounted element's window has a selection.
+						node.ownerDocument.defaultView!.getSelection()!,
+						node
+					) as HTMLElement | undefined;
+
+					if ( field ) {
+						setContentEditableWrapper( node, false );
+						field.focus( { preventScroll: true } );
+					}
+				}
+
+				clickCollapseClientId = undefined;
+
 				// The main button.
 				// https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/button
 				if ( ! isSelectionEnabled() || event.button !== 0 ) {
@@ -35,10 +90,6 @@ export default function useClickSelection() {
 				}
 
 				const startClientId = getBlockSelectionStart();
-				// Mouse events reach the listener from nodes.
-				const clickedClientId = getBlockClientId(
-					event.target as Node
-				);
 
 				// A tap in the block the wrapper hosts, with the caret already
 				// placed by the tap: all the default action would do is focus
@@ -52,7 +103,10 @@ export default function useClickSelection() {
 					clickedClientId &&
 					clickedClientId === startClientId &&
 					node.contentEditable === 'true' &&
-					node.ownerDocument.activeElement === node
+					// Not `activeElement`: with nothing focused, as after the
+					// keyboard is hidden, it falls back to the body, which in
+					// the iframe is this wrapper.
+					isFocusedOnPointerDown
 				) {
 					event.preventDefault();
 					return;
@@ -118,17 +172,83 @@ export default function useClickSelection() {
 					// multiselection, as focus can be incurred by starting a
 					// multiselection (focus moved to first block's multi-
 					// controls).
-					// A click outside blocks passes no client ID, as before.
-					selectBlock( clickedClientId as string );
+					if (
+						clickedClientId &&
+						__unstableIsFullySelected() &&
+						canMoveBlocks( getSelectedBlockClientIds() ) &&
+						( isBlockMultiSelected( clickedClientId ) ||
+							isAncestorMultiSelected( clickedClientId ) )
+					) {
+						// Pressing on one of the selected blocks may start a
+						// drag of the whole selection, so wait for the click
+						// event to collapse the selection: no click fires
+						// when a drag takes place.
+						clickCollapseClientId = clickedClientId;
+					} else {
+						// A press inside a selection doesn't move it, so clear
+						// it for the press to place the caret.
+						// A mounted element's window has a selection.
+						node.ownerDocument
+							.defaultView!.getSelection()!
+							.removeAllRanges();
+						// A click outside blocks passes no client ID, as before.
+						selectBlock( clickedClientId as string );
+					}
 				}
+			}
+
+			function onClick( event: MouseEvent ) {
+				const clientId = clickCollapseClientId;
+				clickCollapseClientId = undefined;
+
+				if ( ! clientId || ! hasMultiSelection() ) {
+					return;
+				}
+
+				// The press did not place a caret because it could have
+				// started a drag, so place it at the click on text.
+				const { ownerDocument } = node;
+				const { clientX, clientY } = event;
+				let textNode: Node | null = null;
+				let offset = 0;
+				if ( ownerDocument.caretPositionFromPoint ) {
+					const position = ownerDocument.caretPositionFromPoint(
+						clientX,
+						clientY
+					);
+					textNode = position?.offsetNode ?? null;
+					offset = position?.offset ?? 0;
+				} else {
+					const range = ownerDocument.caretRangeFromPoint?.(
+						clientX,
+						clientY
+					);
+					textNode = range?.startContainer ?? null;
+					offset = range?.startOffset ?? 0;
+				}
+
+				if (
+					textNode?.nodeType === textNode?.TEXT_NODE &&
+					getBlockClientId( textNode ) === clientId
+				) {
+					// A mounted element's document has a window and a selection.
+					ownerDocument
+						.defaultView!.getSelection()!
+						.collapse( textNode!, offset );
+					return;
+				}
+
+				selectBlock( clientId );
 			}
 
 			node.addEventListener( 'pointerdown', onPointerDown );
 			node.addEventListener( 'mousedown', onMouseDown );
+			node.addEventListener( 'click', onClick );
 
 			return () => {
 				node.removeEventListener( 'pointerdown', onPointerDown );
 				node.removeEventListener( 'mousedown', onMouseDown );
+				node.removeEventListener( 'click', onClick );
 			};
 		},
 		[
@@ -137,6 +257,12 @@ export default function useClickSelection() {
 			getBlockSelectionStart,
 			getSelectionStart,
 			hasMultiSelection,
+			isBlockMultiSelected,
+			isAncestorMultiSelected,
+			__unstableIsFullySelected,
+			canMoveBlocks,
+			getSelectedBlockClientIds,
+			canHostEditableRoot,
 		]
 	);
 }

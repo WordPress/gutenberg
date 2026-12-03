@@ -1,41 +1,96 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Buttons', () => {
+	// The presets picked below are the active theme's, and not every spec that
+	// switches theme switches back.
+	test.beforeAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
+	} );
+
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
 
-	test( 'adds a sibling after the selected button from the parent selector', async ( {
-		editor,
-		page,
-	} ) => {
-		await editor.insertBlock( {
-			name: 'core/buttons',
-			innerBlocks: [
-				{ name: 'core/button', attributes: { text: 'First' } },
-				{ name: 'core/button', attributes: { text: 'Second' } },
-			],
-		} );
-		await editor.canvas
-			.locator( '[data-type="core/button"]' )
-			.first()
-			.click();
-
-		await editor.showBlockToolbar();
-		await page.locator( 'role=button[name="Add button"]' ).click();
-		await page.keyboard.type( 'New' );
-
-		await expect.poll( editor.getBlocks ).toMatchObject( [
-			{
+	for ( const position of [ 'before', 'after' ] ) {
+		test( `adds a button ${ position } the selected button from block options`, async ( {
+			editor,
+		} ) => {
+			await editor.insertBlock( {
 				name: 'core/buttons',
 				innerBlocks: [
 					{ name: 'core/button', attributes: { text: 'First' } },
-					{ name: 'core/button', attributes: { text: 'New' } },
-					{ name: 'core/button', attributes: { text: 'Second' } },
 				],
-			},
-		] );
-	} );
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Button',
+					exact: true,
+				} )
+			);
+			await editor.clickBlockOptionsMenuItem( `Add ${ position }` );
+
+			const firstButton = {
+				name: 'core/button',
+				attributes: { text: 'First' },
+			};
+			const newButton = { name: 'core/button' };
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/buttons',
+					innerBlocks:
+						position === 'before'
+							? [ newButton, firstButton ]
+							: [ firstButton, newButton ],
+				},
+			] );
+		} );
+
+		test( `adds a button ${ position } the selected button from the command palette`, async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/buttons',
+				innerBlocks: [
+					{ name: 'core/button', attributes: { text: 'First' } },
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Button',
+					exact: true,
+				} )
+			);
+			await page
+				.getByRole( 'menuitem', { name: /Open command palette/ } )
+				.click();
+			await page
+				.getByRole( 'combobox', {
+					name: 'Search commands and settings',
+				} )
+				.fill( `Add ${ position }` );
+			await page
+				.getByRole( 'option', {
+					name: `Add ${ position }`,
+				} )
+				.click();
+
+			const firstButton = {
+				name: 'core/button',
+				attributes: { text: 'First' },
+			};
+			const newButton = { name: 'core/button' };
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/buttons',
+					innerBlocks:
+						position === 'before'
+							? [ newButton, firstButton ]
+							: [ firstButton, newButton ],
+				},
+			] );
+		} );
+	}
 
 	test( 'has focus on button content', async ( { editor, page } ) => {
 		await editor.insertBlock( { name: 'core/buttons' } );
@@ -111,6 +166,43 @@ test.describe( 'Buttons', () => {
 		);
 	} );
 
+	test( 'closes the link editor when the button is deselected', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Before' },
+		} );
+		await editor.insertBlock( { name: 'core/buttons' } );
+		const buttonBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Button',
+			exact: true,
+		} );
+		const urlInput = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+		} );
+		await expect(
+			editor.canvas.getByRole( 'textbox', { name: 'Button text' } )
+		).toBeFocused();
+		await pageUtils.pressKeys( 'primary+k' );
+		await expect( urlInput ).toBeFocused();
+
+		await editor.selectBlocks(
+			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
+		);
+		await expect( urlInput ).toBeHidden();
+
+		await editor.selectBlocks( buttonBlock );
+		await expect(
+			page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Link', exact: true } )
+		).toBeVisible();
+		await expect( urlInput ).toBeHidden();
+	} );
+
 	test( 'moves focus from the link editor back to the button when escape is pressed after the URL has been submitted', async ( {
 		editor,
 		page,
@@ -136,6 +228,36 @@ test.describe( 'Buttons', () => {
 		await expect(
 			editor.canvas.locator( 'role=textbox[name="Button text"i]' )
 		).toBeFocused();
+	} );
+
+	test( 'keeps focus in a field clicked while the link editor is open', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/buttons' } );
+		await editor.openDocumentSettingsSidebar();
+		await expect(
+			editor.canvas.getByRole( 'textbox', {
+				name: 'Button text',
+				exact: true,
+			} )
+		).toBeFocused();
+		await pageUtils.pressKeys( 'primary+k' );
+		const urlInput = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+			exact: true,
+		} );
+		await expect( urlInput ).toBeFocused();
+
+		const fontSize = page
+			.getByRole( 'region', { name: 'Editor settings', exact: true } )
+			.getByRole( 'spinbutton', { name: 'Font size', exact: true } );
+		await fontSize.click();
+
+		// The link editor closes without taking focus back to the button.
+		await expect( urlInput ).toBeHidden();
+		await expect( fontSize ).toBeFocused();
 	} );
 
 	test( 'appends https protocol to links added which are missing a protocol', async ( {
@@ -247,7 +369,6 @@ test.describe( 'Buttons', () => {
 						attributes: {
 							text: 'WordPress',
 							url: 'https://www.wordpress.org/',
-							rel: 'noopener',
 							linkTarget: '_blank',
 						},
 					},
@@ -281,7 +402,7 @@ test.describe( 'Buttons', () => {
 						attributes: {
 							text: 'WordPress',
 							url: 'https://www.wordpress.org/',
-							rel: 'noopener nofollow',
+							rel: 'nofollow',
 							linkTarget: '_blank',
 						},
 					},
@@ -305,7 +426,7 @@ test.describe( 'Buttons', () => {
 			} )
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'Cyan bluish gray' } ).click();
+		await page.getByRole( 'option', { name: 'Dark gray' } ).click();
 		await editorSettings
 			.locator( '.components-tools-panel' )
 			.filter( {
@@ -313,14 +434,14 @@ test.describe( 'Buttons', () => {
 			} )
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'Vivid red' } ).click();
+		await page.getByRole( 'option', { name: 'Red' } ).click();
 
 		// Check the content.
 		const content = await editor.getEditedPostContent();
 		expect( content ).toBe(
 			`<!-- wp:buttons -->
-<div class=\"wp-block-buttons\"><!-- wp:button {\"backgroundColor\":\"vivid-red\",\"textColor\":\"cyan-bluish-gray\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"var:preset|color|cyan-bluish-gray\"}}}}} -->
-<div class=\"wp-block-button\"><a class=\"wp-block-button__link has-cyan-bluish-gray-color has-vivid-red-background-color has-text-color has-background has-link-color wp-element-button\">Content</a></div>
+<div class=\"wp-block-buttons\"><!-- wp:button {\"backgroundColor\":\"red\",\"textColor\":\"dark-gray\",\"style\":{\"elements\":{\"link\":{\"color\":{\"text\":\"var:preset|color|dark-gray\"}}}}} -->
+<div class=\"wp-block-button\"><a class=\"wp-block-button__link has-dark-gray-color has-red-background-color has-text-color has-background has-link-color wp-element-button\">Content</a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons -->`
 		);
@@ -429,6 +550,11 @@ test.describe( 'Buttons', () => {
 			.getByRole( 'textbox', { name: 'Hex color' } )
 			.fill( 'ff0000' );
 		await page.keyboard.press( 'Escape' );
+		await expect(
+			page.getByRole( 'button', {
+				name: 'Gradient control point at position 0% with color code rgb(255,0,0).',
+			} )
+		).toBeVisible();
 		await page
 			.getByRole( 'button', {
 				name: /^Gradient control point at position 100% with color code/,
@@ -437,10 +563,14 @@ test.describe( 'Buttons', () => {
 		await page
 			.getByRole( 'textbox', { name: 'Hex color' } )
 			.fill( '00ff00' );
+		await expect(
+			page.getByRole( 'button', {
+				name: 'Gradient control point at position 100% with color code rgb(0,255,0).',
+			} )
+		).toBeVisible();
 
 		// Check the content.
-		const content = await editor.getEditedPostContent();
-		expect( content ).toBe(
+		await expect.poll( editor.getEditedPostContent ).toBe(
 			`<!-- wp:buttons -->
 <div class=\"wp-block-buttons\"><!-- wp:button {\"style\":{\"background\":{\"gradient\":\"linear-gradient(135deg,rgb(255,0,0) 0%,rgb(0,255,0) 100%)\"}}} -->
 <div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Content</a></div>
@@ -469,7 +599,7 @@ test.describe( 'Buttons', () => {
 			} )
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'Cyan bluish gray' } ).click();
+		await page.getByRole( 'option', { name: 'Dark gray' } ).click();
 		await settings
 			.locator( '.components-tools-panel' )
 			.filter( {
@@ -477,7 +607,7 @@ test.describe( 'Buttons', () => {
 			} )
 			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
-		await page.getByRole( 'option', { name: 'Vivid red' } ).click();
+		await page.getByRole( 'option', { name: 'Red' } ).click();
 
 		// Select the parent Buttons block so the appender is visible.
 		await editor.selectBlocks(
@@ -498,15 +628,15 @@ test.describe( 'Buttons', () => {
 						name: 'core/button',
 						attributes: {
 							text: 'Content',
-							backgroundColor: 'vivid-red',
-							textColor: 'cyan-bluish-gray',
+							backgroundColor: 'red',
+							textColor: 'dark-gray',
 						},
 					},
 					{
 						name: 'core/button',
 						attributes: {
-							backgroundColor: 'vivid-red',
-							textColor: 'cyan-bluish-gray',
+							backgroundColor: 'red',
+							textColor: 'dark-gray',
 						},
 					},
 				],
@@ -525,8 +655,8 @@ test.describe( 'Buttons', () => {
 					name: 'core/button',
 					attributes: {
 						text: 'Content',
-						backgroundColor: 'vivid-red',
-						textColor: 'cyan-bluish-gray',
+						backgroundColor: 'red',
+						textColor: 'dark-gray',
 						anchor: 'first-button',
 					},
 				},
@@ -551,8 +681,8 @@ test.describe( 'Buttons', () => {
 						name: 'core/button',
 						attributes: {
 							text: 'Content',
-							backgroundColor: 'vivid-red',
-							textColor: 'cyan-bluish-gray',
+							backgroundColor: 'red',
+							textColor: 'dark-gray',
 							anchor: 'first-button',
 						},
 					},
@@ -560,8 +690,8 @@ test.describe( 'Buttons', () => {
 						name: 'core/button',
 						attributes: {
 							text: 'Second',
-							backgroundColor: 'vivid-red',
-							textColor: 'cyan-bluish-gray',
+							backgroundColor: 'red',
+							textColor: 'dark-gray',
 						},
 					},
 				],
@@ -845,5 +975,62 @@ test.describe( 'Buttons', () => {
 				listView.getByRole( 'button', { name: 'Add Button' } )
 			).toBeHidden();
 		} );
+	} );
+
+	test( 'hides the List View tab when several Buttons blocks are selected', async ( {
+		editor,
+		page,
+	} ) => {
+		const buttonsBlock = {
+			name: 'core/buttons',
+			innerBlocks: [ { name: 'core/button' } ],
+		};
+		await editor.insertBlock( buttonsBlock );
+		await editor.insertBlock( buttonsBlock );
+		const buttonsBlocks = editor.canvas.getByRole( 'document', {
+			name: 'Block: Buttons',
+		} );
+		await editor.selectBlocks( buttonsBlocks.first() );
+		await editor.openDocumentSettingsSidebar();
+
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		const listViewTab = settings.getByRole( 'tab', { name: 'List View' } );
+		await expect( listViewTab ).toBeVisible();
+
+		await editor.selectBlocks(
+			buttonsBlocks.first(),
+			buttonsBlocks.last()
+		);
+
+		await expect( settings.getByText( '2 Blocks' ) ).toBeVisible();
+		await expect( listViewTab ).toBeHidden();
+	} );
+
+	test( 'keeps the usual inspector outside a Navigation block', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/buttons',
+			innerBlocks: [
+				{ name: 'core/button', attributes: { text: 'Testing' } },
+			],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Button', exact: true } )
+			.click();
+		await editor.openDocumentSettingsSidebar();
+
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await expect(
+			settings.getByRole( 'heading', { name: 'Settings' } )
+		).toBeHidden();
+		await expect(
+			settings.getByRole( 'textbox', { name: 'Text' } )
+		).toBeHidden();
 	} );
 } );
