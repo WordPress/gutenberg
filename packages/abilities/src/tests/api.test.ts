@@ -512,7 +512,38 @@ describe( 'API functions', () => {
 
 			await expect(
 				executeAbility( 'test/client-ability', {} )
-			).rejects.toThrow( 'invalid output' );
+			).rejects.toMatchObject( {
+				code: 'ability_output_schema_mismatch',
+				message: expect.stringContaining(
+					'ran, but its result failed validation. The requested action may already have taken effect. Check the outcome before retrying.'
+				),
+			} );
+		} );
+
+		it( 'should leave out the retry guidance for read-only abilities with invalid output', async () => {
+			const mockAbility: Ability = {
+				name: 'test/read-only-ability',
+				label: 'Read-only Ability',
+				description: 'Test read-only ability',
+				category: 'test-category',
+				output_schema: { type: 'string' },
+				callback: vi.fn().mockResolvedValue( 42 ),
+				meta: {
+					annotations: { clientRegistered: true, readonly: true },
+				},
+			};
+
+			mockSelect( {
+				getAbility: vi.fn().mockReturnValue( mockAbility ),
+			} );
+
+			await expect(
+				executeAbility( 'test/read-only-ability' )
+			).rejects.toMatchObject( {
+				code: 'ability_output_schema_mismatch',
+				message:
+					'Ability "test/read-only-ability" returned a result that failed validation. Reason: output is not of type string.',
+			} );
 		} );
 	} );
 

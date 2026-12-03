@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   `executeAbility()`: Use the `ability_output_schema_mismatch` error code instead of `ability_invalid_output` when output validation fails, and say that the ability ran, matching the server. Unless the ability is read-only, the message also asks to check the outcome before retrying ([#00000](https://github.com/WordPress/gutenberg/pull/00000)).
+
 ## 0.27.0 (2026-12-02)
 
 ### Bug Fixes
