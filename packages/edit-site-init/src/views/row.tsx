@@ -1,8 +1,21 @@
 import clsx from 'clsx';
-import { useLayoutEffect, useRef, useState } from '@wordpress/element';
+import {
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+	useSyncExternalStore,
+} from '@wordpress/element';
 import { Link } from '@wordpress/route';
 import { ThemeProvider } from '@wordpress/theme';
-import { Badge, Icon, Text } from '@wordpress/ui';
+import {
+	Badge,
+	Icon,
+	// The rail's views are built with `@wordpress/ui` throughout.
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Popover,
+	Text,
+} from '@wordpress/ui';
 import styles from './list.module.scss';
 
 // Folds case and accents, so "cafe" finds "Café".
@@ -35,6 +48,79 @@ const isSeed = ( value: string ) =>
 	/^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test( value ) ||
 	/^rgb\(\s*\d/i.test( value );
 
+/*
+ * Previews show on hover, so only where there's a pointer that hovers, and
+ * room beside the rail for them: wp-admin's medium breakpoint.
+ */
+const CAN_PREVIEW = '(hover: hover) and (min-width: 782px)';
+
+function subscribeToCanPreview( onChange: () => void ) {
+	const query = window.matchMedia( CAN_PREVIEW );
+	query.addEventListener( 'change', onChange );
+	return () => query.removeEventListener( 'change', onChange );
+}
+
+const getCanPreview = () => window.matchMedia( CAN_PREVIEW ).matches;
+
+// How long the pointer rests on a row before its preview shows, so moving
+// down the list doesn't draw a preview for every row it passes.
+const PREVIEW_DELAY = 500;
+
+/**
+ * A preview of what a row opens, in a popover beside the row. It's anchored
+ * to the row rather than triggered by it, so the row stays a plain link: the
+ * preview only adds to what the row says, and doesn't take focus.
+ *
+ * @param props          Component props.
+ * @param props.open     Whether the preview shows.
+ * @param props.anchor   The row, which the preview sits beside.
+ * @param props.onClose  Closes the preview, as on Escape.
+ * @param props.children The preview, rendered only while it shows.
+ */
+function RowPreview( {
+	open,
+	anchor,
+	onClose,
+	children,
+}: {
+	open: boolean;
+	anchor: React.RefObject< HTMLElement | null >;
+	onClose: () => void;
+	children: React.ReactNode;
+} ) {
+	return (
+		<Popover.Root
+			open={ open }
+			onOpenChange={ ( nextOpen ) => ! nextOpen && onClose() }
+		>
+			<Popover.Popup
+				className={ styles.preview }
+				// The row already says what it opens to assistive technology.
+				aria-hidden
+				initialFocus={ false }
+				finalFocus={ false }
+				positioner={
+					<Popover.Positioner
+						anchor={ anchor }
+						side="inline-end"
+						align="start"
+						// Clear of the rail's panel.
+						sideOffset={ 16 }
+					/>
+				}
+			>
+				{ /*
+				 * Cut off inside the popover's surface, so its shadow, which
+				 * the surface draws, isn't.
+				 */ }
+				<div className={ styles[ 'preview-content' ] }>
+					{ children }
+				</div>
+			</Popover.Popup>
+		</Popover.Root>
+	);
+}
+
 /**
  * A row in one of the rail's lists, which opens what it stands for in the
  * editor.
@@ -50,6 +136,8 @@ const isSeed = ( value: string ) =>
  * @param props.to          The route the row opens.
  * @param props.onSelect    Called with `to` when the row is selected.
  * @param props.action      A control for the row, such as a settings button.
+ * @param props.preview     A preview of what the row opens, shown beside it
+ *                          while a mouse rests on the row, on desktop.
  */
 export function Row( {
 	icon,
@@ -62,6 +150,7 @@ export function Row( {
 	to,
 	onSelect,
 	action,
+	preview,
 }: {
 	icon: React.JSX.Element;
 	title: string;
@@ -77,9 +166,22 @@ export function Row( {
 	 * and the row still spans the list.
 	 */
 	action?: React.ReactNode;
+	preview?: React.ReactNode;
 } ) {
 	const itemRef = useRef< HTMLLIElement >( null );
 	const [ seed, setSeed ] = useState< string | null >( null );
+	const canPreview = useSyncExternalStore(
+		subscribeToCanPreview,
+		getCanPreview
+	);
+	const hasPreview = !! preview && canPreview;
+	const [ isPreviewOpen, setIsPreviewOpen ] = useState( false );
+	const previewTimerRef = useRef< ReturnType< typeof setTimeout > >();
+	const closePreview = () => {
+		clearTimeout( previewTimerRef.current );
+		setIsPreviewOpen( false );
+	};
+	useEffect( () => () => clearTimeout( previewTimerRef.current ), [] );
 	// Read where the row sits, outside its own surface.
 	useLayoutEffect( () => {
 		if ( ! isCurrent || ! itemRef.current ) {
@@ -100,6 +202,17 @@ export function Row( {
 				[ styles[ 'has-action' ] ]: !! action,
 				[ styles[ 'is-current' ] ]: isCurrent,
 			} ) }
+			onPointerEnter={ ( event ) => {
+				// A mouse, not touch or a pen, which can't rest on a row.
+				if ( hasPreview && event.pointerType === 'mouse' ) {
+					clearTimeout( previewTimerRef.current );
+					previewTimerRef.current = setTimeout(
+						() => setIsPreviewOpen( true ),
+						PREVIEW_DELAY
+					);
+				}
+			} }
+			onPointerLeave={ closePreview }
 		>
 			{ /*
 			 * Every row has a provider, so selecting one changes only its
@@ -121,6 +234,7 @@ export function Row( {
 					style={ { '--level': level } as React.CSSProperties }
 					aria-current={ isCurrent ? 'page' : undefined }
 					onClick={ ( event: React.MouseEvent ) => {
+						closePreview();
 						// A modified click opens a new tab, and this one stays.
 						if (
 							! event.metaKey &&
@@ -149,6 +263,15 @@ export function Row( {
 					) }
 				</Link>
 				{ action && <div className={ styles.action }>{ action }</div> }
+				{ hasPreview && (
+					<RowPreview
+						open={ isPreviewOpen }
+						anchor={ itemRef }
+						onClose={ closePreview }
+					>
+						{ preview }
+					</RowPreview>
+				) }
 			</ThemeProvider>
 		</li>
 	);

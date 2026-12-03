@@ -57,6 +57,7 @@ interface TemplatePartRecord {
 	theme?: string;
 	area?: string;
 	title?: { rendered?: string; raw?: string };
+	content?: { raw?: string };
 }
 
 interface PatternRecord {
@@ -82,6 +83,8 @@ type InsertPatternButtonType = ComponentType< {
 	pattern: PatternRecord;
 	title: string;
 } >;
+
+type PreviewType = ComponentType< { content: string } >;
 
 /**
  * The site's template parts and patterns, by name. Selecting one opens it in
@@ -153,11 +156,14 @@ export function PatternsView() {
 		useState< InsertPartButtonType | null >( null );
 	const [ InsertPatternButton, setInsertPatternButton ] =
 		useState< InsertPatternButtonType | null >( null );
+	// So is the hover preview, with the pattern list's.
+	const [ Preview, setPreview ] = useState< PreviewType | null >( null );
 	useEffect( () => {
 		let isMounted = true;
 		loadRouteStage( PATTERN_LIST_MODULE ).then( ( stage ) => {
 			if ( isMounted ) {
 				setInsertPatternButton( () => stage.InsertButton );
+				setPreview( () => stage.Preview );
 			}
 		} );
 		return () => {
@@ -273,6 +279,16 @@ export function PatternsView() {
 											}
 											to={ to }
 											onSelect={ setPendingPath }
+											preview={
+												Preview && (
+													<Preview
+														content={
+															record.content
+																?.raw ?? ''
+														}
+													/>
+												)
+											}
 											action={
 												InsertPartButton && (
 													<InsertPartButton
@@ -319,6 +335,16 @@ export function PatternsView() {
 											}
 											to={ to }
 											onSelect={ setPendingPath }
+											preview={
+												Preview && (
+													<Preview
+														content={
+															record.content
+																?.raw ?? ''
+														}
+													/>
+												)
+											}
 											action={
 												InsertPatternButton && (
 													<InsertPatternButton

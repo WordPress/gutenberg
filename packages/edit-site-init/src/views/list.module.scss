@@ -196,3 +196,15 @@
 	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
 	color: var(--wpds-color-foreground-content-neutral-weak);
 }
+
+// A row's hover preview. The preview scales its blocks to this width.
+.preview {
+	width: 320px;
+	pointer-events: none;
+}
+
+// Tall previews are cut off: it's a glimpse, not the whole thing.
+.preview-content {
+	max-height: min(480px, 70vh);
+	overflow: hidden;
+}
