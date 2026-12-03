@@ -3,7 +3,6 @@ import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import {
 	serialize,
 	createBlock,
-	pasteHandler,
 	findTransform,
 	getBlockTransforms,
 	store as blocksStore,
@@ -11,7 +10,6 @@ import {
 import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import type { ClipboardEvent as ReactClipboardEvent } from 'react';
-import { getPasteEventData } from '../../utils/pasting';
 import { store as blockEditorStore } from '../../store';
 
 export const requiresWrapperOnCopy = Symbol( 'requiresWrapperOnCopy' );
@@ -87,31 +85,6 @@ export function getBlocksFromFiles( files: File[] ): Block[] {
 		);
 		return transformation ? transformation.transform!( [ file ] ) : [];
 	} );
-}
-
-/**
- * Returns the blocks to be pasted from the clipboard event.
- *
- * @param event               The clipboard event.
- * @param event.clipboardData
- * @return A list of blocks.
- */
-export function getPasteBlocks( event: {
-	clipboardData: DataTransfer;
-} ): Block[] {
-	// Callers pass paste events, whose clipboard data can be read.
-	const { plainText, html, files } = getPasteEventData( event )!;
-
-	if ( files.length ) {
-		return getBlocksFromFiles( files );
-	}
-
-	// The `BLOCKS` mode returns blocks.
-	return pasteHandler( {
-		HTML: html,
-		plainText,
-		mode: 'BLOCKS',
-	} ) as Block[];
 }
 
 /**
