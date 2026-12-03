@@ -73,7 +73,13 @@ describe( 'CollaboratorAvatar', () => {
 		const indicatorRect = indicatorElement.getBoundingClientRect();
 
 		expect( avatar ).not.toContainElement( indicatorElement );
-		expect( getComputedStyle( indicatorElement ).opacity ).toBe( '1' );
+		// Opacity applies to a whole group, so check every ancestor too.
+		let element: Element | null = indicatorElement;
+		while ( element ) {
+			expect( getComputedStyle( element ).opacity ).toBe( '1' );
+			// eslint-disable-next-line testing-library/no-node-access -- No query reaches the ancestors, which can fade the indicator.
+			element = element.parentElement;
+		}
 		expect( indicatorRect.left + indicatorRect.width / 2 ).toBeCloseTo(
 			avatarRect.left + avatarRect.width / 2
 		);
