@@ -52,10 +52,10 @@ export default function filterMessage( message: string ): string {
 	 * stripped out and replaced with a space. Browsers will collapse multiple
 	 * spaces natively.
 	 *
-	 * Only HTML elements, including custom elements, and comments are
-	 * stripped. Other text in angle brackets, such as the `<draft>` in a
-	 * filename, is part of the message. SVG and MathML tags are not HTML
-	 * elements, so they are kept too.
+	 * A tag is stripped only when its name is an HTML element name, including
+	 * a custom element name. Other text in angle brackets, such as the
+	 * `<draft>` in a filename, is part of the message. Tag names that exist
+	 * only in SVG or MathML, such as `<path>`, are kept too.
 	 */
 	message = message
 		.replace( /<!--[\s\S]*?-->/g, ' ' )
