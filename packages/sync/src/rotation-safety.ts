@@ -36,21 +36,25 @@ export const TESTED_YJS_VERSIONS = [ '13.6.29' ];
  * A comparable copy of a value: maps with sorted keys, and texts as deltas,
  * which keep formatting that `toJSON()` drops.
  *
- * @param value A value read from a document.
+ * @param value    A value read from a document.
+ * @param withText Whether to include what texts say, or only that they are texts.
  */
-function snapshotOf( value: unknown ): unknown {
+function snapshotOf( value: unknown, withText = true ): unknown {
 	if ( value instanceof Y.Map ) {
 		return Object.fromEntries(
 			Array.from( value.keys() )
 				.sort()
-				.map( ( key ) => [ key, snapshotOf( value.get( key ) ) ] )
+				.map( ( key ) => [
+					key,
+					snapshotOf( value.get( key ), withText ),
+				] )
 		);
 	}
 	if ( value instanceof Y.Array ) {
-		return value.toArray().map( snapshotOf );
+		return value.toArray().map( ( item ) => snapshotOf( item, withText ) );
 	}
 	if ( value instanceof Y.Text ) {
-		return { delta: value.toDelta() };
+		return withText ? { delta: value.toDelta() } : { text: true };
 	}
 	if ( value instanceof Uint8Array ) {
 		return { bytes: Array.from( value ) };
@@ -75,6 +79,19 @@ export function contentOf( doc: Y.Doc ): string {
 		snapshotOf( doc.getMap( CRDT_RECORD_MAP_KEY ) ),
 		state,
 	] );
+}
+
+/**
+ * The shape of a document's record: its content without what its texts say.
+ * Two documents with the same shape differ only in their texts, so each
+ * position in one is the same place in the other.
+ *
+ * @param doc The document.
+ */
+export function shapeOf( doc: Y.Doc ): string {
+	return JSON.stringify(
+		snapshotOf( doc.getMap( CRDT_RECORD_MAP_KEY ), false )
+	);
 }
 
 /**

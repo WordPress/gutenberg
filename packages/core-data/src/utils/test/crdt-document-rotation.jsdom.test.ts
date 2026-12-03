@@ -84,6 +84,9 @@ const generationOf = ( doc: Y.Doc ): number =>
  */
 const unreachable = new Set< Y.Doc >();
 
+/** Documents that changes from the sync config are not applied to. */
+const unwritable = new Set< Y.Doc >();
+
 /** While set, a new provider connects only when this settles. */
 let providerGate: Promise< void > | null = null;
 
@@ -187,6 +190,7 @@ describe( 'replacing the CRDT document of a synced post', () => {
 
 	afterEach( () => {
 		unreachable.clear();
+		unwritable.clear();
 		providerGate = null;
 		migrationFault.current = null;
 		managers.splice( 0 ).forEach( ( manager ) => manager.unloadAll() );
@@ -233,8 +237,11 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		} );
 		vi.mocked( getProviderCreators ).mockReturnValue( [ creator ] );
 		const config: SyncConfig = {
-			applyChangesToCRDTDoc: ( doc, changes ) =>
-				applyPostChangesToCRDTDoc( doc, changes, syncedProperties ),
+			applyChangesToCRDTDoc: ( doc, changes ) => {
+				if ( ! unwritable.has( doc ) ) {
+					applyPostChangesToCRDTDoc( doc, changes, syncedProperties );
+				}
+			},
 			getChangesFromCRDTDoc: ( doc, record ) =>
 				getPostChangesFromCRDTDoc(
 					doc,
@@ -691,6 +698,145 @@ describe( 'replacing the CRDT document of a synced post', () => {
 
 		first.rotation.release();
 		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, edited' );
+	} );
+
+	it( 'keeps the undo history of a stale tab that the others edited past', async () => {
+		const [ first, second ] = await openTwoTabs();
+		second.level( () => second.type( 0, 'First line, one' ) );
+		second.level( () => second.type( 0, 'First line, two' ) );
+		await settle();
+
+		// The second tab's connection drops, and the first tab rotates
+		// alone, then edits the new document.
+		unreachable.add( second.doc );
+		first.rotation.hold();
+		await first.replace( first.rotation.rebuild() );
+		await settle();
+		first.type( 1, 'Second line, edited' );
+
+		// The second tab undoes a level. The server carries the undo into
+		// the new document.
+		expect( second.undo() ).toBe( true );
+		await settle();
+		first.type( 0, 'First line, one' );
+		( first.doc as any ).meta.get( 'flush' )();
+
+		// It comes back as a stale client, redoes the level while it holds,
+		// and gets the current document.
+		second.rotation.hold();
+		expect( second.redo() ).toBe( true );
+		await second.replace( Y.encodeStateAsUpdateV2( first.doc ) );
+		await settle();
+
+		expect( contentsOf( second.doc ) ).toEqual( [
+			'First line, two',
+			'Second line, edited',
+		] );
+		expect( contentsOf( first.doc ) ).toEqual( contentsOf( second.doc ) );
+
+		// Its undo moves only its own levels, never the first tab's edit.
+		expect( second.undo() ).toBe( true );
+		await settle();
+		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line, one' );
+		second.undo();
+		second.undo();
+		await settle();
+		expect( contentsOf( first.doc ) ).toEqual( [
+			'First line',
+			'Second line, edited',
+		] );
+		expect( contentsOf( second.doc ) ).toEqual( contentsOf( first.doc ) );
+	} );
+
+	it( "keeps a stale tab's undo history when the others formatted its text", async () => {
+		const [ first, second ] = await openTwoTabs();
+		second.level( () => second.type( 0, 'First line, one' ) );
+		second.level( () => second.type( 0, 'First line, two' ) );
+		await settle();
+
+		unreachable.add( second.doc );
+		first.rotation.hold();
+		await first.replace( first.rotation.rebuild() );
+		await settle();
+		// Bold in the stale tab's paragraph, and a link in the other one.
+		first.type( 0, '<strong>First</strong> line, two' );
+		first.type( 1, 'Second <a href="https://example.com">line</a>' );
+		( first.doc as any ).meta.get( 'flush' )();
+
+		second.rotation.hold();
+		await second.replace( Y.encodeStateAsUpdateV2( first.doc ) );
+		await settle();
+		const expected = [
+			'<strong>First</strong> line, two',
+			'Second <a href="https://example.com">line</a>',
+		];
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+
+		expect( second.undo() ).toBe( true );
+		await settle();
+		expect( contentsOf( first.doc ) ).toEqual( [
+			'<strong>First</strong> line, one',
+			expected[ 1 ],
+		] );
+		expect( second.redo() ).toBe( true );
+		await settle();
+		expect( contentsOf( first.doc ) ).toEqual( expected );
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+	} );
+
+	it( 'replaces a stale tab without its undo history when the others added, deleted and moved blocks', async () => {
+		const [ first, second ] = await openTwoTabs();
+		second.level( () => second.type( 0, 'First line, one' ) );
+		await settle();
+
+		unreachable.add( second.doc );
+		first.rotation.hold();
+		await first.replace( first.rotation.rebuild() );
+		await settle();
+		// A new block before the stale tab's paragraph, which moves it, and
+		// the second block deleted.
+		first.setBlocks( [
+			paragraph( 'c', 'A new block' ),
+			paragraph( 'a', 'First line, one' ),
+		] );
+		( first.doc as any ).meta.get( 'flush' )();
+
+		second.rotation.hold();
+		await second.replace( Y.encodeStateAsUpdateV2( first.doc ) );
+		await settle();
+		const expected = [ 'A new block', 'First line, one' ];
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+
+		// Its history would land on the wrong block, so it has none.
+		second.undo();
+		await settle();
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+		expect( contentsOf( first.doc ) ).toEqual( expected );
+	} );
+
+	it( 'replaces a stale tab without its undo history when its document cannot catch up', async () => {
+		const [ first, second ] = await openTwoTabs();
+		second.level( () => second.type( 0, 'First line, one' ) );
+		await settle();
+
+		unreachable.add( second.doc );
+		first.rotation.hold();
+		await first.replace( first.rotation.rebuild() );
+		await settle();
+		first.type( 0, 'Typed first. First line, one' );
+		( first.doc as any ).meta.get( 'flush' )();
+
+		unwritable.add( second.doc );
+		second.rotation.hold();
+		await second.replace( Y.encodeStateAsUpdateV2( first.doc ) );
+		await settle();
+		const expected = [ 'Typed first. First line, one', 'Second line' ];
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+
+		second.undo();
+		await settle();
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+		expect( contentsOf( first.doc ) ).toEqual( expected );
 	} );
 
 	it( 'applies undo and redo steps made while holding, in order, when the hold ends', async () => {

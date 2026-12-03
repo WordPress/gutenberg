@@ -19,6 +19,7 @@ import {
 	contentOf,
 	hasPendingStructs,
 	rebuildCheckedCrdtDoc,
+	shapeOf,
 } from './rotation-safety';
 import { getProviderCreators } from './providers';
 import type {
@@ -185,21 +186,21 @@ function getEntityId(
  * then has the merged values.
  *
  * @param syncConfig The sync config of the entity.
- * @param doc        The document that the edits were held from.
+ * @param state      The state of the document as the editor saw it, when
+ *                   the edits were held.
  * @param held       The held edits, in order.
  * @param catchUp    Makes the missed changes on a copy of the document.
  * @return The held edits, with the merged values.
  */
 function rebaseHeldUpdates(
 	syncConfig: SyncConfig,
-	doc: CRDTDoc,
+	state: Uint8Array,
 	held: HeldUpdate[],
 	catchUp: ( copy: CRDTDoc ) => void
 ): HeldUpdate[] {
 	if ( 0 === held.length ) {
 		return held;
 	}
-	const state = Y.encodeStateAsUpdate( doc );
 	const seen = new Y.Doc();
 	const merged = new Y.Doc();
 	try {
@@ -426,22 +427,26 @@ export function createSyncManager(
 	 * levels. The levels left behind stay in the consumer's history as stale
 	 * levels.
 	 *
-	 * Nothing here changes the current document, so a failure leaves the
-	 * entity on it. When the history cannot move, or the new document fails
-	 * a check after the move, the new document is built again without undo
-	 * history. See `rotation-safety.ts`.
+	 * Only `catchUp` changes the current document, and only its content, so
+	 * a failure leaves the entity on it. When the history cannot move, or
+	 * the new document fails a check after the move, the new document is
+	 * built again without undo history. See `rotation-safety.ts`.
 	 *
 	 * @param objectType Object type.
 	 * @param oldDoc     The current document.
 	 * @param history    The undo history of the current document.
 	 * @param update     The rebuilt document, as a V2 update.
+	 * @param catchUp    For a stale document, gives it the new document's
+	 *                   content before the history moves. Returns false when
+	 *                   it cannot, and the history does not move.
 	 * @return The new document, and the history for its undo manager.
 	 */
 	function prepareReplacement(
 		objectType: ObjectType,
 		oldDoc: CRDTDoc,
 		history: EntityUndoHistory,
-		update: Uint8Array
+		update: Uint8Array,
+		catchUp?: ( newDoc: CRDTDoc ) => boolean
 	): { ydoc: CRDTDoc; history: EntityUndoHistory } {
 		const fill = (): CRDTDoc => {
 			const doc = createYjsDoc( { objectType } );
@@ -488,6 +493,11 @@ export function createSyncManager(
 		const rebuiltContent = contentOf( ydoc );
 		let moved: EntityUndoHistory | null = null;
 		try {
+			if ( catchUp && ! catchUp( ydoc ) ) {
+				throw new UndoHistoryMismatchError(
+					'The stale document cannot catch up'
+				);
+			}
 			const stacks = migrateUndoStacks(
 				oldDoc.getMap( CRDT_RECORD_MAP_KEY ),
 				history,
@@ -643,7 +653,7 @@ export function createSyncManager(
 					if ( entityState.heldUpdates ) {
 						entityState.heldUpdates = rebaseHeldUpdates(
 							syncConfig,
-							ydoc,
+							Y.encodeStateAsUpdate( ydoc ),
 							entityState.heldUpdates,
 							( copy ) => Y.applyUpdate( copy, missed )
 						);
@@ -667,6 +677,47 @@ export function createSyncManager(
 					}
 				}
 
+				// A stale document gets no missed updates: the new document
+				// has changes that this one cannot express. The held edits
+				// are merged with the document as the editor saw it.
+				const seenState = missed ? null : Y.encodeStateAsUpdate( ydoc );
+				// Give a stale document the new document's content, so that
+				// its undo history, which is found by position, can move.
+				// The undo manager does not track the change, and the
+				// provider no longer sends this document's updates. Only
+				// texts may differ: a change that adds, removes or moves an
+				// item would leave the history on the wrong item, so the
+				// entity moves without it. Any other difference left after
+				// the catch-up fails the move itself, which compares every
+				// item.
+				const catchUp = ( newDoc: CRDTDoc ): boolean => {
+					if ( shapeOf( ydoc ) !== shapeOf( newDoc ) ) {
+						return false;
+					}
+					const values = syncConfig.getChangesFromCRDTDoc(
+						newDoc,
+						{} as ObjectData
+					);
+					if ( hasObserversAttached ) {
+						recordMap.unobserveDeep( onRecordUpdate );
+					}
+					try {
+						ydoc.transact(
+							() =>
+								syncConfig.applyChangesToCRDTDoc(
+									ydoc,
+									values
+								),
+							LOCAL_SYNC_MANAGER_ORIGIN
+						);
+					} finally {
+						if ( hasObserversAttached ) {
+							recordMap.observeDeep( onRecordUpdate );
+						}
+					}
+					return true;
+				};
+
 				// Build the new document before the entity moves. If this
 				// throws, the entity stays on its document, still holding,
 				// with the missed updates applied above. The record shows
@@ -675,17 +726,16 @@ export function createSyncManager(
 					objectType,
 					ydoc,
 					entityUndoManager.getHistory(),
-					update
+					update,
+					seenState ? catchUp : undefined
 				);
 				let heldUpdates = entityState.heldUpdates ?? [];
-				if ( ! missed && heldUpdates.length > 0 ) {
-					// A stale document gets no missed updates: the new
-					// document has changes that this one cannot express.
+				if ( seenState && heldUpdates.length > 0 ) {
 					// Merge the held edits with the new document's values.
 					const held = heldUpdates;
 					heldUpdates = rebaseHeldUpdates(
 						syncConfig,
-						ydoc,
+						seenState,
 						held,
 						( copy ) => {
 							const keys = new Set(
