@@ -1554,7 +1554,7 @@ _Parameters_
 
 - _post_ `PostRecord`: Post object.
 - _edits_ `Record< string, unknown >`: Initial edited attributes object.
-- _template_ `Parameters[ '1' ]`: Block Template.
+- _template_ `Array< BlockTemplateItem >`: Block Template.
 
 ### setupEditorState
 
