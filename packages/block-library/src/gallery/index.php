@@ -585,12 +585,14 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 	$responsive_media_queries = array();
 	if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
 		$responsive_media_queries = wp_get_viewport_media_queries( $viewport_settings );
-	} elseif ( function_exists( 'gutenberg_get_viewport_media_queries' ) ) {
-		$responsive_media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+	} else {
+		if ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+			$responsive_media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+		}
 	}
 
 	// Aspect ratio and caption position need per-instance styles in every layout.
-	$has_viewport_aspect_ratio    = false;
+	$has_viewport_aspect_ratio  = false;
 	$viewport_caption_positions = array();
 	foreach ( $responsive_media_queries as $breakpoint => $media_query ) {
 		$viewport_style = $style_attr[ $breakpoint ] ?? null;
