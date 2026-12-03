@@ -156,7 +156,20 @@ function Layout() {
 						</NavigableRegion>
 					) }
 
-					<SnackbarNotices className="edit-site-layout__snackbar" />
+					{ /*
+					 * Snackbars take the content colors, like tooltips and
+					 * popovers, which render in the root provider.
+					 *
+					 * Known limit: snackbars are fixed to the viewport, so they
+					 * can float over the admin background, for example over the
+					 * full-screen sidebar on mobile, or on narrow desktop
+					 * screens. Their focus ring is then tuned for light content
+					 * and can have low contrast. Snackbars need a focus ring that
+					 * doesn't depend on what is behind them.
+					 */ }
+					<ThemeProvider color={ CONTENT_COLOR }>
+						<SnackbarNotices className="edit-site-layout__snackbar" />
+					</ThemeProvider>
 					<UploadProgressSnackbar />
 
 					{ isMobileViewport &&
