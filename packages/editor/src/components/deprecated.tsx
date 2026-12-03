@@ -1,6 +1,12 @@
 // Block Creation Components.
 import deprecated from '@wordpress/deprecated';
 import { forwardRef } from '@wordpress/element';
+import type {
+	ComponentType,
+	ForwardRefExoticComponent,
+	JSX,
+	RefAttributes,
+} from 'react';
 import {
 	Autocomplete as RootAutocomplete,
 	AlignmentToolbar as RootAlignmentToolbar,
@@ -58,29 +64,54 @@ import {
 
 export { default as ServerSideRender } from '@wordpress/server-side-render';
 
-function deprecateComponent( name, Wrapped, staticsToHoist = [] ) {
-	const Component = forwardRef( ( props, ref ) => {
-		deprecated( 'wp.editor.' + name, {
-			since: '5.3',
-			alternative: 'wp.blockEditor.' + name,
-			version: '6.2',
-		} );
+type BaseDeprecatedComponent = ForwardRefExoticComponent<
+	Record< string, unknown > & RefAttributes< unknown >
+> &
+	Record< string, unknown >;
 
-		return <Wrapped ref={ ref } { ...props } />;
-	} );
+type DeprecatedComponent< TStatic extends string = never > =
+	ForwardRefExoticComponent<
+		Record< string, unknown > & RefAttributes< unknown >
+	> &
+		Record< TStatic, BaseDeprecatedComponent > &
+		Record< string, unknown >;
+
+function deprecateComponent< TStatic extends string = never >(
+	name: string,
+	Wrapped: unknown,
+	staticsToHoist: readonly TStatic[] = []
+): DeprecatedComponent< TStatic > {
+	const WrappedComponent = Wrapped as ComponentType<
+		Record< string, unknown >
+	>;
+	const Component = forwardRef< unknown, Record< string, unknown > >(
+		( props, ref ) => {
+			deprecated( 'wp.editor.' + name, {
+				since: '5.3',
+				alternative: 'wp.blockEditor.' + name,
+				version: '6.2',
+			} );
+
+			return <WrappedComponent ref={ ref } { ...props } />;
+		}
+	) as DeprecatedComponent< TStatic >;
 
 	staticsToHoist.forEach( ( staticName ) => {
-		Component[ staticName ] = deprecateComponent(
-			name + '.' + staticName,
-			Wrapped[ staticName ]
-		);
+		( Component as Record< string, unknown > )[ staticName ] =
+			deprecateComponent(
+				name + '.' + staticName,
+				( Wrapped as Record< string, unknown > )[ staticName ]
+			);
 	} );
 
 	return Component;
 }
 
-function deprecateFunction( name, func ) {
-	return ( ...args ) => {
+function deprecateFunction< T extends ( ...args: never[] ) => unknown >(
+	name: string,
+	func: T
+): T {
+	return ( ( ...args: Parameters< T > ) => {
 		deprecated( 'wp.editor.' + name, {
 			since: '5.3',
 			alternative: 'wp.blockEditor.' + name,
@@ -88,7 +119,7 @@ function deprecateFunction( name, func ) {
 		} );
 
 		return func( ...args );
-	};
+	} ) as T;
 }
 
 /**
@@ -380,10 +411,21 @@ export const getColorClassName = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getColorObjectByAttributeValues` instead.
  */
-export const getColorObjectByAttributeValues = deprecateFunction(
-	'getColorObjectByAttributeValues',
-	rootGetColorObjectByAttributeValues
-);
+export const getColorObjectByAttributeValues: <
+	C extends { slug?: string } = {
+		slug?: string;
+		color?: string;
+		name?: string;
+	},
+>(
+	colors: ReadonlyArray< C > | undefined,
+	definedColor: string | null | undefined,
+	customColor?: string | null
+) => C | { color: string | null | undefined; slug?: undefined } =
+	deprecateFunction(
+		'getColorObjectByAttributeValues',
+		rootGetColorObjectByAttributeValues
+	);
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getColorObjectByColorValue` instead.
  */
@@ -394,7 +436,21 @@ export const getColorObjectByColorValue = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getFontSize` instead.
  */
-export const getFontSize = deprecateFunction( 'getFontSize', rootGetFontSize );
+export const getFontSize: (
+	fontSizes:
+		| Array< {
+				name: string;
+				slug: string;
+				size: string;
+		  } >
+		| undefined,
+	fontSizeAttribute: string | null | undefined,
+	customFontSizeAttribute: number | string | null | undefined
+) => {
+	name?: string;
+	slug?: string;
+	size?: string | number | null;
+} = deprecateFunction( 'getFontSize', rootGetFontSize );
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getFontSizeClass` instead.
  */
@@ -405,7 +461,15 @@ export const getFontSizeClass = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.createCustomColorsHOC` instead.
  */
-export const withColorContext = deprecateFunction(
+export const withColorContext: (
+	Inner: ComponentType< {
+		disableCustomColors?: boolean;
+		[ prop: string ]: unknown;
+	} >
+) => ( props: {
+	disableCustomColors?: boolean;
+	[ prop: string ]: unknown;
+} ) => JSX.Element = deprecateFunction(
 	'withColorContext',
 	rootWithColorContext
 );

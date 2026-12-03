@@ -5,11 +5,12 @@ import { store as editorStore } from '../../store';
 /**
  * Renders the character count of the post content.
  *
- * @return {number} The character count.
+ * @return The character count.
  */
-export default function CharacterCount() {
+export default function CharacterCount(): number {
 	const content = useSelect(
-		( select ) => select( editorStore ).getEditedPostAttribute( 'content' ),
+		( select ) =>
+			select( editorStore ).getEditedPostAttribute( 'content' ) as string,
 		[]
 	);
 

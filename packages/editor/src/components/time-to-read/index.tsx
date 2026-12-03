@@ -8,19 +8,18 @@ import { store as editorStore } from '../../store';
  * Average reading rate - based on average taken from
  * https://irisreading.com/average-reading-speed-in-various-languages/
  * (Characters/minute used for Chinese rather than words).
- *
- * @type {number} A rough estimate of the average reading rate across multiple languages.
  */
 const AVERAGE_READING_RATE = 189;
 
 /**
  * Component for showing Time To Read in Content.
  *
- * @return {React.ReactNode} The rendered TimeToRead component.
+ * @return The rendered TimeToRead component.
  */
 export default function TimeToRead() {
 	const content = useSelect(
-		( select ) => select( editorStore ).getEditedPostAttribute( 'content' ),
+		( select ) =>
+			select( editorStore ).getEditedPostAttribute( 'content' ) as string,
 		[]
 	);
 
@@ -29,7 +28,10 @@ export default function TimeToRead() {
 	 * enter 'characters_excluding_spaces' or 'characters_including_spaces'. Otherwise, enter 'words'.
 	 * Do not translate into your own language.
 	 */
-	const wordCountType = _x( 'words', 'Word count type. Do not translate!' );
+	const wordCountType = _x(
+		'words',
+		'Word count type. Do not translate!'
+	) as Parameters< typeof wordCount >[ 1 ];
 	const minutesToRead = Math.round(
 		wordCount( content, wordCountType ) / AVERAGE_READING_RATE
 	);
@@ -46,7 +48,7 @@ export default function TimeToRead() {
 							'<span>%s</span> minutes',
 							minutesToRead
 						),
-						minutesToRead
+						String( minutesToRead )
 					),
 					{
 						span: <span />,
