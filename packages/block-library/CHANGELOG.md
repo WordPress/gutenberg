@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Table: Make the Stripes style follow the text color so it stays readable on dark backgrounds, and let themes set the row color with the `--wp--style--table-stripe-color` custom property ([#87120](https://github.com/WordPress/gutenberg/pull/87120)).
+
 ### Bug Fixes
 
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
