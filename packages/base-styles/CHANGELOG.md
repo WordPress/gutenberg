@@ -7,10 +7,6 @@
 -   The `link-reset` and `editor-input-reset` mixins now use the `--wpds-border-radius-sm` design token for their corner radius ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
 -   The `input-control` mixin now uses the `--wpds-typography-font-family-body` design token for its font family, so reassigning `$default-font` no longer changes it. To keep a custom font, declare `font-family` after including the mixin ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
 
-### Deprecations
-
--   Deprecate the elevation SCSS variables in favor of the `--wpds-shadow-outer-*` design tokens: use `var(--wpds-shadow-outer-xs)` instead of `$elevation-x-small` and `$shadow-popover`, `var(--wpds-shadow-outer-sm)` instead of `$elevation-small`, `var(--wpds-shadow-outer-md)` instead of `$elevation-medium`, and `var(--wpds-shadow-outer-lg)` instead of `$elevation-large` and `$shadow-modal` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
-
 ### Internal
 
 -   Remove the unused `.components-popover.more-menu__content` z-index entry ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).

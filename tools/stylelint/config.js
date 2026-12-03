@@ -153,7 +153,7 @@ module.exports = {
 						const variable = size
 							? `$elevation-${ size }`
 							: `$shadow-${ alias }`;
-						return `The \`${ variable }\` Sass variable is deprecated. Use \`${ ELEVATION_VARIABLE_REPLACEMENTS[ size ?? alias ] }\` instead, and check that the surface floats over the background of the \`ThemeProvider\` it renders in.`;
+						return `Avoid using the \`${ variable }\` Sass variable. Use \`${ ELEVATION_VARIABLE_REPLACEMENTS[ size ?? alias ] }\` instead, and check that the surface floats over the background of the \`ThemeProvider\` it renders in.`;
 					}
 					return `Avoid using "${ value }" in "${ property }". --wp-components-color-* variables are being removed from the components package.`;
 				},

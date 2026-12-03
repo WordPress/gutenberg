@@ -72,9 +72,7 @@ $radius-round: 50%;     // For circles and ovals.
  * Elevation scale.
  */
 
-// Deprecated, please use --wpds-shadow-outer-* design tokens instead.
-// The values stay static, so existing code keeps the same shadow. Unlike the
-// tokens, they don't follow the `ThemeProvider` background.
+// Prefer the matching --wpds-shadow-outer-* design tokens in new code.
 
 // For sections and containers that group related content and controls, which may overlap other content. Example: Preview Frame.
 $elevation-x-small: 0 1px 1px rgba(colors.$black, 0.03), 0 1px 2px rgba(colors.$black, 0.02), 0 3px 3px rgba(colors.$black, 0.02), 0 4px 4px rgba(colors.$black, 0.01);
@@ -151,9 +149,9 @@ $radio-input-size-sm: 24px; // Width & height for small viewports.
 $block-padding: 14px; // Used to define space between block footprint and surrounding borders.
 // stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the radius variables are deprecated.
 $radius-block-ui: $radius-small;
-// stylelint-disable-next-line declaration-property-value-disallowed-list -- Deprecated alias of a deprecated elevation variable.
+// stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the elevation variables are deprecated.
 $shadow-popover: $elevation-x-small;
-// stylelint-disable-next-line declaration-property-value-disallowed-list -- Deprecated alias of a deprecated elevation variable.
+// stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the elevation variables are deprecated.
 $shadow-modal: $elevation-large;
 // stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the font size variables are deprecated.
 $default-font-size: $font-size-medium;
