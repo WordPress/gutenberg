@@ -48,7 +48,7 @@ const PluginPrePublishPanel = ( {
 	className?: string;
 	title?: string;
 	initialOpen?: boolean;
-	icon?: ComponentProps< typeof PanelBody >[ 'icon' ];
+	icon?: ComponentProps< typeof PanelBody >[ 'icon' ] | string | false;
 } ) => {
 	const { icon: pluginIcon } = usePluginContext();
 

@@ -45,7 +45,7 @@ const PluginPostPublishPanel = ( {
 	className?: string;
 	title?: string;
 	initialOpen?: boolean;
-	icon?: ComponentProps< typeof PanelBody >[ 'icon' ];
+	icon?: ComponentProps< typeof PanelBody >[ 'icon' ] | string;
 } ) => {
 	const { icon: pluginIcon } = usePluginContext();
 
