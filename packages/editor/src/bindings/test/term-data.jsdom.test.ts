@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreDataStore } from '@wordpress/core-data';
 import { default as termDataBindings, termDataFields } from '../term-data';
+import type { BindingSelect } from '../types';
 
 describe( 'term-data bindings', () => {
 	const bindings = {
@@ -39,7 +40,11 @@ describe( 'term-data bindings', () => {
 		},
 	};
 
-	const getEntityRecordMock = ( kind, taxonomy, termId ) => {
+	const getEntityRecordMock = (
+		kind: string,
+		taxonomy: string,
+		termId: number
+	) => {
 		if (
 			kind === 'taxonomy' &&
 			taxonomy === 'category' &&
@@ -60,10 +65,10 @@ describe( 'term-data bindings', () => {
 	describe( 'getValues', () => {
 		describe( 'for regular blocks using block context', () => {
 			describe( 'when termId and taxonomy are provided in context', () => {
-				const select = ( store ) => {
+				const select = ( ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
-							getBlockName: ( clientId ) =>
+							getBlockName: ( clientId: string ) =>
 								clientId === '123abc456'
 									? 'core/paragraph'
 									: undefined,
@@ -75,7 +80,8 @@ describe( 'term-data bindings', () => {
 							getEntityRecord: getEntityRecordMock,
 						};
 					}
-				};
+					return undefined;
+				} ) as unknown as BindingSelect;
 
 				it( 'should return entity field values when they exist, fall back to field label, and to field name for unknown fields', () => {
 					const values = termDataBindings.getValues( {
@@ -125,7 +131,7 @@ describe( 'term-data bindings', () => {
 			} );
 
 			describe( 'when termData is provided in context', () => {
-				const select = ( store ) => {
+				const select = ( ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
 							getBlockName: () => 'core/paragraph',
@@ -137,7 +143,8 @@ describe( 'term-data bindings', () => {
 							getEntityRecord: () => null,
 						};
 					}
-				};
+					return undefined;
+				} ) as unknown as BindingSelect;
 
 				const termData = {
 					id: 456,
@@ -198,7 +205,7 @@ describe( 'term-data bindings', () => {
 
 		describe( 'for navigation blocks using block attributes', () => {
 			it( 'should use block attributes instead of context', () => {
-				const select = ( store ) => {
+				const select = ( ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
 							getBlockName: () => 'core/navigation-link',
@@ -210,7 +217,11 @@ describe( 'term-data bindings', () => {
 					}
 					if ( store === coreDataStore ) {
 						return {
-							getEntityRecord: ( kind, taxonomy, termId ) => {
+							getEntityRecord: (
+								kind: string,
+								taxonomy: string,
+								termId: number
+							) => {
 								if (
 									kind === 'taxonomy' &&
 									taxonomy === 'category' &&
@@ -230,7 +241,8 @@ describe( 'term-data bindings', () => {
 							},
 						};
 					}
-				};
+					return undefined;
+				} ) as unknown as BindingSelect;
 
 				const values = termDataBindings.getValues( {
 					select,
@@ -252,7 +264,7 @@ describe( 'term-data bindings', () => {
 			} );
 
 			it( 'should convert "tag" type to "post_tag" taxonomy', () => {
-				const select = ( store ) => {
+				const select = ( ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
 							getBlockName: () => 'core/navigation-link',
@@ -264,7 +276,11 @@ describe( 'term-data bindings', () => {
 					}
 					if ( store === coreDataStore ) {
 						return {
-							getEntityRecord: ( kind, taxonomy, termId ) => {
+							getEntityRecord: (
+								kind: string,
+								taxonomy: string,
+								termId: number
+							) => {
 								if (
 									kind === 'taxonomy' &&
 									taxonomy === 'post_tag' &&
@@ -278,7 +294,8 @@ describe( 'term-data bindings', () => {
 							},
 						};
 					}
-				};
+					return undefined;
+				} ) as unknown as BindingSelect;
 
 				const values = termDataBindings.getValues( {
 					select,
@@ -300,7 +317,7 @@ describe( 'term-data bindings', () => {
 	describe( 'getFieldsList', () => {
 		describe( 'when a Navigation block is selected', () => {
 			it( 'should return the list of available term data fields if id and type attributes are present', () => {
-				const select = ( store ) => {
+				const select = ( ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
 							getSelectedBlockClientId: () => '123abc456',
@@ -316,14 +333,15 @@ describe( 'term-data bindings', () => {
 							getEntityRecord: getEntityRecordMock,
 						};
 					}
-				};
+					return undefined;
+				} ) as unknown as BindingSelect;
 				const fields = termDataBindings.getFieldsList( { select } );
 
 				expect( fields ).toEqual( termDataFields );
 			} );
 
 			it( 'should return an empty array if id or type attributes are missing', () => {
-				const select = ( store ) => {
+				const select = ( ( store: unknown ): unknown | void => {
 					if ( store === blockEditorStore ) {
 						return {
 							getSelectedBlockClientId: () => '123abc456',
@@ -336,7 +354,8 @@ describe( 'term-data bindings', () => {
 							getEntityRecord: getEntityRecordMock,
 						};
 					}
-				};
+					return undefined;
+				} ) as unknown as BindingSelect;
 				const fields = termDataBindings.getFieldsList( { select } );
 
 				expect( fields ).toEqual( [] );
@@ -344,7 +363,7 @@ describe( 'term-data bindings', () => {
 		} );
 
 		describe( 'when a non-Navigation block is selected', () => {
-			const select = ( store ) => {
+			const select = ( ( store: unknown ): unknown | void => {
 				if ( store === blockEditorStore ) {
 					return {
 						getSelectedBlockClientId: () => '123abc456',
@@ -357,7 +376,8 @@ describe( 'term-data bindings', () => {
 						getEntityRecord: getEntityRecordMock,
 					};
 				}
-			};
+				return undefined;
+			} ) as unknown as BindingSelect;
 
 			it( 'should return the list of available term data fields when taxonomy and termId are provided by context', () => {
 				const fields = termDataBindings.getFieldsList( {

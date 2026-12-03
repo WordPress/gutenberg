@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import patternOverridesBindings from '../pattern-overrides';
+import type { BindingSelect } from '../types';
 
 describe( 'pattern-overrides bindings', () => {
 	const blockAttributes = {
@@ -12,9 +13,10 @@ describe( 'pattern-overrides bindings', () => {
 		},
 	};
 
-	const makeSelect = ( attributes ) => () => ( {
-		getBlockAttributes: () => attributes,
-	} );
+	const makeSelect = ( attributes: Record< string, unknown > | null ) =>
+		( () => ( {
+			getBlockAttributes: () => attributes,
+		} ) ) as unknown as BindingSelect;
 
 	describe( 'getValues', () => {
 		it( 'returns the current attribute value when there is no override', () => {
