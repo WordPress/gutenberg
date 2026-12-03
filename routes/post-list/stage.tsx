@@ -23,8 +23,14 @@ import {
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { useCallback, useEffect, useMemo } from '@wordpress/element';
-import { privateApis as editorPrivateApis } from '@wordpress/editor';
+import {
+	lazy,
+	Suspense,
+	useCallback,
+	useEffect,
+	useMemo,
+} from '@wordpress/element';
+import { loadEditorAssets } from '@wordpress/lazy-editor';
 import { __ } from '@wordpress/i18n';
 import { drawerRight } from '@wordpress/icons';
 import type { Post } from '@wordpress/core-data';
@@ -36,15 +42,21 @@ import {
 	type ViewOverrides,
 } from './view-utils';
 import { ViewTabCount } from './view-tab-count';
-import { QuickEditModal } from './quick-edit-modal';
 // Unlock WordPress private APIs
-const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
-const { usePostActions, usePostFields } = unlock( editorPrivateApis );
+const { useEntityRecordsWithPermissions, usePostActions, usePostFields } =
+	unlock( coreDataPrivateApis );
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 /**
  * Style dependencies
  */
 import './style.scss';
+
+// Reads `wp.editor` when it loads, so it is loaded once the editor assets are.
+const QuickEditModal = lazy( () =>
+	loadEditorAssets()
+		.then( () => import( './quick-edit-modal' ) )
+		.then( ( module ) => ( { default: module.QuickEditModal } ) )
+);
 
 const LAYOUT_LIST = 'list';
 
@@ -438,13 +450,15 @@ function PostListView( {
 				! isResolving &&
 				selection.length > 0 &&
 				view.type !== LAYOUT_LIST && (
-					<QuickEditModal
-						postType={ postType }
-						postId={ selection }
-						closeModal={ closeQuickEditModal }
-						onSave={ refreshViewCounts }
-						quickEditForm={ quickEditForm }
-					/>
+					<Suspense fallback={ null }>
+						<QuickEditModal
+							postType={ postType }
+							postId={ selection }
+							closeModal={ closeQuickEditModal }
+							onSave={ refreshViewCounts }
+							quickEditForm={ quickEditForm }
+						/>
+					</Suspense>
 				) }
 		</Page>
 	);

@@ -1,6 +1,9 @@
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
-import { store as coreDataStore } from '@wordpress/core-data';
+import {
+	store as coreDataStore,
+	privateApis as coreDataPrivateApis,
+} from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
 import { Notice, Stack } from '@wordpress/ui';
 import { useMemo } from '@wordpress/element';
@@ -11,9 +14,11 @@ import PostPanelSection from '../post-panel-section';
 import { store as editorStore } from '../../store';
 import PostTrash from '../post-trash';
 import { usePostTemplatePanelMode } from '../post-template/hooks';
-import { useFields } from '../../dataviews/fields-loader';
 import revisionsField from '../../dataviews/fields/revisions';
 import readingSettingsField from '../../dataviews/fields/reading-settings';
+import { unlock } from '../../lock-unlock';
+
+const { useEntityFields } = unlock( coreDataPrivateApis );
 
 const EMPTY_FORM = { layout: { type: 'panel' }, fields: [] };
 const VIEW_CONFIG_FIELDS = [ 'form' ];
@@ -283,7 +288,7 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		fields: _fields,
 		isLoading: isLoadingFields,
 		error: fieldsError,
-	} = useFields( { kind: 'postType', name: postType } );
+	} = useEntityFields( { kind: 'postType', name: postType } );
 	const fields = useMemo(
 		() =>
 			_fields

@@ -1,4 +1,8 @@
 import { useEntityRecordsWithPermissions } from './hooks/use-entity-records';
+import { useEntityFields } from './hooks/use-entity-fields';
+import { useEntityActions } from './hooks/use-entity-actions';
+import { usePostFields } from './hooks/use-post-fields';
+import { usePostActions } from './hooks/use-post-actions';
 import { RECEIVE_INTERMEDIATE_RESULTS } from './utils';
 import {
 	useActiveCollaborators,
@@ -37,6 +41,10 @@ const lockedApis = {
 	useEntitiesSavedStatesIsDirty,
 	UnsavedChangesWarning,
 	useEntityRecordsWithPermissions,
+	useEntityFields,
+	useEntityActions,
+	usePostFields,
+	usePostActions,
 	RECEIVE_INTERMEDIATE_RESULTS,
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,
 	entityContainsSnapshot,

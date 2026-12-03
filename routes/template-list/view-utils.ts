@@ -1,7 +1,6 @@
 import { loadView } from '@wordpress/views';
 import { resolveSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-import { store as editorStore } from '@wordpress/editor';
 import type { View, Field, SupportedLayouts } from '@wordpress/dataviews';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import type { Template } from './types';
@@ -88,7 +87,7 @@ export async function ensureView(
  */
 export async function loadTemplateFields(): Promise< Field< Template >[] > {
 	try {
-		return await unlock( resolveSelect( editorStore ) ).getEntityFields(
+		return await unlock( resolveSelect( coreStore ) ).getEntityFields(
 			'postType',
 			TEMPLATE_POST_TYPE
 		);

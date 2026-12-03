@@ -4,6 +4,7 @@ import { decodeEntities } from '@wordpress/html-entities';
 import apiFetch from '@wordpress/api-fetch';
 import type { Block } from '@wordpress/blocks';
 import { STORE_NAME } from './name';
+import { unlock } from './lock-unlock';
 import {
 	additionalEntityConfigLoaders,
 	DEFAULT_ENTITY_KEY,
@@ -24,6 +25,7 @@ import {
 	getPaginationMeta,
 } from './utils';
 import { fetchBlockPatterns } from './fetch';
+import { resolveFieldsConfig } from './utils/resolve-fields-config';
 import { setCachedBlocks } from './parsed-blocks-cache';
 import type * as ET from './entity-types';
 import type { QueriedMeta, Query } from './queried-data/types';
@@ -1426,6 +1428,28 @@ export const getFieldsConfig =
 			path: addQueryArgs( '/wp/v2/entity-fields', { kind, name } ),
 		} );
 		dispatch.receiveFieldsConfig( kind, name, config );
+	};
+
+/**
+ * Resolves the fields of an entity: the fields config the
+ * `/wp/v2/entity-fields` route returns, through the private `getFieldsConfig`
+ * selector, with the JavaScript parts of its script modules merged in.
+ *
+ * A failed request rejects, so the error is the resolution error of the
+ * selector. A script module that fails to load does not: its fields keep
+ * their server data, see `resolveFieldsConfig`.
+ *
+ * @param kind Entity kind.
+ * @param name Entity name.
+ */
+export const getEntityFields =
+	( kind: string, name: string ) =>
+	async ( { dispatch, registry }: CoreDataThunkArgs ) => {
+		const config = await unlock(
+			registry.resolveSelect( STORE_NAME )
+		).getFieldsConfig( kind, name );
+		const fields = config ? await resolveFieldsConfig( config ) : [];
+		dispatch.receiveEntityFields( kind, name, fields );
 	};
 
 /**

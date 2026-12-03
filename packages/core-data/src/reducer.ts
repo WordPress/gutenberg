@@ -12,7 +12,11 @@ import { reducer as queriedDataReducer } from './queried-data';
 import { rootEntitiesConfig, DEFAULT_ENTITY_KEY } from './entities';
 import { ConnectionErrorCode } from './sync';
 import type * as ET from './entity-types';
-import type { EntityActionsConfig, FieldsConfig } from './private-selectors';
+import type {
+	EntityActionsConfig,
+	EntityField,
+	FieldsConfig,
+} from './private-selectors';
 import type { ItemId } from './queried-data/types';
 import type {
 	Action,
@@ -901,6 +905,32 @@ export function fieldsConfigs(
 }
 
 /**
+ * Reducer managing the fields of each entity, keyed by kind, then name, as
+ * the `getEntityFields` resolver resolves them.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+export function entityFields(
+	state: Record< string, Record< string, EntityField[] > > = {},
+	action: Action
+) {
+	switch ( action.type ) {
+		case 'RECEIVE_ENTITY_FIELDS':
+			return {
+				...state,
+				[ action.kind ]: {
+					...state[ action.kind ],
+					[ action.name ]: action.fields,
+				},
+			};
+	}
+	return state;
+}
+
+/**
  * Reducer managing the actions configs, keyed by kind, then name.
  *
  * @param state  Current state.
@@ -952,5 +982,6 @@ export default combineReducers( {
 	collaborationSupported,
 	viewConfigs,
 	fieldsConfigs,
+	entityFields,
 	entityActionsConfigs,
 } );
