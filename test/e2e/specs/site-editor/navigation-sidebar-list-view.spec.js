@@ -751,7 +751,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			} );
 		} );
 
-		test( 'draws a line beside each appender up to the block it adds to, however tall the rows are', async ( {
+		test( 'draws a line beside each nested appender up to the block it adds to, however tall the rows are', async ( {
 			admin,
 			page,
 			requestUtils,
@@ -761,8 +761,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				nestedMenuFixture
 			);
 
-			// For each appender, top to bottom, the block it adds to. The
-			// top-level appender adds to the menu itself.
+			// For each nested appender, top to bottom, the block it adds to.
 			const appenders = [
 				{
 					level: 3,
@@ -774,7 +773,6 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					name: 'Add to Top Level Item 1',
 					from: 'Top Level Item 1',
 				},
-				{ level: 1, name: 'Add menu item' },
 			];
 			const addButtonOf = ( { level, name } ) =>
 				listView
@@ -795,61 +793,62 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					const line = await lineOf( addButton );
 					const plus = await addButton.locator( 'svg' ).boundingBox();
 					const plusMiddle = plus.y + plus.height / 2;
-					// The top-level appender is a button with its name, whose
-					// edge lines up with the icons of the top-level items.
-					const toggle = await addButton.boundingBox();
-					const topLevelIcon = await listView
-						.locator(
-							'[role="row"][data-block][aria-level="1"] .block-editor-block-icon'
-						)
-						.first()
-						.boundingBox();
 					// A line runs down from just below the icon of the block
-					// the + adds to, in its column. The top-level line runs
-					// down from the top of the list, in the column of the
-					// top-level chevrons.
-					let column;
-					let top;
-					if ( appender.from ) {
-						const icon = await blockRow( appender.from )
-							.locator( '.block-editor-block-icon' )
-							.boundingBox();
-						column = icon.x + icon.width / 2;
-						top = icon.y + icon.height;
-					} else {
-						const chevron = await listView
-							.locator(
-								'[aria-level="1"] .block-editor-list-view__expander svg'
-							)
-							.first()
-							.boundingBox();
-						column = chevron.x + chevron.width / 2;
-						top = (
-							await listView
-								.locator( '[role="row"][data-block]' )
-								.first()
-								.boundingBox()
-						).y;
-					}
+					// the + adds to, in its column.
+					const icon = await blockRow( appender.from )
+						.locator( '.block-editor-block-icon' )
+						.boundingBox();
+					const column = icon.x + icon.width / 2;
 					expectOneCurvedStroke( line );
 					for ( const [ actual, expected ] of [
 						[ line.left + line.side / 2, column ],
-						[ line.top, top ],
+						[ line.top, icon.y + icon.height ],
 						// It turns across level with the middle of the +, and
 						// ends at the +.
 						[ line.bottom - line.across / 2, plusMiddle ],
-						[ line.right, appender.from ? plus.x : toggle.x ],
+						[ line.right, plus.x ],
 						// The + is where the new item's icon will be, one
 						// column across.
-						appender.from
-							? [ plus.x + plus.width / 2 - column, 24 ]
-							: [ toggle.x, topLevelIcon.x ],
+						[ plus.x + plus.width / 2 - column, 24 ],
 					] ) {
 						expect(
 							Math.abs( actual - expected )
 						).toBeLessThanOrEqual( 1 );
 					}
 				}
+
+				// The top-level appender is a button with its name, whose
+				// edge lines up with the icons of the top-level items. It
+				// draws no line.
+				const topLevelButton = addButtonOf( {
+					level: 1,
+					name: 'Add menu item',
+				} );
+				const toggle = await topLevelButton.boundingBox();
+				const topLevelIcon = await listView
+					.locator(
+						'[role="row"][data-block][aria-level="1"] .block-editor-block-icon'
+					)
+					.first()
+					.boundingBox();
+				expect(
+					Math.abs( toggle.x - topLevelIcon.x )
+				).toBeLessThanOrEqual( 1 );
+				expect(
+					await topLevelButton.evaluate( ( button ) => {
+						const view = button.ownerDocument.defaultView;
+						return [
+							button,
+							button.closest( '.list-view-appender' ),
+						].some( ( element ) =>
+							[ '::before', '::after' ].some(
+								( pseudo ) =>
+									view.getComputedStyle( element, pseudo )
+										.content !== 'none'
+							)
+						);
+					} )
+				).toBe( false );
 			};
 			await expectLines();
 

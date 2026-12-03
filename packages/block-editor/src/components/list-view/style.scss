@@ -653,9 +653,8 @@ svg {
 }
 
 // In a List View with nested appenders, each + sits where the item it adds
-// will show its icon. A light line runs from the + across to the column of
-// the icon of the block it adds to, and up that column to the icon, or to the
-// top of the list in the column of the top-level chevrons.
+// will show its icon. A light line runs from each nested + across to the
+// column of the icon of the block it adds to, and up that column to the icon.
 .block-editor-list-view-tree.has-inner-block-appenders {
 	// The lines are drawn behind the rows, and placed against the list, which
 	// holds both ends of every line.
@@ -819,10 +818,6 @@ svg {
 		anchor-name: var(--list-view-block-anchor);
 	}
 
-	.block-editor-list-view-leaf[aria-level="1"] .block-editor-list-view__expander {
-		anchor-name: --list-view-top-level-chevron;
-	}
-
 	.list-view-appender .block-editor-inserter__toggle {
 		anchor-name: var(--list-view-appender-anchor);
 	}
@@ -835,7 +830,7 @@ svg {
 		// The line runs down the middle of the icon's column, from just below
 		// the icon, and curves across to the +, level with its middle. It is
 		// the start and bottom borders of a box between the two.
-		.list-view-appender::before {
+		.block-editor-list-view-appender-row:not([aria-level="1"]) .list-view-appender::before {
 			content: "";
 			position: absolute;
 			z-index: -1;
@@ -851,13 +846,6 @@ svg {
 		// While the outline shows, the line turns across to it, not into it.
 		.block-editor-list-view-appender-row:not([aria-level="1"]) .list-view-appender:has(.block-editor-inserter__toggle:is(:hover, :focus))::before {
 			inset-inline-end: anchor(var(--list-view-appender-outline-anchor) outside);
-		}
-
-		// The top-level line runs from the top of the list, down the middle of
-		// the column of the top-level chevrons.
-		.block-editor-list-view-appender-row[aria-level="1"] .list-view-appender::before {
-			top: 0;
-			inset-inline-start: anchor(--list-view-top-level-chevron center);
 		}
 	}
 
