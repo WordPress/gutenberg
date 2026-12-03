@@ -113,7 +113,7 @@ export interface CoverBlockControlsProps {
 	currentSettings: CurrentCoverSettings;
 	toggleUseFeaturedImage: () => void;
 	onClearMedia: () => void;
-	onSelectEmbedUrl: ( embedUrl: string ) => void;
+	onOpenEmbedUrlInput: () => void;
 	onEditMedia: () => void;
 	editMediaButtonRef: RefObject< HTMLButtonElement | null >;
 	showEditMediaButton: boolean;
@@ -133,6 +133,7 @@ export interface CoverInspectorControlsProps {
 	toggleUseFeaturedImage: () => void;
 	updateDimRatio: ( dimRatio?: number ) => void;
 	onClearMedia: () => void;
+	onOpenEmbedUrlInput: () => void;
 	featuredImage?: CoverMedia | null;
 	isSelected: boolean;
 }
