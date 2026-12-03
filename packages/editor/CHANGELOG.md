@@ -11,6 +11,7 @@
 ### New Features
 
 -   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).
+-   Notes: Offer the reaction emoji from the `wp_note_reaction_emojis` filter, which lets a site add or remove emoji. Longer lists wrap into rows that scroll ([#84200](https://github.com/WordPress/gutenberg/pull/84200)).
 
 ### Enhancements
 
