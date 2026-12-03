@@ -39,11 +39,11 @@ import type { TemplateOrTemplatePart } from '../../store/utils/types';
  * The command is registered both globally for search and contextually for block
  * selection, so keeping it in one place ensures the label and callback stay aligned.
  *
- * @param {Object}   options                                               Command options.
- * @param {boolean}  options.disableContentOnlyForPatternsAndTemplateParts Whether content-only editing is disabled for patterns and template parts.
- * @param {Function} options.stopEditingContentOnlySection                 Stops editing the current content-only section before changing the setting.
- * @param {Function} options.updateEditorSettings                          Updates the editor settings.
- * @return {Object} The command configuration.
+ * @param options                                               Command options.
+ * @param options.disableContentOnlyForPatternsAndTemplateParts Whether content-only editing is disabled for patterns and template parts.
+ * @param options.stopEditingContentOnlySection                 Stops editing the current content-only section before changing the setting.
+ * @param options.updateEditorSettings                          Updates the editor settings.
+ * @return The command configuration.
  */
 function getTogglePatternEditingCommand( {
 	disableContentOnlyForPatternsAndTemplateParts,
@@ -113,7 +113,7 @@ const getEditorCommandLoader = () =>
 			} = select( editorStore );
 			const { getSettings } = select( blockEditorStore );
 			const { getPostType } = select( coreStore );
-			const postType = getPostType( getCurrentPostType() ?? '' );
+			const postType = getPostType( getCurrentPostType()! );
 
 			return {
 				editorMode: get( 'core', 'editorMode' ) ?? 'visual',
@@ -124,7 +124,7 @@ const getEditorCommandLoader = () =>
 				isPreviewMode: getSettings().isPreviewMode,
 				isViewable: postType?.viewable ?? false,
 				isPublished: isCurrentPostPublished(),
-				viewLink: getEditedPostAttribute( 'link' ),
+				viewLink: getEditedPostAttribute( 'link' ) as string,
 				viewItemLabel: postType?.labels?.view_item,
 				isCodeEditingEnabled: getEditorSettings().codeEditingEnabled,
 				isRichEditingEnabled: getEditorSettings().richEditingEnabled,
@@ -359,7 +359,7 @@ const getEditorCommandLoader = () =>
 				},
 			} );
 
-			if ( isPublished && typeof viewLink === 'string' && viewLink ) {
+			if ( isPublished && viewLink ) {
 				commands.push( {
 					name: 'core/view-link',
 					label: viewItemLabel || __( 'View post' ),
@@ -535,7 +535,7 @@ const getPageContentFocusCommands = () =>
 				label: sprintf(
 					/* translators: %s: template title */
 					__( 'Edit template: %s' ),
-					decodeEntities( template.title ?? '' )
+					decodeEntities( template.title! )
 				),
 				icon: layout,
 				category: 'edit',
@@ -579,15 +579,14 @@ const getManipulateDocumentCommands = () =>
 				title?: string;
 				type?: string;
 			}
-		>( 'postType', postType ?? '', postId ?? '' );
+		>( 'postType', postType!, postId! );
 		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 		const { revertTemplate } = unlock( useDispatch( editorStore ) );
 
 		if (
 			! hasResolved ||
-			! postType ||
 			! [ TEMPLATE_PART_POST_TYPE, TEMPLATE_POST_TYPE ].includes(
-				postType
+				postType!
 			)
 		) {
 			return { isLoading: true, commands: [] };
@@ -601,12 +600,12 @@ const getManipulateDocumentCommands = () =>
 					? sprintf(
 							/* translators: %s: template title */
 							__( 'Reset template: %s' ),
-							decodeEntities( template.title ?? '' )
+							decodeEntities( template.title! )
 						)
 					: sprintf(
 							/* translators: %s: template part title */
 							__( 'Reset template part: %s' ),
-							decodeEntities( template.title ?? '' )
+							decodeEntities( template.title! )
 						);
 			commands.push( {
 				name: 'core/reset-template',
