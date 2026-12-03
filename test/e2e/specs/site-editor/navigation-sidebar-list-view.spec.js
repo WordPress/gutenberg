@@ -1197,6 +1197,11 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					'.block-editor-list-view-drop-indicator--preview'
 				)
 			).toBeVisible();
+			// The List View works out where a drop goes a moment after the
+			// cursor moves, so wait until it shows that Item C will nest.
+			await expect(
+				itemB.locator( 'xpath=ancestor::*[@role="row"][1]' )
+			).toHaveClass( /is-nesting/ );
 			await page.mouse.up();
 
 			// Item B is now a submenu holding Item C, and stays open to show
