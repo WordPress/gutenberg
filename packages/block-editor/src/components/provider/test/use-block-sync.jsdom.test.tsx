@@ -48,7 +48,6 @@ const TestWrapper = withRegistryProvider(
 
 describe( 'useBlockSync hook', () => {
 	beforeAll( () => {
-		// @ts-expect-error The test block needs no category.
 		registerBlockType( 'test/test-block', {
 			apiVersion: 3,
 			title: 'Test block',

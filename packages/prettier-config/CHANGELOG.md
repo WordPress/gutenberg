@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+## 5.3.0 (2026-12-02)
+
+### Internal
+
+-   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
 ## 5.2.0 (2026-11-18)
 
 ### Internal
