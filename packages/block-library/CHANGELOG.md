@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Tabs: Give a tab panel whose HTML anchor repeats an earlier panel's, for example after duplicating it, its own tab ID, so selecting either tab no longer selects both ([#87886](https://github.com/WordPress/gutenberg/pull/87886)).
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
 -   Tabs: Apply the block's italic font style to the tab labels, not only to the panel content ([#87804](https://github.com/WordPress/gutenberg/pull/87804)).
 
