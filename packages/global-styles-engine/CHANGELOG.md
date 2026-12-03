@@ -10,7 +10,7 @@
 
 ### Enhancements
 
--   Include viewport and pseudo style states in global styles save confirmation labels, grouping each block/element once with its state labels (e.g. Default, Mobile, Tablet), and export `getGlobalStylesChangeGroups` and `getGlobalStylesChangeGroupSummary` so UIs can render structured change summaries ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
+-   Include viewport and pseudo style states in global styles save confirmation labels, listing each change with the states it applies to (e.g. Mobile, Tablet) ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
 
 ### Bug Fixes
 

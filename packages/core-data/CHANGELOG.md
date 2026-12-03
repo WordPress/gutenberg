@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   List each Global Styles change on its own line in the save confirmation panel, followed by badges for the style states it applies to (e.g. Default, Mobile, Tablet) ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
+-   Group Global Styles changes by viewport in the save confirmation panel, with Tablet and Mobile section headings and Badge components only for pseudo states ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
 
 ### Deprecations
 

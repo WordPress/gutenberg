@@ -316,7 +316,7 @@ describe( 'getGlobalStylesChanges and utils', () => {
 			expect( result ).toEqual( [ 'Title (Mobile) block.' ] );
 		} );
 
-		it( 'lists a block once with all changed viewport states, including the default state', () => {
+		it( 'lists each style state change of a block as its own item', () => {
 			const result = getGlobalStylesChanges(
 				{
 					styles: {
@@ -349,7 +349,7 @@ describe( 'getGlobalStylesChanges and utils', () => {
 			);
 
 			expect( result ).toEqual( [
-				'Title (Default, Tablet, Mobile) block.',
+				'Title, Title (Mobile), Title (Tablet) blocks.',
 			] );
 		} );
 
@@ -399,7 +399,7 @@ describe( 'getGlobalStylesChanges and utils', () => {
 	} );
 
 	describe( 'getGlobalStylesChangeGroups()', () => {
-		it( 'groups a block once with separate state labels for badges', () => {
+		it( 'lists each style state of a block as its own item', () => {
 			const result = getGlobalStylesChangeGroups(
 				{
 					styles: {
@@ -435,16 +435,55 @@ describe( 'getGlobalStylesChanges and utils', () => {
 				{
 					group: 'blocks',
 					items: [
-						{
-							label: 'Title',
-							states: [ 'Default', 'Tablet', 'Mobile' ],
-						},
+						{ label: 'Title', stateKeys: [] },
+						{ label: 'Title', stateKeys: [ '@tablet' ] },
+						{ label: 'Title', stateKeys: [ '@mobile' ] },
 					],
 				},
 			] );
 		} );
 
-		it( 'omits the default state label when only a viewport state changed', () => {
+		it( 'keeps a Hover change and a Mobile change as separate items', () => {
+			const result = getGlobalStylesChangeGroups(
+				{
+					styles: {
+						blocks: {
+							'core/test-title': {
+								':hover': {
+									color: {
+										text: '#333333',
+									},
+								},
+								'@mobile': {
+									typography: {
+										fontSize: '1rem',
+									},
+								},
+							},
+						},
+					},
+				},
+				{
+					styles: {
+						blocks: {
+							'core/test-title': {},
+						},
+					},
+				}
+			);
+
+			expect( result ).toEqual( [
+				{
+					group: 'blocks',
+					items: [
+						{ label: 'Title', stateKeys: [ ':hover' ] },
+						{ label: 'Title', stateKeys: [ '@mobile' ] },
+					],
+				},
+			] );
+		} );
+
+		it( 'lists a viewport-only change as a single item', () => {
 			const result = getGlobalStylesChangeGroups(
 				{
 					styles: {
@@ -471,7 +510,7 @@ describe( 'getGlobalStylesChanges and utils', () => {
 			expect( result ).toEqual( [
 				{
 					group: 'blocks',
-					items: [ { label: 'Title', states: [ 'Mobile' ] } ],
+					items: [ { label: 'Title', stateKeys: [ '@mobile' ] } ],
 				},
 			] );
 		} );
@@ -481,7 +520,7 @@ describe( 'getGlobalStylesChanges and utils', () => {
 		it( 'compares two objects and returns a cached list of changed keys', () => {
 			const resultA = getGlobalStylesChangelist( next, previous );
 
-			const defaultStateEntry = { stateKeys: [], hasDefaultState: true };
+			const defaultStateEntry = { stateKeys: [] };
 
 			expect( resultA ).toEqual( [
 				{ group: 'styles', label: 'Background', ...defaultStateEntry },

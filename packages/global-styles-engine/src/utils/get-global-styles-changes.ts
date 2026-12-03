@@ -7,7 +7,8 @@ type BlockNamesMap = Record< string, string >;
 
 export interface GlobalStylesChangeItem {
 	label: string;
-	states: string[];
+	// Style-state keys such as `@mobile` or `:hover`. Empty for the default state.
+	stateKeys: string[];
 }
 
 export interface GlobalStylesChangeGroup {
@@ -23,8 +24,6 @@ type ChangeEntry = {
 	group: string;
 	label: string;
 	stateKeys: string[];
-	// Whether the same block or element also changed in the default state.
-	hasDefaultState: boolean;
 };
 
 const globalStylesChangesCache = new Map< string, ChangeEntry[] >();
@@ -62,16 +61,18 @@ const translationMap: TranslationMap = {
 const styleStateLabelMap: TranslationMap = {
 	'@tablet': __( 'Tablet' ),
 	'@mobile': __( 'Mobile' ),
-	':link': __( 'Link' ),
-	':any-link': __( 'Any Link' ),
-	':visited': __( 'Visited' ),
-	':hover': __( 'Hover' ),
-	':focus': __( 'Focus' ),
-	':focus-visible': __( 'Focus-visible' ),
-	':active': __( 'Active' ),
+	':link': _x( 'Link', 'Name for the CSS pseudo-class selector' ),
+	':any-link': _x( 'Any Link', 'Name for the CSS pseudo-class selector' ),
+	':visited': _x( 'Visited', 'Name for the CSS pseudo-class selector' ),
+	':hover': _x( 'Hover', 'Name for the CSS pseudo-class selector' ),
+	':focus': _x( 'Focus', 'Name for the CSS pseudo-class selector' ),
+	':focus-visible': _x(
+		'Focus-visible',
+		'Name for the CSS pseudo-class selector'
+	),
+	':active': _x( 'Active', 'Name for the CSS pseudo-class selector' ),
 };
 const styleStateOrder = Object.keys( styleStateLabelMap );
-const defaultStateLabel = __( 'Default' );
 
 /**
  * Whether a theme.json key represents a style state (viewport or pseudo).
@@ -268,7 +269,7 @@ function pickComparedStyles( config: any ): Record< string, any > {
 /**
  * Returns summarized global styles changes with style-state keys.
  * Results are cached using a Map() key of `JSON.stringify( { next, previous } )`.
- * Same block/element appears once; state keys from all its changes are merged.
+ * Each block/element and style-state combination appears once.
  *
  * @param next     The changed object to compare.
  * @param previous The original object to compare against.
@@ -326,27 +327,17 @@ export function getGlobalStylesChangelist(
 
 		const pathParts = path.split( '.' );
 		const group = pathParts[ 0 ]!;
-		const itemKey = `${ group }\0${ label }`;
-		const stateKeys = pathParts.slice( 2 ).filter( isStyleStateKey );
-		const isDefaultState = ! stateKeys.length;
-		const existing = itemsByKey.get( itemKey );
+		const stateKeys = sortStyleStateKeys(
+			pathParts.slice( 2 ).filter( isStyleStateKey )
+		);
+		// Each combination of style states is its own change. Merging states by
+		// block would make a Hover change and a Mobile change read as one
+		// Mobile + Hover change.
+		const itemKey = [ group, label, ...stateKeys ].join( '\0' );
 
-		if ( existing ) {
-			existing.stateKeys = sortStyleStateKeys( [
-				...existing.stateKeys,
-				...stateKeys,
-			] );
-			existing.hasDefaultState =
-				existing.hasDefaultState || isDefaultState;
-			continue;
+		if ( ! itemsByKey.has( itemKey ) ) {
+			itemsByKey.set( itemKey, { group, label, stateKeys } );
 		}
-
-		itemsByKey.set( itemKey, {
-			group,
-			label,
-			stateKeys: sortStyleStateKeys( stateKeys ),
-			hasDefaultState: isDefaultState,
-		} );
 	}
 
 	const result = [ ...itemsByKey.values() ];
@@ -356,8 +347,9 @@ export function getGlobalStylesChangelist(
 }
 
 /**
- * Returns global styles changes as grouped items with state labels.
+ * Returns global styles changes as grouped items with style-state keys.
  * Useful for UIs that render viewport/pseudo badges beside a single name.
+ * Each combination of style states is its own item.
  *
  * @param next     The changed object to compare.
  * @param previous The original object to compare against.
@@ -384,20 +376,9 @@ export function getGlobalStylesChangeGroups(
 	const groupIndexByName = new Map< string, number >();
 
 	for ( const entry of changeList ) {
-		const states = getStyleStateLabels( entry.stateKeys );
-
-		/*
-		 * A block or element edited in both the default state and a viewport or
-		 * pseudo state needs the default state spelled out, otherwise its
-		 * default-state changes would read as viewport-only changes.
-		 */
-		if ( states.length && entry.hasDefaultState ) {
-			states.unshift( defaultStateLabel );
-		}
-
 		const item: GlobalStylesChangeItem = {
 			label: entry.label,
-			states,
+			stateKeys: entry.stateKeys,
 		};
 		const existingIndex = groupIndexByName.get( entry.group );
 
@@ -422,7 +403,7 @@ export function getGlobalStylesChangeGroups(
  * @param item Change item with label and state labels.
  */
 function formatChangeItemLabel( item: GlobalStylesChangeItem ): string {
-	if ( ! item.states.length ) {
+	if ( ! item.stateKeys.length ) {
 		return item.label;
 	}
 
@@ -430,7 +411,7 @@ function formatChangeItemLabel( item: GlobalStylesChangeItem ): string {
 		/* translators: 1: block or element name. 2: comma-separated style states such as Mobile, Tablet. */
 		__( '%1$s (%2$s)' ),
 		item.label,
-		item.states.join(
+		getStyleStateLabels( item.stateKeys ).join(
 			/* translators: Used between list items, there is a space after the comma. */
 			__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
 		)
@@ -439,15 +420,13 @@ function formatChangeItemLabel( item: GlobalStylesChangeItem ): string {
 
 /**
  * Returns the translated summary sentence for a group of changes.
- * UIs that render the change names themselves, for example as elements with
- * state badges, can pass a placeholder as `names` and interpolate it.
  *
  * @param group Change group: 'blocks', 'elements', 'settings' or 'styles'.
  * @param names The group's change names, already joined into a single string.
  * @param count Number of change names, used to pluralize the sentence.
  * @return The translated sentence for the group.
  */
-export function getGlobalStylesChangeGroupSummary(
+function getGlobalStylesChangeGroupSummary(
 	group: string,
 	names: string,
 	count: number

@@ -11,32 +11,48 @@ describe( 'GlobalStylesChanges', () => {
 		expect( container ).toBeEmptyDOMElement();
 	} );
 
-	it( 'lists each change on its own line with a badge per style state', () => {
+	it( 'groups changes by viewport and keeps pseudo states as badges', () => {
 		render(
 			<GlobalStylesChanges
 				changeGroups={ [
 					{
 						group: 'blocks',
 						items: [
-							{ label: 'Title', states: [ 'Default', 'Mobile' ] },
-							{ label: 'Button', states: [] },
+							{ label: 'Title', stateKeys: [ '@mobile' ] },
+							{ label: 'Title', stateKeys: [ ':hover' ] },
+							{ label: 'Button', stateKeys: [] },
+							{
+								label: 'Heading',
+								stateKeys: [ '@tablet', ':hover' ],
+							},
 						],
 					},
 					{
 						group: 'elements',
-						items: [ { label: 'Link', states: [ 'Hover' ] } ],
+						items: [ { label: 'Link', stateKeys: [ ':hover' ] } ],
 					},
 				] }
 			/>
 		);
 
-		const [ titleItem, buttonItem, linkItem ] =
+		expect(
+			screen.getByRole( 'heading', { name: 'Tablet', level: 4 } )
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole( 'heading', { name: 'Mobile', level: 4 } )
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole( 'heading', { name: 'Default' } )
+		).not.toBeInTheDocument();
+
+		const [ defaultTitle, buttonItem, linkItem, tabletItem, mobileItem ] =
 			screen.getAllByRole( 'listitem' );
 
-		expect( titleItem ).toHaveTextContent(
-			/^Title block\.\s*Default\s*Mobile$/
-		);
+		expect( defaultTitle ).toHaveTextContent( /^Title block\.\s*Hover$/ );
 		expect( buttonItem ).toHaveTextContent( /^Button block\.$/ );
 		expect( linkItem ).toHaveTextContent( /^Link element\.\s*Hover$/ );
+		expect( tabletItem ).toHaveTextContent( /^Heading block\.\s*Hover$/ );
+		expect( mobileItem ).toHaveTextContent( /^Title block\.$/ );
+		expect( mobileItem ).not.toHaveTextContent( 'Mobile' );
 	} );
 } );

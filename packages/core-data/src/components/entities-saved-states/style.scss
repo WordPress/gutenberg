@@ -62,37 +62,25 @@
 .entities-saved-states__changes {
 	font-size: var(--wpds-typography-font-size-md);
 	margin: $grid-unit-05 $grid-unit-20 0 $grid-unit-20;
-	list-style: none;
+}
+
+.entities-saved-states__change-section {
+	ul {
+		margin: 0 0 0 var(--wpds-dimension-gap-sm);
+		list-style: disc;
+	}
 
 	li {
-		display: flex;
-		align-items: center;
-		flex-wrap: wrap;
-		gap: $grid-unit-05;
-		margin-bottom: $grid-unit-05;
+		margin-bottom: var(--wpds-dimension-gap-xs);
+	}
 
-		// The bullet is drawn as a flex item so that it shares one centered
-		// axis with the change text and its state badges.
-		&::before {
-			content: "";
-			flex: 0 0 auto;
-			width: 4px;
-			height: 4px;
-			margin-right: $grid-unit-05;
-			border-radius: 50%;
-			background-color: currentColor;
-		}
+	li:last-child {
+		margin-bottom: 0;
 	}
 }
 
-.entities-saved-states__change-states {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: $grid-unit-05;
-}
-
-.entities-saved-states__change-state {
-	// Match the compact state badges used in Global Styles.
-	font-size: var(--wpds-typography-font-size-xs);
+.entities-saved-states__change-section-title {
+	margin: 0;
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 }
