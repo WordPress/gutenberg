@@ -222,12 +222,22 @@ export default function useClipboardHandler() {
 				return { type: 'native' };
 			}
 
+			const rootClientId = getBlockRootClientId( clientId );
+			const rootBlockName = getBlockName( rootClientId );
+			const newBlocks = getInsertableBlocks(
+				blocks,
+				rootBlockName,
+				( { name } ) => canInsertBlockType( name, rootClientId )
+			);
+
 			if ( isFullySelected ) {
-				return { type: 'replace', blocks };
+				// Whole blocks are selected, so there's no text field to paste into.
+				return newBlocks
+					? { type: 'replace', blocks: newBlocks }
+					: { type: 'none' };
 			}
 
-			// If a block doesn't support splitting, let rich text paste
-			// inline.
+			// If a block doesn't support splitting, let rich text paste inline.
 			if (
 				! isMultiSelection &&
 				! hasBlockSupport(
@@ -240,14 +250,6 @@ export default function useClipboardHandler() {
 			) {
 				return { type: 'native' };
 			}
-
-			const rootClientId = getBlockRootClientId( clientId );
-			const rootBlockName = getBlockName( rootClientId );
-			const newBlocks = getInsertableBlocks(
-				blocks,
-				rootBlockName,
-				( { name } ) => canInsertBlockType( name, rootClientId )
-			);
 
 			if ( ! newBlocks ) {
 				return { type: 'native' };

@@ -825,6 +825,28 @@ Paragra‸</code></pre>
 		);
 	} );
 
+	test( 'should paste list in an empty item of an existing list', async ( {
+		page,
+		pageUtils,
+		editor,
+	} ) => {
+		pageUtils.setClipboardData( { html: '<ul><li>x</li><li>y</li></ul>' } );
+		await editor.insertBlock( { name: 'core/list' } );
+		await page.keyboard.type( 'a' );
+		await page.keyboard.press( 'Enter' );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/list',
+				innerBlocks: [
+					{ attributes: { content: 'a' } },
+					{ attributes: { content: 'x' } },
+					{ attributes: { content: 'y' } },
+				],
+			},
+		] );
+	} );
+
 	test( 'should link selection', async ( { pageUtils, editor } ) => {
 		await editor.insertBlock( {
 			name: 'core/paragraph',
@@ -1338,6 +1360,42 @@ Paragra‸</code></pre>
 					{
 						name: 'core/paragraph',
 						attributes: { content: 'Dolor sit amet.' },
+					},
+				],
+			},
+		] );
+	} );
+
+	test( 'should fall back to paragraph when replacing selected blocks', async ( {
+		pageUtils,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			attributes: { allowedBlocks: [ 'core/paragraph' ] },
+			innerBlocks: [
+				{ name: 'core/paragraph', attributes: { content: 'a' } },
+				{ name: 'core/paragraph', attributes: { content: 'b' } },
+			],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.filter( { hasText: 'b' } )
+			.click();
+		await pageUtils.pressKeys( 'primary+a', { times: 2 } );
+		pageUtils.setClipboardData( { html: '<h2>x</h2><p>y</p>' } );
+		await pageUtils.pressKeys( 'primary+v' );
+		expect( await editor.getBlocks() ).toMatchObject( [
+			{
+				name: 'core/group',
+				innerBlocks: [
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'x' },
+					},
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'y' },
 					},
 				],
 			},
