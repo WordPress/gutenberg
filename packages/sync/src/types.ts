@@ -54,6 +54,14 @@ export interface ProviderCreatorResult {
 	 * it, the sync manager applies every local update at once.
 	 */
 	supportsDeferredUpdates?: boolean;
+
+	/**
+	 * Set to true when the provider can coordinate a document rotation with
+	 * the `documentRotation` hooks it received. Rotation is enabled for an
+	 * entity only when every provider of the entity sets it. Otherwise the
+	 * hooks throw, and the document is never held, rebuilt or replaced.
+	 */
+	supportsDocumentRotation?: boolean;
 }
 
 /**
@@ -103,8 +111,13 @@ export type OnStatusChangeCallback = (
  * move together, and the provider is responsible for coordinating them.
  */
 export interface DocumentRotation {
-	/** Keep new local edits out of the document until it is replaced. */
-	hold: () => void;
+	/**
+	 * Keep new local edits out of the document until it is replaced or
+	 * released. Only the provider's `flushLocalUpdates` applies them in the
+	 * meantime. An undo or redo needs them applied, so it ends the hold and
+	 * calls `onBreak`; the provider must then not replace the document.
+	 */
+	hold: ( onBreak?: () => void ) => void;
 	/** Apply the held edits to the current document and stop holding. */
 	release: () => void;
 	/** Encode a copy of the current content that has no history. */
@@ -208,6 +221,16 @@ export interface SyncManager {
 		objectType: ObjectType,
 		objectId: ObjectID
 	) => string | undefined;
+	/**
+	 * Call `callback` each time the entity's document is replaced by a
+	 * rebuilt one. Its awareness is replaced too. Returns an unsubscribe
+	 * function.
+	 */
+	onEntityReplaced?: (
+		objectType: ObjectType,
+		objectId: ObjectID,
+		callback: () => void
+	) => () => void;
 	entityContainsSnapshot: (
 		objectType: ObjectType,
 		objectId: ObjectID,

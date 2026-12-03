@@ -34,6 +34,8 @@
  *   transaction when each one's left origin is the one before it. Tombstones
  *   between two live items are added from right to left to avoid that.
  * - `mergeDeleteSets()` changes the ranges of the sets it merges.
+ * - `ContentFormat`, to refuse levels that change text formatting, which this
+ *   module does not move.
  * - How `redoItem()` decides that a later map value blocks the restoring of
  *   an earlier one, which is checked here against the old document.
  */
@@ -260,6 +262,23 @@ export function migrateUndoStacks(
 	let result: UndoStacks | undefined;
 
 	oldDoc.transact( ( oldTransaction ) => {
+		// Formatting attributes of a `Y.Text` are not moved. Gutenberg stores
+		// rich text as HTML, so its documents have none.
+		keptItems.forEach( ( stackItem ) =>
+			[ stackItem.insertions, stackItem.deletions ].forEach( ( set ) =>
+				Y.iterateDeletedStructs( oldTransaction, set, ( struct ) => {
+					if (
+						struct instanceof Y.Item &&
+						struct.content instanceof Y.ContentFormat
+					) {
+						throw new UndoHistoryMismatchError(
+							'Cannot move the undo history of text formatting'
+						);
+					}
+				} )
+			)
+		);
+
 		// The deleted items to add as tombstones: every item a kept level
 		// deleted, the items those were redone as, and their deleted parents.
 		// When Yjs restores an item into a parent that was restored, it finds

@@ -9,6 +9,8 @@ import type {
 	SyncConfig,
 } from '../../../../sync/src/types';
 import { serializeCrdtDoc } from '../../../../sync/src/utils';
+import { rebuildCrdtDoc } from '../../../../sync/src/rebuild-doc';
+import { createHttpPollingProvider } from '../../../../sync/src/providers/http-polling/http-polling-provider';
 import { applyPostChangesToCRDTDoc, getPostChangesFromCRDTDoc } from '../crdt';
 import type { Block } from '../crdt-blocks';
 import type { Post } from '../../entity-types';
@@ -38,14 +40,45 @@ vi.mock( import( '../../../../sync/src/providers' ), () => ( {
 	getProviderCreators: vi.fn(),
 } ) );
 
+// A fault to inject into the undo history move, after it ran.
+const migrationFault = vi.hoisted( () => ( {
+	current: null as null | ( ( newRecordMap: any ) => void ),
+} ) );
+
+vi.mock(
+	import( '../../../../sync/src/undo-history-migration' ),
+	async ( importOriginal ) => {
+		const original = await importOriginal();
+		return {
+			...original,
+			migrateUndoStacks: ( ( ...args ) => {
+				const stacks = original.migrateUndoStacks( ...args );
+				migrationFault.current?.( args[ 2 ] );
+				return stacks;
+			} ) as typeof original.migrateUndoStacks,
+		};
+	}
+);
+
+// The HTTP polling provider must never reach a server in these tests.
+vi.mock(
+	import( '@wordpress/api-fetch' ),
+	() =>
+		( {
+			default: vi.fn( () => new Promise( () => {} ) ),
+		} ) as any
+);
+
 const generationOf = ( doc: Y.Doc ): number =>
 	( doc.getMap( 'state' ).get( 'generation' ) as number ) ?? 0;
 
 /**
  * An in-memory server. Documents of different generations never sync, which
  * is the rule a real server has to enforce.
+ * @param root0
+ * @param root0.supportsDocumentRotation
  */
-function createRelay() {
+function createRelay( { supportsDocumentRotation = true } = {} ) {
 	const docs = new Set< Y.Doc >();
 	const peersOf = ( doc: Y.Doc ) =>
 		Array.from( docs ).filter(
@@ -85,6 +118,7 @@ function createRelay() {
 			return {
 				on: vi.fn(),
 				supportsDeferredUpdates: true,
+				supportsDocumentRotation,
 				destroy: () => {
 					ydoc.off( 'update', send );
 					docs.delete( ydoc );
@@ -127,6 +161,7 @@ describe( 'replacing the CRDT document of a synced post', () => {
 	} );
 
 	afterEach( () => {
+		migrationFault.current = null;
 		managers.splice( 0 ).forEach( ( manager ) => manager.unloadAll() );
 		vi.clearAllMocks();
 	} );
@@ -179,12 +214,13 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		};
 		const manager = createSyncManager( false, { rotationUndoLimit } );
 		managers.push( manager );
+		const persistCRDTDoc = vi.fn();
 		await manager.load( config, 'post', '123', tab.record, {
 			addUndoMeta: vi.fn(),
 			editRecord: ( changes ) => Object.assign( tab.record, changes ),
 			getEditedRecord: async () => tab.record,
 			onStatusChange: vi.fn(),
-			persistCRDTDoc: vi.fn(),
+			persistCRDTDoc,
 			refetchRecord: async () => {},
 			restoreUndoMeta: vi.fn(),
 		} );
@@ -249,6 +285,7 @@ describe( 'replacing the CRDT document of a synced post', () => {
 
 		return Object.assign( tab, {
 			manager,
+			persistCRDTDoc,
 			type,
 			edit,
 			setBlocks,
@@ -300,6 +337,8 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		await settle();
 		const oldSize = Y.encodeStateAsUpdate( first.doc ).byteLength;
 
+		first.persistCRDTDoc.mockClear();
+		second.persistCRDTDoc.mockClear();
 		first.rotation.hold();
 		second.rotation.hold();
 		first.type( 0, 'First line, edited' );
@@ -313,6 +352,10 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		expect( contentsOf( first.doc ) ).toEqual( expected );
 		expect( contentsOf( second.doc ) ).toEqual( expected );
 		expect( generationOf( first.doc ) ).toBe( 1 );
+		// The persisted document must keep matching the saved record, or a
+		// peer that loads the post writes the saved record over these edits.
+		expect( first.persistCRDTDoc ).not.toHaveBeenCalled();
+		expect( second.persistCRDTDoc ).not.toHaveBeenCalled();
 		expect( Y.encodeStateAsUpdate( first.doc ).byteLength ).toBeLessThan(
 			oldSize / 2
 		);
@@ -371,6 +414,41 @@ describe( 'replacing the CRDT document of a synced post', () => {
 
 		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, edited' );
 		expect( generationOf( first.doc ) ).toBe( 0 );
+	} );
+
+	it( 'keeps held edits out of the document when the editor stops capturing', async () => {
+		const [ first, second ] = await openTwoTabs();
+
+		first.rotation.hold();
+		first.level( () => first.type( 0, 'First line, edited' ) );
+		first.manager.undoManager.clearRedo();
+		expect( first.manager.getEntitySnapshot( 'post', '123' ) ).toBeTruthy();
+		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line' );
+		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line' );
+
+		first.rotation.release();
+		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, edited' );
+	} );
+
+	it( 'ends the hold on undo and tells the provider', async () => {
+		const [ first, second ] = await openTwoTabs();
+		const onBreak = vi.fn();
+
+		first.level( () => first.type( 0, 'First line, one' ) );
+		first.rotation.hold( onBreak );
+		first.level( () => first.type( 0, 'First line, two' ) );
+		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line, one' );
+
+		first.undo();
+		expect( onBreak ).toHaveBeenCalledTimes( 1 );
+		expect( contentsOf( second.doc )[ 0 ] ).toBe(
+			contentsOf( first.doc )[ 0 ]
+		);
+
+		// No longer holding: the next edit reaches the peer at once.
+		first.level( () => first.type( 0, 'First line, three' ) );
+		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, three' );
+		expect( onBreak ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( "undoes and redoes a tab's own edits after the swap", async () => {
@@ -576,5 +654,203 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		expect( sizes[ 0 ] ).toBeLessThan( sizes[ 50 ] );
 		expect( sizes[ 50 ] ).toBeLessThan( sizes[ 300 ] );
 		expect( sizes[ 300 ] ).toBeLessThan( sizes.before );
+	} );
+
+	describe( 'safety nets', () => {
+		async function rotateAfterAnEdit() {
+			const [ first, second ] = await openTwoTabs();
+			first.level( () =>
+				first.edit( 0, ( content ) => content + ', edited' )
+			);
+			await settle();
+			const edited = contentsOf( first.doc );
+			await rotate( [ first, second ] );
+			return { first, second, edited };
+		}
+
+		it( 'rotates without undo history when the history move throws', async () => {
+			migrationFault.current = () => {
+				throw new Error( 'Unexpected Yjs internals' );
+			};
+			const { first, second, edited } = await rotateAfterAnEdit();
+
+			expect( generationOf( first.doc ) ).toBe( 1 );
+			expect( contentsOf( first.doc ) ).toEqual( edited );
+			expect( contentsOf( second.doc ) ).toEqual( edited );
+			expect( first.undo() ).toBe( false );
+
+			// The tabs keep editing together.
+			first.type( 1, 'Second line, after' );
+			await settle();
+			expect( contentsOf( second.doc )[ 1 ] ).toBe(
+				'Second line, after'
+			);
+		} );
+
+		it( 'rotates without undo history when the moved history changes the content', async () => {
+			migrationFault.current = ( recordMap ) =>
+				recordMap.doc.transact( () =>
+					( recordMap.get( 'blocks' ) as Y.Array< any > ).delete( 0 )
+				);
+			const { first, second, edited } = await rotateAfterAnEdit();
+
+			expect( generationOf( first.doc ) ).toBe( 1 );
+			expect( contentsOf( first.doc ) ).toEqual( edited );
+			expect( contentsOf( second.doc ) ).toEqual( edited );
+			expect( first.undo() ).toBe( false );
+		} );
+
+		it( 'keeps the document and the hold when the replacement is not usable', async () => {
+			const [ first, second ] = await openTwoTabs();
+			const doc = first.doc;
+			first.rotation.hold();
+			first.type( 0, 'First line, held' );
+
+			// Not a document, and a document that is not newer.
+			await expect(
+				first.replace( new Uint8Array( [ 1, 2, 3 ] ) )
+			).rejects.toThrow();
+			await expect(
+				first.replace( Y.encodeStateAsUpdateV2( second.doc ) )
+			).rejects.toThrow( /not newer/ );
+
+			expect( first.doc ).toBe( doc );
+			expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line' );
+			first.rotation.release();
+			expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, held' );
+		} );
+	} );
+
+	describe( 'opt-in', () => {
+		it( 'refuses every rotation hook when the provider did not opt in', async () => {
+			join = createRelay( { supportsDocumentRotation: false } );
+			const [ first, second ] = await openTwoTabs();
+			const doc = first.doc;
+			const update = rebuildCrdtDoc( doc );
+
+			expect( () => first.rotation.hold() ).toThrow( /not enabled/ );
+			expect( () => first.rotation.release() ).toThrow( /not enabled/ );
+			expect( () => first.rotation.rebuild() ).toThrow( /not enabled/ );
+			await expect( first.rotation.replace( update ) ).rejects.toThrow(
+				/not enabled/
+			);
+			await settle();
+
+			// Nothing is held: edits reach the same document and the peer.
+			first.level( () => first.type( 0, 'First line, edited' ) );
+			expect( contentsOf( second.doc )[ 0 ] ).toBe(
+				'First line, edited'
+			);
+			expect( first.doc ).toBe( doc );
+			expect( generationOf( first.doc ) ).toBe( 0 );
+		} );
+
+		it( 'refuses rotation when one of two providers did not opt in', async () => {
+			let rotation: DocumentRotation | undefined;
+			let ydoc: Y.Doc | undefined;
+			const optedIn = join( ( doc, documentRotation ) => {
+				ydoc = doc;
+				rotation = documentRotation;
+			} );
+			const notOptedIn: ProviderCreator = async () => ( {
+				on: vi.fn(),
+				destroy: vi.fn(),
+			} );
+			vi.mocked( getProviderCreators ).mockReturnValue( [
+				optedIn,
+				notOptedIn,
+			] );
+			const manager = createSyncManager();
+			managers.push( manager );
+			await manager.load(
+				{
+					applyChangesToCRDTDoc: ( doc, changes ) =>
+						applyPostChangesToCRDTDoc(
+							doc,
+							changes,
+							syncedProperties
+						),
+					getChangesFromCRDTDoc: ( doc, record ) =>
+						getPostChangesFromCRDTDoc(
+							doc,
+							record as Post,
+							syncedProperties
+						),
+					getPersistedCRDTDoc: () => createSeed(),
+				},
+				'post',
+				'123',
+				{ id: 123, meta: {}, title: 'Title', blocks: initialBlocks },
+				{
+					addUndoMeta: vi.fn(),
+					editRecord: vi.fn(),
+					getEditedRecord: async () => ( {} ) as ObjectData,
+					onStatusChange: vi.fn(),
+					persistCRDTDoc: vi.fn(),
+					refetchRecord: async () => {},
+					restoreUndoMeta: vi.fn(),
+				}
+			);
+
+			expect( () => rotation!.hold() ).toThrow( /not enabled/ );
+			await expect(
+				rotation!.replace( rebuildCrdtDoc( ydoc! ) )
+			).rejects.toThrow( /not enabled/ );
+			expect( generationOf( ydoc! ) ).toBe( 0 );
+		} );
+
+		it( 'leaves the default HTTP polling provider without rotation', async () => {
+			let rotation: DocumentRotation | undefined;
+			const create = createHttpPollingProvider();
+			const creator: ProviderCreator = async ( options ) => {
+				rotation = options.documentRotation;
+				const result = await create( options );
+				expect( result.supportsDocumentRotation ).toBeUndefined();
+				return result;
+			};
+			vi.mocked( getProviderCreators ).mockReturnValue( [ creator ] );
+			const manager = createSyncManager();
+			managers.push( manager );
+			const persistCRDTDoc = vi.fn();
+			await manager.load(
+				{
+					applyChangesToCRDTDoc: ( doc, changes ) =>
+						applyPostChangesToCRDTDoc(
+							doc,
+							changes,
+							syncedProperties
+						),
+					getChangesFromCRDTDoc: ( doc, record ) =>
+						getPostChangesFromCRDTDoc(
+							doc,
+							record as Post,
+							syncedProperties
+						),
+					getPersistedCRDTDoc: () => createSeed(),
+				},
+				'post',
+				'123',
+				{ id: 123, meta: {}, title: 'Title', blocks: initialBlocks },
+				{
+					addUndoMeta: vi.fn(),
+					editRecord: vi.fn(),
+					getEditedRecord: async () => ( {} ) as ObjectData,
+					onStatusChange: vi.fn(),
+					persistCRDTDoc,
+					refetchRecord: async () => {},
+					restoreUndoMeta: vi.fn(),
+				}
+			);
+
+			expect( () => rotation!.hold() ).toThrow( /not enabled/ );
+			// Local edits go straight to the document as on trunk.
+			manager.update(
+				'post',
+				'123',
+				{ title: 'Changed' } as any,
+				LOCAL_EDITOR_ORIGIN
+			);
+			expect( manager.getEntitySnapshot( 'post', '123' ) ).toBeTruthy();
+		} );
 	} );
 } );
