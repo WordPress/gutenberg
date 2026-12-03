@@ -26,7 +26,7 @@ function setupMockSelect( hasPublishAction: boolean ) {
 }
 
 describe( 'PostVisibilityCheck', () => {
-	const renderProp = ( { canEdit }: { canEdit: boolean } ) =>
+	const renderProp = ( { canEdit }: { canEdit: unknown } ) =>
 		canEdit ? 'yes' : 'no';
 
 	it( "should not render the edit link if the user doesn't have the right capability", () => {

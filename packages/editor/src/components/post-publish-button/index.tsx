@@ -2,25 +2,9 @@ import { Button } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import PublishButtonLabel from './label';
 import { store as editorStore } from '../../store';
+import type { PostPublishButtonProps, SavedEntity } from './types';
 
 const noop = () => {};
-
-export interface PostPublishButtonProps {
-	forceIsDirty?: boolean;
-	isOpen?: boolean;
-	isToggle?: boolean;
-	onSubmit?: () => void;
-	onToggle?: () => void;
-	setEntitiesSavedStatesCallback?: (
-		fn: () => (
-			savedEntities: Array< {
-				kind: string;
-				name: string;
-				key: string | number;
-			} >
-		) => void
-	) => void;
-}
 
 export function PostPublishButton( {
 	forceIsDirty,
@@ -75,45 +59,41 @@ export function PostPublishButton( {
 		savePost();
 	};
 
-	const createOnClick = ( callback: () => void ) => () => {
-		// If a post with non-post entities is published, but the user
-		// elects to not save changes to the non-post entities, those
-		// entities will still be dirty when the Publish button is clicked.
-		// We also need to check that the `setEntitiesSavedStatesCallback`
-		// prop was passed. See https://github.com/WordPress/gutenberg/pull/37383
-		if ( hasNonPostEntityChanges && setEntitiesSavedStatesCallback ) {
-			// The modal for multiple entity saving will open. If the post
-			// entity is checked when it closes, run the held callback.
-			const onClose = (
-				savedEntities: Array< {
-					kind: string;
-					name: string;
-					key: string | number;
-				} >
-			) => {
-				if (
-					savedEntities &&
-					savedEntities.some(
-						( elt ) =>
-							elt.kind === 'postType' &&
-							elt.name === postType &&
-							elt.key === postId
-					)
-				) {
-					callback();
-				}
-			};
+	const createOnClick =
+		( callback: ( ...args: unknown[] ) => void ) =>
+		( ...args: unknown[] ) => {
+			// If a post with non-post entities is published, but the user
+			// elects to not save changes to the non-post entities, those
+			// entities will still be dirty when the Publish button is clicked.
+			// We also need to check that the `setEntitiesSavedStatesCallback`
+			// prop was passed. See https://github.com/WordPress/gutenberg/pull/37383
+			if ( hasNonPostEntityChanges && setEntitiesSavedStatesCallback ) {
+				// The modal for multiple entity saving will open. If the post
+				// entity is checked when it closes, run the held callback.
+				const onClose = ( savedEntities: SavedEntity[] ) => {
+					if (
+						savedEntities &&
+						savedEntities.some(
+							( elt ) =>
+								elt.kind === 'postType' &&
+								elt.name === postType &&
+								elt.key === postId
+						)
+					) {
+						callback( ...args );
+					}
+				};
 
-			// Open the save panel by setting its callback.
-			// To set a function on the useState hook, we must set it
-			// with another function (() => myFunction). Passing the
-			// function on its own will cause an error when called.
-			setEntitiesSavedStatesCallback( () => onClose );
-			return noop;
-		}
+				// Open the save panel by setting its callback.
+				// To set a function on the useState hook, we must set it
+				// with another function (() => myFunction). Passing the
+				// function on its own will cause an error when called.
+				setEntitiesSavedStatesCallback( () => onClose );
+				return noop;
+			}
 
-		return callback();
-	};
+			return callback( ...args );
+		};
 
 	const isButtonDisabled =
 		isPostSavingLocked ||

@@ -1508,8 +1508,8 @@ Determines if the current post can be edited (published) and passes this informa
 
 _Parameters_
 
-- _props_ `{ render: ( props: { canEdit: boolean; } ) => ReactNode; }`: The component props.
-- _props.render_ `( props: { canEdit: boolean; } ) => ReactNode`: Function to render the component. Receives an object with a `canEdit` property.
+- _props_ `PostVisibilityCheckProps`: The component props.
+- _props.render_ `PostVisibilityCheckProps[ 'render' ]`: Function to render the component. Receives an object with a `canEdit` property.
 
 _Returns_
 

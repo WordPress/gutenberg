@@ -1,7 +1,7 @@
 import { useViewportMatch } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import PostPublishButton from './index';
-import type { PostPublishButtonProps } from './index';
+import type { PostPublishButtonProps } from './types';
 import { store as editorStore } from '../../store';
 import { ATTACHMENT_POST_TYPE } from '../../store/constants';
 

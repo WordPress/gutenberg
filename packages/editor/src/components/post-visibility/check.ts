@@ -1,6 +1,6 @@
 import { useSelect } from '@wordpress/data';
-import type { ReactNode } from 'react';
 import { store as editorStore } from '../../store';
+import type { PostVisibilityCheckProps } from './types';
 
 /**
  * Determines if the current post can be edited (published)
@@ -13,13 +13,13 @@ import { store as editorStore } from '../../store';
  */
 export default function PostVisibilityCheck( {
 	render,
-}: {
-	render: ( props: { canEdit: boolean } ) => ReactNode;
-} ) {
+}: PostVisibilityCheckProps ) {
 	const canEdit = useSelect( ( select ) => {
-		return ( select( editorStore ).getCurrentPost()._links?.[
-			'wp:action-publish'
-		] ?? false ) as boolean;
+		return (
+			select( editorStore ).getCurrentPost()._links?.[
+				'wp:action-publish'
+			] ?? false
+		);
 	} );
 
 	return render( { canEdit } );
