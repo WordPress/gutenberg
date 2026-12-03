@@ -20,7 +20,7 @@ export interface NoticeAction {
 }
 
 export interface PostData {
-	status: string;
+	status?: string;
 	type?: string;
 	link?: string;
 }
@@ -38,8 +38,8 @@ export interface SaveError {
 }
 
 export interface SaveFailData {
-	post: { status: string };
-	edits: { status?: string };
+	post: { status?: string };
+	edits: { status?: string; [ key: string ]: unknown };
 	error: SaveError;
 	options?: { isAutosave?: boolean };
 }

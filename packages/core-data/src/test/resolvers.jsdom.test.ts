@@ -441,6 +441,29 @@ describe( 'getEntityRecord', () => {
 		expect( syncManager.load ).not.toHaveBeenCalled();
 	} );
 
+	it( 'does not load the entity configs without an entity name', async () => {
+		const resolveSelectWithoutName = {
+			getEntityConfig: mockEntityConfig( ENTITIES ),
+		};
+
+		// A block reads a post field without a post type in its context.
+		await getEntityRecord(
+			'postType',
+			undefined as unknown as string
+		)(
+			thunkArgs( {
+				dispatch,
+				registry,
+				resolveSelect: resolveSelectWithoutName,
+			} )
+		);
+
+		expect(
+			resolveSelectWithoutName.getEntityConfig
+		).not.toHaveBeenCalled();
+		expect( triggerFetch ).not.toHaveBeenCalled();
+	} );
+
 	describe( 'a refetch of a record whose blocks are held as an edit', () => {
 		const MENU_ENTITIES = [
 			{
