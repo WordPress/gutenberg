@@ -4,6 +4,7 @@ import {
 	__unstableMotion as motion,
 } from '@wordpress/components';
 import { useState } from '@wordpress/element';
+import { isRTL } from '@wordpress/i18n';
 import { unlock } from '../../../lock-unlock';
 import type { CategoryTabsProps, InserterTabCategory } from '../types';
 
@@ -86,15 +87,20 @@ function CategoryTabs< T extends InserterTabCategory >( {
 						variants={ {
 							open: {
 								transform: 'translateX( 0 )',
-								clipPath: 'inset( 0 0 0 0% )',
+								clipPath: 'inset( 0 0% 0 0% )',
 								transitionEnd: {
 									clipPath: 'none',
 								},
 							},
-							closed: {
-								transform: 'translateX( -100% )',
-								clipPath: 'inset( 0 0 0 100% )',
-							},
+							closed: isRTL()
+								? {
+										transform: 'translateX( 100% )',
+										clipPath: 'inset( 0 100% 0 0% )',
+									}
+								: {
+										transform: 'translateX( -100% )',
+										clipPath: 'inset( 0 0% 0 100% )',
+									},
 						} }
 						transition={ defaultTransition }
 					>
