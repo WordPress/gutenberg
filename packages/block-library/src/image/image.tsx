@@ -770,8 +770,14 @@ export default function Image( {
 	// A width/height saved earlier (for example while the image sat in a
 	// regular Group) keeps applying inside flex and grid layouts, where the
 	// Width/Height fields are hidden.
-	const customWidth = activeWidth !== 'auto' ? activeWidth : undefined;
-	const customHeight = activeHeight !== 'auto' ? activeHeight : undefined;
+	const customWidth =
+		activeWidth && activeWidth !== 'auto'
+			? String( activeWidth )
+			: undefined;
+	const customHeight =
+		activeHeight && activeHeight !== 'auto'
+			? String( activeHeight )
+			: undefined;
 	const hasCustomSize = !! customWidth || !! customHeight;
 
 	const dimensionsControl =
@@ -1136,6 +1142,7 @@ export default function Image( {
 			>
 				{ dimensionsControl }
 				{ showDimensionsControls &&
+					!! parentLayoutType &&
 					SIZED_LAYOUTS.includes( parentLayoutType ) && (
 						<ToolsPanelItem
 							label={ __( 'Image size' ) }
