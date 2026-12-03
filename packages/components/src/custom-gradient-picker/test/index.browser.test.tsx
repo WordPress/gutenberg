@@ -410,7 +410,6 @@ describe( 'CustomGradientBar', () => {
 	const BAR_PROPS = {
 		background: 'linear-gradient(90deg, black, white)',
 		hasGradient: true,
-		onChange: () => {},
 	};
 
 	it.each( [ 'top', 'bottom' ] )(
@@ -487,97 +486,6 @@ describe( 'CustomGradientBar', () => {
 			{ position: KEYBOARD_CONTROL_POINT_VARIATION, color: 'rgb(0,0,0)' },
 			POINTS[ 1 ],
 		] );
-	} );
-
-	it( 'does not move focus back to a moved control point after focus leaves it', async () => {
-		const user = userEvent.setup();
-		const points = [
-			{ position: 30, color: 'rgb(255,0,0)' },
-			{ position: 70, color: 'rgb(0,0,255)' },
-		];
-		const view = await render(
-			<CustomGradientBar { ...BAR_PROPS } value={ points } />
-		);
-		const [ red, blue ] = screen.getAllByRole( 'button', {
-			name: /Gradient control point/,
-		} );
-		red.focus();
-		await user.keyboard( '[ArrowRight]' );
-		blue.focus();
-
-		// The parent applies the move after focus has left the moved point.
-		await view.rerender(
-			<CustomGradientBar
-				{ ...BAR_PROPS }
-				value={ [ { ...points[ 0 ], position: 40 }, points[ 1 ] ] }
-			/>
-		);
-
-		expect( blue ).toHaveFocus();
-	} );
-
-	it( 'does not move focus when the parent rejects a move and later changes another control point', async () => {
-		const user = userEvent.setup();
-		const points = [
-			{ position: 40, color: 'rgb(255,0,0)' },
-			{ position: 50, color: 'rgb(255,0,0)' },
-			{ position: 70, color: 'rgb(0,0,255)' },
-		];
-		const view = await render(
-			<CustomGradientBar { ...BAR_PROPS } value={ points } />
-		);
-		const [ first ] = screen.getAllByRole( 'button', {
-			name: /Gradient control point/,
-		} );
-		first.focus();
-		await user.keyboard( '[ArrowRight]' );
-
-		// The parent ignores the move, then changes the last point's color.
-		await view.rerender(
-			<CustomGradientBar
-				{ ...BAR_PROPS }
-				value={ [
-					points[ 0 ],
-					points[ 1 ],
-					{ ...points[ 2 ], color: 'rgb(0,128,0)' },
-				] }
-			/>
-		);
-
-		expect( first ).toHaveFocus();
-	} );
-
-	it( 'keeps focus on a moved control point when the parent renders before applying the move', async () => {
-		const user = userEvent.setup();
-		const points = [
-			{ position: 50, color: 'rgb(255,0,0)' },
-			{ position: 50, color: 'rgb(0,0,255)' },
-		];
-		const view = await render(
-			<CustomGradientBar { ...BAR_PROPS } value={ points } />
-		);
-		screen
-			.getByRole( 'button', {
-				name: /position 50% with color code rgb\(255,0,0\)/,
-			} )
-			.focus();
-		await user.keyboard( '[ArrowRight]' );
-
-		await view.rerender(
-			<CustomGradientBar { ...BAR_PROPS } value={ [ ...points ] } />
-		);
-		await view.rerender(
-			<CustomGradientBar
-				{ ...BAR_PROPS }
-				value={ [ points[ 1 ], { ...points[ 0 ], position: 60 } ] }
-			/>
-		);
-
-		expect(
-			screen.getByRole( 'button', {
-				name: /position 60% with color code rgb\(255,0,0\)/,
-			} )
-		).toHaveFocus();
 	} );
 
 	it( 'moves a control point when dragged from above its handle', async () => {

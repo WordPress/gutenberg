@@ -31,7 +31,6 @@ import {
 } from './constants';
 import type { WordPressComponentProps } from '../../context';
 import type {
-	ControlPoint,
 	ControlPointButtonProps,
 	ControlPointMoveState,
 	ControlPointsProps,
@@ -123,40 +122,6 @@ function GradientColorPickerDropdown( {
 	);
 }
 
-type KeyboardMove = {
-	button: HTMLButtonElement;
-	point: ControlPoint;
-	rank: number;
-	previousControlPoints: ControlPoint[];
-	newControlPoints: ControlPoint[];
-};
-
-function isSamePoint( first: ControlPoint, second: ControlPoint ) {
-	return (
-		first.position === second.position &&
-		colord( first.color ).toRgbString() ===
-			colord( second.color ).toRgbString()
-	);
-}
-
-// Compares points in any order, because the parent sorts the new value.
-function hasSamePoints( first: ControlPoint[], second: ControlPoint[] ) {
-	const unmatched = [ ...second ];
-	return (
-		first.length === second.length &&
-		first.every( ( point ) => {
-			const index = unmatched.findIndex( ( other ) =>
-				isSamePoint( point, other )
-			);
-			if ( index === -1 ) {
-				return false;
-			}
-			unmatched.splice( index, 1 );
-			return true;
-		} )
-	);
-}
-
 function ControlPoints( {
 	disableRemove,
 	disableAlpha,
@@ -225,7 +190,10 @@ function ControlPoints( {
 	}, [] );
 
 	const buttonsRef = useRef< ( HTMLButtonElement | null )[] >( [] );
-	const keyboardMoveRef = useRef< KeyboardMove >( undefined );
+	const keyboardMoveRef = useRef<
+		| { button: HTMLButtonElement; index: number; position: number }
+		| undefined
+	>( undefined );
 
 	const moveControlPointWithKeyboard = (
 		button: HTMLButtonElement,
@@ -237,54 +205,30 @@ function ControlPoints( {
 			index,
 			position
 		);
-		const point = newControlPoints[ index ];
-		if ( point.position !== controlPoints[ index ].position ) {
-			keyboardMoveRef.current = {
-				button,
-				point,
-				// A stable sort keeps identical points in this order.
-				rank: newControlPoints
-					.slice( 0, index )
-					.filter( ( other ) => isSamePoint( other, point ) ).length,
-				previousControlPoints: controlPoints,
-				newControlPoints,
-			};
+		// The serializer sorts points by position with a stable sort.
+		const newIndex = controlPoints.filter(
+			( point, otherIndex ) =>
+				otherIndex !== index &&
+				( point.position < position ||
+					( point.position === position && otherIndex < index ) )
+		).length;
+		if ( newControlPoints !== controlPoints && newIndex !== index ) {
+			keyboardMoveRef.current = { button, index: newIndex, position };
 		}
 		onChange( newControlPoints );
 	};
 
-	// Sorting the new value can give the moved point another index, but the
-	// focused button keeps the old index. Move focus to the moved point when
-	// the parent applies the value of the last key press that moved a point,
-	// even after it renders the old value again. Any other value cancels the
-	// move and leaves focus where it is. Points match when their positions and serialized
-	// colors match, so a changed value that serializes to the same points
-	// counts as applied.
+	// Sorting can give the moved point another index while focus stays on the
+	// button at the old index, so move focus to the point's new index.
 	useIsomorphicLayoutEffect( () => {
 		const move = keyboardMoveRef.current;
-		// The parent can render again before it applies the new value.
-		if (
-			! move ||
-			hasSamePoints( controlPoints, move.previousControlPoints )
-		) {
-			return;
-		}
 		keyboardMoveRef.current = undefined;
-		// Any other value means that the parent rejected or changed the move,
-		// so the moved point cannot be identified.
 		if (
-			! hasSamePoints( controlPoints, move.newControlPoints ) ||
-			! move.button.matches( ':focus' )
+			move &&
+			controlPoints[ move.index ]?.position === move.position &&
+			move.button.matches( ':focus' )
 		) {
-			return;
-		}
-		const targetIndex = controlPoints
-			.map( ( point, index ) =>
-				isSamePoint( point, move.point ) ? index : -1
-			)
-			.filter( ( index ) => index !== -1 )[ move.rank ];
-		if ( targetIndex !== undefined ) {
-			buttonsRef.current[ targetIndex ]?.focus();
+			buttonsRef.current[ move.index ]?.focus();
 		}
 	}, [ controlPoints ] );
 
