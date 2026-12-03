@@ -184,16 +184,30 @@ function ManageList( {
 	} >( {} );
 	const [ selection, setSelection ] = useState< string[] >( [] );
 
-	const activeViewOverrides = useMemo(
-		() => getActiveViewOverrides( viewList, slug ),
-		[ viewList, slug ]
+	/*
+	 * Table only: the drawer is for acting on many items at once, and the
+	 * list layout's preview needs the canvas the drawer covers. A layout
+	 * saved for the list route can't apply here, and the drawer saves its
+	 * own view, apart from the route's.
+	 */
+	const tableLayouts = useMemo(
+		() => ( { table: defaultLayouts?.table ?? true } ),
+		[ defaultLayouts ]
 	);
+	const tableView = useMemo(
+		() => ( { ...defaultView, type: 'table' } ) as View,
+		[ defaultView ]
+	);
+	const activeViewOverrides = useMemo( () => {
+		const { type, ...overrides } = getActiveViewOverrides( viewList, slug );
+		return overrides;
+	}, [ viewList, slug ] );
 	const { view, isModified, updateView, resetToDefault } = useView( {
 		kind: 'postType',
 		name: postType,
-		slug: 'default-new',
-		defaultView,
-		defaultLayouts,
+		slug: 'manage',
+		defaultView: tableView,
+		defaultLayouts: tableLayouts,
 		activeViewOverrides,
 		queryParams,
 		onChangeQueryParams: ( params: { page?: number; search?: string } ) =>
@@ -320,7 +334,7 @@ function ManageList( {
 				actions={ actions }
 				isLoading={ isResolving || ! hasResolved }
 				paginationInfo={ { totalItems, totalPages } }
-				defaultLayouts={ defaultLayouts ?? {} }
+				defaultLayouts={ tableLayouts }
 				getItemId={ getItemId }
 				getItemLevel={ getItemLevel }
 				selection={ selection }
