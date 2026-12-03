@@ -21,6 +21,7 @@ import {
 	isGalleryFlexLayout,
 } from './shared';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { addUnavailableItem } from '../utils/add-unavailable-item';
 import {
 	getUpdatedLinkTargetSettings,
 	getImageSizeAttributes,
@@ -260,6 +261,7 @@ export default function GalleryControls( {
 	);
 	const canSetResolution =
 		! multiGallerySelection && imageSizeOptions.length > 0;
+	const imageSizeItems = addUnavailableItem( imageSizeOptions, sizeSlug );
 
 	function selectRandomOrder() {
 		setAttributes( { randomOrder: true } );
@@ -553,11 +555,11 @@ export default function GalleryControls( {
 							'Select the size of the source images.'
 						) }
 						value={
-							imageSizeOptions.find(
+							imageSizeItems.find(
 								( item ) => item.value === sizeSlug
-							) ?? imageSizeOptions[ 0 ]
+							) ?? null
 						}
-						items={ imageSizeOptions }
+						items={ imageSizeItems }
 						onValueChange={ ( item ) => {
 							if ( item && item.value !== sizeSlug ) {
 								updateImagesSize( item.value as string );
