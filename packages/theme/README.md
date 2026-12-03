@@ -276,6 +276,14 @@ import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
 
 `DEFAULT_THEME_SETTINGS` has the same shape as the provider settings: `color.primary`, `color.background`, `cursor.control`, and `cornerRadius`. Use it instead of a hard-coded color. A light seed such as `#fff` is not a substitute for the default background: the generated neutral surfaces would lose their contrast with each other. The object is frozen, because every script on the page shares it.
 
+`DEFAULT_THEME_SETTINGS` is a runtime API. A script that uses the WordPress copy of the package (`wp.theme`) and supports WordPress versions without this export gets `undefined`. Read it with optional chaining, and add a fallback value:
+
+```js
+const background = DEFAULT_THEME_SETTINGS?.color.background ?? '#fcfcfc';
+```
+
+Without the fallback, the setting is `undefined` and the provider inherits it from its parent. A script that bundles its own copy of `@wordpress/theme` always has the export.
+
 ### `isRoot` and the containing document
 
 By default, the styles a `<ThemeProvider>` emits are scoped to the provider's wrapper `<div>`, so overrides apply only to its subtree.

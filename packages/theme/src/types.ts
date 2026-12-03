@@ -19,7 +19,8 @@ export interface ThemeProviderSettings {
 		 * error.
 		 *
 		 * When omitted, inherits from the parent `ThemeProvider`. If there is
-		 * no parent value, the prebuilt default applies.
+		 * no parent value, the prebuilt default applies. To reset it in a
+		 * nested provider, pass `DEFAULT_THEME_SETTINGS.color.primary`.
 		 */
 		primary?: string;
 		/**
@@ -31,7 +32,8 @@ export interface ThemeProviderSettings {
 		 * error.
 		 *
 		 * When omitted, inherits from the parent `ThemeProvider`. If there is
-		 * no parent value, the prebuilt default applies.
+		 * no parent value, the prebuilt default applies. To reset it in a
+		 * nested provider, pass `DEFAULT_THEME_SETTINGS.color.background`.
 		 */
 		background?: string;
 	};
@@ -45,7 +47,8 @@ export interface ThemeProviderSettings {
 		 * (e.g. buttons, checkboxes, and toggles).
 		 *
 		 * When omitted, inherits from the parent `ThemeProvider`. If there is
-		 * no parent value, the prebuilt default applies (`pointer`).
+		 * no parent value, the prebuilt default applies (`pointer`). To reset
+		 * it in a nested provider, pass `DEFAULT_THEME_SETTINGS.cursor.control`.
 		 */
 		control?: 'default' | 'pointer';
 	};
@@ -59,7 +62,8 @@ export interface ThemeProviderSettings {
 	 * size.
 	 *
 	 * When omitted, inherits from the parent `ThemeProvider`. If there is no
-	 * parent value, the prebuilt default applies (`subtle`).
+	 * parent value, the prebuilt default applies (`subtle`). To reset it in a
+	 * nested provider, pass `DEFAULT_THEME_SETTINGS.cornerRadius`.
 	 */
 	cornerRadius?: CornerRadiusPreset;
 }

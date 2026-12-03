@@ -18,6 +18,18 @@ import type { CornerRadiusPreset } from './types.ts';
  * </ThemeProvider>
  * ```
  *
+ * A script that uses the WordPress copy of this package (`wp.theme`) and
+ * supports WordPress versions without this export gets `undefined`. Read it
+ * with optional chaining, and add a fallback value:
+ *
+ * ```js
+ * const background =
+ * 	DEFAULT_THEME_SETTINGS?.color.background ?? '#fcfcfc';
+ * ```
+ *
+ * Without the fallback, the setting is `undefined` and the provider inherits
+ * it from its parent.
+ *
  * The object is frozen, because every script on the page shares it.
  */
 export const DEFAULT_THEME_SETTINGS: {
