@@ -9,10 +9,6 @@
 			text-decoration-color: currentColor;
 			text-underline-offset: 0.2em;
 			text-decoration-thickness: from-font;
-
-			&:is(:hover, :active) {
-				text-decoration-thickness: max(0.12em, var(--wpds-border-width-sm));
-			}
 		}
 
 		.link-with-icon {
