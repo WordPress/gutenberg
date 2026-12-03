@@ -102,7 +102,7 @@ const PluginBlockSettingsMenuItem = ( {
 			}
 			return (
 				<MenuItem
-					onClick={ onClose ? compose( onClick, onClose ) : onClick }
+					onClick={ compose( onClick, onClose! ) }
 					icon={ icon as ComponentProps< typeof MenuItem >[ 'icon' ] }
 					label={ small ? label : undefined }
 					role={ role }

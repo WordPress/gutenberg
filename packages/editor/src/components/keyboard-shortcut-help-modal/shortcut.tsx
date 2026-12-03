@@ -1,19 +1,7 @@
 import { Fragment } from '@wordpress/element';
 import { displayShortcutList, shortcutAriaLabel } from '@wordpress/keycodes';
-import type { WPKeycodeModifier } from '@wordpress/keycodes';
 import { VisuallyHidden } from '@wordpress/ui';
-
-export interface ShortcutKeyCombination {
-	character: string;
-	modifier?: WPKeycodeModifier | null;
-}
-
-export interface ShortcutProps {
-	description?: string | null;
-	keyCombination: ShortcutKeyCombination;
-	aliases?: ShortcutKeyCombination[];
-	ariaLabel?: string;
-}
+import type { ShortcutKeyCombination, ShortcutProps } from './types';
 
 /**
  * @param props                Component props.

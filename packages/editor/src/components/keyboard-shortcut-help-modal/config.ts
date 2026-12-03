@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import type { ShortcutProps } from './shortcut';
+import type { ShortcutProps } from './types';
 
 export const textFormattingShortcuts: ShortcutProps[] = [
 	{

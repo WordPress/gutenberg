@@ -96,10 +96,8 @@ export default function BlockRemovalWarnings() {
 
 	const removalRulesForPostType = useMemo(
 		() =>
-			BLOCK_REMOVAL_RULES.filter(
-				( rule ) =>
-					!! currentPostType &&
-					rule.postTypes.includes( currentPostType )
+			BLOCK_REMOVAL_RULES.filter( ( rule ) =>
+				rule.postTypes.includes( currentPostType! )
 			),
 		[ currentPostType ]
 	);

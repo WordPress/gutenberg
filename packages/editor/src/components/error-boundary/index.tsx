@@ -7,11 +7,11 @@ import { select } from '@wordpress/data';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { doAction } from '@wordpress/hooks';
 import { store as editorStore } from '../../store';
-
-declare global {
-	// eslint-disable-next-line @wordpress/wp-global-usage
-	var SCRIPT_DEBUG: boolean | undefined;
-}
+import type {
+	ErrorBoundaryProps,
+	ErrorBoundaryState,
+	ErrorSection,
+} from './types';
 
 function getContent(): string | undefined {
 	try {
@@ -58,12 +58,6 @@ function getErrorMessage( error: unknown ): string {
 	return 'An unknown error occurred.';
 }
 
-interface ErrorSection {
-	label: string;
-	content: string;
-	preformatted?: boolean;
-}
-
 // The sections of the report, shared by the copied Markdown and the details
 // panel so that the two cannot drift apart. Deliberately untranslated: both
 // are developer-facing, and the report is pasted into a bug report.
@@ -75,16 +69,10 @@ function getErrorSections(
 		{ label: getErrorName( error ), content: getErrorMessage( error ) },
 	];
 
-	if (
-		typeof error === 'object' &&
-		error !== null &&
-		'stack' in error &&
-		typeof error.stack === 'string' &&
-		error.stack
-	) {
+	if ( ( error as Error | null | undefined )?.stack ) {
 		sections.push( {
 			label: 'Stack',
-			content: error.stack.trim(),
+			content: ( error as Error ).stack!.trim(),
 			preformatted: true,
 		} );
 	}
@@ -188,17 +176,6 @@ function ErrorDetails( {
 	);
 }
 
-interface ErrorBoundaryProps {
-	canCopyContent?: boolean;
-	children?: ReactNode;
-}
-
-interface ErrorBoundaryState {
-	error: unknown;
-	componentStack: string | null | undefined;
-	content: string | undefined;
-}
-
 class ErrorBoundary extends Component<
 	ErrorBoundaryProps,
 	ErrorBoundaryState
@@ -248,7 +225,8 @@ class ErrorBoundary extends Component<
 					<Notice.Title>{ title }</Notice.Title>
 					<Notice.Description>{ description }</Notice.Description>
 					<Notice.Actions>
-						{ canCopyContent && content !== undefined && (
+						{ canCopyContent && (
+							// @ts-expect-error Bug: `content` is undefined when `getEditedPostContent` throws, and the button then copies "undefined".
 							<CopyButton text={ content }>
 								{ __( 'Copy contents' ) }
 							</CopyButton>

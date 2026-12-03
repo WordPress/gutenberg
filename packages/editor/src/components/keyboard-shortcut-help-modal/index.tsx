@@ -9,7 +9,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as interfaceStore } from '@wordpress/interface';
 import { textFormattingShortcuts } from './config';
 import Shortcut from './shortcut';
-import type { ShortcutProps } from './shortcut';
+import type { ShortcutProps } from './types';
 import DynamicShortcut from './dynamic-shortcut';
 
 const KEYBOARD_SHORTCUT_HELP_MODAL_NAME = 'editor/keyboard-shortcut-help';

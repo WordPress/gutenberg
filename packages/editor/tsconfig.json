@@ -3,6 +3,7 @@
 	"extends": "@wordpress/monorepo-tools/tsconfig/dev.base.json",
 	"compilerOptions": {
 		"types": [
+			"gutenberg-env",
 			"gutenberg-vitest-test-env",
 			"style-imports",
 			"react-css-custom-properties"
