@@ -41,19 +41,24 @@ describe( 'Tooltip sizing', () => {
 		await page.viewport( 1200, 800 );
 	} );
 
-	it( 'keeps a long unbroken label inside a 320px viewport', async () => {
-		await page.viewport( 320, 640 );
-		const popup = await openTooltip( LONG_FILENAME );
+	// At 220px, the space left in the viewport is narrower than the width
+	// limit, so the popup must follow the available width instead.
+	it.each( [ 320, 220 ] )(
+		'keeps a long unbroken label inside a %ipx viewport',
+		async ( width ) => {
+			await page.viewport( width, 640 );
+			const popup = await openTooltip( LONG_FILENAME );
 
-		await expect
-			.poll( () => document.documentElement.scrollWidth )
-			.toBeLessThanOrEqual( document.documentElement.clientWidth );
-		const { left, right } = popup.getBoundingClientRect();
-		expect( left ).toBeGreaterThanOrEqual( 0 );
-		expect( right ).toBeLessThanOrEqual(
-			document.documentElement.clientWidth
-		);
-	} );
+			await expect
+				.poll( () => document.documentElement.scrollWidth )
+				.toBeLessThanOrEqual( document.documentElement.clientWidth );
+			const { left, right } = popup.getBoundingClientRect();
+			expect( left ).toBeGreaterThanOrEqual( 0 );
+			expect( right ).toBeLessThanOrEqual(
+				document.documentElement.clientWidth
+			);
+		}
+	);
 
 	it( 'wraps a long label at the extra small surface width', async () => {
 		const popup = await openTooltip( LONG_SENTENCE );
