@@ -2,15 +2,18 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Include viewport and pseudo style states in global styles save confirmation labels, listing each change with the states it applies to (e.g. Mobile, Tablet) ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
+
+## 2.3.0 (2026-12-02)
+
 ### New Features
 
 -   Add the `transform.rotate` setting, and render `transform` styles such as `rotate` ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add the `transform.translate` setting ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
 -   Add the `transform.scale` setting ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
-
-### Enhancements
-
--   Include viewport and pseudo style states in global styles save confirmation labels, listing each change with the states it applies to (e.g. Mobile, Tablet) ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
+-   Fit a block or block style variation rotated in Global Styles to its content when its block sets `supports.transform.fitContent` to `true` and it sits in a flow layout. A block keeps its width when it sets a width, uses fit text or sets its own rotation, such as `0deg`. A fitted block moves to where its text alignment puts the text. A zero rotation in Global Styles adds no fit ([#86891](https://github.com/WordPress/gutenberg/pull/86891)).
 
 ### Bug Fixes
 
