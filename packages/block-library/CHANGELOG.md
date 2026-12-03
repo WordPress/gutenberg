@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Audio: Pause the Audio block that is playing when another one starts, so two never play at once ([#86453](https://github.com/WordPress/gutenberg/issues/86453)).
+
 ### Bug Fixes
 
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
