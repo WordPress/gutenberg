@@ -2,12 +2,27 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using a fixed dark theme. Content inside `Tooltip.Popup` now inherits `--wpds-color-*` values from the theme at the portal container (the root theme by default) ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
+
+### Internal
+
+-   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
+
+## 0.28.0 (2026-12-02)
+
 ### Breaking Changes
 
 -   `Avatar`: Replace the compound API with a single component requiring `name`. Pass the image URL in `src` and its optional CORS setting in `crossOrigin`. Initials are the only fallback. The default avatar has the image role. Custom `render` elements keep their own role. Sizes now describe the intended high-DPI image size with a fixed additional footprint for the activity ring. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
 
+### New Features
+
+-   Add `SearchInput` component, a search field with a search icon and a clear button ([#87465](https://github.com/WordPress/gutenberg/pull/87465)).
+
 ### Enhancements
 
+-   `AlertDialog`, `Autocomplete`, `Combobox`, `Dialog`, `Drawer`, `Menu`, `Popover`, `Select`, `Switch`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 -   `Avatar`: Add a visual `active` state with a ring, remove inactive borders, derive a contrasting fallback fill from the ring color, fit initials to small sizes, and enlarge single initials. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
 -   `Menu.CheckboxItem` uses a larger, centered 20px checkmark ([#86974](https://github.com/WordPress/gutenberg/pull/86974)).
 -   `Select`, `Combobox`, and the controls built on them: Use a larger, centered 20px checkmark for selected items ([#87021](https://github.com/WordPress/gutenberg/pull/87021)).
@@ -38,6 +53,7 @@
 
 ### Documentation
 
+-   Update component descriptions to describe what each component family is for, and which component to prefer instead, where one exists ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
 -   `CollapsibleCard`: Add usage guidelines for header content ([#87681](https://github.com/WordPress/gutenberg/pull/87681)).
 -   `CollapsibleCard.Header`: Recommend `role="heading"` and `aria-level` to expose the header as a heading, instead of rendering it as a native `<h1>`–`<h6>` element, which can't contain the `<div>` trigger ([#87460](https://github.com/WordPress/gutenberg/pull/87460)).
 
