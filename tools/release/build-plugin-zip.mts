@@ -256,6 +256,22 @@ async function createArchive(): Promise< void > {
 			}
 			seen.add( file );
 
+			if ( file.endsWith( '.js' ) ) {
+				const content = fs.readFileSync(
+					path.join( REPO_ROOT, file ),
+					'utf8'
+				);
+				// Remove the sourcemap comment, since the zip omits the maps.
+				const stripped = content.replace(
+					/\/\/# sourceMappingURL=\S+\s*$/,
+					''
+				);
+				if ( stripped !== content ) {
+					zip.addFile( file, Buffer.from( stripped ) );
+					continue;
+				}
+			}
+
 			const directory = path.dirname( file );
 			zip.addLocalFile(
 				path.join( REPO_ROOT, file ),
