@@ -28,7 +28,7 @@
 	overflow: auto;
 
 	background-color: $components-color-background;
-	border-radius: $radius-medium;
+	border-radius: var(--wpds-border-radius-md);
 	box-shadow: 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral), var(--wpds-shadow-outer-md);
 
 	// Toolbar variant: a hard-coded high-contrast stroke that matches the block
@@ -114,7 +114,7 @@
 	line-height: 20px;
 
 	color: var(--wpds-color-foreground-interactive-neutral);
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 
 	padding-block: $grid-unit-05;
 	padding-inline: $grid-unit-15;
