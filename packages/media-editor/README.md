@@ -98,6 +98,33 @@ Form for editing media metadata using `DataForm` from `@wordpress/dataviews`.
 - `form`: Optional form configuration (uses `Form` type from `@wordpress/dataviews`), which takes precedence over `settings.form` of the provider. When neither is set, the form lays out the core attachment fields (`title`, `alt_text`, `caption`, `description`, `date`, `author`, `filename`, `mime_type`, `filesize`, `media_dimensions`, `attached_to`) in a fixed order, and leaves out any other field.
 - `header`: Optional header content to display above the form
 
+## The modal on other pages
+
+The media editor also comes as a modal, opened through the `core/media-editor` store. The block editor mounts it for its blocks. A page without a React tree of its own, such as a wp-admin screen, enqueues the `wp-media-editor` script and stylesheet and mounts the modal once:
+
+```js
+wp.mediaEditor.initializeMediaEditorModal();
+```
+
+The modal is then opened for an attachment with:
+
+```js
+wp.data.dispatch( 'core/media-editor' ).openMediaEditorModal( {
+	id: attachmentId,
+	// The sidebar panel to open on: 'core/details' or 'core/crop' (the default).
+	defaultPanel: 'core/details',
+	// Called after every save with the saved attachment's `id` and `url`. A
+	// crop saves a new attachment, so the id can differ from the one opened.
+	onUpdate: ( { id, url } ) => {},
+	// Called when the modal closes, after `onUpdate` on save.
+	onClose: () => {},
+} );
+```
+
+The modal loads the fields registered on the server for attachments itself. Their JavaScript parts come from script modules, which the page has to declare as dependencies of a script it enqueues so that WordPress prints the import map for them. See `_wp_add_entity_field_modules_to_editor_script()`, which does that for the editor script, and `lib/experimental/media-editor/media-library-grid.php` for a page that does it for `wp-media-editor`.
+
+The store and the modal's components are private APIs for now; the shape above is the one planned for a public API.
+
 ## TypeScript
 
 This package is written in TypeScript and exports all relevant types:

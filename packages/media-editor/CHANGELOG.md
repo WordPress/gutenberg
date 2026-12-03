@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### New Features
+
+-   The package is now a WordPress script, `wp-media-editor`, with a stylesheet of the same handle, so pages outside the block editor can load the media editor on its own.
+-   `initializeMediaEditorModal()` mounts the media editor modal, and a snackbar list for its notices, on a page without a React tree of its own, such as a wp-admin screen.
+
+### Enhancements
+
+-   `openMediaEditorModal` accepts a `defaultPanel`, the sidebar panel the modal opens on.
+-   `MediaEditorModal` loads the attachment fields and form registered on the server itself when the host passes none.
+
 ## 0.24.0 (2026-12-02)
 
 ### Enhancements

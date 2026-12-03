@@ -154,3 +154,5 @@ function gutenberg_media_editor_redirect_classic_screen() {
 }
 
 add_action( 'load-post.php', 'gutenberg_media_editor_redirect_classic_screen' );
+
+require __DIR__ . '/media-library-grid.php';
