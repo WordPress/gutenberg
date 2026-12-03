@@ -63,6 +63,9 @@ const CORE_MODULES_USING_PRIVATE_APIS = [
 	'@wordpress/upload-media',
 	'@wordpress/global-styles-engine',
 	'@wordpress/global-styles-ui',
+	// Do not remove: older `@wordpress/ui` versions published to npm call the
+	// opt-in at module load, so a plugin bundling one of those copies throws
+	// at load time if this entry is missing.
 	'@wordpress/ui',
 	'@wordpress/widget-dashboard',
 ];
