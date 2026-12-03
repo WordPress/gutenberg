@@ -37,6 +37,10 @@ print( devices[ -1 ][ "udid" ] )
 step "Booting simulator $UDID"
 # The boot goes on in the background while WordPress starts.
 xcrun simctl boot "$UDID" 2>/dev/null || true
+# On a virtual Mac, like a CI runner, the push service gets no certificate
+# and retries many times a second, which takes a CPU core. The tests use no
+# push, so stop it, unless an earlier run on this simulator already did.
+xcrun simctl spawn "$UDID" launchctl bootout user/foreground/com.apple.apsd 2>/dev/null || true
 # WordPress runs on PHP's built-in server with SQLite, set up fresh on
 # every run.
 step "Starting WordPress"

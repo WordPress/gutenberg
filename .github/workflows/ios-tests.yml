@@ -137,6 +137,7 @@ jobs:
               run: |
                   OUT=test/ios/build/host
                   ps -Aro time,pcpu,comm | sort -rn | head -60 > $OUT/cpu-totals.txt
+                  xcrun simctl spawn booted launchctl print user/foreground/com.apple.apsd > $OUT/apsd.txt 2>&1 || true
                   xcrun simctl spawn booted log show --last 20m --info --debug --style compact --timezone UTC --predicate 'process == "launchd_sim" AND ( eventMessage CONTAINS "service state: xpcproxy" OR eventMessage CONTAINS "Successfully spawned" )' > $OUT/launches.txt || true
 
             - name: Archive the test results
