@@ -6,6 +6,7 @@ import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
 import { listView, plus } from '@wordpress/icons';
 import { useCallback } from '@wordpress/element';
+import type { MouseEvent } from 'react';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { unlock } from '../../lock-unlock';
@@ -13,7 +14,13 @@ import { store as editorStore } from '../../store';
 import EditorHistoryRedo from '../editor-history/redo';
 import EditorHistoryUndo from '../editor-history/undo';
 
-function DocumentTools( { className, disableBlockTools = false } ) {
+function DocumentTools( {
+	className,
+	disableBlockTools = false,
+}: {
+	className?: string;
+	disableBlockTools?: boolean;
+} ) {
 	const { setIsInserterOpened, setIsListViewOpened } =
 		useDispatch( editorStore );
 	const {
@@ -48,7 +55,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 		};
 	}, [] );
 
-	const preventDefault = ( event ) => {
+	const preventDefault = ( event: MouseEvent ) => {
 		// Because the inserter behaves like a dialog,
 		// if the inserter is opened already then when we click on the toggle button
 		// then the initial click event will close the inserter and then be propagated
@@ -121,6 +128,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 							<>
 								<ToolbarItem
 									as={ EditorHistoryUndo }
+									// @ts-expect-error ToolbarItem forwards props to the `as` component.
 									showTooltip={ ! showIconLabels }
 									variant={
 										showIconLabels ? 'tertiary' : undefined
@@ -129,6 +137,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 								/>
 								<ToolbarItem
 									as={ EditorHistoryRedo }
+									// @ts-expect-error ToolbarItem forwards props to the `as` component.
 									showTooltip={ ! showIconLabels }
 									variant={
 										showIconLabels ? 'tertiary' : undefined
@@ -146,7 +155,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 								/* translators: button label text should, if possible, be under 16 characters. */
 								label={ __( 'Document Overview' ) }
 								onClick={ toggleListView }
-								shortcut={ listViewShortcut }
+								shortcut={ listViewShortcut ?? undefined }
 								showTooltip={ ! showIconLabels }
 								variant={
 									showIconLabels ? 'tertiary' : undefined

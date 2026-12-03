@@ -6,6 +6,7 @@ import { useMergeRefs } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { focus } from '@wordpress/dom';
 import { useCallback, useRef, useState } from '@wordpress/element';
+import type { KeyboardEvent } from 'react';
 import { __, _x } from '@wordpress/i18n';
 import { useShortcut } from '@wordpress/keyboard-shortcuts';
 import { ESCAPE } from '@wordpress/keycodes';
@@ -26,7 +27,7 @@ export default function ListViewSidebar() {
 	}, [ getListViewToggleRef, setIsListViewOpened ] );
 
 	const closeOnEscape = useCallback(
-		( event ) => {
+		( event: KeyboardEvent ) => {
 			if ( event.keyCode === ESCAPE && ! event.defaultPrevented ) {
 				event.preventDefault();
 				closeListView();
@@ -37,16 +38,17 @@ export default function ListViewSidebar() {
 
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the dropZoneElement updates.
-	const [ dropZoneElement, setDropZoneElement ] = useState( null );
+	const [ dropZoneElement, setDropZoneElement ] =
+		useState< HTMLElement | null >( null );
 	// Tracks our current tab.
 	const [ tab, setTab ] = useState( 'list-view' );
 
 	// This ref refers to the sidebar as a whole.
-	const sidebarRef = useRef();
+	const sidebarRef = useRef< HTMLDivElement >( null );
 	// This ref refers to the tab panel.
-	const tabsRef = useRef();
+	const tabsRef = useRef< HTMLDivElement >( null );
 	// This ref refers to the list view application area.
-	const listViewRef = useRef();
+	const listViewRef = useRef< HTMLDivElement >( null );
 
 	// Must merge the refs together so focus can be handled properly in the next function.
 	const listViewContainerRef = useMergeRefs( [
@@ -57,7 +59,7 @@ export default function ListViewSidebar() {
 	// The sidebar only renders while it is open, so this handles the shortcut
 	// from there on. Opening is left to the global shortcut.
 	useShortcut( 'core/editor/toggle-list-view', () => {
-		const sidebar = sidebarRef.current;
+		const sidebar = sidebarRef.current!;
 
 		// If the sidebar has focus, it is safe to close.
 		if ( sidebar.contains( sidebar.ownerDocument.activeElement ) ) {
@@ -69,8 +71,8 @@ export default function ListViewSidebar() {
 		// falls back to the tabs.
 		const target =
 			( tab === 'list-view' &&
-				focus.tabbable.find( listViewRef.current )[ 0 ] ) ||
-			focus.tabbable.find( tabsRef.current )[ 0 ];
+				focus.tabbable.find( listViewRef.current! )[ 0 ] ) ||
+			focus.tabbable.find( tabsRef.current! )[ 0 ];
 
 		target?.focus();
 	} );
@@ -110,7 +112,7 @@ export default function ListViewSidebar() {
 					},
 				] }
 				onClose={ closeListView }
-				onSelect={ ( tabName ) => setTab( tabName ) }
+				onSelect={ ( tabName: string ) => setTab( tabName ) }
 				defaultTabId="list-view"
 				ref={ tabsRef }
 				closeButtonLabel={ __( 'Close' ) }

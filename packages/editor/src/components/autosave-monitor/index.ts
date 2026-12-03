@@ -8,10 +8,10 @@ import AutosaveRetry from '../autosave-retry';
  * Calls `callback` every `intervalInSeconds`. The latest `callback` is always
  * invoked without resetting the timer.
  *
- * @param {Function} callback          Function to call on each tick.
- * @param {number}   intervalInSeconds Seconds between ticks.
+ * @param callback          Function to call on each tick.
+ * @param intervalInSeconds Seconds between ticks.
  */
-function useInterval( callback, intervalInSeconds ) {
+function useInterval( callback: () => void, intervalInSeconds?: number ) {
 	const callbackRef = useRef( callback );
 
 	useEffect( () => {
@@ -36,18 +36,24 @@ function useInterval( callback, intervalInSeconds ) {
  * Autosaves through a custom `autosave` function, checking the post every
  * interval.
  *
- * @param {Object}   props          The component props.
- * @param {number}   props.interval Time in seconds between checks.
- * @param {Function} props.autosave Function to call when changes need to be saved.
+ * @param props          The component props.
+ * @param props.interval Time in seconds between checks.
+ * @param props.autosave Function to call when changes need to be saved.
  */
-function IntervalAutosaveMonitor( { interval, autosave } ) {
+function IntervalAutosaveMonitor( {
+	interval,
+	autosave,
+}: {
+	interval?: number;
+	autosave: () => void;
+} ) {
 	const { getReferenceByDistinctEdits } = useSelect( coreStore );
 	const { isEditedPostDirty, isEditedPostAutosaveable, isAutosavingPost } =
 		useSelect( editorStore );
 
 	// Reference of the edits last considered for autosaving. Mutable state that
 	// must not trigger a re-render, hence a ref.
-	const lastEditsReferenceRef = useRef();
+	const lastEditsReferenceRef = useRef< unknown >( undefined );
 
 	useInterval( () => {
 		// The post can't be autosaved yet (e.g. its existing autosave is still
@@ -76,13 +82,15 @@ function IntervalAutosaveMonitor( { interval, autosave } ) {
  * @param {Object} props          The component props.
  * @param {number} props.interval Time in seconds between autosaves.
  */
-function ScheduledAutosaveMonitor( { interval } ) {
+function ScheduledAutosaveMonitor( { interval }: { interval?: number } ) {
 	const { autosave } = useDispatch( editorStore );
-	const [ nextAutosaveTime, setNextAutosaveTime ] = useState( null );
+	const [ nextAutosaveTime, setNextAutosaveTime ] = useState< number | null >(
+		null
+	);
 	const { getReferenceByDistinctEdits } = useSelect( coreStore );
 
 	// Reference of the edits last sent in an autosave.
-	const lastEditsReferenceRef = useRef();
+	const lastEditsReferenceRef = useRef< unknown >( undefined );
 
 	const { isSaving, needsAutosave } = useSelect( ( select ) => {
 		const {
@@ -132,18 +140,24 @@ function ScheduledAutosaveMonitor( { interval } ) {
  * The post is autosaved every `interval` seconds while there is something new to save.
  * A failed autosave to the server is retried every `interval` seconds.
  *
- * @param {Object}   props            The component props.
- * @param {number}   [props.interval] Time in seconds between checks. Defaults to the editor's
- *                                    `autosaveInterval` setting.
- * @param {Function} [props.autosave] Function to call when changes need to be saved. Defaults to the
- *                                    editor store's `autosave` action.
+ * @param props          The component props.
+ * @param props.interval Time in seconds between checks. Defaults to the editor's
+ *                       `autosaveInterval` setting.
+ * @param props.autosave Function to call when changes need to be saved. Defaults to the
+ *                       editor store's `autosave` action.
  *
  * @example
  * ```jsx
  * <AutosaveMonitor interval={ 30 } />
  * ```
  */
-export default function AutosaveMonitor( { interval, autosave } ) {
+export default function AutosaveMonitor( {
+	interval,
+	autosave,
+}: {
+	interval?: number;
+	autosave?: () => void;
+} ) {
 	const autosaveInterval = useSelect(
 		( select ) => {
 			if ( interval !== undefined ) {

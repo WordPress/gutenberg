@@ -3,12 +3,21 @@ import { Dropdown, Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { info } from '@wordpress/icons';
 import { forwardRef } from '@wordpress/element';
+import type { ForwardedRef } from 'react';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import TableOfContentsPanel from './panel';
 
 function TableOfContents(
-	{ hasOutlineItemsDisabled, repositionDropdown, ...props },
-	ref
+	{
+		hasOutlineItemsDisabled,
+		repositionDropdown,
+		...props
+	}: {
+		hasOutlineItemsDisabled?: boolean;
+		repositionDropdown?: boolean;
+		[ key: string ]: unknown;
+	},
+	ref: ForwardedRef< HTMLButtonElement >
 ) {
 	const hasBlocks = useSelect(
 		( select ) => !! select( blockEditorStore ).getBlockCount(),
@@ -48,12 +57,5 @@ function TableOfContents(
 
 /**
  * Renders a table of contents component.
- *
- * @param {Object}      props                         The component props.
- * @param {boolean}     props.hasOutlineItemsDisabled Whether outline items are disabled.
- * @param {boolean}     props.repositionDropdown      Whether to reposition the dropdown.
- * @param {Element.ref} ref                           The component's ref.
- *
- * @return {React.ReactNode} The rendered table of contents component.
  */
 export default forwardRef( TableOfContents );

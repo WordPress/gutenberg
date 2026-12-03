@@ -3731,6 +3731,11 @@
 			"count": 1
 		}
 	},
+	"packages/editor/src/components/list-view-sidebar/list-view-outline.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
 	"packages/editor/src/components/local-autosave-monitor/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
