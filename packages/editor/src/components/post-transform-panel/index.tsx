@@ -7,6 +7,7 @@ import { serialize } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { store as editorStore } from '../../store';
 import { useAvailablePatterns } from './hooks';
+import type { TemplateRef } from './types';
 import {
 	TEMPLATE_POST_TYPE,
 	TEMPLATE_PART_POST_TYPE,
@@ -46,12 +47,7 @@ function PostTransform() {
 		const type = getCurrentPostType();
 		const id = getCurrentPostId();
 		const record = getEditedEntityRecord( 'postType', type!, id! ) as
-			| {
-					area?: string;
-					name?: string;
-					slug?: string;
-			  }
-			| undefined;
+			TemplateRef | undefined;
 
 		return {
 			area: record?.area,

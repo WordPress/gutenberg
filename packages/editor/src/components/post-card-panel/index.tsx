@@ -22,6 +22,7 @@ import {
 } from '../../store/constants';
 import { unlock } from '../../lock-unlock';
 import PostActions from '../post-actions';
+import type { OnActionPerformed } from '../post-actions/types';
 import usePageTypeBadge from '../../utils/pageTypeBadge';
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
 
@@ -46,7 +47,7 @@ export default function PostCardPanel( {
 	postType?: string;
 	postId?: string | number | Array< string | number >;
 	hideActions?: boolean;
-	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+	onActionPerformed?: OnActionPerformed;
 	onClose?: () => void;
 } ) {
 	const postIds = useMemo(

@@ -11,18 +11,19 @@ import {
 } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
+import type { OnActionPerformed } from './types';
 
 type ActionItem = ReturnType< typeof usePostActions >[ number ];
 type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
 
-export default function PostActions( {
+export default function PostActions< Item = any >( {
 	postType,
 	postId,
 	onActionPerformed,
 }: {
 	postType?: string;
 	postId?: string | number;
-	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+	onActionPerformed?: OnActionPerformed< Item >;
 } ) {
 	const [ activeModalAction, setActiveModalAction ] =
 		useState< ModalActionItem | null >( null );
@@ -32,15 +33,11 @@ export default function PostActions( {
 			const { getEditedEntityRecord, getEntityRecordPermissions } =
 				unlock( select( coreStore ) );
 			return {
-				item: getEditedEntityRecord(
-					'postType',
-					postType ?? '',
-					postId ?? ''
-				),
+				item: getEditedEntityRecord( 'postType', postType!, postId! ),
 				permissions: getEntityRecordPermissions(
 					'postType',
-					postType ?? '',
-					postId ?? ''
+					postType!,
+					postId!
 				),
 			};
 		},
@@ -53,7 +50,7 @@ export default function PostActions( {
 		};
 	}, [ item, permissions ] );
 	const allActions = usePostActions( {
-		postType: postType ?? '',
+		postType: postType!,
 		onActionPerformed,
 	} );
 
@@ -147,7 +144,8 @@ export function ActionModal( {
 		typeof action.label === 'string' ? action.label : action.label( items );
 	return (
 		<Modal
-			title={ ( action.modalHeader as string ) || label }
+			// @ts-expect-error Bug: `modalHeader` can be a function, which DataViews calls with the items.
+			title={ action.modalHeader || label }
 			__experimentalHideHeader={ !! action.hideModalHeader }
 			onRequestClose={ closeModal ?? ( () => {} ) }
 			focusOnMount="firstContentElement"
@@ -183,7 +181,7 @@ function ActionsDropdownMenuGroup( {
 								setActiveModalAction( action );
 								return;
 							}
-							action.callback?.( items, { registry } );
+							action.callback( items, { registry } );
 						} }
 						items={ items }
 					/>

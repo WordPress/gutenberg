@@ -2,14 +2,15 @@ import { useDispatch } from '@wordpress/data';
 import { useMemo, useEffect } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEntityActions } from '../../dataviews/entity-actions-loader';
+import type { OnActionPerformed } from './types';
 
-export function usePostActions( {
+export function usePostActions< Item = any >( {
 	postType,
 	onActionPerformed,
 	context,
 }: {
 	postType: string;
-	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+	onActionPerformed?: OnActionPerformed< Item >;
 	context?: string;
 } ) {
 	const { actions: defaultActions, error } = useEntityActions( {
@@ -62,7 +63,7 @@ export function usePostActions( {
 						callback: ( items, argsObject ) => {
 							existingCallback( items, {
 								...argsObject,
-								onActionPerformed: ( _items: unknown[] ) => {
+								onActionPerformed: ( _items: Item[] ) => {
 									if ( argsObject?.onActionPerformed ) {
 										argsObject.onActionPerformed( _items );
 									}
@@ -80,9 +81,7 @@ export function usePostActions( {
 							return (
 								<ExistingRenderModal
 									{ ...props }
-									onActionPerformed={ (
-										_items: unknown[]
-									) => {
+									onActionPerformed={ ( _items: Item[] ) => {
 										if ( props.onActionPerformed ) {
 											props.onActionPerformed( _items );
 										}

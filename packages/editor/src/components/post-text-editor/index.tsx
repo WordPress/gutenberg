@@ -69,7 +69,7 @@ export default function PostTextEditor() {
 		textarea.setSelectionRange(
 			adjustedSelectionStart,
 			adjustedSelectionEnd,
-			selectionDirection ?? undefined
+			selectionDirection!
 		);
 		selectionRef.current = {
 			selectionStart: adjustedSelectionStart,
@@ -82,7 +82,7 @@ export default function PostTextEditor() {
 		event: SyntheticEvent< HTMLTextAreaElement >
 	) => {
 		const { selectionStart, selectionEnd, selectionDirection } =
-			event.currentTarget;
+			event.target as HTMLTextAreaElement;
 		selectionRef.current = {
 			selectionStart,
 			selectionEnd,

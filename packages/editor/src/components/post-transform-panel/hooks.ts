@@ -6,25 +6,10 @@ import type { Block } from '@wordpress/blocks';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
+import type { PatternItem, TemplateRef } from './types';
 
 const { EXCLUDED_PATTERN_SOURCES, PATTERN_TYPES } =
 	unlock( patternsPrivateApis );
-
-interface PatternItem {
-	name: string;
-	content: string;
-	source?: string;
-	blockTypes?: string[];
-	templateTypes?: string[];
-	keywords?: string[];
-	[ key: string ]: unknown;
-}
-
-interface TemplateRef {
-	area?: string;
-	name?: string;
-	slug?: string;
-}
 
 function injectThemeAttributeInBlockTemplateContent(
 	block: Block,
@@ -81,7 +66,7 @@ function filterPatterns( patterns: PatternItem[], template: TemplateRef ) {
 	// Looks for patterns that have the same template type as the current template,
 	// or have a block type that matches the current template area.
 	const filterCompatiblePatterns = ( pattern: PatternItem ) =>
-		( template.slug && pattern.templateTypes?.includes( template.slug ) ) ||
+		pattern.templateTypes?.includes( template.slug! ) ||
 		pattern.blockTypes?.includes( 'core/template-part/' + template.area );
 
 	return patterns.filter( ( pattern, index, items ) => {
