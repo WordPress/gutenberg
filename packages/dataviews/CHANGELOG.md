@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   DataViews: Cut long values in table columns to one line, and show the full value in a popover on hover or focus. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
+-   DataViews: Wrap long values in table columns and clamp them to three lines, with a "Show more" button that shows the rest in place. Long values no longer run into the next columns. Fields with their own `render` keep control of how their value fits ([#87097](https://github.com/WordPress/gutenberg/pull/87097)).
 
 ### Bug Fixes
 
