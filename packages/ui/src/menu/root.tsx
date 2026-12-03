@@ -6,7 +6,7 @@ import type { RootProps } from './types';
 const ROOT_CONTEXT_VALUE = { isSubmenu: false };
 
 /**
- * Groups all parts of a menu.
+ * A menu of actions and options that opens from a trigger button.
  *
  * `Menu.Root` manages the open state and provides context for menu triggers,
  * popups, and items. Compose it with `Menu.Trigger` and `Menu.Popup` to build
