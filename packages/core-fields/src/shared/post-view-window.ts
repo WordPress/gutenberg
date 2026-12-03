@@ -108,9 +108,16 @@ function openPostViewWindow( url: string, target: string ): boolean {
 	const heldWindow = postViewWindows.get( target );
 
 	if ( heldWindow && ! heldWindow.closed ) {
-		heldWindow.location = url as string & Location;
-		heldWindow.focus();
-		return true;
+		try {
+			heldWindow.location = url as string & Location;
+			heldWindow.focus();
+			return true;
+		} catch {
+			// A sandboxed frame, such as WordPress Playground, may navigate a
+			// window it opened only while it is still the opener, so clearing
+			// the opener costs the reuse there. Open the post another time.
+			postViewWindows.delete( target );
+		}
 	}
 
 	const viewWindow = window.open( url, target );

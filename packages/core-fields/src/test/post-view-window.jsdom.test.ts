@@ -189,6 +189,30 @@ describe( 'onPostViewLinkClick', () => {
 		expect( open ).toHaveBeenCalledTimes( 2 );
 	} );
 
+	it( 'opens another window when the held one refuses to navigate', () => {
+		// A sandboxed frame, such as WordPress Playground, may navigate a
+		// window it opened only while it is still the opener.
+		const refusing = {
+			opener: {},
+			closed: false,
+			focus: vi.fn(),
+			set location( _value: unknown ) {
+				throw new DOMException( 'Blocked', 'SecurityError' );
+			},
+		} as unknown as Window;
+		const open = vi
+			.spyOn( window, 'open' )
+			.mockReturnValueOnce( refusing )
+			.mockReturnValue( fakeWindow() );
+		clickOn( { href: 'http://localhost/hello/', target: 'wp-post-1' } );
+		const event = clickOn( {
+			href: 'http://localhost/hello/',
+			target: 'wp-post-1',
+		} );
+		expect( open ).toHaveBeenCalledTimes( 2 );
+		expect( event.preventDefault ).toHaveBeenCalled();
+	} );
+
 	it( 'leaves a _blank link to the browser, which adds noopener itself', () => {
 		const open = vi.spyOn( window, 'open' );
 		const event = clickOn( {
