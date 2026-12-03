@@ -4,6 +4,8 @@
 
 ### Enhancements
 
+-   `AlignmentMatrixControl`, `Badge`, `BorderControl`, `Button`, `ButtonGroup`, `ColorPalette`, `CustomGradientPicker`, `CustomSelectControl`, `DropZone`, `FocalPointPicker`, `FormTokenField`, `InputControl`, `PaletteEdit`, `Placeholder`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, and `UnitControl`: Use the `--wpds-border-radius-*` tokens for their corner radii, so they follow the `cornerRadius` setting of `ThemeProvider` ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
+-   `ComboboxControl`, `DropdownMenu`, `DropZone`, `FormTokenField`, `Placeholder`, `RadioControl`, `ResizableBox`, `Snackbar`, `TextareaControl`, `TextControl`, `ToolbarButton`, and `Tooltip`: Use the `--wpds-typography-font-family-body` token for their font family ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
 -   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using fixed dark colors. Tooltips use the root theme by default ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
 -   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
 -   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).

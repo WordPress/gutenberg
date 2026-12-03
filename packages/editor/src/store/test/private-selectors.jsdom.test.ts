@@ -7,6 +7,7 @@ import {
 	isCollaborationEnabledForCurrentPost,
 } from '../private-selectors';
 import { lock } from '../../lock-unlock';
+import type { EditorState } from '../types';
 
 describe( 'getPostBlocksByName', () => {
 	const state = {
@@ -36,14 +37,14 @@ describe( 'getPostBlocksByName', () => {
 
 	getPostBlocksByName.registry = {
 		select: () => ( {
-			getBlocksByName: ( blockNames ) =>
+			getBlocksByName: ( blockNames: string | string[] ) =>
 				Array.from( state.blocks.byClientId.keys() ).filter(
 					( clientId ) =>
 						blockNames.includes(
-							state.blocks.byClientId.get( clientId ).name
+							state.blocks.byClientId.get( clientId )!.name
 						)
 				),
-			getBlockParents: ( clientId ) => {
+			getBlockParents: ( clientId: string ) => {
 				const parents = [];
 				let parent = state.blocks.parents.get( clientId );
 				while ( parent ) {
@@ -52,29 +53,38 @@ describe( 'getPostBlocksByName', () => {
 				}
 				return parents;
 			},
-			getBlockName: ( clientId ) =>
-				state.blocks.byClientId.get( clientId ).name,
+			getBlockName: ( clientId: string ) =>
+				state.blocks.byClientId.get( clientId )!.name,
 			getBlocks: () => [],
 		} ),
 	};
 
 	it( 'should return top-level blocks of the specified name', () => {
-		const result = getPostBlocksByName( state, 'core/paragraph' );
+		const result = getPostBlocksByName(
+			state as unknown as EditorState,
+			'core/paragraph'
+		);
 		expect( result ).toEqual( [ 'block1', 'block3' ] );
 	} );
 
 	it( 'should return an empty array if no blocks match', () => {
-		const result = getPostBlocksByName( state, 'core/non-existent' );
+		const result = getPostBlocksByName(
+			state as unknown as EditorState,
+			'core/non-existent'
+		);
 		expect( result ).toEqual( [] );
 	} );
 
 	it( 'should ignore blocks inside a query block', () => {
-		const result = getPostBlocksByName( state, 'core/paragraph' );
+		const result = getPostBlocksByName(
+			state as unknown as EditorState,
+			'core/paragraph'
+		);
 		expect( result ).toEqual( [ 'block1', 'block3' ] );
 	} );
 
 	it( 'should handle multiple block names', () => {
-		const result = getPostBlocksByName( state, [
+		const result = getPostBlocksByName( state as unknown as EditorState, [
 			'core/paragraph',
 			'core/heading',
 		] );
@@ -83,7 +93,7 @@ describe( 'getPostBlocksByName', () => {
 } );
 
 describe( 'isCollaborationEnabledForCurrentPost', () => {
-	let originalCollaborationEnabled;
+	let originalCollaborationEnabled: boolean | undefined;
 
 	beforeEach( () => {
 		originalCollaborationEnabled =
@@ -101,7 +111,7 @@ describe( 'isCollaborationEnabledForCurrentPost', () => {
 		syncConfig = {},
 	} = {} ) {
 		isCollaborationEnabledForCurrentPost.registry = {
-			select: ( store ) => {
+			select: ( store: unknown ) => {
 				if ( store === coreStore ) {
 					const selectors = {
 						getEntityConfig: () => ( { syncConfig } ),
@@ -111,6 +121,7 @@ describe( 'isCollaborationEnabledForCurrentPost', () => {
 					} );
 					return selectors;
 				}
+				return undefined;
 			},
 		};
 	}
@@ -121,7 +132,7 @@ describe( 'isCollaborationEnabledForCurrentPost', () => {
 			syncConfig: { shouldSync, supportsPersistence: true },
 		} );
 
-		const state = { postType: 'book', postId: 123 };
+		const state = { postType: 'book', postId: 123 } as never;
 
 		expect( isCollaborationEnabledForCurrentPost( state ) ).toBe( true );
 		expect( shouldSync ).toHaveBeenCalledWith( 'postType/book', 123 );
@@ -131,7 +142,7 @@ describe( 'isCollaborationEnabledForCurrentPost', () => {
 		const shouldSync = vi.fn( () => true );
 		setupRegistry( { syncConfig: { shouldSync } } );
 
-		const state = { postType: 'book', postId: 123 };
+		const state = { postType: 'book', postId: 123 } as never;
 
 		expect( isCollaborationEnabledForCurrentPost( state ) ).toBe( false );
 		expect( shouldSync ).not.toHaveBeenCalled();
@@ -145,7 +156,7 @@ describe( 'isCollaborationEnabledForCurrentPost', () => {
 			},
 		} );
 
-		const state = { postType: 'book', postId: 123 };
+		const state = { postType: 'book', postId: 123 } as never;
 
 		expect( isCollaborationEnabledForCurrentPost( state ) ).toBe( false );
 	} );
@@ -156,9 +167,13 @@ describe( 'getDefaultRenderingMode', () => {
 		supportsEditor = true,
 		theme = 'twentytwentyfive',
 		renderingModes = null,
+	}: {
+		supportsEditor?: boolean | Record< string, unknown >[];
+		theme?: string;
+		renderingModes?: Record< string, Record< string, string > > | null;
 	} = {} ) {
 		getDefaultRenderingMode.registry = {
-			select: ( store ) => {
+			select: ( store: unknown ) => {
 				if ( store === coreStore ) {
 					return {
 						getPostType: () => ( {
@@ -173,6 +188,7 @@ describe( 'getDefaultRenderingMode', () => {
 						get: () => renderingModes,
 					};
 				}
+				return undefined;
 			},
 		};
 	}
@@ -184,7 +200,7 @@ describe( 'getDefaultRenderingMode', () => {
 			} );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			};
+			} as unknown as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'template-locked'
@@ -199,7 +215,7 @@ describe( 'getDefaultRenderingMode', () => {
 			} );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			};
+			} as unknown as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'post-only'
@@ -212,7 +228,7 @@ describe( 'getDefaultRenderingMode', () => {
 			setupRegistry( { renderingModes: null } );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'template-locked' },
-			};
+			} as unknown as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'template-locked'
@@ -228,7 +244,7 @@ describe( 'getDefaultRenderingMode', () => {
 			} );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			};
+			} as unknown as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'template-locked'
@@ -239,7 +255,7 @@ describe( 'getDefaultRenderingMode', () => {
 			setupRegistry( { renderingModes: null } );
 			const state = {
 				editorSettings: { defaultRenderingMode: 'post-only' },
-			};
+			} as unknown as EditorState;
 
 			expect( getDefaultRenderingMode( state, 'post' ) ).toBe(
 				'post-only'
