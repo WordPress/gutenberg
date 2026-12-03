@@ -45,7 +45,7 @@
 			}
 		}
 		// Tint a selected preview with the brand color, as the grid layout
-		// does. The selection checkbox sits above the tint.
+		// does, text included. The selection checkbox sits above the tint.
 		&.is-selected .dataviews-view-picker-grid__media {
 			outline: var(--wpds-border-width-xs) solid transparent;
 			outline-offset: var(--wpds-border-width-sm);

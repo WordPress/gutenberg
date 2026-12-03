@@ -86,7 +86,10 @@
 		}
 		// Tint a selected preview with the brand color, so that selection is
 		// visible at a glance and never competes with the focus ring. The
-		// selection checkbox and the actions sit above the tint.
+		// selection checkbox and the actions sit above the tint. The tint also
+		// covers any text the preview renders, lowering its contrast: the
+		// preview is a picture of the item, and the title and the checkbox
+		// carry its name and state.
 		&.is-selected .dataviews-view-grid__media {
 			outline: var(--wpds-border-width-xs) solid transparent;
 			outline-offset: var(--wpds-border-width-sm);
