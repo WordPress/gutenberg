@@ -347,4 +347,105 @@ test.describe( 'Navigation block - Submenu Display', () => {
 			).toBeHidden();
 		} );
 	} );
+
+	[ 'center', 'right' ].forEach( ( justifyContent ) => {
+		test( `An open inline submenu keeps its parent item in place when the menu is justified ${ justifyContent }`, async ( {
+			page,
+			requestUtils,
+		} ) => {
+			const menu = await requestUtils.createNavigationMenu( {
+				title: 'Test Menu with Justified Inline Submenus',
+				content:
+					'<!-- wp:navigation-submenu {"label":"About"} -->' +
+					'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#"} /-->' +
+					'<!-- /wp:navigation-submenu -->' +
+					'<!-- wp:navigation-link {"label":"Blog","url":"#"} /-->',
+			} );
+			const post = await requestUtils.createPost( {
+				status: 'publish',
+				content: `<!-- wp:navigation ${ JSON.stringify( {
+					ref: menu.id,
+					overlayMenu: 'never',
+					submenuVisibility: 'click',
+					submenuDisplay: 'inline',
+					layout: {
+						type: 'flex',
+						orientation: 'vertical',
+						justifyContent,
+					},
+				} ) } /-->`,
+			} );
+			await page.goto( `/?p=${ post.id }` );
+
+			const navigation = page.getByRole( 'navigation' );
+			const aboutToggle = navigation.getByRole( 'button', {
+				name: 'About',
+			} );
+			const submenuLink = navigation.getByRole( 'link', {
+				name: 'Our wonderful team',
+			} );
+			// Compare the edge the justification anchors the items to: the
+			// right edge when justified right, the middle when centered.
+			const getAnchor = async ( locator ) => {
+				const { x, width } = await locator.boundingBox();
+				return justifyContent === 'right' ? x + width : x + width / 2;
+			};
+			const closedAnchor = await getAnchor( aboutToggle );
+
+			await aboutToggle.click();
+			await expect( submenuLink ).toBeVisible();
+
+			// The submenu is wider than its parent's label, which used to
+			// push the label to the left edge of the item.
+			expect( await getAnchor( aboutToggle ) ).toBeCloseTo(
+				closedAnchor,
+				0
+			);
+		} );
+	} );
+
+	test( 'Reset all restores the Dropdown display', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await admin.createNewPost();
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu for Resetting Submenu Display',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: {
+				ref: menu.id,
+				submenuVisibility: 'click',
+				submenuDisplay: 'inline',
+				layout: { type: 'flex', orientation: 'vertical' },
+			},
+		} );
+		await editor.openDocumentSettingsSidebar();
+
+		const settingsPanel = await getSettingsPanel( page );
+		await expect(
+			settingsPanel
+				.getByRole( 'radiogroup', { name: 'Submenu Display' } )
+				.getByRole( 'radio', { name: 'Inline' } )
+		).toBeChecked();
+
+		await settingsPanel
+			.getByRole( 'button', { name: 'Display options' } )
+			.click();
+		await page.getByRole( 'menuitem', { name: 'Reset all' } ).click();
+
+		await expect
+			.poll( async () => ( await editor.getBlocks() )[ 0 ].attributes )
+			.toMatchObject( {
+				submenuVisibility: 'hover',
+				submenuDisplay: 'dropdown',
+			} );
+	} );
 } );

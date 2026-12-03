@@ -142,10 +142,11 @@ $navigation-icon-size: 24px;
 			text-align: initial;
 		}
 
-		// Submenus that open on click can unfold inline, pushing the items
-		// after them down, instead of floating over them.
+		// Inline submenus push the items after them down.
 		&.has-inline-submenus .has-child {
 			flex-wrap: wrap;
+			// Keep the label in place when an open submenu widens the item.
+			justify-content: var(--navigation-layout-align, initial);
 
 			> .wp-block-navigation__submenu-container {
 				flex-basis: 100%;
@@ -154,23 +155,21 @@ $navigation-icon-size: 24px;
 				background-color: transparent;
 				color: inherit;
 				padding-left: var(--wp--style--block-gap, 2em);
+				padding-right: var(--wp--style--block-gap, 2em);
 				// Has to be !important to override the inline instance style.
 				box-shadow: none !important;
-				// Follow the menu's justification, as open-always submenus do.
 				text-align: inherit;
 
 				> .wp-block-navigation-item {
 					justify-content: var(--navigation-layout-justify, initial);
 
-					// Keep nested items as wide as their label, as at the top level.
 					> .wp-block-navigation-item__content {
 						flex-grow: 0;
 					}
 				}
 			}
 
-			// Nested submenus unfold downwards too, so their arrow points down
-			// rather than towards a flyout.
+			// Nested submenus unfold downwards, so their arrow points down.
 			.wp-block-navigation__submenu-icon svg {
 				transform: none;
 			}
