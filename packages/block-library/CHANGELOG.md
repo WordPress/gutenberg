@@ -40,6 +40,7 @@
 -   Image: Keep a one-line caption in the lightbox from showing a scrollbar, by leaving room for it below the image ([#88046](https://github.com/WordPress/gutenberg/pull/88046)).
 -   Cover: Make the resize handle read and update the minimum height of the selected viewport when responsive editing is on ([#87951](https://github.com/WordPress/gutenberg/pull/87951)).
 -   Table: Apply Global Styles link and caption colours to the caption by moving the block's root selector to the figure. `wp_get_block_css_selector( 'core/table' )` now returns `.wp-block-table` ([#87227](https://github.com/WordPress/gutenberg/pull/87227)).
+-   Embed: Cap the minimum width an embed is given inside a Cover block at the space available, and drop the minimum height for responsive embeds. A Cover narrower than 320px, one inside a column say, clipped its own embed ([#83106](https://github.com/WordPress/gutenberg/pull/83106)).
 
 ## 12.3.0 (2026-12-02)
 
@@ -200,7 +201,6 @@
 -   Categories: Don't run the dropdown label through `sprintf()`. ([#85930](https://github.com/WordPress/gutenberg/pull/85930))
 -   Social Icons: Restore the larger icon size for the Logos Only style ([#85506](https://github.com/WordPress/gutenberg/pull/85506)).
 -   Post Title: Render the title of the post supplied through block context when it differs from the global post ([#85495](https://github.com/WordPress/gutenberg/pull/85495)).
--   Embed: Cap the minimum width an embed is given inside a Cover block at the space available, and drop the minimum height for responsive embeds. A Cover narrower than 320px, one inside a column say, clipped its own embed ([#83106](https://github.com/WordPress/gutenberg/pull/83106)).
 
 ## 12.0.0 (2026-10-20)
 
