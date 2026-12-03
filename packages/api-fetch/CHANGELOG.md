@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Use the configured fetch handler (including default `credentials: 'include'` options with `defaultFetchHandler`) when refreshing an expired nonce, skip the refresh request if `apiFetch.nonceEndpoint` or `apiFetch.nonceMiddleware` is not set, and avoid infinite retries if the refreshed nonce is empty or still rejected ([#87872](https://github.com/WordPress/gutenberg/pull/87872)).
+-   Use the configured fetch handler (including default `credentials: 'include'` options with `defaultFetchHandler`) when refreshing an expired nonce, skip the refresh request if `apiFetch.nonceEndpoint` or `apiFetch.nonceMiddleware` is not set, and only retry once if the refreshed nonce is still rejected ([#87872](https://github.com/WordPress/gutenberg/pull/87872)).
 
 ## 8.3.0 (2026-12-02)
 
