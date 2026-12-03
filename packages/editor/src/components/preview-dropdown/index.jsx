@@ -201,7 +201,6 @@ function PreviewMenu( { forceIsAutosaveable, disabled } ) {
 						<Menu.Separator />
 						<Menu.Group>
 							<Menu.CheckboxItem
-								disabled={ deviceType === 'Desktop' }
 								checked={ isResponsiveEditing }
 								onCheckedChange={
 									handleResponsiveEditingChange
@@ -213,7 +212,7 @@ function PreviewMenu( { forceIsAutosaveable, disabled } ) {
 								<Menu.ItemDescription>
 									{ deviceType === 'Desktop'
 										? __(
-												'Select Tablet or Mobile to style a specific viewport.'
+												'On Desktop, style changes apply to all viewports.'
 											)
 										: __(
 												'Style changes apply only to the selected viewport.'
