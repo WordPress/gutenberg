@@ -667,8 +667,10 @@ export function createSyncManager(
 					}
 				}
 
-				// Build the new document before anything changes. If this
-				// throws, the entity stays on its document, still holding.
+				// Build the new document before the entity moves. If this
+				// throws, the entity stays on its document, still holding,
+				// with the missed updates applied above. The record shows
+				// them after the next replace.
 				const prepared = prepareReplacement(
 					objectType,
 					ydoc,
