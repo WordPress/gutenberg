@@ -78,6 +78,7 @@ export const SearchInput = forwardRef< HTMLInputElement, SearchInputProps >(
 							icon={ closeSmall }
 							label={ __( 'Clear search' ) }
 							onClick={ onClear }
+							tabIndex={ -1 }
 							size="small"
 							variant="minimal"
 							tone="neutral"

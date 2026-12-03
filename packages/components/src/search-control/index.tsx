@@ -33,6 +33,7 @@ function SuffixItem( { searchRef, onChange, onClose }: SuffixItemProps ) {
 				icon={ closeSmall }
 				label={ onClose ? __( 'Close search' ) : __( 'Reset search' ) }
 				onClick={ onClose ?? onReset }
+				tabIndex={ onClose ? undefined : -1 }
 			/>
 		</InputControlSuffixWrapper>
 	);

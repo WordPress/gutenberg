@@ -126,6 +126,23 @@ describe( 'SearchInput', () => {
 		} );
 	} );
 
+	it( 'keeps the clear button out of the Tab order', async () => {
+		await render(
+			<>
+				<SearchInput defaultValue="test" />
+				<button type="button">Next</button>
+			</>
+		);
+
+		expect(
+			screen.getByRole( 'button', { name: 'Clear search' } )
+		).toBeVisible();
+
+		screen.getByRole( 'searchbox' ).focus();
+		await userEvent.tab();
+		expect( screen.getByRole( 'button', { name: 'Next' } ) ).toHaveFocus();
+	} );
+
 	it( 'shows the clear button for an initial value', async () => {
 		await render( <SearchInput defaultValue="test" /> );
 

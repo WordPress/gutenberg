@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   `SearchInput`: Keep the clear button out of the Tab order, like the clear button of a native search field ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
+
 ### Enhancements
 
 -   `Tooltip`: Use the surface, text, and stroke colors of the theme at the portal container (the root theme by default), like `Popover`, instead of a fixed dark theme. The popup now has a stroke, and content inside `Tooltip.Popup` inherits `--wpds-color-*` values from that theme ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).

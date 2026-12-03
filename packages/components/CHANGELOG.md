@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   `SearchControl`: Remove the "Reset search" button from the Tab order, like the clear button of a native search field. It still works with a pointer and screen readers. The close button of the deprecated `onClose` prop stays in the Tab order ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
 -   `AlignmentMatrixControl`, `Badge`, `BorderControl`, `Button`, `ButtonGroup`, `ColorPalette`, `CustomGradientPicker`, `CustomSelectControl`, `DropZone`, `FocalPointPicker`, `FormTokenField`, `InputControl`, `PaletteEdit`, `Placeholder`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, and `UnitControl`: Use the `--wpds-border-radius-*` tokens for their corner radii, so they follow the `cornerRadius` setting of `ThemeProvider` ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
 -   `ComboboxControl`, `DropdownMenu`, `DropZone`, `FormTokenField`, `Placeholder`, `RadioControl`, `ResizableBox`, `Snackbar`, `TextareaControl`, `TextControl`, `ToolbarButton`, and `Tooltip`: Use the `--wpds-typography-font-family-body` token for their font family ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
 -   `Tooltip` and `Snackbar`: Use the theme's surface, text, and stroke colors, like `Popover`, instead of a dark background. Both now have a stroke, and the `Snackbar` action uses the theme's link color. Tooltips use the root theme by default ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
