@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.1.0 (2026-12-02)
+
 ### New Features
 
 -   Add `--wpds-shadow-outer-xs`, `--wpds-shadow-outer-sm`, `--wpds-shadow-outer-md`, and `--wpds-shadow-outer-lg` tokens. With the default background seed they match the `$elevation-*` shadows in `@wordpress/base-styles`. `ThemeProvider` strengthens them as its neutral surface color gets darker, up to 5× for the darkest colors ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.18.0 (2026-12-02)
+
 ### Enhancements
 
 -   `get_components` now shows only the first paragraph of each component description. `get_component_details` still shows the full description ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
