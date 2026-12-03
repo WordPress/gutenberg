@@ -554,6 +554,54 @@ describe( 'DataViews Picker', () => {
 			} );
 		} );
 
+		describe( 'without media', () => {
+			const mediaFields: Field< Data >[] = [
+				...defaultFields,
+				{
+					id: 'image',
+					label: 'Image',
+					render: () => <img alt="" />,
+				},
+			];
+
+			it.each( [
+				[ 'there is no media field', {}, defaultFields ],
+				[
+					'the media is hidden',
+					{ showMedia: false } as Partial< View >,
+					mediaFields,
+				],
+			] )(
+				'shows the selection of an item when %s',
+				async ( _, view, fields ) => {
+					await render(
+						<Picker multiselect view={ view } fields={ fields } />
+					);
+
+					await page.getByRole( 'option' ).nth( 0 ).click();
+
+					// The checkbox is hidden from assistive technology, since the
+					// option itself is selected.
+					await expect
+						.element(
+							page.getByRole( 'checkbox', {
+								includeHidden: true,
+								name: 'Select Hello World',
+							} )
+						)
+						.toBeChecked();
+					await expect
+						.element(
+							page.getByRole( 'checkbox', {
+								includeHidden: true,
+								name: 'Select Homepage',
+							} )
+						)
+						.not.toBeChecked();
+				}
+			);
+		} );
+
 		describe( 'media fit', () => {
 			// Both the flat and grouped branches put the class on the listbox:
 			// the flat branch renders `GridItems` as the listbox itself, and
