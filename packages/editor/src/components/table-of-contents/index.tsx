@@ -3,20 +3,35 @@ import { Dropdown, Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { info } from '@wordpress/icons';
 import { forwardRef } from '@wordpress/element';
-import type { ForwardedRef } from 'react';
+import type { ComponentPropsWithoutRef, ForwardedRef } from 'react';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import TableOfContentsPanel from './panel';
+
+type ButtonOnlyProps = Extract<
+	ComponentPropsWithoutRef< typeof Button >,
+	{ href?: undefined }
+>;
+
+type TableOfContentsProps = {
+	hasOutlineItemsDisabled?: boolean;
+	repositionDropdown?: boolean;
+} & Omit<
+	ButtonOnlyProps,
+	| 'onClick'
+	| 'icon'
+	| 'label'
+	| 'tooltipPosition'
+	| 'aria-expanded'
+	| 'aria-haspopup'
+	| 'aria-disabled'
+>;
 
 function TableOfContents(
 	{
 		hasOutlineItemsDisabled,
 		repositionDropdown,
 		...props
-	}: {
-		hasOutlineItemsDisabled?: boolean;
-		repositionDropdown?: boolean;
-		[ key: string ]: unknown;
-	},
+	}: TableOfContentsProps,
 	ref: ForwardedRef< HTMLButtonElement >
 ) {
 	const hasBlocks = useSelect(
