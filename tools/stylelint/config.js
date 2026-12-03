@@ -46,6 +46,16 @@ const RADIUS_VARIABLE_REPLACEMENTS = {
 	'block-ui': 'var(--wpds-border-radius-sm)',
 };
 
+const ELEVATION_VARIABLE =
+	/\$elevation[-_](x[-_]small|small|medium|large)(?![\w-])/;
+
+const ELEVATION_VARIABLE_REPLACEMENTS = {
+	'x-small': 'var(--wpds-shadow-outer-xs)',
+	small: 'var(--wpds-shadow-outer-sm)',
+	medium: 'var(--wpds-shadow-outer-md)',
+	large: 'var(--wpds-shadow-outer-lg)',
+};
+
 // System colors that Chromium does not map to the forced colors palette.
 // Matches the keyword only: the prefix skips over quoted strings and whole
 // `url()` arguments, and the lookarounds reject longer identifiers.
@@ -73,6 +83,7 @@ module.exports = {
 					`/${ FONT_SIZE_VARIABLE.source }/`,
 					`/${ FONT_LINE_HEIGHT_VARIABLE.source }/`,
 					`/${ RADIUS_VARIABLE.source }/`,
+					`/${ ELEVATION_VARIABLE.source }/`,
 					`/${ SELECTED_ITEM_SYSTEM_COLOR.source }/i`,
 				],
 				cursor: [ 'pointer' ],
@@ -132,6 +143,12 @@ module.exports = {
 					if ( radius ) {
 						const size = radius.replace( /_/g, '-' );
 						return `Avoid using the \`$radius-${ size }\` Sass variable. Use \`${ RADIUS_VARIABLE_REPLACEMENTS[ size ] }\` instead.`;
+					}
+					const [ , elevation ] =
+						value.match( ELEVATION_VARIABLE ) ?? [];
+					if ( elevation ) {
+						const size = elevation.replace( /_/g, '-' );
+						return `Avoid using the \`$elevation-${ size }\` Sass variable. Use \`${ ELEVATION_VARIABLE_REPLACEMENTS[ size ] }\` instead, and check that the surface floats over the background of the \`ThemeProvider\` it renders in.`;
 					}
 					return `Avoid using "${ value }" in "${ property }". --wp-components-color-* variables are being removed from the components package.`;
 				},

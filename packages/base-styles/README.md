@@ -50,6 +50,8 @@ The variables below are the SCSS tokens that `@wordpress/components` and the edi
 
 Each value is meant to be used as a `box-shadow`. Each variable has a matching `--wpds-shadow-outer-*` token in `@wordpress/theme`. The token has the same value with the default background seed, and `ThemeProvider` strengthens it for darker ones. Prefer the token in new code.
 
+The variables keep their static values, so existing code doesn't change when a `ThemeProvider` sets a darker background. When you move a surface to the token, check that it floats over the background of the `ThemeProvider` it renders in. See [Shadows](https://github.com/WordPress/gutenberg/tree/HEAD/packages/theme#shadows) in the theme README.
+
 | Variable             | Design token             | Value                                                                                                                               |
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
 | `$elevation-x-small` | `--wpds-shadow-outer-xs` | `0 1px 1px rgba(0, 0, 0, 0.03), 0 1px 2px rgba(0, 0, 0, 0.02), 0 3px 3px rgba(0, 0, 0, 0.02), 0 4px 4px rgba(0, 0, 0, 0.01)`        |

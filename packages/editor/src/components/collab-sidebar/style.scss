@@ -92,7 +92,7 @@
 
 	&.is-selected {
 		background-color: var(--wpds-color-background-surface-neutral-strong);
-		box-shadow: $elevation-medium;
+		box-shadow: var(--wpds-shadow-outer-md);
 		z-index: 1;
 	}
 
