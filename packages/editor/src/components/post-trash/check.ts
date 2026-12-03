@@ -1,4 +1,5 @@
 import { useSelect } from '@wordpress/data';
+import type { ReactNode } from 'react';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as editorStore } from '../../store';
 import { GLOBAL_POST_TYPES } from '../../store/constants';
@@ -6,12 +7,16 @@ import { GLOBAL_POST_TYPES } from '../../store/constants';
 /**
  * Wrapper component that renders its children only if the post can be trashed.
  *
- * @param {Object}          props          The component props.
- * @param {React.ReactNode} props.children The child components.
+ * @param props          The component props.
+ * @param props.children The child components.
  *
- * @return {React.ReactNode} The rendered child components or null if the post can't be trashed.
+ * @return The rendered child components or null if the post can't be trashed.
  */
-export default function PostTrashCheck( { children } ) {
+export default function PostTrashCheck( {
+	children,
+}: {
+	children?: ReactNode;
+} ) {
 	const { canTrashPost } = useSelect( ( select ) => {
 		const { isEditedPostNew, getCurrentPostId, getCurrentPostType } =
 			select( editorStore );
@@ -22,7 +27,7 @@ export default function PostTrashCheck( { children } ) {
 		const canUserDelete = !! postId
 			? canUser( 'delete', {
 					kind: 'postType',
-					name: postType,
+					name: postType!,
 					id: postId,
 				} )
 			: false;
@@ -31,7 +36,7 @@ export default function PostTrashCheck( { children } ) {
 			canTrashPost:
 				( ! isNew || postId ) &&
 				canUserDelete &&
-				! GLOBAL_POST_TYPES.includes( postType ),
+				! GLOBAL_POST_TYPES.includes( postType! ),
 		};
 	}, [] );
 	if ( ! canTrashPost ) {

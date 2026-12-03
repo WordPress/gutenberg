@@ -29,7 +29,7 @@ const MAX_FILENAME_LENGTH = 40;
  * @param {string} filename The filename to truncate.
  * @return {string} The original or middle-truncated filename.
  */
-function truncateFilename( filename ) {
+function truncateFilename( filename: string ) {
 	if ( filename.length <= MAX_FILENAME_LENGTH ) {
 		return filename;
 	}
@@ -129,7 +129,9 @@ export default function UploadProgressSnackbar() {
 
 	// Timeout that removes the completion-state (checkmark) notice after a
 	// brief display. Held so a new upload can cancel it.
-	const completionTimeoutRef = useRef( null );
+	const completionTimeoutRef = useRef< ReturnType<
+		typeof setTimeout
+	> | null >( null );
 
 	// Remove the notices on unmount. Nothing would update them after that, so
 	// an in-progress notice would be left showing the spinner, and a warning
@@ -152,7 +154,11 @@ export default function UploadProgressSnackbar() {
 	// bringing back warnings that were already shown.
 	const handledWarningsRef = useRef( warnings.length );
 	useEffect( () => {
-		const added = warnings.slice( handledWarningsRef.current );
+		const added = warnings.slice( handledWarningsRef.current ) as Array< {
+			id: string;
+			code: string;
+			message: string;
+		} >;
 		if ( added.length === 0 ) {
 			return;
 		}
@@ -256,6 +262,7 @@ export default function UploadProgressSnackbar() {
 						explicitDismiss: false,
 						speak: false,
 						// No checkmark on a partial batch — some of it failed.
+						// @ts-expect-error `@wordpress/notices` types `icon` as `string`, but Snackbar accepts a React element.
 						icon: isFullSuccess ? UPLOAD_DONE : undefined,
 						onDismiss: () => {
 							dismissedRef.current = true;
@@ -315,6 +322,7 @@ export default function UploadProgressSnackbar() {
 			isDismissible: false,
 			explicitDismiss: true,
 			speak: false,
+			// @ts-expect-error `@wordpress/notices` types `icon` as `string`, but Snackbar accepts a React element.
 			icon: UPLOAD_SPINNER,
 			onDismiss: () => {
 				dismissedRef.current = true;

@@ -103,7 +103,7 @@ function PostLockedModal() {
 		 *
 		 * @param {Object} data Data to send in the heartbeat request.
 		 */
-		function sendPostLock( data ) {
+		function sendPostLock( data: Record< string, unknown > ) {
 			if ( isLocked ) {
 				return;
 			}
@@ -119,7 +119,15 @@ function PostLockedModal() {
 		 *
 		 * @param {Object} data Data received in the heartbeat request
 		 */
-		function receivePostLock( data ) {
+		function receivePostLock(
+			data: Record<
+				string,
+				{
+					lock_error?: { name: string; avatar_src_2x: string };
+					new_lock?: string;
+				}
+			>
+		) {
 			if ( ! data[ 'wp-refresh-post-lock' ] ) {
 				return;
 			}
@@ -215,6 +223,7 @@ function PostLockedModal() {
 	} );
 	const allPostsLabel = __( 'Exit editor' );
 	return (
+		// @ts-expect-error Modal is non-dismissible here (isDismissible={ false }).
 		<Modal
 			title={
 				isTakeover
@@ -262,7 +271,7 @@ function PostLockedModal() {
 												{ __( 'preview' ) }
 											</ExternalLink>
 										),
-									}
+									} as Record< string, React.JSX.Element >
 								) }
 							</p>
 							<CollaborationContext />
@@ -290,7 +299,7 @@ function PostLockedModal() {
 												{ __( 'preview' ) }
 											</ExternalLink>
 										),
-									}
+									} as Record< string, React.JSX.Element >
 								) }
 							</p>
 							<CollaborationContext />
@@ -335,6 +344,7 @@ function PostLockedModal() {
  *
  * @return {React.ReactNode} The rendered PostLockedModal component.
  */
+// @ts-expect-error globalThis.IS_GUTENBERG_PLUGIN is injected by the build.
 export default globalThis.IS_GUTENBERG_PLUGIN
 	? withFilters( 'editor.PostLockedModal' )( PostLockedModal )
 	: PostLockedModal;

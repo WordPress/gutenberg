@@ -1136,11 +1136,7 @@ _Returns_
 
 ### PostLockedModal
 
-A modal component that is displayed when a post is locked for editing by another user. The modal provides information about the lock status and options to take over or exit the editor.
-
-_Returns_
-
-- `React.ReactNode`: The rendered PostLockedModal component.
+Undocumented declaration.
 
 ### PostPendingStatus
 
@@ -1173,16 +1169,16 @@ Renders a button that opens a new window or tab for the preview, writes the inte
 
 _Parameters_
 
-- _props_ `Object`: The component props.
+- _props_ `{ className?: string; textContent?: string; forceIsAutosaveable?: boolean; role?: string; onPreview?: () => void; }`: The component props.
 - _props.className_ `string`: The class name for the button.
 - _props.textContent_ `string`: The text content for the button.
 - _props.forceIsAutosaveable_ `boolean`: Whether to force autosave.
 - _props.role_ `string`: The role attribute for the button.
-- _props.onPreview_ `Function`: The callback function for preview event.
+- _props.onPreview_ `() => void`: The callback function for preview event.
 
 _Returns_
 
-- `React.ReactNode`: The rendered button component.
+- The rendered button component.
 
 ### PostPublishButton
 
@@ -1407,11 +1403,12 @@ Displays the Post Trash Button and Confirm Dialog in the Editor.
 
 _Parameters_
 
-- _An_ `?{onActionPerformed: Object}`: object containing the onActionPerformed function.
+- _props_ `{ onActionPerformed?: ( action: string, items: unknown[] ) => void; }`: Component props.
+- _props.onActionPerformed_ `( action: string, items: unknown[] ) => void`: Callback invoked after trash/delete action.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostTrash component.
+- The rendered PostTrash component.
 
 ### PostTrashCheck
 
@@ -1419,12 +1416,12 @@ Wrapper component that renders its children only if the post can be trashed.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The child components.
+- _props_ `{ children?: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The child components.
 
 _Returns_
 
-- `React.ReactNode`: The rendered child components or null if the post can't be trashed.
+- The rendered child components or null if the post can't be trashed.
 
 ### PostTypeSupportCheck
 

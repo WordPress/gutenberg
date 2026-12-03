@@ -90,12 +90,15 @@ function buildInterstitialMarkup() {
 	 *
 	 * @param {string} markup The preview interstitial markup.
 	 */
-	markup = applyFilters( 'editor.PostPreview.interstitialMarkup', markup );
+	markup = applyFilters(
+		'editor.PostPreview.interstitialMarkup',
+		markup
+	) as string;
 
 	return markup;
 }
 
-function writeInterstitialMessage( targetDocument, markup ) {
+function writeInterstitialMessage( targetDocument: Document, markup: string ) {
 	targetDocument.write( markup );
 	targetDocument.title = __( 'Generating preview…' );
 	targetDocument.close();
@@ -120,7 +123,7 @@ function writeInterstitialMessage( targetDocument, markup ) {
  * @return {?Document} The reachable preview document, or `null` if it never
  *                     becomes reachable within the timeout.
  */
-async function getPreviewDocument( previewWindow ) {
+async function getPreviewDocument( previewWindow: Window ) {
 	// A freshly opened tab is already on `about:blank` and accessible, so this
 	// succeeds on the first preview without any reset.
 	try {
@@ -156,21 +159,28 @@ async function getPreviewDocument( previewWindow ) {
  *
  * @param {Window} previewWindow The preview window/tab.
  */
-async function writeInterstitialIntoPreviewWindow( previewWindow ) {
+async function writeInterstitialIntoPreviewWindow( previewWindow: Window ) {
 	const previewDocument = await getPreviewDocument( previewWindow );
 	if ( previewDocument ) {
 		writeInterstitialMessage( previewDocument, buildInterstitialMarkup() );
 	}
 }
 
-function usePostPreviewProps( { forceIsAutosaveable, onPreview } ) {
+function usePostPreviewProps( {
+	forceIsAutosaveable,
+	onPreview,
+}: {
+	forceIsAutosaveable?: boolean;
+	onPreview?: () => void;
+} ) {
 	const { postId, currentPostLink, previewLink, isSaveable, isViewable } =
 		useSelect( ( select ) => {
 			const editor = select( editorStore );
 			const core = select( coreStore );
 
 			const postType = core.getPostType(
-				editor.getCurrentPostType( 'type' )
+				// @ts-expect-error `getCurrentPostType` takes no arguments.
+				editor.getCurrentPostType( 'type' ) ?? ''
 			);
 			const canView = postType?.viewable ?? false;
 			if ( ! canView ) {
@@ -179,7 +189,8 @@ function usePostPreviewProps( { forceIsAutosaveable, onPreview } ) {
 
 			return {
 				postId: editor.getCurrentPostId(),
-				currentPostLink: editor.getCurrentPostAttribute( 'link' ),
+				currentPostLink: editor.getCurrentPostAttribute( 'link' ) as
+					string | undefined,
 				previewLink: editor.getEditedPostPreviewLink(),
 				isSaveable: editor.isEditedPostSaveable(),
 				isViewable: canView,
@@ -194,7 +205,7 @@ function usePostPreviewProps( { forceIsAutosaveable, onPreview } ) {
 
 	const target = `wp-preview-${ postId }`;
 
-	const handlePreviewClick = async ( event ) => {
+	const handlePreviewClick = async ( event: React.MouseEvent ) => {
 		// Preserve native link semantics with `href` and `target`, but intercept the
 		// click because the final preview URL may depend on an asynchronous save.
 		// Opening the named window synchronously also prevents popup blocking and
@@ -203,7 +214,7 @@ function usePostPreviewProps( { forceIsAutosaveable, onPreview } ) {
 		event.preventDefault();
 
 		// Open up a Preview tab if needed. This is where we'll show the preview.
-		const previewWindow = window.open( '', target );
+		const previewWindow = window.open( '', target )!;
 
 		// Focus the Preview tab. This might not do anything, depending on the browser's
 		// and user's preferences.
@@ -214,6 +225,7 @@ function usePostPreviewProps( { forceIsAutosaveable, onPreview } ) {
 
 		const link = await __unstableSaveForPreview( { forceIsAutosaveable } );
 
+		// @ts-expect-error DOM allows assigning a string URL to `window.location`.
 		previewWindow.location = link;
 
 		onPreview?.();
@@ -235,13 +247,19 @@ function usePostPreviewProps( { forceIsAutosaveable, onPreview } ) {
 /**
  * Renders the post preview action as a menu item.
  *
- * @param {Object}   props                     The component props.
- * @param {boolean}  props.forceIsAutosaveable Whether to force autosave.
- * @param {Function} props.onPreview           The callback function for the preview event.
+ * @param props                     The component props.
+ * @param props.forceIsAutosaveable Whether to force autosave.
+ * @param props.onPreview           The callback function for the preview event.
  *
- * @return {React.ReactNode} The rendered menu item.
+ * @return The rendered menu item.
  */
-export function PostPreviewMenuItem( { forceIsAutosaveable, onPreview } ) {
+export function PostPreviewMenuItem( {
+	forceIsAutosaveable,
+	onPreview,
+}: {
+	forceIsAutosaveable?: boolean;
+	onPreview?: () => void;
+} ) {
 	const previewProps = usePostPreviewProps( {
 		forceIsAutosaveable,
 		onPreview,
@@ -281,14 +299,14 @@ export function PostPreviewMenuItem( { forceIsAutosaveable, onPreview } ) {
  * to the actual preview link. The button is not rendered if the post
  * is not viewable and disabled if the post is not saveable.
  *
- * @param {Object}   props                     The component props.
- * @param {string}   props.className           The class name for the button.
- * @param {string}   props.textContent         The text content for the button.
- * @param {boolean}  props.forceIsAutosaveable Whether to force autosave.
- * @param {string}   props.role                The role attribute for the button.
- * @param {Function} props.onPreview           The callback function for preview event.
+ * @param props                     The component props.
+ * @param props.className           The class name for the button.
+ * @param props.textContent         The text content for the button.
+ * @param props.forceIsAutosaveable Whether to force autosave.
+ * @param props.role                The role attribute for the button.
+ * @param props.onPreview           The callback function for preview event.
  *
- * @return {React.ReactNode} The rendered button component.
+ * @return The rendered button component.
  */
 export default function PostPreviewButton( {
 	className,
@@ -296,6 +314,12 @@ export default function PostPreviewButton( {
 	forceIsAutosaveable,
 	role,
 	onPreview,
+}: {
+	className?: string;
+	textContent?: string;
+	forceIsAutosaveable?: boolean;
+	role?: string;
+	onPreview?: () => void;
 } ) {
 	const previewProps = usePostPreviewProps( {
 		forceIsAutosaveable,

@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
+import type { ReactNode } from 'react';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -8,7 +10,7 @@ import {
 } from '@wordpress/ui';
 import PostPreviewButton, { PostPreviewMenuItem } from '..';
 
-function renderMenu( children ) {
+function renderMenu( children: ReactNode ) {
 	return render(
 		<Menu.Root>
 			<Menu.Trigger>View test menu</Menu.Trigger>
@@ -17,7 +19,7 @@ function renderMenu( children ) {
 	);
 }
 
-async function openMenu( user ) {
+async function openMenu( user: ReturnType< typeof userEvent.setup > ) {
 	await user.click(
 		screen.getByRole( 'button', { name: 'View test menu' } )
 	);
@@ -34,19 +36,20 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function mockUseSelect( overrides ) {
-	useSelect.mockImplementation( ( map ) =>
-		map( () => ( {
-			getPostType: () => ( { viewable: true } ),
-			getCurrentPostId: () => 123,
-			getCurrentPostType: () => 'post',
-			getCurrentPostAttribute: () => undefined,
-			getEditedPostPreviewLink: () => undefined,
-			isEditedPostSaveable: () => false,
-			...overrides,
-		} ) )
+function mockUseSelect( overrides: Record< string, unknown > = {} ) {
+	( useSelect as Mock ).mockImplementation(
+		( map: ( s: () => unknown ) => unknown ) =>
+			map( () => ( {
+				getPostType: () => ( { viewable: true } ),
+				getCurrentPostId: () => 123,
+				getCurrentPostType: () => 'post',
+				getCurrentPostAttribute: () => undefined,
+				getEditedPostPreviewLink: () => undefined,
+				isEditedPostSaveable: () => false,
+				...overrides,
+			} ) )
 	);
-	useDispatch.mockImplementation( () => ( {
+	( useDispatch as Mock ).mockImplementation( () => ( {
 		__unstableSaveForPreview: () => Promise.resolve(),
 	} ) );
 }
@@ -63,20 +66,24 @@ describe( 'PostPreviewButton', () => {
 			document: {
 				write: documentWrite,
 				close: documentClose,
-				get title() {},
-				set title( value ) {
+				get title() {
+					return '';
+				},
+				set title( value: string ) {
 					documentTitle( value );
 				},
 			},
-			get location() {},
-			set location( value ) {
+			get location() {
+				return '';
+			},
+			set location( value: string ) {
 				setLocation( value );
 			},
-		} ) );
+		} ) ) as unknown as typeof global.open;
 	} );
 
 	afterEach( () => {
-		global.open.mockRestore();
+		vi.mocked( global.open ).mockRestore();
 		documentWrite.mockReset();
 		documentTitle.mockReset();
 		documentClose.mockReset();
