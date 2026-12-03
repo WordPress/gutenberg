@@ -9,6 +9,7 @@
  * Renders the `core/footnotes` block on the server.
  *
  * @since 6.3.0
+ * @since 7.3.0 Omits the footnotes of blocks that are omitted from the published content.
  *
  * @param array    $attributes Block attributes.
  * @param string   $content    Block default content.
@@ -38,8 +39,10 @@ function render_block_core_footnotes( $attributes, $content, $block ) {
 		return '';
 	}
 
-	$wrapper_attributes = get_block_wrapper_attributes();
-	$footnote_index     = 1;
+	$wrapper_attributes  = get_block_wrapper_attributes();
+	$footnote_index      = 1;
+	$omitted_ids         = block_core_footnotes_get_omitted_ids( $block->context['postId'] );
+	$has_skipped_numbers = false;
 
 	$block_content = '';
 
@@ -50,13 +53,22 @@ function render_block_core_footnotes( $attributes, $content, $block ) {
 			continue;
 		}
 
+		// The marker is not on the page, so the footnote is not either. The
+		// saved markers keep its number, so the next items keep theirs too.
+		if ( isset( $omitted_ids[ $footnote['id'] ] ) ) {
+			++$footnote_index;
+			$has_skipped_numbers = true;
+			continue;
+		}
+
 		$footnote_content = isset( $footnote['content'] ) && is_string( $footnote['content'] ) ? $footnote['content'] : '';
 
 		// Translators: %d: Integer representing the number of return links on the page.
 		$aria_label     = sprintf( __( 'Jump to footnote reference %1$d' ), $footnote_index );
 		$block_content .= sprintf(
-			'<li id="%1$s">%2$s <a href="#%1$s-link" aria-label="%3$s">↩︎</a></li>',
+			'<li id="%1$s"%2$s>%3$s <a href="#%1$s-link" aria-label="%4$s">↩︎</a></li>',
 			esc_attr( $footnote['id'] ),
+			$has_skipped_numbers ? sprintf( ' value="%d"', $footnote_index ) : '',
 			wp_kses_post( $footnote_content ),
 			esc_attr( $aria_label )
 		);
@@ -72,6 +84,72 @@ function render_block_core_footnotes( $attributes, $content, $block ) {
 		$wrapper_attributes,
 		$block_content
 	);
+}
+
+/**
+ * Returns the IDs of the footnotes whose markers are all in blocks omitted
+ * from the published content.
+ *
+ * A footnote whose marker isn't in the content at all is not included, so
+ * footnotes meta that is out of sync with the content still renders as before.
+ *
+ * @since 7.3.0
+ *
+ * @param int $post_id The post ID.
+ * @return array<string, true> The omitted footnote IDs, as keys.
+ */
+function block_core_footnotes_get_omitted_ids( $post_id ) {
+	// A preview renders the autosave's content into the global post, while
+	// loading the post by ID returns the saved content.
+	$post = get_post();
+	if ( ! $post || $post->ID !== (int) $post_id ) {
+		$post = get_post( $post_id );
+	}
+	$content = get_post_field( 'post_content', $post, 'raw' );
+
+	if ( ! is_string( $content ) || ! str_contains( $content, 'data-fn' ) ) {
+		return array();
+	}
+
+	$visible_ids = array();
+	$omitted_ids = array();
+	$stack       = array();
+
+	foreach ( parse_blocks( $content ) as $parsed_block ) {
+		$stack[] = array( $parsed_block, false );
+	}
+
+	while ( $stack ) {
+		list( $parsed_block, $is_in_omitted_block ) = array_pop( $stack );
+
+		// Matches `render_block` in the block visibility support, which omits a
+		// registered block whether or not its type still supports visibility,
+		// and leaves the HTML of an unregistered block in place.
+		$is_omitted = $is_in_omitted_block || (
+			false === ( $parsed_block['attrs']['metadata']['blockVisibility'] ?? null ) &&
+			is_string( $parsed_block['blockName'] ) &&
+			WP_Block_Type_Registry::get_instance()->is_registered( $parsed_block['blockName'] )
+		);
+
+		// A block's own HTML doesn't include its inner blocks.
+		$processor = new WP_HTML_Tag_Processor( $parsed_block['innerHTML'] ?? '' );
+		while ( $processor->next_tag() ) {
+			$footnote_id = $processor->get_attribute( 'data-fn' );
+			if ( is_string( $footnote_id ) && '' !== $footnote_id ) {
+				if ( $is_omitted ) {
+					$omitted_ids[ $footnote_id ] = true;
+				} else {
+					$visible_ids[ $footnote_id ] = true;
+				}
+			}
+		}
+
+		foreach ( $parsed_block['innerBlocks'] ?? array() as $inner_block ) {
+			$stack[] = array( $inner_block, $is_omitted );
+		}
+	}
+
+	return array_diff_key( $omitted_ids, $visible_ids );
 }
 
 /**
