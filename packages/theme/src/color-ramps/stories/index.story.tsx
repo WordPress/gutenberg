@@ -192,15 +192,15 @@ const SAMPLE_COMBINATIONS = [
 		primary: '#3858e9',
 	},
 	{
-		label: 'Tooltip dark',
-		source: 'Tooltip and WordPress dark admin scheme',
+		label: 'Admin dark',
+		source: 'WordPress dark admin scheme',
 		background: '#1e1e1e',
 		primary: '#3858e9',
 	},
 	{
 		label: 'Modern admin dark',
 		source: 'WordPress admin',
-		background: '#222524',
+		background: '#121514',
 		primary: '#3858e9',
 	},
 	{
@@ -218,8 +218,8 @@ const SAMPLE_COMBINATIONS = [
 	{
 		label: 'Fresh',
 		source: 'WordPress admin scheme',
-		background: '#25292b',
-		primary: '#3858e9',
+		background: '#121618',
+		primary: '#006daa',
 	},
 	{
 		label: 'Light',
@@ -242,8 +242,8 @@ const SAMPLE_COMBINATIONS = [
 	{
 		label: 'Ectoplasm',
 		source: 'WordPress admin scheme',
-		background: '#4f386e',
-		primary: '#646c3e',
+		background: '#544769',
+		primary: '#606e00',
 	},
 	{
 		label: 'Ocean',
@@ -254,8 +254,8 @@ const SAMPLE_COMBINATIONS = [
 	{
 		label: 'Midnight',
 		source: 'WordPress admin scheme',
-		background: '#3d4042',
-		primary: '#cf4339',
+		background: '#111416',
+		primary: '#bf332b',
 	},
 	{
 		label: 'Sunrise',
