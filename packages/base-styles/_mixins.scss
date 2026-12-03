@@ -286,7 +286,7 @@
 }
 
 @mixin input-control() {
-	font-family: variables.$default-font;
+	font-family: wpds.var("--wpds-typography-font-family-body");
 	padding: 6px 8px;
 	/* Fonts smaller than 16px causes mobile safari to zoom. */
 	font-size: variables.$mobile-text-min-font-size;
@@ -428,7 +428,7 @@
 
 @mixin wordpress-admin-schemes() {
 	body.admin-color-fresh {
-		@include admin-scheme(#007cba);
+		@include admin-scheme(#006daa);
 	}
 
 	body.admin-color-light {
@@ -448,11 +448,11 @@
 	}
 
 	body.admin-color-ectoplasm {
-		@include admin-scheme(#646c3e);
+		@include admin-scheme(#606e00);
 	}
 
 	body.admin-color-midnight {
-		@include admin-scheme(#cf4339);
+		@include admin-scheme(#bf332b);
 	}
 
 	body.admin-color-ocean {

@@ -5,12 +5,12 @@
 @use "../utils/theme-variables" as *;
 
 .components-snackbar {
-	font-family: $default-font;
+	font-family: var(--wpds-typography-font-family-body);
 	font-size: var(--wpds-typography-font-size-md);
 	background: rgba($black, 0.85); // Emulates #1e1e1e closely.
 	backdrop-filter: blur($grid-unit-20) saturate(180%);
 	border-radius: $radius-medium;
-	box-shadow: $elevation-small;
+	box-shadow: var(--wpds-shadow-outer-sm);
 	color: $white;
 	padding: $grid-unit-15 ($grid-unit-05 * 5);
 	width: 100%;
@@ -69,6 +69,12 @@
 	&:hover {
 		text-decoration: none;
 		color: currentColor;
+	}
+
+	// Button's pressed color comes from the surrounding theme, which is light
+	// behind the dark snackbar.
+	&:active {
+		color: $white;
 	}
 }
 

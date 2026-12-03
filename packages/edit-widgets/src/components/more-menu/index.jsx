@@ -1,18 +1,18 @@
-import { MenuGroup, MenuItem, DropdownMenu } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { useState } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
-import { external, moreVertical } from '@wordpress/icons';
-import {
-	PreferenceToggleMenuItem,
-	store as preferencesStore,
-} from '@wordpress/preferences';
-import { displayShortcut } from '@wordpress/keycodes';
+import { moreVertical } from '@wordpress/icons';
+import { store as preferencesStore } from '@wordpress/preferences';
+import { keyboardShortcut } from '@wordpress/keycodes';
 import { useShortcut } from '@wordpress/keyboard-shortcuts';
 import { useViewportMatch } from '@wordpress/compose';
-import { VisuallyHidden } from '@wordpress/ui';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+} from '@wordpress/ui';
 import KeyboardShortcutHelpModal from '../keyboard-shortcut-help-modal';
-import ToolsMoreMenuGroup from './tools-more-menu-group';
+import MoreMenuPreferenceItem from './more-menu-preference-item';
 
 export default function MoreMenu() {
 	const [
@@ -32,24 +32,29 @@ export default function MoreMenu() {
 
 	return (
 		<>
-			<DropdownMenu
-				icon={ moreVertical }
-				label={ __( 'Options' ) }
-				popoverProps={ {
-					placement: 'bottom-end',
-					className: 'more-menu-dropdown__content',
-				} }
-				toggleProps={ {
-					tooltipPosition: 'bottom',
-					size: 'compact',
-				} }
-			>
-				{ ( onClose ) => (
-					<>
-						{ isLargeViewport && (
-							<MenuGroup label={ _x( 'View', 'noun' ) }>
-								<PreferenceToggleMenuItem
-									scope="core/edit-widgets"
+			<Menu.Root modal={ false }>
+				<Menu.Trigger
+					render={
+						<Button
+							size="compact"
+							icon={ moreVertical }
+							label={ __( 'Options' ) }
+							showTooltip
+							tooltipPosition="bottom"
+						/>
+					}
+				/>
+				<Menu.Popup
+					className="edit-widgets-more-menu__popup"
+					positioner={ <Menu.Positioner align="end" /> }
+				>
+					{ isLargeViewport && (
+						<>
+							<Menu.Group>
+								<Menu.GroupLabel>
+									{ _x( 'View', 'noun' ) }
+								</Menu.GroupLabel>
+								<MoreMenuPreferenceItem
 									name="fixedToolbar"
 									label={ __( 'Top toolbar' ) }
 									info={ __(
@@ -62,93 +67,84 @@ export default function MoreMenu() {
 										'Top toolbar deactivated'
 									) }
 								/>
-							</MenuGroup>
-						) }
-						<MenuGroup label={ __( 'Tools' ) }>
-							<MenuItem
-								onClick={ () => {
-									setIsKeyboardShortcutsModalVisible( true );
-								} }
-								shortcut={ displayShortcut.access( 'h' ) }
-							>
+							</Menu.Group>
+							<Menu.Separator />
+						</>
+					) }
+					<Menu.Group>
+						<Menu.GroupLabel>{ __( 'Tools' ) }</Menu.GroupLabel>
+						<Menu.Item
+							onClick={ () =>
+								setIsKeyboardShortcutsModalVisible( true )
+							}
+							shortcut={ keyboardShortcut.access( 'h' ) }
+						>
+							<Menu.ItemLabel>
 								{ __( 'Keyboard shortcuts' ) }
-							</MenuItem>
-							<MenuItem
-								onClick={ () =>
-									toggle(
-										'core/edit-widgets',
-										'welcomeGuide'
-									)
-								}
-								aria-haspopup="dialog"
-							>
+							</Menu.ItemLabel>
+						</Menu.Item>
+						<Menu.Item
+							onClick={ () =>
+								toggle( 'core/edit-widgets', 'welcomeGuide' )
+							}
+							aria-haspopup="dialog"
+						>
+							<Menu.ItemLabel>
 								{ __( 'Welcome Guide' ) }
-							</MenuItem>
-							<MenuItem
-								role="menuitem"
-								icon={ external }
-								href={ __(
-									'https://wordpress.org/documentation/article/block-based-widgets-editor/'
-								) }
-								target="_blank"
-							>
-								{ __( 'Help' ) }
-								<VisuallyHidden render={ <span /> }>
-									{
-										/* translators: accessibility text */
-										__( '(opens in a new tab)' )
-									}
-								</VisuallyHidden>
-							</MenuItem>
-							<ToolsMoreMenuGroup.Slot
-								fillProps={ { onClose } }
-							/>
-						</MenuGroup>
-						<MenuGroup label={ __( 'Preferences' ) }>
-							<PreferenceToggleMenuItem
-								scope="core/edit-widgets"
-								name="keepCaretInsideBlock"
-								label={ __(
-									'Contain text cursor inside block'
-								) }
+							</Menu.ItemLabel>
+						</Menu.Item>
+						<Menu.LinkItem
+							href={ __(
+								'https://wordpress.org/documentation/article/block-based-widgets-editor/'
+							) }
+							openInNewTab
+						>
+							<Menu.ItemLabel>{ __( 'Help' ) }</Menu.ItemLabel>
+						</Menu.LinkItem>
+					</Menu.Group>
+					<Menu.Separator />
+					<Menu.Group>
+						<Menu.GroupLabel>
+							{ __( 'Preferences' ) }
+						</Menu.GroupLabel>
+						<MoreMenuPreferenceItem
+							name="keepCaretInsideBlock"
+							label={ __( 'Contain text cursor inside block' ) }
+							info={ __(
+								'Aids screen readers by stopping text caret from leaving blocks.'
+							) }
+							messageActivated={ __(
+								'Contain text cursor inside block activated'
+							) }
+							messageDeactivated={ __(
+								'Contain text cursor inside block deactivated'
+							) }
+						/>
+						<MoreMenuPreferenceItem
+							name="themeStyles"
+							info={ __(
+								'Make the editor look like your theme.'
+							) }
+							label={ __( 'Use theme styles' ) }
+						/>
+						{ isLargeViewport && (
+							<MoreMenuPreferenceItem
+								name="showBlockBreadcrumbs"
+								label={ __( 'Display block breadcrumbs' ) }
 								info={ __(
-									'Aids screen readers by stopping text caret from leaving blocks.'
+									'Shows block breadcrumbs at the bottom of the editor.'
 								) }
 								messageActivated={ __(
-									'Contain text cursor inside block activated'
+									'Display block breadcrumbs activated'
 								) }
 								messageDeactivated={ __(
-									'Contain text cursor inside block deactivated'
+									'Display block breadcrumbs deactivated'
 								) }
 							/>
-							<PreferenceToggleMenuItem
-								scope="core/edit-widgets"
-								name="themeStyles"
-								info={ __(
-									'Make the editor look like your theme.'
-								) }
-								label={ __( 'Use theme styles' ) }
-							/>
-							{ isLargeViewport && (
-								<PreferenceToggleMenuItem
-									scope="core/edit-widgets"
-									name="showBlockBreadcrumbs"
-									label={ __( 'Display block breadcrumbs' ) }
-									info={ __(
-										'Shows block breadcrumbs at the bottom of the editor.'
-									) }
-									messageActivated={ __(
-										'Display block breadcrumbs activated'
-									) }
-									messageDeactivated={ __(
-										'Display block breadcrumbs deactivated'
-									) }
-								/>
-							) }
-						</MenuGroup>
-					</>
-				) }
-			</DropdownMenu>
+						) }
+					</Menu.Group>
+				</Menu.Popup>
+			</Menu.Root>
 			<KeyboardShortcutHelpModal
 				isModalActive={ isKeyboardShortcutsModalActive }
 				toggleModal={ toggleKeyboardShortcutsModal }

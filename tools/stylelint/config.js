@@ -3,7 +3,7 @@ const CSS_BASELINE_2024_FUNCTIONS = [ 'round', 'rem', 'mod' ];
 
 // Sass treats hyphens and underscores in identifiers as equivalent.
 const FONT_FAMILY_VARIABLE =
-	/\$font[-_]family[-_](body|headings|mono)(?![\w-])/;
+	/\$(?:font[-_]family[-_](body|headings|mono)|default[-_]font)(?![\w-])/;
 
 const FONT_FAMILY_VARIABLE_REPLACEMENTS = {
 	body: 'var(--wpds-typography-font-family-body)',
@@ -94,10 +94,13 @@ module.exports = {
 							: 'Highlight';
 						return `Avoid the \`${ selectedItem }\` system color. Chromium does not map it to the forced colors palette (https://issues.chromium.org/issues/40857613). Use \`${ replacement }\` instead.`;
 					}
-					const [ , fontFamily ] =
-						value.match( FONT_FAMILY_VARIABLE ) ?? [];
-					if ( fontFamily ) {
-						return `Avoid using the \`$font-family-${ fontFamily }\` Sass variable. Use \`${ FONT_FAMILY_VARIABLE_REPLACEMENTS[ fontFamily ] }\` instead.`;
+					const fontFamilyMatch = value.match( FONT_FAMILY_VARIABLE );
+					if ( fontFamilyMatch ) {
+						const fontFamily = fontFamilyMatch[ 1 ];
+						const variable = fontFamily
+							? `$font-family-${ fontFamily }`
+							: '$default-font';
+						return `Avoid using the \`${ variable }\` Sass variable. Use \`${ FONT_FAMILY_VARIABLE_REPLACEMENTS[ fontFamily ?? 'body' ] }\` instead.`;
 					}
 					const fontSizeMatch = value.match( FONT_SIZE_VARIABLE );
 					if ( fontSizeMatch ) {
@@ -155,6 +158,7 @@ module.exports = {
 				'**/*.module.{css,scss}',
 				// Can be removed when all `routes/` stylesheets are converted to CSS modules.
 				'routes/**/*.{css,scss}',
+				'packages/dataviews/**/*.scss',
 			],
 			rules: {
 				'function-no-unknown': [
@@ -178,7 +182,13 @@ module.exports = {
 						ignore: [
 							// Doesn't affect RTL styles
 							'border-bottom',
+							'border-bottom-color',
+							'border-bottom-style',
+							'border-bottom-width',
 							'border-top',
+							'border-top-color',
+							'border-top-style',
+							'border-top-width',
 							'width',
 							'min-width',
 							'max-width',
@@ -193,6 +203,8 @@ module.exports = {
 							'padding-bottom',
 							'scroll-margin-top',
 							'scroll-margin-bottom',
+							'scroll-padding-top',
+							'scroll-padding-bottom',
 							'top',
 							'bottom',
 						],
@@ -220,7 +232,11 @@ module.exports = {
 		},
 		{
 			// SCSS-only: use the Sass-aware `function-no-unknown` variant.
-			files: [ '**/*.module.scss', 'routes/**/*.scss' ],
+			files: [
+				'**/*.module.scss',
+				'routes/**/*.scss',
+				'packages/dataviews/**/*.scss',
+			],
 			rules: {
 				'function-no-unknown': null,
 				'scss/function-no-unknown': [
