@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   InterfaceSkeleton: Slide the secondary sidebar in from the right edge in RTL languages, instead of jumping onto the canvas first ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
+
+## 11.3.0 (2026-12-02)
+
 ### Enhancements
 
 -   Use theme colors for the header, footer, and sidebar surfaces, text, and dividers ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
