@@ -5,7 +5,11 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { LinkControl, useBlockEditingMode } from '@wordpress/block-editor';
+import {
+	LinkControl,
+	store as blockEditorStore,
+	useBlockEditingMode,
+} from '@wordpress/block-editor';
 import {
 	useMemo,
 	useState,
@@ -110,7 +114,44 @@ function UnforwardedLinkUI(
 		]
 	);
 
+	const {
+		getBlockAttributes,
+		getBlockName,
+		getBlockParentsByBlockName,
+		getClientIdsOfDescendants,
+	} = useSelect( blockEditorStore );
+
+	/**
+	 * Whether the link is a new one in a menu with a Page List of all pages.
+	 * The Page List shows a new page, once published, so a link to it would
+	 * put the page in the menu twice.
+	 */
+	const isNewLinkNextToPageList = () => {
+		if ( url || getBlockName( clientId ) !== 'core/navigation-link' ) {
+			return false;
+		}
+		const [ navigationClientId ] = getBlockParentsByBlockName(
+			clientId,
+			'core/navigation',
+			true
+		);
+		return (
+			!! navigationClientId &&
+			getClientIdsOfDescendants( navigationClientId ).some(
+				( descendantId: string ) =>
+					getBlockName( descendantId ) === 'core/page-list' &&
+					! getBlockAttributes( descendantId )?.parentPageID
+			)
+		);
+	};
+
 	const handlePageCreated = ( pageLink: CreatedPageLink ) => {
+		// Leave the page to the Page List. Closing without a link removes the
+		// new link.
+		if ( isNewLinkNextToPageList() ) {
+			props.onClose?.();
+			return;
+		}
 		// Set the new page as the current link
 		props.onChange( pageLink );
 		// Return to main Link UI and focus the first focusable element
