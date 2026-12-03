@@ -10,6 +10,7 @@
 ### Bug Fixes
 
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
+-   `Warning`: Move the z-index of the secondary actions dropdown from the content styles to the main stylesheet, since the dropdown renders outside the editor canvas ([#86011](https://github.com/WordPress/gutenberg/pull/86011)).
 
 ## 20.2.0 (2026-12-02)
 
