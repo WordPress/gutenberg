@@ -10,6 +10,7 @@
 
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
 -   Tabs: Apply the block's italic font style to the tab labels, not only to the panel content ([#87804](https://github.com/WordPress/gutenberg/pull/87804)).
+-   Tabs: Give each copy of an anchored Tabs block rendered more than once on a page, such as a synced pattern used twice, its own tab and panel IDs, so the second copy shows its panels ([#86376](https://github.com/WordPress/gutenberg/pull/86376)).
 
 ## 12.3.0 (2026-12-02)
 
