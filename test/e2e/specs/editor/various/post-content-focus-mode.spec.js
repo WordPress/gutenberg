@@ -702,6 +702,13 @@ test.describe( 'Post Content focus mode', () => {
 				attributes: { content: 'Shared' },
 			} );
 			await postContentFocusMode.enableShowTemplate();
+			// Wait for both instances before clearing the selection below. One
+			// that mounts later restores the post's selection into its own copy,
+			// and the toolbar of that copy covers the paragraph clicked here.
+			await expect( editor.canvas.getByText( 'Shared' ) ).toHaveCount(
+				2
+			);
+			await postContentFocusMode.waitForPostContentVisible();
 
 			// Identify the Post Content at the template root, as opposed to
 			// the one nested inside the template part.
@@ -866,10 +873,10 @@ class PostContentFocusMode {
 	}
 
 	/**
-	 * Waits until the canvas counts Post Content as visible, which it reports
-	 * a moment after rendering. Until then, Post Content is neither selected
-	 * nor visible, so it reads the post asynchronously. When typing is
-	 * quickly undone, it then misses both edits: its blocks keep the typing
+	 * Waits until the canvas counts every Post Content as visible, which it
+	 * reports a moment after rendering. Until then, a Post Content is neither
+	 * selected nor visible, so it reads the post asynchronously. When typing
+	 * is quickly undone, it then misses both edits: its blocks keep the typing
 	 * while the post no longer has it.
 	 */
 	async waitForPostContentVisible() {
@@ -878,8 +885,14 @@ class PostContentFocusMode {
 				this.page.evaluate( () => {
 					const { getBlocksByName, __unstableGetVisibleBlocks } =
 						window.wp.data.select( 'core/block-editor' );
-					const [ clientId ] = getBlocksByName( 'core/post-content' );
-					return __unstableGetVisibleBlocks().has( clientId );
+					const visible = __unstableGetVisibleBlocks();
+					const clientIds = getBlocksByName( 'core/post-content' );
+					return (
+						clientIds.length > 0 &&
+						clientIds.every( ( clientId ) =>
+							visible.has( clientId )
+						)
+					);
 				} )
 			)
 			.toBe( true );
