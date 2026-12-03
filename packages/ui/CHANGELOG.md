@@ -8,7 +8,7 @@
 
 ### Documentation
 
--   `Avatar`: Document the image size and the outer footprint of each `size`. The footprint adds 3px for the activity ring ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
+-   `Avatar`: Document the dimension token of each `size`, and how to compute the outer footprint from it ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
 
 ### Internal
 
