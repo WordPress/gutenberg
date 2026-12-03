@@ -1,35 +1,6 @@
-// The wrapper keeps the status indicator out of the dimmed avatar, so the
-// indicator stays at full opacity. It keeps the size of the avatar, even in
-// a flex or grid container that stretches it, so the indicator stays
-// centered on the avatar.
-.root {
-	position: relative;
-	display: inline-flex;
-	flex-shrink: 0;
-	inline-size: fit-content;
-	block-size: fit-content;
-	vertical-align: middle;
-}
-
 // Without its color, the avatar uses the neutral fill and ring of the theme.
 // The filter turns the image gray too.
 .dimmed {
 	opacity: 0.5;
 	filter: grayscale(1);
-}
-
-.status-indicator {
-	position: absolute;
-	inset: 0;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	color: var(--wpds-color-foreground-content-neutral);
-	fill: currentColor;
-	pointer-events: none;
-
-	svg {
-		width: 75%;
-		height: 75%;
-	}
 }
