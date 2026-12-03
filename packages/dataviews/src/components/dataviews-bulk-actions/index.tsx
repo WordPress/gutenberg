@@ -379,8 +379,9 @@ function BulkActionsContent< Item >( {
 	onClearSelection,
 }: ToolbarContentProps< Item > ) {
 	const { paginationInfo } = useContext( DataViewsContext );
-	// While an action runs, the toolbar it started from, which takes whether
-	// "Clear selection" fits, as that can still change.
+	// While an action runs, renders the toolbar as it was when the action
+	// started. It takes whether "Clear selection" fits, as the view can still
+	// resize.
 	const [ pendingContent, setPendingContent ] =
 		useState<
 			( isClearSelectionIconOnly: boolean ) => React.JSX.Element
