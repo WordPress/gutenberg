@@ -5,6 +5,7 @@ import { store as bootStore } from '@wordpress/boot';
 import { Placeholder } from './placeholder';
 import { PagesView } from './pages';
 import { TemplatesView } from './templates';
+import { MenusView } from './menus';
 
 /**
  * Registers the site editor's views in the editor's rail. The editor adds the
@@ -24,7 +25,12 @@ export function registerViews() {
 			icon: layout,
 			component: TemplatesView,
 		},
-		{ id: 'menus', label: __( 'Menus' ), icon: navigation },
+		{
+			id: 'menus',
+			label: __( 'Menus' ),
+			icon: navigation,
+			component: MenusView,
+		},
 		{ id: 'identity', label: __( 'Identity' ), icon: siteLogo },
 	];
 
