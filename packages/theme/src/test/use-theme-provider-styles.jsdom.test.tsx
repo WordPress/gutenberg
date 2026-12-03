@@ -21,6 +21,7 @@ import { useThemeProviderStyles } from '../use-theme-provider-styles';
 import { DEFAULT_SEED_COLORS } from '../color-ramps';
 import { DEFAULT_THEME_SETTINGS } from '../default-theme-settings';
 import { shadowTokensCSS } from '../shadow';
+import fallbacks from '../../prebuilt/js/design-token-fallbacks.mjs';
 
 describe( 'useThemeProviderStyles', () => {
 	describe( 'resolvedSettings', () => {
@@ -315,6 +316,14 @@ describe( 'useThemeProviderStyles', () => {
 
 			expect( result.current.themeProviderStyles ).not.toHaveProperty(
 				'--wpds-cursor-control'
+			);
+		} );
+
+		it( 'has a published default that matches the cursor control design token', () => {
+			// The provider sets no cursor by default, so the default cursor
+			// is the value of the design token.
+			expect( DEFAULT_THEME_SETTINGS.cursor.control ).toBe(
+				fallbacks[ '--wpds-cursor-control' ]
 			);
 		} );
 	} );
