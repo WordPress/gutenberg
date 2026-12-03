@@ -1,15 +1,21 @@
 import { Modal } from '@wordpress/components';
-import { DataViewsPicker } from '@wordpress/dataviews';
+import {
+	DataViewsPicker,
+	type ActionButton,
+	type Field,
+	type View,
+} from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
 import { getBlockType } from '@wordpress/blocks';
 import { useMemo, useState } from '@wordpress/element';
 import { useGlobalStyles } from '../../components/global-styles/hooks';
 import { useReviewRows } from './use-review-rows';
+import type { ChangeRow, GlobalStylesConfig, ReviewRow } from './types';
 
 // Show a simple table with a checkbox at the start of each row.
 const DEFAULT_LAYOUTS = { pickerTable: {} };
 
-const getItemId = ( row ) => row.id;
+const getItemId = ( row: ReviewRow ) => row.id;
 
 /**
  * Modal for reviewing a block's changed styles and choosing which ones to apply
@@ -19,12 +25,12 @@ const getItemId = ( row ) => row.id;
  * the rows that are still selected, and is turned off when none are. Closing
  * the modal or pressing Escape leaves the block untouched.
  *
- * @param {Object}   props                Component props.
- * @param {string}   props.name           Block name.
- * @param {string[]} props.elements       Root-level element layers that paint the block.
- * @param {Array}    props.rows           The block's changed styles, grouped into rows.
- * @param {Function} props.onApply        Called with the selected rows to apply.
- * @param {Function} props.onRequestClose Called to close the modal.
+ * @param props                Component props.
+ * @param props.name           Block name.
+ * @param props.elements       Root-level element layers that paint the block.
+ * @param props.rows           The block's changed styles, grouped into rows.
+ * @param props.onApply        Called with the selected rows to apply.
+ * @param props.onRequestClose Called to close the modal.
  */
 export default function ApplyGloballyModal( {
 	name,
@@ -32,14 +38,20 @@ export default function ApplyGloballyModal( {
 	rows,
 	onApply,
 	onRequestClose,
+}: {
+	name: string;
+	elements?: string[];
+	rows: ChangeRow[];
+	onApply: ( rowsToPush: ChangeRow[] ) => void;
+	onRequestClose: () => void;
 } ) {
-	const { merged } = useGlobalStyles();
+	const { merged } = useGlobalStyles() as { merged: GlobalStylesConfig };
 	const reviewRows = useReviewRows( rows, merged, name, elements );
 
-	const [ selection, setSelection ] = useState( () =>
+	const [ selection, setSelection ] = useState< string[] >( () =>
 		reviewRows.map( ( row ) => row.id )
 	);
-	const [ view, setView ] = useState( () => ( {
+	const [ view, setView ] = useState< View >( () => ( {
 		type: 'pickerTable',
 		titleField: 'label',
 		fields: [ 'current', 'new' ],
@@ -48,7 +60,7 @@ export default function ApplyGloballyModal( {
 		layout: { enableMoving: false },
 	} ) );
 
-	const fields = useMemo(
+	const fields = useMemo< Field< ReviewRow >[] >(
 		() => [
 			{
 				id: 'label',
@@ -89,7 +101,7 @@ export default function ApplyGloballyModal( {
 		[]
 	);
 
-	const actions = useMemo(
+	const actions = useMemo< ActionButton< ReviewRow >[] >(
 		() => [
 			{
 				id: 'apply',
@@ -112,7 +124,7 @@ export default function ApplyGloballyModal( {
 			title={ sprintf(
 				// translators: %s: Title of the block e.g. 'Heading'.
 				__( 'Apply %s styles globally' ),
-				blockTitle
+				blockTitle!
 			) }
 			onRequestClose={ onRequestClose }
 			size="large"
@@ -124,7 +136,7 @@ export default function ApplyGloballyModal( {
 					__(
 						'Choose which styles to make default for all %s blocks.'
 					),
-					blockTitle
+					blockTitle!
 				) }
 			</p>
 			<DataViewsPicker
