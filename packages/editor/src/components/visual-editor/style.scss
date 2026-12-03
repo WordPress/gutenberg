@@ -56,6 +56,31 @@
 			padding: 6px;
 		}
 	}
+
+	// Title-gap inserter only. Popover is sized to the "+"; mirror of
+	// block-popover/style.scss for when the popover is nested here.
+	.block-editor-block-list__insertion-point.is-with-inserter.is-before-first-block {
+		pointer-events: none;
+
+		* {
+			pointer-events: none;
+		}
+
+		.block-editor-block-list__insertion-point-indicator {
+			display: none;
+		}
+
+		.block-editor-block-list__insertion-point-inserter {
+			position: static;
+			top: auto;
+			left: auto;
+			pointer-events: all;
+
+			* {
+				pointer-events: all;
+			}
+		}
+	}
 }
 
 // Keep in sync with `canvas-margin.js`.

@@ -25,6 +25,17 @@ export const InsertionPointOpenRef = createContext<
 >( undefined );
 InsertionPointOpenRef.displayName = 'InsertionPointOpenRefContext';
 
+/**
+ * Renders the in-between insertion point popover, optionally with a quick
+ * inserter when `__unstableWithInserter` is set on the insertion point.
+ *
+ * @param {Object} props                       Component props.
+ * @param {string} props.__unstablePopoverSlot Optional popover slot name.
+ * @param {Object} props.__unstableContentRef  Ref to the scrollable canvas content.
+ * @param {string} props.operation             Insertion operation type.
+ * @param {string} props.nearestSide           Preferred side for group operations.
+ * @return {import('react').ReactElement|null} Insertion point UI, or null when hidden.
+ */
 function InbetweenInsertionPointPopover( {
 	__unstablePopoverSlot,
 	__unstableContentRef,
@@ -180,6 +191,11 @@ function InbetweenInsertionPointPopover( {
 		orientationClassname
 	);
 
+	// Title-gap only (root list). Nested index-0 cues must not use this
+	// placement — a mis-sized overlay steals WebKit shift+click inside a Group.
+	const placeBeforeFirstBlock =
+		isInserterShown && ! previousClientId && ! rootClientId;
+
 	return (
 		<BlockPopoverInbetween
 			previousClientId={ previousClientId }
@@ -188,6 +204,7 @@ function InbetweenInsertionPointPopover( {
 			__unstableContentRef={ __unstableContentRef }
 			operation={ operation }
 			nearestSide={ nearestSide }
+			placeBeforeFirstBlock={ placeBeforeFirstBlock }
 		>
 			<motion.div
 				layout={ ! disableMotion }
@@ -198,10 +215,13 @@ function InbetweenInsertionPointPopover( {
 				exit="start"
 				ref={ ref }
 				tabIndex={ -1 }
-				onClick={ onClick }
-				onFocus={ onFocus }
+				// Do not select the first block when WebKit delivers a click to
+				// this parent-document overlay despite pointer-events: none.
+				onClick={ placeBeforeFirstBlock ? undefined : onClick }
+				onFocus={ placeBeforeFirstBlock ? undefined : onFocus }
 				className={ clsx( className, {
 					'is-with-inserter': isInserterShown,
+					'is-before-first-block': placeBeforeFirstBlock,
 				} ) }
 				onHoverEnd={ maybeHideInserterPoint }
 			>

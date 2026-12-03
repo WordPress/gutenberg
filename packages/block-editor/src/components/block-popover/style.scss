@@ -45,6 +45,31 @@
 			pointer-events: all;
 		}
 	}
+
+	// Title-gap (before first block): popover is sized to the "+" only.
+	// Higher specificity than `.is-with-inserter` above is required.
+	.is-with-inserter.is-before-first-block {
+		pointer-events: none;
+
+		* {
+			pointer-events: none;
+		}
+
+		.block-editor-block-list__insertion-point-indicator {
+			display: none;
+		}
+
+		.block-editor-block-list__insertion-point-inserter {
+			position: static;
+			top: auto;
+			left: auto;
+			pointer-events: all;
+
+			* {
+				pointer-events: all;
+			}
+		}
+	}
 }
 
 

@@ -25,6 +25,10 @@ function BlockPopoverInbetween( {
 	__unstableContentRef,
 	operation = 'insert',
 	nearestSide = 'right',
+	// When true and there is no previous block, place the popover in the gap
+	// above the first block (title-gap inserter). Leave false for drag-and-drop
+	// and other index-0 indicators that expect a zero-height line.
+	placeBeforeFirstBlock = false,
 	...props
 }: BlockPopoverInbetweenProps ) {
 	// This is a temporary hack to get the inbetween inserter to recompute properly.
@@ -128,6 +132,54 @@ function BlockPopoverInbetween( {
 						nextRect && previousRect
 							? ( previousRect.left + nextRect.left ) / 2
 							: ( previousRect || nextRect )!.left;
+
+					// Title-gap inserter only: size the popover to the "+"
+					// button in the gap. A full-gap overlay in the parent
+					// document over the iframe steals WebKit pointer events
+					// (shift+click inside a Group, drag-handle hover).
+					if (
+						placeBeforeFirstBlock &&
+						! previousRect &&
+						nextRect &&
+						nextElement
+					) {
+						const layout = nextElement.parentElement;
+						const titleBottom =
+							layout?.previousElementSibling?.getBoundingClientRect()
+								.bottom;
+						let gapTop = nextRect.top;
+						let gapHeight = 0;
+						if (
+							typeof titleBottom === 'number' &&
+							titleBottom < nextRect.top
+						) {
+							gapTop = titleBottom;
+							gapHeight = nextRect.top - titleBottom;
+						} else {
+							const { defaultView } = nextElement.ownerDocument;
+							const marginTop = defaultView
+								? parseFloat(
+										defaultView.getComputedStyle(
+											nextElement
+										).marginTop
+									) || 0
+								: 0;
+							gapTop = nextRect.top - marginTop;
+							gapHeight = marginTop;
+						}
+						gapHeight = Math.max(
+							0,
+							Math.min( gapHeight, nextRect.top - gapTop )
+						);
+						// Match `$button-size-small` so the popover cannot
+						// cover the first block or the block toolbar.
+						const buttonSize = 24;
+						top =
+							gapTop + Math.max( 0, gapHeight - buttonSize ) / 2;
+						left = left + Math.max( 0, width - buttonSize ) / 2;
+						width = buttonSize;
+						height = buttonSize;
+					}
 				} else {
 					top = previousRect ? previousRect.top : nextRect!.top;
 					height = previousRect
@@ -199,6 +251,7 @@ function BlockPopoverInbetween( {
 		isVisible,
 		operation,
 		nearestSide,
+		placeBeforeFirstBlock,
 	] );
 
 	const popoverScrollRef = usePopoverScroll( __unstableContentRef );
