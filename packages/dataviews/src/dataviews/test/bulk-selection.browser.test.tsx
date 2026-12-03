@@ -32,7 +32,13 @@ const actions: Action< Post >[] = [
 	{ id: 'edit', label: 'Edit', supportsBulk: true, callback: () => {} },
 ];
 
-function SelectableTable( { isLoading = false } = {} ) {
+function SelectableTable( {
+	isLoading = false,
+	actions: tableActions = actions,
+}: {
+	isLoading?: boolean;
+	actions?: Action< Post >[];
+} = {} ) {
 	const [ view, setView ] = useState< View >( {
 		type: 'table',
 		titleField: 'title',
@@ -52,7 +58,7 @@ function SelectableTable( { isLoading = false } = {} ) {
 			fields={ fields }
 			view={ view }
 			onChangeView={ setView }
-			actions={ actions }
+			actions={ tableActions }
 			isLoading={ isLoading }
 			paginationInfo={ paginationInfo }
 			defaultLayouts={ { table: true } }
@@ -60,9 +66,15 @@ function SelectableTable( { isLoading = false } = {} ) {
 	);
 }
 
+// Narrows the view, not the viewport, as in a sidebar.
+async function renderInContainer( table: React.ReactElement ) {
+	await render( <div data-testid="container">{ table }</div> );
+	return page.getByTestId( 'container' ).element() as HTMLElement;
+}
+
 it( 'shows "Clear selection" as text, or as an icon when the text does not fit, keeping focus', async () => {
 	const user = userEvent.setup();
-	await render( <SelectableTable /> );
+	const container = await renderInContainer( <SelectableTable /> );
 	await user.click(
 		page.getByRole( 'checkbox', { name: 'Select all', exact: true } )
 	);
@@ -70,18 +82,63 @@ it( 'shows "Clear selection" as text, or as an icon when the text does not fit, 
 		name: 'Clear selection',
 		exact: true,
 	} );
+	const count = page.getByText( '2 items selected' ).element();
+	const countHeight = count.getBoundingClientRect().height;
 	clear.element().focus();
 	await expect.element( clear ).toHaveFocus();
 	expect( clear.element().getBoundingClientRect().width ).toBeGreaterThan(
 		32
 	);
 
-	await page.viewport( 320, 900 );
+	// Wide enough for the text only if the count wraps.
+	container.style.width = '340px';
 	await expect
 		.poll( () => clear.element().getBoundingClientRect().width )
 		.toBe( 32 );
+	expect( count.getBoundingClientRect().height ).toBe( countHeight );
 	await expect.element( clear ).toHaveAccessibleName( 'Clear selection' );
 	await expect.element( clear ).toHaveFocus();
+} );
+
+it( 'shows "Clear selection" as an icon when the view narrows while an action runs', async () => {
+	const user = userEvent.setup();
+	let finishAction = () => {};
+	const container = await renderInContainer(
+		<SelectableTable
+			actions={ [
+				{
+					id: 'edit',
+					label: 'Edit',
+					supportsBulk: true,
+					callback: () =>
+						new Promise< void >( ( resolve ) => {
+							finishAction = resolve;
+						} ),
+				},
+			] }
+		/>
+	);
+	await user.click(
+		page.getByRole( 'checkbox', { name: 'Select all', exact: true } )
+	);
+	await user.click( page.getByRole( 'button', { name: 'Edit' } ) );
+	const clear = page.getByRole( 'button', {
+		name: 'Clear selection',
+		exact: true,
+	} );
+	await expect.element( clear ).toBeDisabled();
+	expect( clear.element().getBoundingClientRect().width ).toBeGreaterThan(
+		32
+	);
+
+	container.style.width = '340px';
+	await expect
+		.poll( () => clear.element().getBoundingClientRect().width )
+		.toBe( 32 );
+
+	finishAction();
+	await expect.element( clear ).toBeEnabled();
+	expect( clear.element().getBoundingClientRect().width ).toBe( 32 );
 } );
 
 it( 'keeps column names and sorting accessible during selection, skips covered controls, and restores sorting after deselection', async () => {
