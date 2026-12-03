@@ -53,7 +53,7 @@ const permanentlyDeletePost: ActionScriptParts< PostWithPermissions > = {
 								items.length
 							)
 						: sprintf(
-								// translators: %s: The post's title
+								// translators: %s: The item's title.
 								__(
 									'Are you sure you want to permanently delete "%s"?'
 								),
@@ -166,6 +166,17 @@ const permanentlyDeletePost: ActionScriptParts< PostWithPermissions > = {
 								createErrorNotice( errorMessage, {
 									type: 'snackbar',
 								} );
+
+								// Some items may still have been deleted, so
+								// report those.
+								const deletedItems = items.filter(
+									( _item, index ) =>
+										promiseResult[ index ].status ===
+										'fulfilled'
+								);
+								if ( deletedItems.length > 0 ) {
+									onActionPerformed?.( deletedItems );
+								}
 							}
 
 							setIsBusy( false );
