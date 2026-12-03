@@ -234,11 +234,7 @@ function VideoEdit( {
 						mediaId={ id }
 						mediaUrl={ src }
 						mediaType="video"
-						filename={
-							src
-								? ( getFilename( src ) as string | undefined )
-								: undefined
-						}
+						filename={ getFilename( src ) }
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectVideo }
 						onSelectURL={ onSelectURL }
