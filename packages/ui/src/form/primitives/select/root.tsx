@@ -1,7 +1,7 @@
 import { Select as _Select } from '@base-ui/react/select';
 import type { SelectRootProps } from './types';
 import { DirectionProvider } from '../../../utils/direction-provider';
-import { useCloseOnFrameFocus } from '../../../utils/use-close-on-frame-focus';
+import { useCloseOnFocusOutside } from '../../../utils/use-close-on-focus-outside';
 
 /**
  * A component that lets users choose one option from a list. Prefer
@@ -16,14 +16,16 @@ import { useCloseOnFrameFocus } from '../../../utils/use-close-on-frame-focus';
  * provide `isItemEqualToValue`.
  */
 export function Root< Value = unknown >( props: SelectRootProps< Value > ) {
-	const frameFocusProps = useCloseOnFrameFocus<
+	const { rootProps, wrapperProps } = useCloseOnFocusOutside<
 		_Select.Root.Actions,
 		_Select.Root.OpenChangeEventDetails
 	>( props );
 
 	return (
 		<DirectionProvider>
-			<_Select.Root< Value, false > { ...props } { ...frameFocusProps } />
+			<div { ...wrapperProps }>
+				<_Select.Root< Value, false > { ...props } { ...rootProps } />
+			</div>
 		</DirectionProvider>
 	);
 }

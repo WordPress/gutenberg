@@ -2,7 +2,7 @@ import { Menu as _Menu } from '@base-ui/react/menu';
 import { DirectionProvider } from '../utils/direction-provider';
 import { MenuContext, MenuGroupContext } from './context';
 import type { RootProps } from './types';
-import { useCloseOnFrameFocus } from '../utils/use-close-on-frame-focus';
+import { useCloseOnFocusOutside } from '../utils/use-close-on-focus-outside';
 
 const ROOT_CONTEXT_VALUE = { isSubmenu: false };
 
@@ -64,7 +64,7 @@ function Root( props: RootProps ) {
 			trigger.focus();
 		}
 	};
-	const frameFocusProps = useCloseOnFrameFocus<
+	const { rootProps, wrapperProps } = useCloseOnFocusOutside<
 		_Menu.Root.Actions,
 		_Menu.Root.ChangeEventDetails
 	>( { ...props, onOpenChange: handleOpenChange } );
@@ -73,7 +73,9 @@ function Root( props: RootProps ) {
 		<DirectionProvider>
 			<MenuContext.Provider value={ ROOT_CONTEXT_VALUE }>
 				<MenuGroupContext.Provider value={ null }>
-					<_Menu.Root { ...props } { ...frameFocusProps } />
+					<div { ...wrapperProps }>
+						<_Menu.Root { ...props } { ...rootProps } />
+					</div>
 				</MenuGroupContext.Provider>
 			</MenuContext.Provider>
 		</DirectionProvider>
