@@ -833,45 +833,31 @@ svg {
 
 	@supports (anchor-name: --list-view) {
 		// The line runs down the middle of the icon's column, from just below
-		// the icon to the middle of the +.
-		.list-view-appender::before,
-		.list-view-appender::after {
+		// the icon, and curves across to the +, level with its middle. It is
+		// the start and bottom borders of a box between the two.
+		.list-view-appender::before {
 			content: "";
 			position: absolute;
 			z-index: -1;
-			inset-inline-start: anchor(var(--list-view-appender-parent-anchor) center);
-			background: var(--wpds-color-stroke-surface-neutral);
-		}
-
-		.list-view-appender::before {
 			top: anchor(var(--list-view-appender-parent-anchor) bottom);
-			bottom: anchor(var(--list-view-appender-anchor) center);
-			width: var(--wpds-border-width-xs);
-		}
-
-		// There it turns across to the +.
-		.list-view-appender::after {
-			top: anchor(var(--list-view-appender-anchor) center);
+			bottom: calc(anchor(var(--list-view-appender-anchor) center) - var(--wpds-border-width-xs));
+			inset-inline-start: anchor(var(--list-view-appender-parent-anchor) center);
 			inset-inline-end: anchor(var(--list-view-appender-anchor) outside);
-			height: var(--wpds-border-width-xs);
+			border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border-block-end: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border-end-start-radius: var(--wpds-border-radius-lg);
 		}
 
 		// While the outline shows, the line turns across to it, not into it.
-		.block-editor-list-view-appender-row:not([aria-level="1"]) .list-view-appender:has(.block-editor-inserter__toggle:is(:hover, :focus))::after {
+		.block-editor-list-view-appender-row:not([aria-level="1"]) .list-view-appender:has(.block-editor-inserter__toggle:is(:hover, :focus))::before {
 			inset-inline-end: anchor(var(--list-view-appender-outline-anchor) outside);
 		}
 
 		// The top-level line runs from the top of the list, down the middle of
 		// the column of the top-level chevrons.
-		.block-editor-list-view-appender-row[aria-level="1"] .list-view-appender {
-			&::before,
-			&::after {
-				inset-inline-start: anchor(--list-view-top-level-chevron center);
-			}
-
-			&::before {
-				top: 0;
-			}
+		.block-editor-list-view-appender-row[aria-level="1"] .list-view-appender::before {
+			top: 0;
+			inset-inline-start: anchor(--list-view-top-level-chevron center);
 		}
 	}
 
@@ -888,10 +874,7 @@ svg {
 	}
 
 	// The rows move during a drag, and the lines would not follow them.
-	&.is-dragging .list-view-appender {
-		&::before,
-		&::after {
-			display: none;
-		}
+	&.is-dragging .list-view-appender::before {
+		display: none;
 	}
 }

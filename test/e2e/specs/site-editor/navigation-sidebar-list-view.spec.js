@@ -461,8 +461,9 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					)
 				);
 
-		// Where an appender's line runs up the page, and where it turns
-		// across to the +, wherever the List View draws them.
+		// The line an appender draws, wherever the List View draws it. It
+		// runs down one side of its box, from the block the + adds to, and
+		// turns across the bottom of the box to the +.
 		const lineOf = ( addButton ) =>
 			addButton.evaluate( ( button ) => {
 				const view = button.ownerDocument.defaultView;
@@ -483,25 +484,57 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 					box = box.parentElement;
 				}
 				const origin = box.getBoundingClientRect();
-				const rectOf = ( pseudo ) => {
-					const style = view.getComputedStyle( owner, pseudo );
-					const left =
-						origin.left + box.clientLeft + parseFloat( style.left );
-					const top =
-						origin.top + box.clientTop + parseFloat( style.top );
-					return {
-						left,
-						top,
-						right: left + parseFloat( style.width ),
-						bottom: top + parseFloat( style.height ),
-						color: style.backgroundColor,
-					};
-				};
+				const style = view.getComputedStyle( owner, '::before' );
+				const px = ( value ) => parseFloat( value ) || 0;
+				const left = origin.left + box.clientLeft + px( style.left );
+				const top = origin.top + box.clientTop + px( style.top );
+				// The size of the box, borders included.
+				const isContentBox = style.boxSizing === 'content-box';
+				const width =
+					px( style.width ) +
+					( isContentBox
+						? px( style.borderLeftWidth ) +
+							px( style.borderRightWidth )
+						: 0 );
+				const height =
+					px( style.height ) +
+					( isContentBox
+						? px( style.borderTopWidth ) +
+							px( style.borderBottomWidth )
+						: 0 );
 				return {
-					line: rectOf( '::before' ),
-					turn: rectOf( '::after' ),
+					left,
+					top,
+					right: left + width,
+					bottom: top + height,
+					// How thick the line is down the side and across the
+					// bottom.
+					side: px( style.borderInlineStartWidth ),
+					across: px( style.borderBlockEndWidth ),
+					color: style.borderInlineStartColor,
+					// The corner where it turns, and the box's other corners.
+					corner: px( style.borderEndStartRadius ),
+					otherCorners: [
+						style.borderStartStartRadius,
+						style.borderStartEndRadius,
+						style.borderEndEndRadius,
+					].map( px ),
+					// Nothing else is drawn beside it.
+					hasSecondPiece:
+						view.getComputedStyle( owner, '::after' ).content !==
+						'none',
 				};
 			} );
+
+		// An appender's line is one stroke that turns from down to across in
+		// a curve, not in a sharp corner.
+		const expectOneCurvedStroke = ( line ) => {
+			expect( line.side ).toBeGreaterThan( 0 );
+			expect( line.across ).toBe( line.side );
+			expect( line.corner ).toBeGreaterThan( 0 );
+			expect( line.otherCorners ).toEqual( [ 0, 0, 0 ] );
+			expect( line.hasSecondPiece ).toBe( false );
+		};
 
 		// The value a Design System token takes for a CSS property where the
 		// element is, so that a style can be compared with it.
@@ -759,7 +792,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			const expectLines = async () => {
 				for ( const appender of appenders ) {
 					const addButton = addButtonOf( appender );
-					const { line, turn } = await lineOf( addButton );
+					const line = await lineOf( addButton );
 					const plus = await addButton.locator( 'svg' ).boundingBox();
 					const plusMiddle = plus.y + plus.height / 2;
 					// The top-level appender is a button with its name, whose
@@ -798,15 +831,14 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 								.boundingBox()
 						).y;
 					}
+					expectOneCurvedStroke( line );
 					for ( const [ actual, expected ] of [
-						[ ( line.left + line.right ) / 2, column ],
+						[ line.left + line.side / 2, column ],
 						[ line.top, top ],
-						// It ends level with the middle of the +, where it
-						// turns across to the +.
-						[ line.bottom, plusMiddle ],
-						[ turn.left, line.left ],
-						[ turn.right, appender.from ? plus.x : toggle.x ],
-						[ ( turn.top + turn.bottom ) / 2, plusMiddle ],
+						// It turns across level with the middle of the +, and
+						// ends at the +.
+						[ line.bottom - line.across / 2, plusMiddle ],
+						[ line.right, appender.from ? plus.x : toggle.x ],
 						// The + is where the new item's icon will be, one
 						// column across.
 						appender.from
@@ -830,13 +862,14 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				addButton.locator( '.list-view-appender__label' )
 			).toHaveCSS( 'opacity', '1' );
 			const hovered = await lineOf( addButton );
-			expect( hovered.line.color ).toBe( before.line.color );
+			expect( hovered.color ).toBe( before.color );
 			const outline = await addButton
 				.locator( '.list-view-appender__outline' )
 				.boundingBox();
-			expect(
-				Math.abs( hovered.turn.right - outline.x )
-			).toBeLessThanOrEqual( 1 );
+			expectOneCurvedStroke( hovered );
+			expect( Math.abs( hovered.right - outline.x ) ).toBeLessThanOrEqual(
+				1
+			);
 			await page.mouse.move( 0, 0 );
 
 			// The lines are drawn between the blocks they join, so they
@@ -1193,16 +1226,14 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				name: 'Add to Nested Submenu',
 				exact: true,
 			} );
-			const restingLineX = ( await lineOf( addButton ) ).line.left;
+			const restingLineX = ( await lineOf( addButton ) ).left;
 			await addButton.hover();
 			await expect(
 				appenderRow.locator( '.list-view-appender__label' )
 			).toHaveCSS( 'opacity', '1' );
 			// The line runs where it ran before the button grew.
 			expect(
-				Math.abs(
-					( await lineOf( addButton ) ).line.left - restingLineX
-				)
+				Math.abs( ( await lineOf( addButton ) ).left - restingLineX )
 			).toBeLessThan( 1 );
 
 			// Each frame, until the button is back to the size of the +, note
@@ -1537,17 +1568,17 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 				expect( itemIcon.x ).toBeLessThan( parentIcon.x );
 
 				const plus = await addButton.locator( 'svg' ).boundingBox();
-				const { line, turn } = await lineOf( addButton );
+				const line = await lineOf( addButton );
+				expectOneCurvedStroke( line );
 				for ( const [ actual, expected ] of [
 					// The line runs down from just below the icon of the
 					// submenu, in its column, to the middle of the +.
-					[ ( line.left + line.right ) / 2, centerOf( parentIcon ) ],
+					[ line.right - line.side / 2, centerOf( parentIcon ) ],
 					[ line.top, parentIcon.y + parentIcon.height ],
-					[ line.bottom, plus.y + plus.height / 2 ],
+					[ line.bottom - line.across / 2, plus.y + plus.height / 2 ],
 					// It turns left to the +, which is where the new item's
 					// icon will be.
-					[ turn.right, line.right ],
-					[ turn.left, plus.x + plus.width ],
+					[ line.left, plus.x + plus.width ],
 					[ centerOf( plus ), centerOf( itemIcon ) ],
 				] ) {
 					expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
@@ -1575,7 +1606,7 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 						labelBox.x + labelBox.width,
 						itemTitle.x + itemTitle.width,
 					],
-					[ hovered.turn.left, outlineBox.x + outlineBox.width ],
+					[ hovered.left, outlineBox.x + outlineBox.width ],
 				] ) {
 					expect( Math.abs( actual - expected ) ).toBeLessThanOrEqual(
 						1
