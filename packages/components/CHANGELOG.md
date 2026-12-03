@@ -4,6 +4,18 @@
 
 ### Enhancements
 
+-   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using fixed dark colors. Tooltips use the root theme by default ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
+-   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
+-   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
+### Bug Fixes
+
+-   `Snackbar`: Keep the action text white while it is pressed. Before, it turned dark on the dark snackbar when pressed with the keyboard ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
+## 45.1.0 (2026-12-02)
+
+### Enhancements
+
 -   `ToolsPanel`: Use WPDS colors for the reset label and the disabled "Reset all" menu item. Legacy `--wp-components-color-accent-darker-10` overrides no longer affect them ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
 -   `CustomSelectControl`, `FormToggle`, `Menu`, `Modal`, `Popover`, `ResizableBox`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 -   `Badge`: Use the `--wpds-typography-line-height-sm` token for its line height ([#87154](https://github.com/WordPress/gutenberg/pull/87154)).
@@ -962,7 +974,7 @@
 
 ### Enhancements
 
--   `Menu` and othr menu items: change default size to be 32px tall rather than 40px to improve menu density. ([#73429](https://github.com/WordPress/gutenberg/pull/73429)).
+-   `Menu` and other menu items: change default size to be 32px tall rather than 40px to improve menu density. ([#73429](https://github.com/WordPress/gutenberg/pull/73429)).
 -   Unify padding using for DataViews, Modals and other container components. ([#73334](https://github.com/WordPress/gutenberg/pull/73334))
 -   Validated form controls: Suppress native error popover ([#73471](https://github.com/WordPress/gutenberg/pull/73471)).
 -   `Snackbar`: Shorten timeout duration ([#73814](https://github.com/WordPress/gutenberg/pull/73814)).
@@ -1251,7 +1263,7 @@
 
 ### Bug Fixes
 
--   `useAutocomplete`: Fix autocomple UI flicker when deleting trigger prefix ([#69562](https://github.com/WordPress/gutenberg/pull/69562)).
+-   `useAutocomplete`: Fix autocomplete UI flicker when deleting trigger prefix ([#69562](https://github.com/WordPress/gutenberg/pull/69562)).
 -   `FormTokenField`: Use `color-mix` for disabled option selection background ([#69621](https://github.com/WordPress/gutenberg/pull/69621)).
 -   `CustomSelectControl`: Fix check icon color to adapt with dark theme ([#69626](https://github.com/WordPress/gutenberg/pull/69626)).
 -   `Autocomplete`: Extracts `getNodeText` function into a separate file and adds unit tests ([#69135](https://github.com/WordPress/gutenberg/pull/69135)).

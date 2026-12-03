@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Validate registered direct-parent relationships for structural block wrapping ([#85261](https://github.com/WordPress/gutenberg/pull/85261)).
+
+## 17.3.0 (2026-12-02)
+
 ### New Features
 
 -   Block attribute definitions accept `uniqueItems` on `array` attributes and `properties` on `object` attributes. During real-time collaboration, the items that collaborators add to or remove from a list of unique items at the same time are all kept ([#86628](https://github.com/WordPress/gutenberg/pull/86628)).
@@ -24,7 +30,6 @@
 -   `BlockConfiguration`: Allow `getEditWrapperProps` to return `undefined` ([#87654](https://github.com/WordPress/gutenberg/pull/87654)).
 -   `BlockEditProps`: Add optional `toggleSelection` prop ([#87682](https://github.com/WordPress/gutenberg/pull/87682)).
 -   Paste handling: remove Microsoft Word comments and their markers from pasted content ([#86812](https://github.com/WordPress/gutenberg/pull/86812)).
--   Validate registered direct-parent relationships for structural block wrapping ([#85261](https://github.com/WordPress/gutenberg/pull/85261)).
 
 ### Internal
 
