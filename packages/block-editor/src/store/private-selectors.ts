@@ -1341,17 +1341,6 @@ export function isListViewContentPanelOpen( state: State ) {
 }
 
 /**
- * Returns how many times the list view content panel popover has been opened.
- *
- * @param state Global application state.
- *
- * @return The number of times the popover has been opened.
- */
-export function getListViewContentPanelOpenCount( state: State ) {
-	return state.listViewContentPanelOpenCount;
-}
-
-/**
  * Returns whether a List View panel is opened.
  *
  * @param state    Global application state.

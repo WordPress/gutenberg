@@ -2478,27 +2478,6 @@ export function listViewContentPanelOpen(
 }
 
 /**
- * Reducer counting how many times the list view content panel popover has
- * been opened, so a close meant for an earlier opening can be ignored.
- *
- * @param state  Current state.
- * @param action Dispatched action.
- *
- * @return Updated state.
- */
-export function listViewContentPanelOpenCount(
-	state: State[ 'listViewContentPanelOpenCount' ] = 0,
-	action: Action
-) {
-	switch ( action.type ) {
-		case 'OPEN_LIST_VIEW_CONTENT_PANEL':
-			return state + 1;
-	}
-
-	return state;
-}
-
-/**
  * Reducer tracking the requested inspector tab state.
  * Stores a request to open a specific inspector tab with optional configuration.
  *
@@ -2709,7 +2688,6 @@ const combinedReducers = combineReducers( {
 	openedListViewPanels,
 	listViewExpandRevision,
 	listViewContentPanelOpen,
-	listViewContentPanelOpenCount,
 	requestedInspectorTab,
 	selectedBlockStyleState,
 	styleStateViewport,

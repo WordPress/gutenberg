@@ -609,7 +609,6 @@ export interface State {
 	};
 	listViewExpandRevision: number;
 	listViewContentPanelOpen: boolean;
-	listViewContentPanelOpenCount: number;
 	requestedInspectorTab: {
 		tabName: string;
 		options?: Record< string, unknown >;

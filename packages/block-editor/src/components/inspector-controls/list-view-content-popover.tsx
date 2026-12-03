@@ -3,8 +3,9 @@ import {
 	Popover as WCPopover,
 	__experimentalUseSlotFills as useSlotFills,
 } from '@wordpress/components';
-import { useState, useLayoutEffect, useRef } from '@wordpress/element';
-import { useRefEffect, useViewportMatch } from '@wordpress/compose';
+import type { SyntheticEvent } from 'react';
+import { useState, useLayoutEffect } from '@wordpress/element';
+import { useViewportMatch } from '@wordpress/compose';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
@@ -79,30 +80,33 @@ export function ListViewContentPopover( {
 		setAnchorElement( element );
 	}, [ selectedClientId, listViewRef ] );
 
-	// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 	const { closeListViewContentPanel } = unlock(
 		useDispatch( blockEditorStore )
 	);
-
-	// The popover closes when focus leaves it, after a delay. A quick click
-	// on a row can open the panel again within that delay, and the late close
-	// must not shut it. So remember which opening focus left.
 	const registry = useRegistry();
-	const openCountOnFocusOutRef = useRef< number >( undefined );
-	const popoverRef = useRefEffect(
-		( element: HTMLElement ) => {
-			function onFocusOut() {
-				openCountOnFocusOutRef.current = unlock(
-					registry.select( blockEditorStore )
-				).getListViewContentPanelOpenCount();
-			}
-			element.addEventListener( 'focusout', onFocusOut );
-			return () => {
-				element.removeEventListener( 'focusout', onFocusOut );
-			};
-		},
-		[ registry ]
-	);
+
+	// The popover closes when focus leaves it, after a delay. Clicking a row
+	// moves focus to it, then selects its block and opens the popover for it.
+	// A quick click can do both before the delayed close runs, so keep the
+	// popover open when focus moved to the row of the block now selected.
+	function onFocusOutside( event: SyntheticEvent ) {
+		const focusTarget =
+			'relatedTarget' in event && event.relatedTarget instanceof Element
+				? event.relatedTarget
+				: null;
+		const row = focusTarget
+			?.closest( '.block-editor-list-view-block-select-button' )
+			?.closest( '[data-block]' );
+		if (
+			row &&
+			listViewRef?.current?.contains( row ) &&
+			row.getAttribute( 'data-block' ) ===
+				registry.select( blockEditorStore ).getSelectedBlockClientId()
+		) {
+			return;
+		}
+		closeListViewContentPanel();
+	}
 
 	// Only render when explicitly open.
 	if ( ! isOpen || ! hasFills || ! anchorElement ) {
@@ -120,11 +124,8 @@ export function ListViewContentPopover( {
 			{ ...( popoverProps ?? {} ) }
 			className="block-editor-inspector-list-view-content-popover"
 			anchor={ anchorElement }
-			ref={ popoverRef }
-			onClose={ () => closeListViewContentPanel() }
-			onFocusOutside={ () =>
-				closeListViewContentPanel( openCountOnFocusOutRef.current )
-			}
+			onClose={ closeListViewContentPanel }
+			onFocusOutside={ onFocusOutside }
 		>
 			<div style={ { width: '280px' } }>
 				<Slot />

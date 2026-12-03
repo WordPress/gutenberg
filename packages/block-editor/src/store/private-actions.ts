@@ -558,24 +558,13 @@ export function openListViewContentPanel() {
 /**
  * Closes the list view content panel popover.
  *
- * @param openCount The open count when the close was requested. If the popover
- *                  has been opened again since, it stays open.
- * @return Thunk action.
+ * @return Action object.
  */
-export const closeListViewContentPanel =
-	( openCount?: number ) =>
-	( { select, dispatch }: BlockEditorThunkArgs ) => {
-		if (
-			openCount !== undefined &&
-			openCount !== select.getListViewContentPanelOpenCount()
-		) {
-			return;
-		}
-
-		dispatch( {
-			type: 'CLOSE_LIST_VIEW_CONTENT_PANEL',
-		} );
+export function closeListViewContentPanel() {
+	return {
+		type: 'CLOSE_LIST_VIEW_CONTENT_PANEL',
 	};
+}
 
 /**
  * Returns an action object used to open the viewport modal
