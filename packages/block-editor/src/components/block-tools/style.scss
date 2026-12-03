@@ -12,11 +12,10 @@
 	left: 0;
 	right: 0;
 
-	// The title-gap overlay sits in the parent document over the iframe.
-	// Clicks on the empty gap must reach the first block, not this wrapper.
+	// Title-gap: popover is sized to the "+" only. Keep the wrapper from
+	// eating pointer events; only the button is interactive.
 	// Keep in sync with `.is-with-inserter.is-before-first-block` in
-	// block-popover/style.scss (that rule wins on specificity for the
-	// inbetween popover).
+	// block-popover/style.scss.
 	&.is-with-inserter.is-before-first-block {
 		pointer-events: none;
 
@@ -24,9 +23,19 @@
 			pointer-events: none;
 		}
 
-		.block-editor-block-list__insertion-point-inserter,
-		.block-editor-block-list__insertion-point-inserter * {
+		.block-editor-block-list__insertion-point-indicator {
+			display: none;
+		}
+
+		.block-editor-block-list__insertion-point-inserter {
+			position: static;
+			top: auto;
+			left: auto;
 			pointer-events: all;
+
+			* {
+				pointer-events: all;
+			}
 		}
 	}
 }

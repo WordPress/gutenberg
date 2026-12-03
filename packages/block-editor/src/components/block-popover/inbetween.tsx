@@ -133,10 +133,10 @@ function BlockPopoverInbetween( {
 							? ( previousRect.left + nextRect.left ) / 2
 							: ( previousRect || nextRect )!.left;
 
-					// Title-gap inserter only: occupy the gap above the first
-					// block, never the block itself. A minimum height that
-					// overlaps the first block steals WebKit shift+click
-					// (e.g. nested multi-selection inside a Group).
+					// Title-gap inserter only: size the popover to the "+"
+					// button in the gap. A full-gap overlay in the parent
+					// document over the iframe steals WebKit pointer events
+					// (shift+click inside a Group, drag-handle hover).
 					if (
 						placeBeforeFirstBlock &&
 						! previousRect &&
@@ -147,12 +147,14 @@ function BlockPopoverInbetween( {
 						const titleBottom =
 							layout?.previousElementSibling?.getBoundingClientRect()
 								.bottom;
+						let gapTop = nextRect.top;
+						let gapHeight = 0;
 						if (
 							typeof titleBottom === 'number' &&
 							titleBottom < nextRect.top
 						) {
-							top = titleBottom;
-							height = nextRect.top - titleBottom;
+							gapTop = titleBottom;
+							gapHeight = nextRect.top - titleBottom;
 						} else {
 							const { defaultView } = nextElement.ownerDocument;
 							const marginTop = defaultView
@@ -162,14 +164,20 @@ function BlockPopoverInbetween( {
 										).marginTop
 									) || 0
 								: 0;
-							top = nextRect.top - marginTop;
-							height = marginTop;
+							gapTop = nextRect.top - marginTop;
+							gapHeight = marginTop;
 						}
-						// Never let the cue extend into the first block.
-						height = Math.max(
+						gapHeight = Math.max(
 							0,
-							Math.min( height, nextRect.top - top )
+							Math.min( gapHeight, nextRect.top - gapTop )
 						);
+						// Match `$button-size-small` so the popover cannot
+						// cover the first block or the block toolbar.
+						const buttonSize = 24;
+						top = gapTop + Math.max( 0, gapHeight - buttonSize ) / 2;
+						left = left + Math.max( 0, width - buttonSize ) / 2;
+						width = buttonSize;
+						height = buttonSize;
 					}
 				} else {
 					top = previousRect ? previousRect.top : nextRect!.top;
