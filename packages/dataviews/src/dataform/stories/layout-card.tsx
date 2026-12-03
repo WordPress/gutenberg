@@ -276,7 +276,7 @@ const LayoutCardComponent = ( {
 						isCollapsible,
 						isOpened,
 						headingLevel,
-						displayDescription,
+						displayDescription: displayDescription ?? 'always',
 					} ),
 					children: [ 'fileSize', 'dimensions', 'fileType' ],
 				},

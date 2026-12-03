@@ -53,7 +53,6 @@ export const LayoutCard = {
 		withHeader: true,
 		withSummary: true,
 		isCollapsible: true,
-		displayDescription: 'when-open',
 	},
 };
 
