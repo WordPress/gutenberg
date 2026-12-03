@@ -40,7 +40,10 @@ export default function SidebarNavigationScreenNavigationMenu( { backPath } ) {
 		[ postId ]
 	);
 
-	const isLoading = isResolving || isSaving || isDeleting;
+	// A menu fetched again, as after a page publish adds a link to it, keeps
+	// the screen in place rather than swapping it for a spinner.
+	const isLoading =
+		( isResolving && ! navigationMenu ) || isSaving || isDeleting;
 
 	const { handleSave, handleDelete, handleDuplicate } =
 		useNavigationMenuHandlers();
