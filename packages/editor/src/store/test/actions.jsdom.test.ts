@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import apiFetch from '@wordpress/api-fetch';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
-import { store as coreStore } from '@wordpress/core-data';
+import { store as coreStore, type User } from '@wordpress/core-data';
 import { createRegistry } from '@wordpress/data';
 import { addFilter, removeFilter } from '@wordpress/hooks';
 import { store as noticesStore } from '@wordpress/notices';
@@ -11,12 +11,17 @@ import warning from '@wordpress/warning';
 import { store as editorStore } from '..';
 import * as actions from '../actions';
 import { unlock } from '../../lock-unlock';
+import type { EditorThunkArgs, PostRecord } from '../types';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
-vi.mock( import( '@wordpress/a11y' ), () => ( {
-	speak: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/a11y' ),
+	() =>
+		( {
+			speak: vi.fn(),
+		} ) as unknown as typeof import( '@wordpress/a11y' )
+);
 
 vi.mock( import( '@wordpress/warning' ) );
 
@@ -29,7 +34,10 @@ const postTypeConfig = {
 	transientEdits: { blocks: true, selection: true },
 	mergedEdits: { meta: true },
 	rawAttributes: [ 'title', 'excerpt', 'content' ],
-	getRevisionsUrl: ( parentId, revisionId ) =>
+	getRevisionsUrl: (
+		parentId: number | string,
+		revisionId?: number | string
+	) =>
 		`/wp/v2/posts/${ parentId }/revisions${
 			revisionId ? '/' + revisionId : ''
 		}`,
@@ -68,8 +76,10 @@ function createRegistryWithStores() {
 	return registry;
 }
 
-const getMethod = ( options ) =>
-	options.headers?.[ 'X-HTTP-Method-Override' ] || options.method || 'GET';
+const getMethod = ( options: {
+	headers?: Record< string, string >;
+	method?: string;
+} ) => options.headers?.[ 'X-HTTP-Method-Override' ] || options.method || 'GET';
 
 describe( 'Post actions', () => {
 	describe( 'setCanvasWidth', () => {
@@ -79,7 +89,7 @@ describe( 'Post actions', () => {
 				unlock(
 					registry.select( blockEditorStore )
 				).getStyleStateViewport();
-			const setCanvasWidth = ( width ) =>
+			const setCanvasWidth = ( width: number | undefined ) =>
 				unlock( registry.dispatch( editorStore ) ).setCanvasWidth(
 					width
 				);
@@ -107,7 +117,7 @@ describe( 'Post actions', () => {
 				unlock(
 					registry.select( blockEditorStore )
 				).getStyleStateViewport();
-			const setCanvasWidth = ( width ) =>
+			const setCanvasWidth = ( width: number | undefined ) =>
 				unlock( registry.dispatch( editorStore ) ).setCanvasWidth(
 					width
 				);
@@ -215,14 +225,14 @@ describe( 'Post actions', () => {
 
 				if (
 					method === 'PUT' &&
-					path.startsWith( `/wp/v2/posts/${ postId }` )
+					path!.startsWith( `/wp/v2/posts/${ postId }` )
 				) {
 					return { ...post, ...data };
 				} else if (
 					// This URL is requested by the actions dispatched in this test.
 					// They are safe to ignore and are only listed here to avoid triggeringan error.
 					method === 'GET' &&
-					path.startsWith( '/wp/v2/types/post' )
+					path!.startsWith( '/wp/v2/types/post' )
 				) {
 					return {
 						json: () => Promise.resolve( {} ),
@@ -293,7 +303,7 @@ describe( 'Post actions', () => {
 
 				if (
 					method === 'PUT' &&
-					path.startsWith( `/wp/v2/posts/${ postId }` )
+					path!.startsWith( `/wp/v2/posts/${ postId }` )
 				) {
 					throw {
 						code: 'test_save_failure',
@@ -382,7 +392,7 @@ describe( 'Post actions', () => {
 
 					if (
 						method === 'PUT' &&
-						path.startsWith( `/wp/v2/posts/${ postId }` )
+						path!.startsWith( `/wp/v2/posts/${ postId }` )
 					) {
 						throw { code: 'test_save_failure', message };
 					}
@@ -472,7 +482,7 @@ describe( 'Post actions', () => {
 
 				if (
 					method === 'PUT' &&
-					path.startsWith( `/wp/v2/posts/${ postId }` )
+					path!.startsWith( `/wp/v2/posts/${ postId }` )
 				) {
 					throw serverError;
 				}
@@ -515,7 +525,7 @@ describe( 'Post actions', () => {
 
 				if (
 					method === 'PUT' &&
-					path.startsWith( `/wp/v2/posts/${ postId }` )
+					path!.startsWith( `/wp/v2/posts/${ postId }` )
 				) {
 					throw {
 						code: 'test_save_failure',
@@ -576,7 +586,7 @@ describe( 'Post actions', () => {
 
 					if (
 						method === 'PUT' &&
-						path.startsWith( `/wp/v2/posts/${ postId }` )
+						path!.startsWith( `/wp/v2/posts/${ postId }` )
 					) {
 						throw { code, message };
 					}
@@ -640,12 +650,15 @@ describe( 'Post actions', () => {
 		 * Answers everything `savePost` and the attach need, recording each
 		 * request so the test can assert on what was and wasn't issued.
 		 *
-		 * @param {string[]} requests         Collects `METHOD path` for every call.
-		 * @param {Function} [duringPostSave] Run while the post's own save is in
-		 *                                    flight, to stand in for the user
-		 *                                    editing before it comes back.
+		 * @param requests         Collects `METHOD path` for every call.
+		 * @param [duringPostSave] Run while the post's own save is in
+		 *                         flight, to stand in for the user
+		 *                         editing before it comes back.
 		 */
-		function setFetchHandler( requests, duringPostSave ) {
+		function setFetchHandler(
+			requests: string[],
+			duringPostSave?: () => void
+		) {
 			attachedTo = undefined;
 			apiFetch.setFetchHandler( async ( options ) => {
 				const method = getMethod( options );
@@ -655,17 +668,17 @@ describe( 'Post actions', () => {
 				if ( method === 'DELETE' ) {
 					return { ...imagePost, status: 'trash' };
 				}
-				if ( method === 'PUT' && path.startsWith( '/wp/v2/media/' ) ) {
+				if ( method === 'PUT' && path!.startsWith( '/wp/v2/media/' ) ) {
 					attachedTo = data.post;
 					return { id: 12, post: data.post };
 				}
-				if ( method === 'GET' && path.startsWith( '/wp/v2/media' ) ) {
+				if ( method === 'GET' && path!.startsWith( '/wp/v2/media' ) ) {
 					// Answer what was actually asked for. Returning a fixed
 					// record instead would mask the whole bug: a request that
 					// wrongly includes the template's image would still come
 					// back with only the post's.
 					const requested = [
-						...path.matchAll( /include(?:%5B\d+%5D)?=(\d+)/g ),
+						...path!.matchAll( /include(?:%5B\d+%5D)?=(\d+)/g ),
 					].map( ( match ) => Number( match[ 1 ] ) );
 
 					// Also resolved with `parse: false`, so the totals headers
@@ -675,21 +688,21 @@ describe( 'Post actions', () => {
 						json: async () =>
 							requested.map( ( id ) => ( { id, post: null } ) ),
 						headers: {
-							get: ( name ) =>
+							get: ( name: string ) =>
 								name.toLowerCase() === 'link' ? null : '1',
 						},
 					};
 				}
 				if (
 					method === 'PUT' &&
-					path.startsWith( `/wp/v2/posts/${ postId }` )
+					path!.startsWith( `/wp/v2/posts/${ postId }` )
 				) {
 					duringPostSave?.();
 					return { ...imagePost, ...data };
 				}
 				if (
 					method === 'GET' &&
-					path.startsWith( '/wp/v2/types/post' )
+					path!.startsWith( '/wp/v2/types/post' )
 				) {
 					// Resolved with `parse: false`, so this has to look like a
 					// Response rather than the record itself.
@@ -708,13 +721,13 @@ describe( 'Post actions', () => {
 			} );
 		}
 
-		const hasAttached = ( requests ) =>
+		const hasAttached = ( requests: string[] ) =>
 			requests.some( ( request ) =>
 				request.startsWith( 'PUT /wp/v2/media/12' )
 			);
 
 		// What was written, not just that something was.
-		let attachedTo;
+		let attachedTo: number | undefined;
 
 		/**
 		 * The attach is deliberately not awaited by `savePost`, so give its
@@ -729,10 +742,13 @@ describe( 'Post actions', () => {
 		/**
 		 * Opens the editor with `imagePost.content` over the given stored post.
 		 *
-		 * @param {Object} registry    The registry to set up.
-		 * @param {Object} [savedPost] The post as stored before the save.
+		 * @param registry    The registry to set up.
+		 * @param [savedPost] The post as stored before the save.
 		 */
-		function setUpEditor( registry, savedPost = imagePost ) {
+		function setUpEditor(
+			registry: ReturnType< typeof createRegistryWithStores >,
+			savedPost = imagePost
+		) {
 			// Only the `post` entity is registered by default, and without a
 			// config for attachments the records lookup cannot resolve.
 			registry.dispatch( coreStore ).addEntities( [
@@ -773,7 +789,7 @@ describe( 'Post actions', () => {
 		 * this save, so it waits for the next one.
 		 */
 		it( 'attaches what was saved, not media added mid-save', async () => {
-			const requests = [];
+			const requests: string[] = [];
 			const registry = createRegistryWithStores();
 			setFetchHandler( requests, () => {
 				registry.dispatch( editorStore ).editPost( {
@@ -809,7 +825,7 @@ describe( 'Post actions', () => {
 		} );
 
 		it( 'attaches media the post displays', async () => {
-			const requests = [];
+			const requests: string[] = [];
 			setFetchHandler( requests );
 
 			const registry = createRegistryWithStores();
@@ -829,7 +845,7 @@ describe( 'Post actions', () => {
 		 * template's media and attached it to the post.
 		 */
 		it( "ignores media in the canvas that is not the post's own", async () => {
-			const requests = [];
+			const requests: string[] = [];
 			setFetchHandler( requests );
 
 			const registry = createRegistryWithStores();
@@ -879,7 +895,7 @@ describe( 'Post actions', () => {
 		 * purpose.
 		 */
 		it( 'leaves alone images that were already in a published post', async () => {
-			const requests = [];
+			const requests: string[] = [];
 			setFetchHandler( requests );
 
 			const registry = createRegistryWithStores();
@@ -892,7 +908,7 @@ describe( 'Post actions', () => {
 		} );
 
 		it( 'attaches images added to a published post', async () => {
-			const requests = [];
+			const requests: string[] = [];
 			setFetchHandler( requests );
 
 			const registry = createRegistryWithStores();
@@ -910,7 +926,7 @@ describe( 'Post actions', () => {
 		} );
 
 		it( 'attaches nothing when the editor setting is off', async () => {
-			const requests = [];
+			const requests: string[] = [];
 			setFetchHandler( requests );
 
 			const registry = createRegistryWithStores();
@@ -931,7 +947,7 @@ describe( 'Post actions', () => {
 		 * guard a post on its way to the bin would claim media on the way out.
 		 */
 		it( 'attaches nothing while the post is being trashed', async () => {
-			const requests = [];
+			const requests: string[] = [];
 			setFetchHandler( requests );
 
 			const registry = createRegistryWithStores();
@@ -944,7 +960,7 @@ describe( 'Post actions', () => {
 		} );
 
 		it( 'attaches nothing on an autosave', async () => {
-			const requests = [];
+			const requests: string[] = [];
 			setFetchHandler( requests );
 
 			const registry = createRegistryWithStores();
@@ -977,11 +993,11 @@ describe( 'Post actions', () => {
 
 				if (
 					method === 'GET' &&
-					path.startsWith( '/wp/v2/users/me' )
+					path!.startsWith( '/wp/v2/users/me' )
 				) {
 					return { id: 1 };
 				} else if (
-					path.startsWith( `/wp/v2/posts/${ postId }/autosaves` )
+					path!.startsWith( `/wp/v2/posts/${ postId }/autosaves` )
 				) {
 					if ( method === 'POST' ) {
 						return { ...post, ...data };
@@ -992,8 +1008,8 @@ describe( 'Post actions', () => {
 					// These URLs are requested by the actions dispatched in this test.
 					// They are safe to ignore and are only listed here to avoid triggeringan error.
 					if (
-						path.startsWith( '/wp/v2/types/post' ) ||
-						path.startsWith( `/wp/v2/posts/${ postId }` )
+						path!.startsWith( '/wp/v2/types/post' ) ||
+						path!.startsWith( `/wp/v2/posts/${ postId }` )
 					) {
 						return {
 							json: () => Promise.resolve( {} ),
@@ -1011,7 +1027,9 @@ describe( 'Post actions', () => {
 			const registry = createRegistryWithStores();
 
 			// Set current user.
-			registry.dispatch( coreStore ).receiveCurrentUser( { id: 1 } );
+			registry
+				.dispatch( coreStore )
+				.receiveCurrentUser( { id: 1 } as User< 'view' > );
 
 			// Store post.
 			registry
@@ -1064,7 +1082,7 @@ describe( 'Post actions', () => {
 				const method = getMethod( options );
 				const { path, data } = options;
 
-				if ( path.startsWith( `/wp/v2/posts/${ postId }` ) ) {
+				if ( path!.startsWith( `/wp/v2/posts/${ postId }` ) ) {
 					if ( method === 'DELETE' ) {
 						gotTrashed = true;
 						return { ...post, status: 'trash' };
@@ -1079,7 +1097,7 @@ describe( 'Post actions', () => {
 					// They are safe to ignore and are only listed here to avoid triggeringan error.
 				} else if (
 					method === 'GET' &&
-					path.startsWith( '/wp/v2/types/post' )
+					path!.startsWith( '/wp/v2/types/post' )
 				) {
 					return {
 						json: () => Promise.resolve( {} ),
@@ -1152,7 +1170,11 @@ describe( 'Post actions', () => {
 				return { ...post, status: 'trash' };
 			} );
 
-			await actions.trashPost()( { select, dispatch, registry } );
+			await actions.trashPost()( {
+				select,
+				dispatch,
+				registry,
+			} as unknown as EditorThunkArgs );
 
 			expect( dispatch ).toHaveBeenCalledWith( {
 				type: 'REQUEST_POST_DELETE_START',
@@ -1192,8 +1214,17 @@ describe( 'Post actions', () => {
 		 * @param {(data: Object) => Object} [options.onSave] Handles a save request. Returns the response.
 		 * @return {Object} The registry and the data sent with each save.
 		 */
-		function setUpRestore( post, { edits, onSave } = {} ) {
-			const savedData = [];
+		function setUpRestore(
+			post: PostRecord,
+			{
+				edits,
+				onSave,
+			}: {
+				edits?: Record< string, unknown >;
+				onSave?: ( data: Record< string, unknown > ) => unknown;
+			} = {}
+		) {
+			const savedData: Record< string, unknown >[] = [];
 
 			apiFetch.setFetchHandler( async ( options ) => {
 				const method = getMethod( options );
@@ -1201,7 +1232,7 @@ describe( 'Post actions', () => {
 
 				if (
 					method === 'PUT' &&
-					path.startsWith( `/wp/v2/posts/${ postId }` )
+					path!.startsWith( `/wp/v2/posts/${ postId }` )
 				) {
 					savedData.push( data );
 					if ( onSave ) {
@@ -1210,14 +1241,14 @@ describe( 'Post actions', () => {
 					return { ...post, ...data };
 				} else if (
 					method === 'GET' &&
-					path.startsWith(
+					path!.startsWith(
 						`/wp/v2/posts/${ postId }/revisions/${ revisionId }`
 					)
 				) {
 					return revision;
 				} else if (
 					method === 'GET' &&
-					path.startsWith( '/wp/v2/types/post' )
+					path!.startsWith( '/wp/v2/types/post' )
 				) {
 					return {
 						json: () => Promise.resolve( {} ),
@@ -1431,7 +1462,7 @@ describe( 'Post actions', () => {
 			} );
 
 			// Hold the save open before its request is sent.
-			let finishSave;
+			let finishSave!: () => void;
 			addFilter(
 				'editor.preSavePost',
 				'test/hold-save',
@@ -1621,7 +1652,7 @@ describe( 'Editor actions', () => {
 	} );
 
 	describe( 'switchEditorMode', () => {
-		let registry;
+		let registry: ReturnType< typeof createRegistryWithStores >;
 
 		beforeEach( () => {
 			registry = createRegistryWithStores();
@@ -1780,7 +1811,7 @@ describe( 'Editor actions', () => {
 
 	describe( 'setRenderingMode', () => {
 		beforeEach( () => {
-			warning.mockClear();
+			vi.mocked( warning ).mockClear();
 		} );
 
 		it( 'changes the mode when none is fixed', () => {

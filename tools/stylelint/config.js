@@ -35,6 +35,17 @@ const FONT_LINE_HEIGHT_VARIABLE_REPLACEMENTS = {
 	'2x-large': 'var(--wpds-typography-line-height-2xl)',
 };
 
+const RADIUS_VARIABLE =
+	/\$radius[-_](x[-_]small|small|medium|large|block[-_]ui)(?![\w-])/;
+
+const RADIUS_VARIABLE_REPLACEMENTS = {
+	'x-small': 'var(--wpds-border-radius-xs)',
+	small: 'var(--wpds-border-radius-sm)',
+	medium: 'var(--wpds-border-radius-md)',
+	large: 'var(--wpds-border-radius-lg)',
+	'block-ui': 'var(--wpds-border-radius-sm)',
+};
+
 // System colors that Chromium does not map to the forced colors palette.
 // Matches the keyword only: the prefix skips over quoted strings and whole
 // `url()` arguments, and the lookarounds reject longer identifiers.
@@ -61,6 +72,7 @@ module.exports = {
 					`/${ FONT_FAMILY_VARIABLE.source }/`,
 					`/${ FONT_SIZE_VARIABLE.source }/`,
 					`/${ FONT_LINE_HEIGHT_VARIABLE.source }/`,
+					`/${ RADIUS_VARIABLE.source }/`,
 					`/${ SELECTED_ITEM_SYSTEM_COLOR.source }/i`,
 				],
 				cursor: [ 'pointer' ],
@@ -115,6 +127,11 @@ module.exports = {
 					if ( lineHeight ) {
 						const size = lineHeight.replace( /_/g, '-' );
 						return `Avoid using the \`$font-line-height-${ size }\` Sass variable. Use \`${ FONT_LINE_HEIGHT_VARIABLE_REPLACEMENTS[ size ] }\` instead.`;
+					}
+					const [ , radius ] = value.match( RADIUS_VARIABLE ) ?? [];
+					if ( radius ) {
+						const size = radius.replace( /_/g, '-' );
+						return `Avoid using the \`$radius-${ size }\` Sass variable. Use \`${ RADIUS_VARIABLE_REPLACEMENTS[ size ] }\` instead.`;
 					}
 					return `Avoid using "${ value }" in "${ property }". --wp-components-color-* variables are being removed from the components package.`;
 				},
