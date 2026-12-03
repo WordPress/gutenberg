@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/date",
-	"version": "6.2.0",
+	"version": "6.3.0",
 	"description": "Date module for WordPress.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -42,7 +42,7 @@
 	"dependencies": {
 		"@wordpress/deprecated": "file:../deprecated",
 		"moment": "^2.31.0",
-		"moment-timezone": "^0.5.40"
+		"moment-timezone": "^0.6.6"
 	},
 	"devDependencies": {
 		"vitest": "^5.1.1"

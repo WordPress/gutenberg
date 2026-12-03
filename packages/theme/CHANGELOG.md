@@ -2,8 +2,15 @@
 
 ## Unreleased
 
+## 5.1.0 (2026-12-02)
+
+### New Features
+
+-   Add `--wpds-shadow-outer-xs`, `--wpds-shadow-outer-sm`, `--wpds-shadow-outer-md`, and `--wpds-shadow-outer-lg` tokens. With the default background seed they match the `$elevation-*` shadows in `@wordpress/base-styles`. `ThemeProvider` strengthens them as its neutral surface color gets darker, up to 5× for the darkest colors ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
+
 ### Enhancements
 
+-   Swap the values of `--wpds-color-background-interactive-neutral-strong` and `--wpds-color-background-interactive-neutral-strong-active`, so solid neutral controls have a stronger resting fill and a softer fill wherever the active token is used ([#87429](https://github.com/WordPress/gutenberg/pull/87429)).
 -   Adjust brand colors to meet focus, strong-fill, and text contrast targets against neutral and brand surfaces ([#86614](https://github.com/WordPress/gutenberg/pull/86614)).
 -   Preserve saturated background colors in neighboring surfaces and neutral strokes, including page and menu dividers ([#87175](https://github.com/WordPress/gutenberg/pull/87175)).
 
