@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { useSelect } from '@wordpress/data';
+import { useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Existing usage; avoid UI migration during TypeScript conversion.
@@ -123,12 +124,28 @@ function Editor( {
 		[ postType, postId, templateId ]
 	);
 
+	// Remember the item once it has loaded, to tell an item deleted while it's
+	// open from one that doesn't exist.
+	const postKey = `${ postType }:${ postId }`;
+	const [ loadedPostKey, setLoadedPostKey ] = useState();
+	if ( post && loadedPostKey !== postKey ) {
+		setLoadedPostKey( postKey );
+	} else if ( ! post && loadedPostKey && loadedPostKey !== postKey ) {
+		setLoadedPostKey( undefined );
+	}
+	const wasDeleted = ! post && loadedPostKey === postKey;
+
 	return (
 		<>
 			{ hasLoadedPost && ! post && (
 				<WCNotice
 					status={ !! error ? 'error' : 'warning' }
 					isDismissible={ false }
+					// An item deleted while it's open, such as moved to the
+					// trash, is about to be replaced by another screen.
+					// Announcing that it doesn't exist would cut off the notice
+					// of the deletion.
+					spokenMessage={ wasDeleted ? null : undefined }
 				>
 					{ ! error
 						? __(
