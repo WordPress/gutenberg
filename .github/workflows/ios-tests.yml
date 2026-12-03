@@ -130,8 +130,6 @@ jobs:
               run: |
                   mkdir -p test/ios/build/host
                   while sleep 10; do echo "$( date -u +%T ) $( sysctl -n vm.loadavg )"; done > test/ios/build/host/load.log &
-                  # Jobs 11 to 20 keep the push service.
-                  [ ${{ matrix.n }} -le 10 ] || export KEEP_APSD=1
                   ./test/ios/run.sh
 
             - name: Save how long the keyboard took to launch

@@ -144,15 +144,6 @@ xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShow
 for KEY in KeyboardPrediction KeyboardAutocorrection KeyboardCheckSpelling; do
 	xcrun simctl spawn "$UDID" defaults write com.apple.Preferences "$KEY" -bool false
 done
-# On a virtual Mac, like a CI runner, the push service gets no
-# certificate and retries many times a second, logging each try. That
-# takes a CPU core, and the keyboard then takes over 20 seconds to start:
-# keys tapped meanwhile type late. The tests use no push, so stop it,
-# unless an earlier run on this simulator already did.
-APSD=user/foreground/com.apple.apsd
-if [ -z "${KEEP_APSD:-}" ] && xcrun simctl spawn "$UDID" launchctl print "$APSD" > /dev/null 2>&1; then
-	xcrun simctl spawn "$UDID" launchctl bootout "$APSD"
-fi
 
 step "Generating the Xcode project"
 ( cd test/ios && xcodegen generate --quiet )
