@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/design-system-mcp",
-	"version": "0.17.0",
+	"version": "0.18.0",
 	"description": "MCP server for the WordPress Design System.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -45,7 +45,7 @@
 		"zod": "^4.6.6"
 	},
 	"devDependencies": {
-		"@types/node": "^24.19.2",
+		"@types/node": "^22.20.5",
 		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
