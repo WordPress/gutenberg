@@ -204,6 +204,14 @@ function TableRow< Item >( {
 						titleField={ showTitle ? titleField : undefined }
 						mediaField={ showMedia ? mediaField : undefined }
 						mediaAspectRatio={ mediaAspectRatio }
+						mediaLabel={
+							showMedia && mediaField
+								? titleField?.getValueFormatted( {
+										item,
+										field: titleField,
+									} )
+								: undefined
+						}
 						descriptionField={
 							showDescription ? descriptionField : undefined
 						}
