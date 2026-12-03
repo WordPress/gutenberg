@@ -72,6 +72,11 @@
 		}
 	}
 
+	// A rotated Image fits its content, so the caption wraps to the image width.
+	&.has-rotation > figcaption {
+		contain: inline-size;
+	}
+
 	.alignleft {
 		/*rtl:ignore*/
 		float: left;
