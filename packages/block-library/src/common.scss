@@ -65,6 +65,37 @@
 	white-space: nowrap !important;
 }
 
+// A rotation turns a block around the center of its box, so a box that fits
+// the content keeps the turn in place. Any width set on the block still wins.
+// Only a flow layout lets margins place the narrower box where its text was.
+// A constrained layout or a classic theme forces centring margins, so the box
+// keeps its width there. Fit text sizes its font to the box, so it keeps its
+// width too.
+$fit-content: ".has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex > *):not(.is-layout-grid > *):not(.has-fit-text):where(.is-layout-flow > *, .wp-site-blocks > *, .wp-block-media-text__content > *)";
+
+:root :where(#{$fit-content}) {
+	width: fit-content;
+}
+
+// A flow layout puts the narrower box at the start of the line, away from its
+// aligned text. Text alignment is physical, so these margins are too. Each one
+// only replaces a margin that has no effect on full width aligned text, so it
+// can beat instance margins with !important.
+:root .has-text-align-center:where(#{$fit-content}) {
+	margin-left: auto !important;
+	margin-right: auto !important;
+}
+
+:root .has-text-align-right:where(#{$fit-content}) {
+	/*rtl:ignore*/
+	margin-left: auto !important;
+}
+
+:root .has-text-align-left:where(#{$fit-content}) {
+	/*rtl:ignore*/
+	margin-right: auto !important;
+}
+
 // This tag marks the end of the styles that apply to editing canvas contents and need to be manipulated when we resize the editor.
 #end-resizable-editor-section {
 	display: none;
@@ -291,3 +322,17 @@ html :where(.is-position-sticky) {
 	}
 }
 /*!rtl:end:ignore*/
+
+// Translate axes are set separately by each style layer. They must not pass to
+// nested blocks, which would otherwise inherit an ancestor's offset.
+@property --wp--style--translate-x {
+	syntax: "<length-percentage>";
+	inherits: false;
+	initial-value: 0;
+}
+
+@property --wp--style--translate-y {
+	syntax: "<length-percentage>";
+	inherits: false;
+	initial-value: 0;
+}

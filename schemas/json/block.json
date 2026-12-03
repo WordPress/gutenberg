@@ -25,17 +25,6 @@
 			"type": "string",
 			"pattern": "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
 		},
-		"__experimental": {
-			"description": "The name of the experiment this block is a part of, or boolean true if there is no specific experiment name.",
-			"anyOf": [
-				{
-					"type": "string"
-				},
-				{
-					"type": "boolean"
-				}
-			]
-		},
 		"title": {
 			"description": "This is the display title for your block, which can be translated with our translation functions. The block inserter will show this name.",
 			"type": "string"
@@ -189,6 +178,14 @@
 							"description": "Designates the conceptual type of the attribute.\n\nThe `content` value marks the attribute as user-editable content, and the `local` value marks the attribute as temporary and non-persistable.",
 							"type": "string",
 							"enum": [ "content", "local" ]
+						},
+						"properties": {
+							"description": "Describes the properties of an attribute with the `object` type. Each key is the name of a property, and each value is a definition with the same fields as an attribute, such as `type`, `uniqueItems`, and `properties`.\n\nUse it to declare a list of unique items that is inside an object attribute.",
+							"type": "object"
+						},
+						"uniqueItems": {
+							"description": "Declares that no two items of an attribute with the `array` type are the same. The items must be strings or numbers.\n\nDuring real-time collaboration, a list of unique items is merged item by item. When collaborators add or remove different items at the same time, all of their changes are kept. Without it, one collaborator's list replaces the other's.",
+							"type": "boolean"
 						},
 						"default": {
 							"description": "A block attribute can contain a default value, which will be used if the type and source do not match anything within the block content.\n\nThe value is provided by the default field, and the value should match the expected format of the attribute."
@@ -681,6 +678,21 @@
 							"description": "Allow blocks to define a rotation.",
 							"type": "boolean",
 							"default": false
+						},
+						"translate": {
+							"description": "Allow blocks to define an X and Y offset.",
+							"type": "boolean",
+							"default": false
+						},
+						"scale": {
+							"description": "Allow blocks to define a uniform scale.",
+							"type": "boolean",
+							"default": false
+						},
+						"fitContent": {
+							"description": "Whether a rotated block shrinks to fit its content, so the turn stays close to where it sits. Suits a text block such as Heading. A container or a block that fills its box, such as Group or Video, leaves it off to keep its width.",
+							"type": "boolean",
+							"default": false
 						}
 					}
 				},
@@ -867,7 +879,9 @@
 							"type": "object",
 							"properties": {
 								"root": { "type": "string" },
-								"rotate": { "type": "string" }
+								"rotate": { "type": "string" },
+								"translate": { "type": "string" },
+								"scale": { "type": "string" }
 							}
 						}
 					]
