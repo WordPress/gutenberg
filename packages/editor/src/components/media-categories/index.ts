@@ -193,11 +193,11 @@ const coreMediaFetch = async (
 	// Use the same final query for the records fetch and the totals selectors so
 	// their cached query key matches and the totals resolve to this exact request.
 	const finalQuery = getCoreMediaQuery( query );
-	const records = ( ( await resolveSelect( coreStore ).getEntityRecords(
+	const records = ( await resolveSelect( coreStore ).getEntityRecords(
 		'postType',
 		'attachment',
 		finalQuery
-	) ) ?? [] ) as unknown as CoreMediaAttachmentRecord[];
+	) ) as unknown as CoreMediaAttachmentRecord[];
 	// Totals are read synchronously after resolution — the `getEntityRecords`
 	// resolver captures them from the `X-WP-Total` / `X-WP-TotalPages` response
 	// headers, and `resolveSelect().getEntityRecords()` only returns the records.
