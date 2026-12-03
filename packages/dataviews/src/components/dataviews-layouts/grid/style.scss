@@ -36,24 +36,6 @@
 	.dataviews-view-grid__row {
 		display: grid;
 		gap: var(--wpds-dimension-gap-xl);
-
-		.dataviews-view-grid__row__gridcell {
-			// Keep the selection background and the focus ring in view when
-			// keyboard navigation scrolls the card into view.
-			scroll-margin-block: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
-			border-radius: var(--wpds-border-radius-md);
-
-			// The outline replaces the browser's default focus ring.
-			&[data-focus-visible] {
-				@include outset-ring__focus();
-			}
-
-			// Draw the focus ring one focus width past the selection
-			// background.
-			&.is-selected[data-focus-visible] {
-				outline-offset: calc(var(--dataviews-view-grid-card-selection-outset) + var(--wpds-border-width-focus));
-			}
-		}
 	}
 }
 
@@ -68,6 +50,23 @@
 		justify-content: flex-start;
 		position: relative;
 		isolation: isolate;
+		// Keep the selection background and the focus ring in view when
+		// keyboard navigation scrolls the card into view, below the sticky
+		// bulk toolbar when there is one.
+		scroll-margin-block: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
+		scroll-margin-top: calc(var(--dataviews-view-grid-sticky-offset, 0px) + var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
+		border-radius: var(--wpds-border-radius-md);
+
+		// The outline replaces the browser's default focus ring. Cards in the
+		// infinite-scroll feed don't get `data-focus-visible`.
+		&:is([data-focus-visible], :focus-visible) {
+			@include outset-ring__focus();
+		}
+
+		// Draw the focus ring one focus width past the selection background.
+		&.is-selected:is([data-focus-visible], :focus-visible) {
+			outline-offset: calc(var(--dataviews-view-grid-card-selection-outset) + var(--wpds-border-width-focus));
+		}
 
 		// Show selection as a background behind the whole card, like a
 		// selected table row. The checkbox carries the contrast.
@@ -109,11 +108,12 @@
 
 
 		// Strengthen the text on the selection background, as a selected table
-		// row does. The weak color of the field labels falls below 4.5:1 there.
-		&.is-selected .dataviews-view-grid__fields .dataviews-view-grid__field {
-			.dataviews-view-grid__field-name,
-			.dataviews-view-grid__field-value {
-				color: var(--wpds-color-foreground-content-neutral);
+		// row does. Weak text falls below 4.5:1 there.
+		&.is-selected {
+			color: var(--wpds-color-foreground-interactive-neutral-active);
+
+			.dataviews-view-grid__fields .dataviews-view-grid__field .dataviews-view-grid__field-name {
+				color: inherit;
 			}
 		}
 		.dataviews-view-grid__media:focus {
@@ -329,8 +329,14 @@
 	margin-bottom: var(--wpds-dimension-gap-lg);
 }
 
-.dataviews-view-grid__bulk-actions-header ~ * :focus {
-	// Keep focused cards and their controls, selection backgrounds and focus
-	// rings included, below the sticky bulk toolbar.
-	scroll-margin-top: calc(52px + var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
+.dataviews-view-grid__bulk-actions-header ~ * {
+	// The height of the sticky bulk toolbar, which focused items and their
+	// controls scroll below.
+	--dataviews-view-grid-sticky-offset: 52px;
+
+	:focus {
+		// Keep focused controls below the sticky bulk toolbar, selection
+		// backgrounds and focus rings included.
+		scroll-margin-top: calc(var(--dataviews-view-grid-sticky-offset) + var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
+	}
 }
