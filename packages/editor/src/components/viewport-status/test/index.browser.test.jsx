@@ -105,3 +105,28 @@ it( 'shows Desktop dimensions for a resized canvas and hides status at full widt
 	unlock( registry.dispatch( blockEditorStore ) ).resetZoomLevel();
 	await expect.element( status ).toBeVisible();
 } );
+
+it( 'reports the measured size while the canvas is being resized', async () => {
+	await render(
+		<RegistryProvider value={ registry }>
+			<ViewportStatus />
+		</RegistryProvider>
+	);
+	const actions = unlock( registry.dispatch( editorStore ) );
+	actions.setPhysicalCanvasSize( { width: 781, height: 640 } );
+	await expect
+		.element( page.getByText( 'Tablet (781 × 640)' ) )
+		.toBeVisible();
+
+	actions.setIsResizingCanvas( true );
+	actions.setPhysicalCanvasSize( { width: 600.4, height: 590.6 } );
+	await expect
+		.element( page.getByText( 'Tablet (600 × 591)' ) )
+		.toBeVisible();
+
+	actions.setCanvasWidth( 600.4 );
+	actions.setIsResizingCanvas( false );
+	await expect
+		.element( page.getByText( 'Tablet (600 × 640)' ) )
+		.toBeVisible();
+} );

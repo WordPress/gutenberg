@@ -4,6 +4,7 @@ import dataviewsReducer from '../dataviews/store/reducer';
 import type {
 	BlockInserterPanelState,
 	BrowserBackup,
+	CanvasSize,
 	DeletingState,
 	EditorAction,
 	EditorSettings,
@@ -357,18 +358,35 @@ export function canvasHeight(
 }
 
 /**
- * Reducer for the measured canvas width.
+ * Reducer for the measured canvas size.
  *
- * @param {number|undefined} state  Current state.
+ * @param {Object|undefined} state  Current state.
  * @param {Object}           action Dispatched action.
- * @return {number|undefined} Updated state.
+ * @return {Object|undefined} Updated state.
  */
-export function physicalCanvasWidth(
-	state: number | undefined = undefined,
+export function physicalCanvasSize(
+	state: CanvasSize | undefined = undefined,
 	action: EditorAction
-): number | undefined {
-	if ( action.type === 'SET_PHYSICAL_CANVAS_WIDTH' ) {
-		return action.width as number | undefined;
+): CanvasSize | undefined {
+	if ( action.type === 'SET_PHYSICAL_CANVAS_SIZE' ) {
+		return action.size as CanvasSize | undefined;
+	}
+	return state;
+}
+
+/**
+ * Reducer for whether the canvas is being resized by dragging its handles.
+ *
+ * @param {boolean} state  Current state.
+ * @param {Object}  action Dispatched action.
+ * @return {boolean} Updated state.
+ */
+export function isResizingCanvas(
+	state: boolean = false,
+	action: EditorAction
+): boolean {
+	if ( action.type === 'SET_IS_RESIZING_CANVAS' ) {
+		return action.isResizing as boolean;
 	}
 	return state;
 }
@@ -641,7 +659,8 @@ export default combineReducers( {
 	renderingMode,
 	canvasWidth,
 	canvasHeight,
-	physicalCanvasWidth,
+	physicalCanvasSize,
+	isResizingCanvas,
 	removedPanels,
 	blockInserterPanel,
 	inserterSidebarToggleRef,

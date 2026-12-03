@@ -508,15 +508,30 @@ export function setCanvasHeight( height ) {
 }
 
 /**
- * Set the measured canvas width without changing the requested width.
+ * Set the measured canvas size without changing the requested width.
  *
- * @param {number|undefined} width Rendered canvas width in pixels.
+ * @param {{width: number, height: number}|undefined} size Rendered canvas size in pixels.
  * @return {Object} Action object.
  */
-export function setPhysicalCanvasWidth( width ) {
+export function setPhysicalCanvasSize( size ) {
 	return {
-		type: 'SET_PHYSICAL_CANVAS_WIDTH',
-		width,
+		type: 'SET_PHYSICAL_CANVAS_SIZE',
+		size,
+	};
+}
+
+/**
+ * Set whether the canvas is being resized by dragging its handles. While it
+ * is, the requested canvas width is only updated when the device type changes,
+ * and the measured size reflects the current size.
+ *
+ * @param {boolean} isResizing Whether the canvas is being resized.
+ * @return {Object} Action object.
+ */
+export function setIsResizingCanvas( isResizing ) {
+	return {
+		type: 'SET_IS_RESIZING_CANVAS',
+		isResizing,
 	};
 }
 

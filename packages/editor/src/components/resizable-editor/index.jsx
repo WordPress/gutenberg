@@ -11,7 +11,6 @@ import ResizeHandle from './resize-handle';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { getDeviceTypeByCanvasWidth } from '../../utils/device-type';
-import { setLiveCanvasSize } from './live-canvas-size';
 
 // Removes the inline styles in the drag handles.
 const HANDLE_STYLES_OVERRIDE = {
@@ -59,15 +58,34 @@ function ResizableEditor( {
 	const resizeStartWidthRef = useRef( 0 );
 	const resizeDeviceTypeRef = useRef();
 	const disableMotion = useReducedMotion();
-	const { setCanvasWidth, setPhysicalCanvasWidth } = unlock(
-		useDispatch( editorStore )
-	);
+	const { setCanvasWidth, setPhysicalCanvasSize, setIsResizingCanvas } =
+		unlock( useDispatch( editorStore ) );
+	const isResizingRef = useRef( false );
+	const physicalWidthRef = useRef();
 	const measuredRef = useResizeObserver( ( entries ) => {
-		setPhysicalCanvasWidth( entries[ 0 ].contentRect.width );
+		const { width: measuredWidth, height: measuredHeight } =
+			entries[ 0 ].contentRect;
+		// While resizing, `onResize` reports the size once per pointer move.
+		// Otherwise, only report width changes, so that a canvas whose height
+		// follows its content doesn't update the store as it grows.
+		if (
+			isResizingRef.current ||
+			measuredWidth === physicalWidthRef.current
+		) {
+			return;
+		}
+		physicalWidthRef.current = measuredWidth;
+		setPhysicalCanvasSize( {
+			width: measuredWidth,
+			height: measuredHeight,
+		} );
 	} );
 	useEffect(
-		() => () => setPhysicalCanvasWidth( undefined ),
-		[ setPhysicalCanvasWidth ]
+		() => () => {
+			setPhysicalCanvasSize( undefined );
+			setIsResizingCanvas( false );
+		},
+		[ setPhysicalCanvasSize, setIsResizingCanvas ]
 	);
 
 	const resizableRef = useRef();
@@ -135,7 +153,9 @@ function ResizableEditor( {
 					element.offsetWidth,
 					viewportSettings
 				);
+				isResizingRef.current = true;
 				setIsResizing( true );
+				setIsResizingCanvas( true );
 			} }
 			onResize={ ( event, direction, element, delta ) => {
 				const currentWidth = resizeStartWidthRef.current + delta.width;
@@ -143,7 +163,7 @@ function ResizableEditor( {
 				if ( nextHeight !== undefined ) {
 					setResizingHeight( nextHeight );
 				}
-				setLiveCanvasSize( {
+				setPhysicalCanvasSize( {
 					width: currentWidth,
 					height: nextHeight,
 				} );
@@ -167,7 +187,10 @@ function ResizableEditor( {
 			} }
 			onResizeStop={ ( event, direction, element ) => {
 				updateCanvasWidth( element, true );
-				setLiveCanvasSize( undefined );
+				isResizingRef.current = false;
+				// Let the resize observer report the next measured size.
+				physicalWidthRef.current = undefined;
+				setIsResizingCanvas( false );
 				setIsResizing( false );
 				setResizingHeight( undefined );
 			} }

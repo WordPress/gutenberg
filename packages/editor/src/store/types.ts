@@ -47,6 +47,11 @@ export interface BrowserBackup {
 	[ key: string ]: unknown;
 }
 
+export interface CanvasSize {
+	width: number;
+	height: number;
+}
+
 export interface SelectedNoteState {
 	noteId?: number;
 	options?: Record< string, unknown >;
@@ -105,7 +110,8 @@ export interface EditorState {
 	renderingMode: RenderingMode | string;
 	canvasWidth: number | undefined;
 	canvasHeight: number | undefined;
-	physicalCanvasWidth: number | undefined;
+	physicalCanvasSize: CanvasSize | undefined;
+	isResizingCanvas: boolean;
 	removedPanels: string[];
 	blockInserterPanel: BlockInserterPanelState;
 	inserterSidebarToggleRef: ToggleRef;
@@ -180,8 +186,12 @@ export type EditorAction =
 			height: number | undefined;
 	  }
 	| {
-			type: 'SET_PHYSICAL_CANVAS_WIDTH';
-			width: number | undefined;
+			type: 'SET_PHYSICAL_CANVAS_SIZE';
+			size: CanvasSize | undefined;
+	  }
+	| {
+			type: 'SET_IS_RESIZING_CANVAS';
+			isResizing: boolean;
 	  }
 	| {
 			type: 'REMOVE_PANEL';

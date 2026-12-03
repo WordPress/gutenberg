@@ -26,7 +26,7 @@ import {
 } from '../dataviews/store/private-selectors';
 import { unlock } from '../lock-unlock';
 import { STORE_NAME } from './constants';
-import type { EditorState } from './types';
+import type { CanvasSize, EditorState } from './types';
 
 const EMPTY_INSERTION_POINT = {
 	rootClientId: undefined,
@@ -358,15 +358,25 @@ export const getCanvasHeight = createRegistrySelector(
 );
 
 /**
- * Get the measured canvas width, independently of the requested width.
+ * Get the measured canvas size, independently of the requested width.
  *
  * @param state Global application state.
- * @return Rendered canvas width in pixels.
+ * @return Rendered canvas width and height in pixels.
  */
-export function getPhysicalCanvasWidth(
+export function getPhysicalCanvasSize(
 	state: EditorState
-): number | undefined {
-	return state.physicalCanvasWidth;
+): CanvasSize | undefined {
+	return state.physicalCanvasSize;
+}
+
+/**
+ * Returns whether the canvas is being resized by dragging its handles.
+ *
+ * @param state Global application state.
+ * @return Whether the canvas is being resized.
+ */
+export function isResizingCanvas( state: EditorState ): boolean {
+	return state.isResizingCanvas;
 }
 
 /**

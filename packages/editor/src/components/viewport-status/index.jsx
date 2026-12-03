@@ -5,44 +5,47 @@ import { Icon, Stack } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { DEVICE_TYPE_METADATA } from '../../utils/device-type';
-import { useLiveCanvasSize } from '../resizable-editor/live-canvas-size';
 
 /** Reports the width-constrained viewport and responsive editing state in the footer. */
 export default function ViewportStatus() {
 	const {
 		deviceType,
-		canvasWidth: storedCanvasWidth,
-		canvasHeight: storedCanvasHeight,
-		physicalCanvasWidth,
+		canvasWidth: requestedCanvasWidth,
+		canvasHeight: requestedCanvasHeight,
+		physicalCanvasSize,
+		isResizingCanvas,
 		isResponsiveEditing,
 	} = useSelect( ( select ) => {
 		const {
 			getDeviceType,
 			getCanvasWidth,
 			getCanvasHeight,
-			getPhysicalCanvasWidth,
+			getPhysicalCanvasSize,
+			isResizingCanvas: _isResizingCanvas,
 		} = unlock( select( editorStore ) );
 		return {
 			deviceType: getDeviceType(),
 			canvasWidth: getCanvasWidth(),
 			canvasHeight: getCanvasHeight(),
-			physicalCanvasWidth: getPhysicalCanvasWidth(),
+			physicalCanvasSize: getPhysicalCanvasSize(),
+			isResizingCanvas: _isResizingCanvas(),
 			isResponsiveEditing: unlock(
 				select( blockEditorStore )
 			).isResponsiveEditing(),
 		};
 	}, [] );
 
-	// While the canvas is being resized, the editor store only receives the
-	// width when the device type changes, so read the live size instead.
-	const liveCanvasSize = useLiveCanvasSize();
-	const canvasWidth = liveCanvasSize?.width ?? storedCanvasWidth;
+	// While the canvas is being resized, the requested size is only updated
+	// when the device type changes, so report the measured size instead.
+	const resizingCanvasSize =
+		isResizingCanvas && physicalCanvasSize ? physicalCanvasSize : undefined;
+	const canvasWidth = resizingCanvasSize?.width ?? requestedCanvasWidth;
 	// A numeric height is only published for canvases with a constrained
 	// height, so keep "auto" for the others.
 	const canvasHeight =
-		liveCanvasSize && typeof storedCanvasHeight === 'number'
-			? liveCanvasSize.height
-			: storedCanvasHeight;
+		resizingCanvasSize && typeof requestedCanvasHeight === 'number'
+			? resizingCanvasSize.height
+			: requestedCanvasHeight;
 
 	if ( canvasWidth === undefined ) {
 		return null;
@@ -51,8 +54,9 @@ export default function ViewportStatus() {
 	const { label, icon } = DEVICE_TYPE_METADATA[ deviceType ];
 	// Allow a pixel of rounding difference between layout and the requested size.
 	const isConstrained =
-		physicalCanvasWidth !== undefined &&
-		physicalCanvasWidth < canvasWidth - 1;
+		! resizingCanvasSize &&
+		physicalCanvasSize !== undefined &&
+		physicalCanvasSize.width < canvasWidth - 1;
 	let dimensions;
 	if ( ! isConstrained ) {
 		dimensions =
