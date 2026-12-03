@@ -4,10 +4,22 @@
 
 ### New Features
 
+-   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
+-   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
+
+### Bug Fixes
+
+-   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
+
+## 20.2.0 (2026-12-02)
+
+### New Features
+
 -   Add the Transform panel and its `transform` inspector controls group, for the new transform block support. Rotation is its first control ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add `getTransformClassesAndStyles()`, for blocks that apply transform styles to an inner element ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add an Offset control with X and Y axes to the Transform panel, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
 -   Add a Scale control to the Transform panel, for the `transform.scale` block support ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
+-   Add the `transform.fitContent` block support. A rotated block that sets it to `true` gets a `has-rotation` class and fits its content in a flow layout. `getTransformClassesAndStyles()` also returns the class. A zero rotation adds no class ([#86891](https://github.com/WordPress/gutenberg/pull/86891)).
 
 ### Enhancements
 
@@ -18,6 +30,7 @@
 
 ### Bug Fixes
 
+-   Iframe: Don't scroll the editor canvas when clicking a fragment link, such as `#`, in editable text ([#87844](https://github.com/WordPress/gutenberg/pull/87844)).
 -   `ImageSizeControl`, `ResolutionTool`: When the saved image size isn't one of the options, show it as a disabled "(unavailable)" option instead of the first size ([#87754](https://github.com/WordPress/gutenberg/pull/87754)).
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
 -   List View: Use the theme's brand colors for selected labels, anchor badges and action focus rings. When design tokens are loaded, setting `--wp-admin-theme-color` alone no longer changes the selected row's fill ([#87177](https://github.com/WordPress/gutenberg/pull/87177)).

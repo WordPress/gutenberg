@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/editor",
-	"version": "16.2.0",
+	"version": "16.3.0",
 	"description": "Enhanced block editor for WordPress posts.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -117,6 +117,7 @@
 		"@testing-library/jest-dom": "^7.0.1",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.13",
+		"@types/deep-freeze": "^0.1.5",
 		"@wordpress/block-library": "file:../block-library",
 		"deep-freeze": "^0.0.1",
 		"vitest": "^5.1.1",
