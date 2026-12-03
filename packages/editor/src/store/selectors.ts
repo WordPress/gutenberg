@@ -24,6 +24,7 @@ import {
 import { getPostRawValue } from './reducer';
 import { unlock } from '../lock-unlock';
 import { getDeviceTypeByCanvasWidth } from '../utils/device-type';
+import type { EditorState, PostRecord } from './types';
 
 const { getTemplateInfo, getTemplatePartIcon } = unlock( coreDataPrivateApis );
 
@@ -34,7 +35,7 @@ const { getTemplateInfo, getTemplatePartIcon } = unlock( coreDataPrivateApis );
  * This should be used as a last resort, since the normalized data should be
  * maintained by the reducer result in state.
  */
-const EMPTY_OBJECT = {};
+const EMPTY_OBJECT: PostRecord = {};
 
 /**
  * Returns true if any past editor history snapshots exist, or false otherwise.
@@ -67,18 +68,18 @@ export const hasEditorRedo = createRegistrySelector( ( select ) => () => {
  *
  * @return {boolean} Whether the post is new.
  */
-export function isEditedPostNew( state ) {
+export function isEditedPostNew( state: EditorState ): boolean {
 	return getCurrentPost( state ).status === 'auto-draft';
 }
 
 /**
  * Returns true if content includes unsaved changes, or false otherwise.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {boolean} Whether content includes unsaved changes.
+ * @return Whether content includes unsaved changes.
  */
-export function hasChangedContent( state ) {
+export function hasChangedContent( state: EditorState ): boolean {
 	const edits = getPostEdits( state );
 	return 'content' in edits;
 }
@@ -87,12 +88,12 @@ export function hasChangedContent( state ) {
  * Returns true if there are unsaved values for the current edit session, or
  * false if the editing state matches the saved or new post.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether unsaved values exist.
+ * @return Whether unsaved values exist.
  */
 export const isEditedPostDirty = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		// Edits should contain only fields which differ from the saved post (reset
 		// at initial load and save complete). Thus, a non-empty edits state can be
 		// inferred to contain unsaved values.
@@ -100,8 +101,8 @@ export const isEditedPostDirty = createRegistrySelector(
 		const postId = getCurrentPostId( state );
 		return select( coreStore ).hasEditsForEntityRecord(
 			'postType',
-			postType,
-			postId
+			postType as string,
+			postId as string | number
 		);
 	}
 );
@@ -110,12 +111,12 @@ export const isEditedPostDirty = createRegistrySelector(
  * Returns true if there are unsaved edits for entities other than
  * the editor's post, and false otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether there are edits or not.
+ * @return Whether there are edits or not.
  */
 export const hasNonPostEntityChanges = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const dirtyEntityRecords =
 			select( coreStore ).__experimentalGetDirtyEntityRecords();
 		const { type, id } = getCurrentPost( state );
@@ -132,11 +133,11 @@ export const hasNonPostEntityChanges = createRegistrySelector(
  * Returns true if there are no unsaved values for the current edit session and
  * if the currently edited post is new (has never been saved before).
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether new post and unsaved values exist.
+ * @return Whether new post and unsaved values exist.
  */
-export function isCleanNewPost( state ) {
+export function isCleanNewPost( state: EditorState ): boolean {
 	return ! isEditedPostDirty( state ) && isEditedPostNew( state );
 }
 
@@ -145,44 +146,45 @@ export function isCleanNewPost( state ) {
  * including unsaved edits. Returns an object containing relevant default post
  * values if the post has not yet been saved.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} Post object.
+ * @return Post object.
  */
 export const getCurrentPost = createRegistrySelector(
-	( select ) => ( state ) => {
-		const postId = getCurrentPostId( state );
-		const postType = getCurrentPostType( state );
+	( select ) =>
+		( state: EditorState ): PostRecord => {
+			const postId = getCurrentPostId( state );
+			const postType = getCurrentPostType( state );
 
-		const post = select( coreStore ).getRawEntityRecord(
-			'postType',
-			postType,
-			postId
-		);
-		if ( post ) {
-			return post;
+			const post = select( coreStore ).getRawEntityRecord(
+				'postType',
+				postType as string,
+				postId as string | number
+			) as PostRecord | undefined;
+			if ( post ) {
+				return post;
+			}
+
+			// This exists for compatibility with the previous selector behavior
+			// which would guarantee an object return based on the editor reducer's
+			// default empty object state.
+			return EMPTY_OBJECT;
 		}
-
-		// This exists for compatibility with the previous selector behavior
-		// which would guarantee an object return based on the editor reducer's
-		// default empty object state.
-		return EMPTY_OBJECT;
-	}
 );
 
 /**
  * Returns the post type of the post currently being edited.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
  * @example
  *
  *```js
  * const currentPostType = wp.data.select( 'core/editor' ).getCurrentPostType();
  *```
- * @return {string} Post type.
+ * @return Post type.
  */
-export function getCurrentPostType( state ) {
+export function getCurrentPostType( state: EditorState ): string | null {
 	return state.postType;
 }
 
@@ -190,33 +192,33 @@ export function getCurrentPostType( state ) {
  * Returns the ID of the post currently being edited, or null if the post has
  * not yet been saved.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {?(number|string)} The current post ID (number) or template slug (string).
+ * @return The current post ID (number) or template slug (string).
  */
-export function getCurrentPostId( state ) {
+export function getCurrentPostId( state: EditorState ): number | string | null {
 	return state.postId;
 }
 
 /**
  * Returns the template ID currently being rendered/edited
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {?string} Template ID.
+ * @return Template ID.
  */
-export function getCurrentTemplateId( state ) {
+export function getCurrentTemplateId( state: EditorState ): string | null {
 	return state.templateId;
 }
 
 /**
  * Returns the number of revisions of the post currently being edited.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {number} Number of revisions.
+ * @return Number of revisions.
  */
-export function getCurrentPostRevisionsCount( state ) {
+export function getCurrentPostRevisionsCount( state: EditorState ): number {
 	return (
 		getCurrentPost( state )._links?.[ 'version-history' ]?.[ 0 ]?.count ?? 0
 	);
@@ -226,14 +228,16 @@ export function getCurrentPostRevisionsCount( state ) {
  * Returns the last revision ID of the post currently being edited,
  * or null if the post has no revisions.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {?number} ID of the last revision.
+ * @return ID of the last revision.
  */
-export function getCurrentPostLastRevisionId( state ) {
+export function getCurrentPostLastRevisionId(
+	state: EditorState
+): number | null {
 	return (
-		getCurrentPost( state )._links?.[ 'predecessor-version' ]?.[ 0 ]?.id ??
-		null
+		( getCurrentPost( state )._links?.[ 'predecessor-version' ]?.[ 0 ]
+			?.id as number | undefined ) ?? null
 	);
 }
 
@@ -244,31 +248,37 @@ export function getCurrentPostLastRevisionId( state ) {
  * `isEditedPostDirty()`; for the edits that will be saved, use
  * `select( 'core' ).getEntityRecordNonTransientEdits()`.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} Object of key value pairs comprising the edits.
+ * @return Object of key value pairs comprising the edits.
  */
-export const getPostEdits = createRegistrySelector( ( select ) => ( state ) => {
-	const postType = getCurrentPostType( state );
-	const postId = getCurrentPostId( state );
-	return (
-		select( coreStore ).getEntityRecordEdits(
-			'postType',
-			postType,
-			postId
-		) || EMPTY_OBJECT
-	);
-} );
+export const getPostEdits = createRegistrySelector(
+	( select ) =>
+		( state: EditorState ): Record< string, unknown > => {
+			const postType = getCurrentPostType( state );
+			const postId = getCurrentPostId( state );
+			return (
+				( select( coreStore ).getEntityRecordEdits(
+					'postType',
+					postType as string,
+					postId as string | number
+				) as Record< string, unknown > | undefined ) || EMPTY_OBJECT
+			);
+		}
+);
 
 /**
  * Returns an attribute value of the saved post.
  *
- * @param {Object} state         Global application state.
- * @param {string} attributeName Post attribute name.
+ * @param state         Global application state.
+ * @param attributeName Post attribute name.
  *
- * @return {*} Post attribute value.
+ * @return Post attribute value.
  */
-export function getCurrentPostAttribute( state, attributeName ) {
+export function getCurrentPostAttribute(
+	state: EditorState,
+	attributeName: string
+): unknown {
 	switch ( attributeName ) {
 		case 'type':
 			return getCurrentPostType( state );
@@ -284,6 +294,7 @@ export function getCurrentPostAttribute( state, attributeName ) {
 
 			return getPostRawValue( post[ attributeName ] );
 	}
+	return undefined;
 }
 
 /**
@@ -291,24 +302,27 @@ export function getCurrentPostAttribute( state, attributeName ) {
  * edit if one exists, but merging with the attribute value for the last known
  * saved state of the post (this is needed for some nested attributes like meta).
  *
- * @param {Object} state         Global application state.
- * @param {string} attributeName Post attribute name.
+ * @param state         Global application state.
+ * @param attributeName Post attribute name.
  *
- * @return {*} Post attribute value.
+ * @return Post attribute value.
  */
 const getNestedEditedPostProperty = createSelector(
-	( state, attributeName ) => {
+	( state: EditorState, attributeName: string ) => {
 		const edits = getPostEdits( state );
 		if ( ! edits.hasOwnProperty( attributeName ) ) {
 			return getCurrentPostAttribute( state, attributeName );
 		}
 
 		return {
-			...getCurrentPostAttribute( state, attributeName ),
-			...edits[ attributeName ],
+			...( getCurrentPostAttribute( state, attributeName ) as Record<
+				string,
+				unknown
+			> ),
+			...( edits[ attributeName ] as Record< string, unknown > ),
 		};
 	},
-	( state, attributeName ) => [
+	( state: EditorState, attributeName: string ) => [
 		getCurrentPostAttribute( state, attributeName ),
 		getPostEdits( state )[ attributeName ],
 	]
@@ -319,8 +333,8 @@ const getNestedEditedPostProperty = createSelector(
  * edit if one exists, but falling back to the attribute for the last known
  * saved state of the post.
  *
- * @param {Object} state         Global application state.
- * @param {string} attributeName Post attribute name.
+ * @param state         Global application state.
+ * @param attributeName Post attribute name.
  *
  * @example
  *
@@ -342,9 +356,20 @@ const getNestedEditedPostProperty = createSelector(
  * }, [] );
  *```
  *
- * @return {*} Post attribute value.
+ * @return Post attribute value.
  */
-export function getEditedPostAttribute( state, attributeName ) {
+export function getEditedPostAttribute< K extends keyof PostRecord >(
+	state: EditorState,
+	attributeName: K
+): PostRecord[ K ];
+export function getEditedPostAttribute(
+	state: EditorState,
+	attributeName: string
+): unknown;
+export function getEditedPostAttribute(
+	state: EditorState,
+	attributeName: string
+): unknown {
 	// Special cases.
 	switch ( attributeName ) {
 		case 'content':
@@ -374,32 +399,34 @@ export function getEditedPostAttribute( state, attributeName ) {
  * 			   from the '@wordpress/core-data' package and access properties on the returned
  * 			   autosave object using getPostRawValue.
  *
- * @param {Object} state         Global application state.
- * @param {string} attributeName Autosave attribute name.
+ * @param      state         Global application state.
+ * @param      attributeName Autosave attribute name.
  *
- * @return {*} Autosave attribute value.
+ * @return Autosave attribute value.
  */
 export const getAutosaveAttribute = createRegistrySelector(
-	( select ) => ( state, attributeName ) => {
+	( select ) => ( state: EditorState, attributeName: string ) => {
 		if (
 			! AUTOSAVE_PROPERTIES.includes( attributeName ) &&
 			attributeName !== 'preview_link'
 		) {
-			return;
+			return undefined;
 		}
 
 		const postType = getCurrentPostType( state );
 		const postId = getCurrentPostId( state );
 		const currentUserId = select( coreStore ).getCurrentUser()?.id;
 		const autosave = select( coreStore ).getAutosave(
-			postType,
-			postId,
+			postType as string,
+			postId as string | number,
 			currentUserId
-		);
+		) as Record< string, unknown > | undefined;
 
 		if ( autosave ) {
 			return getPostRawValue( autosave[ attributeName ] );
 		}
+
+		return undefined;
 	}
 );
 
@@ -408,11 +435,11 @@ export const getAutosaveAttribute = createRegistrySelector(
  * unsaved value if different than the saved post. The return value is one of
  * "private", "password", or "public".
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {string} Post visibility.
+ * @return Post visibility.
  */
-export function getEditedPostVisibility( state ) {
+export function getEditedPostVisibility( state: EditorState ): string {
 	const status = getEditedPostAttribute( state, 'status' );
 	if ( status === 'private' ) {
 		return 'private';
@@ -429,30 +456,33 @@ export function getEditedPostVisibility( state ) {
 /**
  * Returns true if post is pending review.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether current post is pending review.
+ * @return Whether current post is pending review.
  */
-export function isCurrentPostPending( state ) {
+export function isCurrentPostPending( state: EditorState ): boolean {
 	return getCurrentPost( state ).status === 'pending';
 }
 
 /**
  * Return true if the current post has already been published.
  *
- * @param {Object} state         Global application state.
- * @param {Object} [currentPost] Explicit current post for bypassing registry selector.
+ * @param state         Global application state.
+ * @param [currentPost] Explicit current post for bypassing registry selector.
  *
- * @return {boolean} Whether the post has been published.
+ * @return Whether the post has been published.
  */
-export function isCurrentPostPublished( state, currentPost ) {
+export function isCurrentPostPublished(
+	state: EditorState,
+	currentPost?: PostRecord
+): boolean {
 	const post = currentPost || getCurrentPost( state );
 
 	return (
-		[ 'publish', 'private' ].indexOf( post.status ) !== -1 ||
+		[ 'publish', 'private' ].indexOf( post.status! ) !== -1 ||
 		( post.status === 'future' &&
 			! isInTheFuture(
-				new Date( Number( getDate( post.date ) ) - ONE_MINUTE_IN_MS )
+				new Date( Number( getDate( post.date! ) ) - ONE_MINUTE_IN_MS )
 			) )
 	);
 }
@@ -460,11 +490,11 @@ export function isCurrentPostPublished( state, currentPost ) {
 /**
  * Returns true if post is already scheduled.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether current post is scheduled to be posted.
+ * @return Whether current post is scheduled to be posted.
  */
-export function isCurrentPostScheduled( state ) {
+export function isCurrentPostScheduled( state: EditorState ): boolean {
 	return (
 		getCurrentPost( state ).status === 'future' &&
 		! isCurrentPostPublished( state )
@@ -474,11 +504,11 @@ export function isCurrentPostScheduled( state ) {
 /**
  * Return true if the post being edited can be published.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the post can been published.
+ * @return Whether the post can been published.
  */
-export function isEditedPostPublishable( state ) {
+export function isEditedPostPublishable( state: EditorState ): boolean {
 	const post = getCurrentPost( state );
 
 	// TODO: Post being publishable should be superset of condition of post
@@ -493,7 +523,7 @@ export function isEditedPostPublishable( state ) {
 
 	return (
 		isEditedPostDirty( state ) ||
-		[ 'publish', 'private', 'future' ].indexOf( post.status ) === -1
+		[ 'publish', 'private', 'future' ].indexOf( post.status! ) === -1
 	);
 }
 
@@ -501,11 +531,11 @@ export function isEditedPostPublishable( state ) {
  * Returns true if the post can be saved, or false otherwise. A post must
  * contain a title, an excerpt, or non-empty content to be valid for save.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the post can be saved.
+ * @return Whether the post can be saved.
  */
-export function isEditedPostSaveable( state ) {
+export function isEditedPostSaveable( state: EditorState ): boolean {
 	if ( isSavingPost( state ) ) {
 		return false;
 	}
@@ -532,12 +562,12 @@ export function isEditedPostSaveable( state ) {
  * least one saveable block or otherwise has a non-empty content property
  * assigned.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether post has content.
+ * @return Whether post has content.
  */
 export const isEditedPostEmpty = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		// While the condition of truthy content string is sufficient to determine
 		// emptiness, testing saveable blocks length is a trivial operation. Since
 		// this function can be called frequently, optimize for the fast case as a
@@ -548,14 +578,16 @@ export const isEditedPostEmpty = createRegistrySelector(
 		const postType = getCurrentPostType( state );
 		const record = select( coreStore ).getEditedEntityRecord(
 			'postType',
-			postType,
-			postId
-		);
-		if ( typeof record.content !== 'function' ) {
-			return ! record.content;
+			postType as string,
+			postId as string | number
+		) as PostRecord | undefined;
+		if ( typeof record!.content !== 'function' ) {
+			return ! record!.content;
 		}
 
-		const blocks = getEditedPostAttribute( state, 'blocks' );
+		const blocks = getEditedPostAttribute( state, 'blocks' ) as Array< {
+			name: string;
+		} >;
 
 		if ( blocks.length === 0 ) {
 			return true;
@@ -612,7 +644,9 @@ export const isEditedPostAutosaveable = createRegistrySelector(
 		}
 
 		const postType = getCurrentPostType( state );
-		const postTypeObject = select( coreStore ).getPostType( postType );
+		const postTypeObject = select( coreStore ).getPostType(
+			postType as string
+		);
 
 		if ( ! postTypeObject?.supports?.autosave ) {
 			return false;
@@ -620,20 +654,20 @@ export const isEditedPostAutosaveable = createRegistrySelector(
 
 		const postId = getCurrentPostId( state );
 		const hasFetchedAutosave = select( coreStore ).hasFetchedAutosaves(
-			postType,
-			postId
+			postType as string,
+			postId as string | number
 		);
 		const currentUserId = select( coreStore ).getCurrentUser()?.id;
 
 		// Disable reason - this line causes the side-effect of fetching the autosave
 		// via a resolver, moving below the return would result in the autosave never
 		// being fetched.
-		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
+
 		const autosave = select( coreStore ).getAutosave(
-			postType,
-			postId,
+			postType as string,
+			postId as string | number,
 			currentUserId
-		);
+		) as Record< string, unknown > | undefined;
 
 		// If any existing autosaves have not yet been fetched, this function is
 		// unable to determine if the post is autosaveable, so return false.
@@ -667,15 +701,15 @@ export const isEditedPostAutosaveable = createRegistrySelector(
  * Return true if the post being edited is being scheduled. Preferring the
  * unsaved status values.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the post has been published.
+ * @return Whether the post has been published.
  */
-export function isEditedPostBeingScheduled( state ) {
+export function isEditedPostBeingScheduled( state: EditorState ): boolean {
 	const date = getEditedPostAttribute( state, 'date' );
 	// Offset the date by one minute (network latency).
 	const checkedDate = new Date(
-		Number( getDate( date ) ) - ONE_MINUTE_IN_MS
+		Number( getDate( date! ) ) - ONE_MINUTE_IN_MS
 	);
 
 	return isInTheFuture( checkedDate );
@@ -690,11 +724,11 @@ export function isEditedPostBeingScheduled( state ) {
  * infer that a post is set to publish "Immediately" we check whether the date
  * and modified date are the same.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {boolean} Whether the edited post has a floating date value.
+ * @return Whether the edited post has a floating date value.
  */
-export function isEditedPostDateFloating( state ) {
+export function isEditedPostDateFloating( state: EditorState ): boolean {
 	const date = getEditedPostAttribute( state, 'date' );
 	const modified = getEditedPostAttribute( state, 'modified' );
 
@@ -716,34 +750,34 @@ export function isEditedPostDateFloating( state ) {
 /**
  * Returns true if the post is currently being deleted, or false otherwise.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {boolean} Whether post is being deleted.
+ * @return Whether post is being deleted.
  */
-export function isDeletingPost( state ) {
+export function isDeletingPost( state: EditorState ): boolean {
 	return !! state.deleting.pending;
 }
 
 /**
  * Returns true if the post is currently being saved, or false otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether post is being saved.
+ * @return Whether post is being saved.
  */
-export function isSavingPost( state ) {
+export function isSavingPost( state: EditorState ): boolean {
 	return !! state.saving.pending;
 }
 
 /**
  * Returns true if non-post entities are currently being saved, or false otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether non-post entities are being saved.
+ * @return Whether non-post entities are being saved.
  */
 export const isSavingNonPostEntityChanges = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const entitiesBeingSaved =
 			select( coreStore ).__experimentalGetEntitiesBeingSaved();
 		const { type, id } = getCurrentPost( state );
@@ -760,18 +794,18 @@ export const isSavingNonPostEntityChanges = createRegistrySelector(
  * Returns true if a previous post save was attempted successfully, or false
  * otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the post was saved successfully.
+ * @return Whether the post was saved successfully.
  */
 export const didPostSaveRequestSucceed = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const postType = getCurrentPostType( state );
 		const postId = getCurrentPostId( state );
 		return ! select( coreStore ).getLastEntitySaveError(
 			'postType',
-			postType,
-			postId
+			postType as string,
+			postId as string | number
 		);
 	}
 );
@@ -780,18 +814,18 @@ export const didPostSaveRequestSucceed = createRegistrySelector(
  * Returns true if a previous post save was attempted but failed, or false
  * otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the post save failed.
+ * @return Whether the post save failed.
  */
 export const didPostSaveRequestFail = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const postType = getCurrentPostType( state );
 		const postId = getCurrentPostId( state );
 		return !! select( coreStore ).getLastEntitySaveError(
 			'postType',
-			postType,
-			postId
+			postType as string,
+			postId as string | number
 		);
 	}
 );
@@ -799,38 +833,41 @@ export const didPostSaveRequestFail = createRegistrySelector(
 /**
  * Returns true if the post is autosaving, or false otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the post is autosaving.
+ * @return Whether the post is autosaving.
  */
-export function isAutosavingPost( state ) {
+export function isAutosavingPost( state: EditorState ): boolean {
 	return isSavingPost( state ) && Boolean( state.saving.options?.isAutosave );
 }
 
 /**
  * Returns true if the post is being previewed, or false otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the post is being previewed.
+ * @return Whether the post is being previewed.
  */
-export function isPreviewingPost( state ) {
+export function isPreviewingPost( state: EditorState ): boolean {
 	return isSavingPost( state ) && Boolean( state.saving.options?.isPreview );
 }
 
 /**
  * Returns the post preview link
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {string | undefined} Preview Link.
+ * @return Preview Link.
  */
-export function getEditedPostPreviewLink( state ) {
+export function getEditedPostPreviewLink(
+	state: EditorState
+): string | undefined {
 	if ( state.saving.pending || isSavingPost( state ) ) {
-		return;
+		return undefined;
 	}
 
-	let previewLink = getAutosaveAttribute( state, 'preview_link' );
+	let previewLink = getAutosaveAttribute( state, 'preview_link' ) as
+		string | undefined;
 	// Fix for issue: https://github.com/WordPress/gutenberg/issues/33616
 	// If the post is draft, ignore the preview link from the autosave record,
 	// because the preview could be a stale autosave if the post was switched from
@@ -856,7 +893,7 @@ export function getEditedPostPreviewLink( state ) {
  * is a single block within the post and it is of a type known to match a
  * default post format. Returns null if the format cannot be determined.
  *
- * @return {?string} Suggested post format.
+ * @return Suggested post format.
  */
 export const getSuggestedPostFormat = createRegistrySelector(
 	( select ) => () => {
@@ -874,9 +911,11 @@ export const getSuggestedPostFormat = createRegistrySelector(
 			// Check for core/embed `video` and `audio` eligible suggestions.
 			if ( name === 'core/embed' ) {
 				const provider = blocks[ 0 ].attributes?.providerNameSlug;
-				if ( [ 'youtube', 'vimeo' ].includes( provider ) ) {
+				if ( [ 'youtube', 'vimeo' ].includes( provider as string ) ) {
 					name = 'core/video';
-				} else if ( [ 'spotify', 'soundcloud' ].includes( provider ) ) {
+				} else if (
+					[ 'spotify', 'soundcloud' ].includes( provider as string )
+				) {
 					name = 'core/audio';
 				}
 			}
@@ -910,19 +949,26 @@ export const getSuggestedPostFormat = createRegistrySelector(
 /**
  * Returns the content of the post being edited.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {string} Post content.
+ * @return Post content.
  */
 export const getEditedPostContent = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const postId = getCurrentPostId( state );
 		const postType = getCurrentPostType( state );
 		const record = select( coreStore ).getEditedEntityRecord(
 			'postType',
-			postType,
-			postId
-		);
+			postType as string,
+			postId as string | number
+		) as
+			| {
+					content?: string | ( ( r: unknown ) => string );
+					blocks?: Parameters<
+						typeof __unstableSerializeAndClean
+					>[ 0 ];
+			  }
+			| undefined;
 		if ( record ) {
 			if ( typeof record.content === 'function' ) {
 				return record.content( record );
@@ -939,11 +985,11 @@ export const getEditedPostContent = createRegistrySelector(
 /**
  * Returns true if the post is being published, or false otherwise.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether post is being published.
+ * @return Whether post is being published.
  */
-export function isPublishingPost( state ) {
+export function isPublishingPost( state: EditorState ): boolean {
 	return (
 		isSavingPost( state ) &&
 		! isCurrentPostPublished( state ) &&
@@ -954,27 +1000,27 @@ export function isPublishingPost( state ) {
 /**
  * Returns whether the permalink is editable or not.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {boolean} Whether or not the permalink is editable.
+ * @return Whether or not the permalink is editable.
  */
-export function isPermalinkEditable( state ) {
+export function isPermalinkEditable( state: EditorState ): boolean {
 	const permalinkTemplate = getEditedPostAttribute(
 		state,
 		'permalink_template'
 	);
 
-	return PERMALINK_POSTNAME_REGEX.test( permalinkTemplate );
+	return PERMALINK_POSTNAME_REGEX.test( permalinkTemplate! );
 }
 
 /**
  * Returns the permalink for the post.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {?string} The permalink, or null if the post is not viewable.
+ * @return The permalink, or null if the post is not viewable.
  */
-export function getPermalink( state ) {
+export function getPermalink( state: EditorState ): string | null {
 	const permalinkParts = getPermalinkParts( state );
 	if ( ! permalinkParts ) {
 		return null;
@@ -986,7 +1032,10 @@ export function getPermalink( state ) {
 		// A post without a slug or a title has no pretty permalink yet, so
 		// use its plain one (`?p=ID`).
 		if ( ! postName ) {
-			return getCurrentPostAttribute( state, 'link' ) ?? null;
+			return (
+				( getCurrentPostAttribute( state, 'link' ) as
+					string | undefined ) ?? null
+			);
 		}
 		return prefix + postName + suffix;
 	}
@@ -1004,14 +1053,14 @@ export function getPermalink( state ) {
  * lags behind title edits, and for a new post it comes from the `Auto Draft`
  * placeholder.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {string} The current slug to be displayed in the editor
+ * @return The current slug to be displayed in the editor
  */
-export function getEditedPostSlug( state ) {
+export function getEditedPostSlug( state: EditorState ): string {
 	return (
 		getEditedPostAttribute( state, 'slug' ) ||
-		cleanForSlug( getEditedPostAttribute( state, 'title' ) )
+		cleanForSlug( getEditedPostAttribute( state, 'title' ) as string )
 	);
 }
 
@@ -1019,12 +1068,12 @@ export function getEditedPostSlug( state ) {
  * Returns the permalink for a post, split into its three parts: the prefix,
  * the postName, and the suffix.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {Object} An object containing the prefix, postName, and suffix for
- *                  the permalink, or null if the post is not viewable.
+ * @return An object containing the prefix, postName, and suffix for
+ *         the permalink, or null if the post is not viewable.
  */
-export function getPermalinkParts( state ) {
+export function getPermalinkParts( state: EditorState ) {
 	const permalinkTemplate = getEditedPostAttribute(
 		state,
 		'permalink_template'
@@ -1049,11 +1098,11 @@ export function getPermalinkParts( state ) {
 /**
  * Returns whether the post is locked.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Is locked.
+ * @return Is locked.
  */
-export function isPostLocked( state ) {
+export function isPostLocked( state: EditorState ): boolean {
 	return state.postLock.isLocked;
 }
 
@@ -1084,14 +1133,14 @@ export function isPostLocked( state ) {
  *
  * @return {boolean} Is locked.
  */
-export function isPostSavingLocked( state ) {
+export function isPostSavingLocked( state: EditorState ): boolean {
 	return Object.keys( state.postSavingLock ).length > 0;
 }
 
 /**
  * Returns whether post autosaving is locked.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
  * @example
  * ```jsx
@@ -1113,53 +1162,53 @@ export function isPostSavingLocked( state ) {
  * };
  * ```
  *
- * @return {boolean} Is locked.
+ * @return Is locked.
  */
-export function isPostAutosavingLocked( state ) {
+export function isPostAutosavingLocked( state: EditorState ): boolean {
 	return Object.keys( state.postAutosavingLock ).length > 0;
 }
 
 /**
  * Returns whether the edition of the post has been taken over.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Is post lock takeover.
+ * @return Is post lock takeover.
  */
-export function isPostLockTakeover( state ) {
+export function isPostLockTakeover( state: EditorState ) {
 	return state.postLock.isTakeover;
 }
 
 /**
  * Returns details about the post lock user.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} A user object.
+ * @return A user object.
  */
-export function getPostLockUser( state ) {
+export function getPostLockUser( state: EditorState ) {
 	return state.postLock.user;
 }
 
 /**
  * Returns the active post lock.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} The lock object.
+ * @return The lock object.
  */
-export function getActivePostLock( state ) {
+export function getActivePostLock( state: EditorState ) {
 	return state.postLock.activePostLock;
 }
 
 /**
  * Returns whether or not the user has the unfiltered_html capability.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {boolean} Whether the user can or can't post unfiltered HTML.
+ * @return Whether the user can or can't post unfiltered HTML.
  */
-export function canUserUseUnfilteredHTML( state ) {
+export function canUserUseUnfilteredHTML( state: EditorState ): boolean {
 	return Boolean(
 		getCurrentPost( state )._links?.hasOwnProperty(
 			'wp:action-unfiltered-html'
@@ -1171,7 +1220,7 @@ export function canUserUseUnfilteredHTML( state ) {
  * Returns whether the pre-publish panel should be shown
  * or skipped when the user clicks the "publish" button.
  *
- * @return {boolean} Whether the pre-publish panel should be shown or not.
+ * @return Whether the pre-publish panel should be shown or not.
  */
 export const isPublishSidebarEnabled = createRegistrySelector(
 	( select ) => () =>
@@ -1181,17 +1230,18 @@ export const isPublishSidebarEnabled = createRegistrySelector(
 /**
  * Return the current block list.
  *
- * @param {Object} state
- * @return {Array} Block list.
+ * @param state
+ * @return Block list.
  */
 export const getEditorBlocks = createSelector(
-	( state ) => {
+	( state: EditorState ) => {
 		return (
-			getEditedPostAttribute( state, 'blocks' ) ||
+			( getEditedPostAttribute( state, 'blocks' ) as
+				ReturnType< typeof parse > | undefined ) ||
 			parse( getEditedPostContent( state ) )
 		);
 	},
-	( state ) => [
+	( state: EditorState ) => [
 		getEditedPostAttribute( state, 'blocks' ),
 		getEditedPostContent( state ),
 	]
@@ -1201,12 +1251,15 @@ export const getEditorBlocks = createSelector(
  * Returns true if the given panel was programmatically removed, or false otherwise.
  * All panels are not removed by default.
  *
- * @param {Object} state     Global application state.
- * @param {string} panelName A string that identifies the panel.
+ * @param state     Global application state.
+ * @param panelName A string that identifies the panel.
  *
- * @return {boolean} Whether or not the panel is removed.
+ * @return Whether or not the panel is removed.
  */
-export function isEditorPanelRemoved( state, panelName ) {
+export function isEditorPanelRemoved(
+	state: EditorState,
+	panelName: string
+): boolean {
 	return state.removedPanels.includes( panelName );
 }
 
@@ -1214,13 +1267,13 @@ export function isEditorPanelRemoved( state, panelName ) {
  * Returns true if the given panel is enabled, or false otherwise. Panels are
  * enabled by default.
  *
- * @param {Object} state     Global application state.
- * @param {string} panelName A string that identifies the panel.
+ * @param state     Global application state.
+ * @param panelName A string that identifies the panel.
  *
- * @return {boolean} Whether or not the panel is enabled.
+ * @return Whether or not the panel is enabled.
  */
 export const isEditorPanelEnabled = createRegistrySelector(
-	( select ) => ( state, panelName ) => {
+	( select ) => ( state: EditorState, panelName: string ) => {
 		// For backward compatibility, we check edit-post
 		// even though now this is in "editor" package.
 		const inactivePanels = select( preferencesStore ).get(
@@ -1277,15 +1330,18 @@ export const isEditorPanelOpened = createRegistrySelector(
  *
  * @deprecated since Gutenberg 10.0.0.
  *
- * @param {Object} state
- * @return {WPBlockSelection} The selection start.
+ * @param      state
+ * @return The selection start.
  */
-export function getEditorSelectionStart( state ) {
+export function getEditorSelectionStart( state: EditorState ) {
 	deprecated( "select('core/editor').getEditorSelectionStart", {
 		since: '5.8',
 		alternative: "select('core/editor').getEditorSelection",
 	} );
-	return getEditedPostAttribute( state, 'selection' )?.selectionStart;
+	return (
+		getEditedPostAttribute( state, 'selection' ) as
+			{ selectionStart?: unknown } | undefined
+	 )?.selectionStart;
 }
 
 /**
@@ -1293,68 +1349,71 @@ export function getEditorSelectionStart( state ) {
  *
  * @deprecated since Gutenberg 10.0.0.
  *
- * @param {Object} state
- * @return {WPBlockSelection} The selection end.
+ * @param      state
+ * @return The selection end.
  */
-export function getEditorSelectionEnd( state ) {
+export function getEditorSelectionEnd( state: EditorState ) {
 	deprecated( "select('core/editor').getEditorSelectionStart", {
 		since: '5.8',
 		alternative: "select('core/editor').getEditorSelection",
 	} );
-	return getEditedPostAttribute( state, 'selection' )?.selectionEnd;
+	return (
+		getEditedPostAttribute( state, 'selection' ) as
+			{ selectionEnd?: unknown } | undefined
+	 )?.selectionEnd;
 }
 
 /**
  * Returns the current selection.
  *
- * @param {Object} state
- * @return {WPBlockSelection} The selection end.
+ * @param state
+ * @return The selection end.
  */
-export function getEditorSelection( state ) {
+export function getEditorSelection( state: EditorState ) {
 	return getEditedPostAttribute( state, 'selection' );
 }
 
 /**
  * Is the editor ready
  *
- * @param {Object} state
- * @return {boolean} is Ready.
+ * @param state
+ * @return is Ready.
  */
-export function __unstableIsEditorReady( state ) {
+export function __unstableIsEditorReady( state: EditorState ): boolean {
 	return !! state.postId;
 }
 
 /**
  * Returns the post editor settings.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {Object} The editor settings object.
+ * @return The editor settings object.
  */
-export function getEditorSettings( state ) {
+export function getEditorSettings( state: EditorState ) {
 	return state.editorSettings;
 }
 
 /**
  * Returns the post editor's rendering mode.
  *
- * @param {Object} state Editor state.
+ * @param state Editor state.
  *
- * @return {string} Rendering mode.
+ * @return Rendering mode.
  */
-export function getRenderingMode( state ) {
+export function getRenderingMode( state: EditorState ) {
 	return state.renderingMode;
 }
 
 /**
  * Returns the current editing canvas device type.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {string} Device type.
+ * @return Device type.
  */
 export const getDeviceType = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const blockEditorSelect = unlock( select( blockEditorStore ) );
 		const isZoomOut = blockEditorSelect.isZoomOut();
 		if ( isZoomOut ) {
@@ -1370,22 +1429,22 @@ export const getDeviceType = createRegistrySelector(
 /**
  * Returns true if the list view is opened.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the list view is opened.
+ * @return Whether the list view is opened.
  */
-export function isListViewOpened( state ) {
+export function isListViewOpened( state: EditorState ): boolean {
 	return state.listViewPanel;
 }
 
 /**
  * Returns true if the inserter is opened.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the inserter is opened.
+ * @return Whether the inserter is opened.
  */
-export function isInserterOpened( state ) {
+export function isInserterOpened( state: EditorState ): boolean {
 	return !! state.blockInserterPanel;
 }
 
@@ -1433,16 +1492,25 @@ export function inSomeHistory() {
 	return false;
 }
 
-function getBlockEditorSelector( name ) {
-	return createRegistrySelector( ( select ) => ( state, ...args ) => {
-		deprecated( "`wp.data.select( 'core/editor' )." + name + '`', {
-			since: '5.3',
-			alternative: "`wp.data.select( 'core/block-editor' )." + name + '`',
-			version: '6.2',
-		} );
+function getBlockEditorSelector( name: string ) {
+	return createRegistrySelector(
+		( select ) =>
+			( _state: EditorState, ...args: unknown[] ) => {
+				deprecated( "`wp.data.select( 'core/editor' )." + name + '`', {
+					since: '5.3',
+					alternative:
+						"`wp.data.select( 'core/block-editor' )." + name + '`',
+					version: '6.2',
+				} );
 
-		return select( blockEditorStore )[ name ]( ...args );
-	} );
+				return (
+					select( blockEditorStore ) as Record<
+						string,
+						( ...selectorArgs: unknown[] ) => unknown
+					>
+				 )[ name ]( ...args );
+			}
+	);
 }
 
 /**
@@ -1794,9 +1862,11 @@ export const __experimentalGetDefaultTemplatePartAreas = createRegistrySelector(
 				}
 			);
 
-			const areas =
-				select( coreStore ).getCurrentTheme()
-					?.default_template_part_areas || [];
+			const areas = ( select( coreStore ).getCurrentTheme()
+				?.default_template_part_areas || [] ) as Array< {
+				icon?: string;
+				[ key: string ]: unknown;
+			} >;
 
 			return areas.map( ( item ) => {
 				return { ...item, icon: getTemplatePartIcon( item.icon ) };
@@ -1807,22 +1877,23 @@ export const __experimentalGetDefaultTemplatePartAreas = createRegistrySelector(
 /**
  * Returns a default template type searched by slug.
  *
- * @param {Object} state Global application state.
- * @param {string} slug  The template type slug.
+ * @param state Global application state.
+ * @param slug  The template type slug.
  *
- * @return {Object} The template type.
+ * @return The template type.
  */
 export const __experimentalGetDefaultTemplateType = createRegistrySelector(
 	( select ) =>
-		createSelector( ( state, slug ) => {
+		createSelector( ( _state: EditorState, slug: string ) => {
 			deprecated(
 				"select('core/editor').__experimentalGetDefaultTemplateType",
 				{
 					since: '6.8',
 				}
 			);
-			const templateTypes =
-				select( coreStore ).getCurrentTheme()?.default_template_types;
+			const templateTypes = select( coreStore ).getCurrentTheme()
+				?.default_template_types as
+				Record< string, { slug?: string } > | undefined;
 
 			if ( ! templateTypes ) {
 				return EMPTY_OBJECT;
@@ -1840,13 +1911,13 @@ export const __experimentalGetDefaultTemplateType = createRegistrySelector(
  * Given a template entity, return information about it which is ready to be
  * rendered, such as the title, description, and icon.
  *
- * @param {Object} state    Global application state.
- * @param {Object} template The template for which we need information.
- * @return {Object} Information about the template, including title, description, and icon.
+ * @param state    Global application state.
+ * @param template The template for which we need information.
+ * @return Information about the template, including title, description, and icon.
  */
 export const __experimentalGetTemplateInfo = createRegistrySelector(
 	( select ) =>
-		createSelector( ( state, template ) => {
+		createSelector( ( _state: EditorState, template: unknown ) => {
 			deprecated( "select('core/editor').__experimentalGetTemplateInfo", {
 				since: '6.8',
 			} );
@@ -1872,14 +1943,16 @@ export const __experimentalGetTemplateInfo = createRegistrySelector(
 /**
  * Returns a post type label depending on the current post.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {string|undefined} The post type label if available, otherwise undefined.
+ * @return The post type label if available, otherwise undefined.
  */
 export const getPostTypeLabel = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const currentPostType = getCurrentPostType( state );
-		const postType = select( coreStore ).getPostType( currentPostType );
+		const postType = select( coreStore ).getPostType(
+			currentPostType as string
+		);
 		return postType?.labels?.singular_name;
 	}
 );
@@ -1887,10 +1960,10 @@ export const getPostTypeLabel = createRegistrySelector(
 /**
  * Returns true if the publish sidebar is opened.
  *
- * @param {Object} state Global application state
+ * @param state Global application state
  *
- * @return {boolean} Whether the publish sidebar is open.
+ * @return Whether the publish sidebar is open.
  */
-export function isPublishSidebarOpened( state ) {
+export function isPublishSidebarOpened( state: EditorState ): boolean {
 	return state.publishSidebarActive;
 }
