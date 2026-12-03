@@ -50,9 +50,8 @@
 			color: inherit;
 		}
 
-		// Ensure that on hover, the admin color is still used.
 		&:hover {
-			color: var(--wp-admin-theme-color);
+			color: var(--wpds-color-foreground-interactive-brand-active);
 		}
 
 		svg {
@@ -71,12 +70,18 @@
 		}
 	}
 
-	// The background has to be applied to the td, not tr, or border-radius won't work.
-	&.is-selected td {
-		background: var(--wp-admin-theme-color);
+	&.is-selected {
+		--list-view-selected-background: var(--wpds-color-background-interactive-brand-strong);
+		--list-view-selected-color: var(--wpds-color-foreground-interactive-brand-strong);
+
+		// Border radius only works when the cells paint the background.
+		td {
+			background: var(--list-view-selected-background);
+		}
 	}
-	&.is-selected.is-synced td {
-		background: var(--wp-block-synced-color);
+	&.is-selected.is-synced {
+		--list-view-selected-background: var(--wp-block-synced-color);
+		--list-view-selected-color: #{$white};
 	}
 	&.is-synced:not(.is-selected) .block-editor-list-view-block-contents {
 		&:hover,
@@ -94,27 +99,26 @@
 	}
 	&.is-selected .block-editor-list-view-block-contents,
 	&.is-selected .components-button.has-icon {
-		color: $white;
+		color: var(--list-view-selected-color);
 	}
-	&.is-selected .block-editor-list-view-block__menu:focus {
-		--focus-color: var(--wpds-color-foreground-interactive-brand-strong);
+	&.is-selected :is(.block-editor-list-view-block__menu, .block-editor-block-mover-button):focus {
+		--focus-color: currentColor;
 		@include outset-ring__focus();
 		outline-offset: calc(-1 * var(--wpds-border-width-focus));
 	}
 	@media (forced-colors: active) {
-		&.is-selected td,
-		&.is-selected.is-synced td {
-			background: SelectedItem;
+		&.is-selected td {
+			background: Highlight;
 		}
 
 		&.is-selected .block-editor-list-view-block-contents,
 		&.is-selected .components-button.has-icon {
-			color: SelectedItemText;
+			color: HighlightText;
 		}
 
 		&.is-selected svg,
 		&.is-selected .block-editor-block-icon.has-colors svg {
-			fill: SelectedItemText;
+			fill: HighlightText;
 		}
 
 		// Prevent backplate with same color as text in dark mode.
@@ -128,24 +132,24 @@
 			--focus-color: CanvasText;
 		}
 
-		// The menu ring is inset over the selected background.
-		&.is-selected .block-editor-list-view-block__menu:focus {
-			--focus-color: SelectedItemText;
+		// The action buttons' rings are inset over the selected background.
+		&.is-selected :is(.block-editor-list-view-block__menu, .block-editor-block-mover-button):focus {
+			--focus-color: HighlightText;
 		}
 	}
 
 	// Border radius for corners of the selected item.
 	&.is-first-selected td:first-child {
-		border-top-left-radius: $radius-small;
+		border-top-left-radius: var(--wpds-border-radius-sm);
 	}
 	&.is-first-selected td:last-child {
-		border-top-right-radius: $radius-small;
+		border-top-right-radius: var(--wpds-border-radius-sm);
 	}
 	&.is-last-selected td:first-child {
-		border-bottom-left-radius: $radius-small;
+		border-bottom-left-radius: var(--wpds-border-radius-sm);
 	}
 	&.is-last-selected td:last-child {
-		border-bottom-right-radius: $radius-small;
+		border-bottom-right-radius: var(--wpds-border-radius-sm);
 	}
 	&.is-branch-selected:not(.is-selected):not(.is-synced-branch) {
 		background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
@@ -154,23 +158,23 @@
 		background: rgba(var(--wp-block-synced-color--rgb), 0.04);
 	}
 	&.is-branch-selected.is-first-selected td:first-child {
-		border-top-left-radius: $radius-small;
+		border-top-left-radius: var(--wpds-border-radius-sm);
 	}
 	&.is-branch-selected.is-first-selected td:last-child {
-		border-top-right-radius: $radius-small;
+		border-top-right-radius: var(--wpds-border-radius-sm);
 	}
 	&[data-expanded="false"] {
 		&.is-branch-selected.is-first-selected td:first-child {
-			border-top-left-radius: $radius-small;
+			border-top-left-radius: var(--wpds-border-radius-sm);
 		}
 		&.is-branch-selected.is-first-selected td:last-child {
-			border-top-right-radius: $radius-small;
+			border-top-right-radius: var(--wpds-border-radius-sm);
 		}
 		&.is-branch-selected.is-last-selected td:first-child {
-			border-bottom-left-radius: $radius-small;
+			border-bottom-left-radius: var(--wpds-border-radius-sm);
 		}
 		&.is-branch-selected.is-last-selected td:last-child {
-			border-bottom-right-radius: $radius-small;
+			border-bottom-right-radius: var(--wpds-border-radius-sm);
 		}
 	}
 	&.is-branch-selected:not(.is-selected) td {
@@ -264,7 +268,7 @@
 		text-align: left;
 		position: relative;
 		white-space: nowrap;
-		border-radius: 2px;
+		border-radius: var(--wpds-border-radius-sm);
 		box-sizing: border-box;
 		color: inherit;
 		font-family: inherit;
@@ -432,7 +436,7 @@
 		box-sizing: border-box;
 		max-width: 100%;
 		padding: 2px $grid-unit-10;
-		border-radius: $radius-small;
+		border-radius: var(--wpds-border-radius-sm);
 		background: $gray-100;
 		color: $gray-800;
 		font-size: var(--wpds-typography-font-size-sm);
@@ -442,9 +446,11 @@
 		white-space: nowrap;
 	}
 
+	// Invert the brand colors so the badge stands out from the selected row.
 	&.is-selected .block-editor-list-view-block-select-button__anchor {
-		background: rgba($black, 0.3);
-		color: $white;
+		background: var(--wpds-color-foreground-interactive-brand-strong);
+		/* stylelint-disable-next-line plugin-wpds/no-token-fallback-values -- Without design tokens the badge is white, and the admin color can be too light for text. */
+		color: var(--wpds-color-background-interactive-brand-strong, $gray-800);
 	}
 
 	.block-editor-list-view-block-select-button__block-visibility,
@@ -461,20 +467,14 @@
 		background-size: cover;
 		width: 18px;
 		height: 18px;
-		border-radius: $radius-x-small;
+		border-radius: var(--wpds-border-radius-xs);
 
 		&:not(:only-child) {
-			box-shadow: 0 0 0 $radius-small $white;
+			box-shadow: 0 0 0 var(--wpds-border-width-sm) var(--list-view-selected-background, #{$white});
 		}
 
 		&:not(:first-child) {
 			margin-left: #{$grid-unit-15 * -0.5};
-		}
-	}
-
-	&.is-selected .block-editor-list-view-block-select-button__image {
-		&:not(:only-child) {
-			box-shadow: 0 0 0 $radius-small var(--wp-admin-theme-color);
 		}
 	}
 

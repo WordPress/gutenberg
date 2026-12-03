@@ -1607,12 +1607,10 @@ export function selection(
 				return state;
 			}
 
+			const resetClientIds = getFlattenedClientIds( action.blocks );
+
 			// If the start of the selection won't exist after reset, remove selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === startClientId
-				)
-			) {
+			if ( ! startClientId || ! resetClientIds[ startClientId ] ) {
 				return {
 					selectionStart: {},
 					selectionEnd: {},
@@ -1620,11 +1618,7 @@ export function selection(
 			}
 
 			// If the end of the selection won't exist after reset, collapse selection.
-			if (
-				! action.blocks.some(
-					( block ) => block.clientId === endClientId
-				)
-			) {
+			if ( ! endClientId || ! resetClientIds[ endClientId ] ) {
 				return {
 					...state,
 					selectionEnd: state.selectionStart,
@@ -2691,12 +2685,16 @@ function getBlockTreeBlock(
 		return state.blocks.tree.get( clientId ) as TreeBlock | undefined;
 	}
 
-	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
-	const regularTree = state.blocks.tree.get( clientId );
+	const regularTree = state.blocks.tree.get( clientId ) as
+		TreeBlock | undefined;
+	if ( ! regularTree ) {
+		return undefined;
+	}
 
-	// A stale controlled ID has no regular entry, leaving no client ID.
+	const controlledTree = state.blocks.tree.get( `controlled||${ clientId }` );
+
 	return {
-		...( regularTree as TreeBlock ),
+		...regularTree,
 		innerBlocks: controlledTree?.innerBlocks,
 	};
 }

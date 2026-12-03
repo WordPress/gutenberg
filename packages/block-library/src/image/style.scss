@@ -356,6 +356,46 @@
 		opacity: 0.9;
 	}
 
+	// A separate layer lets long captions scroll over the clipped image.
+	.wp-lightbox-caption-scroll {
+		position: absolute;
+		inset: 0;
+		// Above the image (2000001), below the navigation/close chrome (>=2000002).
+		z-index: 2000001;
+		overflow-y: auto;
+		// Keep caption scrolling from reaching the page behind the overlay.
+		overscroll-behavior: contain;
+		// Let clicks and swipes outside the panel reach the lightbox underneath.
+		pointer-events: none;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	// Start the caption half an image height below the viewport midpoint,
+	// at the bottom edge of the centered image.
+	.wp-lightbox-caption-spacer {
+		height: calc(50vh + var(--wp--lightbox-container-height, 0px) / 2);
+	}
+
+	.wp-lightbox-caption-panel {
+		padding-block: 24px;
+		// Match the image inset with a minimum gutter.
+		padding-inline: max(16px, calc((100% - var(--wp--lightbox-container-width, 100%)) / 2));
+		cursor: default;
+		// Allow scrolling, text selection, and link clicks inside the panel.
+		pointer-events: auto;
+	}
+
+	.wp-lightbox-caption {
+		margin: 0 auto;
+		// Cap the theme's content width at 90vw.
+		max-width: min(90vw, var(--wp--style--global--content-size, 480px));
+
+		// The `wp-element-caption` class lets global styles set alignment.
+	}
+
 	// When fading, make the image come in slightly slower
 	// or faster than the scrim to give a sense of depth.
 	&.active {
@@ -396,7 +436,11 @@
 					}
 				}
 				.scrim {
-					animation: turn-on-visibility 0.4s forwards;
+					// Don't use `forwards`: an animation that stays in effect keeps
+					// the scrim, and the image above it, on compositor layers that
+					// aren't snapped to the pixel grid, so the image looks blurry.
+					opacity: 1;
+					animation: turn-on-visibility 0.4s;
 				}
 			}
 			&.show-closing-animation {

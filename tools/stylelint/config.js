@@ -3,7 +3,7 @@ const CSS_BASELINE_2024_FUNCTIONS = [ 'round', 'rem', 'mod' ];
 
 // Sass treats hyphens and underscores in identifiers as equivalent.
 const FONT_FAMILY_VARIABLE =
-	/\$font[-_]family[-_](body|headings|mono)(?![\w-])/;
+	/\$(?:font[-_]family[-_](body|headings|mono)|default[-_]font)(?![\w-])/;
 
 const FONT_FAMILY_VARIABLE_REPLACEMENTS = {
 	body: 'var(--wpds-typography-font-family-body)',
@@ -35,6 +35,23 @@ const FONT_LINE_HEIGHT_VARIABLE_REPLACEMENTS = {
 	'2x-large': 'var(--wpds-typography-line-height-2xl)',
 };
 
+const RADIUS_VARIABLE =
+	/\$radius[-_](x[-_]small|small|medium|large|block[-_]ui)(?![\w-])/;
+
+const RADIUS_VARIABLE_REPLACEMENTS = {
+	'x-small': 'var(--wpds-border-radius-xs)',
+	small: 'var(--wpds-border-radius-sm)',
+	medium: 'var(--wpds-border-radius-md)',
+	large: 'var(--wpds-border-radius-lg)',
+	'block-ui': 'var(--wpds-border-radius-sm)',
+};
+
+// System colors that Chromium does not map to the forced colors palette.
+// Matches the keyword only: the prefix skips over quoted strings and whole
+// `url()` arguments, and the lookarounds reject longer identifiers.
+const SELECTED_ITEM_SYSTEM_COLOR =
+	/^(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|url\([^)]*\)|(?!url\()[^"'])*?(?<=^|[\s,(])(SelectedItem(?:Text)?)(?=$|[\s,)!;])/i;
+
 /** @type {import('stylelint').Config} */
 module.exports = {
 	extends: '@wordpress/stylelint-config/scss-stylistic',
@@ -55,6 +72,8 @@ module.exports = {
 					`/${ FONT_FAMILY_VARIABLE.source }/`,
 					`/${ FONT_SIZE_VARIABLE.source }/`,
 					`/${ FONT_LINE_HEIGHT_VARIABLE.source }/`,
+					`/${ RADIUS_VARIABLE.source }/`,
+					`/${ SELECTED_ITEM_SYSTEM_COLOR.source }/i`,
 				],
 				cursor: [ 'pointer' ],
 				'flex-direction': [ '/^(row|column)-reverse/' ],
@@ -79,10 +98,21 @@ module.exports = {
 							: '$font-weight-medium';
 						return `\`${ variable }\` has been removed. Use \`var(--wpds-typography-font-weight-default)\` or \`var(--wpds-typography-font-weight-emphasis)\` based on the intended emphasis.`;
 					}
-					const [ , fontFamily ] =
-						value.match( FONT_FAMILY_VARIABLE ) ?? [];
-					if ( fontFamily ) {
-						return `Avoid using the \`$font-family-${ fontFamily }\` Sass variable. Use \`${ FONT_FAMILY_VARIABLE_REPLACEMENTS[ fontFamily ] }\` instead.`;
+					const [ , selectedItem ] =
+						value.match( SELECTED_ITEM_SYSTEM_COLOR ) ?? [];
+					if ( selectedItem ) {
+						const replacement = /text$/i.test( selectedItem )
+							? 'HighlightText'
+							: 'Highlight';
+						return `Avoid the \`${ selectedItem }\` system color. Chromium does not map it to the forced colors palette (https://issues.chromium.org/issues/40857613). Use \`${ replacement }\` instead.`;
+					}
+					const fontFamilyMatch = value.match( FONT_FAMILY_VARIABLE );
+					if ( fontFamilyMatch ) {
+						const fontFamily = fontFamilyMatch[ 1 ];
+						const variable = fontFamily
+							? `$font-family-${ fontFamily }`
+							: '$default-font';
+						return `Avoid using the \`${ variable }\` Sass variable. Use \`${ FONT_FAMILY_VARIABLE_REPLACEMENTS[ fontFamily ?? 'body' ] }\` instead.`;
 					}
 					const fontSizeMatch = value.match( FONT_SIZE_VARIABLE );
 					if ( fontSizeMatch ) {
@@ -97,6 +127,11 @@ module.exports = {
 					if ( lineHeight ) {
 						const size = lineHeight.replace( /_/g, '-' );
 						return `Avoid using the \`$font-line-height-${ size }\` Sass variable. Use \`${ FONT_LINE_HEIGHT_VARIABLE_REPLACEMENTS[ size ] }\` instead.`;
+					}
+					const [ , radius ] = value.match( RADIUS_VARIABLE ) ?? [];
+					if ( radius ) {
+						const size = radius.replace( /_/g, '-' );
+						return `Avoid using the \`$radius-${ size }\` Sass variable. Use \`${ RADIUS_VARIABLE_REPLACEMENTS[ size ] }\` instead.`;
 					}
 					return `Avoid using "${ value }" in "${ property }". --wp-components-color-* variables are being removed from the components package.`;
 				},
@@ -140,6 +175,7 @@ module.exports = {
 				'**/*.module.{css,scss}',
 				// Can be removed when all `routes/` stylesheets are converted to CSS modules.
 				'routes/**/*.{css,scss}',
+				'packages/dataviews/**/*.scss',
 			],
 			rules: {
 				'function-no-unknown': [
@@ -163,7 +199,13 @@ module.exports = {
 						ignore: [
 							// Doesn't affect RTL styles
 							'border-bottom',
+							'border-bottom-color',
+							'border-bottom-style',
+							'border-bottom-width',
 							'border-top',
+							'border-top-color',
+							'border-top-style',
+							'border-top-width',
 							'width',
 							'min-width',
 							'max-width',
@@ -178,6 +220,8 @@ module.exports = {
 							'padding-bottom',
 							'scroll-margin-top',
 							'scroll-margin-bottom',
+							'scroll-padding-top',
+							'scroll-padding-bottom',
 							'top',
 							'bottom',
 						],
@@ -205,7 +249,11 @@ module.exports = {
 		},
 		{
 			// SCSS-only: use the Sass-aware `function-no-unknown` variant.
-			files: [ '**/*.module.scss', 'routes/**/*.scss' ],
+			files: [
+				'**/*.module.scss',
+				'routes/**/*.scss',
+				'packages/dataviews/**/*.scss',
+			],
 			rules: {
 				'function-no-unknown': null,
 				'scss/function-no-unknown': [
