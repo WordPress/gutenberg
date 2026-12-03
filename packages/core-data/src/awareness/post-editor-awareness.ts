@@ -44,6 +44,9 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 		editorState: this.areEditorStatesEqual,
 	};
 
+	/** Stops following the local selection. Set while set up. */
+	private stopSelectionUpdates: ( () => void ) | null = null;
+
 	public constructor(
 		doc: Y.Doc,
 		private kind: string,
@@ -57,6 +60,18 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 		super.onSetUp();
 
 		this.subscribeToCollaboratorSelectionChanges();
+	}
+
+	/**
+	 * Stop following the local selection. The store subscription would
+	 * otherwise keep this awareness and its document in memory, and keep
+	 * writing the selection of a document that is gone, for example after a
+	 * rotation replaced it.
+	 */
+	public destroy(): void {
+		this.stopSelectionUpdates?.();
+		this.stopSelectionUpdates = null;
+		super.destroy();
 	}
 
 	/**
@@ -88,7 +103,7 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 			end: WPBlockSelection;
 		} | null = null;
 
-		subscribe( () => {
+		const unsubscribe = subscribe( () => {
 			// An empty selection is `{}`, see above.
 			const newSelectionStart = getSelectionStart() as WPBlockSelection;
 			const newSelectionEnd = getSelectionEnd() as WPBlockSelection;
@@ -164,6 +179,13 @@ export class PostEditorAwareness extends BaseAwarenessState< PostEditorState > {
 				);
 			}, LOCAL_CURSOR_UPDATE_DEBOUNCE_IN_MS );
 		} );
+
+		this.stopSelectionUpdates = () => {
+			unsubscribe();
+			if ( localCursorTimeout ) {
+				clearTimeout( localCursorTimeout );
+			}
+		};
 	}
 
 	/**

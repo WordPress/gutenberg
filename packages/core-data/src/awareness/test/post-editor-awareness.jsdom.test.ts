@@ -366,6 +366,25 @@ describe( 'PostEditorAwareness', () => {
 			expect( subscribe ).toHaveBeenCalledTimes( 1 );
 		} );
 
+		test( 'should stop following the selection when destroyed', () => {
+			const unsubscribe = vi.fn();
+			( subscribe as Mock ).mockImplementation( ( callback ) => {
+				subscribeCallback = callback;
+				return unsubscribe;
+			} );
+			const awareness = new PostEditorAwareness(
+				doc,
+				'postType',
+				'post',
+				123
+			);
+			awareness.setUp();
+
+			awareness.destroy();
+
+			expect( unsubscribe ).toHaveBeenCalledTimes( 1 );
+		} );
+
 		test( 'should subscribe to selection changes', () => {
 			const awareness = new PostEditorAwareness(
 				doc,

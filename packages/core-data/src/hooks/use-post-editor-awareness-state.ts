@@ -40,23 +40,49 @@ const defaultState: AwarenessState = {
 	isCurrentCollaboratorDisconnected: false,
 };
 
+/**
+ * Returns the awareness of an entity, as the sync manager has it now. The
+ * document and its awareness are new objects after each replacement.
+ *
+ * @param objectType The entity's object type.
+ * @param objectId   The entity's object ID.
+ */
+function getCurrentAwareness(
+	objectType: string,
+	objectId: string
+): PostEditorAwareness | undefined {
+	return getSyncManager()?.getAwareness< PostEditorAwareness >(
+		objectType,
+		objectId
+	);
+}
+
 function getAwarenessState(
-	awareness: PostEditorAwareness,
-	newState?: ActiveCollaborator[]
+	objectType: string,
+	objectId: string,
+	newState: ActiveCollaborator[]
 ): AwarenessState {
-	const activeCollaborators = (
-		newState ?? awareness.getCurrentState()
-	).filter( ( collaborator ) =>
+	const activeCollaborators = newState.filter( ( collaborator ) =>
 		isCollaboratorInfo( collaborator.collaboratorInfo )
 	);
 
+	// The functions look the awareness up when called, rather than keep it:
+	// a component can hold them after a replacement, and the replaced
+	// awareness would keep the replaced document in memory.
 	return {
 		activeCollaborators,
 		resolveSelection: (
 			selection: SelectionState,
 			blocks: EditorStoreBlock[]
-		) => awareness.convertSelectionStateToAbsolute( selection, blocks ),
-		getDebugData: () => awareness.getDebugData(),
+		) =>
+			getCurrentAwareness(
+				objectType,
+				objectId
+			)?.convertSelectionStateToAbsolute( selection, blocks ) ??
+			defaultResolvedSelection,
+		getDebugData: () =>
+			getCurrentAwareness( objectType, objectId )?.getDebugData() ??
+			defaultState.getDebugData(),
 		isCurrentCollaboratorDisconnected:
 			activeCollaborators.find( ( collaborator ) => collaborator.isMe )
 				?.isConnected === false,
@@ -110,10 +136,7 @@ function usePostEditorAwarenessState(
 
 		const objectType = `postType/${ postType }`;
 		const objectId = postId.toString();
-		const awareness = getSyncManager()?.getAwareness< PostEditorAwareness >(
-			objectType,
-			objectId
-		);
+		const awareness = getCurrentAwareness( objectType, objectId );
 
 		if ( ! awareness ) {
 			setState( defaultState );
@@ -123,11 +146,17 @@ function usePostEditorAwarenessState(
 		awareness.setUp();
 
 		// Initialize with current awareness state.
-		setState( getAwarenessState( awareness ) );
+		setState(
+			getAwarenessState(
+				objectType,
+				objectId,
+				awareness.getCurrentState()
+			)
+		);
 
 		const unsubscribe = awareness?.onStateChange(
 			( newState: ActiveCollaborator[] ) => {
-				setState( getAwarenessState( awareness, newState ) );
+				setState( getAwarenessState( objectType, objectId, newState ) );
 			}
 		);
 

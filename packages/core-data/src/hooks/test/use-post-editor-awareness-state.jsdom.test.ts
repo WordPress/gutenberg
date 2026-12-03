@@ -352,6 +352,40 @@ describe( 'use-post-editor-awareness-state hooks', () => {
 				attributeKey: 'content',
 			} );
 		} );
+		test( 'should resolve with the current awareness after the document is replaced', () => {
+			const selection: SelectionCursor = {
+				type: SelectionType.Cursor,
+				cursorPosition: {
+					relativePosition: {} as any,
+					absoluteOffset: 5,
+				},
+			};
+			const { result } = renderHook( () =>
+				useResolvedSelection( 123, 'post' )
+			);
+			const resolve = result.current;
+
+			// A replacement gives the entity a new awareness. A function
+			// from before must not use, or keep, the replaced one.
+			const replaced = {
+				...mockAwareness,
+				convertSelectionStateToAbsolute: vi.fn().mockReturnValue( {
+					richTextOffset: 3,
+					localClientId: 'block-1',
+					attributeKey: 'content',
+				} ),
+			};
+			mockSyncManager.getAwareness.mockReturnValue( replaced );
+
+			expect( resolve( selection ) ).toEqual( {
+				richTextOffset: 3,
+				localClientId: 'block-1',
+				attributeKey: 'content',
+			} );
+			expect(
+				mockAwareness.convertSelectionStateToAbsolute
+			).not.toHaveBeenCalled();
+		} );
 	} );
 
 	describe( 'useGetDebugData', () => {
