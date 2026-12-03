@@ -1,5 +1,8 @@
 import { trash, image, Icon, category } from '@wordpress/icons';
-import { Button, __experimentalText as WCText } from '@wordpress/components';
+import {
+	Button as WCButton,
+	__experimentalText as WCText,
+} from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import type { Field, Action } from '../../types';
 
@@ -814,20 +817,20 @@ export const actions: Action< SpaceObject >[] = [
 				<Stack direction="column" gap="xl">
 					<WCText>{ label }</WCText>
 					<Stack direction="row" gap="sm" justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ closeModal }
 						>
 							Cancel
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							onClick={ closeModal }
 						>
 							Delete
-						</Button>
+						</WCButton>
 					</Stack>
 				</Stack>
 			);
