@@ -20,7 +20,14 @@ const drawers = new Map<
 	Promise< ComponentType< ManageDrawerProps > >
 >();
 
-function loadManageDrawer( module: string ) {
+/**
+ * Starts loading a management drawer, so it's ready by the time it's asked
+ * for, such as while the pointer rests on the button that opens it.
+ *
+ * @param module The list route's content module.
+ * @return The drawer component, once loaded.
+ */
+export function loadManageDrawer( module: string ) {
 	if ( ! drawers.has( module ) ) {
 		drawers.set(
 			module,
@@ -60,6 +67,11 @@ export function Manage( {
 } ) {
 	const [ ManageDrawer, setManageDrawer ] =
 		useState< ComponentType< ManageDrawerProps > | null >( null );
+	/*
+	 * Whether the drawer has rendered closed. It only slides in when it opens
+	 * after that, so the first time, it renders closed before it opens.
+	 */
+	const [ hasRendered, setHasRendered ] = useState( false );
 	useEffect( () => {
 		if ( open && ! ManageDrawer ) {
 			loadManageDrawer( module ).then( ( component ) =>
@@ -67,13 +79,18 @@ export function Manage( {
 			);
 		}
 	}, [ open, ManageDrawer, module ] );
+	useEffect( () => {
+		if ( ManageDrawer ) {
+			setHasRendered( true );
+		}
+	}, [ ManageDrawer ] );
 	if ( ! ManageDrawer ) {
 		return null;
 	}
 	return (
 		<ManageDrawer
 			postType={ postType }
-			open={ open }
+			open={ open && hasRendered }
 			onOpenChange={ ( isOpen ) => ! isOpen && onClose() }
 			onAddItem={ onAddItem }
 		/>

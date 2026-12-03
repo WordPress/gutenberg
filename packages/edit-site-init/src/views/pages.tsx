@@ -20,7 +20,7 @@ import {
 } from '@wordpress/ui';
 import styles from './list.module.scss';
 import { HomepageSettings } from './homepage-settings';
-import { Manage, POST_LIST_MODULE } from './manage';
+import { Manage, POST_LIST_MODULE, loadManageDrawer } from './manage';
 import { Row, normalize } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
@@ -284,6 +284,11 @@ export function PagesView() {
 					size="compact"
 					className={ styles.manage }
 					aria-haspopup="dialog"
+					// Load the drawer ahead of the click.
+					onPointerEnter={ () =>
+						loadManageDrawer( POST_LIST_MODULE )
+					}
+					onFocus={ () => loadManageDrawer( POST_LIST_MODULE ) }
 					onClick={ () => setIsManaging( true ) }
 				>
 					{ __( 'Manage pages' ) }

@@ -18,7 +18,7 @@ import {
 	Text,
 } from '@wordpress/ui';
 import styles from './list.module.scss';
-import { Manage, TEMPLATE_LIST_MODULE } from './manage';
+import { Manage, TEMPLATE_LIST_MODULE, loadManageDrawer } from './manage';
 import { Row, normalize } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
@@ -164,6 +164,11 @@ export function TemplatesView() {
 					size="compact"
 					className={ styles.manage }
 					aria-haspopup="dialog"
+					// Load the drawer ahead of the click.
+					onPointerEnter={ () =>
+						loadManageDrawer( TEMPLATE_LIST_MODULE )
+					}
+					onFocus={ () => loadManageDrawer( TEMPLATE_LIST_MODULE ) }
 					onClick={ () => setIsManaging( true ) }
 				>
 					{ __( 'Manage templates' ) }
