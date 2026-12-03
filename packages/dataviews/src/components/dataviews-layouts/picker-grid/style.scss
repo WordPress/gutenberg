@@ -1,3 +1,4 @@
+@use "@wordpress/base-styles/mixins" as *;
 @use "../utils/grid-items.scss" as *;
 
 .dataviews-view-picker-grid {
@@ -12,10 +13,15 @@
 	}
 
 	.dataviews-view-picker-grid__card {
+		// Keep the selection and focus rings in view when keyboard navigation
+		// scrolls the card into view.
+		scroll-margin-block: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus));
 		height: 100%;
 		justify-content: flex-start;
 		position: relative;
 		isolation: isolate;
+		// Round the focus ring like the preview and its selection ring.
+		border-radius: var(--wpds-border-radius-md);
 
 		.dataviews-view-picker-grid__title-actions {
 			padding: var(--wpds-dimension-padding-sm) 0 var(--wpds-dimension-padding-xs);
@@ -38,13 +44,12 @@
 				color: var(--wpds-color-foreground-content-neutral);
 			}
 		}
-		&.is-selected .dataviews-view-picker-grid__media::after {
-			box-shadow:
-				inset 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-interactive-brand),
-				inset 0 0 0 var(--wpds-border-width-sm) var(--wpds-color-background-surface-neutral-strong);
-		}
-		.dataviews-view-picker-grid__media:focus::after {
-			box-shadow: inset 0 0 0 var(--wp-admin-border-width-focus) var(--wpds-color-stroke-focus);
+		// Draw the selection ring outside the preview, so that it sits on the
+		// page background and stays visible whatever the preview shows. The
+		// outline follows the rounded corners of the preview.
+		&.is-selected .dataviews-view-picker-grid__media {
+			outline: var(--wpds-border-width-xs) solid var(--wpds-color-foreground-interactive-neutral);
+			outline-offset: var(--wpds-border-width-sm);
 		}
 	}
 
@@ -56,7 +61,13 @@
 		}
 
 		[data-active-item="true"] {
-			outline: 2px solid var(--wpds-color-stroke-focus);
+			@include outset-ring__focus();
+
+			// Draw the focus ring one focus width past the selection ring of the
+			// preview, which is flush with the top and sides of the card.
+			&.is-selected:has(.dataviews-view-picker-grid__media) {
+				outline-offset: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + var(--wpds-border-width-focus));
+			}
 		}
 	}
 
@@ -131,10 +142,15 @@
 
 		.dataviews-view-picker-grid__field {
 			min-height: var(--wpds-dimension-size-sm);
-			align-items: center;
+			// Keep the label on the first line of a value that wraps.
+			align-items: flex-start;
 
 			.dataviews-view-picker-grid__field-name {
 				width: 35%;
+				// At least one row tall, with its content centred, so the label
+				// lines up with the value's first line.
+				min-height: var(--wpds-dimension-size-sm);
+				align-content: center;
 				color: var(--wpds-color-foreground-content-neutral-weak);
 				overflow: hidden;
 				text-overflow: ellipsis;
@@ -196,6 +212,6 @@
 	font-size: var(--wpds-typography-font-size-lg);
 	font-weight: var(--wpds-typography-font-weight-emphasis);
 	color: var(--wpds-color-foreground-content-neutral);
-	margin: 0 0 var(--wpds-dimension-gap-sm) 0;
+	margin: 0 0 var(--wpds-dimension-gap-sm);
 	padding: 0 48px;
 }
