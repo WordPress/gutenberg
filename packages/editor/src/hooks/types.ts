@@ -33,3 +33,13 @@ export interface NavigationViewButtonProps {
 		type?: string;
 	};
 }
+
+export interface PatternOverridesControlsProps extends HookBlockEditProps {
+	attributes: {
+		metadata?: {
+			name?: string;
+			bindings?: Record< string, { source?: string } >;
+		};
+		[ key: string ]: unknown;
+	};
+}

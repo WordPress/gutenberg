@@ -9,7 +9,11 @@ import { useSelect } from '@wordpress/data';
 import { getBlockBindingsSource } from '@wordpress/blocks';
 import { store as editorStore } from '../store';
 import { unlock } from '../lock-unlock';
-import type { BlockEditComponent, HookBlockEditProps } from './types';
+import type {
+	BlockEditComponent,
+	HookBlockEditProps,
+	PatternOverridesControlsProps,
+} from './types';
 
 const {
 	PatternOverridesControls,
@@ -40,7 +44,7 @@ const withPatternOverrideControls = createHigherOrderComponent(
 
 // Split into a separate component to avoid a store subscription
 // on every block.
-function ControlsWithStoreSubscription( props: HookBlockEditProps ) {
+function ControlsWithStoreSubscription( props: PatternOverridesControlsProps ) {
 	const blockEditingMode = useBlockEditingMode();
 	const {
 		isSupportedBlock,
@@ -76,13 +80,7 @@ function ControlsWithStoreSubscription( props: HookBlockEditProps ) {
 		[ props.name ]
 	);
 
-	const metadata = props.attributes.metadata as
-		| {
-				name?: string;
-				bindings?: Record< string, { source?: string } >;
-		  }
-		| undefined;
-	const bindings = metadata?.bindings;
+	const bindings = props.attributes.metadata?.bindings;
 	const hasPatternBindings =
 		!! bindings &&
 		Object.values( bindings ).some(
@@ -93,7 +91,7 @@ function ControlsWithStoreSubscription( props: HookBlockEditProps ) {
 		isEditingSyncedPattern && blockEditingMode === 'default';
 	const shouldShowResetOverridesControl =
 		! isEditingSyncedPattern &&
-		!! metadata?.name &&
+		!! props.attributes.metadata?.name &&
 		blockEditingMode !== 'disabled' &&
 		hasPatternBindings;
 

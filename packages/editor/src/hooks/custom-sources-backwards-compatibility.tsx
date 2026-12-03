@@ -108,10 +108,7 @@ const createWithMetaAttributeSource = (
 function shimAttributeSource( settings: BlockConfiguration ) {
 	const metaAttributes: MetaAttributeMapping = Object.fromEntries(
 		Object.entries( settings.attributes ?? {} )
-			.filter(
-				( [ , attr ] ) =>
-					( attr as { source?: string } ).source === 'meta'
-			)
+			.filter( ( [ , { source } ] ) => source === 'meta' )
 			.map( ( [ attributeKey, attr ] ) => [
 				attributeKey,
 				( attr as { meta: string } ).meta,
