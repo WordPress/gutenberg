@@ -55,12 +55,6 @@ function Layout() {
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const showCanvas =
 		!! areas.preview && ( ! isMobileViewport || canvas === 'edit' );
-	// On mobile, one area fills the screen. Unless it's the canvas or
-	// `mobileContent`, it has the admin background.
-	const isMobileAdminBackground =
-		isMobileViewport &&
-		! showCanvas &&
-		! ( canvas !== 'edit' && areas.mobileContent );
 	const mobileToggleRef = useRef();
 	const sidebarRegionRef = useRef();
 	const navigateRegionsProps = useNavigateRegions();
@@ -163,22 +157,17 @@ function Layout() {
 					) }
 
 					{ /*
-					 * Snackbars take the colors and shadow strength of the area
-					 * they usually float over: the content, or a full-screen
-					 * mobile area with the admin background, such as the sidebar.
+					 * Snackbars take the content colors, like tooltips and
+					 * popovers, which render in the root provider.
 					 *
-					 * Known limit: snackbars are fixed to the viewport, so on
-					 * desktop they can float over the admin background instead,
-					 * for example on narrow screens, with a narrowed preview, or
-					 * on routes without content. Their focus ring is then tuned
-					 * for light content and has low contrast. Snackbars need a
-					 * focus ring that doesn't depend on what is behind them.
+					 * Known limit: snackbars are fixed to the viewport, so they
+					 * can float over the admin background, for example over the
+					 * full-screen sidebar on mobile, or on narrow desktop
+					 * screens. Their focus ring is then tuned for light content
+					 * and can have low contrast. Snackbars need a focus ring that
+					 * doesn't depend on what is behind them.
 					 */ }
-					<ThemeProvider
-						color={
-							isMobileAdminBackground ? undefined : CONTENT_COLOR
-						}
-					>
+					<ThemeProvider color={ CONTENT_COLOR }>
 						<SnackbarNotices className="edit-site-layout__snackbar" />
 					</ThemeProvider>
 					<UploadProgressSnackbar />
