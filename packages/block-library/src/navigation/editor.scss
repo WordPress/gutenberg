@@ -264,8 +264,8 @@ $color-control-label-height: 20px;
 	display: flex;
 	align-items: center;
 	min-width: $grid-unit-10 * 12;
-	font-size: $default-font-size;
-	font-family: $default-font;
+	font-size: var(--wpds-typography-font-size-md);
+	font-family: var(--wpds-typography-font-family-body);
 
 	.wp-block-navigation.is-selected & {
 		display: none;
@@ -394,8 +394,8 @@ $color-control-label-height: 20px;
 
 .wp-block-navigation-placeholder__actions {
 	display: flex;
-	font-size: $default-font-size;
-	font-family: $default-font;
+	font-size: var(--wpds-typography-font-size-md);
+	font-family: var(--wpds-typography-font-family-body);
 	gap: $grid-unit-15 * 0.5;
 	align-items: center;
 

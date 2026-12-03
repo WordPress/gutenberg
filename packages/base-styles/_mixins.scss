@@ -250,7 +250,8 @@
 
 @mixin caption-style-theme() {
 	color: #555;
-	font-size: variables.$default-font-size;
+	// Block theme styles apply to content, not admin UI, so they do not use the design tokens.
+	font-size: 13px;
 	text-align: center;
 
 	.is-dark-theme & {
@@ -285,7 +286,7 @@
 }
 
 @mixin input-control() {
-	font-family: variables.$default-font;
+	font-family: wpds.var("--wpds-typography-font-family-body");
 	padding: 6px 8px;
 	/* Fonts smaller than 16px causes mobile safari to zoom. */
 	font-size: variables.$mobile-text-min-font-size;
@@ -294,7 +295,7 @@
 	@include input-style__neutral();
 
 	@include break-small {
-		font-size: variables.$default-font-size;
+		font-size: wpds.var("--wpds-typography-font-size-md");
 		/* Override core line-height. To be reviewed. */
 		line-height: normal;
 	}
@@ -353,7 +354,7 @@
 	// Fonts smaller than 16px causes mobile safari to zoom.
 	font-size: variables.$mobile-text-min-font-size !important;
 	@include break-small {
-		font-size: variables.$default-font-size !important;
+		font-size: wpds.var("--wpds-typography-font-size-md") !important;
 	}
 
 	&:focus {
@@ -427,7 +428,7 @@
 
 @mixin wordpress-admin-schemes() {
 	body.admin-color-fresh {
-		@include admin-scheme(#007cba);
+		@include admin-scheme(#006daa);
 	}
 
 	body.admin-color-light {
@@ -447,11 +448,11 @@
 	}
 
 	body.admin-color-ectoplasm {
-		@include admin-scheme(#646c3e);
+		@include admin-scheme(#606e00);
 	}
 
 	body.admin-color-midnight {
-		@include admin-scheme(#cf4339);
+		@include admin-scheme(#bf332b);
 	}
 
 	body.admin-color-ocean {
