@@ -1,4 +1,4 @@
-import { useSelect, useRegistry } from '@wordpress/data';
+import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -56,6 +56,12 @@ const toPageId = ( value: unknown ) => {
 
 const titleOf = ( record: PageRecord ) =>
 	decodeEntities( record.title?.rendered ?? '' ) || __( '(no title)' );
+
+// The page open at a page's edit route, from its path.
+const pageIdFrom = ( path: string ) => {
+	const match = /^\/types\/page\/edit\/(\d+)$/.exec( path );
+	return match ? Number( match[ 1 ] ) : null;
+};
 
 /**
  * Orders pages as a tree: each page, then its children, indented. A page
@@ -116,6 +122,39 @@ export function PagesView() {
 	const [ pendingPath, setPendingPath ] = useState< string | null >( null );
 	useEffect( () => setPendingPath( null ), [ pathname ] );
 	const currentPath = pendingPath ?? pathname;
+	const [ isAddingPage, setIsAddingPage ] = useState( false );
+	const { saveEntityRecord } = useDispatch( coreStore );
+
+	/*
+	 * A page just added and not yet saved. It's an auto-draft, which the list
+	 * leaves out, so it gets a row of its own while it's open, titled as it's
+	 * being edited. Once saved it's in the list like any other page.
+	 */
+	const openPageId = pageIdFrom( currentPath );
+	const newPage = useSelect(
+		( select ) => {
+			if ( ! openPageId ) {
+				return null;
+			}
+			const record = select( coreStore ).getEditedEntityRecord(
+				'postType',
+				'page',
+				openPageId
+			) as { status?: string; title?: unknown } | undefined;
+			if ( record?.status !== 'auto-draft' ) {
+				return null;
+			}
+			const title =
+				typeof record.title === 'string'
+					? record.title
+					: ( record.title as { raw?: string } | undefined )?.raw;
+			return {
+				id: openPageId,
+				title: decodeEntities( title ?? '' ) || __( '(no title)' ),
+			};
+		},
+		[ openPageId ]
+	);
 
 	const { records, hasResolved, base, canEditSettings } = useSelect(
 		( select ) => {
@@ -154,6 +193,34 @@ export function PagesView() {
 	const linkTo = ( id: number ) =>
 		registry.select( bootStore ).getEntityLink( 'page', id ) ??
 		`/types/page/edit/${ id }`;
+
+	/*
+	 * Creates the new page here rather than through the new-page route, so
+	 * it opens at its own edit route: its row is highlighted, and reloading
+	 * keeps the page rather than starting another.
+	 */
+	const addPage = async () => {
+		if ( isAddingPage ) {
+			return;
+		}
+		setIsAddingPage( true );
+		try {
+			const page = ( await saveEntityRecord(
+				'postType',
+				'page',
+				{ title: 'Auto Draft', content: '', status: 'auto-draft' },
+				{ throwOnError: true }
+			) ) as { id: number };
+			const to = linkTo( page.id );
+			setPendingPath( to );
+			navigate( { to } );
+		} catch {
+			// The new-page route makes the page instead, and reports a failure.
+			navigate( { to: '/types/page/new' } );
+		} finally {
+			setIsAddingPage( false );
+		}
+	};
 
 	if ( ! hasResolved || ! base ) {
 		return (
@@ -201,7 +268,12 @@ export function PagesView() {
 		.filter( ( row ) => row !== frontRow )
 		.filter( ( { record } ) => matches( titleOf( record ) ) )
 		.map( ( row ) => ( isSearching ? { ...row, level: 1 } : row ) );
-	const hasResults = showHomepageRow || showFrontRow || otherRows.length > 0;
+	const showNewPage =
+		!! newPage &&
+		! rows.some( ( { record } ) => record.id === newPage.id ) &&
+		matches( newPage.title );
+	const hasResults =
+		showHomepageRow || showFrontRow || showNewPage || otherRows.length > 0;
 
 	return (
 		<div className={ styles.view }>
@@ -254,6 +326,17 @@ export function PagesView() {
 						action={ homepageAction }
 					/>
 				) }
+				{ showNewPage && newPage && (
+					<Row
+						key={ `new-${ newPage.id }` }
+						icon={ pageIcon }
+						title={ newPage.title }
+						badge={ __( 'Draft' ) }
+						isCurrent
+						to={ linkTo( newPage.id ) }
+						onSelect={ setPendingPath }
+					/>
+				) }
 				{ otherRows.map( ( { record, level } ) => {
 					const to = linkTo( record.id );
 					return (
@@ -283,7 +366,7 @@ export function PagesView() {
 				<AddButton
 					postType="page"
 					label={ __( 'Add page' ) }
-					onClick={ () => navigate( { to: '/types/page/new' } ) }
+					onClick={ addPage }
 				/>
 				<Button
 					variant="outline"
