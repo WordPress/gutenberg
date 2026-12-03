@@ -114,8 +114,12 @@ function ManageList( { defaultView }: { defaultView: View } ) {
 		() => ( { table: defaultLayouts?.table ?? true } ),
 		[ defaultLayouts ]
 	);
+	/*
+	 * Previews hidden at first: the drawer is for acting on many items, and
+	 * a preview per row is slow to draw. The view options can show them.
+	 */
 	const tableView = useMemo(
-		() => ( { ...defaultView, type: 'table' } ) as View,
+		() => ( { ...defaultView, type: 'table', showMedia: false } ) as View,
 		[ defaultView ]
 	);
 	const { view, isModified, updateView, resetToDefault } = useView( {
