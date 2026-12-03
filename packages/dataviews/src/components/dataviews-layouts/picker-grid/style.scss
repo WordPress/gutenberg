@@ -45,14 +45,18 @@
 			}
 		}
 		// Tint a selected preview with the brand color, as the grid layout
-		// does. The selection checkbox sits above the tint. Forced colors
-		// remove the tint but draw the transparent outline as a ring.
+		// does. The selection checkbox sits above the tint.
 		&.is-selected .dataviews-view-picker-grid__media {
 			outline: var(--wpds-border-width-xs) solid transparent;
 			outline-offset: var(--wpds-border-width-sm);
 
-			&::after {
-				background-color: color-mix(in srgb, var(--wpds-color-background-interactive-brand-strong) 40%, transparent);
+			// Forced colors would swap the tint for a system color but keep its
+			// alpha, washing out the preview. The transparent outline draws a
+			// ring there instead.
+			@media not (forced-colors: active) {
+				&::after {
+					background-color: color-mix(in srgb, var(--wpds-color-background-interactive-brand-strong) 40%, transparent);
+				}
 			}
 		}
 	}
