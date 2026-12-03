@@ -3803,22 +3803,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/post-actions/actions.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-actions/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-author/check.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3854,17 +3838,6 @@
 		}
 	},
 	"packages/editor/src/components/post-author/test/check.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-card-panel/index.jsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 3
-		},
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
@@ -4042,30 +4015,6 @@
 	},
 	"packages/editor/src/components/post-panel-section/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-pending-status/check.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-pending-status/index.jsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-pending-status/test/check.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
@@ -4537,24 +4486,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/post-text-editor/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-text-editor/test/utils.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-text-editor/utils.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-title/constants.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4589,19 +4520,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/post-transform-panel/hooks.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-transform-panel/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-url/check.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4624,22 +4542,6 @@
 		}
 	},
 	"packages/editor/src/components/post-url/panel.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-view-link/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-view-link/test/index.jsdom.test.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
