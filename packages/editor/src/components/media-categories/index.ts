@@ -9,86 +9,21 @@ import { __, sprintf, _x } from '@wordpress/i18n';
 import { dispatch, resolveSelect, select, subscribe } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { store as coreStore } from '@wordpress/core-data';
+import type {
+	CoreMediaAttachmentRecord,
+	CoreMediaCategoryConfig,
+	InserterMediaCategory,
+	InserterMediaItem,
+	InserterMediaRequest,
+	MediaItemInput,
+	OpenverseMediaItem,
+} from './types';
 
-export type InserterMediaRequest = Record< string, unknown >;
-
-export interface InserterMediaItem {
-	id?: number;
-	sourceId?: string;
-	title?: string;
-	url?: string;
-	previewUrl?: string;
-	alt?: string;
-	caption?: string;
-	[ key: string ]: unknown;
-}
-
-export interface InserterMediaCategory {
-	name: string;
-	labels: {
-		name: string;
-		search_items?: string;
-	};
-	mediaType?: string;
-	fetch?: ( query?: InserterMediaRequest ) => Promise<
-		| InserterMediaItem[]
-		| {
-				mediaItems: InserterMediaItem[];
-				totalItems?: number;
-				totalPages?: number;
-		  }
-	>;
-	subscribe?: (
-		onChange: () => void,
-		query?: InserterMediaRequest
-	) => () => void;
-	attach?: (
-		mediaItems: MediaItemInput | MediaItemInput[]
-	) => Promise< number >;
-	detach?: ( mediaItem: { id: number } ) => Promise< void >;
-	invalidate?: ( query?: InserterMediaRequest ) => void;
-	getReportUrl?: ( item: { sourceId?: string | number } ) => string;
-	isExternalResource?: boolean;
-	[ key: string ]: unknown;
-}
-
-interface OpenverseMediaItem {
-	id: string;
-	title?: string;
-	foreign_landing_url: string;
-	creator?: string;
-	creator_url?: string;
-	license: string;
-	license_version?: string;
-	license_url?: string;
-	thumbnail?: string;
-	url: string;
-}
-
-interface CoreMediaAttachmentRecord {
-	id: number;
-	alt_text?: string;
-	source_url?: string;
-	media_details?: {
-		sizes?: {
-			medium?: {
-				source_url?: string;
-			};
-		};
-	};
-	caption?: {
-		raw?: string;
-	};
-	url?: string;
-	[ key: string ]: unknown;
-}
-
-interface MediaItemInput {
-	id?: number;
-	type?: string;
-	media_type?: string;
-	mime_type?: string;
-}
+export type {
+	InserterMediaCategory,
+	InserterMediaItem,
+	InserterMediaRequest,
+} from './types';
 
 /*
  * `escapeAttribute()` and `escapeEditableHTML()` and their helpers are copied
@@ -284,8 +219,8 @@ const coreMediaFetch = async (
 			previewUrl: record.media_details?.sizes?.medium?.source_url,
 			caption: record.caption?.raw,
 		} ) ) as InserterMediaItem[],
-		totalItems: totalItems ?? undefined,
-		totalPages: totalPages ?? undefined,
+		totalItems,
+		totalPages,
 	};
 };
 
@@ -386,25 +321,6 @@ const subscribeToMediaInvalidation = (
 		wasResolved = nowResolved;
 	}, coreStore );
 };
-
-interface CoreMediaCategoryConfig {
-	name: string;
-	labels: {
-		name: string;
-		search_items?: string;
-	};
-	mediaType?: string;
-	postTypeLabel?: string | null;
-	emptyMessage?: string;
-	attach?: (
-		mediaItems: MediaItemInput | MediaItemInput[]
-	) => Promise< number >;
-	detach?: ( mediaItem: { id: number } ) => Promise< void >;
-	invalidate?: ( query?: InserterMediaRequest ) => void;
-	getQuery: (
-		query: InserterMediaRequest
-	) => InserterMediaRequest & Record< string, unknown >;
-}
 
 // Builds a core-data-backed category from a single `getQuery` mapper, so `fetch`
 // and `subscribe` can't drift apart on the resolution args. `coreMediaFetch`
