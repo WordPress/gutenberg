@@ -14,11 +14,12 @@ let inertDocument: Document | undefined;
  * @return Whether the text is markup.
  */
 function isMarkup( content: string ): boolean {
-	if ( /^!(?:--|doctype\b)/i.test( content ) ) {
+	if ( /^!doctype\b/i.test( content ) ) {
 		return true;
 	}
 
-	const tagName = content.match( /^\/?([a-z][a-z0-9-]*)(?:[\s/]|$)/i )?.[ 1 ];
+	// A tag name ends at ASCII whitespace or `/`, as in the HTML parser.
+	const tagName = content.match( /^\/?([a-z][^\t\n\f\r /]*)/i )?.[ 1 ];
 
 	if ( ! tagName ) {
 		return false;
@@ -26,9 +27,14 @@ function isMarkup( content: string ): boolean {
 
 	inertDocument ??= document.implementation.createHTMLDocument( '' );
 
-	return ! (
-		inertDocument.createElement( tagName ) instanceof HTMLUnknownElement
-	);
+	try {
+		return ! (
+			inertDocument.createElement( tagName ) instanceof HTMLUnknownElement
+		);
+	} catch {
+		// The name isn't a valid element name, so the text isn't a tag.
+		return false;
+	}
 }
 
 /**
@@ -51,16 +57,18 @@ export default function filterMessage( message: string ): string {
 	 * filename, is part of the message. SVG and MathML tags are not HTML
 	 * elements, so they are kept too.
 	 */
-	message = message.replace( /<([^<>]+)>/g, ( match, content: string ) =>
-		isMarkup( content ) ? ' ' : match
-	);
+	message = message
+		.replace( /<!--[\s\S]*?-->/g, ' ' )
+		.replace( /<([^<>]+)>/g, ( match, content: string ) =>
+			isMarkup( content ) ? ' ' : match
+		);
 
 	/*
 	 * Safari + VoiceOver don't announce repeated, identical strings. We use
 	 * a `no-break space` to force them to think identical strings are different.
 	 */
 	if ( previousMessage === message ) {
-		message += ' ';
+		message += '\u00A0';
 	}
 
 	previousMessage = message;
