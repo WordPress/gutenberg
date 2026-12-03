@@ -404,6 +404,16 @@ function VisualEditor( {
 		? getCanvasHeight( canvasWidth, containerSize )
 		: '100%';
 
+	const getHeightForWidth = useMemo(
+		() =>
+			enableResizing &&
+			containerSize?.height > 0 &&
+			containerSize?.width > CANVAS_MIN_WIDTH
+				? ( width ) => getCanvasHeight( width, containerSize )
+				: undefined,
+		[ enableResizing, containerSize ]
+	);
+
 	// Resizable post types center their content vertically without filling
 	// the canvas, so the visible canvas height follows the content.
 	const publishedCanvasHeight =
@@ -513,6 +523,7 @@ function VisualEditor( {
 					enableResizing && canvasWidth ? canvasWidth + 'px' : '100%'
 				}
 				height={ canvasHeight }
+				getHeightForWidth={ getHeightForWidth }
 			>
 				<BlockCanvas
 					shouldIframe

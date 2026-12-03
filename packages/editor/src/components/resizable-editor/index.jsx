@@ -1,5 +1,6 @@
 import clsx from 'clsx';
-import { useDispatch } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useRef, useCallback, useState, useEffect } from '@wordpress/element';
 import {
 	ResizableBox,
@@ -9,6 +10,8 @@ import { useReducedMotion, useResizeObserver } from '@wordpress/compose';
 import ResizeHandle from './resize-handle';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import { getDeviceTypeByCanvasWidth } from '../../utils/device-type';
+import { setLiveCanvasSize } from './live-canvas-size';
 
 // Removes the inline styles in the drag handles.
 const HANDLE_STYLES_OVERRIDE = {
@@ -40,9 +43,21 @@ function ResizableEditor( {
 	enableResizing,
 	width = '100%',
 	height = '100%',
+	getHeightForWidth,
 	children,
 } ) {
 	const [ isResizing, setIsResizing ] = useState( false );
+	// The height that follows the pointer while resizing, without waiting
+	// for the canvas width to be written to the store.
+	const [ resizingHeight, setResizingHeight ] = useState();
+	const viewportSettings = useSelect(
+		( select ) =>
+			select( blockEditorStore ).getSettings().__experimentalFeatures
+				?.viewport,
+		[]
+	);
+	const resizeStartWidthRef = useRef( 0 );
+	const resizeDeviceTypeRef = useRef();
 	const disableMotion = useReducedMotion();
 	const { setCanvasWidth, setPhysicalCanvasWidth } = unlock(
 		useDispatch( editorStore )
@@ -87,11 +102,14 @@ function ResizableEditor( {
 		[ setCanvasWidth ]
 	);
 
+	const currentHeight =
+		isResizing && resizingHeight !== undefined ? resizingHeight : height;
+
 	return (
 		<ResizableBox
 			as={ motion.div }
 			initial={ false }
-			animate={ { height } }
+			animate={ { height: currentHeight } }
 			transition={ {
 				type: 'tween',
 				duration: isResizing || disableMotion ? 0 : 0.2,
@@ -107,17 +125,51 @@ function ResizableEditor( {
 			} }
 			size={ {
 				width,
-				height,
+				height: currentHeight,
 			} }
-			onResizeStart={ () => {
+			onResizeStart={ ( event, direction, element ) => {
+				// Measure once here, so that resizing does not force a layout
+				// on every pointer move.
+				resizeStartWidthRef.current = element.offsetWidth;
+				resizeDeviceTypeRef.current = getDeviceTypeByCanvasWidth(
+					element.offsetWidth,
+					viewportSettings
+				);
 				setIsResizing( true );
 			} }
-			onResize={ ( event, direction, element ) => {
-				updateCanvasWidth( element );
+			onResize={ ( event, direction, element, delta ) => {
+				const currentWidth = resizeStartWidthRef.current + delta.width;
+				const nextHeight = getHeightForWidth?.( currentWidth );
+				if ( nextHeight !== undefined ) {
+					setResizingHeight( nextHeight );
+				}
+				setLiveCanvasSize( {
+					width: currentWidth,
+					height: nextHeight,
+				} );
+				// Writing the canvas width to the store re-renders the editor,
+				// so only do it when the device type changes. The preview
+				// icon and the viewport style state then follow breakpoints
+				// while resizing.
+				const deviceType = getDeviceTypeByCanvasWidth(
+					currentWidth,
+					viewportSettings
+				);
+				// Also write it on the first move from an unconstrained canvas,
+				// so the editor switches to a width-constrained canvas.
+				if (
+					deviceType !== resizeDeviceTypeRef.current ||
+					width === '100%'
+				) {
+					resizeDeviceTypeRef.current = deviceType;
+					setCanvasWidth( currentWidth );
+				}
 			} }
 			onResizeStop={ ( event, direction, element ) => {
 				updateCanvasWidth( element, true );
+				setLiveCanvasSize( undefined );
 				setIsResizing( false );
+				setResizingHeight( undefined );
 			} }
 			minWidth={ 300 }
 			maxWidth="100%"

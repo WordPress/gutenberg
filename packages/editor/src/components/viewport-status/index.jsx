@@ -5,13 +5,14 @@ import { Icon, Stack } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { DEVICE_TYPE_METADATA } from '../../utils/device-type';
+import { useLiveCanvasSize } from '../resizable-editor/live-canvas-size';
 
 /** Reports the width-constrained viewport and responsive editing state in the footer. */
 export default function ViewportStatus() {
 	const {
 		deviceType,
-		canvasWidth,
-		canvasHeight,
+		canvasWidth: storedCanvasWidth,
+		canvasHeight: storedCanvasHeight,
 		physicalCanvasWidth,
 		isResponsiveEditing,
 	} = useSelect( ( select ) => {
@@ -31,6 +32,17 @@ export default function ViewportStatus() {
 			).isResponsiveEditing(),
 		};
 	}, [] );
+
+	// While the canvas is being resized, the editor store only receives the
+	// width when the device type changes, so read the live size instead.
+	const liveCanvasSize = useLiveCanvasSize();
+	const canvasWidth = liveCanvasSize?.width ?? storedCanvasWidth;
+	// A numeric height is only published for canvases with a constrained
+	// height, so keep "auto" for the others.
+	const canvasHeight =
+		liveCanvasSize && typeof storedCanvasHeight === 'number'
+			? liveCanvasSize.height
+			: storedCanvasHeight;
 
 	if ( canvasWidth === undefined ) {
 		return null;
