@@ -2,7 +2,7 @@ import { useSelect } from '@wordpress/data';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import Shortcut from './shortcut';
 
-function DynamicShortcut( { name } ) {
+function DynamicShortcut( { name }: { name: string } ) {
 	const { keyCombination, description, aliases } = useSelect(
 		( select ) => {
 			const {

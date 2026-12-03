@@ -4,22 +4,23 @@ import userEvent from '@testing-library/user-event';
 import { speak } from '@wordpress/a11y';
 import { select } from '@wordpress/data';
 import { createElement, useEffect } from '@wordpress/element';
+import type { ReactNode } from 'react';
 import ErrorBoundary from '../index';
 
 vi.mock( import( '@wordpress/a11y' ), () => ( { speak: vi.fn() } ) );
 
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
-	select: vi.fn( () => ( { getEditedPostContent: () => '' } ) ),
+	select: vi.fn( () => ( { getEditedPostContent: () => '' } ) ) as never,
 } ) );
 
-vi.mock( import( '../../../store' ), () => ( { store: {} } ) );
+vi.mock( import( '../../../store' ), ( () => ( { store: {} } ) ) as never );
 
-function CrashingChild() {
+function CrashingChild(): ReactNode {
 	throw new Error( 'Kaboom' );
 }
 
-function Crashable( { shouldCrash } ) {
+function Crashable( { shouldCrash }: { shouldCrash: boolean } ) {
 	if ( shouldCrash ) {
 		throw new Error( 'Kaboom' );
 	}
@@ -54,12 +55,12 @@ describe( 'Error Boundary', () => {
 		const user = userEvent.setup();
 		let postContent =
 			'<!-- wp:paragraph --><p>Unsaved</p><!-- /wp:paragraph -->';
-		select.mockReturnValue( {
+		vi.mocked( select ).mockReturnValue( {
 			getEditedPostContent: () => postContent,
-		} );
+		} as never );
 
 		// Like `EditorProvider`, clears the current post when it unmounts.
-		function EditorProviderStub( { children } ) {
+		function EditorProviderStub( { children }: { children?: ReactNode } ) {
 			useEffect(
 				() => () => {
 					postContent = '';
@@ -69,7 +70,7 @@ describe( 'Error Boundary', () => {
 			return children;
 		}
 
-		function renderEditor( shouldCrash ) {
+		function renderEditor( shouldCrash: boolean ) {
 			return createElement(
 				ErrorBoundary,
 				{ canCopyContent: true },

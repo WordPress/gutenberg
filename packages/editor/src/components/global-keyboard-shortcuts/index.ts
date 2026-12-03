@@ -112,7 +112,7 @@ export default function EditorKeyboardShortcuts() {
 		const isEditorSidebarOpened = [
 			'edit-post/document',
 			'edit-post/block',
-		].includes( getActiveComplementaryArea( 'core' ) );
+		].includes( getActiveComplementaryArea( 'core' ) ?? '' );
 
 		if ( isEditorSidebarOpened ) {
 			disableComplementaryArea( 'core' );

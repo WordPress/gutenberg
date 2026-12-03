@@ -1,19 +1,32 @@
 import { Fragment } from '@wordpress/element';
 import { displayShortcutList, shortcutAriaLabel } from '@wordpress/keycodes';
+import type { WPKeycodeModifier } from '@wordpress/keycodes';
 import { VisuallyHidden } from '@wordpress/ui';
 
-/**
- * @typedef {Object} ShortcutKeyCombination
- * @property {string}                                                 character  Shortcut key.
- * @property {import('@wordpress/keycodes').WPKeycodeModifier | null} [modifier] Optional shortcut modifier.
- */
+export interface ShortcutKeyCombination {
+	character: string;
+	modifier?: WPKeycodeModifier | null;
+}
+
+export interface ShortcutProps {
+	description?: string | null;
+	keyCombination: ShortcutKeyCombination;
+	aliases?: ShortcutKeyCombination[];
+	ariaLabel?: string;
+}
 
 /**
- * @param {Object}                 props                Component props.
- * @param {ShortcutKeyCombination} props.keyCombination Shortcut to display.
- * @param {string}                 [props.ariaLabel]    Custom readable shortcut label.
+ * @param props                Component props.
+ * @param props.keyCombination Shortcut to display.
+ * @param props.ariaLabel      Custom readable shortcut label.
  */
-function KeyCombination( { keyCombination, ariaLabel } ) {
+function KeyCombination( {
+	keyCombination,
+	ariaLabel,
+}: {
+	keyCombination: ShortcutKeyCombination;
+	ariaLabel?: string;
+} ) {
 	const { character, modifier } = keyCombination;
 	const normalizedModifier = modifier ?? 'undefined';
 	const keys = displayShortcutList[ normalizedModifier ]( character );
@@ -46,13 +59,18 @@ function KeyCombination( { keyCombination, ariaLabel } ) {
 }
 
 /**
- * @param {Object}                   props                Component props.
- * @param {string}                   props.description    Description of the shortcut action.
- * @param {ShortcutKeyCombination}   props.keyCombination Primary shortcut.
- * @param {ShortcutKeyCombination[]} [props.aliases]      Alternative shortcuts.
- * @param {string}                   [props.ariaLabel]    Custom readable shortcut label.
+ * @param props                Component props.
+ * @param props.description    Description of the shortcut action.
+ * @param props.keyCombination Primary shortcut.
+ * @param props.aliases        Alternative shortcuts.
+ * @param props.ariaLabel      Custom readable shortcut label.
  */
-function Shortcut( { description, keyCombination, aliases = [], ariaLabel } ) {
+function Shortcut( {
+	description,
+	keyCombination,
+	aliases = [],
+	ariaLabel,
+}: ShortcutProps ) {
 	return (
 		<>
 			<div className="editor-keyboard-shortcut-help-modal__shortcut-description">

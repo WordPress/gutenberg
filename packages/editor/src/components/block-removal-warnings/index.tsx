@@ -7,6 +7,15 @@ import { store as editorStore } from '../../store';
 
 const { BlockRemovalWarningModal } = unlock( blockEditorPrivateApis );
 
+interface RemovalBlock {
+	name: string;
+	attributes?: {
+		metadata?: {
+			bindings?: Record< string, { source?: string } >;
+		};
+	};
+}
+
 // Prevent accidental removal of certain blocks, asking the user for confirmation first.
 const TEMPLATE_BLOCKS = [
 	'core/post-content',
@@ -18,7 +27,7 @@ const BLOCK_REMOVAL_RULES = [
 		// Template blocks.
 		// The warning is only shown when a user manipulates templates or template parts.
 		postTypes: [ 'wp_template', 'wp_template_part' ],
-		callback( removedBlocks ) {
+		callback( removedBlocks: RemovalBlock[] ) {
 			// Check specifically for post-content block first.
 			const removedPostContentBlocks = removedBlocks.filter(
 				( { name } ) => name === 'core/post-content'
@@ -49,13 +58,14 @@ const BLOCK_REMOVAL_RULES = [
 							'Some of the deleted blocks will stop your post or page content from displaying on this template. It is not recommended.'
 						);
 			}
+			return undefined;
 		},
 	},
 	{
 		// Pattern overrides.
 		// The warning is only shown when the user edits a pattern.
 		postTypes: [ 'wp_block' ],
-		callback( removedBlocks ) {
+		callback( removedBlocks: RemovalBlock[] ) {
 			const removedBlocksWithOverrides = removedBlocks.filter(
 				( { attributes } ) =>
 					attributes?.metadata?.bindings &&
@@ -73,6 +83,7 @@ const BLOCK_REMOVAL_RULES = [
 							'Some of the deleted blocks allow instance overrides. Removing them may result in content not displaying where this pattern is used. Are you sure you want to proceed?'
 						);
 			}
+			return undefined;
 		},
 	},
 ];
@@ -85,8 +96,10 @@ export default function BlockRemovalWarnings() {
 
 	const removalRulesForPostType = useMemo(
 		() =>
-			BLOCK_REMOVAL_RULES.filter( ( rule ) =>
-				rule.postTypes.includes( currentPostType )
+			BLOCK_REMOVAL_RULES.filter(
+				( rule ) =>
+					!! currentPostType &&
+					rule.postTypes.includes( currentPostType )
 			),
 		[ currentPostType ]
 	);

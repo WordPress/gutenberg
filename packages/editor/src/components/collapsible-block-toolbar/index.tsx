@@ -13,7 +13,13 @@ import { unlock } from '../../lock-unlock';
 
 const { useHasBlockToolbar } = unlock( blockEditorPrivateApis );
 
-export default function CollapsibleBlockToolbar( { isCollapsed, onToggle } ) {
+export default function CollapsibleBlockToolbar( {
+	isCollapsed,
+	onToggle,
+}: {
+	isCollapsed: boolean;
+	onToggle: ( collapsed: boolean ) => void;
+} ) {
 	const { blockSelectionStart } = useSelect( ( select ) => {
 		return {
 			blockSelectionStart:

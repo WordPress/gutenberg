@@ -1,8 +1,10 @@
 import { BlockSettingsMenuControls } from '@wordpress/block-editor';
+import type { BlockTypeIconRender } from '@wordpress/blocks';
 import { MenuItem } from '@wordpress/components';
 import { compose } from '@wordpress/compose';
+import type { ComponentProps } from 'react';
 
-const isEverySelectedBlockAllowed = ( selected, allowed ) =>
+const isEverySelectedBlockAllowed = ( selected: string[], allowed: string[] ) =>
 	selected.filter( ( id ) => ! allowed.includes( id ) ).length === 0;
 
 /**
@@ -12,24 +14,27 @@ const isEverySelectedBlockAllowed = ( selected, allowed ) =>
  * If there are multiple blocks selected the item will be rendered if every block
  * is of one allowed type (not necessarily the same).
  *
- * @param {string[]} selectedBlocks Array containing the names of the blocks selected
- * @param {string[]} allowedBlocks  Array containing the names of the blocks allowed
- * @return {boolean} Whether the item will be rendered or not.
+ * @param selectedBlocks Array containing the names of the blocks selected
+ * @param allowedBlocks  Array containing the names of the blocks allowed
+ * @return Whether the item will be rendered or not.
  */
-const shouldRenderItem = ( selectedBlocks, allowedBlocks ) =>
+const shouldRenderItem = (
+	selectedBlocks: string[],
+	allowedBlocks?: string[]
+): boolean =>
 	! Array.isArray( allowedBlocks ) ||
 	isEverySelectedBlockAllowed( selectedBlocks, allowedBlocks );
 
 /**
  * Renders a new item in the block settings menu.
  *
- * @param {Object}                props                 Component props.
- * @param {Array}                 [props.allowedBlocks] An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
- * @param {WPBlockTypeIconRender} [props.icon]          The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
- * @param {string}                props.label           The menu item text.
- * @param {Function}              props.onClick         Callback function to be executed when the user click the menu item.
- * @param {boolean}               [props.small]         Whether to render the label or not.
- * @param {string}                [props.role]          The ARIA role for the menu item.
+ * @param props                 Component props.
+ * @param [props.allowedBlocks] An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
+ * @param [props.icon]          The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
+ * @param props.label           The menu item text.
+ * @param props.onClick         Callback function to be executed when the user click the menu item.
+ * @param [props.small]         Whether to render the label or not.
+ * @param [props.role]          The ARIA role for the menu item.
  *
  * @example
  * ```js
@@ -73,7 +78,7 @@ const shouldRenderItem = ( selectedBlocks, allowedBlocks ) =>
  * );
  * ```
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 const PluginBlockSettingsMenuItem = ( {
 	allowedBlocks,
@@ -82,6 +87,13 @@ const PluginBlockSettingsMenuItem = ( {
 	onClick,
 	small,
 	role,
+}: {
+	allowedBlocks?: string[];
+	icon?: BlockTypeIconRender;
+	label: string;
+	onClick: () => void;
+	small?: boolean;
+	role?: string;
 } ) => (
 	<BlockSettingsMenuControls>
 		{ ( { selectedBlocks, onClose } ) => {
@@ -90,8 +102,8 @@ const PluginBlockSettingsMenuItem = ( {
 			}
 			return (
 				<MenuItem
-					onClick={ compose( onClick, onClose ) }
-					icon={ icon }
+					onClick={ onClose ? compose( onClick, onClose ) : onClick }
+					icon={ icon as ComponentProps< typeof MenuItem >[ 'icon' ] }
 					label={ small ? label : undefined }
 					role={ role }
 				>

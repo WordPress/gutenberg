@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
+import type { ShortcutProps } from './shortcut';
 
-/** @type {Array<import('react').ComponentProps<typeof import('./shortcut').default>>} */
-export const textFormattingShortcuts = [
+export const textFormattingShortcuts: ShortcutProps[] = [
 	{
 		keyCombination: { modifier: 'primary', character: 'b' },
 		description: __( 'Make the selected text bold.' ),
