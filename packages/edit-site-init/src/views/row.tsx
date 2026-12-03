@@ -12,6 +12,16 @@ export const normalize = ( text: string ) =>
 		.replace( /\p{Diacritic}/gu, '' )
 		.toLocaleLowerCase();
 
+// Template and template part ids hold slashes, which a path may carry
+// encoded or not.
+export const decodePath = ( path: string ) => {
+	try {
+		return decodeURIComponent( path );
+	} catch {
+		return path;
+	}
+};
+
 /*
  * The selected row's fill. The row becomes a surface of its own, seeded with
  * the strong neutral fill's value where the list is, so the text, badges and
@@ -29,22 +39,24 @@ const isSeed = ( value: string ) =>
  * A row in one of the rail's lists, which opens what it stands for in the
  * editor.
  *
- * @param props           Component props.
- * @param props.icon      The row's icon.
- * @param props.title     What the row opens.
- * @param props.meta      A note at the row's end, such as "Homepage".
- * @param props.badge     A status badge, such as "Draft".
- * @param props.level     How deep in a tree the row is, 1 at the top.
- * @param props.isCurrent Whether the editor shows what the row opens.
- * @param props.to        The route the row opens.
- * @param props.onSelect  Called with `to` when the row is selected.
- * @param props.action    A control for the row, such as a settings button.
+ * @param props             Component props.
+ * @param props.icon        The row's icon.
+ * @param props.title       What the row opens.
+ * @param props.meta        A note at the row's end, such as "Homepage".
+ * @param props.badge       A status badge, such as "Draft".
+ * @param props.badgeIntent The badge's intent, "draft" unless given.
+ * @param props.level       How deep in a tree the row is, 1 at the top.
+ * @param props.isCurrent   Whether the editor shows what the row opens.
+ * @param props.to          The route the row opens.
+ * @param props.onSelect    Called with `to` when the row is selected.
+ * @param props.action      A control for the row, such as a settings button.
  */
 export function Row( {
 	icon,
 	title,
 	meta,
 	badge,
+	badgeIntent = 'draft',
 	level = 1,
 	isCurrent,
 	to,
@@ -55,6 +67,7 @@ export function Row( {
 	title: string;
 	meta?: string;
 	badge?: string;
+	badgeIntent?: 'draft' | 'informational';
 	level?: number;
 	isCurrent: boolean;
 	to: string;
@@ -127,7 +140,10 @@ export function Row( {
 						</Text>
 					) }
 					{ badge && (
-						<Badge intent="draft" className={ styles.badge }>
+						<Badge
+							intent={ badgeIntent }
+							className={ styles.badge }
+						>
 							{ badge }
 						</Badge>
 					) }

@@ -19,7 +19,7 @@ import {
 } from '@wordpress/ui';
 import styles from './list.module.scss';
 import { Manage, TEMPLATE_LIST_MODULE, loadManageDrawer } from './manage';
-import { Row, normalize } from './row';
+import { Row, decodePath, normalize } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
 
@@ -37,15 +37,6 @@ interface TemplateRecord {
 const titleOf = ( record: TemplateRecord ) =>
 	decodeEntities( record.title?.rendered || record.title?.raw || '' ) ||
 	record.slug;
-
-// Template ids hold slashes, which a path may carry encoded or not.
-const decodePath = ( path: string ) => {
-	try {
-		return decodeURIComponent( path );
-	} catch {
-		return path;
-	}
-};
 
 /**
  * The theme's templates, by name. Selecting a template opens it in the

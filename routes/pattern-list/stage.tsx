@@ -31,6 +31,8 @@ import { usePatternCategoryField } from './fields/category';
 import usePatterns, { useAugmentPatternsWithPermissions } from './use-patterns';
 import type { NormalizedPattern } from './use-patterns';
 import ImportPatternButton from './import-pattern-button';
+import { ManageDrawer } from './manage-drawer';
+import { InsertButton } from './insert-button';
 // Unlock WordPress private APIs
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
 const { Tabs: WCTabs } = unlock( componentsPrivateApis );
@@ -388,4 +390,12 @@ function PatternListView( {
 	);
 }
 
-export const stage = PatternList;
+/*
+ * The rail's Patterns view reuses the management drawer and the Insert
+ * button, which travel with the stage since a content module only exports
+ * its stage.
+ */
+export const stage = Object.assign( PatternList, {
+	ManageDrawer,
+	InsertButton,
+} );

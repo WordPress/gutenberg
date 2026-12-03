@@ -125,6 +125,12 @@
 	background: var(--wpds-color-background-surface-neutral-strong);
 }
 
+.footer:has(.manage + .manage) {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+}
+
 .manage {
 	width: 100%;
 	justify-content: center;
@@ -182,4 +188,11 @@
 // A view that's a form, such as Identity, rather than a list.
 .form {
 	padding: var(--wpds-dimension-padding-lg);
+}
+
+// A heading over a group of rows, such as Template parts.
+.group-heading {
+	margin: 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
+	color: var(--wpds-color-foreground-content-neutral-weak);
 }

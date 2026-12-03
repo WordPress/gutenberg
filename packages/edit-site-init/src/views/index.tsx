@@ -1,9 +1,10 @@
 import { dispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
-import { page, layout, navigation, siteLogo } from '@wordpress/icons';
+import { page, layout, navigation, siteLogo, symbol } from '@wordpress/icons';
 import { store as bootStore } from '@wordpress/boot';
 import { PagesView } from './pages';
 import { TemplatesView } from './templates';
+import { PatternsView } from './patterns';
 import { MenusView } from './menus';
 import { IdentityView } from './identity';
 
@@ -24,6 +25,12 @@ export function registerViews() {
 			label: __( 'Templates' ),
 			icon: layout,
 			component: TemplatesView,
+		},
+		{
+			id: 'patterns',
+			label: __( 'Patterns' ),
+			icon: symbol,
+			component: PatternsView,
 		},
 		{
 			id: 'menus',

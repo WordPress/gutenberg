@@ -30,6 +30,8 @@ import {
 	type ViewOverrides,
 } from './view-utils';
 import { previewField } from './fields/preview';
+import { ManageDrawer } from './manage-drawer';
+import { InsertButton } from './insert-button';
 // Unlock WordPress private APIs
 const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
@@ -371,4 +373,12 @@ function TemplatePartListView( {
 	);
 }
 
-export const stage = TemplatePartList;
+/*
+ * The rail's Patterns view reuses the management drawer and the Insert
+ * button, which travel with the stage since a content module only exports
+ * its stage.
+ */
+export const stage = Object.assign( TemplatePartList, {
+	ManageDrawer,
+	InsertButton,
+} );
