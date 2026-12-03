@@ -33,6 +33,13 @@ export const CRDT_STATE_MAP_SAVED_BY_KEY = 'savedBy';
 export const CRDT_STATE_MAP_GENERATION_KEY = 'generation';
 
 /**
+ * Y.Map key of a random ID that each rebuild gives the document. Two rebuilds
+ * of one document after a server lost its state can have the same
+ * generation, and must still never merge.
+ */
+export const CRDT_STATE_MAP_GENERATION_ID_KEY = 'generationId';
+
+/**
  * How many of its most recent undo levels a peer keeps when its document is
  * replaced by a rebuilt one. Every kept level keeps the tombstones it can
  * restore, so it also keeps the rebuilt document from shrinking as much.

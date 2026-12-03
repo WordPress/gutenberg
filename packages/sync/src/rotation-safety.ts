@@ -19,6 +19,7 @@
 import * as Y from 'yjs';
 import {
 	CRDT_RECORD_MAP_KEY,
+	CRDT_STATE_MAP_GENERATION_ID_KEY as GENERATION_ID_KEY,
 	CRDT_STATE_MAP_GENERATION_KEY as GENERATION_KEY,
 	CRDT_STATE_MAP_KEY,
 } from './config';
@@ -58,8 +59,8 @@ function snapshotOf( value: unknown ): unknown {
 }
 
 /**
- * The content of a document as a string, without its generation, to compare
- * two generations of one document.
+ * The content of a document as a string, without its generation and its ID,
+ * to compare two generations of one document.
  *
  * @param doc The document.
  */
@@ -69,6 +70,7 @@ export function contentOf( doc: Y.Doc ): string {
 		unknown
 	>;
 	delete state[ GENERATION_KEY ];
+	delete state[ GENERATION_ID_KEY ];
 	return JSON.stringify( [
 		snapshotOf( doc.getMap( CRDT_RECORD_MAP_KEY ) ),
 		state,

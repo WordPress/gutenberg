@@ -65,5 +65,15 @@ describe( 'rotation safety', () => {
 		Y.applyUpdateV2( rebuilt, rebuildCheckedCrdtDoc( doc ) );
 		expect( contentOf( rebuilt ) ).toBe( contentOf( doc ) );
 		expect( rebuilt.getMap( 'state' ).get( 'generation' ) ).toBe( 1 );
+
+		// Each rebuild is another document, even with the same generation.
+		const again = new Y.Doc();
+		Y.applyUpdateV2( again, rebuildCheckedCrdtDoc( doc ) );
+		const idOf = ( target: Y.Doc ) =>
+			target.getMap( 'state' ).get( 'generationId' );
+		expect( idOf( rebuilt ) ).toEqual( expect.any( Number ) );
+		expect( idOf( rebuilt ) ).toBeGreaterThan( 0 );
+		expect( idOf( again ) ).not.toBe( idOf( rebuilt ) );
+		expect( contentOf( again ) ).toBe( contentOf( rebuilt ) );
 	} );
 } );

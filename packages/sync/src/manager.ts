@@ -2,6 +2,7 @@ import * as Y from 'yjs';
 import type { Awareness } from 'y-protocols/awareness';
 import {
 	CRDT_RECORD_MAP_KEY,
+	CRDT_STATE_MAP_GENERATION_ID_KEY as GENERATION_ID_KEY,
 	CRDT_STATE_MAP_GENERATION_KEY as GENERATION_KEY,
 	CRDT_STATE_MAP_KEY,
 	CRDT_STATE_MAP_SAVED_AT_KEY as SAVED_AT_KEY,
@@ -1163,21 +1164,22 @@ export function createSyncManager(
 			return;
 		}
 
-		// A persisted document from before a rotation has the old history.
-		// Merging it into a rebuilt document would duplicate its content, so
-		// when peers already sent a newer generation, keep that one.
-		const currentGeneration = targetDoc
-			.getMap( CRDT_STATE_MAP_KEY )
-			.get( GENERATION_KEY );
-		const persistedGeneration = tempDoc
-			.getMap( CRDT_STATE_MAP_KEY )
-			.get( GENERATION_KEY );
+		// Two different documents must never merge: Yjs would keep the
+		// content of both. A persisted document can be of another generation
+		// than the one that peers already sent (from before a rotation, or
+		// newer than a room that lost its state), or another rebuild with the
+		// same generation. Peers then keep theirs.
+		const identityOf = ( doc: CRDTDoc ): string => {
+			const state = doc.getMap( CRDT_STATE_MAP_KEY );
+			return `${ state.get( GENERATION_KEY ) ?? 0 }:${
+				state.get( GENERATION_ID_KEY ) ?? 0
+			}`;
+		};
 		if (
-			'number' === typeof currentGeneration &&
-			( 'number' !== typeof persistedGeneration ||
-				persistedGeneration < currentGeneration )
+			targetDoc.store.clients.size > 0 &&
+			identityOf( targetDoc ) !== identityOf( tempDoc )
 		) {
-			log( 'applyPersistedCrdtDoc', 'older generation', entityId );
+			log( 'applyPersistedCrdtDoc', 'other document', entityId );
 			tempDoc.destroy();
 			return;
 		}

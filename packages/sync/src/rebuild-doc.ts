@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import {
 	CRDT_RECORD_MAP_KEY,
+	CRDT_STATE_MAP_GENERATION_ID_KEY as GENERATION_ID_KEY,
 	CRDT_STATE_MAP_GENERATION_KEY as GENERATION_KEY,
 	CRDT_STATE_MAP_KEY,
 } from './config';
@@ -72,12 +73,16 @@ export function rebuildCrdtDoc( ydoc: CRDTDoc ): Uint8Array {
 		const generation = ydoc
 			.getMap( CRDT_STATE_MAP_KEY )
 			.get( GENERATION_KEY );
-		target
-			.getMap( CRDT_STATE_MAP_KEY )
-			.set(
-				GENERATION_KEY,
-				( 'number' === typeof generation ? generation : 0 ) + 1
-			);
+		const state = target.getMap( CRDT_STATE_MAP_KEY );
+		state.set(
+			GENERATION_KEY,
+			( 'number' === typeof generation ? generation : 0 ) + 1
+		);
+		// From 1 to 2^32 - 1. 0 stands for a document never rebuilt.
+		state.set(
+			GENERATION_ID_KEY,
+			Math.floor( Math.random() * 0xfffffffe ) + 1
+		);
 	} );
 
 	const update = Y.encodeStateAsUpdateV2( target );

@@ -15,6 +15,8 @@ import {
 import { createSyncManager } from '../manager';
 import {
 	CRDT_RECORD_MAP_KEY,
+	CRDT_STATE_MAP_GENERATION_ID_KEY as GENERATION_ID_KEY,
+	CRDT_STATE_MAP_GENERATION_KEY as GENERATION_KEY,
 	CRDT_STATE_MAP_KEY,
 	CRDT_STATE_MAP_SAVED_AT_KEY as SAVED_AT_KEY,
 	CRDT_STATE_MAP_SAVED_BY_KEY as SAVED_BY_KEY,
@@ -409,6 +411,62 @@ describe( 'SyncManager', () => {
 				expect( mockHandlers.editRecord ).not.toHaveBeenCalled();
 				expect( mockHandlers.persistCRDTDoc ).not.toHaveBeenCalled();
 			} );
+
+			it.each( [
+				[ 'another rebuild of the same generation', [ 1, 8 ] ],
+				[ 'a newer generation', [ 2, 9 ] ],
+				[ 'an older generation', [ 0, 0 ] ],
+			] )(
+				'keeps the document of peers over a persisted one of %s',
+				async ( _name, [ generation, generationId ] ) => {
+					const create = (
+						title: string,
+						identity: [ number, number ]
+					): Y.Doc => {
+						const doc = new Y.Doc();
+						doc.getMap( CRDT_RECORD_MAP_KEY ).set( 'title', title );
+						const state = doc.getMap( CRDT_STATE_MAP_KEY );
+						state.set( GENERATION_KEY, identity[ 0 ] );
+						state.set( GENERATION_ID_KEY, identity[ 1 ] );
+						return doc;
+					};
+					const persisted = create( 'Persisted', [
+						generation,
+						generationId,
+					] );
+					const live = create( 'Live', [ 1, 7 ] );
+					mockSyncConfig.getPersistedCRDTDoc = vi.fn( () =>
+						serializeCrdtDoc( persisted )
+					);
+					// Peers send their document as the provider connects.
+					mockProviderCreator.mockImplementation(
+						async ( { ydoc } ) => {
+							Y.applyUpdate(
+								ydoc,
+								Y.encodeStateAsUpdate( live )
+							);
+							return mockProviderResult;
+						}
+					);
+
+					const manager = createSyncManager();
+					await manager.load(
+						mockSyncConfig,
+						'postType/post',
+						'123',
+						mockRecord,
+						mockHandlers
+					);
+					const [ { ydoc } ] = mockProviderCreator.mock.calls[ 0 ];
+					expect( Y.encodeStateVector( ydoc ) ).toEqual(
+						Y.encodeStateVector( live )
+					);
+					expect(
+						ydoc.getMap( CRDT_RECORD_MAP_KEY ).get( 'title' )
+					).toBe( 'Live' );
+					manager.unloadAll();
+				}
+			);
 
 			it( 'applies a persisted CRDT doc with invalidated fields, then applies changes', async () => {
 				mockSyncConfig = {
