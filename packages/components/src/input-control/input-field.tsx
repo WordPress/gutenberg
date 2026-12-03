@@ -140,10 +140,11 @@ function InputField(
 		( dragProps ) => {
 			const { cancel, distance, dragging, event, target } = dragProps;
 
-			// The drag gesture is not offered for touch input, where there is
-			// no cursor affordance for it, and where it's easy to accidentally
-			// change the value when only meaning to tap or move the caret.
 			if (
+				dragProps.canceled ||
+				// The drag gesture is not offered for touch input, where there is
+				// no cursor affordance for it, and where it's easy to accidentally
+				// change the value when only meaning to tap or move the caret.
 				event.pointerType === 'touch' ||
 				event.type.startsWith( 'touch' )
 			) {
