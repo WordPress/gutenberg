@@ -150,12 +150,6 @@ interface SyncManagerOptions {
 }
 
 /**
- * Get the entity ID for the given object type and object ID.
- *
- * @param {ObjectType}    objectType Object type.
- * @param {ObjectID|null} objectId   Object ID.
- */
-/**
  * The generation and generation ID of a document. Two documents with
  * different identities must never merge.
  *
@@ -168,6 +162,12 @@ function documentIdentity( doc: CRDTDoc ): string {
 	}`;
 }
 
+/**
+ * Get the entity ID for the given object type and object ID.
+ *
+ * @param {ObjectType}    objectType Object type.
+ * @param {ObjectID|null} objectId   Object ID.
+ */
 function getEntityId(
 	objectType: ObjectType,
 	objectId: ObjectID | null
