@@ -11,6 +11,7 @@ import { act, renderHook } from '@testing-library/react';
 import {
 	createBlock,
 	getBlockTypes,
+	pasteHandler,
 	registerBlockType,
 	serialize,
 	store as blocksStore,
@@ -20,14 +21,15 @@ import {
 import { createRegistry, RegistryProvider } from '@wordpress/data';
 import { createElement, RawHTML } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
+import type { Block } from '@wordpress/blocks';
 import type { ReactNode } from 'react';
 import { store as blockEditorStore } from '../../../store';
 import {
 	getClipboardBlocksContent,
-	getPasteBlocks,
 	requiresWrapperOnCopy,
 } from '../../writing-flow/utils';
 import { BLOCK_CLIPBOARD_WRAPPER } from '../../../utils/block-clipboard';
+import { getPasteEventData } from '../../../utils/pasting';
 import usePasteStyles from '../';
 
 const blockName = 'core/paste-styles-test';
@@ -258,14 +260,19 @@ describe( 'usePasteStyles clipboard representations', () => {
 			);
 			expect( result.attributes.content ).toBe( 'Target text' );
 			expect( result.attributes.metadata ).toBeUndefined();
-			const pasted = getPasteBlocks( {
+			const { html: clipboardHtml, plainText } = getPasteEventData( {
 				clipboardData: {
 					getData: ( type: string ) =>
 						type === 'text/plain' ? html : '',
 					files: [],
 					items: [],
 				} as unknown as DataTransfer,
-			} );
+			} )!;
+			const pasted = pasteHandler( {
+				HTML: clipboardHtml,
+				plainText,
+				mode: 'BLOCKS',
+			} ) as Block[];
 			expect( console ).toHaveLogged();
 			expect( pasted ).toMatchObject( [
 				{

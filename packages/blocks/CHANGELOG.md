@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Block Bindings: Add the optional `supportsCopy` capability and `isForCopy` argument to `getValues` so sources can opt in to resolving copied values without saving display placeholders ([#84428](https://github.com/WordPress/gutenberg/pull/84428)).
+
+## 17.3.0 (2026-12-02)
+
 ### New Features
 
 -   Block attribute definitions accept `uniqueItems` on `array` attributes and `properties` on `object` attributes. During real-time collaboration, the items that collaborators add to or remove from a list of unique items at the same time are all kept ([#86628](https://github.com/WordPress/gutenberg/pull/86628)).
@@ -9,10 +15,6 @@
 -   Add the `translate` style property, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
 -   Add the `scale` style property, for the `transform.scale` block support ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
 -   Export the `TemplateItem` type ([#87140](https://github.com/WordPress/gutenberg/pull/87140)).
-
-### Enhancements
-
--   Block Bindings: Add the optional `supportsCopy` capability and `isForCopy` argument to `getValues` so sources can opt in to resolving copied values without saving display placeholders ([#84428](https://github.com/WordPress/gutenberg/pull/84428)).
 
 ### Bug Fixes
 

@@ -6,6 +6,7 @@ import {
 	createBlock,
 	getBlockType,
 	parse,
+	pasteHandler,
 	registerBlockType,
 	serialize,
 	unregisterBlockType,
@@ -17,10 +18,8 @@ import type { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { createElement } from '@wordpress/element';
 import { CopyMenuItem } from '../block-settings-dropdown';
 import { BlockRefs } from '../../provider/block-refs-provider';
-import {
-	getPasteBlocks,
-	requiresWrapperOnCopy,
-} from '../../writing-flow/utils';
+import { requiresWrapperOnCopy } from '../../writing-flow/utils';
+import { getPasteEventData } from '../../../utils/pasting';
 import type { BlockAttributes } from '../../../store/types';
 
 const {
@@ -340,13 +339,18 @@ describe( 'CopyMenuItem', () => {
 		expect( document.execCommand ).not.toHaveBeenCalled();
 		expect( clipboard.write ).not.toHaveBeenCalled();
 
-		const pasted = getPasteBlocks( {
+		const { html, plainText } = getPasteEventData( {
 			clipboardData: {
 				getData: ( type: string ) => copied.get( type ) ?? '',
 				files: [],
 				items: [],
 			} as unknown as DataTransfer,
-		} );
+		} )!;
+		const pasted = pasteHandler( {
+			HTML: html,
+			plainText,
+			mode: 'BLOCKS',
+		} ) as Block[];
 		expect( console ).toHaveLogged();
 		expect( pasted ).toMatchObject( [
 			{
