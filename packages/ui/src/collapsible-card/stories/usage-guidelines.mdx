@@ -9,18 +9,18 @@ import * as UsageGuidelinesStories from './usage-guidelines.story';
 
 `CollapsibleCard.Header` renders one large button that expands or collapses the card. The header's text is the button's accessible name, and `CollapsibleCard.HeaderDescription` is its accessible description (`aria-describedby`). The description is marked `aria-hidden`, so it is not part of the name.
 
-The header says what the section is, and optionally what state it is in. Everything else goes in `CollapsibleCard.Content`.
+The header says what the section is, and optionally what state it is in or what it is for. Everything else goes in `CollapsibleCard.Content`.
 
 ### ❌ Don't
 
 -   **Put interactive elements in the header.** A button can't contain links, buttons, or inputs. This applies to `HeaderDescription` too. Calling `stopPropagation()` on a nested link stops the card from toggling, but it still leaves one control inside another.
 -   **Put rich content in the header.** The children of a button are [presentational](https://www.w3.org/TR/wai-aria-1.2/#button), so screen readers may not convey the structure of headings and lists in the header.
--   **Write long headers.** When focus moves to a header, a screen reader may announce both its name and its description. A full sentence on every card in a list is a lot to listen to.
+-   **Write long headers.** When focus moves to a header, a screen reader may announce both its name and its description. A paragraph on every card in a list is a lot to listen to, so keep the description to one line.
 
 ### ✅ Do
 
 -   **Keep the title short.** Use a few words that identify the section.
--   **Use `HeaderDescription` for a short status or value.** For example, an "On" badge, a count, or the current value of the main setting. Keep it static text.
+-   **Use `HeaderDescription` for a short status, value, or purpose.** For example, an "On" badge, a count, the current value of the main setting, or one line that says what the section is for, which helps people find the right card in a list without opening each one. Keep it static text.
 
 <Canvas of={ UsageGuidelinesStories.HeaderWithStatus } />
 
