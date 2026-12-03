@@ -62,7 +62,7 @@ function formatReviewValue(
  *         and `formattedNewValue` added.
  */
 export function useReviewRows(
-	rows: Array< ChangeRow | object >,
+	rows: ChangeRow[],
 	merged: GlobalStylesConfig,
 	name: string,
 	elements?: string[]
@@ -84,7 +84,7 @@ export function useReviewRows(
 			elements,
 		} );
 
-		return ( rows as ChangeRow[] ).map( ( row ) => {
+		return rows.map( ( row ) => {
 			const currentValue = row.primaryPath.reduce< unknown >(
 				( value, key ) =>
 					( value as Record< string, unknown > | undefined )?.[ key ],
