@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Count words separated by a non-breaking space or another Unicode space as separate words ([#87026](https://github.com/WordPress/gutenberg/pull/87026)).

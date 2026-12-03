@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.13.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   Widget frame: keep the card padding below a framed body when a footer follows, so the widget's last line no longer sits on the footer divider ([#87238](https://github.com/WordPress/gutenberg/pull/87238)).
