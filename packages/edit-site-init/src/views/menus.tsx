@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { useSelect, useRegistry } from '@wordpress/data';
 import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
@@ -16,6 +17,8 @@ import {
 	Text,
 } from '@wordpress/ui';
 import styles from './list.module.scss';
+import { NAVIGATION_LIST_MODULE } from './manage';
+import { loadRouteStage } from './route-module';
 import { Row, normalize } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
@@ -36,6 +39,8 @@ interface MenuRecord {
 	title?: { rendered?: string; raw?: string };
 }
 
+type InsertButtonType = ComponentType< { menuId: number; title: string } >;
+
 const titleOf = ( record: MenuRecord ) =>
 	decodeEntities( record.title?.rendered || record.title?.raw || '' ) ||
 	__( '(no title)' );
@@ -44,7 +49,8 @@ const titleOf = ( record: MenuRecord ) =>
  * The site's menus, by name. Selecting a menu opens it in the editor.
  *
  * A menu shows wherever a Navigation block uses it, so it has no place of its
- * own: this is where to find every one.
+ * own: this is where to find every one. A menu can be inserted from its row,
+ * as a Navigation block that uses it.
  */
 export function MenusView() {
 	const { pathname } = useLocation();
@@ -57,6 +63,21 @@ export function MenusView() {
 	const [ pendingPath, setPendingPath ] = useState< string | null >( null );
 	useEffect( () => setPendingPath( null ), [ pathname ] );
 	const currentPath = pendingPath ?? pathname;
+
+	// The Insert button travels with the navigation list's module.
+	const [ InsertButton, setInsertButton ] =
+		useState< InsertButtonType | null >( null );
+	useEffect( () => {
+		let isMounted = true;
+		loadRouteStage( NAVIGATION_LIST_MODULE ).then( ( stage ) => {
+			if ( isMounted ) {
+				setInsertButton( () => stage.InsertButton );
+			}
+		} );
+		return () => {
+			isMounted = false;
+		};
+	}, [] );
 
 	const { isBlockTheme, records, hasResolved } = useSelect( ( select ) => {
 		const { getCurrentTheme, getEntityRecords, hasFinishedResolution } =
@@ -164,6 +185,14 @@ export function MenusView() {
 							}
 							to={ to }
 							onSelect={ setPendingPath }
+							action={
+								InsertButton && (
+									<InsertButton
+										menuId={ record.id }
+										title={ title }
+									/>
+								)
+							}
 						/>
 					);
 				} ) }

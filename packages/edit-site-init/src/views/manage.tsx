@@ -10,6 +10,7 @@ export const POST_LIST_MODULE = 'wp/routes/post-list/content';
 export const TEMPLATE_LIST_MODULE = 'wp/routes/template-list/content';
 export const TEMPLATE_PART_LIST_MODULE = 'wp/routes/template-part-list/content';
 export const PATTERN_LIST_MODULE = 'wp/routes/pattern-list/content';
+export const NAVIGATION_LIST_MODULE = 'wp/routes/navigation-list/content';
 
 export interface ManageDrawerProps {
 	postType: string;
