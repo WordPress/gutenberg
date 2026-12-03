@@ -4,6 +4,7 @@ import { forwardRef } from '@wordpress/element';
 import type {
 	ComponentType,
 	ForwardRefExoticComponent,
+	JSX,
 	RefAttributes,
 } from 'react';
 import {
@@ -410,7 +411,17 @@ export const getColorClassName = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getColorObjectByAttributeValues` instead.
  */
-export const getColorObjectByAttributeValues: ( ...args: never[] ) => unknown =
+export const getColorObjectByAttributeValues: <
+	C extends { slug?: string } = {
+		slug?: string;
+		color?: string;
+		name?: string;
+	},
+>(
+	colors: ReadonlyArray< C > | undefined,
+	definedColor: string | null | undefined,
+	customColor?: string | null
+) => C | { color: string | null | undefined; slug?: undefined } =
 	deprecateFunction(
 		'getColorObjectByAttributeValues',
 		rootGetColorObjectByAttributeValues
@@ -425,10 +436,21 @@ export const getColorObjectByColorValue = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getFontSize` instead.
  */
-export const getFontSize: ( ...args: never[] ) => unknown = deprecateFunction(
-	'getFontSize',
-	rootGetFontSize
-);
+export const getFontSize: (
+	fontSizes:
+		| Array< {
+				name: string;
+				slug: string;
+				size: string;
+		  } >
+		| undefined,
+	fontSizeAttribute: string | null | undefined,
+	customFontSizeAttribute: number | string | null | undefined
+) => {
+	name?: string;
+	slug?: string;
+	size?: string | number | null;
+} = deprecateFunction( 'getFontSize', rootGetFontSize );
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getFontSizeClass` instead.
  */
@@ -439,8 +461,18 @@ export const getFontSizeClass = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.createCustomColorsHOC` instead.
  */
-export const withColorContext: ( ...args: never[] ) => unknown =
-	deprecateFunction( 'withColorContext', rootWithColorContext );
+export const withColorContext: (
+	Inner: ComponentType< {
+		disableCustomColors?: boolean;
+		[ prop: string ]: unknown;
+	} >
+) => ( props: {
+	disableCustomColors?: boolean;
+	[ prop: string ]: unknown;
+} ) => JSX.Element = deprecateFunction(
+	'withColorContext',
+	rootWithColorContext
+);
 /**
  * @deprecated since 5.3, use `wp.blockEditor.withColors` instead.
  */
