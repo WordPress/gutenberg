@@ -422,6 +422,95 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * Renders a Navigation block with two submenus while viewing a page linked
+	 * from the first one, and returns the initial state of each submenu.
+	 *
+	 * @param string $attributes JSON-encoded Navigation block attributes.
+	 * @return array[] For each submenu, whether it starts opened by click and
+	 *                 the `aria-expanded` value of its toggle.
+	 */
+	private function get_submenu_states_on_child_page( $attributes ) {
+		$page_id = self::factory()->post->create( array( 'post_type' => 'page' ) );
+		$this->go_to( get_permalink( $page_id ) );
+
+		$markup = do_blocks(
+			'<!-- wp:navigation ' . $attributes . ' -->' .
+			'<!-- wp:navigation-submenu {"label":"About","url":"/about","kind":"custom"} --><!-- wp:navigation-link {"label":"Team","id":' . $page_id . ',"type":"page","kind":"post-type","url":"/team"} /--><!-- /wp:navigation-submenu -->' .
+			'<!-- wp:navigation-submenu {"label":"Services","url":"/services","kind":"custom"} --><!-- wp:navigation-link {"label":"Design","url":"/design","kind":"custom"} /--><!-- /wp:navigation-submenu -->' .
+			'<!-- /wp:navigation -->'
+		);
+
+		$states    = array();
+		$processor = new WP_HTML_Tag_Processor( $markup );
+		while ( $processor->next_tag(
+			array(
+				'tag_name'   => 'LI',
+				'class_name' => 'has-child',
+			)
+		) ) {
+			$context = json_decode( $processor->get_attribute( 'data-wp-context' ), true );
+			$this->assertTrue(
+				$processor->next_tag(
+					array(
+						'tag_name'   => 'BUTTON',
+						'class_name' => 'wp-block-navigation-submenu__toggle',
+					)
+				)
+			);
+			$states[] = array(
+				'opened_by_click' => $context['submenuOpenedBy']['click'],
+				'aria_expanded'   => $processor->get_attribute( 'aria-expanded' ),
+			);
+		}
+
+		return $states;
+	}
+
+	/**
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_inline_submenu_containing_current_page_starts_open() {
+		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuDisplay":"inline","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+
+		$this->assertSame(
+			array(
+				array(
+					'opened_by_click' => true,
+					'aria_expanded'   => 'true',
+				),
+				array(
+					'opened_by_click' => false,
+					'aria_expanded'   => 'false',
+				),
+			),
+			$states,
+			'Only the inline submenu containing the current page should start open.'
+		);
+	}
+
+	/**
+	 * @covers ::block_core_navigation_add_directives_to_submenu
+	 */
+	public function test_dropdown_submenu_containing_current_page_starts_closed() {
+		$states = $this->get_submenu_states_on_child_page( '{"overlayMenu":"never","submenuVisibility":"click","layout":{"type":"flex","orientation":"vertical"}}' );
+
+		$this->assertSame(
+			array(
+				array(
+					'opened_by_click' => false,
+					'aria_expanded'   => 'false',
+				),
+				array(
+					'opened_by_click' => false,
+					'aria_expanded'   => 'false',
+				),
+			),
+			$states,
+			'Dropdown submenus should start closed.'
+		);
+	}
+
+	/**
 	 * @covers WP_Theme_JSON_Gutenberg::get_styles_for_block
 	 */
 	public function test_global_styles_custom_css_targets_only_the_navigation_wrapper() {

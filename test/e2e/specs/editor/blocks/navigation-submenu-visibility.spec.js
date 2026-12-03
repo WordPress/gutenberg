@@ -404,6 +404,58 @@ test.describe( 'Navigation block - Submenu Display', () => {
 		} );
 	} );
 
+	test( 'An inline submenu containing the current page starts open', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const currentPage = await requestUtils.createPage( {
+			title: 'Team',
+			status: 'publish',
+		} );
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu with the Current Page',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				`<!-- wp:navigation-link {"label":"Team","type":"page","kind":"post-type","id":${ currentPage.id },"url":"${ currentPage.link }"} /-->` +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-submenu {"label":"Services"} -->' +
+				'<!-- wp:navigation-link {"label":"Design","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/pages/${ currentPage.id }`,
+			data: {
+				content: `<!-- wp:navigation ${ JSON.stringify( {
+					ref: menu.id,
+					overlayMenu: 'never',
+					submenuVisibility: 'click',
+					submenuDisplay: 'inline',
+					layout: { type: 'flex', orientation: 'vertical' },
+				} ) } /-->`,
+			},
+		} );
+		await page.goto( `/?page_id=${ currentPage.id }` );
+
+		const navigation = page.getByRole( 'navigation' );
+		const aboutToggle = navigation.getByRole( 'button', {
+			name: 'About',
+		} );
+		const teamLink = navigation.getByRole( 'link', { name: 'Team' } );
+
+		await expect( teamLink ).toBeVisible();
+		await expect( aboutToggle ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect(
+			navigation.getByRole( 'link', { name: 'Design' } )
+		).toBeHidden();
+
+		// It can still be closed and reopened like any other submenu.
+		await aboutToggle.click();
+		await expect( teamLink ).toBeHidden();
+		await aboutToggle.click();
+		await expect( teamLink ).toBeVisible();
+	} );
+
 	test( 'Reset all restores the Dropdown display', async ( {
 		admin,
 		editor,
