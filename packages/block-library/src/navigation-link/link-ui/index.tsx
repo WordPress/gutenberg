@@ -19,7 +19,7 @@ import {
 } from '@wordpress/element';
 import type { ForwardedRef, MouseEvent, RefObject } from 'react';
 import { store as coreStore } from '@wordpress/core-data';
-import { useSelect } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
 import { plus } from '@wordpress/icons';
 import { useInstanceId } from '@wordpress/compose';
 import { VisuallyHidden } from '@wordpress/ui';
@@ -114,44 +114,58 @@ function UnforwardedLinkUI(
 		]
 	);
 
+	const { moveBlocksToPosition } = useDispatch( blockEditorStore );
 	const {
 		getBlockAttributes,
+		getBlockIndex,
 		getBlockName,
+		getBlockOrder,
 		getBlockParentsByBlockName,
+		getBlockRootClientId,
 		getClientIdsOfDescendants,
 	} = useSelect( blockEditorStore );
 
 	/**
-	 * Whether the link is a new one in a menu with a Page List of all pages.
-	 * The Page List shows a new page, once published, so a link to it would
-	 * put the page in the menu twice.
+	 * Turns the Page Lists of all pages in a new link's menu into links. Once
+	 * published, the new page shows in such a Page List too, so the menu would
+	 * list it twice. Editing a Page List's links replaces it with them (see
+	 * the Page List block), so moving its first link out to where the Page
+	 * List is converts it, as the menu's other edits do.
 	 */
-	const isNewLinkNextToPageList = () => {
+	const convertPageListsForNewLink = () => {
 		if ( url || getBlockName( clientId ) !== 'core/navigation-link' ) {
-			return false;
+			return;
 		}
 		const [ navigationClientId ] = getBlockParentsByBlockName(
 			clientId,
 			'core/navigation',
 			true
 		);
-		return (
-			!! navigationClientId &&
-			getClientIdsOfDescendants( navigationClientId ).some(
+		if ( ! navigationClientId ) {
+			return;
+		}
+		getClientIdsOfDescendants( navigationClientId )
+			.filter(
 				( descendantId: string ) =>
 					getBlockName( descendantId ) === 'core/page-list' &&
 					! getBlockAttributes( descendantId )?.parentPageID
 			)
-		);
+			.forEach( ( pageListClientId: string ) => {
+				const [ firstLinkClientId ] = getBlockOrder( pageListClientId );
+				if ( ! firstLinkClientId ) {
+					return;
+				}
+				moveBlocksToPosition(
+					[ firstLinkClientId ],
+					pageListClientId,
+					getBlockRootClientId( pageListClientId ) ?? '',
+					getBlockIndex( pageListClientId )
+				);
+			} );
 	};
 
 	const handlePageCreated = ( pageLink: CreatedPageLink ) => {
-		// Leave the page to the Page List. Closing without a link removes the
-		// new link.
-		if ( isNewLinkNextToPageList() ) {
-			props.onClose?.();
-			return;
-		}
+		convertPageListsForNewLink();
 		// Set the new page as the current link
 		props.onChange( pageLink );
 		// Return to main Link UI and focus the first focusable element

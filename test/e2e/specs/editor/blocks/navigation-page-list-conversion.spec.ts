@@ -795,7 +795,7 @@ test.describe( 'Navigation block: Page List converts to links on edit', () => {
 		);
 	} );
 
-	test( 'a page created from the List View appender is left to the Page List', async ( {
+	test( 'a page created from the List View appender is linked where it was added', async ( {
 		page,
 		pageListMenu,
 		requestUtils,
@@ -815,17 +815,18 @@ test.describe( 'Navigation block: Page List converts to links on edit', () => {
 		} );
 		expect( delta ).toBeDefined();
 
-		// The Page List shows the new page, first by its menu order, so no
-		// link to it is added: the page would be in the menu twice.
+		// The Page List would show the new page as well, so it becomes links
+		// without one to the new page, and the menu adds new pages instead.
 		await expect
 			.poll( () => pageListMenu.getState( menu.id ) )
 			.toMatchObject( {
-				pageLists: 1,
-				labels: [ 'Home', 'Delta', 'Alpha', 'Bravo', 'Charlie' ],
+				pageLists: 0,
+				autoAdd: true,
+				labels: [ 'Home', 'Alpha', 'Bravo', 'Charlie', 'Delta' ],
 			} );
 	} );
 
-	test( 'a page created from the canvas appender is left to the Page List', async ( {
+	test( 'a page created from the canvas appender is linked where it was added', async ( {
 		editor,
 		pageListMenu,
 		requestUtils,
@@ -847,12 +848,13 @@ test.describe( 'Navigation block: Page List converts to links on edit', () => {
 		await expect
 			.poll( () => pageListMenu.getState( menu.id ) )
 			.toMatchObject( {
-				pageLists: 1,
-				labels: [ 'Home', 'Delta', 'Alpha', 'Bravo', 'Charlie' ],
+				pageLists: 0,
+				autoAdd: true,
+				labels: [ 'Home', 'Alpha', 'Bravo', 'Charlie', 'Delta' ],
 			} );
 	} );
 
-	test( 'a draft page created from the appender is left to the Page List', async ( {
+	test( 'a draft page created from the appender is linked where it was added', async ( {
 		editor,
 		pageListMenu,
 		requestUtils,
@@ -872,13 +874,13 @@ test.describe( 'Navigation block: Page List converts to links on edit', () => {
 		} );
 		expect( delta ).toBeDefined();
 
-		// The Page List shows the page once it is published. A link to the
-		// draft would then put the page in the menu twice.
+		// The Page List would show the page once it is published.
 		await expect
 			.poll( () => pageListMenu.getState( menu.id ) )
 			.toMatchObject( {
-				pageLists: 1,
-				labels: [ 'Home', 'Alpha', 'Bravo', 'Charlie' ],
+				pageLists: 0,
+				autoAdd: true,
+				labels: [ 'Home', 'Alpha', 'Bravo', 'Charlie', 'Delta' ],
 			} );
 	} );
 } );
