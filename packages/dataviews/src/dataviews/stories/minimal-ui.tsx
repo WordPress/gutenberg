@@ -6,6 +6,7 @@ import {
 	useLayoutEffect,
 } from '@wordpress/element';
 import { Dropdown } from '@wordpress/components';
+import { Stack, Text } from '@wordpress/ui';
 import DataViews from '../index';
 import filterSortAndPaginate from '../../utils/filter-sort-and-paginate';
 import type { Field, View } from '../../types';
@@ -39,7 +40,7 @@ const triggerStyle = {
 /**
  * A field render that shows two lines of text and, when the text does not
  * fit, opens the rest on click in a dropdown with the item's title. It
- * replaces the one-line value and hover popover that DataViews shows for
+ * replaces the three lines and "Show more" button that the table shows for
  * fields without their own render.
  */
 function TwoLinesWithPopover( {
@@ -88,10 +89,26 @@ function TwoLinesWithPopover( {
 				</button>
 			) }
 			renderContent={ () => (
-				<div style={ { width: '40ch' } }>
-					<strong>{ title }</strong>
-					<p>{ children }</p>
-				</div>
+				<Stack direction="column" gap="sm" style={ { width: '40ch' } }>
+					<Text
+						variant="heading-sm"
+						style={ {
+							color: 'var(--wpds-color-foreground-content-neutral)',
+						} }
+					>
+						{ title }
+					</Text>
+					<Text
+						render={ <p /> }
+						variant="body-md"
+						style={ {
+							margin: 0,
+							color: 'var(--wpds-color-foreground-content-neutral-weak)',
+						} }
+					>
+						{ children }
+					</Text>
+				</Stack>
 			) }
 		/>
 	);
