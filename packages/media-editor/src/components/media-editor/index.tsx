@@ -68,7 +68,7 @@ import MediaEditorPanel, {
 	useMediaEditorPanels,
 	type MediaEditorPanelFillProps,
 } from '../media-editor-panel';
-import { getMediaTypeFromMimeType } from '../../utils';
+import { getMediaTypeFromMimeType, type MediaType } from '../../utils';
 import { MediaEditorStateProvider, useMediaEditor } from '../../state';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorKeyboardShortcutsModal from '../media-editor-keyboard-shortcuts-modal';
@@ -131,12 +131,12 @@ interface MediaEditorTab {
 export interface MediaEditorFrameProps {
 	children: ReactNode;
 	/**
-	 * Whether the media being edited is an image. The history and transform
-	 * clusters render nothing for other media types, so a frame uses this to
-	 * decide whether the container it would put them in is worth rendering at
-	 * all.
+	 * The type of the media being edited, or `null` until it loads. The
+	 * history and transform clusters render nothing unless it is `image`, so a
+	 * frame uses this to decide whether the container it would put them in is
+	 * worth rendering at all.
 	 */
-	isImage: boolean;
+	mediaType: MediaType[ 'type' ] | null;
 	/**
 	 * `narrow` below the `small` breakpoint, where the frame's header has no
 	 * room for the history cluster beside its other controls. A frame uses
@@ -255,7 +255,8 @@ function MediaEditorSidebar( {
  * remounts its subtree and drops focus mid-interaction.
  */
 interface MediaEditorFrameContextValue {
-	isImage: boolean;
+	/** `null` until the media loads. */
+	mediaType: MediaType[ 'type' ] | null;
 	isSaving: boolean;
 	hasMedia: boolean;
 	hasChanges: boolean;
@@ -407,7 +408,7 @@ export interface MoreMenuProps {
 }
 
 function MoreMenu( { actions = [], item }: MoreMenuProps ) {
-	const { isImage, isSaving } = useMediaEditorFrameContext();
+	const { mediaType, isSaving } = useMediaEditorFrameContext();
 	const registry = useRegistry();
 	const [ isShortcutsModalOpen, setIsShortcutsModalOpen ] = useState( false );
 	const [ activeModalAction, setActiveModalAction ] =
@@ -425,7 +426,7 @@ function MoreMenu( { actions = [], item }: MoreMenuProps ) {
 		[ actions, item ]
 	);
 
-	if ( ! isImage && ! eligibleActions.length ) {
+	if ( mediaType !== 'image' && ! eligibleActions.length ) {
 		return null;
 	}
 	return (
@@ -437,7 +438,7 @@ function MoreMenu( { actions = [], item }: MoreMenuProps ) {
 			>
 				{ ( { onClose: closeMenu } ) => (
 					<>
-						{ isImage && (
+						{ mediaType === 'image' && (
 							<MenuGroup>
 								<MenuItem
 									icon={ keyboard }
@@ -538,7 +539,7 @@ function HeaderActions( { showCloseButton = false }: HeaderActionsProps ) {
 
 function HistoryActions() {
 	const {
-		isImage,
+		mediaType,
 		isSaving,
 		isUndoRedoDisabled,
 		isWide,
@@ -564,7 +565,7 @@ function HistoryActions() {
 	// (Metadata edits have no undo of their own; a history spanning both is a
 	// larger change than hiding these.) Checked after the hooks above so the
 	// hook order stays stable across renders.
-	if ( ! isImage || ( ! isWide && !! activePanel ) ) {
+	if ( mediaType !== 'image' || ( ! isWide && !! activePanel ) ) {
 		return null;
 	}
 	const handleUndo = () => {
@@ -1198,7 +1199,7 @@ function MediaEditorContent( {
 	// Rebuilt each render, like the elements it replaces: consumers re-render
 	// as they always did, but the cluster component types stay stable.
 	const contextValue: MediaEditorFrameContextValue = {
-		isImage,
+		mediaType: media ? mediaType : null,
 		isSaving,
 		hasMedia: !! media,
 		hasChanges,
@@ -1271,7 +1272,7 @@ function MediaEditorContent( {
 						</SlotFillProvider>
 					</MediaEditorProvider>
 				),
-				isImage,
+				mediaType: media ? mediaType : null,
 				layout,
 				onRequestClose: handleRequestClose,
 				onKeyDown: handleKeyDown,
