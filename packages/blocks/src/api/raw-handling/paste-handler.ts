@@ -163,7 +163,26 @@ export function pasteHandler( {
 	// empty HTML strings are included.
 	const hasShortcodes = pieces.length > 1;
 
-	if ( isPlainText && ! hasShortcodes ) {
+	// A shortcode whose block saves it unchanged was not converted, so it stays
+	// in the text, unless the text would strip some of its HTML.
+	const hasShortcodeTransforms = pieces.some( ( piece ) => {
+		if ( typeof piece === 'string' ) {
+			return false;
+		}
+		const shortcode = piece.originalContent ?? '';
+		return (
+			getBlockInnerHTML( piece ) !== shortcode ||
+			removeInvalidHTML(
+				shortcode,
+				getPhrasingContentSchema( 'paste' ) as Parameters<
+					typeof removeInvalidHTML
+				>[ 1 ],
+				true
+			) !== shortcode
+		);
+	} );
+
+	if ( isPlainText && ! hasShortcodeTransforms ) {
 		// Switch to inline mode if:
 		// * The current mode is AUTO.
 		// * The original plain text had no line breaks.
