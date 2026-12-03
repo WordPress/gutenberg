@@ -103,7 +103,7 @@ export const isFromWordPress = ( html?: string ): boolean | '' | undefined =>
  * @param photo The photo embed preview.
  * @return The photo image.
  */
-export const getPhotoHtml = ( photo: EmbedPreviewData ): ReactElement => {
+export const getPhotoPreview = ( photo: EmbedPreviewData ): ReactElement => {
 	// If full image url not found use thumbnail.
 	const hasFullSize = !! photo.url;
 

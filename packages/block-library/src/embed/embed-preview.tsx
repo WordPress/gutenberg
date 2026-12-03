@@ -4,7 +4,7 @@ import { Placeholder, SandBox } from '@wordpress/components';
 import { BlockIcon } from '@wordpress/block-editor';
 import { useState } from '@wordpress/element';
 import { getAuthority } from '@wordpress/url';
-import { getPhotoHtml } from './util';
+import { getPhotoPreview } from './util';
 import WpEmbedPreview from './wp-embed-preview';
 import type { EmbedPreviewProps } from './types';
 
@@ -61,7 +61,7 @@ export default function EmbedPreview( {
 		) : (
 			<div className="wp-block-embed__wrapper">
 				{ 'photo' === type ? (
-					getPhotoHtml( preview )
+					getPhotoPreview( preview )
 				) : (
 					<>
 						<SandBox
