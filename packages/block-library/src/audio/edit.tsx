@@ -188,7 +188,11 @@ function AudioEdit( {
 						mediaId={ id }
 						mediaUrl={ src }
 						mediaType="audio"
-						filename={ getFilename( src ) }
+						filename={
+							src
+								? ( getFilename( src ) as string | undefined )
+								: undefined
+						}
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectAudio }
 						onSelectURL={ onSelectURL }
