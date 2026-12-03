@@ -61,10 +61,26 @@
 
 .entities-saved-states__changes {
 	font-size: var(--wpds-typography-font-size-md);
-	margin: $grid-unit-05 $grid-unit-20 0 $grid-unit-30;
-	list-style: disc;
+	margin: $grid-unit-05 $grid-unit-20 0 $grid-unit-20;
+}
+
+.entities-saved-states__change-section {
+	ul {
+		margin: 0 0 0 var(--wpds-dimension-gap-sm);
+		list-style: disc;
+	}
 
 	li {
-		margin-bottom: $grid-unit-05;
+		margin-bottom: var(--wpds-dimension-gap-xs);
 	}
+
+	li:last-child {
+		margin-bottom: 0;
+	}
+}
+
+.entities-saved-states__change-section-title {
+	margin: 0;
+	font-size: var(--wpds-typography-font-size-sm);
+	font-weight: var(--wpds-typography-font-weight-emphasis);
 }

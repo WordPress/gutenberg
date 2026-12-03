@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Group Global Styles changes by viewport in the save confirmation panel, with Tablet and Mobile section headings and Badge components only for pseudo states ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
+
 ## 9.3.0 (2026-12-02)
 
 ### Deprecations

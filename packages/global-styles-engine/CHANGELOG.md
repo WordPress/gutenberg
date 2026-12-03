@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Include viewport and pseudo style states in global styles save confirmation labels, listing each change with the states it applies to (e.g. Mobile, Tablet) ([#81027](https://github.com/WordPress/gutenberg/pull/81027)).
+
 ## 2.3.0 (2026-12-02)
 
 ### New Features
