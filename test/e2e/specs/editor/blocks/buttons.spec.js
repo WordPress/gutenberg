@@ -224,6 +224,36 @@ test.describe( 'Buttons', () => {
 		).toBeFocused();
 	} );
 
+	test( 'keeps focus in a field clicked while the link editor is open', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/buttons' } );
+		await editor.openDocumentSettingsSidebar();
+		await expect(
+			editor.canvas.getByRole( 'textbox', {
+				name: 'Button text',
+				exact: true,
+			} )
+		).toBeFocused();
+		await pageUtils.pressKeys( 'primary+k' );
+		const urlInput = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+			exact: true,
+		} );
+		await expect( urlInput ).toBeFocused();
+
+		const fontSize = page
+			.getByRole( 'region', { name: 'Editor settings', exact: true } )
+			.getByRole( 'spinbutton', { name: 'Font size', exact: true } );
+		await fontSize.click();
+
+		// The link editor closes without taking focus back to the button.
+		await expect( urlInput ).toBeHidden();
+		await expect( fontSize ).toBeFocused();
+	} );
+
 	test( 'appends https protocol to links added which are missing a protocol', async ( {
 		editor,
 		page,
