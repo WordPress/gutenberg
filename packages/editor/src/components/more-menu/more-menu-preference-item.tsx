@@ -71,7 +71,7 @@ export default function MoreMenuPreferenceItem( {
 	messageActivated,
 	messageDeactivated,
 	shortcut,
-	handleToggling,
+	handleToggling = true,
 	onToggle,
 }: MoreMenuPreferenceItemProps ) {
 	const { isActive, toggle } = usePreferenceToggle( {
@@ -80,14 +80,18 @@ export default function MoreMenuPreferenceItem( {
 		label,
 		messageActivated,
 		messageDeactivated,
-		handleToggling,
-		onToggle,
+		toggle: handleToggling ? undefined : () => onToggle?.(),
 	} );
 
 	return (
 		<Menu.CheckboxItem
 			checked={ isActive }
-			onCheckedChange={ toggle }
+			onCheckedChange={ () => {
+				if ( handleToggling ) {
+					onToggle?.();
+				}
+				toggle();
+			} }
 			shortcut={ shortcut }
 		>
 			<Menu.ItemLabel>{ label }</Menu.ItemLabel>

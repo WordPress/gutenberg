@@ -32,15 +32,19 @@ export default function PreferenceToggleMenuItem( {
 		label,
 		messageActivated,
 		messageDeactivated,
-		handleToggling,
-		onToggle,
+		toggle: handleToggling ? undefined : () => onToggle?.(),
 	} );
 
 	return (
 		<MenuItem
 			icon={ isActive ? check : null }
 			isSelected={ isActive }
-			onClick={ toggle }
+			onClick={ () => {
+				if ( handleToggling ) {
+					onToggle?.();
+				}
+				toggle();
+			} }
 			role="menuitemcheckbox"
 			info={ info }
 			shortcut={ shortcut }

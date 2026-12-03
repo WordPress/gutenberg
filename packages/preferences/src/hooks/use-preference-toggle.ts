@@ -30,14 +30,9 @@ type UsePreferenceToggleOptions = {
 	messageDeactivated?: string;
 
 	/**
-	 * Whether the preference is toggled by the hook.
+	 * Toggles the preference. Defaults to toggling it in the preferences store.
 	 */
-	handleToggling?: boolean;
-
-	/**
-	 * Callback invoked when the preference is toggled.
-	 */
-	onToggle?: () => void;
+	toggle?: () => void;
 };
 
 /**
@@ -51,8 +46,7 @@ type UsePreferenceToggleOptions = {
  * @param options.label              Label of the preference.
  * @param options.messageActivated   Message announced on activation.
  * @param options.messageDeactivated Message announced on deactivation.
- * @param options.handleToggling     Whether the hook toggles the preference.
- * @param options.onToggle           Callback invoked on toggle.
+ * @param options.toggle             Toggles the preference, instead of the store.
  * @return Whether the preference is active, and the callback toggling it.
  */
 export default function usePreferenceToggle( {
@@ -61,8 +55,7 @@ export default function usePreferenceToggle( {
 	label,
 	messageActivated,
 	messageDeactivated,
-	handleToggling = true,
-	onToggle,
+	toggle: customToggle,
 }: UsePreferenceToggleOptions ) {
 	const isActive = useSelect(
 		( select ) => !! select( preferencesStore ).get( scope, name ),
@@ -71,8 +64,9 @@ export default function usePreferenceToggle( {
 	const { toggle: togglePreference } = useDispatch( preferencesStore );
 
 	function toggle() {
-		onToggle?.();
-		if ( handleToggling ) {
+		if ( customToggle ) {
+			customToggle();
+		} else {
 			togglePreference( scope, name );
 		}
 		if ( isActive ) {
