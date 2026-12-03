@@ -47,13 +47,15 @@ const RADIUS_VARIABLE_REPLACEMENTS = {
 };
 
 const ELEVATION_VARIABLE =
-	/\$elevation[-_](x[-_]small|small|medium|large)(?![\w-])/;
+	/\$(?:elevation[-_](x[-_]small|small|medium|large)|shadow[-_](popover|modal))(?![\w-])/;
 
 const ELEVATION_VARIABLE_REPLACEMENTS = {
 	'x-small': 'var(--wpds-shadow-outer-xs)',
 	small: 'var(--wpds-shadow-outer-sm)',
 	medium: 'var(--wpds-shadow-outer-md)',
 	large: 'var(--wpds-shadow-outer-lg)',
+	popover: 'var(--wpds-shadow-outer-xs)',
+	modal: 'var(--wpds-shadow-outer-lg)',
 };
 
 // System colors that Chromium does not map to the forced colors palette.
@@ -144,11 +146,14 @@ module.exports = {
 						const size = radius.replace( /_/g, '-' );
 						return `Avoid using the \`$radius-${ size }\` Sass variable. Use \`${ RADIUS_VARIABLE_REPLACEMENTS[ size ] }\` instead.`;
 					}
-					const [ , elevation ] =
-						value.match( ELEVATION_VARIABLE ) ?? [];
-					if ( elevation ) {
-						const size = elevation.replace( /_/g, '-' );
-						return `Avoid using the \`$elevation-${ size }\` Sass variable. Use \`${ ELEVATION_VARIABLE_REPLACEMENTS[ size ] }\` instead, and check that the surface floats over the background of the \`ThemeProvider\` it renders in.`;
+					const elevationMatch = value.match( ELEVATION_VARIABLE );
+					if ( elevationMatch ) {
+						const [ , elevation, alias ] = elevationMatch;
+						const size = elevation?.replace( /_/g, '-' );
+						const variable = size
+							? `$elevation-${ size }`
+							: `$shadow-${ alias }`;
+						return `The \`${ variable }\` Sass variable is deprecated. Use \`${ ELEVATION_VARIABLE_REPLACEMENTS[ size ?? alias ] }\` instead, and check that the surface floats over the background of the \`ThemeProvider\` it renders in.`;
 					}
 					return `Avoid using "${ value }" in "${ property }". --wp-components-color-* variables are being removed from the components package.`;
 				},

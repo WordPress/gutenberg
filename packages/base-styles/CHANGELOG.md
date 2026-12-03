@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Deprecations
+
+-   Deprecate the `$elevation-x-small`, `$elevation-small`, `$elevation-medium` and `$elevation-large` SCSS variables in favor of the `--wpds-shadow-outer-*` design tokens. Their values don't change ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
 ### Enhancements
 
 -   The `link-reset` and `editor-input-reset` mixins now use the `--wpds-border-radius-sm` design token for their corner radius ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
