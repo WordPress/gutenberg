@@ -32,7 +32,7 @@ async function dragInput(
 	};
 	let [ y, ...yMoves ] = yList;
 	fireEvent.pointerDown( input, { ...pointer, clientY: y } );
-	for await ( y of yMoves ) {
+	for ( y of yMoves ) {
 		fireEvent.pointerMove( window, { ...pointer, clientY: y } );
 		await moveCallbacks?.[ y ]?.();
 	}
