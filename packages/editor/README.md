@@ -1572,7 +1572,7 @@ _Parameters_
 
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _config_ `Action`: Action configuration.
+- _config_ `Action< Item >`: Action configuration.
 
 ### registerEntityField
 
@@ -1586,7 +1586,7 @@ _Parameters_
 
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _config_ `Field`: Field configuration.
+- _config_ `Field< Item >`: Field configuration.
 
 ### RichText
 
