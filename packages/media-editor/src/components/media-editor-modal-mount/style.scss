@@ -1,0 +1,7 @@
+@use "@wordpress/base-styles/mixins" as *;
+
+// The standalone mount has no layout to place its snackbar list in, so the
+// list is fixed to the viewport bottom as the admin screens do.
+.media-editor-modal-mount__snackbar {
+	@include snackbar-container();
+}

@@ -56,9 +56,11 @@ async function renderModal() {
 		onUndo: mockOnUndo,
 		onClose: mockOnClose,
 	} );
+	// Fields and form are passed so the modal does not request them from the
+	// server, which these tests do not mock.
 	await render(
 		<RegistryProvider value={ registry }>
-			<MediaEditorModal />
+			<MediaEditorModal fields={ [] } form={ { fields: [] } } />
 		</RegistryProvider>
 	);
 	await expect
