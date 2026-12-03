@@ -15,6 +15,7 @@ import {
 	rotateLeft,
 } from '@wordpress/icons';
 import { useCommandLoader } from '@wordpress/commands';
+import type { CommandConfig, CommandLoaderHook } from '@wordpress/commands';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as blockEditorStore } from '@wordpress/block-editor';
@@ -31,6 +32,7 @@ import {
 import { modalName as patternRenameModalName } from '../pattern-rename-modal';
 import { modalName as patternDuplicateModalName } from '../pattern-duplicate-modal';
 import isTemplateRevertable from '../../store/utils/is-template-revertable';
+import type { TemplateOrTemplatePart } from '../../store/utils/types';
 
 /**
  * Returns the command that toggles content-only editing for patterns and template parts.
@@ -47,7 +49,11 @@ function getTogglePatternEditingCommand( {
 	disableContentOnlyForPatternsAndTemplateParts,
 	stopEditingContentOnlySection,
 	updateEditorSettings,
-} ) {
+}: {
+	disableContentOnlyForPatternsAndTemplateParts: boolean;
+	stopEditingContentOnlySection: () => void;
+	updateEditorSettings: ( settings: Record< string, unknown > ) => void;
+} ): CommandConfig {
 	return {
 		name: 'core/toggle-pattern-editing',
 		label: disableContentOnlyForPatternsAndTemplateParts
@@ -68,7 +74,10 @@ function getTogglePatternEditingCommand( {
 	};
 }
 
-function isPatternOrTemplatePartBlock( blockName, attributes ) {
+function isPatternOrTemplatePartBlock(
+	blockName?: string | null,
+	attributes?: { metadata?: { patternName?: string } } | null
+) {
 	return (
 		!! attributes?.metadata?.patternName ||
 		blockName === 'core/template-part'
@@ -104,7 +113,7 @@ const getEditorCommandLoader = () =>
 			} = select( editorStore );
 			const { getSettings } = select( blockEditorStore );
 			const { getPostType } = select( coreStore );
-			const postType = getPostType( getCurrentPostType() );
+			const postType = getPostType( getCurrentPostType() ?? '' );
 
 			return {
 				editorMode: get( 'core', 'editorMode' ) ?? 'visual',
@@ -154,7 +163,7 @@ const getEditorCommandLoader = () =>
 			return { commands: [], isLoading: false };
 		}
 
-		const commands = [];
+		const commands: CommandConfig[] = [];
 		const disableContentOnlyForPatternsAndTemplateParts =
 			disableContentOnlyForUnsyncedPatterns &&
 			disableContentOnlyForTemplateParts;
@@ -350,7 +359,7 @@ const getEditorCommandLoader = () =>
 				},
 			} );
 
-			if ( isPublished && viewLink ) {
+			if ( isPublished && typeof viewLink === 'string' && viewLink ) {
 				commands.push( {
 					name: 'core/view-link',
 					label: viewItemLabel || __( 'View post' ),
@@ -370,7 +379,7 @@ const getEditorCommandLoader = () =>
 		};
 	};
 
-const getPatternEditingContextualCommands = () =>
+const getPatternEditingContextualCommands = (): CommandLoaderHook =>
 	function usePatternEditingContextualCommands( { search } ) {
 		const {
 			disableContentOnlyForPatternsAndTemplateParts,
@@ -449,7 +458,7 @@ const getEditedEntityContextualCommands = () =>
 			};
 		}, [] );
 		const { openModal } = useDispatch( interfaceStore );
-		const commands = [];
+		const commands: CommandConfig[] = [];
 
 		if ( postType === PATTERN_POST_TYPE ) {
 			commands.push( {
@@ -510,17 +519,15 @@ const getPageContentFocusCommands = () =>
 					} ),
 			};
 		}, [] );
-		const { editedRecord: template, hasResolved } = useEntityRecord(
-			'postType',
-			'wp_template',
-			templateId
-		);
+		const { editedRecord: template, hasResolved } = useEntityRecord< {
+			title?: string;
+		} >( 'postType', 'wp_template', templateId );
 
 		if ( isPreviewMode ) {
 			return { isLoading: false, commands: [] };
 		}
 
-		const commands = [];
+		const commands: CommandConfig[] = [];
 
 		if ( templateId && hasResolved && canEditTemplate ) {
 			commands.push( {
@@ -528,7 +535,7 @@ const getPageContentFocusCommands = () =>
 				label: sprintf(
 					/* translators: %s: template title */
 					__( 'Edit template: %s' ),
-					decodeEntities( template.title )
+					decodeEntities( template.title ?? '' )
 				),
 				icon: layout,
 				category: 'edit',
@@ -567,16 +574,18 @@ const getManipulateDocumentCommands = () =>
 				postId: getCurrentPostId(),
 			};
 		}, [] );
-		const { editedRecord: template, hasResolved } = useEntityRecord(
-			'postType',
-			postType,
-			postId
-		);
+		const { editedRecord: template, hasResolved } = useEntityRecord<
+			TemplateOrTemplatePart & {
+				title?: string;
+				type?: string;
+			}
+		>( 'postType', postType ?? '', postId ?? '' );
 		// eslint-disable-next-line @wordpress/no-unused-vars-before-return
 		const { revertTemplate } = unlock( useDispatch( editorStore ) );
 
 		if (
 			! hasResolved ||
+			! postType ||
 			! [ TEMPLATE_PART_POST_TYPE, TEMPLATE_POST_TYPE ].includes(
 				postType
 			)
@@ -584,7 +593,7 @@ const getManipulateDocumentCommands = () =>
 			return { isLoading: true, commands: [] };
 		}
 
-		const commands = [];
+		const commands: CommandConfig[] = [];
 
 		if ( isTemplateRevertable( template ) ) {
 			const label =
@@ -592,12 +601,12 @@ const getManipulateDocumentCommands = () =>
 					? sprintf(
 							/* translators: %s: template title */
 							__( 'Reset template: %s' ),
-							decodeEntities( template.title )
+							decodeEntities( template.title ?? '' )
 						)
 					: sprintf(
 							/* translators: %s: template part title */
 							__( 'Reset template part: %s' ),
-							decodeEntities( template.title )
+							decodeEntities( template.title ?? '' )
 						);
 			commands.push( {
 				name: 'core/reset-template',

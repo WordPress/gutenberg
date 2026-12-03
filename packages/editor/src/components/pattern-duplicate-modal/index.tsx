@@ -24,12 +24,16 @@ export default function PatternDuplicateModal() {
 				select( editorStore );
 			const { getEditedEntityRecord } = select( coreStore );
 			const _postType = getCurrentPostType();
+			const _postId = getCurrentPostId();
 			return {
-				record: getEditedEntityRecord(
-					'postType',
-					_postType,
-					getCurrentPostId()
-				),
+				record:
+					_postType && _postId
+						? getEditedEntityRecord(
+								'postType',
+								_postType,
+								_postId
+							)
+						: undefined,
 				postType: _postType,
 			};
 		},

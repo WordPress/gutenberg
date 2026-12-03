@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { ComplementaryArea } from '@wordpress/interface';
 
 /**
@@ -68,7 +69,12 @@ import { ComplementaryArea } from '@wordpress/interface';
  * );
  * ```
  */
-export default function PluginSidebar( { className, ...props } ) {
+export default function PluginSidebar( {
+	className,
+	...props
+}: Omit< ComponentProps< typeof ComplementaryArea >, 'scope' > & {
+	className?: string;
+} ) {
 	return (
 		<ComplementaryArea
 			panelClassName={ className }

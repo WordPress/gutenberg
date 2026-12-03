@@ -691,7 +691,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPostPublishPanel
 
@@ -726,7 +726,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPostStatusInfo
 
@@ -770,7 +770,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPrePublishPanel
 
@@ -805,7 +805,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPreviewMenuItem
 
@@ -843,7 +843,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered menu item component.
+- The rendered menu item component.
 
 ### PluginSidebar
 
@@ -954,7 +954,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostAuthor
 
