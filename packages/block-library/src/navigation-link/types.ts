@@ -1,5 +1,6 @@
 import type { Block, BlockEditProps } from '@wordpress/blocks';
 import type { ReactNode, RefObject } from 'react';
+import type { NavigationColorContext } from '../navigation/types';
 
 export interface NavigationLinkMetadata {
 	bindings?: {
@@ -216,3 +217,13 @@ export interface LinkUIToolsProps {
 	canAddPage: boolean;
 	canAddBlock: boolean;
 }
+
+export interface NavigationLinkEditContext extends NavigationColorContext {
+	maxNestingLevel: number;
+	showSubmenuIcon?: boolean;
+}
+
+export type NavigationLinkEditProps =
+	BlockEditProps< NavigationLinkAttributes > & {
+		context: NavigationLinkEditContext;
+	};
