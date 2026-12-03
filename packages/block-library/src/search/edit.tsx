@@ -611,12 +611,29 @@ export default function SearchEdit( {
 		return styles;
 	};
 
+	// When the block floats or sits in a Row, it shrinks to fit its content,
+	// and a percentage on the inner wrapper would resolve against that
+	// shrunken box. The stylesheet sizes the block from this property in
+	// those cases and makes the inner wrapper fill it, as on the front end.
+	const percentageWidth =
+		width !== undefined && isPercentageUnit( widthUnit )
+			? `${ width }${ widthUnit }`
+			: undefined;
+
+	// ResizableBox writes the width inline and can't express the percentage
+	// through `var()`, so editor.scss sizes the inner wrapper for those.
+	const getInnerWrapperWidth = () =>
+		width === undefined || percentageWidth
+			? 'auto'
+			: `${ width }${ widthUnit }`;
+
 	const blockProps = useBlockProps( {
 		className: getBlockClassNames(),
 		style: {
 			...typographyProps.style,
 			// Input opts out of text decoration.
 			textDecoration: undefined,
+			'--wp--block-search--width': percentageWidth,
 		},
 	} );
 
@@ -651,14 +668,12 @@ export default function SearchEdit( {
 
 				<ResizableBox
 					size={ {
-						width:
-							width === undefined
-								? 'auto'
-								: `${ width }${ widthUnit }`,
+						width: getInnerWrapperWidth(),
 						height: 'auto',
 					} }
 					className={ clsx(
 						'wp-block-search__inside-wrapper',
+						{ 'is-percentage-width': !! percentageWidth },
 						isButtonPositionInside
 							? borderProps.className
 							: undefined

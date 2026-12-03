@@ -145,6 +145,23 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 	margin: auto;
 }
 
+// A floated block or a Row item shrinks to fit its content, so a percentage
+// width can't be resolved against the block. Size the block from its parent
+// instead and let the inner wrapper fill it.
+:where(
+	.wp-block-search.alignleft,
+	.wp-block-search.alignright,
+	.is-layout-flex > .wp-block-search
+) {
+	width: var(--wp--block-search--width, auto);
+	--wp--block-search--inner-width: 100%;
+
+	// A collapsed button-only block shrinks to its button.
+	&.wp-block-search__searchfield-hidden {
+		width: auto;
+	}
+}
+
 .wp-block[data-align="right"] .wp-block-search.wp-block-search__button-only {
 	.wp-block-search__inside-wrapper {
 		float: right;

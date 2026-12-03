@@ -17,8 +17,25 @@
 	}
 }
 
+// ResizableBox can't write a percentage width through `var()`, so the
+// percentage comes from here and can follow the block's layout like the front end.
+.wp-block-search__inside-wrapper.is-percentage-width {
+	width: var(--wp--block-search--inner-width, var(--wp--block-search--width)) !important;
+}
+
 // Mirrors MIN_WIDTH in utils.js, as a stylesheet rule so a minimum width from Global Styles can win.
 :where(.wp-block-search__inside-wrapper) {
+	min-width: 220px;
+}
+
+// A floated block or a Row item with a percentage width can be narrower than
+// its inner wrapper's minimum width, so give the block the same minimum. Button-only blocks have
+// no minimum.
+:where(
+	.wp-block-search.alignleft,
+	.wp-block-search.alignright,
+	.is-layout-flex > .wp-block-search
+):where(:not(.wp-block-search__button-only)) {
 	min-width: 220px;
 }
 
