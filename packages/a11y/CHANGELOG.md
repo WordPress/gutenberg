@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `speak()` no longer drops text that only looks like an HTML tag. It still removes HTML tags and comments, but keeps other text in angle brackets, such as `<draft>` in `report <draft>.pdf` ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+
 ## 5.3.0 (2026-12-02)
 
 ## 5.2.0 (2026-11-18)

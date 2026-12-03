@@ -166,6 +166,6 @@ The drop area is a control, so it uses the same neutral interactive tokens as an
 - **Keep a click target.** Dropping files never replaces a button that people can reach with a keyboard or a single tap.
 - **Check every file.** Check each file against the field's rules in the handler, for files from the picker and from a drop: its type, and any limit on size or on the number of files. These checks give quick feedback, and the server still checks every file it receives.
 - **Clear the input after reading it.** Otherwise choosing the same file again does nothing.
-- **Announce changes.** Use `speak()` when a file is added, removed, uploaded, or fails, and put errors in a live region beside the field. `speak()` removes text that looks like an HTML tag, so a filename such as `report <draft>.pdf` is announced without `<draft>`. The row still shows the whole name.
+- **Announce changes.** Use `speak()` when a file is added, removed, uploaded, or fails, and put errors in a live region beside the field.
 - **Render the change, then move focus.** Wrap the state updates in `flushSync()`, then call `focus()`. The element that gets focus then exists, and has its new name, description, and state.
 - **Keep the `File` for later.** If a separate button submits the form, keep the chosen `File` in state and pass it to the submit handler.
