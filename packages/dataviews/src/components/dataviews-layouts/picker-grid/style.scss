@@ -91,6 +91,10 @@
 		// The selection checkbox is a sibling, so it isn't affected.
 		overflow: hidden;
 		position: relative;
+		// Keep the layers of the rendered field below the selection checkbox
+		// and actions. `::after`, which draws the border and the selection
+		// tint, sits above field layers up to `z-index: 1`.
+		isolation: isolate;
 
 		// Match the placeholder of the grid layout.
 		&.dataviews-view-picker-grid__media--placeholder {
@@ -120,6 +124,7 @@
 			box-shadow: inset 0 0 0 var(--wpds-border-width-xs) rgba(0, 0, 0, 0.1);
 			border-radius: var(--wpds-border-radius-md);
 			pointer-events: none;
+			z-index: 1;
 		}
 	}
 
