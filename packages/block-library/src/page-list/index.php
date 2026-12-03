@@ -152,9 +152,8 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 	$open_always   = 'always' === $submenu_visibility;
 
 	foreach ( (array) $nested_pages as $page ) {
-		$css_class       = $page['is_active'] ? ' current-menu-item' : '';
-		$aria_current    = $page['is_active'] ? ' aria-current="page"' : '';
-		$style_attribute = '';
+		$css_class    = $page['is_active'] ? ' current-menu-item' : '';
+		$aria_current = $page['is_active'] ? ' aria-current="page"' : '';
 
 		$css_class .= in_array( $page['page_id'], $active_page_ancestor_ids, true ) ? ' current-menu-ancestor' : '';
 		if ( isset( $page['children'] ) ) {
@@ -177,14 +176,6 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 
 		$navigation_child_content_class = $is_navigation_child ? ' wp-block-navigation-item__content' : '';
 
-		// If this is the first level of submenus, include the overlay colors.
-		if ( ( ( 0 < $depth && ! $is_nested ) || $is_nested ) && isset( $colors['overlay_css_classes'], $colors['overlay_inline_styles'] ) ) {
-			$css_class .= ' ' . trim( implode( ' ', $colors['overlay_css_classes'] ) );
-			if ( '' !== $colors['overlay_inline_styles'] ) {
-				$style_attribute = sprintf( ' style="%s"', esc_attr( $colors['overlay_inline_styles'] ) );
-			}
-		}
-
 		if ( (int) $page['page_id'] === $front_page_id ) {
 			$css_class .= ' menu-item-home';
 		}
@@ -197,7 +188,7 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 			wp_strip_all_tags( $title )
 		);
 
-		$markup .= '<li class="wp-block-pages-list__item' . esc_attr( $css_class ) . '"' . $style_attribute . '>';
+		$markup .= '<li class="wp-block-pages-list__item' . esc_attr( $css_class ) . '">';
 
 		if ( isset( $page['children'] ) && $is_navigation_child && $open_on_click ) {
 			$markup .= '<button aria-label="' . esc_attr( $aria_label ) . '" class="' . esc_attr( $navigation_child_content_class ) . ' wp-block-navigation-submenu__toggle" aria-expanded="false">' . wp_kses_post( $title ) .
@@ -212,7 +203,16 @@ function block_core_page_list_render_nested_page_list( $submenu_visibility, $sho
 				$markup .= '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true" focusable="false"><path d="M1.50002 4L6.00002 8L10.5 4" stroke-width="1.5"></path></svg>';
 				$markup .= '</button>';
 			}
-			$markup .= '<ul class="wp-block-navigation__submenu-container">';
+			$submenu_css_class = 'wp-block-navigation__submenu-container';
+			$submenu_style     = '';
+			if ( ! empty( $colors['overlay_css_classes'] ) ) {
+				$submenu_css_class .= ' ' . implode( ' ', $colors['overlay_css_classes'] );
+			}
+			if ( ! empty( $colors['overlay_inline_styles'] ) ) {
+				$submenu_style = sprintf( ' style="%s"', esc_attr( $colors['overlay_inline_styles'] ) );
+			}
+
+			$markup .= '<ul class="' . esc_attr( $submenu_css_class ) . '"' . $submenu_style . '>';
 			$markup .= block_core_page_list_render_nested_page_list( $submenu_visibility, $show_submenu_icons, $is_navigation_child, $page['children'], $is_nested, $active_page_ancestor_ids, $colors, $depth + 1 );
 			$markup .= '</ul>';
 		}
