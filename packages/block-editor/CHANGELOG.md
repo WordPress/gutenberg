@@ -2,10 +2,16 @@
 
 ## Unreleased
 
+### New Features
+
+-   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
+-   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
+
 ### Bug Fixes
 
 -   Inner block controllers that show the same blocks, such as two Navigation blocks on one menu or two Post Content blocks, no longer move the caret into each other, lose keystrokes, or split typing into an undo level per character. An undo made while the caret is in a block of the same type that shows other blocks, such as the Post Content of another post, now brings the caret back to the reverted block ([#87861](https://github.com/WordPress/gutenberg/pull/87861)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
+-   Edit as HTML: Keep the block HTML visible when the block has a text gradient ([#86370](https://github.com/WordPress/gutenberg/pull/86370)).
 
 ## 20.2.0 (2026-12-02)
 
