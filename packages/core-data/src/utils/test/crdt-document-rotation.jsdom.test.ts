@@ -1036,19 +1036,36 @@ describe( 'replacing the CRDT document of a synced post', () => {
 			first.rotation.hold();
 			first.type( 0, 'First line, held' );
 
-			// Not a document, and a document that is not newer.
+			// Not a document, and the document that the tab has.
 			await expect(
 				first.replace( new Uint8Array( [ 1, 2, 3 ] ) )
 			).rejects.toThrow();
 			await expect(
 				first.replace( Y.encodeStateAsUpdateV2( second.doc ) )
-			).rejects.toThrow( /not newer/ );
+			).rejects.toThrow( /not another document/ );
 
 			expect( first.doc ).toBe( doc );
 			expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line' );
 			first.rotation.release();
 			expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, held' );
 		} );
+	} );
+
+	it( 'takes an older generation from a server that lost its state', async () => {
+		const [ first ] = await openTabs( 1 );
+		await rotate( [ first ] );
+		const older = Y.encodeStateAsUpdateV2( first.doc );
+		await rotate( [ first ] );
+		expect( generationOf( first.doc ) ).toBe( 2 );
+
+		first.rotation.hold();
+		await first.replace( older );
+		await settle();
+		expect( generationOf( first.doc ) ).toBe( 1 );
+		expect( contentsOf( first.doc ) ).toEqual( [
+			'First line',
+			'Second line',
+		] );
 	} );
 
 	describe( 'opt-in', () => {

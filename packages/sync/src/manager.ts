@@ -155,6 +155,19 @@ interface SyncManagerOptions {
  * @param {ObjectType}    objectType Object type.
  * @param {ObjectID|null} objectId   Object ID.
  */
+/**
+ * The generation and generation ID of a document. Two documents with
+ * different identities must never merge.
+ *
+ * @param doc The document.
+ */
+function documentIdentity( doc: CRDTDoc ): string {
+	const state = doc.getMap( CRDT_STATE_MAP_KEY );
+	return `${ state.get( GENERATION_KEY ) ?? 0 }:${
+		state.get( GENERATION_ID_KEY ) ?? 0
+	}`;
+}
+
 function getEntityId(
 	objectType: ObjectType,
 	objectId: ObjectID | null
@@ -441,18 +454,18 @@ export function createSyncManager(
 				if ( hasPendingStructs( doc ) ) {
 					throw new Error( 'The rebuilt document is incomplete.' );
 				}
-				const generationOf = ( target: CRDTDoc ) =>
-					target.getMap( CRDT_STATE_MAP_KEY ).get( GENERATION_KEY );
-				const generation = generationOf( doc );
-				const oldGeneration = generationOf( oldDoc );
+				// The server sends an older generation too, after it lost
+				// its state, to a tab that did not edit.
 				if (
-					'number' !== typeof generation ||
-					generation <=
-						( 'number' === typeof oldGeneration
-							? oldGeneration
-							: 0 )
+					'number' !==
+						typeof doc
+							.getMap( CRDT_STATE_MAP_KEY )
+							.get( GENERATION_KEY ) ||
+					documentIdentity( doc ) === documentIdentity( oldDoc )
 				) {
-					throw new Error( 'The rebuilt document is not newer.' );
+					throw new Error(
+						'The replacement is not another document.'
+					);
 				}
 			} catch ( error ) {
 				doc.destroy();
@@ -1169,15 +1182,9 @@ export function createSyncManager(
 		// than the one that peers already sent (from before a rotation, or
 		// newer than a room that lost its state), or another rebuild with the
 		// same generation. Peers then keep theirs.
-		const identityOf = ( doc: CRDTDoc ): string => {
-			const state = doc.getMap( CRDT_STATE_MAP_KEY );
-			return `${ state.get( GENERATION_KEY ) ?? 0 }:${
-				state.get( GENERATION_ID_KEY ) ?? 0
-			}`;
-		};
 		if (
 			targetDoc.store.clients.size > 0 &&
-			identityOf( targetDoc ) !== identityOf( tempDoc )
+			documentIdentity( targetDoc ) !== documentIdentity( tempDoc )
 		) {
 			log( 'applyPersistedCrdtDoc', 'other document', entityId );
 			tempDoc.destroy();

@@ -33,8 +33,8 @@ export const CRDT_STATE_MAP_SAVED_BY_KEY = 'savedBy';
 export const CRDT_STATE_MAP_GENERATION_KEY = 'generation';
 
 /**
- * Y.Map key of a random ID that each rebuild gives the document. Two rebuilds
- * of one document after a server lost its state can have the same
+ * Y.Map key of a random ID that the server gives each rebuilt document. Two
+ * rebuilds of one document after a server lost its state can have the same
  * generation, and must still never merge.
  */
 export const CRDT_STATE_MAP_GENERATION_ID_KEY = 'generationId';
