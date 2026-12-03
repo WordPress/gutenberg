@@ -578,6 +578,96 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 		] );
 	} );
 
+	test( 'moves an image instead of uploading the file the browser adds to its drag', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/image',
+			attributes: { url: 'https://example.com/image.png' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Below the image' },
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Image' } )
+			.focus();
+
+		let uploads = 0;
+		page.on( 'request', ( request ) => {
+			if (
+				request.method() === 'POST' &&
+				decodeURIComponent( request.url() ).includes( '/wp/v2/media' )
+			) {
+				uploads++;
+			}
+		} );
+
+		// Chrome on Windows adds the image as a file to the data transfer of
+		// a drag that starts on an image, next to its URL and HTML. The same
+		// data transfer is used for the whole drag, so the drop gets what the
+		// block editor leaves in it on drag start.
+		const typesOnDragStart = await editor.canvas
+			.locator( 'body' )
+			.evaluate( async ( body ) => {
+				const { defaultView } = body.ownerDocument;
+				const image = body.querySelector( '.wp-block-image img' );
+				const paragraph = body.querySelector( 'p.wp-block-paragraph' );
+				const dataTransfer = new defaultView.DataTransfer();
+				dataTransfer.setData( 'text/uri-list', image.src );
+				dataTransfer.setData( 'text/html', image.outerHTML );
+				dataTransfer.items.add(
+					new defaultView.File( [ 'image' ], 'image.png', {
+						type: 'image/png',
+					} )
+				);
+				const fire = ( node, type, { x, y } ) =>
+					node.dispatchEvent(
+						new defaultView.DragEvent( type, {
+							bubbles: true,
+							cancelable: true,
+							clientX: x,
+							clientY: y,
+							dataTransfer,
+						} )
+					);
+				const imageRect = image.getBoundingClientRect();
+				fire( image, 'dragstart', {
+					x: imageRect.x + imageRect.width / 2,
+					y: imageRect.y + imageRect.height / 2,
+				} );
+				const types = [ ...dataTransfer.types ];
+				// Drops the image below the paragraph.
+				const paragraphRect = paragraph.getBoundingClientRect();
+				const below = {
+					x: paragraphRect.x + paragraphRect.width / 2,
+					y: paragraphRect.bottom - 2,
+				};
+				fire( paragraph, 'dragenter', below );
+				for ( let i = 0; i < 5; i++ ) {
+					fire( paragraph, 'dragover', { ...below, x: below.x + i } );
+					await new Promise( ( resolve ) =>
+						defaultView.setTimeout( resolve, 50 )
+					);
+				}
+				fire( paragraph, 'drop', below );
+				fire( image, 'dragend', below );
+				return types;
+			} );
+
+		expect( typesOnDragStart ).toEqual( [ 'wp-blocks' ] );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph' },
+			{
+				name: 'core/image',
+				attributes: { url: 'https://example.com/image.png' },
+			},
+		] );
+		expect( await editor.getBlocks() ).toHaveLength( 2 );
+		expect( uploads ).toBe( 0 );
+	} );
+
 	// Without a caret in the list, Firefox starts no drag from the bullet.
 	for ( const caretIn of [ undefined, '1', '2' ] ) {
 		test( `can drag a list item by its bullet${
