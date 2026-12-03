@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 15.2.0 (2026-12-02)
+
 ### Enhancements
 
 -   The `wordpress-admin-schemes` mixin and the default custom properties now use `#006daa` for Fresh, and the mixin uses `#bf332b` for Midnight and `#606e00` for Ectoplasm, the primary colors of those schemes in `@wordpress/admin-ui` ([#87673](https://github.com/WordPress/gutenberg/pull/87673)).

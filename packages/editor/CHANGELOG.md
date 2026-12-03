@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
+## 16.3.0 (2026-12-02)
+
 ### New Features
 
 -   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).

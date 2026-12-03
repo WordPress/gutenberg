@@ -155,6 +155,7 @@ module.exports = {
 				'**/*.module.{css,scss}',
 				// Can be removed when all `routes/` stylesheets are converted to CSS modules.
 				'routes/**/*.{css,scss}',
+				'packages/dataviews/**/*.scss',
 			],
 			rules: {
 				'function-no-unknown': [
@@ -228,7 +229,11 @@ module.exports = {
 		},
 		{
 			// SCSS-only: use the Sass-aware `function-no-unknown` variant.
-			files: [ '**/*.module.scss', 'routes/**/*.scss' ],
+			files: [
+				'**/*.module.scss',
+				'routes/**/*.scss',
+				'packages/dataviews/**/*.scss',
+			],
 			rules: {
 				'function-no-unknown': null,
 				'scss/function-no-unknown': [
