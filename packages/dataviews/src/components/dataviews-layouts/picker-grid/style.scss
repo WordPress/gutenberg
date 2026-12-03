@@ -40,7 +40,8 @@
 			// Concentric with the rounded corners of the preview, and square
 			// when they are: the `min()` drops the outset for a zero radius.
 			border-radius: calc(var(--wpds-border-radius-md) + min(1000 * var(--wpds-border-radius-md), var(--dataviews-view-picker-grid-card-selection-outset)));
-			pointer-events: none;
+			// The card selects on click, so the edge of its selection
+			// background does too, and keeps doing so once deselected.
 		}
 
 		&.is-selected::before {
@@ -50,8 +51,6 @@
 			// ring.
 			outline: var(--wpds-border-width-xs) solid transparent;
 			outline-offset: calc(-2 * var(--wpds-border-width-xs));
-			// The card selects on click, so its visible edge does too.
-			pointer-events: auto;
 		}
 
 		.dataviews-view-picker-grid__title-actions {
