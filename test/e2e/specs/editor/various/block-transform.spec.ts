@@ -1034,6 +1034,55 @@ test.describe( 'Transform block support', () => {
 			);
 		} );
 
+		test( 'wraps the caption of a rotated image to the image width', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/columns',
+				innerBlocks: [
+					{
+						name: 'core/column',
+						innerBlocks: [
+							{
+								name: 'core/image',
+								attributes: {
+									id: uploadedMedia.id,
+									url: uploadedMedia.source_url,
+									width: '40px',
+									caption:
+										'A caption much wider than the image itself',
+									style: { transform: { rotate: '8deg' } },
+								},
+							},
+						],
+					},
+					{ name: 'core/column' },
+				],
+			} );
+
+			const fitsImage = ( element: HTMLElement ) =>
+				element.offsetWidth ===
+					element.querySelector( 'img' )!.offsetWidth &&
+				element.querySelector( 'figcaption' )!.offsetWidth ===
+					element.offsetWidth;
+
+			const editorFigure = editor.canvas.locator(
+				'figure.wp-block-image'
+			);
+			await expect( editorFigure ).toHaveClass( /has-rotation/ );
+			await expect
+				.poll( () => editorFigure.evaluate( fitsImage ) )
+				.toBe( true );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const figure = page.locator( 'figure.wp-block-image' );
+			await expect( figure ).toHaveClass( /has-rotation/ );
+			expect( await figure.evaluate( fitsImage ) ).toBe( true );
+		} );
+
 		test( 'applies a Global Styles transform to the whole block', async ( {
 			editor,
 			page,
