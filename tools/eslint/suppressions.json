@@ -5689,61 +5689,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/hooks/custom-sources-backwards-compatibility.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/default-autocompleters.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/media-upload.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/navigation-link-view-button.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/pattern-overrides.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/template-part-navigation-edit-button.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/test/default-autocompleters.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/index.js": {
 		"gutenberg/use-typescript": {
 			"count": 1

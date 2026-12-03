@@ -9,6 +9,7 @@ import {
 } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarGroup } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
+import type { HookBlockEditProps, NavigationViewButtonProps } from './types';
 
 // Target blocks that should have the View button.
 const SUPPORTED_BLOCKS = [ 'core/navigation-link', 'core/navigation-submenu' ];
@@ -16,11 +17,11 @@ const SUPPORTED_BLOCKS = [ 'core/navigation-link', 'core/navigation-submenu' ];
 /**
  * Component that renders the View button for navigation blocks.
  *
- * @param {Object} props            Component props.
- * @param {Object} props.attributes Block attributes.
- * @return {React.JSX.Element} The View button component or null if not applicable.
+ * @param props            Component props.
+ * @param props.attributes Block attributes.
+ * @return The View button component or null if not applicable.
  */
-function NavigationViewButton( { attributes } ) {
+function NavigationViewButton( { attributes }: NavigationViewButtonProps ) {
 	const { kind, id, type } = attributes;
 	const blockEditingMode = useBlockEditingMode();
 
@@ -59,6 +60,7 @@ function NavigationViewButton( { attributes } ) {
 		<BlockToolbarLastItem>
 			<ToolbarGroup>
 				<ToolbarButton
+					// @ts-expect-error -- `name` is forwarded to the underlying Button.
 					name="view"
 					title={ __( 'View' ) }
 					onClick={ onViewPage }
@@ -74,7 +76,7 @@ function NavigationViewButton( { attributes } ) {
  * Higher-order component that adds the View button to navigation blocks.
  */
 const withNavigationViewButton = createHigherOrderComponent(
-	( BlockEdit ) => ( props ) => {
+	( BlockEdit ) => ( props: HookBlockEditProps ) => {
 		const isSupportedBlock = SUPPORTED_BLOCKS.includes( props.name );
 
 		return (

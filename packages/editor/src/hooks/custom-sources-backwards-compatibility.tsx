@@ -3,19 +3,21 @@ import { useEntityProp } from '@wordpress/core-data';
 import { useMemo } from '@wordpress/element';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { addFilter } from '@wordpress/hooks';
+import type { BlockConfiguration, BlockEditProps } from '@wordpress/blocks';
+import type { ComponentType } from 'react';
 import { store as editorStore } from '../store';
 
-/** @typedef {import('@wordpress/compose').WPHigherOrderComponent} WPHigherOrderComponent */
-/** @typedef {import('@wordpress/blocks').WPBlockSettings} WPBlockSettings */
+type MetaBlockEdit = ComponentType<
+	BlockEditProps< Record< string, unknown > >
+>;
 
 /**
  * Object whose keys are the names of block attributes, where each value
  * represents the meta key to which the block attribute is intended to save.
  *
  * @see https://developer.wordpress.org/reference/functions/register_meta/
- *
- * @typedef {Object<string,string>} WPMetaAttributeMapping
  */
+type MetaAttributeMapping = Record< string, string >;
 
 /**
  * Given a mapping of attribute names (meta source attributes) to their
@@ -23,21 +25,27 @@ import { store as editorStore } from '../store';
  * `attributes` and `setAttributes` props to sync any changes with the edited
  * post's meta keys.
  *
- * @param {WPMetaAttributeMapping} metaAttributes Meta attribute mapping.
+ * @param metaAttributes Meta attribute mapping.
  *
- * @return {WPHigherOrderComponent} Higher-order component.
+ * @return Higher-order component.
  */
-const createWithMetaAttributeSource = ( metaAttributes ) =>
+const createWithMetaAttributeSource = (
+	metaAttributes: MetaAttributeMapping
+) =>
 	createHigherOrderComponent(
-		( BlockEdit ) =>
-			( { attributes, setAttributes, ...props } ) => {
+		( BlockEdit: MetaBlockEdit ) =>
+			( {
+				attributes,
+				setAttributes,
+				...props
+			}: BlockEditProps< Record< string, unknown > > ) => {
 				const postType = useSelect(
 					( select ) => select( editorStore ).getCurrentPostType(),
 					[]
 				);
 				const [ meta, setMeta ] = useEntityProp(
 					'postType',
-					postType,
+					postType!,
 					'meta'
 				);
 
@@ -48,7 +56,9 @@ const createWithMetaAttributeSource = ( metaAttributes ) =>
 							Object.entries( metaAttributes ).map(
 								( [ attributeKey, metaKey ] ) => [
 									attributeKey,
-									meta[ metaKey ],
+									( meta as Record< string, unknown > )[
+										metaKey
+									],
 								]
 							)
 						),
@@ -91,20 +101,22 @@ const createWithMetaAttributeSource = ( metaAttributes ) =>
  * Filters a registered block's settings to enhance a block's `edit` component
  * to upgrade meta-sourced attributes to use the post's meta entity property.
  *
- * @param {WPBlockSettings} settings Registered block settings.
+ * @param settings Registered block settings.
  *
- * @return {WPBlockSettings} Filtered block settings.
+ * @return Filtered block settings.
  */
-function shimAttributeSource( settings ) {
-	/** @type {WPMetaAttributeMapping} */
-	const metaAttributes = Object.fromEntries(
+function shimAttributeSource( settings: BlockConfiguration ) {
+	const metaAttributes: MetaAttributeMapping = Object.fromEntries(
 		Object.entries( settings.attributes ?? {} )
 			.filter( ( [ , { source } ] ) => source === 'meta' )
-			.map( ( [ attributeKey, { meta } ] ) => [ attributeKey, meta ] )
+			.map( ( [ attributeKey, attr ] ) => [
+				attributeKey,
+				( attr as { meta: string } ).meta,
+			] )
 	);
 	if ( Object.entries( metaAttributes ).length ) {
 		settings.edit = createWithMetaAttributeSource( metaAttributes )(
-			settings.edit
+			settings.edit!
 		);
 	}
 
