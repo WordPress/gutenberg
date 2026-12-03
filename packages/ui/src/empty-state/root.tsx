@@ -5,7 +5,9 @@ import type { EmptyStateRootProps } from './types';
 import styles from './style.module.css';
 
 /**
- * The root container for an empty state component.
+ * A message that shows when there is no content to display, such as when a
+ * search has no results. It can include a visual, a title, a description, and
+ * actions.
  */
 export const Root = forwardRef< HTMLDivElement, EmptyStateRootProps >(
 	function EmptyStateRoot( { render, ...props }, ref ) {

@@ -5,7 +5,7 @@
 .components-accessible-toolbar {
 	display: inline-flex;
 	border: $border-width solid var(--wpds-color-stroke-surface-neutral-strong);
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	flex-shrink: 0;
 
 	& > .components-toolbar-group:last-child {
@@ -49,12 +49,13 @@
 			content: "";
 			position: absolute;
 			display: block;
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			height: $grid-unit-40;
 
-			// Position the focus rectangle.
-			left: $grid-unit-10;
-			right: $grid-unit-10;
+			// Position the focus rectangle. Offsets are measured from the
+			// padding box, so subtract the button's reserved border.
+			left: $grid-unit-10 - $border-width;
+			right: $grid-unit-10 - $border-width;
 			z-index: -1;
 
 			// Animate in.
@@ -86,14 +87,14 @@
 
 			// The fill stays on the `::before`, which is inset from the button. A
 			// consumer that hides the `::before` has to fill the button itself, or
-			// `SelectedItemText` ends up on the toolbar's background.
+			// `HighlightText` ends up on the toolbar's background.
 			// TODO: Add a way to opt out of the toolbar's `::before` treatment, so
 			// that consumers don't have to undo it and restore the fill themselves.
 			@media ( forced-colors: active ) {
 				background: transparent !important;
 
 				&::before {
-					background: SelectedItem;
+					background: Highlight;
 				}
 
 				&:disabled::before,

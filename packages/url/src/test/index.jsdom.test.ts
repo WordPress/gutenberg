@@ -382,12 +382,7 @@ describe( 'getFilename', () => {
 		);
 		expect( getFilename( 'a/path/' ) ).toBe( undefined );
 		expect( getFilename( '/' ) ).toBe( undefined );
-		expect(
-			getFilename(
-				// @ts-expect-error `getFilename` expects a string; a nullish URL has no filename.
-				undefined
-			)
-		).toBe( undefined );
+		expect( getFilename( undefined ) ).toBe( undefined );
 		expect(
 			getFilename(
 				// @ts-expect-error `getFilename` expects a string; a nullish URL has no filename.
