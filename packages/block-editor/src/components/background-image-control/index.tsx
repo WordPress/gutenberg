@@ -213,7 +213,7 @@ function BackgroundControlsPanel( {
 	}
 
 	// `getFilename` returns nothing for a missing URL.
-	const imgLabel = label || getFilename( imgUrl as string ) || __( 'Image' );
+	const imgLabel = label || getFilename( imgUrl ) || __( 'Image' );
 
 	return (
 		<Dropdown
@@ -427,7 +427,7 @@ function BackgroundImageControls( {
 	// an inherited image stores the `'none'` sentinel string.
 	const currentURL = /^https?:\/\//.test( rawURL ?? '' ) ? rawURL : undefined;
 	// `getFilename` returns nothing for a missing URL.
-	const imgLabel = title || getFilename( url as string ) || __( 'Image' );
+	const imgLabel = title || getFilename( url ) || __( 'Image' );
 
 	return (
 		<div className="block-editor-global-styles-background-panel__image-tools-panel-item">
