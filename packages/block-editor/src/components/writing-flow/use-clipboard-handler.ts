@@ -68,6 +68,7 @@ export default function useClipboardHandler() {
 		__unstableIsSelectionMergeable,
 		__unstableGetSelectedBlocksWithPartialSelection,
 		canInsertBlockType,
+		canRemoveBlocks,
 		getBlockRootClientId,
 		getBlockAttributes,
 		getSelectionStart,
@@ -227,8 +228,17 @@ export default function useClipboardHandler() {
 				return { type: 'native' };
 			}
 
+			// Blocks can only replace the selection if it can be removed. In
+			// a content-only section it can't, so paste inline instead of
+			// dropping the paste.
+			const canReplaceSelection = canRemoveBlocks(
+				selectedBlockClientIds
+			);
+
 			if ( isFullySelected ) {
-				return { type: 'replace', blocks };
+				return canReplaceSelection
+					? { type: 'replace', blocks }
+					: { type: 'native' };
 			}
 
 			// If a block doesn't support splitting, let rich text paste
@@ -249,11 +259,27 @@ export default function useClipboardHandler() {
 			// Pasting over an entirely selected block replaces it, the
 			// equivalent of pasting into an empty block.
 			if ( isEntireBlockSelected ) {
-				return { type: 'replace', blocks };
+				return canReplaceSelection
+					? { type: 'replace', blocks }
+					: { type: 'native' };
 			}
 
 			const [ firstSelectedClientId ] = selectedBlockClientIds;
 			const rootClientId = getBlockRootClientId( firstSelectedClientId );
+
+			// Splitting creates a new block of the selected block's type. If
+			// that can't be inserted, like a heading in a content-only
+			// section, paste inline.
+			if (
+				! isMultiSelection &&
+				! canInsertBlockType(
+					// The selected block has a name.
+					getBlockName( firstSelectedClientId )!,
+					rootClientId
+				)
+			) {
+				return { type: 'native' };
+			}
 
 			const newBlocks: Block[] = [];
 

@@ -918,4 +918,66 @@ test.describe( 'Content-only lock', () => {
 			},
 		] );
 	} );
+
+	test( 'pastes text inline into a heading that cannot be replaced or split', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		// The Heading sits inside a Column, like in a pattern, where only the
+		// default block can be inserted and the Heading can't be removed.
+		await pageUtils.pressKeys( 'secondary+M' );
+
+		await page.getByPlaceholder( 'Start writing with text or HTML' )
+			.fill( `<!-- wp:group {"templateLock":"contentOnly","layout":{"type":"constrained"}} -->
+<div class="wp-block-group"><!-- wp:columns -->
+<div class="wp-block-columns"><!-- wp:column -->
+<div class="wp-block-column"><!-- wp:heading -->
+<h2 class="wp-block-heading">Old</h2>
+<!-- /wp:heading --></div>
+<!-- /wp:column --></div>
+<!-- /wp:columns --></div>
+<!-- /wp:group -->` );
+
+		await pageUtils.pressKeys( 'secondary+M' );
+
+		const groupBlock = editor.canvas.getByRole( 'document', {
+			name: 'Block: Group',
+		} );
+		const heading = editor.canvas.getByRole( 'document', {
+			name: 'Block: Heading',
+			includeHidden: true,
+		} );
+
+		await editor.selectBlocks( groupBlock );
+		await editor.selectBlocks( heading );
+
+		const getHeadingContent = async () =>
+			( await editor.getBlocks() )[ 0 ].innerBlocks[ 0 ].innerBlocks[ 0 ]
+				.innerBlocks[ 0 ].attributes.content;
+
+		// A block replaces the text of the heading that is entirely selected.
+		pageUtils.setClipboardData( {
+			html: '<!-- wp:heading --><h2 class="wp-block-heading">Copied</h2><!-- /wp:heading -->',
+			plainText: 'Copied',
+		} );
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect.poll( getHeadingContent ).toBe( 'Copied' );
+
+		// Several lines are inserted inline, not split into new blocks.
+		pageUtils.setClipboardData( { plainText: 'one\ntwo' } );
+		await page.keyboard.type( ' ' );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect.poll( getHeadingContent ).toBe( 'Copied one<br>two' );
+
+		// Several paragraphs are inserted inline too.
+		pageUtils.setClipboardData( {
+			html: '<p>A</p><p>B</p>',
+			plainText: 'A\n\nB',
+		} );
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+v' );
+		await expect.poll( getHeadingContent ).toBe( 'A<br>B' );
+	} );
 } );
