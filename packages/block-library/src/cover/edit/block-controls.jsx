@@ -10,9 +10,8 @@ import {
 import { __ } from '@wordpress/i18n';
 import { MenuItem, ToolbarButton } from '@wordpress/components';
 import { crop, link } from '@wordpress/icons';
-import { ALLOWED_MEDIA_TYPES, EMBED_VIDEO_BACKGROUND_TYPE } from '../shared';
+import { ALLOWED_MEDIA_TYPES } from '../shared';
 import { unlock } from '../../lock-unlock';
-import EmbedVideoUrlInput from './embed-video-url-input';
 import { getAllowedVideoProviders } from '../embed-video-utils';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
@@ -26,9 +25,7 @@ export default function CoverBlockControls( {
 	currentSettings,
 	toggleUseFeaturedImage,
 	onClearMedia,
-	onSelectEmbedUrl,
-	isEmbedUrlInputOpen,
-	setIsEmbedUrlInputOpen,
+	onOpenEmbedUrlInput,
 	onEditMedia,
 	editMediaButtonRef,
 	showEditMediaButton,
@@ -40,15 +37,12 @@ export default function CoverBlockControls( {
 		id,
 		useFeaturedImage,
 		style,
-		backgroundType,
 		allowedVideoProviders,
 	} = attributes;
 	const { hasInnerBlocks, url } = currentSettings;
 
-	const filteredVideoProviders = getAllowedVideoProviders(
-		allowedVideoProviders
-	);
-	const hasAllowedVideoProviders = filteredVideoProviders.length > 0;
+	const hasAllowedVideoProviders =
+		getAllowedVideoProviders( allowedVideoProviders ).length > 0;
 
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' );
 	const minHeight = style?.dimensions?.minHeight;
@@ -132,7 +126,7 @@ export default function CoverBlockControls( {
 							<MenuItem
 								icon={ link }
 								onClick={ () => {
-									setIsEmbedUrlInputOpen( true );
+									onOpenEmbedUrlInput();
 									onClose();
 								} }
 							>
@@ -142,20 +136,6 @@ export default function CoverBlockControls( {
 					}
 				</MediaReplaceFlow>
 			</BlockControls>
-			{ isEmbedUrlInputOpen && (
-				<EmbedVideoUrlInput
-					onSubmit={ ( embedUrl ) => {
-						onSelectEmbedUrl( embedUrl );
-					} }
-					onClose={ () => setIsEmbedUrlInputOpen( false ) }
-					initialUrl={
-						backgroundType === EMBED_VIDEO_BACKGROUND_TYPE
-							? url
-							: ''
-					}
-					allowedVideoProviders={ filteredVideoProviders }
-				/>
-			) }
 		</>
 	);
 }

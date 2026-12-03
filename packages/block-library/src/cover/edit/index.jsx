@@ -57,7 +57,11 @@ import {
 	DEFAULT_OVERLAY_COLOR,
 } from './color-utils';
 import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
-import { getBackgroundEmbedHtml } from '../embed-video-utils';
+import {
+	getAllowedVideoProviders,
+	getBackgroundEmbedHtml,
+} from '../embed-video-utils';
+import EmbedVideoUrlInput from './embed-video-url-input';
 import { unlock } from '../../lock-unlock';
 
 const { openMediaEditorModalKey, cleanEmptyObject } = unlock(
@@ -156,6 +160,7 @@ function CoverEdit( {
 		isUserOverlayColor,
 		sizeSlug,
 		poster,
+		allowedVideoProviders,
 	} = attributes;
 
 	const [ featuredImage ] = useEntityProp(
@@ -756,9 +761,7 @@ function CoverEdit( {
 			attributes={ attributes }
 			setAttributes={ setAttributes }
 			onSelectMedia={ onSelectMedia }
-			onSelectEmbedUrl={ onSelectEmbedUrl }
-			isEmbedUrlInputOpen={ isEmbedUrlInputOpen }
-			setIsEmbedUrlInputOpen={ setIsEmbedUrlInputOpen }
+			onOpenEmbedUrlInput={ () => setIsEmbedUrlInputOpen( true ) }
 			currentSettings={ currentSettings }
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			onClearMedia={ onClearMedia }
@@ -786,6 +789,17 @@ function CoverEdit( {
 			onOpenEmbedUrlInput={ () => setIsEmbedUrlInputOpen( true ) }
 			featuredImage={ media }
 			isSelected={ isSelected }
+		/>
+	);
+
+	const embedVideoUrlInput = isEmbedUrlInputOpen && (
+		<EmbedVideoUrlInput
+			onSubmit={ onSelectEmbedUrl }
+			onClose={ () => setIsEmbedUrlInputOpen( false ) }
+			initialUrl={ isEmbedVideoBackground ? url : '' }
+			allowedVideoProviders={ getAllowedVideoProviders(
+				allowedVideoProviders
+			) }
 		/>
 	);
 
@@ -845,6 +859,7 @@ function CoverEdit( {
 			<>
 				{ blockControls }
 				{ inspectorControls }
+				{ embedVideoUrlInput }
 				{ hasNonContentControls && isSelected && isMinHeightEnabled && (
 					<ResizableCoverPopover { ...resizableCoverProps } />
 				) }
@@ -894,6 +909,7 @@ function CoverEdit( {
 		<>
 			{ blockControls }
 			{ inspectorControls }
+			{ embedVideoUrlInput }
 			<TagName
 				{ ...blockProps }
 				className={ clsx( classes, blockProps.className ) }
