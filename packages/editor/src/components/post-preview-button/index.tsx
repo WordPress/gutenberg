@@ -180,7 +180,7 @@ function usePostPreviewProps( {
 
 			const postType = core.getPostType(
 				// @ts-expect-error `getCurrentPostType` takes no arguments.
-				editor.getCurrentPostType( 'type' ) ?? ''
+				editor.getCurrentPostType( 'type' )
 			);
 			const canView = postType?.viewable ?? false;
 			if ( ! canView ) {
@@ -225,7 +225,7 @@ function usePostPreviewProps( {
 
 		const link = await __unstableSaveForPreview( { forceIsAutosaveable } );
 
-		// @ts-expect-error DOM allows assigning a string URL to `window.location`.
+		// @ts-expect-error The preview link can be undefined.
 		previewWindow.location = link;
 
 		onPreview?.();
