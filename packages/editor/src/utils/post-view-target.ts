@@ -3,7 +3,7 @@
  * which share an origin, do not share a window name. It is the site's own path,
  * and is empty on a single site.
  *
- * @param siteUrl The URL of the site the post belongs to.
+ * @param siteUrl The home URL of the site the post belongs to.
  *
  * @return The site's path, or an empty string.
  */
@@ -32,7 +32,7 @@ function getSiteKey( siteUrl: string | undefined ): string {
  *
  * @param postId  The ID of the post being viewed.
  * @param url     The front-end URL the link points to.
- * @param siteUrl The URL of the site the post belongs to.
+ * @param siteUrl The home URL of the site the post belongs to.
  *
  * @return The window name to reuse, or `_blank`.
  */

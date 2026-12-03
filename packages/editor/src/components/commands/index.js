@@ -105,12 +105,9 @@ const getEditorCommandLoader = () =>
 				isCurrentPostPublished,
 			} = select( editorStore );
 			const { getSettings } = select( blockEditorStore );
-			const { getPostType, canUser, getEntityRecord } =
-				select( coreStore );
+			const { getPostType, getEntityRecord } = select( coreStore );
 			const postType = getPostType( getCurrentPostType() );
-			const _siteUrl = canUser( 'read', { kind: 'root', name: 'site' } )
-				? getEntityRecord( 'root', 'site' )?.url
-				: undefined;
+			const _siteUrl = getEntityRecord( 'root', '__unstableBase' )?.home;
 
 			return {
 				editorMode: get( 'core', 'editorMode' ) ?? 'visual',

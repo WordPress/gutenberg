@@ -106,14 +106,12 @@ function PostURLToggle( { isOpen, onClick } ) {
 function FrontPageLink() {
 	const { postId, postLink, siteUrl } = useSelect( ( select ) => {
 		const { getCurrentPost } = select( editorStore );
-		const { canUser, getEntityRecord } = select( coreStore );
+		const { getEntityRecord } = select( coreStore );
 		const post = getCurrentPost();
 		return {
 			postId: post?.id,
 			postLink: post?.link,
-			siteUrl: canUser( 'read', { kind: 'root', name: 'site' } )
-				? getEntityRecord( 'root', 'site' )?.url
-				: undefined,
+			siteUrl: getEntityRecord( 'root', '__unstableBase' )?.home,
 		};
 	}, [] );
 

@@ -2,7 +2,7 @@ import { Button } from '@wordpress/components';
 import { copy } from '@wordpress/icons';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
 import { useDispatch, useSelect } from '@wordpress/data';
-import { store as coreStore } from '@wordpress/core-data';
+import { store as coreStore, type UnstableBase } from '@wordpress/core-data';
 import { useCallback, useRef, useState } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import { InputControl, InputLayout, Link, Stack } from '@wordpress/ui';
@@ -60,10 +60,9 @@ const SlugEdit = ( {
 			? `${ permalinkPrefix }${ slug }${ permalinkSuffix }`
 			: safeDecodeURIComponent( data.link || '' );
 	const siteUrl = useSelect( ( select ) => {
-		const { canUser, getEntityRecord } = select( coreStore );
-		return canUser( 'read', { kind: 'root', name: 'site' } )
-			? ( getEntityRecord( 'root', 'site' ) as { url?: string } )?.url
-			: undefined;
+		const { getEntityRecord } = select( coreStore );
+		return getEntityRecord< UnstableBase >( 'root', '__unstableBase' )
+			?.home;
 	}, [] );
 	const permalinkTarget = getPostViewTarget( data.id, permalink, siteUrl );
 

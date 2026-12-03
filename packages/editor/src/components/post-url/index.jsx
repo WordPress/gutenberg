@@ -49,10 +49,8 @@ export default function PostURL( { onClose } ) {
 		const postTypeSlug = select( editorStore ).getCurrentPostType();
 		const postType = select( coreStore ).getPostType( postTypeSlug );
 		const permalinkParts = select( editorStore ).getPermalinkParts();
-		const { canUser, getEntityRecord } = select( coreStore );
-		const _siteUrl = canUser( 'read', { kind: 'root', name: 'site' } )
-			? getEntityRecord( 'root', 'site' )?.url
-			: undefined;
+		const { getEntityRecord } = select( coreStore );
+		const _siteUrl = getEntityRecord( 'root', '__unstableBase' )?.home;
 		const hasPublishAction = post?._links?.[ 'wp:action-publish' ] ?? false;
 
 		return {

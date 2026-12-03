@@ -78,10 +78,8 @@ export default function PostPublishPanelPostpublish( {
 			getCurrentPost,
 			isCurrentPostScheduled,
 		} = select( editorStore );
-		const { getPostType, canUser, getEntityRecord } = select( coreStore );
-		const _siteUrl = canUser( 'read', { kind: 'root', name: 'site' } )
-			? getEntityRecord( 'root', 'site' )?.url
-			: undefined;
+		const { getPostType, getEntityRecord } = select( coreStore );
+		const _siteUrl = getEntityRecord( 'root', '__unstableBase' )?.home;
 
 		return {
 			siteUrl: _siteUrl,
