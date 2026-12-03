@@ -128,6 +128,12 @@
 
 	&.has-compact-density .dataviews-view-grid__card {
 		--dataviews-view-grid-card-selection-outset: var(--wpds-dimension-padding-xs);
+
+		// The narrower background leaves no room for the forced-colors outline
+		// outside the focus ring of the preview, so it hugs the card instead.
+		&.is-selected::before {
+			outline-offset: calc(-1 * var(--dataviews-view-grid-card-selection-outset));
+		}
 	}
 
 	.dataviews-view-grid__media {
