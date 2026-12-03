@@ -6,7 +6,7 @@
 
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
 -   Tabs: Apply the block's italic font style to the tab labels, not only to the panel content ([#87804](https://github.com/WordPress/gutenberg/pull/87804)).
--   Embed: Match alignment behavior to image block ([#87882](https://github.com/WordPress/gutenberg/issues/87882)).
+-   Embed: Fix image embed alignment behavior to match with image block ([#87882](https://github.com/WordPress/gutenberg/issues/87882)).
 
 ## 12.3.0 (2026-12-02)
 
