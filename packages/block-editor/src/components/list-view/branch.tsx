@@ -1,4 +1,5 @@
 import type { ReactElement } from 'react';
+import clsx from 'clsx';
 import {
 	__experimentalTreeGridRow as TreeGridRow,
 	__experimentalTreeGridCell as TreeGridCell,
@@ -255,17 +256,34 @@ function ListViewBranch( props: ListViewBranchProps ) {
 
 	pushPlaceholderRow();
 
+	// A nested appender belongs to the list it adds to, so it shows as part
+	// of a selected block, as that block's items do, even before the block
+	// has any.
+	const isAppenderInSelectedBranch =
+		! isTopLevel &&
+		( isBranchSelected ||
+			( !! parentId &&
+				isClientIdSelected( parentId, selectedClientIds ) ) );
+
 	return (
 		<>
 			{ rows }
 			{ showAppender && (
 				<TreeGridRow
-					className="block-editor-list-view-appender-row"
+					className={ clsx( 'block-editor-list-view-appender-row', {
+						'is-branch-selected': isAppenderInSelectedBranch,
+						'is-synced-branch': syncedBranch,
+					} ) }
 					level={ level }
 					setSize={ rowCount }
 					positionInSet={ rowCount }
 				>
-					<TreeGridCell>
+					<TreeGridCell
+						// A nested appender row spans the columns of an item's
+						// actions, as an item without actions does, so its
+						// background reaches the end of the row.
+						colSpan={ isTopLevel ? undefined : 3 }
+					>
 						{ ( treeGridCellProps ) => (
 							<Appender
 								clientId={ parentId }

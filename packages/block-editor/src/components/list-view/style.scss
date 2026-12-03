@@ -652,6 +652,16 @@ svg {
 	display: none;
 }
 
+// A nested appender in the list of a selected block has the background of
+// that block's items.
+.block-editor-list-view-appender-row.is-branch-selected {
+	background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
+
+	&.is-synced-branch {
+		background: rgba(var(--wp-block-synced-color--rgb), 0.04);
+	}
+}
+
 // In a List View with nested appenders, each + sits where the item it adds
 // will show its icon. A light line runs from each nested + across to the
 // column of the icon of the block it adds to, and up that column to the icon.
