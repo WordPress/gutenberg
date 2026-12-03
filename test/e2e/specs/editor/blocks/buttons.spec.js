@@ -11,6 +11,87 @@ test.describe( 'Buttons', () => {
 		await admin.createNewPost();
 	} );
 
+	for ( const position of [ 'before', 'after' ] ) {
+		test( `adds a button ${ position } the selected button from block options`, async ( {
+			editor,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/buttons',
+				innerBlocks: [
+					{ name: 'core/button', attributes: { text: 'First' } },
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Button',
+					exact: true,
+				} )
+			);
+			await editor.clickBlockOptionsMenuItem( `Add ${ position }` );
+
+			const firstButton = {
+				name: 'core/button',
+				attributes: { text: 'First' },
+			};
+			const newButton = { name: 'core/button' };
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/buttons',
+					innerBlocks:
+						position === 'before'
+							? [ newButton, firstButton ]
+							: [ firstButton, newButton ],
+				},
+			] );
+		} );
+
+		test( `adds a button ${ position } the selected button from the command palette`, async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/buttons',
+				innerBlocks: [
+					{ name: 'core/button', attributes: { text: 'First' } },
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Button',
+					exact: true,
+				} )
+			);
+			await page
+				.getByRole( 'menuitem', { name: /Open command palette/ } )
+				.click();
+			await page
+				.getByRole( 'combobox', {
+					name: 'Search commands and settings',
+				} )
+				.fill( `Add ${ position }` );
+			await page
+				.getByRole( 'option', {
+					name: `Add ${ position }`,
+				} )
+				.click();
+
+			const firstButton = {
+				name: 'core/button',
+				attributes: { text: 'First' },
+			};
+			const newButton = { name: 'core/button' };
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/buttons',
+					innerBlocks:
+						position === 'before'
+							? [ newButton, firstButton ]
+							: [ firstButton, newButton ],
+				},
+			] );
+		} );
+	}
+
 	test( 'has focus on button content', async ( { editor, page } ) => {
 		await editor.insertBlock( { name: 'core/buttons' } );
 		await expect(
@@ -147,6 +228,36 @@ test.describe( 'Buttons', () => {
 		await expect(
 			editor.canvas.locator( 'role=textbox[name="Button text"i]' )
 		).toBeFocused();
+	} );
+
+	test( 'keeps focus in a field clicked while the link editor is open', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/buttons' } );
+		await editor.openDocumentSettingsSidebar();
+		await expect(
+			editor.canvas.getByRole( 'textbox', {
+				name: 'Button text',
+				exact: true,
+			} )
+		).toBeFocused();
+		await pageUtils.pressKeys( 'primary+k' );
+		const urlInput = page.getByRole( 'combobox', {
+			name: 'Search or type URL',
+			exact: true,
+		} );
+		await expect( urlInput ).toBeFocused();
+
+		const fontSize = page
+			.getByRole( 'region', { name: 'Editor settings', exact: true } )
+			.getByRole( 'spinbutton', { name: 'Font size', exact: true } );
+		await fontSize.click();
+
+		// The link editor closes without taking focus back to the button.
+		await expect( urlInput ).toBeHidden();
+		await expect( fontSize ).toBeFocused();
 	} );
 
 	test( 'appends https protocol to links added which are missing a protocol', async ( {

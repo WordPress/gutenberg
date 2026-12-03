@@ -324,7 +324,7 @@ function reduceNesting( data ) {
 function processCommits( commits ) {
 	const result = {};
 
-	// This dir sholud be ignored, since whatever is in there is already in core.
+	// This dir should be ignored, since whatever is in there is already in core.
 	// It exists to provide compatibility for older releases, because we have to
 	// support the current and the previous WP versions.
 	// See: https://github.com/WordPress/gutenberg/pull/57890#pullrequestreview-1828994247.
