@@ -237,10 +237,10 @@ test.describe( 'Duplicate Navigation blocks using the same menu', () => {
 		expect( await getSelectedNavigationIndex( page ) ).toBe( 0 );
 	} );
 
-	// P8. Undo with the caret in the other copy of the menu keeps the caret
-	// in that copy, on the reverted item, and never selects the copy the
-	// edit was made in.
-	test( 'undo from the other block reverts both and keeps the caret in it', async ( {
+	// P8. Undo with the caret in the other copy of the menu reverts both
+	// copies and takes the caret back to the copy the edit was made in, the
+	// way undo goes back to the edit anywhere else. Redo does the same.
+	test( 'undo from the other block reverts both and returns the caret to the edited block', async ( {
 		editor,
 		page,
 		pageUtils,
@@ -261,17 +261,23 @@ test.describe( 'Duplicate Navigation blocks using the same menu', () => {
 		await navigationBlocks.last().click();
 		await labels.last().click();
 		await expect.poll( () => getSelectedNavigationIndex( page ) ).toBe( 1 );
-		await trackSelectionsIn( page, 0 );
-		const scrollTop = await getCanvasScrollTop( page );
 
 		await pageUtils.pressKeys( 'primary+z' );
 
 		await expect( labels.first() ).toHaveText( 'Item' );
 		await expect( labels.last() ).toHaveText( 'Item' );
-		expect( await getSelectedNavigationIndex( page ) ).toBe( 1 );
+		await expect.poll( () => getSelectedNavigationIndex( page ) ).toBe( 0 );
 		expect( await getSelectedLabel( page ) ).toBe( 'Item' );
-		expect( await getTrackedSelections( page ) ).toEqual( [] );
-		expect( await getCanvasScrollTop( page ) ).toBe( scrollTop );
+
+		// Redo returns it there too.
+		await navigationBlocks.last().click();
+		await labels.last().click();
+		await expect.poll( () => getSelectedNavigationIndex( page ) ).toBe( 1 );
+		await pageUtils.pressKeys( 'primaryShift+z' );
+		await expect( labels.first() ).toHaveText( 'ItemX' );
+		await expect( labels.last() ).toHaveText( 'ItemX' );
+		await expect.poll( () => getSelectedNavigationIndex( page ) ).toBe( 0 );
+		expect( await getSelectedLabel( page ) ).toBe( 'ItemX' );
 	} );
 } );
 

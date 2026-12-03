@@ -702,6 +702,7 @@ test.describe( 'Post Content focus mode', () => {
 				attributes: { content: 'Shared' },
 			} );
 			await postContentFocusMode.enableShowTemplate();
+			await postContentFocusMode.waitForPostContentVisible();
 
 			// Identify the Post Content at the template root, as opposed to
 			// the one nested inside the template part.
@@ -774,6 +775,105 @@ test.describe( 'Post Content focus mode', () => {
 			expect(
 				await page.evaluate( () => window.__selectionsInNestedInstance )
 			).toEqual( [] );
+		} );
+
+		test( 'undo returns the caret to the instance that was typed in', async ( {
+			admin,
+			editor,
+			page,
+			pageUtils,
+			postContentFocusMode,
+			requestUtils,
+		} ) => {
+			// A saved paragraph, so no undo level can remove it.
+			const { id } = await requestUtils.createPost( {
+				content:
+					'<!-- wp:paragraph --><p>Shared</p><!-- /wp:paragraph -->',
+			} );
+			await admin.editPost( id );
+			await postContentFocusMode.enableShowTemplate();
+			await postContentFocusMode.waitForPostContentVisible();
+
+			// Which instance holds the selection: the Post Content at the
+			// template root, or the one nested inside the template part.
+			const getSelectedInstance = () =>
+				page.evaluate( () => {
+					const {
+						getSelectedBlockClientId,
+						getBlockParents,
+						getBlockName,
+					} = window.wp.data.select( 'core/block-editor' );
+					const selected = getSelectedBlockClientId();
+					if ( ! selected ) {
+						return null;
+					}
+					const parents =
+						getBlockParents( selected ).map( getBlockName );
+					if ( ! parents.includes( 'core/post-content' ) ) {
+						return null;
+					}
+					return parents.includes( 'core/template-part' )
+						? 'nested'
+						: 'root';
+				} );
+			const getInstanceParagraph = ( instance ) =>
+				page.evaluate( ( nested ) => {
+					const {
+						getBlocksByName,
+						getBlockOrder,
+						getBlockParents,
+						getBlockName,
+					} = window.wp.data.select( 'core/block-editor' );
+					const postContent = getBlocksByName(
+						'core/post-content'
+					).find(
+						( clientId ) =>
+							getBlockParents( clientId ).some(
+								( parent ) =>
+									getBlockName( parent ) ===
+									'core/template-part'
+							) === nested
+					);
+					return getBlockOrder( postContent )[ 0 ];
+				}, instance === 'nested' );
+
+			// Type in the instance at the template root.
+			await page.evaluate( () => {
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.clearSelectedBlock();
+			} );
+			await editor.canvas
+				.locator(
+					`[data-block="${ await getInstanceParagraph( 'root' ) }"]`
+				)
+				.click();
+			await page.keyboard.press( 'End' );
+			await page.keyboard.type( ' edited' );
+			await expect(
+				editor.canvas.getByText( 'Shared edited' )
+			).toHaveCount( 2 );
+
+			// Move the caret into the nested instance, then undo.
+			await page.evaluate( () => {
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.clearSelectedBlock();
+			} );
+			await editor.canvas
+				.locator(
+					`[data-block="${ await getInstanceParagraph( 'nested' ) }"]`
+				)
+				.click();
+			await expect.poll( getSelectedInstance ).toBe( 'nested' );
+
+			await pageUtils.pressKeys( 'primary+z' );
+			await expect(
+				editor.canvas.getByText( 'Shared', { exact: true } )
+			).toHaveCount( 2 );
+
+			// The caret returns to where the undone typing was.
+			await expect.poll( getSelectedInstance ).toBe( 'root' );
 		} );
 	} );
 
@@ -958,7 +1058,7 @@ class PostContentFocusMode {
 	}
 
 	/**
-	 * Waits until the canvas counts Post Content as visible, which it reports
+	 * Waits until the canvas counts every Post Content as visible, which it reports
 	 * a moment after rendering. Until then, Post Content is neither selected
 	 * nor visible, so it reads the post asynchronously. When typing is
 	 * quickly undone, it then misses both edits: its blocks keep the typing
@@ -970,8 +1070,14 @@ class PostContentFocusMode {
 				this.page.evaluate( () => {
 					const { getBlocksByName, __unstableGetVisibleBlocks } =
 						window.wp.data.select( 'core/block-editor' );
-					const [ clientId ] = getBlocksByName( 'core/post-content' );
-					return __unstableGetVisibleBlocks().has( clientId );
+					const visible = __unstableGetVisibleBlocks();
+					const clientIds = getBlocksByName( 'core/post-content' );
+					return (
+						clientIds.length > 0 &&
+						clientIds.every( ( clientId ) =>
+							visible.has( clientId )
+						)
+					);
 				} )
 			)
 			.toBe( true );
