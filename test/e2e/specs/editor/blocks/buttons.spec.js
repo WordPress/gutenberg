@@ -5,6 +5,87 @@ test.describe( 'Buttons', () => {
 		await admin.createNewPost();
 	} );
 
+	for ( const position of [ 'before', 'after' ] ) {
+		test( `adds a button ${ position } the selected button from block options`, async ( {
+			editor,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/buttons',
+				innerBlocks: [
+					{ name: 'core/button', attributes: { text: 'First' } },
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Button',
+					exact: true,
+				} )
+			);
+			await editor.clickBlockOptionsMenuItem( `Add ${ position }` );
+
+			const firstButton = {
+				name: 'core/button',
+				attributes: { text: 'First' },
+			};
+			const newButton = { name: 'core/button' };
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/buttons',
+					innerBlocks:
+						position === 'before'
+							? [ newButton, firstButton ]
+							: [ firstButton, newButton ],
+				},
+			] );
+		} );
+
+		test( `adds a button ${ position } the selected button from the command palette`, async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/buttons',
+				innerBlocks: [
+					{ name: 'core/button', attributes: { text: 'First' } },
+				],
+			} );
+			await editor.selectBlocks(
+				editor.canvas.getByRole( 'document', {
+					name: 'Block: Button',
+					exact: true,
+				} )
+			);
+			await page
+				.getByRole( 'menuitem', { name: /Open command palette/ } )
+				.click();
+			await page
+				.getByRole( 'combobox', {
+					name: 'Search commands and settings',
+				} )
+				.fill( `Add ${ position }` );
+			await page
+				.getByRole( 'option', {
+					name: `Add ${ position }`,
+				} )
+				.click();
+
+			const firstButton = {
+				name: 'core/button',
+				attributes: { text: 'First' },
+			};
+			const newButton = { name: 'core/button' };
+			await expect.poll( editor.getBlocks ).toMatchObject( [
+				{
+					name: 'core/buttons',
+					innerBlocks:
+						position === 'before'
+							? [ newButton, firstButton ]
+							: [ firstButton, newButton ],
+				},
+			] );
+		} );
+	}
+
 	test( 'has focus on button content', async ( { editor, page } ) => {
 		await editor.insertBlock( { name: 'core/buttons' } );
 		await expect(

@@ -27,6 +27,10 @@
 
 				width: fit-content;
 
+				/* Keep the list within its container so the tabs scroll. */
+				max-width: 100%;
+				min-width: 0;
+
 				/* Paint outside the list when the tabs fit. Shadows and outlines
 				 * do not contribute to the measured scrollable width. */
 				&:not(.is-scrolling) {

@@ -9,7 +9,6 @@ import {
 	type Block,
 } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
-// @ts-expect-error `@wordpress/block-library` does not expose type declarations for its entry point.
 import { registerCoreBlocks } from '@wordpress/block-library';
 
 const rows = `<thead><tr><th colspan="2">Totals</th></tr></thead>
