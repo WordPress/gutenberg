@@ -41,7 +41,7 @@ test.describe( 'Site editor command palette @site-editor-v1-only', () => {
 		await expect(
 			page
 				.getByRole( 'region', { name: 'Editor top bar' } )
-				.getByRole( 'button', { name: 'No title · Page' } )
+				.getByRole( 'button', { name: 'No title Page' } )
 		).toBeVisible();
 	} );
 
