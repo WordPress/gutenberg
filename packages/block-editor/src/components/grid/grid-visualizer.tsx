@@ -150,8 +150,22 @@ const GridVisualizerGrid = forwardRef(
 			};
 		}, [ gridElement ] );
 
+		// The cover starts at the painted box's physical top-left corner,
+		// including when the grid overhangs the canvas or is right-to-left.
+		const anchor = useMemo(
+			() => ( {
+				getBoundingClientRect() {
+					const { left, top } = gridElement.getBoundingClientRect();
+					return new window.DOMRect( left, top );
+				},
+				contextElement: gridElement,
+			} ),
+			[ gridElement ]
+		);
+
 		return (
 			<BlockPopoverCover
+				{ ...( isManualGrid && { anchor } ) }
 				className={ clsx( 'block-editor-grid-visualizer', {
 					'is-dropping-allowed': isDragging,
 					'is-manual-grid': isManualGrid,
@@ -477,15 +491,7 @@ function useGridVisualizerDropZone(
 			: undefined;
 		if ( dragOffset && blockElement ) {
 			const corner = isRightToLeft ? 'topRight' : 'topLeft';
-			let { x, y } =
-				'topLeft' in dragOffset
-					? dragOffset[ corner ]
-					: {
-							x: isRightToLeft
-								? -dragOffset.right
-								: dragOffset.left,
-							y: dragOffset.top,
-						};
+			let { x, y } = dragOffset[ corner ];
 			const frame = blockElement.ownerDocument.defaultView
 				?.frameElement as HTMLElement | null;
 			if ( frame && frame.ownerDocument === dropZone.ownerDocument ) {

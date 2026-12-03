@@ -4,14 +4,13 @@ type DragOffset = { x: number; y: number };
 
 /**
  * Offsets between the pointer and a directly dragged block's top corners,
- * in its document's viewport coordinates. Grid sources use signed vectors
- * because the corners can have different vertical offsets after rotation.
+ * in its document's viewport coordinates. The corners can have different
+ * vertical offsets after rotation.
  * DataTransfer cannot supply it during dragover, when its data is protected.
  */
 export const blockDragOffsets = new WeakMap<
 	Element,
-	| { left: number; right: number; top: number }
-	| { topLeft: DragOffset; topRight: DragOffset }
+	{ topLeft: DragOffset; topRight: DragOffset }
 >();
 
 /**

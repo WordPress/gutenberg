@@ -485,10 +485,13 @@ export function useEventHandlers( {
 						const originY = originClientY - rect.top;
 						const dragScale =
 							rect.height > 200 ? 200 / rect.height : 1;
+						const y = originY * dragScale;
 						blockDragOffsets.set( node, {
-							left: originX * dragScale,
-							right: ( rect.width - originX ) * dragScale,
-							top: originY * dragScale,
+							topLeft: { x: originX * dragScale, y },
+							topRight: {
+								x: ( originX - rect.width ) * dragScale,
+								y,
+							},
 						} );
 						node.style.transformOrigin = `${ originX * invertedScale }px ${
 							originY * invertedScale
