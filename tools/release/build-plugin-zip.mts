@@ -237,6 +237,10 @@ async function createArchive(): Promise< void > {
 			cwd: REPO_ROOT,
 			onlyFiles: true,
 			dot,
+			// Source maps are for local development and are quite large. They
+			// are also not used in the wordpress-develop sync nor the make-pot
+			// string extraction (which uses the unminified `.js`).
+			ignore: [ '**/*.map' ],
 		} );
 
 		if ( ! files.length ) {
