@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
+-   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
 ## 16.3.0 (2026-12-02)
 
 ### New Features

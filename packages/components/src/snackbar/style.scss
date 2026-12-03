@@ -10,10 +10,7 @@
 	background: rgba($black, 0.85); // Emulates #1e1e1e closely.
 	backdrop-filter: blur($grid-unit-20) saturate(180%);
 	border-radius: var(--wpds-border-radius-md);
-	// Not `--wpds-shadow-outer-sm` yet: in the site editor, snackbars render inside
-	// the dark admin-scheme `ThemeProvider` but float over light content, so
-	// the token would give them a dark-background shadow.
-	box-shadow: $elevation-small;
+	box-shadow: var(--wpds-shadow-outer-sm);
 	color: $white;
 	padding: $grid-unit-15 ($grid-unit-05 * 5);
 	width: 100%;
@@ -72,6 +69,12 @@
 	&:hover {
 		text-decoration: none;
 		color: currentColor;
+	}
+
+	// Button's pressed color comes from the surrounding theme, which is light
+	// behind the dark snackbar.
+	&:active {
+		color: $white;
 	}
 }
 
