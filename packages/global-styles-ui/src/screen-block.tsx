@@ -2,7 +2,8 @@ import { getBlockType } from '@wordpress/blocks';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useContext, useMemo, useState } from '@wordpress/element';
 import {
-	PanelBody,
+	__experimentalToolsPanel as ToolsPanel,
+	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalVStack as VStack,
 	__experimentalHasSplitBorders as hasSplitBorders,
 } from '@wordpress/components';
@@ -119,14 +120,17 @@ const {
 	useHasFiltersPanel,
 	useHasImageSettingsPanel,
 	useHasBackgroundPanel,
+	useHasTransformPanel,
 	BackgroundPanel: StylesBackgroundPanel,
 	BorderPanel: StylesBorderPanel,
 	ColorPanel: StylesColorPanel,
 	TypographyPanel: StylesTypographyPanel,
 	DimensionsPanel: StylesDimensionsPanel,
 	FiltersPanel: StylesFiltersPanel,
+	TransformPanel: StylesTransformPanel,
 	ImageSettingsPanel,
 	AdvancedPanel: StylesAdvancedPanel,
+	useToolsPanelDropdownMenuProps,
 } = unlock( blockEditorPrivateApis );
 
 interface ScreenBlockProps {
@@ -204,6 +208,12 @@ function ScreenBlock( {
 	const inheritedStyleWithResolvedBackground =
 		useStyleWithResolvedBackground( inheritedStyle );
 
+	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
+	const resetCSS = () => {
+		const { css: _css, ...rest } = style ?? {};
+		setStyle( rest );
+	};
+
 	const [ userSettings ] = useSetting( '', name, 'user' );
 	const [ rawSettings, setSettings ] = useSetting( '', name );
 	const settingsForBlockElement = useSettingsForBlockElement(
@@ -258,6 +268,7 @@ function ScreenBlock( {
 	const hasBorderPanel = useHasBorderPanel( settings );
 	const hasDimensionsPanel = useHasDimensionsPanel( settings );
 	const hasFiltersPanel = useHasFiltersPanel( settings );
+	const hasTransformPanel = useHasTransformPanel( settings );
 	const shouldShowFiltersPanel =
 		hasFiltersPanel && effectiveSelectedViewport === 'default';
 	const hasImageSettingsPanel = useHasImageSettingsPanel(
@@ -400,7 +411,6 @@ function ScreenBlock( {
 					// paragraphs") when not editing a state-specific variation,
 					// because those settings are global and cannot be per-breakpoint.
 					isGlobalStyles={ ! hasSelectedState }
-					showInheritanceLabelIndicators={ false }
 				/>
 			) }
 			{ hasBackgroundPanel && (
@@ -411,7 +421,6 @@ function ScreenBlock( {
 					onChange={ setStyle }
 					settings={ settings }
 					defaultValues={ BACKGROUND_BLOCK_DEFAULT_VALUES }
-					showInheritanceLabelIndicators={ false }
 				/>
 			) }
 			{ shouldShowFiltersPanel && (
@@ -421,7 +430,6 @@ function ScreenBlock( {
 					onChange={ setStyle }
 					settings={ settings }
 					includeLayoutControls
-					showInheritanceLabelIndicators={ false }
 				/>
 			) }
 			{ hasDimensionsPanel && (
@@ -431,7 +439,6 @@ function ScreenBlock( {
 					onChange={ onChangeDimensions }
 					settings={ settings }
 					includeLayoutControls
-					showInheritanceLabelIndicators={ false }
 				/>
 			) }
 			{ hasBorderPanel && (
@@ -440,7 +447,15 @@ function ScreenBlock( {
 					value={ style }
 					onChange={ onChangeBorders }
 					settings={ settings }
-					showInheritanceLabelIndicators={ false }
+				/>
+			) }
+			{ hasTransformPanel && (
+				<StylesTransformPanel
+					inheritedValue={ inheritedStyle }
+					value={ style }
+					baseValue={ baseValue }
+					onChange={ setStyle }
+					settings={ settings }
 				/>
 			) }
 			{ hasColorPanel && (
@@ -449,7 +464,6 @@ function ScreenBlock( {
 					value={ style }
 					onChange={ setStyle }
 					settings={ settings }
-					showInheritanceLabelIndicators={ false }
 				/>
 			) }
 			{ hasImageSettingsPanel && ! hasSelectedState && (
@@ -461,20 +475,31 @@ function ScreenBlock( {
 			) }
 
 			{ canEditCSS && (
-				<PanelBody title={ __( 'Advanced' ) } initialOpen={ false }>
-					<StylesAdvancedPanel
-						value={ style }
-						onChange={ setStyle }
-						inheritedValue={ inheritedStyle }
-						help={ sprintf(
-							// translators: %s: is the name of a block e.g., 'Image' or 'Table'.
-							__(
-								'Add your own CSS to customize the appearance of the %s block. You do not need to include a CSS selector, just add the property and value.'
-							),
-							blockType?.title!
-						) }
-					/>
-				</PanelBody>
+				<ToolsPanel
+					label={ __( 'Advanced' ) }
+					resetAll={ resetCSS }
+					dropdownMenuProps={ dropdownMenuProps }
+				>
+					<ToolsPanelItem
+						label={ __( 'Additional CSS' ) }
+						isShownByDefault
+						hasValue={ () => typeof style?.css === 'string' }
+						onDeselect={ resetCSS }
+					>
+						<StylesAdvancedPanel
+							value={ style }
+							onChange={ setStyle }
+							inheritedValue={ inheritedStyle }
+							help={ sprintf(
+								// translators: %s: is the name of a block e.g., 'Image' or 'Table'.
+								__(
+									'Add your own CSS to customize the appearance of the %s block. You do not need to include a CSS selector, just add the property and value.'
+								),
+								blockType?.title!
+							) }
+						/>
+					</ToolsPanelItem>
+				</ToolsPanel>
 			) }
 		</>
 	);
