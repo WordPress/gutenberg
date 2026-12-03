@@ -179,8 +179,10 @@ function usePostPreviewProps( {
 			const core = select( coreStore );
 
 			const postType = core.getPostType(
-				// @ts-expect-error `getCurrentPostType` takes no arguments.
-				editor.getCurrentPostType( 'type' )
+				editor.getCurrentPostType(
+					// @ts-expect-error `getCurrentPostType` takes no arguments.
+					'type'
+				)!
 			);
 			const canView = postType?.viewable ?? false;
 			if ( ! canView ) {
