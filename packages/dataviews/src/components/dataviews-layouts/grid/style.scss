@@ -3,10 +3,10 @@
 @use "../../../dataviews/style" as *;
 
 .dataviews-view-grid {
-	// Room above the first row for the selection and focus rings of its
-	// previews, which the scroll container would clip otherwise. A selected and
-	// focused preview reaches the furthest, see `.dataviews-view-grid__media`.
-	padding: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
+	// Room above the first row for the selection background of its cards and
+	// the focus ring around it, which the scroll container would clip
+	// otherwise.
+	padding: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus)) var(--wpds-dimension-padding-2xl) var(--wpds-dimension-padding-2xl);
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-xl);
@@ -38,9 +38,9 @@
 		gap: var(--wpds-dimension-gap-xl);
 
 		.dataviews-view-grid__row__gridcell {
-			// Keep the selection and focus rings in view when keyboard
-			// navigation scrolls the card into view.
-			scroll-margin-block: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus));
+			// Keep the selection background and the focus ring in view when
+			// keyboard navigation scrolls the card into view.
+			scroll-margin-block: calc(var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
 			border-radius: var(--wpds-border-radius-md);
 
 			// The outline replaces the browser's default focus ring.
@@ -48,10 +48,10 @@
 				@include outset-ring__focus();
 			}
 
-			// Draw the focus ring one focus width past the selection ring of
-			// the preview, which spans the width of the card.
+			// Draw the focus ring one focus width past the selection
+			// background.
 			&.is-selected[data-focus-visible] {
-				outline-offset: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + var(--wpds-border-width-focus));
+				outline-offset: calc(var(--dataviews-view-grid-card-selection-outset) + var(--wpds-border-width-focus));
 			}
 		}
 	}
@@ -61,10 +61,32 @@
 .dataviews-view-grid-infinite-scroll {
 
 	.dataviews-view-grid__card {
+		// How far the selection background reaches past the card. It keeps the
+		// content in place, and leaves a gap between selected neighbors.
+		--dataviews-view-grid-card-selection-outset: var(--wpds-dimension-padding-sm);
 		height: 100%;
 		justify-content: flex-start;
 		position: relative;
 		isolation: isolate;
+
+		// Show selection as a background behind the whole card, like a
+		// selected table row. The checkbox carries the contrast.
+		&::before {
+			content: "";
+			position: absolute;
+			inset: calc(-1 * var(--dataviews-view-grid-card-selection-outset));
+			z-index: -1;
+			// Concentric with the rounded corners of the preview.
+			border-radius: calc(var(--wpds-border-radius-md) + var(--dataviews-view-grid-card-selection-outset));
+			pointer-events: none;
+		}
+
+		&.is-selected::before {
+			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+			// Forced colors drop the background but draw the transparent
+			// outline as a ring.
+			outline: var(--wpds-border-width-xs) solid transparent;
+		}
 
 		.dataviews-view-grid__title-actions {
 			padding: var(--wpds-dimension-padding-sm) 0 var(--wpds-dimension-padding-xs);
@@ -86,17 +108,13 @@
 		}
 
 
-		&.is-selected {
-			.dataviews-view-grid__fields .dataviews-view-grid__field .dataviews-view-grid__field-value {
+		// Strengthen the text on the selection background, as a selected table
+		// row does. The weak color of the field labels falls below 4.5:1 there.
+		&.is-selected .dataviews-view-grid__fields .dataviews-view-grid__field {
+			.dataviews-view-grid__field-name,
+			.dataviews-view-grid__field-value {
 				color: var(--wpds-color-foreground-content-neutral);
 			}
-		}
-		// Draw the selection ring outside the preview, so that it sits on the
-		// page background and stays visible whatever the preview shows. The
-		// outline follows the rounded corners of the preview.
-		&.is-selected .dataviews-view-grid__media {
-			outline: var(--wpds-border-width-xs) solid var(--wpds-color-foreground-interactive-neutral);
-			outline-offset: var(--wpds-border-width-sm);
 		}
 		.dataviews-view-grid__media:focus {
 			@include outset-ring__focus();
@@ -104,22 +122,16 @@
 			// for links rendered by `renderItemLink`.
 			box-shadow: none;
 		}
-		// A selected preview needs both rings, but has a single outline. The
-		// outline draws the focus ring, one focus width past the selection ring,
-		// and a shadow draws the selection ring where the outline drew it, over
-		// a gap filled with the background color.
-		&.is-selected .dataviews-view-grid__media:focus {
-			outline-offset: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + var(--wpds-border-width-focus));
-			box-shadow:
-				0 0 0 var(--wpds-border-width-sm) var(--wp-dataviews-color-background, var(--wpds-color-background-surface-neutral-strong)),
-				0 0 0 calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs)) var(--wpds-color-foreground-interactive-neutral);
-		}
+	}
+
+	&.has-compact-density .dataviews-view-grid__card {
+		--dataviews-view-grid-card-selection-outset: var(--wpds-dimension-padding-xs);
 	}
 
 	.dataviews-view-grid__media {
-		// Keep the selection and focus rings in view when focus scrolls the
-		// preview into view.
-		scroll-margin-block: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus));
+		// Keep the selection background in view when focus scrolls the preview
+		// into view. It reaches past the focus ring of the preview.
+		scroll-margin-block: var(--wpds-dimension-padding-sm);
 		width: 100%;
 		aspect-ratio: var(--wp-dataviews-media-aspect-ratio, 1/1);
 		background-color: var(--wpds-color-background-surface-neutral-strong);
@@ -318,7 +330,7 @@
 }
 
 .dataviews-view-grid__bulk-actions-header ~ * :focus {
-	// Keep focused cards and their controls, focus rings included, below the
-	// sticky bulk toolbar.
-	scroll-margin-top: calc(52px + var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus));
+	// Keep focused cards and their controls, selection backgrounds and focus
+	// rings included, below the sticky bulk toolbar.
+	scroll-margin-top: calc(52px + var(--wpds-dimension-padding-sm) + 2 * var(--wpds-border-width-focus));
 }
