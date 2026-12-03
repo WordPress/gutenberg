@@ -221,7 +221,7 @@ export const Appender = forwardRef< HTMLElement, ListViewAppenderProps >(
 							// empty block shows its appender expanded, but
 							// would otherwise take the expansion of its level
 							// once its first block is added.
-							if ( nestingLevel > 1 ) {
+							if ( nestingLevel > 1 && clientId ) {
 								updateExpansion( {
 									type: 'expand',
 									clientIds: [ clientId ],
