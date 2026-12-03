@@ -18,9 +18,10 @@ import type { CornerRadiusPreset } from './types.ts';
  * </ThemeProvider>
  * ```
  *
- * A script that uses the WordPress copy of this package (`wp.theme`) and
- * supports WordPress versions without this export gets `undefined`. Read it
- * with optional chaining, and add a fallback value:
+ * WordPress 7.3 and Gutenberg 24.7 add this export to the WordPress copy of
+ * this package (`wp.theme`). A script that uses `wp.theme` and supports older
+ * versions gets `undefined` there. Read it with optional chaining, and add a
+ * fallback value:
  *
  * ```js
  * const background =
@@ -31,6 +32,8 @@ import type { CornerRadiusPreset } from './types.ts';
  * it from its parent.
  *
  * The object is frozen, because every script on the page shares it.
+ *
+ * @since 7.3.0 Introduced in WordPress core.
  */
 export const DEFAULT_THEME_SETTINGS: {
 	readonly color: {
