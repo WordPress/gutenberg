@@ -848,6 +848,7 @@ function Navigation( {
 							setAttributes( {
 								showSubmenuIcon: true,
 								submenuVisibility: 'hover',
+								submenuDisplay: 'dropdown',
 								overlayMenu: 'mobile',
 								hasIcon: true,
 								icon: 'handle',
