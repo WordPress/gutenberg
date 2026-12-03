@@ -15,10 +15,10 @@
 }
 
 .row {
-	// One token family, neutral, for every state: weak at rest and on hover,
-	// strong for the page open in the editor.
+	// One token family, neutral, for every state: a weak fill with regular
+	// text at rest and on hover, strong for the page open in the editor.
 	--row-background: var(--wpds-color-background-interactive-neutral-weak);
-	--row-foreground: var(--wpds-color-foreground-interactive-neutral-weak);
+	--row-foreground: var(--wpds-color-foreground-interactive-neutral);
 
 	display: flex;
 	align-items: center;
@@ -40,7 +40,7 @@
 	&:hover,
 	&:focus-visible {
 		--row-background: var(--wpds-color-background-interactive-neutral-weak-active);
-		--row-foreground: var(--wpds-color-foreground-interactive-neutral-weak-active);
+		--row-foreground: var(--wpds-color-foreground-interactive-neutral-active);
 	}
 
 	// The page open in the editor. Its row is a surface of its own, seeded
@@ -164,7 +164,7 @@
 	// The page open in the editor keeps its fill: it has no hover state.
 	&:hover .row:not(.is-current) {
 		--row-background: var(--wpds-color-background-interactive-neutral-weak-active);
-		--row-foreground: var(--wpds-color-foreground-interactive-neutral-weak-active);
+		--row-foreground: var(--wpds-color-foreground-interactive-neutral-active);
 	}
 }
 
