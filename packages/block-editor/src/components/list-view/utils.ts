@@ -25,11 +25,11 @@ export const getBlockPropertiesDescription = (
 ) =>
 	[
 		positionLabel
-			? `${ sprintf(
+			? sprintf(
 					// translators: %s: Position of selected block, e.g. "Sticky" or "Fixed".
-					__( 'Position: %s' ),
+					__( 'Position: %s.' ),
 					positionLabel
-				) }.`
+				)
 			: undefined,
 		isLocked ? __( 'This block is locked.' ) : undefined,
 	]
