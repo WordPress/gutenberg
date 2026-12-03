@@ -464,24 +464,6 @@ export const tokens = /** @type {const} */ ( {
 			'Background color for interactive elements with neutral tone and strong emphasis.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#2e2e2e',
-		modes: {
-			default: {
-				$value: {
-					colorSpace: 'srgb',
-					components: [ 0.18, 0.18, 0.18 ],
-					hex: '#2e2e2e',
-					alpha: 1,
-				},
-				css: '#2e2e2e',
-			},
-		},
-	},
-	'--wpds-color-background-interactive-neutral-strong-active': {
-		$description:
-			'Background color for interactive elements with neutral tone and strong emphasis that are hovered, focused, or active.',
-		$type: 'color',
-		group: 'color',
 		fallback: '#1e1e1e',
 		modes: {
 			default: {
@@ -492,6 +474,24 @@ export const tokens = /** @type {const} */ ( {
 					alpha: 1,
 				},
 				css: '#1e1e1e',
+			},
+		},
+	},
+	'--wpds-color-background-interactive-neutral-strong-active': {
+		$description:
+			'Background color for interactive elements with neutral tone and strong emphasis that are hovered, focused, or active.',
+		$type: 'color',
+		group: 'color',
+		fallback: '#2e2e2e',
+		modes: {
+			default: {
+				$value: {
+					colorSpace: 'srgb',
+					components: [ 0.18, 0.18, 0.18 ],
+					hex: '#2e2e2e',
+					alpha: 1,
+				},
+				css: '#2e2e2e',
 			},
 		},
 	},
@@ -851,7 +851,7 @@ export const tokens = /** @type {const} */ ( {
 	},
 	'--wpds-color-background-track-neutral': {
 		$description:
-			'Background color for tracks with a neutral tone and normal emphasis (eg. slider or progressbar track).',
+			'Background color for tracks with a neutral tone and normal emphasis (eg. slider, progressbar, or switch track).',
 		$type: 'color',
 		group: 'color',
 		fallback: '#dbdbdb',
@@ -867,21 +867,57 @@ export const tokens = /** @type {const} */ ( {
 			},
 		},
 	},
-	'--wpds-color-background-thumb-neutral': {
+	'--wpds-color-background-track-neutral-disabled': {
 		$description:
-			'Background color for thumbs with a neutral tone and normal emphasis.',
+			'Background color for tracks with a neutral tone and normal emphasis (eg. switch track), in their disabled state.',
 		$type: 'color',
 		group: 'color',
-		fallback: '#1e1e1e',
+		fallback: '#e5e5e5',
 		modes: {
 			default: {
 				$value: {
 					colorSpace: 'srgb',
-					components: [ 0.118, 0.118, 0.118 ],
-					hex: '#1e1e1e',
+					components: [ 0.898, 0.898, 0.898 ],
+					hex: '#e5e5e5',
 					alpha: 1,
 				},
-				css: '#1e1e1e',
+				css: '#e5e5e5',
+			},
+		},
+	},
+	'--wpds-color-background-thumb-neutral': {
+		$description:
+			'Background color for thumbs with a neutral tone and normal emphasis (eg. switch knob when off).',
+		$type: 'color',
+		group: 'color',
+		fallback: '#f0f0f0',
+		modes: {
+			default: {
+				$value: {
+					colorSpace: 'srgb',
+					components: [ 0.941, 0.941, 0.941 ],
+					hex: '#f0f0f0',
+					alpha: 1,
+				},
+				css: '#f0f0f0',
+			},
+		},
+	},
+	'--wpds-color-background-thumb-neutral-disabled': {
+		$description:
+			'Background color for thumbs with a neutral tone and normal emphasis (eg. switch knob), in their disabled state.',
+		$type: 'color',
+		group: 'color',
+		fallback: '#f0f0f0',
+		modes: {
+			default: {
+				$value: {
+					colorSpace: 'srgb',
+					components: [ 0.941, 0.941, 0.941 ],
+					hex: '#f0f0f0',
+					alpha: 1,
+				},
+				css: '#f0f0f0',
 			},
 		},
 	},
@@ -972,6 +1008,24 @@ export const tokens = /** @type {const} */ ( {
 					alpha: 1,
 				},
 				css: '#dbdbdb',
+			},
+		},
+	},
+	'--wpds-color-background-thumb-brand-strong': {
+		$description:
+			'Background color for thumbs with a brand tone and strong emphasis (eg. switch knob when on).',
+		$type: 'color',
+		group: 'color',
+		fallback: '#fff',
+		modes: {
+			default: {
+				$value: {
+					colorSpace: 'srgb',
+					components: [ 0.937, 0.941, 0.949 ],
+					hex: '#eff0f2',
+					alpha: 1,
+				},
+				css: '#eff0f2',
 			},
 		},
 	},
@@ -2600,6 +2654,450 @@ export const tokens = /** @type {const} */ ( {
 			},
 		},
 	},
+	'--wpds-shadow-outer-xs': {
+		$description:
+			'Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb.',
+		$type: 'shadow',
+		group: 'shadow',
+		fallback:
+			'0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003',
+		modes: {
+			default: {
+				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.03,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 1,
+							unit: 'px',
+						},
+						blur: {
+							value: 1,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.02,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 1,
+							unit: 'px',
+						},
+						blur: {
+							value: 2,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.02,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 3,
+							unit: 'px',
+						},
+						blur: {
+							value: 3,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.01,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 4,
+							unit: 'px',
+						},
+						blur: {
+							value: 4,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+				],
+				css: '0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003',
+			},
+		},
+	},
+	'--wpds-shadow-outer-sm': {
+		$description:
+			"Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.",
+		$type: 'shadow',
+		group: 'shadow',
+		fallback:
+			'0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008, 0px 8px 8px #00000005',
+		modes: {
+			default: {
+				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.05,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 1,
+							unit: 'px',
+						},
+						blur: {
+							value: 2,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.04,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 2,
+							unit: 'px',
+						},
+						blur: {
+							value: 3,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.03,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 6,
+							unit: 'px',
+						},
+						blur: {
+							value: 6,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.02,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 8,
+							unit: 'px',
+						},
+						blur: {
+							value: 8,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+				],
+				css: '0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008, 0px 8px 8px #00000005',
+			},
+		},
+	},
+	'--wpds-shadow-outer-md': {
+		$description:
+			'Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.',
+		$type: 'shadow',
+		group: 'shadow',
+		fallback:
+			'0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008, 0px 16px 16px #00000005',
+		modes: {
+			default: {
+				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.05,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 2,
+							unit: 'px',
+						},
+						blur: {
+							value: 3,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.04,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 4,
+							unit: 'px',
+						},
+						blur: {
+							value: 5,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.03,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 12,
+							unit: 'px',
+						},
+						blur: {
+							value: 12,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.02,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 16,
+							unit: 'px',
+						},
+						blur: {
+							value: 16,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+				],
+				css: '0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008, 0px 16px 16px #00000005',
+			},
+		},
+	},
+	'--wpds-shadow-outer-lg': {
+		$description:
+			'Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.',
+		$type: 'shadow',
+		group: 'shadow',
+		fallback:
+			'0px 5px 15px #00000014, 0px 15px 27px #00000012, 0px 30px 36px #0000000a, 0px 50px 43px #00000005',
+		modes: {
+			default: {
+				$value: [
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.08,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 5,
+							unit: 'px',
+						},
+						blur: {
+							value: 15,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.07,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 15,
+							unit: 'px',
+						},
+						blur: {
+							value: 27,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.04,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 30,
+							unit: 'px',
+						},
+						blur: {
+							value: 36,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+					{
+						color: {
+							colorSpace: 'srgb',
+							components: [ 0, 0, 0 ],
+							alpha: 0.02,
+						},
+						offsetX: {
+							value: 0,
+							unit: 'px',
+						},
+						offsetY: {
+							value: 50,
+							unit: 'px',
+						},
+						blur: {
+							value: 43,
+							unit: 'px',
+						},
+						spread: {
+							value: 0,
+							unit: 'px',
+						},
+						inset: false,
+					},
+				],
+				css: '0px 5px 15px #00000014, 0px 15px 27px #00000012, 0px 30px 36px #0000000a, 0px 50px 43px #00000005',
+			},
+		},
+	},
 	'--wpds-motion-duration-xs': {
 		$description: 'Micro-delays and transition offsets',
 		$type: 'duration',
@@ -3067,17 +3565,20 @@ export const groups = /** @type {const} */ ( {
 						tokens: [
 							'--wpds-color-background-track-neutral-weak',
 							'--wpds-color-background-track-neutral',
+							'--wpds-color-background-track-neutral-disabled',
 						],
 						groups: {},
 					},
 					thumb: {
 						tokens: [
 							'--wpds-color-background-thumb-neutral',
+							'--wpds-color-background-thumb-neutral-disabled',
 							'--wpds-color-background-thumb-neutral-weak',
 							'--wpds-color-background-thumb-neutral-weak-active',
 							'--wpds-color-background-thumb-brand',
 							'--wpds-color-background-thumb-brand-active',
 							'--wpds-color-background-thumb-brand-disabled',
+							'--wpds-color-background-thumb-brand-strong',
 							'--wpds-color-background-thumb-neutral-weak-disabled',
 						],
 						groups: {},
@@ -3247,6 +3748,20 @@ export const groups = /** @type {const} */ ( {
 				groups: {},
 				$description:
 					'Widths for surfaces such as popovers, dialogs, and panels.',
+			},
+		},
+	},
+	shadow: {
+		tokens: [],
+		groups: {
+			outer: {
+				tokens: [
+					'--wpds-shadow-outer-xs',
+					'--wpds-shadow-outer-sm',
+					'--wpds-shadow-outer-md',
+					'--wpds-shadow-outer-lg',
+				],
+				groups: {},
 			},
 		},
 	},
