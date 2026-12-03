@@ -70,57 +70,62 @@ function getCell( row: number, column: number ) {
 		[ row ].querySelectorAll< HTMLElement >( 'td' )[ column ];
 }
 
-function getPopover() {
-	return document.querySelector( '.dataviews-truncated-value__popover' );
+function getToggle( cell: HTMLElement ) {
+	return cell.querySelector< HTMLButtonElement >(
+		'.dataviews-truncated-value__toggle'
+	);
 }
 
 describe( 'DataViews table truncated values', () => {
-	it( 'cuts a long value to one line inside its column', async () => {
+	it( 'clamps a long value to a few lines inside its column', async () => {
 		await renderTable( { fields: [ 'summary', 'title' ] } );
 
-		const value = getCell( 0, 0 ).querySelector< HTMLElement >(
-			'.dataviews-truncated-value'
+		const text = getCell( 0, 0 ).querySelector< HTMLElement >(
+			'.dataviews-truncated-value__text'
 		)!;
-		const wrapper = value.closest< HTMLElement >(
+		const wrapper = text.closest< HTMLElement >(
 			'.dataviews-view-table__cell-content-wrapper'
 		)!;
 
-		await expect.poll( () => value.tabIndex ).toBe( 0 );
-		expect( value.scrollWidth ).toBeGreaterThan( value.clientWidth );
+		await expect.poll( () => getToggle( getCell( 0, 0 ) ) ).not.toBeNull();
+		expect( text.scrollHeight ).toBeGreaterThan( text.clientHeight );
+		const lineHeight = parseFloat( getComputedStyle( text ).lineHeight );
+		expect( Math.round( text.clientHeight / lineHeight ) ).toBe( 3 );
 		// Nothing spills past the cell into the next column.
 		expect( wrapper.scrollWidth ).toBe( wrapper.clientWidth );
-		expect( value.getBoundingClientRect().right ).toBeLessThanOrEqual(
+		expect( text.getBoundingClientRect().right ).toBeLessThanOrEqual(
 			getCell( 0, 1 ).getBoundingClientRect().left
 		);
 
-		// A value that fits is plain text, not a tab stop.
-		expect(
-			getCell( 1, 0 ).querySelector( '.dataviews-truncated-value' )
-		).not.toHaveAttribute( 'tabindex' );
+		// A value that fits has no button.
+		expect( getToggle( getCell( 1, 0 ) ) ).toBeNull();
 	} );
 
-	it( 'shows the full value on hover and on focus, and hides it on Escape', async () => {
+	it( 'shows the rest of the value in place with the button', async () => {
 		await renderTable();
 		const user = userEvent.setup();
-		const value = getCell( 0, 1 ).querySelector< HTMLElement >(
-			'.dataviews-truncated-value'
+		const cell = getCell( 0, 1 );
+		const text = cell.querySelector< HTMLElement >(
+			'.dataviews-truncated-value__text'
 		)!;
-		await expect.poll( () => value.tabIndex ).toBe( 0 );
+		await expect.poll( () => getToggle( cell ) ).not.toBeNull();
+		const toggle = getToggle( cell )!;
+		const clampedHeight = text.clientHeight;
 
-		await user.hover( value );
-		await expect.poll( getPopover ).not.toBeNull();
-		expect( getPopover() ).toHaveTextContent( LONG_TEXT.trim() );
+		expect( toggle ).toHaveTextContent( 'Show more' );
+		expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
+		expect( toggle ).toHaveAttribute( 'aria-controls', text.id );
 
-		await user.unhover( value );
-		await expect.poll( getPopover ).toBeNull();
+		await user.click( toggle );
+		expect( toggle ).toHaveTextContent( 'Show less' );
+		expect( toggle ).toHaveAttribute( 'aria-expanded', 'true' );
+		expect( text.clientHeight ).toBeGreaterThan( clampedHeight );
+		expect( text.scrollHeight ).toBe( text.clientHeight );
+		expect( toggle ).toHaveFocus();
 
-		value.focus();
-		await expect.poll( getPopover ).not.toBeNull();
-		// Focus stays on the value.
-		expect( value ).toHaveFocus();
-
-		await user.keyboard( '{Escape}' );
-		await expect.poll( getPopover ).toBeNull();
+		await user.keyboard( '{Enter}' );
+		expect( toggle ).toHaveTextContent( 'Show more' );
+		expect( text.clientHeight ).toBe( clampedHeight );
 	} );
 
 	it( 'leaves values from a field render and the description as they are', async () => {
