@@ -24,7 +24,7 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import { getDate, getSettings } from '@wordpress/date';
 import {
 	Calendar,
@@ -374,9 +374,17 @@ function CalendarDateControl< Item >( {
 
 	let displayLabel = label;
 	if ( isValid?.required && ! markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Required' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Required)' ),
+			label
+		);
 	} else if ( ! isValid?.required && markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Optional' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Optional)' ),
+			label
+		);
 	}
 
 	return (
@@ -629,9 +637,17 @@ function CalendarDateRangeControl< Item >( {
 
 	let displayLabel = label;
 	if ( field.isValid?.required && ! markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Required' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Required)' ),
+			label
+		);
 	} else if ( ! field.isValid?.required && markWhenOptional ) {
-		displayLabel = `${ label } (${ __( 'Optional' ) })`;
+		displayLabel = sprintf(
+			/* translators: %s: Field label. */
+			__( '%s (Optional)' ),
+			label
+		);
 	}
 
 	return (
