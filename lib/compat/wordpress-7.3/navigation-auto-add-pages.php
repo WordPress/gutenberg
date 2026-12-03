@@ -180,52 +180,8 @@ function gutenberg_navigation_page_list_shows_page( $blocks, $page ) {
 }
 
 /**
- * Inserts a link to a page among its sibling blocks in page order.
- *
- * The link goes before the first link to a page that sorts after it by menu
- * order and then title, as the Page List block sorts pages. When no linked
- * page sorts after it, it goes after the last link to a page, or at the end
- * when there is none. Other blocks keep their places.
- *
- * @param array<mixed>         $blocks Parsed sibling blocks, modified in place.
- * @param WP_Post              $page   The page the link points at.
- * @param array<string, mixed> $link   Parsed block linking to the page.
- * @return void
- */
-function gutenberg_navigation_insert_page_link( &$blocks, $page, $link ) {
-	$before = null;
-	$after  = null;
-	foreach ( array_values( $blocks ) as $index => $block ) {
-		if ( ! is_array( $block ) ) {
-			continue;
-		}
-		$attrs      = isset( $block['attrs'] ) && is_array( $block['attrs'] ) ? $block['attrs'] : array();
-		$sibling_id = isset( $attrs['id'] ) && is_numeric( $attrs['id'] ) ? (int) $attrs['id'] : 0;
-		$sibling    = $sibling_id && gutenberg_navigation_block_links_to_page( $block, $sibling_id )
-			? get_post( $sibling_id )
-			: null;
-		if ( ! $sibling || 'page' !== $sibling->post_type ) {
-			continue;
-		}
-		$order = $sibling->menu_order <=> $page->menu_order;
-		if ( 0 === $order ) {
-			// Close to the database's collation, by which the Page List sorts
-			// titles: case and accents are ignored.
-			$order = strcasecmp( remove_accents( $sibling->post_title ), remove_accents( $page->post_title ) );
-		}
-		if ( $order > 0 ) {
-			$before = $index;
-			break;
-		}
-		$after = $index + 1;
-	}
-
-	array_splice( $blocks, $before ?? $after ?? count( $blocks ), 0, array( $link ) );
-}
-
-/**
- * Nests a link to a page under the first block in a tree that links to the
- * page's parent, in page order among the parent's other links.
+ * Nests a link to a page at the end of the first block in a tree that links
+ * to the page's parent.
  *
  * A Navigation Link for the page becomes a Navigation Submenu with the same
  * attributes. With submenus set to open on click, the parent's item then
@@ -244,7 +200,7 @@ function gutenberg_navigation_nest_block_under_page( &$blocks, $page, $link ) {
 		}
 		$inner_blocks = isset( $block['innerBlocks'] ) && is_array( $block['innerBlocks'] ) ? $block['innerBlocks'] : array();
 		if ( gutenberg_navigation_block_links_to_page( $block, $page->post_parent ) ) {
-			gutenberg_navigation_insert_page_link( $inner_blocks, $page, $link );
+			$inner_blocks[]        = $link;
 			$block['blockName']    = 'core/navigation-submenu';
 			$block['innerBlocks']  = $inner_blocks;
 			$block['innerHTML']    = '';
@@ -264,8 +220,8 @@ function gutenberg_navigation_nest_block_under_page( &$blocks, $page, $link ) {
  * Adds a link to a newly published page to every Navigation Menu that has
  * "Auto add new pages" switched on.
  *
- * A top-level page is added to the menu in page order. A child page is nested
- * under the link to its parent, which becomes a submenu; a menu with no link
+ * A top-level page is appended to the menu. A child page is appended under
+ * the link to its parent, which becomes a submenu; a menu with no link
  * to the parent is left alone, and so is a menu with a Page List block that
  * already shows the page. Like `_wp_auto_add_pages_to_menu()` for classic
  * menus, only the transition into `publish` counts, and a page the menu
@@ -319,7 +275,7 @@ function gutenberg_navigation_auto_add_page_on_publish( $new_status, $old_status
 
 		$link = gutenberg_navigation_build_page_link_block( $post, array(), $filters_content );
 		if ( empty( $post->post_parent ) ) {
-			gutenberg_navigation_insert_page_link( $blocks, $post, $link );
+			$blocks[] = $link;
 		} elseif ( ! gutenberg_navigation_nest_block_under_page( $blocks, $post, $link ) ) {
 			continue;
 		}
