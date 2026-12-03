@@ -78,6 +78,15 @@ const generationOf = ( doc: Y.Doc ): number =>
  * @param root0
  * @param root0.supportsDocumentRotation
  */
+/**
+ * Documents that the relay does not send updates to, as a server does not
+ * send updates to a tab that it asked to hold.
+ */
+const unreachable = new Set< Y.Doc >();
+
+/** While set, a new provider connects only when this settles. */
+let providerGate: Promise< void > | null = null;
+
 function createRelay( { supportsDocumentRotation = true } = {} ) {
 	const docs = new Set< Y.Doc >();
 	const peersOf = ( doc: Y.Doc ) =>
@@ -99,6 +108,7 @@ function createRelay( { supportsDocumentRotation = true } = {} ) {
 			flushLocalUpdates,
 			documentRotation,
 		} ) => {
+			await providerGate;
 			const flushers = ( ydoc as any ).meta;
 			flushers.set( 'flush', flushLocalUpdates );
 
@@ -108,9 +118,9 @@ function createRelay( { supportsDocumentRotation = true } = {} ) {
 			};
 			const send = ( update: Uint8Array, origin: unknown ) => {
 				if ( origin !== 'relay' ) {
-					peersOf( ydoc ).forEach( ( peer ) =>
-						receive( peer, update )
-					);
+					peersOf( ydoc )
+						.filter( ( peer ) => ! unreachable.has( peer ) )
+						.forEach( ( peer ) => receive( peer, update ) );
 				}
 			};
 
@@ -176,6 +186,8 @@ describe( 'replacing the CRDT document of a synced post', () => {
 	} );
 
 	afterEach( () => {
+		unreachable.clear();
+		providerGate = null;
 		migrationFault.current = null;
 		managers.splice( 0 ).forEach( ( manager ) => manager.unloadAll() );
 		vi.clearAllMocks();
@@ -211,6 +223,8 @@ describe( 'replacing the CRDT document of a synced post', () => {
 				title: 'Title',
 				blocks: recordBlocks,
 			} as ObjectData,
+			// While set, the next read of the record waits for it.
+			recordGate: null as Promise< void > | null,
 		};
 		const creator = join( ( doc, rotation, awareness ) => {
 			tab.doc = doc;
@@ -235,10 +249,18 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		const manager = createSyncManager( false, { rotationUndoLimit } );
 		managers.push( manager );
 		const persistCRDTDoc = vi.fn();
+		const editRecord = vi.fn( ( changes: Partial< ObjectData > ) =>
+			Object.assign( tab.record, changes )
+		);
 		await manager.load( config, 'post', '123', tab.record, {
 			addUndoMeta: vi.fn(),
-			editRecord: ( changes ) => Object.assign( tab.record, changes ),
-			getEditedRecord: async () => tab.record,
+			editRecord,
+			getEditedRecord: async () => {
+				const gate = tab.recordGate;
+				tab.recordGate = null;
+				await gate;
+				return tab.record;
+			},
 			onStatusChange: vi.fn(),
 			persistCRDTDoc,
 			refetchRecord: async () => {},
@@ -298,13 +320,14 @@ describe( 'replacing the CRDT document of a synced post', () => {
 
 		// The provider registry is shared by this test's managers, so select
 		// this tab's provider while its replacement loads.
-		const replace = async ( update: Uint8Array ) => {
+		const replace = async ( update: Uint8Array, missed?: Uint8Array ) => {
 			vi.mocked( getProviderCreators ).mockReturnValue( [ creator ] );
-			await tab.rotation.replace( update );
+			await tab.rotation.replace( update, missed );
 		};
 
 		return Object.assign( tab, {
 			manager,
+			editRecord,
 			persistCRDTDoc,
 			type,
 			edit,
@@ -346,6 +369,87 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		}
 		await settle();
 	}
+
+	it( 'does not revert edits when the hold reaches each tab at a different time', async () => {
+		// Each seed gives each tab a different moment at which it learns
+		// of the hold, and a different order of typing.
+		for ( let seedValue = 1; seedValue <= 20; seedValue++ ) {
+			let seed = seedValue;
+			const random = ( range: number ) => {
+				seed = ( seed * 1103515245 + 12345 ) % 2147483648;
+				return seed % range;
+			};
+			const tabs = await openTabs( 3, 0 );
+			const [ leader, ...others ] = tabs;
+			leader.setBlocks( [
+				paragraph( 'a', 'P0' ),
+				paragraph( 'b', 'P1' ),
+				paragraph( 'c', 'P2' ),
+			] );
+			await settle();
+			// Each tab types in its own paragraph, with a turn of the event
+			// loop after each keystroke, as in the editor.
+			const typed = [ 0, 0, 0 ];
+			const typeOne = async ( index: number ) => {
+				tabs[ index ].edit(
+					index,
+					( content ) => `${ content } t${ typed[ index ]++ }`
+				);
+				await settle();
+			};
+			for ( let round = 0; round < 5; round++ ) {
+				for ( let index = 0; index < 3; index++ ) {
+					await typeOne( index );
+				}
+			}
+
+			// The server sends `hold` and stops sending to the other tabs.
+			// The leader still gets every update.
+			const missedFrom = new Map(
+				others.map( ( tab ) => {
+					unreachable.add( tab.doc );
+					return [ tab, Y.encodeStateVector( leader.doc ) ];
+				} )
+			);
+			const holdAt = others.map( () => random( 6 ) );
+			leader.rotation.hold();
+			for ( let step = 0; step < 12; step++ ) {
+				others.forEach( ( tab, index ) => {
+					if ( step === holdAt[ index ] ) {
+						tab.rotation.hold();
+					}
+				} );
+				await typeOne( random( 3 ) );
+			}
+
+			const update = leader.rotation.rebuild();
+			const missed = new Map(
+				others.map( ( tab ) => [
+					tab,
+					Y.encodeStateAsUpdate( leader.doc, missedFrom.get( tab ) ),
+				] )
+			);
+			await leader.replace( update );
+			for ( const tab of others ) {
+				await tab.replace( update, missed.get( tab ) );
+			}
+			await settle();
+
+			const expected = typed.map( ( count, index ) =>
+				[
+					`P${ index }`,
+					...Array.from( { length: count }, ( _, t ) => `t${ t }` ),
+				].join( ' ' )
+			);
+			tabs.forEach( ( tab ) =>
+				expect( contentsOf( tab.doc ), `seed ${ seedValue }` ).toEqual(
+					expected
+				)
+			);
+			unreachable.clear();
+			managers.splice( 0 ).forEach( ( manager ) => manager.unloadAll() );
+		}
+	} );
 
 	it( 'keeps edits that both tabs made while holding', async () => {
 		// Typing within the capture timeout makes one undo level, which would
@@ -424,6 +528,145 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		expect( contentsOf( second.doc ) ).toEqual( expected );
 	} );
 
+	it( 'does not revert edits that the server got after the hold, when the document is replaced', async () => {
+		const [ first, second ] = await openTwoTabs();
+
+		// The server asks the second tab to hold, and sends it nothing more.
+		second.rotation.hold();
+		unreachable.add( second.doc );
+		const missedFrom = Y.encodeStateVector( second.doc );
+		// An edit that was on its way to the server reaches the room.
+		first.type( 1, 'Second line, edited' );
+		first.rotation.hold();
+		// The second tab types in both paragraphs, from what it shows.
+		second.edit( 0, ( content ) => `${ content }, typed` );
+		second.edit( 1, ( content ) => `> ${ content }` );
+
+		const update = first.rotation.rebuild();
+		// With the replacement, the server sends what the tab missed.
+		const missed = Y.encodeStateAsUpdate( first.doc, missedFrom );
+		await first.replace( update );
+		second.editRecord.mockClear();
+		await second.replace( update, missed );
+		await settle();
+
+		const expected = [ 'First line, typed', '> Second line, edited' ];
+		// The editor never shows content without the held edits.
+		second.editRecord.mock.calls.forEach( ( [ changes ] ) =>
+			expect(
+				( changes.blocks as Block[] | undefined )?.map(
+					( block ) => block.attributes.content + ''
+				) ?? expected
+			).toEqual( expected )
+		);
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+		expect( contentsOf( first.doc ) ).toEqual( expected );
+		expect(
+			( second.record.blocks as Block[] ).map(
+				( block ) => block.attributes.content + ''
+			)
+		).toEqual( expected );
+		// Only the held edits are the tab's own, so an undo keeps the update
+		// it missed.
+		second.undo();
+		await settle();
+		expect( contentsOf( first.doc ) ).toEqual( [
+			'First line',
+			'Second line, edited',
+		] );
+	} );
+
+	it( 'shows the updates that a tab missed before its new provider connects', async () => {
+		const [ first, second ] = await openTwoTabs();
+		second.rotation.hold();
+		unreachable.add( second.doc );
+		const missedFrom = Y.encodeStateVector( second.doc );
+		first.type( 1, 'Second line, edited' );
+		first.rotation.hold();
+		const update = first.rotation.rebuild();
+		const missed = Y.encodeStateAsUpdate( first.doc, missedFrom );
+		await first.replace( update );
+
+		let connect = () => {};
+		providerGate = new Promise( ( resolve ) => ( connect = resolve ) );
+		const replacing = second.replace( update, missed );
+		await settle();
+		// The tab types while its new provider connects.
+		second.edit( 0, ( content ) => `${ content }, typed` );
+		connect();
+		await replacing;
+		await settle();
+
+		const expected = [ 'First line, typed', 'Second line, edited' ];
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+		expect( contentsOf( first.doc ) ).toEqual( expected );
+	} );
+
+	it( 'does not give the editor the old document when a refresh of it ends after the replace', async () => {
+		const [ first, second ] = await openTwoTabs();
+		second.rotation.hold();
+		unreachable.add( second.doc );
+		const missedFrom = Y.encodeStateVector( second.doc );
+		first.type( 1, 'Second line, edited' );
+		first.rotation.hold();
+		const update = first.rotation.rebuild();
+		const missed = Y.encodeStateAsUpdate( first.doc, missedFrom );
+		await first.replace( update );
+
+		// An update reaches the old document just before the replacement,
+		// as a provider applies it, and the editor's refresh from that
+		// document is slow.
+		let read = () => {};
+		second.recordGate = new Promise( ( resolve ) => ( read = resolve ) );
+		( second.doc as any ).meta.get( 'flush' )();
+		Y.applyUpdate( second.doc, missed, 'relay' );
+		await second.replace( update, missed );
+		await settle();
+		// The tab types on the new document before that refresh ends.
+		second.edit( 0, ( content ) => `${ content }, typed` );
+		read();
+		await settle();
+
+		const expected = [ 'First line, typed', 'Second line, edited' ];
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+		expect(
+			( second.record.blocks as Block[] ).map(
+				( block ) => block.attributes.content + ''
+			)
+		).toEqual( expected );
+	} );
+
+	it( 'does not revert edits that a stale tab missed when it replays its held edits', async () => {
+		const [ first, second ] = await openTwoTabs();
+
+		// The second tab's connection drops, and the first tab rotates
+		// alone, then edits the new document.
+		unreachable.add( second.doc );
+		first.rotation.hold();
+		await first.replace( first.rotation.rebuild() );
+		await settle();
+		first.type( 1, 'Second line, edited' );
+		( first.doc as any ).meta.get( 'flush' )();
+
+		// The second tab comes back as a stale client. The server asks it
+		// to hold, and sends it the current document, without the updates
+		// it missed: those belong to the new document.
+		second.rotation.hold();
+		second.edit( 0, ( content ) => `${ content }, typed` );
+		second.edit( 1, ( content ) => `> ${ content }` );
+		await second.replace( Y.encodeStateAsUpdateV2( first.doc ) );
+		await settle();
+
+		const expected = [ 'First line, typed', '> Second line, edited' ];
+		expect( contentsOf( second.doc ) ).toEqual( expected );
+		expect( contentsOf( first.doc ) ).toEqual( expected );
+		expect(
+			( second.record.blocks as Block[] ).map(
+				( block ) => block.attributes.content + ''
+			)
+		).toEqual( expected );
+	} );
+
 	it( 'applies held edits to the current document on release', async () => {
 		const [ first, second ] = await openTwoTabs();
 
@@ -450,25 +693,56 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, edited' );
 	} );
 
-	it( 'ends the hold on undo and tells the provider', async () => {
+	it( 'applies undo and redo steps made while holding, in order, when the hold ends', async () => {
 		const [ first, second ] = await openTwoTabs();
-		const onBreak = vi.fn();
-
 		first.level( () => first.type( 0, 'First line, one' ) );
-		first.rotation.hold( onBreak );
 		first.level( () => first.type( 0, 'First line, two' ) );
+
+		first.rotation.hold();
+		expect( first.undo() ).toBe( true );
+		expect( first.undo() ).toBe( true );
+		expect( first.redo() ).toBe( true );
+		// The document waits for the hold to end.
+		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line, two' );
+
+		first.rotation.release();
 		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line, one' );
+		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, one' );
 
+		// The steps apply once, even when the hold ends again.
+		first.rotation.release();
+		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line, one' );
+		expect( first.redo() ).toBe( true );
+		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line, two' );
+	} );
+
+	it( 'applies undo and redo steps made while holding after the replace, and keeps the history', async () => {
+		const [ first, second ] = await openTwoTabs();
+		first.level( () => first.type( 0, 'First line, one' ) );
+		first.level( () => first.type( 0, 'First line, two' ) );
+
+		// The steps come after the rebuild, so the new document does not
+		// have them.
+		first.rotation.hold();
+		second.rotation.hold();
+		const update = second.rotation.rebuild();
 		first.undo();
-		expect( onBreak ).toHaveBeenCalledTimes( 1 );
-		expect( contentsOf( second.doc )[ 0 ] ).toBe(
-			contentsOf( first.doc )[ 0 ]
-		);
+		first.undo();
+		first.redo();
+		await second.replace( update );
+		await first.replace( update );
+		await settle();
+		expect( generationOf( first.doc ) ).toBe( 1 );
+		expect( contentsOf( first.doc )[ 0 ] ).toBe( 'First line, one' );
+		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, one' );
 
-		// No longer holding: the next edit reaches the peer at once.
-		first.level( () => first.type( 0, 'First line, three' ) );
-		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, three' );
-		expect( onBreak ).toHaveBeenCalledTimes( 1 );
+		expect( first.redo() ).toBe( true );
+		await settle();
+		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line, two' );
+		expect( first.undo() ).toBe( true );
+		expect( first.undo() ).toBe( true );
+		await settle();
+		expect( contentsOf( second.doc )[ 0 ] ).toBe( 'First line' );
 	} );
 
 	it( "undoes and redoes a tab's own edits after the swap", async () => {

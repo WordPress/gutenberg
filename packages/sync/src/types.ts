@@ -114,10 +114,10 @@ export interface DocumentRotation {
 	/**
 	 * Keep new local edits out of the document until it is replaced or
 	 * released. Only the provider's `flushLocalUpdates` applies them in the
-	 * meantime. An undo or redo needs them applied, so it ends the hold and
-	 * calls `onBreak`; the provider must then not replace the document.
+	 * meantime. An undo or redo waits with them, in order, so it shows only
+	 * when the hold ends.
 	 */
-	hold: ( onBreak?: () => void ) => void;
+	hold: () => void;
 	/** Apply the held edits to the current document and stop holding. */
 	release: () => void;
 	/** Encode a copy of the current content that has no history. */
@@ -125,8 +125,13 @@ export interface DocumentRotation {
 	/**
 	 * Destroy the document and its providers, load a document from `update`,
 	 * apply the held edits to it, and create new providers.
+	 *
+	 * `missed` has the updates that the current document did not get while
+	 * holding, which the rebuilt document has. The held edits were made
+	 * without them, so they are merged with them before they apply to the
+	 * rebuilt document, which would otherwise undo those updates.
 	 */
-	replace: ( update: Uint8Array ) => Promise< void >;
+	replace: ( update: Uint8Array, missed?: Uint8Array ) => Promise< void >;
 }
 
 export interface ProviderCreatorOptions {

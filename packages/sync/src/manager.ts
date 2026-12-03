@@ -69,10 +69,11 @@ interface EntityState {
 	 */
 	canDeferUpdates: boolean;
 	handlers: RecordHandlers;
-	/** Local edits kept out of the document, or null when not holding. */
-	heldUpdates: DeferredUpdate[] | null;
-	/** Called when an undo or redo ends the hold. */
-	onHoldBreak: ( () => void ) | null;
+	/**
+	 * Local edits, and undo and redo steps, kept out of the document in the
+	 * order they were made, or null when not holding.
+	 */
+	heldUpdates: HeldUpdate[] | null;
 	/** Whether every provider of the entity supports document rotation. */
 	rotationEnabled: boolean;
 	objectId: ObjectID;
@@ -84,6 +85,20 @@ interface EntityState {
 }
 
 /**
+ * An undo or redo made while holding. It waits with the held edits, so that
+ * the document does not change before the hold ends.
+ */
+interface HistoryStep {
+	historyStep: 'undo' | 'redo';
+}
+
+type HeldUpdate = DeferredUpdate | HistoryStep;
+
+function isHistoryStep( update: HeldUpdate ): update is HistoryStep {
+	return 'historyStep' in update;
+}
+
+/**
  * A rebuilt document that replaces the document of a loaded entity.
  */
 interface Replacement {
@@ -91,8 +106,8 @@ interface Replacement {
 	ydoc: CRDTDoc;
 	/** The undo history, moved to the new document. */
 	history: EntityUndoHistory;
-	/** Local edits to apply to it. */
-	heldUpdates: DeferredUpdate[];
+	/** Local edits, and undo and redo steps, to apply to it. */
+	heldUpdates: HeldUpdate[];
 	/** The awareness states of the replaced document, by client ID. */
 	awarenessStates?: Map< number, Record< string, unknown > >;
 }
@@ -147,6 +162,66 @@ function getEntityId(
 }
 
 /**
+ * Bring held edits up to date with changes that their document missed.
+ *
+ * A held edit has the values that the editor showed, which lack the missed
+ * changes. Applied as it is, it would undo them. Each edit is applied to a
+ * copy of the document as the editor saw it, which makes the change that the
+ * editor made, and that change is merged with the missed changes. The edit
+ * then has the merged values.
+ *
+ * @param syncConfig The sync config of the entity.
+ * @param doc        The document that the edits were held from.
+ * @param held       The held edits, in order.
+ * @param catchUp    Makes the missed changes on a copy of the document.
+ * @return The held edits, with the merged values.
+ */
+function rebaseHeldUpdates(
+	syncConfig: SyncConfig,
+	doc: CRDTDoc,
+	held: HeldUpdate[],
+	catchUp: ( copy: CRDTDoc ) => void
+): HeldUpdate[] {
+	if ( 0 === held.length ) {
+		return held;
+	}
+	const state = Y.encodeStateAsUpdate( doc );
+	const seen = new Y.Doc();
+	const merged = new Y.Doc();
+	try {
+		Y.applyUpdate( seen, state );
+		Y.applyUpdate( merged, state );
+		catchUp( merged );
+		return held.map( ( heldUpdate ) => {
+			// The editor did not show a held step, so the edits after it
+			// have the values from before it.
+			if ( isHistoryStep( heldUpdate ) ) {
+				return heldUpdate;
+			}
+			const before = Y.encodeStateVector( seen );
+			seen.transact( () =>
+				syncConfig.applyChangesToCRDTDoc( seen, heldUpdate.changes )
+			);
+			Y.applyUpdate( merged, Y.encodeStateAsUpdate( seen, before ) );
+			const current = syncConfig.getChangesFromCRDTDoc(
+				merged,
+				heldUpdate.changes as ObjectData
+			);
+			const changes = { ...heldUpdate.changes };
+			for ( const key of Object.keys( heldUpdate.changes ) ) {
+				if ( key in current ) {
+					changes[ key ] = current[ key ];
+				}
+			}
+			return { ...heldUpdate, changes };
+		} );
+	} finally {
+		seen.destroy();
+		merged.destroy();
+	}
+}
+
+/**
  * The sync manager orchestrates the lifecycle of syncing entity records. It
  * creates Yjs documents, connects to providers, creates awareness instances,
  * and coordinates with the `core-data` store.
@@ -169,8 +244,15 @@ export function createSyncManager(
 			updateCRDTDoc( objectType, objectId, changes, origin, options )
 	);
 
-	function applyUpdates( updates: DeferredUpdate[] ): void {
+	function applyHeldUpdates(
+		entityState: EntityState,
+		updates: HeldUpdate[]
+	): void {
 		for ( const update of updates ) {
+			if ( isHistoryStep( update ) ) {
+				entityState.undoManager[ update.historyStep ]();
+				continue;
+			}
 			updateCRDTDoc(
 				update.objectType,
 				update.objectId,
@@ -193,32 +275,42 @@ export function createSyncManager(
 		deferredUpdates.flush();
 		entityStates.forEach( ( entityState ) => {
 			if ( entityState.heldUpdates?.length ) {
-				applyUpdates( entityState.heldUpdates.splice( 0 ) );
+				applyHeldUpdates(
+					entityState,
+					entityState.heldUpdates.splice( 0 )
+				);
 			}
 		} );
 	}
 
 	/**
-	 * End the hold of an entity, because an undo or redo needs its held edits
-	 * in the document. The provider learns it through the hold's callback.
+	 * Undo or redo a level of an entity. While the entity holds, the step
+	 * waits with the held edits, and applies when the hold ends. It counts
+	 * as applied, so that core-data's history stays in step with it.
 	 *
 	 * @param objectType Object type.
 	 * @param objectId   Object ID.
+	 * @param step       Which direction to move in.
+	 * @return Whether the level moved, or will move when the hold ends.
 	 */
-	function breakHold( objectType: ObjectType, objectId: ObjectID ): void {
+	function moveHistory(
+		objectType: ObjectType,
+		objectId: ObjectID,
+		step: HistoryStep[ 'historyStep' ]
+	): boolean {
+		deferredUpdates.flush();
+
+		// An unloaded entity has no undo manager, so its levels move
+		// nothing.
 		const entityState = entityStates.get(
 			getEntityId( objectType, objectId )
 		);
-
-		if ( ! entityState?.heldUpdates ) {
-			return;
+		if ( entityState?.heldUpdates ) {
+			entityState.heldUpdates.push( { historyStep: step } );
+			return true;
 		}
 
-		const onBreak = entityState.onHoldBreak;
-		applyUpdates( entityState.heldUpdates.splice( 0 ) );
-		entityState.heldUpdates = null;
-		entityState.onHoldBreak = null;
-		onBreak?.();
+		return entityState?.undoManager[ step ]() ?? false;
 	}
 
 	const replacementListeners: Map< EntityID, Set< () => void > > = new Map();
@@ -255,27 +347,11 @@ export function createSyncManager(
 	 */
 	const undoManager: SyncUndoManager = {
 		undo( objectType: ObjectType, objectId: ObjectID ): boolean {
-			deferredUpdates.flush();
-			breakHold( objectType, objectId );
-
-			// An unloaded entity has no undo manager, so its levels move
-			// nothing.
-			const entityState = entityStates.get(
-				getEntityId( objectType, objectId )
-			);
-
-			return entityState?.undoManager.undo() ?? false;
+			return moveHistory( objectType, objectId, 'undo' );
 		},
 
 		redo( objectType: ObjectType, objectId: ObjectID ): boolean {
-			deferredUpdates.flush();
-			breakHold( objectType, objectId );
-
-			const entityState = entityStates.get(
-				getEntityId( objectType, objectId )
-			);
-
-			return entityState?.undoManager.redo() ?? false;
+			return moveHistory( objectType, objectId, 'redo' );
 		},
 
 		hasUndo(): boolean {
@@ -517,24 +593,23 @@ export function createSyncManager(
 
 		// Move this entity to a rebuilt document.
 		const documentRotation: DocumentRotation = {
-			hold: ( onBreak ) => {
+			hold: () => {
 				assertRotationEnabled();
 				flushLocalUpdates();
 				entityState.heldUpdates ??= [];
-				entityState.onHoldBreak = onBreak ?? null;
 			},
 			release: () => {
 				assertRotationEnabled();
-				applyUpdates( entityState.heldUpdates?.splice( 0 ) ?? [] );
+				const held = entityState.heldUpdates ?? [];
 				entityState.heldUpdates = null;
-				entityState.onHoldBreak = null;
+				applyHeldUpdates( entityState, held );
 			},
 			rebuild: () => {
 				assertRotationEnabled();
 				deferredUpdates.flush();
 				return rebuildCheckedCrdtDoc( ydoc );
 			},
-			replace: async ( update ) => {
+			replace: async ( update, missed ) => {
 				assertRotationEnabled();
 
 				// A provider can call this from its own message handler, so
@@ -547,6 +622,37 @@ export function createSyncManager(
 
 				deferredUpdates.flush();
 
+				if ( missed ) {
+					// The rebuilt document has these updates. Bring the held
+					// edits up to date with them, then this document, so that
+					// it has the rebuilt content and its history can move.
+					if ( entityState.heldUpdates ) {
+						entityState.heldUpdates = rebaseHeldUpdates(
+							syncConfig,
+							ydoc,
+							entityState.heldUpdates,
+							( copy ) => Y.applyUpdate( copy, missed )
+						);
+					}
+					// The record must not get this document's content, which
+					// lacks the held edits. It gets the new document's content
+					// when that loads.
+					if ( hasObserversAttached ) {
+						recordMap.unobserveDeep( onRecordUpdate );
+					}
+					try {
+						Y.applyUpdate(
+							ydoc,
+							missed,
+							LOCAL_SYNC_MANAGER_ORIGIN
+						);
+					} finally {
+						if ( hasObserversAttached ) {
+							recordMap.observeDeep( onRecordUpdate );
+						}
+					}
+				}
+
 				// Build the new document before anything changes. If this
 				// throws, the entity stays on its document, still holding.
 				const prepared = prepareReplacement(
@@ -555,7 +661,43 @@ export function createSyncManager(
 					entityUndoManager.getHistory(),
 					update
 				);
-				const heldUpdates = entityState.heldUpdates ?? [];
+				let heldUpdates = entityState.heldUpdates ?? [];
+				if ( ! missed && heldUpdates.length > 0 ) {
+					// A stale document gets no missed updates: the new
+					// document has changes that this one cannot express.
+					// Merge the held edits with the new document's values.
+					const held = heldUpdates;
+					heldUpdates = rebaseHeldUpdates(
+						syncConfig,
+						ydoc,
+						held,
+						( copy ) => {
+							const keys = new Set(
+								held.flatMap( ( heldUpdate ) =>
+									isHistoryStep( heldUpdate )
+										? []
+										: Object.keys( heldUpdate.changes )
+								)
+							);
+							keys.delete( 'selection' );
+							const values = syncConfig.getChangesFromCRDTDoc(
+								prepared.ydoc,
+								{} as ObjectData
+							);
+							const changes = Object.fromEntries(
+								Object.entries( values ).filter( ( [ key ] ) =>
+									keys.has( key )
+								)
+							);
+							copy.transact( () =>
+								syncConfig.applyChangesToCRDTDoc(
+									copy,
+									changes
+								)
+							);
+						}
+					);
+				}
 				const awarenessStates = awareness
 					? new Map( awareness.getStates() )
 					: undefined;
@@ -693,7 +835,6 @@ export function createSyncManager(
 			canDeferUpdates: false,
 			handlers,
 			heldUpdates: null,
-			onHoldBreak: null,
 			rotationEnabled: false,
 			objectId,
 			objectType,
@@ -708,7 +849,12 @@ export function createSyncManager(
 		// Apply the held edits before any provider can send a remote update,
 		// so that they apply to the content they came from.
 		if ( replacement ) {
-			applyUpdates( replacement.heldUpdates );
+			applyHeldUpdates( entityState, replacement.heldUpdates );
+			// The new document can have changes that the editor does not
+			// show yet, such as updates that the old one missed. The editor
+			// must show them before the next keystroke, which would
+			// otherwise write its older content over them.
+			void internal.updateEntityRecord( objectType, objectId );
 		}
 
 		// Create providers for the given entity and its Yjs document.
@@ -1280,13 +1426,23 @@ export function createSyncManager(
 		}
 
 		const { handlers, syncConfig, ydoc } = entityState;
+		const editedRecord = await handlers.getEditedRecord();
+
+		// A replaced document can lack later changes, and an unloaded one
+		// must not change the record. The entity that replaced this one
+		// updates the record itself.
+		if ( entityStates.get( entityId ) !== entityState ) {
+			log(
+				'updateEntityRecord',
+				'entity replaced or unloaded',
+				entityId
+			);
+			return;
+		}
 
 		// Determine which synced properties have actually changed by comparing
 		// them against the current edited entity record.
-		const changes = syncConfig.getChangesFromCRDTDoc(
-			ydoc,
-			await handlers.getEditedRecord()
-		);
+		const changes = syncConfig.getChangesFromCRDTDoc( ydoc, editedRecord );
 
 		const changedKeys = Object.keys( changes );
 
