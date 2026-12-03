@@ -12,6 +12,10 @@
 -   `Menu`, `Popover`, `Combobox`, `Autocomplete`, `Select`: Close when focus moves into an iframe, such as the editor canvas ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
 -   `Tooltip`: Wrap long words and limit the popup width to the extra small surface width (240px by default) and to the space left in the viewport, so a long label such as a filename no longer widens the page ([#87918](https://github.com/WordPress/gutenberg/pull/87918)).
 
+### Documentation
+
+-   `CollapsibleCard.HeaderDescription`: Allow one line that says what the section is for, in addition to a short status or value ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
+
 ### Internal
 
 -   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
