@@ -1,12 +1,15 @@
+import type { DataRegistry } from '@wordpress/data';
 import type { EDITOR_SETTINGS_DEFAULTS } from './defaults';
 import type dataviewsReducer from '../dataviews/store/reducer';
+import type * as selectors from './selectors';
+import type * as privateSelectors from './private-selectors';
 
 export type RenderingMode = 'post-only' | 'template-locked';
 
 export interface PostLockState {
 	isLocked: boolean;
 	isTakeover?: boolean | null;
-	activePostLock?: boolean | null;
+	activePostLock?: string | boolean | null;
 	user?: Record< string, unknown > | null;
 }
 
@@ -30,6 +33,9 @@ export interface InserterPanelInsertionPoint {
 	rootClientId?: string;
 	insertionIndex?: number;
 	filterValue?: string;
+	onSelect?: ( ...args: never[] ) => void;
+	tab?: string;
+	category?: string;
 }
 
 export type BlockInserterPanelState = boolean | InserterPanelInsertionPoint;
@@ -237,3 +243,59 @@ export type EditorAction =
 			type: string;
 			[ key: string ]: unknown;
 	  };
+
+export interface SavePostOptions {
+	isAutosave?: boolean;
+	isPreview?: boolean;
+	[ key: string ]: unknown;
+}
+
+export interface SavePostError {
+	message?: string;
+	code?: string;
+	data?: {
+		error?: { message?: string };
+		status?: number;
+	};
+}
+
+export interface TemplateToRevert {
+	type: string;
+	id: string | number;
+	origin?: string;
+	source?: string;
+	plugin?: string;
+	has_theme_file?: boolean;
+}
+
+export interface TemplateItem {
+	id: string | number;
+	type: string;
+	has_theme_file?: boolean;
+	title?: string | { rendered?: string; raw?: string };
+}
+
+export interface RestorableFields {
+	title?: string;
+	content?: string;
+	excerpt?: string;
+	meta?: Record< string, unknown >;
+}
+
+type CurriedSelectors< S > = {
+	[ K in keyof S ]: S[ K ] extends (
+		state: EditorState,
+		...args: infer A
+	) => infer R
+		? ( ...args: A ) => R
+		: S[ K ] extends ( ...args: infer A ) => infer R
+			? ( ...args: A ) => R
+			: never;
+};
+
+export interface EditorThunkArgs {
+	select: CurriedSelectors< typeof selectors & typeof privateSelectors >;
+	dispatch: ( ( action: EditorAction ) => void ) &
+		Record< string, ( ...args: unknown[] ) => unknown >;
+	registry: DataRegistry;
+}
