@@ -333,19 +333,37 @@ describe( 'Gallery block', () => {
 			).not.toBeInTheDocument();
 		} );
 
-		test( 'does not show a Settings tab when the Gallery has no viewport-enabled controls', async () => {
+		test( 'sets a mobile caption position on a Grid Gallery and restores the desktop position on reset', async () => {
 			await setup( [
-				createGallery( { layout: { type: 'grid' } } ),
+				createGallery( {
+					layout: { type: 'grid' },
+					captionPosition: 'below',
+				} ),
 				createBlock( VIEWPORT_STATE_INITIALIZER ),
 			] );
 			await selectBlock( 'Block: Gallery Grid' );
 
-			expect(
-				screen.queryByRole( 'tab', { name: 'Settings' } )
-			).not.toBeInTheDocument();
+			const captionPosition = await screen.findByRole( 'combobox', {
+				name: 'Image caption position',
+			} );
+			expect( captionPosition ).toHaveTextContent( 'Below image' );
 			expect(
 				screen.queryByLabelText( 'Crop images to fit' )
 			).not.toBeInTheDocument();
+
+			await userEvent.click( captionPosition );
+			await userEvent.click(
+				await screen.findByRole( 'option', { name: 'Overlay' } )
+			);
+			expect( captionPosition ).toHaveTextContent( 'Overlay' );
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
+			);
+			expect( captionPosition ).toHaveTextContent( 'Below image' );
 		} );
 
 		test( 'offers the aspect ratio for a viewport state in a non-Flex layout', async () => {

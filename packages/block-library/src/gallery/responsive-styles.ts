@@ -1,5 +1,6 @@
 import { MAX_COLUMNS } from './constants';
 import type {
+	GalleryCaptionPosition,
 	GalleryStyle,
 	GalleryViewportStyle,
 	GetUpdatedGalleryStyleOptions,
@@ -15,6 +16,12 @@ export function isValidGalleryColumns( value: unknown ): value is number {
 		( value as number ) >= 1 &&
 		( value as number ) <= MAX_COLUMNS
 	);
+}
+
+export function isValidGalleryCaptionPosition(
+	value: unknown
+): value is GalleryCaptionPosition {
+	return value === 'overlay' || value === 'below';
 }
 
 /*
@@ -217,6 +224,13 @@ export function getGalleryResponsiveCSS(
 
 			if ( isValidGalleryAspectRatio( viewportStyle.aspectRatio ) ) {
 				css += getAspectRatioCSS( selector, viewportStyle.aspectRatio );
+			}
+
+			if (
+				isValidGalleryCaptionPosition( viewportStyle.captionPosition )
+			) {
+				// Viewport rules override the inline desktop position.
+				css += `${ getGallerySelector( selector ) }{--wp--gallery-caption-position:${ viewportStyle.captionPosition } !important;}`;
 			}
 
 			return css ? `${ mediaQuery }{${ css }}` : '';

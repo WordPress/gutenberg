@@ -26,10 +26,13 @@ export interface GalleryLayout {
 	[ key: string ]: unknown;
 }
 
+export type GalleryCaptionPosition = 'overlay' | 'below';
+
 export interface GalleryViewportStyle {
 	columns?: number;
 	imageCrop?: boolean;
 	aspectRatio?: string;
+	captionPosition?: GalleryCaptionPosition;
 	spacing?: {
 		blockGap?: string | { top?: string; left?: string };
 	};
@@ -51,6 +54,7 @@ export interface GalleryAttributes extends Record< string, unknown > {
 	shortCodeTransforms: Record< string, unknown >[];
 	columns?: number;
 	caption?: string;
+	captionPosition?: GalleryCaptionPosition;
 	imageCrop: boolean;
 	randomOrder: boolean;
 	fixedHeight: boolean;
@@ -203,6 +207,7 @@ export interface GalleryStylesProps {
 	style?: GalleryStyle;
 	clientId: string;
 	isFlexLayout: boolean;
+	responsiveMediaQueries: Record< string, string >;
 }
 
 export interface GetUpdatedGalleryStyleOptions {
