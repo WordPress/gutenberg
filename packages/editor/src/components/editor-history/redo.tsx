@@ -4,9 +4,13 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { displayShortcut, isAppleOS } from '@wordpress/keycodes';
 import { redo as redoIcon, undo as undoIcon } from '@wordpress/icons';
 import { forwardRef } from '@wordpress/element';
+import type { ForwardedRef } from 'react';
 import { store as editorStore } from '../../store';
 
-function EditorHistoryRedo( props, ref ) {
+function EditorHistoryRedo(
+	props: Record< string, unknown >,
+	ref: ForwardedRef< HTMLButtonElement >
+) {
 	const shortcut = isAppleOS()
 		? displayShortcut.primaryShift( 'z' )
 		: displayShortcut.primary( 'y' );
@@ -35,14 +39,7 @@ function EditorHistoryRedo( props, ref ) {
 	);
 }
 
-/** @typedef {React.Ref<HTMLElement>} Ref */
-
 /**
  * Renders the redo button for the editor history.
- *
- * @param {Object} props - Props.
- * @param {Ref}    ref   - Forwarded ref.
- *
- * @return {React.ReactNode} The rendered component.
  */
 export default forwardRef( EditorHistoryRedo );

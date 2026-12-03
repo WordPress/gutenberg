@@ -10,9 +10,11 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupUseSelectMock( postType ) {
-	useSelect.mockImplementation( ( cb ) => {
-		return cb( () => ( {
+function setupUseSelectMock(
+	postType: { supports?: Record< string, unknown > } | undefined
+) {
+	vi.mocked( useSelect ).mockImplementation( ( cb ) => {
+		return ( cb as ( select: unknown ) => unknown )( () => ( {
 			getPostType: () => postType,
 			getEditedPostAttribute: () => 'post',
 		} ) );

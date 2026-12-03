@@ -4,9 +4,13 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { displayShortcut } from '@wordpress/keycodes';
 import { undo as undoIcon, redo as redoIcon } from '@wordpress/icons';
 import { forwardRef } from '@wordpress/element';
+import type { ForwardedRef } from 'react';
 import { store as editorStore } from '../../store';
 
-function EditorHistoryUndo( props, ref ) {
+function EditorHistoryUndo(
+	props: Record< string, unknown >,
+	ref: ForwardedRef< HTMLButtonElement >
+) {
 	const hasUndo = useSelect(
 		( select ) => select( editorStore ).hasEditorUndo(),
 		[]
@@ -31,14 +35,7 @@ function EditorHistoryUndo( props, ref ) {
 	);
 }
 
-/** @typedef {React.Ref<HTMLElement>} Ref */
-
 /**
  * Renders the undo button for the editor history.
- *
- * @param {Object} props - Props.
- * @param {Ref}    ref   - Forwarded ref.
- *
- * @return {React.ReactNode} The rendered component.
  */
 export default forwardRef( EditorHistoryUndo );

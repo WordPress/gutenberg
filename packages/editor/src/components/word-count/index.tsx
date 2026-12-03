@@ -6,11 +6,12 @@ import { store as editorStore } from '../../store';
 /**
  * Renders the word count of the post content.
  *
- * @return {React.ReactNode} The rendered WordCount component.
+ * @return The rendered WordCount component.
  */
 export default function WordCount() {
 	const content = useSelect(
-		( select ) => select( editorStore ).getEditedPostAttribute( 'content' ),
+		( select ) =>
+			select( editorStore ).getEditedPostAttribute( 'content' ) as string,
 		[]
 	);
 
@@ -19,7 +20,10 @@ export default function WordCount() {
 	 * enter 'characters_excluding_spaces' or 'characters_including_spaces'. Otherwise, enter 'words'.
 	 * Do not translate into your own language.
 	 */
-	const wordCountType = _x( 'words', 'Word count type. Do not translate!' );
+	const wordCountType = _x(
+		'words',
+		'Word count type. Do not translate!'
+	) as Parameters< typeof wordCount >[ 1 ];
 
 	return (
 		<span className="word-count">
