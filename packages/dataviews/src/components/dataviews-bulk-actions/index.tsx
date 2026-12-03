@@ -379,8 +379,12 @@ function BulkActionsContent< Item >( {
 	onClearSelection,
 }: ToolbarContentProps< Item > ) {
 	const { paginationInfo } = useContext( DataViewsContext );
+	// While an action runs, the toolbar it started from, which takes whether
+	// "Clear selection" fits, as that can still change.
 	const [ pendingContent, setPendingContent ] =
-		useState< React.JSX.Element >();
+		useState<
+			( isClearSelectionIconOnly: boolean ) => React.JSX.Element
+		>();
 	const registry = useRegistry();
 	const [ activeModal, setActiveModal ] = useState< {
 		action: ActionModalType< Item >;
@@ -391,7 +395,7 @@ function BulkActionsContent< Item >( {
 			setActiveModal( { action, items } );
 			return;
 		}
-		setPendingContent( renderContent( action.id ) );
+		setPendingContent( () => renderContent( action.id ) );
 		onActionInProgressChange?.( true );
 		try {
 			await action.callback( items, { registry } );
@@ -443,7 +447,9 @@ function BulkActionsContent< Item >( {
 		useState( false );
 	const updateClearSelectionFit = useCallback( () => {
 		const toolbar = toolbarRef.current;
-		if ( ! toolbar ) {
+		// Nothing to fit when nothing is selected. Checked on the toolbar, as
+		// the one shown while an action runs keeps its selection.
+		if ( ! toolbar?.querySelector( '.dataviews-bulk-actions__clear' ) ) {
 			return;
 		}
 		const wasIconOnly = toolbar.classList.contains(
@@ -466,28 +472,31 @@ function BulkActionsContent< Item >( {
 		updateClearSelectionFit
 	);
 	const toolbarRefs = useMergeRefs( [ toolbarRef, resizeToolbarRef ] );
-	const renderContent = ( actionInProgress: string | null ) =>
-		renderBulkActionsContent(
-			data,
-			actions,
-			getItemId,
-			isInfiniteScroll,
-			selection,
-			actionsToShow,
-			selectedItems,
-			actionInProgress,
-			onAction,
-			onChangeSelection,
-			paginationInfo.totalItems,
-			isMobile,
-			toolbarRefs,
-			isClearSelectionIconOnly,
-			selectionCheckboxRef,
-			onClearSelection
-		);
+	const renderContent =
+		( actionInProgress: string | null ) => ( isIconOnly: boolean ) =>
+			renderBulkActionsContent(
+				data,
+				actions,
+				getItemId,
+				isInfiniteScroll,
+				selection,
+				actionsToShow,
+				selectedItems,
+				actionInProgress,
+				onAction,
+				onChangeSelection,
+				paginationInfo.totalItems,
+				isMobile,
+				toolbarRefs,
+				isIconOnly,
+				selectionCheckboxRef,
+				onClearSelection
+			);
 	return (
 		<>
-			{ pendingContent ?? renderContent( null ) }
+			{ ( pendingContent ?? renderContent( null ) )(
+				isClearSelectionIconOnly
+			) }
 			{ activeModal && (
 				<ActionModal
 					action={ activeModal.action }
