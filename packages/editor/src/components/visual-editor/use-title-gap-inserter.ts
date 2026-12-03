@@ -158,10 +158,32 @@ export function useTitleGapInserter(
 				hideTitleGapInsertionPoint( registry );
 			}
 
+			/**
+			 * Clears the title-gap cue before a click reaches a block.
+			 * A stuck parent-document overlay can otherwise steal WebKit
+			 * shift+click multi-selection inside the first block.
+			 *
+			 * @param event Pointer down event from the canvas.
+			 */
+			function onMouseDown( event: MouseEvent ): void {
+				const target = event.target;
+				if (
+					target instanceof Element &&
+					target.closest(
+						'.block-editor-block-list__insertion-point-inserter'
+					)
+				) {
+					return;
+				}
+				hideTitleGapInsertionPoint( registry );
+			}
+
 			node.addEventListener( 'mousemove', onMouseMove );
+			node.addEventListener( 'mousedown', onMouseDown );
 
 			return () => {
 				node.removeEventListener( 'mousemove', onMouseMove );
+				node.removeEventListener( 'mousedown', onMouseDown );
 				// Clear a stuck title-gap cue when the hook disables (e.g.
 				// distraction-free / zoom-out) or the effect re-runs.
 				hideTitleGapInsertionPoint( registry );
