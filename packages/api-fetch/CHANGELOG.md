@@ -4,7 +4,9 @@
 
 ### Enhancements
 
--   Use the configured fetch handler (including default `credentials: 'include'` options with `defaultFetchHandler`) when refreshing an expired nonce, and skip the refresh request if `apiFetch.nonceEndpoint` or `apiFetch.nonceMiddleware` is not set.
+-   Use the configured fetch handler (including default `credentials: 'include'` options with `defaultFetchHandler`) when refreshing an expired nonce, skip the refresh request if `apiFetch.nonceEndpoint` or `apiFetch.nonceMiddleware` is not set, and avoid infinite retries if the refreshed nonce is empty or still rejected.
+
+## 8.3.0 (2026-12-02)
 
 ## 8.2.0 (2026-11-18)
 
