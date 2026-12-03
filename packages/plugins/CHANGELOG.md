@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 8.3.0 (2026-12-02)
+
 ### Bug Fixes
 
 -   `PluginArea` subscribes to plugin registration under a namespace for its scope, so unmounting an area no longer stops areas with other scopes from updating when a plugin is registered or unregistered ([#87510](https://github.com/WordPress/gutenberg/pull/87510)).
