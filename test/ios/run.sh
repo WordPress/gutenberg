@@ -144,10 +144,11 @@ xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShow
 for KEY in KeyboardPrediction KeyboardAutocorrection KeyboardCheckSpelling; do
 	xcrun simctl spawn "$UDID" defaults write com.apple.Preferences "$KEY" -bool false
 done
-# The first time the keyboard shows, it starts the iMessage apps view
-# service and handles no keys until that is up, up to 16 seconds on a
-# runner. Start it now. It stays running behind the app under test.
-xcrun simctl launch "$UDID" com.apple.iMessageAppsViewService > /dev/null
+# On a virtual Mac, like a CI runner, the push service gets no
+# certificate and retries many times a second, logging each try. That
+# takes a CPU core, and the keyboard then takes over 20 seconds to start:
+# keys tapped meanwhile type late. The tests use no push, so stop it.
+xcrun simctl spawn "$UDID" launchctl bootout user/foreground/com.apple.apsd
 
 step "Generating the Xcode project"
 ( cd test/ios && xcodegen generate --quiet )
