@@ -25,7 +25,13 @@ import {
 import { getImageDimensions } from '../get-image-dimensions';
 import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
 import { StubFile } from '../stub-file';
-import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
+import {
+	ErrorCode,
+	UploadError,
+	isSizeAboveLimitError,
+	isStorageLimitError,
+} from '../upload-error';
+import { validateFileSize } from '../validate-file-size';
 import { getIncompleteUploadMessage } from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
@@ -1143,6 +1149,23 @@ export function sideloadItem( id: QueueItemId ) {
 			return;
 		}
 
+		// If the resized file exceeds maxUploadFileSize, cancel with a user-facing error.
+		//
+		// On multisite, maxUploadFileSize is also capped by the site's remaining
+		// storage quota, so a file skipped here may be out of space rather than
+		// oversized. Both cases surface as SIZE_ABOVE_LIMIT because they cannot be
+		// told apart here, so the notice may name the upload limit when storage is
+		// the real cause.
+		try {
+			validateFileSize(
+				item.file,
+				select.getSettings().maxUploadFileSize
+			);
+		} catch ( error: unknown ) {
+			dispatch.cancelItem( id, error as Error );
+			return;
+		}
+
 		const startTime = performance.now();
 
 		mediaSideload( {
@@ -2045,9 +2068,12 @@ export function finalizeItem( id: QueueItemId ) {
 		// The attachment is kept, but a file it should have is missing.
 		// Nothing else reports that: the item's own callbacks see a success.
 		if ( item.subSizeError ) {
-			const code = isStorageLimitError( item.subSizeError )
-				? ErrorCode.STORAGE_LIMIT_REACHED
-				: ErrorCode.GENERAL;
+			let code: string = ErrorCode.GENERAL;
+			if ( isStorageLimitError( item.subSizeError ) ) {
+				code = ErrorCode.STORAGE_LIMIT_REACHED;
+			} else if ( isSizeAboveLimitError( item.subSizeError ) ) {
+				code = ErrorCode.SIZE_ABOVE_LIMIT;
+			}
 			dispatch< AddWarningAction >( {
 				type: Type.AddWarning,
 				warning: {
