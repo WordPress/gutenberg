@@ -11,7 +11,7 @@ export default function PostViewLink() {
 		useSelect( ( select ) => {
 			// Grab post type to retrieve the view_item label.
 			const postTypeSlug = select( editorStore ).getCurrentPostType();
-			const postType = select( coreStore ).getPostType( postTypeSlug );
+			const postType = select( coreStore ).getPostType( postTypeSlug! );
 			const { get } = select( preferencesStore );
 
 			return {

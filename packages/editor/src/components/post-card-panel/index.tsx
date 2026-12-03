@@ -28,13 +28,13 @@ const { getTemplateInfo } = unlock( coreDataPrivateApis );
 /**
  * Renders a title of the post type and the available quick actions available within a 3-dot dropdown.
  *
- * @param {Object}          props                     - Component props.
- * @param {string}          [props.postType]          - The post type string.
- * @param {string|string[]} [props.postId]            - The post id or list of post ids.
- * @param {boolean}         [props.hideActions]       - Whether to hide the actions. False by default.
- * @param {Function}        [props.onActionPerformed] - A callback function for when a quick action is performed.
- * @param {Function}        [props.onClose]           - A callback function for when the close button is clicked.
- * @return {React.ReactNode} The rendered component.
+ * @param props                   - Component props.
+ * @param props.postType          - The post type string.
+ * @param props.postId            - The post id or list of post ids.
+ * @param props.hideActions       - Whether to hide the actions. False by default.
+ * @param props.onActionPerformed - A callback function for when a quick action is performed.
+ * @param props.onClose           - A callback function for when the close button is clicked.
+ * @return The rendered component.
  */
 export default function PostCardPanel( {
 	postType,
@@ -42,6 +42,12 @@ export default function PostCardPanel( {
 	hideActions = false,
 	onActionPerformed,
 	onClose,
+}: {
+	postType?: string;
+	postId?: string | number | Array< string | number >;
+	hideActions?: boolean;
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+	onClose?: () => void;
 } ) {
 	const postIds = useMemo(
 		() => ( Array.isArray( postId ) ? postId : [ postId ] ),
@@ -66,18 +72,18 @@ export default function PostCardPanel( {
 				_title = _record?.title?.rendered || _record?.title?.raw || '';
 				return {
 					postTitle: _title,
-					icon: getPostIcon( parentPostType, {
+					icon: getPostIcon( parentPostType!, {
 						area: _record?.area,
 					} ),
-					labels: getPostType( parentPostType )?.labels,
+					labels: getPostType( parentPostType! )?.labels,
 				};
 			}
 
 			const _record = getEditedEntityRecord(
 				'postType',
-				postType,
-				postIds[ 0 ]
-			);
+				postType!,
+				postIds[ 0 ]!
+			) as { title?: string; area?: string } | undefined;
 			if ( postIds.length === 1 ) {
 				const { default_template_types: templateTypes = [] } =
 					getCurrentTheme() ?? {};
@@ -85,28 +91,28 @@ export default function PostCardPanel( {
 				const _templateInfo = [
 					TEMPLATE_POST_TYPE,
 					TEMPLATE_PART_POST_TYPE,
-				].includes( postType )
+				].includes( postType! )
 					? getTemplateInfo( {
 							template: _record,
 							templateTypes,
 						} )
 					: {};
-				_title = _templateInfo?.title || _record?.title;
+				_title = _templateInfo?.title || _record?.title || '';
 			}
 
 			return {
 				postTitle: _title,
-				icon: getPostIcon( postType, {
+				icon: getPostIcon( postType!, {
 					area: _record?.area,
 				} ),
-				labels: getPostType( postType )?.labels,
+				labels: getPostType( postType! )?.labels,
 			};
 		},
 		[ postIds, postType ]
 	);
 
-	const pageTypeBadge = usePageTypeBadge( postId );
-	let title = __( 'No title' );
+	const pageTypeBadge = usePageTypeBadge( postId as string | number );
+	let title: string = __( 'No title' );
 	if ( labels?.name && postIds.length > 1 ) {
 		title = sprintf(
 			// translators: %1$d number of selected items %2$s: Name of the plural post type e.g: "Posts".
@@ -163,7 +169,7 @@ export default function PostCardPanel( {
 					{ sprintf(
 						// translators: %s: Name of the plural post type e.g: "Posts".
 						__( 'Changes will be applied to all selected %s.' ),
-						labels?.name?.toLowerCase()
+						labels?.name?.toLowerCase() ?? ''
 					) }
 				</WCText>
 			) }

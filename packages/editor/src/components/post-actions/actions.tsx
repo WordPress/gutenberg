@@ -3,7 +3,15 @@ import { useMemo, useEffect } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import { useEntityActions } from '../../dataviews/entity-actions-loader';
 
-export function usePostActions( { postType, onActionPerformed, context } ) {
+export function usePostActions( {
+	postType,
+	onActionPerformed,
+	context,
+}: {
+	postType: string;
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+	context?: string;
+} ) {
 	const { actions: defaultActions, error } = useEntityActions( {
 		kind: 'postType',
 		name: postType,
@@ -46,42 +54,39 @@ export function usePostActions( { postType, onActionPerformed, context } ) {
 
 		if ( onActionPerformed ) {
 			for ( let i = 0; i < actions.length; ++i ) {
-				if ( actions[ i ].callback ) {
-					const existingCallback = actions[ i ].callback;
+				const action = actions[ i ];
+				if ( 'callback' in action && action.callback ) {
+					const existingCallback = action.callback;
 					actions[ i ] = {
-						...actions[ i ],
+						...action,
 						callback: ( items, argsObject ) => {
 							existingCallback( items, {
 								...argsObject,
-								onActionPerformed: ( _items ) => {
+								onActionPerformed: ( _items: unknown[] ) => {
 									if ( argsObject?.onActionPerformed ) {
 										argsObject.onActionPerformed( _items );
 									}
-									onActionPerformed(
-										actions[ i ].id,
-										_items
-									);
+									onActionPerformed( action.id, _items );
 								},
 							} );
 						},
 					};
 				}
-				if ( actions[ i ].RenderModal ) {
-					const ExistingRenderModal = actions[ i ].RenderModal;
+				if ( 'RenderModal' in action && action.RenderModal ) {
+					const ExistingRenderModal = action.RenderModal;
 					actions[ i ] = {
-						...actions[ i ],
+						...action,
 						RenderModal: ( props ) => {
 							return (
 								<ExistingRenderModal
 									{ ...props }
-									onActionPerformed={ ( _items ) => {
+									onActionPerformed={ (
+										_items: unknown[]
+									) => {
 										if ( props.onActionPerformed ) {
 											props.onActionPerformed( _items );
 										}
-										onActionPerformed(
-											actions[ i ].id,
-											_items
-										);
+										onActionPerformed( action.id, _items );
 									} }
 								/>
 							);

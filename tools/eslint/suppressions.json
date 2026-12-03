@@ -3845,6 +3845,11 @@
 			"count": 1
 		}
 	},
+	"packages/editor/src/components/post-card-panel/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 3
+		}
+	},
 	"packages/editor/src/components/post-comments/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 2
@@ -4014,6 +4019,11 @@
 		}
 	},
 	"packages/editor/src/components/post-panel-section/index.tsx": {
+		"@wordpress/use-recommended-components": {
+			"count": 1
+		}
+	},
+	"packages/editor/src/components/post-pending-status/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		}

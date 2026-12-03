@@ -1,4 +1,5 @@
 import { useSelect } from '@wordpress/data';
+import type { ReactNode } from 'react';
 import { store as editorStore } from '../../store';
 
 /**
@@ -6,12 +7,16 @@ import { store as editorStore } from '../../store';
  * If the post is already published or the user doesn't have the
  * capability to publish, it returns null.
  *
- * @param {Object}          props          Component properties.
- * @param {React.ReactNode} props.children Children to be rendered.
+ * @param props          Component properties.
+ * @param props.children Children to be rendered.
  *
- * @return {React.ReactNode} The rendered child elements or null if the post is already published or the user doesn't have the capability to publish.
+ * @return The rendered child elements or null if the post is already published or the user doesn't have the capability to publish.
  */
-export function PostPendingStatusCheck( { children } ) {
+export function PostPendingStatusCheck( {
+	children,
+}: {
+	children?: ReactNode;
+} ) {
 	const { hasPublishAction, isPublished } = useSelect( ( select ) => {
 		const { isCurrentPostPublished, getCurrentPost } =
 			select( editorStore );

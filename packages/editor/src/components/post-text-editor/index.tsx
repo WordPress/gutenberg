@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef } from '@wordpress/element';
+import type { SyntheticEvent } from 'react';
 import { __ } from '@wordpress/i18n';
 import { store as coreStore } from '@wordpress/core-data';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -14,9 +15,16 @@ import { adjustPosition, getDiff } from './utils';
  */
 export default function PostTextEditor() {
 	const instanceId = useInstanceId( PostTextEditor );
-	const textareaRef = useRef();
-	const previousValueRef = useRef();
-	const selectionRef = useRef();
+	const textareaRef = useRef< HTMLTextAreaElement >( null );
+	const previousValueRef = useRef< string | undefined >( undefined );
+	const selectionRef = useRef<
+		| {
+				selectionStart: number;
+				selectionEnd: number;
+				selectionDirection: 'forward' | 'backward' | 'none' | null;
+		  }
+		| undefined
+	>( undefined );
 	const { value, type, id } = useSelect( ( select ) => {
 		const { getCurrentPostType, getCurrentPostId, getEditedPostContent } =
 			select( editorStore );
@@ -61,7 +69,7 @@ export default function PostTextEditor() {
 		textarea.setSelectionRange(
 			adjustedSelectionStart,
 			adjustedSelectionEnd,
-			selectionDirection
+			selectionDirection ?? undefined
 		);
 		selectionRef.current = {
 			selectionStart: adjustedSelectionStart,
@@ -70,9 +78,11 @@ export default function PostTextEditor() {
 		};
 	}, [ value ] );
 
-	const updateSelection = ( event ) => {
+	const updateSelection = (
+		event: SyntheticEvent< HTMLTextAreaElement >
+	) => {
 		const { selectionStart, selectionEnd, selectionDirection } =
-			event.target;
+			event.currentTarget;
 		selectionRef.current = {
 			selectionStart,
 			selectionEnd,
@@ -96,7 +106,7 @@ export default function PostTextEditor() {
 				onChange={ ( event ) => {
 					updateSelection( event );
 					previousValueRef.current = event.target.value;
-					editEntityRecord( 'postType', type, id, {
+					editEntityRecord( 'postType', type!, id!, {
 						content: event.target.value,
 						blocks: undefined,
 						selection: undefined,
