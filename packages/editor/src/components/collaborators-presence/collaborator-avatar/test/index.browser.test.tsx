@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { screen } from '@testing-library/react';
+import { render } from 'vitest-browser-react';
+import '@wordpress/theme/design-tokens.css';
+import CollaboratorAvatar from '..';
+
+const indicator = <svg data-testid="indicator" viewBox="0 0 24 24" />;
+
+describe( 'CollaboratorAvatar', () => {
+	it( 'renders the Avatar at full opacity by default', async () => {
+		await render(
+			<CollaboratorAvatar
+				name="Alex Morgan"
+				color="#008a20"
+				statusIndicator={ indicator }
+			/>
+		);
+		const avatar = screen.getByRole( 'img', { name: 'Alex Morgan' } );
+
+		expect( getComputedStyle( avatar ).opacity ).toBe( '1' );
+		expect( getComputedStyle( avatar ).filter ).toBe( 'none' );
+		expect( screen.queryByTestId( 'indicator' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'fades a dimmed avatar, turns it gray and drops its color', async () => {
+		await render(
+			<>
+				<CollaboratorAvatar name="Reference" />
+				<CollaboratorAvatar name="Dimmed" color="#008a20" dimmed />
+			</>
+		);
+		const avatar = screen.getByRole( 'img', { name: 'Dimmed' } );
+		const reference = getComputedStyle( screen.getByText( 'R' ) );
+		const fallback = getComputedStyle( screen.getByText( 'D' ) );
+
+		expect( getComputedStyle( avatar ).opacity ).toBe( '0.5' );
+		expect( getComputedStyle( avatar ).filter ).toBe( 'grayscale(1)' );
+		expect( fallback.backgroundColor ).toBe( reference.backgroundColor );
+		expect( fallback.color ).toBe( reference.color );
+	} );
+
+	it( 'shows the status indicator over a dimmed avatar at full opacity', async () => {
+		await render(
+			<CollaboratorAvatar
+				name="Alex Morgan"
+				dimmed
+				statusIndicator={ indicator }
+			/>
+		);
+		const avatar = screen.getByRole( 'img', { name: 'Alex Morgan' } );
+		const indicatorElement = screen.getByTestId( 'indicator' );
+		const avatarRect = avatar.getBoundingClientRect();
+		const indicatorRect = indicatorElement.getBoundingClientRect();
+
+		expect( avatar ).not.toContainElement( indicatorElement );
+		expect( getComputedStyle( indicatorElement ).opacity ).toBe( '1' );
+		expect( indicatorRect.left + indicatorRect.width / 2 ).toBeCloseTo(
+			avatarRect.left + avatarRect.width / 2
+		);
+		expect( indicatorRect.top + indicatorRect.height / 2 ).toBeCloseTo(
+			avatarRect.top + avatarRect.height / 2
+		);
+	} );
+
+	it( 'passes other props to the Avatar', async () => {
+		await render(
+			<CollaboratorAvatar
+				name="Alex Morgan"
+				className="custom"
+				data-testid="avatar"
+				size="sm"
+			/>
+		);
+		const avatar = screen.getByTestId( 'avatar' );
+
+		expect( avatar ).toHaveAccessibleName( 'Alex Morgan' );
+		expect( avatar ).toHaveClass( 'custom' );
+	} );
+} );
