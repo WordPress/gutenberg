@@ -23,6 +23,7 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import EditTemplateBlocksNotification from './edit-template-blocks-notification';
 import ResizableEditor from '../resizable-editor';
+import SectionIsolationBar from '../section-isolation-bar';
 import { CanvasMargin, getCanvasMarginCSS } from './canvas-margin';
 import useSelectNearestEditableBlock from './use-select-nearest-editable-block';
 import {
@@ -142,6 +143,8 @@ function VisualEditor( {
 		styles,
 		hasCanvasWidth,
 		canvasWidth,
+		isEditingGlobalSection,
+		isolationPhase,
 		areNotesMinimized,
 	} = useSelect( ( select ) => {
 		const {
@@ -196,6 +199,15 @@ function VisualEditor( {
 			styles: editorSettings.styles,
 			hasCanvasWidth: _canvasWidth !== undefined,
 			canvasWidth: _canvasWidth,
+			isEditingGlobalSection: !! unlock(
+				select( blockEditorStore )
+			).getIsolatedSection(),
+			// Where the canvas's journey into or out of an isolated element
+			// has got to. The editor follows it rather than keeping its own
+			// copy of the timings.
+			isolationPhase: unlock(
+				select( blockEditorStore )
+			).getSectionIsolationPhase(),
 			areNotesMinimized:
 				select( preferencesStore ).get( 'core', 'notesDisplayMode' ) ===
 				'minimized',
@@ -378,8 +390,20 @@ function VisualEditor( {
 		PATTERN_POST_TYPE,
 	].includes( postType );
 
+	/*
+	 * The canvas holds a single element framed on its own, rather than a page:
+	 * an entity opened in its own editor, or a global element isolated on the
+	 * page it belongs to. Either way the point of the frame is to preview how
+	 * the element responds, and its height follows its content instead of
+	 * filling the canvas.
+	 */
+	const isIsolationActive = isolationPhase !== 'idle';
+	const isIsolated = isolationPhase === 'isolated';
+	const isLeavingIsolation = isolationPhase === 'return';
+	const isFramedElement = isResizablePostType || isIsolated;
+
 	const enableResizing =
-		( isResizablePostType &&
+		( isFramedElement &&
 			// Disable in previews / view mode.
 			! isPreview &&
 			// Disable resizing in mobile viewport.
@@ -404,18 +428,37 @@ function VisualEditor( {
 		? getCanvasHeight( canvasWidth, containerSize )
 		: '100%';
 
-	// Resizable post types center their content vertically without filling
-	// the canvas, so the visible canvas height follows the content.
+	// A framed element is centered vertically without filling the canvas, so
+	// the visible canvas height follows the content.
 	const publishedCanvasHeight =
-		typeof canvasHeight === 'number' && ! isResizablePostType
+		typeof canvasHeight === 'number' && ! isFramedElement
 			? canvasHeight
 			: undefined;
-	const { setCanvasHeight } = unlock( useDispatch( editorStore ) );
+	const { setCanvasHeight, setCanvasWidth } = unlock(
+		useDispatch( editorStore )
+	);
 	useEffect( () => {
 		setCanvasHeight( publishedCanvasHeight );
 	}, [ publishedCanvasHeight, setCanvasHeight ] );
 	// The store must not retain dimensions for a canvas that is no longer mounted.
 	useEffect( () => () => setCanvasHeight( undefined ), [ setCanvasHeight ] );
+
+	/*
+	 * A width set by dragging the clearance's handles belongs to the isolated
+	 * element, not to the page. Leaving the element restores whatever width
+	 * the page had — usually none — so the page is not left narrowed by a
+	 * preview of something else.
+	 */
+	const widthBeforeIsolationRef = useRef( undefined );
+	const wasIsolatingRef = useRef( false );
+	useEffect( () => {
+		if ( isEditingGlobalSection && ! wasIsolatingRef.current ) {
+			widthBeforeIsolationRef.current = canvasWidth;
+		} else if ( ! isEditingGlobalSection && wasIsolatingRef.current ) {
+			setCanvasWidth( widthBeforeIsolationRef.current );
+		}
+		wasIsolatingRef.current = isEditingGlobalSection;
+	}, [ isEditingGlobalSection, canvasWidth, setCanvasWidth ] );
 
 	// A resizable canvas (device preview) or a scaled one (zoom out) has no
 	// margin.
@@ -427,8 +470,11 @@ function VisualEditor( {
 			: '';
 
 	const centerContentCSS = `display:flex;align-items:center;justify-content:center;`;
+	// A page resized to a device width still fills the canvas. A framed element
+	// must not, or the body fills the centering flex container and the element
+	// is pinned to the top as soon as a resize handle is dragged.
 	const iframeBodyMinHeightCSS =
-		hasCanvasWidth && ! isResizablePostType ? 'min-height:100vh;' : '';
+		hasCanvasWidth && ! isFramedElement ? 'min-height:100vh;' : '';
 
 	const iframeStyles = useMemo( () => {
 		return [
@@ -498,10 +544,18 @@ function VisualEditor( {
 					// (device preview or after a resize) or a resizable
 					// focused entity as a centered preview.
 					'has-vertical-padding':
-						( isFocusedEntity && enableResizing ) || hasCanvasWidth,
+						( isFocusedEntity && enableResizing ) ||
+						hasCanvasWidth ||
+						isIsolated,
 					// Horizontal padding leaves room for the resize handles
 					// that appear on the left/right of a resizable canvas.
 					'has-horizontal-padding': enableResizing,
+					// The editor's own surface reaches behind the canvas for
+					// the whole journey; the clearance opens once the page has
+					// withdrawn, and closes on the way back.
+					'is-section-isolation-active': isIsolationActive,
+					'is-isolating-section': isIsolated,
+					'is-leaving-isolation': isLeavingIsolation,
 				}
 			) }
 		>
@@ -514,6 +568,9 @@ function VisualEditor( {
 				}
 				height={ canvasHeight }
 			>
+				{ ( isIsolated || isLeavingIsolation ) && (
+					<SectionIsolationBar isLeaving={ isLeavingIsolation } />
+				) }
 				<BlockCanvas
 					shouldIframe
 					contentRef={ contentRef }

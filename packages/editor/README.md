@@ -246,7 +246,7 @@ _Returns_
 
 ### DocumentBar
 
-This component renders a navigation bar at the top of the editor. It displays the title of the current document, a back button (if applicable), and a command center button. It also handles different states of the document, such as "not found" or "unsynced".
+This component renders a navigation bar at the top of the editor. It displays the title of the current document, a trail back to the document that shows it (if applicable), a command center button, and a menu of the document's actions. It also handles different states of the document, such as "not found" or "unsynced".
 
 _Usage_
 
@@ -258,7 +258,8 @@ _Parameters_
 
 - _props_ `Object`: The component props.
 - _props.title_ `string`: A title for the document, defaulting to the document or template title currently being edited.
-- _props.icon_ `IconType`: An icon for the document, no default. (A default icon indicating the document post type is no longer used.)
+- _props.icon_ `IconType`: An icon for the document. Defaults to one that says what is being edited: the layout icon for a template, or a document shown with its template, and the synced icon for a template part or synced pattern.
+- _props.onActionPerformed_ `Function`: Called after an action from the document's menu runs.
 
 _Returns_
 

@@ -596,6 +596,8 @@ export interface State {
 	highlightedBlock: string | null | undefined;
 	lastBlockInserted: { clientIds?: string[]; source?: string };
 	editedContentOnlySection: string | undefined;
+	sectionIsolationPhase: SectionIsolationPhase;
+	sectionIsolationSubject: string | undefined;
 	blockVisibility: Record< string, boolean >;
 	viewportModalClientIds: string[] | null;
 	styleOverrides: Map< unknown, StyleOverride >;
@@ -622,6 +624,12 @@ export interface State {
 
 type BlocksMeta = { source?: string } & Record< string, unknown >;
 
+/**
+ * Where the journey into and out of an isolated global element has got to:
+ * the page withdrawing, the element isolated, or the element on its way home.
+ */
+export type SectionIsolationPhase = 'idle' | 'recede' | 'isolated' | 'return';
+
 export type Action =
 	| { type: 'CLEAR_BLOCK_REMOVAL_PROMPT' }
 	| { type: 'CLEAR_REQUESTED_INSPECTOR_TAB' }
@@ -631,6 +639,11 @@ export type Action =
 	| { type: 'DO_NOTHING' }
 	| ( { type: 'DISPLAY_BLOCK_REMOVAL_PROMPT' } & RemovalPromptData )
 	| { type: 'EDIT_CONTENT_ONLY_SECTION'; clientId: string | undefined }
+	| {
+			type: 'SET_SECTION_ISOLATION_PHASE';
+			phase: SectionIsolationPhase;
+			subject?: string;
+	  }
 	| { type: 'HIDE_BLOCK_INTERFACE' }
 	| { type: 'HIDE_INSERTION_POINT' }
 	| { type: 'HIDE_VIEWPORT_MODAL' }

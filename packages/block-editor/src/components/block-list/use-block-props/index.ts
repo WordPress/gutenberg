@@ -161,6 +161,7 @@ export function useBlockProps<
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
+		isSectionIsolationSubject,
 		defaultClassName,
 		isSectionBlock,
 		isWithinSectionBlock,
@@ -185,7 +186,16 @@ export function useBlockProps<
 	);
 	const htmlSuffix = mode === 'html' && ! __unstableIsHtml ? '-visual' : '';
 	const ffDragRef = useFirefoxDraggableCompatibility();
-	const isHoverEnabled = ! isWithinSectionBlock;
+	/*
+	 * Sections, and the blocks inside them, show no hover outline. A template
+	 * part shown on the page it belongs to is a section too, so that it can be
+	 * edited in place — but it had a hover outline there before it was one,
+	 * and that outline is how a global element marks itself out from the
+	 * page around it, so it keeps it. The blocks inside it still do not.
+	 */
+	const isHoverEnabled =
+		! isWithinSectionBlock ||
+		( isSectionBlock && name === 'core/template-part' );
 	const mergedRefs = useMergeRefs< HTMLElement >( [
 		props.ref,
 		ghostRef,
@@ -258,6 +268,14 @@ export function useBlockProps<
 		'data-block': clientId,
 		'data-type': name,
 		'data-title': blockTitle,
+		/*
+		 * The element a journey into or out of isolation is about, from its
+		 * first beat to its last. The canvas tells it apart from the page
+		 * withdrawing and returning around it by this mark.
+		 */
+		'data-section-isolation-subject': isSectionIsolationSubject
+			? ''
+			: undefined,
 		inert: inertValue( isSubtreeDisabled ),
 		className: clsx(
 			'block-editor-block-list__block',
@@ -277,6 +295,10 @@ export function useBlockProps<
 				'has-editable-outline': hasEditableOutline,
 				'has-negative-margin': hasNegativeMargin,
 				'is-editing-content-only-section': isEditingContentOnlySection,
+				// Nothing inside can be rearranged from here: a section, or a
+				// block that is not fully editable.
+				'is-content-locked':
+					isSectionBlock || blockEditingMode !== 'default',
 				'is-block-hidden': isBlockCurrentlyHidden,
 			},
 			className,

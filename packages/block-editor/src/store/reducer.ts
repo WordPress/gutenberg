@@ -2186,6 +2186,49 @@ export function lastBlockInserted(
 }
 
 /**
+ * Reducer returning where the journey into or out of an isolated global
+ * element has got to. The canvas sets it as the journey goes; everything
+ * around the canvas reads it, so the whole editor keeps one clock.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+export function sectionIsolationPhase(
+	state: State[ 'sectionIsolationPhase' ] = 'idle',
+	action: Action
+) {
+	if ( action.type === 'SET_SECTION_ISOLATION_PHASE' ) {
+		return action.phase;
+	}
+	return state;
+}
+
+/**
+ * Reducer returning the element the journey into or out of isolation is about.
+ * It outlives the edited section: on the way back the store has already let
+ * go of the element, but it still has a whole beat to travel home, during
+ * which it must be told apart from the page returning around it.
+ *
+ * @param state  Current state.
+ * @param action Dispatched action.
+ *
+ * @return Updated state.
+ */
+export function sectionIsolationSubject(
+	state: State[ 'sectionIsolationSubject' ],
+	action: Action
+) {
+	if ( action.type === 'SET_SECTION_ISOLATION_PHASE' ) {
+		return action.phase === 'idle'
+			? undefined
+			: ( action.subject ?? state );
+	}
+	return state;
+}
+
+/**
  * Reducer returning the contentOnly block that is being edited.
  *
  * @param state  Current state.
@@ -2637,6 +2680,8 @@ const combinedReducers = combineReducers( {
 	highlightedBlock,
 	lastBlockInserted,
 	editedContentOnlySection,
+	sectionIsolationPhase,
+	sectionIsolationSubject,
 	blockVisibility,
 	viewportModalClientIds,
 	styleOverrides,
@@ -2869,9 +2914,18 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 			return;
 		}
 
-		// Disabled explicit block editing modes are inherited by children.
-		// It's an expensive calculation, so only do it if there are disabled blocks.
-		if ( hasDisabledBlocks ) {
+		/*
+		 * Disabled explicit block editing modes are inherited by children.
+		 * It's an expensive calculation, so only do it if there are disabled
+		 * blocks.
+		 *
+		 * A section being edited is exempt. Editing a page disables everything
+		 * above the page's own content, so a global element reached from that
+		 * page sits inside a disabled tree; inheriting it would leave the
+		 * section isolated but uneditable. What the section's own state derives
+		 * is applied below.
+		 */
+		if ( hasDisabledBlocks && ! isWithinEditedContentOnlySection ) {
 			// Look through parents to find one with an explicit block editing mode.
 			let ancestorBlockEditingMode;
 			let parent = state.blocks.parents.get( clientId );
@@ -2920,7 +2974,29 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 			return;
 		}
 
-		if ( syncedPatternClientIds.length ) {
+		/*
+		 * A synced pattern being edited in place is edited as its source, as
+		 * it would be in its own editor: its blocks take the edited section's
+		 * mode below instead of being locked the way an instance's are.
+		 * Synced patterns nested inside it keep their rules, since they are
+		 * edited from their own source.
+		 */
+		const editedSyncedPattern =
+			isWithinEditedContentOnlySection &&
+			state.editedContentOnlySection &&
+			syncedPatternClientIds.includes( state.editedContentOnlySection )
+				? state.editedContentOnlySection
+				: undefined;
+		const isInEditedSyncedPattern =
+			!! editedSyncedPattern &&
+			( clientId === editedSyncedPattern ||
+				findParentInClientIdsList(
+					state,
+					clientId,
+					syncedPatternClientIds
+				) === editedSyncedPattern );
+
+		if ( syncedPatternClientIds.length && ! isInEditedSyncedPattern ) {
 			// Synced pattern blocks (core/block).
 			if ( syncedPatternClientIds.includes( clientId ) ) {
 				// This is a synced pattern nested in another synced pattern,
@@ -2973,11 +3049,12 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 			}
 		}
 
-		// Set the edited section and all blocks within it to 'default', so that all changes can be made.
-		if ( hasEditedContentOnlySection && isWithinEditedContentOnlySection ) {
+		// Set the edited section and all blocks within it to 'default', so that
+		// all changes can be made.
+		if ( isWithinEditedContentOnlySection ) {
 			derivedBlockEditingModes.set( clientId, 'default' );
-			// When there's an editedContentOnlySection, it overrides any modes that are usually
-			// set for `contentOnlyParents`, return early to prevent continuing to code below.
+			// This overrides the modes usually set for `contentOnlyParents`, so
+			// return early to prevent continuing to the code below.
 			return;
 		}
 

@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useState, useMemo } from '@wordpress/element';
 import { __, sprintf, _x } from '@wordpress/i18n';
@@ -12,7 +13,27 @@ import {
 import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
 
-export default function PostActions( { postType, postId, onActionPerformed } ) {
+/**
+ * The actions available for a post, in a menu.
+ *
+ * @param {Object}   props                     Component props.
+ * @param {string}   props.postType            The post type.
+ * @param {number}   props.postId              The post ID.
+ * @param {Function} [props.onActionPerformed] Called after an action runs.
+ * @param {Object}   [props.icon]              The trigger's icon.
+ * @param {string}   [props.label]             The trigger's accessible label.
+ * @param {string}   [props.align]             How the menu aligns to its trigger.
+ * @param {string}   [props.className]         Extra class for the trigger.
+ */
+export default function PostActions( {
+	postType,
+	postId,
+	onActionPerformed,
+	icon = moreVertical,
+	label = __( 'Actions' ),
+	align = 'end',
+	className,
+} ) {
 	const [ activeModalAction, setActiveModalAction ] = useState( null );
 
 	const { item, permissions } = useSelect(
@@ -54,15 +75,20 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 					render={
 						<Button
 							size="small"
-							icon={ moreVertical }
-							label={ __( 'Actions' ) }
+							icon={ icon }
+							label={ label }
 							accessibleWhenDisabled
-							className="editor-all-actions-button"
+							className={ clsx(
+								'editor-all-actions-button',
+								className
+							) }
 						/>
 					}
 				/>
 				<Menu.Popup
-					positioner={ <Menu.Positioner side="bottom" align="end" /> }
+					positioner={
+						<Menu.Positioner side="bottom" align={ align } />
+					}
 				>
 					<ActionsDropdownMenuGroup
 						actions={ actions }

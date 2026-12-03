@@ -1,0 +1,221 @@
+/**
+ * Editing a global element in place.
+ *
+ * A page's own content and the global elements around it live in one canvas, so
+ * moving between them can be a continuous journey instead of a cut to a second
+ * editor. Clearance opens around the global element and it comes to rest in the
+ * middle of the view, at its true size.
+ *
+ * The editor is a single surface, and that surface reaches behind the canvas:
+ * stepping back from the page reveals the editor's own white rather than a
+ * second backdrop colour. The element being edited carries the lightest
+ * elevation there is, which is the only thing separating it from that white.
+ *
+ * Everything below is driven by the custom properties set here. They are the
+ * choreography: adjust them in the browser's inspector to retime the whole
+ * sequence without rebuilding.
+ */
+
+:root {
+	/*
+	 * Motion comes from the design system's scale. The scale stops at 400ms,
+	 * which is the longest the canvas can take to travel.
+	 */
+	--wp-isolation-recede-duration: var(--wpds-motion-duration-lg);
+	--wp-isolation-recede-easing: var(--wpds-motion-easing-balanced);
+	--wp-isolation-travel-duration: var(--wpds-motion-duration-xl);
+	--wp-isolation-travel-easing: var(--wpds-motion-easing-expressive);
+
+	// How long the local content holds back on the way in, so the canvas has
+	// finished travelling before the page returns around the element.
+	--wp-isolation-return-delay: var(--wpds-motion-duration-md);
+
+	// How far the local content scales and shifts as it withdraws.
+	--wp-isolation-recede-scale: 0.96;
+	--wp-isolation-recede-shift: 24px;
+
+	/*
+	 * Whether the element clips what its design hangs outside itself.
+	 *
+	 * Left visible. Clipping was added to stop stray edges reading as part of
+	 * nothing, but measured against a real header it cut almost nothing
+	 * visible — a negative margin's overflow is usually empty space — while it
+	 * does cut a navigation submenu, which opens well past the header's own
+	 * box and is very much worth seeing while editing one. Where an element
+	 * really does bleed, padding the surface out to what it paints is the
+	 * better answer than cutting the design off.
+	 */
+	--wp-isolation-overflow: visible;
+
+	// The design system's shadow for a surface raised slightly above its
+	// surroundings, such as a content frame, which is what this is.
+	--wp-isolation-elevation: var(--wpds-shadow-outer-xs);
+}
+
+// The page's own content while an element is isolated: every block that
+// neither is the element, contains it, nor sits inside it.
+$withdrawing: ".block-editor-block-list__block:not([data-section-isolation-subject]):not(:has([data-section-isolation-subject])):not([data-section-isolation-subject] *)";
+
+/*
+ * The editor's surface, reaching behind the canvas.
+ *
+ * Every surface changes at the first beat, together, while the page's own
+ * content withdraws: the content fades into the editor's white rather than
+ * into the site's colour, and by the time the element travels there is nothing
+ * left to change behind it. Changing some surfaces with the click and others
+ * with the travel is what left a site-coloured slot and a grey backdrop visible
+ * halfway through.
+ */
+body:has(.is-root-container.is-section-isolation-active) {
+	transition: background-color var(--wp-isolation-recede-duration) var(--wp-isolation-recede-easing);
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+	}
+}
+
+body:has(.is-root-container.is-section-isolation-active:not(.is-section-isolation-returning)) {
+	background-color: var(--wpds-color-background-surface-neutral-strong);
+}
+
+// On the way back the page's colour returns with the page's content, not ahead
+// of it, so it waits exactly as long as the content does.
+body:has(.is-root-container.is-section-isolation-returning) {
+	transition-delay: var(--wp-isolation-return-delay);
+}
+
+/*
+ * The canvas sits on the same surface. Its backdrop is what shows around the
+ * element once the page's content has left — above and below it, since the
+ * canvas centres what it holds — and it is the grey that appears when zooming
+ * out, so it is set through that variable rather than painted over.
+ *
+ * It changes at once. The body still covers it during the first beat, and the
+ * fade Gutenberg gives it to soften zooming out would otherwise still be
+ * running, partway to grey, when the body shrinks away and reveals it.
+ */
+:root:has(.is-root-container.is-section-isolation-active) {
+	--wp-editor-canvas-background: var(--wpds-color-background-surface-neutral-strong);
+	transition: none;
+}
+
+/*
+ * The element being isolated paints the page's colour itself, from the first
+ * beat to the last. It is usually transparent, showing the body behind it, and
+ * the body turns white the moment the journey starts and only turns back as
+ * the page returns — so without its own copy of the colour the element would
+ * lose its background in both directions. The choreographer marks it, because
+ * on the way back the store has already forgotten which element it was.
+ */
+.is-root-container.is-section-isolation-active [data-section-isolation-subject] {
+	background-color: var(--wp-isolation-page-background, transparent);
+}
+
+.is-root-container.is-section-isolation-active {
+	will-change: transform;
+
+	/*
+	 * A transition reads the timing of the state it is going to, so the delay
+	 * sits here, on the settled state: the page waits for the canvas to finish
+	 * travelling before it returns, while withdrawing starts at once.
+	 */
+	.block-editor-block-list__block {
+		transition:
+			opacity var(--wp-isolation-recede-duration) var(--wp-isolation-recede-easing) var(--wp-isolation-return-delay),
+			transform var(--wp-isolation-recede-duration) var(--wp-isolation-recede-easing) var(--wp-isolation-return-delay);
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
+	}
+
+	/*
+	 * The page's own content, withdrawing: every block that neither is the
+	 * element, contains it, nor sits inside it. It holds its space for this
+	 * beat, so the global element does not move until the canvas itself does.
+	 * Keyed to the mark the choreographer sets at the click, which every block
+	 * sees at once, rather than to each block's own state, which off-screen
+	 * blocks take later. On the way back the content returns as the canvas
+	 * starts home, after the delay above.
+	 */
+	&:not(.is-section-isolation-returning) #{$withdrawing} {
+		opacity: 0;
+		transform: scale(var(--wp-isolation-recede-scale)) translateY(var(--wp-isolation-recede-shift));
+		transform-origin: center top;
+		pointer-events: none;
+		transition-delay: 0s;
+
+		// A nested block withdraws with its parent, so it must not withdraw
+		// again on its own account.
+		.block-editor-block-list__block {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	/*
+	 * Returning, the page's content comes back the way it left: growing back
+	 * to size as it fades in, once the element has set off home. It returns
+	 * from `display: none`, and nothing that was not rendered can transition,
+	 * so this is an animation, which runs as the content is rendered again
+	 * and holds the withdrawn look through its delay.
+	 */
+	&.is-section-isolation-returning #{$withdrawing} {
+		animation: section-isolation-return var(--wp-isolation-recede-duration) var(--wp-isolation-recede-easing) var(--wp-isolation-return-delay) both;
+		transform-origin: center top;
+
+		// A nested block returns with its parent.
+		.block-editor-block-list__block {
+			animation: none;
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			animation: none;
+		}
+	}
+
+	// The element being edited. Its elevation arrives with the zoom, not after
+	// it, so it is timed with the travel and waits for nothing.
+	.block-editor-block-list__block.is-editing-content-only-section {
+		transition:
+			box-shadow var(--wp-isolation-travel-duration) var(--wp-isolation-travel-easing),
+			border-color var(--wp-isolation-travel-duration) var(--wp-isolation-travel-easing);
+
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+		}
+	}
+}
+
+/*
+ * Once the local content has withdrawn it leaves the layout as well. Opacity
+ * alone would only make it invisible: the canvas would still be as tall as the
+ * whole page, leaving a long empty scroll below an element that is the only
+ * thing left to see.
+ */
+.is-root-container.is-isolating-section #{$withdrawing} {
+	display: none;
+}
+
+.is-root-container.is-isolating-section .block-editor-block-list__block.is-editing-content-only-section {
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: var(--wp-isolation-elevation);
+
+	/*
+	 * Against the editor's white there is no page edge left to say where the
+	 * element stops, so anything its design hangs outside itself reads as
+	 * belonging to nothing. Clipping draws that boundary. `clip` rather than
+	 * `hidden`, which would make the element scrollable, and switchable
+	 * because the right answer depends on whether the overflow is a deliberate
+	 * bleed or a stray edge.
+	 */
+	overflow: var(--wp-isolation-overflow);
+}
+
+@keyframes section-isolation-return {
+	from {
+		opacity: 0;
+		transform: scale(var(--wp-isolation-recede-scale)) translateY(var(--wp-isolation-recede-shift));
+	}
+}

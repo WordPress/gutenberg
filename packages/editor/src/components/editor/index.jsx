@@ -115,7 +115,10 @@ function Editor( {
 					renderingMode={ renderingMode }
 					useSubRegistry={ false }
 				>
-					<EditorInterface { ...props }>
+					<EditorInterface
+						{ ...props }
+						onActionPerformed={ onActionPerformed }
+					>
 						{ extraContent }
 					</EditorInterface>
 					{ children }
