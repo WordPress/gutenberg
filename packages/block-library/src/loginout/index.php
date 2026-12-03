@@ -37,7 +37,11 @@ function render_block_core_loginout( $attributes ) {
 		$classes .= ' has-login-form';
 
 		// Get the form.
-		$contents = wp_login_form( array( 'echo' => false ) );
+		$login_form_args = array( 'echo' => false );
+		if ( empty( $attributes['redirectToCurrent'] ) ) {
+			$login_form_args['redirect'] = admin_url();
+		}
+		$contents = wp_login_form( $login_form_args );
 
 		if ( wp_is_block_theme() ) {
 			$processor = new WP_HTML_Tag_Processor( $contents );

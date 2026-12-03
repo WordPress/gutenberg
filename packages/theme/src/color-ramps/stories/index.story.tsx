@@ -192,8 +192,8 @@ const SAMPLE_COMBINATIONS = [
 		primary: '#3858e9',
 	},
 	{
-		label: 'Tooltip dark',
-		source: 'Tooltip and WordPress dark admin scheme',
+		label: 'Admin dark',
+		source: 'WordPress dark admin scheme',
 		background: '#1e1e1e',
 		primary: '#3858e9',
 	},
