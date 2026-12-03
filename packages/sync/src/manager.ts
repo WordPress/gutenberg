@@ -677,9 +677,12 @@ export function createSyncManager(
 					}
 				}
 
-				// A stale document gets no missed updates: the new document
-				// has changes that this one cannot express. The held edits
-				// are merged with the document as the editor saw it.
+				// A stale document that comes back soon after the rotation
+				// gets missed updates too, with a replacement that has the
+				// same content, and moves its history as above. Later, the
+				// server sends the current document without them: it has
+				// changes that this one cannot express. The held edits are
+				// then merged with the document as the editor saw it.
 				const seenState = missed ? null : Y.encodeStateAsUpdate( ydoc );
 				// Give a stale document the new document's content, so that
 				// its undo history, which is found by position, can move.
