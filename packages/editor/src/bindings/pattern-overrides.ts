@@ -71,9 +71,10 @@ export default {
 		// The closest provider owns the overrides. Its context mapping also tells us
 		// which attribute stores them.
 		const { getBlockType } = select( blocksStore );
+		// Parents always exist, so each one has a name.
 		const patternClientId = getBlockParents( clientId, true ).find(
 			( parentId ) =>
-				getBlockType( getBlockName( parentId ) )?.providesContext?.[
+				getBlockType( getBlockName( parentId )! )?.providesContext?.[
 					'pattern/overrides'
 				]
 		);
