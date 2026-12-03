@@ -29,6 +29,11 @@ function gutenberg_initialize_experiments_settings() {
 					'label'       => __( 'Grid interactivity', 'gutenberg' ),
 					'description' => __( 'Enables enhancements to the Grid block that let you move and resize items in the editor canvas.', 'gutenberg' ),
 				),
+				array(
+					'id'          => 'gutenberg-inline-section-picker',
+					'label'       => __( 'Inline section picker', 'gutenberg' ),
+					'description' => __( 'Adds a section picker that opens in place between sections: from the + button in zoom out, in place of the inserter sidebar, and from Add section buttons above and below the selected section otherwise.', 'gutenberg' ),
+				),
 			),
 		),
 		array(
