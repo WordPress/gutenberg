@@ -43,7 +43,7 @@ _Note:_ In this example that we render `JustifyContentControl` as a child of the
 #### `allowedControls`
 
 -   **Type:** `string[]`
--   **Default:** `[ 'left', 'center', 'right', 'space-between', 'space-around', 'space-evenly' ]`
+-   **Default:** `[ 'left', 'center', 'right', 'space-between' ]`
 
 An array of strings for what controls to show, by default it shows all.
 

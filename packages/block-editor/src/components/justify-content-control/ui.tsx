@@ -23,14 +23,7 @@ const icons = {
 };
 
 function JustifyContentUI( {
-	allowedControls = [
-		'left',
-		'center',
-		'right',
-		'space-between',
-		'space-around',
-		'space-evenly',
-	],
+	allowedControls = [ 'left', 'center', 'right', 'space-between' ],
 	isCollapsed = true,
 	onChange,
 	value,
