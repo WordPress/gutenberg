@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import filterMessage from '../filter-message';
 
 describe( 'filterMessage', () => {
@@ -47,6 +47,33 @@ describe( 'filterMessage', () => {
 				'<strong>report <draft>.pdf</strong>'
 			);
 			expect( actual ).toBe( ' report <draft>.pdf ' );
+		} );
+
+		it( 'should keep text that starts with an exclamation mark but is not a comment', () => {
+			const actual = filterMessage( 'Added <!draft>.txt' );
+			expect( actual ).toBe( 'Added <!draft>.txt' );
+		} );
+	} );
+
+	describe( 'when a message contains a registered custom element name', () => {
+		it( 'should strip the tags without creating the element', () => {
+			const constructor = vi.fn();
+			customElements.define(
+				'filter-message-widget',
+				class extends HTMLElement {
+					constructor() {
+						super();
+						constructor();
+					}
+				}
+			);
+
+			const actual = filterMessage(
+				'<filter-message-widget>ok</filter-message-widget>'
+			);
+
+			expect( actual ).toBe( ' ok ' );
+			expect( constructor ).not.toHaveBeenCalled();
 		} );
 	} );
 } );
