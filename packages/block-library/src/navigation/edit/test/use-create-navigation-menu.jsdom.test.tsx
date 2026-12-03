@@ -21,7 +21,6 @@ import {
 import type { Block } from '@wordpress/blocks';
 import type { ReactNode } from 'react';
 import { Disabled } from '@wordpress/components';
-// @ts-expect-error The legacy Block Library entrypoint has no declaration file.
 import { registerCoreBlocks } from '@wordpress/block-library';
 
 vi.mock( import( '@wordpress/api-fetch' ) );
@@ -50,8 +49,6 @@ type CreateMenu = (
 	status: string
 ) => Promise< NavigationMenu | undefined >;
 
-// Load the actual legacy JS hooks without adding their unchecked dependency
-// graph as roots of the package's TypeScript-only development project.
 const { default: useCreateNavigationMenu } = await vi.importActual< {
 	default: ( clientId?: string ) => {
 		create: CreateMenu;
