@@ -99,7 +99,8 @@ interface RecordedSelection {
  * before that controller's field could take focus.
  */
 function blurFocusedField() {
-	let element = globalThis.document?.activeElement;
+	let element: Element | null | undefined =
+		globalThis.document?.activeElement;
 	while ( element?.tagName === 'IFRAME' ) {
 		element = ( element as HTMLIFrameElement ).contentDocument
 			?.activeElement;

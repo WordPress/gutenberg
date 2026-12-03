@@ -9,12 +9,22 @@ import {
 } from '@wordpress/media-utils';
 import { unlock } from '../lock-unlock';
 import { store as editorStore } from '../store';
+import type {
+	MediaUploadModalWrapperProps,
+	MediaUploadModalWrapperState,
+} from './types';
+
+declare global {
+	interface Window {
+		__experimentalDataViewsMediaModal?: boolean;
+	}
+}
 
 const { MediaUploadModal: MediaUploadModalComponent } = unlock(
 	mediaUtilsPrivateApis
 );
 
-const EMPTY_FIELDS = [];
+const EMPTY_FIELDS: unknown[] = [];
 
 /**
  * Supplies the modal with the post it was opened from, so that its "Attached to"
@@ -33,15 +43,21 @@ const EMPTY_FIELDS = [];
  * requested the first time the modal opens rather than wherever a media
  * placeholder renders.
  *
- * @param {Object} props Props passed through to the modal.
+ * @param props Props passed through to the modal.
  */
-function MediaUploadModalWithPostContext( props ) {
+function MediaUploadModalWithPostContext(
+	props: Omit< MediaUploadModalWrapperProps, 'render' | 'multiple' > & {
+		multiple?: boolean;
+		isOpen: boolean;
+	}
+) {
 	const { postId, postType } = useSelect( ( select ) => {
 		const { getCurrentPostId, getCurrentPostType } = select( editorStore );
 		const currentPostId = getCurrentPostId();
 		const currentPostType = getCurrentPostType();
 		const postTypeObject = currentPostType
-			? select( coreStore ).getPostType( currentPostType )
+			? ( select( coreStore ).getPostType( currentPostType ) as
+					{ viewable?: boolean } | undefined )
 			: undefined;
 
 		if ( typeof currentPostId !== 'number' || ! postTypeObject?.viewable ) {
@@ -76,8 +92,11 @@ function MediaUploadModalWithPostContext( props ) {
  * Class component wrapper for MediaUploadModal to maintain compatibility
  * with the stable MediaUpload component API (render prop pattern).
  */
-class MediaUploadModalWrapper extends Component {
-	constructor( props ) {
+class MediaUploadModalWrapper extends Component<
+	MediaUploadModalWrapperProps,
+	MediaUploadModalWrapperState
+> {
+	constructor( props: MediaUploadModalWrapperProps ) {
 		super( props );
 		this.state = {
 			isOpen: false,
@@ -115,7 +134,7 @@ class MediaUploadModalWrapper extends Component {
 					// Callers may pass the legacy frame's `'add'` mode; the modal takes a boolean.
 					multiple={ !! multiple }
 					value={ value }
-					onSelect={ ( media ) => {
+					onSelect={ ( media: unknown ) => {
 						onSelect( media );
 						this.closeModal();
 					} }

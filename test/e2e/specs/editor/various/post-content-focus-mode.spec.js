@@ -702,6 +702,12 @@ test.describe( 'Post Content focus mode', () => {
 				attributes: { content: 'Shared' },
 			} );
 			await postContentFocusMode.enableShowTemplate();
+			// Wait for both instances before clearing the selection below. One
+			// that mounts later restores the post's selection into its own copy,
+			// and the toolbar of that copy covers the paragraph clicked here.
+			await expect( editor.canvas.getByText( 'Shared' ) ).toHaveCount(
+				2
+			);
 			await postContentFocusMode.waitForPostContentVisible();
 
 			// Identify the Post Content at the template root, as opposed to

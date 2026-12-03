@@ -14,6 +14,11 @@
 
 -   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it ([#87893](https://github.com/WordPress/gutenberg/pull/87893)).
 -   `Snackbar`: Keep the action text white while it is pressed. Before, it turned dark on the dark snackbar when pressed with the keyboard ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+-   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
+
+### Internal
+
+-   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 
 ## 45.1.0 (2026-12-02)
 

@@ -10,6 +10,7 @@ import { ToolbarButton, ToolbarGroup } from '@wordpress/components';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as interfaceStore } from '@wordpress/interface';
 import { unlock } from '../lock-unlock';
+import type { HookBlockEditProps } from './types';
 
 // Block name constants
 const NAVIGATION_BLOCK_NAME = 'core/navigation';
@@ -22,11 +23,15 @@ const BLOCK_INSPECTOR_AREA = 'edit-post/block';
  * Component that renders the "Edit navigation" button for template parts
  * that contain navigation blocks.
  *
- * @param {Object} props          Component props.
- * @param {string} props.clientId The template part block client ID.
- * @return {React.JSX.Element} The Edit navigation button component or null if not applicable.
+ * @param props          Component props.
+ * @param props.clientId The template part block client ID.
+ * @return The Edit navigation button component or null if not applicable.
  */
-function TemplatePartNavigationEditButton( { clientId } ) {
+function TemplatePartNavigationEditButton( {
+	clientId,
+}: {
+	clientId: string;
+} ) {
 	const registry = useRegistry();
 	const { selectBlock, flashBlock } = useDispatch( blockEditorStore );
 	const { requestInspectorTab } = unlock( useDispatch( blockEditorStore ) );
@@ -61,7 +66,7 @@ function TemplatePartNavigationEditButton( { clientId } ) {
 				// We can't use the useBlockEditingMode hook here because the current
 				// context is the template part, not the navigation block.
 				isNavigationEditable:
-					getBlockEditingMode( _firstNavigationBlockId ) !==
+					getBlockEditingMode( _firstNavigationBlockId! ) !==
 					'disabled',
 			};
 		},
@@ -114,7 +119,7 @@ function TemplatePartNavigationEditButton( { clientId } ) {
  * Higher-order component that adds the Edit navigation button to template part blocks.
  */
 const withTemplatePartNavigationEditButton = createHigherOrderComponent(
-	( BlockEdit ) => ( props ) => {
+	( BlockEdit ) => ( props: HookBlockEditProps ) => {
 		const isTemplatePart = props.name === TEMPLATE_PART_BLOCK_NAME;
 
 		return (
