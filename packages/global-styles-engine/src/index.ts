@@ -43,6 +43,7 @@ export {
 } from './utils/duotone';
 export { resolveStyle } from './resolve-style';
 export { getVariationStyle } from './variation';
+export { isZeroRotation } from './utils/transform';
 
 // Types
 export type * from './types';
