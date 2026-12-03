@@ -75,7 +75,7 @@ export function usePostActions( {
 				if ( 'RenderModal' in action && action.RenderModal ) {
 					const ExistingRenderModal = action.RenderModal;
 					actions[ i ] = {
-						...action,
+						...actions[ i ],
 						RenderModal: ( props ) => {
 							return (
 								<ExistingRenderModal
