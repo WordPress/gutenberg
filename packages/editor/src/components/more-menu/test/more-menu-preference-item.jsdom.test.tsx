@@ -111,5 +111,8 @@ describe( 'MoreMenuPreferenceItem', () => {
 		expect( select( preferencesStore ).get( SCOPE, 'focusMode' ) ).toBe(
 			false
 		);
+		expect( speak ).toHaveBeenCalledWith(
+			'Preference activated - Spotlight mode'
+		);
 	} );
 } );
