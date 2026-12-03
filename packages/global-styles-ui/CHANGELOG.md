@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Use theme colors for the outlines of the color, typography, and style variation cards, and for their preview background and text when the site defines no colors ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+
 ## 2.3.0 (2026-12-02)
 
 ### Enhancements
