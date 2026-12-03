@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   `SearchInput`: Keep the clear button out of the Tab order, like the clear button of a native search field ([#87856](https://github.com/WordPress/gutenberg/pull/87856)).
+
 ### Enhancements
 
 -   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using a fixed dark theme. Content inside `Tooltip.Popup` now inherits `--wpds-color-*` values from the theme at the portal container (the root theme by default) ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
@@ -24,7 +28,7 @@
 
 ### New Features
 
--   Add `SearchInput` component, a search field with a search icon and a clear button. The clear button is not in the Tab order, like the clear button of a native search field ([#87465](https://github.com/WordPress/gutenberg/pull/87465), [#87856](https://github.com/WordPress/gutenberg/pull/87856)).
+-   Add `SearchInput` component, a search field with a search icon and a clear button ([#87465](https://github.com/WordPress/gutenberg/pull/87465)).
 
 ### Enhancements
 
