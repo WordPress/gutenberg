@@ -418,7 +418,11 @@ describe( 'apiFetch', () => {
 
 		const customFetchHandler = vi.fn( async ( options ) => {
 			if ( options.url === '/rest-nonce' ) {
-				return 'still-invalid-nonce';
+				return {
+					ok: true,
+					status: 200,
+					text: async () => 'still-invalid-nonce',
+				} as Response;
 			}
 
 			throw { code: 'rest_cookie_invalid_nonce' };

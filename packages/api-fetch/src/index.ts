@@ -221,25 +221,11 @@ const apiFetch: ApiFetch = ( options ) => {
 			.then( ( response ) => {
 				// If the nonce refresh fails, it means we failed to recover from the original
 				// `rest_cookie_invalid_nonce` error and that it's time to finally re-throw it.
-				if (
-					response &&
-					typeof response === 'object' &&
-					'ok' in response &&
-					! response.ok
-				) {
+				if ( ! response.ok ) {
 					return Promise.reject( error );
 				}
 
-				return typeof response === 'string'
-					? response
-					: response.text();
-			} )
-			.then( ( text ) => {
-				if ( typeof text !== 'string' || ! text ) {
-					return Promise.reject( error );
-				}
-
-				return text;
+				return response.text();
 			} )
 			.catch( () => Promise.reject( error ) )
 			.then( ( text ) => {
