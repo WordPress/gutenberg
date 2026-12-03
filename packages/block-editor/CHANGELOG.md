@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Pasting into a block in a content-only section, like an unsynced pattern, no longer drops the paste when the pasted blocks can't replace the block or be split into new ones. The text is pasted inline instead ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
 
 ## 20.2.0 (2026-12-02)
