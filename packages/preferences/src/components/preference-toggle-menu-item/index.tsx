@@ -1,9 +1,6 @@
-import { useSelect, useDispatch } from '@wordpress/data';
 import { MenuItem } from '@wordpress/components';
-import { __, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
-import { speak } from '@wordpress/a11y';
-import { store as preferencesStore } from '../../store';
+import usePreferenceToggle from '../../hooks/use-preference-toggle';
 
 type PreferenceToggleMenuItemProps = {
 	scope: string;
@@ -26,47 +23,24 @@ export default function PreferenceToggleMenuItem( {
 	messageDeactivated,
 	shortcut,
 	handleToggling = true,
-	onToggle = () => null,
+	onToggle,
 	disabled = false,
 }: PreferenceToggleMenuItemProps ) {
-	const isActive = useSelect(
-		( select ) => !! select( preferencesStore ).get( scope, name ),
-		[ scope, name ]
-	);
-	const { toggle } = useDispatch( preferencesStore );
-	const speakMessage = () => {
-		if ( isActive ) {
-			const message =
-				messageDeactivated ||
-				sprintf(
-					/* translators: %s: preference name, e.g. 'Fullscreen mode' */
-					__( 'Preference deactivated - %s' ),
-					label
-				);
-			speak( message );
-		} else {
-			const message =
-				messageActivated ||
-				sprintf(
-					/* translators: %s: preference name, e.g. 'Fullscreen mode' */
-					__( 'Preference activated - %s' ),
-					label
-				);
-			speak( message );
-		}
-	};
+	const { isActive, toggle } = usePreferenceToggle( {
+		scope,
+		name,
+		label,
+		messageActivated,
+		messageDeactivated,
+		handleToggling,
+		onToggle,
+	} );
 
 	return (
 		<MenuItem
 			icon={ isActive ? check : null }
 			isSelected={ isActive }
-			onClick={ () => {
-				onToggle();
-				if ( handleToggling ) {
-					toggle( scope, name );
-				}
-				speakMessage();
-			} }
+			onClick={ toggle }
 			role="menuitemcheckbox"
 			info={ info }
 			shortcut={ shortcut }
