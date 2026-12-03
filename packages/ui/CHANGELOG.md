@@ -16,6 +16,10 @@
 -   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 
+### Documentation
+
+-   `Avatar`: Document the dimension token of each `size`, and how to compute the outer footprint from it ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
+
 ## 0.28.0 (2026-12-02)
 
 ### Breaking Changes
