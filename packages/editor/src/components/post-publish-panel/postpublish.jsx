@@ -10,10 +10,8 @@ import { external } from '@wordpress/icons';
 import { Link, VisuallyHidden } from '@wordpress/ui';
 import { usePostScheduleLabel } from '../post-schedule/label';
 import { store as editorStore } from '../../store';
-import {
-	getPostViewTarget,
-	onPostViewLinkClick,
-} from '../../utils/post-view-target';
+import { getPostViewLinkProps } from '../../utils/post-view-target';
+import usePostViewTarget from '../../utils/use-post-view-target';
 
 const POSTNAME = '%postname%';
 const PAGENAME = '%pagename%';
@@ -72,17 +70,15 @@ export default function PostPublishPanelPostpublish( {
 	focusOnMount,
 	children,
 } ) {
-	const { post, postType, isScheduled, siteUrl } = useSelect( ( select ) => {
+	const { post, postType, isScheduled } = useSelect( ( select ) => {
 		const {
 			getEditedPostAttribute,
 			getCurrentPost,
 			isCurrentPostScheduled,
 		} = select( editorStore );
-		const { getPostType, getEntityRecord } = select( coreStore );
-		const _siteUrl = getEntityRecord( 'root', '__unstableBase' )?.home;
+		const { getPostType } = select( coreStore );
 
 		return {
-			siteUrl: _siteUrl,
 			post: getCurrentPost(),
 			postType: getPostType( getEditedPostAttribute( 'type' ) ),
 			isScheduled: isCurrentPostScheduled(),
@@ -97,7 +93,7 @@ export default function PostPublishPanelPostpublish( {
 	const addLink = addQueryArgs( 'post-new.php', {
 		post_type: post.type,
 	} );
-	const linkTarget = getPostViewTarget( post.id, link, siteUrl );
+	const linkTarget = usePostViewTarget( post.id, link );
 
 	const postLinkRef = useCallback(
 		( node ) => {
@@ -123,8 +119,7 @@ export default function PostPublishPanelPostpublish( {
 				<Link
 					ref={ postLinkRef }
 					href={ link }
-					target={ linkTarget }
-					onClick={ onPostViewLinkClick }
+					{ ...getPostViewLinkProps( linkTarget ) }
 					openInNewTab
 				>
 					{ decodeEntities( post.title ) || __( '(no title)' ) }
@@ -161,8 +156,7 @@ export default function PostPublishPanelPostpublish( {
 							__next40pxDefaultSize
 							icon={ external }
 							iconPosition="right"
-							target={ linkTarget }
-							onClick={ onPostViewLinkClick }
+							{ ...getPostViewLinkProps( linkTarget ) }
 						>
 							{ viewPostLabel }
 							<VisuallyHidden render={ <span /> }>

@@ -1,7 +1,21 @@
-import { describe, expect, it } from 'vitest';
-import { getPostViewTarget } from '../post-view-target';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+	getPostViewLinkProps,
+	getPostViewTarget,
+	onPostViewLinkClick,
+	openPostView,
+} from '../post-view-target';
 
 const origin = window.location.origin;
+
+beforeEach( () => {
+	delete ( window as unknown as { __wpPostViewWindows?: unknown } )
+		.__wpPostViewWindows;
+} );
+
+afterEach( () => {
+	vi.restoreAllMocks();
+} );
 
 describe( 'getPostViewTarget', () => {
 	it( 'names a window per post, so each post reuses its own tab', () => {
@@ -51,8 +65,8 @@ describe( 'getPostViewTarget', () => {
 	} );
 
 	// Two sites on a subdirectory multisite share an origin and can both have a
-	// post 123, so the site's own path tells them apart. It comes from the site
-	// entity rather than the admin URL, which a plugin can move.
+	// post 123, so the site's own path tells them apart. It comes from the home
+	// URL in the REST index, not from the admin URL, which a plugin can move.
 	it( 'keeps the plain name on a single site', () => {
 		expect( getPostViewTarget( 1234, `${ origin }/hello/`, origin ) ).toBe(
 			'wp-post-1234'
@@ -99,5 +113,207 @@ describe( 'getPostViewTarget', () => {
 
 	it( 'falls back to a new tab for a URL it cannot parse', () => {
 		expect( getPostViewTarget( 1234, 'http://%%%' ) ).toBe( '_blank' );
+	} );
+} );
+
+type FakeWindow = Window & { focus: ReturnType< typeof vi.fn > };
+
+function fakeWindow(): FakeWindow {
+	return {
+		opener: {},
+		location: '',
+		closed: false,
+		focus: vi.fn(),
+	} as unknown as FakeWindow;
+}
+
+function clickOn(
+	attrs: { href: string; target: string },
+	init: Partial< MouseEvent > = {}
+) {
+	const link = document.createElement( 'a' );
+	link.href = attrs.href;
+	link.target = attrs.target;
+	const event = {
+		currentTarget: link,
+		button: 0,
+		metaKey: false,
+		ctrlKey: false,
+		shiftKey: false,
+		altKey: false,
+		defaultPrevented: false,
+		preventDefault: vi.fn(),
+		...init,
+	};
+	onPostViewLinkClick(
+		event as unknown as React.MouseEvent< HTMLAnchorElement >
+	);
+	return event;
+}
+
+describe( 'onPostViewLinkClick', () => {
+	// A named target gets no implicit `noopener`, so clear the opener before
+	// the post loads.
+	it( 'opens the named window with its opener cleared', () => {
+		const viewWindow = fakeWindow();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
+		const event = clickOn( {
+			href: 'http://localhost/hello/',
+			target: 'wp-post-1',
+		} );
+		expect( open ).toHaveBeenCalledWith(
+			'http://localhost/hello/',
+			'wp-post-1'
+		);
+		expect( viewWindow.opener ).toBeNull();
+		expect( event.preventDefault ).toHaveBeenCalled();
+	} );
+
+	// A window whose opener is cleared can no longer be found by name in
+	// WebKit, so it is held rather than reopened.
+	it( 'reuses the window the post was last viewed in', () => {
+		const viewWindow = fakeWindow();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
+		clickOn( { href: 'http://localhost/hello/', target: 'wp-post-1' } );
+		clickOn( { href: 'http://localhost/hello-2/', target: 'wp-post-1' } );
+		expect( open ).toHaveBeenCalledTimes( 1 );
+		expect( viewWindow.location ).toBe( 'http://localhost/hello-2/' );
+		expect( viewWindow.focus ).toHaveBeenCalled();
+	} );
+
+	it( 'opens another window once the viewer has closed the first', () => {
+		const viewWindow = fakeWindow();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
+		clickOn( { href: 'http://localhost/hello/', target: 'wp-post-1' } );
+		( viewWindow as unknown as { closed: boolean } ).closed = true;
+		clickOn( { href: 'http://localhost/hello/', target: 'wp-post-1' } );
+		expect( open ).toHaveBeenCalledTimes( 2 );
+	} );
+
+	it( 'leaves a _blank link to the browser, which adds noopener itself', () => {
+		const open = vi.spyOn( window, 'open' );
+		const event = clickOn( {
+			href: 'http://localhost/hello/',
+			target: '_blank',
+		} );
+		expect( open ).not.toHaveBeenCalled();
+		expect( event.preventDefault ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [
+		[ 'meta', { metaKey: true } ],
+		[ 'ctrl', { ctrlKey: true } ],
+		[ 'shift', { shiftKey: true } ],
+		[ 'middle button', { button: 1 } ],
+	] )( 'leaves a %s click to the browser', ( _label, init ) => {
+		const open = vi.spyOn( window, 'open' );
+		const event = clickOn(
+			{ href: 'http://localhost/hello/', target: 'wp-post-1' },
+			init
+		);
+		expect( open ).not.toHaveBeenCalled();
+		expect( event.preventDefault ).not.toHaveBeenCalled();
+	} );
+
+	// `rel="noopener"` covers the link the browser follows here.
+	it( 'follows the link normally when the window is blocked', () => {
+		vi.spyOn( window, 'open' ).mockReturnValue( null );
+		const event = clickOn( {
+			href: 'http://localhost/hello/',
+			target: 'wp-post-1',
+		} );
+		expect( event.preventDefault ).not.toHaveBeenCalled();
+	} );
+
+	it( 'still opens when the window is already on another origin', () => {
+		const viewWindow = {
+			set opener( _value: unknown ) {
+				throw new DOMException( 'Blocked', 'SecurityError' );
+			},
+			location: '',
+			closed: false,
+			focus: vi.fn(),
+		} as unknown as Window;
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
+		const event = clickOn( {
+			href: 'http://localhost/hello/',
+			target: 'wp-post-1',
+		} );
+		expect( open ).toHaveBeenCalledWith(
+			'http://localhost/hello/',
+			'wp-post-1'
+		);
+		expect( event.preventDefault ).toHaveBeenCalled();
+	} );
+} );
+
+describe( 'getPostViewLinkProps', () => {
+	// A named target, unlike `_blank`, gets no implicit `noopener`, and the
+	// browser follows the link whenever the click handler does not.
+	it( 'adds noopener to a named link', () => {
+		expect( getPostViewLinkProps( 'wp-post-1' ) ).toEqual( {
+			target: 'wp-post-1',
+			rel: 'noopener',
+			onClick: onPostViewLinkClick,
+		} );
+	} );
+
+	it( 'leaves rel off a _blank link, which the browser handles', () => {
+		expect( getPostViewLinkProps( '_blank' ) ).toEqual( {
+			target: '_blank',
+			rel: undefined,
+			onClick: onPostViewLinkClick,
+		} );
+	} );
+} );
+
+describe( 'openPostView', () => {
+	it( 'asks for noopener on a _blank target', () => {
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( fakeWindow() );
+		openPostView( 'http://localhost/hello/', '_blank' );
+		expect( open ).toHaveBeenCalledWith(
+			'http://localhost/hello/',
+			'_blank',
+			'noopener'
+		);
+	} );
+
+	it( 'opens the named window with its opener cleared', () => {
+		const viewWindow = fakeWindow();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
+		openPostView( 'http://localhost/hello/', 'wp-post-1' );
+		expect( open ).toHaveBeenCalledWith(
+			'http://localhost/hello/',
+			'wp-post-1'
+		);
+		expect( viewWindow.opener ).toBeNull();
+	} );
+
+	it( 'reuses the window the post was last viewed in', () => {
+		const viewWindow = fakeWindow();
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( viewWindow );
+		openPostView( 'http://localhost/hello/', 'wp-post-1' );
+		openPostView( 'http://localhost/hello-2/', 'wp-post-1' );
+		expect( open ).toHaveBeenCalledTimes( 1 );
+		expect( viewWindow.location ).toBe( 'http://localhost/hello-2/' );
+		expect( viewWindow.focus ).toHaveBeenCalled();
+	} );
+
+	// With no link to follow, a blocked window falls back to the `_blank` the
+	// named target replaced, which needs `noopener` asked for explicitly.
+	it( 'falls back to a _blank window with noopener when blocked', () => {
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		openPostView( 'http://localhost/hello/', 'wp-post-1' );
+		expect( open ).toHaveBeenNthCalledWith(
+			1,
+			'http://localhost/hello/',
+			'wp-post-1'
+		);
+		expect( open ).toHaveBeenNthCalledWith(
+			2,
+			'http://localhost/hello/',
+			'_blank',
+			'noopener'
+		);
 	} );
 } );

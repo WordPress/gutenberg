@@ -4,15 +4,11 @@
 
 ### Enhancements
 
--   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
+-   Reuse one browser tab per post when opening its front end from the view button, the permalink, the post-publish panel or the command palette, instead of opening another tab on every click. A permalink that points to another site still opens a tab of its own ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
 ### Bug Fixes
 
 -   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
-
-### Internal
-
--   PostURL and PostPublishPanel: Replace `ExternalLink` with `Link` from `@wordpress/ui`, which draws its new-tab indicator in CSS rather than as a `↗` character in the markup ([#87394](https://github.com/WordPress/gutenberg/pull/87394)).
 
 ## 16.3.0 (2026-12-02)
 

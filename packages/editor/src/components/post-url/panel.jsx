@@ -9,10 +9,8 @@ import PostURLCheck from './check';
 import PostURL from './index';
 import PostPanelRow from '../post-panel-row';
 import { store as editorStore } from '../../store';
-import {
-	getPostViewTarget,
-	onPostViewLinkClick,
-} from '../../utils/post-view-target';
+import { getPostViewLinkProps } from '../../utils/post-view-target';
+import usePostViewTarget from '../../utils/use-post-view-target';
 
 /**
  * Renders the `PostURLPanel` component.
@@ -104,23 +102,20 @@ function PostURLToggle( { isOpen, onClick } ) {
 }
 
 function FrontPageLink() {
-	const { postId, postLink, siteUrl } = useSelect( ( select ) => {
-		const { getCurrentPost } = select( editorStore );
-		const { getEntityRecord } = select( coreStore );
-		const post = getCurrentPost();
+	const { postId, postLink } = useSelect( ( select ) => {
+		const post = select( editorStore ).getCurrentPost();
 		return {
 			postId: post?.id,
 			postLink: post?.link,
-			siteUrl: getEntityRecord( 'root', '__unstableBase' )?.home,
 		};
 	}, [] );
+	const viewTarget = usePostViewTarget( postId, postLink );
 
 	return (
 		<Link
 			className="editor-post-url__front-page-link"
 			href={ postLink }
-			target={ getPostViewTarget( postId, postLink, siteUrl ) }
-			onClick={ onPostViewLinkClick }
+			{ ...getPostViewLinkProps( viewTarget ) }
 			openInNewTab
 		>
 			{ postLink }

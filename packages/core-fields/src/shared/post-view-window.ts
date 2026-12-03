@@ -1,4 +1,12 @@
 /**
+ * Keep in sync with `packages/editor/src/utils/post-view-target.ts`, which this
+ * package cannot import from. Both files name a post's window the same way, and
+ * share the windows they open.
+ *
+ * @see https://github.com/WordPress/gutenberg/issues/28479
+ */
+
+/**
  * Returns a key for the site, so that two sites on a subdirectory multisite,
  * which share an origin, do not share a window name. It is the site's own path,
  * and is empty on a single site.
@@ -28,8 +36,6 @@ function getSiteKey( siteUrl: string | undefined ): string {
  * `noopener`, so a cross-origin page could navigate the editor tab through
  * `window.opener`, and plugins can filter a permalink to any URL.
  *
- * @see https://github.com/WordPress/gutenberg/issues/28479
- *
  * @param postId  The ID of the post being viewed.
  * @param url     The front-end URL the link points to.
  * @param siteUrl The home URL of the site the post belongs to.
@@ -57,30 +63,60 @@ export function getPostViewTarget(
 	return `wp-post${ getSiteKey( siteUrl ) }-${ postId }`;
 }
 
+type PostViewWindows = Map< string, Window >;
+
 /**
- * Opens a post's front end in the window the target names.
+ * Returns the windows this tab has opened for posts, keyed by window name.
  *
- * A named window gets no implicit `noopener`, so its opener is cleared before
- * the post loads, which stops the destination navigating the editor tab even if
- * the permalink redirects off site. The window stays reachable by name while it
- * is same origin, so repeat views still reuse the tab.
+ * The map is on `window` so that the copy of these helpers in
+ * `@wordpress/core-fields` shares it. Both render in the editor, and a window
+ * whose opener has been cleared can no longer be found by name, so a second map
+ * would open a second tab for the same post. `@wordpress/ui`'s style runtime
+ * shares its registry the same way.
  *
- * @see https://github.com/WordPress/gutenberg/issues/28479
- *
- * @param url    The front-end URL to open.
- * @param target The window name, or `_blank`.
+ * @return The windows opened for posts.
  */
-export function openPostView( url: string, target: string ): void {
-	if ( target === '_blank' ) {
-		// Unlike a link, `window.open()` has no implicit `noopener`.
-		window.open( url, target, 'noopener' );
-		return;
+function getPostViewWindows(): PostViewWindows {
+	const scope = window as Window & {
+		__wpPostViewWindows?: PostViewWindows;
+	};
+
+	if ( ! scope.__wpPostViewWindows ) {
+		scope.__wpPostViewWindows = new Map();
 	}
 
-	const viewWindow = window.open( '', target );
+	return scope.__wpPostViewWindows;
+}
+
+/**
+ * Opens a post's front end in the window the target names, reusing the window
+ * the post was last viewed in.
+ *
+ * A named window gets no implicit `noopener`, so the opener is cleared before
+ * the post loads and the destination cannot navigate the editor tab, even if
+ * the permalink redirects off site. Clearing it also takes the window out of
+ * reach of `window.open( '', name )` in WebKit, so the window is held here
+ * rather than looked up by name.
+ *
+ * @param url    The front-end URL to open.
+ * @param target The window name.
+ *
+ * @return Whether the post was opened.
+ */
+function openPostViewWindow( url: string, target: string ): boolean {
+	const postViewWindows = getPostViewWindows();
+	const heldWindow = postViewWindows.get( target );
+
+	if ( heldWindow && ! heldWindow.closed ) {
+		heldWindow.location = url as string & Location;
+		heldWindow.focus();
+		return true;
+	}
+
+	const viewWindow = window.open( url, target );
 	if ( ! viewWindow ) {
-		window.open( url, target );
-		return;
+		postViewWindows.delete( target );
+		return false;
 	}
 
 	try {
@@ -90,15 +126,18 @@ export function openPostView( url: string, target: string ): void {
 		// site. Its opener was cleared when it opened.
 	}
 
-	viewWindow.location = url as string & Location;
+	postViewWindows.set( target, viewWindow );
+	return true;
 }
 
 /**
- * Handles a click on a front-end link to a post, so that the post opens with
- * its opener cleared. See `openPostView`.
+ * Handles a click on a front-end link to a post, so that the post reuses its
+ * own window. See `openPostViewWindow`.
  *
  * Modified and non-primary clicks are left to the browser, which opens them in
- * a new tab of their own rather than reusing the post's window.
+ * a tab of their own rather than reusing the post's window. So is a click whose
+ * window the browser blocks: the link carries `rel="noopener"`, so following it
+ * is no weaker than the `_blank` it replaced.
  *
  * @param event The click event.
  */
@@ -124,19 +163,30 @@ export function onPostViewLinkClick(
 		return;
 	}
 
-	const viewWindow = window.open( '', target );
-	if ( ! viewWindow ) {
-		// Blocked, so let the browser follow the link instead.
-		return;
+	if ( openPostViewWindow( link.href, target ) ) {
+		event.preventDefault();
 	}
+}
 
-	event.preventDefault();
-
-	try {
-		viewWindow.opener = null;
-	} catch {
-		// Already on another origin. Its opener was cleared when it opened.
-	}
-
-	viewWindow.location = link.href as string & Location;
+/**
+ * Returns the props a front-end link to a post needs to reuse its window.
+ *
+ * `rel="noopener"` covers the clicks `onPostViewLinkClick` leaves to the
+ * browser, since a named target, unlike `_blank`, gets no implicit `noopener`.
+ * The script path ignores `rel`, so an ordinary click still reuses the window.
+ *
+ * @param target The window name, from `getPostViewTarget`.
+ *
+ * @return The link's `target`, `rel` and `onClick` props.
+ */
+export function getPostViewLinkProps( target: string ): {
+	target: string;
+	rel?: string;
+	onClick: ( event: React.MouseEvent< HTMLAnchorElement > ) => void;
+} {
+	return {
+		target,
+		rel: target === '_blank' ? undefined : 'noopener',
+		onClick: onPostViewLinkClick,
+	};
 }

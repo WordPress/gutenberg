@@ -16,10 +16,8 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
 import { Link } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
-import {
-	getPostViewTarget,
-	onPostViewLinkClick,
-} from '../../utils/post-view-target';
+import { getPostViewLinkProps } from '../../utils/post-view-target';
+import usePostViewTarget from '../../utils/use-post-view-target';
 
 /**
  * Renders the `PostURL` component.
@@ -38,7 +36,6 @@ export default function PostURL( { onClose } ) {
 	const {
 		isEditable,
 		postId,
-		siteUrl,
 		postSlug,
 		postLink,
 		permalinkPrefix,
@@ -49,8 +46,6 @@ export default function PostURL( { onClose } ) {
 		const postTypeSlug = select( editorStore ).getCurrentPostType();
 		const postType = select( coreStore ).getPostType( postTypeSlug );
 		const permalinkParts = select( editorStore ).getPermalinkParts();
-		const { getEntityRecord } = select( coreStore );
-		const _siteUrl = getEntityRecord( 'root', '__unstableBase' )?.home;
 		const hasPublishAction = post?._links?.[ 'wp:action-publish' ] ?? false;
 
 		return {
@@ -61,7 +56,6 @@ export default function PostURL( { onClose } ) {
 			),
 			viewPostLabel: postType?.labels?.view_item,
 			postId: post.id,
-			siteUrl: _siteUrl,
 			postLink: post.link,
 			permalinkPrefix: permalinkParts?.prefix,
 			permalinkSuffix: permalinkParts?.suffix,
@@ -80,7 +74,7 @@ export default function PostURL( { onClose } ) {
 			type: 'snackbar',
 		} );
 	} );
-	const linkTarget = getPostViewTarget( postId, postLink, siteUrl );
+	const linkTarget = usePostViewTarget( postId, postLink );
 	const postUrlSlugDescriptionId =
 		'editor-post-url__slug-description-' + useInstanceId( PostURL );
 
@@ -186,8 +180,7 @@ export default function PostURL( { onClose } ) {
 								<Link
 									className="editor-post-url__link"
 									href={ postLink }
-									target={ linkTarget }
-									onClick={ onPostViewLinkClick }
+									{ ...getPostViewLinkProps( linkTarget ) }
 									openInNewTab
 								>
 									{ postSlug ? (
@@ -214,8 +207,7 @@ export default function PostURL( { onClose } ) {
 						<Link
 							className="editor-post-url__link"
 							href={ postLink }
-							target={ linkTarget }
-							onClick={ onPostViewLinkClick }
+							{ ...getPostViewLinkProps( linkTarget ) }
 							openInNewTab
 						>
 							{ postLink }

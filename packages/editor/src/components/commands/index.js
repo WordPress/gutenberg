@@ -23,7 +23,8 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { decodeEntities } from '@wordpress/html-entities';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
-import { getPostViewTarget, openPostView } from '../../utils/post-view-target';
+import { openPostView } from '../../utils/post-view-target';
+import usePostViewTarget from '../../utils/use-post-view-target';
 import {
 	PATTERN_POST_TYPE,
 	TEMPLATE_PART_POST_TYPE,
@@ -88,7 +89,7 @@ const getEditorCommandLoader = () =>
 			isViewable,
 			isPublished,
 			viewLink,
-			siteUrl,
+			currentPostId,
 			viewItemLabel,
 			isCodeEditingEnabled,
 			isRichEditingEnabled,
@@ -99,15 +100,15 @@ const getEditorCommandLoader = () =>
 			const { get } = select( preferencesStore );
 			const {
 				isListViewOpened,
+				getCurrentPostId,
 				getCurrentPostType,
 				getEditorSettings,
 				getEditedPostAttribute,
 				isCurrentPostPublished,
 			} = select( editorStore );
 			const { getSettings } = select( blockEditorStore );
-			const { getPostType, getEntityRecord } = select( coreStore );
+			const { getPostType } = select( coreStore );
 			const postType = getPostType( getCurrentPostType() );
-			const _siteUrl = getEntityRecord( 'root', '__unstableBase' )?.home;
 
 			return {
 				editorMode: get( 'core', 'editorMode' ) ?? 'visual',
@@ -119,7 +120,7 @@ const getEditorCommandLoader = () =>
 				isViewable: postType?.viewable ?? false,
 				isPublished: isCurrentPostPublished(),
 				viewLink: getEditedPostAttribute( 'link' ),
-				siteUrl: _siteUrl,
+				currentPostId: getCurrentPostId(),
 				viewItemLabel: postType?.labels?.view_item,
 				isCodeEditingEnabled: getEditorSettings().codeEditingEnabled,
 				isRichEditingEnabled: getEditorSettings().richEditingEnabled,
@@ -132,6 +133,7 @@ const getEditorCommandLoader = () =>
 					!! getEditorSettings().disableContentOnlyForTemplateParts,
 			};
 		}, [] );
+		const viewTarget = usePostViewTarget( currentPostId, viewLink );
 		const { getActiveComplementaryArea } = useSelect( interfaceStore );
 		const { toggle } = useDispatch( preferencesStore );
 		const { createInfoNotice } = useDispatch( noticesStore );
@@ -362,14 +364,7 @@ const getEditorCommandLoader = () =>
 					category: 'view',
 					callback: ( { close } ) => {
 						close();
-						openPostView(
-							viewLink,
-							getPostViewTarget(
-								getCurrentPostId(),
-								viewLink,
-								siteUrl
-							)
-						);
+						openPostView( viewLink, viewTarget );
 					},
 				} );
 			}
