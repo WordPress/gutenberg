@@ -256,7 +256,11 @@ function FileEdit( {
 						mediaId={ id }
 						mediaUrl={ href }
 						mediaType="file"
-						filename={ getFilename( href ) }
+						filename={
+							href
+								? ( getFilename( href ) as string | undefined )
+								: undefined
+						}
 						onSelect={ onSelectFile }
 						onError={ onUploadError }
 						onReset={ () => onSelectFile( undefined ) }
