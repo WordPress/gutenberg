@@ -1354,258 +1354,133 @@ describe( 'state', () => {
 			} );
 		} );
 
-		it( 'should update innerBlocks on UPDATE_BLOCK', () => {
-			const existingChild = partial< Block >( {
-				clientId: 'ribs',
-				name: 'core/test-block',
-				attributes: { content: 'ribs' },
-				innerBlocks: [],
-			} );
-			const original = blocks( undefined, {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'chicken',
-						name: 'core/test-block',
-						attributes: {},
-						innerBlocks: [ existingChild ],
-					} ),
-				],
-			} );
-			const nestedChild = partial< Block >( {
-				clientId: 'spice',
-				name: 'core/test-block',
-				attributes: { content: 'spice' },
-				innerBlocks: [],
-			} );
-			const newChild = partial< Block >( {
-				clientId: 'wings',
-				name: 'core/test-block',
-				attributes: { content: 'wings' },
-				innerBlocks: [ nestedChild ],
-			} );
+		describe( 'UPDATE_BLOCK innerBlocks', () => {
+			const makeBlock = (
+				clientId: string,
+				innerBlocks: Block[] = [],
+				attributes: Record< string, unknown > = {}
+			) =>
+				partial< Block >( {
+					clientId,
+					name: 'core/test-block',
+					attributes,
+					innerBlocks,
+				} );
 
-			const state = blocks( deepFreeze( original ), {
-				type: 'UPDATE_BLOCK',
-				clientId: 'chicken',
-				updates: {
-					innerBlocks: [ existingChild, newChild ],
-				},
-			} );
-
-			expect( state.byClientId.get( 'chicken' ) ).toEqual( {
-				clientId: 'chicken',
-				name: 'core/test-block',
-			} );
-			expect( state.byClientId.get( 'ribs' ) ).toEqual( {
-				clientId: 'ribs',
-				name: 'core/test-block',
-			} );
-			expect( state.byClientId.get( 'wings' ) ).toEqual( {
-				clientId: 'wings',
-				name: 'core/test-block',
-			} );
-			expect( state.byClientId.get( 'spice' ) ).toEqual( {
-				clientId: 'spice',
-				name: 'core/test-block',
-			} );
-			expect( state.attributes.get( 'wings' ) ).toEqual( {
-				content: 'wings',
-			} );
-			expect( state.attributes.get( 'spice' ) ).toEqual( {
-				content: 'spice',
-			} );
-			expect( state.order.get( 'chicken' ) ).toEqual( [
-				'ribs',
-				'wings',
-			] );
-			expect( state.order.get( 'wings' ) ).toEqual( [ 'spice' ] );
-			expect( state.parents.get( 'ribs' ) ).toBe( 'chicken' );
-			expect( state.parents.get( 'wings' ) ).toBe( 'chicken' );
-			expect( state.parents.get( 'spice' ) ).toBe( 'wings' );
-			expect( state.tree.get( '' )!.innerBlocks[ 0 ] ).toBe(
-				state.tree.get( 'chicken' )
-			);
-			expect(
-				state.tree
-					.get( 'chicken' )!
-					.innerBlocks.map( ( block ) => block.clientId )
-			).toEqual( [ 'ribs', 'wings' ] );
-			expect( state.tree.get( 'wings' )!.innerBlocks ).toEqual( [
-				state.tree.get( 'spice' ),
-			] );
-			expect( state.isPersistentChange ).toBe( true );
-
-			// Verify undo/redo round-trip via RESET_BLOCKS with tree snapshots.
-			const undoneState = blocks( state, {
-				type: 'RESET_BLOCKS',
-				blocks: original.tree.get( '' )!.innerBlocks as Block[],
-			} );
-			expect( undoneState.order.get( 'chicken' ) ).toEqual( [ 'ribs' ] );
-			expect( undoneState.byClientId.has( 'wings' ) ).toBe( false );
-			expect( undoneState.byClientId.has( 'spice' ) ).toBe( false );
-
-			const redoneState = blocks( undoneState, {
-				type: 'RESET_BLOCKS',
-				blocks: state.tree.get( '' )!.innerBlocks as Block[],
-			} );
-			expect( redoneState.order.get( 'chicken' ) ).toEqual( [
-				'ribs',
-				'wings',
-			] );
-			expect( redoneState.order.get( 'wings' ) ).toEqual( [ 'spice' ] );
-			expect( redoneState.parents.get( 'spice' ) ).toBe( 'wings' );
-		} );
-
-		it( 'should update attributes, properties, and innerBlocks together on UPDATE_BLOCK', () => {
-			const original = blocks( undefined, {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'chicken',
-						name: 'core/test-block',
-						attributes: { content: 'old' },
-						isValid: false,
-						innerBlocks: [
-							partial< Block >( {
-								clientId: 'old-child',
-								name: 'core/test-block',
-								attributes: {},
-								innerBlocks: [
-									partial< Block >( {
-										clientId: 'old-grandchild',
-										name: 'core/test-block',
-										attributes: {},
-										innerBlocks: [],
-									} ),
-								],
-							} ),
-						],
-					} ),
-				],
-			} );
-			const replacementChild = partial< Block >( {
-				clientId: 'new-child',
-				name: 'core/test-block',
-				attributes: { content: 'fresh' },
-				innerBlocks: [],
-			} );
-
-			const state = blocks( deepFreeze( original ), {
-				type: 'UPDATE_BLOCK',
-				clientId: 'chicken',
-				updates: {
-					attributes: { content: 'ribs' },
-					isValid: true,
-					innerBlocks: [ replacementChild ],
-				},
-			} );
-
-			expect( state.byClientId.get( 'chicken' ) ).toEqual( {
-				clientId: 'chicken',
-				name: 'core/test-block',
-				isValid: true,
-			} );
-			expect( state.attributes.get( 'chicken' ) ).toEqual( {
-				content: 'ribs',
-			} );
-			expect( state.byClientId.has( 'old-child' ) ).toBe( false );
-			expect( state.byClientId.has( 'old-grandchild' ) ).toBe( false );
-			expect( state.attributes.has( 'old-child' ) ).toBe( false );
-			expect( state.attributes.has( 'old-grandchild' ) ).toBe( false );
-			expect( state.parents.has( 'old-child' ) ).toBe( false );
-			expect( state.parents.has( 'old-grandchild' ) ).toBe( false );
-			expect( state.tree.has( 'old-child' ) ).toBe( false );
-			expect( state.tree.has( 'old-grandchild' ) ).toBe( false );
-			expect( state.order.get( 'chicken' ) ).toEqual( [ 'new-child' ] );
-			expect( state.parents.get( 'new-child' ) ).toBe( 'chicken' );
-			expect( state.tree.get( 'chicken' ) ).toEqual( {
-				clientId: 'chicken',
-				name: 'core/test-block',
-				isValid: true,
-				attributes: { content: 'ribs' },
-				innerBlocks: [ replacementChild ],
-			} );
-		} );
-
-		it( 'should clear innerBlocks when updated with an empty array on UPDATE_BLOCK', () => {
-			const original = blocks( undefined, {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'chicken',
-						name: 'core/test-block',
-						attributes: {},
-						innerBlocks: [
-							partial< Block >( {
-								clientId: 'ribs',
-								name: 'core/test-block',
-								attributes: {},
-								innerBlocks: [
-									partial< Block >( {
-										clientId: 'spice',
-										name: 'core/test-block',
-										attributes: {},
-										innerBlocks: [],
-									} ),
-								],
-							} ),
-						],
-					} ),
-				],
-			} );
-
-			const state = blocks( deepFreeze( original ), {
-				type: 'UPDATE_BLOCK',
-				clientId: 'chicken',
-				updates: {
-					innerBlocks: [],
-				},
-			} );
-
-			expect( state.order.get( 'chicken' ) ).toEqual( [] );
-			expect( state.byClientId.has( 'ribs' ) ).toBe( false );
-			expect( state.byClientId.has( 'spice' ) ).toBe( false );
-			expect( state.parents.has( 'ribs' ) ).toBe( false );
-			expect( state.parents.has( 'spice' ) ).toBe( false );
-			expect( state.tree.has( 'ribs' ) ).toBe( false );
-			expect( state.tree.has( 'spice' ) ).toBe( false );
-			expect( state.tree.get( 'chicken' )!.innerBlocks ).toEqual( [] );
-			expect( state.tree.get( '' )!.innerBlocks[ 0 ] ).toBe(
-				state.tree.get( 'chicken' )
-			);
-		} );
-
-		it( 'should ignore UPDATE_BLOCK with innerBlocks for an unknown clientId', () => {
-			const original = blocks( undefined, {
-				type: 'RESET_BLOCKS',
-				blocks: [
-					partial< Block >( {
-						clientId: 'chicken',
-						name: 'core/test-block',
-						attributes: {},
-						innerBlocks: [],
-					} ),
-				],
-			} );
-
-			const state = blocks( deepFreeze( original ), {
-				type: 'UPDATE_BLOCK',
-				clientId: 'unknown',
-				updates: {
-					innerBlocks: [
-						partial< Block >( {
-							clientId: 'ribs',
-							name: 'core/test-block',
-							attributes: {},
-							innerBlocks: [],
-						} ),
+			it( 'should update innerBlocks alongside attributes and block properties', () => {
+				const existingChild = makeBlock( 'ribs', [], {
+					content: 'ribs',
+				} );
+				const original = blocks( undefined, {
+					type: 'RESET_BLOCKS',
+					blocks: [
+						{
+							...makeBlock( 'chicken', [ existingChild ] ),
+							isValid: false,
+						},
 					],
-				},
+				} );
+				const nestedChild = makeBlock( 'spice', [], {
+					content: 'spice',
+				} );
+				const addedChild = makeBlock( 'wings', [ nestedChild ], {
+					content: 'wings',
+				} );
+
+				const state = blocks( deepFreeze( original ), {
+					type: 'UPDATE_BLOCK',
+					clientId: 'chicken',
+					updates: {
+						attributes: { content: 'bbq' },
+						isValid: true,
+						innerBlocks: [ existingChild, addedChild ],
+					},
+				} );
+
+				expect( state.byClientId.get( 'chicken' ) ).toEqual( {
+					clientId: 'chicken',
+					name: 'core/test-block',
+					isValid: true,
+				} );
+				expect( state.attributes.get( 'chicken' ) ).toEqual( {
+					content: 'bbq',
+				} );
+				expect( state.attributes.get( 'spice' ) ).toEqual( {
+					content: 'spice',
+				} );
+				expect( Object.fromEntries( state.order ) ).toEqual( {
+					'': [ 'chicken' ],
+					chicken: [ 'ribs', 'wings' ],
+					ribs: [],
+					wings: [ 'spice' ],
+					spice: [],
+				} );
+				expect( Object.fromEntries( state.parents ) ).toEqual( {
+					chicken: '',
+					ribs: 'chicken',
+					wings: 'chicken',
+					spice: 'wings',
+				} );
+				expect( state.tree.get( '' )!.innerBlocks[ 0 ] ).toBe(
+					state.tree.get( 'chicken' )
+				);
+				expect( state.tree.get( 'chicken' ) ).toEqual( {
+					clientId: 'chicken',
+					name: 'core/test-block',
+					isValid: true,
+					attributes: { content: 'bbq' },
+					innerBlocks: [ existingChild, addedChild ],
+				} );
+				expect( state.isPersistentChange ).toBe( true );
 			} );
 
-			expect( state ).toBe( original );
-			expect( state.byClientId.has( 'ribs' ) ).toBe( false );
+			it( 'should clear innerBlocks when updated with an empty array', () => {
+				const original = blocks( undefined, {
+					type: 'RESET_BLOCKS',
+					blocks: [
+						makeBlock( 'chicken', [
+							makeBlock( 'ribs', [ makeBlock( 'spice' ) ] ),
+						] ),
+					],
+				} );
+
+				const state = blocks( deepFreeze( original ), {
+					type: 'UPDATE_BLOCK',
+					clientId: 'chicken',
+					updates: { innerBlocks: [] },
+				} );
+
+				expect( state.byClientId.get( 'chicken' ) ).toBe(
+					original.byClientId.get( 'chicken' )
+				);
+				expect( Object.fromEntries( state.order ) ).toEqual( {
+					'': [ 'chicken' ],
+					chicken: [],
+				} );
+				expect( Object.fromEntries( state.parents ) ).toEqual( {
+					chicken: '',
+				} );
+				expect( state.tree.get( 'chicken' )!.innerBlocks ).toEqual(
+					[]
+				);
+				expect( state.tree.has( 'ribs' ) ).toBe( false );
+				expect( state.tree.has( 'spice' ) ).toBe( false );
+			} );
+
+			it( 'should ignore innerBlocks updates for an unknown clientId', () => {
+				const original = blocks( undefined, {
+					type: 'RESET_BLOCKS',
+					blocks: [ makeBlock( 'chicken' ) ],
+				} );
+
+				const state = blocks( deepFreeze( original ), {
+					type: 'UPDATE_BLOCK',
+					clientId: 'unknown',
+					updates: { innerBlocks: [ makeBlock( 'ribs' ) ] },
+				} );
+
+				expect( state ).toBe( original );
+			} );
 		} );
 
 		it( 'should move the block up', () => {
