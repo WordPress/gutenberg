@@ -237,16 +237,20 @@ export default function useClipboardHandler() {
 					: { type: 'none' };
 			}
 
-			// If a block doesn't support splitting, let rich text paste inline.
+			// If a block can't be split, let rich text paste inline.
 			if (
 				! isMultiSelection &&
-				! hasBlockSupport(
+				( ! canInsertBlockType(
 					// The selected block has a name.
 					getBlockName( clientId )!,
-					'splitting',
-					false
-				) &&
-				! event.__deprecatedOnSplit
+					rootClientId
+				) ||
+					( ! hasBlockSupport(
+						getBlockName( clientId )!,
+						'splitting',
+						false
+					) &&
+						! event.__deprecatedOnSplit ) )
 			) {
 				return { type: 'native' };
 			}
