@@ -235,9 +235,9 @@ function usePostPreviewProps( { forceIsAutosaveable, onPreview } ) {
 /**
  * Renders the post preview action as a menu item.
  *
- * @param {Object}   props                     The component props.
- * @param {boolean}  props.forceIsAutosaveable Whether to force autosave.
- * @param {Function} props.onPreview           The callback function for the preview event.
+ * @param {Object}   props                       The component props.
+ * @param {boolean}  [props.forceIsAutosaveable] Whether to force autosave.
+ * @param {Function} [props.onPreview]           The callback function for the preview event.
  *
  * @return {React.ReactNode} The rendered menu item.
  */

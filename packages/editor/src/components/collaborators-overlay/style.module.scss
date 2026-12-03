@@ -43,7 +43,7 @@ $max-block-label-avatars: 3;
 			width: $border-width-focus-fallback;
 			border-radius: $border-width;
 			outline: $border-width solid $white;
-			box-shadow: $elevation-x-small;
+			box-shadow: var(--wpds-shadow-outer-xs);
 			animation: collaborators-overlay-cursor-blink 1s infinite;
 		}
 

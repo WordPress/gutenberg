@@ -295,27 +295,9 @@ _Returns_
 
 Renders the redo button for the editor history.
 
-_Parameters_
-
-- _props_ `Object`: - Props.
-- _ref_ `Ref`: - Forwarded ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered component.
-
 ### EditorHistoryUndo
 
 Renders the undo button for the editor history.
-
-_Parameters_
-
-- _props_ `Object`: - Props.
-- _ref_ `Ref`: - Forwarded ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered component.
 
 ### EditorKeyboardShortcuts
 
@@ -426,10 +408,6 @@ getDerivedStateFromError is used to render a fallback UI after an error has been
 ### linkAutocompleter
 
 A link completer for posts and pages.
-
-_Type_
-
-- `Object`
 
 ### LocalAutosaveMonitor
 
@@ -584,17 +562,17 @@ const MyPluginBlockSettingsMenuItem = () => (
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.allowedBlocks_ `[Array]`: An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
-- _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
+- _props_ `{ allowedBlocks?: string[]; icon?: BlockTypeIconRender; label: string; onClick: () => void; small?: boolean; role?: string; }`: Component props.
+- _props.allowedBlocks_ `[string[]]`: An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
+- _props.icon_ `[BlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
 - _props.label_ `string`: The menu item text.
-- _props.onClick_ `Function`: Callback function to be executed when the user click the menu item.
+- _props.onClick_ `() => void`: Callback function to be executed when the user click the menu item.
 - _props.small_ `[boolean]`: Whether to render the label or not.
 - _props.role_ `[string]`: The ARIA role for the menu item.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginDocumentSettingPanel
 
@@ -1454,13 +1432,13 @@ A component which renders its own children only if the current editor post type 
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered if post type supports.
-- _props.supportKeys_ `(string|string[])`: String or string array of keys to test.
+- _props_ `{ children?: ReactNode; supportKeys: string | string[]; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered if post type supports.
+- _props.supportKeys_ `string | string[]`: String or string array of keys to test.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered.
+- The component to be rendered.
 
 ### PostURL
 
@@ -1572,7 +1550,7 @@ _Parameters_
 
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _config_ `Action`: Action configuration.
+- _config_ `Action< Item >`: Action configuration.
 
 ### registerEntityField
 
@@ -1586,7 +1564,7 @@ _Parameters_
 
 - _kind_ `string`: Entity kind.
 - _name_ `string`: Entity name.
-- _config_ `Field`: Field configuration.
+- _config_ `Field< Item >`: Field configuration.
 
 ### RichText
 
@@ -1651,13 +1629,13 @@ Checks if the current theme supports specific features and renders the children 
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The children to render if the theme supports the specified features.
-- _props.supportKeys_ `string|string[]`: The key(s) of the theme support(s) to check.
+- _props_ `{ children?: ReactNode; supportKeys?: string | string[]; }`: The component props.
+- _props.children_ `ReactNode`: The children to render if the theme supports the specified features.
+- _props.supportKeys_ `string | string[]`: The key(s) of the theme support(s) to check.
 
 _Returns_
 
-- `React.ReactNode`: The rendered children if the theme supports the specified features, otherwise null.
+- The rendered children if the theme supports the specified features, otherwise null.
 
 ### TimeToRead
 
@@ -1665,7 +1643,7 @@ Component for showing Time To Read in Content.
 
 _Returns_
 
-- `React.ReactNode`: The rendered TimeToRead component.
+- The rendered TimeToRead component.
 
 ### transformStyles
 
@@ -1756,10 +1734,6 @@ _Returns_
 
 A user mentions completer.
 
-_Type_
-
-- `Object`
-
 ### VisualEditorGlobalKeyboardShortcuts
 
 Handles the keyboard shortcuts for the editor.
@@ -1788,7 +1762,7 @@ Renders the word count of the post content.
 
 _Returns_
 
-- `React.ReactNode`: The rendered WordCount component.
+- The rendered WordCount component.
 
 ### WritingFlow
 
