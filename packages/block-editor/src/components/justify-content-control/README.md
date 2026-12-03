@@ -45,7 +45,7 @@ _Note:_ In this example that we render `JustifyContentControl` as a child of the
 -   **Type:** `string[]`
 -   **Default:** `[ 'left', 'center', 'right', 'space-between' ]`
 
-An array of strings for what controls to show, by default it shows all.
+An array of strings for what controls to show. Pass `space-around`, `space-evenly`, or `stretch` to show those controls, which are not shown by default.
 
 #### `onChange`
 
