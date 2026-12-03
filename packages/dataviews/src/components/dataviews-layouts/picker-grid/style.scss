@@ -13,14 +13,14 @@
 	}
 
 	.dataviews-view-picker-grid__card {
-		// Keep the selection and focus rings in view when keyboard navigation
-		// scrolls the card into view.
-		scroll-margin-block: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus));
+		// Keep the focus ring in view when keyboard navigation scrolls the
+		// card into view.
+		scroll-margin-block: calc(2 * var(--wpds-border-width-focus));
 		height: 100%;
 		justify-content: flex-start;
 		position: relative;
 		isolation: isolate;
-		// Round the focus ring like the preview and its selection ring.
+		// Round the focus ring like the preview.
 		border-radius: var(--wpds-border-radius-md);
 
 		.dataviews-view-picker-grid__title-actions {
@@ -44,12 +44,16 @@
 				color: var(--wpds-color-foreground-content-neutral);
 			}
 		}
-		// Draw the selection ring outside the preview, so that it sits on the
-		// page background and stays visible whatever the preview shows. The
-		// outline follows the rounded corners of the preview.
+		// Tint a selected preview with the brand color, as the grid layout
+		// does. The selection checkbox sits above the tint. Forced colors
+		// remove the tint but draw the transparent outline as a ring.
 		&.is-selected .dataviews-view-picker-grid__media {
-			outline: var(--wpds-border-width-xs) solid var(--wpds-color-foreground-interactive-neutral);
+			outline: var(--wpds-border-width-xs) solid transparent;
 			outline-offset: var(--wpds-border-width-sm);
+
+			&::after {
+				background-color: color-mix(in srgb, var(--wpds-color-background-interactive-brand-strong) 40%, transparent);
+			}
 		}
 	}
 
@@ -62,12 +66,6 @@
 
 		[data-active-item="true"] {
 			@include outset-ring__focus();
-
-			// Draw the focus ring one focus width past the selection ring of the
-			// preview, which is flush with the top and sides of the card.
-			&.is-selected:has(.dataviews-view-picker-grid__media) {
-				outline-offset: calc(var(--wpds-border-width-sm) + var(--wpds-border-width-xs) + var(--wpds-border-width-focus));
-			}
 		}
 	}
 
