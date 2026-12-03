@@ -1,9 +1,7 @@
 import { createSlotFill } from '@wordpress/components';
 
-const { Fill: ViewMoreMenuGroup, Slot } = createSlotFill(
-	Symbol( 'ViewMoreMenuGroup' )
-);
+const { Fill, Slot } = createSlotFill( Symbol( 'ViewMoreMenuGroup' ) );
 
-ViewMoreMenuGroup.Slot = Slot;
+const ViewMoreMenuGroup = Object.assign( Fill, { Slot } );
 
 export default ViewMoreMenuGroup;

@@ -10,43 +10,120 @@ import { dispatch, resolveSelect, select, subscribe } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { store as coreStore } from '@wordpress/core-data';
 
-/** @typedef {import('@wordpress/block-editor').InserterMediaRequest} InserterMediaRequest */
-/** @typedef {import('@wordpress/block-editor').InserterMediaItem} InserterMediaItem */
-/** @typedef {import('@wordpress/block-editor').InserterMediaCategory} InserterMediaCategory */
+export type InserterMediaRequest = Record< string, unknown >;
+
+export interface InserterMediaItem {
+	id?: number;
+	sourceId?: string;
+	title?: string;
+	url?: string;
+	previewUrl?: string;
+	alt?: string;
+	caption?: string;
+	[ key: string ]: unknown;
+}
+
+export interface InserterMediaCategory {
+	name: string;
+	labels: {
+		name: string;
+		search_items?: string;
+	};
+	mediaType?: string;
+	fetch?: ( query?: InserterMediaRequest ) => Promise<
+		| InserterMediaItem[]
+		| {
+				mediaItems: InserterMediaItem[];
+				totalItems?: number;
+				totalPages?: number;
+		  }
+	>;
+	subscribe?: (
+		onChange: () => void,
+		query?: InserterMediaRequest
+	) => () => void;
+	attach?: (
+		mediaItems: MediaItemInput | MediaItemInput[]
+	) => Promise< number >;
+	detach?: ( mediaItem: { id: number } ) => Promise< void >;
+	invalidate?: ( query?: InserterMediaRequest ) => void;
+	getReportUrl?: ( item: { sourceId?: string | number } ) => string;
+	isExternalResource?: boolean;
+	[ key: string ]: unknown;
+}
+
+interface OpenverseMediaItem {
+	id: string;
+	title?: string;
+	foreign_landing_url: string;
+	creator?: string;
+	creator_url?: string;
+	license: string;
+	license_version?: string;
+	license_url?: string;
+	thumbnail?: string;
+	url: string;
+}
+
+interface CoreMediaAttachmentRecord {
+	id: number;
+	alt_text?: string;
+	source_url?: string;
+	media_details?: {
+		sizes?: {
+			medium?: {
+				source_url?: string;
+			};
+		};
+	};
+	caption?: {
+		raw?: string;
+	};
+	url?: string;
+	[ key: string ]: unknown;
+}
+
+interface MediaItemInput {
+	id?: number;
+	type?: string;
+	media_type?: string;
+	mime_type?: string;
+}
 
 /*
  * `escapeAttribute()` and `escapeEditableHTML()` and their helpers are copied
  * from `@wordpress/escape-html`, which `@wordpress/editor` doesn't depend on.
  */
-const escapeAmpersand = ( value ) =>
+const escapeAmpersand = ( value: string ) =>
 	value.replace( /&(?!([a-z0-9]+|#[0-9]+|#x[a-f0-9]+);)/gi, '&amp;' );
-const escapeQuotationMark = ( value ) => value.replace( /"/g, '&quot;' );
-const escapeLessThan = ( value ) => value.replace( /</g, '&lt;' );
-const escapeGreaterThan = ( value ) => value.replace( />/g, '&gt;' );
-const escapeAttribute = ( value ) =>
+const escapeQuotationMark = ( value: string ) =>
+	value.replace( /"/g, '&quot;' );
+const escapeLessThan = ( value: string ) => value.replace( /</g, '&lt;' );
+const escapeGreaterThan = ( value: string ) => value.replace( />/g, '&gt;' );
+const escapeAttribute = ( value: string ) =>
 	escapeGreaterThan(
 		escapeLessThan( escapeQuotationMark( escapeAmpersand( value ) ) )
 	);
-const escapeEditableHTML = ( value ) =>
+const escapeEditableHTML = ( value: string ) =>
 	escapeLessThan( value.replace( /&/g, '&amp;' ) );
 
 /**
  * Returns whether a URL is an http or https URL.
  *
- * @param {string} url The URL to check.
- * @return {boolean} Whether the URL can be linked to.
+ * @param url The URL to check.
+ * @return Whether the URL can be linked to.
  */
-const isHttpURL = ( url ) => /^https?:/.test( url );
+const isHttpURL = ( url: string ): boolean => /^https?:/.test( url );
 
 /**
  * Returns a link to an external URL. Returns only the text when the URL
  * isn't an http or https URL.
  *
- * @param {string} url  The URL to link to.
- * @param {string} text The link text, already escaped.
- * @return {string} The link markup.
+ * @param url  The URL to link to.
+ * @param text The link text, already escaped.
+ * @return The link markup.
  */
-const getExternalLink = ( url, text ) =>
+const getExternalLink = ( url: string, text: string ): string =>
 	isHttpURL( url )
 		? `<a ${ getExternalLinkAttributes( url ) }>${ text }</a>`
 		: text;
@@ -55,15 +132,18 @@ const getExternalLink = ( url, text ) =>
  * Returns the attributes of a link to an external URL. Returns an empty
  * `href` when the URL isn't an http or https URL.
  *
- * @param {string} url The URL to link to.
- * @return {string} The link attributes.
+ * @param url The URL to link to.
+ * @return The link attributes.
  */
-const getExternalLinkAttributes = ( url ) =>
+const getExternalLinkAttributes = ( url: string ): string =>
 	`href="${
 		isHttpURL( url ) ? escapeAttribute( url ) : ''
 	}" target="_blank"`;
 
-const getOpenverseLicense = ( license, licenseVersion ) => {
+const getOpenverseLicense = (
+	license: string,
+	licenseVersion?: string
+): string => {
 	let licenseName = license.trim();
 	// PDM has no abbreviation
 	if ( license !== 'pdm' ) {
@@ -82,7 +162,7 @@ const getOpenverseLicense = ( license, licenseVersion ) => {
 	return licenseName;
 };
 
-const getOpenverseCaption = ( item ) => {
+const getOpenverseCaption = ( item: OpenverseMediaItem ): string => {
 	const {
 		title,
 		foreign_landing_url: foreignLandingUrl,
@@ -165,20 +245,24 @@ const getOpenverseCaption = ( item ) => {
 	return _caption.replace( /\s{2}/g, ' ' );
 };
 
-const getCoreMediaQuery = ( query = {} ) => ( {
+const getCoreMediaQuery = (
+	query: InserterMediaRequest & Record< string, unknown > = {}
+) => ( {
 	...query,
 	orderBy: !! query?.search ? 'relevance' : 'date',
 } );
 
-const coreMediaFetch = async ( query = {} ) => {
+const coreMediaFetch = async (
+	query: InserterMediaRequest & Record< string, unknown > = {}
+) => {
 	// Use the same final query for the records fetch and the totals selectors so
 	// their cached query key matches and the totals resolve to this exact request.
 	const finalQuery = getCoreMediaQuery( query );
-	const records = await resolveSelect( coreStore ).getEntityRecords(
+	const records = ( ( await resolveSelect( coreStore ).getEntityRecords(
 		'postType',
 		'attachment',
 		finalQuery
-	);
+	) ) ?? [] ) as unknown as CoreMediaAttachmentRecord[];
 	// Totals are read synchronously after resolution — the `getEntityRecords`
 	// resolver captures them from the `X-WP-Total` / `X-WP-TotalPages` response
 	// headers, and `resolveSelect().getEntityRecords()` only returns the records.
@@ -199,19 +283,22 @@ const coreMediaFetch = async ( query = {} ) => {
 			url: record.source_url,
 			previewUrl: record.media_details?.sizes?.medium?.source_url,
 			caption: record.caption?.raw,
-		} ) ),
-		totalItems,
-		totalPages,
+		} ) ) as InserterMediaItem[],
+		totalItems: totalItems ?? undefined,
+		totalPages: totalPages ?? undefined,
 	};
 };
 
-const getAttachedImagesQuery = ( postId, query = {} ) => ( {
+const getAttachedImagesQuery = (
+	postId: number,
+	query: InserterMediaRequest = {}
+) => ( {
 	...query,
 	media_type: 'image',
 	parent: postId,
 } );
 
-const normalizePostId = ( postId ) => {
+const normalizePostId = ( postId: number | string ): number | undefined => {
 	const parsedPostId = typeof postId === 'number' ? postId : Number( postId );
 
 	return Number.isInteger( parsedPostId ) && parsedPostId > 0
@@ -219,7 +306,7 @@ const normalizePostId = ( postId ) => {
 		: undefined;
 };
 
-const saveAttachmentParent = ( attachmentId, postId ) =>
+const saveAttachmentParent = ( attachmentId: number, postId: number ) =>
 	// `throwOnError` so a failed REST write rejects (rather than being silently
 	// swallowed), letting the attach/detach handlers surface an error notice
 	// instead of a false success.
@@ -240,7 +327,7 @@ const saveAttachmentParent = ( attachmentId, postId ) =>
 // ('image'|'file') / `mime_type`. So the REST fields must be read first, with
 // `type` as the classic-modal fallback — otherwise a REST image reads as
 // 'attachment' and gets gated out.
-const getMediaItemType = ( mediaItem ) =>
+const getMediaItemType = ( mediaItem: MediaItemInput ): string | undefined =>
 	mediaItem?.media_type ||
 	mediaItem?.mime_type?.split( '/' )[ 0 ] ||
 	mediaItem?.type;
@@ -249,18 +336,23 @@ const getMediaItemType = ( mediaItem ) =>
 // include non-images. Gate to images only: a non-image would be reparented to
 // the post but never appear in the image-filtered grid, and would wrongly count
 // toward the "images attached" notice.
-const getImageAttachmentIds = ( mediaItems ) => [
+const getImageAttachmentIds = (
+	mediaItems: MediaItemInput | MediaItemInput[]
+): number[] => [
 	...new Set(
 		( Array.isArray( mediaItems ) ? mediaItems : [ mediaItems ] )
 			.filter(
 				( mediaItem ) => getMediaItemType( mediaItem ) === 'image'
 			)
 			.map( ( mediaItem ) => mediaItem?.id )
-			.filter( Boolean )
+			.filter( ( id ): id is number => Boolean( id ) )
 	),
 ];
 
-const invalidateAttachedImagesQueries = ( postId, query = {} ) => {
+const invalidateAttachedImagesQueries = (
+	postId: number,
+	query: InserterMediaRequest = {}
+) => {
 	const { invalidateResolution } = dispatch( coreStore );
 	// Invalidate the resolution backing the visible grid so it refetches after
 	// an attach/detach and reflects the updated set of attached images. The tab
@@ -278,7 +370,10 @@ const invalidateAttachedImagesQueries = ( postId, query = {} ) => {
 // unresolved edge of the resolution the grid reads, i.e. when that cache is
 // invalidated. `args` must match what `coreMediaFetch` resolves byte-for-byte,
 // since `invalidateResolution` keys on deep argument equality.
-const subscribeToMediaInvalidation = ( args, onChange ) => {
+const subscribeToMediaInvalidation = (
+	args: unknown[],
+	onChange: () => void
+) => {
 	const isResolved = () =>
 		select( coreStore ).hasFinishedResolution( 'getEntityRecords', args );
 	let wasResolved = isResolved();
@@ -292,16 +387,39 @@ const subscribeToMediaInvalidation = ( args, onChange ) => {
 	}, coreStore );
 };
 
+interface CoreMediaCategoryConfig {
+	name: string;
+	labels: {
+		name: string;
+		search_items?: string;
+	};
+	mediaType?: string;
+	postTypeLabel?: string | null;
+	emptyMessage?: string;
+	attach?: (
+		mediaItems: MediaItemInput | MediaItemInput[]
+	) => Promise< number >;
+	detach?: ( mediaItem: { id: number } ) => Promise< void >;
+	invalidate?: ( query?: InserterMediaRequest ) => void;
+	getQuery: (
+		query: InserterMediaRequest
+	) => InserterMediaRequest & Record< string, unknown >;
+}
+
 // Builds a core-data-backed category from a single `getQuery` mapper, so `fetch`
 // and `subscribe` can't drift apart on the resolution args. `coreMediaFetch`
 // applies `getCoreMediaQuery` internally, so `subscribe` mirrors it. External
 // sources (e.g. Openverse) don't use this and simply omit `subscribe`.
-const createCoreMediaCategory = ( { getQuery, ...category } ) => ( {
+const createCoreMediaCategory = ( {
+	getQuery,
+	...category
+}: CoreMediaCategoryConfig ): InserterMediaCategory &
+	Record< string, unknown > => ( {
 	...category,
-	async fetch( query = {} ) {
+	async fetch( query: InserterMediaRequest = {} ) {
 		return coreMediaFetch( getQuery( query ) );
 	},
-	subscribe( onChange, query = {} ) {
+	subscribe( onChange: () => void, query: InserterMediaRequest = {} ) {
 		return subscribeToMediaInvalidation(
 			[
 				'postType',
@@ -323,12 +441,15 @@ const createCoreMediaCategory = ( { getQuery, ...category } ) => ( {
  * `subscribe`, so the panel can refetch when the attachment cache is invalidated
  * elsewhere (e.g. a media modal closing after an upload).
  *
- * @param {number}      postId      The current post id.
- * @param {string|null} [typeLabel] The post type's singular label to use in copy (e.g. "Page"),
- *                                  or null to fall back to the generic "post".
- * @return {InserterMediaCategory} The Attachments media category.
+ * @param postId      The current post id.
+ * @param [typeLabel] The post type's singular label to use in copy (e.g. "Page"),
+ *                    or null to fall back to the generic "post".
+ * @return The Attachments media category.
  */
-const getAttachedImagesCategory = ( postId, typeLabel ) =>
+const getAttachedImagesCategory = (
+	postId: number,
+	typeLabel?: string | null
+) =>
 	createCoreMediaCategory( {
 		name: 'attached-images',
 		labels: {
@@ -350,7 +471,7 @@ const getAttachedImagesCategory = ( postId, typeLabel ) =>
 					typeLabel
 				)
 			: __( 'No images attached to this post.' ),
-		async attach( mediaItems ) {
+		async attach( mediaItems: MediaItemInput | MediaItemInput[] ) {
 			const attachmentIds = getImageAttachmentIds( mediaItems );
 
 			await Promise.all(
@@ -361,16 +482,15 @@ const getAttachedImagesCategory = ( postId, typeLabel ) =>
 
 			return attachmentIds.length;
 		},
-		async detach( mediaItem ) {
+		async detach( mediaItem: { id: number } ) {
 			await saveAttachmentParent( mediaItem.id, 0 );
 		},
-		invalidate( query = {} ) {
+		invalidate( query: InserterMediaRequest = {} ) {
 			invalidateAttachedImagesQueries( postId, query );
 		},
 	} );
 
-/** @type {InserterMediaCategory[]} */
-const inserterMediaCategories = [
+const inserterMediaCategories: InserterMediaCategory[] = [
 	createCoreMediaCategory( {
 		name: 'images',
 		labels: {
@@ -418,28 +538,30 @@ const inserterMediaCategories = [
 			search_items: __( 'Search Openverse' ),
 		},
 		mediaType: 'image',
-		async fetch( query = {} ) {
+		async fetch( query: InserterMediaRequest = {} ) {
 			const defaultArgs = {
 				mature: false,
 				excluded_source: 'flickr,inaturalist,wikimedia',
 				license: 'pdm,cc0',
 			};
 			const finalQuery = { ...query, ...defaultArgs };
-			const mapFromInserterMediaRequest = {
+			const mapFromInserterMediaRequest: Record< string, string > = {
 				per_page: 'page_size',
 				search: 'q',
 			};
 			const url = new URL( 'https://api.openverse.org/v1/images/' );
 			Object.entries( finalQuery ).forEach( ( [ key, value ] ) => {
 				const queryKey = mapFromInserterMediaRequest[ key ] || key;
-				url.searchParams.set( queryKey, value );
+				url.searchParams.set( queryKey, String( value ) );
 			} );
 			const response = await window.fetch( url, {
 				headers: {
 					'User-Agent': 'WordPress/inserter-media-fetch',
 				},
 			} );
-			const jsonResponse = await response.json();
+			const jsonResponse = ( await response.json() ) as {
+				results: OpenverseMediaItem[];
+			};
 			const results = jsonResponse.results;
 			// This external source returns a plain array, so it renders without a
 			// pager (the shared panel treats a non-object result as a single
@@ -461,7 +583,7 @@ const inserterMediaCategories = [
 				previewUrl: result.thumbnail,
 			} ) );
 		},
-		getReportUrl: ( { sourceId } ) =>
+		getReportUrl: ( { sourceId }: { sourceId?: string | number } ) =>
 			`https://wordpress.org/openverse/image/${ sourceId }/report/`,
 		isExternalResource: true,
 	},
@@ -474,14 +596,14 @@ const inserterMediaCategories = [
  * navigation menus and templates, which aren't the entity that actually gets
  * rendered, so attaching media to them is meaningless.
  *
- * @param {number|string} postId                  The current post id.
- * @param {string}        [viewablePostTypeLabel] Singular label of the post type, set only when it is front-end viewable (post, page, public CPT).
- * @return {InserterMediaCategory[]} The inserter media categories.
+ * @param postId                  The current post id.
+ * @param [viewablePostTypeLabel] Singular label of the post type, set only when it is front-end viewable (post, page, public CPT).
+ * @return The inserter media categories.
  */
 export default function getInserterMediaCategories(
-	postId,
-	viewablePostTypeLabel
-) {
+	postId: number | string,
+	viewablePostTypeLabel?: string | null
+): InserterMediaCategory[] {
 	const currentPostId = normalizePostId( postId );
 
 	// A falsy label means either a non-viewable post type (synced pattern,

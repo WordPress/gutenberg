@@ -19,8 +19,7 @@ import MoreMenuItem from '../more-menu/more-menu-item';
  * of — a template or a template part — and only to users the export endpoint
  * accepts. The host places it in a menu group.
  *
- * @return {React.ReactNode} The menu item, or nothing where export does not
- *                           apply.
+ * @return The menu item, or nothing where export does not apply.
  */
 export default function SiteExport() {
 	const canExport = useSelect( ( select ) => {
@@ -32,10 +31,16 @@ export default function SiteExport() {
 			return false;
 		}
 
+		const theme = select( coreStore ).getCurrentTheme() as
+			| {
+					_links?: Record<
+						string,
+						Array< { targetHints?: { allow?: string[] } } >
+					>;
+			  }
+			| undefined;
 		const targetHints =
-			select( coreStore ).getCurrentTheme()?._links?.[
-				'wp:export-theme'
-			]?.[ 0 ]?.targetHints ?? {};
+			theme?._links?.[ 'wp:export-theme' ]?.[ 0 ]?.targetHints ?? {};
 
 		return !! targetHints.allow?.includes( 'GET' );
 	}, [] );
@@ -59,16 +64,16 @@ export default function SiteExport() {
 				'content-disposition'
 			);
 			const contentDispositionMatches =
-				contentDisposition.match( /=(.+)\.zip/ );
-			const fileName = contentDispositionMatches[ 1 ]
+				contentDisposition?.match( /=(.+)\.zip/ );
+			const fileName = contentDispositionMatches?.[ 1 ]
 				? contentDispositionMatches[ 1 ]
 				: 'edit-site-export';
 
 			downloadBlob( fileName + '.zip', blob, 'application/zip' );
 		} catch ( errorResponse ) {
-			let error = {};
+			let error: { message?: string; code?: string } = {};
 			try {
-				error = await errorResponse.json();
+				error = await ( errorResponse as Response ).json();
 			} catch {}
 			const errorMessage =
 				error.message && error.code !== 'unknown_error'

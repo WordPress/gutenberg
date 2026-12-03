@@ -1,9 +1,7 @@
 import { createSlotFill } from '@wordpress/components';
 
-const { Fill: ToolsMoreMenuGroup, Slot } = createSlotFill(
-	Symbol( 'ToolsMoreMenuGroup' )
-);
+const { Fill, Slot } = createSlotFill( Symbol( 'ToolsMoreMenuGroup' ) );
 
-ToolsMoreMenuGroup.Slot = Slot;
+const ToolsMoreMenuGroup = Object.assign( Fill, { Slot } );
 
 export default ToolsMoreMenuGroup;
