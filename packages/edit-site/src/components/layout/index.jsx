@@ -1,9 +1,5 @@
 import clsx from 'clsx';
-import {
-	ADMIN_CONTENT_BACKGROUND,
-	NavigableRegion,
-	getAdminThemeColors,
-} from '@wordpress/admin-ui';
+import { NavigableRegion, getAdminThemeColors } from '@wordpress/admin-ui';
 import {
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
@@ -25,7 +21,7 @@ import {
 	privateApis as editorPrivateApis,
 } from '@wordpress/editor';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
-import { ThemeProvider } from '@wordpress/theme';
+import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
 import { PluginArea } from '@wordpress/plugins';
 import { SnackbarNotices, store as noticesStore } from '@wordpress/notices';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -46,7 +42,9 @@ const { useStyle, UploadProgressSnackbar } = unlock( editorPrivateApis );
 
 const ANIMATION_DURATION = 0.3;
 // Reset to the default background color.
-const CONTENT_COLOR = { background: ADMIN_CONTENT_BACKGROUND };
+const CONTENT_COLOR = {
+	background: DEFAULT_THEME_SETTINGS.color.background,
+};
 
 function Layout() {
 	const { query, name: routeKey, areas, widths } = useLocation();

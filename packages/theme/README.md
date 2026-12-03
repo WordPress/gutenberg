@@ -18,11 +18,11 @@ This README is the entry point for package consumers. It covers how to load desi
 
 ## Public API
 
-| Entrypoint                           | Supported use                                                                                                                                                         |
-| ------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@wordpress/theme`                   | `ThemeProvider` and the generated token scale types, such as `PaddingSize` and `GapSize`. Derive provider props and callback types from the component as shown below. |
-| `@wordpress/theme/design-tokens.css` | Default semantic `--wpds-*` custom properties. Load once per document.                                                                                                |
-| `@wordpress/theme/design-tokens.js`  | Default token-name array, plus `tokens` metadata and `groups` named exports. Does not load styles.                                                                    |
+| Entrypoint                           | Supported use                                                                                                                                                                                    |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@wordpress/theme`                   | `ThemeProvider`, `DEFAULT_THEME_SETTINGS`, and the generated token scale types, such as `PaddingSize` and `GapSize`. Derive provider props and callback types from the component as shown below. |
+| `@wordpress/theme/design-tokens.css` | Default semantic `--wpds-*` custom properties. Load once per document.                                                                                                                           |
+| `@wordpress/theme/design-tokens.js`  | Default token-name array, plus `tokens` metadata and `groups` named exports. Does not load styles.                                                                                               |
 
 The `privateApis` export exists for temporary compatibility with older WordPress bundles. It is not a supported consumer API. Token source JSON, ramp builders, generated fallback maps, and other paths not listed in the package's `exports` are implementation details.
 
@@ -256,6 +256,25 @@ The provider can be used recursively to override or modify the theme for a speci
 ```
 
 The `ThemeProvider` redefines some of the design system tokens. Components consuming semantic design system tokens will automatically follow the chosen theme. Note that the tokens are defined and inherited using the CSS cascade, and therefore the DOM tree, not the React tree. This is very important when using React portals.
+
+### Resetting a setting to its default
+
+A nested provider inherits every setting that it omits, so omitting a setting can't restore its default. To reset a setting inside a provider that overrides it, pass its default value from `DEFAULT_THEME_SETTINGS`:
+
+```tsx
+import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
+
+<ThemeProvider color={ { primary: '#a00', background: '#1e1e1e' } }>
+	{ /* dark UI with a red accent */ }
+	<ThemeProvider
+		color={ { background: DEFAULT_THEME_SETTINGS.color.background } }
+	>
+		{ /* default light background, still with the red accent */ }
+	</ThemeProvider>
+</ThemeProvider>;
+```
+
+`DEFAULT_THEME_SETTINGS` has the same shape as the provider settings: `color.primary`, `color.background`, `cursor.control`, and `cornerRadius`. Use it instead of a hard-coded color. A light seed such as `#fff` is not a substitute for the default background: the generated neutral surfaces would lose their contrast with each other. The object is frozen, because every script on the page shares it.
 
 ### `isRoot` and the containing document
 
