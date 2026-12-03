@@ -2,14 +2,14 @@
 
 ## Unreleased
 
-### Deprecations
-
--   Deprecate the `$elevation-x-small`, `$elevation-small`, `$elevation-medium` and `$elevation-large` SCSS variables in favor of the `--wpds-shadow-outer-*` design tokens. Their values don't change ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
-
 ### Enhancements
 
 -   The `link-reset` and `editor-input-reset` mixins now use the `--wpds-border-radius-sm` design token for their corner radius ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
 -   The `input-control` mixin now uses the `--wpds-typography-font-family-body` design token for its font family, so reassigning `$default-font` no longer changes it. To keep a custom font, declare `font-family` after including the mixin ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
+
+### Deprecations
+
+-   Deprecate the `$elevation-x-small`, `$elevation-small`, `$elevation-medium` and `$elevation-large` SCSS variables, and the `$shadow-popover` and `$shadow-modal` aliases, in favor of the `--wpds-shadow-outer-*` design tokens ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
 
 ### Internal
 

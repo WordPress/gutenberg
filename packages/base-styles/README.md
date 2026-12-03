@@ -48,7 +48,7 @@ The variables below are the SCSS tokens for elevation and border radius. New UI 
 
 ### Elevation tokens
 
-The elevation variables are deprecated. Use the matching `--wpds-shadow-outer-*` token from `@wordpress/theme` instead. The token has the same value with the default background seed, and `ThemeProvider` strengthens it for darker ones.
+The elevation variables are deprecated, along with their `$shadow-popover` (`--wpds-shadow-outer-xs`) and `$shadow-modal` (`--wpds-shadow-outer-lg`) aliases. Use the matching `--wpds-shadow-outer-*` token from `@wordpress/theme` instead. The token has the same value with the default background seed, and `ThemeProvider` strengthens it for darker ones.
 
 The variables keep their static values, so existing code doesn't change when a `ThemeProvider` sets a darker background. When you move a surface to the token, check that it floats over the background of the `ThemeProvider` it renders in. See [Shadows](https://github.com/WordPress/gutenberg/tree/HEAD/packages/theme#shadows) in the theme README.
 
