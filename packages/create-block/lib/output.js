@@ -13,7 +13,11 @@ const writeOutputTemplate = async ( inputFile, outputFile, view ) => {
 	// If the rendered template is empty, don't write it. This is how we can conditionally add template files.
 	const renderedFile = render( inputFile, view );
 	if ( renderedFile.trim().length ) {
-		const outputFilePath = join( view.rootDirectory, outputFile );
+		// File names can use view values, e.g. `index.{{jsExt}}.mustache`.
+		const outputFilePath = join(
+			view.rootDirectory,
+			render( outputFile, view )
+		);
 		await makeDir( dirname( outputFilePath ) );
 		writeFile(
 			outputFilePath.replace( /\$slug/g, view.slug ),
