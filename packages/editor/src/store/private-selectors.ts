@@ -26,6 +26,7 @@ import {
 } from '../dataviews/store/private-selectors';
 import { unlock } from '../lock-unlock';
 import { STORE_NAME } from './constants';
+import type { EditorState } from './types';
 
 const EMPTY_INSERTION_POINT = {
 	rootClientId: undefined,
@@ -49,7 +50,7 @@ const RENDERING_MODES = [ 'post-only', 'template-locked' ];
  */
 export const getInserter = createRegistrySelector( ( select ) =>
 	createSelector(
-		( state ) => {
+		( state: EditorState ) => {
 			if ( typeof state.blockInserterPanel === 'object' ) {
 				return state.blockInserterPanel;
 			}
@@ -118,13 +119,13 @@ export const getInserter = createRegistrySelector( ( select ) =>
 	)
 );
 
-export function getListViewToggleRef( state ) {
+export function getListViewToggleRef( state: EditorState ) {
 	return state.listViewToggleRef;
 }
-export function getInserterSidebarToggleRef( state ) {
+export function getInserterSidebarToggleRef( state: EditorState ) {
 	return state.inserterSidebarToggleRef;
 }
-const CARD_ICONS = {
+const CARD_ICONS: Record< string, typeof layout > = {
 	wp_block: symbol,
 	wp_navigation: navigation,
 	page: pageIcon,
@@ -132,15 +133,27 @@ const CARD_ICONS = {
 };
 
 export const getPostIcon = createRegistrySelector(
-	( select ) => ( state, postType, options ) => {
-		{
+	( select ) =>
+		(
+			_state: EditorState,
+			postType: string,
+			options: { area?: string }
+		) => {
 			if (
 				postType === 'wp_template_part' ||
 				postType === 'wp_template'
 			) {
 				const templateAreas =
-					select( coreStore ).getCurrentTheme()
-						?.default_template_part_areas || [];
+					(
+						select( coreStore ).getCurrentTheme() as
+							| {
+									default_template_part_areas?: Array< {
+										area?: string;
+										icon?: string;
+									} >;
+							  }
+							| undefined
+					 )?.default_template_part_areas || [];
 
 				const areaData = templateAreas.find(
 					( item ) => options.area === item.area
@@ -155,7 +168,9 @@ export const getPostIcon = createRegistrySelector(
 			if ( CARD_ICONS[ postType ] ) {
 				return CARD_ICONS[ postType ];
 			}
-			const postTypeEntity = select( coreStore ).getPostType( postType );
+			const postTypeEntity = select( coreStore ).getPostType(
+				postType
+			) as { icon?: string } | undefined;
 			// `icon` is the `menu_icon` property of a post type. We
 			// only handle `dashicons` for now, even if the `menu_icon`
 			// also supports urls and svg as values.
@@ -167,14 +182,23 @@ export const getPostIcon = createRegistrySelector(
 			}
 			return pageIcon;
 		}
-	}
 );
 
-export function isEntityReady( state, ...args ) {
+type TailArgs< F > = F extends ( first: never, ...rest: infer R ) => unknown
+	? R
+	: never;
+
+export function isEntityReady(
+	state: EditorState,
+	...args: TailArgs< typeof _isEntityReady >
+) {
 	return _isEntityReady( state.dataviews, ...args );
 }
 
-export function getEntityFields( state, ...args ) {
+export function getEntityFields(
+	state: EditorState,
+	...args: TailArgs< typeof _getEntityFields >
+) {
 	return _getEntityFields( state.dataviews, ...args );
 }
 
@@ -182,14 +206,14 @@ export function getEntityFields( state, ...args ) {
  * Similar to getBlocksByName in `@wordpress/block-editor`, but only returns the top-most
  * blocks that aren't descendants of the query block.
  *
- * @param {Object}       state      Global application state.
- * @param {Array|string} blockNames Block names of the blocks to retrieve.
+ * @param state      Global application state.
+ * @param blockNames Block names of the blocks to retrieve.
  *
- * @return {Array} Block client IDs.
+ * @return Block client IDs.
  */
 export const getPostBlocksByName = createRegistrySelector( ( select ) =>
 	createSelector(
-		( state, blockNames ) => {
+		( _state: EditorState, blockNames: string | string[] ) => {
 			blockNames = Array.isArray( blockNames )
 				? blockNames
 				: [ blockNames ];
@@ -202,12 +226,12 @@ export const getPostBlocksByName = createRegistrySelector( ( select ) =>
 						// Ignore descendents of the query block.
 						parentBlockName !== 'core/query' &&
 						// Enable only the top-most block.
-						! blockNames.includes( parentBlockName )
+						! blockNames.includes( parentBlockName! )
 					);
 				} )
 			);
 		},
-		( state, blockNames ) => {
+		( _state: EditorState, blockNames: string | string[] ) => {
 			blockNames = Array.isArray( blockNames )
 				? blockNames
 				: [ blockNames ];
@@ -225,13 +249,13 @@ export const getPostBlocksByName = createRegistrySelector( ( select ) =>
 /**
  * Returns the default rendering mode for a post type by user preference or post type configuration.
  *
- * @param {Object} state    Global application state.
- * @param {string} postType The post type.
+ * @param state    Global application state.
+ * @param postType The post type.
  *
- * @return {string} The default rendering mode. Returns `undefined` while resolving value.
+ * @return The default rendering mode. Returns `undefined` while resolving value.
  */
 export const getDefaultRenderingMode = createRegistrySelector(
-	( select ) => ( state, postType ) => {
+	( select ) => ( state: EditorState, postType: string ) => {
 		const { getPostType, getCurrentTheme, hasFinishedResolution } =
 			select( coreStore );
 
@@ -285,31 +309,31 @@ export const getDefaultRenderingMode = createRegistrySelector(
 /**
  * Get the current global styles navigation path.
  *
- * @param {Object} state Global application state.
- * @return {string} The current styles path.
+ * @param state Global application state.
+ * @return The current styles path.
  */
-export function getStylesPath( state ) {
+export function getStylesPath( state: EditorState ): string {
 	return state.stylesPath ?? '/';
 }
 
 /**
  * Get whether the stylebook is currently visible.
  *
- * @param {Object} state Global application state.
- * @return {boolean} Whether the stylebook is visible.
+ * @param state Global application state.
+ * @return Whether the stylebook is visible.
  */
-export function getShowStylebook( state ) {
+export function getShowStylebook( state: EditorState ): boolean {
 	return state.showStylebook ?? false;
 }
 
 /**
  * Get the canvas width.
  *
- * @param {Object} state Global application state.
- * @return {number} The canvas width in pixels.
+ * @param state Global application state.
+ * @return The canvas width in pixels.
  */
 export const getCanvasWidth = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		// Return undefined while zoomed out to disable canvas resizing.
 		if ( unlock( select( blockEditorStore ) ).isZoomOut() ) {
 			return undefined;
@@ -321,11 +345,11 @@ export const getCanvasWidth = createRegistrySelector(
 /**
  * Get the calculated canvas height published by the visual editor.
  *
- * @param {Object} state Global application state.
- * @return {number|undefined} Canvas height in pixels, or undefined when unconstrained or zoomed out.
+ * @param state Global application state.
+ * @return Canvas height in pixels, or undefined when unconstrained or zoomed out.
  */
 export const getCanvasHeight = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		if ( unlock( select( blockEditorStore ) ).isZoomOut() ) {
 			return undefined;
 		}
@@ -336,31 +360,33 @@ export const getCanvasHeight = createRegistrySelector(
 /**
  * Get the measured canvas width, independently of the requested width.
  *
- * @param {Object} state Global application state.
- * @return {number|undefined} Rendered canvas width in pixels.
+ * @param state Global application state.
+ * @return Rendered canvas width in pixels.
  */
-export function getPhysicalCanvasWidth( state ) {
+export function getPhysicalCanvasWidth(
+	state: EditorState
+): number | undefined {
 	return state.physicalCanvasWidth;
 }
 
 /**
  * Returns the current revisions page number.
  *
- * @param {Object} state Global application state.
- * @return {number} The page number.
+ * @param state Global application state.
+ * @return The page number.
  */
-export function getRevisionPage( state ) {
+export function getRevisionPage( state: EditorState ): number {
 	return state.revisionPage;
 }
 
 /**
  * Builds the query object for fetching a page of revisions.
  *
- * @param {string} revisionKey The entity's revision key.
- * @param {number} page        The 1-based page number (page 1 = newest).
- * @return {Object} Query object for getRevisions.
+ * @param revisionKey The entity's revision key.
+ * @param page        The 1-based page number (page 1 = newest).
+ * @return Query object for getRevisions.
  */
-export function buildRevisionsPageQuery( revisionKey, page ) {
+export function buildRevisionsPageQuery( revisionKey: string, page: number ) {
 	return {
 		per_page: REVISIONS_PER_PAGE,
 		page,
@@ -400,7 +426,7 @@ export function getRevisionsPerPage() {
  * @return {Array|null} The revisions array, or null if not yet loaded.
  */
 export const getPageRevisions = createRegistrySelector(
-	( select ) => ( state, page ) => {
+	( select ) => ( state: EditorState, page: number ) => {
 		if ( ! page ) {
 			return null;
 		}
@@ -428,40 +454,40 @@ export const getPageRevisions = createRegistrySelector(
 /**
  * Returns whether the editor is in revisions preview mode.
  *
- * @param {Object} state Global application state.
- * @return {boolean} Whether revisions mode is active.
+ * @param state Global application state.
+ * @return Whether revisions mode is active.
  */
-export function isRevisionsMode( state ) {
+export function isRevisionsMode( state: EditorState ): boolean {
 	return state.revisionId !== null || state.browserBackup !== null;
 }
 
 /**
  * Returns whether the revision diff highlighting is shown.
  *
- * @param {Object} state Global application state.
- * @return {boolean} Whether revision diff is being shown.
+ * @param state Global application state.
+ * @return Whether revision diff is being shown.
  */
-export function isShowingRevisionDiff( state ) {
+export function isShowingRevisionDiff( state: EditorState ): boolean {
 	return state.showRevisionDiff;
 }
 
 /**
  * Returns the current revision ID in revisions mode.
  *
- * @param {Object} state Global application state.
- * @return {number|null} The revision ID, or null if not in revisions mode.
+ * @param state Global application state.
+ * @return The revision ID, or null if not in revisions mode.
  */
-export function getCurrentRevisionId( state ) {
+export function getCurrentRevisionId( state: EditorState ): number | null {
 	return state.revisionId;
 }
 
 /**
  * Returns whether the revisions view shows the backup kept in the browser.
  *
- * @param {Object} state Global application state.
- * @return {boolean} Whether the browser backup is shown.
+ * @param state Global application state.
+ * @return Whether the browser backup is shown.
  */
-export function isViewingBrowserBackup( state ) {
+export function isViewingBrowserBackup( state: EditorState ): boolean {
 	return state.browserBackup !== null;
 }
 
@@ -469,21 +495,21 @@ export function isViewingBrowserBackup( state ) {
  * Returns the browser backup shown in the revisions view, shaped like a
  * revision.
  *
- * @param {Object} state Global application state.
- * @return {Object|null} The backup, or null when it isn't shown.
+ * @param state Global application state.
+ * @return The backup, or null when it isn't shown.
  */
-export function getBrowserBackup( state ) {
+export function getBrowserBackup( state: EditorState ) {
 	return state.browserBackup;
 }
 
 /**
  * Returns the current revision object in revisions mode.
  *
- * @param {Object} state Global application state.
- * @return {Object|null|undefined} The revision object, null if loading, or undefined if not in revisions mode.
+ * @param state Global application state.
+ * @return The revision object, null if loading, or undefined if not in revisions mode.
  */
 export const getCurrentRevision = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const revisionId = getCurrentRevisionId( state );
 		if ( ! revisionId ) {
 			return undefined;
@@ -497,20 +523,22 @@ export const getCurrentRevision = createRegistrySelector(
 		const { type: postType, id: postId } = getCurrentPost( state );
 		const entityConfig = select( coreStore ).getEntityConfig(
 			'postType',
-			postType
+			postType as string
 		);
 		const revisionKey = entityConfig?.revisionKey || 'id';
 		const revisions = select( coreStore ).getRevisions(
 			'postType',
-			postType,
-			postId,
+			postType as string,
+			postId as string | number,
 			buildRevisionsPageQuery( revisionKey, page )
 		);
 		if ( ! revisions ) {
 			return null;
 		}
 		const revision = revisions.find(
-			( record ) => record[ revisionKey ] === revisionId
+			( record ) =>
+				( record as Record< string, unknown > )[ revisionKey ] ===
+				revisionId
 		);
 		if ( revision ) {
 			return revision;
@@ -521,8 +549,8 @@ export const getCurrentRevision = createRegistrySelector(
 		return (
 			select( coreStore ).getRevision(
 				'postType',
-				postType,
-				postId,
+				postType as string,
+				postId as string | number,
 				revisionId,
 				{ context: 'edit' }
 			) ?? null
@@ -533,22 +561,22 @@ export const getCurrentRevision = createRegistrySelector(
 /**
  * Returns the currently selected note ID.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {undefined|number|'new'} The selected note ID, 'new' for the new note form, or undefined if none.
+ * @return The selected note ID, 'new' for the new note form, or undefined if none.
  */
-export function getSelectedNote( state ) {
+export function getSelectedNote( state: EditorState ) {
 	return state.selectedNote?.noteId;
 }
 
 /**
  * Returns whether the selected note should be focused.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the selected note should be focused.
+ * @return Whether the selected note should be focused.
  */
-export function isNoteFocused( state ) {
+export function isNoteFocused( state: EditorState ): boolean {
 	return !! state.selectedNote?.options?.focus;
 }
 
@@ -556,11 +584,11 @@ export function isNoteFocused( state ) {
  * Returns the previous revision (the one before the current revision).
  * Used for diffing between revisions.
  *
- * @param {Object} state Global application state.
- * @return {Object|null|undefined} The previous revision object, null if loading or no previous revision, or undefined if not in revisions mode.
+ * @param state Global application state.
+ * @return The previous revision object, null if loading or no previous revision, or undefined if not in revisions mode.
  */
 export const getPreviousRevision = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		const currentRevisionId = getCurrentRevisionId( state );
 		if ( ! currentRevisionId ) {
 			return undefined;
@@ -574,14 +602,14 @@ export const getPreviousRevision = createRegistrySelector(
 		const { type: postType, id: postId } = getCurrentPost( state );
 		const entityConfig = select( coreStore ).getEntityConfig(
 			'postType',
-			postType
+			postType as string
 		);
 		const revisionKey = entityConfig?.revisionKey || 'id';
 		const query = buildRevisionsPageQuery( revisionKey, page );
 		const revisions = select( coreStore ).getRevisions(
 			'postType',
-			postType,
-			postId,
+			postType as string,
+			postId as string | number,
 			query
 		);
 		if ( ! revisions ) {
@@ -590,7 +618,9 @@ export const getPreviousRevision = createRegistrySelector(
 
 		// Find current revision index.
 		const currentIndex = revisions.findIndex(
-			( r ) => r[ revisionKey ] === currentRevisionId
+			( r ) =>
+				( r as Record< string, unknown > )[ revisionKey ] ===
+				currentRevisionId
 		);
 
 		// Return the previous revision (older one) if it exists.
@@ -604,8 +634,8 @@ export const getPreviousRevision = createRegistrySelector(
 		if ( currentIndex === revisions.length - 1 && page < totalPages ) {
 			const nextPageRevisions = select( coreStore ).getRevisions(
 				'postType',
-				postType,
-				postId,
+				postType as string,
+				postId as string | number,
 				buildRevisionsPageQuery( revisionKey, page + 1 )
 			);
 			return nextPageRevisions?.[ 0 ] ?? null;
@@ -619,11 +649,11 @@ export const getPreviousRevision = createRegistrySelector(
  * Returns what the revisions view shows: the browser backup, or the current
  * revision.
  *
- * @param {Object} state Global application state.
- * @return {Object|null|undefined} The shown version, shaped like a revision.
+ * @param state Global application state.
+ * @return The shown version, shaped like a revision.
  */
 export const getShownVersion = createRegistrySelector(
-	( select ) => ( state ) =>
+	( select ) => ( state: EditorState ) =>
 		state.browserBackup ??
 		unlock( select( STORE_NAME ) ).getCurrentRevision()
 );
@@ -633,12 +663,12 @@ export const getShownVersion = createRegistrySelector(
  * browser backup is compared with the editor's content, which restoring it
  * replaces. A revision is compared with the previous revision.
  *
- * @param {Object} state Global application state.
- * @return {Object|null|undefined} The compared version, shaped like a revision.
+ * @param state Global application state.
+ * @return The compared version, shaped like a revision.
  */
 export const getComparedVersion = createRegistrySelector( ( select ) =>
 	createSelector(
-		( state ) => {
+		( state: EditorState ) => {
 			const editor = unlock( select( STORE_NAME ) );
 			if ( ! state.browserBackup ) {
 				return editor.getPreviousRevision();
@@ -649,7 +679,7 @@ export const getComparedVersion = createRegistrySelector( ( select ) =>
 				excerpt: { raw: editor.getEditedPostAttribute( 'excerpt' ) },
 			};
 		},
-		( state ) => {
+		( state: EditorState ) => {
 			const editor = unlock( select( STORE_NAME ) );
 			return state.browserBackup
 				? [
@@ -669,7 +699,7 @@ export const getComparedVersion = createRegistrySelector( ( select ) =>
  * @return {boolean} Whether collaboration is enabled.
  */
 export const isCollaborationEnabledForCurrentPost = createRegistrySelector(
-	( select ) => ( state ) => {
+	( select ) => ( state: EditorState ) => {
 		// Return early, if collaboration is not supported.
 		if ( ! unlock( select( coreStore ) ).isCollaborationSupported() ) {
 			return false;
@@ -679,7 +709,7 @@ export const isCollaborationEnabledForCurrentPost = createRegistrySelector(
 		const currentPostId = getCurrentPostId( state );
 		const entityConfig = select( coreStore ).getEntityConfig(
 			'postType',
-			currentPostType
+			currentPostType as string
 		);
 		const syncConfig = entityConfig?.syncConfig;
 
