@@ -30,13 +30,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 
 		await page.keyboard.press( 'ArrowDown' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:paragraph -->
 <p>Copy - collapsed selection</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>2Copy - collapsed selection</p>
+<p>2Copy - collapsed selection‸</p>
 <!-- /wp:paragraph -->`
 		);
 	} );
@@ -73,9 +75,11 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 
 		await page.keyboard.press( 'ArrowDown' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:paragraph -->
-<p>2Cut - collapsed selection</p>
+<p>2Cut - collapsed selection‸</p>
 <!-- /wp:paragraph -->`
 		);
 	} );
@@ -168,13 +172,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 
 		await page.keyboard.press( 'Enter' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:paragraph -->
 <p>First block</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>ck</p>
+<p>ck‸</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
@@ -205,13 +211,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await editor.insertBlock( { name: 'core/paragraph' } );
 		await page.keyboard.type( 'Pasted: ' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:shortcode -->
 [my-shortcode]
 <!-- /wp:shortcode -->
 
 <!-- wp:paragraph -->
-<p>Pasted: e]</p>
+<p>Pasted: e]‸</p>
 <!-- /wp:paragraph -->`
 		);
 	} );
@@ -384,13 +392,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:paragraph -->
 <p>block</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>B </p>
+<p>B‸</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
@@ -448,6 +458,8 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:paragraph -->
 <p>block</p>
@@ -458,7 +470,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 <!-- /wp:spacer -->
 
 <!-- wp:paragraph -->
-<p>B </p>
+<p>B‸</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
@@ -513,13 +525,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:paragraph -->
 <p>block</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
-<p>B </p>
+<p>B‸</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
@@ -571,6 +585,8 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:paragraph -->
 <p>block</p>
@@ -581,7 +597,7 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 <!-- /wp:spacer -->
 
 <!-- wp:paragraph -->
-<p>B </p>
+<p>B‸</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:paragraph -->
@@ -626,13 +642,15 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.press( 'ArrowUp' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:heading -->
 <h2 class="wp-block-heading">ading</h2>
 <!-- /wp:heading -->
 
 <!-- wp:paragraph -->
-<p>Paragra</p>
+<p>Paragra‸</p>
 <!-- /wp:paragraph -->
 
 <!-- wp:heading -->
@@ -676,6 +694,8 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 		// Create a new code block to paste there.
 		await editor.insertBlock( { name: 'core/code' } );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:heading -->
 <h2 class="wp-block-heading">Heading</h2>
@@ -688,12 +708,13 @@ test.describe( 'Copy/cut/paste (@firefox, @webkit)', () => {
 <!-- wp:code -->
 <pre class="wp-block-code"><code>ading
 
-Paragra</code></pre>
+Paragra‸</code></pre>
 <!-- /wp:code -->`
 		);
 	} );
 
 	test( 'should paste single line in post title', async ( {
+		page,
 		pageUtils,
 		editor,
 	} ) => {
@@ -706,12 +727,14 @@ Paragra</code></pre>
 			html: '<span style="border: 1px solid black">Hello World</span>',
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		// Expect the span to be filtered out.
 		expect(
 			await editor.canvas
 				.locator( ':root' )
 				.evaluate( () => document.activeElement.innerHTML )
-		).toBe( 'Hello World' );
+		).toBe( 'Hello World‸' );
 	} );
 
 	test( 'should paste single line in post title with existing content', async ( {
@@ -726,12 +749,12 @@ Paragra</code></pre>
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
 		// Ensure the selection is correct.
-		await page.keyboard.type( 'y' );
+		await page.keyboard.type( '‸' );
 		expect(
 			await editor.canvas
 				.locator( ':root' )
 				.evaluate( () => document.activeElement.innerHTML )
-		).toBe( 'axyb' );
+		).toBe( 'ax‸b' );
 	} );
 
 	test( 'should paste preformatted in list', async ( {
@@ -746,11 +769,11 @@ Paragra</code></pre>
 		await editor.insertBlock( { name: 'core/list' } );
 		await pageUtils.pressKeys( 'primary+v' );
 		// Ensure the selection is correct.
-		await page.keyboard.type( 'y' );
+		await page.keyboard.type( '‸' );
 		expect( await editor.getEditedPostContent() ).toBe(
 			`<!-- wp:list -->
 <ul class="wp-block-list"><!-- wp:list-item -->
-<li>xy</li>
+<li>x‸</li>
 <!-- /wp:list-item --></ul>
 <!-- /wp:list -->`
 		);
@@ -941,7 +964,7 @@ Paragra</code></pre>
 		);
 	} );
 
-	test( 'should auto-link', async ( { pageUtils, editor } ) => {
+	test( 'should auto-link', async ( { page, pageUtils, editor } ) => {
 		await editor.insertBlock( {
 			name: 'core/paragraph',
 			attributes: { content: 'a' },
@@ -951,12 +974,14 @@ Paragra</code></pre>
 			html: 'https://wordpress.org/gutenberg',
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
 				name: 'core/paragraph',
 				attributes: {
 					content:
-						'<a href="https://wordpress.org/gutenberg">https://wordpress.org/gutenberg</a>a',
+						'<a href="https://wordpress.org/gutenberg">https://wordpress.org/gutenberg</a>‸a',
 				},
 			},
 		] );
@@ -998,6 +1023,7 @@ Paragra</code></pre>
 	} );
 
 	test( 'should not link selection for non http(s) protocol', async ( {
+		page,
 		pageUtils,
 		editor,
 	} ) => {
@@ -1013,11 +1039,13 @@ Paragra</code></pre>
 			html: 'movie: b',
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content: 'movie: b',
+					content: 'movie: b‸',
 				},
 			},
 		] );
@@ -1049,6 +1077,8 @@ Paragra</code></pre>
 		await page.keyboard.press( 'ArrowLeft' );
 
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
@@ -1060,7 +1090,7 @@ Paragra</code></pre>
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content: 'b]',
+					content: 'b‸]',
 				},
 			},
 		] );
@@ -1084,6 +1114,8 @@ Paragra</code></pre>
 			html: '<p>a</p><p>b</p>',
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
@@ -1096,7 +1128,7 @@ Paragra</code></pre>
 			{
 				name: 'core/paragraph',
 				attributes: {
-					content: 'bB',
+					content: 'b‸B',
 				},
 			},
 		] );
@@ -1105,21 +1137,25 @@ Paragra</code></pre>
 	// See https://github.com/WordPress/gutenberg/issues/28149
 	test( 'should not convert pasted date string into an ordered list', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		await editor.insertBlock( { name: 'core/paragraph' } );
 		pageUtils.setClipboardData( { plainText: '4. May 2026' } );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
 				name: 'core/paragraph',
-				attributes: { content: '4. May 2026' },
+				attributes: { content: '4. May 2026‸' },
 			},
 		] );
 	} );
 
 	test( 'should replace the default block on paste when the content is unmodified', async ( {
 		editor,
+		page,
 		pageUtils,
 	} ) => {
 		await editor.insertBlock( {
@@ -1134,6 +1170,8 @@ Paragra</code></pre>
 			attributes: { metadata: { name: 'Test' } },
 		} );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		expect( await editor.getBlocks() ).toMatchObject( [
 			{
@@ -1146,7 +1184,7 @@ Paragra</code></pre>
 			{
 				name: 'core/heading',
 				attributes: {
-					content: 'AB',
+					content: 'AB‸',
 					level: 2,
 				},
 			},
@@ -1174,6 +1212,8 @@ Paragra</code></pre>
 			.getByRole( 'document', { name: 'Empty block' } )
 			.click();
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{
@@ -1182,7 +1222,7 @@ Paragra</code></pre>
 			},
 			{
 				name: 'core/heading',
-				attributes: { content: 'A heading', level: 3 },
+				attributes: { content: 'A heading‸', level: 3 },
 			},
 		] );
 
@@ -1195,13 +1235,15 @@ Paragra</code></pre>
 		await editor.canvas.getByText( 'existing' ).click();
 		await page.keyboard.press( 'ArrowDown' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{ name: 'core/heading' },
 			{ name: 'core/heading' },
 			{
 				name: 'core/paragraph',
-				attributes: { content: 'existing A heading' },
+				attributes: { content: 'existing A heading‸' },
 			},
 		] );
 
@@ -1209,13 +1251,15 @@ Paragra</code></pre>
 		// pasting into an empty block.
 		await pageUtils.pressKeys( 'primary+a' );
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{ name: 'core/heading' },
 			{ name: 'core/heading' },
 			{
 				name: 'core/heading',
-				attributes: { content: 'A heading', level: 3 },
+				attributes: { content: 'A heading‸', level: 3 },
 			},
 		] );
 	} );
@@ -1272,6 +1316,8 @@ Paragra</code></pre>
 			await editor.canvas.getByText( 'existing' ).click();
 			await page.keyboard.press( 'ArrowDown' );
 			await pageUtils.pressKeys( 'primary+v' );
+			// Ensure the selection is correct.
+			await page.keyboard.type( '‸' );
 
 			await expect.poll( editor.getBlocks ).toMatchObject( [
 				{
@@ -1287,7 +1333,7 @@ Paragra</code></pre>
 				{
 					name: 'core/paragraph',
 					attributes: {
-						content: 'existing Value of the text custom field',
+						content: 'existing Value of the text custom field‸',
 					},
 				},
 			] );
