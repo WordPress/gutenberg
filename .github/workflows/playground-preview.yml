@@ -23,12 +23,17 @@ jobs:
               with:
                   script: |
                       const run = context.payload.workflow_run;
-                      // Fork runs may have an empty pull_requests array. Resolve the
-                      // commit through GitHub, never through an uploaded PR-number file.
-                      const pulls = await github.paginate(
-                        github.rest.repos.listPullRequestsAssociatedWithCommit,
-                        { ...context.repo, commit_sha: run.head_sha, per_page: 100 }
-                      );
+                      // Fork runs may have no pull_requests entries or commit-to-PR
+                      // associations. Find the source owner and branch, then check
+                      // the exact head repository and SHA before accepting a PR.
+                      const headOwner = run.head_repository?.owner?.login;
+                      if ( ! headOwner ) return;
+                      const pulls = await github.paginate( github.rest.pulls.list, {
+                        ...context.repo,
+                        state: 'open',
+                        head: `${ headOwner }:${ run.head_branch }`,
+                        per_page: 100,
+                      } );
                       const pull = pulls.find( ( pr ) =>
                         pr.state === 'open' &&
                         pr.base.repo.full_name === context.payload.repository.full_name &&
