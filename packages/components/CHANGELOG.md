@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using fixed dark colors. Tooltips use the root theme by default ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
+-   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
+-   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
+### Bug Fixes
+
+-   `Snackbar`: Keep the action text white while it is pressed. Before, it turned dark on the dark snackbar when pressed with the keyboard ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+
 ## 45.1.0 (2026-12-02)
 
 ### Enhancements
