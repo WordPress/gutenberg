@@ -338,13 +338,15 @@ function PostLockedModal() {
 	);
 }
 
+// @ts-expect-error globalThis.IS_GUTENBERG_PLUGIN is injected by the build.
+const ExportedPostLockedModal = globalThis.IS_GUTENBERG_PLUGIN
+	? withFilters( 'editor.PostLockedModal' )( PostLockedModal )
+	: PostLockedModal;
+
 /**
  * A modal component that is displayed when a post is locked for editing by another user.
  * The modal provides information about the lock status and options to take over or exit the editor.
  *
  * @return {React.ReactNode} The rendered PostLockedModal component.
  */
-// @ts-expect-error globalThis.IS_GUTENBERG_PLUGIN is injected by the build.
-export default globalThis.IS_GUTENBERG_PLUGIN
-	? withFilters( 'editor.PostLockedModal' )( PostLockedModal )
-	: PostLockedModal;
+export default ExportedPostLockedModal;
