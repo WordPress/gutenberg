@@ -9,6 +9,7 @@
 
 ### Enhancements
 
+-   Inserter: Show the inline inserter before the first block in a list ([#82301](https://github.com/WordPress/gutenberg/pull/82301)).
 -   In-between inserter: Limit title-gap (`is-before-first-block`) hit-testing to the "+" so the overlay no longer steals clicks on the first block (fixes WebKit shift+click multi-selection inside a Group) ([#82301](https://github.com/WordPress/gutenberg/pull/82301)).
 
 ### Bug Fixes
