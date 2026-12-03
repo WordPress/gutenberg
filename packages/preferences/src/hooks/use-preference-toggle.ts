@@ -55,7 +55,7 @@ export default function usePreferenceToggle( {
 	label,
 	messageActivated,
 	messageDeactivated,
-	toggle: customToggle,
+	toggle: toggleProp,
 }: UsePreferenceToggleOptions ) {
 	const isActive = useSelect(
 		( select ) => !! select( preferencesStore ).get( scope, name ),
@@ -64,8 +64,8 @@ export default function usePreferenceToggle( {
 	const { toggle: togglePreference } = useDispatch( preferencesStore );
 
 	function toggle() {
-		if ( customToggle ) {
-			customToggle();
+		if ( toggleProp ) {
+			toggleProp();
 		} else {
 			togglePreference( scope, name );
 		}
