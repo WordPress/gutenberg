@@ -47,15 +47,20 @@
 		// Tint a selected preview with the brand color, as the grid layout
 		// does, text included. The selection checkbox sits above the tint.
 		&.is-selected .dataviews-view-picker-grid__media {
-			outline: var(--wpds-border-width-xs) solid transparent;
-			outline-offset: var(--wpds-border-width-sm);
-
-			// Forced colors would swap the tint for a system color but keep its
-			// alpha, washing out the preview. The transparent outline draws a
-			// ring there instead.
-			@media not (forced-colors: active) {
-				&::after {
+			&::after {
+				@media not (forced-colors: active) {
 					background-color: color-mix(in srgb, var(--wpds-color-background-interactive-brand-strong) 40%, transparent);
+				}
+
+				// Forced colors would swap the tint for a system color but keep
+				// its alpha, washing out the preview. Draw a ring inside the
+				// preview instead, clear of the focus ring outside it. Its two
+				// tones keep it visible on light and dark previews.
+				@media (forced-colors: active) {
+					box-sizing: border-box;
+					border: var(--wpds-border-width-sm) solid Highlight;
+					outline: var(--wpds-border-width-sm) solid Canvas;
+					outline-offset: calc(-2 * var(--wpds-border-width-sm));
 				}
 			}
 		}
