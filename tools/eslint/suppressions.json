@@ -6124,11 +6124,6 @@
 			"count": 1
 		}
 	},
-	"packages/workflow/src/components/workflow-menu.tsx": {
-		"@wordpress/no-non-module-stylesheet-imports": {
-			"count": 1
-		}
-	},
 	"routes/connectors-home/ai-plugin-callout.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
