@@ -47,6 +47,8 @@
 			// Forced colors drop the background but draw the transparent
 			// outline as a ring.
 			outline: var(--wpds-border-width-xs) solid transparent;
+			// The card selects on click, so its visible edge does too.
+			pointer-events: auto;
 		}
 
 		.dataviews-view-picker-grid__title-actions {
@@ -66,11 +68,12 @@
 
 
 		// Strengthen the text on the selection background, as a selected table
-		// row does. The weak color of the field labels falls below 4.5:1 there.
-		&.is-selected .dataviews-view-picker-grid__fields .dataviews-view-picker-grid__field {
-			.dataviews-view-picker-grid__field-name,
-			.dataviews-view-picker-grid__field-value {
-				color: var(--wpds-color-foreground-content-neutral);
+		// row does. Weak text falls below 4.5:1 there.
+		&.is-selected {
+			color: var(--wpds-color-foreground-interactive-neutral-active);
+
+			.dataviews-view-picker-grid__fields .dataviews-view-picker-grid__field .dataviews-view-picker-grid__field-name {
+				color: inherit;
 			}
 		}
 	}
