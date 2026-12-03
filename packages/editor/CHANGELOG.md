@@ -8,6 +8,10 @@
 -   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
 
+### Enhancements
+
+-   Show undo and redo in the header on phones, and move Preview and View post to the Options menu there ([#87368](https://github.com/WordPress/gutenberg/pull/87368)).
+
 ## 16.3.0 (2026-12-02)
 
 ### New Features
@@ -17,7 +21,6 @@
 ### Enhancements
 
 -   Code editor: Use the design system focus ring on the title and content fields, and remove the title's doubled focus ring ([#85468](https://github.com/WordPress/gutenberg/pull/85468)).
--   Show undo and redo in the header on phones, and move Preview and View post to the Options menu there ([#87368](https://github.com/WordPress/gutenberg/pull/87368)).
 -   Use theme colors for the editor header, document bar, save status, publish panel, document outline, and list view sidebar ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 
 ### Bug Fixes
