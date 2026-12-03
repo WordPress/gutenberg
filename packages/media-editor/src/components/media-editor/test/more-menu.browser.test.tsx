@@ -125,37 +125,14 @@ describe( 'MoreMenu', () => {
 		} );
 
 		await openMoreMenu();
-		await userEvent.click(
-			screen.getByRole( 'menuitem', { name: 'View' } )
-		);
+		const viewItem = screen.getByRole( 'menuitem', { name: 'View' } );
+		expect( viewItem ).not.toHaveAttribute( 'aria-haspopup' );
+		await userEvent.click( viewItem );
 
 		expect( callback ).toHaveBeenCalledWith(
 			[ image ],
 			expect.objectContaining( { registry: expect.anything() } )
 		);
-	} );
-
-	it( 'marks the modal actions as opening a dialog', async () => {
-		await setup( {
-			media: image,
-			actions: [
-				{ id: 'view', label: 'View', callback: vi.fn() },
-				{
-					id: 'delete',
-					label: 'Delete',
-					RenderModal: () => <div />,
-				},
-			],
-		} );
-
-		await openMoreMenu();
-
-		expect(
-			screen.getByRole( 'menuitem', { name: 'Delete…' } )
-		).toHaveAttribute( 'aria-haspopup', 'dialog' );
-		expect(
-			screen.getByRole( 'menuitem', { name: 'View' } )
-		).not.toHaveAttribute( 'aria-haspopup' );
 	} );
 
 	it( 'opens and closes the modal of a modal action', async () => {
@@ -177,9 +154,9 @@ describe( 'MoreMenu', () => {
 		} );
 
 		await openMoreMenu();
-		await userEvent.click(
-			screen.getByRole( 'menuitem', { name: 'Delete…' } )
-		);
+		const deleteItem = screen.getByRole( 'menuitem', { name: 'Delete…' } );
+		expect( deleteItem ).toHaveAttribute( 'aria-haspopup', 'dialog' );
+		await userEvent.click( deleteItem );
 		const dialog = await screen.findByRole( 'dialog' );
 		expect( dialog ).toBeVisible();
 		expect(

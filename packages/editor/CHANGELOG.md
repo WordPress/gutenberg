@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   `PostActions`: Add `aria-haspopup="dialog"` to the menu items of actions that open a modal (`RenderModal`) ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
+-   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 
 ### Bug Fixes
 
