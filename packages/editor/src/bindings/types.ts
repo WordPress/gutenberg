@@ -18,6 +18,15 @@ export interface PatternOverrideBindingEntry {
 	[ key: string ]: unknown;
 }
 
+export interface PatternBlockAttributes {
+	metadata?: { name?: string };
+	[ key: string ]: unknown;
+}
+
+export interface PatternOverridesContext {
+	'pattern/overrides'?: Record< string, Record< string, unknown > >;
+}
+
 export interface PatternBlock {
 	clientId: string;
 	attributes?: {
@@ -37,13 +46,7 @@ export interface PostDataContext {
 	[ key: string ]: unknown;
 }
 
-export interface PostMetaContext {
-	postId?: number | string;
-	postType?: string;
-	query?: unknown;
-	queryId?: unknown;
-	[ key: string ]: unknown;
-}
+export type PostMetaContext = PostDataContext;
 
 export interface RegisteredPostMetaItem {
 	title?: string;

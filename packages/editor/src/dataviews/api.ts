@@ -22,10 +22,10 @@ import type { Action, Field } from '@wordpress/dataviews';
  * @param      name   Entity name.
  * @param      config Action configuration.
  */
-export function registerEntityAction(
+export function registerEntityAction< Item >(
 	kind: string,
 	name: string,
-	config: Action< unknown >
+	config: Action< Item >
 ) {
 	deprecated( 'wp.editor.registerEntityAction', {
 		since: '24.3',
@@ -72,10 +72,10 @@ export function unregisterEntityAction(
  * @param      name   Entity name.
  * @param      config Field configuration.
  */
-export function registerEntityField(
+export function registerEntityField< Item >(
 	kind: string,
 	name: string,
-	config: Field< unknown >
+	config: Field< Item >
 ) {
 	deprecated( 'wp.editor.registerEntityField', {
 		since: '24.3',
