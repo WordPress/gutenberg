@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Y, LOCAL_EDITOR_ORIGIN } from '@wordpress/sync';
+import { Awareness, Y, LOCAL_EDITOR_ORIGIN } from '@wordpress/sync';
 import { createSyncManager } from '../../../../sync/src/manager';
 import { getProviderCreators } from '../../../../sync/src/providers';
 import type {
@@ -86,9 +86,16 @@ function createRelay( { supportsDocumentRotation = true } = {} ) {
 				other !== doc && generationOf( other ) === generationOf( doc )
 		);
 
-	return ( onJoin: ( doc: Y.Doc, rotation: DocumentRotation ) => void ) => {
+	return (
+		onJoin: (
+			doc: Y.Doc,
+			rotation: DocumentRotation,
+			awareness?: Awareness
+		) => void
+	) => {
 		const creator: ProviderCreator = async ( {
 			ydoc,
+			awareness,
 			flushLocalUpdates,
 			documentRotation,
 		} ) => {
@@ -113,7 +120,11 @@ function createRelay( { supportsDocumentRotation = true } = {} ) {
 				receive( peer, Y.encodeStateAsUpdate( ydoc ) );
 			} );
 			ydoc.on( 'update', send );
-			onJoin( ydoc, documentRotation! );
+			onJoin(
+				ydoc,
+				documentRotation!,
+				awareness as Awareness | undefined
+			);
 
 			return {
 				on: vi.fn(),
@@ -156,8 +167,12 @@ describe( 'replacing the CRDT document of a synced post', () => {
 	let join: ReturnType< typeof createRelay >;
 	const managers: ReturnType< typeof createSyncManager >[] = [];
 
+	// Whether tabs have an awareness.
+	let withAwareness = false;
+
 	beforeEach( () => {
 		join = createRelay();
+		withAwareness = false;
 	} );
 
 	afterEach( () => {
@@ -188,6 +203,7 @@ describe( 'replacing the CRDT document of a synced post', () => {
 	) {
 		const tab = {
 			doc: undefined as unknown as Y.Doc,
+			awareness: undefined as Awareness | undefined,
 			rotation: undefined as unknown as DocumentRotation,
 			record: {
 				id: 123,
@@ -196,9 +212,10 @@ describe( 'replacing the CRDT document of a synced post', () => {
 				blocks: recordBlocks,
 			} as ObjectData,
 		};
-		const creator = join( ( doc, rotation ) => {
+		const creator = join( ( doc, rotation, awareness ) => {
 			tab.doc = doc;
 			tab.rotation = rotation;
+			tab.awareness = awareness;
 		} );
 		vi.mocked( getProviderCreators ).mockReturnValue( [ creator ] );
 		const config: SyncConfig = {
@@ -211,6 +228,9 @@ describe( 'replacing the CRDT document of a synced post', () => {
 					syncedProperties
 				),
 			getPersistedCRDTDoc: () => seed,
+			createAwareness: withAwareness
+				? ( doc ) => new Awareness( doc )
+				: undefined,
 		};
 		const manager = createSyncManager( false, { rotationUndoLimit } );
 		managers.push( manager );
@@ -654,6 +674,42 @@ describe( 'replacing the CRDT document of a synced post', () => {
 		expect( sizes[ 0 ] ).toBeLessThan( sizes[ 50 ] );
 		expect( sizes[ 50 ] ).toBeLessThan( sizes[ 300 ] );
 		expect( sizes[ 300 ] ).toBeLessThan( sizes.before );
+	} );
+
+	it( 'keeps client IDs and awareness states, so that nobody appears to leave or join', async () => {
+		withAwareness = true;
+		const [ first, second ] = await openTwoTabs();
+		const ids = [ first.doc.clientID, second.doc.clientID ];
+		first.awareness!.setLocalState( {
+			collaboratorInfo: { enteredAt: 1 },
+		} );
+		second.awareness!.setLocalState( {
+			collaboratorInfo: { enteredAt: 2 },
+		} );
+		// The other tab's state, as the provider delivers it.
+		first.awareness!.states.set( ids[ 1 ], {
+			collaboratorInfo: { enteredAt: 2 },
+		} );
+		first.awareness!.meta.set( ids[ 1 ], {
+			clock: 7,
+			lastUpdated: Date.now(),
+		} );
+		const before = first.awareness!;
+
+		await rotate( [ first, second ] );
+
+		expect( [ first.doc.clientID, second.doc.clientID ] ).toEqual( ids );
+		expect( first.awareness ).not.toBe( before );
+		expect( Array.from( first.awareness!.getStates() ) ).toEqual( [
+			[ ids[ 0 ], { collaboratorInfo: { enteredAt: 1 } } ],
+			[ ids[ 1 ], { collaboratorInfo: { enteredAt: 2 } } ],
+		] );
+
+		// The other tab's new awareness counts from 0, so its first update
+		// must replace the carried state.
+		expect( first.awareness!.meta.get( ids[ 1 ] )?.clock ).toBe( 0 );
+		expect( second.awareness!.meta.get( ids[ 1 ] )?.clock ).toBe( 1 );
+		expect( contentsOf( first.doc ) ).toEqual( contentsOf( second.doc ) );
 	} );
 
 	describe( 'safety nets', () => {

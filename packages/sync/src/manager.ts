@@ -93,6 +93,33 @@ interface Replacement {
 	history: EntityUndoHistory;
 	/** Local edits to apply to it. */
 	heldUpdates: DeferredUpdate[];
+	/** The awareness states of the replaced document, by client ID. */
+	awarenessStates?: Map< number, Record< string, unknown > >;
+}
+
+/**
+ * Give a new awareness the states of the awareness it replaces. Each tab
+ * keeps its client ID in the new document, so collaborators keep their
+ * identity, their order and their place in the list, and nobody appears to
+ * leave and join again. Remote states start at clock 0, so that the first
+ * update from the tab's new awareness replaces them.
+ *
+ * @param awareness The new awareness.
+ * @param states    The states of the replaced one.
+ */
+function carryAwarenessStates(
+	awareness: Awareness,
+	states: Map< number, Record< string, unknown > >
+): void {
+	const now = Date.now();
+	states.forEach( ( state, clientId ) => {
+		if ( clientId === awareness.clientID ) {
+			awareness.setLocalState( state );
+		} else {
+			awareness.states.set( clientId, state );
+			awareness.meta.set( clientId, { clock: 0, lastUpdated: now } );
+		}
+	} );
 }
 
 /**
@@ -328,6 +355,10 @@ export function createSyncManager(
 	): { ydoc: CRDTDoc; history: EntityUndoHistory } {
 		const fill = (): CRDTDoc => {
 			const doc = createYjsDoc( { objectType } );
+			// Keep this tab's client ID, which is also its awareness ID. Two
+			// generations never merge, so the old document's structs with
+			// this ID cannot meet the new document's.
+			doc.clientID = oldDoc.clientID;
 			try {
 				Y.applyUpdateV2( doc, update );
 				if ( hasPendingStructs( doc ) ) {
@@ -525,6 +556,13 @@ export function createSyncManager(
 					update
 				);
 				const heldUpdates = entityState.heldUpdates ?? [];
+				const awarenessStates = awareness
+					? new Map( awareness.getStates() )
+					: undefined;
+				// Closing the providers removes every remote state from this
+				// awareness, which would tell its subscribers that everyone
+				// left. Its states live on in the new awareness.
+				awareness?.destroy();
 
 				unload( true );
 
@@ -535,7 +573,7 @@ export function createSyncManager(
 						objectId,
 						record,
 						handlers,
-						{ ...prepared, heldUpdates }
+						{ ...prepared, heldUpdates, awarenessStates }
 					);
 				} finally {
 					ydoc.destroy();
@@ -575,6 +613,9 @@ export function createSyncManager(
 
 		// If the sync config supports awareness, create it.
 		const awareness = syncConfig.createAwareness?.( ydoc, objectId );
+		if ( awareness && replacement?.awarenessStates ) {
+			carryAwarenessStates( awareness, replacement.awarenessStates );
+		}
 
 		// When the CRDT document is updated by an UndoManager or a connection (not
 		// a local origin), update the local store.

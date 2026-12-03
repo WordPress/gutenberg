@@ -185,6 +185,17 @@ export abstract class AwarenessState<
 				this.updateSubscribers();
 			}
 		);
+
+		// An awareness that replaces another one for a rebuilt document starts
+		// with its remote states. An unchanged state that arrives again emits
+		// no change, so take them in now.
+		if (
+			Array.from( this.getStates().keys() ).some(
+				( clientId ) => clientId !== this.clientID
+			)
+		) {
+			this.updateSubscribers();
+		}
 	};
 
 	/**
@@ -274,10 +285,8 @@ export abstract class AwarenessState<
 	 * @param forceUpdate - Whether to force an update.
 	 */
 	protected updateSubscribers( forceUpdate = false ): void {
-		if ( ! this.stateSubscriptions.length ) {
-			return;
-		}
-
+		// Keep the snapshot without subscribers too: `getCurrentState()`
+		// returns it to the first subscriber.
 		const states = this.getStates();
 
 		this.seenStates = new Map< number, State >( [

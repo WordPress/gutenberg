@@ -68,6 +68,18 @@ describe( 'AwarenessState', () => {
 			expect( awareness.onSetUpCalled ).toBe( true );
 		} );
 
+		test( 'reports the states it had before set up', () => {
+			// An awareness that replaces another one starts with its states.
+			awareness.states.set( 99, { name: 'Other', count: 1 } );
+			awareness.meta.set( 99, { clock: 0, lastUpdated: Date.now() } );
+
+			awareness.setUp();
+
+			expect(
+				awareness.getCurrentState().map( ( state ) => state.clientId )
+			).toEqual( [ 99 ] );
+		} );
+
 		test( 'should only run once (idempotent)', () => {
 			awareness.setUp();
 			awareness.onSetUpCalled = false;

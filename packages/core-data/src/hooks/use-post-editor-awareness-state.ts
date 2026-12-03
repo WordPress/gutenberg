@@ -21,16 +21,7 @@ interface AwarenessState {
 	) => ResolvedSelection;
 	getDebugData: () => YDocDebugData;
 	isCurrentCollaboratorDisconnected: boolean;
-	/** When the post's document was last replaced by a rebuilt one, or 0. */
-	replacedAt: number;
 }
-
-/**
- * When a post's document is replaced by a rebuilt one, every collaborator
- * reconnects with a new awareness client. For this long afterwards, they are
- * not reported as leaving or joining.
- */
-const REPLACEMENT_GRACE_MS = 10_000;
 
 const defaultResolvedSelection: ResolvedSelection = {
 	richTextOffset: null,
@@ -47,12 +38,10 @@ const defaultState: AwarenessState = {
 		collaboratorMap: {},
 	} ),
 	isCurrentCollaboratorDisconnected: false,
-	replacedAt: 0,
 };
 
 function getAwarenessState(
 	awareness: PostEditorAwareness,
-	replacedAt: number,
 	newState?: ActiveCollaborator[]
 ): AwarenessState {
 	const activeCollaborators = (
@@ -71,14 +60,14 @@ function getAwarenessState(
 		isCurrentCollaboratorDisconnected:
 			activeCollaborators.find( ( collaborator ) => collaborator.isMe )
 				?.isConnected === false,
-		replacedAt,
 	};
 }
 
 /**
  * Returns when the post's document was last replaced, or 0. The document and
  * its awareness are new objects after each replacement, so hooks that hold
- * them depend on this value.
+ * them depend on this value. The new awareness has the states of the old one,
+ * with the same client IDs, so collaborators do not appear to leave or join.
  *
  * @param postId   The ID of the post.
  * @param postType The type of the post.
@@ -104,10 +93,6 @@ function useDocumentReplacedAt(
 	}, [ postId, postType ] );
 
 	return replacedAt;
-}
-
-function isWithinReplacementGrace( replacedAt: number ): boolean {
-	return replacedAt > 0 && Date.now() - replacedAt < REPLACEMENT_GRACE_MS;
 }
 
 function usePostEditorAwarenessState(
@@ -138,13 +123,11 @@ function usePostEditorAwarenessState(
 		awareness.setUp();
 
 		// Initialize with current awareness state.
-		setState( getAwarenessState( awareness, replacedAt ) );
+		setState( getAwarenessState( awareness ) );
 
 		const unsubscribe = awareness?.onStateChange(
 			( newState: ActiveCollaborator[] ) => {
-				setState(
-					getAwarenessState( awareness, replacedAt, newState )
-				);
+				setState( getAwarenessState( awareness, newState ) );
 			}
 		);
 
@@ -306,18 +289,13 @@ export function useOnCollaboratorJoin(
 		me?: ActiveCollaborator
 	) => void
 ): void {
-	const { activeCollaborators, replacedAt } = usePostEditorAwarenessState(
+	const { activeCollaborators } = usePostEditorAwarenessState(
 		postId,
 		postType
 	);
 	const prevCollaborators = usePrevious( activeCollaborators );
 
 	useEffect( () => {
-		// Everyone reconnects after a document replacement.
-		if ( isWithinReplacementGrace( replacedAt ) ) {
-			return;
-		}
-
 		/*
 		 * On first render usePrevious returns undefined. On subsequent
 		 * renders the list may still be empty while the store hydrates.
@@ -346,7 +324,7 @@ export function useOnCollaboratorJoin(
 				callback( collaborator, me );
 			}
 		}
-	}, [ activeCollaborators, prevCollaborators, callback, replacedAt ] );
+	}, [ activeCollaborators, prevCollaborators, callback ] );
 }
 
 /**
@@ -365,7 +343,7 @@ export function useOnCollaboratorLeave(
 	postType: string | null,
 	callback: ( collaborator: ActiveCollaborator ) => void
 ): void {
-	const { activeCollaborators, replacedAt } = usePostEditorAwarenessState(
+	const { activeCollaborators } = usePostEditorAwarenessState(
 		postId,
 		postType
 	);
@@ -373,11 +351,6 @@ export function useOnCollaboratorLeave(
 
 	useEffect( () => {
 		if ( ! prevCollaborators || prevCollaborators.length === 0 ) {
-			return;
-		}
-
-		// Everyone reconnects after a document replacement.
-		if ( isWithinReplacementGrace( replacedAt ) ) {
 			return;
 		}
 
@@ -398,7 +371,7 @@ export function useOnCollaboratorLeave(
 				callback( prevCollab );
 			}
 		}
-	}, [ activeCollaborators, prevCollaborators, callback, replacedAt ] );
+	}, [ activeCollaborators, prevCollaborators, callback ] );
 }
 
 /**

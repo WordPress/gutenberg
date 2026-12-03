@@ -120,6 +120,42 @@ describe( 'BaseAwareness', () => {
 			expect( setLocalStateField ).toHaveBeenCalledTimes( 1 );
 		} );
 
+		test( 'keeps when the collaborator entered, for an awareness that replaces another one', async () => {
+			const awareness = new BaseAwareness( doc );
+			// The state of the replaced awareness, see the sync manager.
+			awareness.setLocalState( {
+				collaboratorInfo: {
+					...createMockCollaboratorInfo(),
+					enteredAt: 1000,
+				},
+			} );
+
+			awareness.setUp();
+			await Promise.resolve();
+
+			expect(
+				awareness.getLocalStateField( 'collaboratorInfo' )?.enteredAt
+			).toBe( 1000 );
+		} );
+
+		test( 'does not keep when another user entered', async () => {
+			const awareness = new BaseAwareness( doc );
+			awareness.setLocalState( {
+				collaboratorInfo: {
+					...createMockCollaboratorInfo(),
+					id: 2,
+					enteredAt: 1000,
+				},
+			} );
+
+			awareness.setUp();
+			await Promise.resolve();
+
+			expect(
+				awareness.getLocalStateField( 'collaboratorInfo' )?.enteredAt
+			).toBe( 1704067200000 );
+		} );
+
 		test( 'keeps the fallback identity when user resolution fails', async () => {
 			( resolveSelect as Mock ).mockReturnValue( {
 				getCurrentUser: vi.fn().mockRejectedValue( new Error() ),

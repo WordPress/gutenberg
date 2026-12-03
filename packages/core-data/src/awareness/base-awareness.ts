@@ -26,10 +26,14 @@ export abstract class BaseAwarenessState<
 			// responsibility.
 		}
 
-		this.setLocalStateField(
-			'collaboratorInfo',
-			generateCollaboratorInfo( currentUser, this.clientID )
-		);
+		const info = generateCollaboratorInfo( currentUser, this.clientID );
+		// An awareness that replaces another one for a rebuilt document keeps
+		// when the collaborator entered.
+		const previous = this.getLocalState()?.collaboratorInfo;
+		if ( previous?.id === info.id ) {
+			info.enteredAt = previous.enteredAt;
+		}
+		this.setLocalStateField( 'collaboratorInfo', info );
 	}
 }
 
