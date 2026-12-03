@@ -403,10 +403,8 @@ export function useEventHandlers( {
 				dataTransfer.setDragImage( dragElement, 0, 0 );
 
 				const rect = node.getBoundingClientRect();
-				// Only grid sources need their painted axes for Canvas interactivity.
-				const useGridGeometry =
-					window.__experimentalEnableGridInteractivity &&
-					node.closest( '.is-layout-grid' );
+				// Ensure relative positioning for rotated grid calculations.
+				const useGridGeometry = !! node.closest( '.is-layout-grid' );
 				const inverseParentFrame = useGridGeometry
 					? getLayoutFrame( node.parentElement )?.inverse()
 					: undefined;
