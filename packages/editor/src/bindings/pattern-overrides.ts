@@ -4,12 +4,14 @@ import type {
 	BindingDispatch,
 	BindingSelect,
 	PatternBlock,
+	PatternBlockAttributes,
 	PatternOverrideBindingEntry,
+	PatternOverridesContext,
 } from './types';
 
 const CONTENT = 'content';
 
-const patternOverrides = {
+export default {
 	name: 'core/pattern-overrides',
 	getValues( {
 		select,
@@ -19,19 +21,13 @@ const patternOverrides = {
 	}: {
 		select: BindingSelect;
 		clientId: string;
-		context: {
-			'pattern/overrides'?: Record< string, Record< string, unknown > >;
-		};
+		context: PatternOverridesContext;
 		bindings: Record< string, PatternOverrideBindingEntry >;
 	} ) {
 		const patternOverridesContent = context[ 'pattern/overrides' ];
 		const { getBlockAttributes } = select( blockEditorStore );
 		const currentBlockAttributes = getBlockAttributes( clientId ) as
-			| {
-					metadata?: { name?: string };
-					[ key: string ]: unknown;
-			  }
-			| undefined;
+			PatternBlockAttributes | undefined;
 
 		const overridesValues: Record< string, unknown > = {};
 		for ( const attributeName of Object.keys( bindings ) ) {
@@ -67,11 +63,7 @@ const patternOverrides = {
 		const { getBlockAttributes, getBlockParentsByBlockName, getBlocks } =
 			select( blockEditorStore );
 		const currentBlockAttributes = getBlockAttributes( clientId ) as
-			| {
-					metadata?: { name?: string };
-					[ key: string ]: unknown;
-			  }
-			| undefined;
+			PatternBlockAttributes | undefined;
 		const blockName = currentBlockAttributes?.metadata?.name;
 		if ( ! blockName ) {
 			return;
@@ -84,12 +76,13 @@ const patternOverrides = {
 		);
 
 		// Extract the updated attributes from the source bindings.
-		const attributes = Object.entries( bindings ).reduce<
-			Record< string, unknown >
-		>( ( attrs, [ key, { newValue } ] ) => {
-			attrs[ key ] = newValue;
-			return attrs;
-		}, {} );
+		const attributes = Object.entries( bindings ).reduce(
+			( attrs, [ key, { newValue } ] ) => {
+				attrs[ key ] = newValue;
+				return attrs;
+			},
+			{} as Record< string, unknown >
+		);
 
 		// If there is no pattern client ID, sync blocks with the same name and same attributes.
 		if ( ! patternClientId ) {
@@ -117,21 +110,20 @@ const patternOverrides = {
 				...currentBindingValue,
 				[ blockName ]: {
 					...currentBindingValue?.[ blockName ],
-					...Object.entries( attributes ).reduce<
-						Record< string, unknown >
-					>( ( acc, [ key, value ] ) => {
-						// TODO: We need a way to represent `undefined` in the serialized overrides.
-						// Also see: https://github.com/WordPress/gutenberg/pull/57249#discussion_r1452987871
-						// We use an empty string to represent undefined for now until
-						// we support a richer format for overrides and the block bindings API.
-						acc[ key ] = value === undefined ? '' : value;
-						return acc;
-					}, {} ),
+					...Object.entries( attributes ).reduce(
+						( acc, [ key, value ] ) => {
+							// TODO: We need a way to represent `undefined` in the serialized overrides.
+							// Also see: https://github.com/WordPress/gutenberg/pull/57249#discussion_r1452987871
+							// We use an empty string to represent undefined for now until
+							// we support a richer format for overrides and the block bindings API.
+							acc[ key ] = value === undefined ? '' : value;
+							return acc;
+						},
+						{} as Record< string, unknown >
+					),
 				},
 			},
 		} );
 	},
 	canUserEditValue: () => true,
 } satisfies BlockBindingsSource;
-
-export default patternOverrides;
