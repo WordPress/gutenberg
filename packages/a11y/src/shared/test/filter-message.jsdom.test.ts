@@ -29,6 +29,18 @@ describe( 'filterMessage', () => {
 			);
 			expect( actual ).toBe( ' Link  text ' );
 		} );
+
+		it( 'should strip a comment that contains angle brackets', () => {
+			const actual = filterMessage( 'One<!-- <draft> -->two' );
+			expect( actual ).toBe( 'One two' );
+		} );
+
+		it( 'should strip custom element tags with any valid name', () => {
+			const actual = filterMessage(
+				'<wp-notice.v2>Saved</wp-notice.v2>'
+			);
+			expect( actual ).toBe( ' Saved ' );
+		} );
 	} );
 
 	describe( 'when a message contains text that only looks like a tag', () => {
@@ -47,6 +59,11 @@ describe( 'filterMessage', () => {
 				'<strong>report <draft>.pdf</strong>'
 			);
 			expect( actual ).toBe( ' report <draft>.pdf ' );
+		} );
+
+		it( 'should keep a name that a no-break space joins to an HTML element name', () => {
+			const actual = filterMessage( 'Added report <b\u00A0draft>.pdf' );
+			expect( actual ).toBe( 'Added report <b\u00A0draft>.pdf' );
 		} );
 
 		it( 'should keep text that starts with an exclamation mark but is not a comment', () => {
