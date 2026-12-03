@@ -794,6 +794,93 @@ test.describe( 'Navigation block: Page List converts to links on edit', () => {
 			content.indexOf( '"label":"Charlie"' )
 		);
 	} );
+
+	test( 'a page created from the List View appender is left to the Page List', async ( {
+		page,
+		pageListMenu,
+		requestUtils,
+	} ) => {
+		const menu = await pageListMenu.setUp();
+		await pageListMenu.getAutoAddToggle();
+
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Add page' } )
+			.click();
+		await pageListMenu.createPage( 'Delta' );
+
+		const [ delta ] = await requestUtils.rest( {
+			path: '/wp/v2/pages',
+			params: { search: 'Delta', status: 'publish' },
+		} );
+		expect( delta ).toBeDefined();
+
+		// The Page List shows the new page, first by its menu order, so no
+		// link to it is added: the page would be in the menu twice.
+		await expect
+			.poll( () => pageListMenu.getState( menu.id ) )
+			.toMatchObject( {
+				pageLists: 1,
+				labels: [ 'Home', 'Delta', 'Alpha', 'Bravo', 'Charlie' ],
+			} );
+	} );
+
+	test( 'a page created from the canvas appender is left to the Page List', async ( {
+		editor,
+		pageListMenu,
+		requestUtils,
+	} ) => {
+		const menu = await pageListMenu.setUp();
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Navigation' } )
+			.getByLabel( 'Add page' )
+			.first()
+			.click();
+		await pageListMenu.createPage( 'Delta' );
+
+		const [ delta ] = await requestUtils.rest( {
+			path: '/wp/v2/pages',
+			params: { search: 'Delta', status: 'publish' },
+		} );
+		expect( delta ).toBeDefined();
+		await expect
+			.poll( () => pageListMenu.getState( menu.id ) )
+			.toMatchObject( {
+				pageLists: 1,
+				labels: [ 'Home', 'Delta', 'Alpha', 'Bravo', 'Charlie' ],
+			} );
+	} );
+
+	test( 'a draft page created from the appender is left to the Page List', async ( {
+		editor,
+		pageListMenu,
+		requestUtils,
+	} ) => {
+		const menu = await pageListMenu.setUp();
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Navigation' } )
+			.getByLabel( 'Add page' )
+			.first()
+			.click();
+		await pageListMenu.createPage( 'Delta', { publish: false } );
+
+		const [ delta ] = await requestUtils.rest( {
+			path: '/wp/v2/pages',
+			params: { search: 'Delta', status: 'draft' },
+		} );
+		expect( delta ).toBeDefined();
+
+		// The Page List shows the page once it is published. A link to the
+		// draft would then put the page in the menu twice.
+		await expect
+			.poll( () => pageListMenu.getState( menu.id ) )
+			.toMatchObject( {
+				pageLists: 1,
+				labels: [ 'Home', 'Alpha', 'Bravo', 'Charlie' ],
+			} );
+	} );
 } );
 
 class PageListMenu {
@@ -847,6 +934,28 @@ class PageListMenu {
 		} );
 		await settings.getByRole( 'tab', { name: 'List View' } ).click();
 		return settings.getByRole( 'switch', { name: 'Auto add new pages' } );
+	}
+
+	// Creates a page from the link UI that an appender opened.
+	async createPage( title: string, { publish = true } = {} ) {
+		await this.page
+			.getByRole( 'combobox', { name: 'Search or type URL' } )
+			.fill( title );
+		await this.page.getByRole( 'button', { name: 'Create page' } ).click();
+		await expect(
+			this.page.getByRole( 'textbox', { name: 'Title' } )
+		).toHaveValue( title );
+		if ( ! publish ) {
+			await this.page
+				.getByRole( 'checkbox', { name: 'Publish' } )
+				.uncheck();
+		}
+		await this.page.getByRole( 'button', { name: 'Create page' } ).click();
+		await expect(
+			this.page
+				.getByRole( 'button', { name: 'Dismiss this notice' } )
+				.filter( { hasText: `${ title } page created successfully.` } )
+		).toBeVisible();
 	}
 
 	async getSelectedLabel() {
