@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { store as coreDataStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
@@ -18,6 +18,25 @@ const {
 	UploadProgressSnackbar,
 } = unlock( editorPrivateApis );
 
+/**
+ * A view the host adds to the editor's rail, opened in the panel beside it.
+ */
+export interface RailView {
+	id: string;
+	label: string;
+	icon: React.JSX.Element;
+	component: ComponentType;
+}
+
+/**
+ * The host's views for the editor's rail, and which of them is open.
+ */
+export interface Rail {
+	views: RailView[];
+	openViewId: string | null;
+	onChangeView: ( id: string | null ) => void;
+}
+
 interface EditorProps {
 	postType?: string;
 	postId?: string;
@@ -26,6 +45,7 @@ interface EditorProps {
 	onActionPerformed?: ( actionId: string, items: any[] ) => void;
 	initialViewport?: string;
 	renderingMode?: string;
+	rail?: Rail;
 }
 
 /**
@@ -39,6 +59,7 @@ interface EditorProps {
  * @param {Function}  props.onActionPerformed Optional callback run after a post action
  * @param {string}    props.initialViewport   Optional device type the entity opens at
  * @param {string}    props.renderingMode     Optional rendering mode the editor stays in, for a route that shows the site rather than one piece of content
+ * @param {Object}    props.rail              Optional views for a rail at the start of the editor, which then also holds the inserter and List View
  * @return The editor component with loading states
  */
 export function Editor( {
@@ -49,6 +70,7 @@ export function Editor( {
 	onActionPerformed,
 	initialViewport,
 	renderingMode,
+	rail,
 }: EditorProps ) {
 	// Resolve homepage when no postType/postId provided
 	const homePage = useSelect(
@@ -139,6 +161,7 @@ export function Editor( {
 				onActionPerformed={ onActionPerformed }
 				initialViewport={ initialViewport }
 				renderingMode={ renderingMode }
+				rail={ rail }
 			>
 				{ backButton && <BackButton>{ backButton }</BackButton> }
 				{ /*

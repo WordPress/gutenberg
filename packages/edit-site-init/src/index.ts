@@ -11,6 +11,7 @@ import {
 import { dispatch } from '@wordpress/data';
 import { store as bootStore } from '@wordpress/boot';
 import { store as preferencesStore } from '@wordpress/preferences';
+import { registerViews } from './views';
 
 /**
  * Initialize edit-site menu items with icons.
@@ -57,6 +58,8 @@ export async function init() {
 			...links,
 		} );
 	} );
+
+	registerViews();
 
 	// Read without a fallback where they are used, so they are off unless seeded.
 	dispatch( preferencesStore ).setDefaults( 'core', {

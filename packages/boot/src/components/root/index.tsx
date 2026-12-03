@@ -11,11 +11,13 @@ import {
 } from '@wordpress/components';
 import { menu } from '@wordpress/icons';
 import { useState, useEffect, useMemo } from '@wordpress/element';
+import { useSelect } from '@wordpress/data';
 import { __, isRTL } from '@wordpress/i18n';
 import { Page, getAdminThemeColors } from '@wordpress/admin-ui';
 import { Tooltip } from '@wordpress/ui';
 import { ThemeProvider } from '@wordpress/theme';
 import Sidebar from '../sidebar';
+import { store as bootStore } from '../../store';
 import SavePanel from '../save-panel';
 import CanvasRenderer from '../canvas-renderer';
 import ErrorBoundary from '../error-boundary';
@@ -35,8 +37,21 @@ export default function Root() {
 	const matches = useMatches();
 	const location = useLocation();
 	const currentMatch = matches[ matches.length - 1 ];
-	const canvas = ( currentMatch?.loaderData as any )?.canvas as
+	const routeCanvas = ( currentMatch?.loaderData as any )?.canvas as
 		CanvasData | null | undefined;
+	/*
+	 * A page that registers views shows them in the editor's rail, in place
+	 * of the navigation sidebar. The rail is part of the editor, so the canvas
+	 * always holds the full editor rather than a preview to click through.
+	 */
+	const hasRail = useSelect(
+		( select ) => select( bootStore ).getViews().length > 0,
+		[]
+	);
+	const canvas =
+		hasRail && routeCanvas
+			? { ...routeCanvas, isPreview: false }
+			: routeCanvas;
 	const routeContentModule = ( currentMatch?.loaderData as any )
 		?.routeContentModule as string | undefined;
 	const isFullScreen = canvas && ! canvas.isPreview;
@@ -87,7 +102,7 @@ export default function Root() {
 									className={ styles[ 'notices-snackbar' ] }
 								/>
 							</ThemeProvider>
-							{ isMobileViewport && (
+							{ ! hasRail && isMobileViewport && (
 								<Page.SidebarToggleFill>
 									<Button
 										icon={ menu }
@@ -101,7 +116,8 @@ export default function Root() {
 							) }
 							{ /* Mobile Sidebar Backdrop */ }
 							<AnimatePresence>
-								{ isMobileViewport &&
+								{ ! hasRail &&
+									isMobileViewport &&
 									isMobileSidebarOpen &&
 									! isFullScreen && (
 										<motion.div
@@ -138,7 +154,8 @@ export default function Root() {
 							</AnimatePresence>
 							{ /* Mobile Sidebar */ }
 							<AnimatePresence>
-								{ isMobileViewport &&
+								{ ! hasRail &&
+									isMobileViewport &&
 									isMobileSidebarOpen &&
 									! isFullScreen && (
 										<motion.div
@@ -166,11 +183,13 @@ export default function Root() {
 									) }
 							</AnimatePresence>
 							{ /* Desktop Sidebar */ }
-							{ ! isMobileViewport && ! isFullScreen && (
-								<div className={ styles.sidebar }>
-									<Sidebar />
-								</div>
-							) }
+							{ ! hasRail &&
+								! isMobileViewport &&
+								! isFullScreen && (
+									<div className={ styles.sidebar }>
+										<Sidebar />
+									</div>
+								) }
 							<div className={ styles.surfaces }>
 								<ThemeProvider color={ CONTENT_COLOR }>
 									<Outlet />

@@ -20,7 +20,8 @@ import { __ } from '@wordpress/i18n';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import type { ViewListEntry, ViewOverrides } from './view-utils';
 import { previewField } from './fields/preview';
-import AddNewTemplate from './add-new-template';
+import AddNewTemplate, { NewTemplateModal } from './add-new-template';
+import { ManageDrawer } from './manage-drawer';
 // Unlock WordPress private APIs
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
 const { useEntityRecordsWithPermissions } = unlock( corePrivateApis );
@@ -289,4 +290,17 @@ function TemplateListView( {
 	);
 }
 
-export const stage = TemplateList;
+/*
+ * The route's content module only re-exports `stage`, so the management
+ * drawer travels with it, for the site editor's Templates view to load on
+ * demand.
+ */
+/*
+ * The rail's Templates view reuses the management drawer and the modal for
+ * adding a template, which travel with the stage since a content module
+ * only exports its stage.
+ */
+export const stage = Object.assign( TemplateList, {
+	ManageDrawer,
+	AddModal: NewTemplateModal,
+} );

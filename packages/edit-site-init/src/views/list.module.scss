@@ -1,0 +1,209 @@
+@use "@wordpress/base-styles/mixins" as *;
+
+.list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-xs);
+	list-style: none;
+	margin: 0;
+	padding: var(--wpds-dimension-padding-md);
+
+	// wp-admin gives every list item a bottom margin; the list sets the gap.
+	> li {
+		margin: 0;
+	}
+}
+
+.row {
+	// One token family, neutral, for every state: a weak fill with regular
+	// text at rest and on hover, strong for the page open in the editor.
+	--row-background: var(--wpds-color-background-interactive-neutral-weak);
+	--row-foreground: var(--wpds-color-foreground-interactive-neutral);
+
+	display: flex;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-sm);
+	width: 100%;
+	min-height: 36px;
+	box-sizing: border-box;
+	padding-block: 0;
+	padding-inline: calc((var(--level, 1) - 1) * 20px + var(--wpds-dimension-padding-sm)) var(--wpds-dimension-padding-sm);
+	border: 0;
+	border-radius: var(--wpds-border-radius-sm);
+	background: var(--row-background);
+	color: var(--row-foreground);
+	font: inherit;
+	text-align: start;
+	text-decoration: none;
+	cursor: var(--wpds-cursor-control);
+
+	&:hover,
+	&:focus-visible {
+		--row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+		--row-foreground: var(--wpds-color-foreground-interactive-neutral-active);
+	}
+
+	// The page open in the editor. Its row is a surface of its own, seeded
+	// with the strong neutral fill (see `Row`), so it takes that surface's
+	// colours, and so does everything in it. Selecting it again does
+	// nothing, so it has no hover state; keyboard focus still shows the ring.
+	&.is-current {
+		--row-background: var(--wpds-color-background-surface-neutral);
+		--row-foreground: var(--wpds-color-foreground-content-neutral);
+
+		cursor: default;
+	}
+
+	// wp-admin colours hovered and focused links (`a:hover`, `a:focus`), and
+	// gives focused ones a ring and radius too. Keep the row's own.
+	&:hover,
+	&:focus {
+		color: var(--row-foreground);
+	}
+
+	&:focus {
+		border-radius: var(--wpds-border-radius-sm);
+		box-shadow: none;
+	}
+
+	// The focus ring `@wordpress/ui` components draw, from the shared mixin.
+	&:focus-visible {
+		@include outset-ring__focus();
+	}
+}
+
+.icon {
+	flex: none;
+	fill: currentColor;
+}
+
+.title {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	color: inherit;
+}
+
+.meta {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	text-align: end;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+.badge {
+	flex: none;
+	margin-inline-start: auto;
+}
+
+.meta + .badge {
+	margin-inline-start: 0;
+}
+
+.loading {
+	display: flex;
+	justify-content: center;
+	padding: var(--wpds-dimension-padding-2xl);
+}
+
+.view {
+	display: flex;
+	flex-direction: column;
+	min-height: 100%;
+}
+
+.footer {
+	position: sticky;
+	bottom: 0;
+	margin-top: auto;
+	padding: var(--wpds-dimension-padding-lg);
+	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
+	background: var(--wpds-color-background-surface-neutral-strong);
+	// Add above Manage. Always a column, as an open menu puts its hidden
+	// focus guards beside its button.
+	display: flex;
+	flex-direction: column;
+	gap: var(--wpds-dimension-gap-sm);
+}
+
+.manage {
+	width: 100%;
+	justify-content: center;
+}
+
+.search {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-md) 0;
+	background: var(--wpds-color-background-surface-neutral-strong);
+}
+
+.status:not(:empty) {
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+// A row with a control laid over its end. The link still spans the row, and
+// the row shows its hover state while the pointer is anywhere on it.
+.item {
+	// The selected row's surface is seeded with this (see `Row`).
+	--selected-seed: var(--wpds-color-background-interactive-neutral-strong);
+
+	position: relative;
+
+	&.has-action .row {
+		padding-inline-end: calc(24px + var(--wpds-dimension-padding-sm) * 2);
+	}
+
+	// The page open in the editor keeps its fill: it has no hover state.
+	&:hover .row:not(.is-current) {
+		--row-background: var(--wpds-color-background-interactive-neutral-weak-active);
+		--row-foreground: var(--wpds-color-foreground-interactive-neutral-active);
+	}
+}
+
+.action {
+	position: absolute;
+	inset-block: 0;
+	inset-inline-end: var(--wpds-dimension-padding-sm);
+	display: flex;
+	align-items: center;
+	opacity: 0;
+
+	// Shown while the row is hovered, anything in it has focus, or the dialog
+	// its control opened is open.
+	.item:hover &,
+	.item:focus-within &,
+	&:has([aria-expanded="true"]) {
+		opacity: 1;
+	}
+}
+
+// A view that's a form, such as Identity, rather than a list.
+.form {
+	padding: var(--wpds-dimension-padding-lg);
+}
+
+// A heading over a group of rows, such as Template parts.
+.group-heading {
+	margin: 0;
+	padding: var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-lg) 0;
+	color: var(--wpds-color-foreground-content-neutral-weak);
+}
+
+// A row's hover preview. The preview scales its blocks to this width.
+.preview {
+	width: 320px;
+	pointer-events: none;
+}
+
+// Tall previews are cut off: it's a glimpse, not the whole thing.
+.preview-content {
+	max-height: min(480px, 70vh);
+	overflow: hidden;
+}

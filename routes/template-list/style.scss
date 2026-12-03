@@ -5,3 +5,21 @@
 	border-bottom: 1px solid $gray-100;
 	padding: 0 $grid-unit-30;
 }
+
+.routes-template-list__manage-content {
+	display: flex;
+	flex-direction: column;
+	padding: 0;
+}
+
+.routes-template-list__manage-toolbar {
+	display: flex;
+	align-items: center;
+	padding-inline: var(--wpds-dimension-padding-2xl);
+	min-height: 48px;
+}
+
+// Wide enough for the grid, while the dimmed editor still shows beside it.
+.routes-template-list__manage-drawer {
+	max-inline-size: var(--wpds-dimension-surface-width-2xl);
+}

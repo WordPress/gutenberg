@@ -13,6 +13,7 @@ import { unlock } from '@wordpress/routes-lock-unlock';
 import { getActiveViewOverrides, type ViewOverrides } from './view-utils';
 import { useEditNavigationAction } from './actions/edit-navigation';
 import { AddNavigationModal } from './add-navigation';
+import { InsertButton } from './insert-button';
 import './style.scss';
 
 // Unlock WordPress private APIs
@@ -202,4 +203,14 @@ function NavigationListView( {
 	);
 }
 
-export const stage = NavigationList;
+/*
+ * The rail's Menus view reuses the Insert button and the modal for adding a
+ * menu, which travel with the stage since a content module only exports its
+ * stage.
+ */
+export const stage = Object.assign( NavigationList, {
+	InsertButton,
+	AddModal: ( { onClose }: { onClose: () => void } ) => (
+		<AddNavigationModal closeModal={ onClose } />
+	),
+} );

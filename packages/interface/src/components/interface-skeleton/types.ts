@@ -10,6 +10,10 @@ export type InterfaceSkeletonLabels = {
 	 */
 	body?: string;
 	/**
+	 * Accessibility text for the rail landmark region.
+	 */
+	rail?: string;
+	/**
 	 * Accessibility text for the secondary sidebar landmark region.
 	 */
 	secondarySidebar?: string;
@@ -39,6 +43,12 @@ export type InterfaceSkeletonProps = {
 	 */
 	editorNotices?: ReactNode;
 	sidebar?: ReactNode;
+	/**
+	 * A column of controls at the start of the body, below the header and
+	 * before the secondary sidebar. It stays while the secondary sidebar
+	 * opens and closes beside it.
+	 */
+	rail?: ReactNode;
 	secondarySidebar?: ReactNode;
 	content?: ReactNode;
 	actions?: ReactNode;
