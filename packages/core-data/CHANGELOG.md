@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 9.3.0 (2026-12-02)
+
 ### Deprecations
 
 -   `useResourcePermissions`: Deprecate the `status`, `isResolving` and `hasResolved` return values; use the `canUser` selector with `useSelect` instead ([#87457](https://github.com/WordPress/gutenberg/pull/87457)).
