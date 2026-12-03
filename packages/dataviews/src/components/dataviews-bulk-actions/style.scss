@@ -1,6 +1,10 @@
 .dataviews-bulk-actions-footer__item-count {
 	color: var(--wpds-color-foreground-content-neutral);
-	// Rather than wrap, leave the room to "Clear selection" becoming an icon.
+}
+
+// Rather than wrap, leave the room to "Clear selection" becoming an icon. Once
+// it is one, wrap as needed to keep the toolbar within the view.
+.dataviews-bulk-actions:not(.is-clear-selection-icon-only) .dataviews-bulk-actions-footer__item-count {
 	white-space: nowrap;
 }
 
