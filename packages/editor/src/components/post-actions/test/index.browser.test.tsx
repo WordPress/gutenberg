@@ -45,6 +45,24 @@ describe( 'PostActions', () => {
 		expect( screen.queryByRole( 'menu' ) ).not.toBeInTheDocument();
 	} );
 
+	it( 'marks the modal actions as opening a dialog', async () => {
+		const user = userEvent.setup();
+		mockedUsePostActions.mockReturnValue( [
+			{ id: 'delete', label: 'Delete', RenderModal: () => <div /> },
+			{ id: 'view', label: 'View', callback: () => {} },
+		] );
+		await renderPostActions();
+
+		await user.click( screen.getByRole( 'button', { name: 'Actions' } ) );
+
+		expect(
+			await screen.findByRole( 'menuitem', { name: 'Delete…' } )
+		).toHaveAttribute( 'aria-haspopup', 'dialog' );
+		expect(
+			screen.getByRole( 'menuitem', { name: 'View' } )
+		).not.toHaveAttribute( 'aria-haspopup' );
+	} );
+
 	it.each( [ 'Delete', 'Delete……\u00a0' ] )(
 		'moves focus to modal action "%s" and returns it after cancellation',
 		async ( label ) => {

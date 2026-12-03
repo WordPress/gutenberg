@@ -135,6 +135,29 @@ describe( 'MoreMenu', () => {
 		);
 	} );
 
+	it( 'marks the modal actions as opening a dialog', async () => {
+		await setup( {
+			media: image,
+			actions: [
+				{ id: 'view', label: 'View', callback: vi.fn() },
+				{
+					id: 'delete',
+					label: 'Delete',
+					RenderModal: () => <div />,
+				},
+			],
+		} );
+
+		await openMoreMenu();
+
+		expect(
+			screen.getByRole( 'menuitem', { name: 'Delete…' } )
+		).toHaveAttribute( 'aria-haspopup', 'dialog' );
+		expect(
+			screen.getByRole( 'menuitem', { name: 'View' } )
+		).not.toHaveAttribute( 'aria-haspopup' );
+	} );
+
 	it( 'opens and closes the modal of a modal action', async () => {
 		await setup( {
 			media: image,
