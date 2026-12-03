@@ -1,6 +1,15 @@
 import { store as coreDataStore } from '@wordpress/core-data';
+import type { BlockBindingsSource } from '@wordpress/blocks';
 import { store as editorStore } from '../store';
 import { unlock } from '../lock-unlock';
+import type {
+	BindingDispatch,
+	BindingEntry,
+	BindingSelect,
+	PostMetaContext,
+	PostMetaField,
+	RegisteredPostMetaItem,
+} from './types';
 
 /**
  * Gets a list of post meta fields with their values and labels
@@ -8,9 +17,9 @@ import { unlock } from '../lock-unlock';
  * If the value is not available based on context, like in templates,
  * it falls back to the default value, label, or key.
  *
- * @param {Object} select  The select function from the data store.
- * @param {Object} context The context provided.
- * @return {Object} List of post meta fields with their value and label.
+ * @param select  The select function from the data store.
+ * @param context The context provided.
+ * @return List of post meta fields with their value and label.
  *
  * @example
  * ```js
@@ -27,11 +36,13 @@ import { unlock } from '../lock-unlock';
  * }
  * ```
  */
-function getPostMetaFields( select, context ) {
+function getPostMetaFields( select: BindingSelect, context?: PostMetaContext ) {
 	const { getRegisteredPostMeta } = unlock( select( coreDataStore ) );
 
-	const registeredFields = getRegisteredPostMeta( context?.postType );
-	const metaFields = [];
+	const registeredFields = getRegisteredPostMeta(
+		context?.postType
+	) as Record< string, RegisteredPostMetaItem >;
+	const metaFields: PostMetaField[] = [];
 	Object.entries( registeredFields ).forEach( ( [ key, props ] ) => {
 		// Don't include footnotes or private fields.
 		if ( key === 'footnotes' || key.charAt( 0 ) === '_' ) {
@@ -49,7 +60,15 @@ function getPostMetaFields( select, context ) {
 	return metaFields;
 }
 
-function getValue( { select, context, args } ) {
+function getValue( {
+	select,
+	context,
+	args,
+}: {
+	select: BindingSelect;
+	context?: PostMetaContext;
+	args: { key: string };
+} ) {
 	const metaFields = getPostMetaFields( select, context );
 	const metaField = metaFields.find(
 		( field ) => field.args.key === args.key
@@ -67,22 +86,29 @@ function getValue( { select, context, args } ) {
 	}
 
 	const { getEditedEntityRecord } = select( coreDataStore );
-	const entityMetaValues = getEditedEntityRecord(
-		'postType',
-		context?.postType,
-		context?.postId
-	).meta;
+	const entityMetaValues = (
+		getEditedEntityRecord(
+			'postType',
+			context?.postType!,
+			context?.postId
+		) as { meta?: Record< string, unknown > }
+	 ).meta;
 
 	return entityMetaValues?.[ args.key ] ?? metaField?.label ?? args.key;
 }
 
-/**
- * @type {WPBlockBindingsSource}
- */
-export default {
+const postMeta = {
 	name: 'core/post-meta',
-	getValues( { select, context, bindings } ) {
-		const newValues = {};
+	getValues( {
+		select,
+		context,
+		bindings,
+	}: {
+		select: BindingSelect;
+		context?: PostMetaContext;
+		bindings: Record< string, BindingEntry< { key: string } > >;
+	} ) {
+		const newValues: Record< string, unknown > = {};
 		for ( const [ attributeName, binding ] of Object.entries( bindings ) ) {
 			newValues[ attributeName ] = getValue( {
 				select,
@@ -92,22 +118,38 @@ export default {
 		}
 		return newValues;
 	},
-	setValues( { dispatch, context, bindings } ) {
-		const newMeta = {};
+	setValues( {
+		dispatch,
+		context,
+		bindings,
+	}: {
+		dispatch: BindingDispatch;
+		context?: PostMetaContext;
+		bindings: Record< string, BindingEntry< { key: string } > >;
+	} ) {
+		const newMeta: Record< string, unknown > = {};
 		Object.values( bindings ).forEach( ( { args, newValue } ) => {
 			newMeta[ args.key ] = newValue;
 		} );
 
 		dispatch( coreDataStore ).editEntityRecord(
 			'postType',
-			context?.postType,
-			context?.postId,
+			context?.postType!,
+			context?.postId!,
 			{
 				meta: newMeta,
 			}
 		);
 	},
-	canUserEditValue( { select, context, args } ) {
+	canUserEditValue( {
+		select,
+		context,
+		args,
+	}: {
+		select: BindingSelect;
+		context?: PostMetaContext;
+		args: { key: string };
+	} ) {
 		// Lock editing in query loop.
 		if ( context?.query || context?.queryId ) {
 			return false;
@@ -146,7 +188,10 @@ export default {
 		return true;
 	},
 	getFieldsList( { select, context } ) {
-		const metaFields = getPostMetaFields( select, context );
+		const metaFields = getPostMetaFields(
+			select as BindingSelect,
+			context as PostMetaContext
+		);
 		// Remove 'default' property from meta fields.
 		return metaFields.map(
 			( { default: defaultProp, ...otherProps } ) => ( {
@@ -154,4 +199,6 @@ export default {
 			} )
 		);
 	},
-};
+} satisfies BlockBindingsSource;
+
+export default postMeta;

@@ -1,6 +1,13 @@
 import { __ } from '@wordpress/i18n';
 import { store as coreDataStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { BlockBindingsSource } from '@wordpress/blocks';
+import type {
+	BindingDispatch,
+	BindingEntry,
+	BindingSelect,
+	TermDataContext,
+} from './types';
 
 // Navigation block types that use special handling for backwards compatibility
 const NAVIGATION_BLOCK_TYPES = [
@@ -46,13 +53,20 @@ export const termDataFields = [
 	},
 ];
 
-/**
- * @type {WPBlockBindingsSource}
- */
-export default {
+const termData = {
 	name: 'core/term-data',
 	usesContext: [ 'taxonomy', 'termId', 'termData' ],
-	getValues( { select, context, bindings, clientId } ) {
+	getValues( {
+		select,
+		context,
+		bindings,
+		clientId,
+	}: {
+		select: BindingSelect;
+		context: TermDataContext;
+		bindings: Record< string, BindingEntry< { field: string } > >;
+		clientId: string;
+	} ) {
 		const { getEntityRecord } = select( coreDataStore );
 
 		/*
@@ -61,28 +75,29 @@ export default {
 		 */
 		const { getBlockAttributes, getBlockName } = select( blockEditorStore );
 		const blockName = getBlockName( clientId );
-		const isNavigationBlock = NAVIGATION_BLOCK_TYPES.includes( blockName );
+		const isNavigationBlock = NAVIGATION_BLOCK_TYPES.includes( blockName! );
 
-		let termDataValues;
+		let termDataValues: Record< string, unknown > | undefined;
 
 		if ( isNavigationBlock ) {
 			// Navigation blocks: read from block attributes
 			const blockAttributes = getBlockAttributes( clientId );
-			const typeFromAttributes = blockAttributes?.type;
+			const typeFromAttributes = blockAttributes?.type as
+				string | undefined;
 			const taxonomy =
 				typeFromAttributes === 'tag' ? 'post_tag' : typeFromAttributes;
 			termDataValues = getEntityRecord(
 				'taxonomy',
-				taxonomy,
-				blockAttributes?.id
-			);
+				taxonomy!,
+				blockAttributes?.id as number | string
+			) as Record< string, unknown > | undefined;
 		} else if ( context.termId && context.taxonomy ) {
 			// All other blocks: use context
 			termDataValues = getEntityRecord(
 				'taxonomy',
 				context.taxonomy,
 				context.termId
-			);
+			) as Record< string, unknown > | undefined;
 		}
 
 		// Fall back to context termData if available.
@@ -90,7 +105,7 @@ export default {
 			termDataValues = context.termData;
 		}
 
-		const newValues = {};
+		const newValues: Record< string, unknown > = {};
 		for ( const [ attributeName, binding ] of Object.entries( bindings ) ) {
 			const termDataField = termDataFields.find(
 				( field ) => field.args.field === binding.args.field
@@ -117,21 +132,36 @@ export default {
 		}
 		return newValues;
 	},
-	// eslint-disable-next-line no-unused-vars
-	setValues( { dispatch, context, bindings } ) {
+	/* eslint-disable @typescript-eslint/no-unused-vars */
+	setValues( {
+		dispatch,
+		context,
+		bindings,
+	}: {
+		dispatch: BindingDispatch;
+		context: TermDataContext;
+		bindings: Record< string, BindingEntry >;
+	} ) {
+		/* eslint-enable @typescript-eslint/no-unused-vars */
 		// Terms are typically not editable through block bindings in most contexts.
 		return false;
 	},
-	canUserEditValue( { select, context } ) {
+	canUserEditValue( {
+		select,
+		context,
+	}: {
+		select: BindingSelect;
+		context: TermDataContext;
+	} ) {
 		const { getBlockName, getSelectedBlockClientId } =
 			select( blockEditorStore );
 
 		const clientId = getSelectedBlockClientId();
-		const blockName = getBlockName( clientId );
+		const blockName = getBlockName( clientId! );
 
 		// Navigation block types are read-only.
 		// See https://github.com/WordPress/gutenberg/pull/72165.
-		if ( NAVIGATION_BLOCK_TYPES.includes( blockName ) ) {
+		if ( NAVIGATION_BLOCK_TYPES.includes( blockName! ) ) {
 			return false;
 		}
 
@@ -147,15 +177,21 @@ export default {
 
 		return false;
 	},
-	getFieldsList( { context, select } ) {
+	getFieldsList( {
+		context,
+		select,
+	}: {
+		context?: TermDataContext;
+		select: unknown;
+	} ) {
 		const { getBlockAttributes, getBlockName, getSelectedBlockClientId } =
-			select( blockEditorStore );
+			( select as BindingSelect )( blockEditorStore );
 		const clientId = getSelectedBlockClientId();
-		const blockName = getBlockName( clientId );
+		const blockName = getBlockName( clientId! );
 
-		if ( NAVIGATION_BLOCK_TYPES.includes( blockName ) ) {
+		if ( NAVIGATION_BLOCK_TYPES.includes( blockName! ) ) {
 			// Navigation blocks: read from block attributes
-			const blockAttributes = getBlockAttributes( clientId );
+			const blockAttributes = getBlockAttributes( clientId! );
 			if (
 				! blockAttributes ||
 				! blockAttributes.id ||
@@ -176,4 +212,6 @@ export default {
 
 		return [];
 	},
-};
+} satisfies BlockBindingsSource;
+
+export default termData;

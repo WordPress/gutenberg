@@ -1,14 +1,21 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { lock } from '../../lock-unlock';
 import postMetaBindings from '../post-meta';
+import type { BindingSelect, PostMetaContext } from '../types';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
 describe( 'post-meta bindings', () => {
-	let context, select, selectReturn;
+	let context: PostMetaContext,
+		select: BindingSelect,
+		selectReturn: Record< string, unknown >;
 
 	beforeAll( () => {
-		const getEditedEntityRecord = ( kind, type, id ) => ( {
+		const getEditedEntityRecord = (
+			kind: string,
+			type: string,
+			id: number | string
+		) => ( {
 			meta:
 				id === 123
 					? {
@@ -47,7 +54,7 @@ describe( 'post-meta bindings', () => {
 
 		lock( selectReturn, { getRegisteredPostMeta } );
 
-		select = () => selectReturn;
+		select = ( () => selectReturn ) as unknown as BindingSelect;
 	} );
 
 	describe( 'when no postId is provided in context', () => {
@@ -180,7 +187,10 @@ describe( 'post-meta bindings', () => {
 
 		describe( 'canUserEditValue', () => {
 			beforeAll( () => {
-				select = () => ( { ...selectReturn, canUser: () => true } );
+				select = ( () => ( {
+					...selectReturn,
+					canUser: () => true,
+				} ) ) as unknown as BindingSelect;
 			} );
 
 			it( 'should return false when meta field is not accessible', () => {
