@@ -46,12 +46,7 @@ export default function ApplyGloballyModal( {
 	onRequestClose: () => void;
 } ) {
 	const { merged } = useGlobalStyles() as { merged: GlobalStylesConfig };
-	const reviewRows = useReviewRows(
-		rows,
-		merged as GlobalStylesConfig,
-		name,
-		elements
-	);
+	const reviewRows = useReviewRows( rows, merged, name, elements );
 
 	const [ selection, setSelection ] = useState< string[] >( () =>
 		reviewRows.map( ( row ) => row.id )
@@ -74,7 +69,7 @@ export default function ApplyGloballyModal( {
 				enableHiding: false,
 				filterBy: false,
 				getValue: ( { item } ) => item.label,
-				render: ( { item } ) => <>{ item.label }</>,
+				render: ( { item } ) => item.label,
 			},
 			{
 				id: 'current',

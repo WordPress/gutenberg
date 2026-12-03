@@ -489,11 +489,7 @@ function PushChangesToGlobalStylesControl( {
 		) => void;
 	};
 
-	const rows = useChangesToPush(
-		name,
-		attributes,
-		userConfig as GlobalStylesConfig
-	);
+	const rows = useChangesToPush( name, attributes, userConfig );
 
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 
@@ -511,7 +507,7 @@ function PushChangesToGlobalStylesControl( {
 			const update = getStylesUpdate( {
 				rowsToPush,
 				attributes,
-				userConfig: userConfig as GlobalStylesConfig,
+				userConfig,
 				name,
 			} );
 
