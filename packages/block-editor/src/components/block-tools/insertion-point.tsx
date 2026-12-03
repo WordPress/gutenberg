@@ -191,7 +191,10 @@ function InbetweenInsertionPointPopover( {
 		orientationClassname
 	);
 
-	const placeBeforeFirstBlock = isInserterShown && ! previousClientId;
+	// Title-gap only (root list). Nested index-0 cues must not use this
+	// placement — a mis-sized overlay steals WebKit shift+click inside a Group.
+	const placeBeforeFirstBlock =
+		isInserterShown && ! previousClientId && ! rootClientId;
 
 	return (
 		<BlockPopoverInbetween
@@ -212,8 +215,10 @@ function InbetweenInsertionPointPopover( {
 				exit="start"
 				ref={ ref }
 				tabIndex={ -1 }
-				onClick={ onClick }
-				onFocus={ onFocus }
+				// Do not select the first block when WebKit delivers a click to
+				// this parent-document overlay despite pointer-events: none.
+				onClick={ placeBeforeFirstBlock ? undefined : onClick }
+				onFocus={ placeBeforeFirstBlock ? undefined : onFocus }
 				className={ clsx( className, {
 					'is-with-inserter': isInserterShown,
 					'is-before-first-block': placeBeforeFirstBlock,

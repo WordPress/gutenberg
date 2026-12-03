@@ -165,6 +165,11 @@ function BlockPopoverInbetween( {
 							top = nextRect.top - marginTop;
 							height = marginTop;
 						}
+						// Never let the cue extend into the first block.
+						height = Math.max(
+							0,
+							Math.min( height, nextRect.top - top )
+						);
 					}
 				} else {
 					top = previousRect ? previousRect.top : nextRect!.top;
