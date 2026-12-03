@@ -51,17 +51,17 @@ export function getDeviceTypeByCanvasWidth(
 	const breakpoints = getViewportBreakpoints( viewportSettings );
 
 	// Mobile
-	if (
-		width &&
-		width <= getViewportBreakpointValueInPixels( breakpoints.mobile )
-	) {
+	const mobileWidth = getViewportBreakpointValueInPixels(
+		breakpoints.mobile
+	);
+	if ( width && mobileWidth !== undefined && width <= mobileWidth ) {
 		return MOBILE_DEVICE_TYPE;
 	}
 	// Tablet
-	if (
-		width &&
-		width <= getViewportBreakpointValueInPixels( breakpoints.tablet )
-	) {
+	const tabletWidth = getViewportBreakpointValueInPixels(
+		breakpoints.tablet
+	);
+	if ( width && tabletWidth !== undefined && width <= tabletWidth ) {
 		return TABLET_DEVICE_TYPE;
 	}
 	// Desktop
