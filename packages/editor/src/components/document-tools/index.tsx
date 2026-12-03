@@ -126,34 +126,24 @@ function DocumentTools( {
 					<>
 						{ isMediumViewport && (
 							<>
-								<ToolbarItem>
-									{ ( toolbarItemProps ) => (
-										<EditorHistoryUndo
-											{ ...toolbarItemProps }
-											showTooltip={ ! showIconLabels }
-											variant={
-												showIconLabels
-													? 'tertiary'
-													: undefined
-											}
-											size="compact"
-										/>
-									) }
-								</ToolbarItem>
-								<ToolbarItem>
-									{ ( toolbarItemProps ) => (
-										<EditorHistoryRedo
-											{ ...toolbarItemProps }
-											showTooltip={ ! showIconLabels }
-											variant={
-												showIconLabels
-													? 'tertiary'
-													: undefined
-											}
-											size="compact"
-										/>
-									) }
-								</ToolbarItem>
+								<ToolbarItem
+									as={ EditorHistoryUndo }
+									// @ts-expect-error ToolbarItem forwards props to the `as` component.
+									showTooltip={ ! showIconLabels }
+									variant={
+										showIconLabels ? 'tertiary' : undefined
+									}
+									size="compact"
+								/>
+								<ToolbarItem
+									as={ EditorHistoryRedo }
+									// @ts-expect-error ToolbarItem forwards props to the `as` component.
+									showTooltip={ ! showIconLabels }
+									variant={
+										showIconLabels ? 'tertiary' : undefined
+									}
+									size="compact"
+								/>
 							</>
 						) }
 						{ ! isDistractionFree && (

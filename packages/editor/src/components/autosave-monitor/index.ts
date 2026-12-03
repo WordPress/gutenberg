@@ -79,8 +79,8 @@ function IntervalAutosaveMonitor( {
  * Autosaves to the server once `interval` seconds have passed while an
  * autosave is needed, and counts down to it in the autosave failure notice.
  *
- * @param {Object} props          The component props.
- * @param {number} props.interval Time in seconds between autosaves.
+ * @param props          The component props.
+ * @param props.interval Time in seconds between autosaves.
  */
 function ScheduledAutosaveMonitor( { interval }: { interval?: number } ) {
 	const { autosave } = useDispatch( editorStore );
