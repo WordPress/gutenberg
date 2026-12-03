@@ -54,6 +54,21 @@
 	}
 }
 
+// Unfold inline submenus while the menu is selected, so the Submenu Display
+// setting has a visible effect in the canvas.
+.wp-block-navigation.has-inline-submenus {
+	&.is-selected,
+	&.has-child-selected {
+		.has-child > .wp-block-navigation__submenu-container {
+			visibility: visible;
+			opacity: 1;
+			width: auto;
+			height: auto;
+			overflow: visible;
+		}
+	}
+}
+
 // Styles for submenu flyout.
 .has-child {
 
