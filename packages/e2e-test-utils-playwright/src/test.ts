@@ -185,17 +185,13 @@ const test = base.extend<
 			} = workerInfo.project.use;
 
 			const requestUtils = await RequestUtils.setup( {
-				...( baseURL !== undefined && { baseURL } ),
-				...( clientCertificates !== undefined && {
-					clientCertificates,
-				} ),
-				...( extraHTTPHeaders !== undefined && { extraHTTPHeaders } ),
-				...( httpCredentials !== undefined && { httpCredentials } ),
-				...( ignoreHTTPSErrors !== undefined && {
-					ignoreHTTPSErrors,
-				} ),
-				...( proxy !== undefined && { proxy } ),
-				...( userAgent !== undefined && { userAgent } ),
+				baseURL,
+				clientCertificates,
+				extraHTTPHeaders,
+				httpCredentials,
+				ignoreHTTPSErrors,
+				proxy,
+				userAgent,
 				storageStatePath: STORAGE_STATE_PATH,
 			} );
 

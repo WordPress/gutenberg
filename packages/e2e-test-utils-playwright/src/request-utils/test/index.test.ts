@@ -36,8 +36,8 @@ describe( 'RequestUtils.setup', () => {
 		vi.restoreAllMocks();
 	} );
 
-	it( 'passes default baseURL and Connection close header when called with no options', async () => {
-		const requestUtils = await RequestUtils.setup();
+	it( 'passes default baseURL and Connection close header', async () => {
+		const requestUtils = await RequestUtils.setup( {} );
 
 		expect( newContextMock ).toHaveBeenCalledWith( {
 			baseURL: 'http://localhost:8889',
@@ -61,24 +61,6 @@ describe( 'RequestUtils.setup', () => {
 			extraHTTPHeaders: {
 				Connection: 'close',
 				Authorization: 'Bearer test-token',
-				'X-Custom-Header': 'custom-value',
-			},
-			storageState: undefined,
-		} );
-	} );
-
-	it( 'respects a caller-provided Connection header regardless of casing', async () => {
-		await RequestUtils.setup( {
-			extraHTTPHeaders: {
-				connection: 'keep-alive',
-				'X-Custom-Header': 'custom-value',
-			},
-		} );
-
-		expect( newContextMock ).toHaveBeenCalledWith( {
-			baseURL: 'http://localhost:8889',
-			extraHTTPHeaders: {
-				connection: 'keep-alive',
 				'X-Custom-Header': 'custom-value',
 			},
 			storageState: undefined,
@@ -196,10 +178,6 @@ describe( 'requestUtils Playwright fixture', () => {
 				userAgent: 'custom-ua',
 				storageStatePath: expect.any( String ),
 			} )
-		);
-		expect( setupSpy.mock.calls[ 0 ][ 0 ] ).not.toHaveProperty( 'proxy' );
-		expect( setupSpy.mock.calls[ 0 ][ 0 ] ).not.toHaveProperty(
-			'clientCertificates'
 		);
 		expect( use ).toHaveBeenCalledWith( mockInstance );
 	} );

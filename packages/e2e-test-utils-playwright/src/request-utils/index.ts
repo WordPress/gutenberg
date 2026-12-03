@@ -65,7 +65,7 @@ class RequestUtils {
 		baseURL = WP_BASE_URL,
 		extraHTTPHeaders,
 		...requestContextOptions
-	}: RequestUtilsSetupOptions = {} ) {
+	}: RequestUtilsSetupOptions ) {
 		let storageState: StorageState | undefined;
 		if ( storageStatePath ) {
 			await fs.mkdir( path.dirname( storageStatePath ), {
@@ -88,23 +88,15 @@ class RequestUtils {
 			}
 		}
 
-		const hasConnectionHeader =
-			Boolean( extraHTTPHeaders ) &&
-			Object.keys( extraHTTPHeaders! ).some(
-				( key ) => key.toLowerCase() === 'connection'
-			);
-
 		const requestContext = await request.newContext( {
 			...requestContextOptions,
 			baseURL,
 			// Playwright keeps idle keep-alive sockets with no timeout, so a
 			// request sent as the server closes one fails with "socket hang up".
-			extraHTTPHeaders: hasConnectionHeader
-				? { ...extraHTTPHeaders }
-				: {
-						Connection: 'close',
-						...extraHTTPHeaders,
-					},
+			extraHTTPHeaders: {
+				Connection: 'close',
+				...extraHTTPHeaders,
+			},
 			storageState: storageState && {
 				cookies: storageState.cookies,
 				origins: [],
