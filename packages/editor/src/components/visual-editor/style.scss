@@ -72,8 +72,8 @@
 
 		.block-editor-block-list__insertion-point-inserter {
 			position: static;
-			top: auto;
-			left: auto;
+			inset-block-start: auto;
+			inset-inline-start: auto;
 			pointer-events: all;
 
 			* {

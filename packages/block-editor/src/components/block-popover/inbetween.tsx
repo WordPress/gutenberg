@@ -174,7 +174,8 @@ function BlockPopoverInbetween( {
 						// Match `$button-size-small` so the popover cannot
 						// cover the first block or the block toolbar.
 						const buttonSize = 24;
-						top = gapTop + Math.max( 0, gapHeight - buttonSize ) / 2;
+						top =
+							gapTop + Math.max( 0, gapHeight - buttonSize ) / 2;
 						left = left + Math.max( 0, width - buttonSize ) / 2;
 						width = buttonSize;
 						height = buttonSize;
