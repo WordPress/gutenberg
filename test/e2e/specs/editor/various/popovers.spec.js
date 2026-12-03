@@ -21,7 +21,7 @@ test.describe( 'popovers', () => {
 			await expect( moreMenu ).toBeHidden();
 		} );
 
-		test( 'closes when the editor canvas is clicked', async ( {
+		test( 'closes when the editor canvas is clicked @firefox @webkit', async ( {
 			editor,
 			page,
 		} ) => {
@@ -29,15 +29,39 @@ test.describe( 'popovers', () => {
 			const moreMenuToggleButton = page.locator(
 				'role=button[name="Options"i]'
 			);
+			const title = editor.canvas.getByRole( 'textbox', {
+				name: 'Add title',
+			} );
 
 			await moreMenuToggleButton.click();
 			await expect( moreMenu ).toBeVisible();
 
-			await editor.canvas
-				.getByRole( 'textbox', { name: 'Add title' } )
-				.click();
+			await title.click();
 
 			await expect( moreMenu ).toBeHidden();
+			await expect( title ).toBeFocused();
 		} );
+	} );
+
+	// Plugins close their own popups on clicks in the parent document, see
+	// https://github.com/WordPress/gutenberg/issues/87739.
+	test( 'keeps canvas clicks out of the parent document', async ( {
+		editor,
+		page,
+	} ) => {
+		await page.evaluate( () => {
+			window.parentClicks = [];
+			document.addEventListener( 'click', ( event ) =>
+				window.parentClicks.push( event.target.tagName )
+			);
+		} );
+
+		await editor.canvas
+			.getByRole( 'textbox', { name: 'Add title' } )
+			.click();
+
+		expect( await page.evaluate( () => window.parentClicks ) ).toEqual(
+			[]
+		);
 	} );
 } );
