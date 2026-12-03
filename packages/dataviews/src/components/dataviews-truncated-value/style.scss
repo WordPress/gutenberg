@@ -1,30 +1,24 @@
-@use "@wordpress/base-styles/mixins" as *;
-
 .dataviews-truncated-value {
-	display: block;
-	// Let the value shrink below its text width inside the flex cell, down to
-	// the cell's `max-width`, instead of overflowing into the next column.
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	border-radius: var(--wpds-border-radius-sm);
-
-	&:focus-visible {
-		@include outset-ring__focus();
-		// The value clips what overflows it, so keep the ring inside.
-		outline-offset: calc(-1 * var(--wpds-border-width-focus));
-	}
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--wpds-dimension-gap-xs);
+	// Size the column by the value as if it were on one line, up to the
+	// cell's `max-width`. A value that can wrap would otherwise shrink the
+	// column to its minimum width.
+	width: max-content;
+	max-width: 100%;
+	// The table cell keeps its values on one line; this one wraps.
+	white-space: normal;
+	// Break a long URL or file path only where it would overflow, so it does
+	// not lower the column's minimum width.
+	overflow-wrap: break-word;
 }
 
-.dataviews-truncated-value__content {
-	padding: var(--wpds-dimension-padding-md) var(--wpds-dimension-padding-lg);
-	// `overflow-wrap: anywhere` lets the popover shrink to one character, so
-	// size it by its text, up to the maximum.
-	width: max-content;
-	max-width: min(60ch, calc(100vw - 2 * var(--wpds-dimension-padding-2xl)));
-	max-height: 50vh;
-	overflow: auto;
-	overflow-wrap: anywhere;
-	white-space: normal;
+.dataviews-truncated-value__text:not(.is-expanded) {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow: hidden;
 }
