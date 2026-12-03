@@ -2,7 +2,6 @@ import { regexp, next } from '@wordpress/shortcode';
 import { createBlock, getBlockTransforms, findTransform } from '../factory';
 import { getBlockType } from '../registration';
 import { getBlockAttributes } from '../parser/get-block-attributes';
-import { applyBuiltInValidationFixes } from '../parser/apply-built-in-validation-fixes';
 import type {
 	Block,
 	BlockShortcodeTransform,
@@ -93,15 +92,6 @@ function segmentHTMLToShortcodeBlock(
 		blocks = ( [] as Block[] ).concat(
 			transformation.transform( match.shortcode.attrs, match )
 		);
-
-		// Applying the built-in fixes can enhance the attributes with missing content like "className".
-		blocks = blocks.map( ( block: Block ) => {
-			block.originalContent = match.shortcode.content;
-			return applyBuiltInValidationFixes(
-				block,
-				getBlockType( block.name )!
-			);
-		} );
 	} else {
 		const blockType = getBlockType( transformation.blockName );
 		if ( ! blockType ) {
@@ -133,20 +123,21 @@ function segmentHTMLToShortcodeBlock(
 			attributes: transformAttributes,
 		};
 
-		let block = createBlock(
-			transformation.blockName,
-			getBlockAttributes(
-				transformationBlockType,
-				match.shortcode.content,
-				attributes
-			)
-		);
+		blocks = [
+			createBlock(
+				transformation.blockName,
+				getBlockAttributes(
+					transformationBlockType,
+					match.shortcode.content,
+					attributes
+				)
+			),
+		];
+	}
 
-		// Applying the built-in fixes can enhance the attributes with missing content like "className".
-		block.originalContent = match.shortcode.content;
-		block = applyBuiltInValidationFixes( block, transformationBlockType );
-
-		blocks = [ block ];
+	// The blocks came from the shortcode, not from saved block markup.
+	for ( const block of blocks ) {
+		block.originalContent = match.content;
 	}
 
 	// On its own line, a shortcode becomes a block.

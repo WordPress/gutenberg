@@ -28,7 +28,6 @@ const DISABLED_BLOCKS = [
 	'core/freeform',
 	'core/template-part',
 ];
-const ENABLE_EXPERIMENTAL_FSE_BLOCKS = false;
 
 /**
  * Initializes the widgets block editor in the customizer.
@@ -56,9 +55,7 @@ export function initialize( editorName, blockEditorSettings ) {
 	registerCoreBlocks( coreBlocks );
 	registerLegacyWidgetBlock();
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks( {
-			enableFSEBlocks: ENABLE_EXPERIMENTAL_FSE_BLOCKS,
-		} );
+		__experimentalRegisterExperimentalCoreBlocks();
 	}
 	registerLegacyWidgetVariations( blockEditorSettings );
 	registerWidgetGroupBlock();

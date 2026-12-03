@@ -20,7 +20,7 @@ Standalone MDX documents are written to `docs.json`. Documents attached to a sto
 
 ## Manifest snapshot regression testing
 
-Storybook upgrades and inocuous code refactoring have been a frequent source of accidental documentation regressions, resulting in component or prop descriptions being accidentally removed.
+Storybook upgrades and innocuous code refactoring have been a frequent source of accidental documentation regressions, resulting in component or prop descriptions being accidentally removed.
 
 To catch these, a consolidated snapshot of the components manifest is committed:
 
@@ -38,6 +38,4 @@ npm run storybook:manifest-snapshot
 
 ## External requests
 
-The static smoke test (`npm run --workspace @wordpress/storybook test:smoke:build`) blocks every request to a host other than the Storybook server, so a third-party outage or rate limit cannot fail it. A story that makes such a request fails the test. Serve story assets from Storybook, or generate them in code, such as an SVG data URI.
-
-Some stories still request other hosts. They carry the `external-requests` tag, which keeps the requests blocked but does not fail the story. Do not add the tag to new stories.
+The static smoke test (`npm run --workspace @wordpress/storybook test:smoke:build`) fails a story that requests a host other than the Storybook server. Serve story assets from Storybook, or generate them in code, such as an SVG data URI. The only exception is Gravatar (`gravatar.com` and `secure.gravatar.com`), because WordPress shows avatars from Gravatar: these requests do not fail the story.
