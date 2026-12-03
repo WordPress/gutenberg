@@ -199,7 +199,7 @@ export function MediaControl( {
 						className="block-library-utils__media-control__inspector-media-replace-title"
 						label={
 							mediaUrl
-								? getFilename( filename! ) || emptyLabel
+								? getFilename( filename ) || emptyLabel
 								: emptyLabel
 						}
 					/>

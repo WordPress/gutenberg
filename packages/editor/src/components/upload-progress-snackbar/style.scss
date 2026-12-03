@@ -17,6 +17,9 @@
 	// which offsets it within the centered icon slot. Reset it so the flex
 	// centering above keeps the spinner vertically centered against the text.
 	margin: 0;
+	// The Spinner color comes from the surrounding theme, which is light
+	// behind the dark snackbar. Inherit the snackbar's white text color.
+	color: inherit;
 }
 
 .editor-upload-progress-snackbar__check svg {
