@@ -72,6 +72,7 @@ function CategoryTabs< T extends InserterTabCategory >( {
 					key={ category.name }
 					tabId={ category.name }
 					focusable={ false }
+					className="block-editor-inserter__category-panel-container"
 				>
 					<motion.div
 						className="block-editor-inserter__category-panel"
@@ -79,28 +80,19 @@ function CategoryTabs< T extends InserterTabCategory >( {
 							! previousSelectedCategory ? 'closed' : 'open'
 						}
 						animate="open"
-						// Clip the panel at the inserter's edge while it slides,
-						// so it appears from behind the inserter. Stacking order
-						// can't hide it, because the tab panel isolates it. Drop
-						// the clip once open, so it doesn't hide the outline
-						// that Windows High Contrast mode shows.
+						// The tab panel stays still and clips the panel at the
+						// inserter's edge, so the panel slides out from behind
+						// the inserter. Only the transform animates, which
+						// doesn't need a repaint on each frame.
 						variants={ {
 							open: {
 								transform: 'translateX( 0 )',
-								clipPath: 'inset( 0 0% 0 0% )',
-								transitionEnd: {
-									clipPath: 'none',
-								},
 							},
-							closed: isRTL()
-								? {
-										transform: 'translateX( 100% )',
-										clipPath: 'inset( 0 100% 0 0% )',
-									}
-								: {
-										transform: 'translateX( -100% )',
-										clipPath: 'inset( 0 0% 0 100% )',
-									},
+							closed: {
+								transform: isRTL()
+									? 'translateX( 100% )'
+									: 'translateX( -100% )',
+							},
 						} }
 						transition={ defaultTransition }
 					>
