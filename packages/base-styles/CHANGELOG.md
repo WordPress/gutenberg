@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The `input-control` mixin now uses the `--wpds-typography-font-family-body` design token for its font family, so reassigning `$default-font` no longer changes it. To keep a custom font, declare `font-family` after including the mixin ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
+
 ### Internal
 
 -   Remove the unused `.components-popover.more-menu__content` z-index entry ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
