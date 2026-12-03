@@ -196,6 +196,76 @@ describe( 'pickSelectionTarget', () => {
 		).toBe( UNREACHABLE_SELECTION );
 	} );
 
+	describe( 'the copy that made the selection', () => {
+		const copies = () => [
+			controller( 'a', [ 'p', 'q' ] ),
+			controller( 'b', [ 'p', 'q' ] ),
+		];
+
+		it( 'takes the selection from the holder of another copy', () => {
+			expect(
+				pickSelectionTarget( {
+					recorded: selection( caret( 'q', 2 ) ),
+					recordedBy: 'a',
+					current: selection( caret( 'q@b', 2 ) ),
+					controllers: copies(),
+					isRootBlock: isCloneInStore,
+				} )
+			).toBe( 'a' );
+		} );
+
+		it( 'takes the selection from a controller of another entity', () => {
+			expect(
+				pickSelectionTarget( {
+					recorded: selection( caret( 'q', 2 ) ),
+					recordedBy: 'part-a',
+					current: selection( caret( 'r@part-b', 0 ) ),
+					controllers: [
+						controller( 'part-a', [ 'q' ] ),
+						controller( 'part-b', [ 'r' ] ),
+					],
+					isRootBlock: isCloneInStore,
+				} )
+			).toBe( 'part-a' );
+		} );
+
+		it( 'returns null when it already shows the selection', () => {
+			expect(
+				pickSelectionTarget( {
+					recorded: selection( caret( 'q', 2 ) ),
+					recordedBy: 'a',
+					current: selection( caret( 'q@a', 2 ) ),
+					controllers: copies(),
+					isRootBlock: isCloneInStore,
+				} )
+			).toBeNull();
+		} );
+
+		it( 'moves the caret within itself', () => {
+			expect(
+				pickSelectionTarget( {
+					recorded: selection( caret( 'q', 2 ) ),
+					recordedBy: 'a',
+					current: selection( caret( 'q@a', 7 ) ),
+					controllers: copies(),
+					isRootBlock: isCloneInStore,
+				} )
+			).toBe( 'a' );
+		} );
+
+		it( 'leaves the choice to the canvas when it cannot show the selection', () => {
+			expect(
+				pickSelectionTarget( {
+					recorded: selection( caret( 'q', 2 ) ),
+					recordedBy: 'gone',
+					current: selection( caret( 'p@b', 0 ) ),
+					controllers: copies(),
+					isRootBlock: isCloneInStore,
+				} )
+			).toBe( 'b' );
+		} );
+	} );
+
 	describe( 'the root block list', () => {
 		const isRootBlock = ( clientId: string ) =>
 			[ 'heading', 'p@a' ].includes( clientId );

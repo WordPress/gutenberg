@@ -1556,7 +1556,7 @@ describe( 'useBlockSync hook', () => {
 
 			it.each( cases )(
 				'copy A $name, canvas $canvasOrder, synced $syncOrder',
-				( { edit, canvasOrder, syncOrder } ) => {
+				( { name, edit, canvasOrder, syncOrder } ) => {
 					const original = [
 						paragraph( 'p', 1 ),
 						paragraph( 'q', 1 ),
@@ -1596,14 +1596,201 @@ describe( 'useBlockSync hook', () => {
 
 					undo( original, before, syncOrder );
 
-					// The undo puts the caret back in A, on its clone of q.
+					// The undo puts the selection back in A, where it was
+					// just before the edit: on its clone of q, or on its
+					// clone of p when removing q first selected p.
 					expect(
 						blockEditorActions.resetSelection
 					).toHaveBeenCalledTimes( 1 );
-					const [ , qInA ] = select().getBlocks( 'copy-a' );
+					const [ pInA, qInA ] = select().getBlocks( 'copy-a' );
 					expect( qInA.attributes.foo ).toBe( 1 );
 					expect( select().getSelectionStart() ).toEqual(
-						caret( qInA.clientId, 1 )
+						name === 'removes a block'
+							? { clientId: pInA.clientId }
+							: caret( qInA.clientId, 1 )
+					);
+				}
+			);
+		} );
+
+		/*
+		 * Every controller tells the canvas where the selection was before
+		 * and after each edit it sends out. An undo or a redo gives the
+		 * controller one of those values back, and the selection returns to
+		 * the copy that was edited, wherever the caret is by then.
+		 */
+		describe( 'undo and redo return the selection to the edited copy', () => {
+			const orders = [
+				[ 'copy-a', 'copy-b' ],
+				[ 'copy-b', 'copy-a' ],
+			];
+			const cases = orders.flatMap( ( canvasOrder ) =>
+				orders.map( ( syncOrder ) => ( { canvasOrder, syncOrder } ) )
+			);
+
+			it.each( cases )(
+				'in a copy of the same entity, canvas $canvasOrder, synced $syncOrder',
+				( { canvasOrder, syncOrder } ) => {
+					const original = [
+						paragraph( 'p', 1 ),
+						paragraph( 'q', 1 ),
+					];
+					const { registry, sync, cloneOf, undo, select, entity } =
+						renderCopies( canvasOrder, original );
+					sync( syncOrder );
+					const { selectionChange, updateBlockAttributes } =
+						registry.dispatch( blockEditorStore );
+
+					// Type in A.
+					selectionChange( cloneOf( 'copy-a', 1 ), 'foo', 1, 1 );
+					registry.batch( () => {
+						updateBlockAttributes( cloneOf( 'copy-a', 1 ), {
+							foo: 2,
+						} );
+						selectionChange( cloneOf( 'copy-a', 1 ), 'foo', 2, 2 );
+					} );
+					const typed = entity.blocks;
+					sync( syncOrder );
+
+					// Click into B, which the root entity records.
+					selectionChange( cloneOf( 'copy-b', 0 ), 'foo', 0, 0 );
+					const inB = {
+						selectionStart: caret( 'p', 0 ),
+						selectionEnd: caret( 'p', 0 ),
+					};
+
+					undo( original, inB, syncOrder );
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-a', 1 ), 1 )
+					);
+
+					// Click into B again, then redo.
+					selectionChange( cloneOf( 'copy-b', 0 ), 'foo', 0, 0 );
+					undo( typed, inB, syncOrder );
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneOf( 'copy-a', 1 ), 2 )
+					);
+				}
+			);
+
+			it( 'leaves the caret alone when another copy mirrors a keystroke late', () => {
+				const original = [ paragraph( 'p', 1 ) ];
+				const { registry, sync, cloneOf, select, entity, update } =
+					renderCopies( [ 'copy-a', 'copy-b' ], original );
+				const report = ( blocks: TestBlock[] ) =>
+					( entity.blocks = blocks );
+				sync( [ 'copy-a', 'copy-b' ] );
+				const { selectionChange, updateBlockAttributes } =
+					registry.dispatch( blockEditorStore );
+				const typeInA = ( value: number ) =>
+					registry.batch( () => {
+						updateBlockAttributes( cloneOf( 'copy-a', 0 ), {
+							foo: value,
+						} );
+						selectionChange(
+							cloneOf( 'copy-a', 0 ),
+							'foo',
+							value,
+							value
+						);
+					} );
+
+				selectionChange( cloneOf( 'copy-a', 0 ), 'foo', 1, 1 );
+				typeInA( 2 );
+				const firstKeystroke = entity.blocks;
+				typeInA( 3 );
+
+				// B catches up with the first keystroke only.
+				vi.mocked( blockEditorActions.resetSelection ).mockClear();
+				update( [
+					{
+						clientId: 'copy-a',
+						value: entity.blocks,
+						onChange: report,
+						onInput: report,
+					},
+					{
+						clientId: 'copy-b',
+						value: firstKeystroke,
+						onChange: report,
+						onInput: report,
+					},
+				] );
+				expect(
+					blockEditorActions.resetSelection
+				).not.toHaveBeenCalled();
+				expect( select().getSelectionStart() ).toEqual(
+					caret( cloneOf( 'copy-a', 0 ), 3 )
+				);
+			} );
+
+			it.each( orders )(
+				'in a controller of another entity, canvas %s, %s',
+				( ...canvasOrder ) => {
+					const { registry, update, select, selectionRef } =
+						renderCanvas( canvasOrder );
+					const original = [ paragraph( 'q', 1 ) ];
+					let entityA = original;
+					let entityB = [ paragraph( 'r', 1 ) ];
+					const controllers = () => [
+						{
+							clientId: 'copy-a',
+							value: entityA,
+							onChange: ( blocks: TestBlock[] ) =>
+								( entityA = blocks ),
+							onInput: ( blocks: TestBlock[] ) =>
+								( entityA = blocks ),
+						},
+						{
+							clientId: 'copy-b',
+							value: entityB,
+							onChange: ( blocks: TestBlock[] ) =>
+								( entityB = blocks ),
+							onInput: ( blocks: TestBlock[] ) =>
+								( entityB = blocks ),
+						},
+					];
+					update( controllers() );
+					const cloneIn = ( copy: string ) =>
+						select().getBlocks( copy )[ 0 ].clientId;
+					const { selectionChange, updateBlockAttributes } =
+						registry.dispatch( blockEditorStore );
+
+					// Type in A.
+					selectionChange( cloneIn( 'copy-a' ), 'foo', 1, 1 );
+					registry.batch( () => {
+						updateBlockAttributes( cloneIn( 'copy-a' ), {
+							foo: 2,
+						} );
+						selectionChange( cloneIn( 'copy-a' ), 'foo', 2, 2 );
+					} );
+					update( controllers() );
+
+					// Click into B. Only the root entity records it.
+					selectionChange( cloneIn( 'copy-b' ), 'foo', 0, 0 );
+					selectionRef.current = {
+						selectionStart: caret( 'r', 0 ),
+						selectionEnd: caret( 'r', 0 ),
+					};
+
+					// Undo the typing in A's entity.
+					vi.mocked( blockEditorActions.resetSelection ).mockClear();
+					entityA = original;
+					update( controllers() );
+					expect( select().getBlocks( 'copy-a' )[ 0 ] ).toMatchObject(
+						{ attributes: { foo: 1 } }
+					);
+					expect(
+						blockEditorActions.resetSelection
+					).toHaveBeenCalledTimes( 1 );
+					expect( select().getSelectionStart() ).toEqual(
+						caret( cloneIn( 'copy-a' ), 1 )
 					);
 				}
 			);

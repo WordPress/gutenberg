@@ -218,6 +218,9 @@ export default function useBlockSync( {
 		outgoing: Block[][];
 	} >( { incoming: null, outgoing: [] } );
 	const subscribedRef = useRef( false );
+	// The value this controller's blocks have now, in external IDs: the last
+	// one it took or sent out.
+	const valueRef = useRef< Block[] | undefined >( controlledBlocks );
 
 	// Mapping between external (original) and internal (cloned) client IDs.
 	// This allows stable external IDs while using unique internal IDs.
@@ -432,6 +435,7 @@ export default function useBlockSync( {
 				controlledBlocks as Block[]
 			);
 		const storeMatch = getBlocks( clientId ) === controlledBlocks;
+		valueRef.current = controlledBlocks;
 
 		if ( isOutgoing ) {
 			// Skip block reset if the value matches expected outbound sync
@@ -461,7 +465,10 @@ export default function useBlockSync( {
 			// outgoing changes, because dispatching resetSelection between
 			// keystrokes breaks the isUpdatingSameBlockAttribute chain and
 			// creates per-character undo levels.
-			reconciler.request( clientId ?? ROOT_SELECTION_TARGET );
+			reconciler.request(
+				clientId ?? ROOT_SELECTION_TARGET,
+				controlledBlocks
+			);
 		}
 	}, [ controlledBlocks, clientId ] );
 
@@ -526,6 +533,8 @@ export default function useBlockSync( {
 			const blocksChanged = areBlocksDifferent || didPersistenceChange;
 
 			// Check if selection changed.
+			const oldSelectionStart = prevSelectionStart;
+			const oldSelectionEnd = prevSelectionEnd;
 			const newSelectionStart = getSelectionStart();
 			const newSelectionEnd = getSelectionEnd();
 			const selectionChanged =
@@ -569,6 +578,20 @@ export default function useBlockSync( {
 						pendingChangesRef.current.outgoing.push(
 							blocksForParent
 						);
+
+						// Tell the canvas where the selection was before and
+						// after this edit, so that an undo or a redo of it
+						// takes the selection back to this controller.
+						reconciler.noteEdit(
+							clientId ?? ROOT_SELECTION_TARGET,
+							{
+								value: valueRef.current,
+								selectionStart: oldSelectionStart,
+								selectionEnd: oldSelectionEnd,
+							},
+							{ value: blocksForParent, ...selectionInfo }
+						);
+						valueRef.current = blocksForParent;
 
 						const updateParent = isPersistent
 							? onChangeRef.current

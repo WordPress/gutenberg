@@ -1,3 +1,4 @@
+import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
 import type { BlockSelection } from '../../store/types';
@@ -17,10 +18,11 @@ import type { BlockSelectionState, ClientIdMapping } from './types';
  * each with clones of its own. Deciding where a selection goes is therefore a
  * question about the whole canvas, and the root provider owns the one
  * reconciler that answers it. Controllers only keep it informed: they
- * register their ID mappings, say when they take blocks from outside, and say
- * when they replace the clones the selection was on. It runs once all of
- * them have synced, so it always decides on a settled canvas, and it makes at
- * most one selection change each time.
+ * register their ID mappings, say when they take blocks from outside, say
+ * when they replace the clones the selection was on, and say where the
+ * selection was when they sent out an edit. It runs once all of them have
+ * synced, so it always decides on a settled canvas, and it makes at most one
+ * selection change each time.
  */
 export interface SelectionReconciler {
 	/**
@@ -35,9 +37,21 @@ export interface SelectionReconciler {
 	/**
 	 * Asks for the selection to be reconciled with the canvas, once the
 	 * controllers syncing now have all synced. Called by a controller that
-	 * has just taken its blocks from outside.
+	 * has just taken its blocks from outside, with those blocks.
 	 */
-	request: ( owner: SelectionOwner ) => void;
+	request: ( owner: SelectionOwner, value?: readonly Block[] ) => void;
+	/**
+	 * Notes an edit a controller sent out: the value it replaced and the
+	 * selection before the edit, and the value it sent and the selection
+	 * after it, in the IDs of the store. When an undo or a redo brings back
+	 * one of those values, the selection goes back to where it was then, in
+	 * the controller it was in.
+	 */
+	noteEdit: (
+		editor: SelectionOwner,
+		before: EditSide,
+		after: EditSide
+	) => void;
 	/**
 	 * Notes that a controller replaced the clones the selection was on. The
 	 * selection, in external IDs, is to be put back on its new clones.
@@ -60,6 +74,42 @@ export interface SelectionReconciler {
 }
 
 /**
+ * One side of an edit a controller sent out: the blocks value, in external
+ * IDs, and the selection in the store at that moment.
+ */
+export interface EditSide extends BlockSelectionState {
+	value?: readonly Block[] | null;
+}
+
+/**
+ * Where the selection was when a controller's blocks had a given value: the
+ * controller that held it, and the selection in that controller's external
+ * IDs.
+ */
+interface RecordedSelection {
+	owner: SelectionOwner;
+	selection: BlockSelectionState;
+}
+
+/**
+ * Takes focus from the editable field that has it, looking into the editor
+ * canvas when it is an iframe. A field with focus reports its own caret as
+ * the selection whenever its text changes, as an undo changes the text of
+ * every copy, so it would take back a selection moved to another controller
+ * before that controller's field could take focus.
+ */
+function blurFocusedField() {
+	let element = globalThis.document?.activeElement;
+	while ( element?.tagName === 'IFRAME' ) {
+		element = ( element as HTMLIFrameElement ).contentDocument
+			?.activeElement;
+	}
+	if ( ( element as HTMLElement | null )?.isContentEditable ) {
+		( element as HTMLElement ).blur();
+	}
+}
+
+/**
  * Creates the reconciler of a canvas.
  *
  * @param registry     The registry of the canvas's block-editor store.
@@ -76,8 +126,14 @@ export function createSelectionReconciler(
 	let isPending = false;
 	let isScheduled = false;
 	let isRestoringSelection = false;
-	// The controllers that took blocks from outside since the last run.
-	const synced = new Set< SelectionOwner >();
+	// The controllers that took blocks from outside since the last run, with
+	// the blocks they took.
+	const synced = new Map< SelectionOwner, readonly Block[] | undefined >();
+	// Where the selection was when a controller's blocks had a value, keyed
+	// by that value. An undo or a redo gives a controller back a value it
+	// sent out or replaced, by reference, so this tells which copy was edited
+	// and where its caret was, without recording anything in the entity.
+	const history = new WeakMap< readonly Block[], RecordedSelection >();
 	let replaced: {
 		clientId: string;
 		selection: BlockSelectionState;
@@ -105,16 +161,63 @@ export function createSelectionReconciler(
 			.sort( ( a, b ) => a.index - b.index );
 	};
 
+	// A selection in the IDs of the store, in the external IDs of the
+	// controller holding it.
+	const toExternal = (
+		owner: SelectionOwner,
+		selection: BlockSelectionState
+	): BlockSelectionState => {
+		const mapping =
+			owner === ROOT_SELECTION_TARGET
+				? undefined
+				: controllers.get( owner );
+		const map = ( part?: BlockSelection ) =>
+			part?.clientId && mapping
+				? {
+						...part,
+						clientId:
+							mapping.internalToExternal.get( part.clientId ) ??
+							part.clientId,
+					}
+				: part;
+		return {
+			selectionStart: map( selection.selectionStart ),
+			selectionEnd: map( selection.selectionEnd ),
+			initialPosition: selection.initialPosition,
+		};
+	};
+
+	const record = ( editor: SelectionOwner, side: EditSide ) => {
+		const { value, ...selection } = side;
+		const start = selection.selectionStart?.clientId;
+		if ( ! value || ! start ) {
+			return;
+		}
+		// A selected block that is gone was removed by this very edit, so
+		// it was in the controller that made it.
+		const owner = select().getBlockName( start )
+			? getOwner( start )
+			: editor;
+		history.set( value, {
+			owner,
+			selection: toExternal( owner, selection ),
+		} );
+	};
+
 	const reconcile = () => {
 		const { getBlockName, getSelectionStart, getSelectionEnd } = select();
 		const lastReplaced = replaced;
-		const changed = new Set( synced );
+		const changed = new Map( synced );
 		replaced = null;
 		synced.clear();
 
-		const pick = ( wanted: BlockSelectionState | undefined ) =>
+		const pick = (
+			wanted: BlockSelectionState | undefined,
+			recordedBy?: SelectionOwner
+		) =>
 			pickSelectionTarget( {
 				recorded: wanted,
+				recordedBy,
 				current: {
 					selectionStart: getSelectionStart(),
 					selectionEnd: getSelectionEnd(),
@@ -128,6 +231,84 @@ export function createSelectionReconciler(
 						: lastReplaced?.clientId,
 				isRootBlock: ( clientId ) => !! getBlockName( clientId ),
 			} );
+
+		const apply = (
+			wanted: BlockSelectionState,
+			target: SelectionOwner,
+			initialPosition = wanted.initialPosition
+		) => {
+			const mapping =
+				target === ROOT_SELECTION_TARGET
+					? undefined
+					: controllers.get( target );
+			const toInternal = ( selection?: BlockSelection ) =>
+				selection?.clientId && mapping
+					? {
+							...selection,
+							clientId:
+								mapping.externalToInternal.get(
+									selection.clientId
+								) ?? selection.clientId,
+						}
+					: selection;
+			isRestoringSelection = true;
+			try {
+				registry
+					.dispatch( blockEditorStore )
+					.resetSelection(
+						toInternal( wanted.selectionStart )!,
+						toInternal( wanted.selectionEnd ) as BlockSelection,
+						initialPosition
+					);
+			} finally {
+				isRestoringSelection = false;
+			}
+		};
+
+		// An inner controller that took back a value it had sent out or
+		// replaced, as after an undo or a redo, knows where the selection
+		// was then and which copy held it. That copy shows it again, even
+		// when the caret has since moved to another copy or to another
+		// entity. Only when that copy synced too: a copy that only mirrors
+		// what another copy sent can do so a keystroke late, and must not
+		// pull the caret back. The root block list is left out: its entity
+		// records its own selection.
+		for ( const [ owner, value ] of changed ) {
+			const recorded =
+				owner !== ROOT_SELECTION_TARGET && value
+					? history.get( value )
+					: undefined;
+			if ( ! recorded || ! changed.has( recorded.owner ) ) {
+				continue;
+			}
+			const target = pick( recorded.selection, recorded.owner );
+			if ( target === null ) {
+				return;
+			}
+			if ( target !== UNREACHABLE_SELECTION ) {
+				// Focus has to follow a selection moved into another
+				// controller: the field that has focus gives it up, and a
+				// position makes the block the selection moves to take
+				// it. Its field then puts the caret where the selection
+				// says.
+				const currentStart = getSelectionStart()?.clientId;
+				const holder =
+					currentStart && getBlockName( currentStart )
+						? getOwner( currentStart )
+						: undefined;
+				if ( holder === target ) {
+					apply( recorded.selection, target );
+				} else {
+					blurFocusedField();
+					apply(
+						recorded.selection,
+						target,
+						recorded.selection.initialPosition ?? 0
+					);
+				}
+				return;
+			}
+		}
 
 		// The recorded selection says where the selection should be, but
 		// only blocks that just came from outside, as after an undo, are
@@ -149,33 +330,7 @@ export function createSelectionReconciler(
 		if ( ! wanted || target === null || target === UNREACHABLE_SELECTION ) {
 			return;
 		}
-
-		const mapping =
-			target === ROOT_SELECTION_TARGET
-				? undefined
-				: controllers.get( target );
-		const toInternal = ( selection?: BlockSelection ) =>
-			selection?.clientId && mapping
-				? {
-						...selection,
-						clientId:
-							mapping.externalToInternal.get(
-								selection.clientId
-							) ?? selection.clientId,
-					}
-				: selection;
-		isRestoringSelection = true;
-		try {
-			registry
-				.dispatch( blockEditorStore )
-				.resetSelection(
-					toInternal( wanted.selectionStart )!,
-					toInternal( wanted.selectionEnd ) as BlockSelection,
-					wanted.initialPosition
-				);
-		} finally {
-			isRestoringSelection = false;
-		}
+		apply( wanted, target );
 	};
 
 	const flush = () => {
@@ -197,13 +352,17 @@ export function createSelectionReconciler(
 			};
 		},
 		getControllers: () => controllers,
-		request( owner ) {
-			synced.add( owner );
+		request( owner, value ) {
+			synced.set( owner, value );
 			isPending = true;
 			if ( ! isScheduled ) {
 				isScheduled = true;
 				schedule( flush );
 			}
+		},
+		noteEdit( editor, before, after ) {
+			record( editor, before );
+			record( editor, after );
 		},
 		noteReplaced( clientId, selection ) {
 			replaced = { clientId, selection };
@@ -222,6 +381,7 @@ export const noopSelectionReconciler: SelectionReconciler = {
 	register: () => () => {},
 	getControllers: () => new Map(),
 	request: () => {},
+	noteEdit: () => {},
 	noteReplaced: () => {},
 	flush: () => {},
 	getOwner: () => ROOT_SELECTION_TARGET,

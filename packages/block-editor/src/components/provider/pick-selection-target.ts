@@ -38,6 +38,11 @@ interface PickSelectionTargetOptions {
 	 */
 	recorded?: BlockSelectionState;
 	/**
+	 * The controller that made the recorded selection, when it is known. It
+	 * shows the selection again if it still can, wherever the caret is now.
+	 */
+	recordedBy?: SelectionOwner;
+	/**
 	 * The selection in the block-editor store, in the IDs of the store.
 	 */
 	current: BlockSelectionState;
@@ -73,11 +78,14 @@ function haveSameCaret(
  * The recorded selection says what the selection should be; the canvas limits
  * what it can be. A block saved once can be shown by several controllers,
  * such as two Navigation blocks on one menu, each with clones of its own. The
- * copy that already holds the caret keeps it when it can show the recorded
- * block. Otherwise the first copy on the canvas that can show it takes it.
+ * copy that made the recorded selection shows it again, so an undo returns the
+ * caret to the copy that was edited. When that copy is not known, the copy that
+ * already holds the caret keeps it when it can show the recorded block.
+ * Otherwise the first copy on the canvas that can show it takes it.
  *
  * @param options             The selections and the canvas.
  * @param options.recorded    The recorded selection, in external IDs.
+ * @param options.recordedBy  The controller that made the recorded selection.
  * @param options.current     The selection in the store.
  * @param options.controllers The controllers on the canvas, in canvas order.
  * @param options.getHolder   The controller holding a selected block.
@@ -89,6 +97,7 @@ function haveSameCaret(
  */
 export function pickSelectionTarget( {
 	recorded,
+	recordedBy,
 	current,
 	controllers,
 	getHolder,
@@ -115,19 +124,15 @@ export function pickSelectionTarget( {
 			? ( holderMapping?.internalToExternal.get( clientId ) ?? clientId )
 			: clientId;
 
-	// 3. The selection is on the recorded block already: nobody acts when
-	// the caret is in place too, and only the holder moves it otherwise.
-	if (
-		holder !== undefined &&
-		toExternal( currentStart ) === recordedStart
-	) {
-		const isInPlace =
-			toExternal( current.selectionEnd?.clientId ) ===
-				recorded.selectionEnd?.clientId &&
-			haveSameCaret( recorded.selectionStart, current.selectionStart ) &&
-			haveSameCaret( recorded.selectionEnd, current.selectionEnd );
-		return isInPlace ? null : holder;
-	}
+	// 3. Whether the selection is on the recorded block, caret included.
+	const isOnRecordedBlock =
+		holder !== undefined && toExternal( currentStart ) === recordedStart;
+	const isInPlace =
+		isOnRecordedBlock &&
+		toExternal( current.selectionEnd?.clientId ) ===
+			recorded.selectionEnd?.clientId &&
+		haveSameCaret( recorded.selectionStart, current.selectionStart ) &&
+		haveSameCaret( recorded.selectionEnd, current.selectionEnd );
 
 	// 4. Everyone able to show the recorded block, the root first since it
 	// encloses the rest of the canvas.
@@ -141,7 +146,20 @@ export function pickSelectionTarget( {
 		}
 	}
 
-	// 5. The holder keeps the selection if it can, so the caret does not
+	// 5. The copy that made the selection shows it again if it can. Nobody
+	// acts when it already does.
+	if ( recordedBy !== undefined && able.includes( recordedBy ) ) {
+		return isInPlace && holder === recordedBy ? null : recordedBy;
+	}
+
+	// 6. Otherwise, a selection already on the recorded block stays in its
+	// copy: nobody acts when the caret is in place too, and only the holder
+	// moves it otherwise.
+	if ( isOnRecordedBlock ) {
+		return isInPlace ? null : holder;
+	}
+
+	// 7. The holder keeps the selection if it can, so the caret does not
 	// jump to another copy; otherwise the first able one takes it.
 	if ( ! able.length ) {
 		return UNREACHABLE_SELECTION;
