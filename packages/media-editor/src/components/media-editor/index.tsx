@@ -68,7 +68,7 @@ import MediaEditorPanel, {
 	useMediaEditorPanels,
 	type MediaEditorPanelFillProps,
 } from '../media-editor-panel';
-import { getMediaTypeFromMimeType } from '../../utils';
+import { getMediaTypeFromMimeType, type MediaType } from '../../utils';
 import { MediaEditorStateProvider, useMediaEditor } from '../../state';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import MediaEditorKeyboardShortcutsModal from '../media-editor-keyboard-shortcuts-modal';
@@ -130,19 +130,11 @@ interface MediaEditorTab {
 
 export interface MediaEditorFrameProps {
 	children: ReactNode;
+	/** The type of the media being edited, or `null` until it loads. */
+	mediaType: MediaType[ 'type' ] | null;
 	/**
-	 * Whether the media being edited is an image. The history and transform
-	 * clusters render nothing for other media types, so a frame uses this to
-	 * decide whether the container it would put them in is worth rendering at
-	 * all.
-	 */
-	isImage: boolean;
-	/**
-	 * `narrow` below the `small` breakpoint, where the frame's header has no
-	 * room for the history cluster beside its other controls. A frame uses
-	 * this to place that cluster, not to decide whether it renders —
-	 * `HistoryActions` returns nothing on its own when the canvas is off
-	 * screen.
+	 * `narrow` below the `small` breakpoint. A frame uses it to decide where
+	 * to put `MediaEditor.HistoryActions`.
 	 */
 	layout: 'wide' | 'narrow';
 	onRequestClose: () => void;
@@ -249,13 +241,14 @@ function MediaEditorSidebar( {
 }
 
 /**
- * Everything the frame's action clusters need from the editor. Supplied by
- * context rather than by props so the clusters can be module-level components:
- * a component created during a render has a new identity on every pass, which
- * remounts its subtree and drops focus mid-interaction.
+ * What the `MediaEditor` sub-components a frame places read from the editor.
+ * It's passed through context so they can be defined once, outside any render:
+ * a component defined inside a render is a new component every time, so React
+ * remounts it and focus is lost.
  */
 interface MediaEditorFrameContextValue {
-	isImage: boolean;
+	/** `null` until the media loads. */
+	mediaType: MediaType[ 'type' ] | null;
 	isSaving: boolean;
 	hasMedia: boolean;
 	hasChanges: boolean;
@@ -300,7 +293,7 @@ const MediaEditorFrameContext =
  *
  * Must be used within a MediaEditor component.
  *
- * @return MediaEditorFrameContextValue the action clusters render from.
+ * @return MediaEditorFrameContextValue the values those sub-components read.
  */
 function useMediaEditorFrameContext(): MediaEditorFrameContextValue {
 	const context = useContext( MediaEditorFrameContext );
@@ -407,7 +400,7 @@ export interface MoreMenuProps {
 }
 
 function MoreMenu( { actions = [], item }: MoreMenuProps ) {
-	const { isImage, isSaving } = useMediaEditorFrameContext();
+	const { mediaType, isSaving } = useMediaEditorFrameContext();
 	const registry = useRegistry();
 	const [ isShortcutsModalOpen, setIsShortcutsModalOpen ] = useState( false );
 	const [ activeModalAction, setActiveModalAction ] =
@@ -425,7 +418,7 @@ function MoreMenu( { actions = [], item }: MoreMenuProps ) {
 		[ actions, item ]
 	);
 
-	if ( ! isImage && ! eligibleActions.length ) {
+	if ( mediaType !== 'image' && ! eligibleActions.length ) {
 		return null;
 	}
 	return (
@@ -437,7 +430,7 @@ function MoreMenu( { actions = [], item }: MoreMenuProps ) {
 			>
 				{ ( { onClose: closeMenu } ) => (
 					<>
-						{ isImage && (
+						{ mediaType === 'image' && (
 							<MenuGroup>
 								<MenuItem
 									icon={ keyboard }
@@ -538,7 +531,7 @@ function HeaderActions( { showCloseButton = false }: HeaderActionsProps ) {
 
 function HistoryActions() {
 	const {
-		isImage,
+		mediaType,
 		isSaving,
 		isUndoRedoDisabled,
 		isWide,
@@ -564,7 +557,7 @@ function HistoryActions() {
 	// (Metadata edits have no undo of their own; a history spanning both is a
 	// larger change than hiding these.) Checked after the hooks above so the
 	// hook order stays stable across renders.
-	if ( ! isImage || ( ! isWide && !! activePanel ) ) {
+	if ( mediaType !== 'image' || ( ! isWide && !! activePanel ) ) {
 		return null;
 	}
 	const handleUndo = () => {
@@ -757,9 +750,8 @@ function MediaEditorContent( {
 	// from `chosenPanel` because the two answer different questions: whether
 	// the panel should be open, and which tab it should show.
 	const [ chosenTab, setChosenTab ] = useState< string | null >( null );
-	// Below `small` a frame's header cannot fit the history cluster alongside
-	// its own controls, so it moves that cluster elsewhere. The same width
-	// undocks the panel, so this is `isWide` rather than a second query.
+	// Below `small` a frame moves the undo and redo buttons out of its header.
+	// The panel undocks at the same width, so this reuses `isWide`.
 	const layout: 'wide' | 'narrow' = isWide ? 'wide' : 'narrow';
 	const sourceMedia = useSelect(
 		( select ) =>
@@ -1195,10 +1187,10 @@ function MediaEditorContent( {
 		</>
 	);
 
-	// Rebuilt each render, like the elements it replaces: consumers re-render
-	// as they always did, but the cluster component types stay stable.
+	// Rebuilt each render. The sub-components re-render with it but keep their
+	// identity, so nothing remounts.
 	const contextValue: MediaEditorFrameContextValue = {
-		isImage,
+		mediaType: media ? mediaType : null,
 		isSaving,
 		hasMedia: !! media,
 		hasChanges,
@@ -1262,6 +1254,9 @@ function MediaEditorContent( {
 								>
 									<MediaForm />
 								</MediaEditorPanel>
+								{ /* After Core's panels: when a plugin reuses one of
+								     their names, the plugin's panel is the one that
+								     throws, and `PluginArea` catches it. */ }
 								<PluginArea
 									scope={ MEDIA_EDITOR_PLUGIN_SCOPE }
 									onError={ handlePluginError }
@@ -1271,7 +1266,7 @@ function MediaEditorContent( {
 						</SlotFillProvider>
 					</MediaEditorProvider>
 				),
-				isImage,
+				mediaType: media ? mediaType : null,
 				layout,
 				onRequestClose: handleRequestClose,
 				onKeyDown: handleKeyDown,
