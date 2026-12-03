@@ -1,7 +1,7 @@
 import { addFilter } from '@wordpress/hooks';
 import { linkAutocompleter, userAutocompleter } from '../components';
 
-function setDefaultCompleters( completers = [] ) {
+function setDefaultCompleters( completers: unknown[] = [] ) {
 	// Provide copies so filters may directly modify them.
 	completers.push( { ...linkAutocompleter }, { ...userAutocompleter } );
 

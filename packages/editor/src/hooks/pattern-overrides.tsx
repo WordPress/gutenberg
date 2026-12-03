@@ -9,8 +9,7 @@ import { useSelect } from '@wordpress/data';
 import { getBlockBindingsSource } from '@wordpress/blocks';
 import { store as editorStore } from '../store';
 import { unlock } from '../lock-unlock';
-
-/** @typedef {import('@wordpress/blocks').WPBlockSettings} WPBlockSettings */
+import type { BlockEditComponent, HookBlockEditProps } from './types';
 
 const {
 	PatternOverridesControls,
@@ -23,12 +22,12 @@ const {
  * Override the default edit UI to include a new block inspector control for
  * assigning a partial syncing controls to supported blocks in the pattern editor.
  *
- * @param {Component} BlockEdit Original component.
+ * @param BlockEdit Original component.
  *
- * @return {Component} Wrapped component.
+ * @return Wrapped component.
  */
 const withPatternOverrideControls = createHigherOrderComponent(
-	( BlockEdit ) => ( props ) => (
+	( BlockEdit: BlockEditComponent ) => ( props: HookBlockEditProps ) => (
 		<>
 			<BlockEdit key="edit" { ...props } />
 			{ props.isSelected && (
@@ -41,7 +40,7 @@ const withPatternOverrideControls = createHigherOrderComponent(
 
 // Split into a separate component to avoid a store subscription
 // on every block.
-function ControlsWithStoreSubscription( props ) {
+function ControlsWithStoreSubscription( props: HookBlockEditProps ) {
 	const blockEditingMode = useBlockEditingMode();
 	const {
 		isSupportedBlock,
@@ -55,17 +54,20 @@ function ControlsWithStoreSubscription( props ) {
 				select( blockEditorStore ).getSettings();
 
 			return {
-				isSupportedBlock:
-					!! __experimentalBlockBindingsSupportedAttributes?.[
-						props.name
-					],
+				isSupportedBlock: !! (
+					__experimentalBlockBindingsSupportedAttributes as
+						Record< string, unknown > | undefined
+				 )?.[ props.name ],
 				// For editing link to the site editor if the theme and user permissions support it.
 				hasPatternOverridesSource: !! getBlockBindingsSource(
 					'core/pattern-overrides'
 				),
 				isEditingSyncedPattern:
 					getCurrentPostType() === PATTERN_TYPES.user &&
-					getEditedPostAttribute( 'meta' )?.wp_pattern_sync_status !==
+					(
+						getEditedPostAttribute( 'meta' ) as
+							{ wp_pattern_sync_status?: string } | undefined
+					 )?.wp_pattern_sync_status !==
 						PATTERN_SYNC_TYPES.unsynced &&
 					getEditedPostAttribute( 'wp_pattern_sync_status' ) !==
 						PATTERN_SYNC_TYPES.unsynced,
@@ -74,7 +76,13 @@ function ControlsWithStoreSubscription( props ) {
 		[ props.name ]
 	);
 
-	const bindings = props.attributes.metadata?.bindings;
+	const metadata = props.attributes.metadata as
+		| {
+				name?: string;
+				bindings?: Record< string, { source?: string } >;
+		  }
+		| undefined;
+	const bindings = metadata?.bindings;
 	const hasPatternBindings =
 		!! bindings &&
 		Object.values( bindings ).some(
@@ -85,7 +93,7 @@ function ControlsWithStoreSubscription( props ) {
 		isEditingSyncedPattern && blockEditingMode === 'default';
 	const shouldShowResetOverridesControl =
 		! isEditingSyncedPattern &&
-		!! props.attributes.metadata?.name &&
+		!! metadata?.name &&
 		blockEditingMode !== 'disabled' &&
 		hasPatternBindings;
 

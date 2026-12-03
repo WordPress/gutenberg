@@ -14,7 +14,7 @@ describe( 'default-autocompleters', () => {
 			'editor.Autocomplete.completers',
 			undefined,
 			BLOCK_NAME
-		);
+		) as unknown[];
 		/*
 		 * Assert structural equality because defaults are provided as a
 		 * list of cloned completers (and not referentially equal).
@@ -23,7 +23,7 @@ describe( 'default-autocompleters', () => {
 	} );
 
 	it( 'does not provide default completers for empty completer list', () => {
-		const emptyList = [];
+		const emptyList: unknown[] = [];
 		const result = applyFilters(
 			'editor.Autocomplete.completers',
 			emptyList,
@@ -49,7 +49,7 @@ describe( 'default-autocompleters', () => {
 			'editor.Autocomplete.completers',
 			undefined,
 			BLOCK_NAME
-		);
+		) as unknown[];
 		result.forEach( ( completer, i ) => {
 			const defaultCompleter = defaultAutocompleters[ i ];
 			expect( completer ).not.toBe( defaultCompleter );
