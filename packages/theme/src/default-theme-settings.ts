@@ -1,5 +1,5 @@
 import { DEFAULT_SEED_COLORS } from './color-ramps/lib/constants.ts';
-import type { CornerRadiusPreset } from './types.ts';
+import type { CornerRadiusPreset, CursorControl } from './types.ts';
 
 /**
  * The value that `ThemeProvider` uses for each setting when neither the
@@ -41,7 +41,7 @@ export const DEFAULT_THEME_SETTINGS: {
 		readonly background: string;
 	};
 	readonly cursor: {
-		readonly control: 'default' | 'pointer';
+		readonly control: CursorControl;
 	};
 	readonly cornerRadius: CornerRadiusPreset;
 } = Object.freeze( {

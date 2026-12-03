@@ -3,6 +3,8 @@ import type { ThemeProviderColorWarning } from './theme-provider-color-warnings.
 
 export type CornerRadiusPreset = 'none' | 'subtle' | 'moderate' | 'pronounced';
 
+export type CursorControl = 'default' | 'pointer';
+
 export interface ThemeProviderSettings {
 	/**
 	 * Seeds for the generated theme colors. The ramp builder may adjust their
@@ -50,7 +52,7 @@ export interface ThemeProviderSettings {
 		 * no parent value, the prebuilt default applies (`pointer`). To reset
 		 * it in a nested provider, pass `DEFAULT_THEME_SETTINGS.cursor.control`.
 		 */
-		control?: 'default' | 'pointer';
+		control?: CursorControl;
 	};
 
 	/**
