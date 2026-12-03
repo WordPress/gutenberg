@@ -63,9 +63,11 @@
 			@include outset-ring__focus();
 		}
 
-		// Draw the focus ring one focus width past the selection background.
+		// Draw the focus ring one focus width past the selection background,
+		// and one `xs` width past the forced-colors selection outline, which
+		// the compact background is too narrow to contain.
 		&.is-selected:is([data-focus-visible], :focus-visible) {
-			outline-offset: calc(var(--dataviews-view-grid-card-selection-outset) + var(--wpds-border-width-focus));
+			outline-offset: max(var(--dataviews-view-grid-card-selection-outset) + var(--wpds-border-width-focus), 2 * var(--wpds-border-width-focus) + 3 * var(--wpds-border-width-xs));
 		}
 
 		// Show selection as a background behind the whole card, like a
@@ -75,18 +77,19 @@
 			position: absolute;
 			inset: calc(-1 * var(--dataviews-view-grid-card-selection-outset));
 			z-index: -1;
-			// Concentric with the rounded corners of the preview.
-			border-radius: calc(var(--wpds-border-radius-md) + var(--dataviews-view-grid-card-selection-outset));
+			// Concentric with the rounded corners of the preview, and square
+			// when they are: the `min()` drops the outset for a zero radius.
+			border-radius: calc(var(--wpds-border-radius-md) + min(1000 * var(--wpds-border-radius-md), var(--dataviews-view-grid-card-selection-outset)));
 			pointer-events: none;
 		}
 
 		&.is-selected::before {
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 			// Forced colors drop the background but draw the transparent
-			// outline as a ring, inset to leave a gap before the card's focus
-			// ring.
+			// outline as a ring. It sits one `xs` width past the focus ring of
+			// the preview, and the card's focus ring sits past it.
 			outline: var(--wpds-border-width-xs) solid transparent;
-			outline-offset: calc(-2 * var(--wpds-border-width-xs));
+			outline-offset: calc(2 * var(--wpds-border-width-focus) + var(--wpds-border-width-xs) - var(--dataviews-view-grid-card-selection-outset));
 		}
 
 		.dataviews-view-grid__title-actions {
@@ -128,12 +131,6 @@
 
 	&.has-compact-density .dataviews-view-grid__card {
 		--dataviews-view-grid-card-selection-outset: var(--wpds-dimension-padding-xs);
-
-		// The narrower background leaves no room for the forced-colors outline
-		// outside the focus ring of the preview, so it hugs the card instead.
-		&.is-selected::before {
-			outline-offset: calc(-1 * var(--dataviews-view-grid-card-selection-outset));
-		}
 	}
 
 	.dataviews-view-grid__media {

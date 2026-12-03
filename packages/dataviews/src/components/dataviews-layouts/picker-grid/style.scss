@@ -37,8 +37,9 @@
 			position: absolute;
 			inset: calc(-1 * var(--dataviews-view-picker-grid-card-selection-outset));
 			z-index: -1;
-			// Concentric with the rounded corners of the preview.
-			border-radius: calc(var(--wpds-border-radius-md) + var(--dataviews-view-picker-grid-card-selection-outset));
+			// Concentric with the rounded corners of the preview, and square
+			// when they are: the `min()` drops the outset for a zero radius.
+			border-radius: calc(var(--wpds-border-radius-md) + min(1000 * var(--wpds-border-radius-md), var(--dataviews-view-picker-grid-card-selection-outset)));
 			pointer-events: none;
 		}
 
