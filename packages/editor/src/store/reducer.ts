@@ -1,6 +1,19 @@
 import { combineReducers } from '@wordpress/data';
 import { EDITOR_SETTINGS_DEFAULTS } from './defaults';
 import dataviewsReducer from '../dataviews/store/reducer';
+import type {
+	BlockInserterPanelState,
+	BrowserBackup,
+	DeletingState,
+	EditorAction,
+	EditorSettings,
+	PostLockState,
+	RenderingMode,
+	SavingState,
+	SelectedNoteState,
+	TemplateState,
+	ToggleRef,
+} from './types';
 
 /**
  * Returns a post attribute value, flattening nested rendered content using its
@@ -10,7 +23,7 @@ import dataviewsReducer from '../dataviews/store/reducer';
  *
  * @return {*} Raw value.
  */
-export function getPostRawValue( value ) {
+export function getPostRawValue( value: unknown ): unknown {
 	if ( value && 'object' === typeof value && 'raw' in value ) {
 		return value.raw;
 	}
@@ -27,7 +40,10 @@ export function getPostRawValue( value ) {
  *
  * @return {boolean} Whether the two objects have the same keys.
  */
-export function hasSameKeys( a, b ) {
+export function hasSameKeys(
+	a: Record< string, unknown >,
+	b: Record< string, unknown >
+): boolean {
 	const keysA = Object.keys( a ).sort();
 	const keysB = Object.keys( b ).sort();
 	return (
@@ -46,10 +62,16 @@ export function hasSameKeys( a, b ) {
  *
  * @return {boolean} Whether actions are updating the same post property.
  */
-export function isUpdatingSamePostProperty( action, previousAction ) {
+export function isUpdatingSamePostProperty(
+	action: EditorAction,
+	previousAction: EditorAction
+): boolean {
 	return (
 		action.type === 'EDIT_POST' &&
-		hasSameKeys( action.edits, previousAction.edits )
+		hasSameKeys(
+			action.edits as Record< string, unknown >,
+			( previousAction as { edits: Record< string, unknown > } ).edits
+		)
 	);
 }
 
@@ -63,7 +85,10 @@ export function isUpdatingSamePostProperty( action, previousAction ) {
  *
  * @return {boolean} Whether to overwrite present state.
  */
-export function shouldOverwriteState( action, previousAction ) {
+export function shouldOverwriteState(
+	action: EditorAction,
+	previousAction?: EditorAction
+): boolean {
 	if ( action.type === 'RESET_EDITOR_BLOCKS' ) {
 		return ! action.shouldCreateUndoLevel;
 	}
@@ -75,28 +100,37 @@ export function shouldOverwriteState( action, previousAction ) {
 	return isUpdatingSamePostProperty( action, previousAction );
 }
 
-export function postId( state = null, action ) {
+export function postId(
+	state: number | string | null = null,
+	action: EditorAction
+): number | string | null {
 	switch ( action.type ) {
 		case 'SET_EDITED_POST':
-			return action.postId;
+			return action.postId as number | string | null;
 	}
 
 	return state;
 }
 
-export function templateId( state = null, action ) {
+export function templateId(
+	state: string | null = null,
+	action: EditorAction
+): string | null {
 	switch ( action.type ) {
 		case 'SET_CURRENT_TEMPLATE_ID':
-			return action.id;
+			return action.id as string | null;
 	}
 
 	return state;
 }
 
-export function postType( state = null, action ) {
+export function postType(
+	state: string | null = null,
+	action: EditorAction
+): string | null {
 	switch ( action.type ) {
 		case 'SET_EDITED_POST':
-			return action.postType;
+			return action.postType as string | null;
 	}
 
 	return state;
@@ -110,12 +144,15 @@ export function postType( state = null, action ) {
  *
  * @return {boolean} Updated state.
  */
-export function template( state = { isValid: true }, action ) {
+export function template(
+	state: TemplateState = { isValid: true },
+	action: EditorAction
+): TemplateState {
 	switch ( action.type ) {
 		case 'SET_TEMPLATE_VALIDITY':
 			return {
 				...state,
-				isValid: action.isValid,
+				isValid: action.isValid as boolean,
 			};
 	}
 
@@ -131,13 +168,16 @@ export function template( state = { isValid: true }, action ) {
  *
  * @return {Object} Updated state.
  */
-export function saving( state = {}, action ) {
+export function saving(
+	state: SavingState = {},
+	action: EditorAction
+): SavingState {
 	switch ( action.type ) {
 		case 'REQUEST_POST_UPDATE_START':
 		case 'REQUEST_POST_UPDATE_FINISH':
 			return {
 				pending: action.type === 'REQUEST_POST_UPDATE_START',
-				options: action.options || {},
+				options: ( action.options as SavingState[ 'options' ] ) || {},
 			};
 	}
 
@@ -152,7 +192,10 @@ export function saving( state = {}, action ) {
  *
  * @return {Object} Updated state.
  */
-export function deleting( state = {}, action ) {
+export function deleting(
+	state: DeletingState = {},
+	action: EditorAction
+): DeletingState {
 	switch ( action.type ) {
 		case 'REQUEST_POST_DELETE_START':
 		case 'REQUEST_POST_DELETE_FINISH':
@@ -165,17 +208,6 @@ export function deleting( state = {}, action ) {
 }
 
 /**
- * Post Lock State.
- *
- * @typedef {Object} PostLockState
- *
- * @property {boolean}  isLocked       Whether the post is locked.
- * @property {?boolean} isTakeover     Whether the post editing has been taken over.
- * @property {?boolean} activePostLock Active post lock value.
- * @property {?Object}  user           User that took over the post.
- */
-
-/**
  * Reducer returning the post lock status.
  *
  * @param {PostLockState} state  Current state.
@@ -183,10 +215,13 @@ export function deleting( state = {}, action ) {
  *
  * @return {PostLockState} Updated state.
  */
-export function postLock( state = { isLocked: false }, action ) {
+export function postLock(
+	state: PostLockState = { isLocked: false },
+	action: EditorAction
+): PostLockState {
 	switch ( action.type ) {
 		case 'UPDATE_POST_LOCK':
-			return action.lock;
+			return action.lock as PostLockState;
 	}
 
 	return state;
@@ -202,14 +237,19 @@ export function postLock( state = { isLocked: false }, action ) {
  *
  * @return {PostLockState} Updated state.
  */
-export function postSavingLock( state = {}, action ) {
+export function postSavingLock(
+	state: Record< string, boolean > = {},
+	action: EditorAction
+): Record< string, boolean > {
 	switch ( action.type ) {
 		case 'LOCK_POST_SAVING':
-			return { ...state, [ action.lockName ]: true };
+			return { ...state, [ action.lockName as string ]: true };
 
 		case 'UNLOCK_POST_SAVING': {
-			const { [ action.lockName ]: removedLockName, ...restState } =
-				state;
+			const {
+				[ action.lockName as string ]: removedLockName,
+				...restState
+			} = state;
 			return restState;
 		}
 	}
@@ -226,14 +266,19 @@ export function postSavingLock( state = {}, action ) {
  *
  * @return {PostLockState} Updated state.
  */
-export function postAutosavingLock( state = {}, action ) {
+export function postAutosavingLock(
+	state: Record< string, boolean > = {},
+	action: EditorAction
+): Record< string, boolean > {
 	switch ( action.type ) {
 		case 'LOCK_POST_AUTOSAVING':
-			return { ...state, [ action.lockName ]: true };
+			return { ...state, [ action.lockName as string ]: true };
 
 		case 'UNLOCK_POST_AUTOSAVING': {
-			const { [ action.lockName ]: removedLockName, ...restState } =
-				state;
+			const {
+				[ action.lockName as string ]: removedLockName,
+				...restState
+			} = state;
 			return restState;
 		}
 	}
@@ -248,22 +293,28 @@ export function postAutosavingLock( state = {}, action ) {
  *
  * @return {Object} Updated state.
  */
-export function editorSettings( state = EDITOR_SETTINGS_DEFAULTS, action ) {
+export function editorSettings(
+	state: EditorSettings = EDITOR_SETTINGS_DEFAULTS,
+	action: EditorAction
+): EditorSettings {
 	switch ( action.type ) {
 		case 'UPDATE_EDITOR_SETTINGS':
 			return {
 				...state,
-				...action.settings,
+				...( action.settings as Partial< EditorSettings > ),
 			};
 	}
 
 	return state;
 }
 
-export function renderingMode( state = 'post-only', action ) {
+export function renderingMode(
+	state: RenderingMode | string = 'post-only',
+	action: EditorAction
+): RenderingMode | string {
 	switch ( action.type ) {
 		case 'SET_RENDERING_MODE':
-			return action.mode;
+			return action.mode as RenderingMode | string;
 	}
 
 	return state;
@@ -276,10 +327,13 @@ export function renderingMode( state = 'post-only', action ) {
  * @param {Object} action Dispatched action.
  * @return {number} Updated state.
  */
-export function canvasWidth( state = undefined, action ) {
+export function canvasWidth(
+	state: number | undefined = undefined,
+	action: EditorAction
+): number | undefined {
 	switch ( action.type ) {
 		case 'SET_CANVAS_WIDTH':
-			return action.width;
+			return action.width as number | undefined;
 	}
 	return state;
 }
@@ -291,10 +345,13 @@ export function canvasWidth( state = undefined, action ) {
  * @param {Object}           action Dispatched action.
  * @return {number|undefined} Updated state.
  */
-export function canvasHeight( state = undefined, action ) {
+export function canvasHeight(
+	state: number | undefined = undefined,
+	action: EditorAction
+): number | undefined {
 	switch ( action.type ) {
 		case 'SET_CANVAS_HEIGHT':
-			return action.height;
+			return action.height as number | undefined;
 	}
 	return state;
 }
@@ -306,9 +363,12 @@ export function canvasHeight( state = undefined, action ) {
  * @param {Object}           action Dispatched action.
  * @return {number|undefined} Updated state.
  */
-export function physicalCanvasWidth( state = undefined, action ) {
+export function physicalCanvasWidth(
+	state: number | undefined = undefined,
+	action: EditorAction
+): number | undefined {
 	if ( action.type === 'SET_PHYSICAL_CANVAS_WIDTH' ) {
-		return action.width;
+		return action.width as number | undefined;
 	}
 	return state;
 }
@@ -321,11 +381,14 @@ export function physicalCanvasWidth( state = undefined, action ) {
  *
  * @return {Array} Updated state.
  */
-export function removedPanels( state = [], action ) {
+export function removedPanels(
+	state: string[] = [],
+	action: EditorAction
+): string[] {
 	switch ( action.type ) {
 		case 'REMOVE_PANEL':
-			if ( ! state.includes( action.panelName ) ) {
-				return [ ...state, action.panelName ];
+			if ( ! state.includes( action.panelName as string ) ) {
+				return [ ...state, action.panelName as string ];
 			}
 	}
 
@@ -341,12 +404,15 @@ export function removedPanels( state = [], action ) {
  * @param {Object} state  Current state.
  * @param {Object} action Dispatched action.
  */
-export function blockInserterPanel( state = false, action ) {
+export function blockInserterPanel(
+	state: BlockInserterPanelState = false,
+	action: EditorAction
+): BlockInserterPanelState {
 	switch ( action.type ) {
 		case 'SET_IS_LIST_VIEW_OPENED':
 			return action.isOpen ? false : state;
 		case 'SET_IS_INSERTER_OPENED':
-			return action.value;
+			return action.value as BlockInserterPanelState;
 	}
 	return state;
 }
@@ -360,12 +426,15 @@ export function blockInserterPanel( state = false, action ) {
  * @param {Object} state  Current state.
  * @param {Object} action Dispatched action.
  */
-export function listViewPanel( state = false, action ) {
+export function listViewPanel(
+	state: boolean = false,
+	action: EditorAction
+): boolean {
 	switch ( action.type ) {
 		case 'SET_IS_INSERTER_OPENED':
 			return action.value ? false : state;
 		case 'SET_IS_LIST_VIEW_OPENED':
-			return action.isOpen;
+			return action.isOpen as boolean;
 	}
 	return state;
 }
@@ -377,7 +446,9 @@ export function listViewPanel( state = false, action ) {
  * @param {Object} state
  * @return {Object} Reference to the list view toggle button.
  */
-export function listViewToggleRef( state = { current: null } ) {
+export function listViewToggleRef(
+	state: ToggleRef = { current: null }
+): ToggleRef {
 	return state;
 }
 
@@ -388,11 +459,16 @@ export function listViewToggleRef( state = { current: null } ) {
  * @param {Object} state
  * @return {Object} Reference to the inserter sidebar toggle button.
  */
-export function inserterSidebarToggleRef( state = { current: null } ) {
+export function inserterSidebarToggleRef(
+	state: ToggleRef = { current: null }
+): ToggleRef {
 	return state;
 }
 
-export function publishSidebarActive( state = false, action ) {
+export function publishSidebarActive(
+	state: boolean = false,
+	action: EditorAction
+): boolean {
 	switch ( action.type ) {
 		case 'OPEN_PUBLISH_SIDEBAR':
 			return true;
@@ -411,10 +487,13 @@ export function publishSidebarActive( state = false, action ) {
  * @param {Object} action Dispatched action.
  * @return {string} Updated state.
  */
-export function stylesPath( state = '/', action ) {
+export function stylesPath(
+	state: string = '/',
+	action: EditorAction
+): string {
 	switch ( action.type ) {
 		case 'SET_STYLES_PATH':
-			return action.path;
+			return action.path as string;
 		case 'RESET_STYLES_NAVIGATION':
 			return '/';
 	}
@@ -428,10 +507,13 @@ export function stylesPath( state = '/', action ) {
  * @param {Object}  action Dispatched action.
  * @return {boolean} Updated state.
  */
-export function showStylebook( state = false, action ) {
+export function showStylebook(
+	state: boolean = false,
+	action: EditorAction
+): boolean {
 	switch ( action.type ) {
 		case 'SET_SHOW_STYLEBOOK':
-			return action.show;
+			return action.show as boolean;
 		case 'RESET_STYLES_NAVIGATION':
 			return false;
 	}
@@ -446,10 +528,13 @@ export function showStylebook( state = false, action ) {
  * @param {Object}      action Dispatched action.
  * @return {number|null} Updated state.
  */
-export function revisionId( state = null, action ) {
+export function revisionId(
+	state: number | null = null,
+	action: EditorAction
+): number | null {
 	switch ( action.type ) {
 		case 'SET_CURRENT_REVISION_ID':
-			return action.revisionId;
+			return action.revisionId as number | null;
 	}
 	return state;
 }
@@ -462,10 +547,13 @@ export function revisionId( state = null, action ) {
  * @param {Object}      action Dispatched action.
  * @return {Object|null} Updated state.
  */
-export function browserBackup( state = null, action ) {
+export function browserBackup(
+	state: BrowserBackup | null = null,
+	action: EditorAction
+): BrowserBackup | null {
 	switch ( action.type ) {
 		case 'VIEW_BROWSER_BACKUP':
-			return action.backup;
+			return action.backup as BrowserBackup | null;
 		case 'SET_CURRENT_REVISION_ID':
 			return null;
 	}
@@ -479,10 +567,13 @@ export function browserBackup( state = null, action ) {
  * @param {Object} action Dispatched action.
  * @return {number} Updated state.
  */
-export function revisionPage( state = 1, action ) {
+export function revisionPage(
+	state: number = 1,
+	action: EditorAction
+): number {
 	switch ( action.type ) {
 		case 'SET_REVISION_PAGE':
-			return action.page;
+			return action.page as number;
 		case 'SET_CURRENT_REVISION_ID':
 			if ( ! action.revisionId ) {
 				return 1;
@@ -500,10 +591,13 @@ export function revisionPage( state = 1, action ) {
  * @param {Object}  action Dispatched action.
  * @return {boolean} Updated state.
  */
-export function showRevisionDiff( state = true, action ) {
+export function showRevisionDiff(
+	state: boolean = true,
+	action: EditorAction
+): boolean {
 	switch ( action.type ) {
 		case 'SET_SHOW_REVISION_DIFF':
-			return action.showDiff;
+			return action.showDiff as boolean;
 		case 'SET_CURRENT_REVISION_ID':
 			// Reset during the exit.
 			return ! action.revisionId ? true : state;
@@ -518,10 +612,17 @@ export function showRevisionDiff( state = true, action ) {
  * @param {Object} action Dispatched action.
  * @return {Object} Updated state.
  */
-export function selectedNote( state = {}, action ) {
+export function selectedNote(
+	state: SelectedNoteState = {},
+	action: EditorAction
+): SelectedNoteState {
 	switch ( action.type ) {
 		case 'SELECT_NOTE':
-			return { noteId: action.noteId, options: action.options };
+			return {
+				noteId: action.noteId as number | undefined,
+				options: action.options as
+					Record< string, unknown > | undefined,
+			};
 	}
 	return state;
 }
