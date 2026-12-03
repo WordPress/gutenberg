@@ -98,6 +98,24 @@ export type OnStatusChangeCallback = (
 /**
  * Options passed to a provider creator function when initializing a sync provider.
  */
+/**
+ * Lets a provider move an entity to a rebuilt CRDT document. All peers must
+ * move together, and the provider is responsible for coordinating them.
+ */
+export interface DocumentRotation {
+	/** Keep new local edits out of the document until it is replaced. */
+	hold: () => void;
+	/** Apply the held edits to the current document and stop holding. */
+	release: () => void;
+	/** Encode a copy of the current content that has no history. */
+	rebuild: () => Uint8Array;
+	/**
+	 * Destroy the document and its providers, load a document from `update`,
+	 * apply the held edits to it, and create new providers.
+	 */
+	replace: ( update: Uint8Array ) => Promise< void >;
+}
+
 export interface ProviderCreatorOptions {
 	objectType: ObjectType;
 	objectId: ObjectID | null;
@@ -112,6 +130,9 @@ export interface ProviderCreatorOptions {
 	 * Older sync managers do not provide this callback.
 	 */
 	flushLocalUpdates?: () => void;
+
+	/** Available for entity records, not for collections. */
+	documentRotation?: DocumentRotation;
 
 	/**
 	 * The Yjs module used by the editor. Providers must use this instance

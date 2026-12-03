@@ -4,14 +4,20 @@ import {
 	CRDT_RECORD_MAP_KEY,
 	CRDT_STATE_MAP_KEY,
 	CRDT_STATE_MAP_SAVED_AT_KEY as SAVED_AT_KEY,
+	DEFAULT_ROTATION_UNDO_LIMIT,
 	LOCAL_SYNC_MANAGER_ORIGIN,
 } from './config';
 import { logPerformanceTiming, passThru } from './performance';
-import { createDeferredUpdateQueue } from './deferred-updates';
+import {
+	createDeferredUpdateQueue,
+	type DeferredUpdate,
+} from './deferred-updates';
+import { rebuildCrdtDoc } from './rebuild-doc';
 import { getProviderCreators } from './providers';
 import type {
 	CollectionHandlers,
 	CRDTDoc,
+	DocumentRotation,
 	EntityID,
 	ObjectID,
 	ObjectData,
@@ -26,8 +32,13 @@ import type {
 } from './types';
 import {
 	createEntityUndoManager,
+	type EntityUndoHistory,
 	type EntityUndoManager,
 } from './undo-manager';
+import {
+	migrateUndoStacks,
+	UndoHistoryMismatchError,
+} from './undo-history-migration';
 import { docContainsSnapshot, encodeDocSnapshot } from './crdt-snapshot';
 import {
 	createYjsDoc,
@@ -52,12 +63,39 @@ interface EntityState {
 	 */
 	canDeferUpdates: boolean;
 	handlers: RecordHandlers;
+	/** Local edits kept out of the document, or null when not holding. */
+	heldUpdates: DeferredUpdate[] | null;
 	objectId: ObjectID;
 	objectType: ObjectType;
 	syncConfig: SyncConfig;
 	undoManager: EntityUndoManager;
-	unload: () => void;
+	unload: ( destroyDocument?: boolean ) => void;
 	ydoc: CRDTDoc;
+}
+
+/**
+ * A rebuilt document that replaces the document of a loaded entity.
+ */
+interface Replacement {
+	/** The rebuilt document. */
+	update: Uint8Array;
+	/** Local edits to apply to it. */
+	heldUpdates: DeferredUpdate[];
+	/** The replaced document, which is destroyed after the load. */
+	ydoc: CRDTDoc;
+	/** The undo history of the replaced document. */
+	history: EntityUndoHistory;
+}
+
+/**
+ * Options for the sync manager.
+ */
+interface SyncManagerOptions {
+	/**
+	 * How many of its most recent undo levels an entity keeps when its
+	 * document is replaced by a rebuilt one. The redo levels are all kept.
+	 */
+	rotationUndoLimit?: number;
 }
 
 /**
@@ -78,9 +116,14 @@ function getEntityId(
  * creates Yjs documents, connects to providers, creates awareness instances,
  * and coordinates with the `core-data` store.
  *
- * @param debug Whether to enable performance and debug logging.
+ * @param debug                     Whether to enable performance and debug logging.
+ * @param options                   Options.
+ * @param options.rotationUndoLimit How many undo levels to keep when a document is rebuilt.
  */
-export function createSyncManager( debug = false ): SyncManager {
+export function createSyncManager(
+	debug = false,
+	{ rotationUndoLimit = DEFAULT_ROTATION_UNDO_LIMIT }: SyncManagerOptions = {}
+): SyncManager {
 	const debugWrap = debug ? logPerformanceTiming : passThru;
 	const collectionStates: Map< ObjectType, CollectionState > = new Map();
 	const entityStates: Map< EntityID, EntityState > = new Map();
@@ -90,6 +133,33 @@ export function createSyncManager( debug = false ): SyncManager {
 		( { objectType, objectId, changes, origin, options } ) =>
 			updateCRDTDoc( objectType, objectId, changes, origin, options )
 	);
+
+	function applyUpdates( updates: DeferredUpdate[] ): void {
+		for ( const update of updates ) {
+			updateCRDTDoc(
+				update.objectType,
+				update.objectId,
+				update.changes,
+				update.origin,
+				update.options
+			);
+		}
+	}
+
+	/**
+	 * Apply every queued and held local edit to the current documents. Entities
+	 * that are holding keep holding. A held edit is safe to replay on a rebuilt
+	 * document only if no remote change arrived after it, so providers call this
+	 * before they apply a remote update.
+	 */
+	function flushLocalUpdates(): void {
+		deferredUpdates.flush();
+		entityStates.forEach( ( entityState ) => {
+			if ( entityState.heldUpdates?.length ) {
+				applyUpdates( entityState.heldUpdates.splice( 0 ) );
+			}
+		} );
+	}
 
 	/**
 	 * The undo history of the loaded entities. Each entity has its own undo
@@ -102,7 +172,7 @@ export function createSyncManager( debug = false ): SyncManager {
 	 */
 	const undoManager: SyncUndoManager = {
 		undo( objectType: ObjectType, objectId: ObjectID ): boolean {
-			deferredUpdates.flush();
+			flushLocalUpdates();
 
 			// An unloaded entity has no undo manager, so its levels move
 			// nothing.
@@ -114,7 +184,7 @@ export function createSyncManager( debug = false ): SyncManager {
 		},
 
 		redo( objectType: ObjectType, objectId: ObjectID ): boolean {
-			deferredUpdates.flush();
+			flushLocalUpdates();
 
 			const entityState = entityStates.get(
 				getEntityId( objectType, objectId )
@@ -136,14 +206,14 @@ export function createSyncManager( debug = false ): SyncManager {
 		},
 
 		stopCapturing(): void {
-			deferredUpdates.flush();
+			flushLocalUpdates();
 			entityStates.forEach( ( entityState ) =>
 				entityState.undoManager.stopCapturing()
 			);
 		},
 
 		clearRedo(): void {
-			deferredUpdates.flush();
+			flushLocalUpdates();
 			entityStates.forEach( ( entityState ) =>
 				entityState.undoManager.clearRedo()
 			);
@@ -176,20 +246,71 @@ export function createSyncManager( debug = false ): SyncManager {
 	}
 
 	/**
+	 * Move the undo history of a replaced document to the document that
+	 * replaces it, keeping the most recent undo levels and all redo levels.
+	 * The levels left behind stay in the consumer's history as stale levels.
+	 *
+	 * @param replacement The replacement, whose document is already filled.
+	 * @param recordMap   The record map of the new document.
+	 * @return The history for the new document's undo manager.
+	 */
+	function moveUndoHistory(
+		replacement: Replacement,
+		recordMap: Y.Map< unknown >
+	): EntityUndoHistory {
+		const { history } = replacement;
+
+		try {
+			const stacks = migrateUndoStacks(
+				replacement.ydoc.getMap( CRDT_RECORD_MAP_KEY ),
+				history,
+				recordMap,
+				rotationUndoLimit
+			);
+
+			return {
+				...stacks,
+				staleUndoLevels:
+					history.staleUndoLevels +
+					history.undoStack.length -
+					stacks.undoStack.length,
+				staleRedoLevels: history.staleRedoLevels,
+			};
+		} catch ( error ) {
+			if ( ! ( error instanceof UndoHistoryMismatchError ) ) {
+				throw error;
+			}
+
+			// The replaced document had content that the rebuilt one does
+			// not, so its history cannot be translated. Every level is stale.
+			return {
+				undoStack: [],
+				redoStack: [],
+				staleUndoLevels:
+					history.staleUndoLevels + history.undoStack.length,
+				staleRedoLevels:
+					history.staleRedoLevels + history.redoStack.length,
+			};
+		}
+	}
+
+	/**
 	 * Load an entity for syncing and manage its lifecycle.
 	 *
-	 * @param {SyncConfig}     syncConfig Sync configuration for the object type.
-	 * @param {ObjectType}     objectType Object type.
-	 * @param {ObjectID}       objectId   Object ID.
-	 * @param {ObjectData}     record     Entity record representing this object type.
-	 * @param {RecordHandlers} handlers   Handlers for updating and fetching the record.
+	 * @param {SyncConfig}     syncConfig    Sync configuration for the object type.
+	 * @param {ObjectType}     objectType    Object type.
+	 * @param {ObjectID}       objectId      Object ID.
+	 * @param {ObjectData}     record        Entity record representing this object type.
+	 * @param {RecordHandlers} handlers      Handlers for updating and fetching the record.
+	 * @param {Replacement}    [replacement] A rebuilt document to load instead.
 	 */
 	async function loadEntity(
 		syncConfig: SyncConfig,
 		objectType: ObjectType,
 		objectId: ObjectID,
 		record: ObjectData,
-		handlers: RecordHandlers
+		handlers: RecordHandlers,
+		replacement?: Replacement
 	): Promise< void > {
 		const providerCreators = getProviderCreators();
 		const entityId = getEntityId( objectType, objectId );
@@ -237,8 +358,54 @@ export function createSyncManager( debug = false ): SyncManager {
 		// were created after unload and bail out.
 		let isEntityUnloaded = false;
 
+		// Move this entity to a rebuilt document.
+		const documentRotation: DocumentRotation = {
+			hold: () => {
+				flushLocalUpdates();
+				entityState.heldUpdates ??= [];
+			},
+			release: () => {
+				applyUpdates( entityState.heldUpdates?.splice( 0 ) ?? [] );
+				entityState.heldUpdates = null;
+			},
+			rebuild: () => {
+				deferredUpdates.flush();
+				return rebuildCrdtDoc( ydoc );
+			},
+			replace: async ( update ) => {
+				// A provider can call this from its own message handler, so
+				// let that handler return before the provider is destroyed.
+				await Promise.resolve();
+
+				if ( isEntityUnloaded ) {
+					return;
+				}
+
+				deferredUpdates.flush();
+				const heldUpdates = entityState.heldUpdates ?? [];
+				const history = entityUndoManager.getHistory();
+
+				// The undo history moves from this document to the new one,
+				// so keep this one until the new one is loaded.
+				unload( false );
+
+				try {
+					await loadEntity(
+						syncConfig,
+						objectType,
+						objectId,
+						record,
+						handlers,
+						{ update, heldUpdates, ydoc, history }
+					);
+				} finally {
+					ydoc.destroy();
+				}
+			},
+		};
+
 		// Clean up providers and in-memory state when the entity is unloaded.
-		const unload = (): void => {
+		const unload = ( destroyDocument = true ): void => {
 			log( 'loadEntity', 'unloading', entityId );
 			isEntityUnloaded = true;
 			providerResults?.forEach( ( result ) => result.destroy() );
@@ -247,7 +414,9 @@ export function createSyncManager( debug = false ): SyncManager {
 				recordMap.unobserveDeep( onRecordUpdate );
 				stateMap.unobserve( onStateMapUpdate );
 			}
-			ydoc.destroy();
+			if ( destroyDocument ) {
+				ydoc.destroy();
+			}
 			entityStates.delete( entityId );
 		};
 
@@ -294,24 +463,37 @@ export function createSyncManager( debug = false ): SyncManager {
 			} );
 		};
 
-		const { addUndoMeta, onUndoLevelOpened, restoreUndoMeta } = handlers;
-		const entityUndoManager = createEntityUndoManager( ydoc, recordMap, {
-			addUndoMeta,
-			restoreUndoMeta,
-			onUndoLevelOpened: () => {
-				// This entity now has the most recent level. Other entities
-				// must not merge later changes into their older levels, and
-				// their redo levels are gone from the consumer's history.
-				entityStates.forEach( ( other ) => {
-					if ( other.undoManager !== entityUndoManager ) {
-						other.undoManager.stopCapturing();
-						other.undoManager.clearRedo();
-					}
-				} );
+		// Fill a replacement document and move the undo history to it, before
+		// its undo manager tracks it and before any provider can change it.
+		let undoHistory: EntityUndoHistory | undefined;
+		if ( replacement ) {
+			Y.applyUpdateV2( ydoc, replacement.update );
+			undoHistory = moveUndoHistory( replacement, recordMap );
+		}
 
-				onUndoLevelOpened?.();
+		const { addUndoMeta, onUndoLevelOpened, restoreUndoMeta } = handlers;
+		const entityUndoManager = createEntityUndoManager(
+			ydoc,
+			recordMap,
+			{
+				addUndoMeta,
+				restoreUndoMeta,
+				onUndoLevelOpened: () => {
+					// This entity now has the most recent level. Other entities
+					// must not merge later changes into their older levels, and
+					// their redo levels are gone from the consumer's history.
+					entityStates.forEach( ( other ) => {
+						if ( other.undoManager !== entityUndoManager ) {
+							other.undoManager.stopCapturing();
+							other.undoManager.clearRedo();
+						}
+					} );
+
+					onUndoLevelOpened?.();
+				},
 			},
-		} );
+			undoHistory
+		);
 
 		// Declare with let before using it in unload closure.
 		// eslint-disable-next-line prefer-const
@@ -321,6 +503,7 @@ export function createSyncManager( debug = false ): SyncManager {
 			awareness,
 			canDeferUpdates: false,
 			handlers,
+			heldUpdates: null,
 			objectId,
 			objectType,
 			syncConfig,
@@ -331,6 +514,12 @@ export function createSyncManager( debug = false ): SyncManager {
 
 		entityStates.set( entityId, entityState );
 
+		// Apply the held edits before any provider can send a remote update,
+		// so that they apply to the content they came from.
+		if ( replacement ) {
+			applyUpdates( replacement.heldUpdates );
+		}
+
 		// Create providers for the given entity and its Yjs document.
 		log( 'loadEntity', 'connecting', entityId );
 		providerResults = await Promise.all(
@@ -340,7 +529,8 @@ export function createSyncManager( debug = false ): SyncManager {
 					objectId,
 					ydoc,
 					awareness,
-					flushLocalUpdates: deferredUpdates.flush,
+					flushLocalUpdates,
+					documentRotation,
 					Y,
 				} );
 
@@ -369,13 +559,21 @@ export function createSyncManager( debug = false ): SyncManager {
 		// _applyPersistedCrdtDoc does not trigger _updateEntityRecord with the
 		// just-loaded state, which would dispatch a redundant editRecord whose
 		// blocks already match the editor's parsed content.
-		internal.applyPersistedCrdtDoc( objectType, objectId, record );
+		// A replacement document is already filled.
+		if ( ! replacement ) {
+			internal.applyPersistedCrdtDoc( objectType, objectId, record );
+		}
 
 		// Attach observers.
 		recordMap.observeDeep( onRecordUpdate );
 		stateMap.observe( onStateMapUpdate );
 
 		hasObserversAttached = true;
+
+		// Remote changes can arrive before the observers are attached.
+		if ( replacement ) {
+			void internal.updateEntityRecord( objectType, objectId );
+		}
 	}
 
 	/**
@@ -483,7 +681,7 @@ export function createSyncManager( debug = false ): SyncManager {
 					objectType,
 					objectId: null,
 					ydoc,
-					flushLocalUpdates: deferredUpdates.flush,
+					flushLocalUpdates,
 					Y,
 				} );
 
@@ -758,6 +956,17 @@ export function createSyncManager( debug = false ): SyncManager {
 			( entityState?.awareness?.getStates().size ?? 0 ) > 1;
 		const canDefer = entityState?.canDeferUpdates ?? true;
 
+		if ( entityState?.heldUpdates ) {
+			entityState.heldUpdates.push( {
+				objectType,
+				objectId,
+				changes,
+				origin,
+				options,
+			} );
+			return;
+		}
+
 		if ( hasRemotePeers || ! canDefer ) {
 			// Apply any updates queued while editing alone first, so changes
 			// are never applied out of order.
@@ -801,7 +1010,7 @@ export function createSyncManager( debug = false ): SyncManager {
 
 		// Apply deferred updates so the snapshot reflects every change issued
 		// before it, including changes made in the same tick.
-		deferredUpdates.flush();
+		flushLocalUpdates();
 
 		return encodeDocSnapshot( entityState.ydoc );
 	}
@@ -832,7 +1041,7 @@ export function createSyncManager( debug = false ): SyncManager {
 
 		// Compare against the settled document, with no deferred updates
 		// pending.
-		deferredUpdates.flush();
+		flushLocalUpdates();
 
 		return docContainsSnapshot( entityState.ydoc, encodedSnapshot );
 	}
@@ -896,7 +1105,7 @@ export function createSyncManager( debug = false ): SyncManager {
 
 		// Local updates may be deferred when editing alone. Apply them so
 		// they are included in the serialized document.
-		deferredUpdates.flush();
+		flushLocalUpdates();
 
 		return serializeCrdtDoc( entityState.ydoc );
 	}

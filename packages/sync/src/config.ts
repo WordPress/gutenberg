@@ -28,6 +28,18 @@ export const CRDT_STATE_MAP_SAVED_AT_KEY = 'savedAt';
 export const CRDT_STATE_MAP_SAVED_BY_KEY = 'savedBy';
 
 /**
+ * Y.Map key representing how many times the document has been rebuilt.
+ */
+export const CRDT_STATE_MAP_GENERATION_KEY = 'generation';
+
+/**
+ * How many of its most recent undo levels a peer keeps when its document is
+ * replaced by a rebuilt one. Every kept level keeps the tombstones it can
+ * restore, so it also keeps the rebuilt document from shrinking as much.
+ */
+export const DEFAULT_ROTATION_UNDO_LIMIT = 50;
+
+/**
  * Origin string for CRDT document changes originating from the local editor.
  */
 export const LOCAL_EDITOR_ORIGIN = 'gutenberg';

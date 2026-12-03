@@ -187,6 +187,7 @@ describe( 'SyncManager', () => {
 				ydoc: expect.any( Y.Doc ),
 				awareness: expect.any( Awareness ),
 				flushLocalUpdates: expect.any( Function ),
+				documentRotation: expect.any( Object ),
 				Y,
 			} );
 		} );

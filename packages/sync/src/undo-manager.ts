@@ -1,6 +1,7 @@
 import * as Y from 'yjs';
 import { LOCAL_EDITOR_ORIGIN } from './config';
 import type { RecordHandlers } from './types';
+import type { UndoStacks } from './undo-history-migration';
 
 type UndoMetaHandlers = Pick<
 	RecordHandlers,
@@ -15,11 +16,30 @@ interface StackItemEvent {
 }
 
 /**
+ * The undo history of an entity, to move it to another document.
+ *
+ * The consumer holds one level for each level this history reported through
+ * `onUndoLevelOpened`. Levels that are no longer on the stacks, because they
+ * were left behind when the history moved, are stale: undoing or redoing one
+ * applies nothing, so the consumer moves past it, and the remaining levels
+ * stay paired with the consumer's in order.
+ */
+export interface EntityUndoHistory extends UndoStacks {
+	/** Stale levels below the undo stack. */
+	staleUndoLevels: number;
+	/** Stale levels on top of the redo stack. */
+	staleRedoLevels: number;
+}
+
+/**
  * The undo history of one synced entity.
  */
 export interface EntityUndoManager {
 	/** Drops the redo levels. */
 	clearRedo: () => void;
+
+	/** The stacks and stale level counts, to move them to another document. */
+	getHistory: () => EntityUndoHistory;
 
 	/** Whether there are levels to redo. */
 	hasRedo: () => boolean;
@@ -55,11 +75,14 @@ export interface EntityUndoManager {
  * @param handlers.addUndoMeta       Handler to add metadata to undo items.
  * @param handlers.onUndoLevelOpened Handler for new undo levels.
  * @param handlers.restoreUndoMeta   Handler to restore metadata from undo items.
+ * @param history                    A history to start from, moved from the
+ *                                   entity's previous document.
  */
 export function createEntityUndoManager(
 	ydoc: Y.Doc,
 	ymap: Y.Map< any >,
-	handlers: UndoMetaHandlers
+	handlers: UndoMetaHandlers,
+	history?: EntityUndoHistory
 ): EntityUndoManager {
 	// Set while undo() or redo() move the stack, whose resulting stack events
 	// must not be mistaken for new levels.
@@ -73,6 +96,13 @@ export function createEntityUndoManager(
 		// Ensure that we only scope the undo/redo to the current editor.
 		trackedOrigins: new Set( [ LOCAL_EDITOR_ORIGIN ] ),
 	} );
+
+	// `StackItem` is not exported, but the undo manager only reads these
+	// fields of its stack items.
+	yUndoManager.undoStack = ( history?.undoStack ?? [] ) as any[];
+	yUndoManager.redoStack = ( history?.redoStack ?? [] ) as any[];
+	let staleUndoLevels = history?.staleUndoLevels ?? 0;
+	let staleRedoLevels = history?.staleRedoLevels ?? 0;
 
 	yUndoManager.on( 'stack-item-added', ( event: StackItemEvent ) => {
 		handlers.addUndoMeta( ydoc, event.stackItem.meta );
@@ -102,11 +132,35 @@ export function createEntityUndoManager(
 	};
 
 	return {
-		clearRedo: () => yUndoManager.clear( false, true ),
+		clearRedo: () => {
+			staleRedoLevels = 0;
+			yUndoManager.clear( false, true );
+		},
+		getHistory: () => ( {
+			undoStack: yUndoManager.undoStack,
+			redoStack: yUndoManager.redoStack,
+			staleUndoLevels,
+			staleRedoLevels,
+		} ),
 		hasRedo: () => yUndoManager.canRedo(),
 		hasUndo: () => yUndoManager.canUndo(),
-		redo: () => applyHistory( 'redo' ),
+		redo: () => {
+			// The stale levels were undone last, so they are redone first.
+			if ( staleRedoLevels > 0 ) {
+				staleRedoLevels--;
+				staleUndoLevels++;
+				return false;
+			}
+			return applyHistory( 'redo' );
+		},
 		stopCapturing: () => yUndoManager.stopCapturing(),
-		undo: () => applyHistory( 'undo' ),
+		undo: () => {
+			if ( ! yUndoManager.canUndo() && staleUndoLevels > 0 ) {
+				staleUndoLevels--;
+				staleRedoLevels++;
+				return false;
+			}
+			return applyHistory( 'undo' );
+		},
 	};
 }
