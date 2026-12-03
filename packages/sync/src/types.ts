@@ -104,9 +104,6 @@ export type OnStatusChangeCallback = (
 ) => void;
 
 /**
- * Options passed to a provider creator function when initializing a sync provider.
- */
-/**
  * Lets a provider move an entity to a rebuilt CRDT document. All peers must
  * move together, and the provider is responsible for coordinating them.
  */
@@ -134,6 +131,9 @@ export interface DocumentRotation {
 	replace: ( update: Uint8Array, missed?: Uint8Array ) => Promise< void >;
 }
 
+/**
+ * Options passed to a provider creator function when initializing a sync provider.
+ */
 export interface ProviderCreatorOptions {
 	objectType: ObjectType;
 	objectId: ObjectID | null;
