@@ -1,7 +1,7 @@
 import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-import { Icon, wordpress } from '@wordpress/icons';
+import { Icon, menu } from '@wordpress/icons';
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { UnstableBase } from '@wordpress/core-data';
 import {
@@ -83,7 +83,9 @@ function SiteIcon() {
 	if ( siteIconUrl ) {
 		return <img className={ styles.image } alt="" src={ siteIconUrl } />;
 	}
-	return <Icon className={ styles.icon } icon={ wordpress } size={ 32 } />;
+	// Without a site icon, a menu icon: the WordPress logo is already in the
+	// admin bar above.
+	return <Icon className={ styles.icon } icon={ menu } size={ 24 } />;
 }
 
 /**
