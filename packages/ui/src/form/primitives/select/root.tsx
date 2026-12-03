@@ -1,7 +1,10 @@
 import { Select as _Select } from '@base-ui/react/select';
 import type { SelectRootProps } from './types';
 import { DirectionProvider } from '../../../utils/direction-provider';
-import { useCloseOnFocusOutside } from '../../../utils/use-close-on-focus-outside';
+import {
+	FocusOutsideContext,
+	useCloseOnFocusOutside,
+} from '../../../utils/use-close-on-focus-outside';
 
 /**
  * A component that lets users choose one option from a list. Prefer
@@ -16,16 +19,16 @@ import { useCloseOnFocusOutside } from '../../../utils/use-close-on-focus-outsid
  * provide `isItemEqualToValue`.
  */
 export function Root< Value = unknown >( props: SelectRootProps< Value > ) {
-	const { rootProps, wrapperProps } = useCloseOnFocusOutside<
+	const { rootProps, focusOutsideProps } = useCloseOnFocusOutside<
 		_Select.Root.Actions,
 		_Select.Root.OpenChangeEventDetails
 	>( props );
 
 	return (
 		<DirectionProvider>
-			<div { ...wrapperProps }>
+			<FocusOutsideContext.Provider value={ focusOutsideProps }>
 				<_Select.Root< Value, false > { ...props } { ...rootProps } />
-			</div>
+			</FocusOutsideContext.Provider>
 		</DirectionProvider>
 	);
 }

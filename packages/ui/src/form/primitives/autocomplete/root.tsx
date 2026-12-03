@@ -1,7 +1,10 @@
 import { Autocomplete as _Autocomplete } from '@base-ui/react/autocomplete';
 import type { AutocompleteRootProps } from './types';
 import { DirectionProvider } from '../../../utils/direction-provider';
-import { useCloseOnFocusOutside } from '../../../utils/use-close-on-focus-outside';
+import {
+	FocusOutsideContext,
+	useCloseOnFocusOutside,
+} from '../../../utils/use-close-on-focus-outside';
 import { AutocompleteGridContext, AutocompletePopupContext } from './context';
 
 /**
@@ -16,7 +19,7 @@ import { AutocompleteGridContext, AutocompletePopupContext } from './context';
 export const Root: typeof _Autocomplete.Root = function Root(
 	props: AutocompleteRootProps
 ) {
-	const { rootProps, wrapperProps } = useCloseOnFocusOutside<
+	const { rootProps, focusOutsideProps } = useCloseOnFocusOutside<
 		_Autocomplete.Root.Actions,
 		_Autocomplete.Root.OpenChangeEventDetails
 	>( props );
@@ -25,9 +28,9 @@ export const Root: typeof _Autocomplete.Root = function Root(
 		<AutocompleteGridContext.Provider value={ Boolean( props.grid ) }>
 			<AutocompletePopupContext.Provider value={ false }>
 				<DirectionProvider>
-					<div { ...wrapperProps }>
+					<FocusOutsideContext.Provider value={ focusOutsideProps }>
 						<_Autocomplete.Root { ...props } { ...rootProps } />
-					</div>
+					</FocusOutsideContext.Provider>
 				</DirectionProvider>
 			</AutocompletePopupContext.Provider>
 		</AutocompleteGridContext.Provider>

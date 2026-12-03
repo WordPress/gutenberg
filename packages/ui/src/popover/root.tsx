@@ -1,7 +1,10 @@
 import { Popover as _Popover } from '@base-ui/react/popover';
 import type { RootProps } from './types';
 import { DirectionProvider } from '../utils/direction-provider';
-import { useCloseOnFocusOutside } from '../utils/use-close-on-focus-outside';
+import {
+	FocusOutsideContext,
+	useCloseOnFocusOutside,
+} from '../utils/use-close-on-focus-outside';
 
 /**
  * An accessible popup anchored to a trigger element.
@@ -40,16 +43,16 @@ import { useCloseOnFocusOutside } from '../utils/use-close-on-focus-outside';
  * ```
  */
 function Root( props: RootProps ) {
-	const { rootProps, wrapperProps } = useCloseOnFocusOutside<
+	const { rootProps, focusOutsideProps } = useCloseOnFocusOutside<
 		_Popover.Root.Actions,
 		_Popover.Root.ChangeEventDetails
 	>( props );
 
 	return (
 		<DirectionProvider>
-			<div { ...wrapperProps }>
+			<FocusOutsideContext.Provider value={ focusOutsideProps }>
 				<_Popover.Root { ...props } { ...rootProps } />
-			</div>
+			</FocusOutsideContext.Provider>
 		</DirectionProvider>
 	);
 }

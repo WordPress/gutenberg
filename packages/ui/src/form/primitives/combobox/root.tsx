@@ -1,7 +1,10 @@
 import { Combobox as _Combobox } from '@base-ui/react/combobox';
 import type { ComboboxRootProps } from './types';
 import { DirectionProvider } from '../../../utils/direction-provider';
-import { useCloseOnFocusOutside } from '../../../utils/use-close-on-focus-outside';
+import {
+	FocusOutsideContext,
+	useCloseOnFocusOutside,
+} from '../../../utils/use-close-on-focus-outside';
 
 /**
  * Low-level primitive for a combobox that has an associated selection state.
@@ -14,16 +17,16 @@ export function Root<
 	Multiple extends boolean | undefined = false,
 	Item = Value,
 >( props: ComboboxRootProps< Value, Multiple, Item > ) {
-	const { rootProps, wrapperProps } = useCloseOnFocusOutside<
+	const { rootProps, focusOutsideProps } = useCloseOnFocusOutside<
 		_Combobox.Root.Actions,
 		_Combobox.Root.OpenChangeEventDetails
 	>( props );
 
 	return (
 		<DirectionProvider>
-			<div { ...wrapperProps }>
+			<FocusOutsideContext.Provider value={ focusOutsideProps }>
 				<_Combobox.Root { ...props } { ...rootProps } />
-			</div>
+			</FocusOutsideContext.Provider>
 		</DirectionProvider>
 	);
 }

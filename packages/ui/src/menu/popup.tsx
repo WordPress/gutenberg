@@ -8,6 +8,7 @@ import { Portal } from './portal';
 import { Positioner } from './positioner';
 import { useMenuContext } from './context';
 import type { PopupProps } from './types';
+import { useFocusOutsideProps } from '../utils/use-close-on-focus-outside';
 
 /**
  * Renders the floating menu popup.
@@ -27,7 +28,7 @@ const Popup = forwardRef< HTMLDivElement, PopupProps >( function MenuPopup(
 				isSubmenu ? styles[ 'is-submenu' ] : styles[ 'is-root' ],
 				className
 			) }
-			{ ...props }
+			{ ...useFocusOutsideProps( props ) }
 		>
 			<div
 				/*

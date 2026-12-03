@@ -7,6 +7,7 @@ import { renderSlotWithChildren } from '../../../utils/render-slot-with-children
 import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
 import { getItemPopupWidthClassName } from '../../../utils/css/item-popup';
 import type { ComboboxPopupProps } from './types';
+import { useFocusOutsideProps } from '../../../utils/use-close-on-focus-outside';
 
 export const Popup = forwardRef< HTMLDivElement, ComboboxPopupProps >(
 	function UnforwardedPopup(
@@ -22,7 +23,7 @@ export const Popup = forwardRef< HTMLDivElement, ComboboxPopupProps >(
 					getItemPopupWidthClassName( width ),
 					className
 				) }
-				{ ...restProps }
+				{ ...useFocusOutsideProps( restProps ) }
 			/>
 		);
 

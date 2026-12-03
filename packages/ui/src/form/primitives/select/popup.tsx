@@ -8,6 +8,7 @@ import itemPopupStyles from '../../../utils/css/item-popup.module.scss';
 import { getItemPopupWidthClassName } from '../../../utils/css/item-popup';
 import type { SelectPopupProps } from './types';
 import styles from './style.module.css';
+import { useFocusOutsideProps } from '../../../utils/use-close-on-focus-outside';
 
 export const Popup = forwardRef< HTMLDivElement, SelectPopupProps >(
 	function UnforwardedPopup(
@@ -22,7 +23,7 @@ export const Popup = forwardRef< HTMLDivElement, SelectPopupProps >(
 					getItemPopupWidthClassName( width ),
 					className
 				) }
-				{ ...restProps }
+				{ ...useFocusOutsideProps( restProps ) }
 			>
 				<_Select.List
 					className={ clsx(

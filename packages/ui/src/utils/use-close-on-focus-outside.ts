@@ -1,14 +1,34 @@
+import { mergeProps } from '@base-ui/react';
 import type { RefObject } from 'react';
 import { __experimentalUseFocusOutside as useFocusOutside } from '@wordpress/compose';
-import { useRef, useState } from '@wordpress/element';
+import {
+	createContext,
+	useContext,
+	useRef,
+	useState,
+} from '@wordpress/element';
+
+export const FocusOutsideContext = createContext<
+	Partial< ReturnType< typeof useFocusOutside > >
+>( {} );
+
+/**
+ * Adds the handlers of the closest `FocusOutsideContext` to the props of a
+ * popup, or of an element that opens it.
+ *
+ * @param props Element props.
+ */
+export function useFocusOutsideProps< Props extends object >( props: Props ) {
+	return mergeProps( useContext( FocusOutsideContext ), props ) as Props;
+}
 
 /**
  * Closes an open popup when focus moves outside it and its trigger, also into
  * an iframe such as the editor canvas. Presses inside an iframe never reach
  * Base UI's outside press listeners: https://github.com/mui/base-ui/issues/5410.
  *
- * Spread `rootProps` onto the Base UI root, and `wrapperProps` onto an element
- * around it.
+ * Spread `rootProps` onto the Base UI root, and provide `focusOutsideProps` to
+ * `FocusOutsideContext` around it.
  *
  * @param props              Root props.
  * @param props.actionsRef   Consumer actions ref, if any.
@@ -41,10 +61,7 @@ export function useCloseOnFocusOutside<
 	);
 
 	return {
-		wrapperProps: {
-			...focusOutsideProps,
-			style: { display: 'contents' },
-		},
+		focusOutsideProps,
 		rootProps: {
 			actionsRef: resolvedActionsRef,
 			onOpenChange( nextOpen: boolean, eventDetails: TDetails ) {
