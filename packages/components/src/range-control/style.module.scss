@@ -213,9 +213,11 @@
 }
 
 .tooltip {
-	background: rgba(0, 0, 0, 0.8);
+	background: $components-color-background;
+	border: var(--wpds-border-width-xs) solid $components-color-gray-300;
 	border-radius: var(--wpds-border-radius-sm);
-	color: #fff;
+	box-shadow: var(--wpds-shadow-outer-sm);
+	color: $components-color-foreground;
 	font-size: 12px;
 	min-width: 32px;
 	padding: 4px 8px;

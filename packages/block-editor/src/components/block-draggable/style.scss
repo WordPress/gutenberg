@@ -78,6 +78,12 @@
 		padding: 0;
 		background: transparent linear-gradient(-45deg, transparent 47.5%, currentColor 47.5%, currentColor 52.5%, transparent 52.5%);
 
+		// Forced-colors mode strips the `box-shadow` and the gradient that
+		// draw the symbol. Keep them, in the system text color.
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			color: CanvasText;
+		}
 	}
 }
 
