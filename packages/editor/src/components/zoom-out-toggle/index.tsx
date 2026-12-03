@@ -12,7 +12,7 @@ import {
 import { isAppleOS } from '@wordpress/keycodes';
 import { unlock } from '../../lock-unlock';
 
-const ZoomOutToggle = ( { disabled } ) => {
+const ZoomOutToggle = ( { disabled }: { disabled?: boolean } ) => {
 	const { isZoomOut, showIconLabels, isDistractionFree } = useSelect(
 		( select ) => ( {
 			isZoomOut: unlock( select( blockEditorStore ) ).isZoomOut(),

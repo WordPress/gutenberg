@@ -566,17 +566,17 @@ const MyPluginBlockSettingsMenuItem = () => (
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.allowedBlocks_ `[Array]`: An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
-- _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
+- _props_ `{ allowedBlocks?: string[]; icon?: BlockTypeIconRender; label: string; onClick: () => void; small?: boolean; role?: string; }`: Component props.
+- _props.allowedBlocks_ `[string[]]`: An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
+- _props.icon_ `[BlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
 - _props.label_ `string`: The menu item text.
-- _props.onClick_ `Function`: Callback function to be executed when the user click the menu item.
+- _props.onClick_ `() => void`: Callback function to be executed when the user click the menu item.
 - _props.small_ `[boolean]`: Whether to render the label or not.
 - _props.role_ `[string]`: The ARIA role for the menu item.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginDocumentSettingPanel
 

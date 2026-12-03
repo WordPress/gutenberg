@@ -1,4 +1,5 @@
 import { Component } from '@wordpress/element';
+import type { ErrorInfo, ReactNode } from 'react';
 import { speak } from '@wordpress/a11y';
 import { __, _x } from '@wordpress/i18n';
 import { Card, CollapsibleCard, Notice, Stack, Text } from '@wordpress/ui';
@@ -6,8 +7,13 @@ import { select } from '@wordpress/data';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { doAction } from '@wordpress/hooks';
 import { store as editorStore } from '../../store';
+import type {
+	ErrorBoundaryProps,
+	ErrorBoundaryState,
+	ErrorSection,
+} from './types';
 
-function getContent() {
+function getContent(): string | undefined {
 	try {
 		// While `select` in a component is generally discouraged, it is
 		// used here because it (a) reduces the chance of data loss in the
@@ -17,6 +23,7 @@ function getContent() {
 		// application.
 		return select( editorStore ).getEditedPostContent();
 	} catch {}
+	return undefined;
 }
 
 function getErrorNotice() {
@@ -29,16 +36,22 @@ function getErrorNotice() {
 }
 
 // A boundary catches whatever was thrown, which is not always an `Error`.
-function getErrorName( error ) {
+function getErrorName( error: unknown ): string {
 	return ( error instanceof Error && error.name ) || 'Error';
 }
 
-function getErrorMessage( error ) {
+function getErrorMessage( error: unknown ): string {
 	if ( typeof error === 'string' && error ) {
 		return error;
 	}
 
-	if ( typeof error?.message === 'string' && error.message ) {
+	if (
+		typeof error === 'object' &&
+		error !== null &&
+		'message' in error &&
+		typeof error.message === 'string' &&
+		error.message
+	) {
 		return error.message;
 	}
 
@@ -48,15 +61,18 @@ function getErrorMessage( error ) {
 // The sections of the report, shared by the copied Markdown and the details
 // panel so that the two cannot drift apart. Deliberately untranslated: both
 // are developer-facing, and the report is pasted into a bug report.
-function getErrorSections( error, componentStack ) {
-	const sections = [
+function getErrorSections(
+	error: unknown,
+	componentStack?: string | null
+): ErrorSection[] {
+	const sections: ErrorSection[] = [
 		{ label: getErrorName( error ), content: getErrorMessage( error ) },
 	];
 
-	if ( error?.stack ) {
+	if ( ( error as Error | null | undefined )?.stack ) {
 		sections.push( {
 			label: 'Stack',
-			content: error.stack.trim(),
+			content: ( error as Error ).stack!.trim(),
 			preformatted: true,
 		} );
 	}
@@ -80,7 +96,10 @@ function getErrorSections( error, componentStack ) {
 
 // Markdown, so the report stays readable as plain text and renders when pasted
 // into a bug report.
-function getErrorReport( error, componentStack ) {
+function getErrorReport(
+	error: unknown,
+	componentStack?: string | null
+): string {
 	const sections = getErrorSections( error, componentStack ).map(
 		( { label, content, preformatted } ) =>
 			`**${ label }**\n\n${
@@ -91,7 +110,15 @@ function getErrorReport( error, componentStack ) {
 	return [ '### Error report', ...sections ].join( '\n\n' );
 }
 
-function CopyButton( { text, children, variant = 'outline' } ) {
+function CopyButton( {
+	text,
+	children,
+	variant = 'outline',
+}: {
+	text: string | ( () => string );
+	children: ReactNode;
+	variant?: 'outline' | 'solid';
+} ) {
 	const ref = useCopyToClipboard( text );
 	return (
 		<Notice.ActionButton variant={ variant } ref={ ref }>
@@ -100,7 +127,13 @@ function CopyButton( { text, children, variant = 'outline' } ) {
 	);
 }
 
-function ErrorReport( { error, componentStack } ) {
+function ErrorReport( {
+	error,
+	componentStack,
+}: {
+	error: unknown;
+	componentStack?: string | null;
+} ) {
 	return (
 		<Stack
 			className="editor-error-boundary__report"
@@ -121,7 +154,13 @@ function ErrorReport( { error, componentStack } ) {
 	);
 }
 
-function ErrorDetails( { error, componentStack } ) {
+function ErrorDetails( {
+	error,
+	componentStack,
+}: {
+	error: unknown;
+	componentStack?: string | null;
+} ) {
 	return (
 		<CollapsibleCard.Root className="editor-error-boundary__details">
 			<CollapsibleCard.Header>
@@ -137,9 +176,12 @@ function ErrorDetails( { error, componentStack } ) {
 	);
 }
 
-class ErrorBoundary extends Component {
-	constructor() {
-		super( ...arguments );
+class ErrorBoundary extends Component<
+	ErrorBoundaryProps,
+	ErrorBoundaryState
+> {
+	constructor( props: ErrorBoundaryProps ) {
+		super( props );
 
 		this.state = {
 			error: null,
@@ -148,14 +190,16 @@ class ErrorBoundary extends Component {
 		};
 	}
 
-	componentDidCatch( error, errorInfo ) {
+	componentDidCatch( error: unknown, errorInfo: ErrorInfo ) {
 		const { title, description } = getErrorNotice();
 		speak( `${ title }. ${ description }`, 'assertive' );
 		this.setState( { componentStack: errorInfo?.componentStack } );
 		doAction( 'editor.ErrorBoundary.errorLogged', error, errorInfo );
 	}
 
-	static getDerivedStateFromError( error ) {
+	static getDerivedStateFromError(
+		error: unknown
+	): Partial< ErrorBoundaryState > {
 		// Read the content now, while rendering. Once the crashed tree
 		// unmounts, the editor provider clears the current post, so
 		// `componentDidCatch` would be too late.
@@ -182,6 +226,7 @@ class ErrorBoundary extends Component {
 					<Notice.Description>{ description }</Notice.Description>
 					<Notice.Actions>
 						{ canCopyContent && (
+							// @ts-expect-error Bug: `content` is undefined when `getEditedPostContent` throws, and the button then copies "undefined".
 							<CopyButton text={ content }>
 								{ __( 'Copy contents' ) }
 							</CopyButton>

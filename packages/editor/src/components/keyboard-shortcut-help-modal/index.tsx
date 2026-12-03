@@ -9,11 +9,14 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as interfaceStore } from '@wordpress/interface';
 import { textFormattingShortcuts } from './config';
 import Shortcut from './shortcut';
+import type { ShortcutProps } from './types';
 import DynamicShortcut from './dynamic-shortcut';
 
 const KEYBOARD_SHORTCUT_HELP_MODAL_NAME = 'editor/keyboard-shortcut-help';
 
-const ShortcutList = ( { shortcuts } ) => (
+type ShortcutItem = string | ShortcutProps;
+
+const ShortcutList = ( { shortcuts }: { shortcuts: ShortcutItem[] } ) => (
 	/*
 	 * Disable reason: The `list` ARIA role is redundant but
 	 * Safari+VoiceOver won't announce the list otherwise.
@@ -39,7 +42,15 @@ const ShortcutList = ( { shortcuts } ) => (
 	/* eslint-enable jsx-a11y/no-redundant-roles */
 );
 
-const ShortcutSection = ( { title, shortcuts, className } ) => (
+const ShortcutSection = ( {
+	title,
+	shortcuts,
+	className,
+}: {
+	title?: string;
+	shortcuts: ShortcutItem[];
+	className?: string;
+} ) => (
 	<section
 		className={ clsx(
 			'editor-keyboard-shortcut-help-modal__section',
@@ -59,6 +70,10 @@ const ShortcutCategorySection = ( {
 	title,
 	categoryName,
 	additionalShortcuts = [],
+}: {
+	title?: string;
+	categoryName: string;
+	additionalShortcuts?: ShortcutItem[];
 } ) => {
 	const categoryShortcuts = useSelect(
 		( select ) => {
@@ -72,7 +87,9 @@ const ShortcutCategorySection = ( {
 	return (
 		<ShortcutSection
 			title={ title }
-			shortcuts={ categoryShortcuts.concat( additionalShortcuts ) }
+			shortcuts={ ( categoryShortcuts as ShortcutItem[] ).concat(
+				additionalShortcuts
+			) }
 		/>
 	);
 };

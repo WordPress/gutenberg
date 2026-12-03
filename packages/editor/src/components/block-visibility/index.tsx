@@ -9,7 +9,7 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
 const { BlockManager } = unlock( blockEditorPrivateApis );
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: string[] = [];
 
 export default function BlockVisibility() {
 	const { showBlockTypes, hideBlockTypes } = unlock(
@@ -26,8 +26,10 @@ export default function BlockVisibility() {
 			allowedBlockTypes:
 				select( editorStore ).getEditorSettings().allowedBlockTypes,
 			hiddenBlockTypes:
-				select( preferencesStore ).get( 'core', 'hiddenBlockTypes' ) ??
-				EMPTY_ARRAY,
+				( select( preferencesStore ).get(
+					'core',
+					'hiddenBlockTypes'
+				) as string[] | undefined ) ?? EMPTY_ARRAY,
 		};
 	}, [] );
 
@@ -36,6 +38,7 @@ export default function BlockVisibility() {
 			return blockTypes;
 		}
 		return blockTypes.filter( ( { name } ) => {
+			// @ts-expect-error Bug: `allowedBlockTypes` can be `false`, which throws here.
 			return _allowedBlockTypes?.includes( name );
 		} );
 	}, [ _allowedBlockTypes, blockTypes ] );
@@ -69,7 +72,9 @@ export default function BlockVisibility() {
 		onChangeSelectedBlockTypes( filteredBlockTypes );
 	}
 
-	const onChangeSelectedBlockTypes = ( newSelectedBlockTypes ) => {
+	const onChangeSelectedBlockTypes = (
+		newSelectedBlockTypes: Array< { name: string } >
+	) => {
 		if ( selectedBlockTypes.length > newSelectedBlockTypes.length ) {
 			const blockTypesToHide = selectedBlockTypes.filter(
 				( blockType ) =>
