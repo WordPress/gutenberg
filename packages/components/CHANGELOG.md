@@ -12,6 +12,7 @@
 
 ### Bug Fixes
 
+-   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it.
 -   `Snackbar`: Keep the action text white while it is pressed. Before, it turned dark on the dark snackbar when pressed with the keyboard ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 
 ## 45.1.0 (2026-12-02)
