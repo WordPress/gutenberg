@@ -2,15 +2,15 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Show undo and redo in the header on phones, and move Preview and View post to the Options menu there ([#87368](https://github.com/WordPress/gutenberg/pull/87368)).
+
 ### Bug Fixes
 
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
 -   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
-
-### Enhancements
-
--   Show undo and redo in the header on phones, and move Preview and View post to the Options menu there ([#87368](https://github.com/WordPress/gutenberg/pull/87368)).
 
 ## 16.3.0 (2026-12-02)
 
