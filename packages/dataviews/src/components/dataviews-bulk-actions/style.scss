@@ -1,5 +1,7 @@
 .dataviews-bulk-actions-footer__item-count {
 	color: var(--wpds-color-foreground-content-neutral);
+	// Rather than wrap, leave the room to "Clear selection" becoming an icon.
+	white-space: nowrap;
 }
 
 .dataviews-bulk-actions {
