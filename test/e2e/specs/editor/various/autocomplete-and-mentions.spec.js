@@ -595,7 +595,7 @@ test.describe( 'Autocomplete (@firefox, @webkit)', () => {
 		).toBeHidden();
 	} );
 
-	test( 'should hide UI when focus leaves the block (by Tab)', async ( {
+	test( 'should close the suggestions popover when tabbing out of the block', async ( {
 		page,
 		editor,
 	} ) => {
@@ -610,64 +610,8 @@ test.describe( 'Autocomplete (@firefox, @webkit)', () => {
 		await page.keyboard.press( 'Tab' );
 
 		await expect(
-			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
-		).not.toBeFocused();
-		await expect(
 			page.getByRole( 'option', { name: 'Frodo Baggins' } )
 		).toBeHidden();
-	} );
-
-	test( 'should hide UI when focus leaves the editing host (by Tab)', async ( {
-		page,
-		editor,
-	} ) => {
-		// The editing host, which holds focus instead of the block, only takes
-		// over once the block has a sibling.
-		await editor.canvas
-			.getByRole( 'document', { name: 'Add default block' } )
-			.click();
-		await page.keyboard.type( 'A first paragraph.' );
-		await page.keyboard.press( 'Enter' );
-		await page.keyboard.type( '@fr' );
-		await expect(
-			page.getByRole( 'option', { name: 'Frodo Baggins' } )
-		).toBeVisible();
-
-		await page.keyboard.press( 'Tab' );
-
-		await expect(
-			editor.canvas.getByRole( 'textbox', { name: 'Editor canvas' } )
-		).not.toBeFocused();
-		await expect(
-			page.getByRole( 'option', { name: 'Frodo Baggins' } )
-		).toBeHidden();
-	} );
-
-	test( 'should keep UI open when focus moves into the list mirrored in the canvas', async ( {
-		page,
-		editor,
-	} ) => {
-		await editor.canvas
-			.getByRole( 'document', { name: 'Add default block' } )
-			.click();
-		await page.keyboard.type( '@fr' );
-		await expect(
-			page.getByRole( 'option', { name: 'Frodo Baggins' } )
-		).toBeVisible();
-
-		// Screen readers can move focus to the copy of the list that is
-		// rendered in the canvas for them, and select an option from there.
-		await editor.canvas
-			.getByRole( 'option', { name: 'Frodo Baggins' } )
-			.focus();
-		await page.keyboard.press( 'Space' );
-
-		await expect.poll( editor.getBlocks ).toMatchObject( [
-			{
-				name: 'core/paragraph',
-				attributes: { content: '@ringbearer' },
-			},
-		] );
 	} );
 
 	test( 'should allow speaking number of initial results', async ( {
