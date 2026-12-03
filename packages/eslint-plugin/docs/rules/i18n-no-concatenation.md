@@ -19,6 +19,8 @@ To keep false positives rare, the rule does not report:
 - in JSX, inline elements without letters or digits, such as `<span aria-hidden="true">·</span>` or the `*` that marks a required field;
 - in JSX, two translated strings that are both rendered under a condition, as in `{ isEmpty && __( 'Empty' ) }{ ! isEmpty && __( 'Not empty' ) }`, which are usually alternatives.
 
+The recommended configuration reports this rule as a warning, since it relies on heuristics.
+
 ## Options
 
 - `inlineComponents`: names of components that render inline elements without an `href` attribute, in addition to inline HTML elements. Text inside them reads as part of the sentence around them.

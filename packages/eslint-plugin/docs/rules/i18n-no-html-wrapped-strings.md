@@ -4,6 +4,8 @@ When a whole translatable string is wrapped in an HTML element, the element is n
 
 This rule reports translatable strings that consist of a single element without attributes, as written for `createInterpolateElement()`, such as `'<strong>Warning</strong>'`. It is similar to the `WordPress.WP.I18n.NoHtmlWrappedStrings` check of the WordPress Coding Standards for PHP, but it does not report elements with attributes, since their attributes may hold placeholders, a link target, or text that translators need to see.
 
+The recommended configuration reports this rule as a warning, since it relies on heuristics.
+
 ## Rule details
 
 Examples of **incorrect** code for this rule:
