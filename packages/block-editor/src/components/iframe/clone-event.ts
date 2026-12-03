@@ -169,5 +169,23 @@ export function cloneEvent( event: Event, frame: HTMLIFrameElement ) {
 	if ( event.defaultPrevented ) {
 		clone.preventDefault();
 	}
+
+	// Dispatching on an `iframe` element changes the `target` field of the event
+	// and the information about original target is lost. We can't set a custom
+	// `target`, because that's set by the `dispatchEvent` method. But we can
+	// implement the `composedPath` method which returns all elements where the
+	// element crossed a shadow DOM boundary (which we kind of simulate with the iframe).
+	// Libraries like Base UI or Floating UI look at `composedPath` to figure out
+	// the real original `target`.
+	const origPath = event.composedPath();
+	Object.defineProperty( clone, 'composedPath', {
+		value: function composedPath( this: Event ) {
+			return [
+				...Event.prototype.composedPath.call( this ),
+				...origPath,
+			];
+		},
+	} );
+
 	return clone;
 }
