@@ -1,13 +1,18 @@
 import { Button } from '@wordpress/components';
 import { copy } from '@wordpress/icons';
 import { useCopyToClipboard, useInstanceId } from '@wordpress/compose';
-import { useDispatch } from '@wordpress/data';
+import { useDispatch, useSelect } from '@wordpress/data';
+import { store as coreStore, type UnstableBase } from '@wordpress/core-data';
 import { useCallback, useRef, useState } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import { InputControl, InputLayout, Link, Stack } from '@wordpress/ui';
 import { cleanForSlug, safeDecodeURIComponent } from '@wordpress/url';
 import { __ } from '@wordpress/i18n';
 import { hasActionLink } from '../../shared/has-action-link';
+import {
+	getPostViewLinkProps,
+	getPostViewTarget,
+} from '../../shared/post-view-window';
 import type { PostWithSlug } from './types';
 import styles from './style.module.css';
 
@@ -54,6 +59,12 @@ const SlugEdit = ( {
 		isEditable && slug
 			? `${ permalinkPrefix }${ slug }${ permalinkSuffix }`
 			: safeDecodeURIComponent( data.link || '' );
+	const siteUrl = useSelect( ( select ) => {
+		const { getEntityRecord } = select( coreStore );
+		return getEntityRecord< UnstableBase >( 'root', '__unstableBase' )
+			?.home;
+	}, [] );
+	const permalinkTarget = getPostViewTarget( data.id, permalink, siteUrl );
 
 	const onChangeControl = useCallback(
 		( newValue?: string ) => {
@@ -143,6 +154,7 @@ const SlugEdit = ( {
 						<Link
 							className={ styles[ 'help-link' ] }
 							href={ permalink }
+							{ ...getPostViewLinkProps( permalinkTarget ) }
 							openInNewTab
 						>
 							{ slug ? (
@@ -164,6 +176,7 @@ const SlugEdit = ( {
 				<Link
 					className={ styles[ 'help-link' ] }
 					href={ permalink }
+					{ ...getPostViewLinkProps( permalinkTarget ) }
 					openInNewTab
 				>
 					{ permalink }

@@ -9,6 +9,8 @@ import PostURLCheck from './check';
 import PostURL from './index';
 import PostPanelRow from '../post-panel-row';
 import { store as editorStore } from '../../store';
+import { getPostViewLinkProps } from '../../utils/post-view-target';
+import usePostViewTarget from '../../utils/use-post-view-target';
 
 /**
  * Renders the `PostURLPanel` component.
@@ -100,17 +102,20 @@ function PostURLToggle( { isOpen, onClick } ) {
 }
 
 function FrontPageLink() {
-	const { postLink } = useSelect( ( select ) => {
-		const { getCurrentPost } = select( editorStore );
+	const { postId, postLink } = useSelect( ( select ) => {
+		const post = select( editorStore ).getCurrentPost();
 		return {
-			postLink: getCurrentPost()?.link,
+			postId: post?.id,
+			postLink: post?.link,
 		};
 	}, [] );
+	const viewTarget = usePostViewTarget( postId, postLink );
 
 	return (
 		<Link
 			className="editor-post-url__front-page-link"
 			href={ postLink }
+			{ ...getPostViewLinkProps( viewTarget ) }
 			openInNewTab
 		>
 			{ postLink }
