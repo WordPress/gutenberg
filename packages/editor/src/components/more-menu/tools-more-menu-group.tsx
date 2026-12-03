@@ -4,6 +4,4 @@ const { Fill: ToolsMoreMenuGroup, Slot } = createSlotFill(
 	Symbol( 'ToolsMoreMenuGroup' )
 );
 
-ToolsMoreMenuGroup.Slot = Slot;
-
-export default ToolsMoreMenuGroup;
+export default Object.assign( ToolsMoreMenuGroup, { Slot } );

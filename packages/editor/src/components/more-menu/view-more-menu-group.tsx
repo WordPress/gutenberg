@@ -4,6 +4,4 @@ const { Fill: ViewMoreMenuGroup, Slot } = createSlotFill(
 	Symbol( 'ViewMoreMenuGroup' )
 );
 
-ViewMoreMenuGroup.Slot = Slot;
-
-export default ViewMoreMenuGroup;
+export default Object.assign( ViewMoreMenuGroup, { Slot } );

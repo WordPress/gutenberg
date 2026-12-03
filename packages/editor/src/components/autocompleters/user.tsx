@@ -1,14 +1,21 @@
 import { useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { User } from '@wordpress/core-data';
+
+interface AutocompleterUser {
+	name: string;
+	slug: string;
+	avatar_urls?: Partial< User< 'edit' >[ 'avatar_urls' ] >;
+}
 
 /**
  * Renders a user label for the autocompleter.
  *
- * @param {Object} user User object.
- * @return {React.JSX.Element} User label component.
+ * @param user User object.
+ * @return User label component.
  */
-export function getUserLabel( user ) {
+export function getUserLabel( user: AutocompleterUser ) {
 	const avatar =
 		user.avatar_urls && user.avatar_urls[ 24 ] ? (
 			<img
@@ -35,15 +42,13 @@ export function getUserLabel( user ) {
 
 /**
  * A user mentions completer.
- *
- * @type {Object}
  */
 export default {
 	name: 'users',
 	className: 'editor-autocompleters__user',
 	triggerPrefix: '@',
 
-	allowContext( before ) {
+	allowContext( before: string ) {
 		// Only trigger when the preceding character is not a word character,
 		// so typing an email address does not open the mention popup, while
 		// mentions still work at the start of a line or after spaces and
@@ -51,14 +56,14 @@ export default {
 		return /\B$/.test( before );
 	},
 
-	useItems( filterValue ) {
+	useItems( filterValue: string ) {
 		const users = useSelect(
 			( select ) => {
 				const { getUsers } = select( coreStore );
 				return getUsers( {
 					context: 'view',
 					search: filterValue,
-				} );
+				} ) as AutocompleterUser[] | null;
 			},
 			[ filterValue ]
 		);
@@ -78,7 +83,7 @@ export default {
 		return [ options ];
 	},
 
-	getOptionCompletion( user ) {
+	getOptionCompletion( user: AutocompleterUser ) {
 		return `@${ user.slug }`;
 	},
 };

@@ -409,10 +409,6 @@ getDerivedStateFromError is used to render a fallback UI after an error has been
 
 A link completer for posts and pages.
 
-_Type_
-
-- `Object`
-
 ### LocalAutosaveMonitor
 
 Monitors local autosaves of a post in the editor. It uses several hooks and functions to manage autosave behavior:
@@ -1737,10 +1733,6 @@ _Returns_
 ### userAutocompleter
 
 A user mentions completer.
-
-_Type_
-
-- `Object`
 
 ### VisualEditorGlobalKeyboardShortcuts
 

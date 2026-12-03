@@ -9,9 +9,9 @@ vi.mock( import( '@wordpress/data' ), () => ( {
 	subscribe: vi.fn(),
 } ) );
 
-vi.mock( import( '@wordpress/core-data' ), () => ( {
+vi.mock( import( '@wordpress/core-data' ), ( () => ( {
 	store: 'core',
-} ) );
+} ) ) as never );
 
 describe( 'getInserterMediaCategories', () => {
 	beforeEach( () => {
@@ -48,19 +48,21 @@ describe( 'getInserterMediaCategories', () => {
 				},
 			},
 		] );
-		resolveSelect.mockReturnValue( { getEntityRecords } );
+		vi.mocked( resolveSelect ).mockReturnValue( {
+			getEntityRecords,
+		} as never );
 		const getEntityRecordsTotalItems = vi.fn().mockReturnValue( 1 );
 		const getEntityRecordsTotalPages = vi.fn().mockReturnValue( 1 );
-		select.mockReturnValue( {
+		vi.mocked( select ).mockReturnValue( {
 			getEntityRecordsTotalItems,
 			getEntityRecordsTotalPages,
-		} );
+		} as never );
 
 		const [ attachedImagesCategory ] = getInserterMediaCategories(
 			42,
 			'Post'
 		);
-		const results = await attachedImagesCategory.fetch( { per_page: 20 } );
+		const results = await attachedImagesCategory.fetch!( { per_page: 20 } );
 
 		const expectedQuery = {
 			per_page: 20,
@@ -101,13 +103,13 @@ describe( 'getInserterMediaCategories', () => {
 
 	it( 'attaches and detaches attachment records', async () => {
 		const saveEntityRecord = vi.fn().mockResolvedValue( {} );
-		dispatch.mockReturnValue( { saveEntityRecord } );
+		vi.mocked( dispatch ).mockReturnValue( { saveEntityRecord } as never );
 
 		const [ attachedImagesCategory ] = getInserterMediaCategories(
 			42,
 			'Post'
 		);
-		const attachedCount = await attachedImagesCategory.attach( [
+		const attachedCount = await attachedImagesCategory.attach!( [
 			// Classic media modal items expose `type`.
 			{ id: 10, type: 'image' },
 			{ id: 11, type: 'image' },
@@ -132,7 +134,7 @@ describe( 'getInserterMediaCategories', () => {
 				mime_type: 'application/pdf',
 			},
 		] );
-		await attachedImagesCategory.detach( { id: 11 } );
+		await attachedImagesCategory.detach!( { id: 11 } );
 
 		expect( attachedCount ).toBe( 4 );
 		expect( saveEntityRecord ).toHaveBeenCalledWith(
@@ -196,9 +198,9 @@ describe( 'getInserterMediaCategories', () => {
 	} );
 
 	it( 'refetches on the resolved -> unresolved edge and unsubscribes', () => {
-		let listener;
+		let listener: ( () => void ) | undefined;
 		const unsubscribe = vi.fn();
-		subscribe.mockImplementation( ( cb ) => {
+		vi.mocked( subscribe ).mockImplementation( ( cb ) => {
 			listener = cb;
 			return unsubscribe;
 		} );
@@ -207,14 +209,16 @@ describe( 'getInserterMediaCategories', () => {
 		const hasFinishedResolution = vi
 			.fn()
 			.mockImplementation( () => resolved );
-		select.mockReturnValue( { hasFinishedResolution } );
+		vi.mocked( select ).mockReturnValue( {
+			hasFinishedResolution,
+		} as never );
 
 		const [ attachedImagesCategory ] = getInserterMediaCategories(
 			42,
 			'Post'
 		);
 		const onChange = vi.fn();
-		const returnedUnsubscribe = attachedImagesCategory.subscribe(
+		const returnedUnsubscribe = attachedImagesCategory.subscribe!(
 			onChange,
 			{ per_page: 20 }
 		);
@@ -237,30 +241,30 @@ describe( 'getInserterMediaCategories', () => {
 
 		// Invalidation (resolved -> unresolved) triggers a single refetch.
 		resolved = false;
-		listener();
+		listener?.();
 		expect( onChange ).toHaveBeenCalledTimes( 1 );
 
 		// Still unresolved: no new edge, so no extra refetch.
-		listener();
+		listener?.();
 		expect( onChange ).toHaveBeenCalledTimes( 1 );
 
 		// Refetch resolves it again (unresolved -> resolved): still no refetch,
 		// so there's no loop.
 		resolved = true;
-		listener();
+		listener?.();
 		expect( onChange ).toHaveBeenCalledTimes( 1 );
 
 		// A subsequent invalidation fires again.
 		resolved = false;
-		listener();
+		listener?.();
 		expect( onChange ).toHaveBeenCalledTimes( 2 );
 
 		expect( returnedUnsubscribe ).toBe( unsubscribe );
 	} );
 
 	it( 'subscribes plain core-media categories and opts external sources out', () => {
-		let listener;
-		subscribe.mockImplementation( ( cb ) => {
+		let listener: ( () => void ) | undefined;
+		vi.mocked( subscribe ).mockImplementation( ( cb ) => {
 			listener = cb;
 			return vi.fn();
 		} );
@@ -268,7 +272,9 @@ describe( 'getInserterMediaCategories', () => {
 		const hasFinishedResolution = vi
 			.fn()
 			.mockImplementation( () => resolved );
-		select.mockReturnValue( { hasFinishedResolution } );
+		vi.mocked( select ).mockReturnValue( {
+			hasFinishedResolution,
+		} as never );
 
 		const categories = getInserterMediaCategories( 42, 'Post' );
 		const images = categories.find(
@@ -279,7 +285,7 @@ describe( 'getInserterMediaCategories', () => {
 		);
 
 		const onChange = vi.fn();
-		images.subscribe( onChange, { per_page: 20 } );
+		images?.subscribe?.( onChange, { per_page: 20 } );
 
 		// The Images source watches its own query (no `parent`) and still
 		// refetches on invalidation, since uploads land in the attachment cache.
@@ -296,12 +302,12 @@ describe( 'getInserterMediaCategories', () => {
 			]
 		);
 		resolved = false;
-		listener();
+		listener?.();
 		expect( onChange ).toHaveBeenCalledTimes( 1 );
 
 		// Openverse is an external resource, not core-data-backed, so it exposes
 		// no `subscribe` and the panel leaves it alone.
-		expect( openverse.subscribe ).toBeUndefined();
+		expect( openverse?.subscribe ).toBeUndefined();
 	} );
 
 	it( 'words the empty state from the post type label', () => {

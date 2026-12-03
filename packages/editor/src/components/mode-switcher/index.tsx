@@ -5,14 +5,21 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 } from '@wordpress/ui';
+import type { ComponentProps } from 'react';
 import { store as editorStore } from '../../store';
+
+interface ModeOption {
+	value: string;
+	label: string;
+	disabled?: boolean;
+	info?: string;
+	shortcut?: ComponentProps< typeof Menu.RadioItem >[ 'shortcut' ];
+}
 
 /**
  * Set of available mode options.
- *
- * @type {Array}
  */
-const MODES = [
+const MODES: ModeOption[] = [
 	{
 		value: 'visual',
 		label: __( 'Visual editor' ),
@@ -67,7 +74,7 @@ function ModeSwitcher() {
 			};
 		}
 		if ( choice.value !== selectedMode && ! choice.disabled ) {
-			return { ...choice, shortcut };
+			return { ...choice, shortcut: shortcut ?? undefined };
 		}
 		return choice;
 	} );
@@ -86,7 +93,7 @@ function ModeSwitcher() {
 					shortcut={ choice.shortcut }
 				>
 					<Menu.ItemLabel>{ choice.label }</Menu.ItemLabel>
-					{ choice.info && (
+					{ !! choice.info && (
 						<Menu.ItemDescription>
 							{ choice.info }
 						</Menu.ItemDescription>

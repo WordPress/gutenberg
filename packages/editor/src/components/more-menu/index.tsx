@@ -19,7 +19,11 @@ import ToolsMoreMenuGroup from './tools-more-menu-group';
 import ViewMoreMenuGroup from './view-more-menu-group';
 import { store as editorStore } from '../../store';
 
-export default function MoreMenu( { isRevisionMode = false } ) {
+export default function MoreMenu( {
+	isRevisionMode = false,
+}: {
+	isRevisionMode?: boolean;
+} ) {
 	const { openModal } = useDispatch( interfaceStore );
 	const { set: setPreference } = useDispatch( preferencesStore );
 	const { toggleDistractionFree } = useDispatch( editorStore );
