@@ -49,23 +49,10 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 		}
 	}
 
-	&:where(:not(.has-captions-below)) figcaption,
 	> figcaption:where(.blocks-gallery-caption) {
 		flex-grow: 1;
 		flex-basis: 100%;
 		text-align: center;
-	}
-
-	&.has-captions-below figure.wp-block-image {
-		// In-flow captions contribute to the height of the row. Size the media
-		// from its aspect ratio instead of stretching it to that height.
-		--wp--gallery-image-crop-flex: 0 0 auto;
-		--wp--gallery-image-crop-height: auto;
-		justify-content: flex-start;
-
-		> :where(a, div, figcaption) {
-			flex: none;
-		}
 	}
 
 	// Non cropped images.
@@ -145,9 +132,32 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 	}
 }
 
-// Styles for overlaying image captions, shared between the Flex and Grid layouts.
-.wp-block-gallery.has-nested-images:where(:not(.has-captions-below)) {
-	figure.wp-block-image {
+.wp-block-gallery.has-nested-images {
+	--wp--gallery-caption-position: overlay;
+}
+
+@container style(--wp--gallery-caption-position: below) {
+	.wp-block-gallery.has-nested-images.is-layout-flex figure.wp-block-image {
+		// In-flow captions contribute to the height of the row. Size the media
+		// from its aspect ratio instead of stretching it to that height.
+		--wp--gallery-image-crop-flex: 0 0 auto;
+		--wp--gallery-image-crop-height: auto;
+		justify-content: flex-start;
+
+		> :where(a, div, figcaption) {
+			flex: none;
+		}
+	}
+}
+
+@container style(--wp--gallery-caption-position: overlay) {
+	.wp-block-gallery.has-nested-images:where(.is-layout-flex) figcaption {
+		flex-grow: 1;
+		flex-basis: 100%;
+		text-align: center;
+	}
+
+	.wp-block-gallery.has-nested-images figure.wp-block-image {
 		// Position caption and scrim at the bottom.
 		&:has(figcaption)::before,
 		figcaption {

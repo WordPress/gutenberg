@@ -139,6 +139,22 @@ describe( 'Gallery responsive styles', () => {
 		expect( css ).not.toContain( 'is-layout-flex' );
 	} );
 
+	it( 'applies each viewport caption position at its own breakpoint', () => {
+		expect(
+			getGalleryResponsiveCSS(
+				'#block-test',
+				{
+					'@mobile': { captionPosition: 'below' },
+					'@tablet': { captionPosition: 'overlay' },
+				},
+				MEDIA_QUERIES
+			)
+		).toBe(
+			'@media (480px < width <= 782px){#block-test.wp-block-gallery.has-nested-images{--wp--gallery-caption-position:overlay !important;}}' +
+				'@media (width <= 480px){#block-test.wp-block-gallery.has-nested-images{--wp--gallery-caption-position:below !important;}}'
+		);
+	} );
+
 	it( 'cancels the base aspect ratio for a viewport set to Original', () => {
 		const css = getGalleryResponsiveCSS(
 			'#block-test',
@@ -164,6 +180,7 @@ describe( 'Gallery responsive styles', () => {
 					columns: '3',
 					imageCrop: 'false',
 					aspectRatio: 16 / 9,
+					captionPosition: 'above',
 				},
 				'@mobile': [],
 			},
