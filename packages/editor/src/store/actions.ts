@@ -7,6 +7,7 @@ import {
 	parse,
 	synchronizeBlocksWithTemplate,
 	__unstableSerializeAndClean,
+	type TemplateItem as BlockTemplateItem,
 } from '@wordpress/blocks';
 import {
 	store as noticesStore,
@@ -116,7 +117,7 @@ export const setupEditor =
 	(
 		post: PostRecord,
 		edits?: Record< string, unknown >,
-		template?: Parameters< typeof synchronizeBlocksWithTemplate >[ 1 ]
+		template?: Array< BlockTemplateItem >
 	) =>
 	( { dispatch }: EditorThunkArgs ) => {
 		dispatch.setEditedPost( post.type!, post.id! );
