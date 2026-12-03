@@ -1,16 +1,17 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import postDataBindings from '../post-data';
+import type { BindingSelect } from '../types';
 
 describe( 'post-data bindings', () => {
 	describe( 'getValues', () => {
 		describe( 'for regular blocks using block context', () => {
-			let select;
+			let select: BindingSelect;
 			beforeAll( () => {
-				select = ( store ) => {
+				select = ( ( store: unknown ) => {
 					if ( store === blockEditorStore ) {
 						return {
-							getBlockName: ( clientId ) =>
+							getBlockName: ( clientId: string ) =>
 								clientId === '123abc456'
 									? 'core/post-date'
 									: undefined,
@@ -18,7 +19,11 @@ describe( 'post-data bindings', () => {
 						};
 					}
 					return {
-						getEditedEntityRecord: ( kind, name, recordId ) =>
+						getEditedEntityRecord: (
+							kind: string,
+							name: string,
+							recordId: number
+						) =>
 							name === 'post' && recordId === 123
 								? {
 										date: '2024-03-02 00:00:00',
@@ -28,7 +33,7 @@ describe( 'post-data bindings', () => {
 									}
 								: false,
 					};
-				};
+				} ) as unknown as BindingSelect;
 			} );
 
 			it( 'should return entity field values when they exist, and field name for unknown fields', () => {
@@ -100,7 +105,7 @@ describe( 'post-data bindings', () => {
 
 		describe( 'for navigation blocks using block attributes', () => {
 			it( 'should use block attributes instead of context', () => {
-				const select = ( store ) => {
+				const select = ( ( store: unknown ) => {
 					if ( store === blockEditorStore ) {
 						return {
 							getBlockName: () => 'core/navigation-link',
@@ -111,7 +116,11 @@ describe( 'post-data bindings', () => {
 						};
 					}
 					return {
-						getEditedEntityRecord: ( _kind, type, id ) => {
+						getEditedEntityRecord: (
+							_kind: string,
+							type: string,
+							id: number
+						) => {
 							if ( type !== 'page' || id !== 456 ) {
 								return {};
 							}
@@ -120,7 +129,7 @@ describe( 'post-data bindings', () => {
 							};
 						},
 					};
-				};
+				} ) as unknown as BindingSelect;
 
 				const values = postDataBindings.getValues( {
 					select,
@@ -141,11 +150,11 @@ describe( 'post-data bindings', () => {
 
 	describe( 'getFieldsList', () => {
 		it( 'should return the list of available post data fields when the Date block is selected, and postId and postType are provided via context', () => {
-			const select = () => ( {
+			const select = ( () => ( {
 				getSelectedBlock: () => ( {
 					name: 'core/post-date',
 				} ),
-			} );
+			} ) ) as unknown as BindingSelect;
 
 			const fields = postDataBindings.getFieldsList( {
 				context: { postId: 123, postType: 'post' },
@@ -172,11 +181,11 @@ describe( 'post-data bindings', () => {
 		} );
 
 		it( 'should return an empty array when the Date block is selected but no postId context is provided', () => {
-			const select = () => ( {
+			const select = ( () => ( {
 				getSelectedBlock: () => ( {
 					name: 'core/post-date',
 				} ),
-			} );
+			} ) ) as unknown as BindingSelect;
 
 			const fields = postDataBindings.getFieldsList( {
 				context: { postType: 'post' },
@@ -187,11 +196,11 @@ describe( 'post-data bindings', () => {
 		} );
 
 		it( 'should return an empty array when any other block than the Date block is selected', () => {
-			const select = () => ( {
+			const select = ( () => ( {
 				getSelectedBlock: () => ( {
 					name: 'core/paragraph',
 				} ),
-			} );
+			} ) ) as unknown as BindingSelect;
 
 			const fields = postDataBindings.getFieldsList( {
 				context: { postId: 123, postType: 'post' },

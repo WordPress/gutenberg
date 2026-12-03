@@ -1,15 +1,11 @@
 import deprecated from '@wordpress/deprecated';
-
-/**
- * @typedef {import('@wordpress/dataviews').Action} Action
- * @typedef {import('@wordpress/dataviews').Field} Field
- */
+import type { Action, Field } from '@wordpress/dataviews';
 
 /*
  * The functions below keep their parameters so an existing call still type
  * checks, and ignore them.
  */
-/* eslint-disable no-unused-vars */
+/* eslint-disable @typescript-eslint/no-unused-vars */
 
 /**
  * Has no effect: every action of an entity is registered on the server.
@@ -22,11 +18,15 @@ import deprecated from '@wordpress/deprecated';
  *             `wp_entity_actions_api_init` action instead, with a script module for
  *             its JavaScript parts.
  *
- * @param {string} kind   Entity kind.
- * @param {string} name   Entity name.
- * @param {Action} config Action configuration.
+ * @param      kind   Entity kind.
+ * @param      name   Entity name.
+ * @param      config Action configuration.
  */
-export function registerEntityAction( kind, name, config ) {
+export function registerEntityAction< Item >(
+	kind: string,
+	name: string,
+	config: Action< Item >
+) {
 	deprecated( 'wp.editor.registerEntityAction', {
 		since: '24.3',
 		plugin: 'Gutenberg',
@@ -42,11 +42,15 @@ export function registerEntityAction( kind, name, config ) {
  * @deprecated since Gutenberg 24.3. Unregister the action in PHP on the
  *             `wp_entity_actions_api_init` action instead.
  *
- * @param {string} kind     Entity kind.
- * @param {string} name     Entity name.
- * @param {string} actionId Action ID.
+ * @param      kind     Entity kind.
+ * @param      name     Entity name.
+ * @param      actionId Action ID.
  */
-export function unregisterEntityAction( kind, name, actionId ) {
+export function unregisterEntityAction(
+	kind: string,
+	name: string,
+	actionId: string
+) {
 	deprecated( 'wp.editor.unregisterEntityAction', {
 		since: '24.3',
 		plugin: 'Gutenberg',
@@ -64,11 +68,15 @@ export function unregisterEntityAction( kind, name, actionId ) {
  * @deprecated since Gutenberg 24.3. Register the field in PHP with
  *             `wp_register_entity_fields()` instead.
  *
- * @param {string} kind   Entity kind.
- * @param {string} name   Entity name.
- * @param {Field}  config Field configuration.
+ * @param      kind   Entity kind.
+ * @param      name   Entity name.
+ * @param      config Field configuration.
  */
-export function registerEntityField( kind, name, config ) {
+export function registerEntityField< Item >(
+	kind: string,
+	name: string,
+	config: Field< Item >
+) {
 	deprecated( 'wp.editor.registerEntityField', {
 		since: '24.3',
 		plugin: 'Gutenberg',
@@ -85,11 +93,15 @@ export function registerEntityField( kind, name, config ) {
  * @deprecated since Gutenberg 24.3. Unregister the field in PHP with
  *             `wp_unregister_entity_fields()` instead.
  *
- * @param {string} kind    Entity kind.
- * @param {string} name    Entity name.
- * @param {string} fieldId Field ID.
+ * @param      kind    Entity kind.
+ * @param      name    Entity name.
+ * @param      fieldId Field ID.
  */
-export function unregisterEntityField( kind, name, fieldId ) {
+export function unregisterEntityField(
+	kind: string,
+	name: string,
+	fieldId: string
+) {
 	deprecated( 'wp.editor.unregisterEntityField', {
 		since: '24.3',
 		plugin: 'Gutenberg',
@@ -97,4 +109,4 @@ export function unregisterEntityField( kind, name, fieldId ) {
 	} );
 }
 
-/* eslint-enable no-unused-vars */
+/* eslint-enable @typescript-eslint/no-unused-vars */

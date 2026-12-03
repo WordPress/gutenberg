@@ -1,22 +1,39 @@
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { BlockBindingsSource } from '@wordpress/blocks';
+import type {
+	BindingDispatch,
+	BindingSelect,
+	PatternBlock,
+	PatternBlockAttributes,
+	PatternOverrideBindingEntry,
+	PatternOverridesContext,
+} from './types';
 
 const CONTENT = 'content';
 
-/**
- * @type {WPBlockBindingsSource}
- */
 export default {
 	name: 'core/pattern-overrides',
-	getValues( { select, clientId, context, bindings } ) {
+	getValues( {
+		select,
+		clientId,
+		context,
+		bindings,
+	}: {
+		select: BindingSelect;
+		clientId: string;
+		context: PatternOverridesContext;
+		bindings: Record< string, PatternOverrideBindingEntry >;
+	} ) {
 		const patternOverridesContent = context[ 'pattern/overrides' ];
 		const { getBlockAttributes } = select( blockEditorStore );
-		const currentBlockAttributes = getBlockAttributes( clientId );
+		const currentBlockAttributes = getBlockAttributes( clientId ) as
+			PatternBlockAttributes | undefined;
 
-		const overridesValues = {};
+		const overridesValues: Record< string, unknown > = {};
 		for ( const attributeName of Object.keys( bindings ) ) {
 			const overridableValue =
 				patternOverridesContent?.[
-					currentBlockAttributes?.metadata?.name
+					currentBlockAttributes?.metadata?.name!
 				]?.[ attributeName ];
 
 			// If it has not been overridden, return the original value.
@@ -32,10 +49,21 @@ export default {
 		}
 		return overridesValues;
 	},
-	setValues( { select, dispatch, clientId, bindings } ) {
+	setValues( {
+		select,
+		dispatch,
+		clientId,
+		bindings,
+	}: {
+		select: BindingSelect;
+		dispatch: BindingDispatch;
+		clientId: string;
+		bindings: Record< string, PatternOverrideBindingEntry >;
+	} ) {
 		const { getBlockAttributes, getBlockParentsByBlockName, getBlocks } =
 			select( blockEditorStore );
-		const currentBlockAttributes = getBlockAttributes( clientId );
+		const currentBlockAttributes = getBlockAttributes( clientId ) as
+			PatternBlockAttributes | undefined;
 		const blockName = currentBlockAttributes?.metadata?.name;
 		if ( ! blockName ) {
 			return;
@@ -53,12 +81,12 @@ export default {
 				attrs[ key ] = newValue;
 				return attrs;
 			},
-			{}
+			{} as Record< string, unknown >
 		);
 
 		// If there is no pattern client ID, sync blocks with the same name and same attributes.
 		if ( ! patternClientId ) {
-			const syncBlocksWithSameName = ( blocks ) => {
+			const syncBlocksWithSameName = ( blocks: PatternBlock[] ) => {
 				for ( const block of blocks ) {
 					if ( block.attributes?.metadata?.name === blockName ) {
 						dispatch( blockEditorStore ).updateBlockAttributes(
@@ -70,11 +98,12 @@ export default {
 				}
 			};
 
-			syncBlocksWithSameName( getBlocks() );
+			syncBlocksWithSameName( getBlocks() as PatternBlock[] );
 			return;
 		}
-		const currentBindingValue =
-			getBlockAttributes( patternClientId )?.[ CONTENT ];
+		const currentBindingValue = getBlockAttributes( patternClientId )?.[
+			CONTENT
+		] as Record< string, Record< string, unknown > > | undefined;
 
 		dispatch( blockEditorStore ).updateBlockAttributes( patternClientId, {
 			[ CONTENT ]: {
@@ -90,11 +119,11 @@ export default {
 							acc[ key ] = value === undefined ? '' : value;
 							return acc;
 						},
-						{}
+						{} as Record< string, unknown >
 					),
 				},
 			},
 		} );
 	},
 	canUserEditValue: () => true,
-};
+} satisfies BlockBindingsSource;
