@@ -91,9 +91,9 @@ jobs:
                         artifact.name === 'gutenberg.zip' && ! artifact.expired
                       );
                       if ( ! plugin ) return;
-                      // Requires plugin-proxy.php's artifact-id route to be deployed.
+                      // Requires plugin-proxy.php's PR verification to be deployed.
                       const artifactUrl = ( id ) =>
-                        `https://playground.wordpress.net/plugin-proxy.php?org=WordPress&repo=gutenberg&artifact-id=${ id }`;
+                        `https://playground.wordpress.net/plugin-proxy.php?org=WordPress&repo=gutenberg&artifact-id=${ id }&pr=${ pull.number }`;
                       const blueprint = {
                         landingPage: '/wp-admin/',
                         features: { networking: true },
