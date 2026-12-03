@@ -71,7 +71,7 @@ export class UndoHistoryMismatchError extends Error {}
  * The origin of the transaction that adds tombstones to the rebuilt document.
  * No undo manager tracks it.
  */
-export const UNDO_HISTORY_MIGRATION_ORIGIN = 'gutenberg:undo-history-migration';
+const UNDO_HISTORY_MIGRATION_ORIGIN = 'gutenberg:undo-history-migration';
 
 /**
  * Translates IDs of the old document to IDs of the rebuilt one.
