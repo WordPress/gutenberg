@@ -1,41 +1,30 @@
 let previousMessage = '';
 
 /*
- * Element names are checked in a document without a browsing context, so
- * creating one never runs a custom element's constructor.
+ * HTML elements that never have a closing tag, so an opening tag such as
+ * `<br>` is markup on its own.
  */
-let inertDocument: Document | undefined;
+const VOID_ELEMENTS = new Set( [
+	'area',
+	'base',
+	'br',
+	'col',
+	'embed',
+	'hr',
+	'img',
+	'input',
+	'link',
+	'meta',
+	'source',
+	'track',
+	'wbr',
+] );
 
-/**
- * Check whether the text between angle brackets is an HTML tag or comment.
- *
- * @param content The text between `<` and `>`.
- *
- * @return Whether the text is markup.
+/*
+ * Captures the closing slash, the tag name, and the rest of the tag. A tag
+ * name ends at ASCII whitespace or `/`, as in the HTML parser.
  */
-function isMarkup( content: string ): boolean {
-	if ( /^!doctype\b/i.test( content ) ) {
-		return true;
-	}
-
-	// A tag name ends at ASCII whitespace or `/`, as in the HTML parser.
-	const tagName = content.match( /^\/?([a-z][^\t\n\f\r /]*)/i )?.[ 1 ];
-
-	if ( ! tagName ) {
-		return false;
-	}
-
-	inertDocument ??= document.implementation.createHTMLDocument( '' );
-
-	try {
-		return ! (
-			inertDocument.createElement( tagName ) instanceof HTMLUnknownElement
-		);
-	} catch {
-		// The name isn't a valid element name, so the text isn't a tag.
-		return false;
-	}
-}
+const TAG = /<(\/?)([a-z][^\t\n\f\r /<>]*)([^<>]*)>/gi;
 
 /**
  * Filter the message to be announced to the screenreader.
@@ -52,23 +41,41 @@ export default function filterMessage( message: string ): string {
 	 * stripped out and replaced with a space. Browsers will collapse multiple
 	 * spaces natively.
 	 *
-	 * A tag is stripped only when its name is an HTML element name, including
-	 * a custom element name. Other text in angle brackets, such as the
-	 * `<draft>` in a filename, is part of the message. Tag names that exist
-	 * only in SVG or MathML, such as `<path>`, are kept too.
+	 * Comments and doctypes are removed whole. A tag is removed only when the
+	 * message itself shows that it is markup: the tag is self-closing, its name
+	 * has both an opening and a closing tag in the message, or it is a void
+	 * element. Other text in angle brackets, such as the `<draft>` in a
+	 * filename, is part of the message.
 	 */
-	message = message
-		.replace( /<!--[\s\S]*?-->/g, ' ' )
-		.replace( /<([^<>]+)>/g, ( match, content: string ) =>
-			isMarkup( content ) ? ' ' : match
-		);
+	message = message.replace( /<!--[\s\S]*?-->|<!doctype\b[^>]*>/gi, ' ' );
+
+	const opened = new Set< string >();
+	const closed = new Set< string >();
+
+	for ( const [ , slash, name ] of message.matchAll( TAG ) ) {
+		( slash ? closed : opened ).add( name.toLowerCase() );
+	}
+
+	message = message.replace(
+		TAG,
+		( match, slash: string, name: string, rest: string ) => {
+			name = name.toLowerCase();
+
+			const isPaired = opened.has( name ) && closed.has( name );
+			const standsAlone =
+				! slash &&
+				( rest.endsWith( '/' ) || VOID_ELEMENTS.has( name ) );
+
+			return isPaired || standsAlone ? ' ' : match;
+		}
+	);
 
 	/*
 	 * Safari + VoiceOver don't announce repeated, identical strings. We use
 	 * a `no-break space` to force them to think identical strings are different.
 	 */
 	if ( previousMessage === message ) {
-		message += '\u00A0';
+		message += ' ';
 	}
 
 	previousMessage = message;
