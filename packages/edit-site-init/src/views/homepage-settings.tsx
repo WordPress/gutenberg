@@ -1,5 +1,6 @@
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import { store as noticesStore } from '@wordpress/notices';
 import { useEffect, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import {
@@ -77,6 +78,7 @@ export function HomepageSettings( {
 		__experimentalSaveSpecifiedEntityEdits: saveSpecifiedEntityEdits,
 		invalidateResolution,
 	} = useDispatch( coreStore );
+	const { createSuccessNotice } = useDispatch( noticesStore );
 
 	const [ showOnFront, setShowOnFront ] = useState( 'posts' );
 	const [ pageOnFront, setPageOnFront ] = useState( 0 );
@@ -133,6 +135,11 @@ export function HomepageSettings( {
 				'__unstableBase',
 			] );
 			onClose();
+			// The settings apply straight away, apart from the editor's save,
+			// so say so: the rail's homepage row is the only other sign.
+			createSuccessNotice( __( 'Homepage settings saved.' ), {
+				type: 'snackbar',
+			} );
 		} catch ( saveError ) {
 			setError( errorMessage( saveError ) );
 		} finally {
