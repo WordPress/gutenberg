@@ -12,19 +12,15 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { useRegistry } from '@wordpress/data';
-// @ts-expect-error Block Library's legacy entry is intentionally untyped in the monorepo.
-import * as untypedBlockLibrary from '@wordpress/block-library';
+import {
+	__experimentalGetCoreBlocks,
+	registerCoreBlocks,
+} from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
 
 const COLLAPSIBLE = 'has-collapsible-appender';
 const EMPTY_COLUMN_LABEL = 'Block: Column (1 of 2)';
 type EditorRegistry = ReturnType< typeof useRegistry >;
-type CoreBlock = { name: string; init: () => void };
-const { __experimentalGetCoreBlocks, registerCoreBlocks } =
-	untypedBlockLibrary as {
-		__experimentalGetCoreBlocks: () => CoreBlock[];
-		registerCoreBlocks: ( blocks: CoreBlock[] ) => void;
-	};
 
 function RegistryCapture( {
 	onRegistry,
@@ -97,9 +93,8 @@ async function renderColumns( { allEmpty = false } = {} ) {
 describe( 'empty Column editor appender eligibility', () => {
 	beforeAll( () => {
 		registerCoreBlocks(
-			__experimentalGetCoreBlocks().filter(
-				( { name }: { name: string } ) =>
-					[ 'core/column', 'core/columns' ].includes( name )
+			__experimentalGetCoreBlocks().filter( ( { name } ) =>
+				[ 'core/column', 'core/columns' ].includes( name )
 			)
 		);
 		registerBlockType< { content: string } >( 'core/paragraph', {
