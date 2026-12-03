@@ -3269,11 +3269,6 @@
 			"count": 1
 		}
 	},
-	"packages/edit-widgets/src/components/more-menu/tools-more-menu-group.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-widgets/src/components/notices/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
