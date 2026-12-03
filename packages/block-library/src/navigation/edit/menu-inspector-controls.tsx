@@ -14,6 +14,7 @@ import useNavigationMenu from '../use-navigation-menu';
 import LeafMoreMenu from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
 import NavigationListViewHeader from './navigation-list-view-header';
+import AutoAddPagesControl from './auto-add-pages-control';
 import type {
 	MainContentProps,
 	MenuInspectorControlsProps,
@@ -88,6 +89,9 @@ const MainContent = ( {
 				additionalBlockContent={ NavigationLinkUI }
 				onSelect={ openListViewContentPanel }
 			/>
+			{ navigationMenu && (
+				<AutoAddPagesControl menuId={ navigationMenu.id } />
+			) }
 		</div>
 	);
 };

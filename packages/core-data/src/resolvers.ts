@@ -2,6 +2,7 @@ import { camelCase } from 'change-case';
 import { addQueryArgs } from '@wordpress/url';
 import { decodeEntities } from '@wordpress/html-entities';
 import apiFetch from '@wordpress/api-fetch';
+import { __unstableSerializeAndClean } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { STORE_NAME } from './name';
 import {
@@ -139,6 +140,20 @@ export const getEntityRecord =
 				...entityConfig.baseURLParams,
 				...query,
 			} );
+			// The record's saved content, as stored. Not every caller of the
+			// resolver provides `select` in tests.
+			const getSavedContent = () =>
+				(
+					select?.getRawEntityRecord( kind, name, key ) as
+						{ content?: unknown } | undefined
+				 )?.content;
+			// A save that lands while the request is out stores content newer
+			// than the response carries.
+			const savedContentBeforeFetch =
+				! query && entityConfig.transientEdits
+					? getSavedContent()
+					: undefined;
+
 			const response = await apiFetch( { path, parse: false } );
 			const record: RestRecord = await response.json();
 			const permissions = getUserPermissionsFromAllowHeader(
@@ -268,7 +283,48 @@ export const getEntityRecord =
 				} );
 			}
 
+			// After a save, the blocks parsed from a record's content stay as
+			// a transient edit, and the editor shows them in place of the
+			// content. A refetch can bring content changed on the server, as
+			// when publishing a page adds a link to a Navigation Menu, so drop
+			// those edits and let the editor parse the new content, but only
+			// when the blocks hold nothing beyond the saved content. Typing
+			// that continues in the same attribute after a save changes only
+			// the blocks, and must not be lost. Nor must a save that landed
+			// while the request was out.
+			const fetchedContent = (
+				record.content as { raw?: unknown } | undefined
+			 )?.raw;
+			const getTransientBlocks = () =>
+				select?.getEntityRecordEdits( kind, name, key )?.blocks as
+					Block[] | undefined;
+			const shouldDropTransientEdits =
+				! query &&
+				!! entityConfig.transientEdits &&
+				typeof fetchedContent === 'string' &&
+				Array.isArray( getTransientBlocks() ) &&
+				! select.hasEditsForEntityRecord( kind, name, key ) &&
+				typeof getSavedContent() === 'string' &&
+				getSavedContent() === savedContentBeforeFetch &&
+				getSavedContent() !== fetchedContent &&
+				__unstableSerializeAndClean( getTransientBlocks()! ) ===
+					getSavedContent();
+
 			registry.batch( () => {
+				if ( shouldDropTransientEdits ) {
+					dispatch( {
+						type: 'EDIT_ENTITY_RECORD',
+						kind,
+						name,
+						recordId: key,
+						edits: Object.fromEntries(
+							Object.keys(
+								entityConfig.transientEdits ?? {}
+							).map( ( edit ) => [ edit, undefined ] )
+						),
+						meta: { undo: undefined },
+					} );
+				}
 				dispatch.receiveEntityRecords( kind, name, record, query );
 				dispatch.receiveUserPermissions( receiveUserPermissionArgs );
 				dispatch.finishResolutions( 'canUser', canUserResolutionsArgs );
@@ -278,26 +334,40 @@ export const getEntityRecord =
 		}
 	};
 
-// Whenever a template is saved, the active templates might be updated, so
-// invalidate the site settings when a template is updated or deleted.
 getEntityRecord.shouldInvalidate = (
 	action: Action,
 	kind: string,
 	name: string
 ) => {
-	return (
-		kind === 'root' &&
-		name === 'site' &&
-		( ( action.type === 'RECEIVE_ITEMS' &&
-			// Making sure persistedEdits is set seems to be the only way of
-			// knowing whether it's an update or fetch. Only an update would
-			// have persistedEdits.
-			action.persistedEdits &&
-			action.persistedEdits.status !== 'auto-draft' ) ||
-			action.type === 'REMOVE_ITEMS' ) &&
-		action.kind === 'postType' &&
-		action.name === 'wp_template'
-	);
+	// Whenever a template is saved, the active templates might be updated, so
+	// invalidate the site settings when a template is updated or deleted.
+	if ( kind === 'root' && name === 'site' ) {
+		return (
+			( ( action.type === 'RECEIVE_ITEMS' &&
+				// Making sure persistedEdits is set seems to be the only way of
+				// knowing whether it's an update or fetch. Only an update would
+				// have persistedEdits.
+				action.persistedEdits &&
+				action.persistedEdits.status !== 'auto-draft' ) ||
+				action.type === 'REMOVE_ITEMS' ) &&
+			action.kind === 'postType' &&
+			action.name === 'wp_template'
+		);
+	}
+
+	// Publishing a page appends a link to every Navigation Menu with "Auto add
+	// pages" switched on, so the menus held in the store are stale as soon as
+	// the page save is received.
+	if ( kind === 'postType' && name === 'wp_navigation' ) {
+		return (
+			action.type === 'RECEIVE_ITEMS' &&
+			action.kind === 'postType' &&
+			action.name === 'page' &&
+			action.persistedEdits?.status === 'publish'
+		);
+	}
+
+	return false;
 };
 
 /**
