@@ -1,9 +1,9 @@
 import XCTest
 
 /// A block in the editor canvas as accessibility reports it: the title from
-/// its "Block: <title>" label and its content as text. Safari gives a UI
-/// test no way to run the editor's JavaScript, so this stands in for the
-/// block list of the Playwright end-to-end tests.
+/// its "Block: <title>" label and its content as text. A UI test has no way
+/// to run the editor's JavaScript, so this stands in for the block list of
+/// the Playwright end-to-end tests.
 struct Block: Equatable, CustomStringConvertible {
 	let title: String
 	let content: String
@@ -13,17 +13,36 @@ struct Block: Equatable, CustomStringConvertible {
 	}
 }
 
-/// Utilities for the block editor in Safari.
+/// Utilities for the block editor in the host app's web view.
 struct Editor {
-	let safari: XCUIApplication
+	let app: XCUIApplication
 
 	var canvas: XCUIElement {
-		safari.webViews.firstMatch
+		app.webViews.firstMatch
+	}
+
+	/// How long the first tap gets to focus a field before a retry.
+	/// Focus can take over 3 seconds to show when the tap lands, and a
+	/// retry on a field that is about to focus opens the edit menu, so
+	/// retry only once the tap has clearly been dropped.
+	static let focusRetryTimeout: TimeInterval = 10
+
+	/// Taps a field and waits for the keyboard. The simulator now and then
+	/// loses the lift of a test's first tap, so tap again if focus does not
+	/// show.
+	func focus( at coordinate: XCUICoordinate, file: StaticString = #filePath, line: UInt = #line ) {
+		coordinate.tap()
+		let focused = canvas.textViews.matching( NSPredicate( format: "hasKeyboardFocus == true" ) ).firstMatch
+		if !focused.waitForExistence( timeout: Self.focusRetryTimeout ) {
+			coordinate.tap()
+		}
+		XCTAssertTrue( focused.waitForExistence( timeout: 10 ), "The tap did not focus a field", file: file, line: line )
+		XCTAssertTrue( app.keyboards.firstMatch.waitForExistence( timeout: 5 ), "The tap did not open the keyboard", file: file, line: line )
 	}
 
 	/// The block with this title and exactly this content.
 	func block( title: String, content: String ) -> XCUIElement {
-		canvas.descendants( matching: .any )
+		canvas.textViews
 			.matching( NSPredicate( format: "label == %@ AND value == %@", "Block: " + title, content ) )
 			.firstMatch
 	}

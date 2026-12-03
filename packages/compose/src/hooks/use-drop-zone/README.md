@@ -59,13 +59,13 @@ const WithoutWrapperDropZoneElement = () => {
 -   _props_ `Object`: Named parameters.
 -   _props.dropZoneElement_ `HTMLElement`: Optional element to be used as the drop zone.
 -   _props.isDisabled_ `boolean`: Whether or not to disable the drop zone.
--   _props.onDragStart_ `( e: DragEvent ) => void`: Called when dragging has started.
+-   _props.onDragStart_ `( e: DragEvent ) => void`: Called when dragging has started, on the first `dragenter` or `dragover` in the document. A drag can start on a `dragover`, as browsers can skip the `dragenter` in an iframe.
 -   _props.onDragEnter_ `( e: DragEvent ) => void`: Called when the zone is entered.
 -   _props.onDragOver_ `( e: DragEvent ) => void`: Called when the zone is moved within.
 -   _props.onDragLeave_ `( e: DragEvent ) => void`: Called when the zone is left.
--   _props.onDragEnd_ `( e: MouseEvent ) => void`: Called when dragging has ended.
+-   _props.onDragEnd_ `( e: MouseEvent ) => void`: Called once when a tracked drag ends. A `dragend` or `drop` event in the drop zone's document or, for an iframe, its parent document ends the drag. The first `mousemove` in either document serves as a fallback.
 -   _props.onDrop_ `( e: DragEvent ) => void`: Called when dropping in the zone.
 
-_Returns_
+## Returns
 
 -   `RefCallback< HTMLElement >`: Ref callback to be passed to the drop zone element.

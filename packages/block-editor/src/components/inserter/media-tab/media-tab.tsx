@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import type { Block } from '@wordpress/blocks';
 import { useMediaCategories } from './hooks';
 import { getBlockAndPreviewFromMedia } from './utils';
 import { MediaCategoryPanel } from './media-panel';
@@ -8,7 +9,15 @@ import SourceMenu from './source-menu';
 import InserterNoResults from '../no-results';
 import type { MediaCategory, MediaType } from './types';
 
-const ALLOWED_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
+const ALLOWED_MEDIA_TYPES = [
+	'image',
+	'video',
+	'audio',
+	'application',
+	'text',
+];
+// The types with a block of their own. Anything else is inserted as a file.
+const BLOCK_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
 
 // The categories that together make up the media library: one per media type,
 // shown as tabs rather than as separate sources. Everything else a category
@@ -17,7 +26,7 @@ const ALLOWED_MEDIA_TYPES = [ 'image', 'video', 'audio' ];
 // set collapses into the one "Media library" source.
 // TODO: `InserterMediaCategory` has no notion of grouping, so this matches by
 // name. A `group` property on the registration API would do this properly.
-const LIBRARY_CATEGORIES = [ 'images', 'videos', 'audio' ];
+const LIBRARY_CATEGORIES = [ 'images', 'videos', 'audio', 'files' ];
 
 const LIBRARY_SOURCE = 'media-library';
 const DEFAULT_MEDIA_TYPE: MediaType = 'image';
@@ -31,13 +40,14 @@ function MediaTab( {
 	rootClientId,
 	onInsert,
 }: {
-	rootClientId?: string;
+	rootClientId?: string | null;
 	/**
 	 * Called with the block to insert.
 	 */
-	onInsert: ( block: unknown ) => void;
+	onInsert: ( block: Block ) => void;
 } ) {
-	const mediaCategories = useMediaCategories( rootClientId );
+	const { categories: mediaCategories, hasResolved } =
+		useMediaCategories( rootClientId );
 
 	// `MediaLibraryButton` hands the selection over untyped, since what the
 	// modal returns depends on which picker the `editor.MediaUpload` filter
@@ -47,7 +57,7 @@ function MediaTab( {
 			const item = media as {
 				url?: string;
 				mime_type?: string;
-				type?: MediaType;
+				type?: string;
 			};
 			if ( ! item?.url ) {
 				return;
@@ -59,13 +69,16 @@ function MediaTab( {
 					__experimentalDataViewsMediaModal?: boolean;
 				}
 			 ).__experimentalDataViewsMediaModal;
-			const mediaType =
+			const type =
 				isDataViewsModal && item.mime_type
-					? ( item.mime_type.split( '/' )[ 0 ] as MediaType )
+					? item.mime_type.split( '/' )[ 0 ]
 					: item.type;
-			if ( ! mediaType ) {
+			if ( ! type ) {
 				return;
 			}
+			const mediaType = (
+				BLOCK_MEDIA_TYPES.includes( type ) ? type : 'file'
+			) as MediaType;
 			const [ block ] = getBlockAndPreviewFromMedia(
 				{ ...item, url: item.url },
 				mediaType
@@ -134,7 +147,9 @@ function MediaTab( {
 			);
 
 	if ( ! category ) {
-		return <InserterNoResults />;
+		// Before the categories resolve there is nothing to show yet, which
+		// isn't the same as having nothing to show.
+		return hasResolved ? <InserterNoResults /> : null;
 	}
 
 	return (

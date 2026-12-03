@@ -9,6 +9,7 @@ import {
 	EntityProvider,
 	useEntityBlockEditor,
 	store as coreStore,
+	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import {
 	BlockEditorProvider,
@@ -40,9 +41,11 @@ import PatternDuplicateModal from '../pattern-duplicate-modal';
 import TemplatePartMenuItems from '../template-part-menu-items';
 import MediaEditorModalMount from '../media/media-editor-modal';
 import { getCanvasWidthByDeviceType } from '../../utils/device-type';
+import { isRenderedOnItsOwn } from './template-around';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { PatternsMenuItems } = unlock( editPatternsPrivateApis );
+const { PrivateEntityProvider } = unlock( coreDataPrivateApis );
 
 const noop = () => {};
 
@@ -170,12 +173,21 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		recovery,
 		initialEdits,
 		initialViewport,
-		renderingMode,
+		renderingMode: requestedRenderingMode,
 		children,
 		BlockEditorProviderComponent = ExperimentalBlockEditorProvider,
 		__unstableTemplate: template,
 	} ) => {
 		const hasTemplate = !! template;
+		// A post rendered on its own has no other mode than `post-only`,
+		// whatever mode the caller names. Waiting for a template would wait
+		// forever, and leave the editor in the mode of the last post, such as
+		// a page shown inside its template before Home.
+		const renderedOnItsOwn = isRenderedOnItsOwn( post, template );
+		const renderingMode =
+			requestedRenderingMode && renderedOnItsOwn
+				? 'post-only'
+				: requestedRenderingMode;
 		const {
 			editorSettings,
 			selection,
@@ -185,6 +197,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			postTypeEntities,
 			isInRevisionsMode,
 			currentRevisionId,
+			browserBackup,
 		} = useSelect(
 			( select ) => {
 				const {
@@ -194,16 +207,24 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					getDefaultRenderingMode,
 					isRevisionsMode: _isRevisionsMode,
 					getCurrentRevisionId: _getCurrentRevisionId,
+					getBrowserBackup: _getBrowserBackup,
 				} = unlock( select( editorStore ) );
 				const { getEntitiesConfig, getEntityRecordEdits } =
 					select( coreStore );
 
-				const _mode = getRenderingMode();
+				// A post rendered on its own is `post-only` from its first
+				// render. The store only catches up once the effect below
+				// dispatches, after paint, so reading it alone would render one
+				// frame in the mode of the last post, with its lock.
+				const _mode = renderedOnItsOwn
+					? 'post-only'
+					: getRenderingMode();
 				// A caller that names the mode is stating what this context
 				// is for, so it wins over the post type default and the
 				// user's saved preference.
-				const _defaultMode =
-					renderingMode ?? getDefaultRenderingMode( post.type );
+				const _defaultMode = renderedOnItsOwn
+					? 'post-only'
+					: ( renderingMode ?? getDefaultRenderingMode( post.type ) );
 				/**
 				 * To avoid content "flash", wait until rendering mode has been resolved.
 				 * This is important for the initial render of the editor.
@@ -240,9 +261,10 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 							: null,
 					isInRevisionsMode: _isRevisionsMode(),
 					currentRevisionId: _getCurrentRevisionId(),
+					browserBackup: _getBrowserBackup(),
 				};
 			},
-			[ post.type, post.id, hasTemplate, renderingMode ]
+			[ post.type, post.id, hasTemplate, renderedOnItsOwn, renderingMode ]
 		);
 
 		const shouldRenderTemplate = hasTemplate && mode !== 'post-only';
@@ -424,13 +446,18 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			return null;
 		}
 
+		// Selections should not be synced when in revision or preview modes.
+		const shouldSyncSelection =
+			! isInRevisionsMode && ! settings.isPreviewMode;
+
 		return (
 			<EntityProvider kind="root" type="site">
-				<EntityProvider
+				<PrivateEntityProvider
 					kind="postType"
 					type={ post.type }
 					id={ post.id }
 					revisionId={ currentRevisionId ?? undefined }
+					revision={ browserBackup ?? undefined }
 				>
 					<BlockContextProvider value={ defaultBlockContext }>
 						<BlockEditorProviderComponent
@@ -438,10 +465,10 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 							onChange={ onChange }
 							onInput={ onInput }
 							selection={
-								isInRevisionsMode ? undefined : selection
+								shouldSyncSelection ? selection : undefined
 							}
 							onChangeSelection={
-								isInRevisionsMode ? noop : onChangeSelection
+								shouldSyncSelection ? onChangeSelection : noop
 							}
 							settings={ blockEditorSettings }
 							useSubRegistry={ false }
@@ -470,7 +497,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 							) }
 						</BlockEditorProviderComponent>
 					</BlockContextProvider>
-				</EntityProvider>
+				</PrivateEntityProvider>
 			</EntityProvider>
 		);
 	}

@@ -2,22 +2,33 @@ import { describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
-import { useState } from '@wordpress/element';
+import { Suspense, startTransition, useState } from '@wordpress/element';
 import '../../button/style.scss';
 import '../style.scss';
 import '../../dropdown/style.scss';
 import '../../popover/style.scss';
 import CustomGradientPicker from '../';
+import DeprecatedCustomGradientPicker from '../deprecated';
 import CustomGradientBar from '../gradient-bar';
 import { KEYBOARD_CONTROL_POINT_VARIATION } from '../gradient-bar/constants';
 
 function ControlledCustomGradientPicker( {
 	initialValue = 'linear-gradient(90deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)',
+	onChange,
 }: {
 	initialValue?: string;
+	onChange?: ( value: string ) => void;
 } ) {
 	const [ value, setValue ] = useState( initialValue );
-	return <CustomGradientPicker value={ value } onChange={ setValue } />;
+	return (
+		<CustomGradientPicker
+			value={ value }
+			onChange={ ( nextValue ) => {
+				setValue( nextValue );
+				onChange?.( nextValue );
+			} }
+		/>
+	);
 }
 
 describe( 'CustomGradientPicker', () => {
@@ -95,14 +106,147 @@ describe( 'CustomGradientPicker', () => {
 		} );
 	} );
 
+	describe( 'control point keyboard movement', () => {
+		it( 'keeps focus on a control point moved past another one', async () => {
+			const user = userEvent.setup();
+			await render(
+				<ControlledCustomGradientPicker initialValue="linear-gradient(90deg,#ff0000 40%,#0000ff 50%)" />
+			);
+
+			await user.tab();
+			expect(
+				screen.getByRole( 'button', {
+					name: /position 40% with color code #ff0000/,
+				} )
+			).toHaveFocus();
+
+			// The first press ties the points and the second passes the other
+			// one. The third shows that the arrow keys still move the same point.
+			await user.keyboard( '[ArrowRight][ArrowRight][ArrowRight]' );
+
+			expect(
+				screen.getByRole( 'button', {
+					name: /position 70% with color code rgb\(255,0,0\)/,
+				} )
+			).toHaveFocus();
+		} );
+
+		it( 'keeps moving the same point after it ties an identical one', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			await render(
+				<ControlledCustomGradientPicker
+					initialValue="linear-gradient(90deg,#ff0000 40%,#0000ff 40%,#008000 50%,#ff0000 50%)"
+					onChange={ onChange }
+				/>
+			);
+			screen
+				.getAllByRole( 'button', {
+					name: /Gradient control point/,
+				} )[ 3 ]
+				.focus();
+
+			// The first press ties the moved point with the first one. The order
+			// of points at one position sets the hard edge, so the second press
+			// must move the same point.
+			await user.keyboard( '[ArrowLeft][ArrowLeft]' );
+
+			expect( onChange ).toHaveBeenLastCalledWith(
+				'linear-gradient(90deg,rgb(255,0,0) 30%,rgb(255,0,0) 40%,rgb(0,0,255) 40%,rgb(0,128,0) 50%)'
+			);
+		} );
+	} );
+
+	describe( 'GradientTypePicker selection', () => {
+		it.each( [
+			[ 'an empty gradient', null ],
+			[
+				'a linear gradient',
+				'linear-gradient(125deg,#ff0000 0%,#0000ff 100%)',
+			],
+		] )(
+			'does not emit a change when Linear is reselected for %s',
+			async ( _, value ) => {
+				const user = userEvent.setup();
+				const onChange = vi.fn();
+
+				await render(
+					<CustomGradientPicker
+						value={ value }
+						onChange={ onChange }
+					/>
+				);
+
+				await user.click(
+					screen.getByRole( 'combobox', { name: 'Type' } )
+				);
+				await user.click(
+					screen.getByRole( 'option', {
+						name: 'Linear',
+						selected: true,
+					} )
+				);
+
+				expect( onChange ).not.toHaveBeenCalled();
+			}
+		);
+	} );
+
 	describe( 'GradientTypePicker angle persistence', () => {
+		it( 'restores the committed linear angle after an update is suspended', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+			const suspend = vi.fn();
+			const pending = new Promise< never >( () => {} );
+
+			function PendingUpdate(): never {
+				suspend();
+				throw pending;
+			}
+
+			const picker = ( value: string, isPending = false ) => (
+				<Suspense fallback="Loading">
+					<CustomGradientPicker
+						value={ value }
+						onChange={ onChange }
+					/>
+					{ isPending && <PendingUpdate /> }
+				</Suspense>
+			);
+			const { rerender } = await render(
+				picker( 'linear-gradient(45deg,red 0%,blue 100%)' )
+			);
+
+			let update: ReturnType< typeof rerender > | undefined;
+			startTransition( () => {
+				update = rerender(
+					picker( 'linear-gradient(120deg,red 0%,blue 100%)', true )
+				);
+			} );
+			await update;
+			expect( suspend ).toHaveBeenCalled();
+			expect( screen.queryByText( 'Loading' ) ).not.toBeInTheDocument();
+
+			await rerender( picker( 'radial-gradient(red 0%,blue 100%)' ) );
+			await user.click(
+				screen.getByRole( 'combobox', { name: 'Type' } )
+			);
+			await user.click(
+				screen.getByRole( 'option', { name: 'Linear' } )
+			);
+
+			expect( onChange ).toHaveBeenCalledWith(
+				expect.stringContaining( '45deg' )
+			);
+		} );
+
 		it( 'should restore the previous linear angle when switching from radial back to linear', async () => {
 			const user = userEvent.setup();
 			const onChange = vi.fn();
 
 			await render(
-				<CustomGradientPicker
-					value="linear-gradient(125deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)"
+				<ControlledCustomGradientPicker
+					initialValue="linear-gradient(125deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)"
 					onChange={ onChange }
 				/>
 			);
@@ -110,8 +254,14 @@ describe( 'CustomGradientPicker', () => {
 			const typeSelect = screen.getByRole( 'combobox', {
 				name: /type/i,
 			} );
-			await user.selectOptions( typeSelect, 'radial-gradient' );
-			await user.selectOptions( typeSelect, 'linear-gradient' );
+			await user.click( typeSelect );
+			await user.click(
+				screen.getByRole( 'option', { name: 'Radial' } )
+			);
+			await user.click( typeSelect );
+			await user.click(
+				screen.getByRole( 'option', { name: 'Linear' } )
+			);
 
 			// Verify the angle from before the radial switch is restored, not the default
 			const lastCall =
@@ -134,33 +284,119 @@ describe( 'CustomGradientPicker', () => {
 			const typeSelect = screen.getByRole( 'combobox', {
 				name: /type/i,
 			} );
-			await user.selectOptions( typeSelect, 'linear-gradient' );
+			await user.click( typeSelect );
+			await user.click(
+				screen.getByRole( 'option', { name: 'Linear' } )
+			);
 
 			const lastCall =
 				onChange.mock.calls[ onChange.mock.calls.length - 1 ][ 0 ];
 			expect( lastCall ).toContain( '90deg' );
 		} );
+	} );
 
-		it( 'should not restore angle when switching to radial', async () => {
+	describe( 'with a color interpolation method', () => {
+		// The gradient from the issue. It has more color stops than the default
+		// gradient the picker falls back to, so the assertions below can only
+		// pass when this is the gradient being edited.
+		const INTERPOLATED_GRADIENT =
+			'linear-gradient(in oklch 160deg,#009ED4 0%,#003366 45%,#452955 65%,#F08119 95%,#FFCE00 100%)';
+
+		it( 'shows the color stops and angle of a gradient that has an interpolation method', async () => {
+			await render(
+				<CustomGradientPicker
+					value={ INTERPOLATED_GRADIENT }
+					onChange={ vi.fn() }
+				/>
+			);
+
+			expect(
+				screen
+					.getAllByRole( 'button', {
+						name: /Gradient control point/,
+					} )
+					.map( ( point ) => point.getAttribute( 'aria-label' ) )
+			).toEqual( [
+				'Gradient control point at position 0% with color code #009ED4.',
+				'Gradient control point at position 45% with color code #003366.',
+				'Gradient control point at position 65% with color code #452955.',
+				'Gradient control point at position 95% with color code #F08119.',
+				'Gradient control point at position 100% with color code #FFCE00.',
+			] );
+			expect(
+				screen.getByRole( 'spinbutton', { name: 'Angle' } )
+			).toHaveValue( 160 );
+		} );
+
+		it( 'keeps the interpolation method when the angle changes', async () => {
 			const user = userEvent.setup();
 			const onChange = vi.fn();
 
 			await render(
 				<CustomGradientPicker
-					value="linear-gradient(45deg, rgb(0,0,0) 0%, rgb(255,255,255) 100%)"
+					value={ INTERPOLATED_GRADIENT }
 					onChange={ onChange }
 				/>
 			);
 
-			const typeSelect = screen.getByRole( 'combobox', {
-				name: /type/i,
-			} );
-			await user.selectOptions( typeSelect, 'radial-gradient' );
+			screen.getByRole( 'spinbutton', { name: 'Angle' } ).focus();
+			await user.keyboard( '[ArrowUp]' );
 
-			// Radial gradients have no orientation, so deg should not appear in the output
 			const lastCall =
 				onChange.mock.calls[ onChange.mock.calls.length - 1 ][ 0 ];
-			expect( lastCall ).not.toContain( 'deg' );
+			expect( lastCall ).toBe(
+				'linear-gradient(in oklch 161deg,#009ED4 0%,#003366 45%,#452955 65%,#F08119 95%,#FFCE00 100%)'
+			);
+		} );
+
+		it( 'keeps the interpolation method when switching to a radial gradient', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+
+			await render(
+				<CustomGradientPicker
+					value={ INTERPOLATED_GRADIENT }
+					onChange={ onChange }
+				/>
+			);
+
+			await user.click(
+				screen.getByRole( 'combobox', { name: /type/i } )
+			);
+			await user.click(
+				screen.getByRole( 'option', { name: 'Radial' } )
+			);
+
+			const lastCall =
+				onChange.mock.calls[ onChange.mock.calls.length - 1 ][ 0 ];
+			expect( lastCall ).toBe(
+				'radial-gradient(in oklch,#009ED4 0%,#003366 45%,#452955 65%,#F08119 95%,#FFCE00 100%)'
+			);
+		} );
+
+		it( 'keeps the interpolation method when a color stop moves', async () => {
+			const user = userEvent.setup();
+			const onChange = vi.fn();
+
+			await render(
+				<CustomGradientPicker
+					value={ INTERPOLATED_GRADIENT }
+					onChange={ onChange }
+				/>
+			);
+
+			const [ firstPoint ] = screen.getAllByRole( 'button', {
+				name: /Gradient control point/,
+			} );
+			firstPoint.focus();
+			await user.keyboard( '[ArrowRight]' );
+
+			// Moving a color stop rewrites every color as `rgb()`.
+			const lastCall =
+				onChange.mock.calls[ onChange.mock.calls.length - 1 ][ 0 ];
+			expect( lastCall ).toBe(
+				`linear-gradient(in oklch 160deg,rgb(0,158,212) ${ KEYBOARD_CONTROL_POINT_VARIATION }%,rgb(0,51,102) 45%,rgb(69,41,85) 65%,rgb(240,129,25) 95%,rgb(255,206,0) 100%)`
+			);
 		} );
 	} );
 } );
@@ -170,6 +406,11 @@ describe( 'CustomGradientBar', () => {
 		{ position: 0, color: 'rgb(0,0,0)' },
 		{ position: 100, color: 'rgb(255,255,255)' },
 	];
+	// The background does not affect the control points.
+	const BAR_PROPS = {
+		background: 'linear-gradient(90deg, black, white)',
+		hasGradient: true,
+	};
 
 	it.each( [ 'top', 'bottom' ] )(
 		'adds a control point from the %s of the gradient bar',
@@ -177,8 +418,7 @@ describe( 'CustomGradientBar', () => {
 			const onChange = vi.fn();
 			const { container } = await render(
 				<CustomGradientBar
-					background="linear-gradient(90deg, black, white)"
-					hasGradient
+					{ ...BAR_PROPS }
 					value={ POINTS }
 					onChange={ onChange }
 				/>
@@ -223,8 +463,7 @@ describe( 'CustomGradientBar', () => {
 
 		await render(
 			<CustomGradientBar
-				background="linear-gradient(90deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)"
-				hasGradient
+				{ ...BAR_PROPS }
 				value={ POINTS }
 				onChange={ onChange }
 			/>
@@ -254,8 +493,7 @@ describe( 'CustomGradientBar', () => {
 
 		const { container } = await render(
 			<CustomGradientBar
-				background="linear-gradient(90deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)"
-				hasGradient
+				{ ...BAR_PROPS }
 				value={ POINTS }
 				onChange={ onChange }
 			/>
@@ -297,8 +535,7 @@ describe( 'CustomGradientBar', () => {
 
 		const { container } = await render(
 			<CustomGradientBar
-				background="linear-gradient(90deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)"
-				hasGradient
+				{ ...BAR_PROPS }
 				disablePositioning
 				value={ POINTS }
 				onChange={ onChange }
@@ -333,8 +570,7 @@ describe( 'CustomGradientBar', () => {
 
 		await render(
 			<CustomGradientBar
-				background="linear-gradient(90deg,rgb(0,0,0) 0%,rgb(255,255,255) 100%)"
-				hasGradient
+				{ ...BAR_PROPS }
 				disablePositioning
 				value={ POINTS }
 				onChange={ onChange }
@@ -348,5 +584,18 @@ describe( 'CustomGradientBar', () => {
 		await user.keyboard( '[ArrowRight]' );
 
 		expect( onChange ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'CustomGradientPicker public export', () => {
+	it( 'renders the gradient editor and logs a deprecation warning', async () => {
+		await render( <DeprecatedCustomGradientPicker onChange={ vi.fn() } /> );
+
+		expect(
+			screen.getByRole( 'combobox', { name: 'Type' } )
+		).toBeVisible();
+		expect( console ).toHaveWarnedWith(
+			'wp.components.CustomGradientPicker is deprecated since version 7.3. Please use wp.components.GradientPicker instead. Note: Set `clearable={ false }` to render only the custom gradient editor.'
+		);
 	} );
 } );
