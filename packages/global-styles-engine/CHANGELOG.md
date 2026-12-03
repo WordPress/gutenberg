@@ -2,10 +2,13 @@
 
 ## Unreleased
 
+## 2.3.0 (2026-12-02)
+
 ### New Features
 
 -   Add the `transform.rotate` setting, and render `transform` styles such as `rotate` ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add the `transform.translate` setting ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
+-   Add the `transform.scale` setting ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
 
 ### Bug Fixes
 

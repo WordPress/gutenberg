@@ -153,7 +153,7 @@
 	}
 }
 
-// This shouldn't be necessary (we should have a way to say that a skeletton is relative
+// This shouldn't be necessary (we should have a way to say that a skeleton is relative
 .edit-site-layout__mobile .interface-interface-skeleton,
 .edit-site-layout__canvas .interface-interface-skeleton,
 .edit-site-template-pages-preview .interface-interface-skeleton {
@@ -194,11 +194,10 @@ html.canvas-mode-edit-transition::view-transition-group(toggle) {
 		bottom: 0;
 	}
 
+	// Keep the open save panel visible when the document loses focus.
 	&.is-entity-save-view-open {
-		&:focus,
-		&:focus-within {
-			top: var(--wp-admin--admin-bar--height, 0);
-		}
+		top: var(--wp-admin--admin-bar--height, 0);
+		bottom: 0;
 	}
 
 	@include break-medium {

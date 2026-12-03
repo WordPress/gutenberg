@@ -1,5 +1,4 @@
 import type { Meta } from '@storybook/react-vite';
-// @ts-expect-error `@wordpress/block-library` does not expose type declarations for its entry point.
 import { registerCoreBlocks } from '@wordpress/block-library';
 import BlockLibrary from '../library';
 import { ExperimentalBlockEditorProvider } from '../../provider';
