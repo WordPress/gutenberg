@@ -5,6 +5,7 @@
 The mode can be set to one of the following values:
 
 -   `'disabled'`: Prevents editing the block entirely, i.e., it cannot be selected.
+-   `'unselectable'`: Prevents selecting this block while its inner blocks remain editable.
 -   `'contentOnly'`: Hides all non-content UI, such as auxiliary controls in the toolbar, block movers, and block settings.
 -   `'default'`: Allows editing the block as normal.
 
@@ -63,7 +64,7 @@ function MyBlock( { attributes, setAttributes } ) {
 -   **Type:** `String`
 -   **Default:** `undefined`
 
-The editing mode to set for the block. One of `'disabled'`, `'contentOnly'`, or `'default'`. If `undefined`, the current editing mode remains unchanged.
+The editing mode to set for the block. One of `'disabled'`, `'unselectable'`, `'contentOnly'`, or `'default'`. If `undefined`, the current editing mode remains unchanged.
 
 ### Return
 

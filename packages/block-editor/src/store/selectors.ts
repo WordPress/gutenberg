@@ -34,6 +34,10 @@ import { orderBy } from '../utils/sorting';
 import { STORE_NAME } from './constants';
 import { unlock } from '../lock-unlock';
 import {
+	getEffectiveEditingMode,
+	isUnselectableEditingMode,
+} from '../components/block-editing-mode/selection';
+import {
 	getContentLockingParent,
 	getEditedContentOnlySection,
 	getSectionRootClientId,
@@ -556,7 +560,11 @@ export function getSelectedBlockClientId( state: State ) {
 	const { selectionStart, selectionEnd } = state.selection;
 	const { clientId } = selectionStart;
 
-	if ( ! clientId || clientId !== selectionEnd.clientId ) {
+	if (
+		! clientId ||
+		clientId !== selectionEnd.clientId ||
+		isUnselectableEditingMode( getBlockEditingMode( state, clientId ) )
+	) {
 		return null;
 	}
 
@@ -910,15 +918,23 @@ export const getSelectedBlockClientIds = createSelector(
 		const startIndex = blockOrder.indexOf( selectionStart.clientId );
 		const endIndex = blockOrder.indexOf( selectionEnd.clientId );
 
-		if ( startIndex > endIndex ) {
-			return blockOrder.slice( endIndex, startIndex + 1 );
-		}
-
-		return blockOrder.slice( startIndex, endIndex + 1 );
+		return blockOrder
+			.slice(
+				Math.min( startIndex, endIndex ),
+				Math.max( startIndex, endIndex ) + 1
+			)
+			.filter(
+				( id ) =>
+					! isUnselectableEditingMode(
+						getBlockEditingMode( state, id )
+					)
+			);
 	},
 	( state: State ) => [
 		state.blocks.order,
 		state.blocks.parents,
+		state.blocks.blockEditingModes,
+		state.derivedBlockEditingModes,
 		state.selection.selectionStart.clientId,
 		state.selection.selectionEnd.clientId,
 	]
@@ -3611,18 +3627,20 @@ export function __unstableIsWithinBlockOverlay(
 /**
  * Returns the block editing mode for a given block.
  *
- * The mode can be one of three options:
+ * The mode can be one of:
  *
  * - `'disabled'`: Prevents editing the block entirely, i.e. it cannot be
- *   selected.
+ *   selected. Inherited by inner blocks.
+ * - `'unselectable'`: Prevents selecting this block only. Not inherited, and
+ *   the wrapper is not inert.
  * - `'contentOnly'`: Hides all non-content UI, e.g. auxiliary controls in the
  *   toolbar, the block movers, block settings.
  * - `'default'`: Allows editing the block as normal.
  *
  * Blocks can set a mode using the `useBlockEditingMode` hook.
  *
- * The mode is inherited by all of the block's inner blocks, unless they have
- * their own mode.
+ * An explicit 'disabled' mode is inherited by inner blocks unless they have
+ * their own mode. Setting a block to 'unselectable' leaves its inner blocks editable.
  *
  * A template lock can also set a mode. If the template lock is `'contentOnly'`,
  * the block's mode is overridden to `'contentOnly'` if the block has a content
@@ -3634,7 +3652,7 @@ export function __unstableIsWithinBlockOverlay(
  * @param {string} clientId The block client ID, or `''` for the root container.
  *
  * @return {BlockEditingMode} The block editing mode. One of `'disabled'`,
- *                            `'contentOnly'`, or `'default'`.
+ *                            `'unselectable'`, `'contentOnly'`, or `'default'`.
  */
 export function getBlockEditingMode(
 	state: State,
@@ -3646,19 +3664,7 @@ export function getBlockEditingMode(
 		clientId = '';
 	}
 
-	// Check if the clientId has an editing mode set in the regular derived map.
-	// There may be an editing mode set here for synced patterns or in zoomed out
-	// mode.
-	if ( state.derivedBlockEditingModes?.has( clientId ) ) {
-		return state.derivedBlockEditingModes.get( clientId )!;
-	}
-
-	// In normal mode, consider that an explicitly set editing mode takes over.
-	if ( state.blocks.blockEditingModes.has( clientId ) ) {
-		return state.blocks.blockEditingModes.get( clientId )!;
-	}
-
-	return 'default';
+	return getEffectiveEditingMode( state, clientId );
 }
 
 /**

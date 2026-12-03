@@ -2,6 +2,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../store';
 import { setContentEditableWrapper } from './utils';
+import { isUnselectableEditingMode } from '../block-editing-mode/selection';
 import {
 	getBlockClientId,
 	getSelectionEditableElement,
@@ -29,6 +30,7 @@ export default function useClickSelection() {
 		canMoveBlocks,
 		getSelectedBlockClientIds,
 		canHostEditableRoot,
+		getBlockEditingMode,
 	} = unlock( useSelect( blockEditorStore ) );
 	return useRefEffect< HTMLElement >(
 		( node ) => {
@@ -86,6 +88,18 @@ export default function useClickSelection() {
 				// The main button.
 				// https://developer.mozilla.org/en-US/docs/Web/API/MouseEvent/button
 				if ( ! isSelectionEnabled() || event.button !== 0 ) {
+					return;
+				}
+
+				// Clicking the padding of an unselectable container, such as Post
+				// Content while the template is shown, must not select that wrapper.
+				// Inner blocks have their own client ID, so they still receive the click.
+				if (
+					clickedClientId &&
+					isUnselectableEditingMode(
+						getBlockEditingMode( clickedClientId )
+					)
+				) {
 					return;
 				}
 
@@ -263,6 +277,7 @@ export default function useClickSelection() {
 			canMoveBlocks,
 			getSelectedBlockClientIds,
 			canHostEditableRoot,
+			getBlockEditingMode,
 		]
 	);
 }

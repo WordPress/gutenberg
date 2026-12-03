@@ -1177,16 +1177,18 @@ function MyBlock( { attributes, setAttributes } ) {
 }
 ```
 
-`mode` can be one of three options:
+`mode` can be one of four options:
 
 - `'disabled'`: Prevents editing the block entirely, i.e. it cannot be
-  selected.
+  selected. The mode is inherited by inner blocks.
+- `'unselectable'`: Prevents selecting this block only. Inner blocks keep
+  their own mode and stay editable. The wrapper is not inert.
 - `'contentOnly'`: Hides all non-content UI, e.g. auxiliary controls in the
   toolbar, the block movers, block settings.
 - `'default'`: Allows editing the block as normal.
 
-The mode is inherited by all of the block's inner blocks, unless they have
-their own mode.
+An explicit 'disabled' mode is inherited by inner blocks unless they have
+their own mode. Setting a block to 'unselectable' leaves its inner blocks editable.
 
 If called outside of a block context, the mode is applied to all blocks.
 

@@ -218,15 +218,16 @@ _Returns_
 
 Returns the block editing mode for a given block.
 
-The mode can be one of three options:
+The mode can be one of:
 
-- `'disabled'`: Prevents editing the block entirely, i.e. it cannot be selected.
+- `'disabled'`: Prevents editing the block entirely, i.e. it cannot be selected. Inherited by inner blocks.
+- `'unselectable'`: Prevents selecting this block only. Not inherited, and the wrapper is not inert.
 - `'contentOnly'`: Hides all non-content UI, e.g. auxiliary controls in the toolbar, the block movers, block settings.
 - `'default'`: Allows editing the block as normal.
 
 Blocks can set a mode using the `useBlockEditingMode` hook.
 
-The mode is inherited by all of the block's inner blocks, unless they have their own mode.
+An explicit 'disabled' mode is inherited by inner blocks unless they have their own mode. Setting a block to 'unselectable' leaves its inner blocks editable.
 
 A template lock can also set a mode. If the template lock is `'contentOnly'`, the block's mode is overridden to `'contentOnly'` if the block has a content role attribute, or `'disabled'` otherwise.
 
@@ -241,7 +242,7 @@ _Parameters_
 
 _Returns_
 
-- `BlockEditingMode`: The block editing mode. One of `'disabled'`, `'contentOnly'`, or `'default'`.
+- `BlockEditingMode`: The block editing mode. One of `'disabled'`, `'unselectable'`, `'contentOnly'`, or `'default'`.
 
 ### getBlockHierarchyRootClientId
 
@@ -1705,7 +1706,7 @@ _Related_
 _Parameters_
 
 - _clientId_ `string`: The block client ID, or `''` for the root container.
-- _mode_ `BlockEditingMode`: The block editing mode. One of `'disabled'`, `'contentOnly'`, or `'default'`.
+- _mode_ `BlockEditingMode`: The block editing mode. One of `'disabled'`, `'unselectable'`, `'contentOnly'`, or `'default'`.
 
 _Returns_
 

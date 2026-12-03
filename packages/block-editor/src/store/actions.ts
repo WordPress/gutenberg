@@ -2376,7 +2376,7 @@ export const registerInserterMediaCategory =
  *
  * @param {string}           clientId The block client ID, or `''` for the root container.
  * @param {BlockEditingMode} mode     The block editing mode. One of `'disabled'`,
- *                                    `'contentOnly'`, or `'default'`.
+ *                                    `'unselectable'`, `'contentOnly'`, or `'default'`.
  *
  * @return {Object} Action object.
  */

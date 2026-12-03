@@ -6,6 +6,7 @@ import { UP, DOWN, HOME, END, ESCAPE } from '@wordpress/keycodes';
 import { store as blocksStore } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import { getCommonDepthClientIds } from './utils';
+import { isUnselectableEditingMode } from '../block-editing-mode/selection';
 import type { ListViewSelectionEvent } from './types';
 
 export default function useBlockSelection() {
@@ -16,6 +17,7 @@ export default function useBlockSelection() {
 		getBlockParents,
 		getBlockSelectionStart,
 		getSelectedBlockClientIds,
+		getBlockEditingMode,
 		hasMultiSelection,
 		hasSelectedBlock,
 	} = useSelect( blockEditorStore );
@@ -29,6 +31,21 @@ export default function useBlockSelection() {
 			destinationClientId?: string | null,
 			focusPosition?: 0 | -1 | null
 		) => {
+			// A keyboard range can start on a row that received focus while
+			// the selection stayed anchored to the last selectable block.
+			if (
+				destinationClientId &&
+				event?.shiftKey &&
+				isUnselectableEditingMode( getBlockEditingMode( clientId ) )
+			) {
+				clientId = getBlockSelectionStart() ?? destinationClientId;
+			}
+			const target = destinationClientId ?? clientId;
+			if ( isUnselectableEditingMode( getBlockEditingMode( target ) ) ) {
+				event?.preventDefault?.();
+				return;
+			}
+
 			if ( ! event?.shiftKey && event?.keyCode !== ESCAPE ) {
 				selectBlock( clientId, focusPosition );
 				return;
@@ -164,6 +181,7 @@ export default function useBlockSelection() {
 			getSelectedBlockClientIds,
 			hasMultiSelection,
 			hasSelectedBlock,
+			getBlockEditingMode,
 			multiSelect,
 			selectBlock,
 		]

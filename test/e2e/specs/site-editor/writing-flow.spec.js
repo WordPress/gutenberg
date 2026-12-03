@@ -105,22 +105,33 @@ test.describe( 'Site editor writing flow', () => {
 		await expect( firstBlock ).toBeFocused();
 
 		await page.keyboard.press( 'Enter' );
-		const secondBlock = editor.canvas.locator(
-			'role=document[name="Block: Content"i]'
-		);
-		await expect( secondBlock ).toBeFocused();
-
-		await page.keyboard.press( 'Enter' );
-		const thirdBlock = editor.canvas.getByRole( 'document', {
+		// In page editing mode the template's Post Content wrapper is
+		// unselectable. Enter moves straight into its editable contents.
+		const content = editor.canvas.getByRole( 'document', {
+			name: 'Block: Content',
+			exact: true,
+		} );
+		const emptyBlock = content.getByRole( 'document', {
 			name: 'Empty block',
 		} );
-		await expect( thirdBlock ).toBeFocused();
+		await expect( emptyBlock ).toBeFocused();
 
-		// Typing proves the ghost materialised into a real stored block.
+		// The caret is already in the page paragraph. Typing edits that
+		// paragraph without a second Enter or a selection on the wrapper.
 		await page.keyboard.type( 'a' );
+		const paragraph = content.getByRole( 'document', {
+			name: 'Block: Paragraph',
+		} );
+		await expect( paragraph ).toHaveText( 'a' );
+
+		// Once the page has content, Enter reuses the first editable child.
+		await editor.selectBlocks( firstBlock );
+		await page.keyboard.press( 'Enter' );
+		await expect( paragraph ).toBeFocused();
 		await expect(
-			editor.canvas.getByRole( 'document', { name: 'Block: Paragraph' } )
-		).toHaveText( 'a' );
+			content.locator( '[data-type="core/paragraph"]' )
+		).toHaveCount( 1 );
+		await expect( paragraph ).toHaveText( 'a' );
 	} );
 
 	test( 'enter in a nested editable inserts a block after', async ( {

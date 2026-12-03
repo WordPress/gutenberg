@@ -11,8 +11,12 @@ import {
 } from '../../utils/dom';
 
 export default function useSelectAll() {
-	const { getBlockOrder, getSelectedBlockClientIds, getBlockRootClientId } =
-		useSelect( blockEditorStore );
+	const {
+		getBlockOrder,
+		getSelectedBlockClientIds,
+		getBlockRootClientId,
+		getBlockEditingMode,
+	} = useSelect( blockEditorStore );
 	const { multiSelect, selectBlock } = useDispatch( blockEditorStore );
 	const isMatch = useShortcutEventMatch();
 
@@ -85,12 +89,20 @@ export default function useSelectAll() {
 			}
 
 			const rootClientId = getBlockRootClientId( firstSelectedClientId );
-			const blockClientIds = getBlockOrder( rootClientId );
+			const blockClientIds = getBlockOrder( rootClientId ).filter(
+				( id ) => getBlockEditingMode( id ) !== 'unselectable'
+			);
+			if ( ! blockClientIds.length ) {
+				return;
+			}
 
 			// If we have selected all sibling nested blocks, try selecting up a
 			// level. See: https://github.com/WordPress/gutenberg/pull/31859/
 			if ( selectedClientIds.length === blockClientIds.length ) {
-				if ( rootClientId ) {
+				if (
+					rootClientId &&
+					getBlockEditingMode( rootClientId ) !== 'unselectable'
+				) {
 					node.ownerDocument
 						.defaultView!.getSelection()!
 						.removeAllRanges();
