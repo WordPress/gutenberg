@@ -83,8 +83,10 @@
 		&.is-selected::before {
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 			// Forced colors drop the background but draw the transparent
-			// outline as a ring.
+			// outline as a ring, inset to leave a gap before the card's focus
+			// ring.
 			outline: var(--wpds-border-width-xs) solid transparent;
+			outline-offset: calc(-2 * var(--wpds-border-width-xs));
 		}
 
 		.dataviews-view-grid__title-actions {
