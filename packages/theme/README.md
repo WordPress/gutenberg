@@ -282,7 +282,7 @@ import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
 const background = DEFAULT_THEME_SETTINGS?.color.background ?? '#fcfcfc';
 ```
 
-Without the fallback, the setting is `undefined` and the provider inherits it from its parent. A script that bundles its own copy of `@wordpress/theme` always has the export.
+Without the fallback, the setting is `undefined` and the provider inherits it from its parent. A script that bundles its own copy of `@wordpress/theme` always has the export. Bundling another package, such as `@wordpress/admin-ui`, does not bundle `@wordpress/theme`. Code in that package still uses `wp.theme` and needs the fallback.
 
 ### `isRoot` and the containing document
 
