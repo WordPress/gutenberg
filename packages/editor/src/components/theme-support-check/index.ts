@@ -1,21 +1,31 @@
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { ReactNode } from 'react';
 import { store as editorStore } from '../../store';
 
 /**
  * Checks if the current theme supports specific features and renders the children if supported.
  *
- * @param {Object}          props             The component props.
- * @param {React.ReactNode} props.children    The children to render if the theme supports the specified features.
- * @param {string|string[]} props.supportKeys The key(s) of the theme support(s) to check.
+ * @param props             The component props.
+ * @param props.children    The children to render if the theme supports the specified features.
+ * @param props.supportKeys The key(s) of the theme support(s) to check.
  *
- * @return {React.ReactNode} The rendered children if the theme supports the specified features, otherwise null.
+ * @return The rendered children if the theme supports the specified features, otherwise null.
  */
-export default function ThemeSupportCheck( { children, supportKeys } ) {
+export default function ThemeSupportCheck( {
+	children,
+	supportKeys = [],
+}: {
+	children?: ReactNode;
+	supportKeys?: string | string[];
+} ) {
 	const { postType, themeSupports } = useSelect( ( select ) => {
 		return {
-			postType: select( editorStore ).getEditedPostAttribute( 'type' ),
-			themeSupports: select( coreStore ).getThemeSupports(),
+			postType: select( editorStore ).getEditedPostAttribute(
+				'type'
+			) as string,
+			themeSupports: select( coreStore ).getThemeSupports() as
+				Record< string, unknown > | undefined,
 		};
 	}, [] );
 

@@ -1,8 +1,16 @@
 import clsx from 'clsx';
 import { __experimentalHStack as HStack } from '@wordpress/components';
 import { forwardRef } from '@wordpress/element';
+import type { ReactNode } from 'react';
 
-const PostPanelRow = forwardRef( ( { className, label, children }, ref ) => {
+const PostPanelRow = forwardRef<
+	HTMLDivElement,
+	{
+		className?: string;
+		label?: ReactNode;
+		children?: ReactNode;
+	}
+>( ( { className, label, children }, ref ) => {
 	return (
 		<HStack
 			className={ clsx( 'editor-post-panel__row', className ) }
