@@ -1207,6 +1207,131 @@ test.describe( 'Navigation sidebar - list view editing', () => {
 			} );
 		} );
 
+		test( 'shows the nested appenders inside a selected submenu as part of it', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				nestedMenuFixture
+			);
+			const rowOf = ( locator ) =>
+				locator.locator( 'xpath=ancestor-or-self::*[@role="row"][1]' );
+			const backgroundOf = ( locator ) =>
+				rowOf( locator ).evaluate(
+					( row ) =>
+						row.ownerDocument.defaultView.getComputedStyle( row )
+							.backgroundColor
+				);
+			const item = ( name ) =>
+				listView.getByRole( 'gridcell', { name, exact: true } );
+			const appender = ( name ) =>
+				listView.getByRole( 'button', { name, exact: true } );
+			const none = 'rgba(0, 0, 0, 0)';
+			// Whether the given item shows as part of the selected submenu,
+			// whether each nested appender has the same background, and what
+			// the top-level appender has behind it.
+			const backgrounds = async ( itemInSelection ) => {
+				const selected = await backgroundOf( item( itemInSelection ) );
+				return {
+					item: selected !== none,
+					'Add to Nested Submenu':
+						( await backgroundOf(
+							appender( 'Add to Nested Submenu' )
+						) ) === selected,
+					'Add to Top Level Item 1':
+						( await backgroundOf(
+							appender( 'Add to Top Level Item 1' )
+						) ) === selected,
+					'Add menu item': await backgroundOf(
+						appender( 'Add menu item' )
+					),
+				};
+			};
+
+			// The appender of a selected submenu shows as part of it, as its
+			// items do, but the appender of the submenu above it does not.
+			await item( 'Nested Submenu' ).click();
+			await expect
+				.poll( () => backgrounds( 'Nested Item' ) )
+				.toEqual( {
+					item: true,
+					'Add to Nested Submenu': true,
+					'Add to Top Level Item 1': false,
+					'Add menu item': none,
+				} );
+
+			// Close the Settings popover the click opened, so it cannot
+			// cover the next item.
+			await page.getByRole( 'textbox', { name: 'Text' } ).focus();
+			await page.keyboard.press( 'Escape' );
+
+			// The appenders of a selected submenu and of the submenus inside
+			// it show as part of it. The top-level appender never does.
+			await item( 'Top Level Item 1' ).click();
+			await expect
+				.poll( () => backgrounds( 'Submenu Item' ) )
+				.toEqual( {
+					item: true,
+					'Add to Nested Submenu': true,
+					'Add to Top Level Item 1': true,
+					'Add menu item': none,
+				} );
+
+			// A row's background is drawn behind its cells, so the cells of
+			// an appender row reach the end of the row, as an item's do.
+			const endOfCells = ( locator ) =>
+				rowOf( locator ).evaluate( ( row ) =>
+					Math.max(
+						...[ ...row.cells ].map(
+							( cell ) => cell.getBoundingClientRect().right
+						)
+					)
+				);
+			const itemEnd = await endOfCells( item( 'Submenu Item' ) );
+			for ( const name of [
+				'Add to Nested Submenu',
+				'Add to Top Level Item 1',
+			] ) {
+				expect(
+					Math.abs(
+						( await endOfCells( appender( name ) ) ) - itemEnd
+					)
+				).toBeLessThanOrEqual( 1 );
+			}
+		} );
+
+		test( 'shows the appender of a selected empty submenu as part of it', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			const listView = await openSidebarListView(
+				{ admin, page, requestUtils },
+				{
+					title: 'Empty Submenu Menu',
+					content: `<!-- wp:navigation-submenu {"label":"Empty Submenu","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->
+<!-- wp:navigation-link {"label":"Top Level Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->`,
+				}
+			);
+			const appenderRow = listView
+				.getByRole( 'button', { name: 'Add to Empty Submenu' } )
+				.locator( 'xpath=ancestor::*[@role="row"][1]' );
+
+			await expect( appenderRow ).toHaveCSS(
+				'background-color',
+				'rgba(0, 0, 0, 0)'
+			);
+			await listView
+				.getByRole( 'gridcell', { name: 'Empty Submenu', exact: true } )
+				.click();
+			await expect( appenderRow ).not.toHaveCSS(
+				'background-color',
+				'rgba(0, 0, 0, 0)'
+			);
+		} );
+
 		test( 'keeps the line in place while a nested + grows and shrinks back', async ( {
 			admin,
 			page,
