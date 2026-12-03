@@ -78,16 +78,22 @@ function CategoryTabs< T extends InserterTabCategory >( {
 							! previousSelectedCategory ? 'closed' : 'open'
 						}
 						animate="open"
+						// Clip the panel at the inserter's edge while it slides,
+						// so it appears from behind the inserter. Stacking order
+						// can't hide it, because the tab panel isolates it. Drop
+						// the clip once open, so it doesn't hide the outline
+						// that Windows High Contrast mode shows.
 						variants={ {
 							open: {
 								transform: 'translateX( 0 )',
+								clipPath: 'inset( 0 0 0 0% )',
 								transitionEnd: {
-									zIndex: '1',
+									clipPath: 'none',
 								},
 							},
 							closed: {
 								transform: 'translateX( -100% )',
-								zIndex: '-1',
+								clipPath: 'inset( 0 0 0 100% )',
 							},
 						} }
 						transition={ defaultTransition }
