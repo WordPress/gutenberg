@@ -436,8 +436,8 @@ describe( 'getGlobalStylesChanges and utils', () => {
 					group: 'blocks',
 					items: [
 						{ label: 'Title', stateKeys: [] },
-						{ label: 'Title', stateKeys: [ '@tablet' ] },
 						{ label: 'Title', stateKeys: [ '@mobile' ] },
+						{ label: 'Title', stateKeys: [ '@tablet' ] },
 					],
 				},
 			] );
