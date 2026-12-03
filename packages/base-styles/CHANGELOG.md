@@ -9,7 +9,7 @@
 
 ### Deprecations
 
--   Deprecate the `$elevation-x-small`, `$elevation-small`, `$elevation-medium` and `$elevation-large` SCSS variables, and the `$shadow-popover` and `$shadow-modal` aliases, in favor of the `--wpds-shadow-outer-*` design tokens ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+-   Deprecate the elevation SCSS variables in favor of the `--wpds-shadow-outer-*` design tokens: use `var(--wpds-shadow-outer-xs)` instead of `$elevation-x-small` and `$shadow-popover`, `var(--wpds-shadow-outer-sm)` instead of `$elevation-small`, `var(--wpds-shadow-outer-md)` instead of `$elevation-medium`, and `var(--wpds-shadow-outer-lg)` instead of `$elevation-large` and `$shadow-modal` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
 
 ### Internal
 
