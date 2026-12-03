@@ -37,6 +37,10 @@ print( devices[ -1 ][ "udid" ] )
 step "Booting simulator $UDID"
 # The boot goes on in the background while WordPress starts.
 xcrun simctl boot "$UDID" 2>/dev/null || true
+# On a virtual Mac, like a CI runner, the push service gets no certificate
+# and retries many times a second, which takes a CPU core. The tests use no
+# push, so stop it, unless an earlier run on this simulator already did.
+xcrun simctl spawn "$UDID" launchctl bootout user/foreground/com.apple.apsd 2>/dev/null || true
 # WordPress runs on PHP's built-in server with SQLite, set up fresh on
 # every run.
 step "Starting WordPress"
@@ -144,15 +148,6 @@ xcrun simctl spawn "$UDID" defaults write com.apple.keyboard.preferences DidShow
 for KEY in KeyboardPrediction KeyboardAutocorrection KeyboardCheckSpelling; do
 	xcrun simctl spawn "$UDID" defaults write com.apple.Preferences "$KEY" -bool false
 done
-# On a virtual Mac, like a CI runner, the push service gets no
-# certificate and retries many times a second, logging each try. That
-# takes a CPU core, and the keyboard then takes over 20 seconds to start:
-# keys tapped meanwhile type late. The tests use no push, so stop it,
-# unless an earlier run on this simulator already did.
-APSD=user/foreground/com.apple.apsd
-if xcrun simctl spawn "$UDID" launchctl print "$APSD" > /dev/null 2>&1; then
-	xcrun simctl spawn "$UDID" launchctl bootout "$APSD"
-fi
 
 step "Generating the Xcode project"
 ( cd test/ios && xcodegen generate --quiet )
