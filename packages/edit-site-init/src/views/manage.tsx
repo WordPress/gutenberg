@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { useEffect, useState } from '@wordpress/element';
+import { loadRouteStage } from './route-module';
 
 /*
  * The management drawers travel with the list routes' content modules, as
@@ -15,11 +16,6 @@ export interface ManageDrawerProps {
 	onAddItem?: () => void;
 }
 
-const drawers = new Map<
-	string,
-	Promise< ComponentType< ManageDrawerProps > >
->();
-
 /**
  * Starts loading a management drawer, so it's ready by the time it's asked
  * for, such as while the pointer rests on the button that opens it.
@@ -28,17 +24,9 @@ const drawers = new Map<
  * @return The drawer component, once loaded.
  */
 export function loadManageDrawer( module: string ) {
-	if ( ! drawers.has( module ) ) {
-		drawers.set(
-			module,
-			// The module id is a variable, so the bundler leaves the import to
-			// the page's import map, the way boot loads route modules.
-			import( /* webpackIgnore: true */ module ).then(
-				( loaded ) => loaded.stage.ManageDrawer
-			)
-		);
-	}
-	return drawers.get( module )!;
+	return loadRouteStage( module ).then(
+		( stage ) => stage.ManageDrawer as ComponentType< ManageDrawerProps >
+	);
 }
 
 /**

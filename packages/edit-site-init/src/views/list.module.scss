@@ -178,3 +178,8 @@
 		opacity: 1;
 	}
 }
+
+// A view that's a form, such as Identity, rather than a list.
+.form {
+	padding: var(--wpds-dimension-padding-lg);
+}

@@ -1,11 +1,11 @@
 import { dispatch } from '@wordpress/data';
-import { __ } from '@wordpress/i18n';
+import { __, _x } from '@wordpress/i18n';
 import { page, layout, navigation, siteLogo } from '@wordpress/icons';
 import { store as bootStore } from '@wordpress/boot';
-import { Placeholder } from './placeholder';
 import { PagesView } from './pages';
 import { TemplatesView } from './templates';
 import { MenusView } from './menus';
+import { IdentityView } from './identity';
 
 /**
  * Registers the site editor's views in the editor's rail. The editor adds the
@@ -31,7 +31,12 @@ export function registerViews() {
 			icon: navigation,
 			component: MenusView,
 		},
-		{ id: 'identity', label: __( 'Identity' ), icon: siteLogo },
+		{
+			id: 'identity',
+			label: _x( 'Identity', 'site identity' ),
+			icon: siteLogo,
+			component: IdentityView,
+		},
 	];
 
 	views.forEach( ( { id, label, icon, component }, order ) => {
@@ -40,9 +45,7 @@ export function registerViews() {
 			label,
 			icon,
 			order,
-			component:
-				component ??
-				( () => <Placeholder icon={ icon } title={ label } /> ),
+			component,
 		} );
 	} );
 }
