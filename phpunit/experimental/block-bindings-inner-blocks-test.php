@@ -177,16 +177,6 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertStringContainsString( '<p>Safe</p>', $output );
 	}
 
-	public function test_value_is_sanitized_when_the_sanitize_filter_returns_nothing() {
-		$this->value    = '<!-- wp:html --><script>alert(1)</script><p>Safe</p><!-- /wp:html -->';
-		$return_nothing = static function () {};
-		add_filter( 'block_bindings_sanitize_inner_blocks', $return_nothing );
-		$output = $this->render_group();
-		remove_filter( 'block_bindings_sanitize_inner_blocks', $return_nothing );
-
-		$this->assertStringNotContainsString( '<script>', $output );
-	}
-
 	public function test_block_attributes_in_the_value_are_sanitized() {
 		$this->value = '<!-- wp:paragraph {"className":"<img src=x onerror=alert(1)>"} --><p>Safe</p><!-- /wp:paragraph -->';
 		$output      = $this->render_group();
@@ -200,38 +190,6 @@ class Tests_Block_Bindings_Inner_Blocks extends WP_UnitTestCase {
 		$this->assertCount( 1, $attributes );
 		$this->assertArrayHasKey( 'className', $attributes[0] );
 		$this->assertStringNotContainsString( 'onerror', $attributes[0]['className'] );
-	}
-
-	public function test_value_of_a_trusted_source_is_not_sanitized() {
-		$this->value = '<!-- wp:html --><svg><circle r="1"></circle></svg><!-- /wp:html -->';
-		$trusted     = array();
-		$trust       = static function ( $sanitize, $source_name, $source_args, $block_instance ) use ( &$trusted ) {
-			$trusted[] = array( $source_name, $source_args, $block_instance->name );
-			return false;
-		};
-		add_filter( 'block_bindings_sanitize_inner_blocks', $trust, 10, 4 );
-		$output = $this->render_group(
-			array(
-				'innerBlocks' => array(
-					'source' => self::SOURCE,
-					'args'   => array( 'key' => 'chart' ),
-				),
-			)
-		);
-		remove_filter( 'block_bindings_sanitize_inner_blocks', $trust );
-
-		$this->assertStringContainsString( '<svg><circle r="1"></circle></svg>', $output );
-		$this->assertSame( array( array( self::SOURCE, array( 'key' => 'chart' ), 'core/group' ) ), $trusted );
-	}
-
-	public function test_custom_css_in_the_value_of_a_trusted_source_is_removed() {
-		$this->value = '<!-- wp:paragraph {"style":{"css":"color:red"}} --><p>Styled</p><!-- /wp:paragraph -->';
-		add_filter( 'block_bindings_sanitize_inner_blocks', '__return_false' );
-		$output = $this->render_group();
-		remove_filter( 'block_bindings_sanitize_inner_blocks', '__return_false' );
-
-		$this->assertStringNotContainsString( 'wp-custom-css-', $output );
-		$this->assertStringContainsString( '>Styled</p>', $output );
 	}
 
 	public function test_bindings_to_the_same_source_inside_the_value_are_ignored() {

@@ -119,30 +119,13 @@ add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_bloc
  *
  * @global WP_Embed $wp_embed WordPress Embed object.
  *
- * @param string   $markup         The serialized blocks.
- * @param string   $source_name    The name of the source.
- * @param array    $source_args    The arguments of the binding.
- * @param WP_Block $block_instance The block instance.
+ * @param string $markup The serialized blocks.
  * @return array[] The parsed blocks.
  */
-function gutenberg_block_bindings_parse_bound_inner_blocks( $markup, $source_name, $source_args, $block_instance ) {
+function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 	global $wp_embed;
 
-	/**
-	 * Filters whether the inner blocks a source supplies are sanitized with
-	 * `wp_kses_post()`. A source whose markup comes from code, not from users,
-	 * may return false. Custom CSS is removed either way.
-	 *
-	 * @since 7.3.0
-	 *
-	 * @param bool     $sanitize       Whether to sanitize the markup. Default true.
-	 * @param string   $source_name    The name of the source.
-	 * @param array    $source_args    The arguments of the binding.
-	 * @param WP_Block $block_instance The block whose inner blocks the source supplies.
-	 */
-	if ( false !== apply_filters( 'block_bindings_sanitize_inner_blocks', true, $source_name, $source_args, $block_instance ) ) {
-		$markup = wp_kses_post( $markup );
-	}
+	$markup = wp_kses_post( $markup );
 	if ( $wp_embed instanceof WP_Embed ) {
 		$markup = $wp_embed->run_shortcode( $markup );
 		$markup = $wp_embed->autoembed( $markup );
@@ -278,7 +261,7 @@ function gutenberg_block_bindings_replace_inner_blocks( $value, $source_name, $s
 		return null;
 	}
 
-	$blocks        = gutenberg_block_bindings_parse_bound_inner_blocks( $value, $source_name, $source_args, $block_instance );
+	$blocks        = gutenberg_block_bindings_parse_bound_inner_blocks( $value );
 	$inner_content = gutenberg_block_bindings_get_inner_content_with_slots( $block_instance->parsed_block['innerContent'] ?? null, count( $blocks ) );
 	if ( null === $inner_content ) {
 		return null;
