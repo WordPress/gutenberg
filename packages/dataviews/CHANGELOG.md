@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Show a selected preview in the `grid` and `pickerGrid` layouts with a translucent brand-color overlay instead of a dark ring outside it, so the focus ring no longer stacks on a selection ring. The selection checkbox stays above the overlay ([#87890](https://github.com/WordPress/gutenberg/pull/87890)).
+
+### Bug Fixes
+
+-   Show a placeholder preview and the selection checkbox on `pickerGrid` items without media, as the `grid` layout does, so their selection is visible ([#87890](https://github.com/WordPress/gutenberg/pull/87890)).
+
 ## 22.2.0 (2026-12-02)
 
 ### Enhancements

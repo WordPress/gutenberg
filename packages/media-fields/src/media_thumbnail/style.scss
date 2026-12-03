@@ -1,5 +1,4 @@
 @use "@wordpress/base-styles/mixins";
-@use "@wordpress/base-styles/colors";
 @use "@wordpress/base-styles/variables";
 
 .dataviews-media-field__media-thumbnail {
@@ -38,14 +37,16 @@
 }
 
 .dataviews-media-field__media-thumbnail__stack {
-	color: colors.$gray-700;
+	// Keep the filename and icon readable under the selection tint of the
+	// DataViews grid layouts.
+	color: var(--wpds-color-foreground-content-neutral);
 	box-sizing: border-box;
 	width: 100%;
 	height: 100%;
 }
 
 .dataviews-media-field__media-thumbnail--icon {
-	color: colors.$gray-700;
+	color: var(--wpds-color-foreground-content-neutral);
 	fill: currentColor;
 }
 

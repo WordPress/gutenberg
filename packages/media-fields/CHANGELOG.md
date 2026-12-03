@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Draw the file icon and filename of a thumbnail without a preview in the primary text color, so they stay readable on a selected item in the `grid` and `pickerGrid` layouts ([#87890](https://github.com/WordPress/gutenberg/pull/87890)).
+
 ## 0.26.0 (2026-12-02)
 
 ### Bug Fixes
