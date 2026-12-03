@@ -25,8 +25,6 @@ import { drawerRight } from '@wordpress/icons';
 import {
 	// The management drawer is built with `@wordpress/ui` throughout.
 	// eslint-disable-next-line @wordpress/use-recommended-components
-	Button,
-	// eslint-disable-next-line @wordpress/use-recommended-components
 	Drawer,
 	Tabs,
 } from '@wordpress/ui';
@@ -59,10 +57,6 @@ interface ManageDrawerProps {
 	 * Called when the drawer asks to open or close.
 	 */
 	onOpenChange: ( open: boolean ) => void;
-	/**
-	 * Starts a new post, when the post type allows it. The drawer closes first.
-	 */
-	onAddItem?: () => void;
 }
 
 /**
@@ -152,8 +146,6 @@ export function ManageDrawer( props: ManageDrawerProps ) {
 function ManageList( {
 	postType,
 	defaultView,
-	onOpenChange,
-	onAddItem,
 	onQuickEdit,
 	refreshViewCounts,
 }: ManageDrawerProps & {
@@ -166,14 +158,8 @@ function ManageList( {
 			default_layouts: SupportedLayouts | undefined;
 			view_list: ViewListEntry[] | undefined;
 		};
-	const { postTypeObject, canCreate } = useSelect(
-		( select ) => ( {
-			postTypeObject: select( coreStore ).getPostType( postType ),
-			canCreate: select( coreStore ).canUser( 'create', {
-				kind: 'postType',
-				name: postType,
-			} ),
-		} ),
+	const postTypeObject = useSelect(
+		( select ) => select( coreStore ).getPostType( postType ),
 		[ postType ]
 	);
 
@@ -312,19 +298,6 @@ function ManageList( {
 						</Tabs.List>
 					</Tabs.Root>
 				) }
-				{ onAddItem &&
-					canCreate &&
-					postTypeObject?.labels?.add_new_item && (
-						<Button
-							size="compact"
-							onClick={ () => {
-								onOpenChange( false );
-								onAddItem();
-							} }
-						>
-							{ postTypeObject.labels.add_new_item }
-						</Button>
-					) }
 			</div>
 			<DataViews
 				data={ posts }

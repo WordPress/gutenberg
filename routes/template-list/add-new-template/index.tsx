@@ -145,7 +145,7 @@ interface NewTemplateModalProps {
 	onClose: () => void;
 }
 
-function NewTemplateModal( { onClose }: NewTemplateModalProps ) {
+export function NewTemplateModal( { onClose }: NewTemplateModalProps ) {
 	const [ modalContent, setModalContent ] = useState<
 		( typeof modalContentMap )[ keyof typeof modalContentMap ]
 	>( modalContentMap.templatesList );

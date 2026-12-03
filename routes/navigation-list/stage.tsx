@@ -204,7 +204,13 @@ function NavigationListView( {
 }
 
 /*
- * The rail's Menus view reuses the Insert button, which travels with the
- * stage since a content module only exports its stage.
+ * The rail's Menus view reuses the Insert button and the modal for adding a
+ * menu, which travel with the stage since a content module only exports its
+ * stage.
  */
-export const stage = Object.assign( NavigationList, { InsertButton } );
+export const stage = Object.assign( NavigationList, {
+	InsertButton,
+	AddModal: ( { onClose }: { onClose: () => void } ) => (
+		<AddNavigationModal closeModal={ onClose } />
+	),
+} );

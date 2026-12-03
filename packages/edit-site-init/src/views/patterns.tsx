@@ -21,6 +21,8 @@ import {
 	Button,
 	EmptyState,
 	// eslint-disable-next-line @wordpress/use-recommended-components
+	Menu,
+	// eslint-disable-next-line @wordpress/use-recommended-components
 	SearchInput,
 	Spinner,
 	Text,
@@ -34,6 +36,7 @@ import {
 } from './manage';
 import { loadRouteStage } from './route-module';
 import { Row, decodePath, normalize } from './row';
+import { AddModal, useCanCreate } from './add';
 
 const { useLocation } = unlock( routePrivateApis );
 
@@ -86,6 +89,74 @@ type InsertPatternButtonType = ComponentType< {
 
 type PreviewType = ComponentType< { content: string } >;
 
+type Kind = 'template-parts' | 'patterns';
+
+interface FooterOption {
+	id: Kind;
+	// In the menu.
+	label: string;
+	// On a button of its own, when it's the only option.
+	buttonLabel: string;
+	prepare: () => void;
+}
+
+/**
+ * A footer button that opens a menu of options, one for each record type,
+ * such as Add… › Template part.
+ *
+ * @param props          Component props.
+ * @param props.label    What the button says.
+ * @param props.variant  The button's variant: solid for Add, outline for
+ *                       Manage.
+ * @param props.options  The options, each opening a dialog.
+ * @param props.onSelect Called with the chosen option's id.
+ */
+function FooterMenu( {
+	label,
+	variant,
+	options,
+	onSelect,
+}: {
+	label: string;
+	variant: 'solid' | 'outline';
+	options: FooterOption[];
+	onSelect: ( id: Kind ) => void;
+} ) {
+	return (
+		// Not modal, like the editor's other menus: the page keeps scrolling
+		// while it's open.
+		<Menu.Root modal={ false }>
+			<Menu.Trigger
+				onPointerEnter={ () => options.forEach( ( o ) => o.prepare() ) }
+				onFocus={ () => options.forEach( ( o ) => o.prepare() ) }
+				render={
+					<Button
+						variant={ variant }
+						size="compact"
+						className={ styles.manage }
+					/>
+				}
+			>
+				{ label }
+			</Menu.Trigger>
+			<Menu.Popup
+				// As wide as the button.
+				width="anchor"
+				positioner={ <Menu.Positioner side="top" align="start" /> }
+			>
+				{ options.map( ( option ) => (
+					<Menu.Item
+						key={ option.id }
+						onClick={ () => onSelect( option.id ) }
+					>
+						<Menu.ItemLabel>{ option.label }</Menu.ItemLabel>
+					</Menu.Item>
+				) ) }
+			</Menu.Popup>
+		</Menu.Root>
+	);
+}
+
 /**
  * The site's template parts and patterns, by name. Selecting one opens it in
  * the editor. Patterns can be inserted into whatever the editor has open, and
@@ -94,9 +165,10 @@ type PreviewType = ComponentType< { content: string } >;
 export function PatternsView() {
 	const { pathname } = useLocation();
 	const registry = useRegistry();
-	const [ managing, setManaging ] = useState<
-		'template-parts' | 'patterns' | null
-	>( null );
+	const [ managing, setManaging ] = useState< Kind | null >( null );
+	const [ adding, setAdding ] = useState< Kind | null >( null );
+	const canCreateParts = useCanCreate( TEMPLATE_PART_POST_TYPE );
+	const canCreatePatterns = useCanCreate( PATTERN_POST_TYPE );
 	const [ search, setSearch ] = useState( '' );
 	/*
 	 * The row just selected, highlighted straight away rather than once the
@@ -216,6 +288,39 @@ export function PatternsView() {
 		.sort( ( a, b ) => a.title.localeCompare( b.title ) );
 
 	const isEmpty = ! parts?.length && ! patterns?.length;
+	const partsOption = { id: 'template-parts' as const };
+	const patternsOption = { id: 'patterns' as const };
+	// Load what an option opens ahead of the click.
+	const addOptions: FooterOption[] = [
+		supportsParts &&
+			canCreateParts && {
+				...partsOption,
+				label: __( 'Template part' ),
+				buttonLabel: __( 'Add template part' ),
+				prepare: () => loadRouteStage( TEMPLATE_PART_LIST_MODULE ),
+			},
+		canCreatePatterns && {
+			...patternsOption,
+			label: __( 'Pattern' ),
+			buttonLabel: __( 'Add pattern' ),
+			prepare: () => loadRouteStage( PATTERN_LIST_MODULE ),
+		},
+	].filter( Boolean ) as FooterOption[];
+	const manageOptions: FooterOption[] = [
+		supportsParts && {
+			...partsOption,
+			label: __( 'Template parts' ),
+			buttonLabel: __( 'Manage template parts' ),
+			prepare: () => loadManageDrawer( TEMPLATE_PART_LIST_MODULE ),
+		},
+		{
+			...patternsOption,
+			label: __( 'Patterns' ),
+			buttonLabel: __( 'Manage patterns' ),
+			prepare: () => loadManageDrawer( PATTERN_LIST_MODULE ),
+		},
+	].filter( Boolean ) as FooterOption[];
+
 	const isNothingFound =
 		! isEmpty && ! partRows.length && ! patternRows.length;
 
@@ -362,38 +467,58 @@ export function PatternsView() {
 				</>
 			) }
 			<div className={ styles.footer }>
-				{ supportsParts && (
+				{ addOptions.length === 1 && (
+					<Button
+						size="compact"
+						className={ styles.manage }
+						aria-haspopup="dialog"
+						onPointerEnter={ addOptions[ 0 ].prepare }
+						onFocus={ addOptions[ 0 ].prepare }
+						onClick={ () => setAdding( addOptions[ 0 ].id ) }
+					>
+						{ addOptions[ 0 ].buttonLabel }
+					</Button>
+				) }
+				{ addOptions.length > 1 && (
+					<FooterMenu
+						label={ __( 'Add…' ) }
+						variant="solid"
+						options={ addOptions }
+						onSelect={ setAdding }
+					/>
+				) }
+				{ manageOptions.length === 1 ? (
 					<Button
 						variant="outline"
 						size="compact"
 						className={ styles.manage }
 						aria-haspopup="dialog"
 						// Load the drawer ahead of the click.
-						onPointerEnter={ () =>
-							loadManageDrawer( TEMPLATE_PART_LIST_MODULE )
-						}
-						onFocus={ () =>
-							loadManageDrawer( TEMPLATE_PART_LIST_MODULE )
-						}
-						onClick={ () => setManaging( 'template-parts' ) }
+						onPointerEnter={ manageOptions[ 0 ].prepare }
+						onFocus={ manageOptions[ 0 ].prepare }
+						onClick={ () => setManaging( manageOptions[ 0 ].id ) }
 					>
-						{ __( 'Manage template parts' ) }
+						{ manageOptions[ 0 ].buttonLabel }
 					</Button>
+				) : (
+					<FooterMenu
+						label={ __( 'Manage…' ) }
+						variant="outline"
+						options={ manageOptions }
+						onSelect={ setManaging }
+					/>
 				) }
-				<Button
-					variant="outline"
-					size="compact"
-					className={ styles.manage }
-					aria-haspopup="dialog"
-					onPointerEnter={ () =>
-						loadManageDrawer( PATTERN_LIST_MODULE )
-					}
-					onFocus={ () => loadManageDrawer( PATTERN_LIST_MODULE ) }
-					onClick={ () => setManaging( 'patterns' ) }
-				>
-					{ __( 'Manage patterns' ) }
-				</Button>
 			</div>
+			<AddModal
+				module={ TEMPLATE_PART_LIST_MODULE }
+				open={ adding === 'template-parts' }
+				onClose={ () => setAdding( null ) }
+			/>
+			<AddModal
+				module={ PATTERN_LIST_MODULE }
+				open={ adding === 'patterns' }
+				onClose={ () => setAdding( null ) }
+			/>
 			{ supportsParts && (
 				<Manage
 					module={ TEMPLATE_PART_LIST_MODULE }

@@ -20,6 +20,8 @@ import {
 import styles from './list.module.scss';
 import { Manage, TEMPLATE_LIST_MODULE, loadManageDrawer } from './manage';
 import { Row, decodePath, normalize } from './row';
+import { AddButton, AddModal } from './add';
+import { loadRouteStage } from './route-module';
 
 const { useLocation } = unlock( routePrivateApis );
 
@@ -46,6 +48,7 @@ export function TemplatesView() {
 	const { pathname } = useLocation();
 	const registry = useRegistry();
 	const [ isManaging, setIsManaging ] = useState( false );
+	const [ isAdding, setIsAdding ] = useState( false );
 	const [ search, setSearch ] = useState( '' );
 	/*
 	 * The row just selected, highlighted straight away rather than once the
@@ -150,6 +153,14 @@ export function TemplatesView() {
 				} ) }
 			</ul>
 			<div className={ styles.footer }>
+				<AddButton
+					postType={ TEMPLATE_POST_TYPE }
+					label={ __( 'Add template' ) }
+					isDialog
+					// Load the modal ahead of the click.
+					onPrepare={ () => loadRouteStage( TEMPLATE_LIST_MODULE ) }
+					onClick={ () => setIsAdding( true ) }
+				/>
 				<Button
 					variant="outline"
 					size="compact"
@@ -170,6 +181,11 @@ export function TemplatesView() {
 				postType={ TEMPLATE_POST_TYPE }
 				open={ isManaging }
 				onClose={ () => setIsManaging( false ) }
+			/>
+			<AddModal
+				module={ TEMPLATE_LIST_MODULE }
+				open={ isAdding }
+				onClose={ () => setIsAdding( false ) }
 			/>
 		</div>
 	);

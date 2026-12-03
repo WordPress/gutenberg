@@ -123,9 +123,8 @@
 	padding: var(--wpds-dimension-padding-lg);
 	border-top: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
 	background: var(--wpds-color-background-surface-neutral-strong);
-}
-
-.footer:has(.manage + .manage) {
+	// Add above Manage. Always a column, as an open menu puts its hidden
+	// focus guards beside its button.
 	display: flex;
 	flex-direction: column;
 	gap: var(--wpds-dimension-gap-sm);

@@ -32,6 +32,7 @@ import {
 import { previewField } from './fields/preview';
 import { ManageDrawer } from './manage-drawer';
 import { InsertButton } from './insert-button';
+import { AddModal } from './add-modal';
 // Unlock WordPress private APIs
 const { useEntityRecordsWithPermissions } = unlock( coreDataPrivateApis );
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
@@ -374,11 +375,12 @@ function TemplatePartListView( {
 }
 
 /*
- * The rail's Patterns view reuses the management drawer and the Insert
- * button, which travel with the stage since a content module only exports
- * its stage.
+ * The rail's Patterns view reuses the management drawer, the Insert button
+ * and the modal for adding a template part, which travel with the stage
+ * since a content module only exports its stage.
  */
 export const stage = Object.assign( TemplatePartList, {
 	ManageDrawer,
 	InsertButton,
+	AddModal,
 } );

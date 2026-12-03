@@ -22,6 +22,7 @@ import styles from './list.module.scss';
 import { HomepageSettings } from './homepage-settings';
 import { Manage, POST_LIST_MODULE, loadManageDrawer } from './manage';
 import { Row, normalize } from './row';
+import { AddButton } from './add';
 
 const { useLocation } = unlock( routePrivateApis );
 
@@ -279,6 +280,11 @@ export function PagesView() {
 				} ) }
 			</ul>
 			<div className={ styles.footer }>
+				<AddButton
+					postType="page"
+					label={ __( 'Add page' ) }
+					onClick={ () => navigate( { to: '/types/page/new' } ) }
+				/>
 				<Button
 					variant="outline"
 					size="compact"
@@ -299,7 +305,6 @@ export function PagesView() {
 				postType="page"
 				open={ isManaging }
 				onClose={ () => setIsManaging( false ) }
-				onAddItem={ () => navigate( { to: '/types/page/new' } ) }
 			/>
 			{ canEditSettings && (
 				<HomepageSettings

@@ -16,7 +16,6 @@ export interface ManageDrawerProps {
 	postType: string;
 	open: boolean;
 	onOpenChange: ( open: boolean ) => void;
-	onAddItem?: () => void;
 }
 
 /**
@@ -36,25 +35,22 @@ export function loadManageDrawer( module: string ) {
  * A list for acting on many items at once, in a drawer over the editor. It
  * loads from its route's module the first time it's asked for.
  *
- * @param props           Component props.
- * @param props.module    The list route's content module.
- * @param props.postType  The post type to manage.
- * @param props.open      Whether the drawer is open.
- * @param props.onClose   Closes the drawer.
- * @param props.onAddItem Starts a new item, when the drawer offers it.
+ * @param props          Component props.
+ * @param props.module   The list route's content module.
+ * @param props.postType The post type to manage.
+ * @param props.open     Whether the drawer is open.
+ * @param props.onClose  Closes the drawer.
  */
 export function Manage( {
 	module,
 	postType,
 	open,
 	onClose,
-	onAddItem,
 }: {
 	module: string;
 	postType: string;
 	open: boolean;
 	onClose: () => void;
-	onAddItem?: () => void;
 } ) {
 	const [ ManageDrawer, setManageDrawer ] =
 		useState< ComponentType< ManageDrawerProps > | null >( null );
@@ -83,7 +79,6 @@ export function Manage( {
 			postType={ postType }
 			open={ open && hasRendered }
 			onOpenChange={ ( isOpen ) => ! isOpen && onClose() }
-			onAddItem={ onAddItem }
 		/>
 	);
 }

@@ -19,6 +19,7 @@ import {
 import styles from './list.module.scss';
 import { NAVIGATION_LIST_MODULE } from './manage';
 import { loadRouteStage } from './route-module';
+import { AddButton, AddModal, useCanCreate } from './add';
 import { Row, normalize } from './row';
 
 const { useLocation } = unlock( routePrivateApis );
@@ -63,6 +64,8 @@ export function MenusView() {
 	const [ pendingPath, setPendingPath ] = useState< string | null >( null );
 	useEffect( () => setPendingPath( null ), [ pathname ] );
 	const currentPath = pendingPath ?? pathname;
+	const [ isAdding, setIsAdding ] = useState( false );
+	const canCreate = useCanCreate( NAVIGATION_POST_TYPE );
 
 	// The Insert button travels with the navigation list's module.
 	const [ InsertButton, setInsertButton ] =
@@ -119,17 +122,41 @@ export function MenusView() {
 		);
 	}
 
+	// Shown with the list, or with no menus yet.
+	const footer = canCreate && (
+		<>
+			<div className={ styles.footer }>
+				<AddButton
+					postType={ NAVIGATION_POST_TYPE }
+					label={ __( 'Add menu' ) }
+					isDialog
+					// Load the modal ahead of the click.
+					onPrepare={ () => loadRouteStage( NAVIGATION_LIST_MODULE ) }
+					onClick={ () => setIsAdding( true ) }
+				/>
+			</div>
+			<AddModal
+				module={ NAVIGATION_LIST_MODULE }
+				open={ isAdding }
+				onClose={ () => setIsAdding( false ) }
+			/>
+		</>
+	);
+
 	if ( ! records?.length ) {
 		return (
-			<EmptyState.Root>
-				<EmptyState.Icon icon={ navigation } />
-				<EmptyState.Title>{ __( 'No menus' ) }</EmptyState.Title>
-				<EmptyState.Description>
-					{ __(
-						'Menus you make with a Navigation block are listed here.'
-					) }
-				</EmptyState.Description>
-			</EmptyState.Root>
+			<div className={ styles.view }>
+				<EmptyState.Root>
+					<EmptyState.Icon icon={ navigation } />
+					<EmptyState.Title>{ __( 'No menus' ) }</EmptyState.Title>
+					<EmptyState.Description>
+						{ __(
+							'Menus you make with a Navigation block are listed here.'
+						) }
+					</EmptyState.Description>
+				</EmptyState.Root>
+				{ footer }
+			</div>
 		);
 	}
 
@@ -197,6 +224,7 @@ export function MenusView() {
 					);
 				} ) }
 			</ul>
+			{ footer }
 		</div>
 	);
 }
