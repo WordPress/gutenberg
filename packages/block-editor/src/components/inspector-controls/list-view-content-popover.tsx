@@ -3,9 +3,9 @@ import {
 	Popover as WCPopover,
 	__experimentalUseSlotFills as useSlotFills,
 } from '@wordpress/components';
-import { useState, useLayoutEffect } from '@wordpress/element';
-import { useViewportMatch } from '@wordpress/compose';
-import { useSelect, useDispatch } from '@wordpress/data';
+import { useState, useLayoutEffect, useRef } from '@wordpress/element';
+import { useRefEffect, useViewportMatch } from '@wordpress/compose';
+import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import type { ListViewContentPopoverProps } from './types';
@@ -84,6 +84,26 @@ export function ListViewContentPopover( {
 		useDispatch( blockEditorStore )
 	);
 
+	// The popover closes when focus leaves it, after a delay. A quick click
+	// on a row can open the panel again within that delay, and the late close
+	// must not shut it. So remember which opening focus left.
+	const registry = useRegistry();
+	const openCountOnFocusOutRef = useRef< number >( undefined );
+	const popoverRef = useRefEffect(
+		( element: HTMLElement ) => {
+			function onFocusOut() {
+				openCountOnFocusOutRef.current = unlock(
+					registry.select( blockEditorStore )
+				).getListViewContentPanelOpenCount();
+			}
+			element.addEventListener( 'focusout', onFocusOut );
+			return () => {
+				element.removeEventListener( 'focusout', onFocusOut );
+			};
+		},
+		[ registry ]
+	);
+
 	// Only render when explicitly open.
 	if ( ! isOpen || ! hasFills || ! anchorElement ) {
 		return null;
@@ -100,7 +120,11 @@ export function ListViewContentPopover( {
 			{ ...( popoverProps ?? {} ) }
 			className="block-editor-inspector-list-view-content-popover"
 			anchor={ anchorElement }
-			onClose={ closeListViewContentPanel }
+			ref={ popoverRef }
+			onClose={ () => closeListViewContentPanel() }
+			onFocusOutside={ () =>
+				closeListViewContentPanel( openCountOnFocusOutRef.current )
+			}
 		>
 			<div style={ { width: '280px' } }>
 				<Slot />
