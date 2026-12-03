@@ -1,9 +1,13 @@
+const { TRANSLATION_FUNCTIONS } = require( '../utils/constants' );
 const {
-	TRANSLATION_FUNCTIONS,
 	getTextContentFromNode,
+} = require( '../utils/get-text-content-from-node' );
+const {
 	getTranslateFunctionName,
+} = require( '../utils/get-translate-function-name' );
+const {
 	getTranslateFunctionArgs,
-} = require( '../utils' );
+} = require( '../utils/get-translate-function-args' );
 const {
 	getSprintfPlaceholders,
 } = require( '../utils/get-sprintf-placeholders' );
@@ -28,6 +32,7 @@ function removePlaceholders( string ) {
 	return result + string.slice( lastIndex );
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
 		type: 'problem',
@@ -54,8 +59,11 @@ module.exports = {
 				);
 
 				for ( const arg of candidates ) {
-					const argumentString = getTextContentFromNode( arg );
-					if ( ! argumentString ) {
+					const argumentString = arg && getTextContentFromNode( arg );
+					if (
+						typeof argumentString !== 'string' ||
+						! argumentString
+					) {
 						continue;
 					}
 

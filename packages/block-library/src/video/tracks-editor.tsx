@@ -121,12 +121,9 @@ function SingleTrackEditor( {
 			</span>
 			<span>
 				{ createInterpolateElement(
-					sprintf(
-						/* translators: %s: Name of the text track file. */
-						__( 'File: <b>%s</b>' ),
-						fileName
-					),
-					{ b: <b /> }
+					/* translators: <Filename /> is the name of the text track file. */
+					__( 'File: <Filename />' ),
+					{ Filename: <b>{ fileName }</b> }
 				) }
 			</span>
 			<Grid columns={ 2 } gap={ 4 }>

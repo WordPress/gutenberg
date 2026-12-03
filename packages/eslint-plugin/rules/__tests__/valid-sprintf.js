@@ -6,7 +6,7 @@ const RuleTester = configureRuleTester( { describe, it } );
 
 const ruleTester = new RuleTester( {
 	languageOptions: {
-		ecmaVersion: 6,
+		ecmaVersion: 2020,
 	},
 } );
 
@@ -57,6 +57,15 @@ sprintf(
 		},
 		{
 			code: `sprintf( __( '%1$s and %2$s' ), [ 'foo', 'bar' ] )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), values )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), props.values )`,
+		},
+		{
+			code: `sprintf( __( '%1$s and %2$s' ), props?.values )`,
 		},
 		{
 			code: `sprintf( __( '%1$s and %2$s' ), ...values )`,
@@ -209,7 +218,7 @@ sprintf(
 			],
 		},
 		{
-			code: `sprintf( __( '%1$s of %2$s' ), total )`,
+			code: `sprintf( __( '%1$s of %2$s' ), String( total ) )`,
 			errors: [
 				{
 					messageId: 'argumentCountMismatch',

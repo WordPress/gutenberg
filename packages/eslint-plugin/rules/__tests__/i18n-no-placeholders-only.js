@@ -13,6 +13,10 @@ const ruleTester = new RuleTester( {
 ruleTester.run( 'i18n-no-placeholders-only', rule, {
 	valid: [
 		{
+			// A non-string argument must not crash the rule.
+			code: `__( 1 )`,
+		},
+		{
 			code: `__( '%%%s' )`,
 		},
 		{

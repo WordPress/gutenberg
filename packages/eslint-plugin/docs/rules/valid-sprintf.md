@@ -2,7 +2,7 @@
 
 [`sprintf`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/i18n/README.md#api) must be called with a valid format string with at least one placeholder, and with a valid set of placeholder substitute values: one for each argument the placeholders read. A format string with more than one placeholder must use ordered placeholders, such as `%1$s` and `%2$s`, so translators can change their order. The singular and plural strings of `_n()` and `_nx()` must use the same placeholders, in any order.
 
-A single array literal is read as the list of values, as in `sprintf( format, [ a, b ] )`. Any other single value, such as a variable, counts as one value. The number of values is not checked when the format string uses named placeholders, such as `%(name)s`, or when values are spread, as in `sprintf( format, ...values )`.
+A single array is read as the list of values, as in `sprintf( format, [ a, b ] )` or `sprintf( format, values )`. An array literal is counted. A single variable or property is not, since it may hold such an array; TypeScript checks it in typed code. Any other single value, such as a string or a call, counts as one value. The number of values is not checked when the format string uses named placeholders, such as `%(name)s`, or when values are spread, as in `sprintf( format, ...values )`.
 
 ## Rule details
 

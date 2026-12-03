@@ -102,6 +102,14 @@ ruleTester.run( 'i18n-no-concatenation', rule, {
 			code: `<p>{ __( 'Loading…' ) } <a href={ url }>{ __( 'Cancel' ) }</a></p>`,
 		},
 		{
+			// Each piece passes on its own: 'Saved.' ends a sentence, and the
+			// links are not combined with a translated string.
+			code: `<p>{ __( 'Saved.' ) } <a href="a">{ __( 'Help' ) }</a> <a href="b">{ __( 'Docs' ) }</a></p>`,
+		},
+		{
+			code: '`${ __( "patterns-export" ) }.zip`',
+		},
+		{
 			code: `downloadBlob( __( 'patterns-export' ) + '.zip', blob )`,
 		},
 		{
@@ -163,6 +171,11 @@ ruleTester.run( 'i18n-no-concatenation', rule, {
 		{
 			code: `<p>{ __( 'Read the' ) } <Link href={ url }>{ __( 'guide' ) }</Link></p>`,
 			errors: [ { messageId: 'concatenated' } ],
+		},
+		{
+			// The report is on the combined string, not on 'Saved.'.
+			code: `<p>{ __( 'Saved.' ) } { __( 'Read' ) } <a href="a">{ __( 'more' ) }</a></p>`,
+			errors: [ { messageId: 'concatenated', column: 23 } ],
 		},
 		{
 			code: `<p>{ __( 'Total:' ) } { count + 1 }</p>`,

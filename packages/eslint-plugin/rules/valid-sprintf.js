@@ -16,10 +16,11 @@ const {
  * Returns the number of arguments passed to sprintf after the format string,
  * or `null` if it cannot be known.
  *
- * A single array literal is used as the list of arguments, as in
- * `sprintf( format, [ a, b ] )`. Any other single argument, such as a
- * variable, counts as one value: passing an array variable is rare, and a
- * forgotten argument usually looks like `sprintf( format, value )`.
+ * A single array argument is used as the list of arguments, as in
+ * `sprintf( format, [ a, b ] )` or `sprintf( format, values )`. An array
+ * literal is counted. A single variable or property, which may hold such an
+ * array, is not: the count is unknown. TypeScript checks it in typed code.
+ * Any other single argument, such as a string or a call, counts as one value.
  *
  * @param {import('estree').CallExpression['arguments']} args Argument nodes after the format string.
  *
@@ -30,13 +31,24 @@ function getArgumentCount( args ) {
 		return null;
 	}
 
-	if ( args.length === 1 && args[ 0 ].type === 'ArrayExpression' ) {
-		const { elements } = args[ 0 ];
-		return elements.some(
-			( element ) => ! element || element.type === 'SpreadElement'
-		)
-			? null
-			: elements.length;
+	if ( args.length === 1 ) {
+		const [ arg ] = args;
+
+		if ( arg.type === 'ArrayExpression' ) {
+			return arg.elements.some(
+				( element ) => ! element || element.type === 'SpreadElement'
+			)
+				? null
+				: arg.elements.length;
+		}
+
+		if (
+			arg.type === 'Identifier' ||
+			arg.type === 'MemberExpression' ||
+			arg.type === 'ChainExpression'
+		) {
+			return null;
+		}
 	}
 
 	return args.length;

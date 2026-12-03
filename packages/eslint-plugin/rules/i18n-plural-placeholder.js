@@ -1,8 +1,12 @@
 const {
 	getTextContentFromNode,
+} = require( '../utils/get-text-content-from-node' );
+const {
 	getTranslateFunctionName,
+} = require( '../utils/get-translate-function-name' );
+const {
 	getTranslateFunctionArgs,
-} = require( '../utils' );
+} = require( '../utils/get-translate-function-args' );
 const {
 	getSprintfPlaceholders,
 } = require( '../utils/get-sprintf-placeholders' );
@@ -11,6 +15,15 @@ const PLURAL_FUNCTIONS = new Set( [ '_n', '_nx' ] );
 
 const REGEXP_SELF_CLOSING_TAG = /<[a-zA-Z][\w-]*\s*\/>/;
 
+/**
+ * Returns whether a translatable string has a placeholder for the number: a
+ * sprintf placeholder, or a self-closing tag that `createInterpolateElement()`
+ * can replace with it.
+ *
+ * @param {string} string Translatable string.
+ *
+ * @return {boolean} Whether the string has a placeholder.
+ */
 function hasPlaceholder( string ) {
 	return (
 		REGEXP_SELF_CLOSING_TAG.test( string ) ||
@@ -18,6 +31,7 @@ function hasPlaceholder( string ) {
 	);
 }
 
+/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
 		type: 'problem',
@@ -48,7 +62,10 @@ module.exports = {
 					return;
 				}
 
-				const strings = candidates.map( getTextContentFromNode );
+				const strings = candidates.map(
+					( candidate ) =>
+						candidate && getTextContentFromNode( candidate )
+				);
 
 				if (
 					strings.some( ( string ) => typeof string !== 'string' )
@@ -56,7 +73,9 @@ module.exports = {
 					return;
 				}
 
-				if ( strings.some( hasPlaceholder ) ) {
+				if (
+					/** @type {string[]} */ ( strings ).some( hasPlaceholder )
+				) {
 					return;
 				}
 

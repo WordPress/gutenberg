@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, act, fireEvent } from '@testing-library/react';
 import { useCallback, useId, useState } from '@wordpress/element';
+import { resetLocaleData, setLocaleData } from '@wordpress/i18n';
 import { ValidatedInputControl } from './fixtures/validated-input-control';
 import { ControlWithError } from '../index';
 
@@ -23,7 +24,15 @@ describe( 'ControlWithError', () => {
 			);
 		}
 
+		afterEach( () => {
+			resetLocaleData();
+		} );
+
 		it( 'translates the indicator together with a label that is an element', () => {
+			// A translation that puts the label last, which joining the label
+			// and a separately translated suffix could not produce.
+			setLocaleData( { '%s (Required)': [ 'Required: %s' ] } );
+
 			render(
 				<ControlWithError required getValidityTarget={ () => null }>
 					<LabeledInput
@@ -33,7 +42,7 @@ describe( 'ControlWithError', () => {
 			);
 
 			expect(
-				screen.getByRole( 'textbox', { name: 'URL (Required)' } )
+				screen.getByRole( 'textbox', { name: 'Required: URL' } )
 			).toBeVisible();
 			expect( screen.getByText( 'URL' ) ).toHaveClass( 'custom-label' );
 		} );

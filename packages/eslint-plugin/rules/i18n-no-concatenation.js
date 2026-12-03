@@ -436,6 +436,29 @@ function isCombined( previous, current ) {
 	);
 }
 
+/**
+ * Splits a run into groups of pieces that read as one sentence, starting a
+ * new group after a translated string that ends a sentence, and between two
+ * alternatives rendered under a condition.
+ *
+ * @param {AnyNode[]} run Run of text children.
+ *
+ * @return {AnyNode[][]} Groups of combined pieces.
+ */
+function getSentenceGroups( run ) {
+	/** @type {AnyNode[][]} */
+	const groups = [];
+
+	run.forEach( ( child, index ) => {
+		if ( index === 0 || ! isCombined( run[ index - 1 ], child ) ) {
+			groups.push( [] );
+		}
+		groups[ groups.length - 1 ].push( child );
+	} );
+
+	return groups;
+}
+
 /** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
@@ -475,26 +498,21 @@ module.exports = {
 				node.children,
 				inlineComponents
 			) ) {
-				const translated = run.find(
-					( child ) =>
-						child.type === 'JSXExpressionContainer' &&
-						isTranslated( child.expression )
-				);
+				for ( const group of getSentenceGroups( run ) ) {
+					// Report a translated string in the group itself, not one
+					// in another group of the same run.
+					const translated = group.find(
+						( child ) =>
+							child.type === 'JSXExpressionContainer' &&
+							isTranslated( child.expression )
+					);
 
-				if ( ! translated ) {
-					continue;
-				}
-
-				if (
-					run.some(
-						( child, index ) =>
-							index > 0 && isCombined( run[ index - 1 ], child )
-					)
-				) {
-					context.report( {
-						node: translated,
-						messageId: 'concatenated',
-					} );
+					if ( group.length > 1 && translated ) {
+						context.report( {
+							node: translated,
+							messageId: 'concatenated',
+						} );
+					}
 				}
 			}
 		}
@@ -531,9 +549,13 @@ module.exports = {
 					return;
 				}
 
-				const hasText = node.quasis.some(
-					( quasi ) => ! hasNoText( quasi.value.cooked ?? '' )
-				);
+				const hasText = node.quasis.some( ( quasi ) => {
+					const text = quasi.value.cooked ?? '';
+					return (
+						! hasNoText( text ) &&
+						! REGEXP_FILE_EXTENSION.test( text )
+					);
+				} );
 
 				if ( hasText || node.expressions.length > 1 ) {
 					context.report( {

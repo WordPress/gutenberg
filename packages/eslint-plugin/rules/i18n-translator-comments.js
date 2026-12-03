@@ -1,10 +1,16 @@
 const {
-	TRANSLATION_FUNCTIONS,
 	getTranslateFunctionName,
+} = require( '../utils/get-translate-function-name' );
+const {
 	getTranslateFunctionArgs,
+} = require( '../utils/get-translate-function-args' );
+const {
 	getTextContentFromNode,
-} = require( '../utils' );
-const { REGEXP_COMMENT_PLACEHOLDER } = require( '../utils/constants' );
+} = require( '../utils/get-text-content-from-node' );
+const {
+	TRANSLATION_FUNCTIONS,
+	REGEXP_COMMENT_PLACEHOLDER,
+} = require( '../utils/constants' );
 const {
 	getSprintfPlaceholders,
 } = require( '../utils/get-sprintf-placeholders' );
@@ -52,6 +58,18 @@ function extractTranslatorKeys( commentText ) {
 	return keys;
 }
 
+/**
+ * Returns the location of a node or comment, which ESLint always sets.
+ *
+ * @param {import('estree').Node | import('estree').Comment} node Node or comment.
+ *
+ * @return {import('estree').SourceLocation} Location.
+ */
+function getLocation( node ) {
+	return /** @type {import('estree').SourceLocation} */ ( node.loc );
+}
+
+/** @type {import('eslint').Rule.RuleModule} */
 module.exports = {
 	meta: {
 		type: 'problem',
@@ -69,14 +87,9 @@ module.exports = {
 		const sourceCode = context.sourceCode;
 		return {
 			CallExpression( node ) {
-				const {
-					callee,
-					loc: {
-						start: { line: currentLine },
-					},
-					parent,
-					arguments: args,
-				} = node;
+				const { callee, parent, arguments: args } = node;
+				// ESLint always sets locations on the nodes it passes to rules.
+				const currentLine = getLocation( node ).start.line;
 
 				const functionName = getTranslateFunctionName( callee );
 
@@ -87,7 +100,10 @@ module.exports = {
 				const candidates = getTranslateFunctionArgs(
 					functionName,
 					args
-				).map( getTextContentFromNode );
+				).map(
+					( candidate ) =>
+						candidate && getTextContentFromNode( candidate )
+				);
 
 				if ( candidates.filter( Boolean ).length === 0 ) {
 					return;
@@ -117,7 +133,9 @@ module.exports = {
 				while (
 					parentNode &&
 					parentNode.type !== 'Program' &&
-					Math.abs( parentNode.loc.start.line - currentLine ) <= 1
+					Math.abs(
+						getLocation( parentNode ).start.line - currentLine
+					) <= 1
 				) {
 					comments.push(
 						...sourceCode.getCommentsBefore( parentNode )
@@ -126,12 +144,8 @@ module.exports = {
 				}
 
 				for ( const comment of comments ) {
-					const {
-						value: commentText,
-						loc: {
-							end: { line: commentLine },
-						},
-					} = comment;
+					const commentText = comment.value;
+					const commentLine = getLocation( comment ).end.line;
 
 					/*
 					Skip cases like this:
