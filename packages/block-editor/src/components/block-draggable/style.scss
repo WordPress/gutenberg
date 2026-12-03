@@ -10,7 +10,7 @@
 
 .block-editor-block-draggable-chip {
 	background-color: $gray-900;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	box-shadow: $elevation-small;
 	color: $white;
 	cursor: grabbing;
@@ -45,8 +45,8 @@
 	}
 
 	.components-flex__item {
-		font-family: $default-font;
-		font-size: $default-font-size;
+		font-family: var(--wpds-typography-font-family-body);
+		font-size: var(--wpds-typography-font-size-md);
 	}
 }
 

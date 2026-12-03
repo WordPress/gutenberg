@@ -5,6 +5,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { store as blockEditorStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
+import { blockDragOffsets } from '../../block-draggable/drag-offset';
 
 // The distance of the dragged blocks from the pointer.
 const PILE_OFFSET = 8;
@@ -52,6 +53,8 @@ export function useEventHandlers( {
 		resetZoomLevel,
 		startDraggingBlocks,
 		stopDraggingBlocks,
+		stopDragging,
+		hideInsertionPoint,
 		editContentOnlySection,
 	} = unlock( useDispatch( blockEditorStore ) );
 
@@ -60,6 +63,15 @@ export function useEventHandlers( {
 			if ( ! isSelected && ! isMultiSelected ) {
 				return;
 			}
+
+			// Ends the block drag in progress, if any. The drag styles the
+			// node for its length, marks the document and the store as
+			// dragging, and listens on the document for the drag to end.
+			// `dragend` is dispatched at the dragged node, so it does not
+			// reach the document once the node has been removed from it, as
+			// when the drop moved the block to another parent: the hook ends
+			// the drag when it is cleaned up so that none of that outlives it.
+			let endDrag: ( () => void ) | undefined;
 
 			/**
 			 * Interprets keydown event intent to remove or insert after block if
@@ -348,6 +360,13 @@ export function useEventHandlers( {
 				const { ownerDocument } = node;
 				// A rendered block's document has a window with a selection.
 				const defaultView = ownerDocument.defaultView!;
+				const frame =
+					defaultView.frameElement as HTMLIFrameElement | null;
+				const outerDocument = frame?.ownerDocument;
+				const dragDocuments = new Set( [
+					ownerDocument,
+					outerDocument,
+				] );
 				const selection = defaultView.getSelection()!;
 				selection.removeAllRanges();
 
@@ -433,6 +452,13 @@ export function useEventHandlers( {
 
 				// Scale everything to 200px.
 				const dragScale = rect.height > 200 ? 200 / rect.height : 1;
+				if ( isDirectBlockDrag ) {
+					blockDragOffsets.set( node, {
+						left: originX * dragScale,
+						right: ( rect.width - originX ) * dragScale,
+						top: originY * dragScale,
+					} );
+				}
 
 				node.style.zIndex = '1000';
 				node.style.transformOrigin = `${ originX * inverted }px ${
@@ -472,15 +498,31 @@ export function useEventHandlers( {
 				let lastClientY = originClientY;
 
 				function dragOver( e: DragEvent ) {
+					let { clientX, clientY } = e;
+					if ( frame && e.currentTarget === outerDocument ) {
+						// Canvas dragover events are already handled in the canvas,
+						// then forwarded to the iframe element in the outer document.
+						if ( e.target === frame ) {
+							return;
+						}
+						// Grid overlays live outside the canvas. Convert their pointer
+						// coordinates back to the canvas before moving the drag visual.
+						const frameRect = frame.getBoundingClientRect();
+						const scaleX = frameRect.width / frame.offsetWidth;
+						const scaleY = frameRect.height / frame.offsetHeight;
+						clientX =
+							( clientX - frameRect.left ) / scaleX -
+							frame.clientLeft;
+						clientY =
+							( clientY - frameRect.top ) / scaleY -
+							frame.clientTop;
+					}
 					// Only trigger `over` if the mouse has moved.
-					if (
-						e.clientX === lastClientX &&
-						e.clientY === lastClientY
-					) {
+					if ( clientX === lastClientX && clientY === lastClientY ) {
 						return;
 					}
-					lastClientX = e.clientX;
-					lastClientY = e.clientY;
+					lastClientX = clientX;
+					lastClientY = clientY;
 					over();
 				}
 
@@ -502,10 +544,37 @@ export function useEventHandlers( {
 					pile?.move( lastClientX, lastClientY );
 				}
 
+				// Mouse events are suppressed for the length of a drag, so
+				// one means the drag is over: it ends the drag when neither
+				// `drop` nor `dragend` reached the document, the same way
+				// `useDropZone` covers a missed `dragend`. Unlike there,
+				// ending is not reversible (the node is restored and the
+				// store told), so a move with a button still held, which
+				// only a drag still in progress could produce, is left alone.
+				function endOnMouseMove( e: MouseEvent ) {
+					if ( ! e.buttons ) {
+						end();
+					}
+				}
+
 				function end() {
-					ownerDocument.removeEventListener( 'dragover', dragOver );
-					ownerDocument.removeEventListener( 'dragend', end );
-					ownerDocument.removeEventListener( 'drop', end );
+					if ( ! endDrag ) {
+						return;
+					}
+					endDrag = undefined;
+					blockDragOffsets.delete( node );
+					for ( const dragDocument of dragDocuments ) {
+						dragDocument?.removeEventListener(
+							'dragover',
+							dragOver
+						);
+						dragDocument?.removeEventListener( 'dragend', end );
+						dragDocument?.removeEventListener( 'drop', end );
+					}
+					ownerDocument.removeEventListener(
+						'mousemove',
+						endOnMouseMove
+					);
 					ownerDocument.removeEventListener( 'scroll', over );
 					for ( const [ property, value ] of Object.entries(
 						originalNodeProperties
@@ -520,6 +589,8 @@ export function useEventHandlers( {
 					pile?.end();
 					dragElement.remove();
 					stopDraggingBlocks();
+					stopDragging();
+					hideInsertionPoint();
 					document.body.classList.remove(
 						'is-dragging-components-draggable'
 					);
@@ -528,9 +599,15 @@ export function useEventHandlers( {
 					);
 				}
 
-				ownerDocument.addEventListener( 'dragover', dragOver );
-				ownerDocument.addEventListener( 'dragend', end );
-				ownerDocument.addEventListener( 'drop', end );
+				endDrag = end;
+				for ( const dragDocument of dragDocuments ) {
+					dragDocument?.addEventListener( 'dragover', dragOver );
+					dragDocument?.addEventListener( 'dragend', end );
+					dragDocument?.addEventListener( 'drop', end );
+				}
+				// The mouse moves that start a drag are dispatched before
+				// `dragstart`, so none reaches this listener mid-drag.
+				ownerDocument.addEventListener( 'mousemove', endOnMouseMove );
 				ownerDocument.addEventListener( 'scroll', over );
 
 				startDraggingBlocks( clientIds );
@@ -548,6 +625,7 @@ export function useEventHandlers( {
 			// key and double click handling is for the selected block.
 			if ( ! isSelected ) {
 				return () => {
+					endDrag?.();
 					node.removeEventListener( 'dragstart', onDragStart );
 					node.removeEventListener( 'mousedown', onMouseDown );
 				};
@@ -583,6 +661,7 @@ export function useEventHandlers( {
 			node.addEventListener( 'dblclick', onDoubleClick );
 
 			return () => {
+				endDrag?.();
 				node.removeEventListener( 'keydown', onKeyDown );
 				node.removeEventListener( 'dragstart', onDragStart );
 				node.removeEventListener( 'mousedown', onMouseDown );
@@ -605,6 +684,8 @@ export function useEventHandlers( {
 			canMoveBlocks,
 			startDraggingBlocks,
 			stopDraggingBlocks,
+			stopDragging,
+			hideInsertionPoint,
 			isSectionBlock,
 			editedContentOnlySection,
 			editContentOnlySection,

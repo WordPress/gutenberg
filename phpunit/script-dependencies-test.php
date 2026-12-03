@@ -1,12 +1,13 @@
 <?php
 
 /**
+ * @package gutenberg
  * @group script-dependencies
  */
 class Test_Script_Dependencies extends WP_UnitTestCase {
 	/**
-	 * The `wp-fileds` was accidintally bundled in WP 6.7, but removed later.
-	 * It's is listed here to avoid breaking previous WP version tests.
+	 * The `wp-fields` was accidentally bundled in WP 6.7, but removed later.
+	 * It is listed here to avoid breaking previous WP version tests.
 	 *
 	 * @var array
 	 */
