@@ -1,6 +1,6 @@
 import {
 	PanelBody,
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
@@ -243,13 +243,13 @@ export default function MaybeUploadMediaPanel() {
 				{ isUploading || isAnimating ? (
 					<WCSpinner />
 				) : (
-					<Button
+					<WCButton
 						size="compact"
 						variant="primary"
 						onClick={ uploadImages }
 					>
 						{ _x( 'Upload', 'verb' ) }
-					</Button>
+					</WCButton>
 				) }
 			</div>
 			{ hadUploadError && <p>{ __( 'Upload failed, try again.' ) }</p> }

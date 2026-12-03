@@ -1,6 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Card as WCCard,
 	CardBody,
 	__experimentalHeading as Heading,
@@ -37,13 +37,13 @@ function GoogleFontsConfirmDialog() {
 						) }
 					</WCText>
 					<Spacer margin={ 6 } />
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ handleConfirm }
 					>
 						{ __( 'Allow access to Google Fonts' ) }
-					</Button>
+					</WCButton>
 				</CardBody>
 			</WCCard>
 		</div>

@@ -2,7 +2,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
 import { useMemo } from '@wordpress/element';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { store as editorStore } from '../../store';
@@ -102,13 +102,13 @@ export default function BlockVisibility() {
 						),
 						numberOfHiddenBlocks
 					) }
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="link"
 						onClick={ enableAllBlockTypes }
 					>
 						{ __( 'Reset' ) }
-					</Button>
+					</WCButton>
 				</div>
 			) }
 			<BlockManager

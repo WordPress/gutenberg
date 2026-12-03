@@ -1,5 +1,5 @@
 import { __, isRTL } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { redo as redoIcon, undo as undoIcon } from '@wordpress/icons';
 import { displayShortcut, isAppleOS } from '@wordpress/keycodes';
@@ -17,7 +17,7 @@ function RedoButton( props, ref ) {
 	);
 	const { redo } = useDispatch( coreStore );
 	return (
-		<Button
+		<WCButton
 			{ ...props }
 			ref={ ref }
 			icon={ ! isRTL() ? redoIcon : undoIcon }

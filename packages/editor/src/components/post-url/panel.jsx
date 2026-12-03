@@ -1,6 +1,6 @@
 import { useMemo, useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
-import { Dropdown, Button } from '@wordpress/components';
+import { Dropdown, Button as WCButton } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { safeDecodeURIComponent } from '@wordpress/url';
 import { store as coreStore } from '@wordpress/core-data';
@@ -83,7 +83,7 @@ function PostURLToggle( { isOpen, onClick } ) {
 	// A draft without a slug or a title has no slug yet.
 	const decodedSlug = safeDecodeURIComponent( slug ) || __( 'None' );
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			className="editor-post-url__panel-toggle"
 			variant="tertiary"
@@ -95,7 +95,7 @@ function PostURLToggle( { isOpen, onClick } ) {
 			onClick={ onClick }
 		>
 			<>{ decodedSlug }</>
-		</Button>
+		</WCButton>
 	);
 }
 

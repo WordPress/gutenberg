@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Dropdown, Button } from '@wordpress/components';
+import { Dropdown, Button as WCButton } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { info } from '@wordpress/icons';
 import { forwardRef } from '@wordpress/element';
@@ -22,7 +22,7 @@ function TableOfContents(
 			className="table-of-contents"
 			contentClassName="table-of-contents__popover"
 			renderToggle={ ( { isOpen, onToggle } ) => (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					{ ...props }
 					ref={ ref }

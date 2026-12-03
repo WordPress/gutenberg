@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import PublishButtonLabel from './label';
 import { store as editorStore } from '../../store';
@@ -164,13 +164,13 @@ export function PostPublishButton( {
 	};
 	const componentProps = isToggle ? toggleProps : buttonProps;
 	return (
-		<Button
+		<WCButton
 			{ ...componentProps }
 			className={ `${ componentProps.className } editor-post-publish-button__button` }
 			size="compact"
 		>
 			<PublishButtonLabel />
-		</Button>
+		</WCButton>
 	);
 }
 

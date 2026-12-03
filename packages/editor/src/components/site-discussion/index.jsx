@@ -2,7 +2,7 @@ import { __, _x } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	Dropdown,
 	RadioControl,
 	__experimentalVStack as VStack,
@@ -83,7 +83,7 @@ export default function SiteDiscussion() {
 				contentClassName="editor-site-discussion-dropdown__content"
 				focusOnMount
 				renderToggle={ ( { isOpen, onToggle } ) => (
-					<Button
+					<WCButton
 						size="compact"
 						variant="tertiary"
 						aria-expanded={ isOpen }
@@ -93,7 +93,7 @@ export default function SiteDiscussion() {
 						{ allowCommentsOnNewPosts
 							? __( 'Comments open' )
 							: __( 'Comments closed' ) }
-					</Button>
+					</WCButton>
 				) }
 				renderContent={ ( { onClose } ) => (
 					<>

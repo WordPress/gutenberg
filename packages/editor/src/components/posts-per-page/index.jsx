@@ -2,7 +2,7 @@ import { __ } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import {
-	Button,
+	Button as WCButton,
 	Dropdown,
 	__experimentalNumberControl as NumberControl,
 } from '@wordpress/components';
@@ -61,7 +61,7 @@ export default function PostsPerPage() {
 				contentClassName="editor-posts-per-page-dropdown__content"
 				focusOnMount
 				renderToggle={ ( { isOpen, onToggle } ) => (
-					<Button
+					<WCButton
 						size="compact"
 						variant="tertiary"
 						aria-expanded={ isOpen }
@@ -69,7 +69,7 @@ export default function PostsPerPage() {
 						onClick={ onToggle }
 					>
 						{ postsPerPage }
-					</Button>
+					</WCButton>
 				) }
 				renderContent={ ( { onClose } ) => (
 					<>

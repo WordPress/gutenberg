@@ -1,5 +1,10 @@
 import { store } from '@wordpress/block-editor';
-import { Modal, Button, Flex, FlexItem } from '@wordpress/components';
+import {
+	Modal,
+	Button as WCButton,
+	Flex,
+	FlexItem,
+} from '@wordpress/components';
 import { useEffect, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
@@ -23,7 +28,7 @@ function ModalAuxiliaryActions( {
 	}
 
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			onClick={ onClick }
 			icon={ fullscreen }
@@ -117,16 +122,16 @@ export default function ModalEdit( {
 				expanded={ false }
 			>
 				<FlexItem>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ onClose }
 					>
 						{ __( 'Cancel' ) }
-					</Button>
+					</WCButton>
 				</FlexItem>
 				<FlexItem>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => {
@@ -135,7 +140,7 @@ export default function ModalEdit( {
 						} }
 					>
 						{ __( 'Save' ) }
-					</Button>
+					</WCButton>
 				</FlexItem>
 			</Flex>
 		</Modal>

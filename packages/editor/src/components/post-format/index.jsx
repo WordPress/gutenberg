@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button, RadioControl } from '@wordpress/components';
+import { Button as WCButton, RadioControl } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useInstanceId } from '@wordpress/compose';
 import { store as coreStore } from '@wordpress/core-data';
@@ -92,7 +92,7 @@ export default function PostFormat() {
 				/>
 				{ suggestion && suggestion.id !== postFormat && (
 					<p className="editor-post-format__suggestion">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="link"
 							onClick={ () =>
@@ -104,7 +104,7 @@ export default function PostFormat() {
 								__( 'Apply suggested format: %s' ),
 								suggestion.caption
 							) }
-						</Button>
+						</WCButton>
 					</p>
 				) }
 			</div>

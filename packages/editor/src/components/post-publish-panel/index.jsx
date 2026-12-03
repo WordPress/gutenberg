@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 	CheckboxControl as WCCheckboxControl,
 } from '@wordpress/components';
@@ -136,7 +136,7 @@ export default function PostPublishPanel( {
 		>
 			<div className="editor-post-publish-panel__header">
 				{ isPostPublish ? (
-					<Button
+					<WCButton
 						size="compact"
 						onClick={ onClose }
 						icon={ closeSmall }
@@ -145,7 +145,7 @@ export default function PostPublishPanel( {
 				) : (
 					<>
 						<div className="editor-post-publish-panel__header-cancel-button">
-							<Button
+							<WCButton
 								ref={ cancelButtonRef }
 								accessibleWhenDisabled
 								disabled={ isSavingNonPostEntityChanges }
@@ -154,7 +154,7 @@ export default function PostPublishPanel( {
 								size="compact"
 							>
 								{ __( 'Cancel' ) }
-							</Button>
+							</WCButton>
 						</div>
 						<div className="editor-post-publish-panel__header-publish-button">
 							<PostPublishButton

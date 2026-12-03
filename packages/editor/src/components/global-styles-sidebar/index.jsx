@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { __ } from '@wordpress/i18n';
 import { styles, seen, backup } from '@wordpress/icons';
@@ -153,7 +153,7 @@ export default function GlobalStylesSidebar() {
 							gap="xs"
 						>
 							{ ! isMobileViewport && (
-								<Button
+								<WCButton
 									icon={ seen }
 									label={ __( 'Style Book' ) }
 									isPressed={ showStylebook }
@@ -163,7 +163,7 @@ export default function GlobalStylesSidebar() {
 									size="compact"
 								/>
 							) }
-							<Button
+							<WCButton
 								label={ __( 'Revisions' ) }
 								icon={ backup }
 								onClick={ toggleRevisions }

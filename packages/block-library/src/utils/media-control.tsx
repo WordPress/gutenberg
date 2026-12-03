@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	DropZone,
 	FlexBlock,
 	Spinner as WCSpinner,
@@ -203,14 +203,14 @@ export function MediaControl( {
 					/>
 				}
 				renderToggle={ ( props ) => (
-					<Button { ...props } __next40pxDefaultSize>
+					<WCButton { ...props } __next40pxDefaultSize>
 						{ isUploading ? <WCSpinner /> : props.children }
-					</Button>
+					</WCButton>
 				) }
 				onReset={ onReset }
 			/>
 			{ mediaUrl && onReset && (
-				<Button
+				<WCButton
 					label={ __( 'Reset' ) }
 					className="block-library-utils__media-control__reset"
 					size="small"

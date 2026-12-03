@@ -7,7 +7,7 @@ import {
 import { BlockPreview } from '@wordpress/block-editor';
 import {
 	PanelBody,
-	Button,
+	Button as WCButton,
 	__experimentalText as WCText,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -123,7 +123,7 @@ export default function ClassicThemeContent() {
 					) }
 					<HStack>
 						{ template && onNavigateToEntityRecord && (
-							<Button
+							<WCButton
 								className="editor-template-actions-panel__action"
 								__next40pxDefaultSize
 								variant="secondary"
@@ -136,10 +136,10 @@ export default function ClassicThemeContent() {
 								} }
 							>
 								{ __( 'Edit' ) }
-							</Button>
+							</WCButton>
 						) }
 						{ canCreateTemplate && (
-							<Button
+							<WCButton
 								className="editor-template-actions-panel__action"
 								__next40pxDefaultSize
 								variant="secondary"
@@ -148,7 +148,7 @@ export default function ClassicThemeContent() {
 								{ ! templateId
 									? __( 'Create block template' )
 									: __( 'Create new' ) }
-							</Button>
+							</WCButton>
 						) }
 					</HStack>
 				</VStack>

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { ESCAPE } from '@wordpress/keycodes';
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -113,7 +113,7 @@ export default function StylesCanvas() {
 					aria-label={ title }
 				>
 					{ ! isPreviewMode && (
-						<Button
+						<WCButton
 							size="compact"
 							className="editor-styles-canvas__close-button"
 							icon={ closeSmall }

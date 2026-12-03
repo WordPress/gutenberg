@@ -4,7 +4,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
-	Button,
+	Button as WCButton,
 	Dropdown,
 	__experimentalInputControl as WCInputControl,
 } from '@wordpress/components';
@@ -83,7 +83,7 @@ export default function BlogTitle() {
 				contentClassName="editor-blog-title-dropdown__content"
 				focusOnMount
 				renderToggle={ ( { isOpen, onToggle } ) => (
-					<Button
+					<WCButton
 						size="compact"
 						variant="tertiary"
 						aria-expanded={ isOpen }
@@ -95,7 +95,7 @@ export default function BlogTitle() {
 						onClick={ onToggle }
 					>
 						{ decodedTitle }
-					</Button>
+					</WCButton>
 				) }
 				renderContent={ ( { onClose } ) => (
 					<>

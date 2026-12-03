@@ -1,6 +1,6 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
 	Menu,
@@ -101,7 +101,7 @@ export default function BlockThemeControl() {
 				<Menu.Root modal={ false }>
 					<Menu.Trigger
 						render={
-							<Button
+							<WCButton
 								size="compact"
 								variant="tertiary"
 								tooltipPosition="middle left"

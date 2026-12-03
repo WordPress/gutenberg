@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import UntypedMediaUpload from '../../media-upload';
 import MediaUploadCheck from '../../media-upload/check';
 
@@ -48,7 +48,7 @@ export default function MediaLibraryButton( {
 				allowedTypes={ allowedTypes }
 				title={ title }
 				render={ ( { open }: { open: () => void } ) => (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						className="block-editor-inserter__media-library-button"
 						data-unstable-ignore-focus-outside-for-relatedtarget=".media-modal"
@@ -67,7 +67,7 @@ export default function MediaLibraryButton( {
 						variant="secondary"
 					>
 						{ label }
-					</Button>
+					</WCButton>
 				) }
 			/>
 		</MediaUploadCheck>

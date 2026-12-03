@@ -1,5 +1,5 @@
 import { useDispatch, useSelect } from '@wordpress/data';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import {
 	privateApis as editorPrivateApis,
@@ -234,7 +234,7 @@ export default function EditSiteEditor( {
 						<BackButton>
 							{ ( { length } ) =>
 								length <= 1 && (
-									<Button
+									<WCButton
 										size="compact"
 										label={ __( 'Open Navigation' ) }
 										showTooltip={ ! showIconLabels }

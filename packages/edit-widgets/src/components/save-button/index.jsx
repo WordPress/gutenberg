@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as editWidgetsStore } from '../../store';
@@ -26,7 +26,7 @@ function SaveButton() {
 		isWidgetSaveLocked || isSaving || ! hasEditedWidgetAreaIds;
 
 	return (
-		<Button
+		<WCButton
 			variant="primary"
 			isBusy={ isSaving }
 			aria-disabled={ isDisabled }
@@ -34,7 +34,7 @@ function SaveButton() {
 			size="compact"
 		>
 			{ isSaving ? __( 'Saving…' ) : __( 'Update' ) }
-		</Button>
+		</WCButton>
 	);
 }
 

@@ -1,5 +1,9 @@
 import { __, _x } from '@wordpress/i18n';
-import { Placeholder, TextControl, Button } from '@wordpress/components';
+import {
+	Placeholder,
+	TextControl,
+	Button as WCButton,
+} from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { blockDefault } from '@wordpress/icons';
 import { useBlockProps, useInnerBlocksProps } from '@wordpress/block-editor';
@@ -32,7 +36,7 @@ export default function Edit( {
 						}
 					/>
 
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => {
@@ -40,7 +44,7 @@ export default function Edit( {
 						} }
 					>
 						{ __( 'Save' ) }
-					</Button>
+					</WCButton>
 				</Placeholder>
 			</div>
 		);

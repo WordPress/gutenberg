@@ -10,7 +10,7 @@ import {
 	__experimentalBlockVariationPicker,
 	useBlockProps,
 } from '@wordpress/block-editor';
-import { Button, Placeholder } from '@wordpress/components';
+import { Button as WCButton, Placeholder } from '@wordpress/components';
 import type { IconType } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useResizeObserver } from '@wordpress/compose';
@@ -98,17 +98,17 @@ export default function QueryPlaceholder( {
 				withIllustration={ isSmallContainer }
 			>
 				{ !! hasPatterns && ! isSmallContainer && (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ openPatternSelectionModal }
 					>
 						{ __( 'Choose' ) }
-					</Button>
+					</WCButton>
 				) }
 
 				{ ! isSmallContainer && (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="secondary"
 						onClick={ () => {
@@ -116,7 +116,7 @@ export default function QueryPlaceholder( {
 						} }
 					>
 						{ __( 'Start blank' ) }
-					</Button>
+					</WCButton>
 				) }
 			</Placeholder>
 		</div>

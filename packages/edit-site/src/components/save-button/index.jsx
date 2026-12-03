@@ -1,5 +1,5 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import {
 	store as coreStore,
@@ -120,7 +120,7 @@ export default function SaveButton( {
 		? () => saveDirtyEntities( { dirtyEntityRecords } )
 		: () => setIsSaveViewOpened( true );
 	return (
-		<Button
+		<WCButton
 			variant={ variant }
 			className={ className }
 			aria-disabled={ disabled }
@@ -145,6 +145,6 @@ export default function SaveButton( {
 			size={ size }
 		>
 			{ label }
-		</Button>
+		</WCButton>
 	);
 }

@@ -6,7 +6,7 @@ import { useViewportMatch, useReducedMotion } from '@wordpress/compose';
 import {
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
-	Button,
+	Button as WCButton,
 	SlotFillProvider,
 } from '@wordpress/components';
 import { menu } from '@wordpress/icons';
@@ -89,7 +89,7 @@ export default function Root() {
 							</ThemeProvider>
 							{ isMobileViewport && (
 								<Page.SidebarToggleFill>
-									<Button
+									<WCButton
 										icon={ menu }
 										onClick={ () =>
 											setIsMobileSidebarOpen( true )
@@ -194,7 +194,7 @@ export default function Root() {
 															]
 														}
 													>
-														<Button
+														<WCButton
 															icon={ menu }
 															onClick={ () =>
 																setIsMobileSidebarOpen(

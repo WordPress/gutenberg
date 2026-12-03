@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
@@ -101,14 +101,14 @@ export default function AddNewPostModal( { postType, onSave, onClose } ) {
 						value={ title }
 					/>
 					<HStack spacing={ 2 } justify="end">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
-						<Button
+						</WCButton>
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
@@ -116,7 +116,7 @@ export default function AddNewPostModal( { postType, onSave, onClose } ) {
 							aria-disabled={ isCreatingPost }
 						>
 							{ __( 'Create draft' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>

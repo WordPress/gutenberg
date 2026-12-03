@@ -3,7 +3,7 @@ import {
 	PanelBody,
 	__experimentalText as WCText,
 	Dropdown,
-	Button,
+	Button as WCButton,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -206,13 +206,13 @@ function PrivateExcerpt() {
 				focusOnMount
 				ref={ setPopoverAnchor }
 				renderToggle={ ( { onToggle } ) => (
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						onClick={ onToggle }
 						variant="link"
 					>
 						{ excerptText ? triggerEditLabel : excerptPlaceholder }
-					</Button>
+					</WCButton>
 				) }
 				renderContent={ ( { onClose } ) => (
 					<>

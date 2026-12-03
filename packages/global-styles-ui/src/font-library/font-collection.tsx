@@ -14,7 +14,7 @@ import {
 	__experimentalHeading as Heading,
 	Notice as WCNotice,
 	Flex,
-	Button,
+	Button as WCButton,
 	SearchControl,
 	CheckboxControl as WCCheckboxControl,
 } from '@wordpress/components';
@@ -350,7 +350,7 @@ function FontCollection( { slug }: { slug: string } ) {
 									<Menu.Root>
 										<Menu.Trigger
 											render={
-												<Button
+												<WCButton
 													size="small"
 													icon={ moreVertical }
 													label={ __( 'Actions' ) }
@@ -556,7 +556,7 @@ function FontCollection( { slug }: { slug: string } ) {
 							justify="flex-end"
 							className="font-library__footer"
 						>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="primary"
 								onClick={ handleInstall }
@@ -567,7 +567,7 @@ function FontCollection( { slug }: { slug: string } ) {
 								accessibleWhenDisabled
 							>
 								{ __( 'Install' ) }
-							</Button>
+							</WCButton>
 						</Flex>
 					) }
 
@@ -642,7 +642,7 @@ function FontCollection( { slug }: { slug: string } ) {
 								) }
 							</HStack>
 							<HStack expanded={ false } spacing={ 1 }>
-								<Button
+								<WCButton
 									onClick={ () => setPage( page - 1 ) }
 									disabled={ page === 1 }
 									accessibleWhenDisabled
@@ -652,7 +652,7 @@ function FontCollection( { slug }: { slug: string } ) {
 									size="compact"
 									tooltipPosition="top"
 								/>
-								<Button
+								<WCButton
 									onClick={ () => setPage( page + 1 ) }
 									disabled={ page === totalPages }
 									accessibleWhenDisabled

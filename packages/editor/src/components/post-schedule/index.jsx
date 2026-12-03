@@ -2,7 +2,7 @@ import { parseISO } from 'date-fns';
 import { speak } from '@wordpress/a11y';
 import { date as formatDate, getSettings } from '@wordpress/date';
 import { __, _x, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { useState, useMemo } from '@wordpress/element';
@@ -191,7 +191,7 @@ export function PrivatePostSchedule( {
 	return (
 		<>
 			{ picker }
-			<Button
+			<WCButton
 				className="editor-post-schedule__reset"
 				variant="secondary"
 				__next40pxDefaultSize
@@ -200,7 +200,7 @@ export function PrivatePostSchedule( {
 				onClick={ () => onUpdateDate( null ) }
 			>
 				{ __( 'Reset' ) }
-			</Button>
+			</WCButton>
 		</>
 	);
 }

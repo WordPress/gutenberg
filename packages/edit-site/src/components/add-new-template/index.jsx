@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	Modal,
 	__experimentalGrid as Grid,
 	__experimentalText as WCText,
@@ -83,7 +83,7 @@ const TEMPLATE_ICONS = {
 
 function TemplateListItem( { title, className, description, icon, onClick } ) {
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			className={ className }
 			onClick={ onClick }
@@ -111,7 +111,7 @@ function TemplateListItem( { title, className, description, icon, onClick } ) {
 					<Text variant="body-sm">{ description }</Text>
 				) }
 			</Stack>
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -318,7 +318,7 @@ function NewTemplate() {
 
 	return (
 		<>
-			<Button
+			<WCButton
 				variant="primary"
 				onClick={ () => setShowModal( true ) }
 				label={ postType.labels.add_new_item }
@@ -326,7 +326,7 @@ function NewTemplate() {
 				__next40pxDefaultSize
 			>
 				{ postType.labels.add_new_item }
-			</Button>
+			</WCButton>
 			{ showModal && (
 				<NewTemplateModal onClose={ () => setShowModal( false ) } />
 			) }

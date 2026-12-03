@@ -1,7 +1,7 @@
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	Modal,
-	Button,
+	Button as WCButton,
 	ExternalLink,
 	__experimentalHStack as HStack,
 	withFilters,
@@ -307,21 +307,21 @@ function PostLockedModal() {
 						justify="flex-end"
 					>
 						{ ! isTakeover && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								href={ unlockUrl }
 							>
 								{ __( 'Take over' ) }
-							</Button>
+							</WCButton>
 						) }
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							href={ allPostsUrl }
 						>
 							{ allPostsLabel }
-						</Button>
+						</WCButton>
 					</HStack>
 				</div>
 			</HStack>

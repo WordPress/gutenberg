@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Button, Icon as WCIcon } from '@wordpress/components';
+import { Button as WCButton, Icon as WCIcon } from '@wordpress/components';
 import { Badge, Text, Stack } from '@wordpress/ui';
 import { useDispatch, useSelect } from '@wordpress/data';
 import deprecated from '@wordpress/deprecated';
@@ -25,13 +25,13 @@ function OptionalParentSelectButton( {
 	}
 
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			className="block-editor-block-card__parent-select-button"
 			onClick={ onClick }
 		>
 			{ children }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -136,7 +136,7 @@ function BlockCard( {
 				<Stack direction="row" align="center" justify="space-between">
 					<Stack direction="row" align="center" justify="flex-start">
 						{ parentBlockClientId && (
-							<Button
+							<WCButton
 								onClick={ () =>
 									selectBlock( parentBlockClientId )
 								}

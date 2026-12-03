@@ -1,7 +1,7 @@
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useState, useMemo } from '@wordpress/element';
 import { __, sprintf, _x } from '@wordpress/i18n';
-import { Button, Modal } from '@wordpress/components';
+import { Button as WCButton, Modal } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
 import { store as coreStore } from '@wordpress/core-data';
 import { kebabCase } from '@wordpress/kebab-case';
@@ -52,7 +52,7 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 				<Menu.Trigger
 					disabled={ ! actions.length }
 					render={
-						<Button
+						<WCButton
 							size="small"
 							icon={ moreVertical }
 							label={ __( 'Actions' ) }

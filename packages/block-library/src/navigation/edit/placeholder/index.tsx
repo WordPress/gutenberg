@@ -1,6 +1,6 @@
 import {
 	Placeholder,
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -74,13 +74,13 @@ export default function NavigationPlaceholder( {
 						<hr />
 
 						{ canUserCreateNavigationMenus && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ onCreateEmpty }
 							>
 								{ __( 'Start empty' ) }
-							</Button>
+							</WCButton>
 						) }
 					</div>
 				</div>

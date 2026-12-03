@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Button, ToggleControl } from '@wordpress/components';
+import { Button as WCButton, ToggleControl } from '@wordpress/components';
 import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { keyboardReturn } from '@wordpress/icons';
@@ -101,12 +101,12 @@ export const Default: Story = {
 
 		return (
 			<>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					onClick={ () => setIsVisible( true ) }
 				>
 					{ __( 'Edit URL' ) }
-				</Button>
+				</WCButton>
 				{ isVisible && (
 					<URLPopover
 						{ ...args }
@@ -135,7 +135,7 @@ export const Default: Story = {
 								value={ url }
 								onChange={ ( e ) => setUrl( e.target.value ) }
 							/>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								icon={ keyboardReturn }
 								label={ __( 'Apply' ) }

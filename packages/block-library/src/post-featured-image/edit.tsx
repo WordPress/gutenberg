@@ -7,7 +7,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import {
 	ToggleControl,
 	Placeholder,
-	Button,
+	Button as WCButton,
 	Spinner as WCSpinner,
 	TextControl,
 	ExternalLink,
@@ -474,7 +474,7 @@ export default function PostFeaturedImageEdit( {
 				placeholder={ placeholder }
 				mediaLibraryButton={ ( { open } ) => {
 					return (
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							icon={ upload }
 							variant="primary"
