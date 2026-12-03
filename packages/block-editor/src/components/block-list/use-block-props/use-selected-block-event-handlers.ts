@@ -423,21 +423,21 @@ export function useEventHandlers( {
 				node.id = null;
 				node.after( clone );
 
-				let invertedScale = 1;
+				let _scale = 1;
+
 				if ( ! useGridGeometry ) {
-					for (
-						let parent = node.parentElement;
-						parent;
-						parent = parent.parentElement
-					) {
+					let parentElement: HTMLElement | null = node;
+					while ( ( parentElement = parentElement.parentElement ) ) {
 						const { scale } =
-							defaultView.getComputedStyle( parent );
+							defaultView.getComputedStyle( parentElement );
 						if ( scale && scale !== 'none' ) {
-							invertedScale = 1 / parseFloat( scale );
+							_scale = parseFloat( scale );
 							break;
 						}
 					}
 				}
+
+				const invertedScale = 1 / _scale;
 
 				const originalNodeProperties: Record< string, string > = {};
 				for ( const property of [
