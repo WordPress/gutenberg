@@ -5,6 +5,7 @@ export {
 } from './inherited-value-context';
 export {
 	ToolsPanelPopoverPropsContext,
+	useToolsPanelDropdownMenuProps,
 	useToolsPanelItemPopoverProps,
 } from './utils';
 export {
