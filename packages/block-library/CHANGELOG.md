@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
+
 ### Bug Fixes
 
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
