@@ -130,12 +130,7 @@ interface MediaEditorTab {
 
 export interface MediaEditorFrameProps {
 	children: ReactNode;
-	/**
-	 * The type of the media being edited, or `null` until it loads. The
-	 * history and transform clusters render nothing unless it is `image`, so a
-	 * frame uses this to decide whether the container it would put them in is
-	 * worth rendering at all.
-	 */
+	/** The type of the media being edited, or `null` until it loads. */
 	mediaType: MediaType[ 'type' ] | null;
 	/**
 	 * `narrow` below the `small` breakpoint, where the frame's header has no
