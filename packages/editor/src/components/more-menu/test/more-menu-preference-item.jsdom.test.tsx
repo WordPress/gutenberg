@@ -12,7 +12,10 @@ import {
 } from '@wordpress/ui';
 import MoreMenuPreferenceItem from '../more-menu-preference-item';
 
-vi.mock( '@wordpress/a11y', () => ( { speak: vi.fn() } ) );
+vi.mock( import( '@wordpress/a11y' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
+	speak: vi.fn(),
+} ) );
 
 const SCOPE = 'core/test';
 
