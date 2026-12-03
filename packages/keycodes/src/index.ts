@@ -534,11 +534,13 @@ export const isKeyboardEvent: WPModifierHandler< WPEventKeyHandler > =
 
 			// Non-Latin layouts, like Cyrillic, report the localized character
 			// in `event.key`, so fall back to the key code for letters and
-			// digits. Only with Ctrl/Cmd held, so plain typing isn't affected.
+			// digits when `event.key` doesn't match. Only with Ctrl/Cmd held,
+			// so plain typing isn't affected.
 			if (
 				( event.ctrlKey || event.metaKey ) &&
 				character.length === 1 &&
 				key.length === 1 &&
+				key !== character.toLowerCase() &&
 				key.charCodeAt( 0 ) > 127 &&
 				/^[A-Z0-9]$/.test( String.fromCharCode( event.keyCode ) )
 			) {

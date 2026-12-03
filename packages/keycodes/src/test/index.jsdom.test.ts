@@ -940,6 +940,18 @@ describe( 'isKeyboardEvent', () => {
 
 			expect( isKeyboardEvent.undefined( event, 's' ) ).toBe( false );
 		} );
+
+		it( 'should still match a shortcut registered with a non-Latin character', () => {
+			const event = new window.KeyboardEvent( 'keydown', {
+				ctrlKey: true,
+				key: 'ы',
+				keyCode: 83,
+			} );
+
+			expect(
+				isKeyboardEvent.primary( event, 'ы', isAppleOSFalse )
+			).toBe( true );
+		} );
 	} );
 } );
 
