@@ -85,7 +85,7 @@ describe( 'getChangesToPush', () => {
 
 		const [ row ] = rows;
 		expect( row.id ).toBe( 'border.top' );
-		expect( row.newValue.style ).toBe( 'solid' );
+		expect( ( row.newValue as { style?: string } ).style ).toBe( 'solid' );
 		expect( row.paths ).toEqual( [
 			{ path: [ 'border', 'top', 'color' ], value: '#00ff00' },
 			{ path: [ 'border', 'top', 'style' ], value: 'solid' },
@@ -129,7 +129,7 @@ describe( 'getChangesToPush', () => {
 		const [ row ] = rows;
 		// Every side already has `dotted` in Global Styles, so the border keeps
 		// it after Apply instead of falling back to `solid`.
-		expect( row.newValue.style ).toBe( 'dotted' );
+		expect( ( row.newValue as { style?: string } ).style ).toBe( 'dotted' );
 		expect( row.paths ).not.toContainEqual(
 			expect.objectContaining( { value: 'solid' } )
 		);
@@ -172,7 +172,9 @@ describe( 'getChangesToPush', () => {
 		const [ row ] = rows;
 		expect( row.id ).toBe( 'border' );
 		expect( row.presetAttributes ).toEqual( [ 'borderColor' ] );
-		expect( row.newValue.color ).toBe( 'var:preset|color|vivid-red' );
+		expect( ( row.newValue as { color?: string } ).color ).toBe(
+			'var:preset|color|vivid-red'
+		);
 		expect( row.paths ).toContainEqual( {
 			path: [ 'border', 'color' ],
 			value: 'var:preset|color|vivid-red',
@@ -301,10 +303,13 @@ describe( 'getStylesUpdate', () => {
 			name: 'core/heading',
 		} );
 
-		expect( update.newBlockAttributes.style ).toBeUndefined();
+		expect( update!.newBlockAttributes.style ).toBeUndefined();
 		expect(
-			update.newUserConfig.styles.blocks[ 'core/heading' ].typography
-				.textTransform
+			(
+				update!.newUserConfig.styles!.blocks![ 'core/heading' ] as {
+					typography: { textTransform: string };
+				}
+			 ).typography.textTransform
 		).toBe( 'uppercase' );
 	} );
 
@@ -331,12 +336,15 @@ describe( 'getStylesUpdate', () => {
 		} );
 
 		// The pushed preset attribute is cleared from the block.
-		expect( update.newBlockAttributes.backgroundColor ).toBeUndefined();
+		expect( update!.newBlockAttributes.backgroundColor ).toBeUndefined();
 		// The unselected preset attribute is left alone.
-		expect( update.newBlockAttributes ).not.toHaveProperty( 'textColor' );
+		expect( update!.newBlockAttributes ).not.toHaveProperty( 'textColor' );
 		expect(
-			update.newUserConfig.styles.blocks[ 'core/heading' ].color
-				.background
+			(
+				update!.newUserConfig.styles!.blocks![ 'core/heading' ] as {
+					color: { background: string };
+				}
+			 ).color.background
 		).toBe( 'var:preset|color|vivid-red' );
 	} );
 } );

@@ -8,13 +8,13 @@ import { useGlobalStyles } from '../components/global-styles';
 /**
  * Returns the global styles output based on the provided global styles config.
  *
- * @param {Object}  mergedConfig       The merged global styles config.
- * @param {boolean} disableRootPadding Disable root padding styles.
+ * @param mergedConfig       The merged global styles config.
+ * @param disableRootPadding Disable root padding styles.
  *
- * @return {Array} Array of stylesheets and settings.
+ * @return Array of stylesheets and settings.
  */
 export function useGlobalStylesOutputWithConfig(
-	mergedConfig = {},
+	mergedConfig: Parameters< typeof generateGlobalStyles >[ 0 ] = {},
 	disableRootPadding = false
 ) {
 	const { disableLayoutStyles, getBlockStyles } = useSelect( ( select ) => {
@@ -51,11 +51,13 @@ export function useGlobalStylesOutputWithConfig(
 /**
  * Returns the global styles output based on the current state of global styles config loaded in the editor context.
  *
- * @param {boolean} disableRootPadding Disable root padding styles.
+ * @param disableRootPadding Disable root padding styles.
  *
- * @return {Array} Array of stylesheets and settings.
+ * @return Array of stylesheets and settings.
  */
 export function useGlobalStylesOutput( disableRootPadding = false ) {
-	const { merged: mergedConfig } = useGlobalStyles();
+	const { merged: mergedConfig } = useGlobalStyles() as {
+		merged: Parameters< typeof generateGlobalStyles >[ 0 ];
+	};
 	return useGlobalStylesOutputWithConfig( mergedConfig, disableRootPadding );
 }

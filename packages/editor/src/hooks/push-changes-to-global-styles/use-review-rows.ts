@@ -12,6 +12,7 @@ import {
 	formatSpacingShorthand,
 	formatBlockGap,
 } from './format-style-value';
+import type { ChangeRow, GlobalStylesConfig, ReviewRow } from './types';
 
 const { resolveStyle } = unlock( globalStylesEnginePrivateApis );
 
@@ -19,14 +20,18 @@ const { resolveStyle } = unlock( globalStylesEnginePrivateApis );
  * Turns a raw style value into readable text, using the row's `format` hint so
  * borders and spacing show as a single CSS value instead of a raw object.
  *
- * @param {string}   format  Optional format hint (`border`, `borderRadius`,
- *                           `spacing`, `blockGap`).
- * @param {*}        value   The raw style value.
- * @param {Function} resolve Callback to resolve preset values (used for spacing).
+ * @param format  Optional format hint (`border`, `borderRadius`,
+ *                `spacing`, `blockGap`).
+ * @param value   The raw style value.
+ * @param resolve Callback to resolve preset values (used for spacing).
  *
- * @return {string} Readable text for the value.
+ * @return Readable text for the value.
  */
-function formatReviewValue( format, value, resolve ) {
+function formatReviewValue(
+	format: string | undefined,
+	value: unknown,
+	resolve: ( val: unknown ) => unknown
+): string {
 	if ( format === 'border' ) {
 		return formatBorderShorthand( value );
 	}
@@ -47,21 +52,30 @@ function formatReviewValue( format, value, resolve ) {
  * current Global Styles value, and readable versions of the current and new
  * values.
  *
- * @param {Array}    rows       Grouped rows from `useChangesToPush`.
- * @param {Object}   merged     Merged Global Styles config.
- * @param {string}   name       Block name.
- * @param {string[]} [elements] Root-level element layers that paint the block,
- *                              low to high precedence (e.g. `[ 'button' ]`).
+ * @param rows     Grouped rows from `useChangesToPush`.
+ * @param merged   Merged Global Styles config.
+ * @param name     Block name.
+ * @param elements Root-level element layers that paint the block,
+ *                 low to high precedence (e.g. `[ 'button' ]`).
  *
- * @return {Array} Rows with `label`, `currentValue`, `formattedCurrentValue`
- *                 and `formattedNewValue` added.
+ * @return Rows with `label`, `currentValue`, `formattedCurrentValue`
+ *         and `formattedNewValue` added.
  */
-export function useReviewRows( rows, merged, name, elements ) {
+export function useReviewRows(
+	rows: Array< ChangeRow | object >,
+	merged: GlobalStylesConfig,
+	name: string,
+	elements?: string[]
+): ReviewRow[] {
 	return useMemo( () => {
 		// Swaps preset values (e.g. `var:preset|spacing|40`) for their real
 		// size so spacing reads as a size rather than a preset name.
-		const resolve = ( value ) =>
-			getValueFromVariable( merged, name, value );
+		const resolve = ( value: unknown ) =>
+			getValueFromVariable(
+				merged,
+				name,
+				value as Parameters< typeof getValueFromVariable >[ 2 ]
+			);
 
 		// Includes values the block type inherits from root and element styles.
 		// Presets stay encoded so they show by name, like the new value.
@@ -70,9 +84,10 @@ export function useReviewRows( rows, merged, name, elements ) {
 			elements,
 		} );
 
-		return rows.map( ( row ) => {
-			const currentValue = row.primaryPath.reduce(
-				( value, key ) => value?.[ key ],
+		return ( rows as ChangeRow[] ).map( ( row ) => {
+			const currentValue = row.primaryPath.reduce< unknown >(
+				( value, key ) =>
+					( value as Record< string, unknown > | undefined )?.[ key ],
 				resolvedStyle
 			);
 			return {

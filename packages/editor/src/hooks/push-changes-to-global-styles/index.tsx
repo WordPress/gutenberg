@@ -6,7 +6,11 @@ import {
 	privateApis as blockEditorPrivateApis,
 	useBlockEditingMode,
 } from '@wordpress/block-editor';
-import { BaseControl, Button } from '@wordpress/components';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Existing UI usage preserved during TypeScript conversion.
+	BaseControl,
+	Button,
+} from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	__EXPERIMENTAL_STYLE_PROPERTY,
@@ -22,6 +26,14 @@ import { unlock } from '../../lock-unlock';
 import setNestedValue from '../../utils/set-nested-value';
 import { useGlobalStyles } from '../../components/global-styles/hooks';
 import ApplyGloballyModal from './apply-globally-modal';
+import type {
+	BlockAttributesWithStyle,
+	BlockUserConfig,
+	BorderValue,
+	ChangeRow,
+	GlobalStylesConfig,
+	StylePathValue,
+} from './types';
 
 const { cleanEmptyObject, getBlockElementLayers } = unlock(
 	blockEditorPrivateApis
@@ -30,7 +42,10 @@ const { cleanEmptyObject, getBlockElementLayers } = unlock(
 // Block Gap is a special case and isn't defined within the blocks
 // style properties config. We'll add it here to allow it to be pushed
 // to global styles as well.
-const STYLE_PROPERTY = {
+const STYLE_PROPERTY: Record<
+	string,
+	{ value: string[]; rootOnly?: boolean }
+> = {
 	...__EXPERIMENTAL_STYLE_PROPERTY,
 	blockGap: { value: [ 'spacing', 'blockGap' ] },
 };
@@ -38,7 +53,7 @@ const STYLE_PROPERTY = {
 // TODO: Temporary duplication of constant in @wordpress/block-editor. Can be
 // removed by moving PushChangesToGlobalStylesControl to
 // @wordpress/block-editor.
-const STYLE_PATH_TO_CSS_VAR_INFIX = {
+const STYLE_PATH_TO_CSS_VAR_INFIX: Record< string, string > = {
 	'border.color': 'color',
 	'color.background': 'color',
 	'color.text': 'color',
@@ -89,7 +104,7 @@ const STYLE_PATH_TO_CSS_VAR_INFIX = {
 // TODO: Temporary duplication of constant in @wordpress/block-editor. Can be
 // removed by moving PushChangesToGlobalStylesControl to
 // @wordpress/block-editor.
-const STYLE_PATH_TO_PRESET_BLOCK_ATTRIBUTE = {
+const STYLE_PATH_TO_PRESET_BLOCK_ATTRIBUTE: Record< string, string > = {
 	'border.color': 'borderColor',
 	'color.background': 'backgroundColor',
 	'color.text': 'textColor',
@@ -100,33 +115,26 @@ const STYLE_PATH_TO_PRESET_BLOCK_ATTRIBUTE = {
 
 const SUPPORTED_STYLES = [ 'border', 'color', 'spacing', 'typography' ];
 
-const getValueFromObjectPath = ( object, path ) => {
+const getValueFromObjectPath = ( object: unknown, path: string[] ): unknown => {
 	let value = object;
 	path.forEach( ( fieldName ) => {
-		value = value?.[ fieldName ];
+		value = ( value as Record< string, unknown > | undefined )?.[
+			fieldName
+		];
 	} );
 	return value;
 };
 
-const sides = [ 'top', 'right', 'bottom', 'left' ];
-
-/**
- * One style change shown as a single row. It holds every `{ path, value }` pair
- * the change covers so they all get pushed together.
- *
- * @typedef {Object} ChangeRow
- * @property {string}                            id               Unique row id.
- * @property {string[]}                          primaryPath      Path used to look up the current value.
- * @property {Array<{path: string[], value: *}>} paths            The path/value pairs to push.
- * @property {string[]}                          presetAttributes Preset block attributes to clear when pushed.
- * @property {*}                                 newValue         Value shown in the "New" column.
- * @property {string}                            [format]         How to display the value (`border`, `borderRadius`, `spacing`).
- */
+const sides = [ 'top', 'right', 'bottom', 'left' ] as const;
 
 // Builds the border rows, grouped so each one reads as a single CSS `border`
 // value (all sides, one side, and radius) instead of a row per property.
-function getBorderRows( supports, attributes, blockUserConfig ) {
-	const rows = [];
+function getBorderRows(
+	supports: string[],
+	attributes: BlockAttributesWithStyle,
+	blockUserConfig?: { border?: BorderValue }
+): ChangeRow[] {
+	const rows: ChangeRow[] = [];
 	const border = attributes.style?.border;
 	const userBorder = blockUserConfig?.border;
 
@@ -203,17 +211,26 @@ function buildBorderScopeRow( {
 	style,
 	userBorder,
 	presetAttributes,
-} ) {
+}: {
+	id: string;
+	primaryPath: string[];
+	side: ( typeof sides )[ number ] | null;
+	color?: string;
+	width?: string;
+	style?: string;
+	userBorder?: BorderValue;
+	presetAttributes: string[];
+} ): ChangeRow | null {
 	if ( ! color && ! width && ! style ) {
 		return null;
 	}
 
-	const paths = [];
+	const paths: StylePathValue[] = [];
 	// The all-sides value is also written to each side so it can override any
 	// per-side values from theme.json.
 	const targetSides = side ? [ side ] : sides;
 
-	const addChange = ( property, value ) => {
+	const addChange = ( property: string, value: unknown ) => {
 		if ( value === undefined ) {
 			return;
 		}
@@ -269,14 +286,18 @@ function buildBorderScopeRow( {
  * Works out which of the block's style changes can be pushed to Global Styles,
  * grouped into rows (see `ChangeRow`).
  *
- * @param {Array}  supports        Supported style keys for the block.
- * @param {Object} attributes      Block attributes.
- * @param {Object} blockUserConfig The block's user Global Styles config.
+ * @param supports        Supported style keys for the block.
+ * @param attributes      Block attributes.
+ * @param blockUserConfig The block's user Global Styles config.
  *
- * @return {ChangeRow[]} The changes, grouped into rows.
+ * @return The changes, grouped into rows.
  */
-export function getChangesToPush( supports, attributes, blockUserConfig ) {
-	const rows = [];
+export function getChangesToPush(
+	supports: string[],
+	attributes: BlockAttributesWithStyle,
+	blockUserConfig?: BlockUserConfig
+): ChangeRow[] {
+	const rows: ChangeRow[] = [];
 
 	supports.forEach( ( key ) => {
 		if ( ! STYLE_PROPERTY[ key ] ) {
@@ -362,10 +383,16 @@ export function getChangesToPush( supports, attributes, blockUserConfig ) {
 	return rows;
 }
 
-function useChangesToPush( name, attributes, userConfig ) {
+function useChangesToPush(
+	name: string,
+	attributes: BlockAttributesWithStyle,
+	userConfig?: GlobalStylesConfig
+) {
 	const supports = useSelect(
 		( select ) => {
-			return unlock( select( blocksStore ) ).getSupportedStyles( name );
+			return unlock( select( blocksStore ) ).getSupportedStyles(
+				name
+			) as string[];
 		},
 		[ name ]
 	);
@@ -381,20 +408,24 @@ function useChangesToPush( name, attributes, userConfig ) {
  * Works out the block attribute and user Global Styles updates for the chosen
  * rows, without applying them. Returns `null` when there's nothing to push.
  *
- * @param {Object} options            Options.
- * @param {Array}  options.rowsToPush The rows to push.
- * @param {Object} options.attributes Current block attributes.
- * @param {Object} options.userConfig Current user Global Styles config.
- * @param {string} options.name       Block name.
+ * @param options            Options.
+ * @param options.rowsToPush The rows to push.
+ * @param options.attributes Current block attributes.
+ * @param options.userConfig Current user Global Styles config.
+ * @param options.name       Block name.
  *
- * @return {?{newBlockAttributes: Object, newUserConfig: Object}} The updates,
- *   or `null` when no rows were chosen.
+ * @return The updates, or `null` when no rows were chosen.
  */
 export function getStylesUpdate( {
 	rowsToPush,
 	attributes,
 	userConfig,
 	name,
+}: {
+	rowsToPush: Array< Pick< ChangeRow, 'paths' | 'presetAttributes' > >;
+	attributes: BlockAttributesWithStyle;
+	userConfig: GlobalStylesConfig;
+	name: string;
 } ) {
 	if ( ! rowsToPush || rowsToPush.length === 0 ) {
 		return null;
@@ -412,9 +443,13 @@ export function getStylesUpdate( {
 	const newUserConfig = structuredClone( userConfig );
 
 	for ( const { path, value } of selectedChanges ) {
-		setNestedValue( newBlockStyles, path, undefined );
 		setNestedValue(
-			newUserConfig,
+			newBlockStyles as Record< string, unknown >,
+			path,
+			undefined
+		);
+		setNestedValue(
+			newUserConfig as Record< string, unknown >,
 			[ 'styles', 'blocks', name, ...path ],
 			value
 		);
@@ -423,7 +458,7 @@ export function getStylesUpdate( {
 	// Only clear the preset attributes from the rows being pushed. Clearing
 	// them all would wipe unselected preset styles from the block without
 	// pushing them to Global Styles.
-	const newBlockAttributes = {
+	const newBlockAttributes: Record< string, unknown > = {
 		style: cleanEmptyObject( newBlockStyles ),
 	};
 	for ( const presetAttribute of rowsToPush.flatMap(
@@ -440,15 +475,30 @@ function PushChangesToGlobalStylesControl( {
 	attributes,
 	setAttributes,
 	context,
+}: {
+	name: string;
+	attributes: BlockAttributesWithStyle;
+	setAttributes: ( attrs: Record< string, unknown > ) => void;
+	context: Record< string, unknown >;
 } ) {
-	const { user: userConfig, setUser: setUserConfig } = useGlobalStyles();
+	const { user: userConfig, setUser: setUserConfig } = useGlobalStyles() as {
+		user: GlobalStylesConfig;
+		setUser: (
+			config: GlobalStylesConfig,
+			options?: { undoIgnore?: boolean }
+		) => void;
+	};
 
-	const rows = useChangesToPush( name, attributes, userConfig );
+	const rows = useChangesToPush(
+		name,
+		attributes,
+		userConfig as GlobalStylesConfig
+	);
 
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 
 	const elements = useMemo(
-		() => getBlockElementLayers( name, attributes, context ),
+		() => getBlockElementLayers( name, attributes, context ) as string[],
 		[ name, attributes, context ]
 	);
 
@@ -457,11 +507,11 @@ function PushChangesToGlobalStylesControl( {
 	const { createSuccessNotice } = useDispatch( noticesStore );
 
 	const pushChanges = useCallback(
-		( rowsToPush ) => {
+		( rowsToPush: ChangeRow[] ) => {
 			const update = getStylesUpdate( {
 				rowsToPush,
 				attributes,
-				userConfig,
+				userConfig: userConfig as GlobalStylesConfig,
 				name,
 			} );
 
@@ -482,7 +532,7 @@ function PushChangesToGlobalStylesControl( {
 				sprintf(
 					// translators: %s: Title of the block e.g. 'Heading'.
 					__( '%s styles applied.' ),
-					getBlockType( name ).title
+					getBlockType( name )!.title
 				),
 				{
 					type: 'snackbar',
@@ -520,7 +570,7 @@ function PushChangesToGlobalStylesControl( {
 				__(
 					'Review and apply this block’s typography, spacing, dimensions, and color styles to all %s blocks.'
 				),
-				getBlockType( name ).title
+				getBlockType( name )!.title
 			) }
 		>
 			<BaseControl.VisualLabel>
@@ -548,7 +598,13 @@ function PushChangesToGlobalStylesControl( {
 	);
 }
 
-function PushChangesToGlobalStyles( props ) {
+function PushChangesToGlobalStyles( props: {
+	name: string;
+	attributes: BlockAttributesWithStyle;
+	setAttributes: ( attrs: Record< string, unknown > ) => void;
+	context: Record< string, unknown >;
+	isSelected?: boolean;
+} ) {
 	const blockEditingMode = useBlockEditingMode();
 	const isBlockBasedTheme = useSelect(
 		( select ) => select( coreStore ).getCurrentTheme()?.is_block_theme,
@@ -572,12 +628,24 @@ function PushChangesToGlobalStyles( props ) {
 }
 
 const withPushChangesToGlobalStyles = createHigherOrderComponent(
-	( BlockEdit ) => ( props ) => (
-		<>
-			<BlockEdit key="edit" { ...props } />
-			{ props.isSelected && <PushChangesToGlobalStyles { ...props } /> }
-		</>
-	)
+	( BlockEdit ) =>
+		(
+			props: Record< string, unknown > & {
+				name: string;
+				attributes: BlockAttributesWithStyle;
+				setAttributes: ( attrs: Record< string, unknown > ) => void;
+				context: Record< string, unknown >;
+				isSelected?: boolean;
+			}
+		) => (
+			<>
+				<BlockEdit key="edit" { ...props } />
+				{ props.isSelected && (
+					<PushChangesToGlobalStyles { ...props } />
+				) }
+			</>
+		),
+	'withPushChangesToGlobalStyles'
 );
 
 addFilter(

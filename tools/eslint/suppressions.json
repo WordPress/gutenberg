@@ -5728,65 +5728,11 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/hooks/note-format.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/hooks/pattern-overrides.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
 		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/apply-globally-modal.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/format-style-value.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/index.jsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/style-labels.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/test/format-style-value.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/test/index.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/test/style-labels.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/push-changes-to-global-styles/use-review-rows.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
@@ -5799,11 +5745,6 @@
 		}
 	},
 	"packages/editor/src/hooks/test/default-autocompleters.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/hooks/use-global-styles-output.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
