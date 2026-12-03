@@ -14,6 +14,7 @@ import useNavigationMenu from '../use-navigation-menu';
 import LeafMoreMenu from './leaf-more-menu';
 import { NavigationLinkUI } from './navigation-link-ui';
 import NavigationListViewHeader from './navigation-list-view-header';
+import { hasNavigationInnerBlockAppender } from './has-inner-block-appender';
 import type {
 	MainContentProps,
 	MenuInspectorControlsProps,
@@ -84,6 +85,9 @@ const MainContent = ( {
 				isExpanded
 				description={ description }
 				showAppender
+				showInnerBlockAppenders
+				hasInnerBlockAppender={ hasNavigationInnerBlockAppender }
+				appenderLabel={ __( 'Add menu item' ) }
 				blockSettingsMenu={ LeafMoreMenu }
 				additionalBlockContent={ NavigationLinkUI }
 				onSelect={ openListViewContentPanel }

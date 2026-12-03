@@ -1,6 +1,11 @@
 import { __, sprintf } from '@wordpress/i18n';
 import { focus } from '@wordpress/dom';
-import type { DragDisplacementOptions, ListViewDisplacement } from './types';
+import type { ClientIdsTreeNode } from '../../store/types';
+import type {
+	DragDisplacementOptions,
+	ListViewDisplacement,
+	ListViewExpansionState,
+} from './types';
 
 // Must match the row height in `style.scss`; the windowing math relies on it.
 // See: https://github.com/WordPress/gutenberg/pull/35230 for additional context.
@@ -267,4 +272,85 @@ export function getDragDisplacementValues( {
 		isNesting,
 		isAfterDraggedBlocks,
 	};
+}
+
+/**
+ * Given a block, returns the total number of blocks in that subtree. This is used to help determine
+ * the list position of a block.
+ *
+ * When a block is collapsed, we do not count their children as part of that total. In the current drag
+ * implementation dragged blocks and their children are not counted.
+ *
+ * With nested appenders, the appender row of a block's inner blocks counts
+ * too, so the positions match the rows on screen.
+ *
+ * @param block               block tree
+ * @param expansionState      state that notes which branches are collapsed
+ * @param draggedClientIds    a list of dragged client ids
+ * @param isExpandedByDefault flag to determine the default fallback expanded state.
+ * @param canAppend           whether a block gets an appender row, when nested appenders are shown.
+ * @return block count
+ */
+export function countBlocks(
+	block: ClientIdsTreeNode,
+	expansionState: ListViewExpansionState,
+	draggedClientIds: string[] | undefined,
+	isExpandedByDefault: boolean | undefined,
+	canAppend?: ( clientId: string ) => boolean
+): number {
+	const isDragged = draggedClientIds?.includes( block.clientId );
+	if ( isDragged ) {
+		return 0;
+	}
+	const appenderRows = canAppend?.( block.clientId ) ? 1 : 0;
+	// An empty block that gets an appender row is expanded unless collapsed
+	// by hand, at any level, so the appender for its first item shows.
+	if ( ! block.innerBlocks.length ) {
+		return appenderRows && ( expansionState[ block.clientId ] ?? true )
+			? 2
+			: 1;
+	}
+	const isExpanded = expansionState[ block.clientId ] ?? isExpandedByDefault;
+	if ( ! isExpanded ) {
+		return 1;
+	}
+	return block.innerBlocks.reduce(
+		( count, innerBlock ) =>
+			count +
+			countBlocks(
+				innerBlock,
+				expansionState,
+				draggedClientIds,
+				isExpandedByDefault,
+				// A block without an appender row offers none inside it.
+				appenderRows ? canAppend : undefined
+			),
+		1 + appenderRows
+	);
+}
+
+/**
+ * The blocks that get an appender row for their inner blocks, when nested
+ * appenders are shown. A block without one offers none for the blocks inside
+ * it either, so those are not checked.
+ *
+ * @param blocks    The block tree.
+ * @param canAppend Whether a block gets an appender row, going by the block alone.
+ * @return The client IDs of the blocks that get one.
+ */
+export function getAppendableClientIds(
+	blocks: ClientIdsTreeNode[],
+	canAppend: ( clientId: string ) => boolean
+): Partial< Record< string, true > > {
+	const appendableClientIds: Partial< Record< string, true > > = {};
+	const visit = ( list: ClientIdsTreeNode[] ) => {
+		for ( const block of list ) {
+			if ( block && canAppend( block.clientId ) ) {
+				appendableClientIds[ block.clientId ] = true;
+				visit( block.innerBlocks );
+			}
+		}
+	};
+	visit( blocks );
+	return appendableClientIds;
 }

@@ -145,6 +145,8 @@ export type ListViewContextValue = {
 	listViewInstanceId?: number | string;
 	rootClientId?: string | null;
 	setInsertedBlockClientId: Dispatch< SetStateAction< string | null > >;
+	showInnerBlockAppenders?: boolean;
+	appenderLabel?: string;
 	treeGridElementRef?: RefObject< HTMLElement | null >;
 	updateExpansion: UpdateListViewExpansion;
 };
@@ -156,6 +158,8 @@ export type ListViewTreeStateContextValue = {
 	blockDropPosition?: ListViewDropPosition;
 	blockDropTargetIndex?: number | null;
 	blockIndexes: Partial< Record< string, number > >;
+	/** The blocks that get an appender row for their inner blocks. */
+	appendableClientIds: Partial< Record< string, true > >;
 	draggedClientIds?: string[];
 	expansionState: ListViewExpansionState;
 	firstDraggedBlockIndex?: number;
@@ -181,6 +185,12 @@ export type ListViewProps = {
 export type PrivateListViewProps = ListViewProps & {
 	/** Flag to show or hide the block appender. Defaults to `false`. */
 	showAppender?: boolean;
+	/** Flag to also end every expanded nested list with an appender when `showAppender` is set. Defaults to `false`. */
+	showInnerBlockAppenders?: boolean;
+	/** Whether a block that takes inner blocks gets an appender for them when `showInnerBlockAppenders` is set, given its name. Every such block gets one when it is not set. */
+	hasInnerBlockAppender?: ( blockName: string ) => boolean;
+	/** The name of the top-level appender, in place of the one the Inserter would give it. */
+	appenderLabel?: string;
 	/** Optional more menu substitution. Defaults to the standard `BlockSettingsDropdown` component. */
 	blockSettingsMenu?: ComponentType< ListViewBlockSettingsMenuProps >;
 	/** The client id of the root block from which we determine the blocks to show in the list. */
@@ -216,6 +226,7 @@ export type ListViewBranchProps = {
 	parentId?: string | null;
 	isSyncedBranch?: boolean;
 	showAppender?: boolean;
+	showInnerBlockAppenders?: boolean;
 	isLastBranch?: boolean;
 };
 
@@ -290,6 +301,8 @@ export type ListViewExpanderProps = {
 export type ListViewAppenderProps = {
 	nestingLevel: number;
 	blockCount: number;
+	/** Whether the + opens into an outline of the new block's row that shows its name, as in a List View with nested appenders. */
+	opensIntoOutline?: boolean;
 	clientId?: string | null;
 	tabIndex?: number;
 	onFocus?: FocusEventHandler;

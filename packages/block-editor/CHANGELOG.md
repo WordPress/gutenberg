@@ -7,6 +7,10 @@
 -   Flex layout: Add Space around and Space evenly justification options, using a select control with icons and labels in the Layout panel ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 -   `JustifyContentControl`: Support `space-around` and `space-evenly` through `allowedControls` ([#71129](https://github.com/WordPress/gutenberg/pull/71129)).
 
+### Enhancements
+
+-   List View: The Navigation block's List Views end every expanded nested list with an appender, so items can be added to submenus and other nested blocks from the List View ([#85293](https://github.com/WordPress/gutenberg/pull/85293)).
+
 ### Bug Fixes
 
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).

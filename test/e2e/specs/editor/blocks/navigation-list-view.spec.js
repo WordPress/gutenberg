@@ -168,9 +168,12 @@ test.describe( 'Navigation block - List view editing', () => {
 			description: 'Structure for navigation menu: Test Menu',
 		} );
 
-		const appender = listView.getByRole( 'button', {
-			name: 'Add page',
-		} );
+		// Every list keeps an appender row, and the top-level one comes last.
+		const appender = listView
+			.getByRole( 'button', {
+				name: 'Add menu item',
+			} )
+			.last();
 
 		await expect( appender ).toBeVisible();
 
@@ -307,7 +310,11 @@ test.describe( 'Navigation block - List view editing', () => {
 			description: 'Structure for navigation menu: Test Menu',
 		} );
 
-		await listView.getByRole( 'button', { name: 'Add page' } ).click();
+		// The top-level appender comes after any submenu's appender row.
+		await listView
+			.getByRole( 'button', { name: 'Add menu item' } )
+			.last()
+			.click();
 
 		await expect( linkControl.getSearchInput() ).toBeFocused();
 		await page.keyboard.type( 'Home', { delay: 50 } );
@@ -622,10 +629,12 @@ test.describe( 'Navigation block - List view editing', () => {
 			description: 'Structure for navigation menu: Test Menu',
 		} );
 
+		// The top-level appender comes after any submenu's appender row.
 		await listView
 			.getByRole( 'button', {
-				name: 'Add page',
+				name: 'Add menu item',
 			} )
+			.last()
 			.click();
 
 		// Expect the Link UI to be focused.
@@ -698,6 +707,111 @@ test.describe( 'Navigation block - List view editing', () => {
 				} )
 				.getByLabel( 'Add page' )
 		).toBeFocused();
+	} );
+
+	test( 'shows the top-level appender as a button in the strong brand colors of the Design System', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const { id: menuId } =
+			await requestUtils.createNavigationMenu( navMenuBlocksFixture );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menuId },
+		} );
+		await editor.openDocumentSettingsSidebar();
+		const addButton = page
+			.getByRole( 'treegrid', {
+				name: 'Block navigation structure',
+				description: 'Structure for navigation menu: Test Menu',
+			} )
+			.getByRole( 'button', { name: 'Add menu item', exact: true } )
+			.last();
+		// The value a token takes for a CSS property where the button is.
+		const tokenValue = ( property, value ) =>
+			addButton.evaluate(
+				( button, [ name, token ] ) => {
+					const probe = button.ownerDocument.createElement( 'div' );
+					probe.style[ name ] = token;
+					button.append( probe );
+					const resolved =
+						button.ownerDocument.defaultView.getComputedStyle(
+							probe
+						)[ name ];
+					probe.remove();
+					return resolved;
+				},
+				[ property, value ]
+			);
+		const expectColors = async ( backgroundColor, color ) => {
+			await expect( addButton ).toHaveCSS(
+				'background-color',
+				await tokenValue( 'backgroundColor', backgroundColor )
+			);
+			await expect( addButton ).toHaveCSS(
+				'color',
+				await tokenValue( 'color', color )
+			);
+		};
+
+		await page.mouse.move( 0, 0 );
+		await expect( addButton ).toHaveText( 'Add menu item' );
+		await expectColors(
+			'var(--wpds-color-background-interactive-brand-strong)',
+			'var(--wpds-color-foreground-interactive-brand-strong)'
+		);
+
+		await addButton.hover();
+		await expectColors(
+			'var(--wpds-color-background-interactive-brand-strong-active)',
+			'var(--wpds-color-foreground-interactive-brand-strong-active)'
+		);
+	} );
+
+	test( 'does not show the top-level appender as part of the selected Navigation block', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		const { id: menuId } =
+			await requestUtils.createNavigationMenu( navMenuBlocksFixture );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menuId },
+		} );
+		await editor.openDocumentSettingsSidebar();
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+			description: 'Structure for navigation menu: Test Menu',
+		} );
+		const rowOf = ( locator ) =>
+			locator.locator( 'xpath=ancestor::*[@role="row"][1]' );
+
+		// The List View shows the items of the selected Navigation block. Its
+		// items and its appender don't show as part of a selection.
+		await expect(
+			editor.canvas.getByRole( 'document', {
+				name: 'Block: Navigation',
+			} )
+		).toHaveClass( /is-selected/ );
+		await expect(
+			rowOf(
+				listView
+					.getByRole( 'button', {
+						name: 'Add menu item',
+						exact: true,
+					} )
+					.last()
+			)
+		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
+		await expect(
+			rowOf(
+				listView.getByRole( 'link', {
+					name: 'Top Level Item 1',
+				} )
+			)
+		).toHaveCSS( 'background-color', 'rgba(0, 0, 0, 0)' );
 	} );
 
 	test( 'can create a new menu again after creating one fails', async ( {
@@ -791,6 +905,64 @@ test.describe( 'Navigation block - List view editing', () => {
 		await expect(
 			listViewPanel.getByRole( 'button', { name: 'Header Menu' } )
 		).toBeVisible();
+	} );
+
+	test( 'hides the nested appenders while an item is dragged, so the rows close up', async ( {
+		page,
+		editor,
+		requestUtils,
+	} ) => {
+		await requestUtils.createNavigationMenu( {
+			title: 'Test Menu',
+			content: `<!-- wp:navigation-link {"label":"Item 1","type":"custom","url":"https://wordpress.org/1","kind":"custom"} /-->
+<!-- wp:navigation-submenu {"label":"Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} -->
+<!-- wp:navigation-link {"label":"Item 2a","type":"custom","url":"https://wordpress.org/2a","kind":"custom"} /-->
+<!-- /wp:navigation-submenu -->
+<!-- wp:navigation-link {"label":"Item 3","type":"custom","url":"https://wordpress.org/3","kind":"custom"} /-->`,
+		} );
+
+		await editor.insertBlock( { name: 'core/navigation' } );
+		await editor.openDocumentSettingsSidebar();
+
+		const listView = page.getByRole( 'treegrid', {
+			name: 'Block navigation structure',
+			description: 'Structure for navigation menu: Test Menu',
+		} );
+		const row = ( name ) =>
+			listView
+				.getByRole( 'gridcell', { name, exact: true } )
+				.locator( 'xpath=ancestor::*[@role="row"][1]' );
+		// The space between the submenu's last item and the item after it.
+		const gapAfterSubmenu = async () => {
+			const lastInSubmenu = await row( 'Item 2a' ).boundingBox();
+			const next = await row( 'Item 3' ).boundingBox();
+			return Math.round(
+				next.y - ( lastInSubmenu.y + lastInSubmenu.height )
+			);
+		};
+		const submenuAppender = listView.getByRole( 'button', {
+			name: 'Add to Item 2',
+		} );
+
+		await expect( submenuAppender ).toBeVisible();
+		await expect.poll( gapAfterSubmenu ).toBeGreaterThan( 0 );
+
+		// Pick up Item 1 and hold it over its own place.
+		const item1 = await row( 'Item 1' ).boundingBox();
+		await row( 'Item 1' ).hover();
+		await page.mouse.down();
+		await page.mouse.move(
+			item1.x + item1.width / 2,
+			item1.y + item1.height / 2 + 4,
+			{ steps: 5 }
+		);
+		await expect( listView ).toHaveClass( /is-dragging/ );
+
+		await expect( submenuAppender ).toBeHidden();
+		await expect.poll( gapAfterSubmenu ).toBe( 0 );
+
+		await page.mouse.up();
+		await expect( submenuAppender ).toBeVisible();
 	} );
 
 	test( 'nests and un-nests menu items by dragging across the indentation', async ( {
@@ -955,7 +1127,10 @@ test.describe( 'Navigation block - List view editing', () => {
 		).toBeVisible();
 		// Items can be added here, as the canvas appender shows, so the List
 		// View offers its appender too.
-		const appender = listView.getByRole( 'button', { name: 'Add page' } );
+		// The top-level appender comes after any submenu's appender row.
+		const appender = listView
+			.getByRole( 'button', { name: 'Add menu item' } )
+			.last();
 		await expect( appender ).toBeVisible();
 		await appender.click();
 
@@ -965,6 +1140,43 @@ test.describe( 'Navigation block - List view editing', () => {
 		await expect(
 			listView.getByRole( 'link', { name: 'Test Page 1' } )
 		).toBeVisible();
+	} );
+
+	test( 'moves past a submenu with the arrow keys when the menu is locked against inserting', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Locked Menu',
+			content:
+				'<!-- wp:navigation-submenu {"label":"Top Level Item 1","type":"custom","url":"https://wordpress.org/1","kind":"custom"} -->' +
+				'<!-- wp:navigation-link {"label":"Submenu Item","type":"custom","url":"https://wordpress.org/sub","kind":"custom"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-link {"label":"Top Level Item 2","type":"custom","url":"https://wordpress.org/2","kind":"custom"} /-->',
+		} );
+
+		await editor.setContent(
+			`<!-- wp:navigation {"ref":${ menu.id },"templateLock":"insert"} /-->`
+		);
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Navigation' } )
+			.click();
+		await editor.openDocumentSettingsSidebar();
+		await page.getByRole( 'tab', { name: 'List View' } ).click();
+
+		const listView = page
+			.getByRole( 'tabpanel', { name: 'List View' } )
+			.getByRole( 'treegrid', { name: 'Block navigation structure' } );
+
+		// Nothing can be added to the submenu, so it ends with no appender
+		// row that would stop the arrow keys.
+		await listView.getByRole( 'link', { name: 'Submenu Item' } ).focus();
+		await page.keyboard.press( 'ArrowDown' );
+		await expect(
+			listView.getByRole( 'link', { name: 'Top Level Item 2' } )
+		).toBeFocused();
 	} );
 
 	test( 'edits a Button from the List View popover in a contentOnly locked section', async ( {
@@ -1169,10 +1381,19 @@ async function dragListViewBlockTo(
 		NESTING_LEVEL_INDENTATION * indentation +
 		NESTING_LEVEL_INDENTATION / 4;
 	let y = toRect.y + toRect.height * 0.75;
+	// The row's place in the layout, which the rows' drag transforms leave out.
+	const toRowLayoutTop = () => toRow.evaluate( ( row ) => row.offsetTop );
+	const toRowLayoutTopBefore = await toRowLayoutTop();
 
 	await from.hover();
 	await page.mouse.down();
 	await page.mouse.move( x, fromRect.y + fromRect.height / 2, { steps: 5 } );
+	// Once the drag starts, the nested appenders leave the list and the rows
+	// below them move up into their space.
+	await expect(
+		from.locator( 'xpath=ancestor::*[@role="treegrid"][1]' )
+	).toHaveClass( /is-dragging/ );
+	y += ( await toRowLayoutTop() ) - toRowLayoutTopBefore;
 	if ( overshoot ) {
 		await page.mouse.move( x, toRect.y + 6, { steps: 20 } );
 		// Disable reason: Let the rows displace before coming back down.

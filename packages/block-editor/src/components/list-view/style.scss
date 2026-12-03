@@ -623,6 +623,256 @@ svg {
 	}
 }
 
+// A nested appender row is as tall as a block row, which the render window
+// counts on, with the + centered in it.
+.block-editor-list-view-appender-row:not([aria-level="1"]) {
+	height: $grid-unit-40;
+
+	.list-view-appender {
+		display: flex;
+	}
+}
+
+// A nested appender is a plain + of weak emphasis, like the names of the
+// items. While hovered or focused it is part of a brand outline button.
+// Its border is dashed, as the placeholder for choosing media is.
+.block-editor-list-view-appender-row:not([aria-level="1"]) .list-view-appender .block-editor-inserter__toggle {
+	background: transparent;
+	color: var(--wpds-color-foreground-interactive-neutral-weak);
+	margin-top: 0;
+
+	&:hover,
+	&:focus {
+		background: transparent;
+		color: var(--wpds-color-foreground-interactive-brand);
+	}
+}
+
 .list-view-appender__description {
 	display: none;
+}
+
+// A nested appender in the list of a selected block has the background of
+// that block's items.
+.block-editor-list-view-appender-row.is-branch-selected {
+	background: rgba(var(--wp-admin-theme-color--rgb), 0.04);
+
+	&.is-synced-branch {
+		background: rgba(var(--wp-block-synced-color--rgb), 0.04);
+	}
+}
+
+// In a List View with nested appenders, each + sits where the item it adds
+// will show its icon. A light line runs from each nested + across to the
+// column of the icon of the block it adds to, and up that column to the icon.
+.block-editor-list-view-tree.has-inner-block-appenders {
+	// The lines are drawn behind the rows, and placed against the list, which
+	// holds both ends of every line.
+	position: relative;
+	isolation: isolate;
+	// Anchor names are made from client IDs, so a block shown in two of these
+	// lists at once anchors each line in its own list only.
+	anchor-scope: all;
+
+	@for $i from 0 to $block-navigation-max-indent {
+		.block-editor-list-view-appender-row[aria-level="#{ $i + 1 }"]
+		.list-view-appender
+		.block-editor-inserter__toggle {
+			// Less the cell's 1px, so the + centers under the items' icons.
+			margin-inline-start: ($grid-unit-30 * ( $i + 1 )) - $border-width;
+		}
+	}
+
+	// While hovered or focused, a nested appender grows into an outline button
+	// the size of the row the new block will take, with the + where its icon will be and
+	// the button's name where its title will be. It grows within its own row,
+	// so no row moves.
+	.block-editor-list-view-appender-row:not([aria-level="1"]) {
+		.list-view-appender {
+			display: flex;
+		}
+
+		.block-editor-inserter {
+			display: flex;
+			flex: 1;
+			min-width: 0;
+			// The outline stops 4px short of the end of the row.
+			padding-inline-end: $grid-unit-05;
+		}
+
+		.block-editor-inserter__toggle {
+			flex: 0 1 $icon-size;
+			justify-content: flex-start;
+			gap: 0;
+			// The name is laid out in the outline, so the + keeps its place.
+			padding: 0;
+			// It shrinks back once the outline has faded out.
+			transition: flex-basis 0s var(--wpds-motion-duration-sm);
+			@include reduce-motion("transition");
+
+			// The outline shows focus instead.
+			&:focus {
+				box-shadow: none;
+				outline: none;
+			}
+		}
+
+		.list-view-appender:has(.block-editor-inserter__toggle:is(:hover, :focus)) {
+			// It grows at once, so the outline fades in at its full size.
+			.block-editor-inserter__toggle {
+				flex-basis: 100%;
+				transition: none;
+			}
+
+			.list-view-appender__outline {
+				visibility: visible;
+				border-color: var(--wpds-color-stroke-interactive-brand);
+				background-color: var(--wpds-color-background-interactive-brand-weak);
+				transition:
+					border-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
+					background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
+					visibility 0s;
+				@include reduce-motion("transition");
+			}
+
+			// The name shows at once.
+			.list-view-appender__label {
+				color: var(--wpds-color-foreground-interactive-brand);
+				opacity: 1;
+				transition: none;
+			}
+		}
+
+		// Focus shows the outline at once too.
+		.list-view-appender:has(.block-editor-inserter__toggle:focus) .list-view-appender__outline {
+			transition: none;
+		}
+
+		// Keyboard focus shows the focus ring around the outline.
+		.list-view-appender:has(.block-editor-inserter__toggle:focus-visible) .list-view-appender__outline {
+			@include outset-ring__focus();
+		}
+	}
+
+	// The top-level appender is the menu's main action, a compact button in
+	// the strong brand colors with its name beside the +. Its icon takes the
+	// room the Design System's buttons give an icon.
+	.block-editor-list-view-appender-row[aria-level="1"] .list-view-appender .block-editor-inserter__toggle {
+		gap: var(--wpds-dimension-gap-sm);
+		height: var(--wpds-dimension-size-md);
+		padding-block: 0;
+		padding-inline: var(--wpds-dimension-padding-md);
+		border-radius: var(--wpds-border-radius-sm);
+		background: var(--wpds-color-background-interactive-brand-strong);
+		color: var(--wpds-color-foreground-interactive-brand-strong);
+		font-weight: var(--wpds-typography-font-weight-emphasis);
+
+		svg {
+			margin: calc((var(--wpds-dimension-size-2xs) - var(--wpds-dimension-size-sm)) / 2);
+		}
+
+		&:hover,
+		&:focus {
+			background: var(--wpds-color-background-interactive-brand-strong-active);
+			color: var(--wpds-color-foreground-interactive-brand-strong-active);
+		}
+	}
+
+	// The outline is drawn behind the +, 4px before it, and as tall as its
+	// row.
+	.list-view-appender .block-editor-inserter__toggle {
+		position: relative;
+		isolation: isolate;
+	}
+
+	.list-view-appender__outline {
+		position: absolute;
+		z-index: -1;
+		top: ($button-size-small - $grid-unit-40) * 0.5;
+		bottom: ($button-size-small - $grid-unit-40) * 0.5;
+		inset-inline-start: -$grid-unit-05;
+		inset-inline-end: 0;
+		display: flex;
+		align-items: center;
+		padding-block: 0;
+		padding-inline-start: calc(#{$grid-unit-05 * 2 + $icon-size} - var(--wpds-border-width-xs));
+		padding-inline-end: $grid-unit-10;
+		border: var(--wpds-border-width-xs) dashed transparent;
+		border-radius: var(--wpds-border-radius-sm);
+		pointer-events: none;
+		visibility: hidden;
+		transition:
+			border-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
+			background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle),
+			visibility 0s var(--wpds-motion-duration-sm);
+		@include reduce-motion("transition");
+	}
+
+	.list-view-appender__label {
+		overflow: hidden;
+		color: var(--wpds-color-foreground-interactive-brand);
+		// As large as the names of the items.
+		font-size: var(--wpds-typography-font-size-md);
+		font-weight: var(--wpds-typography-font-weight-default);
+		white-space: nowrap;
+		text-overflow: ellipsis;
+		opacity: 0;
+		transition: opacity var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
+		@include reduce-motion("transition");
+	}
+
+	// Each line runs between two anchors: the icon of the block the + adds
+	// to, and the + or, while it shows, the outline. Browsers without anchor
+	// positioning draw no lines.
+	.block-editor-list-view-leaf .block-editor-block-icon {
+		anchor-name: var(--list-view-block-anchor);
+	}
+
+	.list-view-appender .block-editor-inserter__toggle {
+		anchor-name: var(--list-view-appender-anchor);
+	}
+
+	.list-view-appender__outline {
+		anchor-name: var(--list-view-appender-outline-anchor);
+	}
+
+	@supports (anchor-name: --list-view) {
+		// The line runs down the middle of the icon's column, from just below
+		// the icon, and curves across to the +, level with its middle. It is
+		// the start and bottom borders of a box between the two.
+		.block-editor-list-view-appender-row:not([aria-level="1"]) .list-view-appender::before {
+			content: "";
+			position: absolute;
+			z-index: -1;
+			top: anchor(var(--list-view-appender-parent-anchor) bottom);
+			bottom: calc(anchor(var(--list-view-appender-anchor) center) - var(--wpds-border-width-xs));
+			inset-inline-start: anchor(var(--list-view-appender-parent-anchor) center);
+			inset-inline-end: anchor(var(--list-view-appender-anchor) outside);
+			border-inline-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border-block-end: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+			border-end-start-radius: var(--wpds-border-radius-lg);
+		}
+
+		// While the outline shows, the line turns across to it, not into it.
+		.block-editor-list-view-appender-row:not([aria-level="1"]) .list-view-appender:has(.block-editor-inserter__toggle:is(:hover, :focus))::before {
+			inset-inline-end: anchor(var(--list-view-appender-outline-anchor) outside);
+		}
+	}
+
+	// A chevron the line passes has the background of the list, so the line
+	// stops short of it.
+	.block-editor-list-view-leaf:not(.is-selected) .block-editor-list-view__expander svg {
+		background: var(--wp-admin--list-view-background, var(--wpds-color-background-surface-neutral-strong));
+	}
+
+	.block-editor-list-view-leaf.is-branch-selected:not(.is-selected) .block-editor-list-view__expander svg {
+		background:
+			linear-gradient(rgba(var(--wp-admin-theme-color--rgb), 0.04), rgba(var(--wp-admin-theme-color--rgb), 0.04)),
+			var(--wp-admin--list-view-background, var(--wpds-color-background-surface-neutral-strong));
+	}
+
+	// The rows move during a drag, and the lines would not follow them.
+	&.is-dragging .list-view-appender::before {
+		display: none;
+	}
 }
