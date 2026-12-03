@@ -17,6 +17,7 @@
  */
 function block_core_tabs_generate_tabs_list( array $innerblocks = array(), string $tabs_id = '' ): array {
 	$tabs_list = array();
+	$used_ids  = array();
 
 	// Find tab-panel block
 	foreach ( $innerblocks as $inner_block ) {
@@ -24,13 +25,21 @@ function block_core_tabs_generate_tabs_list( array $innerblocks = array(), strin
 			$tab_number = 1;
 			foreach ( $inner_block['innerBlocks'] ?? array() as $tab_block ) {
 				if ( 'core/tab-panel' === ( $tab_block['blockName'] ?? '' ) ) {
-					$attrs = $tab_block['attrs'] ?? array();
+					$attrs  = $tab_block['attrs'] ?? array();
+					$anchor = isset( $attrs['anchor'] ) && is_string( $attrs['anchor'] ) ? $attrs['anchor'] : '';
 
-					$tab_id = ! empty( $attrs['anchor'] )
-						? $attrs['anchor']
+					/*
+					 * Use the panel's anchor unless an earlier panel already
+					 * uses it, for example after a panel was duplicated, as
+					 * each tab needs its own ID to be selected on its own.
+					 */
+					$tab_id = '' !== $anchor && ! isset( $used_ids[ $anchor ] )
+						? $anchor
 						: ( ! empty( $tabs_id )
 							? $tabs_id . '-tab-' . $tab_number
 							: 'tab-' . $tab_number );
+
+					$used_ids[ $tab_id ] = true;
 
 					// Escaped where it's output, so escaping here would double-escape it.
 					$tabs_list[] = (string) $tab_id;

@@ -17,7 +17,8 @@
  * @return string Updated HTML.
  */
 function block_core_tab_panel_render( array $attributes, string $content, \WP_Block $block ): string {
-	$tabs_id = $block->context['core/tabs-id'] ?? '';
+	$tabs_id   = $block->context['core/tabs-id'] ?? '';
+	$tabs_list = $block->context['core/tabs-list'] ?? array();
 
 	static $tab_counters = array();
 
@@ -29,15 +30,19 @@ function block_core_tab_panel_render( array $attributes, string $content, \WP_Bl
 	$tag_processor = new WP_HTML_Tag_Processor( $content );
 	$tag_processor->next_tag( array( 'class_name' => 'wp-block-tab-panel' ) );
 
-	// Use the user's custom anchor if present, otherwise fall back to
-	// the generated position-based ID.
-	$tab_id = (string) $tag_processor->get_attribute( 'id' );
+	/*
+	 * Take the ID from the tabs list, which the tab buttons use too, so that a
+	 * panel whose anchor repeats an earlier panel's gets the same unique ID as
+	 * its tab. Otherwise use the user's custom anchor if present, or fall back
+	 * to the generated position-based ID.
+	 */
+	$tab_id = $tabs_list[ $tab_number - 1 ] ?? (string) $tag_processor->get_attribute( 'id' );
 	if ( empty( $tab_id ) ) {
 		$tab_id = ! empty( $tabs_id )
 			? $tabs_id . '-tab-' . $tab_number
 			: 'tab-' . $tab_number;
-		$tag_processor->set_attribute( 'id', $tab_id );
 	}
+	$tag_processor->set_attribute( 'id', $tab_id );
 
 	$tag_processor->set_attribute( 'aria-labelledby', 'tab__' . $tab_id );
 

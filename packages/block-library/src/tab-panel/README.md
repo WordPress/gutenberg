@@ -53,6 +53,7 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 
 **Uses context:**
 
+- `core/tabs-list`
 - `core/tabs-id`
 
 **Provides context:**

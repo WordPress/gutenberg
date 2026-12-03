@@ -141,6 +141,60 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	}
 
 	/**
+	 * A panel whose anchor repeats an earlier panel's, for example after the
+	 * panel was duplicated, gets a generated ID, so each tab can be selected
+	 * on its own.
+	 *
+	 * @covers ::block_core_tabs_generate_tabs_list
+	 * @covers ::block_core_tab_list_render_callback
+	 * @covers ::block_core_tab_panel_render
+	 */
+	public function test_should_give_a_panel_with_a_repeated_anchor_its_own_tab_id(): void {
+		$tabs_block = <<<'BLOCK_CONTENT'
+			<!-- wp:tabs -->
+			<div class="wp-block-tabs"><!-- wp:tab-list -->
+			<div role="tablist" class="wp-block-tab-list"><button type="button" role="tab">Description</button><button type="button" role="tab">Reviews</button><button type="button" role="tab">More reviews</button></div>
+			<!-- /wp:tab-list -->
+
+			<!-- wp:tab-panels -->
+			<div class="wp-block-tab-panels"><!-- wp:tab-panel {"label":"Description"} -->
+			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel"></section>
+			<!-- /wp:tab-panel -->
+
+			<!-- wp:tab-panel {"label":"Reviews","anchor":"reviews"} -->
+			<section role="tabpanel" tabindex="0" id="reviews" class="wp-block-tab-panel"></section>
+			<!-- /wp:tab-panel -->
+
+			<!-- wp:tab-panel {"label":"More reviews","anchor":"reviews"} -->
+			<section role="tabpanel" tabindex="0" id="reviews" class="wp-block-tab-panel"></section>
+			<!-- /wp:tab-panel --></div>
+			<!-- /wp:tab-panels --></div>
+			<!-- /wp:tabs -->
+		BLOCK_CONTENT;
+
+		$rendered_block = do_blocks( $tabs_block );
+		$number         = $this->get_tabs_number( $rendered_block );
+		$expected_ids   = array( "tabs_{$number}-tab-1", 'reviews', "tabs_{$number}-tab-3" );
+
+		$processor = new WP_HTML_Tag_Processor( $rendered_block );
+
+		foreach ( $expected_ids as $tab_id ) {
+			$processor->next_tag( array( 'tag_name' => 'button' ) );
+			$this->assertSame( "tab__{$tab_id}", $processor->get_attribute( 'id' ) );
+			$this->assertSame( $tab_id, $processor->get_attribute( 'aria-controls' ) );
+		}
+
+		foreach ( $expected_ids as $tab_id ) {
+			$processor->next_tag( array( 'class_name' => 'wp-block-tab-panel' ) );
+			$this->assertSame( $tab_id, $processor->get_attribute( 'id' ) );
+			$this->assertSame( "tab__{$tab_id}", $processor->get_attribute( 'aria-labelledby' ) );
+		}
+
+		$state = wp_interactivity_state( 'core/tabs' );
+		$this->assertSame( $expected_ids, $state[ "tabs_{$number}" ] ?? null );
+	}
+
+	/**
 	 * Reads the instance number out of the `tabsId` a rendered tabs block was given.
 	 *
 	 * @param string $rendered_block Rendered tabs block.
