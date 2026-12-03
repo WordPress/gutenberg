@@ -19,7 +19,7 @@ import {
 } from '@wordpress/element';
 import {
 	Icon as WCIcon,
-	Button,
+	Button as WCButton,
 	Dropdown,
 	TextControl,
 	ToolbarButton,
@@ -163,7 +163,7 @@ const SocialLinkURLPopover = ( {
 						} }
 						suffix={
 							<InputControlSuffixWrapper variant="control">
-								<Button
+								<WCButton
 									icon={ keyboardReturn }
 									label={ __( 'Apply' ) }
 									type="submit"

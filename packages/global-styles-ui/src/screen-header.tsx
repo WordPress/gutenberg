@@ -5,7 +5,7 @@ import {
 	__experimentalHeading as Heading,
 	__experimentalView as View,
 	__experimentalText as WCText,
-	Button,
+	Button as WCButton,
 	Navigator,
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
@@ -54,7 +54,7 @@ export function ScreenHeader( {
 					<VStack spacing={ 2 }>
 						<HStack spacing={ 2 } alignment="top">
 							{ onBack ? (
-								<Button
+								<WCButton
 									icon={
 										isRTL() ? chevronRight : chevronLeft
 									}

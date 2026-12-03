@@ -9,7 +9,7 @@ import {
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components -- Existing UI usage preserved during TypeScript conversion.
 	BaseControl,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -572,7 +572,7 @@ function PushChangesToGlobalStylesControl( {
 			<BaseControl.VisualLabel>
 				{ __( 'Styles' ) }
 			</BaseControl.VisualLabel>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				variant="secondary"
 				accessibleWhenDisabled
@@ -580,7 +580,7 @@ function PushChangesToGlobalStylesControl( {
 				onClick={ () => setIsModalOpen( true ) }
 			>
 				{ __( 'Apply globally' ) }
-			</Button>
+			</WCButton>
 			{ isModalOpen && (
 				<ApplyGloballyModal
 					name={ name }

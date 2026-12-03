@@ -1,5 +1,5 @@
 import { useSelect, useDispatch } from '@wordpress/data';
-import { Button, createSlotFill } from '@wordpress/components';
+import { Button as WCButton, createSlotFill } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useCallback } from '@wordpress/element';
 import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
@@ -65,20 +65,20 @@ export default function SavePublishPanels( {
 	} else if ( isPublishable && ! hasOtherEntitiesChanges ) {
 		unmountableContent = (
 			<div className="editor-layout__toggle-publish-panel">
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ togglePublishSidebar }
 					aria-expanded={ false }
 				>
 					{ __( 'Open publish panel' ) }
-				</Button>
+				</WCButton>
 			</div>
 		);
 	} else {
 		unmountableContent = (
 			<div className="editor-layout__toggle-entities-saved-states-panel">
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					onClick={ openEntitiesSavedStates }
@@ -88,7 +88,7 @@ export default function SavePublishPanels( {
 					accessibleWhenDisabled
 				>
 					{ __( 'Open save panel' ) }
-				</Button>
+				</WCButton>
 			</div>
 		);
 	}

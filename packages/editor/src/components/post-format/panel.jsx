@@ -1,4 +1,4 @@
-import { Button, Dropdown } from '@wordpress/components';
+import { Button as WCButton, Dropdown } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { useState, useMemo } from '@wordpress/element';
@@ -48,7 +48,7 @@ function PostFormat() {
 					contentClassName="editor-post-format__dialog"
 					focusOnMount
 					renderToggle={ ( { isOpen, onToggle } ) => (
-						<Button
+						<WCButton
 							size="compact"
 							variant="tertiary"
 							aria-expanded={ isOpen }
@@ -60,7 +60,7 @@ function PostFormat() {
 							onClick={ onToggle }
 						>
 							{ activeFormat?.caption }
-						</Button>
+						</WCButton>
 					) }
 					renderContent={ ( { onClose } ) => (
 						<div className="editor-post-format__dialog-content">

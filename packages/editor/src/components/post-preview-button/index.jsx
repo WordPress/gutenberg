@@ -1,5 +1,5 @@
 import { renderToString } from '@wordpress/element';
-import { Button, Path, SVG } from '@wordpress/components';
+import { Button as WCButton, Path, SVG } from '@wordpress/components';
 import { __, _x } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { applyFilters } from '@wordpress/hooks';
@@ -307,7 +307,7 @@ export default function PostPreviewButton( {
 	}
 
 	return (
-		<Button
+		<WCButton
 			variant={ ! className ? 'tertiary' : undefined }
 			className={ className || 'editor-post-preview' }
 			role={ role }
@@ -326,6 +326,6 @@ export default function PostPreviewButton( {
 					</VisuallyHidden>
 				</>
 			) }
-		</Button>
+		</WCButton>
 	);
 }

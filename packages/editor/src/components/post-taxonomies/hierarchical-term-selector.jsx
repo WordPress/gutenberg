@@ -8,7 +8,7 @@ import {
 } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	TreeSelect,
 	withFilters,
@@ -475,7 +475,7 @@ export function HierarchicalTermSelector( { slug } ) {
 				) ) }
 			</div>
 			{ ! loading && hasCreateAction && (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					onClick={ onToggleForm }
 					className="editor-post-taxonomies__hierarchical-terms-add"
@@ -483,7 +483,7 @@ export function HierarchicalTermSelector( { slug } ) {
 					variant="link"
 				>
 					{ newTermButtonLabel }
-				</Button>
+				</WCButton>
 			) }
 			{ showForm && (
 				<form onSubmit={ onAddTerm }>
@@ -504,14 +504,14 @@ export function HierarchicalTermSelector( { slug } ) {
 								tree={ availableTermsTree }
 							/>
 						) }
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="secondary"
 							type="submit"
 							className="editor-post-taxonomies__hierarchical-terms-submit"
 						>
 							{ newTermSubmitLabel }
-						</Button>
+						</WCButton>
 					</Stack>
 				</form>
 			) }

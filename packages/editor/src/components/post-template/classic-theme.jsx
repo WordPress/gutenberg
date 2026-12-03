@@ -1,5 +1,9 @@
 import { __ } from '@wordpress/i18n';
-import { Dropdown, Button, Notice as WCNotice } from '@wordpress/components';
+import {
+	Dropdown,
+	Button as WCButton,
+	Notice as WCNotice,
+} from '@wordpress/components';
 import { SelectControl } from '@wordpress/ui';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
@@ -39,7 +43,7 @@ function PostTemplateToggle( { isOpen, onClick } ) {
 	}, [] );
 
 	return (
-		<Button
+		<WCButton
 			__next40pxDefaultSize
 			variant="tertiary"
 			aria-expanded={ isOpen }
@@ -47,7 +51,7 @@ function PostTemplateToggle( { isOpen, onClick } ) {
 			onClick={ onClick }
 		>
 			{ templateTitle ?? __( 'Default template' ) }
-		</Button>
+		</WCButton>
 	);
 }
 
@@ -177,7 +181,7 @@ function PostTemplateDropdownContent( { onClose } ) {
 			) }
 			{ canEdit && onNavigateToEntityRecord && (
 				<p>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="link"
 						onClick={ () => {
@@ -204,7 +208,7 @@ function PostTemplateDropdownContent( { onClose } ) {
 						} }
 					>
 						{ __( 'Edit template' ) }
-					</Button>
+					</WCButton>
 				</p>
 			) }
 			{ isCreateModalOpen && (

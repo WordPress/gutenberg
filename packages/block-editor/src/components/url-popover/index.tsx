@@ -1,7 +1,7 @@
 import { __ } from '@wordpress/i18n';
 import { forwardRef, useState } from '@wordpress/element';
 import {
-	Button,
+	Button as WCButton,
 	Popover as WCPopover,
 	privateApis as componentsPrivateApis,
 } from '@wordpress/components';
@@ -80,7 +80,7 @@ const URLPopover = forwardRef< HTMLDivElement, URLPopoverProps >(
 					<div className="block-editor-url-popover__row">
 						{ children }
 						{ !! renderSettings && (
-							<Button
+							<WCButton
 								className="block-editor-url-popover__settings-toggle"
 								icon={ chevronDown }
 								label={ __( 'Link settings' ) }

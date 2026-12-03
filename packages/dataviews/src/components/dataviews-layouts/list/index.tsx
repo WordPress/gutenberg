@@ -1,6 +1,10 @@
 import clsx from 'clsx';
 import { useInstanceId, usePrevious } from '@wordpress/compose';
-import { Button, Spinner as WCSpinner, Composite } from '@wordpress/components';
+import {
+	Button as WCButton,
+	Spinner as WCSpinner,
+	Composite,
+} from '@wordpress/components';
 import {
 	useCallback,
 	useEffect,
@@ -86,7 +90,7 @@ function PrimaryActionGridCell< Item >( {
 			<Composite.Item
 				id={ compositeItemId }
 				render={
-					<Button
+					<WCButton
 						disabled={ !! primaryAction.disabled }
 						accessibleWhenDisabled
 						text={ label }
@@ -110,7 +114,7 @@ function PrimaryActionGridCell< Item >( {
 			<Composite.Item
 				id={ compositeItemId }
 				render={
-					<Button
+					<WCButton
 						disabled={ !! primaryAction.disabled }
 						accessibleWhenDisabled
 						size="small"
@@ -119,7 +123,7 @@ function PrimaryActionGridCell< Item >( {
 						} }
 					>
 						{ label }
-					</Button>
+					</WCButton>
 				}
 			/>
 		</div>
@@ -233,7 +237,7 @@ function ListItem< Item >( {
 									) }
 									accessibleWhenDisabled
 									render={
-										<Button
+										<WCButton
 											size="small"
 											icon={ moreVertical }
 											label={ __( 'Actions' ) }

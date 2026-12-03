@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useAsyncList, useInstanceId } from '@wordpress/compose';
 import {
 	forwardRef,
@@ -20,7 +20,7 @@ const IconGridItem = memo(
 	forwardRef< HTMLButtonElement, IconGridItemProps >(
 		function IconGridItemContent( { icon, isSelected, onChange }, ref ) {
 			return (
-				<Button
+				<WCButton
 					ref={ ref }
 					className="wp-block-icon__inserter-grid-icons-list-item"
 					onClick={ () => onChange( icon.name ) }
@@ -34,7 +34,7 @@ const IconGridItem = memo(
 					<span className="wp-block-icon__inserter-grid-icons-list-item-title">
 						{ icon.label }
 					</span>
-				</Button>
+				</WCButton>
 			);
 		}
 	)

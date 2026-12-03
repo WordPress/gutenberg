@@ -1,5 +1,5 @@
 import { useContext, useRef, useCallback, useEffect } from '@wordpress/element';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { funnel } from '@wordpress/icons';
 import { __, _x } from '@wordpress/i18n';
 import { AddFilterMenu } from './add-filter';
@@ -53,7 +53,7 @@ function FiltersToggle() {
 		( filter ) => filter.isPrimary || filter.isLocked
 	);
 	const buttonComponent = (
-		<Button
+		<WCButton
 			ref={ buttonRef }
 			className="dataviews-filters__visibility-toggle"
 			size="compact"

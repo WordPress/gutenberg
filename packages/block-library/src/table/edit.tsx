@@ -21,7 +21,7 @@ import {
 } from '@wordpress/block-editor';
 import { __, _x } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	Placeholder,
 	TextControl,
 	ToggleControl,
@@ -647,13 +647,13 @@ function TableEdit( {
 							min="1"
 							className="blocks-table__placeholder-input"
 						/>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
 						>
 							{ __( 'Create Table' ) }
-						</Button>
+						</WCButton>
 					</form>
 				</Placeholder>
 			) : (

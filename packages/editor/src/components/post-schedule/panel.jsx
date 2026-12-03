@@ -1,4 +1,4 @@
-import { Button, Dropdown } from '@wordpress/components';
+import { Button as WCButton, Dropdown } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState, useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
@@ -49,7 +49,7 @@ export default function PostSchedulePanel() {
 					className="editor-post-schedule__panel-dropdown"
 					contentClassName="editor-post-schedule__dialog"
 					renderToggle={ ( { onToggle, isOpen } ) => (
-						<Button
+						<WCButton
 							size="compact"
 							className="editor-post-schedule__dialog-toggle"
 							variant="tertiary"
@@ -65,7 +65,7 @@ export default function PostSchedulePanel() {
 							aria-expanded={ isOpen }
 						>
 							{ label }
-						</Button>
+						</WCButton>
 					) }
 					renderContent={ ( { onClose } ) => (
 						<PostScheduleForm onClose={ onClose } />

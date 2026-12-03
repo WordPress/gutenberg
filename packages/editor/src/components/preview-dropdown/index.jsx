@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { useViewportMatch } from '@wordpress/compose';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useEffect, useRef } from '@wordpress/element';
@@ -161,7 +161,7 @@ function PreviewMenu( { forceIsAutosaveable, disabled } ) {
 			<Menu.Trigger
 				disabled={ disabled }
 				render={
-					<Button
+					<WCButton
 						className={ clsx( 'editor-preview-dropdown__toggle', {
 							'is-responsive-editing':
 								isResponsiveEditing && deviceType !== 'Desktop',

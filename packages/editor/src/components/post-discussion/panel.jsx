@@ -1,7 +1,7 @@
 import { __, _x } from '@wordpress/i18n';
 import {
 	Dropdown,
-	Button,
+	Button as WCButton,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -67,7 +67,7 @@ function PostDiscussionToggle( { isOpen, onClick } ) {
 		label = __( 'Closed' );
 	}
 	return (
-		<Button
+		<WCButton
 			size="compact"
 			className="editor-post-discussion__panel-toggle"
 			variant="tertiary"
@@ -76,7 +76,7 @@ function PostDiscussionToggle( { isOpen, onClick } ) {
 			onClick={ onClick }
 		>
 			{ label }
-		</Button>
+		</WCButton>
 	);
 }
 

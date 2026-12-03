@@ -1,5 +1,5 @@
 import { __experimentalListView as ListView } from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useCallback, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -40,7 +40,7 @@ export default function ListViewSidebar() {
 		>
 			<div className="edit-widgets-editor__list-view-panel-header">
 				<strong>{ __( 'List View' ) }</strong>
-				<Button
+				<WCButton
 					icon={ closeSmall }
 					label={ __( 'Close' ) }
 					onClick={ closeListView }

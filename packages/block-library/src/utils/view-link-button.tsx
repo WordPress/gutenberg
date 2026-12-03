@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { external } from '@wordpress/icons';
 import { useResolvedUrl } from './use-resolved-url';
@@ -24,7 +24,7 @@ export default function ViewLinkButton( { url }: ViewLinkButtonProps ) {
 	}
 
 	return (
-		<Button
+		<WCButton
 			variant="secondary"
 			href={ resolvedUrl }
 			target="_blank"
@@ -34,6 +34,6 @@ export default function ViewLinkButton( { url }: ViewLinkButtonProps ) {
 			className="navigation-link-to__action-button"
 		>
 			{ __( 'View' ) }
-		</Button>
+		</WCButton>
 	);
 }

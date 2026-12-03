@@ -1,6 +1,6 @@
 import {
 	Icon as WCIcon,
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 	__experimentalText as WCText,
@@ -150,7 +150,7 @@ export default function PostCardPanel( {
 					/>
 				) }
 				{ onClose && (
-					<Button
+					<WCButton
 						size="small"
 						icon={ close }
 						label={ __( 'Close' ) }

@@ -1,6 +1,6 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
-import { Button, ToolbarItem } from '@wordpress/components';
+import { Button as WCButton, ToolbarItem } from '@wordpress/components';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { listView, plus } from '@wordpress/icons';
 import { useCallback } from '@wordpress/element';
@@ -53,7 +53,7 @@ function DocumentTools() {
 		>
 			<ToolbarItem
 				ref={ inserterSidebarToggleRef }
-				as={ Button }
+				as={ WCButton }
 				className="edit-widgets-header-toolbar__inserter-toggle"
 				variant="primary"
 				isPressed={ isInserterOpen }
@@ -75,7 +75,7 @@ function DocumentTools() {
 					<ToolbarItem as={ UndoButton } />
 					<ToolbarItem as={ RedoButton } />
 					<ToolbarItem
-						as={ Button }
+						as={ WCButton }
 						className="edit-widgets-header-toolbar__list-view-toggle"
 						icon={ listView }
 						isPressed={ isListViewOpen }

@@ -1,7 +1,7 @@
 import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
-	Button,
+	Button as WCButton,
 	TextControl,
 	Modal,
 } from '@wordpress/components';
@@ -34,15 +34,15 @@ export default function RenameModal( { menuTitle, onClose, onSave } ) {
 						label={ __( 'Name' ) }
 					/>
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ onClose }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							accessibleWhenDisabled
 							disabled={ ! isEditedMenuTitleValid }
@@ -61,7 +61,7 @@ export default function RenameModal( { menuTitle, onClose, onSave } ) {
 							} }
 						>
 							{ __( 'Save' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>

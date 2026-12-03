@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import type { NormalizedFilter, View } from '../../types';
 
@@ -25,7 +25,7 @@ export default function ResetFilter( {
 				( _filter.value !== undefined || ! isPrimary( _filter.field ) )
 		);
 	return (
-		<Button
+		<WCButton
 			disabled={ isDisabled }
 			accessibleWhenDisabled
 			size="compact"
@@ -42,6 +42,6 @@ export default function ResetFilter( {
 			} }
 		>
 			{ __( 'Reset' ) }
-		</Button>
+		</WCButton>
 	);
 }

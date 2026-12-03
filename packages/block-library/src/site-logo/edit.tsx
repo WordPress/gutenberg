@@ -14,7 +14,7 @@ import {
 	ToggleControl,
 	ToolbarButton,
 	Placeholder,
-	Button,
+	Button as WCButton,
 	DropZone,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
@@ -735,7 +735,7 @@ export default function LogoEdit( {
 					placeholder={ placeholder }
 					mediaLibraryButton={ ( { open } ) => {
 						return (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								icon={ upload }
 								variant="primary"

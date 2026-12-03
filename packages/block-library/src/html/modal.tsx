@@ -3,7 +3,7 @@ import { useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import {
 	Modal,
-	Button,
+	Button as WCButton,
 	Flex,
 	Notice as WCNotice,
 	privateApis as componentsPrivateApis,
@@ -108,7 +108,7 @@ export default function HTMLEditModal( {
 							</div>
 							{ ! isMobileViewport && (
 								<div>
-									<Button
+									<WCButton
 										__next40pxDefaultSize
 										icon={
 											isFullscreen ? square : fullscreen
@@ -205,20 +205,20 @@ export default function HTMLEditModal( {
 							spacing={ 4 }
 							className="block-library-html__modal-footer"
 						>
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="tertiary"
 								onClick={ onRequestClose }
 							>
 								{ __( 'Cancel' ) }
-							</Button>
-							<Button
+							</WCButton>
+							<WCButton
 								__next40pxDefaultSize
 								variant="primary"
 								onClick={ handleUpdateAndClose }
 							>
 								{ __( 'Update' ) }
-							</Button>
+							</WCButton>
 						</HStack>
 					</VStack>
 				</WCTabs>

@@ -6,7 +6,7 @@ import type {
 } from '@wordpress/blocks';
 import { __, sprintf } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOptionIcon as ToggleGroupControlOptionIcon,
 } from '@wordpress/components';
@@ -37,7 +37,7 @@ function VariationsButtons( {
 				{ __( 'Transform to variation' ) }
 			</VisuallyHidden>
 			{ variations.map( ( variation ) => (
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					size="compact"
 					key={ variation.name }
@@ -72,7 +72,7 @@ function VariationsDropdown( {
 			<Menu.Root>
 				<Menu.Trigger
 					render={
-						<Button
+						<WCButton
 							className="block-editor-block-variation-transforms__button"
 							__next40pxDefaultSize
 							variant="secondary"

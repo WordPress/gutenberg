@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -57,7 +57,7 @@ export function GlobalStylesActionMenu( {
 		<Menu.Root modal={ false }>
 			<Menu.Trigger
 				render={
-					<Button
+					<WCButton
 						icon={ moreVertical }
 						label={ __( 'More' ) }
 						size="compact"

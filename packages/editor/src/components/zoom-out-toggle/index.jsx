@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -74,7 +74,7 @@ const ZoomOutToggle = ( { disabled } ) => {
 	};
 
 	return (
-		<Button
+		<WCButton
 			accessibleWhenDisabled
 			disabled={ disabled }
 			onClick={ handleZoomOut }

@@ -2,7 +2,7 @@ import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { layout } from '@wordpress/icons';
 import { BlockIcon } from '@wordpress/block-editor';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { safeHTML } from '@wordpress/dom';
@@ -59,7 +59,7 @@ export default function WidgetAreas( { selectedWidgetAreaId } ) {
 						</p>
 					) }
 					{ ! selectedWidgetArea && (
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							href={ addQueryArgs( 'customize.php', {
 								'autofocus[panel]': 'widgets',
@@ -68,7 +68,7 @@ export default function WidgetAreas( { selectedWidgetAreaId } ) {
 							variant="tertiary"
 						>
 							{ __( 'Manage with live preview' ) }
-						</Button>
+						</WCButton>
 					) }
 				</div>
 			</div>

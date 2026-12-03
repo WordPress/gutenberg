@@ -1,12 +1,12 @@
 import type { ComponentProps, ReactNode } from 'react';
-import type { Button } from '@wordpress/components';
+import type { Button as WCButton } from '@wordpress/components';
 
 /**
  * An action button of the popover header.
  */
 export interface InspectorPopoverHeaderAction {
 	label: string;
-	icon?: ComponentProps< typeof Button >[ 'icon' ];
+	icon?: ComponentProps< typeof WCButton >[ 'icon' ];
 	onClick?: () => void;
 }
 

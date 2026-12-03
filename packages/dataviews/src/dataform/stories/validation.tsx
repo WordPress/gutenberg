@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from '@wordpress/element';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import {
 	Stack,
 	// eslint-disable-next-line @wordpress/use-recommended-components
@@ -1103,14 +1103,14 @@ const ValidationComponent = ( {
 						} ) )
 					}
 				/>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					accessibleWhenDisabled
 					disabled={ ! isValid }
 					variant="primary"
 				>
 					Submit
-				</Button>
+				</WCButton>
 			</Stack>
 		</form>
 	);

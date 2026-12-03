@@ -2,7 +2,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import {
 	RangeControl,
 	Spinner as WCSpinner,
-	Button,
+	Button as WCButton,
 } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
@@ -201,7 +201,7 @@ export function RevisionsSlider( {
 
 	return (
 		<Stack direction="row" gap="sm" align="center" style={ { flex: 1 } }>
-			<Button
+			<WCButton
 				icon={ chevronLeft }
 				label={
 					revisionPage < totalPages
@@ -223,7 +223,7 @@ export function RevisionsSlider( {
 			>
 				{ sliderOrSpinner }
 			</div>
-			<Button
+			<WCButton
 				icon={ chevronRight }
 				label={
 					revisionPage > 1

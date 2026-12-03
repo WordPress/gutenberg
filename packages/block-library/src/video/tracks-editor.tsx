@@ -7,7 +7,7 @@ import {
 	ToolbarGroup,
 	ToolbarButton,
 	Dropdown,
-	Button,
+	Button as WCButton,
 	TextControl,
 	ToggleControl,
 	__experimentalGrid as Grid,
@@ -70,7 +70,7 @@ function TrackList( { tracks, onEditPress }: TrackListProps ) {
 					{ track.default && (
 						<Badge intent="none">{ __( 'Default' ) }</Badge>
 					) }
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => onEditPress( index ) }
@@ -81,7 +81,7 @@ function TrackList( { tracks, onEditPress }: TrackListProps ) {
 						) }
 					>
 						{ __( 'Edit' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</HStack>
 		);
@@ -180,15 +180,15 @@ function SingleTrackEditor( {
 					}
 				/>
 				<HStack className="block-library-video-tracks-editor__single-track-editor-buttons-container">
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						isDestructive
 						variant="link"
 						onClick={ onRemove }
 					>
 						{ __( 'Remove track' ) }
-					</Button>
-					<Button
+					</WCButton>
+					<WCButton
 						__next40pxDefaultSize
 						variant="primary"
 						onClick={ () => {
@@ -197,7 +197,7 @@ function SingleTrackEditor( {
 						} }
 					>
 						{ __( 'Apply' ) }
-					</Button>
+					</WCButton>
 				</HStack>
 			</VStack>
 		</VStack>

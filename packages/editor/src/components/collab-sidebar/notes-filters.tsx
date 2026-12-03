@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { Button, SearchControl } from '@wordpress/components';
+import { Button as WCButton, SearchControl } from '@wordpress/components';
 import { __unstableStripHTML as stripHTML } from '@wordpress/dom';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { settings } from '@wordpress/icons';
@@ -93,7 +93,7 @@ export function NotesFilters( { filters, onChange }: NotesFiltersProps ) {
 			<Menu.Root>
 				<Menu.Trigger
 					render={
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							className={ clsx(
 								'editor-collab-sidebar-filters__toggle',

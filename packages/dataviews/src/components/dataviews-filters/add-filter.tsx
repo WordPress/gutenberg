@@ -1,5 +1,5 @@
 import type { Ref } from 'react';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { forwardRef } from '@wordpress/element';
 import {
@@ -72,7 +72,7 @@ function AddFilter(
 		<AddFilterMenu
 			triggerProps={ {
 				render: (
-					<Button
+					<WCButton
 						accessibleWhenDisabled
 						size="compact"
 						className="dataviews-filters-button"

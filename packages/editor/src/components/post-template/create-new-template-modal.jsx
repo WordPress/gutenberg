@@ -4,7 +4,7 @@ import { serialize, createBlock } from '@wordpress/blocks';
 import {
 	Modal,
 	TextControl,
-	Button,
+	Button as WCButton,
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -126,15 +126,15 @@ export default function CreateNewTemplateModal( { onClose } ) {
 						) }
 					/>
 					<HStack justify="right">
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="tertiary"
 							onClick={ cancel }
 						>
 							{ __( 'Cancel' ) }
-						</Button>
+						</WCButton>
 
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="primary"
 							type="submit"
@@ -142,7 +142,7 @@ export default function CreateNewTemplateModal( { onClose } ) {
 							aria-disabled={ isBusy }
 						>
 							{ __( 'Create' ) }
-						</Button>
+						</WCButton>
 					</HStack>
 				</VStack>
 			</form>

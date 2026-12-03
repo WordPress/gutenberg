@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { NavigableRegion } from '@wordpress/admin-ui';
-import { Button, Modal } from '@wordpress/components';
+import { Button as WCButton, Modal } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import {
@@ -154,7 +154,7 @@ export default function SavePanel() {
 					'screen-reader-text': isSaveViewOpen,
 				} ) }
 			>
-				<Button
+				<WCButton
 					__next40pxDefaultSize
 					variant="secondary"
 					className="edit-site-editor__toggle-save-panel-button"
@@ -164,7 +164,7 @@ export default function SavePanel() {
 					accessibleWhenDisabled
 				>
 					{ __( 'Open save panel' ) }
-				</Button>
+				</WCButton>
 			</div>
 			{ isSaveViewOpen && (
 				<_EntitiesSavedStates onClose={ onClose } renderDialog />

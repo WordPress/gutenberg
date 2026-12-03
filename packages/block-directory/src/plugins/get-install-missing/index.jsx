@@ -1,5 +1,5 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { createBlock } from '@wordpress/blocks';
 import { RawHTML } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -89,14 +89,14 @@ const ModifiedWarning = ( { originalBlock, ...props } ) => {
 			originalBlock.title || originalName
 		);
 		actions.push(
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				key="convert"
 				onClick={ convertToHTML }
 				variant="tertiary"
 			>
 				{ __( 'Keep as HTML' ) }
-			</Button>
+			</WCButton>
 		);
 	}
 

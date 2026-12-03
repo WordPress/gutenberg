@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 } from '@wordpress/components';
 import { useRegistry } from '@wordpress/data';
@@ -126,7 +126,7 @@ function ActionButtons< Item >( {
 				const isInProgress = id === actionInProgress;
 
 				return (
-					<Button
+					<WCButton
 						key={ id }
 						accessibleWhenDisabled
 						icon={ icon }
@@ -147,7 +147,7 @@ function ActionButtons< Item >( {
 						variant={ variant }
 					>
 						{ label }
-					</Button>
+					</WCButton>
 				);
 			} ) }
 		</Stack>

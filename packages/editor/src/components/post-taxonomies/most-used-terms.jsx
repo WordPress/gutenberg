@@ -1,4 +1,4 @@
-import { BaseControl, Button } from '@wordpress/components';
+import { BaseControl, Button as WCButton } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { unescapeTerms } from '../../utils/terms';
@@ -54,13 +54,13 @@ export default function MostUsedTerms( { onSelect, taxonomy } ) {
 			>
 				{ terms.map( ( term ) => (
 					<li key={ term.id }>
-						<Button
+						<WCButton
 							__next40pxDefaultSize
 							variant="link"
 							onClick={ () => onSelect( term ) }
 						>
 							{ term.name }
-						</Button>
+						</WCButton>
 					</li>
 				) ) }
 			</ul>

@@ -1,6 +1,6 @@
 import { __, sprintf } from '@wordpress/i18n';
 import {
-	Button,
+	Button as WCButton,
 	__experimentalConfirmDialog as ConfirmDialog,
 } from '@wordpress/components';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
@@ -60,7 +60,7 @@ export default function PostTrash( { onActionPerformed } ) {
 			__( 'Are you sure you want to permanently delete "%s"?' );
 	return (
 		<PostTrashCheck>
-			<Button
+			<WCButton
 				__next40pxDefaultSize
 				className="editor-post-trash"
 				isDestructive
@@ -72,7 +72,7 @@ export default function PostTrash( { onActionPerformed } ) {
 				}
 			>
 				{ label }
-			</Button>
+			</WCButton>
 			<ConfirmDialog
 				isOpen={ showConfirmDialog }
 				onConfirm={ handleConfirm }

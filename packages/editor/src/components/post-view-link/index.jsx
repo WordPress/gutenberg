@@ -1,5 +1,5 @@
 import { __ } from '@wordpress/i18n';
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { external } from '@wordpress/icons';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
@@ -29,7 +29,7 @@ export default function PostViewLink() {
 	}
 
 	return (
-		<Button
+		<WCButton
 			icon={ external }
 			label={ label || __( 'View post' ) }
 			href={ permalink }

@@ -15,7 +15,7 @@ import {
 	Spinner as WCSpinner,
 	Notice as WCNotice,
 	ComboboxControl,
-	Button,
+	Button as WCButton,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalConfirmDialog as ConfirmDialog,
@@ -366,7 +366,7 @@ export default function PageListEdit( {
 						) }
 
 						{ allowConvertToLinks && (
-							<Button
+							<WCButton
 								__next40pxDefaultSize
 								variant="secondary"
 								accessibleWhenDisabled
@@ -380,7 +380,7 @@ export default function PageListEdit( {
 								} }
 							>
 								{ __( 'Detach Page List' ) }
-							</Button>
+							</WCButton>
 						) }
 					</ToolsPanel>
 				</InspectorControls>

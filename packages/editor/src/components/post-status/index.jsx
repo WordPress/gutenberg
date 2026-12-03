@@ -1,5 +1,5 @@
 import {
-	Button,
+	Button as WCButton,
 	CheckboxControl as WCCheckboxControl,
 	Dropdown,
 	__experimentalVStack as VStack,
@@ -128,7 +128,7 @@ export default function PostStatus() {
 					popoverProps={ popoverProps }
 					focusOnMount
 					renderToggle={ ( { onToggle, isOpen } ) => (
-						<Button
+						<WCButton
 							className="editor-post-status__toggle"
 							variant="tertiary"
 							size="compact"
@@ -142,7 +142,7 @@ export default function PostStatus() {
 							aria-expanded={ isOpen }
 						>
 							{ postStatusesInfo[ status ]?.label }
-						</Button>
+						</WCButton>
 					) }
 					renderContent={ ( { onClose } ) => (
 						<>

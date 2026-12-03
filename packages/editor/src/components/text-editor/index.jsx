@@ -1,4 +1,4 @@
-import { Button } from '@wordpress/components';
+import { Button as WCButton } from '@wordpress/components';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
@@ -32,14 +32,14 @@ export default function TextEditor( { autoFocus = false } ) {
 			{ isRichEditingEnabled && (
 				<div className="editor-text-editor__toolbar">
 					<h2>{ __( 'Editing code' ) }</h2>
-					<Button
+					<WCButton
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => switchEditorMode( 'visual' ) }
 						shortcut={ shortcut }
 					>
 						{ __( 'Exit code editor' ) }
-					</Button>
+					</WCButton>
 				</div>
 			) }
 			<div className="editor-text-editor__body">
