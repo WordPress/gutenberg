@@ -92,6 +92,70 @@ function pack( name ) {
 }
 const scripts = values.scripts ?? pack( 'scripts' );
 const eslintPlugin = values[ 'eslint-plugin' ] ?? pack( 'eslint-plugin' );
+
+/**
+ * Returns the workspace packages that a workspace depends on, directly or
+ * through other workspaces, as a map from package name to directory name.
+ *
+ * @param {string}              name  Directory name of the workspace.
+ * @param {Map<string, string>} found Dependencies found so far.
+ * @return {Map<string, string>} Workspace dependencies.
+ */
+function getWorkspaceDependencies( name, found = new Map() ) {
+	const manifest = JSON.parse(
+		readFileSync( path.join( root, 'packages', name, 'package.json' ), 'utf8' )
+	);
+	for ( const section of [ 'dependencies', 'optionalDependencies' ] ) {
+		for ( const [ dependency, specifier ] of Object.entries(
+			manifest[ section ] ?? {}
+		) ) {
+			if ( specifier.startsWith( 'file:' ) && ! found.has( dependency ) ) {
+				const directoryName = path.basename( specifier.slice( 5 ) );
+				found.set( dependency, directoryName );
+				getWorkspaceDependencies( directoryName, found );
+			}
+		}
+	}
+	return found;
+}
+
+// Install the workspace dependencies of packed packages from this checkout
+// too, not from npm. Otherwise the test checks the packed packages against the
+// last published dependencies, and fails for a day after each release, when
+// the consumer's `min-release-age` refuses the newly published versions. The
+// overrides are scoped to the packed packages, so they leave the consumer's
+// own pinned versions, such as `@wordpress/theme`, alone.
+const dependencyTarballs = new Map();
+function getScopedOverrides( name ) {
+	const overrides = {};
+	for ( const [ dependency, directoryName ] of getWorkspaceDependencies(
+		name
+	) ) {
+		// The packed packages themselves are root dependencies.
+		if (
+			dependency === '@wordpress/scripts' ||
+			dependency === '@wordpress/eslint-plugin'
+		) {
+			continue;
+		}
+		if ( ! dependencyTarballs.has( directoryName ) ) {
+			dependencyTarballs.set( directoryName, pack( directoryName ) );
+		}
+		overrides[ dependency ] = dependencyTarballs.get( directoryName );
+	}
+	return overrides;
+}
+const overrides = {
+	'@wordpress/eslint-plugin': values[ 'eslint-plugin' ]
+		? '$@wordpress/eslint-plugin'
+		: {
+				'.': '$@wordpress/eslint-plugin',
+				...getScopedOverrides( 'eslint-plugin' ),
+		  },
+};
+if ( ! values.scripts ) {
+	overrides[ '@wordpress/scripts' ] = getScopedOverrides( 'scripts' );
+}
 write(
 	'package.json',
 	JSON.stringify( {
@@ -118,7 +182,7 @@ write(
 			react: '18.3.1',
 			'react-dom': '18.3.1',
 		},
-		overrides: { '@wordpress/eslint-plugin': '$@wordpress/eslint-plugin' },
+		overrides,
 	} )
 );
 const fixtureRoot = path.join(
