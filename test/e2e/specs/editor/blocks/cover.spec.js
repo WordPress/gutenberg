@@ -629,8 +629,8 @@ test.describe( 'Cover duotone', () => {
 			title: 'Cover duotone',
 			status: 'publish',
 			content: `<!-- wp:cover {"url":"${ imageUrl }","dimRatio":0,"style":{"color":{"duotone":["#000000","#ff0000"]}}} -->
-<div class="wp-block-cover"><img class="wp-block-cover__image-background" alt="" src="${ imageUrl }" data-object-fit="cover"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim-0 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:cover {"url":"${ imageUrl }","dimRatio":0} -->
-<div class="wp-block-cover"><img class="wp-block-cover__image-background" alt="" src="${ imageUrl }" data-object-fit="cover"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim-0 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:paragraph -->
+<div class="wp-block-cover"><img class="wp-block-cover__image-background" alt="" src="${ imageUrl }"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim-0 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:cover {"url":"${ imageUrl }","dimRatio":0} -->
+<div class="wp-block-cover"><img class="wp-block-cover__image-background" alt="" src="${ imageUrl }"/><span aria-hidden="true" class="wp-block-cover__background has-background-dim-0 has-background-dim"></span><div class="wp-block-cover__inner-container"><!-- wp:paragraph -->
 <p>Nested cover</p>
 <!-- /wp:paragraph --></div></div>
 <!-- /wp:cover --></div></div>
