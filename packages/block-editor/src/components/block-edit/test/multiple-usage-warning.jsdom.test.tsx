@@ -13,7 +13,6 @@ import { store as blockEditorStore } from '../../../store';
 
 describe( 'MultipleUsageWarning', () => {
 	beforeAll( () => {
-		// @ts-expect-error Test block does not require a category.
 		registerBlockType( 'test/single-use', {
 			apiVersion: 3,
 			title: 'Single Use',

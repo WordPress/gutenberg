@@ -4,16 +4,14 @@ import {
 	serialize,
 	createBlock,
 	hasBlockSupport,
-	pasteHandler,
 	findTransform,
 	getBlockTransforms,
 	store as blocksStore,
 } from '@wordpress/blocks';
-import type { Block, BlockFilesTransform } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import type { ClipboardEvent as ReactClipboardEvent } from 'react';
-import { getPasteEventData } from '../../utils/pasting';
 import { store as blockEditorStore } from '../../store';
 
 export const requiresWrapperOnCopy = Symbol( 'requiresWrapperOnCopy' );
@@ -72,55 +70,23 @@ export function setClipboardBlocks(
 }
 
 /**
- * Returns the blocks to be pasted from the clipboard event.
+ * Returns the blocks the files transform into, one file at a time.
  *
- * @param event                    The clipboard event.
- * @param event.clipboardData
- * @param canUserUseUnfilteredHTML Whether the user can or can't post unfiltered HTML.
+ * @param files Files to transform.
  * @return A list of blocks.
  */
-export function getPasteBlocks(
-	event: { clipboardData: DataTransfer },
-	canUserUseUnfilteredHTML?: boolean
-): Block[] {
-	// Callers pass paste events, whose clipboard data can be read.
-	const { plainText, html, files } = getPasteEventData( event )!;
-	let blocks: Block[] = [];
+export function getBlocksFromFiles( files: File[] ): Block[] {
+	const fileTransforms = getBlockTransforms( 'from' ).filter(
+		( transform ) => transform.type === 'files'
+	);
 
-	if ( files.length ) {
-		const fromTransforms = getBlockTransforms( 'from' );
-		blocks = files
-			.reduce< ( Block | Block[] )[] >( ( accumulator, file ) => {
-				const transformation = findTransform(
-					fromTransforms,
-					( transform ) =>
-						transform.type === 'files' &&
-						// Files transforms define a matcher.
-						transform.isMatch!( [ file ] )
-				);
-				if ( transformation ) {
-					accumulator.push(
-						// The predicate only matches files transforms, which transform.
-						( transformation as BlockFilesTransform ).transform!( [
-							file,
-						] )
-					);
-				}
-				return accumulator;
-			}, [] )
-			.flat();
-	} else {
-		// The `BLOCKS` mode returns blocks.
-		blocks = pasteHandler( {
-			HTML: html,
-			plainText,
-			mode: 'BLOCKS',
-			// @ts-expect-error `pasteHandler` ignores this option.
-			canUserUseUnfilteredHTML,
-		} ) as Block[];
-	}
-
-	return blocks;
+	return files.flatMap( ( file ) => {
+		const transformation = findTransform( fileTransforms, ( transform ) =>
+			// Files transforms define a matcher and a transform.
+			transform.isMatch!( [ file ] )
+		);
+		return transformation ? transformation.transform!( [ file ] ) : [];
+	} );
 }
 
 /**

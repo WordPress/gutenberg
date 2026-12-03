@@ -14,17 +14,14 @@ import { store as blockEditorStore } from '../../../store';
 
 describe( 'filterSingleUseBlocks and preparePasteBlocks', () => {
 	beforeAll( () => {
-		// @ts-expect-error Test block does not require a category.
 		registerBlockType( 'test/regular', {
 			apiVersion: 3,
 			title: 'Regular',
 		} );
-		// @ts-expect-error Test block does not require a category.
 		registerBlockType( 'test/container', {
 			apiVersion: 3,
 			title: 'Container',
 		} );
-		// @ts-expect-error Test block does not require a category.
 		registerBlockType( 'test/single-use', {
 			apiVersion: 3,
 			title: 'Single Use',
