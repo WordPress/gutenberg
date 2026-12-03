@@ -972,6 +972,68 @@ test.describe( 'Transform block support', () => {
 			expect( await getScale( enlargedFigure ) ).toBe( 'none' );
 		} );
 
+		test( 'fits a rotated image to its content in a flow layout only', async ( {
+			editor,
+			page,
+		} ) => {
+			const image = {
+				name: 'core/image',
+				attributes: {
+					id: uploadedMedia.id,
+					url: uploadedMedia.source_url,
+					style: { transform: { rotate: '8deg' } },
+				},
+			};
+			const paragraph = {
+				name: 'core/paragraph',
+				attributes: { content: 'Level' },
+			};
+			await editor.insertBlock( inFlowGroup( [ image, paragraph ] ) );
+			await editor.insertBlock( image );
+			await editor.insertBlock( paragraph );
+
+			const getWidths = ( figures: Locator ) =>
+				figures.evaluateAll( ( elements: HTMLElement[] ) =>
+					elements.map( ( element ) => ( {
+						figure: element.offsetWidth,
+						image: element.querySelector( 'img' )!.offsetWidth,
+						line: (
+							element.parentElement!.querySelector(
+								':scope > p'
+							) as HTMLElement
+						 ).offsetWidth,
+					} ) )
+				);
+			const expectFitInFlowOnly = async ( figures: Locator ) => {
+				await expect( figures ).toHaveCount( 2 );
+				for ( const figure of await figures.all() ) {
+					await expect( figure ).toHaveClass( /has-rotation/ );
+				}
+				await expect
+					.poll( async () => {
+						const [ flow, constrained ] =
+							await getWidths( figures );
+						return {
+							flow: flow.figure === flow.image,
+							constrained:
+								constrained.figure === constrained.line,
+						};
+					} )
+					.toEqual( { flow: true, constrained: true } );
+			};
+
+			await expectFitInFlowOnly(
+				editor.canvas.locator( 'figure.wp-block-image' )
+			);
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			await expectFitInFlowOnly(
+				page.locator( 'figure.wp-block-image' )
+			);
+		} );
+
 		test( 'applies a Global Styles transform to the whole block', async ( {
 			editor,
 			page,
