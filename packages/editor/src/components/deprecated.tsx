@@ -63,16 +63,23 @@ import {
 
 export { default as ServerSideRender } from '@wordpress/server-side-render';
 
-type DeprecatedComponent = ForwardRefExoticComponent<
+type BaseDeprecatedComponent = ForwardRefExoticComponent<
 	Record< string, unknown > & RefAttributes< unknown >
 > &
 	Record< string, unknown >;
 
-function deprecateComponent(
+type DeprecatedComponent< TStatic extends string = never > =
+	ForwardRefExoticComponent<
+		Record< string, unknown > & RefAttributes< unknown >
+	> &
+		Record< TStatic, BaseDeprecatedComponent > &
+		Record< string, unknown >;
+
+function deprecateComponent< TStatic extends string = never >(
 	name: string,
 	Wrapped: unknown,
-	staticsToHoist: string[] = []
-): DeprecatedComponent {
+	staticsToHoist: readonly TStatic[] = []
+): DeprecatedComponent< TStatic > {
 	const WrappedComponent = Wrapped as ComponentType<
 		Record< string, unknown >
 	>;
@@ -86,23 +93,24 @@ function deprecateComponent(
 
 			return <WrappedComponent ref={ ref } { ...props } />;
 		}
-	) as DeprecatedComponent;
+	) as DeprecatedComponent< TStatic >;
 
 	staticsToHoist.forEach( ( staticName ) => {
-		Component[ staticName ] = deprecateComponent(
-			name + '.' + staticName,
-			( Wrapped as Record< string, unknown > )[ staticName ]
-		);
+		( Component as Record< string, unknown > )[ staticName ] =
+			deprecateComponent(
+				name + '.' + staticName,
+				( Wrapped as Record< string, unknown > )[ staticName ]
+			);
 	} );
 
 	return Component;
 }
 
-function deprecateFunction(
+function deprecateFunction< T extends ( ...args: never[] ) => unknown >(
 	name: string,
-	func: ( ...args: never[] ) => unknown
-): ( ...args: never[] ) => unknown {
-	return ( ...args ) => {
+	func: T
+): T {
+	return ( ( ...args: Parameters< T > ) => {
 		deprecated( 'wp.editor.' + name, {
 			since: '5.3',
 			alternative: 'wp.blockEditor.' + name,
@@ -110,7 +118,7 @@ function deprecateFunction(
 		} );
 
 		return func( ...args );
-	};
+	} ) as T;
 }
 
 /**
@@ -119,7 +127,7 @@ function deprecateFunction(
 const RichText = deprecateComponent( 'RichText', RootRichText, [ 'Content' ] );
 RichText.isEmpty = deprecateFunction(
 	'RichText.isEmpty',
-	RootRichText.isEmpty as ( ...args: never[] ) => unknown
+	RootRichText.isEmpty
 );
 
 export { RichText };
@@ -402,10 +410,11 @@ export const getColorClassName = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getColorObjectByAttributeValues` instead.
  */
-export const getColorObjectByAttributeValues = deprecateFunction(
-	'getColorObjectByAttributeValues',
-	rootGetColorObjectByAttributeValues
-);
+export const getColorObjectByAttributeValues: ( ...args: never[] ) => unknown =
+	deprecateFunction(
+		'getColorObjectByAttributeValues',
+		rootGetColorObjectByAttributeValues
+	);
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getColorObjectByColorValue` instead.
  */
@@ -416,7 +425,10 @@ export const getColorObjectByColorValue = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getFontSize` instead.
  */
-export const getFontSize = deprecateFunction( 'getFontSize', rootGetFontSize );
+export const getFontSize: ( ...args: never[] ) => unknown = deprecateFunction(
+	'getFontSize',
+	rootGetFontSize
+);
 /**
  * @deprecated since 5.3, use `wp.blockEditor.getFontSizeClass` instead.
  */
@@ -427,10 +439,8 @@ export const getFontSizeClass = deprecateFunction(
 /**
  * @deprecated since 5.3, use `wp.blockEditor.createCustomColorsHOC` instead.
  */
-export const withColorContext = deprecateFunction(
-	'withColorContext',
-	rootWithColorContext
-);
+export const withColorContext: ( ...args: never[] ) => unknown =
+	deprecateFunction( 'withColorContext', rootWithColorContext );
 /**
  * @deprecated since 5.3, use `wp.blockEditor.withColors` instead.
  */

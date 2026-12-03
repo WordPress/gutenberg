@@ -293,11 +293,11 @@ _Returns_
 
 ### EditorHistoryRedo
 
-Undocumented declaration.
+Renders the redo button for the editor history.
 
 ### EditorHistoryUndo
 
-Undocumented declaration.
+Renders the undo button for the editor history.
 
 ### EditorKeyboardShortcuts
 

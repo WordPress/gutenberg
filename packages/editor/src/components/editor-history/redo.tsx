@@ -7,14 +7,6 @@ import { forwardRef } from '@wordpress/element';
 import type { ForwardedRef } from 'react';
 import { store as editorStore } from '../../store';
 
-/**
- * Renders the redo button for the editor history.
- *
- * @param props - Props.
- * @param ref   - Forwarded ref.
- *
- * @return The rendered component.
- */
 function EditorHistoryRedo(
 	props: Record< string, unknown >,
 	ref: ForwardedRef< HTMLButtonElement >
@@ -47,4 +39,7 @@ function EditorHistoryRedo(
 	);
 }
 
+/**
+ * Renders the redo button for the editor history.
+ */
 export default forwardRef( EditorHistoryRedo );
