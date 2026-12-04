@@ -37,9 +37,6 @@ export const routerRegions = new Map<
 export const getRegionId = ( entry: DirectiveEntry ): string | undefined =>
 	typeof entry.value === 'string' ? entry.value : ( entry.value as any )?.id;
 
-// Content written by `updateRegion`, which keeps the page's server context.
-const updatedContents = new WeakSet< VNode >();
-
 /**
  * Replaces the content of a region the router has navigated, without
  * treating the change as a navigation: the server context is kept. Regions
