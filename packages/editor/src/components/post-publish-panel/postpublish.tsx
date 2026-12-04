@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
 	PanelBody,
 	Button,
@@ -22,12 +23,15 @@ const PAGENAME = '%pagename%';
 /**
  * Returns URL for a future post.
  *
- * @param {Object} post Post object.
+ * @param post Post object.
  *
- * @return {string} PostPublish URL.
+ * @return PostPublish URL.
  */
 
-const getFuturePostUrl = ( post ) => {
+const getFuturePostUrl = ( post: {
+	slug: string;
+	permalink_template: string;
+} ) => {
 	const { slug } = post;
 
 	if ( post.permalink_template.includes( POSTNAME ) ) {
@@ -41,9 +45,11 @@ const getFuturePostUrl = ( post ) => {
 	return post.permalink_template;
 };
 
-function CopyButton( { text } ) {
+function CopyButton( { text }: { text: string } ) {
 	const [ showCopyConfirmation, setShowCopyConfirmation ] = useState( false );
-	const timeoutIdRef = useRef();
+	const timeoutIdRef = useRef< ReturnType< typeof setTimeout > | undefined >(
+		undefined
+	);
 	const ref = useCopyToClipboard( text, () => {
 		setShowCopyConfirmation( true );
 		if ( timeoutIdRef.current ) {
@@ -72,6 +78,9 @@ function CopyButton( { text } ) {
 export default function PostPublishPanelPostpublish( {
 	focusOnMount,
 	children,
+}: {
+	focusOnMount?: boolean;
+	children?: ReactNode;
 } ) {
 	const { post, postType, isScheduled } = useSelect( ( select ) => {
 		const {
@@ -82,8 +91,25 @@ export default function PostPublishPanelPostpublish( {
 		const { getPostType } = select( coreStore );
 
 		return {
-			post: getCurrentPost(),
-			postType: getPostType( getEditedPostAttribute( 'type' ) ),
+			post: getCurrentPost() as {
+				status?: string;
+				type?: string;
+				slug: string;
+				permalink_template: string;
+				link: string;
+				title?: string;
+			},
+			postType: getPostType(
+				getEditedPostAttribute( 'type' ) as string
+			) as
+				| {
+						labels?: {
+							singular_name?: string;
+							view_item?: string;
+							add_new_item?: string;
+						};
+				  }
+				| undefined,
 			isScheduled: isCurrentPostScheduled(),
 		};
 	}, [] );
@@ -98,7 +124,7 @@ export default function PostPublishPanelPostpublish( {
 	} );
 
 	const postLinkRef = useCallback(
-		( node ) => {
+		( node: HTMLAnchorElement | null ) => {
 			if ( focusOnMount && node ) {
 				node.focus();
 			}
@@ -119,7 +145,7 @@ export default function PostPublishPanelPostpublish( {
 		<div className="post-publish-panel__postpublish">
 			<PanelBody className="post-publish-panel__postpublish-header">
 				<ExternalLink ref={ postLinkRef } href={ link }>
-					{ decodeEntities( post.title ) || __( '(no title)' ) }
+					{ decodeEntities( post.title ?? '' ) || __( '(no title)' ) }
 				</ExternalLink>{ ' ' }
 				{ postPublishNonLinkHeader }
 			</PanelBody>
@@ -134,9 +160,10 @@ export default function PostPublishPanelPostpublish( {
 						label={ sprintf(
 							/* translators: %s: post type singular name */
 							__( '%s address' ),
-							postLabel
+							postLabel ?? ''
 						) }
 						value={ safeDecodeURIComponent( link ) }
+						onChange={ () => {} }
 						onFocus={ ( event ) => event.target.select() }
 					/>
 

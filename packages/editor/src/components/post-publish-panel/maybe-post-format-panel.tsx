@@ -5,7 +5,10 @@ import { store as coreStore } from '@wordpress/core-data';
 import { POST_FORMATS } from '../post-format';
 import { store as editorStore } from '../../store';
 
-const getSuggestion = ( supportedFormats, suggestedPostFormat ) => {
+const getSuggestion = (
+	supportedFormats: string[] | undefined,
+	suggestedPostFormat: string | null | undefined
+) => {
 	const formats = POST_FORMATS.filter( ( format ) =>
 		supportedFormats?.includes( format.id )
 	);
@@ -16,6 +19,10 @@ const PostFormatSuggestion = ( {
 	suggestedPostFormat,
 	suggestionText,
 	onUpdatePostFormat,
+}: {
+	suggestedPostFormat: string;
+	suggestionText: string;
+	onUpdatePostFormat: ( format: string ) => void;
 } ) => (
 	<Button
 		__next40pxDefaultSize
@@ -43,7 +50,7 @@ export default function PostFormatPanel() {
 
 	const { editPost } = useDispatch( editorStore );
 
-	const onUpdatePostFormat = ( format ) => editPost( { format } );
+	const onUpdatePostFormat = ( format: string ) => editPost( { format } );
 
 	const panelBodyTitle = [
 		__( 'Suggestion:' ),
@@ -57,7 +64,10 @@ export default function PostFormatPanel() {
 	}
 
 	return (
-		<PanelBody initialOpen={ false } title={ panelBodyTitle }>
+		<PanelBody
+			initialOpen={ false }
+			title={ panelBodyTitle as unknown as string }
+		>
 			<p>
 				{ __(
 					'Your theme uses post formats to highlight different kinds of content, like images or videos. Apply a post format to see this special styling.'

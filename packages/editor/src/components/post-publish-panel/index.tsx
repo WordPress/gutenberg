@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef } from '@wordpress/element';
 import {
@@ -19,16 +20,24 @@ import PostPublishPanelPrepublish from './prepublish';
 import PostPublishPanelPostpublish from './postpublish';
 import { store as editorStore } from '../../store';
 
+export interface PostPublishPanelProps {
+	forceIsDirty?: boolean;
+	onClose?: () => void;
+	PostPublishExtension?: ComponentType;
+	PrePublishExtension?: ComponentType;
+	[ key: string ]: unknown;
+}
+
 /**
  * Renders a panel for publishing a post.
  *
- * @param {Object}              props                        Component props.
- * @param {boolean}             [props.forceIsDirty]         Whether to force the dirty state.
- * @param {()=>void}            props.onClose                Called when the panel requests to close.
- * @param {React.ComponentType} [props.PostPublishExtension] Component rendered after publishing.
- * @param {React.ComponentType} [props.PrePublishExtension]  Component rendered before publishing.
+ * @param props                      Component props.
+ * @param props.forceIsDirty         Whether to force the dirty state.
+ * @param props.onClose              Called when the panel requests to close.
+ * @param props.PostPublishExtension Component rendered after publishing.
+ * @param props.PrePublishExtension  Component rendered before publishing.
  *
- * @return {React.JSX.Element} The post publish panel.
+ * @return The post publish panel.
  */
 export default function PostPublishPanel( {
 	forceIsDirty,
@@ -36,7 +45,7 @@ export default function PostPublishPanel( {
 	PostPublishExtension,
 	PrePublishExtension,
 	...propsForPanel
-} ) {
+}: PostPublishPanelProps ) {
 	const {
 		hasPublishAction,
 		isPostTypeViewable,
@@ -63,8 +72,9 @@ export default function PostPublishPanel( {
 			isSavingNonPostEntityChanges: _isSavingNonPostEntityChanges,
 			isPublishSidebarEnabled: _isPublishSidebarEnabled,
 		} = select( editorStore );
-		const postType = getPostType( getEditedPostAttribute( 'type' ) );
-
+		const postType = getPostType(
+			getEditedPostAttribute( 'type' ) as string
+		);
 		return {
 			hasPublishAction:
 				getCurrentPost()._links?.[ 'wp:action-publish' ] ?? false,
@@ -83,7 +93,7 @@ export default function PostPublishPanel( {
 	const { disablePublishSidebar, enablePublishSidebar } =
 		useDispatch( editorStore );
 
-	const cancelButtonRef = useRef( null );
+	const cancelButtonRef = useRef< HTMLButtonElement >( null );
 	const wrapperRef = useMergeRefs( [
 		useFocusReturn(),
 		useConstrainedTabbing(),
@@ -98,7 +108,7 @@ export default function PostPublishPanel( {
 	// for unpublished posts, so `isPublished && isDirty` cannot be true on
 	// mount — it implies a publish-then-edit transition.
 	const prevPostIdRef = useRef( currentPostId );
-	const stableOnClose = useEvent( onClose );
+	const stableOnClose = useEvent( onClose! );
 	useEffect( () => {
 		const postChanged = currentPostId !== prevPostIdRef.current;
 		prevPostIdRef.current = currentPostId;
@@ -118,7 +128,7 @@ export default function PostPublishPanel( {
 
 	function onSubmit() {
 		if ( ! hasPublishAction || ! isPostTypeViewable ) {
-			onClose();
+			onClose!();
 		}
 	}
 

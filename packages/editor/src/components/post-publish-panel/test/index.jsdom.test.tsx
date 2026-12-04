@@ -15,11 +15,11 @@ describe( 'PostPublishPanel', () => {
 			labels: {
 				singular_name: 'post',
 			},
-		} );
+		} as never );
 
 		vi.spyOn( select( editorStore ), 'getCurrentPost' ).mockReturnValue( {
 			link: 'https://wordpress.local/sample-page/',
-		} );
+		} as never );
 	} );
 
 	afterEach( () => {
@@ -87,7 +87,7 @@ describe( 'PostPublishPanel', () => {
 		vi.spyOn(
 			select( editorStore ),
 			'getEditedPostAttribute'
-		).mockImplementation( ( name ) =>
+		).mockImplementation( ( name: string ) =>
 			name === 'date'
 				? '2030-03-15T10:00:00'
 				: getEditedPostAttribute( name )

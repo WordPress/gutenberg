@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
@@ -5,6 +6,10 @@ import { PanelBody } from '@wordpress/components';
 import { store as coreStore } from '@wordpress/core-data';
 import FlatTermSelector from '../post-taxonomies/flat-term-selector';
 import { store as editorStore } from '../../store';
+
+const TypedFlatTermSelector = FlatTermSelector as unknown as ComponentType< {
+	slug: string;
+} >;
 
 const TagsPanel = () => {
 	const tagLabels = useSelect( ( select ) => {
@@ -23,7 +28,10 @@ const TagsPanel = () => {
 	];
 
 	return (
-		<PanelBody initialOpen={ false } title={ panelBodyTitle }>
+		<PanelBody
+			initialOpen={ false }
+			title={ panelBodyTitle as unknown as string }
+		>
 			<p>
 				{ sprintf(
 					// translators: %s is the taxonomy name (e.g., "Tags").
@@ -33,7 +41,7 @@ const TagsPanel = () => {
 					tagLabel
 				) }
 			</p>
-			<FlatTermSelector slug="post_tag" />
+			<TypedFlatTermSelector slug="post_tag" />
 		</PanelBody>
 	);
 };
@@ -46,15 +54,16 @@ const MaybeTagsPanel = () => {
 				'root',
 				'taxonomy',
 				'post_tag'
+			) as { types: string[]; rest_base: string } | undefined;
+			const _isPostTypeSupported = tagsTaxonomy?.types?.includes(
+				postType!
 			);
-			const _isPostTypeSupported =
-				tagsTaxonomy?.types?.includes( postType );
 			const areTagsFetched = tagsTaxonomy !== undefined;
 			const tags =
 				tagsTaxonomy &&
-				select( editorStore ).getEditedPostAttribute(
+				( select( editorStore ).getEditedPostAttribute(
 					tagsTaxonomy.rest_base
-				);
+				) as number[] | undefined );
 			const siteTags = _isPostTypeSupported
 				? !! select( coreStore ).getEntityRecords(
 						'taxonomy',
