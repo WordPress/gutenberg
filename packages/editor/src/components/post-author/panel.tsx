@@ -5,21 +5,32 @@ import { decodeEntities } from '@wordpress/html-entities';
 import { __experimentalInspectorPopoverHeader as InspectorPopoverHeader } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { User } from '@wordpress/core-data';
 import PostAuthorCheck from './check';
 import PostAuthorControl from './index';
 import PostPanelRow from '../post-panel-row';
 import { BASE_QUERY } from './constants';
 import { store as editorStore } from '../../store';
 
-function PostAuthorToggle( { isOpen, onClick } ) {
+function PostAuthorToggle( {
+	isOpen,
+	onClick,
+}: {
+	isOpen: boolean;
+	onClick: () => void;
+} ) {
 	const { postAuthor } = useSelect( ( select ) => {
-		const id = select( editorStore ).getEditedPostAttribute( 'author' );
+		const id = select( editorStore ).getEditedPostAttribute( 'author' ) as
+			number | undefined;
 		return {
-			postAuthor: select( coreStore ).getUser( id, BASE_QUERY ),
+			postAuthor: id
+				? ( select( coreStore ).getUser( id, BASE_QUERY ) as
+						Pick< User< 'view' >, 'name' > | undefined )
+				: undefined,
 		};
 	}, [] );
 	const authorName =
-		decodeEntities( postAuthor?.name ) || __( '(no author)' );
+		decodeEntities( postAuthor?.name ?? '' ) || __( '(no author)' );
 	return (
 		<Button
 			size="compact"
@@ -39,19 +50,20 @@ function PostAuthorToggle( { isOpen, onClick } ) {
 /**
  * Renders the Post Author Panel component.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export function PostAuthor() {
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),

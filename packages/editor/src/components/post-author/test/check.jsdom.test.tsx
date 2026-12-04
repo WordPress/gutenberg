@@ -10,17 +10,23 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupUseSelectMock( hasAssignAuthorAction ) {
-	useSelect.mockImplementation( ( cb ) => {
-		return cb( () => ( {
-			getPostType: () => ( { supports: { author: true } } ),
-			getEditedPostAttribute: () => {},
-			getCurrentPost: () => ( {
-				_links: {
-					'wp:action-assign-author': hasAssignAuthorAction,
-				},
-			} ),
-		} ) );
+function setupUseSelectMock( hasAssignAuthorAction: boolean ) {
+	vi.mocked( useSelect ).mockImplementation( ( cb ) => {
+		if ( typeof cb === 'function' ) {
+			return cb(
+				( () => ( {
+					getPostType: () => ( { supports: { author: true } } ),
+					getEditedPostAttribute: () => {},
+					getCurrentPost: () => ( {
+						_links: {
+							'wp:action-assign-author': hasAssignAuthorAction,
+						},
+					} ),
+				} ) ) as never,
+				null as never
+			);
+		}
+		return undefined;
 	} );
 }
 

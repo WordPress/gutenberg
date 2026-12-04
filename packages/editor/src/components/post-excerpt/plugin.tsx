@@ -2,15 +2,16 @@
  * Defines as extensibility slot for the Excerpt panel.
  */
 import { createSlotFill, PanelRow } from '@wordpress/components';
+import type { ReactNode } from 'react';
 
 const { Fill, Slot } = createSlotFill( 'PluginPostExcerpt' );
 
 /**
  * Renders a post excerpt panel in the post sidebar.
  *
- * @param {Object}          props             Component properties.
- * @param {string}          [props.className] An optional class name added to the row.
- * @param {React.ReactNode} props.children    Children to be rendered.
+ * @param props           Component properties.
+ * @param props.className An optional class name added to the row.
+ * @param props.children  Children to be rendered.
  *
  * @example
  * ```js
@@ -42,9 +43,15 @@ const { Fill, Slot } = createSlotFill( 'PluginPostExcerpt' );
  * );
  * ```
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-const PluginPostExcerpt = ( { children, className } ) => {
+const PluginPostExcerpt = ( {
+	children,
+	className,
+}: {
+	children: ReactNode;
+	className?: string;
+} ) => {
 	return (
 		<Fill>
 			<PanelRow className={ className }>{ children }</PanelRow>

@@ -2,17 +2,25 @@ import { useMemo } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { store as coreStore } from '@wordpress/core-data';
+import type { User } from '@wordpress/core-data';
 import { store as editorStore } from '../../store';
 import { AUTHORS_QUERY, BASE_QUERY } from './constants';
+
+export interface AuthorItem {
+	value: string;
+	label: string;
+}
+
+type AuthorRecord = Pick< User< 'view' >, 'id' | 'name' >;
 
 /**
  * Maps an author record to the `{ value, label }` shape the select works with.
  *
- * @param {Object} author The author record.
+ * @param author The author record.
  *
- * @return {{value: string, label: string}} The select item.
+ * @return The select item.
  */
-const authorToItem = ( author ) => ( {
+const authorToItem = ( author: AuthorRecord ): AuthorItem => ( {
 	value: String( author.id ),
 	label: decodeEntities( author.name ),
 } );
@@ -21,18 +29,23 @@ const authorToItem = ( author ) => ( {
  * Queries the authors available for the post, optionally narrowed by a search
  * term.
  *
- * @param {string} [search] The term to search authors by.
+ * @param search The term to search authors by.
  *
- * @return {{items: Object[], value: ?Object, isLoading: boolean}} The select
+ * @return The select
  * items, the currently selected item, and whether a query is in flight.
  */
-export function useAuthorsQuery( search ) {
+export function useAuthorsQuery( search?: string ): {
+	items: AuthorItem[];
+	value: AuthorItem | null;
+	isLoading: boolean;
+} {
 	const { authors, postAuthor, isLoading } = useSelect(
 		( select ) => {
 			const { getUser, getUsers, isResolving } = select( coreStore );
 			const { getEditedPostAttribute } = select( editorStore );
-			const _authorId = getEditedPostAttribute( 'author' );
-			const query = { ...AUTHORS_QUERY };
+			const _authorId = getEditedPostAttribute( 'author' ) as
+				number | undefined;
+			const query: Record< string, unknown > = { ...AUTHORS_QUERY };
 
 			if ( search ) {
 				query.search = search;
@@ -40,8 +53,11 @@ export function useAuthorsQuery( search ) {
 			}
 
 			return {
-				authors: getUsers( query ),
-				postAuthor: getUser( _authorId, BASE_QUERY ),
+				authors: getUsers( query ) as AuthorRecord[] | undefined,
+				postAuthor: _authorId
+					? ( getUser( _authorId, BASE_QUERY ) as
+							AuthorRecord | undefined )
+					: undefined,
 				isLoading: isResolving( 'getUsers', [ query ] ),
 			};
 		},
