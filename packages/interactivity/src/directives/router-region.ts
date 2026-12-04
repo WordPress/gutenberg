@@ -83,6 +83,9 @@ directive(
 		}
 
 		const regionId = getRegionId( entry );
+		if ( regionId === undefined ) {
+			return undefined;
+		}
 
 		if ( ! routerRegions.has( regionId ) ) {
 			routerRegions.set( regionId, signal() );
