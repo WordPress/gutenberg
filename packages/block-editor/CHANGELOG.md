@@ -13,6 +13,7 @@
 
 ### Bug Fixes
 
+-   Block Editor: Hide the Remove action on `MultipleUsageWarning` when block removal is locked, prevent cutting removal-locked blocks via keyboard shortcuts, and omit duplicate single-use (`supports.multiple = false`) blocks on paste ([#86714](https://github.com/WordPress/gutenberg/pull/86714)).
 -   List View: Open the content popover on the first click on an item, without waiting for the browser to go idle ([#87924](https://github.com/WordPress/gutenberg/pull/87924)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).
 -   Edit as HTML: Keep the block HTML visible when the block has a text gradient ([#86370](https://github.com/WordPress/gutenberg/pull/86370)).
@@ -65,7 +66,6 @@
 -   Block Inspector: In a multiselection, hide the List View tab, which only shows the first block's inner blocks ([#87435](https://github.com/WordPress/gutenberg/pull/87435)).
 -   Block editing modes: Ignore editing mode actions for a removed block that had controlled inner blocks ([#87312](https://github.com/WordPress/gutenberg/pull/87312)).
 -   Inspector: Show the Styles tab for blocks whose only style controls are in the `background`, `filter` or `elements` groups ([#87403](https://github.com/WordPress/gutenberg/pull/87403)).
--   Block Editor: Hide the Remove action on `MultipleUsageWarning` when block removal is locked, prevent cutting removal-locked blocks via keyboard shortcuts, and omit duplicate single-use (`supports.multiple = false`) blocks on paste ([#86714](https://github.com/WordPress/gutenberg/pull/86714)).
 -   RichText: Hide the slash inserter in a block that cannot be removed, instead of throwing when an item is picked ([#87152](https://github.com/WordPress/gutenberg/pull/87152)).
 -   Block toolbar: Return focus to the block with Tab or Escape after a toolbar action replaces the block's element, such as changing a heading's level ([#87360](https://github.com/WordPress/gutenberg/pull/87360)).
 -   RichText: Pasting formatted text into text with the same kind of format, such as bold into bold or one text color into another, no longer nests the tags ([#73912](https://github.com/WordPress/gutenberg/pull/73912)).
