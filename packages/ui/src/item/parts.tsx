@@ -84,7 +84,8 @@ export const Label = forwardRef< HTMLSpanElement, LabelProps >(
 
 /**
  * Supporting text. In `Item.LinkRow` and `Item.ButtonRow` it is also the
- * accessible description of the link or button.
+ * accessible description of the link or button. Keep it to one or two short
+ * sentences, at most about 150 characters.
  */
 export const Description = forwardRef< HTMLSpanElement, DescriptionProps >(
 	function ItemDescription( { className, render, ...props }, ref ) {
