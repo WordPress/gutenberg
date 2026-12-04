@@ -18,7 +18,12 @@ import { store } from '../store';
 import { getContext } from '../scopes';
 import '../directives'; // Registers all the core directives.
 import { renderHTML } from '../render';
-import { getRegionRootFragment, hydrateRegions } from '../hydration';
+import {
+	disposeRegions,
+	getRegionRootFragment,
+	hydrateRegions,
+	initialVdom,
+} from '../hydration';
 import { toVdom } from '../vdom';
 
 const NS = 'test/island-root-operations';
@@ -200,6 +205,27 @@ describe( 'island roots that share a renderer', () => {
 		await flush();
 		click( 'second' );
 		await flush();
+	} );
+
+	it( 'keeps a neighboring root alive when only one alias is disposed', async () => {
+		const before = inits;
+		const beforeCount = Number( count( 'second' ) );
+		const first = document.querySelector( '#first' )!;
+		const neighbor = document.querySelector( '#second' )!;
+		const slot = document.createElement( 'div' );
+		first.before( slot );
+		slot.appendChild( first );
+		initialVdom.set( neighbor, null );
+		disposeRegions( slot );
+		await flush();
+
+		// The outside alias keeps its renderer, registration and listener.
+		click( 'second' );
+		await flush();
+		expect( Number( count( 'second' ) ) ).toBe( beforeCount + 1 );
+		expect( inits ).toBe( before );
+		expect( initialVdom.has( neighbor ) ).toBe( true );
+		expect( document.querySelector( '#second' ) ).not.toBeNull();
 	} );
 
 	it.each( [
