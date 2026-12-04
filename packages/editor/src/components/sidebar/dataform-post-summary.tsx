@@ -5,6 +5,7 @@ import { DataForm, type Field, type Form } from '@wordpress/dataviews';
 import { Notice, Stack } from '@wordpress/ui';
 import { useMemo } from '@wordpress/element';
 import { useViewConfig } from '@wordpress/views';
+import type { FunctionComponent, ReactNode } from 'react';
 import PostCardPanel from '../post-card-panel';
 import PluginPostStatusInfo from '../plugin-post-status-info';
 import PostPanelSection from '../post-panel-section';
@@ -178,15 +179,14 @@ function bindFieldToNamespace(
 				? field.getValue( { item: subItem( item ) } )
 				: subItem( item )[ field.id ],
 		setValue: ( { item, value } ) => ( {
-			[ namespace ]: field.setValue?.( { item: subItem( item ), value } ),
+			[ namespace ]: field.setValue!( { item: subItem( item ), value } ),
 		} ),
 		render: field.render
-			? ( props ) => {
-					const Render = field.render!;
-					return (
-						<Render { ...props } item={ subItem( props.item ) } />
-					);
-				}
+			? ( props ) =>
+					( field.render as FunctionComponent< typeof props > )( {
+						...props,
+						item: subItem( props.item ),
+					} )
 			: undefined,
 		isVisible: ( item ) => isVisible( item ) && !! item[ namespace ],
 	};
@@ -433,8 +433,7 @@ export default function DataFormPostSummary( {
 					<>
 						<PluginPostStatusInfo.Slot>
 							{ ( fills ) =>
-								Array.isArray( fills ) &&
-								fills.length > 0 && (
+								( fills as ReactNode[] ).length > 0 && (
 									<Stack direction="column" gap="xs">
 										{ fills }
 									</Stack>
