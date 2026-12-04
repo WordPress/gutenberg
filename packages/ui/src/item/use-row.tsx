@@ -53,7 +53,7 @@ type RowOptions = {
 export function useRow( {
 	isActivatable,
 	opensInNewTab = false,
-	density = 'comfortable',
+	density = 'default',
 	aria = {},
 }: RowOptions ) {
 	const group = useContext( GroupContext );

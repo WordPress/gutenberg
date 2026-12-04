@@ -30,7 +30,7 @@ import type { GroupProps } from './types';
  */
 export const Group = forwardRef< HTMLUListElement, GroupProps >(
 	function ItemGroup(
-		{ density = 'comfortable', render, variant = 'joined', ...restProps },
+		{ density = 'default', render, variant = 'joined', ...restProps },
 		ref
 	) {
 		const element = useRender( {

@@ -6,7 +6,7 @@
 		 * Density. Set on a group, whose rows inherit it, or on a row
 		 * outside a group.
 		 */
-		.is-comfortable {
+		.is-default {
 			--_wp-ui-item-padding-block: var(--wpds-dimension-padding-lg);
 			--_wp-ui-item-padding-inline: var(--wpds-dimension-padding-2xl);
 			--_wp-ui-item-gap: var(--wpds-dimension-gap-lg);
