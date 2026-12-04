@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import type { ReactNode } from 'react';
-import { useMergeRefs, useResizeObserver } from '@wordpress/compose';
-import { useCallback, useMemo, useRef, useState } from '@wordpress/element';
+import { useResizeObserver } from '@wordpress/compose';
+import { useCallback, useMemo, useState } from '@wordpress/element';
 import { inertValue } from '@wordpress/react-inert-value';
 import { Card, Icon, Stack } from '@wordpress/ui';
 import type { WidgetType } from '@wordpress/widget-primitives';
@@ -9,7 +9,6 @@ import { WidgetInfotip } from './widget-header-infotip';
 import { useIsTruncated } from './use-is-truncated';
 import {
 	WidgetHeaderAvailableSizeProvider,
-	WidgetHeaderIdentityFocusProvider,
 	WidgetHeaderReserveProvider,
 } from './widget-header-fit';
 import styles from './widget-header.module.css';
@@ -137,13 +136,11 @@ export function WidgetHeader( {
 	// an infotip that appears or leaves resizes the title, not the identity.
 	const identityReserve = identityWidth + titleOverflow;
 
-	// Focus in the identity (or the infotip's popup) holds the toolbar, so a
-	// focused infotip can't unmount. Resolved on blur, as React renders
-	// between a blur and the next focus.
-	const identityRef = useRef< HTMLDivElement >( null );
-	const identityRefs = useMergeRefs( [ identityRef, identityMeasureRef ] );
-	const identityFocusEventRef = useRef< Event | null >( null );
-	const [ identityHasFocus, setIdentityHasFocus ] = useState( false );
+	// An infotip shown only for a clipped title leaves once the title fits.
+	// While it holds focus it stays, so focus does not drop to the document.
+	// Without a help note it always shows the title, so its popup is never
+	// empty when it stays for focus alone.
+	const [ infotipHasFocus, setInfotipHasFocus ] = useState( false );
 
 	const hasIdentity = showIdentity && !! widgetType?.title;
 	const totalReserved = Object.values( reserved ).reduce(
@@ -165,30 +162,24 @@ export function WidgetHeader( {
 				styles[ 'widget-header' ],
 				overlay && styles.overlay
 			) }
-			onFocus={ ( event ) =>
-				setIdentityHasFocus(
-					event.nativeEvent === identityFocusEventRef.current
-				)
-			}
-			onBlur={ ( event ) => {
-				const next = event.relatedTarget as Node | null;
-				if ( identityRef.current?.contains( next ) ) {
-					setIdentityHasFocus( true );
-				} else if ( ! event.currentTarget.contains( next ) ) {
-					setIdentityHasFocus( false );
-				}
-			} }
 		>
 			{ showIdentity && widgetType?.title && (
 				<Stack
-					ref={ identityRefs }
+					ref={ identityMeasureRef }
 					direction="row"
 					align="center"
 					gap="sm"
 					className={ styles.identity }
 					inert={ inertValue( editMode ) }
-					onFocus={ ( event ) => {
-						identityFocusEventRef.current = event.nativeEvent;
+					onFocus={ () => setInfotipHasFocus( true ) }
+					onBlur={ ( event ) => {
+						if (
+							! event.currentTarget.contains(
+								event.relatedTarget as Node | null
+							)
+						) {
+							setInfotipHasFocus( false );
+						}
 					} }
 				>
 					{ widgetType.icon && (
@@ -206,11 +197,13 @@ export function WidgetHeader( {
 						{ widgetType.title }
 					</Card.Title>
 
-					{ ( widgetType.help || isTitleTruncated ) && (
+					{ ( widgetType.help ||
+						isTitleTruncated ||
+						infotipHasFocus ) && (
 						<WidgetInfotip
 							ref={ infotipMeasureRef }
 							title={ widgetType.title }
-							showTitle={ isTitleTruncated }
+							showTitle={ isTitleTruncated || ! widgetType.help }
 							content={ widgetType.help?.content }
 							links={ widgetType.help?.links }
 						/>
@@ -224,11 +217,7 @@ export function WidgetHeader( {
 						<WidgetHeaderAvailableSizeProvider
 							value={ availableSize }
 						>
-							<WidgetHeaderIdentityFocusProvider
-								value={ identityHasFocus }
-							>
-								{ children }
-							</WidgetHeaderIdentityFocusProvider>
+							{ children }
 						</WidgetHeaderAvailableSizeProvider>
 					</WidgetHeaderReserveProvider>
 				</div>

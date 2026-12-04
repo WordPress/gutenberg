@@ -737,7 +737,7 @@ export const InlineControlsFitNoHelp: StoryObj = {
 	parameters: {
 		docs: {
 			description: {
-				story: 'The same tile without a help note, so the infotip shows only while the title is clipped. Tab to the toggle, narrow the viewport until the infotip appears, then press Shift+Tab: the controls stay inline while focus is on the infotip or its popup, and collapse once focus leaves the header.',
+				story: 'The same tile without a help note, so the infotip shows only while the title is clipped, or while it has focus. Tab to the toggle and narrow the tile until the infotip appears, then press Shift+Tab: the controls collapse, and the focused infotip stays and shows the title in its popup. It leaves once focus moves on.',
 			},
 		},
 	},

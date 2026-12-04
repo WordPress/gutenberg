@@ -94,6 +94,16 @@ function titleClip() {
 	);
 }
 
+// The popup always names itself with the title; this is the visible copy,
+// not the visually hidden one.
+function visibleTitle( dialog: HTMLElement ) {
+	return Array.from( dialog.querySelectorAll< HTMLElement >( '*' ) ).find(
+		( element ) =>
+			element.textContent === TITLE &&
+			element.getBoundingClientRect().width > 1
+	);
+}
+
 describe( 'WidgetHeader fit', () => {
 	it( 'collapses the inline controls before the title clips, in both directions', async () => {
 		const view = await render( <Tile width={ 600 } /> );
@@ -119,7 +129,7 @@ describe( 'WidgetHeader fit', () => {
 		expect( isInline() ).toBe( true );
 	} );
 
-	it( 'holds the inline controls while focus moves between them and the infotip', async () => {
+	it( 'keeps a focused infotip mounted, with the title in its popup, once the controls collapse', async () => {
 		const user = userEvent.setup();
 		const view = await render( <Tile width={ 600 } /> );
 		await screen.findByTestId( 'body' );
@@ -138,33 +148,66 @@ describe( 'WidgetHeader fit', () => {
 		expect( trigger ).toBeInTheDocument();
 		expect( isInline() ).toBe( true );
 
-		// Focus moves to the infotip: the controls keep holding, so the title
-		// stays clipped and the focused infotip stays mounted.
+		// Leaving the inline form lets the controls collapse, which gives the
+		// title its room back; the focused infotip must survive that.
 		await user.tab( { shift: true } );
-		await nextFrame();
 		expect( trigger ).toHaveFocus();
-		expect( isInline() ).toBe( true );
+		await waitFor( () => expect( isInline() ).toBe( false ) );
+		await nextFrame();
+		expect( titleClip() ).toBeLessThanOrEqual( 0.05 );
+		expect( trigger ).toHaveFocus();
 
-		// Its popup holds too, and shows the clipped title.
+		// Its popup shows the title, though it no longer clips, and keeps
+		// the infotip mounted while focus is inside it.
 		await user.keyboard( '{Enter}' );
 		const dialog = await screen.findByRole( 'dialog' );
 		await nextFrame();
-		expect( dialog ).toHaveTextContent( TITLE );
-		expect( isInline() ).toBe( true );
+		expect( visibleTitle( dialog ) ).toBeDefined();
+		expect( trigger ).toBeInTheDocument();
 		await user.keyboard( '{Escape}' );
 		await waitFor( () => expect( trigger ).toHaveFocus() );
 
-		// Back to the controls: still held.
+		// Once focus moves on, the infotip leaves with the clip it explained.
 		await user.tab();
-		await nextFrame();
-		expect( screen.getByRole( 'radio', { name: 'Views' } ) ).toHaveFocus();
-		expect( isInline() ).toBe( true );
+		expect(
+			screen.getByRole( 'button', { name: 'Widget controls' } )
+		).toHaveFocus();
+		await waitFor( () => expect( infotip() ).not.toBeInTheDocument() );
+	} );
 
-		// Focus leaves the header: the pending collapse applies, and the
-		// infotip leaves with the clip it explained.
+	it( 'keeps a focused infotip mounted when the tile widens until the title fits', async () => {
+		const user = userEvent.setup();
+		const view = await render( <Tile width={ 600 } /> );
+		await screen.findByTestId( 'body' );
+
+		// Narrow without focus until the title clips with the controls
+		// collapsed.
+		for ( let width = 600; width >= 100 && ! infotip(); width -= 10 ) {
+			await view.rerender( <Tile width={ width } /> );
+			await nextFrame();
+		}
+		const trigger = infotip() as HTMLElement;
+		expect( trigger ).toBeInTheDocument();
+		expect( isInline() ).toBe( false );
+
+		trigger.focus();
+		expect( trigger ).toHaveFocus();
+
+		await view.rerender( <Tile width={ 600 } /> );
+		await nextFrame();
+		await nextFrame();
+		expect( titleClip() ).toBeLessThanOrEqual( 0.05 );
+		expect( trigger ).toBeInTheDocument();
+		expect( trigger ).toHaveFocus();
+
+		await user.keyboard( '{Enter}' );
+		const dialog = await screen.findByRole( 'dialog' );
+		expect( visibleTitle( dialog ) ).toBeDefined();
+		await user.keyboard( '{Escape}' );
+		await waitFor( () => expect( trigger ).toHaveFocus() );
+
+		// Focus moves on: the infotip leaves.
 		await user.tab();
-		expect( screen.getByRole( 'button', { name: 'After' } ) ).toHaveFocus();
-		await waitFor( () => expect( isInline() ).toBe( false ) );
 		await waitFor( () => expect( infotip() ).not.toBeInTheDocument() );
 	} );
 } );
