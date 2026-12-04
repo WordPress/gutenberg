@@ -497,7 +497,7 @@ test.describe( 'Page List', () => {
 
 			// Escape asks before discarding the edit, and Enter keeps it.
 			await page.keyboard.press( 'Escape' );
-			const confirmation = page.getByRole( 'dialog', {
+			const confirmation = page.getByRole( 'alertdialog', {
 				name: 'Discard unsaved changes?',
 			} );
 			await expect(
@@ -686,12 +686,20 @@ test.describe( 'Page List', () => {
 
 	test.describe( 'Bulk Quick Edit', () => {
 		test( 'lists the items that failed to save and retries only them', async ( {
+			admin,
 			page,
 			requestUtils,
 		} ) => {
-			// Fail the first save only, so the other page saves, and note
-			// which pages each save sends.
-			let failedId;
+			// A title with an entity, which the list shows decoded.
+			const { id: failedId } = await requestUtils.createPage( {
+				title: 'Research &amp; Development',
+				status: 'publish',
+			} );
+			await admin.visitSiteEditor( { postType: 'page' } );
+
+			// Fail that page's first save, and note which pages each save
+			// sends.
+			let hasFailed = false;
 			const savedIds = [];
 			await page.route(
 				( url ) =>
@@ -710,12 +718,12 @@ test.describe( 'Page List', () => {
 							.split( '/' )
 							.pop()
 					);
-					if ( failedId !== undefined ) {
+					if ( id !== failedId || hasFailed ) {
 						savedIds.push( id );
 						await route.continue();
 						return;
 					}
-					failedId = id;
+					hasFailed = true;
 					await route.fulfill( {
 						status: 500,
 						contentType: 'application/json',
@@ -729,7 +737,7 @@ test.describe( 'Page List', () => {
 
 			await page.getByRole( 'button', { name: 'Layout' } ).click();
 			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
-			for ( const title of [ 'Privacy Policy', 'Sample Page' ] ) {
+			for ( const title of [ 'Research & Development', 'Sample Page' ] ) {
 				const checkbox = page.getByRole( 'checkbox', {
 					name: `Select ${ title }`,
 				} );
@@ -748,15 +756,13 @@ test.describe( 'Page List', () => {
 			await page.keyboard.press( 'Escape' );
 			await modal.getByRole( 'button', { name: 'Done' } ).click();
 
-			// One notice says what saved and lists the page that didn't.
+			// One notice says what saved and lists the page that didn't, by
+			// the title the list shows.
 			await expect( modal ).toContainText(
 				"Changes saved to 1 item. Changes couldn't be saved to 1 item:"
 			);
-			const failedPage = await requestUtils.rest( {
-				path: `/wp/v2/pages/${ failedId }`,
-			} );
 			await expect( modal.getByRole( 'listitem' ) ).toHaveText(
-				`${ failedPage.title.rendered }: The request failed.`
+				'Research & Development: The request failed.'
 			);
 
 			// Done saves only the page that failed, which succeeds this time.
@@ -773,10 +779,15 @@ test.describe( 'Page List', () => {
 				path: '/wp/v2/pages',
 				params: { status: 'any', context: 'edit' },
 			} );
-			expect( pages.map( ( { status } ) => status ) ).toEqual( [
-				'pending',
-				'pending',
-			] );
+			expect(
+				Object.fromEntries(
+					pages.map( ( { title, status } ) => [ title.raw, status ] )
+				)
+			).toEqual( {
+				'Research &amp; Development': 'pending',
+				'Sample Page': 'pending',
+				'Privacy Policy': 'publish',
+			} );
 
 			// Reset the pages that saved.
 			await requestUtils.deleteAllPages();

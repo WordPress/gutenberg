@@ -58,21 +58,6 @@ function isSameValue( a: unknown, b: unknown ): boolean {
 	return a === b;
 }
 
-/**
- * Reads the title of an item for a message.
- *
- * @param record The item.
- * @return The title, or a placeholder when it has none.
- */
-function getTitle( record: unknown ): string {
-	const title = ( record as { title?: unknown } | undefined )?.title;
-	const text =
-		typeof title === 'string'
-			? title
-			: ( title as { raw?: unknown } | undefined )?.raw;
-	return typeof text === 'string' && text ? text : __( '(no title)' );
-}
-
 interface SaveError {
 	/** Counts the failed saves, so each failure's notice is announced. */
 	attempt: number;
@@ -288,8 +273,11 @@ export function QuickEditModal( {
 			: __( "Changes couldn't be saved. Try again." );
 		let items: string[] = [];
 		if ( isBulk ) {
-			// Name pages as the list does, from their saved record.
-			const { getRawEntityRecord } = registry.select( coreDataStore );
+			// Name pages as the list does, with its title field.
+			const { getEntityRecord } = registry.select( coreDataStore );
+			const titleField = fields?.find(
+				( field: { id: string } ) => field.id === 'title'
+			);
 			summary = [
 				savedCount > 0 && savedMessage,
 				sprintf(
@@ -305,8 +293,10 @@ export function QuickEditModal( {
 				.filter( Boolean )
 				.join( ' ' );
 			items = failures.map( ( { id, reason } ) => {
-				const title = getTitle(
-					getRawEntityRecord( 'postType', postType, id )
+				const title = String(
+					titleField?.getValue?.( {
+						item: getEntityRecord( 'postType', postType, id ) ?? {},
+					} ) || __( '(no title)' )
 				);
 				return reason
 					? sprintf(
@@ -419,6 +409,7 @@ export function QuickEditModal( {
 			{ isConfirmingDiscard && (
 				<Modal
 					title={ __( 'Discard unsaved changes?' ) }
+					role="alertdialog"
 					size="small"
 					onRequestClose={ () => setIsConfirmingDiscard( false ) }
 					// Focus "Keep editing", the safe choice.
