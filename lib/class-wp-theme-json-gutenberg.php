@@ -2288,6 +2288,27 @@ class WP_Theme_JSON_Gutenberg {
 	}
 
 	/**
+	 * Returns whether there is whitespace outside comments before `$end`.
+	 *
+	 * @since 7.1.0
+	 *
+	 * @param string $css The CSS to search.
+	 * @param int    $end The position to stop at.
+	 * @return bool Whether whitespace outside a comment comes before `$end`.
+	 */
+	protected static function has_custom_css_whitespace_before( $css, $end ) {
+		for ( $i = 0; $i < $end; $i++ ) {
+			if ( static::is_custom_css_whitespace( $css[ $i ] ) ) {
+				return true;
+			}
+			if ( static::is_custom_css_comment_start( $css, $i ) ) {
+				$i = static::find_custom_css_comment_end( $css, $i ) - 1;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Returns the position of the next `{`, `;` or `}` outside a string or
 	 * comment.
 	 *
@@ -2425,8 +2446,10 @@ class WP_Theme_JSON_Gutenberg {
 						? ( ! $is_first_statement || 1 === strspn( $first, 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ*' ) )
 						: $is_after_rule;
 					if ( $should_prefix ) {
-						$result                .= '& ';
-						$is_rewritten_statement = $is_rule;
+						$result .= '& ';
+						// A leading rule after whitespace is already a descendant, so
+						// declarations after it stay in it, as before.
+						$is_rewritten_statement = $is_rule && ! ( $is_first_statement && static::has_custom_css_whitespace_before( $css, $statement_index ) );
 					}
 				}
 				$is_first_statement = false;

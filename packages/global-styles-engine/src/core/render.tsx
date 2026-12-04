@@ -2379,6 +2379,25 @@ function skipWhitespaceAndComments( css: string, start: number ) {
 }
 
 /**
+ * Returns whether there is whitespace outside comments before `end`.
+ *
+ * @param css The CSS to search.
+ * @param end The index to stop at.
+ * @return Whether whitespace outside a comment comes before `end`.
+ */
+function hasWhitespaceBefore( css: string, end: number ) {
+	for ( let i = 0; i < end; i++ ) {
+		if ( isCSSWhitespace( css[ i ] ) ) {
+			return true;
+		}
+		if ( isCommentStart( css, i ) ) {
+			i = findCommentEnd( css, i ) - 1;
+		}
+	}
+	return false;
+}
+
+/**
  * Returns the index of the next `{`, `;` or `}` outside a string or comment,
  * or -1.
  *
@@ -2498,7 +2517,14 @@ function normalizeNestedRules( css: string ) {
 					: isAfterRule;
 				if ( shouldPrefix ) {
 					result += '& ';
-					isRewrittenStatement = isRule;
+					// A leading rule after whitespace is already a descendant, so
+					// declarations after it stay in it, as before.
+					isRewrittenStatement =
+						isRule &&
+						! (
+							isFirstStatement &&
+							hasWhitespaceBefore( css, statementIndex )
+						);
 				}
 			}
 			isFirstStatement = false;

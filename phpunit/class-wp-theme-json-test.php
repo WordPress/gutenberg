@@ -9165,6 +9165,20 @@ class WP_Theme_JSON_Gutenberg_Test extends WP_UnitTestCase {
 				),
 				'expected' => ':root :where(.foo.x){margin: 0; color: red;}',
 			),
+			'after leading space rule'     => array(
+				'input'    => array(
+					'selector' => '.foo',
+					'css'      => ' img{color: blue;} color: red;',
+				),
+				'expected' => ':root :where(.foo img){color: blue; color: red;}',
+			),
+			'after leading newline rule'   => array(
+				'input'    => array(
+					'selector' => '.foo',
+					'css'      => "\nimg{color: blue;} color: red;",
+				),
+				'expected' => ':root :where(.foo img){color: blue; color: red;}',
+			),
 			'& block after & rule'         => array(
 				'input'    => array(
 					'selector' => '.foo',

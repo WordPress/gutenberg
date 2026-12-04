@@ -3065,6 +3065,16 @@ describe( 'global styles renderer', () => {
 				':root :where(.foo.x){margin: 0; color: red;}',
 			],
 			[
+				'declarations after a leading rule with a space keep their existing output',
+				' img{color: blue;} color: red;',
+				':root :where(.foo img){color: blue; color: red;}',
+			],
+			[
+				'declarations after a leading rule with a newline keep their existing output',
+				'\nimg{color: blue;} color: red;',
+				':root :where(.foo img){color: blue; color: red;}',
+			],
+			[
 				'a bare & block after a rule with & applies to the block',
 				'&:hover { color: blue; } & { color: red; }',
 				':root :where(.foo:hover){color: blue;}:root :where(.foo){color: red;}',
