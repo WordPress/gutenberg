@@ -475,6 +475,18 @@ export function renderHTML(
 		mode?: RenderHTMLMode;
 	} = {}
 ): boolean {
+	// Resolve a CSS selector to its element, if one was passed. A missing
+	// match is an error in the caller's selector, so it throws even when the
+	// mode is also invalid.
+	const containerElement =
+		typeof container === 'string'
+			? document.querySelector( container )
+			: container;
+	if ( ! containerElement ) {
+		throw new Error(
+			`renderHTML(): no element found for selector "${ container }".`
+		);
+	}
 	if (
 		! [
 			'append',
@@ -486,19 +498,9 @@ export function renderHTML(
 		].includes( mode )
 	) {
 		warn(
-			'renderHTML(): unsupported mode. Use append, prepend, before, after, inner or replace.'
+			`renderHTML(): unsupported mode ${ String( mode ) }. Use append, prepend, before, after, inner or replace.`
 		);
 		return false;
-	}
-	// Resolve a CSS selector to its element, if one was passed.
-	const containerElement =
-		typeof container === 'string'
-			? document.querySelector( container )
-			: container;
-	if ( ! containerElement ) {
-		throw new Error(
-			`renderHTML(): no element found for selector "${ container }".`
-		);
 	}
 	// A response can arrive after its target left the document.
 	if ( ! containerElement.isConnected ) {
