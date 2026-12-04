@@ -370,7 +370,13 @@ export const ButtonRow = forwardRef< HTMLButtonElement, ButtonRowProps >(
 					variant="unstyled"
 					{ ...props }
 					{ ...row.labelling }
-					className={ clsx( styles.surface, styles[ 'is-button' ] ) }
+					className={ clsx(
+						// The button can render as another element, such as
+						// a `div`, which the admin styles strip of its outline.
+						defenseStyles.div,
+						styles.surface,
+						styles[ 'is-button' ]
+					) }
 				/>
 				{ children }
 			</div>
