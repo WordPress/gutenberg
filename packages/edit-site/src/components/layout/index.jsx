@@ -1,5 +1,9 @@
 import clsx from 'clsx';
-import { NavigableRegion, getAdminThemeColors } from '@wordpress/admin-ui';
+import {
+	ADMIN_CONTENT_BACKGROUND,
+	NavigableRegion,
+	getAdminThemeColors,
+} from '@wordpress/admin-ui';
 import {
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
@@ -42,7 +46,7 @@ const { useStyle, UploadProgressSnackbar } = unlock( editorPrivateApis );
 
 const ANIMATION_DURATION = 0.3;
 // Reset to the default background color.
-const CONTENT_COLOR = { background: '#fcfcfc' };
+const CONTENT_COLOR = { background: ADMIN_CONTENT_BACKGROUND };
 
 function Layout() {
 	const { query, name: routeKey, areas, widths } = useLocation();

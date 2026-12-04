@@ -140,9 +140,9 @@ _Usage_
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.interval_ `[number]`: Time in seconds between checks. Defaults to the editor's `autosaveInterval` setting.
-- _props.autosave_ `[Function]`: Function to call when changes need to be saved. Defaults to the editor store's `autosave` action.
+- _props_ `{ interval?: number; autosave?: () => void; }`: The component props.
+- _props.interval_ `number`: Time in seconds between checks. Defaults to the editor's `autosaveInterval` setting.
+- _props.autosave_ `() => void`: Function to call when changes need to be saved. Defaults to the editor store's `autosave` action.
 
 ### BlockAlignmentToolbar
 
@@ -270,13 +270,13 @@ Renders a document outline component.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.onSelect_ `[() => void]`: Function to be called when an outline item is selected
+- _props_ `{ onSelect?: () => void; hasOutlineItemsDisabled?: boolean; }`: Props.
+- _props.onSelect_ `() => void`: Function to be called when an outline item is selected
 - _props.hasOutlineItemsDisabled_ `boolean`: Indicates whether the outline items are disabled.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### DocumentOutlineCheck
 
@@ -284,12 +284,12 @@ Component check if there are any headings (core/heading blocks) present in the d
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children?: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered or null if there are headings.
+- The component to be rendered or null if there are headings.
 
 ### EditorHistoryRedo
 
@@ -408,10 +408,6 @@ getDerivedStateFromError is used to render a fallback UI after an error has been
 ### linkAutocompleter
 
 A link completer for posts and pages.
-
-_Type_
-
-- `Object`
 
 ### LocalAutosaveMonitor
 
@@ -566,17 +562,17 @@ const MyPluginBlockSettingsMenuItem = () => (
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.allowedBlocks_ `[Array]`: An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
-- _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
+- _props_ `{ allowedBlocks?: string[]; icon?: BlockTypeIconRender; label: string; onClick: () => void; small?: boolean; role?: string; }`: Component props.
+- _props.allowedBlocks_ `[string[]]`: An array containing a list of block names for which the item should be shown. If not present, it'll be rendered for any block. If multiple blocks are selected, it'll be shown if and only if all of them are in the allowed list.
+- _props.icon_ `[BlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element.
 - _props.label_ `string`: The menu item text.
-- _props.onClick_ `Function`: Callback function to be executed when the user click the menu item.
+- _props.onClick_ `() => void`: Callback function to be executed when the user click the menu item.
 - _props.small_ `[boolean]`: Whether to render the label or not.
 - _props.role_ `[string]`: The ARIA role for the menu item.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginDocumentSettingPanel
 
@@ -695,7 +691,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPostPublishPanel
 
@@ -730,7 +726,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPostStatusInfo
 
@@ -774,7 +770,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPrePublishPanel
 
@@ -809,7 +805,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PluginPreviewMenuItem
 
@@ -847,7 +843,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered menu item component.
+- The rendered menu item component.
 
 ### PluginSidebar
 
@@ -958,7 +954,7 @@ _Parameters_
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostAuthor
 
@@ -1160,12 +1156,12 @@ This component checks the publishing status of the current post. If the post is 
 
 _Parameters_
 
-- _props_ `Object`: Component properties.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children?: ReactNode; }`: Component properties.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The rendered child elements or null if the post is already published or the user doesn't have the capability to publish.
+- The rendered child elements or null if the post is already published or the user doesn't have the capability to publish.
 
 ### PostPingbacks
 
@@ -1177,16 +1173,16 @@ Renders a button that opens a new window or tab for the preview, writes the inte
 
 _Parameters_
 
-- _props_ `Object`: The component props.
+- _props_ `{ className?: string; textContent?: string; forceIsAutosaveable?: boolean; role?: string; onPreview?: () => void; }`: The component props.
 - _props.className_ `string`: The class name for the button.
 - _props.textContent_ `string`: The text content for the button.
 - _props.forceIsAutosaveable_ `boolean`: Whether to force autosave.
 - _props.role_ `string`: The role attribute for the button.
-- _props.onPreview_ `Function`: The callback function for preview event.
+- _props.onPreview_ `() => void`: The callback function for preview event.
 
 _Returns_
 
-- `React.ReactNode`: The rendered button component.
+- The rendered button component.
 
 ### PostPublishButton
 
@@ -1411,11 +1407,12 @@ Displays the Post Trash Button and Confirm Dialog in the Editor.
 
 _Parameters_
 
-- _An_ `?{onActionPerformed: Object}`: object containing the onActionPerformed function.
+- _props_ `{ onActionPerformed?: ( action: string, items: unknown[] ) => void; }`: Component props.
+- _props.onActionPerformed_ `( action: string, items: unknown[] ) => void`: Callback invoked after trash/delete action.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostTrash component.
+- The rendered PostTrash component.
 
 ### PostTrashCheck
 
@@ -1423,12 +1420,12 @@ Wrapper component that renders its children only if the post can be trashed.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The child components.
+- _props_ `{ children?: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The child components.
 
 _Returns_
 
-- `React.ReactNode`: The rendered child components or null if the post can't be trashed.
+- The rendered child components or null if the post can't be trashed.
 
 ### PostTypeSupportCheck
 
@@ -1498,12 +1495,12 @@ Allows users to set the visibility of a post.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.onClose_ `Function`: Function to call when the popover is closed.
+- _props_ `{ onClose?: () => void; }`: The component props.
+- _props.onClose_ `{ onClose?: () => void; }`: Function to call when the popover is closed.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostVisibilityCheck
 
@@ -1511,12 +1508,12 @@ Determines if the current post can be edited (published) and passes this informa
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.render_ `Function`: Function to render the component. Receives an object with a `canEdit` property.
+- _props_ `PostVisibilityCheckProps`: The component props.
+- _props.render_ `PostVisibilityCheckProps[ 'render' ]`: Function to render the component. Receives an object with a `canEdit` property.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostVisibilityLabel
 
@@ -1609,17 +1606,6 @@ _Related_
 ### TableOfContents
 
 Renders a table of contents component.
-
-_Parameters_
-
-- _props_ `Object`: The component props.
-- _props.hasOutlineItemsDisabled_ `boolean`: Whether outline items are disabled.
-- _props.repositionDropdown_ `boolean`: Whether to reposition the dropdown.
-- _ref_ `Element.ref`: The component's ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered table of contents component.
 
 ### TextEditorGlobalKeyboardShortcuts
 
@@ -1737,10 +1723,6 @@ _Returns_
 ### userAutocompleter
 
 A user mentions completer.
-
-_Type_
-
-- `Object`
 
 ### VisualEditorGlobalKeyboardShortcuts
 

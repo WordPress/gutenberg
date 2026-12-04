@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The preview frame and the content areas use the `--wpds-shadow-outer-*` design tokens, so their shadows are easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
 ### Bug Fixes
 
 -   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
