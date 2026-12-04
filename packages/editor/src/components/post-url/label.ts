@@ -5,7 +5,7 @@ import { store as editorStore } from '../../store';
 /**
  * Represents a label component for a post URL.
  *
- * @return {React.ReactNode} The PostURLLabel component.
+ * @return The PostURLLabel component.
  */
 export default function PostURLLabel() {
 	return usePostURLLabel();
@@ -14,12 +14,12 @@ export default function PostURLLabel() {
 /**
  * Custom hook to get the label for the post URL.
  *
- * @return {string} The filtered and decoded post URL label.
+ * @return The filtered and decoded post URL label.
  */
 export function usePostURLLabel() {
 	const postLink = useSelect(
 		( select ) => select( editorStore ).getPermalink(),
 		[]
 	);
-	return filterURLForDisplay( safeDecodeURIComponent( postLink ) );
+	return filterURLForDisplay( safeDecodeURIComponent( postLink ?? '' ) );
 }

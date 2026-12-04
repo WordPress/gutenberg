@@ -25,12 +25,12 @@ import { store as editorStore } from '../../store';
  * <PostURL />
  * ```
  *
- * @param {{ onClose: () => void }} props         The props for the component.
- * @param {() => void}              props.onClose Callback function to be executed when the popover is closed.
+ * @param props         The props for the component.
+ * @param props.onClose Callback function to be executed when the popover is closed.
  *
- * @return {React.ReactNode} The rendered PostURL component.
+ * @return The rendered PostURL component.
  */
-export default function PostURL( { onClose } ) {
+export default function PostURL( { onClose }: { onClose?: () => void } ) {
 	const {
 		isEditable,
 		postSlug,
@@ -39,9 +39,15 @@ export default function PostURL( { onClose } ) {
 		permalinkSuffix,
 		permalink,
 	} = useSelect( ( select ) => {
-		const post = select( editorStore ).getCurrentPost();
+		const post = select( editorStore ).getCurrentPost() as {
+			_links?: Record< string, unknown >;
+			link?: string;
+		};
 		const postTypeSlug = select( editorStore ).getCurrentPostType();
-		const postType = select( coreStore ).getPostType( postTypeSlug );
+		const postType = postTypeSlug
+			? ( select( coreStore ).getPostType( postTypeSlug ) as
+					{ labels?: { view_item?: string } } | undefined )
+			: undefined;
 		const permalinkParts = select( editorStore ).getPermalinkParts();
 		const hasPublishAction = post?._links?.[ 'wp:action-publish' ] ?? false;
 
@@ -52,18 +58,18 @@ export default function PostURL( { onClose } ) {
 				select( editorStore ).getEditedPostSlug()
 			),
 			viewPostLabel: postType?.labels?.view_item,
-			postLink: post.link,
+			postLink: post.link ?? '',
 			permalinkPrefix: permalinkParts?.prefix,
 			permalinkSuffix: permalinkParts?.suffix,
 			permalink: safeDecodeURIComponent(
-				select( editorStore ).getPermalink()
+				select( editorStore ).getPermalink() ?? ''
 			),
 		};
 	}, [] );
 	const { editPost } = useDispatch( editorStore );
 	const { createNotice } = useDispatch( noticesStore );
 	const [ forceEmptyField, setForceEmptyField ] = useState( false );
-	const slugOnFocusRef = useRef();
+	const slugOnFocusRef = useRef< string | undefined >( undefined );
 	const copyButtonRef = useCopyToClipboard( permalink, () => {
 		createNotice( 'info', __( 'Copied Permalink to clipboard.' ), {
 			isDismissible: true,
@@ -93,7 +99,9 @@ export default function PostURL( { onClose } ) {
 										href={ __(
 											'https://wordpress.org/documentation/article/page-post-settings-sidebar/#permalink'
 										) }
-									/>
+									>
+										{ null }
+									</ExternalLink>
 								),
 							}
 						) }

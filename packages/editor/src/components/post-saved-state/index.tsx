@@ -18,12 +18,16 @@ import { ATTACHMENT_POST_TYPE } from '../../store/constants';
  * Component showing whether the post is saved or not and providing save
  * buttons.
  *
- * @param {Object}   props              Component props.
- * @param {?boolean} props.forceIsDirty Whether to force the post to be marked
- *                                      as dirty.
- * @return {React.ComponentType} The component.
+ * @param props              Component props.
+ * @param props.forceIsDirty Whether to force the post to be marked
+ *                           as dirty.
+ * @return The component.
  */
-export default function PostSavedState( { forceIsDirty } ) {
+export default function PostSavedState( {
+	forceIsDirty,
+}: {
+	forceIsDirty?: boolean;
+} ) {
 	const [ forceSavedMessage, setForceSavedMessage ] = useState( false );
 	const isLargeViewport = useViewportMatch( 'small' );
 
@@ -57,10 +61,14 @@ export default function PostSavedState( { forceIsDirty } ) {
 				isSavingNonPostEntityChanges:
 					store.isSavingNonPostEntityChanges(),
 				isScheduled: store.isCurrentPostScheduled(),
-				hasPublishAction:
-					!! store.getCurrentPost()?._links?.[ 'wp:action-publish' ],
+				hasPublishAction: !! (
+					store.getCurrentPost() as {
+						_links?: Record< string, unknown >;
+					}
+				 )?._links?.[ 'wp:action-publish' ],
 				showIconLabels: get( 'core', 'showIconLabels' ),
-				postStatus: store.getEditedPostAttribute( 'status' ),
+				postStatus: store.getEditedPostAttribute( 'status' ) as
+					string | undefined,
 				postStatusHasChanged: !! store.getPostEdits()?.status,
 				postType: store.getCurrentPostType(),
 			};
@@ -73,7 +81,7 @@ export default function PostSavedState( { forceIsDirty } ) {
 	const wasSaving = usePrevious( isSaving );
 
 	useEffect( () => {
-		let timeoutId;
+		let timeoutId: ReturnType< typeof setTimeout > | undefined;
 
 		if ( wasSaving && ! isSaving ) {
 			setForceSavedMessage( true );
@@ -102,6 +110,7 @@ export default function PostSavedState( { forceIsDirty } ) {
 	// having to publish. This should be handled better in the future when custom statuses have better support.
 	// @see https://github.com/WordPress/gutenberg/issues/3144.
 	const isIneligibleStatus =
+		!! postStatus &&
 		! [ 'pending', 'draft', 'auto-draft' ].includes( postStatus ) &&
 		STATUS_OPTIONS.map( ( { value } ) => value ).includes( postStatus );
 
@@ -110,6 +119,7 @@ export default function PostSavedState( { forceIsDirty } ) {
 		isScheduled ||
 		isIneligibleStatus ||
 		( postStatusHasChanged &&
+			!! postStatus &&
 			[ 'pending', 'draft' ].includes( postStatus ) )
 	) {
 		return null;
@@ -156,7 +166,7 @@ export default function PostSavedState( { forceIsDirty } ) {
 							'is-saved': isSaved,
 							[ getAnimateClassName( {
 								type: 'loading',
-							} ) ]: isSaving,
+							} ) ?? '' ]: isSaving,
 						} )
 					: undefined
 			}

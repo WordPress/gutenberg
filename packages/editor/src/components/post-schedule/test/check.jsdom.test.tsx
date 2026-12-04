@@ -10,15 +10,21 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupMockSelect( hasPublishAction ) {
-	useSelect.mockImplementation( ( mapSelect ) => {
-		return mapSelect( () => ( {
-			getCurrentPost: () => ( {
-				_links: {
-					'wp:action-publish': hasPublishAction,
-				},
-			} ),
-		} ) );
+function setupMockSelect( hasPublishAction: boolean ) {
+	vi.mocked( useSelect ).mockImplementation( ( mapSelect ) => {
+		if ( typeof mapSelect === 'function' ) {
+			return mapSelect(
+				( () => ( {
+					getCurrentPost: () => ( {
+						_links: {
+							'wp:action-publish': hasPublishAction,
+						},
+					} ),
+				} ) ) as never,
+				null as never
+			);
+		}
+		return undefined;
 	} );
 }
 

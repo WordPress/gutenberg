@@ -6,26 +6,30 @@ import { store as editorStore } from '../../store';
 /**
  * Renders the PostScheduleLabel component.
  *
- * @param {Object} props Props.
+ * @param props      Props.
+ * @param props.full Whether to get the full label or not. Default is false.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-export default function PostScheduleLabel( props ) {
+export default function PostScheduleLabel( props: { full?: boolean } ) {
 	return usePostScheduleLabel( props );
 }
 
 /**
  * Custom hook to get the label for post schedule.
  *
- * @param {Object}  options      Options for the hook.
- * @param {boolean} options.full Whether to get the full label or not. Default is false.
+ * @param options      Options for the hook.
+ * @param options.full Whether to get the full label or not. Default is false.
  *
- * @return {string} The label for post schedule.
+ * @return The label for post schedule.
  */
-export function usePostScheduleLabel( { full = false } = {} ) {
+export function usePostScheduleLabel( {
+	full = false,
+}: { full?: boolean } = {} ) {
 	const { date, isFloating } = useSelect(
 		( select ) => ( {
-			date: select( editorStore ).getEditedPostAttribute( 'date' ),
+			date: select( editorStore ).getEditedPostAttribute( 'date' ) as
+				string | null | undefined,
 			isFloating: select( editorStore ).isEditedPostDateFloating(),
 		} ),
 		[]
@@ -36,8 +40,10 @@ export function usePostScheduleLabel( { full = false } = {} ) {
 		: getPostScheduleLabel( date, { isFloating } );
 }
 
-export function getFullPostScheduleLabel( dateAttribute ) {
-	const date = getDate( dateAttribute );
+export function getFullPostScheduleLabel(
+	dateAttribute: string | null | undefined
+) {
+	const date = getDate( dateAttribute ?? null );
 
 	const timezoneAbbreviation = getTimezoneAbbreviation();
 	const formattedDate = dateI18n(
@@ -51,8 +57,11 @@ export function getFullPostScheduleLabel( dateAttribute ) {
 }
 
 export function getPostScheduleLabel(
-	dateAttribute,
-	{ isFloating = false, now = new Date() } = {}
+	dateAttribute: string | null | undefined,
+	{
+		isFloating = false,
+		now = new Date(),
+	}: { isFloating?: boolean; now?: Date } = {}
 ) {
 	if ( ! dateAttribute || isFloating ) {
 		return __( 'Immediately' );
@@ -113,7 +122,7 @@ function getTimezoneAbbreviation() {
 	return `UTC${ symbol }${ timezone.offsetFormatted }`;
 }
 
-function isTimezoneSameAsSiteTimezone( date ) {
+function isTimezoneSameAsSiteTimezone( date: Date ) {
 	const { timezone } = getSettings();
 
 	const siteOffset = Number( timezone.offset );
@@ -121,7 +130,7 @@ function isTimezoneSameAsSiteTimezone( date ) {
 	return siteOffset === dateOffset;
 }
 
-function isSameDay( left, right ) {
+function isSameDay( left: Date, right: Date ) {
 	return (
 		left.getDate() === right.getDate() &&
 		left.getMonth() === right.getMonth() &&

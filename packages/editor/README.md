@@ -1202,12 +1202,12 @@ Component showing whether the post is saved or not and providing save buttons.
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.forceIsDirty_ `?boolean`: Whether to force the post to be marked as dirty.
+- _props_ `{ forceIsDirty?: boolean; }`: Component props.
+- _props.forceIsDirty_ `boolean`: Whether to force the post to be marked as dirty.
 
 _Returns_
 
-- `React.ComponentType`: The component.
+- The component.
 
 ### PostSchedule
 
@@ -1215,12 +1215,12 @@ Renders the PostSchedule component. It allows the user to schedule a post.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.onClose_ `Function`: Function to close the component.
+- _props_ `{ onClose?: () => void; }`: Props.
+- _props.onClose_ `{ onClose?: () => void; }`: Function to close the component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostScheduleCheck
 
@@ -1228,12 +1228,12 @@ Wrapper component that renders its children only if post has a publish action.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: - The component to be rendered or null if there is no publish action.
+- The component to be rendered or null if there is no publish action.
 
 ### PostScheduleLabel
 
@@ -1241,11 +1241,12 @@ Renders the PostScheduleLabel component.
 
 _Parameters_
 
-- _props_ `Object`: Props.
+- _props_ `{ full?: boolean; }`: Props.
+- _props.full_ `{ full?: boolean; }`: Whether to get the full label or not. Default is false.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostSchedulePanel
 
@@ -1253,7 +1254,7 @@ Renders the Post Schedule Panel component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostSticky
 
@@ -1437,12 +1438,12 @@ _Usage_
 
 _Parameters_
 
-- _props_ `{ onClose: () => void }`: The props for the component.
+- _props_ `{ onClose?: () => void; }`: The props for the component.
 - _props.onClose_ `() => void`: Callback function to be executed when the popover is closed.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostURL component.
+- The rendered PostURL component.
 
 ### PostURLCheck
 
@@ -1450,12 +1451,12 @@ Check if the post URL is valid and visible.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The child components.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The child components.
 
 _Returns_
 
-- `React.ReactNode`: The child components if the post URL is valid and visible, otherwise null.
+- The child components if the post URL is valid and visible, otherwise null.
 
 ### PostURLLabel
 
@@ -1463,7 +1464,7 @@ Represents a label component for a post URL.
 
 _Returns_
 
-- `React.ReactNode`: The PostURLLabel component.
+- The PostURLLabel component.
 
 ### PostURLPanel
 
@@ -1471,7 +1472,7 @@ Renders the `PostURLPanel` component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostURLPanel component.
+- The rendered PostURLPanel component.
 
 ### PostVisibility
 
@@ -1681,12 +1682,12 @@ Custom hook to get the label for post schedule.
 
 _Parameters_
 
-- _options_ `Object`: Options for the hook.
+- _options_ `{ full?: boolean; }`: Options for the hook.
 - _options.full_ `boolean`: Whether to get the full label or not. Default is false.
 
 _Returns_
 
-- `string`: The label for post schedule.
+- The label for post schedule.
 
 ### usePostURLLabel
 
@@ -1694,7 +1695,7 @@ Custom hook to get the label for the post URL.
 
 _Returns_
 
-- `string`: The filtered and decoded post URL label.
+- The filtered and decoded post URL label.
 
 ### usePostVisibilityLabel
 
