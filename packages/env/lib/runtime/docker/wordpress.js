@@ -1,7 +1,7 @@
 'use strict';
-const util = require( 'util' );
+const fs = require( 'fs' );
+const path = require( 'path' );
 const { v2: dockerCompose } = require( 'docker-compose' );
-const copyDir = util.promisify( require( 'copy-dir' ) );
 const { readWordPressVersion } = require( '../../wordpress' );
 
 /**
@@ -276,23 +276,31 @@ function areCoreSourcesDifferent( coreSource1, coreSource2 ) {
  * @param {string} toPath   Destination path.
  */
 async function copyCoreFiles( fromPath, toPath ) {
-	await copyDir( fromPath, toPath, {
-		filter( stat, filepath, filename ) {
-			if ( stat === 'symbolicLink' ) {
-				return false;
-			}
-			if ( stat === 'directory' && filename === '.git' ) {
-				return false;
-			}
-			if ( stat === 'directory' && filename === 'node_modules' ) {
-				return false;
-			}
-			if ( stat === 'file' && filename === 'wp-config.php' ) {
-				return false;
-			}
-			return true;
-		},
-	} );
+	const stat = await fs.promises.lstat( fromPath );
+	const name = path.basename( fromPath );
+	if (
+		stat.isSymbolicLink() ||
+		( stat.isDirectory() && [ '.git', 'node_modules' ].includes( name ) ) ||
+		( stat.isFile() && name === 'wp-config.php' )
+	) {
+		return;
+	}
+
+	if ( stat.isDirectory() ) {
+		await fs.promises.mkdir( toPath, { recursive: true } );
+		const entries = await fs.promises.readdir( fromPath );
+		for ( const entry of entries ) {
+			await copyCoreFiles(
+				path.join( fromPath, entry ),
+				path.join( toPath, entry )
+			);
+		}
+	} else if ( stat.isFile() ) {
+		const contents = await fs.promises.readFile( fromPath );
+		await fs.promises.writeFile( toPath, contents );
+	} else {
+		throw new Error( `stats invalid: ${ fromPath }` );
+	}
 }
 
 module.exports = {
