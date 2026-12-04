@@ -6,6 +6,7 @@ import '@wordpress/theme/design-tokens.css';
 // loads before the stylesheet of `Text`, which is the order that exposes an
 // override made from the same cascade layer.
 import * as Item from '../index';
+import styles from '../style.module.css';
 
 it( 'shows the focus ring of a button row rendered as another element, under the admin outline reset', async () => {
 	await render(
@@ -68,6 +69,23 @@ it( 'keeps the space between the label and the meta, whatever the order of the s
 		metaContentStart -
 			screen.getByText( 'Comments' ).getBoundingClientRect().right
 	).toBeGreaterThan( 0 );
+} );
+
+it( 'covers only its own row with the link of the row', async () => {
+	// A browser can drop a copy of the link elsewhere, such as into an
+	// editable field when the row is dragged there.
+	await render(
+		<div style={ { position: 'relative', height: 200 } }>
+			<a href="/billing" className={ styles.surface }>
+				Billing
+			</a>
+		</div>
+	);
+
+	expect(
+		getComputedStyle( screen.getByRole( 'link', { name: 'Billing' } ) )
+			.position
+	).not.toBe( 'absolute' );
 } );
 
 it( 'keeps the media and the label in place inside an admin tree item', async () => {
