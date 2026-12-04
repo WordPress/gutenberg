@@ -50,14 +50,21 @@ export const SNAPSHOT_STATUS_SYNC_WAIT_MS = 3000;
  *
  * @return {'pending'|'present'|'missing'} The snapshot status.
  */
+export type SnapshotStatus = 'pending' | 'present' | 'missing';
+
 export default function useEntityContainsSnapshot( {
 	postType,
 	postId,
 	snapshot,
-} ) {
+}: {
+	postType: string;
+	postId: number | string;
+	snapshot?: string;
+} ): SnapshotStatus {
 	const registry = useRegistry();
 
-	const [ snapshotStatus, setSnapshotStatus ] = useState( 'pending' );
+	const [ snapshotStatus, setSnapshotStatus ] =
+		useState< SnapshotStatus >( 'pending' );
 
 	// Whether the decision is still waiting for a signal from the shared
 	// document. Only set for collaborative posts.
@@ -143,7 +150,7 @@ export default function useEntityContainsSnapshot( {
 			registry.select( coreStore )
 		).getEntitySyncConnectionStatus( 'postType', postType, postId );
 
-		let nextSnapshotStatus;
+		let nextSnapshotStatus: SnapshotStatus;
 
 		if ( containsSnapshot ) {
 			nextSnapshotStatus = 'present';

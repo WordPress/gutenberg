@@ -90,7 +90,9 @@ export default function DisableNonPageContentBlocks() {
 	// client IDs are identical, and an unset/set cycle would briefly expose a
 	// `disabled` post content block. That flips `inert` on its wrapper, which
 	// blurs whatever is focused inside it.
-	const appliedModesRef = useRef( new Map() );
+	const appliedModesRef = useRef(
+		new Map< string, 'contentOnly' | 'disabled' >()
+	);
 
 	useEffect( () => {
 		const {
@@ -99,7 +101,7 @@ export default function DisableNonPageContentBlocks() {
 			__unstableMarkNextChangeAsNotPersistent,
 		} = registry.dispatch( blockEditorStore );
 
-		const nextModes = new Map();
+		const nextModes = new Map< string, 'contentOnly' | 'disabled' >();
 		for ( const clientId of contentOnlyIds ) {
 			nextModes.set( clientId, 'contentOnly' );
 		}

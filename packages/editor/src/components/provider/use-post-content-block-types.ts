@@ -17,10 +17,10 @@ const POST_CONTENT_BLOCK_TYPES = [
 export default function usePostContentBlockTypes() {
 	return useMemo(
 		() => [
-			...applyFilters(
+			...( applyFilters(
 				'editor.postContentBlockTypes',
 				POST_CONTENT_BLOCK_TYPES
-			),
+			) as string[] ),
 		],
 		[]
 	);

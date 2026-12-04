@@ -6,15 +6,15 @@ import useNetworkReconnect from '../use-network-reconnect';
 const mockPauseQueue = vi.fn();
 const mockResumeQueue = vi.fn();
 
-vi.mock( import( '@wordpress/data' ), () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useRegistry: vi.fn(),
 } ) );
 
-vi.mock( import( '@wordpress/upload-media' ), () => ( {
+vi.mock( '@wordpress/upload-media', () => ( {
 	store: 'core/upload-media',
 } ) );
 
-vi.mock( import( '../../../lock-unlock' ), () => ( {
+vi.mock( '../../../lock-unlock', () => ( {
 	unlock: vi.fn( () => ( {
 		pauseQueue: mockPauseQueue,
 		resumeQueue: mockResumeQueue,
@@ -24,21 +24,21 @@ vi.mock( import( '../../../lock-unlock' ), () => ( {
 describe( 'useNetworkReconnect', () => {
 	const originalAddEventListener = window.addEventListener;
 	const originalRemoveEventListener = window.removeEventListener;
-	let listeners;
+	let listeners: Record< string, () => void >;
 
 	beforeEach( () => {
 		mockPauseQueue.mockClear();
 		mockResumeQueue.mockClear();
 		listeners = {};
-		window.addEventListener = vi.fn( ( event, cb ) => {
+		window.addEventListener = vi.fn( ( event: string, cb: any ) => {
 			listeners[ event ] = cb;
 		} );
-		window.removeEventListener = vi.fn( ( event ) => {
+		window.removeEventListener = vi.fn( ( event: string ) => {
 			delete listeners[ event ];
 		} );
-		useRegistry.mockReturnValue( {
+		vi.mocked( useRegistry ).mockReturnValue( {
 			dispatch: vi.fn( () => ( {} ) ),
-		} );
+		} as any );
 	} );
 
 	afterEach( () => {
