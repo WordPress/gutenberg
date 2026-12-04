@@ -341,6 +341,29 @@ const spliceIntoTree = (
 };
 
 /**
+ * Checks a parsed tree for inline event handler attributes. A nested
+ * `<template>` stores its content in a separate document fragment, so
+ * `querySelectorAll()` does not descend into it.
+ *
+ * @param root The fragment or element to scan.
+ * @return Whether the tree contains an inline handler.
+ */
+const hasInlineHandler = ( root: ParentNode ): boolean => {
+	for ( const element of Array.from( root.querySelectorAll( '*' ) ) ) {
+		if (
+			element.getAttributeNames().some( ( name ) =>
+				name.startsWith( 'on' )
+			) ||
+			( element instanceof HTMLTemplateElement &&
+				hasInlineHandler( element.content ) )
+		) {
+			return true;
+		}
+	}
+	return false;
+};
+
+/**
  * Renders an HTML string into the live DOM, processing all Interactivity API
  * directives on it. The markup is commonly server-rendered — e.g. a fragment
  * fetched from a REST endpoint.
@@ -459,12 +482,7 @@ export function renderHTML(
 	>;
 	// Preact treats every prop whose name starts with `on` as an event
 	// listener and throws while rendering one whose value is a string.
-	const hasInlineHandler = Array.from(
-		template.content.querySelectorAll( '*' )
-	).some( ( element ) =>
-		element.getAttributeNames().some( ( name ) => name.startsWith( 'on' ) )
-	);
-	if ( hasInlineHandler ) {
+	if ( hasInlineHandler( template.content ) ) {
 		warn(
 			'renderHTML(): inline event handler attributes such as onclick are not supported. Use data-wp-on instead.'
 		);
