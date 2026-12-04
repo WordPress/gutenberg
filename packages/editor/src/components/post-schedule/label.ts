@@ -43,7 +43,7 @@ export function usePostScheduleLabel( {
 export function getFullPostScheduleLabel(
 	dateAttribute: string | null | undefined
 ) {
-	const date = getDate( dateAttribute ?? null );
+	const date = getDate( dateAttribute );
 
 	const timezoneAbbreviation = getTimezoneAbbreviation();
 	const formattedDate = dateI18n(

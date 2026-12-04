@@ -135,28 +135,20 @@ export function PrivatePostSchedule( {
 	// Pick up published and scheduled site posts.
 	const eventsByPostType = useSelect(
 		( select ) =>
-			postType
-				? ( select( coreStore ).getEntityRecords(
-						'postType',
-						postType,
-						{
-							status: 'publish,future',
-							...getMonthBounds( previewedMonth ),
-							exclude: [
-								select( editorStore ).getCurrentPostId(),
-							],
-							per_page: 100,
-							_fields: 'id,date',
-						}
-					) as { date?: string }[] | undefined )
-				: undefined,
+			select( coreStore ).getEntityRecords( 'postType', postType!, {
+				status: 'publish,future',
+				...getMonthBounds( previewedMonth ),
+				exclude: [ select( editorStore ).getCurrentPostId() ],
+				per_page: 100,
+				_fields: 'id,date',
+			} ) as Array< { date: string } > | null,
 		[ previewedMonth, postType ]
 	);
 
 	const events = useMemo(
 		() =>
 			( eventsByPostType || [] ).map( ( { date: eventDate } ) => ( {
-				date: new Date( eventDate ?? '' ),
+				date: new Date( eventDate ),
 			} ) ),
 		[ eventsByPostType ]
 	);

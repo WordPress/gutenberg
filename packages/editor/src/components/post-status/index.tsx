@@ -50,18 +50,15 @@ export default function PostStatus() {
 				getCurrentPost,
 			} = select( editorStore );
 			return {
-				status: ( getEditedPostAttribute( 'status' ) ?? '' ) as string,
-				date: getEditedPostAttribute( 'date' ) as string | undefined,
+				status: getEditedPostAttribute( 'status' ) as string,
+				date: getEditedPostAttribute( 'date' ) as
+					string | null | undefined,
 				password: getEditedPostAttribute( 'password' ) as
 					string | undefined,
 				postId: getCurrentPostId(),
 				postType: getCurrentPostType(),
 				canEdit:
-					(
-						getCurrentPost() as {
-							_links?: Record< string, unknown >;
-						}
-					 )?._links?.[ 'wp:action-publish' ] ?? false,
+					getCurrentPost()._links?.[ 'wp:action-publish' ] ?? false,
 			};
 		},
 		[]
@@ -89,7 +86,7 @@ export default function PostStatus() {
 		[ popoverAnchor ]
 	);
 
-	if ( ! postType || DESIGN_POST_TYPES.includes( postType ) || ! postId ) {
+	if ( DESIGN_POST_TYPES.includes( postType! ) ) {
 		return null;
 	}
 
@@ -102,7 +99,7 @@ export default function PostStatus() {
 		password?: string;
 		date?: string | null;
 	} ) => {
-		editEntityRecord( 'postType', postType, postId, {
+		editEntityRecord( 'postType', postType!, postId!, {
 			status: newStatus,
 			date: newDate,
 			password: newPassword,
@@ -119,7 +116,7 @@ export default function PostStatus() {
 	const handleStatus = ( value: string ) => {
 		let newDate: string | null | undefined = date;
 		let newPassword = password;
-		if ( status === 'future' && date && new Date( date ) > new Date() ) {
+		if ( status === 'future' && new Date( date! ) > new Date() ) {
 			newDate = null;
 		}
 		if ( value === 'private' && password ) {
@@ -221,7 +218,7 @@ export default function PostStatus() {
 																password: value,
 															} )
 														}
-														value={ password ?? '' }
+														value={ password! }
 														placeholder={ __(
 															'Use a secure password'
 														) }

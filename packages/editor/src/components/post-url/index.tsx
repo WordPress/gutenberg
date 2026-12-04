@@ -39,17 +39,11 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 		permalinkSuffix,
 		permalink,
 	} = useSelect( ( select ) => {
-		const post = select( editorStore ).getCurrentPost() as {
-			_links?: Record< string, unknown >;
-			link?: string;
-		};
+		const post = select( editorStore ).getCurrentPost();
 		const postTypeSlug = select( editorStore ).getCurrentPostType();
-		const postType = postTypeSlug
-			? ( select( coreStore ).getPostType( postTypeSlug ) as
-					{ labels?: { view_item?: string } } | undefined )
-			: undefined;
+		const postType = select( coreStore ).getPostType( postTypeSlug! );
 		const permalinkParts = select( editorStore ).getPermalinkParts();
-		const hasPublishAction = post?._links?.[ 'wp:action-publish' ] ?? false;
+		const hasPublishAction = post._links?.[ 'wp:action-publish' ] ?? false;
 
 		return {
 			isEditable:
@@ -58,11 +52,12 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 				select( editorStore ).getEditedPostSlug()
 			),
 			viewPostLabel: postType?.labels?.view_item,
-			postLink: post.link ?? '',
+			postLink: post.link!,
 			permalinkPrefix: permalinkParts?.prefix,
 			permalinkSuffix: permalinkParts?.suffix,
 			permalink: safeDecodeURIComponent(
-				select( editorStore ).getPermalink() ?? ''
+				// @ts-expect-error Bug: `getPermalink()` can return `null`, which decodes to "null".
+				select( editorStore ).getPermalink()
 			),
 		};
 	}, [] );
@@ -95,13 +90,12 @@ export default function PostURL( { onClose }: { onClose?: () => void } ) {
 							{
 								span: <span id={ postUrlSlugDescriptionId } />,
 								a: (
+									// @ts-expect-error `createInterpolateElement` fills in the children.
 									<ExternalLink
 										href={ __(
 											'https://wordpress.org/documentation/article/page-post-settings-sidebar/#permalink'
 										) }
-									>
-										{ null }
-									</ExternalLink>
+									/>
 								),
 							}
 						) }

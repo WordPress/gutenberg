@@ -14,18 +14,12 @@ import { store as editorStore } from '../../store';
 export default function PostURLCheck( { children }: { children: ReactNode } ) {
 	const isVisible = useSelect( ( select ) => {
 		const postTypeSlug = select( editorStore ).getCurrentPostType();
-		if ( ! postTypeSlug ) {
-			return false;
-		}
-		const postType = select( coreStore ).getPostType( postTypeSlug ) as
-			{ viewable?: boolean } | undefined;
+		const postType = select( coreStore ).getPostType( postTypeSlug! );
 		if ( ! postType?.viewable ) {
 			return false;
 		}
 
-		const post = select( editorStore ).getCurrentPost() as {
-			link?: string;
-		};
+		const post = select( editorStore ).getCurrentPost();
 		if ( ! post.link ) {
 			return false;
 		}

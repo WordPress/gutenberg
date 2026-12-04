@@ -17,11 +17,9 @@ export default function PostScheduleCheck( {
 } ) {
 	const hasPublishAction = useSelect( ( select ) => {
 		return (
-			(
-				select( editorStore ).getCurrentPost() as {
-					_links?: Record< string, unknown >;
-				}
-			 )._links?.[ 'wp:action-publish' ] ?? false
+			select( editorStore ).getCurrentPost()._links?.[
+				'wp:action-publish'
+			] ?? false
 		);
 	}, [] );
 

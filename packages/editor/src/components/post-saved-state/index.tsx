@@ -61,11 +61,8 @@ export default function PostSavedState( {
 				isSavingNonPostEntityChanges:
 					store.isSavingNonPostEntityChanges(),
 				isScheduled: store.isCurrentPostScheduled(),
-				hasPublishAction: !! (
-					store.getCurrentPost() as {
-						_links?: Record< string, unknown >;
-					}
-				 )?._links?.[ 'wp:action-publish' ],
+				hasPublishAction:
+					!! store.getCurrentPost()?._links?.[ 'wp:action-publish' ],
 				showIconLabels: get( 'core', 'showIconLabels' ),
 				postStatus: store.getEditedPostAttribute( 'status' ) as
 					string | undefined,
@@ -110,17 +107,15 @@ export default function PostSavedState( {
 	// having to publish. This should be handled better in the future when custom statuses have better support.
 	// @see https://github.com/WordPress/gutenberg/issues/3144.
 	const isIneligibleStatus =
-		!! postStatus &&
-		! [ 'pending', 'draft', 'auto-draft' ].includes( postStatus ) &&
-		STATUS_OPTIONS.map( ( { value } ) => value ).includes( postStatus );
+		! [ 'pending', 'draft', 'auto-draft' ].includes( postStatus! ) &&
+		STATUS_OPTIONS.map( ( { value } ) => value ).includes( postStatus! );
 
 	if (
 		isPublished ||
 		isScheduled ||
 		isIneligibleStatus ||
 		( postStatusHasChanged &&
-			!! postStatus &&
-			[ 'pending', 'draft' ].includes( postStatus ) )
+			[ 'pending', 'draft' ].includes( postStatus! ) )
 	) {
 		return null;
 	}
@@ -166,7 +161,7 @@ export default function PostSavedState( {
 							'is-saved': isSaved,
 							[ getAnimateClassName( {
 								type: 'loading',
-							} ) ?? '' ]: isSaving,
+							} )! ]: isSaving,
 						} )
 					: undefined
 			}

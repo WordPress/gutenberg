@@ -37,7 +37,7 @@ export default function PostSchedulePanel() {
 
 	const label = usePostScheduleLabel();
 	const fullLabel = usePostScheduleLabel( { full: true } );
-	if ( ! postType || DESIGN_POST_TYPES.includes( postType ) ) {
+	if ( DESIGN_POST_TYPES.includes( postType! ) ) {
 		return null;
 	}
 
