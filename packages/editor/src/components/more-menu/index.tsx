@@ -5,7 +5,6 @@ import { moreVertical } from '@wordpress/icons';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as interfaceStore, ActionItem } from '@wordpress/interface';
 import { keyboardShortcut } from '@wordpress/keycodes';
-import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
@@ -19,6 +18,7 @@ import NotesMoreMenuGroup from './notes-more-menu-group';
 import ToolsMoreMenuGroup from './tools-more-menu-group';
 import ViewMoreMenuGroup from './view-more-menu-group';
 import { store as editorStore } from '../../store';
+import { isSafari } from '../global-keyboard-shortcuts/register-shortcuts';
 
 export default function MoreMenu( {
 	isRevisionMode = false,
@@ -28,16 +28,9 @@ export default function MoreMenu( {
 	const { openModal } = useDispatch( interfaceStore );
 	const { set: setPreference } = useDispatch( preferencesStore );
 	const { toggleDistractionFree } = useDispatch( editorStore );
-	const { showIconLabels, distractionFreeShortcut } = useSelect(
-		( select ) => ( {
-			showIconLabels: select( preferencesStore ).get(
-				'core',
-				'showIconLabels'
-			),
-			distractionFreeShortcut: select(
-				keyboardShortcutsStore
-			).getKeyboardShortcut( 'core/editor/toggle-distraction-free' ),
-		} ),
+	const showIconLabels = useSelect(
+		( select ) =>
+			select( preferencesStore ).get( 'core', 'showIconLabels' ),
 		[]
 	);
 
@@ -113,7 +106,9 @@ export default function MoreMenu( {
 							messageDeactivated={ __(
 								'Distraction free mode deactivated.'
 							) }
-							shortcut={ distractionFreeShortcut ?? undefined }
+							shortcut={ keyboardShortcut[
+								isSafari ? 'secondary' : 'primaryShift'
+							]( '\\' ) }
 						/>
 						<MoreMenuPreferenceItem
 							scope="core"

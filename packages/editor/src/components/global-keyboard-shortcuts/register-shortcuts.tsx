@@ -7,7 +7,7 @@ import { isAppleOS } from '@wordpress/keycodes';
 
 // Safari reserves Cmd+Shift+\ for its tab overview, so the event never
 // reaches the page.
-const isSafari =
+export const isSafari =
 	typeof window !== 'undefined' &&
 	window.navigator.userAgent.includes( 'Safari' ) &&
 	! window.navigator.userAgent.includes( 'Chrome' );
