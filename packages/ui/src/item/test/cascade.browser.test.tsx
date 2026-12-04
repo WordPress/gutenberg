@@ -7,6 +7,24 @@ import '@wordpress/theme/design-tokens.css';
 // override made from the same cascade layer.
 import * as Item from '../index';
 
+it( 'shows the focus ring of a button row rendered as another element, under the admin outline reset', async () => {
+	await render(
+		<>
+			<style>{ 'a, div { outline: 0; }' }</style>
+			<Item.ButtonRow nativeButton={ false } render={ <div /> }>
+				<Item.Label>Export</Item.Label>
+			</Item.ButtonRow>
+		</>
+	);
+
+	const control = screen.getByRole( 'button', { name: 'Export' } );
+	control.focus();
+
+	expect(
+		parseFloat( getComputedStyle( control ).outlineWidth )
+	).toBeGreaterThan( 0 );
+} );
+
 it( 'keeps the media and the label in place inside an admin tree item', async () => {
 	await render(
 		<>
