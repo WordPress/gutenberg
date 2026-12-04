@@ -334,21 +334,12 @@
 		margin-right: -6px;
 		white-space: nowrap;
 
+		// The mover is a `ToolbarGroup`, so it already gets the shared hairline
+		// styles. Show it, and move it to the start edge.
 		&::after {
 			content: "";
-			position: absolute;
-			z-index: 1;
-			inset-block: 0;
 			inset-inline-start: 0;
-			margin-block: auto;
-			width: var(--wpds-border-width-xs);
-			height: var(--wpds-dimension-size-sm);
-			background-color: var(--wpds-color-stroke-surface-neutral-weak);
-			pointer-events: none;
-
-			@media ( forced-colors: active ) {
-				background-color: CanvasText;
-			}
+			inset-inline-end: auto;
 		}
 	}
 

@@ -5,10 +5,6 @@ export interface ContextProps {
 	 * The ariakit store shared across all Menu subcomponents.
 	 */
 	store: Ariakit.MenuStore;
-	/**
-	 * The variant used by the underlying menu popover.
-	 */
-	variant?: 'toolbar';
 }
 
 export interface Props {
