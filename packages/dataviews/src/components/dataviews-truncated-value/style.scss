@@ -1,0 +1,24 @@
+.dataviews-truncated-value {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: var(--wpds-dimension-gap-xs);
+	// Size the column by the value as if it were on one line, up to the
+	// cell's `max-width`. A value that can wrap would otherwise shrink the
+	// column to its minimum width.
+	width: max-content;
+	max-width: 100%;
+	// The table cell keeps its values on one line; this one wraps.
+	white-space: normal;
+	// Break a long URL or file path only where it would overflow, so it does
+	// not lower the column's minimum width.
+	overflow-wrap: break-word;
+}
+
+.dataviews-truncated-value__text:not(.is-expanded) {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow: hidden;
+}
