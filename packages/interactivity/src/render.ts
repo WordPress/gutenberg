@@ -289,6 +289,28 @@ const spliceIntoTree = (
 			return true;
 		}
 		parentIdx = anchorIdx - 1;
+		// The write lands beside the anchor; a text or HTML owner at or
+		// above it re-renders those siblings away. The container itself
+		// may own its children, but its siblings are outside it.
+		if (
+			path
+				.slice( 0, anchorIdx )
+				.some(
+					( node ) =>
+						node.type === Directives &&
+						node.props.directives?.text?.some(
+							( entry ) =>
+								isDefaultDirectiveSuffix( entry ) &&
+								! entry.uniqueId
+						)
+				) ||
+			path[ parentIdx ].props?.dangerouslySetInnerHTML
+		) {
+			warn(
+				'renderHTML(): the container is inside content owned by data-wp-html or data-wp-text, which renderHTML cannot change. Use a container outside it, or update the value the directive reads.'
+			);
+			return false;
+		}
 		const idx = vdomChildren( path[ parentIdx ] ).indexOf(
 			path[ anchorIdx ]
 		);
