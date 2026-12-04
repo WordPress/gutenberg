@@ -25,6 +25,8 @@ export const settings: BlockModule< MissingAttributes >[ 'settings' ] = {
 
 			return '';
 		}
+
+		return undefined;
 	},
 	edit,
 	save,
