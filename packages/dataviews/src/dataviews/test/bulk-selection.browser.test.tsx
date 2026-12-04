@@ -66,6 +66,14 @@ function SelectableTable( {
 	);
 }
 
+// The tooltip, rather than the visually hidden text of the button.
+function getClearSelectionTooltip() {
+	return page
+		.getByText( 'Clear selection', { exact: true } )
+		.elements()
+		.find( ( element ) => ! element.closest( 'button' ) );
+}
+
 // Narrows the view, not the viewport, as in a sidebar.
 async function renderInContainer( table: React.ReactElement ) {
 	await render( <div data-testid="container">{ table }</div> );
@@ -98,6 +106,43 @@ it( 'shows "Clear selection" as text, or as an icon when the text does not fit, 
 	expect( count.getBoundingClientRect().height ).toBe( countHeight );
 	await expect.element( clear ).toHaveAccessibleName( 'Clear selection' );
 	await expect.element( clear ).toHaveFocus();
+	const icon = clear.element().querySelector( 'svg' );
+	expect( icon ).toBeVisible();
+	await user.hover( clear.element() );
+	await expect
+		.poll( getClearSelectionTooltip, { timeout: 3000 } )
+		.toBeVisible();
+
+	container.style.width = '';
+	await expect
+		.poll( () => clear.element().getBoundingClientRect().width )
+		.toBeGreaterThan( 32 );
+	expect( icon ).not.toBeVisible();
+	await expect.poll( getClearSelectionTooltip ).toBeUndefined();
+	await expect.element( clear ).toHaveFocus();
+} );
+
+it( 'shows "Clear selection" as an icon when the text grows without a resize', async () => {
+	const user = userEvent.setup();
+	const container = await renderInContainer( <SelectableTable /> );
+	container.style.width = '390px';
+	await user.click(
+		page.getByRole( 'checkbox', { name: 'Select all', exact: true } )
+	);
+	const clear = page.getByRole( 'button', {
+		name: 'Clear selection',
+		exact: true,
+	} );
+	expect( clear.element().getBoundingClientRect().width ).toBeGreaterThan(
+		32
+	);
+
+	// The text spacing of WCAG 1.4.12, as a bookmarklet would set it.
+	container.style.letterSpacing = '0.12em';
+	container.style.wordSpacing = '0.16em';
+	await expect
+		.poll( () => clear.element().getBoundingClientRect().width )
+		.toBe( 32 );
 } );
 
 it( 'shows "Clear selection" as an icon when the view narrows while an action runs', async () => {
