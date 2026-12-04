@@ -6,16 +6,22 @@
 
 -   `Link`: Draw the underline of neutral links in the text color ([#87428](https://github.com/WordPress/gutenberg/pull/87428)).
 -   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using a fixed dark theme. Content inside `Tooltip.Popup` now inherits `--wpds-color-*` values from the theme at the portal container (the root theme by default) ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
+-   `Tooltip`: Use the surface, text, and stroke colors of the theme at the portal container (the root theme by default), like `Popover`, instead of a fixed dark theme. The popup now has a stroke, and content inside `Tooltip.Popup` inherits `--wpds-color-*` values from that theme ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 
 ### Bug Fixes
 
 -   Form controls: Translate the "(Required)" and "(Optional)" label suffixes together with the label, so translators can change their order and brackets ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
 -   `Menu`, `Popover`, `Combobox`, `Autocomplete`, `Select`: Close when focus moves into an iframe, such as the editor canvas ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
+-   `Tooltip`: Wrap long words and limit the popup width to the extra small surface width (240px by default) and to the space left in the viewport, so a long label such as a filename no longer widens the page ([#87918](https://github.com/WordPress/gutenberg/pull/87918)).
 
 ### Internal
 
 -   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
 -   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+### Documentation
+
+-   `Avatar`: Document the dimension token of each `size`, and how to compute the outer footprint from it ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
 
 ## 0.28.0 (2026-12-02)
 
