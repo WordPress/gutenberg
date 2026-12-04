@@ -363,7 +363,13 @@ const getEditorCommandLoader = () =>
 					category: 'view',
 					callback: ( { close } ) => {
 						close();
-						window.open( viewLink, viewTarget );
+						// A link gets `noopener` from the browser on a
+						// `_blank` target. `window.open()` never does.
+						window.open(
+							viewLink,
+							viewTarget,
+							viewTarget === '_blank' ? 'noopener' : undefined
+						);
 					},
 				} );
 			}
