@@ -1024,6 +1024,51 @@ describe( 'state', () => {
 			} );
 		} );
 
+		it( 'should append received blocks to the root order', () => {
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+				],
+			} );
+			const state = blocks( original, {
+				type: 'RECEIVE_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'ribs',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [
+							partial< Block >( {
+								clientId: 'wings',
+								name: 'core/test-block',
+								attributes: {},
+								innerBlocks: [],
+							} ),
+						],
+					} ),
+				],
+			} );
+
+			expect( Object.fromEntries( state.order ) ).toEqual( {
+				'': [ 'chicken', 'ribs' ],
+				chicken: [],
+				ribs: [ 'wings' ],
+				wings: [],
+			} );
+			expect( state.tree.get( '' )!.innerBlocks![ 0 ] ).toBe(
+				state.tree.get( 'chicken' )
+			);
+			expect( state.tree.get( '' )!.innerBlocks![ 1 ] ).toBe(
+				state.tree.get( 'ribs' )
+			);
+		} );
+
 		it( 'should replace the block', () => {
 			const original = blocks( undefined, {
 				type: 'RESET_BLOCKS',
@@ -1344,6 +1389,33 @@ describe( 'state', () => {
 			);
 		} );
 
+		it( 'should move the block up when rootClientId is null', () => {
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'ribs',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+				],
+			} );
+			const state = blocks( original, {
+				type: 'MOVE_BLOCKS_UP',
+				clientIds: [ 'ribs' ],
+				rootClientId: null,
+			} );
+
+			expect( state.order.get( '' ) ).toEqual( [ 'ribs', 'chicken' ] );
+		} );
+
 		it( 'should move the nested block up', () => {
 			const movedBlock = createBlock( 'core/test-block' );
 			const siblingBlock = createBlock( 'core/test-block' );
@@ -1497,6 +1569,33 @@ describe( 'state', () => {
 			const state = blocks( original, {
 				type: 'MOVE_BLOCKS_DOWN',
 				clientIds: [ 'chicken' ],
+			} );
+
+			expect( state.order.get( '' ) ).toEqual( [ 'ribs', 'chicken' ] );
+		} );
+
+		it( 'should move the block down when rootClientId is null', () => {
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'ribs',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+				],
+			} );
+			const state = blocks( original, {
+				type: 'MOVE_BLOCKS_DOWN',
+				clientIds: [ 'chicken' ],
+				rootClientId: null,
 			} );
 
 			expect( state.order.get( '' ) ).toEqual( [ 'ribs', 'chicken' ] );
@@ -1779,6 +1878,40 @@ describe( 'state', () => {
 			] );
 		} );
 
+		it( 'should insert into the root order when rootClientId is null', () => {
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'kumquat',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+				],
+			} );
+
+			const state = blocks( original, {
+				type: 'INSERT_BLOCKS',
+				rootClientId: null,
+				blocks: [
+					partial< Block >( {
+						clientId: 'persimmon',
+						name: 'core/registered-block',
+						innerBlocks: [],
+					} ),
+				],
+			} );
+
+			expect( state.order.get( '' ) ).toEqual( [
+				'kumquat',
+				'persimmon',
+			] );
+			expect( state.order.has( null as unknown as string ) ).toBe(
+				false
+			);
+		} );
+
 		it( 'should move block to lower index', () => {
 			const original = blocks( undefined, {
 				type: 'RESET_BLOCKS',
@@ -1806,6 +1939,45 @@ describe( 'state', () => {
 			const state = blocks( original, {
 				type: 'MOVE_BLOCKS_TO_POSITION',
 				clientIds: [ 'ribs' ],
+				index: 0,
+			} );
+
+			expect( state.order.get( '' ) ).toEqual( [
+				'ribs',
+				'chicken',
+				'veggies',
+			] );
+		} );
+
+		it( 'should move block when fromRootClientId and toRootClientId are null', () => {
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'ribs',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'veggies',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [],
+					} ),
+				],
+			} );
+			const state = blocks( original, {
+				type: 'MOVE_BLOCKS_TO_POSITION',
+				clientIds: [ 'ribs' ],
+				fromRootClientId: null,
+				toRootClientId: null,
 				index: 0,
 			} );
 
@@ -2184,6 +2356,64 @@ describe( 'state', () => {
 					expect( state.attributes ).toBe( original.attributes );
 				} );
 
+				it( 'should ignore non-existent blocks among existing ones', () => {
+					const original = deepFreeze(
+						blocks( undefined, {
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									clientId: 'kumquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						} )
+					);
+					const state = blocks( original, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat', 'unknown' ],
+						attributes: {
+							updated: true,
+						},
+					} );
+
+					expect( state.attributes.get( 'kumquat' ) ).toEqual( {
+						updated: true,
+					} );
+				} );
+
+				it( 'should ignore blocks without updates when attributes are unique by block', () => {
+					const original = deepFreeze(
+						blocks( undefined, {
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									clientId: 'kumquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									clientId: 'loquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						} )
+					);
+					const state = blocks( original, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat', 'loquat' ],
+						attributes: {
+							loquat: { updated: true },
+						},
+						options: { uniqueByBlock: true },
+					} );
+
+					expect( state.attributes.get( 'loquat' ) ).toEqual( {
+						updated: true,
+					} );
+				} );
+
 				it( 'should return with same reference if no changes in updates', () => {
 					const original = deepFreeze(
 						blocks( undefined, {
@@ -2448,6 +2678,249 @@ describe( 'state', () => {
 					expect(
 						subsequentState.lastBlockChangeHistoryMode
 					).toBeUndefined();
+				} );
+
+				it( 'keeps a typing run non-persistent across an ignored change to other blocks', () => {
+					let state = deepFreeze(
+						blocks( undefined, {
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									clientId: 'kumquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									clientId: 'container',
+									attributes: {},
+									innerBlocks: [
+										partial< Block >( {
+											clientId: 'clone-1',
+											attributes: {},
+											innerBlocks: [],
+										} ),
+									],
+								} ),
+							],
+						} )
+					);
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'a' },
+					} );
+					expect( state.isPersistentChange ).toBe( true );
+
+					// Another controller re-clones its own blocks between
+					// two keystrokes, as a copy of the same entity does when
+					// it cannot update its clones in place. That change is
+					// ignored by history, so it must not split the typing
+					// run either.
+					state = blocks( state, {
+						type: 'MARK_NEXT_CHANGE_AS_NOT_PERSISTENT',
+						history: 'ignore',
+					} );
+					state = blocks( state, {
+						type: 'REPLACE_INNER_BLOCKS',
+						rootClientId: 'container',
+						blocks: [
+							partial< Block >( {
+								clientId: 'clone-2',
+								attributes: {},
+								innerBlocks: [],
+							} ),
+						],
+					} );
+					expect( state.isPersistentChange ).toBe( false );
+					expect( state.lastBlockChangeHistoryMode ).toBe( 'ignore' );
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'ab' },
+					} );
+					expect( state.isPersistentChange ).toBe( false );
+					expect( state.lastBlockChangeHistoryMode ).toBeUndefined();
+				} );
+
+				it( 'keeps a typing run non-persistent across an ignored attribute update to another block', () => {
+					let state = deepFreeze(
+						blocks( undefined, {
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									clientId: 'kumquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									clientId: 'clone',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						} )
+					);
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'a' },
+					} );
+					expect( state.isPersistentChange ).toBe( true );
+
+					// A container duplicated from the same entity mirrors the
+					// keystroke onto its own clone, as a change ignored by
+					// history.
+					state = blocks( state, {
+						type: 'MARK_NEXT_CHANGE_AS_NOT_PERSISTENT',
+						history: 'ignore',
+					} );
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'clone' ],
+						attributes: { clone: { content: 'a' } },
+						options: { uniqueByBlock: true },
+					} );
+					expect( state.isPersistentChange ).toBe( false );
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'ab' },
+					} );
+					expect( state.isPersistentChange ).toBe( false );
+				} );
+
+				it( 'starts a persistent change after an ignored change replaces the edited block', () => {
+					const initialBlocks = [
+						partial< Block >( {
+							clientId: 'kumquat',
+							attributes: {},
+							innerBlocks: [],
+						} ),
+					];
+					let state = deepFreeze(
+						blocks( undefined, {
+							type: 'RESET_BLOCKS',
+							blocks: initialBlocks,
+						} )
+					);
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'a' },
+					} );
+					expect( state.isPersistentChange ).toBe( true );
+
+					// An undo resets the blocks from the entity, bringing
+					// back the attributes from before the typing, so typing
+					// into the block again starts a new undo level.
+					state = blocks( state, {
+						type: 'MARK_NEXT_CHANGE_AS_NOT_PERSISTENT',
+						history: 'ignore',
+					} );
+					state = blocks( state, {
+						type: 'RESET_BLOCKS',
+						blocks: initialBlocks,
+					} );
+					expect( state.isPersistentChange ).toBe( false );
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'a' },
+					} );
+					expect( state.isPersistentChange ).toBe( true );
+				} );
+
+				it( 'starts a persistent change after an ignored change updates the edited block', () => {
+					let state = deepFreeze(
+						blocks( undefined, {
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									clientId: 'kumquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						} )
+					);
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'a' },
+					} );
+					expect( state.isPersistentChange ).toBe( true );
+
+					// An undo in a container updates its clones in place.
+					// The block is the same one, but its attributes now come
+					// from the entity, so typing into it again starts a new
+					// undo level.
+					state = blocks( state, {
+						type: 'MARK_NEXT_CHANGE_AS_NOT_PERSISTENT',
+						history: 'ignore',
+					} );
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { kumquat: { content: '' } },
+						options: { uniqueByBlock: true },
+					} );
+					expect( state.isPersistentChange ).toBe( false );
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'a' },
+					} );
+					expect( state.isPersistentChange ).toBe( true );
+				} );
+
+				it( 'keeps typing in one block a single undo level after typing in another', () => {
+					let state = deepFreeze(
+						blocks( undefined, {
+							type: 'RESET_BLOCKS',
+							blocks: [
+								partial< Block >( {
+									clientId: 'kumquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+								partial< Block >( {
+									clientId: 'loquat',
+									attributes: {},
+									innerBlocks: [],
+								} ),
+							],
+						} )
+					);
+
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'kumquat' ],
+						attributes: { content: 'a' },
+					} );
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'loquat' ],
+						attributes: { content: 'b' },
+					} );
+					expect( state.isPersistentChange ).toBe( true );
+
+					// Typing on in the second block, which history does not
+					// ignore, joins the undo level its first keystroke
+					// opened.
+					state = blocks( state, {
+						type: 'UPDATE_BLOCK_ATTRIBUTES',
+						clientIds: [ 'loquat' ],
+						attributes: { content: 'bc' },
+					} );
+					expect( state.isPersistentChange ).toBe( false );
 				} );
 
 				it( 'should retain reference for same state, same persistence', () => {
@@ -2829,6 +3302,57 @@ describe( 'state', () => {
 					expect(
 						( getBlocks( fullState )[ 0 ] as Block ).innerBlocks
 					).toEqual( [] );
+				} );
+
+				it( 'should keep controlled inner blocks out of the parent tree in RESET_BLOCKS', () => {
+					const outer = partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						innerBlocks: [
+							partial< Block >( {
+								clientId: 'ribs',
+								name: 'core/test-block',
+								attributes: {},
+								innerBlocks: [],
+							} ),
+						],
+					} );
+					const original = blocks( undefined, {
+						type: 'RESET_BLOCKS',
+						blocks: [ outer ],
+					} );
+					const withControlled = blocks( original, {
+						type: 'SET_HAS_CONTROLLED_INNER_BLOCKS',
+						clientId: 'ribs',
+						hasControlledInnerBlocks: true,
+					} );
+					const withControlledContent = blocks( withControlled, {
+						type: 'REPLACE_INNER_BLOCKS',
+						rootClientId: 'ribs',
+						blocks: [
+							partial< Block >( {
+								clientId: 'content',
+								innerBlocks: [],
+							} ),
+						],
+					} );
+
+					const state = blocks( withControlledContent, {
+						type: 'RESET_BLOCKS',
+						blocks: [ outer ],
+					} );
+
+					const fullState = partial< State >( { blocks: state } );
+					const ribs = ( getBlocks( fullState )[ 0 ] as Block )
+						.innerBlocks[ 0 ];
+					expect( ribs.clientId ).toBe( 'ribs' );
+					expect( ribs.innerBlocks ).toEqual( [] );
+					expect(
+						getBlocks( fullState, 'ribs' ).map(
+							( b ) => ( b as Block ).clientId
+						)
+					).toEqual( [ 'content' ] );
 				} );
 
 				it( 'should forget controlledInnerBlocks during full RESET_BLOCKS', () => {
@@ -3459,16 +3983,53 @@ describe( 'state', () => {
 			const action: Action = {
 				type: 'RESET_BLOCKS',
 				blocks: [
-					partial< Block >( { clientId: 'another-block' } ),
-					partial< Block >( { clientId: 'chicken' } ),
-					partial< Block >( { clientId: 'this-is-a-block-too' } ),
-					partial< Block >( { clientId: 'cow' } ),
+					partial< Block >( {
+						clientId: 'another-block',
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'chicken',
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'this-is-a-block-too',
+						innerBlocks: [],
+					} ),
+					partial< Block >( { clientId: 'cow', innerBlocks: [] } ),
 				],
 			};
 			const state = selection( original, action );
 
 			expect( state.selectionStart ).toEqual( original.selectionStart );
 			expect( state.selectionEnd ).toEqual( original.selectionEnd );
+		} );
+
+		it( 'should keep the same selection on RESET_BLOCKS if the selected inner blocks continue to exist', () => {
+			const original = deepFreeze( {
+				selectionStart: { clientId: 'chicken' },
+				selectionEnd: { clientId: 'cow' },
+			} );
+			const action: Action = {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'group',
+						innerBlocks: [
+							partial< Block >( {
+								clientId: 'chicken',
+								innerBlocks: [],
+							} ),
+							partial< Block >( {
+								clientId: 'cow',
+								innerBlocks: [],
+							} ),
+						],
+					} ),
+				],
+			};
+			const state = selection( original, action );
+
+			expect( state ).toBe( original );
 		} );
 
 		it( 'should collapse the selection on RESET_BLOCKS if the selection start exists, but the end does not', () => {
@@ -3479,9 +4040,18 @@ describe( 'state', () => {
 			const action: Action = {
 				type: 'RESET_BLOCKS',
 				blocks: [
-					partial< Block >( { clientId: 'another-block' } ),
-					partial< Block >( { clientId: 'chicken' } ),
-					partial< Block >( { clientId: 'this-is-a-block-too' } ),
+					partial< Block >( {
+						clientId: 'another-block',
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'chicken',
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'this-is-a-block-too',
+						innerBlocks: [],
+					} ),
 				],
 			};
 			const state = selection( original, action );
@@ -3498,8 +4068,14 @@ describe( 'state', () => {
 			const action: Action = {
 				type: 'RESET_BLOCKS',
 				blocks: [
-					partial< Block >( { clientId: 'another-block' } ),
-					partial< Block >( { clientId: 'this-is-a-block-too' } ),
+					partial< Block >( {
+						clientId: 'another-block',
+						innerBlocks: [],
+					} ),
+					partial< Block >( {
+						clientId: 'this-is-a-block-too',
+						innerBlocks: [],
+					} ),
 				],
 			};
 			const state = selection( original, action );
@@ -3655,6 +4231,68 @@ describe( 'state', () => {
 							count: 2,
 						},
 					} ),
+				} );
+			} );
+		} );
+		describe( 'default block variation handling', () => {
+			const blockWithDefaultVariation =
+				'core/test-block-with-default-variation';
+			beforeAll( () => {
+				registerBlockType(
+					blockWithDefaultVariation,
+					partial< BlockConfiguration >( {
+						apiVersion: 3,
+						save: noop,
+						edit: noop,
+						title: 'Block with a default variation',
+						attributes: { layout: { type: 'object' } },
+						variations: [
+							partial< BlockVariation >( {
+								name: 'default',
+								attributes: { layout: { type: 'constrained' } },
+								isDefault: true,
+							} ),
+							partial< BlockVariation >( {
+								name: 'row',
+								attributes: { layout: { type: 'flex' } },
+								isActive: [ 'layout.type' ],
+							} ),
+						],
+					} )
+				);
+			} );
+			afterAll( () => {
+				unregisterBlockType( blockWithDefaultVariation );
+			} );
+			it( 'should record inserts that match no variation under the default variation', () => {
+				const state = preferences( deepFreeze( { insertUsage: {} } ), {
+					type: 'INSERT_BLOCKS',
+					blocks: [
+						partial< Block >( {
+							clientId: 'default',
+							name: blockWithDefaultVariation,
+							attributes: { layout: { type: 'constrained' } },
+						} ),
+						partial< Block >( {
+							clientId: 'row',
+							name: blockWithDefaultVariation,
+							attributes: { layout: { type: 'flex' } },
+						} ),
+					],
+					time: 123456,
+				} );
+
+				expect( state ).toEqual( {
+					insertUsage: {
+						[ `${ blockWithDefaultVariation }/default` ]: {
+							time: 123456,
+							count: 1,
+						},
+						[ `${ blockWithDefaultVariation }/row` ]: {
+							time: 123456,
+							count: 1,
+						},
+					},
 				} );
 			} );
 		} );
@@ -5688,6 +6326,68 @@ describe( 'state', () => {
 				expect( derivedBlockEditingModes ).toEqual( new Map() );
 			} );
 
+			it( 'removes block editing modes when the `patternName` attribute is removed after an ID without updates', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'UPDATE_BLOCK_ATTRIBUTES',
+							clientIds: [ 'unknown', 'group-1' ],
+							attributes: {
+								'group-1': {
+									metadata: {
+										patternName: undefined,
+									},
+								},
+							},
+							options: { uniqueByBlock: true },
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				expect( derivedBlockEditingModes ).toEqual( new Map() );
+			} );
+
+			// An inner block controller sets a removed attribute to undefined
+			// when it updates its clones in place, as on undo.
+			it( 'removes block editing modes when the `metadata` attribute is removed from the unsynced pattern', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'UPDATE_BLOCK_ATTRIBUTES',
+							clientIds: [ 'group-1' ],
+							attributes: {
+								'group-1': { metadata: undefined },
+							},
+							options: { uniqueByBlock: true },
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				expect( derivedBlockEditingModes ).toEqual( new Map() );
+			} );
+
+			it( 'keeps block editing modes when an update leaves out the `metadata` attribute', () => {
+				const { derivedBlockEditingModes } = dispatchActions(
+					[
+						{
+							type: 'UPDATE_BLOCK_ATTRIBUTES',
+							clientIds: [ 'group-1' ],
+							attributes: { className: 'updated' },
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				expect( derivedBlockEditingModes ).toBe(
+					initialState.derivedBlockEditingModes
+				);
+			} );
+
 			it( 'allows explicitly set blockEditingModes to override the unsynced pattern editing modes', () => {
 				const { derivedBlockEditingModes } = dispatchActions(
 					[
@@ -6122,6 +6822,39 @@ describe( 'state', () => {
 				);
 
 				expect( derivedBlockEditingModes ).toEqual( new Map() );
+			} );
+
+			it( 'ignores editing mode actions on a removed block with a stale controlled client ID', () => {
+				const stateAfterRemoval = dispatchActions(
+					[
+						{
+							type: 'REMOVE_BLOCKS',
+							clientIds: [ 'template-part' ],
+						},
+						{
+							type: 'SET_ZOOM_LEVEL',
+							zoom: 50,
+						},
+					],
+					testReducer,
+					initialState
+				);
+
+				const stateAfterStaleAction = dispatchActions(
+					[
+						{
+							type: 'SET_BLOCK_EDITING_MODE',
+							clientId: 'template-part',
+							mode: 'disabled',
+						},
+					],
+					testReducer,
+					stateAfterRemoval
+				);
+
+				expect( stateAfterStaleAction.derivedBlockEditingModes ).toBe(
+					stateAfterRemoval.derivedBlockEditingModes
+				);
 			} );
 
 			it( 'allows explicitly set blockEditingModes to override the template part editing modes', () => {

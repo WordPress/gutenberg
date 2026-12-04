@@ -40,8 +40,8 @@ export default {
 	'--wpds-color-background-interactive-neutral': '#fff',
 	'--wpds-color-background-interactive-neutral-active': '#fff',
 	'--wpds-color-background-interactive-neutral-disabled': '#fff',
-	'--wpds-color-background-interactive-neutral-strong': '#2e2e2e',
-	'--wpds-color-background-interactive-neutral-strong-active': '#1e1e1e',
+	'--wpds-color-background-interactive-neutral-strong': '#1e1e1e',
+	'--wpds-color-background-interactive-neutral-strong-active': '#2e2e2e',
 	'--wpds-color-background-interactive-neutral-strong-disabled': '#e5e5e5',
 	'--wpds-color-background-interactive-neutral-weak': '#0000',
 	'--wpds-color-background-interactive-neutral-weak-active': '#ececec',
@@ -66,11 +66,14 @@ export default {
 	'--wpds-color-background-thumb-brand-active':
 		'var(--wp-admin-theme-color, #3858e9)',
 	'--wpds-color-background-thumb-brand-disabled': '#dbdbdb',
-	'--wpds-color-background-thumb-neutral': '#1e1e1e',
+	'--wpds-color-background-thumb-brand-strong': '#fff',
+	'--wpds-color-background-thumb-neutral': '#f0f0f0',
+	'--wpds-color-background-thumb-neutral-disabled': '#f0f0f0',
 	'--wpds-color-background-thumb-neutral-weak': '#8b8b8b',
 	'--wpds-color-background-thumb-neutral-weak-active': '#6c6c6c',
 	'--wpds-color-background-thumb-neutral-weak-disabled': '#dbdbdb',
 	'--wpds-color-background-track-neutral': '#dbdbdb',
+	'--wpds-color-background-track-neutral-disabled': '#e5e5e5',
 	'--wpds-color-background-track-neutral-weak': '#f0f0f0',
 	'--wpds-color-foreground-content-caution': '#281d00',
 	'--wpds-color-foreground-content-caution-weak': '#816900',
@@ -175,6 +178,14 @@ export default {
 	'--wpds-motion-easing-balanced': 'cubic-bezier(0.4, 0, 0.2, 1)',
 	'--wpds-motion-easing-expressive': 'cubic-bezier(0.25, 0, 0, 1)',
 	'--wpds-motion-easing-subtle': 'cubic-bezier(0.15, 0, 0.15, 1)',
+	'--wpds-shadow-outer-lg':
+		'0px 5px 15px #00000014, 0px 15px 27px #00000012, 0px 30px 36px #0000000a, 0px 50px 43px #00000005',
+	'--wpds-shadow-outer-md':
+		'0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008, 0px 16px 16px #00000005',
+	'--wpds-shadow-outer-sm':
+		'0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008, 0px 8px 8px #00000005',
+	'--wpds-shadow-outer-xs':
+		'0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005, 0px 4px 4px #00000003',
 	'--wpds-typography-font-family-body':
 		'-apple-system, system-ui, "Segoe UI", "Roboto", "Oxygen-Sans", "Ubuntu", "Cantarell", "Helvetica Neue", sans-serif',
 	'--wpds-typography-font-family-heading':

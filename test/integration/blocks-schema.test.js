@@ -35,11 +35,16 @@ describe( 'block.json schema', () => {
 
 	test.each( jsonFiles )( 'validates schema for `%s`', ( filepath ) => {
 		// We want to validate the block.json file using the local schema.
-		const { $schema, ...blockMetadata } = JSON.parse(
-			readFileSync( filepath, 'utf8' )
-		);
+		// `__experimental` is a private field only used by the core blocks in
+		// the Gutenberg repository, so it is not part of the public schema.
+		const {
+			$schema,
+			__experimental: experimental,
+			...blockMetadata
+		} = JSON.parse( readFileSync( filepath, 'utf8' ) );
 
 		expect( $schema ).toBe( 'https://schemas.wp.org/trunk/block.json' );
+		expect( [ undefined, true, 'pluginOnly' ] ).toContain( experimental );
 
 		const result = ajv.validate( blockSchema, blockMetadata ) || ajv.errors;
 
