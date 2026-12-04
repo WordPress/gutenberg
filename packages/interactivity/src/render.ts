@@ -378,9 +378,9 @@ const spliceIntoTree = (
 const hasInlineHandler = ( root: ParentNode ): boolean => {
 	for ( const element of Array.from( root.querySelectorAll( '*' ) ) ) {
 		if (
-			element.getAttributeNames().some( ( name ) =>
-				name.startsWith( 'on' )
-			) ||
+			element
+				.getAttributeNames()
+				.some( ( name ) => name.startsWith( 'on' ) ) ||
 			( element instanceof HTMLTemplateElement &&
 				hasInlineHandler( element.content ) )
 		) {

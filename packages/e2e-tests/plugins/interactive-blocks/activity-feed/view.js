@@ -82,7 +82,11 @@ const { state } = store( 'test/activity-feed', {
 			const url = new URL( ref.dataset.fragmentUrl );
 			url.searchParams.set( 'title', title );
 			url.searchParams.set( 'identity', identity );
-			yield* fetchAndRender( '[data-testid="feed-list"]', url, 'prepend' );
+			yield* fetchAndRender(
+				'[data-testid="feed-list"]',
+				url,
+				'prepend'
+			);
 		},
 		// Add comment: fetches a fragment for a new comment and splices it
 		// INTO the card that owns the button — a splice below a keyed

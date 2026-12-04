@@ -24,11 +24,16 @@ it.each( [ 'outer', '', 'toString', '__proto__', null, 1 ] )(
 	}
 );
 
-it.each( [ '', '\n' ] )( 'rejects empty HTML %j without an island', ( html ) => {
-	document.body.innerHTML = '<div id="plain">keep</div>';
-	expect( renderHTML( '#plain', html ) ).toBe( false );
-	expect( document.querySelector( '#plain' ) ).toHaveTextContent( 'keep' );
-} );
+it.each( [ '', '\n' ] )(
+	'rejects empty HTML %j without an island',
+	( html ) => {
+		document.body.innerHTML = '<div id="plain">keep</div>';
+		expect( renderHTML( '#plain', html ) ).toBe( false );
+		expect( document.querySelector( '#plain' ) ).toHaveTextContent(
+			'keep'
+		);
+	}
+);
 
 it.each( [ 'append', 'prepend', 'inner' ] as const )(
 	'rejects %s into text-owned content without discarding a reported successful write',
