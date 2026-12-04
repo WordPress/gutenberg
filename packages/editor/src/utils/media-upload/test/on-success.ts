@@ -25,6 +25,8 @@ describe( 'mediaUploadOnSuccess', () => {
 		( dispatch as unknown as Mock ).mockReturnValue( {
 			invalidateResolution,
 			receiveEntityRecords,
+			__unstableAcquireStoreLock: vi.fn(),
+			__unstableReleaseStoreLock: vi.fn(),
 		} );
 	} );
 
@@ -42,19 +44,19 @@ describe( 'mediaUploadOnSuccess', () => {
 		);
 	} );
 
-	it( 'does not refetch an attachment whose finalized record was already received', () => {
+	it( 'does not refetch an attachment whose finalized record was already received', async () => {
 		// A client-side upload ends with `finalize`, whose response is stored
 		// as the attachment record. Refetching it would ask the server (or a
 		// cache in front of it) for data the editor already has.
-		receiveFinalizedAttachment( { id: 42 } );
+		await receiveFinalizedAttachment( { id: 42 } );
 
 		mediaUploadOnSuccess( [ { id: 42 } ] );
 
 		expect( invalidateResolution ).not.toHaveBeenCalled();
 	} );
 
-	it( 'refetches only the attachments of a batch that did not finalize', () => {
-		receiveFinalizedAttachment( { id: 42 } );
+	it( 'refetches only the attachments of a batch that did not finalize', async () => {
+		await receiveFinalizedAttachment( { id: 42 } );
 
 		mediaUploadOnSuccess( [ { id: 42 }, { id: 43 } ] );
 

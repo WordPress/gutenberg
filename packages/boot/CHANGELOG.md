@@ -4,13 +4,25 @@
 
 ### Enhancements
 
+-   The canvas uses the `--wpds-shadow-outer-xs` design token for its shadow, like the site editor frame, so the shadow is easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
+### Bug Fixes
+
+-   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+-   Keep admin routes available when the site-data prefetch fails ([#86185](https://github.com/WordPress/gutenberg/pull/86185)).
+-   Portaled UI, such as modals, popovers, and dropdown menus, uses the colors of the content area, as in the Site Editor ([#87839](https://github.com/WordPress/gutenberg/pull/87839)).
+-   Keep the selected block in the parent URL when opening a nested entity in the extensible site editor ([#87253](https://github.com/WordPress/gutenberg/pull/87253)).
+
+## 0.28.0 (2026-12-02)
+
+### Enhancements
+
 -   Color the current sidebar item with the resting brand color, and keep the active brand color for hover and focus ([#87453](https://github.com/WordPress/gutenberg/pull/87453)).
 
 ### Bug Fixes
 
 -   Move focus to the new page when an in-app navigation removes the focused element, such as a breadcrumb link. Before, focus moved to the document body ([#86701](https://github.com/WordPress/gutenberg/pull/86701)).
 -   Keep the sidebar's Dashboard link readable when it has keyboard focus. Before, the admin color scheme's link focus color made the label hard to read on the dark sidebar ([#87419](https://github.com/WordPress/gutenberg/pull/87419)).
--   Keep the selected block in the parent URL when opening a nested entity in the extensible site editor ([#87253](https://github.com/WordPress/gutenberg/pull/87253)).
 
 ## 0.27.0 (2026-11-18)
 

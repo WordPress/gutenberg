@@ -1,10 +1,14 @@
 import { registerCoreBlocks } from '@wordpress/block-library';
+import { getBlockType } from '@wordpress/blocks';
 import EditorFullPage from './fullpage';
 import EditorBox from './box';
 import EditorWithUndoRedo from './with-undo-redo';
 import EditorZoomOut from './zoom-out';
 
-registerCoreBlocks();
+// Another story may have registered the core blocks already.
+if ( ! getBlockType( 'core/paragraph' ) ) {
+	registerCoreBlocks();
+}
 
 export default {
 	title: 'Playground/Block Editor',
