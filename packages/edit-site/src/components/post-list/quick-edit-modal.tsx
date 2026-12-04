@@ -41,6 +41,24 @@ function getErrorMessage( reason: unknown ): string | undefined {
 }
 
 /**
+ * Checks whether a field's value is unchanged. A control can return a new
+ * array with the same items, such as after adding and removing a token.
+ *
+ * @param a A value.
+ * @param b Another value.
+ * @return Whether the values are the same.
+ */
+function isSameValue( a: unknown, b: unknown ): boolean {
+	if ( Array.isArray( a ) && Array.isArray( b ) ) {
+		return (
+			a.length === b.length &&
+			a.every( ( item, index ) => item === b[ index ] )
+		);
+	}
+	return a === b;
+}
+
+/**
  * Reads the title of an item for a message.
  *
  * @param record The item.
@@ -177,7 +195,8 @@ export function QuickEditModal( {
 			const edits = Object.fromEntries(
 				Object.entries( localEdits ).filter(
 					( [ key, value ] ) =>
-						value !== saved[ key ] && value !== persisted?.[ key ]
+						! isSameValue( value, saved[ key ] ) &&
+						! isSameValue( value, persisted?.[ key ] )
 				)
 			);
 			return Object.keys( edits ).length ? [ { id, edits } ] : [];

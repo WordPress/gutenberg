@@ -512,6 +512,15 @@ test.describe( 'Page List', () => {
 			// Cancel discards the edit that failed to save.
 			await modal.getByRole( 'button', { name: 'Cancel' } ).click();
 			await expect( modal ).toBeHidden();
+			// Nothing from the failed save is left to be saved later.
+			expect(
+				await page.evaluate(
+					() =>
+						window.wp.data
+							.select( 'core' )
+							.__experimentalGetDirtyEntityRecords().length
+				)
+			).toBe( 0 );
 			await page
 				.getByRole( 'row', { name: /Privacy Policy/ } )
 				.filter( {
