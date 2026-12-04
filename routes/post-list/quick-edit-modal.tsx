@@ -93,6 +93,7 @@ export function QuickEditModal( {
 	const [ modalElement, setModalElement ] = useState< HTMLDivElement | null >(
 		null
 	);
+	const [ isSaving, setIsSaving ] = useState( false );
 	const [ localEdits, setLocalEdits ] = useState< Record< string, any > >(
 		{}
 	);
@@ -167,6 +168,7 @@ export function QuickEditModal( {
 	}, [ postId ] );
 
 	const onSave = async () => {
+		setIsSaving( true );
 		for ( const id of postId ) {
 			editEntityRecord( 'postType', postType, id, localEdits );
 		}
@@ -223,9 +225,15 @@ export function QuickEditModal( {
 					{ type: 'snackbar', id: noticeId }
 				);
 			} else {
+				// Give the reason only when every failure shares it.
+				const reasons = new Set(
+					failures.map( ( failure ) =>
+						getErrorMessage( failure.reason )
+					)
+				);
+				const [ reason ] = reasons.size === 1 ? reasons : [];
 				let errorMessage;
 				if ( attemptedCount === 1 ) {
-					const reason = getErrorMessage( failures[ 0 ].reason );
 					errorMessage = reason
 						? sprintf(
 								/* translators: %s: The error message. */
@@ -233,6 +241,18 @@ export function QuickEditModal( {
 								reason
 							)
 						: __( "Changes couldn't be saved. Try again." );
+				} else if ( reason ) {
+					errorMessage = sprintf(
+						/* translators: 1: The number of items that failed to save. 2: The number of items. 3: The error message. */
+						_n(
+							"Changes couldn't be saved to %1$d of %2$d item: %3$s",
+							"Changes couldn't be saved to %1$d of %2$d items: %3$s",
+							attemptedCount
+						),
+						failures.length,
+						attemptedCount,
+						reason
+					);
 				} else {
 					errorMessage = sprintf(
 						/* translators: 1: The number of items that failed to save. 2: The number of items. */
@@ -246,6 +266,8 @@ export function QuickEditModal( {
 					);
 				}
 				// Keep the notice until it is dismissed, so it can be read.
+				// The snackbar list shows only the newest few notices, so an
+				// older error waits off screen until a newer one is dismissed.
 				createErrorNotice( errorMessage, {
 					type: 'snackbar',
 					id: noticeId,
@@ -253,6 +275,7 @@ export function QuickEditModal( {
 				} );
 			}
 		}
+		setIsSaving( false );
 		onSaved?.();
 		closeModal?.();
 	};
@@ -295,6 +318,9 @@ export function QuickEditModal( {
 					__next40pxDefaultSize
 					variant="primary"
 					onClick={ onSave }
+					isBusy={ isSaving }
+					disabled={ isSaving }
+					accessibleWhenDisabled
 				>
 					{ __( 'Done' ) }
 				</Button>

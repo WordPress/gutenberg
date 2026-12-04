@@ -422,6 +422,11 @@ test.describe( 'Page List', () => {
 			page,
 			requestUtils,
 		} ) => {
+			// Hold the save until the test lets it fail.
+			let failSave;
+			const saveCanFail = new Promise( ( resolve ) => {
+				failSave = resolve;
+			} );
 			await page.route(
 				( url ) =>
 					/\/wp\/v2\/pages\/\d+$/.test(
@@ -432,6 +437,7 @@ test.describe( 'Page List', () => {
 						await route.continue();
 						return;
 					}
+					await saveCanFail;
 					await route.fulfill( {
 						status: 403,
 						contentType: 'application/json',
@@ -445,7 +451,11 @@ test.describe( 'Page List', () => {
 			);
 
 			await fields.discussion.performEdit( page );
-			await page.getByRole( 'button', { name: 'Done' } ).click();
+			const doneButton = page.getByRole( 'button', { name: 'Done' } );
+			await doneButton.click();
+			// Done can't send the changes again while they are saving.
+			await expect( doneButton ).toBeDisabled();
+			failSave();
 
 			await expect(
 				page.locator( '.dataviews-action-modal__quick-edit' )
@@ -684,7 +694,7 @@ test.describe( 'Page List', () => {
 			const snackbars = page.locator( '.components-snackbar' );
 			await expect( snackbars ).toHaveCount( 1 );
 			await expect( snackbars ).toContainText(
-				"Changes couldn't be saved to 1 of 2 items."
+				"Changes couldn't be saved to 1 of 2 items: The request failed."
 			);
 
 			// Reset the pages that saved.
