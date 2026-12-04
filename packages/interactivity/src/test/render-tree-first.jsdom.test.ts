@@ -1440,6 +1440,7 @@ describe( 'renderHTML with inline event handler attributes', () => {
 	it.each( [
 		'<button onclick="void 0">top level</button>',
 		'<p><img src="" onerror="void 0"></p>',
+		'<template><button onclick="void 0">nested</button></template>',
 	] )( 'rejects %s without rendering it', async ( html ) => {
 		await setup( '<div data-testid="feed"></div>' );
 		const feed = document.querySelector( '[data-testid="feed"]' )!;
