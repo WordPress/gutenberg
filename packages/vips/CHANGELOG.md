@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Update `wasm-vips` to 0.0.20, which fixes excessive memory growth in its allocator when processing many images ([#PR](https://github.com/WordPress/gutenberg/pull/PR)).
+-   Update `wasm-vips` to 0.0.20, which fixes excessive memory growth in its allocator when processing many images ([#87936](https://github.com/WordPress/gutenberg/pull/87936)).
 
 ## 5.3.0 (2026-12-02)
 
