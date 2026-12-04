@@ -105,7 +105,8 @@ function normalizeLayout( layout?: Layout ): NormalizedLayout {
 					layout.isCollapsible === undefined
 						? true
 						: layout.isCollapsible,
-				displayDescription: layout.displayDescription ?? 'when-open',
+				descriptionVisibility:
+					layout.descriptionVisibility ?? 'when-open',
 				...( layout.headingLevel && {
 					headingLevel: layout.headingLevel,
 				} ),

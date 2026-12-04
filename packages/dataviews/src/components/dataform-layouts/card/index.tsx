@@ -344,7 +344,7 @@ export default function FormCardField< Item >( {
 	const isDescriptionInHeader =
 		withHeader &&
 		layout.withHeader &&
-		layout.displayDescription === 'always';
+		layout.descriptionVisibility === 'always';
 
 	const bodyContent = (
 		<BodyContent

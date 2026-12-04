@@ -1137,7 +1137,7 @@ describe( 'DataForm component', () => {
 			).toBeVisible();
 		} );
 
-		it( 'shows the description of a collapsed card in its header when displayDescription is always', () => {
+		it( 'shows the description of a collapsed card in its header when descriptionVisibility is always', () => {
 			render(
 				<Dataform
 					onChange={ noop }
@@ -1146,7 +1146,7 @@ describe( 'DataForm component', () => {
 						layout: {
 							type: 'card',
 							isOpened: false,
-							displayDescription: 'always',
+							descriptionVisibility: 'always',
 						},
 						fields: [
 							{
@@ -1169,7 +1169,7 @@ describe( 'DataForm component', () => {
 			).toHaveAccessibleDescription( 'The main details of the post.' );
 		} );
 
-		it( 'shows the description of a static card in its header when displayDescription is always', () => {
+		it( 'shows the description of a static card in its header when descriptionVisibility is always', () => {
 			render(
 				<Dataform
 					onChange={ noop }
@@ -1178,7 +1178,7 @@ describe( 'DataForm component', () => {
 						layout: {
 							type: 'card',
 							isCollapsible: false,
-							displayDescription: 'always',
+							descriptionVisibility: 'always',
 						},
 						fields: [
 							{

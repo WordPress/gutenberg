@@ -1,7 +1,7 @@
 import { useMemo, useState } from '@wordpress/element';
 import { Badge } from '@wordpress/ui';
 import DataForm from '../index';
-import type { CardDescriptionDisplay, Field, Form } from '../../types';
+import type { CardDescriptionVisibility, Field, Form } from '../../types';
 
 const LayoutCardComponent = ( {
 	withHeader,
@@ -9,14 +9,14 @@ const LayoutCardComponent = ( {
 	isCollapsible,
 	isOpened,
 	headingLevel,
-	displayDescription,
+	descriptionVisibility,
 }: {
 	withHeader: boolean;
 	withSummary: boolean;
 	isCollapsible: boolean;
 	isOpened?: boolean;
 	headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
-	displayDescription?: CardDescriptionDisplay;
+	descriptionVisibility?: CardDescriptionVisibility;
 } ) => {
 	type Customer = {
 		name: string;
@@ -170,7 +170,7 @@ const LayoutCardComponent = ( {
 		isCollapsible: collapsible,
 		isOpened: opened,
 		headingLevel: level,
-		displayDescription: descriptionDisplay,
+		descriptionVisibility: visibility,
 	}: {
 		summary?: string | string[] | { id: string; visibility: 'always' }[];
 		withSummary?: boolean;
@@ -178,7 +178,7 @@ const LayoutCardComponent = ( {
 		isCollapsible?: boolean;
 		isOpened?: boolean;
 		headingLevel?: 1 | 2 | 3 | 4 | 5 | 6;
-		displayDescription?: CardDescriptionDisplay;
+		descriptionVisibility?: CardDescriptionVisibility;
 	} ) => {
 		return {
 			type: 'card' as const,
@@ -190,7 +190,7 @@ const LayoutCardComponent = ( {
 						isCollapsible: collapsible,
 						isOpened: opened,
 						headingLevel: level,
-						displayDescription: descriptionDisplay,
+						descriptionVisibility: visibility,
 					} ),
 		};
 	};
@@ -208,7 +208,7 @@ const LayoutCardComponent = ( {
 						isCollapsible,
 						isOpened,
 						headingLevel,
-						displayDescription,
+						descriptionVisibility,
 					} ),
 					label: 'Customer',
 					description:
@@ -276,7 +276,8 @@ const LayoutCardComponent = ( {
 						isCollapsible,
 						isOpened,
 						headingLevel,
-						displayDescription: displayDescription ?? 'always',
+						descriptionVisibility:
+							descriptionVisibility ?? 'always',
 					} ),
 					children: [ 'fileSize', 'dimensions', 'fileType' ],
 				},
@@ -301,7 +302,7 @@ const LayoutCardComponent = ( {
 			isCollapsible,
 			isOpened,
 			headingLevel,
-			displayDescription,
+			descriptionVisibility,
 		]
 	);
 

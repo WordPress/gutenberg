@@ -210,7 +210,7 @@ export type NormalizedCardSummaryField = Array< {
  * When a card's description is visible: only while the card is open
  * (in its content), or always (in its header).
  */
-export type CardDescriptionDisplay = 'when-open' | 'always';
+export type CardDescriptionVisibility = 'when-open' | 'always';
 
 /**
  * The card layout: renders the fields grouped within a card container,
@@ -280,7 +280,7 @@ export type CardLayout =
 			 *   card is for. In a collapsible card, the header is the button that
 			 *   toggles it, so keep the description to a line, without links.
 			 */
-			displayDescription?: CardDescriptionDisplay;
+			descriptionVisibility?: CardDescriptionVisibility;
 
 			/**
 			 * The heading level of the card's title. When set, the title is
@@ -354,7 +354,7 @@ export type NormalizedCardLayout =
 			/**
 			 * When the card's description is visible.
 			 */
-			displayDescription: CardDescriptionDisplay;
+			descriptionVisibility: CardDescriptionVisibility;
 
 			/**
 			 * The heading level of the card's title, if any.
