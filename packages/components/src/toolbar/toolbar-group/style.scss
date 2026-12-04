@@ -6,7 +6,8 @@
 // to the content (the 24px icon) rather than the button. This only draws it;
 // the rules that set `content` decide where it shows.
 .components-toolbar-group::after,
-.components-toolbar::after {
+.components-toolbar::after,
+.components-accessible-toolbar .components-accessible-toolbar::after {
 	position: absolute;
 	z-index: 1;
 	inset-block: 0;

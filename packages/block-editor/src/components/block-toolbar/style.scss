@@ -28,7 +28,8 @@
 
 	// Borders around toolbar segments.
 	.components-toolbar-group,
-	.components-toolbar {
+	.components-toolbar,
+	.components-accessible-toolbar {
 		background: none;
 
 		// These margins make the buttons themselves overlap the chrome of the toolbar.
@@ -86,6 +87,7 @@
 	> :last-child,
 	> :last-child .components-toolbar-group,
 	> :last-child .components-toolbar,
+	> :last-child .components-accessible-toolbar,
 	// If the last toolbar group is empty,
 	// we need to remove the divider from the penultimate one.
 	&:has(> :last-child:empty) > :nth-last-child(2),
@@ -205,13 +207,15 @@
 			.block-editor-block-toolbar__slot {
 				flex-wrap: wrap;
 			}
-			.components-toolbar-group {
+			.components-toolbar-group,
+			.components-accessible-toolbar {
 				background-color: var(--wpds-color-background-surface-neutral-strong);
 			}
 			// Groups can wrap onto several rows, so each one carries its own
 			// border instead of the toolbar having a single outer border.
 			.components-toolbar-group,
 			.components-toolbar,
+			.components-accessible-toolbar,
 			.block-editor-block-parent-selector:not(:has(.components-toolbar-group)) {
 				border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 				margin: 0 (-$border-width) (-$border-width) 0;

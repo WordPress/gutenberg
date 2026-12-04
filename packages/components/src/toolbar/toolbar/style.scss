@@ -65,6 +65,16 @@
 		background-color: $components-color-background;
 	}
 
+	// A `Toolbar` inside another one, such as a plugin's toolbar in the block
+	// toolbar, is a segment of the outer surface, not a surface of its own.
+	.components-accessible-toolbar {
+		position: relative;
+		border: none;
+		border-radius: 0;
+		background-color: transparent;
+		box-shadow: none;
+	}
+
 	&.is-unstyled {
 		border: none;
 		border-radius: 0;
