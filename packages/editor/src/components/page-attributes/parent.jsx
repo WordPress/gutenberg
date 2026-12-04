@@ -24,7 +24,11 @@ import { store as editorStore } from '../../store';
 function getTitle( post ) {
 	return post?.title?.rendered
 		? decodeEntities( post.title.rendered )
-		: `#${ post.id } (${ __( 'no title' ) })`;
+		: sprintf(
+				/* translators: %d: Post ID. */
+				__( '#%d (no title)' ),
+				post.id
+			);
 }
 
 export const getItemPriority = ( name, searchValue ) => {
