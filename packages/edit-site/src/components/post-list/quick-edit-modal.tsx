@@ -10,7 +10,13 @@ import {
 	Popover as WCPopover,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
-import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
+import {
+	createPortal,
+	useEffect,
+	useMemo,
+	useRef,
+	useState,
+} from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { store as noticesStore } from '@wordpress/notices';
 import { Notice } from '@wordpress/ui';
@@ -51,8 +57,6 @@ function getTitle( record: unknown ): string {
 interface SaveError {
 	/** Counts the failed saves, so each failure's notice is announced. */
 	attempt: number;
-	/** The items whose changes are still unsaved. */
-	failedIds: string[];
 	summary: string;
 	items: string[];
 }
@@ -111,9 +115,9 @@ export function QuickEditModal( {
 		},
 		[ postType, postId, isBulk ]
 	);
-	const { editEntityRecord, saveEditedEntityRecord } =
-		useDispatch( coreDataStore );
-	const { createSuccessNotice } = useDispatch( noticesStore );
+	const { saveEntityRecord } = useDispatch( coreDataStore );
+	const { createSuccessNotice, createErrorNotice } =
+		useDispatch( noticesStore );
 	const registry = useRegistry();
 
 	const fields = usePostFields( { postType } );
@@ -138,90 +142,135 @@ export function QuickEditModal( {
 	const onChange = ( edits: Record< string, any > ) => {
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
 	};
+	// The changes each item has saved, so a retry sends each item only the
+	// changes it still needs.
+	const savedEditsRef = useRef< Record< string, Record< string, unknown > > >(
+		{}
+	);
+	// Changes when the selection changes or the modal closes, so a save that
+	// ends afterwards only reports its result.
+	const sessionRef = useRef< object | null >( null );
 	// Reset when the selection changes. Compare its items, as the list can
 	// pass the same selection as a new array, such as after a save.
 	const selectionKey = postId.join( ',' );
 	useEffect( () => {
 		setLocalEdits( {} );
 		setSaveError( null );
+		savedEditsRef.current = {};
+		const session = {};
+		sessionRef.current = session;
+		return () => {
+			sessionRef.current = null;
+		};
 	}, [ selectionKey ] );
 
 	const onSave = async () => {
-		setIsSaving( true );
-		for ( const id of postId ) {
-			editEntityRecord( 'postType', postType, id, localEdits );
-		}
-
-		const results = await Promise.allSettled(
-			postId.map( ( id ) =>
-				saveEditedEntityRecord( 'postType', postType, id, {
-					throwOnError: true,
-				} )
-			)
-		);
-		setIsSaving( false );
-
-		// A save resolves without a record when the item had nothing to save.
-		const savedCount = results.filter(
-			( result ) =>
-				result.status === 'fulfilled' && result.value !== undefined
-		).length;
-		if ( savedCount > 0 ) {
-			onSaved?.();
-		}
-		const failures = postId.flatMap( ( id, index ) => {
-			const result = results[ index ];
-			return result.status === 'rejected'
-				? [ { id, reason: getErrorMessage( result.reason ) } ]
-				: [];
+		// Keep the draft out of the shared entity edits: saving those would
+		// also save changes made elsewhere, and a failed save would leave the
+		// draft behind after Cancel.
+		const pending = postId.flatMap( ( id ) => {
+			const saved = savedEditsRef.current[ id ] ?? {};
+			const edits = Object.fromEntries(
+				Object.entries( localEdits ).filter(
+					( [ key, value ] ) => saved[ key ] !== value
+				)
+			);
+			return Object.keys( edits ).length ? [ { id, edits } ] : [];
 		} );
-
-		if ( failures.length === 0 ) {
-			if ( savedCount > 0 ) {
-				createSuccessNotice(
-					savedCount === 1
-						? __( 'Changes saved.' )
-						: sprintf(
-								/* translators: %d: The number of items. */
-								_n(
-									'Changes saved to %d item.',
-									'Changes saved to %d items.',
-									savedCount
-								),
-								savedCount
-							),
-					{ type: 'snackbar' }
-				);
-			}
+		if ( pending.length === 0 ) {
 			closeModal();
 			return;
 		}
 
-		// Keep the modal open with the edits, so the user can try again. Done
-		// then saves only the items that failed, as the others have no edits.
-		let summary;
+		const session = sessionRef.current;
+		setIsSaving( true );
+		const results = await Promise.allSettled(
+			pending.map( ( { id, edits } ) =>
+				saveEntityRecord(
+					'postType',
+					postType,
+					{ id, ...edits },
+					{ throwOnError: true }
+				)
+			)
+		);
+		setIsSaving( false );
+
+		const failures: Array< { id: string; reason?: string } > = [];
+		pending.forEach( ( { id, edits }, index ) => {
+			const result = results[ index ];
+			if ( result.status === 'fulfilled' ) {
+				savedEditsRef.current[ id ] = {
+					...savedEditsRef.current[ id ],
+					...edits,
+				};
+			} else {
+				failures.push( {
+					id,
+					reason: getErrorMessage( result.reason ),
+				} );
+			}
+		} );
+		const savedCount = pending.length - failures.length;
+		if ( savedCount > 0 ) {
+			onSaved?.();
+		}
+		const savedMessage = sprintf(
+			/* translators: %d: The number of items. */
+			_n(
+				'Changes saved to %d item.',
+				'Changes saved to %d items.',
+				savedCount
+			),
+			savedCount
+		);
+		const isCurrent = !! session && session === sessionRef.current;
+
+		if ( failures.length === 0 ) {
+			createSuccessNotice(
+				savedCount === 1 ? __( 'Changes saved.' ) : savedMessage,
+				{ type: 'snackbar' }
+			);
+			if ( isCurrent ) {
+				closeModal();
+			}
+			return;
+		}
+
+		const singleMessage = failures[ 0 ].reason
+			? sprintf(
+					/* translators: %s: The error message. */
+					__( "Changes couldn't be saved: %s" ),
+					failures[ 0 ].reason
+				)
+			: __( "Changes couldn't be saved. Try again." );
+		if ( ! isCurrent ) {
+			// The modal that holds the changes is gone, so report the failure
+			// where the user can still see it.
+			createErrorNotice(
+				isBulk
+					? sprintf(
+							/* translators: %d: The number of items. */
+							_n(
+								"Changes couldn't be saved to %d item.",
+								"Changes couldn't be saved to %d items.",
+								failures.length
+							),
+							failures.length
+						)
+					: singleMessage,
+				{ type: 'snackbar', explicitDismiss: true }
+			);
+			return;
+		}
+
+		// Keep the modal open with the changes, so the user can try again.
+		let summary: string = singleMessage;
 		let items: string[] = [];
-		if ( ! isBulk ) {
-			summary = failures[ 0 ].reason
-				? sprintf(
-						/* translators: %s: The error message. */
-						__( "Changes couldn't be saved: %s" ),
-						failures[ 0 ].reason
-					)
-				: __( "Changes couldn't be saved. Try again." );
-		} else {
+		if ( isBulk ) {
 			const { getEditedEntityRecord } = registry.select( coreDataStore );
 			summary = [
-				savedCount > 0 &&
-					sprintf(
-						/* translators: %d: The number of items. */
-						_n(
-							'Changes saved to %d item.',
-							'Changes saved to %d items.',
-							savedCount
-						),
-						savedCount
-					),
+				savedCount > 0 && savedMessage,
 				sprintf(
 					/* translators: %d: The number of items. */
 					_n(
@@ -250,37 +299,9 @@ export function QuickEditModal( {
 		}
 		setSaveError( ( previous ) => ( {
 			attempt: ( previous?.attempt ?? 0 ) + 1,
-			failedIds: failures.map( ( { id } ) => id ),
 			summary,
 			items,
 		} ) );
-	};
-
-	const onCancel = () => {
-		// A failed save left its edits on the items. Discard them, as Cancel
-		// discards the rest of the changes.
-		if ( saveError ) {
-			const { getRawEntityRecord } = registry.select( coreDataStore );
-			for ( const id of saveError.failedIds ) {
-				const persisted = getRawEntityRecord(
-					'postType',
-					postType,
-					id
-				) as unknown as Record< string, unknown > | undefined;
-				editEntityRecord(
-					'postType',
-					postType,
-					id,
-					Object.fromEntries(
-						Object.keys( localEdits ).map( ( key ) => [
-							key,
-							persisted?.[ key ],
-						] )
-					)
-				);
-			}
-		}
-		closeModal();
 	};
 
 	return (
@@ -289,9 +310,11 @@ export function QuickEditModal( {
 			size="small"
 			overlayClassName="dataviews-action-modal__quick-edit"
 			__experimentalHideHeader
-			// Don't close while saving: the save closes the modal when it
-			// succeeds.
-			onRequestClose={ isSaving ? () => {} : onCancel }
+			onRequestClose={ closeModal }
+			// The modal holds a draft, so it closes only through its buttons
+			// and Escape, and not at all while saving.
+			shouldCloseOnClickOutside={ false }
+			shouldCloseOnEsc={ ! isSaving }
 			focusOnMount="firstElement"
 		>
 			<div className="dataviews-action-modal__quick-edit-header">
@@ -341,7 +364,7 @@ export function QuickEditModal( {
 				<Button
 					__next40pxDefaultSize
 					variant="secondary"
-					onClick={ onCancel }
+					onClick={ closeModal }
 					disabled={ isSaving }
 					accessibleWhenDisabled
 				>

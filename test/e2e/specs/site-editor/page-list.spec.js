@@ -643,22 +643,33 @@ test.describe( 'Page List', () => {
 			page,
 			requestUtils,
 		} ) => {
-			// Fail the first save only, so the other pages save.
-			let hasFailedASave = false;
+			// Fail the first save only, so the other page saves, and note
+			// which pages each save sends.
+			let failedId;
+			const savedIds = [];
 			await page.route(
 				( url ) =>
 					/\/wp\/v2\/pages\/\d+$/.test(
 						url.searchParams.get( 'rest_route' ) ?? url.pathname
 					),
 				async ( route ) => {
-					if (
-						! isSaveRequest( route.request() ) ||
-						hasFailedASave
-					) {
+					const request = route.request();
+					if ( ! isSaveRequest( request ) ) {
 						await route.continue();
 						return;
 					}
-					hasFailedASave = true;
+					const url = new URL( request.url() );
+					const id = Number(
+						( url.searchParams.get( 'rest_route' ) ?? url.pathname )
+							.split( '/' )
+							.pop()
+					);
+					if ( failedId !== undefined ) {
+						savedIds.push( id );
+						await route.continue();
+						return;
+					}
+					failedId = id;
 					await route.fulfill( {
 						status: 500,
 						contentType: 'application/json',
@@ -695,16 +706,31 @@ test.describe( 'Page List', () => {
 			await expect( modal ).toContainText(
 				"Changes saved to 1 item. Changes couldn't be saved to 1 item:"
 			);
+			const failedPage = await requestUtils.rest( {
+				path: `/wp/v2/pages/${ failedId }`,
+			} );
 			await expect( modal.getByRole( 'listitem' ) ).toHaveText(
-				/^(Privacy Policy|Sample Page): The request failed\.$/
+				`${ failedPage.title.rendered }: The request failed.`
 			);
 
-			// Done saves the page that failed, which succeeds this time.
+			// Done saves only the page that failed, which succeeds this time.
+			const savedBeforeRetry = savedIds.length;
 			await modal.getByRole( 'button', { name: 'Done' } ).click();
 			await expect( modal ).toBeHidden();
 			const snackbars = page.locator( '.components-snackbar' );
 			await expect( snackbars ).toHaveCount( 1 );
 			await expect( snackbars ).toHaveText( 'Changes saved.' );
+			expect( savedIds.slice( savedBeforeRetry ) ).toEqual( [
+				failedId,
+			] );
+			const pages = await requestUtils.rest( {
+				path: '/wp/v2/pages',
+				params: { status: 'any', context: 'edit' },
+			} );
+			expect( pages.map( ( { status } ) => status ) ).toEqual( [
+				'pending',
+				'pending',
+			] );
 
 			// Reset the pages that saved.
 			await requestUtils.deleteAllPages();
