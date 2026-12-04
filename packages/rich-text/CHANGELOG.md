@@ -2,13 +2,15 @@
 
 ## Unreleased
 
-### Breaking Changes
-
--   `__unstableUseRichText`: Remove the `__unstableIsSelected` prop. A field is selected when it has both `selectionStart` and `selectionEnd` ([#31804](https://github.com/WordPress/gutenberg/pull/31804)).
-
 ### Bug Fixes
 
 -   `toHTMLString`: Close non-void inline objects, preserve their children, and omit comments that would close prematurely ([#85895](https://github.com/WordPress/gutenberg/pull/85895)).
+
+## 9.0.0 (2026-12-02)
+
+### Breaking Changes
+
+-   `__unstableUseRichText`: Remove the `__unstableIsSelected` prop. A field is selected when it has both `selectionStart` and `selectionEnd` ([#31804](https://github.com/WordPress/gutenberg/pull/31804)).
 
 ### Internal
 

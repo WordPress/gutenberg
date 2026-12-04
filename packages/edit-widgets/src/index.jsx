@@ -23,10 +23,7 @@ import './store';
 import './filters';
 import * as widgetArea from './blocks/widget-area';
 import Layout from './components/layout';
-import {
-	ALLOW_REUSABLE_BLOCKS,
-	ENABLE_EXPERIMENTAL_FSE_BLOCKS,
-} from './constants';
+import { ALLOW_REUSABLE_BLOCKS } from './constants';
 
 const disabledBlocks = [
 	'core/more',
@@ -67,9 +64,7 @@ export function initializeEditor( id, settings ) {
 	registerCoreBlocks( coreBlocks );
 	registerLegacyWidgetBlock();
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks( {
-			enableFSEBlocks: ENABLE_EXPERIMENTAL_FSE_BLOCKS,
-		} );
+		__experimentalRegisterExperimentalCoreBlocks();
 	}
 	registerLegacyWidgetVariations( settings );
 	registerBlock( widgetArea );
