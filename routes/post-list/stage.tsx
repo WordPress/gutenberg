@@ -435,7 +435,6 @@ function PostListView( {
 				) }
 			/>
 			{ searchParams.quickEdit &&
-				! isResolving &&
 				selection.length > 0 &&
 				view.type !== LAYOUT_LIST && (
 					<QuickEditModal

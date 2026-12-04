@@ -35,6 +35,7 @@
 		{ "path": "../plugins/tsconfig.build.json" },
 		{ "path": "../preferences/tsconfig.build.json" },
 		{ "path": "../private-apis/tsconfig.build.json" },
+		{ "path": "../react-inert-value/tsconfig.build.json" },
 		{ "path": "../router/tsconfig.build.json" },
 		{ "path": "../theme/tsconfig.build.json" },
 		{ "path": "../ui/tsconfig.build.json" },

@@ -369,7 +369,6 @@ export default function PostList( { postType }: { postType: string } ) {
 				}
 			/>
 			{ quickEdit &&
-				! isLoadingData &&
 				selection.length > 0 &&
 				view.type !== LAYOUT_LIST && (
 					<QuickEditModal

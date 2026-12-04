@@ -424,9 +424,8 @@ test.describe( 'Page List', () => {
 			await createPages( requestUtils );
 		} );
 
-		test( 'should show an error notice when saving fails', async ( {
+		test( 'should keep the edits and show an error when saving fails', async ( {
 			page,
-			requestUtils,
 		} ) => {
 			// Hold the save until the test lets it fail.
 			let failSave;
@@ -463,17 +462,19 @@ test.describe( 'Page List', () => {
 			await expect( doneButton ).toBeDisabled();
 			failSave();
 
-			await expect(
-				page.locator( '.dataviews-action-modal__quick-edit' )
-			).toBeHidden();
-			const snackbars = page.locator( '.components-snackbar' );
-			await expect( snackbars ).toHaveCount( 1 );
-			await expect( snackbars ).toContainText(
+			// The modal stays open with the edit and explains the failure.
+			const modal = page.locator( '.dataviews-action-modal__quick-edit' );
+			await expect( modal ).toContainText(
 				"Changes couldn't be saved: Sorry, you are not allowed to edit this post."
 			);
+			await fields.discussion.assertEditedState( page );
+			await expect( page.locator( '.components-snackbar' ) ).toHaveCount(
+				0
+			);
 
-			// A successful retry replaces the error.
-			await page.unrouteAll();
+			// Cancel discards the edit that failed to save.
+			await modal.getByRole( 'button', { name: 'Cancel' } ).click();
+			await expect( modal ).toBeHidden();
 			await page
 				.getByRole( 'row', { name: /Privacy Policy/ } )
 				.filter( {
@@ -481,13 +482,7 @@ test.describe( 'Page List', () => {
 				} )
 				.getByRole( 'button', { name: 'Quick edit' } )
 				.click();
-			await page.getByRole( 'button', { name: 'Done' } ).click();
-			await expect( snackbars ).toHaveCount( 1 );
-			await expect( snackbars ).toHaveText( 'Changes saved.' );
-
-			// Reset the page that saved.
-			await requestUtils.deleteAllPages();
-			await createPages( requestUtils );
+			await fields.discussion.assertInitialState( page );
 		} );
 
 		// TODO: Wrap up this test once https://github.com/WordPress/gutenberg/pull/67584 is merged
@@ -644,7 +639,7 @@ test.describe( 'Page List', () => {
 	} );
 
 	test.describe( 'Bulk Quick Edit', () => {
-		test( 'shows one notice when some saves fail', async ( {
+		test( 'lists the items that failed to save and retries only them', async ( {
 			page,
 			requestUtils,
 		} ) => {
@@ -695,13 +690,21 @@ test.describe( 'Page List', () => {
 			await page.getByRole( 'radio', { name: 'Pending Review' } ).check();
 			await page.keyboard.press( 'Escape' );
 			await modal.getByRole( 'button', { name: 'Done' } ).click();
-			await expect( modal ).toBeHidden();
 
+			// One notice says what saved and lists the page that didn't.
+			await expect( modal ).toContainText(
+				"Changes saved to 1 item. Changes couldn't be saved to 1 item:"
+			);
+			await expect( modal.getByRole( 'listitem' ) ).toHaveText(
+				/^(Privacy Policy|Sample Page): The request failed\.$/
+			);
+
+			// Done saves the page that failed, which succeeds this time.
+			await modal.getByRole( 'button', { name: 'Done' } ).click();
+			await expect( modal ).toBeHidden();
 			const snackbars = page.locator( '.components-snackbar' );
 			await expect( snackbars ).toHaveCount( 1 );
-			await expect( snackbars ).toContainText(
-				"Changes couldn't be saved to 1 of 2 items: The request failed."
-			);
+			await expect( snackbars ).toHaveText( 'Changes saved.' );
 
 			// Reset the pages that saved.
 			await requestUtils.deleteAllPages();
