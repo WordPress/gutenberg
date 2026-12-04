@@ -43,6 +43,7 @@ export interface PostDataContext {
 	postType?: string;
 	query?: unknown;
 	queryId?: unknown;
+	postIsReadOnly?: boolean;
 	[ key: string ]: unknown;
 }
 

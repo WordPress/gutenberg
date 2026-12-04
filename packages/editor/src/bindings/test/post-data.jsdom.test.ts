@@ -210,4 +210,30 @@ describe( 'post-data bindings', () => {
 			expect( fields ).toEqual( [] );
 		} );
 	} );
+
+	describe( 'canUserEditValue', () => {
+		const select = ( ( store: unknown ) =>
+			store === blockEditorStore
+				? {
+						getSelectedBlockClientId: () => '123abc456',
+						getBlockName: () => 'core/post-date',
+					}
+				: { canUser: () => true } ) as unknown as BindingSelect;
+		const context = { postId: 123, postType: 'post' };
+
+		it( 'should return true when the user can edit the post', () => {
+			expect(
+				postDataBindings.canUserEditValue( { select, context } )
+			).toBe( true );
+		} );
+
+		it( 'should return false when the post is read-only', () => {
+			expect(
+				postDataBindings.canUserEditValue( {
+					select,
+					context: { ...context, postIsReadOnly: true },
+				} )
+			).toBe( false );
+		} );
+	} );
 } );

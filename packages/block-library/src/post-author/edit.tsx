@@ -123,7 +123,7 @@ function AuthorCombobox( {
 
 function PostAuthorEdit( {
 	isSelected,
-	context: { postType, postId, queryId },
+	context: { postType, postId, queryId, postIsReadOnly },
 	attributes,
 	setAttributes,
 	clientId,
@@ -204,7 +204,10 @@ function PostAuthorEdit( {
 	};
 
 	const showAuthorControl =
-		!! postId && ! isDescendentOfQueryLoop && canAssignAuthor;
+		!! postId &&
+		! isDescendentOfQueryLoop &&
+		! postIsReadOnly &&
+		canAssignAuthor;
 
 	if ( ! supportsAuthor && postType !== undefined ) {
 		return (

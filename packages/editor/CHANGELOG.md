@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Editor: Show the item's data, read-only, when editing a template for a specific item ([#87735](https://github.com/WordPress/gutenberg/pull/87735)).
+
 ### Bug Fixes
 
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).

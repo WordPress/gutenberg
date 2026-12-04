@@ -35,6 +35,7 @@ const postDataFields = [
 
 const postData = {
 	name: 'core/post-data',
+	usesContext: [ 'postIsReadOnly' ],
 	getValues( {
 		select,
 		context,
@@ -146,8 +147,8 @@ const postData = {
 			return false;
 		}
 
-		// Lock editing in query loop.
-		if ( context?.query || context?.queryId ) {
+		// Lock editing in query loop, or when the post is read-only.
+		if ( context?.query || context?.queryId || context?.postIsReadOnly ) {
 			return false;
 		}
 

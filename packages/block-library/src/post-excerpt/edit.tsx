@@ -130,7 +130,7 @@ export default function PostExcerptEditor(
 		attributes: { moreText, showMoreOnNewLine, excerptLength = 55 },
 		setAttributes,
 		isSelected,
-		context: { postId, postType, queryId },
+		context: { postId, postType, queryId, postIsReadOnly },
 	} = props;
 	useDeprecatedTextAlign( props );
 
@@ -217,10 +217,14 @@ export default function PostExcerptEditor(
 	 * The excerpt is editable if:
 	 * - The user can edit the post
 	 * - It is not a descendent of a Query Loop block
+	 * - The post is not shown read-only
 	 * - The post type supports excerpts
 	 */
 	const isEditable =
-		userCanEdit && ! isDescendentOfQueryLoop && postTypeSupportsExcerpts;
+		userCanEdit &&
+		! isDescendentOfQueryLoop &&
+		! postIsReadOnly &&
+		postTypeSupportsExcerpts;
 
 	const blockProps = useBlockProps();
 

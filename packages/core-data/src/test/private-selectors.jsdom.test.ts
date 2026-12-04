@@ -3,6 +3,7 @@ import deepFreeze from 'deep-freeze';
 import {
 	getEntityActionsConfig,
 	getFieldsConfig,
+	getTemplateItem,
 	getUndoManager,
 } from '../private-selectors';
 import type { State } from '../selectors';
@@ -87,5 +88,191 @@ describe( 'getEntityActionsConfig', () => {
 		expect(
 			getEntityActionsConfig( state, 'postType', 'post' )
 		).toBeUndefined();
+	} );
+} );
+
+describe( 'getTemplateItem', () => {
+	const state = {} as State;
+
+	function setupRegistry( {
+		records,
+		isResolved = true,
+		areConfigsLoaded = true,
+		areConfigsResolved = true,
+		isCustom = false,
+		isTemplateLoaded = true,
+		hasSlug = true,
+	}: {
+		records?: Array< { id: number } >;
+		isResolved?: boolean;
+		areConfigsLoaded?: boolean;
+		areConfigsResolved?: boolean;
+		isCustom?: boolean;
+		isTemplateLoaded?: boolean;
+		hasSlug?: boolean;
+	} = {} ) {
+		const getEntityRecords = vi.fn( () => records );
+		( getTemplateItem as any ).registry = {
+			select: () => ( {
+				// The tests use the template's slug as its ID.
+				getEntityRecord: (
+					kind: string,
+					name: string,
+					templateId: string
+				) =>
+					isTemplateLoaded
+						? {
+								slug: hasSlug ? templateId : undefined,
+								is_custom: isCustom,
+							}
+						: undefined,
+				getEntitiesConfig: () =>
+					areConfigsLoaded
+						? [ 'post', 'page', 'book', 'book-review' ].map(
+								( name ) => ( { name } )
+							)
+						: [],
+				getEntityRecords,
+				hasFinishedResolution: ( selectorName: string ) =>
+					selectorName === 'getEntitiesConfig'
+						? areConfigsResolved
+						: isResolved,
+			} ),
+		};
+		return getEntityRecords;
+	}
+
+	it.each( [
+		[ 'page', 'page' ],
+		[ 'single', 'post' ],
+		[ 'single-book', 'book' ],
+	] )( 'reads the post type from %s', ( slug, postType ) => {
+		const getEntityRecords = setupRegistry();
+		expect( getTemplateItem( state, slug ) ).toEqual( { postType } );
+		expect( getEntityRecords ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [
+		[ 'page-about', 'page', 'about' ],
+		// There's no fallback to the page ID: `42` is a slug.
+		[ 'page-42', 'page', '42' ],
+		[ 'single-post-hello-world', 'post', 'hello-world' ],
+		[ 'single-book-review-dune', 'book-review', 'dune' ],
+	] )( 'finds the item %s is for', ( slug, postType, itemSlug ) => {
+		const getEntityRecords = setupRegistry( { records: [ { id: 7 } ] } );
+		expect( getTemplateItem( state, slug ) ).toEqual( {
+			postType,
+			postId: 7,
+		} );
+		expect( getEntityRecords ).toHaveBeenCalledWith( 'postType', postType, {
+			slug: itemSlug,
+			status: [ 'publish', 'future', 'draft', 'pending', 'private' ],
+			per_page: 1,
+		} );
+	} );
+
+	it.each( [ 'page-wide', 'page-no-title' ] )(
+		'returns an empty object for the custom template %s',
+		( slug ) => {
+			const getEntityRecords = setupRegistry( {
+				records: [ { id: 7 } ],
+				isCustom: true,
+			} );
+			expect( getTemplateItem( state, slug ) ).toEqual( {} );
+			expect( getEntityRecords ).not.toHaveBeenCalled();
+		}
+	);
+
+	it( 'returns an empty object for a template with no slug', () => {
+		setupRegistry( { hasSlug: false } );
+		expect( getTemplateItem( state, 'any-id' ) ).toEqual( {} );
+	} );
+
+	it( 'returns undefined while the template is loading', () => {
+		setupRegistry( { isTemplateLoaded: false } );
+		expect( getTemplateItem( state, 'page-about' ) ).toBeUndefined();
+	} );
+
+	it( 'returns undefined while the item is being looked up', () => {
+		setupRegistry( { isResolved: false } );
+		expect( getTemplateItem( state, 'page-about' ) ).toBeUndefined();
+	} );
+
+	it( 'returns undefined until the post types have loaded', () => {
+		setupRegistry( {
+			areConfigsLoaded: false,
+			areConfigsResolved: false,
+		} );
+		expect( getTemplateItem( state, 'single-book' ) ).toBeUndefined();
+	} );
+
+	it( 'reads loaded post types even if their resolution is not marked finished', () => {
+		setupRegistry( { areConfigsResolved: false } );
+		expect( getTemplateItem( state, 'single-book' ) ).toEqual( {
+			postType: 'book',
+		} );
+	} );
+
+	it( 'returns an empty object when loading the post types failed', () => {
+		setupRegistry( { areConfigsLoaded: false } );
+		expect( getTemplateItem( state, 'single-book' ) ).toEqual( {} );
+	} );
+
+	it.each( [
+		[ 'no item has the slug', [] ],
+		[ 'the request failed', undefined ],
+	] )( 'returns only the post type when %s', ( _, records ) => {
+		setupRegistry( { records } );
+		expect( getTemplateItem( state, 'page-about' ) ).toEqual( {
+			postType: 'page',
+		} );
+	} );
+
+	it.each( [ 'index', 'category-news', 'single-movie-alien' ] )(
+		'returns an empty object for %s',
+		( slug ) => {
+			setupRegistry();
+			expect( getTemplateItem( state, slug ) ).toEqual( {} );
+		}
+	);
+
+	it( 'returns the same object while the item does not change', () => {
+		setupRegistry( { records: [ { id: 7 } ] } );
+		expect( getTemplateItem( state, 'page-about' ) ).toBe(
+			getTemplateItem( state, 'page-about' )
+		);
+	} );
+
+	it( 'returns the same empty object for templates with no item', () => {
+		setupRegistry();
+		expect( getTemplateItem( state, 'index' ) ).toBe(
+			getTemplateItem( state, 'category-news' )
+		);
+	} );
+
+	it( 'returns the item once the lookup finishes', () => {
+		let isResolved = false;
+		const records: Array< { id: number } > = [];
+		( getTemplateItem as any ).registry = {
+			select: () => ( {
+				getEntityRecord: (
+					kind: string,
+					name: string,
+					id: string
+				) => ( {
+					slug: id,
+					is_custom: false,
+				} ),
+				getEntityRecords: () => records,
+				hasFinishedResolution: () => isResolved,
+			} ),
+		};
+		expect( getTemplateItem( state, 'page-about' ) ).toBeUndefined();
+		isResolved = true;
+		records.push( { id: 7 } );
+		expect( getTemplateItem( state, 'page-about' ) ).toEqual( {
+			postType: 'page',
+			postId: 7,
+		} );
 	} );
 } );

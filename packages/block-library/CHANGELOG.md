@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Post Title, Post Content, Post Excerpt, Post Author, Post Featured Image, Image: Show the post read-only when the `postIsReadOnly` block context is true ([#87735](https://github.com/WordPress/gutenberg/pull/87735)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 
 ### Bug Fixes

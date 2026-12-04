@@ -11,4 +11,6 @@ export interface PostExcerptContext {
 	postId?: number;
 	postType?: string;
 	queryId?: number;
+	/** Whether the post is shown read-only, e.g. in a template for it. */
+	postIsReadOnly?: boolean;
 }

@@ -99,6 +99,7 @@ function getValue( {
 
 const postMeta = {
 	name: 'core/post-meta',
+	usesContext: [ 'postIsReadOnly' ],
 	getValues( {
 		select,
 		context,
@@ -150,8 +151,8 @@ const postMeta = {
 		context?: PostMetaContext;
 		args: { key: string };
 	} ) {
-		// Lock editing in query loop.
-		if ( context?.query || context?.queryId ) {
+		// Lock editing in query loop, or when the post is read-only.
+		if ( context?.query || context?.queryId || context?.postIsReadOnly ) {
 			return false;
 		}
 

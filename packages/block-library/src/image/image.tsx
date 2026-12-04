@@ -1266,7 +1266,7 @@ export default function Image( {
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
 
-	const { postType, postId, queryId } = context;
+	const { postType, postId, queryId, postIsReadOnly } = context;
 	const isDescendentOfQueryLoop = Number.isFinite( queryId );
 
 	const img = (
@@ -1499,7 +1499,7 @@ export default function Image( {
 	};
 
 	const featuredImageControl =
-		! isDescendentOfQueryLoop && postId && id ? (
+		! isDescendentOfQueryLoop && ! postIsReadOnly && postId && id ? (
 			<BlockSettingsMenuControls>
 				{ ( {
 					canEdit,

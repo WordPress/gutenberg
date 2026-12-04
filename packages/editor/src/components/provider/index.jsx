@@ -194,7 +194,8 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			isReady,
 			mode,
 			defaultMode,
-			postTypeEntities,
+			templatePostType,
+			templateItemId,
 			isInRevisionsMode,
 			currentRevisionId,
 			browserBackup,
@@ -209,8 +210,9 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					getCurrentRevisionId: _getCurrentRevisionId,
 					getBrowserBackup: _getBrowserBackup,
 				} = unlock( select( editorStore ) );
-				const { getEntitiesConfig, getEntityRecordEdits } =
-					select( coreStore );
+				const { getEntityRecordEdits, getTemplateItem } = unlock(
+					select( coreStore )
+				);
 
 				// A post rendered on its own is `post-only` from its first
 				// render. The store only catches up once the effect below
@@ -247,6 +249,11 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					post.id
 				);
 
+				const templateItem =
+					post.type === 'wp_template'
+						? getTemplateItem( post.id )
+						: undefined;
+
 				return {
 					editorSettings: getEditorSettings(),
 					isReady: __unstableIsEditorReady(),
@@ -255,10 +262,8 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 						? _defaultMode
 						: undefined,
 					selection: entityEdits?.selection,
-					postTypeEntities:
-						post.type === 'wp_template'
-							? getEntitiesConfig( 'postType' )
-							: null,
+					templatePostType: templateItem?.postType,
+					templateItemId: templateItem?.postId,
 					isInRevisionsMode: _isRevisionsMode(),
 					currentRevisionId: _getCurrentRevisionId(),
 					browserBackup: _getBrowserBackup(),
@@ -271,23 +276,14 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		const rootLevelPost = shouldRenderTemplate ? template : post;
 		const defaultBlockContext = useMemo( () => {
 			const postContext = {};
-			// If it is a template, try to inherit the post type from the name.
 			if ( post.type === 'wp_template' ) {
-				if ( post.slug === 'page' ) {
-					postContext.postType = 'page';
-				} else if ( post.slug === 'single' ) {
-					postContext.postType = 'post';
-				} else if ( post.slug.split( '-' )[ 0 ] === 'single' ) {
-					// If the slug is single-{postType}, infer the post type from the name.
-					const postTypeNames =
-						postTypeEntities?.map( ( entity ) => entity.name ) ||
-						[];
-					const match = post.slug.match(
-						`^single-(${ postTypeNames.join( '|' ) })(?:-.+)?$`
-					);
-					if ( match ) {
-						postContext.postType = match[ 1 ];
-					}
+				if ( templatePostType ) {
+					postContext.postType = templatePostType;
+				}
+				if ( templateItemId ) {
+					postContext.postId = templateItemId;
+					// Editing the template must not change its item.
+					postContext.postIsReadOnly = true;
 				}
 			} else if (
 				! NON_CONTEXTUAL_POST_TYPES.includes( rootLevelPost.type ) ||
@@ -308,10 +304,10 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			shouldRenderTemplate,
 			post.id,
 			post.type,
-			post.slug,
 			rootLevelPost.type,
 			rootLevelPost.slug,
-			postTypeEntities,
+			templatePostType,
+			templateItemId,
 		] );
 		const { id, type } = rootLevelPost;
 		const blockEditorSettings = useBlockEditorSettings(

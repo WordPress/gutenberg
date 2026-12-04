@@ -52,6 +52,7 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 - `postType`
 - `postId`
 - `queryId`
+- `postIsReadOnly`
 
 ## CSS Selectors
 

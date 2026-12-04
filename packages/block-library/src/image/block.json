@@ -12,6 +12,7 @@
 		"postId",
 		"postType",
 		"queryId",
+		"postIsReadOnly",
 		"galleryId"
 	],
 	"description": "Insert an image to make a visual statement.",

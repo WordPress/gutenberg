@@ -21,4 +21,6 @@ export interface PostAuthorBlockContext {
 	postType?: string;
 	postId?: number;
 	queryId?: number;
+	/** Whether the post is shown read-only, e.g. in a template for it. */
+	postIsReadOnly?: boolean;
 }

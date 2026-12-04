@@ -272,6 +272,117 @@ export const getTemplateId = createRegistrySelector(
 	}
 );
 
+export interface TemplateItem {
+	postType?: string;
+	postId?: number;
+}
+
+/**
+ * Returns the post type a template displays and, when the template is for a
+ * specific item such as `single-post-hello-world`, the item's ID. This is the
+ * reverse of `getTemplateId`. Custom templates, such as a theme's `page-wide`,
+ * are for no item.
+ *
+ * @param state      State tree.
+ * @param templateId The template's ID.
+ *
+ * @return The post type and item ID, or `undefined` while they are still
+ * being looked up.
+ */
+export const getTemplateItem = createRegistrySelector( ( select ) => {
+	/**
+	 * Looks up the template's item as plain values: whether it is resolved,
+	 * then the post type and item ID.
+	 *
+	 * @param templateId The template's ID.
+	 */
+	const lookUp = ( templateId: string ): [ boolean, string?, number? ] => {
+		const { getEntitiesConfig, getEntityRecords, hasFinishedResolution } =
+			select( STORE_NAME );
+		const template = select( STORE_NAME ).getEntityRecord(
+			'postType',
+			'wp_template',
+			templateId
+		) as { slug?: string; is_custom?: boolean } | undefined;
+		if ( ! template ) {
+			return [ false ];
+		}
+		if ( template.is_custom ) {
+			return [ true ];
+		}
+		const templateSlug = template.slug;
+		let postType: string | undefined;
+		let itemSlug: string | undefined;
+		if ( templateSlug === 'page' || templateSlug?.startsWith( 'page-' ) ) {
+			postType = 'page';
+			itemSlug = templateSlug.slice( 'page-'.length );
+		} else if ( templateSlug === 'single' ) {
+			postType = 'post';
+		} else if ( templateSlug?.startsWith( 'single-' ) ) {
+			const configs = getEntitiesConfig( 'postType' );
+			// Read the configs rather than only the resolution, which can
+			// finish without a state change that `useSelect` notices.
+			if (
+				! configs?.length &&
+				! hasFinishedResolution( 'getEntitiesConfig', [ 'postType' ] )
+			) {
+				return [ false ];
+			}
+			// Longest first, so `book-review` wins over `book`.
+			const names = configs
+				.map( ( { name }: { name: string } ) => name )
+				.sort( ( a: string, b: string ) => b.length - a.length );
+			const match =
+				names.length &&
+				templateSlug.match(
+					new RegExp( `^single-(${ names.join( '|' ) })(?:-(.+))?$` )
+				);
+			[ , postType, itemSlug ] = match || [];
+		}
+		if ( ! postType ) {
+			return [ true ];
+		}
+		if ( ! itemSlug ) {
+			return [ true, postType ];
+		}
+		// Without a status, the REST API finds only published items.
+		const query = {
+			slug: itemSlug,
+			status: [ 'publish', 'future', 'draft', 'pending', 'private' ],
+			per_page: 1,
+		};
+		// This needs to be called before `hasFinishedResolution`.
+		const records = getEntityRecords( 'postType', postType, query ) as
+			Array< { id: number } > | null | undefined;
+		// A failed request also finishes resolving, so this never waits
+		// forever.
+		if (
+			! hasFinishedResolution( 'getEntityRecords', [
+				'postType',
+				postType,
+				query,
+			] )
+		) {
+			return [ false ];
+		}
+		return [ true, postType, records?.[ 0 ]?.id ];
+	};
+
+	// The plain values are the dependants, so the same object is returned
+	// until the item changes, including when a lookup finishes or fails.
+	return createSelector(
+		( state: State, templateId: string ): TemplateItem | undefined => {
+			const item = lookUp( templateId );
+			if ( ! item[ 1 ] ) {
+				return item[ 0 ] ? EMPTY_OBJECT : undefined;
+			}
+			const [ , postType, postId ] = item;
+			return postId ? { postType, postId } : { postType };
+		},
+		( state: State, templateId: string ) => lookUp( templateId )
+	);
+} );
+
 /**
  * Returns the editor settings.
  *
