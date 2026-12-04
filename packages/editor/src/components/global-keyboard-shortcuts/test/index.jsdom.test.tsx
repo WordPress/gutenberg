@@ -45,7 +45,9 @@ function setup( {
 	// Keep the real registry and keyboard matching. Only the editor conditions
 	// and the persistence side effect are controlled by these component tests.
 	const selectors = registry.select( editorStore );
+	const settings = selectors.getEditorSettings();
 	vi.spyOn( selectors, 'getEditorSettings' ).mockReturnValue( {
+		...settings,
 		richEditingEnabled: true,
 		codeEditingEnabled: true,
 	} );

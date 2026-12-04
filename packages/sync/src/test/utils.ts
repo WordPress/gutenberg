@@ -3,18 +3,15 @@ import * as buffer from 'lib0/buffer';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
 	createYjsDoc,
-	initializeYjsDoc,
 	markEntityAsSaved,
 	serializeCrdtDoc,
 	deserializeCrdtDoc,
 } from '../utils';
 import {
 	CRDT_DOC_META_PERSISTENCE_KEY,
-	CRDT_DOC_VERSION,
 	CRDT_STATE_MAP_KEY,
 	CRDT_STATE_MAP_SAVED_AT_KEY as SAVED_AT_KEY,
 	CRDT_STATE_MAP_SAVED_BY_KEY as SAVED_BY_KEY,
-	CRDT_STATE_MAP_VERSION_KEY as VERSION_KEY,
 } from '../config';
 
 describe( 'utils', () => {
@@ -48,43 +45,6 @@ describe( 'utils', () => {
 			// createYjsDoc does not make any updates to the doc, so the state
 			// vector for the doc's client ID should be undefined.
 			expect( sv.get( ydoc.clientID ) ).toBeUndefined();
-		} );
-	} );
-
-	describe( 'initializeYjsDoc', () => {
-		it( 'sets the CRDT document version in the state map', () => {
-			const ydoc = new Y.Doc( {} );
-			const stateMap = ydoc.getMap( CRDT_STATE_MAP_KEY );
-
-			initializeYjsDoc( ydoc );
-
-			expect( stateMap.get( VERSION_KEY ) ).toBe( CRDT_DOC_VERSION );
-		} );
-
-		it( 'advances the state vector when setting the version key', () => {
-			const ydoc = new Y.Doc();
-
-			initializeYjsDoc( ydoc );
-
-			const sv = Y.decodeStateVector( Y.encodeStateVector( ydoc ) );
-
-			// createYjsDoc sets VERSION_KEY via stateMap.set(), which creates
-			// a Yjs operation. This advances the state vector for the doc's
-			// client ID to clock 1.
-			expect( sv.get( ydoc.clientID ) ).toBe( 1 );
-		} );
-
-		it( 'fires an update event when setting the version key', () => {
-			const updates: Uint8Array[] = [];
-			const ydoc = new Y.Doc();
-
-			ydoc.on( 'update', ( update: Uint8Array ) => {
-				updates.push( update );
-			} );
-
-			initializeYjsDoc( ydoc );
-
-			expect( updates ).toHaveLength( 1 );
 		} );
 	} );
 
@@ -205,7 +165,6 @@ describe( 'utils', () => {
 
 		beforeEach( () => {
 			originalDoc = createYjsDoc();
-			initializeYjsDoc( originalDoc );
 
 			const ymap = originalDoc.getMap( 'testMap' );
 			ymap.set( 'title', 'Test Title' );
@@ -264,15 +223,6 @@ describe( 'utils', () => {
 			const result = deserializeCrdtDoc( corruptedSerialized );
 
 			expect( result ).toBeNull();
-		} );
-
-		it( 'preserves the CRDT state version', () => {
-			const deserialized = deserializeCrdtDoc( serialized );
-
-			expect( deserialized ).toBeInstanceOf( Y.Doc );
-
-			const stateMap = deserialized!.getMap( CRDT_STATE_MAP_KEY );
-			expect( stateMap.get( VERSION_KEY ) ).toBe( CRDT_DOC_VERSION );
 		} );
 	} );
 
