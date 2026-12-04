@@ -5,30 +5,30 @@ import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
 import useAutosaveNotice from '../use-autosave-notice';
 import { SNAPSHOT_STATUS_SYNC_WAIT_MS } from '../use-entity-contains-snapshot';
 
-vi.mock( '@wordpress/data', () => ( {
+vi.mock( import( '@wordpress/data' ), ( () => ( {
 	useDispatch: vi.fn(),
 	useRegistry: vi.fn(),
 	useSelect: vi.fn(),
-} ) );
+} ) ) as any );
 
-vi.mock( '@wordpress/core-data', () => ( {
+vi.mock( import( '@wordpress/core-data' ), ( () => ( {
 	store: 'core',
 	privateApis: {
 		entityContainsSnapshot: vi.fn(),
 	},
-} ) );
+} ) ) as any );
 
-vi.mock( '@wordpress/notices', () => ( {
+vi.mock( import( '@wordpress/notices' ), ( () => ( {
 	store: 'core/notices',
-} ) );
+} ) ) as any );
 
-vi.mock( '../../../store', () => ( {
+vi.mock( import( '../../../store' ), ( () => ( {
 	store: 'core/editor',
-} ) );
+} ) ) as any );
 
-vi.mock( '../../../lock-unlock', () => ( {
+vi.mock( import( '../../../lock-unlock' ), ( () => ( {
 	unlock: ( object: unknown ) => object,
-} ) );
+} ) ) as any );
 
 const { entityContainsSnapshot } = coreDataPrivateApis as unknown as {
 	entityContainsSnapshot: ( ...args: any[] ) => boolean;
