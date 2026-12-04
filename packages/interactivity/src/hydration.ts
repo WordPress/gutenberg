@@ -32,16 +32,24 @@ export const getRegionRootFragment = (
 	if ( ! region.parentElement ) {
 		throw Error( 'The passed region should be an element with a parent.' );
 	}
-	if ( ! islandRoots.has( region ) ) {
-		const root: IslandRoot = {
+	const allRegions = ( [] as Element[] ).concat( regions );
+	let root = islandRoots.get( region );
+	if ( ! root ) {
+		root = {
 			fragment: createRootFragment( region.parentElement, regions ),
 			elements: new Set(),
 		};
-		for ( const node of ( [] as Element[] ).concat( regions ) ) {
+		registerRoot( region, root );
+	}
+	// A region can join a renderer that was created for an earlier region,
+	// for example when it gains `attachTo` later. Register every alias so a
+	// later lookup for that alias reuses this renderer.
+	for ( const node of allRegions ) {
+		if ( ! islandRoots.has( node ) ) {
 			registerRoot( node, root );
 		}
 	}
-	return islandRoots.get( region )!.fragment;
+	return root.fragment;
 };
 
 // Initial vDOM regions associated with its DOM element.

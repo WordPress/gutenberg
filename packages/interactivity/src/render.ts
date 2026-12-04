@@ -1,4 +1,10 @@
-import { h, render, type ComponentChild, type ContainerNode } from 'preact';
+import {
+	h,
+	render,
+	type ComponentChild,
+	type ContainerNode,
+	type VNode,
+} from 'preact';
 import { getInteractiveNamespace, parseDirectiveValue, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
@@ -228,13 +234,12 @@ const spliceIntoTree = (
 	} );
 	let chainElement = current;
 
-	// Rebuild the path from the insertion point up to the root. When the
-	// rebuild passes a region's `router-region` Directives level, mirror the
-	// rebuilt region content into the signal BEFORE the render — otherwise
-	// the wrapper's re-render re-reads the stale signal and reverts the
-	// splice. Only navigated regions hold their content in the signal:
-	// `updateRegion` leaves server-rendered (`undefined`) and hidden (`null`)
-	// regions alone.
+	// Rebuild the path from the insertion point up to the root. Collect the
+	// region signal writes and apply them only after the whole rebuild
+	// succeeds, so a rejected splice cannot publish content to a signal.
+	// Only navigated regions hold their content in the signal: `updateRegion`
+	// leaves server-rendered (`undefined`) and hidden (`null`) regions alone.
+	const regionWrites: Array< [ string, VNode ] > = [];
 	for ( let i = parentIdx - 1; i >= 0; i-- ) {
 		if (
 			path[ i ].type === Directives &&
@@ -245,7 +250,7 @@ const spliceIntoTree = (
 			);
 			const regionId = entry && ! entry.uniqueId && getRegionId( entry );
 			if ( regionId ) {
-				updateRegion( regionId, current );
+				regionWrites.push( [ regionId, current as VNode ] );
 			}
 		}
 		const rebuilt = rebuildPathNode(
@@ -269,6 +274,9 @@ const spliceIntoTree = (
 		if ( typeof path[ i ].type === 'string' ) {
 			chainElement = current;
 		}
+	}
+	for ( const [ regionId, content ] of regionWrites ) {
+		updateRegion( regionId, content );
 	}
 	render( current, fragment as ContainerNode );
 	return true;
@@ -421,9 +429,15 @@ export function renderHTML(
 			containerElement.hasAttribute( 'data-wp-router-region' ) ) ||
 			containerElement.querySelector( '[data-wp-router-region]' ) )
 	) {
-		warn(
-			'renderHTML(): this operation would remove a router region. Update the region’s contents with inner, or use router navigation to remove it.'
-		);
+		if ( mode === 'replace' && containerElement.hasAttribute( 'data-wp-router-region' ) ) {
+			warn(
+				'renderHTML(): this operation would remove a router region. Update the region’s contents with inner, or use router navigation to remove it.'
+			);
+		} else {
+			warn(
+				'renderHTML(): this operation would remove a router region inside the container. Target the region element with inner, or use router navigation to remove it.'
+			);
+		}
 		return false;
 	}
 	const island = getTreeIsland( containerElement );
@@ -480,6 +494,22 @@ export function renderHTML(
 	if ( hasInlineHandler( template.content ) ) {
 		warn(
 			'renderHTML(): inline event handler attributes such as onclick are not supported. Use data-wp-on instead.'
+		);
+		return false;
+	}
+	// A router region inserted through renderHTML would not be owned by the
+	// router's region signals. Use navigation to create router regions.
+	if (
+		( mode === 'inner' || mode === 'replace' ) &&
+		nodes.some(
+			( node ) =>
+				node instanceof Element &&
+				( node.hasAttribute( 'data-wp-router-region' ) ||
+					node.querySelector( '[data-wp-router-region]' ) )
+		)
+	) {
+		warn(
+			'renderHTML(): markup containing data-wp-router-region is not supported. Use router navigation to create router regions.'
 		);
 		return false;
 	}

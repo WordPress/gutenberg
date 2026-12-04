@@ -5,7 +5,7 @@ import {
 	type ContainerNode,
 	type VNode,
 } from 'preact';
-import { Directives, directiveContext } from './hooks';
+import { Directives, isDirectiveContextProvider } from './hooks';
 
 // Preact's mangled private fields. Keep access here, and verify renderHTML,
 // island-root and router integration tests when upgrading Preact.
@@ -20,13 +20,13 @@ export const getRenderedChildren = (
 
 export const getRenderedRoot = (
 	fragment: ContainerNode
-): VNode< any > | undefined =>
-	( fragment as ContainerNode & { __k?: VNode< any > } ).__k;
+): VNode< any > | null | undefined =>
+	( fragment as ContainerNode & { __k?: VNode< any > | null } ).__k;
 
 export const getRenderedRootElements = (
 	fragment: ContainerNode
 ): Element[] => {
-	const root = getRenderedRoot( fragment ) as RenderedVNode | undefined;
+	const root = getRenderedRoot( fragment ) as RenderedVNode | null | undefined;
 	if ( ! root ) {
 		return [];
 	}
@@ -40,7 +40,7 @@ export const getRenderedRootElements = (
 const isSupportedWrapper = ( vnode: VNode< any > ): boolean =>
 	vnode.type === Directives ||
 	vnode.type === Fragment ||
-	vnode.type === directiveContext.Provider;
+	isDirectiveContextProvider( vnode.type );
 
 /**
  * Finds a path in the current rendered tree, pruning unrelated DOM branches.

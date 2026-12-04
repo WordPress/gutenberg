@@ -115,12 +115,15 @@ interface DirectivesProps {
 	previousScope?: Scope;
 }
 
-// Main context.
-// Main context. Exported so `render-tree.ts` can check a wrapper's type.
-export const directiveContext = createContext< any >( {
+// Main context. Kept private; consumers use the predicate below to identify
+// its Provider when walking the rendered tree.
+const directiveContext = createContext< any >( {
 	client: Object.create( null ),
 	server: Object.create( null ),
 } );
+
+export const isDirectiveContextProvider = ( type: unknown ): boolean =>
+	type === directiveContext.Provider;
 
 // WordPress Directives. Looked up by directive names from the markup, so they
 // have no prototype.
