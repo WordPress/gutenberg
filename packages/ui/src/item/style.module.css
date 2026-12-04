@@ -27,6 +27,11 @@
 			flex-direction: column;
 		}
 
+		/* An empty group, such as a list with no results, draws no frame. */
+		.group:empty {
+			display: none;
+		}
+
 		.is-detached {
 			gap: var(--_wp-ui-item-detached-gap);
 		}
@@ -42,39 +47,33 @@
 		}
 
 		/*
-		 * Inside `Card.FullBleed` the card is the frame. Only the top line
-		 * of the frame stays, to separate the rows from what precedes them
-		 * in the card, such as its header. At the top edge of the card, the
-		 * border of the card draws that line, so the group leaves it out.
+		 * Inside `Card.FullBleed` the card is the frame. Only the top and
+		 * the bottom lines of the frame stay, to separate the rows from
+		 * what is around them in the card, such as its header. At an edge
+		 * of the card, the border of the card draws that line, so the group
+		 * leaves it out.
 		 */
 		[data-wp-ui-card-fullbleed] > .has-frame {
 			--_wp-ui-item-radius: 0px;
 
 			border-inline-width: 0;
 			border-block-start-width: calc(var(--wpds-border-width-xs) * (1 - var(--_wp-ui-card-fullbleed-flush-block-start, 0)));
-			border-block-end-width: 0;
+			border-block-end-width: calc(var(--wpds-border-width-xs) * (1 - var(--_wp-ui-card-fullbleed-flush-block-end, 0)));
 			background-color: transparent;
 		}
 
-		/*
-		 * A joined group draws a line between its rows.
-		 *
-		 * `of .listitem` and not `:first-child`, so that a consumer which
-		 * renders a placeholder between rows, as `ToolsPanel` does to keep
-		 * the order of its controls, does not move the dividing lines.
-		 */
-		.is-joined > .listitem:not(:nth-child(1 of .listitem)) {
+		/* Other content in the `FullBleed` sits between the rows and the edge. */
+		[data-wp-ui-card-fullbleed] > .has-frame:not(:first-child) {
+			border-block-start-width: var(--wpds-border-width-xs);
+		}
+
+		[data-wp-ui-card-fullbleed] > .has-frame:not(:last-child) {
+			border-block-end-width: var(--wpds-border-width-xs);
+		}
+
+		/* A joined group draws a line between its rows. */
+		.is-joined > .listitem + .listitem {
 			border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
-		}
-
-		.listitem {
-			display: flex;
-			min-width: 0;
-		}
-
-		.listitem > .row {
-			flex: 1;
-			min-width: 0;
 		}
 
 		/*
@@ -116,14 +115,14 @@
 		}
 
 		/* The rows that meet the top corners of a frame. */
-		.is-joined > .listitem:nth-child(1 of .listitem) > .row,
+		.is-joined > .listitem:first-child > .row,
 		.listitem.has-frame > .row,
 		.row.has-frame {
 			--_wp-ui-item-radius-block-start: var(--_wp-ui-item-inner-radius);
 		}
 
 		/* The rows that meet the bottom corners of a frame. */
-		.is-joined > .listitem:nth-last-child(1 of .listitem) > .row,
+		.is-joined > .listitem:last-child > .row,
 		.listitem.has-frame > .row,
 		.row.has-frame {
 			--_wp-ui-item-radius-block-end: var(--_wp-ui-item-inner-radius);
@@ -135,18 +134,18 @@
 		}
 
 		/*
-		 * Inside `Card.FullBleed` a row has square corners, unless the card
-		 * says that this edge of the `FullBleed` is flush with its own
-		 * rounded corners. The row then follows them, so that its focus
-		 * ring is not clipped at an angle.
+		 * Inside `Card.FullBleed` a row has square corners, unless it sits
+		 * at an edge of the `FullBleed` that the card says is flush with
+		 * its own rounded corners. The row then follows them, so that its
+		 * focus ring is not clipped at an angle.
 		 */
-		[data-wp-ui-card-fullbleed] > .is-joined > .listitem:nth-child(1 of .listitem) > .row,
-		[data-wp-ui-card-fullbleed] > .row {
+		[data-wp-ui-card-fullbleed] > .is-joined:first-child > .listitem:first-child > .row,
+		[data-wp-ui-card-fullbleed] > .row:first-child {
 			--_wp-ui-item-radius-block-start: var(--_wp-ui-card-fullbleed-radius-block-start, 0);
 		}
 
-		[data-wp-ui-card-fullbleed] > .is-joined > .listitem:nth-last-child(1 of .listitem) > .row,
-		[data-wp-ui-card-fullbleed] > .row {
+		[data-wp-ui-card-fullbleed] > .is-joined:last-child > .listitem:last-child > .row,
+		[data-wp-ui-card-fullbleed] > .row:last-child {
 			--_wp-ui-item-radius-block-end: var(--_wp-ui-card-fullbleed-radius-block-end, 0);
 		}
 
@@ -201,18 +200,30 @@
 			cursor: default;
 		}
 
-		.is-activatable {
+		.is-activatable,
+		.is-activatable > :is(.media, .label, .description, .meta, .chevron) {
 			@media not (prefers-reduced-motion) {
-				transition: background-color var(--wpds-motion-duration-sm) var(--wpds-motion-easing-subtle);
+				transition-property: background-color, color;
+				transition-duration: var(--wpds-motion-duration-sm);
+				transition-timing-function: var(--wpds-motion-easing-subtle);
 			}
 		}
 
 		/*
-		 * The row drops its tint while a control in `.actions` is hovered,
-		 * so that the hover style of that control stays visible.
+		 * The row is tinted while it is hovered, and while the popup it
+		 * opens is open. It drops its tint while a control in `.actions` is
+		 * hovered, so that the hover style of that control stays visible.
 		 */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) {
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))),
+		.is-activatable:has(> .surface[data-popup-open]) {
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
+
+			/* Forced colors drop the tint, so an outline shows the state. */
+			@media (forced-colors: active) {
+				--_gcd-div-outline: var(--wpds-border-width-xs) solid Highlight;
+
+				outline-offset: calc(-1 * var(--wpds-border-width-xs));
+			}
 		}
 
 		/*
@@ -260,11 +271,13 @@
 
 			grid-column: 2;
 			grid-row: 1;
-			color: inherit;
 		}
 
-		/* The label of a link or button row is the visible text of a control. */
-		.is-activatable > .label {
+		/*
+		 * The label and the meta of a link or button row are visible text
+		 * of a control.
+		 */
+		.is-activatable > :is(.label, .meta) {
 			color: var(--wpds-color-foreground-interactive-neutral);
 		}
 
@@ -277,8 +290,17 @@
 			color: var(--wpds-color-foreground-interactive-neutral-weak);
 		}
 
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.media, .description, .chevron) {
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.media, .description, .chevron),
+		.is-activatable:has(> .surface[data-popup-open]) > :is(.media, .description, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+		}
+
+		/* Not in forced colors, where the label of a link keeps `LinkText`. */
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.label, .meta),
+		.is-activatable:has(> .surface[data-popup-open]) > :is(.label, .meta) {
+			@media not (forced-colors: active) {
+				color: var(--wpds-color-foreground-interactive-neutral-active);
+			}
 		}
 
 		/*
@@ -360,6 +382,14 @@
 			grid-row: 1 / span 2;
 			margin-inline-start: var(--_wp-ui-item-gap);
 			color: var(--wpds-color-foreground-content-neutral-weak);
+		}
+
+		/*
+		 * The chevron and the actions take the same place at the end of the
+		 * row. Next to a control, the chevron would read as belonging to it.
+		 */
+		.row:has(> .actions) > .chevron {
+			display: none;
 		}
 
 		/* A mirror, not a rotation: the new-tab arrow must keep pointing up. */

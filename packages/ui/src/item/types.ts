@@ -87,8 +87,8 @@ export interface LinkRowProps
 	 * `Item.Chevron` show the new-tab arrow. Defaults `target` to `"_blank"`
 	 * when no explicit target is set.
 	 *
-	 * The arrow shows only when the row has an `Item.Chevron`, which a row
-	 * with `Item.Actions` does not have.
+	 * The arrow shows only when the row has an `Item.Chevron` and no
+	 * `Item.Actions`.
 	 *
 	 * @default false
 	 */

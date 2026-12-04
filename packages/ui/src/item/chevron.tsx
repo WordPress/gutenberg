@@ -12,8 +12,9 @@ import type { ChevronProps } from './types';
  * chevron. Hidden from assistive technology, and mirrored in right-to-left
  * languages.
  *
- * Do not use it in a row that has `Item.Actions`: next to a control, the
- * glyph reads as belonging to that control.
+ * Do not use it in a row that has `Item.Actions`. The row hides it there:
+ * the two take the same place, and next to a control, the glyph would read
+ * as belonging to that control.
  */
 export const Chevron = forwardRef< SVGSVGElement, ChevronProps >(
 	function ItemChevron( { className, ...props }, ref ) {
@@ -26,7 +27,6 @@ export const Chevron = forwardRef< SVGSVGElement, ChevronProps >(
 			<Icon
 				ref={ ref }
 				icon={ context?.opensInNewTab ? arrowUpRight : chevronRight }
-				aria-hidden="true"
 				className={ clsx( styles.chevron, className ) }
 				{ ...props }
 			/>

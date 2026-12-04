@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { cdp, userEvent } from 'vitest/browser';
@@ -7,7 +7,11 @@ import { ThemeProvider } from '@wordpress/theme';
 import { Badge } from '../../badge';
 import { Button } from '../../button';
 import * as Card from '../../card';
+import * as Menu from '../../menu';
 import * as Item from '../index';
+
+// A row with a chevron and actions warns, which is tested in the jsdom tests.
+vi.mock( import( '@wordpress/warning' ), () => ( { default: vi.fn() } ) );
 
 /** The box inside the border and padding of an element. */
 function contentBoxOf( element: Element ) {
@@ -308,6 +312,7 @@ describe( 'Item layout', () => {
 	it( 'keeps the browser cursor on a link row, and the control cursor on a button row', async () => {
 		await render(
 			<ThemeProvider cursor={ { control: 'default' } }>
+				<a href="#reference">Reference</a>
 				<Item.LinkRow href="#zones">
 					<Item.Label>Zones</Item.Label>
 				</Item.LinkRow>
@@ -320,7 +325,11 @@ describe( 'Item layout', () => {
 		expect(
 			getComputedStyle( screen.getByRole( 'link', { name: 'Zones' } ) )
 				.cursor
-		).toBe( 'pointer' );
+		).toBe(
+			getComputedStyle(
+				screen.getByRole( 'link', { name: 'Reference' } )
+			).cursor
+		);
 		expect(
 			getComputedStyle(
 				screen.getByRole( 'button', { name: 'Recalculate' } )
@@ -589,6 +598,153 @@ describe( 'Item layout', () => {
 					screen.getByRole( 'link', { name: 'Reference' } )
 				).color
 			);
+		} finally {
+			await emulateMediaFeature( 'forced-colors', '' );
+		}
+	} );
+
+	it( 'takes the corners of a card, and leaves out its lines, only at the edges of its `Card.FullBleed`', async () => {
+		await render(
+			<Card.Root>
+				<Card.Content>
+					<Card.FullBleed>
+						<p>Shipping options for your store.</p>
+						<Item.Group aria-label="Zones">
+							<Item.LinkRow href="#zones">
+								<Item.Label>Zones</Item.Label>
+							</Item.LinkRow>
+						</Item.Group>
+						<p>Rates update every night.</p>
+					</Card.FullBleed>
+				</Card.Content>
+			</Card.Root>
+		);
+
+		// Content sits between the rows and both edges of the card.
+		const list = getComputedStyle(
+			screen.getByRole( 'list', { name: 'Zones' } )
+		);
+		expect( list.borderBlockStartWidth ).not.toBe( '0px' );
+		expect( list.borderBlockEndWidth ).not.toBe( '0px' );
+		const link = getComputedStyle(
+			screen.getByRole( 'link', { name: 'Zones' } )
+		);
+		expect( link.borderStartStartRadius ).toBe( '0px' );
+		expect( link.borderEndStartRadius ).toBe( '0px' );
+	} );
+
+	it( 'draws a line below a group in a card when more content follows it', async () => {
+		await render(
+			<Card.Root>
+				<Card.Content>
+					<Card.FullBleed>
+						<Item.Group aria-label="Site">
+							<Item.LinkRow href="#general">
+								<Item.Label>General</Item.Label>
+							</Item.LinkRow>
+						</Item.Group>
+					</Card.FullBleed>
+					<a href="#all">All settings</a>
+				</Card.Content>
+			</Card.Root>
+		);
+
+		expect(
+			getComputedStyle( screen.getByRole( 'list', { name: 'Site' } ) )
+				.borderBlockEndWidth
+		).not.toBe( '0px' );
+	} );
+
+	it( 'does not draw an empty group', async () => {
+		await render(
+			<Item.Group aria-label="Results" data-testid="group">
+				{ false }
+			</Item.Group>
+		);
+
+		expect(
+			screen.getByTestId( 'group' ).getBoundingClientRect().height
+		).toBe( 0 );
+	} );
+
+	it( 'tints a button row while the popup it opens is open', async () => {
+		// No transition, so that the tint of the hover is gone at once.
+		await emulateMediaFeature( 'prefers-reduced-motion', 'reduce' );
+		onTestFinished( () =>
+			emulateMediaFeature( 'prefers-reduced-motion', '' )
+		);
+
+		await render(
+			<>
+				<Menu.Root>
+					<Menu.Trigger
+						render={
+							<Item.ButtonRow>
+								<Item.Label>Sort by</Item.Label>
+							</Item.ButtonRow>
+						}
+					/>
+					<Menu.Popup>
+						<Menu.Item>
+							<Menu.ItemLabel>Name</Menu.ItemLabel>
+						</Menu.Item>
+					</Menu.Popup>
+				</Menu.Root>
+				<Item.ButtonRow onClick={ () => {} }>
+					<Item.Label>Filter</Item.Label>
+				</Item.ButtonRow>
+			</>
+		);
+
+		const control = screen.getByRole( 'button', { name: 'Sort by' } );
+		await userEvent.click( control );
+		await screen.findByRole( 'menu' );
+		// Away from the row, so that the tint is not the hover tint.
+		await userEvent.unhover( control );
+
+		// Only `className` and `style` reach a row, so it has no test id.
+		const backgroundOfRow = ( name: string ) =>
+			getComputedStyle(
+				// eslint-disable-next-line testing-library/no-node-access
+				screen.getByRole( 'button', { name } ).parentElement!
+			).backgroundColor;
+		expect( backgroundOfRow( 'Sort by' ) ).not.toBe(
+			backgroundOfRow( 'Filter' )
+		);
+	} );
+
+	it( 'shows the chevron only in a row without actions', async () => {
+		await render(
+			<Item.LinkRow href="#styles">
+				<Item.Label>Styles</Item.Label>
+				<Item.Chevron data-testid="chevron" />
+				<Item.Actions>
+					<Button size="compact">Reset styles</Button>
+				</Item.Actions>
+			</Item.LinkRow>
+		);
+
+		expect(
+			screen.getByTestId( 'chevron' ).getBoundingClientRect().width
+		).toBe( 0 );
+	} );
+
+	it( 'outlines a hovered row in forced colors, where the tint does not show', async () => {
+		await emulateMediaFeature( 'forced-colors', 'active' );
+
+		try {
+			await render(
+				<Item.LinkRow href="/users" data-testid="control">
+					<Item.Label>Users</Item.Label>
+				</Item.LinkRow>
+			);
+
+			const control = screen.getByTestId( 'control' );
+			await userEvent.hover( control );
+
+			// eslint-disable-next-line testing-library/no-node-access
+			const row = getComputedStyle( control.parentElement! );
+			expect( parseFloat( row.outlineWidth ) ).toBeGreaterThan( 0 );
 		} finally {
 			await emulateMediaFeature( 'forced-colors', '' );
 		}
