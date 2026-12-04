@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBlock, registerBlockType } from '@wordpress/blocks';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
@@ -343,19 +343,22 @@ describe( 'Gallery block', () => {
 			] );
 			await selectBlock( 'Block: Gallery Grid' );
 
-			const captionPosition = await screen.findByRole( 'combobox', {
+			const captionPosition = await screen.findByRole( 'radiogroup', {
 				name: 'Image caption position',
 			} );
-			expect( captionPosition ).toHaveTextContent( 'Outside image' );
+			const outside = within( captionPosition ).getByRole( 'radio', {
+				name: 'Outside image',
+			} );
+			const overlay = within( captionPosition ).getByRole( 'radio', {
+				name: 'Overlay',
+			} );
+			expect( outside ).toBeChecked();
 			expect(
 				screen.queryByLabelText( 'Crop images to fit' )
 			).not.toBeInTheDocument();
 
-			await userEvent.click( captionPosition );
-			await userEvent.click(
-				await screen.findByRole( 'option', { name: 'Overlay' } )
-			);
-			expect( captionPosition ).toHaveTextContent( 'Overlay' );
+			await userEvent.click( overlay );
+			expect( overlay ).toBeChecked();
 
 			await userEvent.click(
 				screen.getByRole( 'button', { name: 'Settings options' } )
@@ -363,7 +366,7 @@ describe( 'Gallery block', () => {
 			await userEvent.click(
 				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
 			);
-			expect( captionPosition ).toHaveTextContent( 'Outside image' );
+			expect( outside ).toBeChecked();
 		} );
 
 		test( 'offers the aspect ratio for a viewport state in a non-Flex layout', async () => {

@@ -679,20 +679,26 @@ export default function GalleryControls( {
 					} )
 				}
 			>
-				<SelectControl
+				<ToggleGroupControl
 					label={ __( 'Image caption position' ) }
-					items={ CAPTION_POSITION_OPTIONS }
-					value={ CAPTION_POSITION_OPTIONS.find(
-						( item ) => item.value === activeCaptionPosition
-					) }
-					onValueChange={ ( item ) => {
-						if ( item ) {
+					value={ activeCaptionPosition }
+					onChange={ ( value ) => {
+						if ( isValidGalleryCaptionPosition( value ) ) {
 							setGallerySettings( {
-								captionPosition: item.value,
+								captionPosition: value,
 							} );
 						}
 					} }
-				/>
+					isBlock
+				>
+					{ CAPTION_POSITION_OPTIONS.map( ( { label, value } ) => (
+						<ToggleGroupControlOption
+							key={ value }
+							value={ value }
+							label={ label }
+						/>
+					) ) }
+				</ToggleGroupControl>
 			</ToolsPanelItem>
 			{ ! isViewportStyleState &&
 				lightboxSetting?.allowEditing &&
