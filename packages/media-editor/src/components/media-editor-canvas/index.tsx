@@ -4,6 +4,7 @@ import { Spinner as WCSpinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { ImageEditorCanvas } from '@wordpress/image-editor';
 import { useMediaEditorContext } from '../media-editor-provider';
+import { useCropPreviewRect } from '../../hooks/use-crop-preview';
 import { getMediaTypeFromMimeType } from '../../utils';
 import { useMediaEditor } from '../../state';
 
@@ -44,6 +45,8 @@ export default function MediaEditorCanvas( {
 	const { media } = useMediaEditorContext();
 	const session = useMediaEditor();
 	const { beginGesture, endGesture, setSourceImage } = session;
+	// The crop a sidebar control would set, shown until it is committed.
+	const previewCropRect = useCropPreviewRect();
 
 	// Tracks whether the image pixels have actually loaded. The image editor's
 	// geometry is driven by the known media dimensions, so its handles and
@@ -136,6 +139,7 @@ export default function MediaEditorCanvas( {
 				<ImageEditorCanvas
 					src={ mediaUrl }
 					controller={ session.imageEditor }
+					previewCropRect={ previewCropRect }
 					freeformCrop
 					// Keep the grid up while a sidebar placement control is in
 					// use; otherwise show it only while the crop is changing.
