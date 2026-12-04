@@ -100,9 +100,11 @@
 			display: grid;
 			/*
 			 * The meta takes at most a quarter of the row, so that a long
-			 * value wraps and leaves room for the label and the actions.
+			 * value wraps and leaves room for the label and the actions. In
+			 * a narrow row it can take up to 10ch, so that a short value,
+			 * such as a badge or a color, stays on one line.
 			 */
-			grid-template-columns: auto minmax(0, 1fr) fit-content(25%) auto;
+			grid-template-columns: auto minmax(0, 1fr) fit-content(max(25%, 10ch)) auto;
 			align-items: center;
 			padding-block: var(--_wp-ui-item-padding-block);
 			padding-inline: var(--_wp-ui-item-padding-inline);

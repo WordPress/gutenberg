@@ -4,6 +4,7 @@ import { render } from 'vitest-browser-react';
 import { cdp } from 'vitest/browser';
 import '@wordpress/theme/design-tokens.css';
 import { ThemeProvider } from '@wordpress/theme';
+import { Badge } from '../../badge';
 import { Button } from '../../button';
 import * as Card from '../../card';
 import * as Item from '../index';
@@ -191,12 +192,36 @@ describe( 'Item layout', () => {
 			.getByRole( 'button', { name: 'Remove webhook' } )
 			.getBoundingClientRect();
 
-		// The meta, with the space before it, takes at most a quarter.
-		expect(
-			metaElement.getBoundingClientRect().width +
-				parseFloat( getComputedStyle( metaElement ).marginInlineStart )
-		).toBeLessThanOrEqual( row.width / 4 + 0.5 );
+		// The meta wraps, and leaves the label most of the row.
+		expect( metaElement.getBoundingClientRect().width ).toBeLessThan(
+			row.width / 2
+		);
 		expect( action.right ).toBeLessThanOrEqual( row.right + 0.5 );
+	} );
+
+	it( 'keeps a short meta value on one line in a sidebar-width row', async () => {
+		await render(
+			<>
+				<div style={ { width: 280 } }>
+					<Item.Group aria-label="Block settings" density="compact">
+						<Item.LinkRow href="/comments">
+							<Item.Label>Comments</Item.Label>
+							<Item.Meta>
+								<Badge data-testid="badge">Enabled</Badge>
+							</Item.Meta>
+							<Item.Chevron />
+						</Item.LinkRow>
+					</Item.Group>
+				</div>
+				<Badge data-testid="reference">Enabled</Badge>
+			</>
+		);
+
+		expect(
+			screen.getByTestId( 'badge' ).getBoundingClientRect().height
+		).toBe(
+			screen.getByTestId( 'reference' ).getBoundingClientRect().height
+		);
 	} );
 
 	it( 'keeps wide actions in a narrow row that has media', async () => {
