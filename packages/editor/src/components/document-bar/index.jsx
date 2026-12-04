@@ -237,15 +237,17 @@ export default function DocumentBar( props ) {
 							</span>
 							{ unlockedPatternInfo && (
 								<span className="editor-document-bar__post-type-label">
+									<span aria-hidden="true">·</span>{ ' ' }
 									{ unlockedPatternInfo.type ===
 									'template-part'
-										? `· ${ __( 'Template Part' ) }`
-										: `· ${ __( 'Pattern' ) }` }
+										? __( 'Template Part' )
+										: __( 'Pattern' ) }
 								</span>
 							) }
 							{ ! unlockedPatternInfo && pageTypeBadge && (
 								<span className="editor-document-bar__post-type-label">
-									{ `· ${ pageTypeBadge }` }
+									<span aria-hidden="true">·</span>{ ' ' }
+									{ pageTypeBadge }
 								</span>
 							) }
 							{ ! unlockedPatternInfo &&
@@ -253,9 +255,8 @@ export default function DocumentBar( props ) {
 								! props.title &&
 								! pageTypeBadge && (
 									<span className="editor-document-bar__post-type-label">
-										{ `· ${ decodeEntities(
-											postTypeLabel
-										) }` }
+										<span aria-hidden="true">·</span>{ ' ' }
+										{ decodeEntities( postTypeLabel ) }
 									</span>
 								) }
 						</WCText>
