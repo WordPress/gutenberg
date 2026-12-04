@@ -2,6 +2,7 @@ import type { __experimentalUseBorderProps as useBorderProps } from '@wordpress/
 import type { BlockEditProps } from '@wordpress/blocks';
 import type { RichTextData } from '@wordpress/rich-text';
 import type { CSSProperties, ReactNode } from 'react';
+import type { ImageCaptionPosition } from '../utils/image-caption-position';
 
 export interface WindowWithWp {
 	wp?: {
@@ -46,6 +47,7 @@ export interface ImageAttributes extends Record< string, unknown > {
 	url?: string;
 	alt: string;
 	caption?: string | RichTextData;
+	captionPosition?: ImageCaptionPosition;
 	lightbox?: ImageLightbox;
 	title?: string;
 	href?: string;
