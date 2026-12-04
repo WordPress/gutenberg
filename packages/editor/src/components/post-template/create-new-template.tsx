@@ -7,7 +7,11 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useAllowSwitchingTemplates } from './hooks';
 
-export default function CreateNewTemplate( { onClick } ) {
+export default function CreateNewTemplate( {
+	onClick,
+}: {
+	onClick: () => void;
+} ) {
 	const { canCreateTemplates } = useSelect( ( select ) => {
 		const { canUser } = select( coreStore );
 		return {

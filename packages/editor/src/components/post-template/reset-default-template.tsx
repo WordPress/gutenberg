@@ -25,8 +25,8 @@ export default function ResetDefaultTemplate() {
 			onClick={ () => {
 				editEntityRecord(
 					'postType',
-					postType,
-					postId,
+					postType!,
+					postId!,
 					{ template: '' },
 					{ undoIgnore: true }
 				);

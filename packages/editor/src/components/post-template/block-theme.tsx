@@ -47,11 +47,10 @@ export default function BlockThemeControl() {
 
 	const { get: getPreference } = useSelect( preferencesStore );
 
-	const { editedRecord: template, hasResolved } = useEntityRecord(
-		'postType',
-		'wp_template',
-		id
-	);
+	const { editedRecord: template, hasResolved } = useEntityRecord< {
+		id: string | number;
+		title: string;
+	} >( 'postType', 'wp_template', id! );
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { setRenderingMode, setDefaultRenderingMode } = unlock(
 		useDispatch( editorStore )
@@ -66,8 +65,11 @@ export default function BlockThemeControl() {
 		[]
 	);
 
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
-	const [ activeModal, setActiveModal ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
+	const [ activeModal, setActiveModal ] = useState<
+		'swap' | 'create' | null
+	>( null );
 
 	if ( ! hasResolved ) {
 		return null;
@@ -80,7 +82,10 @@ export default function BlockThemeControl() {
 				{
 					label: __( 'Back' ),
 					onClick: () =>
-						getEditorSettings().onNavigateToPreviousEntityRecord(),
+						(
+							getEditorSettings()
+								.onNavigateToPreviousEntityRecord as () => void
+						 )(),
 				},
 			]
 		: undefined;
@@ -109,7 +114,7 @@ export default function BlockThemeControl() {
 							/>
 						}
 					>
-						{ decodeEntities( template.title ) }
+						{ decodeEntities( template.title ?? '' ) }
 					</Menu.Trigger>
 					<Menu.Popup
 						className="editor-post-template__dropdown"

@@ -11,20 +11,28 @@ import { useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { parse } from '@wordpress/blocks';
 import { useAvailableTemplates, useEditedPostContext } from './hooks';
+import type { TemplateRecord } from './hooks';
 import { searchTemplates } from '../../utils/search-templates';
 
 export function SwapTemplateModal( {
 	onRequestClose,
 	onSelect,
 	includeDefaultTemplate = true,
+}: {
+	onRequestClose: () => void;
+	onSelect?: () => void;
+	includeDefaultTemplate?: boolean;
 } ) {
 	const { postType, postId } = useEditedPostContext();
 	const { editEntityRecord } = useDispatch( coreStore );
-	const onTemplateSelect = async ( template ) => {
+	const onTemplateSelect = async ( template: {
+		name: string;
+		isDefault?: boolean;
+	} ) => {
 		editEntityRecord(
 			'postType',
-			postType,
-			postId,
+			postType!,
+			postId!,
 			// Since we append the default template we need to properly
 			// update to an empty string.
 			{ template: template.isDefault ? '' : template.name },
@@ -53,6 +61,9 @@ export function SwapTemplateModal( {
 export default function SwapTemplateButton( {
 	onClick,
 	includeDefaultTemplate = true,
+}: {
+	onClick: () => void;
+	includeDefaultTemplate?: boolean;
 } ) {
 	const availableTemplates = useAvailableTemplates( {
 		includeDefaultTemplate,
@@ -60,7 +71,7 @@ export default function SwapTemplateButton( {
 
 	return (
 		<Menu.Item
-			disabled={ ! availableTemplates?.length }
+			disabled={ ! availableTemplates || ! availableTemplates.length }
 			onClick={ onClick }
 		>
 			<Menu.ItemLabel>{ __( 'Change template' ) }</Menu.ItemLabel>
@@ -68,14 +79,20 @@ export default function SwapTemplateButton( {
 	);
 }
 
-function TemplatesList( { onSelect, includeDefaultTemplate } ) {
+function TemplatesList( {
+	onSelect,
+	includeDefaultTemplate,
+}: {
+	onSelect: ( template: { name: string; isDefault?: boolean } ) => void;
+	includeDefaultTemplate: boolean;
+} ) {
 	const [ searchValue, setSearchValue ] = useState( '' );
 	const availableTemplates = useAvailableTemplates( {
 		includeDefaultTemplate,
 	} );
 	const templatesAsPatterns = useMemo(
 		() =>
-			availableTemplates.map( ( template ) => ( {
+			( availableTemplates as TemplateRecord[] ).map( ( template ) => ( {
 				name: template.slug,
 				blocks: parse( template.content.raw ),
 				title: decodeEntities( template.title.rendered ),

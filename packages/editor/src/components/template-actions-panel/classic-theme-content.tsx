@@ -33,14 +33,21 @@ export default function ClassicThemeContent() {
 		getEditorSettings,
 	} = useSelect( ( select ) => {
 		const { getEditorSettings: _getEditorSettings } = select( editorStore );
-		const editorSettings = _getEditorSettings();
+		const editorSettings = _getEditorSettings() as {
+			onNavigateToEntityRecord?: ( args: {
+				postId: string | number;
+				postType: string;
+			} ) => void;
+			onNavigateToPreviousEntityRecord?: () => void;
+			supportsTemplateMode?: boolean;
+		};
 		return {
 			onNavigateToEntityRecord: editorSettings.onNavigateToEntityRecord,
 			canCreateTemplate:
 				!! select( coreStore ).canUser( 'create', {
 					kind: 'postType',
 					name: 'wp_template',
-				} ) && editorSettings.supportsTemplateMode,
+				} ) && !! editorSettings.supportsTemplateMode,
 			hasGoBack: editorSettings.hasOwnProperty(
 				'onNavigateToPreviousEntityRecord'
 			),
@@ -49,13 +56,12 @@ export default function ClassicThemeContent() {
 	}, [] );
 	const { get: getPreference } = useSelect( preferencesStore );
 	const { createSuccessNotice } = useDispatch( noticesStore );
-	const { editedRecord: template } = useEntityRecord(
-		'postType',
-		'wp_template',
-		templateId
-	);
+	const { editedRecord: template } = useEntityRecord< {
+		id: string | number;
+		title: string;
+	} >( 'postType', 'wp_template', templateId! );
 	const [ blocks ] = useEntityBlockEditor( 'postType', 'wp_template', {
-		id: templateId,
+		id: templateId!,
 	} );
 
 	// Path A: No block template and cannot create templates.
@@ -68,7 +74,10 @@ export default function ClassicThemeContent() {
 				{
 					label: __( 'Back' ),
 					onClick: () =>
-						getEditorSettings().onNavigateToPreviousEntityRecord(),
+						(
+							getEditorSettings()
+								.onNavigateToPreviousEntityRecord as () => void
+						 )(),
 				},
 			]
 		: undefined;
@@ -85,7 +94,7 @@ export default function ClassicThemeContent() {
 	};
 
 	const templateName = template
-		? decodeEntities( template.title )
+		? decodeEntities( template.title ?? '' )
 		: undefined;
 
 	const previewContent = !! blocks?.length && (
@@ -102,7 +111,7 @@ export default function ClassicThemeContent() {
 						? sprintf(
 								/* translators: %s: template name */
 								__( 'Template: %s' ),
-								templateName
+								templateName ?? ''
 							)
 						: __( 'Template' )
 				}
@@ -129,7 +138,7 @@ export default function ClassicThemeContent() {
 								variant="secondary"
 								onClick={ () => {
 									onNavigateToEntityRecord( {
-										postId: template.id,
+										postId: template.id!,
 										postType: 'wp_template',
 									} );
 									mayShowTemplateEditNotice();
