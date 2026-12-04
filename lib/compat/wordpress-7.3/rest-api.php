@@ -30,9 +30,9 @@ add_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoint
  *
  * @see https://core.trac.wordpress.org/changeset/58065
  *
- * @param array        $query_params JSON Schema-formatted collection parameters.
- * @param WP_Post_Type $post_type    Post type object.
- * @return array Updated collection parameters.
+ * @param array<string, mixed> $query_params JSON Schema-formatted collection parameters.
+ * @param WP_Post_Type         $post_type    Post type object.
+ * @return array<string, mixed> Updated collection parameters.
  */
 function gutenberg_add_excerpt_length_to_posts_collection_params( $query_params, $post_type ) {
 	if ( post_type_supports( $post_type->name, 'excerpt' ) ) {
