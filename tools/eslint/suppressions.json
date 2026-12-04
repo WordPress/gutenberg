@@ -3604,71 +3604,38 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles-renderer/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles-sidebar/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/editor/src/components/global-styles-sidebar/index.tsx": {
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles-sidebar/welcome-guide-image.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/editor/src/components/global-styles-sidebar/welcome-guide-image.tsx": {
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles-sidebar/welcome-guide.jsx": {
+	"packages/editor/src/components/global-styles-sidebar/welcome-guide.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles/block-link.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles/header.jsx": {
+	"packages/editor/src/components/global-styles/header.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 5
 		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles/hooks.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/editor/src/components/global-styles/index.tsx": {
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles/menu.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/editor/src/components/global-styles/menu.tsx": {
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
@@ -4145,16 +4112,8 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/style-book/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/editor/src/components/style-book/index.tsx": {
 		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/style-book/test/categories.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
