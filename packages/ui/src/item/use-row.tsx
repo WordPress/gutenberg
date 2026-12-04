@@ -1,7 +1,5 @@
-import { mergeProps, useRender } from '@base-ui/react';
 import clsx from 'clsx';
 import {
-	forwardRef,
 	useCallback,
 	useContext,
 	useEffect,
@@ -10,22 +8,14 @@ import {
 	useRef,
 	useState,
 } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
 import warning from '@wordpress/warning';
 import type { ReactElement } from 'react';
-import { Button } from '../button';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
-import focusStyles from '../utils/css/focus.module.scss';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
 import { GroupContext, RowContext } from './context';
 import type { RowContextValue, RowPart } from './context';
-import type {
-	ButtonRowProps,
-	ContentRowProps,
-	Density,
-	LinkRowProps,
-} from './types';
+import type { Density } from './types';
 
 function join( ...ids: ( string | false | undefined )[] ) {
 	return ids.filter( Boolean ).join( ' ' ) || undefined;
@@ -60,7 +50,7 @@ type RowOptions = {
  * labelling of their control, their class names, and the list item they
  * wear inside a group.
  */
-function useRow( {
+export function useRow( {
 	isActivatable,
 	opensInNewTab = false,
 	density = 'comfortable',
@@ -232,186 +222,3 @@ function useRow( {
 
 	return { className, labelling, newTabNoticeId, wrap };
 }
-
-/**
- * A row that takes you somewhere. The whole row is the link.
- *
- * The link is an empty element that covers the row; it does not wrap the
- * row. Controls in `Item.Actions` sit above it, so nothing interactive is
- * nested and each control keeps its own target.
- *
- * `className` and `style` apply to the row. The `ref`, the `render` prop
- * and all other props apply to the link. Use `render` to compose the row
- * with a router link. Pass `aria-label`, `aria-labelledby` and
- * `aria-describedby` to the row, not to the `render` element, so that they
- * combine with the references of the row. Pass `target` to the row as well,
- * so that the row knows whether the link opens in a new tab.
- *
- * With `openInNewTab`, or with `target="_blank"`, the row tells assistive
- * technology that it opens in a new tab, and its `Item.Chevron` shows the
- * new-tab arrow.
- *
- * ```jsx
- * <Item.LinkRow href="/styles">
- * 	<Item.Label>Global Styles</Item.Label>
- * 	<Item.Description>Open typography and colors.</Item.Description>
- * 	<Item.Chevron />
- * </Item.LinkRow>
- * ```
- */
-export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
-	function ItemLinkRow(
-		{
-			children,
-			className,
-			density,
-			openInNewTab = false,
-			render,
-			style,
-			target,
-			...props
-		},
-		ref
-	) {
-		// An explicit target decides where the link opens, and so whether
-		// the row says that it opens in a new tab.
-		const resolvedTarget =
-			target ?? ( openInNewTab ? '_blank' : undefined );
-		const opensInNewTab = /^_blank$/i.test( resolvedTarget ?? '' );
-		// An empty `href` is a link to the current document.
-		const hasDestination = props.href !== undefined || !! render;
-
-		useEffect( () => {
-			if ( ! hasDestination ) {
-				warning(
-					'Item.LinkRow: pass an `href`, or a `render` prop that supplies one. Without it the row is not a link, and keyboard users cannot reach it.'
-				);
-			}
-		}, [ hasDestination ] );
-		const row = useRow( {
-			isActivatable: true,
-			opensInNewTab,
-			density,
-			// The row reads the naming props, and its labelling is applied
-			// after the consumer props, so they need no separate handling.
-			aria: props,
-		} );
-
-		const link = useRender( {
-			defaultTagName: 'a',
-			render,
-			ref,
-			props: mergeProps< 'a' >( props, row.labelling, {
-				target: resolvedTarget,
-				className: clsx(
-					defenseStyles.a,
-					focusStyles[ 'outset-ring--focus-except-active' ],
-					styles.surface
-				),
-			} ),
-		} );
-
-		return row.wrap(
-			<div className={ clsx( row.className, className ) } style={ style }>
-				{ link }
-				{ opensInNewTab && (
-					// Hidden, so that it is read only as part of the name
-					// of the link, which references it.
-					<span id={ row.newTabNoticeId } hidden>
-						{
-							/* translators: accessibility text */
-							__( '(opens in a new tab)' )
-						}
-					</span>
-				) }
-				{ children }
-			</div>
-		);
-	}
-);
-
-/**
- * A row that runs a command, or that opens a popup. The whole row is the
- * button.
- *
- * The button is an empty element that covers the row; it does not wrap the
- * row. Controls in `Item.Actions` sit above it, so nothing interactive is
- * nested and each control keeps its own target.
- *
- * `className` and `style` apply to the row. The `ref`, the `render` prop
- * and all other props apply to the button.
- *
- * ```jsx
- * <Item.ButtonRow onClick={ openColorPicker }>
- * 	<Item.Label>Background</Item.Label>
- * 	<Item.Actions>
- * 		<IconButton icon={ reset } label="Reset background color" />
- * 	</Item.Actions>
- * </Item.ButtonRow>
- * ```
- */
-export const ButtonRow = forwardRef< HTMLButtonElement, ButtonRowProps >(
-	function ItemButtonRow(
-		{ children, className, density, style, ...props },
-		ref
-	) {
-		const row = useRow( {
-			isActivatable: true,
-			density,
-			// The row reads the naming props, and its labelling is applied
-			// after the consumer props, so they need no separate handling.
-			aria: props,
-		} );
-
-		return row.wrap(
-			<div className={ clsx( row.className, className ) } style={ style }>
-				<Button
-					ref={ ref }
-					variant="unstyled"
-					{ ...props }
-					{ ...row.labelling }
-					className={ clsx(
-						// The button can render as another element, such as
-						// a `div`, which the admin styles strip of its outline.
-						defenseStyles.div,
-						styles.surface,
-						styles[ 'is-button' ]
-					) }
-				/>
-				{ children }
-			</div>
-		);
-	}
-);
-
-/**
- * A row of static content. The row is not a target: only the controls in
- * its `Item.Actions` are interactive.
- *
- * ```jsx
- * <Item.ContentRow>
- * 	<Item.Label>Soft shadow</Item.Label>
- * 	<Item.Actions>
- * 		<Button variant="outline">Edit</Button>
- * 	</Item.Actions>
- * </Item.ContentRow>
- * ```
- */
-export const ContentRow = forwardRef< HTMLDivElement, ContentRowProps >(
-	function ItemContentRow( { density, render, ...props }, ref ) {
-		const row = useRow( { isActivatable: false, density } );
-
-		const element = useRender( {
-			defaultTagName: 'div',
-			render,
-			ref,
-			props: mergeProps< 'div' >( { className: row.className }, props ),
-		} );
-
-		return row.wrap( element );
-	}
-);
-
-LinkRow.displayName = 'Item.LinkRow';
-ButtonRow.displayName = 'Item.ButtonRow';
-ContentRow.displayName = 'Item.ContentRow';
