@@ -741,8 +741,8 @@ export function useNoteActions() {
 /**
  * Keeps a note form's unsent content, so it survives the form unmounting.
  *
- * @param {string|number} key The block client ID for a new note, or the note ID for a reply.
- * @return {Object} The draft stored when the form mounted, its setter, and a check for a stored draft.
+ * @param key The block client ID for a new note, or the note ID for a reply.
+ * @return The draft stored when the form mounted, its setter, and a check for a stored draft.
  */
 export function useNoteDraft( key: NoteId ) {
 	const drafts = useContext( NoteDraftsContext );
@@ -896,11 +896,11 @@ export function useNoteSelection( {
  * Selects a note from an explicit action. Selects its block first, so the
  * caret events for the block change run before the note is set.
  *
- * @param {Object}                        props
- * @param {Map}                           props.drafts    Unsent note drafts, see `NoteDraftsContext`.
- * @param {(clientIds: string[]) => void} props.onDiscard Drops the draft marker of a form's blocks.
+ * @param props
+ * @param props.drafts    Unsent note drafts, see `NoteDraftsContext`.
+ * @param props.onDiscard Drops the draft marker of a form's blocks.
  *
- * @return {(noteId: number|string, clientId: ?string, options?: Object) => void} Picks a note, see `selectNote` for the options.
+ * @return Picks a note, see `selectNote` for the options.
  */
 export function usePickNote( {
 	drafts,
@@ -945,9 +945,9 @@ export function usePickNote( {
  * Focuses the selected note's thread when the selection asks for it. Lives
  * with the threads' DOM: the sidebar ref is only set once they render.
  *
- * @param {Object}  props
- * @param {Object}  props.sidebarRef Ref to the sidebar element.
- * @param {boolean} props.isPlaced   Whether the selected thread is positioned; focusing it earlier scrolls the canvas to the top.
+ * @param props
+ * @param props.sidebarRef Ref to the sidebar element.
+ * @param props.isPlaced   Whether the selected thread is positioned; focusing it earlier scrolls the canvas to the top.
  */
 export function useNoteFocus( {
 	sidebarRef,
@@ -989,10 +989,10 @@ const subscribeNoop = () => () => {};
  * `min-height` (see `getCanvasMarginCSS`), so the room goes away with the
  * margin. Keyed on the canvas, since a new document starts without it.
  *
- * @param {Object}       props
- * @param {?HTMLElement} props.canvas        Canvas scroll container.
- * @param {number}       props.contentHeight Content height that fits every thread.
- * @param {boolean}      props.isFloating    Whether the notes float over the canvas.
+ * @param props
+ * @param props.canvas        Canvas scroll container.
+ * @param props.contentHeight Content height that fits every thread.
+ * @param props.isFloating    Whether the notes float over the canvas.
  */
 function useCanvasRoom( {
 	canvas,
@@ -1026,10 +1026,10 @@ function useCanvasRoom( {
  * in canvas content-space, so the panel's own scroll moves them with the
  * canvas, and wheel, keys, focus and `scrollIntoView()` all work natively.
  *
- * @param {Object}       props
- * @param {Object}       props.sidebarRef Ref to the floating panel.
- * @param {?HTMLElement} props.canvas     Canvas scroll container.
- * @param {boolean}      props.isFloating Whether the notes float over the canvas.
+ * @param props
+ * @param props.sidebarRef Ref to the floating panel.
+ * @param props.canvas     Canvas scroll container.
+ * @param props.isFloating Whether the notes float over the canvas.
  */
 function useMirroredScroll( {
 	sidebarRef,
@@ -1122,11 +1122,11 @@ function useMirroredScroll( {
 			}
 		};
 		const listenerOptions = { passive: true, capture: true };
-		view?.addEventListener( 'scroll', onCanvasScroll, listenerOptions );
+		view!.addEventListener( 'scroll', onCanvasScroll, listenerOptions );
 		panel.addEventListener( 'scroll', fromPanel, { passive: true } );
 		return () => {
 			resizeObserver.disconnect();
-			view?.removeEventListener(
+			view!.removeEventListener(
 				'scroll',
 				onCanvasScroll,
 				listenerOptions
@@ -1140,11 +1140,11 @@ function useMirroredScroll( {
 /**
  * Offsets the threads by the canvas frame and its scrollbar.
  *
- * @param {Object}  props
- * @param {Object}  props.sidebarRef     Ref to the floating panel.
- * @param {number}  props.frameOffset    Canvas frame top, relative to the panel.
- * @param {number}  props.scrollbarWidth Width of the canvas scrollbar.
- * @param {boolean} props.isFloating     Whether the notes float over the canvas.
+ * @param props
+ * @param props.sidebarRef     Ref to the floating panel.
+ * @param props.frameOffset    Canvas frame top, relative to the panel.
+ * @param props.scrollbarWidth Width of the canvas scrollbar.
+ * @param props.isFloating     Whether the notes float over the canvas.
  */
 function usePanelOffsets( {
 	sidebarRef,

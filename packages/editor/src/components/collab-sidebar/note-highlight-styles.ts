@@ -16,7 +16,7 @@ interface HighlightThread {
 }
 
 interface BlockHighlightThread extends HighlightThread {
-	blockClientIds?: string[];
+	blockClientIds: string[];
 }
 
 // Hex alpha (~25%) for the note tint, kept low to preserve text contrast.
@@ -30,8 +30,8 @@ const RULE_THICKNESS_EMPHASIZED = '3px';
  * Returns the author's color mixed with 30% `currentColor`, which keeps every
  * palette color above 3:1 contrast on light and dark canvases.
  *
- * @param {string} color The author's `#RRGGBB` color.
- * @return {string} A CSS color value.
+ * @param color The author's `#RRGGBB` color.
+ * @return A CSS color value.
  */
 function ruleColor( color: string ) {
 	return `color-mix(in srgb, currentColor 30%, ${ color })`;
@@ -52,9 +52,9 @@ const FORCED_COLORS_RESET =
  * Builds CSS that tints and underlines each inline note marker in its
  * author's color. The selected note gets a thicker underline.
  *
- * @param {Array}       threads    Unresolved note threads (each with `id` and `author`).
- * @param {string|null} selectedId ID of the currently selected note, if any.
- * @return {string} A serialized CSS string targeting the in-content note markers.
+ * @param threads    Unresolved note threads (each with `id` and `author`).
+ * @param selectedId ID of the currently selected note, if any.
+ * @return A serialized CSS string targeting the in-content note markers.
  */
 export function buildHighlightCss(
 	threads?: HighlightThread[] | null,
@@ -87,10 +87,10 @@ export function buildHighlightCss(
  * Block-level is per block, see `getBlockLevelClientIds`. When a block has
  * several, the first one supplies the color.
  *
- * @param {Array}                         threads            Unresolved note threads (each with `id`, `author` and `blockClientIds`).
- * @param {(clientId: string) => ?Object} getBlockAttributes Block-editor selector.
- * @param {(clientId: string) => boolean} isTextBlock        Whether the block is only one rich text field, see `getTextAttributeKey`.
- * @return {string} A serialized CSS string targeting the blocks' wrapper elements.
+ * @param threads            Unresolved note threads (each with `id`, `author` and `blockClientIds`).
+ * @param getBlockAttributes Block-editor selector.
+ * @param isTextBlock        Whether the block is only one rich text field, see `getTextAttributeKey`.
+ * @return A serialized CSS string targeting the blocks' wrapper elements.
  */
 export function buildBlockHighlightCss(
 	threads: BlockHighlightThread[] | null | undefined,
@@ -103,7 +103,7 @@ export function buildBlockHighlightCss(
 		thread?.id
 			? getBlockLevelClientIds(
 					thread.id,
-					thread.blockClientIds ?? [],
+					thread.blockClientIds,
 					getBlockAttributes,
 					isTextBlock!
 				).map( ( clientId ) => ( { thread, clientId } ) )
@@ -140,11 +140,11 @@ export function buildBlockHighlightCss(
  *
  * Styles are injected with `useStyleOverride` so they reach the iframed canvas.
  *
- * @param {Object}      props
- * @param {Array}       props.threads      Unresolved note threads.
- * @param {string|null} [props.selectedId] ID of the currently selected note.
- * @param {boolean}     [props.isHidden]   Whether the notes are hidden.
- * @return {null} Renders nothing; styles are applied via `useStyleOverride`.
+ * @param props
+ * @param props.threads      Unresolved note threads.
+ * @param [props.selectedId] ID of the currently selected note.
+ * @param [props.isHidden]   Whether the notes are hidden.
+ * @return Renders nothing; styles are applied via `useStyleOverride`.
  */
 export function NoteHighlightStyles( {
 	threads,

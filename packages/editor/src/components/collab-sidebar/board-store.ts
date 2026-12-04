@@ -198,8 +198,8 @@ export function createBoardStore() {
 	}
 
 	function disconnect() {
-		observer?.disconnect();
-		styleObserver?.disconnect();
+		observer!.disconnect();
+		styleObserver!.disconnect();
 		observer = null;
 		styleObserver = null;
 	}
