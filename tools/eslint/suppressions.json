@@ -3706,16 +3706,6 @@
 			"count": 2
 		}
 	},
-	"packages/editor/src/components/post-revisions-preview/block-diff.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-revisions-preview/diff-format-types.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-revisions-preview/diff-markers.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3725,11 +3715,6 @@
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-revisions-preview/preserve-client-ids.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -3775,16 +3760,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/post-revisions-preview/test/block-diff.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-revisions-preview/test/preserve-client-ids.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-revisions-preview/test/revisions-code-diff.jsdom.test.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3826,37 +3801,16 @@
 			"count": 3
 		}
 	},
-	"packages/editor/src/components/post-title/constants.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-title/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/editor/src/components/post-title/index.tsx": {
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/post-title/post-title-raw.jsx": {
+	"packages/editor/src/components/post-title/post-title-raw.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
 		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
 		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-title/use-post-title-focus.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-title/use-post-title.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
@@ -4029,10 +3983,7 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/text-editor/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/editor/src/components/text-editor/index.tsx": {
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
