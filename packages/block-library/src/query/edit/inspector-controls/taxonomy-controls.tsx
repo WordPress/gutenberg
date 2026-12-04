@@ -1,8 +1,18 @@
 import { __experimentalVStack as VStack } from '@wordpress/components';
-import { SearchableChipSelectControl, VisuallyHidden } from '@wordpress/ui';
+import {
+	Notice,
+	SearchableChipSelectControl,
+	VisuallyHidden,
+} from '@wordpress/ui';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-import { useState, useEffect, useMemo, Fragment } from '@wordpress/element';
+import {
+	useState,
+	useEffect,
+	useMemo,
+	useRef,
+	Fragment,
+} from '@wordpress/element';
 import { useDebounce } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -266,6 +276,7 @@ function TaxonomyItem( {
 	const [ inputValue, setInputValue ] = useState( '' );
 	const [ search, setSearch ] = useState( '' );
 	const [ value, setValue ] = useState< TermItem[] >( EMPTY_ARRAY );
+	const wrapperRef = useRef< HTMLDivElement >( null );
 	const debouncedSearch = useDebounce( setSearch, 250 );
 	const isHierarchical = !! taxonomy.hierarchical;
 	const needsTree = isHierarchical && ( hasOpened || !! termIds?.length );
@@ -393,6 +404,43 @@ function TaxonomyItem( {
 				.filter( ( item ): item is TermItem => Boolean( item ) )
 		);
 	}, [ termIds, selectedItemById ] );
+	// The selected terms that no longer exist, e.g. because they were deleted.
+	// They are left out of the control, but stay in the query, where an
+	// included one alone makes the block show no posts, so the user is
+	// offered to remove them.
+	// The terms are checked only once they have loaded, and not when the
+	// request failed, so that a term is never reported missing by mistake.
+	const missingTermIds = useMemo( () => {
+		if ( ! termIds?.length ) {
+			return EMPTY_ARRAY;
+		}
+		if ( isHierarchical ? ! tree : ! existingTerms ) {
+			return EMPTY_ARRAY;
+		}
+		const missing = termIds.filter(
+			( id ) => ! selectedItemById.has( id )
+		);
+		return missing.length ? missing : EMPTY_ARRAY;
+	}, [ termIds, isHierarchical, tree, existingTerms, selectedItemById ] );
+	const onRemoveMissingTerms = () => {
+		onChange( termIds.filter( ( id ) => ! missingTermIds.includes( id ) ) );
+		speak(
+			sprintf(
+				/* translators: %d: number of terms removed. */
+				_n(
+					'%d deleted term removed.',
+					'%d deleted terms removed.',
+					missingTermIds.length
+				),
+				missingTermIds.length
+			),
+			'assertive'
+		);
+		// The notice and its button go away, so keep the focus on the control.
+		wrapperRef.current
+			?.querySelector< HTMLElement >( '[role="combobox"]' )
+			?.focus();
+	};
 	const items = useMemo( () => {
 		// A flat taxonomy's list leaves out the opposite control's terms on the
 		// server, but the previous list stays on screen while the next loads.
@@ -456,6 +504,7 @@ function TaxonomyItem( {
 	}
 	return (
 		<div
+			ref={ wrapperRef }
 			className="block-library-query-inspector__taxonomy-control"
 			onKeyDownCapture={ ( event ) => {
 				if (
@@ -491,6 +540,34 @@ function TaxonomyItem( {
 				statusContent={ statusContent }
 				emptyContent={ isPending ? null : undefined }
 			/>
+			{ !! missingTermIds.length && (
+				<Notice.Root
+					intent="warning"
+					className="block-library-query-inspector__taxonomy-control-missing-terms"
+				>
+					<Notice.Description>
+						{ sprintf(
+							/* translators: %d: number of selected terms that no longer exist. */
+							_n(
+								'%d selected term no longer exists.',
+								'%d selected terms no longer exist.',
+								missingTermIds.length
+							),
+							missingTermIds.length
+						) }
+					</Notice.Description>
+					<Notice.Actions>
+						<Notice.ActionButton
+							variant="outline"
+							onClick={ onRemoveMissingTerms }
+						>
+							{ 1 === missingTermIds.length
+								? __( 'Remove deleted term' )
+								: __( 'Remove deleted terms' ) }
+						</Notice.ActionButton>
+					</Notice.Actions>
+				</Notice.Root>
+			) }
 		</div>
 	);
 }
