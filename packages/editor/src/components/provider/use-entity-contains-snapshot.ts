@@ -22,6 +22,8 @@ const { entityContainsSnapshot } = unlock( coreDataPrivateApis );
  */
 export const SNAPSHOT_STATUS_SYNC_WAIT_MS = 3000;
 
+export type SnapshotStatus = 'pending' | 'present' | 'missing';
+
 /**
  * Decides whether the shared (CRDT) document for a post contains everything
  * a previously captured snapshot describes.
@@ -43,15 +45,13 @@ export const SNAPSHOT_STATUS_SYNC_WAIT_MS = 3000;
  * IMPORTANT: Call this hook after the mount effect that dispatches
  * `setupEditor`, so that the collaboration check can read the current post.
  *
- * @param {Object}        props            Hook props.
- * @param {string}        props.postType   The post type.
- * @param {number|string} props.postId     The post ID.
- * @param {string}        [props.snapshot] Base64-encoded snapshot to check.
+ * @param props            Hook props.
+ * @param props.postType   The post type.
+ * @param props.postId     The post ID.
+ * @param [props.snapshot] Base64-encoded snapshot to check.
  *
- * @return {'pending'|'present'|'missing'} The snapshot status.
+ * @return The snapshot status.
  */
-export type SnapshotStatus = 'pending' | 'present' | 'missing';
-
 export default function useEntityContainsSnapshot( {
 	postType,
 	postId,
