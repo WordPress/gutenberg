@@ -50,6 +50,7 @@
 
 ### Internal
 
+-   `useGlobalStyles`, `useStyle` and `useSetting` are now those of `@wordpress/core-data` ([#87705](https://github.com/WordPress/gutenberg/pull/87705)).
 -   Update `colord` dependency to 2.14.0 ([#87252](https://github.com/WordPress/gutenberg/pull/87252)).
 -   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
 

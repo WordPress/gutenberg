@@ -3652,11 +3652,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles/hooks.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/global-styles/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1

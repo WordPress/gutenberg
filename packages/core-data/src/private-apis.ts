@@ -1,4 +1,9 @@
 import { useEntityRecordsWithPermissions } from './hooks/use-entity-records';
+import {
+	useGlobalStyles,
+	useSetting,
+	useStyle,
+} from './hooks/use-global-styles';
 import { RECEIVE_INTERMEDIATE_RESULTS } from './utils';
 import {
 	useActiveCollaborators,
@@ -37,6 +42,9 @@ const lockedApis = {
 	useEntitiesSavedStatesIsDirty,
 	UnsavedChangesWarning,
 	useEntityRecordsWithPermissions,
+	useGlobalStyles,
+	useSetting,
+	useStyle,
 	RECEIVE_INTERMEDIATE_RESULTS,
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,
 	entityContainsSnapshot,
