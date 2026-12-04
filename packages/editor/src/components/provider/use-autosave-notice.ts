@@ -12,6 +12,12 @@ interface AutosaveSetting {
 	crdtSnapshot?: string;
 }
 
+interface UseAutosaveNoticeProps {
+	post: { type: string; id: number | string };
+	recovery: boolean;
+	settings: { autosave?: AutosaveSetting };
+}
+
 /**
  * Creates the warning notice about a more recent autosave.
  *
@@ -87,17 +93,11 @@ function showAutosaveExistsNotice( {
  * IMPORTANT: Call this hook after the mount effect that dispatches
  * `setupEditor`, so that the collaboration check can read the current post.
  *
- * @param {Object}  props          Hook props.
- * @param {Object}  props.post     The post object.
- * @param {boolean} props.recovery Whether the editor is in recovery mode.
- * @param {Object}  props.settings The editor settings.
+ * @param props          Hook props.
+ * @param props.post     The post object.
+ * @param props.recovery Whether the editor is in recovery mode.
+ * @param props.settings The editor settings.
  */
-interface UseAutosaveNoticeProps {
-	post: { type: string; id: number | string };
-	recovery: boolean;
-	settings: { autosave?: AutosaveSetting };
-}
-
 export default function useAutosaveNotice( {
 	post,
 	recovery,

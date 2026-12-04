@@ -12,7 +12,7 @@ const POST_CONTENT_BLOCK_TYPES = [
  * `editor.postContentBlockTypes` filter. The result is memoized so it can be
  * used as a stable dependency in `useSelect` calls.
  *
- * @return {string[]} Block type names considered post content.
+ * @return Block type names considered post content.
  */
 export default function usePostContentBlockTypes() {
 	return useMemo(

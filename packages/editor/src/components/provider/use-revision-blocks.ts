@@ -12,7 +12,7 @@ import { preserveClientIds } from '../post-revisions-preview/preserve-client-ids
  * Returns `null` when not in revisions mode, `[]` when loading,
  * or the computed blocks array when ready.
  *
- * @return {Array|null} The revision blocks, or null if not in revisions mode.
+ * @return The revision blocks, or null if not in revisions mode.
  */
 export function useRevisionBlocks() {
 	const {

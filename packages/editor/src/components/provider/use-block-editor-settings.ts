@@ -1,12 +1,13 @@
 import { useMemo, useCallback } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
-import type { useRegistry } from '@wordpress/data';
+import type { SelectFunction } from '@wordpress/data';
 import {
 	store as coreStore,
 	__experimentalFetchLinkSuggestions as fetchLinkSuggestions,
 	__experimentalFetchUrlData as fetchUrlData,
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
+import type { Settings, WpTemplatePart } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { useViewportMatch } from '@wordpress/compose';
@@ -38,13 +39,11 @@ const EMPTY_OBJECT = {};
  * patterns the user can edit, and an author can still use an administrator's
  * pattern. Every pattern the user can edit, they can also read.
  *
- * @param {(store: Object) => Object} select Registry select.
- * @return {Object[]|null|undefined} Pattern records, undefined while loading,
- *                                    or null if the request failed.
+ * @param select Registry select.
+ * @return Pattern records, undefined while loading,
+ *         or null if the request failed.
  */
-function __experimentalReusableBlocksSelect(
-	select: ReturnType< typeof useRegistry >[ 'select' ]
-) {
+function __experimentalReusableBlocksSelect( select: SelectFunction ) {
 	const { RECEIVE_INTERMEDIATE_RESULTS } = unlock( coreDataPrivateApis );
 	const { getEntityRecords, hasFinishedResolution } = select( coreStore );
 	const query = {
@@ -65,15 +64,11 @@ function __experimentalReusableBlocksSelect(
 		: undefined;
 }
 
-function __experimentalUserPatternCategoriesSelect(
-	select: ReturnType< typeof useRegistry >[ 'select' ]
-) {
+function __experimentalUserPatternCategoriesSelect( select: SelectFunction ) {
 	return select( coreStore ).getUserPatternCategories();
 }
 
-function currentUserIdSelect(
-	select: ReturnType< typeof useRegistry >[ 'select' ]
-) {
+function currentUserIdSelect( select: SelectFunction ) {
 	return select( coreStore ).getCurrentUser()?.id;
 }
 
@@ -154,12 +149,12 @@ const {
 /**
  * React hook used to compute the block editor settings to use for the post editor.
  *
- * @param {Object} settings      EditorProvider settings prop.
- * @param {string} postType      Editor root level post type.
- * @param {string} postId        Editor root level post ID.
- * @param {string} renderingMode Editor rendering mode.
+ * @param settings      EditorProvider settings prop.
+ * @param postType      Editor root level post type.
+ * @param postId        Editor root level post ID.
+ * @param renderingMode Editor rendering mode.
  *
- * @return {Object} Block Editor Settings.
+ * @return Block Editor Settings.
  */
 function useBlockEditorSettings(
 	settings: Record< string, any >,
@@ -211,15 +206,12 @@ function useBlockEditorSettings(
 			);
 			const { getBlocksByName, getBlockAttributes } =
 				select( blockEditorStore );
-			const siteSettings = (
-				canUser( 'read', {
-					kind: 'root',
-					name: 'site',
-				} )
-					? getEntityRecord( 'root', 'site' )
-					: undefined
-			) as
-				{ page_on_front?: number; page_for_posts?: number } | undefined;
+			const siteSettings = canUser( 'read', {
+				kind: 'root',
+				name: 'site',
+			} )
+				? getEntityRecord< Settings >( 'root', 'site' )
+				: undefined;
 
 			// Fetch image sizes from REST API index for client-side media processing.
 			const baseData = getEntityRecord( 'root', '__unstableBase' ) as
@@ -304,13 +296,11 @@ function useBlockEditorSettings(
 				deviceType: getDeviceType(),
 				isNavigationOverlayContext:
 					postType === 'wp_template_part' && postId
-						? (
-								getEntityRecord(
-									'postType',
-									'wp_template_part',
-									postId
-								) as { area?: string } | undefined
-							 )?.area === 'navigation-overlay'
+						? getEntityRecord< WpTemplatePart >(
+								'postType',
+								'wp_template_part',
+								postId
+							)?.area === 'navigation-overlay'
 						: false,
 				isRevisionsMode: _isRevisionsMode(),
 			};
@@ -430,7 +420,7 @@ function useBlockEditorSettings(
 			isDistractionFree,
 			keepCaretInsideBlock,
 			[ getMediaSelectKey ]: (
-				select: ReturnType< typeof useRegistry >[ 'select' ],
+				select: SelectFunction,
 				attachmentId: number
 			) => {
 				return select( coreStore ).getEntityRecord(
@@ -464,9 +454,7 @@ function useBlockEditorSettings(
 			mediaFinalize: hasUploadPermissions ? mediaFinalize : undefined,
 			mediaDelete: hasUploadPermissions ? mediaDelete : undefined,
 			__experimentalBlockPatterns: blockPatterns,
-			[ selectBlockPatternsKey ]: (
-				select: ReturnType< typeof useRegistry >[ 'select' ]
-			) => {
+			[ selectBlockPatternsKey ]: ( select: SelectFunction ) => {
 				const { hasFinishedResolution, getBlockPatternsForPostType } =
 					unlock( select( coreStore ) );
 				const patterns = getBlockPatternsForPostType( postType );

@@ -14,8 +14,8 @@ const POST_TYPES_ALLOWING_POST_CONTENT_TEMPLATE_PART = [
  * In some specific contexts,
  * the template part and post content blocks need to be hidden.
  *
- * @param {string} postType Post Type
- * @param {string} mode     Rendering mode
+ * @param postType Post Type
+ * @param mode     Rendering mode
  */
 export function useHideBlocksFromInserter( postType: string, mode: string ) {
 	useEffect( () => {
