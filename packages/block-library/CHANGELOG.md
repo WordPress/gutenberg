@@ -17,6 +17,7 @@
 -   Cover: Apply the duotone filter to a background image wrapped in a `picture` element, as image optimization plugins do ([#86067](https://github.com/WordPress/gutenberg/pull/86067)).
 -   Button: Leave focus where the user clicked when the link editor closes because focus moved elsewhere, instead of moving it back to the button text ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
 -   Term Template: Fall back to the values the editor requests when the markup leaves out `termQuery` keys such as `order`, `orderBy` or `hideEmpty`, instead of logging "Undefined array key" warnings and ordering the terms newest first ([#83161](https://github.com/WordPress/gutenberg/pull/83161)).
+-   Term Count: Format the count for the site's language, for example `1,234` instead of `1234`, and escape the angle brackets in the output ([#87980](https://github.com/WordPress/gutenberg/pull/87980)).
 
 ## 12.3.0 (2026-12-02)
 

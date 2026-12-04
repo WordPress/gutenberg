@@ -33,7 +33,8 @@ function render_block_core_term_count( $attributes, $content, $block ) {
 		return '';
 	}
 
-	$term_count = $term->count;
+	// Format the count for the site's locale, e.g. "1,234" or "1.234".
+	$term_count = number_format_i18n( $term->count );
 
 	// Format the term count based on bracket type.
 	switch ( $attributes['bracketType'] ) {
@@ -62,7 +63,7 @@ function render_block_core_term_count( $attributes, $content, $block ) {
 	return sprintf(
 		'<div %1$s>%2$s</div>',
 		$wrapper_attributes,
-		$term_count
+		esc_html( $term_count )
 	);
 }
 

@@ -63,7 +63,7 @@ export default function TermCountEdit( {
 	const { bracketType } = attributes;
 	const term = useTermCount( termId, taxonomy );
 
-	const termCount = term?.termCount || 0;
+	const termCount = Number( term?.termCount ) || 0;
 
 	const blockProps = useBlockProps();
 
@@ -79,9 +79,9 @@ export default function TermCountEdit( {
 		} )
 	);
 
-	const formatTermCount = ( count: string | number, type: BracketType ) => {
+	const formatTermCount = ( count: number, type: BracketType ) => {
 		const { before = '', after = '' } = BRACKET_TYPES[ type ] || {};
-		return `${ before }${ count }${ after }`;
+		return `${ before }${ count.toLocaleString() }${ after }`;
 	};
 
 	return (
