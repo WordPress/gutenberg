@@ -78,13 +78,16 @@ describe( 'PostTaxonomies', () => {
 		} );
 
 		vi.spyOn( select( coreStore ), 'getEntityRecord' ).mockImplementation(
-			( kind, name, slug ) => {
+			( _kind, _name, slug ) => {
 				switch ( slug ) {
 					case 'category': {
 						return categoriesTaxonomy;
 					}
 					case 'genre': {
 						return genresTaxonomy;
+					}
+					default: {
+						return undefined;
 					}
 				}
 			}

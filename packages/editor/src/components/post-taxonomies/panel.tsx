@@ -1,5 +1,7 @@
 import { PanelBody } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
+import type { Taxonomy } from '@wordpress/core-data';
+import type { ReactNode } from 'react';
 import { store as editorStore } from '../../store';
 import PostTaxonomiesForm from './index';
 import PostTaxonomiesCheck from './check';
@@ -7,13 +9,19 @@ import PostTaxonomiesCheck from './check';
 /**
  * Renders a panel for a specific taxonomy.
  *
- * @param {Object}          props          The component props.
- * @param {Object}          props.taxonomy The taxonomy object.
- * @param {React.ReactNode} props.children The child components.
+ * @param props          The component props.
+ * @param props.taxonomy The taxonomy object.
+ * @param props.children The child components.
  *
- * @return {React.ReactNode} The rendered taxonomy panel.
+ * @return The rendered taxonomy panel.
  */
-function TaxonomyPanel( { taxonomy, children } ) {
+function TaxonomyPanel( {
+	taxonomy,
+	children,
+}: {
+	taxonomy?: Taxonomy;
+	children: ReactNode;
+} ) {
 	const slug = taxonomy?.slug;
 	const panelName = slug ? `taxonomy-panel-${ slug }` : '';
 	const { isEnabled, isOpened } = useSelect(
@@ -52,7 +60,7 @@ function TaxonomyPanel( { taxonomy, children } ) {
 /**
  * Component that renders the post taxonomies panel.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export default function PostTaxonomies() {
 	return (

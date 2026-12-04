@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { useViewportMatch } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import PublishButtonLabel from '../label';
@@ -11,14 +12,14 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 } ) );
 vi.mock( import( '@wordpress/compose' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
-	useViewportMatch: vi.fn(),
+	useViewportMatch: vi.fn() as unknown as typeof useViewportMatch,
 } ) );
 
 vi.mocked( useViewportMatch ).mockReturnValue( false );
 
 describe( 'PublishButtonLabel', () => {
 	it( 'should show publishing if publishing in progress', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,
 			isPublishing: true,
 		} ) );
@@ -27,7 +28,7 @@ describe( 'PublishButtonLabel', () => {
 	} );
 
 	it( 'should show saving if published and saving in progress', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,
 			isPublished: true,
 			isSaving: true,
@@ -37,7 +38,7 @@ describe( 'PublishButtonLabel', () => {
 	} );
 
 	it( 'should show saving if scheduled and saving in progress', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,
 			isBeingScheduled: true,
 			isSaving: true,
@@ -47,7 +48,7 @@ describe( 'PublishButtonLabel', () => {
 	} );
 
 	it( 'should show publish if not published and saving in progress', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,
 			isPublished: false,
 			isSaving: true,
@@ -57,7 +58,7 @@ describe( 'PublishButtonLabel', () => {
 	} );
 
 	it( 'should show submit for review for contributor', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: false,
 		} ) );
 		const label = PublishButtonLabel();
@@ -65,7 +66,7 @@ describe( 'PublishButtonLabel', () => {
 	} );
 
 	it( 'should show save for already published', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,
 			isPublished: true,
 		} ) );
@@ -74,7 +75,7 @@ describe( 'PublishButtonLabel', () => {
 	} );
 
 	it( 'should show schedule for scheduled', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,
 			isBeingScheduled: true,
 		} ) );
@@ -83,7 +84,7 @@ describe( 'PublishButtonLabel', () => {
 	} );
 
 	it( 'should show publish otherwise', () => {
-		useSelect.mockImplementation( () => ( {
+		( useSelect as Mock ).mockImplementation( () => ( {
 			hasPublishAction: true,
 		} ) );
 		const label = PublishButtonLabel();

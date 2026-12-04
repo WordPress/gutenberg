@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch, select } from '@wordpress/data';
@@ -11,23 +12,32 @@ describe( 'PostPublishButton', () => {
 	beforeEach( () => {
 		vi.spyOn( select( editorStore ), 'getCurrentPost' ).mockReturnValue( {
 			_links: {},
-		} );
-		vi.spyOn( dispatch( editorStore ), 'editPost' ).mockReturnValue();
-		vi.spyOn( dispatch( editorStore ), 'savePost' ).mockReturnValue();
+		} as never );
+		vi.spyOn( dispatch( editorStore ), 'editPost' ).mockImplementation(
+			() => Promise.resolve()
+		);
+		vi.spyOn( dispatch( editorStore ), 'savePost' ).mockImplementation(
+			() => Promise.resolve()
+		);
 	} );
 
 	afterEach( () => {
 		vi.restoreAllMocks();
 	} );
 
-	function mockSelector( name, value ) {
-		vi.spyOn( select( editorStore ), name ).mockReturnValue( value );
+	function mockSelector( name: string, value: unknown ) {
+		(
+			vi.spyOn(
+				select( editorStore ),
+				name as 'isSavingPost'
+			) as unknown as Mock
+		 ).mockReturnValue( value );
 	}
 
-	function mockHasPublishAction( hasPublishAction ) {
+	function mockHasPublishAction( hasPublishAction: boolean ) {
 		vi.spyOn( select( editorStore ), 'getCurrentPost' ).mockReturnValue( {
 			_links: hasPublishAction ? { 'wp:action-publish': true } : {},
-		} );
+		} as never );
 	}
 
 	describe( 'aria-disabled', () => {

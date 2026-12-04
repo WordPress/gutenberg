@@ -10,9 +10,15 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupUseSelectMock( { hasStickyAction, postType } ) {
-	useSelect.mockImplementation( ( cb ) => {
-		return cb( () => ( {
+function setupUseSelectMock( {
+	hasStickyAction,
+	postType,
+}: {
+	hasStickyAction: boolean;
+	postType: string;
+} ) {
+	vi.mocked( useSelect ).mockImplementation( ( cb ) => {
+		return ( cb as Function )( () => ( {
 			getCurrentPostType: () => postType,
 			getCurrentPost: () => ( {
 				_links: {

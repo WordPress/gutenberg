@@ -1277,7 +1277,7 @@ Renders the PostSticky component. It provides a checkbox control for the sticky 
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostStickyCheck
 
@@ -1285,12 +1285,12 @@ Wrapper component that renders its children only if post has a sticky action.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered or null if post type is not 'post' or hasStickyAction is false.
+- The component to be rendered or null if post type is not 'post' or hasStickyAction is false.
 
 ### PostSwitchToDraftButton
 
@@ -1314,12 +1314,12 @@ Renders the taxonomies associated with a post.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.taxonomyWrapper_ `Function`: The wrapper function for each taxonomy component.
+- _props_ `{ taxonomyWrapper?: TaxonomyWrapper; }`: The component props.
+- _props.taxonomyWrapper_ `TaxonomyWrapper`: The wrapper function for each taxonomy component.
 
 _Returns_
 
-- `Array`: An array of JSX elements representing the visible taxonomies.
+- An array of JSX elements representing the visible taxonomies.
 
 ### PostTaxonomiesCheck
 
@@ -1327,12 +1327,12 @@ Renders the children components only if the current post type has taxonomies.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The children components to render.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The children components to render.
 
 _Returns_
 
-- `React.ReactNode`: The rendered children components or null if the current post type has no taxonomies.
+- The rendered children components or null if the current post type has no taxonomies.
 
 ### PostTaxonomiesFlatTermSelector
 
@@ -1340,12 +1340,12 @@ Renders a flat term selector component.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
+- _props_ `{ slug: string; }`: The component props.
 - _props.slug_ `string`: The slug of the taxonomy.
 
 _Returns_
 
-- `React.ReactNode`: The rendered flat term selector component.
+- The rendered flat term selector component.
 
 ### PostTaxonomiesHierarchicalTermSelector
 
@@ -1353,12 +1353,12 @@ Hierarchical term selector.
 
 _Parameters_
 
-- _props_ `Object`: Component props.
+- _props_ `{ slug: string; }`: Component props.
 - _props.slug_ `string`: Taxonomy slug.
 
 _Returns_
 
-- `Element`: Hierarchical term selector component.
+- Hierarchical term selector component.
 
 ### PostTaxonomiesPanel
 
@@ -1366,7 +1366,7 @@ Component that renders the post taxonomies panel.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostTemplatePanel
 
@@ -1495,12 +1495,12 @@ Allows users to set the visibility of a post.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.onClose_ `Function`: Function to call when the popover is closed.
+- _props_ `{ onClose?: () => void; }`: The component props.
+- _props.onClose_ `{ onClose?: () => void; }`: Function to call when the popover is closed.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostVisibilityCheck
 
@@ -1508,12 +1508,12 @@ Determines if the current post can be edited (published) and passes this informa
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.render_ `Function`: Function to render the component. Receives an object with a `canEdit` property.
+- _props_ `PostVisibilityCheckProps`: The component props.
+- _props.render_ `PostVisibilityCheckProps[ 'render' ]`: Function to render the component. Receives an object with a `canEdit` property.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostVisibilityLabel
 
