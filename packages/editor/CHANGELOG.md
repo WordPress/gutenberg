@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Editor: Show the item's data, read-only, when editing a template for a specific item ([#87735](https://github.com/WordPress/gutenberg/pull/87735)).
+
 ### Bug Fixes
 
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
@@ -15,7 +19,6 @@
 
 ### Enhancements
 
--   Editor: Show the item's data, read-only, when editing a template for a specific item ([#87735](https://github.com/WordPress/gutenberg/pull/87735)).
 -   Code editor: Use the design system focus ring on the title and content fields, and remove the title's doubled focus ring ([#85468](https://github.com/WordPress/gutenberg/pull/85468)).
 -   Use theme colors for the editor header, document bar, save status, publish panel, document outline, and list view sidebar ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
 
