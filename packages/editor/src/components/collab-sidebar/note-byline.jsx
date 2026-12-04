@@ -4,7 +4,7 @@ import {
 	Stack,
 	Tooltip,
 } from '@wordpress/ui';
-import { _x } from '@wordpress/i18n';
+import { __, _x, sprintf } from '@wordpress/i18n';
 import {
 	dateI18n,
 	getSettings as getDateSettings,
@@ -68,6 +68,17 @@ export function NoteByline( { avatar, name, date, userId } ) {
 		date
 	);
 
+	// The tooltip is visual only, so the full date is also in the accessible
+	// name. A relative date keeps its visible text first.
+	const dateLabel = shouldShowHumanTimeDiff
+		? sprintf(
+				/* translators: 1: relative note date, such as "2 hours ago". 2: full note date and time. */
+				__( '%1$s, %2$s' ),
+				commentDateText,
+				tooltipText
+			)
+		: tooltipText;
+
 	return (
 		<>
 			<Avatar
@@ -93,6 +104,7 @@ export function NoteByline( { avatar, name, date, userId } ) {
 									className="editor-collab-sidebar-panel__user-time"
 									// Let keyboard users focus the date to open its full-date tooltip.
 									tabIndex={ 0 }
+									aria-label={ dateLabel }
 								>
 									{ commentDateText }
 								</time>
