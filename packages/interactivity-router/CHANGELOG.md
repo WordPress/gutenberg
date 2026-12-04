@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Reject `renderHTML()` operations that would remove router region boundaries, that would insert markup containing a router region, or that target a container whose renderer is not supported. Fail the whole splice before writing to region signals when a path rebuild is refused ([#81462](https://github.com/WordPress/gutenberg/pull/81462)).
+
 ## 3.3.0 (2026-12-02)
 
 ## 3.2.0 (2026-11-18)

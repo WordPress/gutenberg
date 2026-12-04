@@ -744,9 +744,9 @@ test.describe( 'Router regions', () => {
 	// An attachTo region whose target CHANGES between pages — when the region
 	// already HAS attachTo from the initial page. The router treats it as an
 	// already-attached region (in `initialRegionsToAttach`), so it re-points
-	// it correctly (this is a GUARD — the router handles this case; the
-	// double-render bug is only hit when a region GAINS attachTo later, which
-	// the unit R1/R6 probes cover).
+	// it correctly. The double-render bug needs a region that GAINS attachTo
+	// later; that path is covered by the unit tests in
+	// `packages/interactivity-router/src/test/attach-to.jsdom.test.ts`.
 	test( 'should render an attachTo region only in its new target when the target changes between pages', async ( {
 		page,
 		interactivityUtils: utils,
