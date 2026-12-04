@@ -9,7 +9,7 @@
 
 ### Bug Fixes
 
--   Sidebar: Keep the focused item visible while moving through a long list with the keyboard. Only the list scrolls now, so the screen title and footer can no longer cover it ([#88033](https://github.com/WordPress/gutenberg/pull/88033)).
+-   Sidebar: Keep the focused item visible while moving through a long list with the keyboard ([#88033](https://github.com/WordPress/gutenberg/pull/88033)).
 -   Add Template modal: Pass `{ search }` to `queryArgs` and use the REST `orderby` query parameter ([#88189](https://github.com/WordPress/gutenberg/pull/88189)).
 -   Sidebar: Provide a default `{ get, navigate }` object for `SidebarNavigationContext` instead of a function ([#88148](https://github.com/WordPress/gutenberg/pull/88148)).
 -   Layout: Reset `transform` with an empty string instead of `undefined` before measuring the moving animation destination ([#88127](https://github.com/WordPress/gutenberg/pull/88127)).
