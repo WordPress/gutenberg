@@ -262,6 +262,16 @@
 			color: var(--wpds-color-foreground-interactive-neutral);
 		}
 
+		/*
+		 * The label of a link row is not inside the link, so forced colors
+		 * would otherwise give it the ordinary text color.
+		 */
+		.row:has(> .surface:any-link) > .label {
+			@media (forced-colors: active) {
+				color: LinkText;
+			}
+		}
+
 		.row:has(> .surface[data-disabled]) > .label {
 			color: var(--wpds-color-foreground-interactive-neutral-disabled);
 
@@ -283,6 +293,16 @@
 		}
 
 		/*
+		 * A part taller than the label and the description shares its extra
+		 * height between the two grid rows. The label and the description
+		 * keep to the line between the rows, so that they stay together and
+		 * center against that part as one block.
+		 */
+		.row:has(> .description) > .label {
+			align-self: end;
+		}
+
+		/*
 		 * Padding and not a row gap: a row gap would also apply when there
 		 * is no description, and push the label off center. Not a margin
 		 * either: `Text` resets its margin in the same layer, and the
@@ -291,6 +311,7 @@
 		.description {
 			grid-column: 2;
 			grid-row: 2;
+			align-self: start;
 			padding-block-start: var(--wpds-dimension-gap-xs);
 			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
