@@ -351,6 +351,11 @@
 		}
 
 		.chevron {
+			/*
+			 * The color is set on the \`svg\` itself, which forced colors
+			 * leave alone by default.
+			 */
+			forced-color-adjust: auto;
 			grid-column: 4;
 			grid-row: 1 / span 2;
 			margin-inline-start: var(--_wp-ui-item-gap);
