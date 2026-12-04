@@ -77,6 +77,8 @@ const BUILD_DIR = path.join( ROOT_DIR, 'build' );
  */
 const LOADER_CONFIG = { '.svg': 'dataurl' };
 const ASSET_EXTENSIONS = 'json';
+const STYLESHEET_PATTERN = /\.(css|scss)$/;
+const CSS_MODULE_PATTERN = /\.module\.(css|scss)$/;
 const IGNORE_PATTERNS = [
 	'**/benchmark/**',
 	'**/{__mocks__,__tests__,test}/**',
@@ -245,7 +247,8 @@ function sassPlugin( { filter, transform, ...sassOptions } ) {
 	return {
 		name: 'sass',
 		load: {
-			filter: { id: filter },
+			// Virtual modules, which start with `\0`, are not files.
+			filter: { id: { include: filter, exclude: /^\0/ } },
 			async handler( id ) {
 				if ( ! cache.has( id ) ) {
 					cache.set( id, compile( id ) );
@@ -259,23 +262,31 @@ function sassPlugin( { filter, transform, ...sassOptions } ) {
 /**
  * Create style bundling plugins with the given working directory.
  *
- * @param {string} workingDir - The directory where we're working (for NodePackageImporter).
+ * @param {string}  workingDir                            - The directory where we're working (for NodePackageImporter).
+ * @param {Object}  [options]
+ * @param {boolean} [options.exportCssModuleRegistration] - Whether CSS modules export a `registerStyles` function, in place of registering their styles on import.
  * @return {import('rolldown').Plugin[]} Array of Rolldown plugins for handling CSS/SCSS.
  */
-function createStyleBundlingPlugins( workingDir ) {
+function createStyleBundlingPlugins(
+	workingDir,
+	{ exportCssModuleRegistration = false } = {}
+) {
 	const sassOptions = getSassOptions( workingDir );
 	return [
 		styleRuntimeAliasPlugin(),
 		// Handle CSS modules (.module.css and .module.scss)
 		sassPlugin( {
-			filter: /\.module\.(css|scss)$/,
-			transform: compileInlineStyle( { cssModules: true } ),
+			filter: CSS_MODULE_PATTERN,
+			transform: compileInlineStyle( {
+				cssModules: true,
+				exportRegistration: exportCssModuleRegistration,
+			} ),
 			...sassOptions,
 		} ),
 		// Handle regular CSS/SCSS files
 		// Note: .module.css and .module.scss already handled by plugin above
 		sassPlugin( {
-			filter: /\.(css|scss)$/,
+			filter: STYLESHEET_PATTERN,
 			transform: compileInlineStyle(),
 			...sassOptions,
 		} ),
@@ -1232,6 +1243,12 @@ async function transpilePackage( packageName ) {
 		absolute: true,
 	} );
 
+	const cssModuleFiles = await glob( 'src/**/*.module.{css,scss}', {
+		cwd: packageDir,
+		ignore: IGNORE_PATTERNS,
+		absolute: true,
+	} );
+
 	const assetFiles = await glob( `src/**/*.${ ASSET_EXTENSIONS }`, {
 		cwd: packageDir,
 		ignore: IGNORE_PATTERNS,
@@ -1252,8 +1269,19 @@ async function transpilePackage( packageName ) {
 
 	/*
 	 * Keeps imports external so each source file is transpiled on its own,
-	 * except for styles and SVGs, which are processed and inlined.
+	 * except for SVGs and most styles, which are processed and inlined.
+	 *
+	 * A local CSS module is built to its own file, so that the files sharing
+	 * it do not each inline a copy. Its import is replaced with an inlined
+	 * module that imports that file and calls its `registerStyles`. This way,
+	 * the styles are registered in the importing file's body, after all of
+	 * its imports, at the same point as when the CSS itself was inlined.
+	 *
+	 * Other stylesheets are inlined: they are imported only for their side
+	 * effects, and a bundler may drop such an import from a package that
+	 * declares `"sideEffects": false`.
 	 */
+	const CSS_MODULE_IMPORT_PREFIX = '\0wp-build-css-module-import:';
 	const externalizeJsImportsPlugin = {
 		name: 'externalize-js-imports',
 		async resolveId( source, importer, extraOptions ) {
@@ -1262,8 +1290,18 @@ async function transpilePackage( packageName ) {
 				return null;
 			}
 
-			// Let CSS/SCSS files be processed by the style plugin
-			if ( source.match( /\.(css|scss)$/ ) ) {
+			// The CSS module's own file is external when it is local, and
+			// inlined otherwise.
+			if ( importer.startsWith( CSS_MODULE_IMPORT_PREFIX ) ) {
+				return source.startsWith( '.' )
+					? { id: source, external: true }
+					: null;
+			}
+
+			if (
+				STYLESHEET_PATTERN.test( source ) &&
+				! CSS_MODULE_PATTERN.test( source )
+			) {
 				return null;
 			}
 
@@ -1274,7 +1312,10 @@ async function transpilePackage( packageName ) {
 
 			// Fully resolve local dependencies without file extension.
 			// The output's `paths` replace the extension with the target extension.
-			if ( source.startsWith( '.' ) ) {
+			if (
+				source.startsWith( '.' ) ||
+				CSS_MODULE_PATTERN.test( source )
+			) {
 				const resolved = await this.resolve( source, importer, {
 					kind: extraOptions.kind,
 					skipSelf: true,
@@ -1284,12 +1325,20 @@ async function transpilePackage( packageName ) {
 					return null;
 				}
 
+				if ( ! source.startsWith( '.' ) ) {
+					return CSS_MODULE_IMPORT_PREFIX + resolved.id;
+				}
+
 				// Relativize path: make it relative to the importer with leading ./
 				let relativePath = normalizePath(
 					path.relative( path.dirname( importer ), resolved.id )
 				);
 				if ( ! relativePath.startsWith( '.' ) ) {
 					relativePath = './' + relativePath;
+				}
+
+				if ( CSS_MODULE_PATTERN.test( relativePath ) ) {
+					return CSS_MODULE_IMPORT_PREFIX + relativePath;
 				}
 
 				return {
@@ -1301,6 +1350,21 @@ async function transpilePackage( packageName ) {
 			// Externalize everything else (keep imports as-is)
 			return { id: source, external: true };
 		},
+		load( id ) {
+			if ( ! id.startsWith( CSS_MODULE_IMPORT_PREFIX ) ) {
+				return null;
+			}
+			const source = JSON.stringify(
+				id.slice( CSS_MODULE_IMPORT_PREFIX.length )
+			);
+			return {
+				code: `import styles, { registerStyles } from ${ source };
+registerStyles();
+export default styles;
+`,
+				moduleType: 'js',
+			};
+		},
 	};
 	const plugins = [
 		// Keeps translator comments in `build` and `build-module`, which the
@@ -1310,7 +1374,9 @@ async function transpilePackage( packageName ) {
 		wasmInlinePlugin,
 		// CSS modules import @wordpress/style-runtime in generated JS. Resolve
 		// that alias before externalizing imports so the runtime is bundled.
-		...createStyleBundlingPlugins( packageDir ),
+		...createStyleBundlingPlugins( packageDir, {
+			exportCssModuleRegistration: true,
+		} ),
 		externalizeJsImportsPlugin,
 	].filter( Boolean );
 
@@ -1318,18 +1384,31 @@ async function transpilePackage( packageName ) {
 	 * Name each entry after its path in `src`, so the output mirrors it. Each
 	 * file is built on its own, so the modules it bundles (styles, the style
 	 * runtime, SVGs) are inlined into it instead of moved to shared chunks,
-	 * which would also reorder their side effects.
+	 * which would also reorder their side effects. A CSS module keeps its
+	 * extension in the name, so that it cannot conflict with a script of the
+	 * same base name.
 	 */
-	const entryPoints = srcFiles.map( ( file ) => ( {
-		[ normalizePath( path.relative( srcDir, file ) ).replace(
-			/\.[^./]+$/,
-			''
-		) ]: file,
-	} ) );
+	const entryPoints = [
+		...srcFiles.map( ( file ) => ( {
+			[ normalizePath( path.relative( srcDir, file ) ).replace(
+				/\.[^./]+$/,
+				''
+			) ]: file,
+		} ) ),
+		...cssModuleFiles.map( ( file ) => ( {
+			[ normalizePath( path.relative( srcDir, file ) ) ]: file,
+		} ) ),
+	];
 
 	// Make sure that file extension is always `.mjs` or `.cjs`.
-	const replaceExtension = ( extension ) => ( id ) =>
-		id.startsWith( '.' ) ? id.replace( /\.[cm]?[jt]sx?$/, extension ) : id;
+	const replaceExtension = ( extension ) => ( id ) => {
+		if ( ! id.startsWith( '.' ) ) {
+			return id;
+		}
+		return CSS_MODULE_PATTERN.test( id )
+			? id + extension
+			: id.replace( /\.[cm]?[jt]sx?$/, extension );
+	};
 
 	if ( packageJson.main ) {
 		for ( const input of entryPoints ) {

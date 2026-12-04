@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Reduce bundle sizes containing CSS modules by transpiling each CSS module (`.module.css` or `.module.scss`) in `src` to its own file in `build` and `build-module`, such as `style.module.scss.mjs`. Before, each source file that imported a CSS module included its own copy of the CSS, which made bundles that include the package much larger.
+
 ## 0.29.0 (2026-12-02)
 
 ### New Features
