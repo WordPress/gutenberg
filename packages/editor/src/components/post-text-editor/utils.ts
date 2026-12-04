@@ -8,14 +8,20 @@ import { diffLines } from 'diff/lib/diff/line.js';
 // to a line diff, with the cursor remapped by getCursorOffsetFromCommonText...
 const STRING_TOO_LARGE_THRESHOLD = 1000;
 
+export interface DiffChange {
+	value: string;
+	added?: boolean;
+	removed?: boolean;
+}
+
 /**
  * Diffs two strings into a list of `{ value, added?, removed? }` change parts.
  *
- * @param {string} oldValue The previous string.
- * @param {string} newValue The next string.
- * @return {Array<Object>} The diff change parts.
+ * @param oldValue The previous string.
+ * @param newValue The next string.
+ * @return The diff change parts.
  */
-export function getDiff( oldValue, newValue ) {
+export function getDiff( oldValue: string, newValue: string ): DiffChange[] {
 	const maxStringLength = Math.max( oldValue.length, newValue.length );
 
 	if ( maxStringLength <= STRING_TOO_LARGE_THRESHOLD ) {
@@ -50,7 +56,7 @@ export function getDiff( oldValue, newValue ) {
 		oldChangedValue.length,
 		newChangedValue.length
 	);
-	let changes;
+	let changes: DiffChange[];
 
 	if ( maxChangedStringLength <= STRING_TOO_LARGE_THRESHOLD ) {
 		changes = diffChars( oldChangedValue, newChangedValue );
@@ -69,7 +75,7 @@ export function getDiff( oldValue, newValue ) {
 	return changes;
 }
 
-function clampCursorPosition( position, value ) {
+function clampCursorPosition( position: number, value: string ) {
 	return Math.max( 0, Math.min( value.length, position ) );
 }
 
@@ -80,14 +86,14 @@ function clampCursorPosition( position, value ) {
 // run starts in the new text. This uses indexOf (near-linear in V8) rather than
 // a character diff, so it stays cheap even across a large single-line region.
 function getCursorOffsetFromCommonTextBeforeCursor(
-	oldValue,
-	newValue,
-	position
+	oldValue: string,
+	newValue: string,
+	position: number
 ) {
 	const oldValueBeforeCursor = oldValue.slice( 0, position );
 	let low = 1;
 	let high = oldValueBeforeCursor.length;
-	let cursorOffset;
+	let cursorOffset: number | undefined;
 
 	while ( low <= high ) {
 		const length = Math.floor( ( low + high ) / 2 );
@@ -115,7 +121,12 @@ function getCursorOffsetFromCommonTextBeforeCursor(
  * @param {string}        newValue The next string.
  * @return {number} The adjusted cursor position in the new string.
  */
-export function adjustPosition( position, changes, oldValue, newValue ) {
+export function adjustPosition(
+	position: number,
+	changes: DiffChange[],
+	oldValue: string,
+	newValue: string
+) {
 	let oldIndex = 0;
 	let newIndex = 0;
 	let adjustedPosition = position;
@@ -191,7 +202,11 @@ export function adjustPosition( position, changes, oldValue, newValue ) {
  * @param {string} newValue The next string.
  * @return {number} The adjusted cursor position in the new string.
  */
-export function getAdjustedCursorPosition( position, oldValue, newValue ) {
+export function getAdjustedCursorPosition(
+	position: number,
+	oldValue: string,
+	newValue: string
+) {
 	return adjustPosition(
 		position,
 		getDiff( oldValue, newValue ),

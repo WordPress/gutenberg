@@ -11,20 +11,33 @@ import {
 } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
 import { usePostActions } from './actions';
+import type { OnActionPerformed } from './types';
 
-export default function PostActions( { postType, postId, onActionPerformed } ) {
-	const [ activeModalAction, setActiveModalAction ] = useState( null );
+type ActionItem = ReturnType< typeof usePostActions >[ number ];
+type ModalActionItem = Extract< ActionItem, { RenderModal: unknown } >;
+
+export default function PostActions< Item = any >( {
+	postType,
+	postId,
+	onActionPerformed,
+}: {
+	postType?: string;
+	postId?: string | number;
+	onActionPerformed?: OnActionPerformed< Item >;
+} ) {
+	const [ activeModalAction, setActiveModalAction ] =
+		useState< ModalActionItem | null >( null );
 
 	const { item, permissions } = useSelect(
 		( select ) => {
 			const { getEditedEntityRecord, getEntityRecordPermissions } =
 				unlock( select( coreStore ) );
 			return {
-				item: getEditedEntityRecord( 'postType', postType, postId ),
+				item: getEditedEntityRecord( 'postType', postType!, postId! ),
 				permissions: getEntityRecordPermissions(
 					'postType',
-					postType,
-					postId
+					postType!,
+					postId!
 				),
 			};
 		},
@@ -36,7 +49,10 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 			permissions,
 		};
 	}, [ item, permissions ] );
-	const allActions = usePostActions( { postType, onActionPerformed } );
+	const allActions = usePostActions( {
+		postType: postType!,
+		onActionPerformed,
+	} );
 
 	const actions = useMemo( () => {
 		return allActions.filter( ( action ) => {
@@ -88,7 +104,15 @@ export default function PostActions( { postType, postId, onActionPerformed } ) {
 // so duplicating the code here seems like the least bad option.
 // Keep menu label formatting in sync with DataViews' getActionLabel.
 
-function DropdownMenuItemTrigger( { action, onClick, items } ) {
+function DropdownMenuItemTrigger( {
+	action,
+	onClick,
+	items,
+}: {
+	action: ActionItem;
+	onClick: () => void;
+	items: unknown[];
+} ) {
 	const label =
 		typeof action.label === 'string' ? action.label : action.label( items );
 	const menuLabel =
@@ -107,11 +131,20 @@ function DropdownMenuItemTrigger( { action, onClick, items } ) {
 	);
 }
 
-export function ActionModal( { action, items, closeModal } ) {
+export function ActionModal( {
+	action,
+	items,
+	closeModal,
+}: {
+	action: ModalActionItem;
+	items: unknown[];
+	closeModal?: () => void;
+} ) {
 	const label =
 		typeof action.label === 'string' ? action.label : action.label( items );
 	return (
 		<Modal
+			// @ts-expect-error Bug: `modalHeader` can be a function, which DataViews calls with the items.
 			title={ action.modalHeader || label }
 			__experimentalHideHeader={ !! action.hideModalHeader }
 			onRequestClose={ closeModal ?? ( () => {} ) }
@@ -126,7 +159,15 @@ export function ActionModal( { action, items, closeModal } ) {
 	);
 }
 
-function ActionsDropdownMenuGroup( { actions, items, setActiveModalAction } ) {
+function ActionsDropdownMenuGroup( {
+	actions,
+	items,
+	setActiveModalAction,
+}: {
+	actions: ActionItem[];
+	items: unknown[];
+	setActiveModalAction: ( action: ModalActionItem ) => void;
+} ) {
 	const registry = useRegistry();
 	return (
 		<Menu.Group>
