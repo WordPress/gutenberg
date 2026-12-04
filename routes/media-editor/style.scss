@@ -38,8 +38,8 @@
 
 // Below `small` History has no room in the page header, so it gets a bar of
 // its own under the canvas. Centered rather than pushed to the edges: with
-// Cancel/Save staying in the page header, there is no cluster to anchor the
-// inline end. (The transform controls are not here — they sit under the
+// Cancel/Save staying in the page header, nothing sits at the inline end to
+// line up with. (The transform controls are not here — they sit under the
 // canvas at every width, placed by the editor itself.)
 .media-editor-route__toolbar {
 	flex-shrink: 0;
@@ -92,8 +92,8 @@
 	}
 }
 
-// Lets the header's start cluster grow, so the title has room to center.
-// `Page` has no class for the cluster, so it's selected by its child. If
+// Lets the header's start group grow, so the title has room to center.
+// `Page` has no class for that group, so it's selected by its child. If
 // `Page` changes how it renders `breadcrumbs`, the title falls back to the
 // start. A start or center slot on `Page` would replace this.
 .media-editor-route :has(> .media-editor-route__title) {
