@@ -144,14 +144,14 @@ describe( 'Gallery responsive styles', () => {
 			getGalleryResponsiveCSS(
 				'#block-test',
 				{
-					'@mobile': { captionPosition: 'below' },
+					'@mobile': { captionPosition: 'outside' },
 					'@tablet': { captionPosition: 'overlay' },
 				},
 				MEDIA_QUERIES
 			)
 		).toBe(
 			'@media (480px < width <= 782px){#block-test.wp-block-gallery.has-nested-images{--wp--gallery-caption-position:overlay !important;}}' +
-				'@media (width <= 480px){#block-test.wp-block-gallery.has-nested-images{--wp--gallery-caption-position:below !important;}}'
+				'@media (width <= 480px){#block-test.wp-block-gallery.has-nested-images{--wp--gallery-caption-position:outside !important;}}'
 		);
 	} );
 

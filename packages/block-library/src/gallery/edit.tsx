@@ -385,9 +385,9 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			'has-nested-images',
 			`wp-block-gallery-${ clientId }`
 		),
-		...( attributes.captionPosition === 'below' && {
+		...( attributes.captionPosition === 'outside' && {
 			style: {
-				'--wp--gallery-caption-position': 'below',
+				'--wp--gallery-caption-position': 'outside',
 			} as CSSProperties,
 		} ),
 	} );
