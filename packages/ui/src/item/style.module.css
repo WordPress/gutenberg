@@ -111,11 +111,10 @@
 		/*
 		 * The link or button of the row covers the row; it does not wrap
 		 * it. Controls in `.actions` sit above it, so nothing interactive
-		 * is nested and each control keeps its own target.
+		 * is nested.
 		 *
-		 * Only as a child of its row: a browser can drop a copy of the link
-		 * elsewhere, such as into an editable field, where it must not
-		 * cover the page.
+		 * Only as a child of the row, so that a dragged copy of the link
+		 * does not cover the page where it lands.
 		 */
 		.row > .surface {
 			--_wp-ui-item-surface-radius:
@@ -128,9 +127,8 @@
 
 			position: absolute;
 			/*
-			 * Above the static parts of the row, even those that create a
-			 * stacking context of their own, such as a mirrored chevron or a
-			 * positioned element in the media, so they cannot take a click.
+			 * Above every static part, even one with a stacking context of
+			 * its own, so that none of them takes the click.
 			 */
 			z-index: 1;
 			inset: 0;
@@ -234,9 +232,8 @@
 		}
 
 		/*
-		 * The other parts of a link or button row are also part of the
-		 * control. Its weak foreground darkens with the hover tint, so the
-		 * description keeps its contrast on it.
+		 * The other parts of a link or button row darken with the hover
+		 * tint, so the description keeps its contrast.
 		 */
 		.is-activatable > :is(.media, .description, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-weak);
@@ -286,20 +283,18 @@
 		}
 
 		/*
-		 * A part taller than the label and the description shares its extra
-		 * height between the two grid rows. The label and the description
-		 * keep to the line between the rows, so that they stay together and
-		 * center against that part as one block.
+		 * A taller part splits its extra height between the two grid rows.
+		 * The label and the description hug the line between the rows, so
+		 * they stay together and center as one block.
 		 */
 		.row:has(> .description) > .label {
 			align-self: end;
 		}
 
 		/*
-		 * Padding and not a row gap: a row gap would also apply when there
-		 * is no description, and push the label off center. Not a margin
-		 * either: `Text` resets its margin in the same layer, and the
-		 * defense for paragraphs resets it without a layer.
+		 * Padding, not a row gap or a margin. A row gap would push a label
+		 * without a description off center, and `Text` and the paragraph
+		 * defense both reset margins.
 		 */
 		.description {
 			grid-column: 2;
@@ -326,7 +321,7 @@
 
 		.chevron {
 			/*
-			 * The color is set on the \`svg\` itself, which forced colors
+			 * The color is set on the `svg` itself, which forced colors
 			 * leave alone by default.
 			 */
 			forced-color-adjust: auto;

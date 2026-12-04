@@ -7,9 +7,8 @@ import type { DescriptionProps } from './types';
 import { withId } from './with-id';
 
 /**
- * Supporting text. In `Item.LinkRow` and `Item.ButtonRow` it is also the
- * accessible description of the link or button. Keep it to one or two short
- * sentences, at most about 150 characters.
+ * Supporting text under the label, at most about 150 characters. In a link
+ * or button row it also describes the control.
  */
 export const Description = forwardRef< HTMLSpanElement, DescriptionProps >(
 	function ItemDescription( { className, render, ...props }, ref ) {

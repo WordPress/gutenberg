@@ -4,8 +4,8 @@ import { useRow } from './use-row';
 import type { ContentRowProps } from './types';
 
 /**
- * A row of static content. The row is not a target: only the controls in
- * its `Item.Actions` are interactive.
+ * A row that is not a target. Only the controls in its `Item.Actions` are
+ * interactive.
  *
  * ```jsx
  * <Item.ContentRow>

@@ -10,22 +10,13 @@ import { useRow } from './use-row';
 import type { LinkRowProps } from './types';
 
 /**
- * A row that takes you somewhere. The whole row is the link.
+ * A row that takes you somewhere. The whole row is the link. Controls in
+ * `Item.Actions` sit beside the link, not inside it.
  *
- * The link is an empty element that covers the row; it does not wrap the
- * row. Controls in `Item.Actions` sit above it, so nothing interactive is
- * nested and each control keeps its own target.
- *
- * `className` and `style` apply to the row. The `ref`, the `render` prop
- * and all other props apply to the link. Use `render` to compose the row
- * with a router link. Pass `aria-label`, `aria-labelledby` and
- * `aria-describedby` to the row, not to the `render` element, so that they
- * combine with the references of the row. Pass `target` to the row as well,
- * so that the row knows whether the link opens in a new tab.
- *
- * With `openInNewTab`, or with `target="_blank"`, the row tells assistive
- * technology that it opens in a new tab, and its `Item.Chevron` shows the
- * new-tab arrow.
+ * `className` and `style` go to the row. Everything else, including `ref`
+ * and `render`, goes to the link: use `render` for a router link. Pass the
+ * `aria-*` naming props and `target` to the row, not to the `render`
+ * element, so the row can combine them with its own.
  *
  * ```jsx
  * <Item.LinkRow href="/styles">

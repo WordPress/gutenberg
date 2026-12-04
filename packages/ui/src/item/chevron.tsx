@@ -7,14 +7,11 @@ import { useRowContext } from './context';
 import type { ChevronProps } from './types';
 
 /**
- * The glyph that says the row takes you somewhere. In an `Item.LinkRow`
- * that opens in a new tab, it shows the new-tab arrow in place of the
- * chevron. Hidden from assistive technology, and mirrored in right-to-left
- * languages.
+ * Shows that the row takes you somewhere. It becomes the new-tab arrow when
+ * the link opens in a new tab, and mirrors in right-to-left languages.
  *
- * Do not use it in a row that has `Item.Actions`. The row hides it there:
- * the two take the same place, and next to a control, the glyph would read
- * as belonging to that control.
+ * Leave it out of rows with `Item.Actions`: both take the same place, so
+ * the row hides it.
  */
 export const Chevron = forwardRef< SVGSVGElement, ChevronProps >(
 	function ItemChevron( { className, ...props }, ref ) {

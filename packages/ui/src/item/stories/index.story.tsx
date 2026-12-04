@@ -50,8 +50,7 @@ export default meta;
 type Story = StoryObj< typeof Item.Group >;
 
 /**
- * Rows that take you somewhere. The whole row is the link, and the chevron
- * says so.
+ * Rows that take you somewhere. The whole row is the link.
  */
 export const Default: Story = {
 	args: {
@@ -85,8 +84,8 @@ export const Default: Story = {
 };
 
 /**
- * The three kinds of row: one that navigates, one that runs a command, and
- * one that is static content with controls of its own.
+ * The three rows: a link, a button, and static content with its own
+ * controls.
  */
 export const RowTypes: Story = {
 	args: {
@@ -128,11 +127,8 @@ export const RowTypes: Story = {
 };
 
 /**
- * A link or button row can also carry controls of its own. The link or
- * button of the row covers the row and does not wrap it, so the controls in
- * `Item.Actions` are not nested inside it and each keeps its own target.
- *
- * Name each control for the row it acts on, and leave the chevron out.
+ * A button row with a control of its own. The control sits beside the
+ * row's button, not inside it, and its name includes the row.
  */
 export const ButtonRowWithActions: Story = {
 	args: {
@@ -160,9 +156,8 @@ export const ButtonRowWithActions: Story = {
 };
 
 /**
- * In a `detached` group each row has its own frame. It is still one list.
- * Use it when each row is a self-contained object, such as a connector
- * with its own status and actions.
+ * Each row has its own frame, and the rows are still one list. For rows
+ * that each stand alone, such as connectors.
  */
 export const Detached: Story = {
 	args: {
@@ -204,10 +199,8 @@ export const Detached: Story = {
 };
 
 /**
- * Inside a `Card`, place the group in a `Card.FullBleed` inside
- * `Card.Content`. The rows then run from edge to edge and the card is the
- * frame: the group keeps only a line above its first row, which separates
- * it from the card header.
+ * In a `Card.FullBleed`, the rows run edge to edge and the card is the
+ * frame.
  */
 export const InsideACard: Story = {
 	render: ( args ) => (
@@ -249,10 +242,9 @@ export const InsideACard: Story = {
 };
 
 /**
- * A row can keep the controls that do not fit beside it in a menu. Here the
- * whole row opens the settings of the service, and the menu holds its other
- * actions. The menu trigger stays visible, and its name says which row it
- * acts on.
+ * Controls that do not fit go in a menu. The whole row opens the service,
+ * and the menu holds its other actions. The trigger's name includes the
+ * row.
  */
 export const WithOverflowMenu: Story = {
 	args: {
@@ -328,11 +320,9 @@ export const WithOverflowMenu: Story = {
 };
 
 /**
- * A card can hold more than one group, each under a heading of its own
- * that names it. Each group goes in a `Card.FullBleed`, so its rows run from
- * edge to edge, and keeps a line above its first row. Render the content as
- * a `Stack` to space the parts, so that each `Card.FullBleed` stays a direct
- * child of the content.
+ * Several groups in one card, each named by its heading and in its own
+ * `Card.FullBleed`. The content renders as a `Stack` to space them, so each
+ * `Card.FullBleed` stays a direct child.
  */
 export const InsideACollapsibleCard: Story = {
 	render: () => (
@@ -412,9 +402,8 @@ export const InsideACollapsibleCard: Story = {
 };
 
 /**
- * A row works on its own, with no group around it, for something that is
- * always a single item. It draws its own frame and is not announced as a
- * list. For a list that can happen to hold one item, keep the `Item.Group`.
+ * A row on its own, for something that is always one item. It draws its own
+ * frame and is not a list.
  */
 export const Standalone: StoryObj< typeof Item.LinkRow > = {
 	render: ( args ) => (

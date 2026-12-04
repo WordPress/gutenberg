@@ -9,10 +9,8 @@ import { GroupContext } from './context';
 import type { GroupProps } from './types';
 
 /**
- * A list of rows. Any mix of `Item.LinkRow`, `Item.ButtonRow` and
- * `Item.ContentRow` can go inside, and each becomes one item of the list.
- *
- * Name the list with `aria-labelledby` or `aria-label`.
+ * A list of rows: any mix of `Item.LinkRow`, `Item.ButtonRow` and
+ * `Item.ContentRow`. Name it with `aria-label` or `aria-labelledby`.
  *
  * ```jsx
  * import { Item } from '@wordpress/ui';

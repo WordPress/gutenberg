@@ -17,7 +17,7 @@ export default meta;
 type Story = StoryObj;
 
 /**
- * Uniform rows that users scan as a set are joined in one frame.
+ * Uniform rows that users scan as a set share one frame.
  */
 export const Joined: Story = {
 	render: () => (
@@ -41,8 +41,8 @@ export const Joined: Story = {
 };
 
 /**
- * Rows that belong to different sections go in separate groups, each named
- * by its own heading.
+ * Rows in different sections go in separate groups, each named by its
+ * heading.
  */
 export const SeparateGroups: Story = {
 	render: () => (

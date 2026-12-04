@@ -6,8 +6,7 @@ import styles from './style.module.css';
 import type { MediaProps } from './types';
 
 /**
- * A leading icon, thumbnail or swatch. Hidden from assistive technology: a
- * row is named by its label, never by its picture.
+ * A leading icon, thumbnail or swatch. Assistive technology skips it.
  */
 export const Media = forwardRef< HTMLSpanElement, MediaProps >(
 	function ItemMedia( { render, ...props }, ref ) {

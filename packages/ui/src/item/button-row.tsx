@@ -7,15 +7,11 @@ import { useRow } from './use-row';
 import type { ButtonRowProps } from './types';
 
 /**
- * A row that runs a command, or that opens a popup. The whole row is the
- * button.
+ * A row that runs a command or opens a popup. The whole row is the button.
+ * Controls in `Item.Actions` sit beside the button, not inside it.
  *
- * The button is an empty element that covers the row; it does not wrap the
- * row. Controls in `Item.Actions` sit above it, so nothing interactive is
- * nested and each control keeps its own target.
- *
- * `className` and `style` apply to the row. The `ref`, the `render` prop
- * and all other props apply to the button.
+ * `className` and `style` go to the row. Everything else, including `ref`
+ * and `render`, goes to the button.
  *
  * ```jsx
  * <Item.ButtonRow onClick={ openColorPicker }>
@@ -33,7 +29,7 @@ export const ButtonRow = forwardRef< HTMLButtonElement, ButtonRowProps >(
 			className,
 			density,
 			style,
-			// Not passed on, for JavaScript callers: the row has no pressed style.
+			// Dropped for JavaScript callers too: the row has no pressed style.
 			'aria-pressed': ariaPressed,
 			...props
 		},

@@ -23,9 +23,8 @@ function join( ...ids: ( string | false | undefined )[] ) {
 }
 
 /**
- * The naming props a consumer can pass to a link or button row. They
- * follow the precedence of `Menu`: an explicit name replaces the label, and
- * an explicit description is added to the description and meta of the row.
+ * The naming props of a link or button row. As in `Menu`, an explicit name
+ * replaces the label, and an explicit description joins the row's own.
  */
 type AriaProps = {
 	'aria-label'?: string;
@@ -47,9 +46,8 @@ type RowOptions = {
 };
 
 /**
- * What the three kinds of row share: the context for their parts, the
- * labelling of their control, their class names, and the list item they
- * wear inside a group.
+ * What the three rows share: the context of their parts, the labelling of
+ * their control, their classes, and their list item inside a group.
  */
 export function useRow( {
 	isActivatable,
@@ -72,19 +70,17 @@ export function useRow( {
 	const metaId = `${ id }-meta`;
 	const newTabNoticeId = `${ id }-new-tab`;
 
-	// The label, the actions and the chevron are tracked in a ref, not in
-	// state. Nothing is rendered from them; they only feed the warnings.
+	// In a ref, not in state: these only feed the warnings.
 	const mountedRef = useRef( {
 		label: false,
 		actions: false,
 		chevron: false,
 	} );
-	// The description and the meta are in state: the control of the row
-	// references them. So the reference appears on the render after they
-	// mount, not on the first one. A control focused on mount, or rendered
-	// on the server without hydration, has no description until then. This
-	// is accepted for now: referencing ids that may not exist would fail
-	// accessibility checks for rows without a description.
+	// In state, because the control references them. The reference appears
+	// one render after they mount, so a control focused on mount, or
+	// rendered on the server without hydration, has no description until
+	// then. Referencing the ids up front would fail accessibility checks in
+	// rows without a description.
 	const [ parts, setParts ] = useState( {
 		description: false,
 		meta: false,
@@ -93,9 +89,7 @@ export function useRow( {
 	const register = useCallback(
 		( part: RowPart ) => {
 			if ( part === 'description' || part === 'meta' ) {
-				// A static row does not reference its description and
-				// meta, so it does not need to render again when they
-				// mount.
+				// A static row references neither, so it skips the render.
 				if ( ! isActivatable ) {
 					return () => {};
 				}
@@ -130,9 +124,8 @@ export function useRow( {
 
 	const hasExplicitName = !! ( ariaLabel || ariaLabelledBy );
 
-	// After every render, so that a label removed later is noticed too. The
-	// effects of the parts run before this one, so the label has registered
-	// itself by now if the row has one.
+	// After every render, so a label removed later is noticed too. The
+	// parts' effects run first, so a label has registered by now.
 	useEffect( () => {
 		if (
 			process.env.NODE_ENV !== 'production' &&
@@ -166,9 +159,8 @@ export function useRow( {
 	);
 
 	/**
-	 * What names and describes the control of an activatable row. The
-	 * control is an empty element that covers the row, so both come from
-	 * the parts rendered beside it.
+	 * The name and description of the control of a link or button row. The
+	 * control is empty, so both come from the parts beside it.
 	 */
 	const labelling = {
 		'aria-label': ariaLabel,
@@ -180,8 +172,7 @@ export function useRow( {
 					join( labelId, opensInNewTab && newTabNoticeId ) ),
 		'aria-describedby': join(
 			aria[ 'aria-describedby' ],
-			// An explicit name replaces the notice, so it is kept as a
-			// description instead.
+			// An explicit name replaces the notice, so it moves here.
 			hasExplicitName && opensInNewTab && newTabNoticeId,
 			parts.description && descriptionId,
 			parts.meta && metaId
@@ -201,8 +192,7 @@ export function useRow( {
 		! group && fullBleedStyles.frame
 	);
 
-	// Inside a group the row is one of a list, so it wears a list item.
-	// On its own it is only the row.
+	// Inside a group the row wears a list item. On its own it does not.
 	function wrap( row: ReactElement ) {
 		const content = (
 			<RowContext.Provider value={ context }>{ row }</RowContext.Provider>
@@ -222,10 +212,9 @@ export function useRow( {
 				) }
 			>
 				{ /*
-				 * The group ends at its list items. A row rendered further
-				 * down, such as in a popup opened from `Item.Actions`, is
-				 * not an item of this list. React passes context through
-				 * portals, so it has to be reset here.
+				 * A row further down, such as in a popup opened from
+				 * `Item.Actions`, is not an item of this list. Context
+				 * crosses portals, so it is reset here.
 				 */ }
 				<GroupContext.Provider value={ null }>
 					{ content }

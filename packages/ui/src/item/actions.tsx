@@ -5,13 +5,9 @@ import { useRowContext } from './context';
 import type { ActionsProps } from './types';
 
 /**
- * The controls of the row, each with its own activation target. They sit
- * above the link or button of an `Item.LinkRow` or `Item.ButtonRow`; they
- * are not inside it.
- *
- * The row does not add its label to the names of these controls. Give each
- * control a name that includes the row it acts on, such as "Reset
- * background color".
+ * The controls of the row. They sit beside the link or button of the row,
+ * not inside it. Name each one for its row, such as "Reset background
+ * color".
  */
 export const Actions = forwardRef< HTMLDivElement, ActionsProps >(
 	function ItemActions( { render, ...props }, ref ) {
