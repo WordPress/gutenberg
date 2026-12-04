@@ -510,14 +510,6 @@ export function renderHTML(
 		);
 		return false;
 	}
-	// Empty HTML has nothing to insert, but `inner` still clears the
-	// container and `replace` still removes it (like `innerHTML = ''` and
-	// `remove()`), e.g. for a server response that clears a list.
-	if ( ! nodes.length && mode !== 'inner' && mode !== 'replace' ) {
-		// Nothing to render.
-		return true;
-	}
-
 	if ( ! island ) {
 		// No island around the container. If the HTML itself carries
 		// interactive islands, adopt them: place the parsed nodes per `mode`
@@ -567,6 +559,15 @@ export function renderHTML(
 		for ( const htmlIsland of htmlIslands ) {
 			hydrateRegion( htmlIsland );
 		}
+		return true;
+	}
+
+	// Inside an island, empty HTML has nothing to insert, but `inner` still
+	// clears the container and `replace` still removes it (like
+	// `innerHTML = ''` and `remove()`), e.g. for a server response that
+	// clears a list. Outside an island, the guard above already rejected it.
+	if ( ! nodes.length && mode !== 'inner' && mode !== 'replace' ) {
+		// Nothing to render.
 		return true;
 	}
 
