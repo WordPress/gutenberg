@@ -894,34 +894,6 @@ const withReplaceInnerBlocks =
 	};
 
 /**
- * Higher-order reducer which targets the combined blocks reducer and handles
- * `innerBlocks` updates on the `UPDATE_BLOCK` action by delegating to
- * `REPLACE_INNER_BLOCKS`.
- *
- * @param reducer Original reducer function.
- *
- * @return Enhanced reducer function.
- */
-const withUpdateBlockInnerBlocks =
-	( reducer: Reducer< BlocksState > ) =>
-	( state: BlocksState | undefined, action: Action ) => {
-		if (
-			action.type === 'UPDATE_BLOCK' &&
-			action.updates.innerBlocks &&
-			state?.byClientId.has( action.clientId )
-		) {
-			const nextState = reducer( state, action );
-			return reducer( nextState, {
-				type: 'REPLACE_INNER_BLOCKS',
-				rootClientId: action.clientId,
-				blocks: action.updates.innerBlocks,
-			} );
-		}
-
-		return reducer( state, action );
-	};
-
-/**
  * Higher-order reducer which removes blocks from state when switching parent block controlled state.
  *
  * @param reducer Original reducer function.
@@ -966,7 +938,6 @@ export const blocks = pipe(
 	withBlockTree, // Needs to be before withInnerBlocksRemoveCascade.
 	withInnerBlocksRemoveCascade,
 	withReplaceInnerBlocks, // Needs to be after withInnerBlocksRemoveCascade.
-	withUpdateBlockInnerBlocks, // Needs to be after withReplaceInnerBlocks.
 	withBlockReset,
 	withPersistentBlockChange,
 	withIgnoredBlockChange,
@@ -997,7 +968,9 @@ export const blocks = pipe(
 				}
 
 				// Do nothing if only attributes or innerBlocks change.
-				const { attributes, innerBlocks, ...changes } = action.updates;
+				// Untyped callers may still pass `innerBlocks` at runtime.
+				const { attributes, innerBlocks, ...changes } =
+					action.updates as Partial< Block >;
 				if ( Object.values( changes ).length === 0 ) {
 					return state;
 				}
@@ -3404,31 +3377,6 @@ export function withDerivedBlockEditingModes( reducer: Reducer< State > ) {
 						derivedBlockEditingModes:
 							nextDerivedBlockEditingModes ??
 							state.derivedBlockEditingModes,
-					};
-				}
-				break;
-			}
-			case 'UPDATE_BLOCK': {
-				if (
-					! action.updates.innerBlocks ||
-					! state?.blocks.byClientId.has( action.clientId )
-				) {
-					break;
-				}
-				const removedClientIds = state.blocks.order.get(
-					action.clientId
-				);
-				const nextDerivedBlockEditingModes =
-					getDerivedBlockEditingModesUpdates( {
-						prevState: state,
-						nextState,
-						addedBlocks: action.updates.innerBlocks,
-						removedClientIds,
-					} );
-				if ( nextDerivedBlockEditingModes ) {
-					return {
-						...nextState,
-						derivedBlockEditingModes: nextDerivedBlockEditingModes,
 					};
 				}
 				break;

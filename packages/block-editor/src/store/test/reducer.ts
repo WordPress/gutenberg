@@ -1354,132 +1354,72 @@ describe( 'state', () => {
 			} );
 		} );
 
-		describe( 'UPDATE_BLOCK innerBlocks', () => {
-			const makeBlock = (
-				clientId: string,
-				innerBlocks: Block[] = [],
-				attributes: Record< string, unknown > = {}
-			) =>
-				partial< Block >( {
-					clientId,
-					name: 'core/test-block',
-					attributes,
-					innerBlocks,
-				} );
+		it( 'should ignore innerBlocks on UPDATE_BLOCK', () => {
+			const existingChild = partial< Block >( {
+				clientId: 'ribs',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const ignoredChild = partial< Block >( {
+				clientId: 'wings',
+				name: 'core/test-block',
+				attributes: {},
+				innerBlocks: [],
+			} );
+			const original = blocks( undefined, {
+				type: 'RESET_BLOCKS',
+				blocks: [
+					partial< Block >( {
+						clientId: 'chicken',
+						name: 'core/test-block',
+						attributes: {},
+						isValid: false,
+						innerBlocks: [ existingChild ],
+					} ),
+				],
+			} );
 
-			it( 'should update innerBlocks alongside attributes and block properties', () => {
-				const existingChild = makeBlock( 'ribs', [], {
-					content: 'ribs',
-				} );
-				const original = blocks( undefined, {
-					type: 'RESET_BLOCKS',
-					blocks: [
-						{
-							...makeBlock( 'chicken', [ existingChild ] ),
-							isValid: false,
-						},
-					],
-				} );
-				const nestedChild = makeBlock( 'spice', [], {
-					content: 'spice',
-				} );
-				const addedChild = makeBlock( 'wings', [ nestedChild ], {
-					content: 'wings',
-				} );
+			// Only passing `innerBlocks` should be a no-op.
+			const unchangedState = blocks( deepFreeze( original ), {
+				type: 'UPDATE_BLOCK',
+				clientId: 'chicken',
+				updates: {
+					// @ts-expect-error `innerBlocks` is not a supported update key.
+					innerBlocks: [ ignoredChild ],
+				},
+			} );
+			expect( unchangedState ).toBe( original );
 
-				const state = blocks( deepFreeze( original ), {
-					type: 'UPDATE_BLOCK',
-					clientId: 'chicken',
-					updates: {
-						attributes: { content: 'bbq' },
-						isValid: true,
-						innerBlocks: [ existingChild, addedChild ],
-					},
-				} );
-
-				expect( state.byClientId.get( 'chicken' ) ).toEqual( {
-					clientId: 'chicken',
-					name: 'core/test-block',
-					isValid: true,
-				} );
-				expect( state.attributes.get( 'chicken' ) ).toEqual( {
-					content: 'bbq',
-				} );
-				expect( state.attributes.get( 'spice' ) ).toEqual( {
-					content: 'spice',
-				} );
-				expect( Object.fromEntries( state.order ) ).toEqual( {
-					'': [ 'chicken' ],
-					chicken: [ 'ribs', 'wings' ],
-					ribs: [],
-					wings: [ 'spice' ],
-					spice: [],
-				} );
-				expect( Object.fromEntries( state.parents ) ).toEqual( {
-					chicken: '',
-					ribs: 'chicken',
-					wings: 'chicken',
-					spice: 'wings',
-				} );
-				expect( state.tree.get( '' )!.innerBlocks[ 0 ] ).toBe(
-					state.tree.get( 'chicken' )
-				);
-				expect( state.tree.get( 'chicken' ) ).toEqual( {
-					clientId: 'chicken',
-					name: 'core/test-block',
-					isValid: true,
+			// Passing `innerBlocks` alongside valid updates should apply only
+			// the valid updates without leaking `innerBlocks` into `byClientId`
+			// or `tree`.
+			const updatedState = blocks( deepFreeze( original ), {
+				type: 'UPDATE_BLOCK',
+				clientId: 'chicken',
+				updates: {
 					attributes: { content: 'bbq' },
-					innerBlocks: [ existingChild, addedChild ],
-				} );
-				expect( state.isPersistentChange ).toBe( true );
+					isValid: true,
+					// @ts-expect-error `innerBlocks` is not a supported update key.
+					innerBlocks: [ ignoredChild ],
+				},
 			} );
 
-			it( 'should clear innerBlocks when updated with an empty array', () => {
-				const original = blocks( undefined, {
-					type: 'RESET_BLOCKS',
-					blocks: [
-						makeBlock( 'chicken', [
-							makeBlock( 'ribs', [ makeBlock( 'spice' ) ] ),
-						] ),
-					],
-				} );
-
-				const state = blocks( deepFreeze( original ), {
-					type: 'UPDATE_BLOCK',
-					clientId: 'chicken',
-					updates: { innerBlocks: [] },
-				} );
-
-				expect( state.byClientId.get( 'chicken' ) ).toBe(
-					original.byClientId.get( 'chicken' )
-				);
-				expect( Object.fromEntries( state.order ) ).toEqual( {
-					'': [ 'chicken' ],
-					chicken: [],
-				} );
-				expect( Object.fromEntries( state.parents ) ).toEqual( {
-					chicken: '',
-				} );
-				expect( state.tree.get( 'chicken' )!.innerBlocks ).toEqual(
-					[]
-				);
-				expect( state.tree.has( 'ribs' ) ).toBe( false );
-				expect( state.tree.has( 'spice' ) ).toBe( false );
+			expect( updatedState.byClientId.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
 			} );
-
-			it( 'should ignore innerBlocks updates for an unknown clientId', () => {
-				const original = blocks( undefined, {
-					type: 'RESET_BLOCKS',
-					blocks: [ makeBlock( 'chicken' ) ],
-				} );
-
-				const state = blocks( deepFreeze( original ), {
-					type: 'UPDATE_BLOCK',
-					clientId: 'unknown',
-					updates: { innerBlocks: [ makeBlock( 'ribs' ) ] },
-				} );
-
-				expect( state ).toBe( original );
+			expect( updatedState.attributes.get( 'chicken' ) ).toEqual( {
+				content: 'bbq',
+			} );
+			expect( updatedState.order.get( 'chicken' ) ).toEqual( [ 'ribs' ] );
+			expect( updatedState.tree.get( 'chicken' ) ).toEqual( {
+				clientId: 'chicken',
+				name: 'core/test-block',
+				isValid: true,
+				attributes: { content: 'bbq' },
+				innerBlocks: [ existingChild ],
 			} );
 		} );
 
@@ -6579,37 +6519,6 @@ describe( 'state', () => {
 							'paragraph-1': 'contentOnly',
 							'group-2': 'disabled',
 							'paragraph-2': 'contentOnly',
-							'paragraph-3': 'contentOnly',
-						} )
-					)
-				);
-			} );
-
-			it( 'updates block editing modes when innerBlocks are updated via UPDATE_BLOCK', () => {
-				const { derivedBlockEditingModes } = dispatchActions(
-					[
-						{
-							type: 'UPDATE_BLOCK',
-							clientId: 'group-1',
-							updates: {
-								innerBlocks: [
-									partial< Block >( {
-										name: 'core/paragraph',
-										clientId: 'paragraph-3',
-										attributes: {},
-										innerBlocks: [],
-									} ),
-								],
-							},
-						},
-					],
-					testReducer,
-					initialState
-				);
-
-				expect( derivedBlockEditingModes ).toEqual(
-					new Map(
-						Object.entries( {
 							'paragraph-3': 'contentOnly',
 						} )
 					)

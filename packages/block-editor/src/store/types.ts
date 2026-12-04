@@ -802,7 +802,11 @@ export type Action =
 	| { type: 'TOGGLE_LIST_VIEW_PANEL'; clientId: string; isOpen: boolean }
 	| { type: 'TOGGLE_SELECTION'; isSelectionEnabled: boolean }
 	| { type: 'UNSET_BLOCK_EDITING_MODE'; clientId: string }
-	| { type: 'UPDATE_BLOCK'; clientId: string; updates: Partial< Block > }
+	| {
+			type: 'UPDATE_BLOCK';
+			clientId: string;
+			updates: Partial< Omit< Block, 'innerBlocks' > >;
+	  }
 	| {
 			type: 'UPDATE_BLOCK_ATTRIBUTES';
 			clientIds: string[];
