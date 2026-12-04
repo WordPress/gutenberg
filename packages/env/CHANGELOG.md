@@ -9,6 +9,7 @@
 ### Internal
 
 -   Remove the `copy-dir` dependency ([#87979](https://github.com/WordPress/gutenberg/pull/87979)).
+-   Replace `got` with native fetch for version checks and ZIP downloads.
 
 ## 12.3.0 (2026-12-02)
 

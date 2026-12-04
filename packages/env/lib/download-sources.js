@@ -3,10 +3,11 @@ const fs = require( 'fs' );
 const path = require( 'path' );
 const util = require( 'util' );
 const pipeline = util.promisify( require( 'stream' ).pipeline );
-const got = require( 'got' );
+const { Transform, Readable } = require( 'stream' );
 const AdmZip = require( 'adm-zip' );
 const { simpleGit } = require( 'simple-git' );
 const { rimraf } = require( 'rimraf' );
+const { fetchURL } = require( './fetch' );
 
 /**
  * @typedef {import('./config').WPSource} WPSource
@@ -111,13 +112,29 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 
 	log( 'Downloading zip file.' );
 	const zipName = `${ source.path }.zip`;
-	const zipFile = fs.createWriteStream( zipName );
-
-	const responseStream = got.stream( source.url );
-	responseStream.on( 'downloadProgress', ( { percent } ) =>
-		onProgress( percent )
+	const response = await fetchURL( source.url );
+	if ( ! response.ok ) {
+		await response.body?.cancel();
+		throw new Error( `Download failed: HTTP ${ response.status }` );
+	}
+	if ( ! response.body ) {
+		throw new Error( 'Download response has no body.' );
+	}
+	const total = Number( response.headers.get( 'content-length' ) );
+	let downloaded = 0;
+	const progress = new Transform( {
+		transform( chunk, encoding, callback ) {
+			downloaded += chunk.length;
+			onProgress( total ? Math.min( downloaded / total, 1 ) : 0 );
+			callback( null, chunk );
+		},
+	} );
+	await pipeline(
+		Readable.fromWeb( response.body ),
+		progress,
+		fs.createWriteStream( zipName )
 	);
-	await pipeline( responseStream, zipFile );
+	onProgress( 1 );
 
 	log( 'Extracting to temporary directory.' );
 	const tempDir = `${ source.path }.temp`;

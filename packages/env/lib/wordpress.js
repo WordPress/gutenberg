@@ -2,7 +2,7 @@
 const dns = require( 'dns' ).promises;
 const fs = require( 'fs' ).promises;
 const path = require( 'path' );
-const got = require( 'got' );
+const { fetchURL } = require( './fetch' );
 const { getCache, setCache } = require( './cache' );
 
 /**
@@ -92,9 +92,49 @@ async function getLatestWordPressVersion( options ) {
 		return latestVersion;
 	}
 
-	const versions = await got(
-		'https://api.wordpress.org/core/stable-check/1.0/'
-	).json();
+	let response;
+	for ( let attempt = 0; attempt < 3; attempt++ ) {
+		try {
+			response = await fetchURL(
+				'https://api.wordpress.org/core/stable-check/1.0/'
+			);
+			if ( response.ok ) {
+				break;
+			}
+			await response.body?.cancel();
+			if (
+				attempt === 2 ||
+				! [ 408, 429, 500, 502, 503, 504, 521, 522, 524 ].includes(
+					response.status
+				) ||
+				response.headers.has( 'retry-after' )
+			) {
+				throw new Error(
+					`WordPress version request failed: HTTP ${ response.status }`
+				);
+			}
+		} catch ( error ) {
+			if (
+				attempt === 2 ||
+				! [
+					'ETIMEDOUT',
+					'ECONNRESET',
+					'EADDRINUSE',
+					'ECONNREFUSED',
+					'EPIPE',
+					'ENOTFOUND',
+					'ENETUNREACH',
+					'EAI_AGAIN',
+				].includes( error.code )
+			) {
+				throw error;
+			}
+		}
+		await new Promise( ( resolve ) =>
+			setTimeout( resolve, 1000 * 2 ** attempt + Math.random() * 100 )
+		);
+	}
+	const versions = await response.json();
 
 	for ( const [ version, status ] of Object.entries( versions ) ) {
 		if ( status === 'latest' ) {
