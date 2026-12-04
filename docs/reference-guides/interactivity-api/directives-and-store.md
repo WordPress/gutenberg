@@ -721,7 +721,7 @@ When the list is re-rendered, the Interactivity API will match elements by their
 
 The key only needs to be unique among its **siblings** (the items of the same list). Two elements in different lists may share a key value without issue.
 
-When content is added dynamically with [`renderHTML()`](#renderhtml), elements without `data-wp-key` get an auto-generated key in every mode except `append`, so new content never takes over an existing element.
+When content is added dynamically with [`renderHTML()`](#renderhtml) into an existing island, elements without `data-wp-key` get an auto-generated key in every mode except `append`, so new content never takes over an existing element.
 
 Router navigation matches region content by key too: `data-wp-key` items that don't match anything in the current tree mount fresh, while unkeyed items are matched by position and keep their state.
 
@@ -820,6 +820,7 @@ Some containers are rejected because something else owns their content:
 - **The content of a [`data-wp-html`](#wp-html) element.** The directive owns it, so a container inside it is rejected, and so are `append`, `prepend` and `inner` on the element itself.
 - **The children of a [`data-wp-text`](#wp-text) element.** The directive replaces them on every render, so `append`, `prepend` and `inner` on the element are rejected.
 - **The items of a [`data-wp-each`](#wp-each) list.** The list renders them from its template, so every operation on an item or inside one is rejected. Update the list's state instead.
+- **A `<template>` element.** It is not a supported container. Use its parent or another element in the document.
 
 `renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server. Markup with inline event handler attributes, such as `onclick`, is rejected; use [`data-wp-on`](#wp-on) instead.
 
@@ -840,13 +841,15 @@ The `mode` option controls where the parsed HTML is inserted:
 - `inner`: replaces the container's children.
 - `replace`: replaces the container itself.
 
+Empty HTML is accepted in `append`, `prepend`, `before` and `after` as a no-op. Inside an island, `inner` clears the container's children and `replace` removes a container below the island root. An island root still requires exactly one `data-wp-interactive` element for `replace`.
+
 ### List identity
 
 When the new content contains repeated elements, the Interactivity API matches them against the existing elements by key, so it can decide whether an item is new, reused, or removed.
 
 An explicit `data-wp-key` defines item identity during server hydration, insertion, refresh and router navigation. An `id` attribute does not define a key. Matching explicit keys retain the element and client context without repeating `data-wp-init`; keys that match no current item mount fresh.
 
-In every mode except `append`, unkeyed inserted items get auto-generated keys. Insertion preserves existing items, while unkeyed `inner` and `replace` content mounts fresh with its own context and `data-wp-init`. `append` is safe without keys because its new items follow the existing items.
+When splicing into an existing island, every mode except `append` gives unkeyed inserted items auto-generated keys. Insertion preserves existing items, while unkeyed `inner` and `replace` content mounts fresh with its own context and `data-wp-init`. `append` is safe without keys because its new items follow the existing items.
 
 Use the same `data-wp-key` on server-rendered content and subsequent markup for the same entity. Router navigation does not assign synthetic insertion keys: unkeyed destination elements can reuse existing elements by position, retaining client context and focus even when their `id` or content differs. This is existing router behavior, unchanged by `renderHTML()`. Use explicit keys when entity identity matters.
 

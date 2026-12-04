@@ -621,11 +621,13 @@ export function renderHTML(
 	}
 
 	// Inside an island, empty HTML has nothing to insert, but `inner` still
-	// clears the container and `replace` still removes it (like
+	// clears a container below the root and `replace` still removes it (like
 	// `innerHTML = ''` and `remove()`), e.g. for a server response that
-	// clears a list. Outside an island, the guard above already rejected it.
+	// clears a list. An island root requires one interactive element for
+	// `replace`. Outside an island, the guard above already rejected it.
 	if ( ! nodes.length && mode !== 'inner' && mode !== 'replace' ) {
-		// Nothing to render.
+		// An accepted empty no-op skips the ownership warnings below: no
+		// content is written, so there is nothing to warn about.
 		return true;
 	}
 
@@ -636,6 +638,8 @@ export function renderHTML(
 	// replaced one at a time.
 	if ( containerElement === island && mode === 'replace' ) {
 		// `createRootFragment` lists the regions a fragment was created for.
+		// Creating it here is intentional: spliceIntoTree reuses the same
+		// fragment when the replacement is accepted.
 		const fragment = getRegionRootFragment( island ) as any;
 		if ( fragment.childNodes.length > 1 ) {
 			warn(
