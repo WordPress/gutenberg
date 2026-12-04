@@ -35,10 +35,9 @@ describe( 'Item', () => {
 		const list = screen.getByRole( 'list', { name: 'Shipping' } );
 		expect( list.tagName ).toBe( 'UL' );
 		expect( within( list ).getByRole( 'listitem' ) ).toBeInTheDocument();
-	} );
 
-	it( 'keeps a detached group one list', () => {
-		render(
+		// A detached group, with a frame per row, is still one list.
+		rerender(
 			<Item.Group aria-label="Connectors" variant="detached">
 				<Item.ContentRow>
 					<Item.Label>Akismet</Item.Label>
@@ -48,9 +47,11 @@ describe( 'Item', () => {
 				</Item.ContentRow>
 			</Item.Group>
 		);
-
-		const list = screen.getByRole( 'list', { name: 'Connectors' } );
-		expect( within( list ).getAllByRole( 'listitem' ) ).toHaveLength( 2 );
+		expect(
+			within(
+				screen.getByRole( 'list', { name: 'Connectors' } )
+			).getAllByRole( 'listitem' )
+		).toHaveLength( 2 );
 	} );
 
 	it( 'names the row by its label, and describes it with the description and meta', () => {
@@ -106,15 +107,30 @@ describe( 'Item', () => {
 		).not.toHaveAttribute( 'aria-hidden' );
 	} );
 
-	it( 'keeps the label of a content row readable', () => {
+	it( 'keeps the label of a content row readable, unless the consumer hides it', () => {
 		render(
-			<Item.ContentRow>
-				<Item.Label>Soft shadow</Item.Label>
-			</Item.ContentRow>
+			<>
+				<Item.ContentRow>
+					<Item.Label>Soft shadow</Item.Label>
+				</Item.ContentRow>
+				<Item.ContentRow>
+					<Item.Label aria-hidden="true">Email updates</Item.Label>
+					<Item.Actions>
+						<input
+							type="checkbox"
+							aria-label="Email notifications"
+						/>
+					</Item.Actions>
+				</Item.ContentRow>
+			</>
 		);
 
 		expect( screen.getByText( 'Soft shadow' ) ).not.toHaveAttribute(
 			'aria-hidden'
+		);
+		expect( screen.getByText( 'Email updates' ) ).toHaveAttribute(
+			'aria-hidden',
+			'true'
 		);
 		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'link' ) ).not.toBeInTheDocument();
@@ -355,22 +371,6 @@ describe( 'Item', () => {
 		expect(
 			screen.getByRole( 'button', { name: 'Export' } )
 		).toBeInTheDocument();
-	} );
-
-	it( 'keeps an explicit aria-hidden on the label of a content row', () => {
-		render(
-			<Item.ContentRow>
-				<Item.Label aria-hidden="true">Email updates</Item.Label>
-				<Item.Actions>
-					<input type="checkbox" aria-label="Email notifications" />
-				</Item.Actions>
-			</Item.ContentRow>
-		);
-
-		expect( screen.getByText( 'Email updates' ) ).toHaveAttribute(
-			'aria-hidden',
-			'true'
-		);
 	} );
 
 	it( 'supports a disabled button row', async () => {
