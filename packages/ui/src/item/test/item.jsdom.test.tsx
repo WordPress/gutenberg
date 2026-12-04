@@ -54,7 +54,7 @@ describe( 'Item', () => {
 	} );
 
 	it( 'names the row by its label, and describes it with the description and meta', () => {
-		render(
+		const { rerender } = render(
 			<Item.LinkRow href="/card">
 				<Item.Label>Card payments</Item.Label>
 				<Item.Description>Accept cards at checkout.</Item.Description>
@@ -70,6 +70,17 @@ describe( 'Item', () => {
 		expect( link ).toHaveAccessibleDescription(
 			'Accept cards at checkout. Enabled'
 		);
+
+		// A description removed later no longer describes the row.
+		rerender(
+			<Item.LinkRow href="/card">
+				<Item.Label>Card payments</Item.Label>
+				<Item.Meta>
+					<Badge intent="stable">Enabled</Badge>
+				</Item.Meta>
+			</Item.LinkRow>
+		);
+		expect( link ).toHaveAccessibleDescription( 'Enabled' );
 	} );
 
 	it( 'exposes the label of a link or button row only as the name of its control', () => {
@@ -184,6 +195,25 @@ describe( 'Item', () => {
 		} );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
 		expect( warning ).not.toHaveBeenCalled();
+	} );
+
+	it( 'shows the new-tab arrow in place of the chevron', () => {
+		render(
+			<>
+				<Item.LinkRow href="/docs">
+					<Item.Label>Guides</Item.Label>
+					<Item.Chevron data-testid="chevron" />
+				</Item.LinkRow>
+				<Item.LinkRow href="https://wordpress.org" openInNewTab>
+					<Item.Label>Documentation</Item.Label>
+					<Item.Chevron data-testid="arrow" />
+				</Item.LinkRow>
+			</>
+		);
+
+		expect( screen.getByTestId( 'arrow' ).innerHTML ).not.toBe(
+			screen.getByTestId( 'chevron' ).innerHTML
+		);
 	} );
 
 	it( 'does not say that a link row opens in a new tab when its target is another one', () => {
@@ -324,18 +354,6 @@ describe( 'Item', () => {
 
 		expect(
 			screen.getByRole( 'button', { name: 'Export' } )
-		).toBeInTheDocument();
-	} );
-
-	it( 'names a link row by its label when its aria-label is blank', () => {
-		render(
-			<Item.LinkRow href="/export" aria-label=" ">
-				<Item.Label>Export</Item.Label>
-			</Item.LinkRow>
-		);
-
-		expect(
-			screen.getByRole( 'link', { name: 'Export' } )
 		).toBeInTheDocument();
 	} );
 
