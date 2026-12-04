@@ -54,7 +54,7 @@
 	&.is-connected {
 		.block-editor-block-switcher .components-button::before {
 			background: color-mix(in srgb, var(--wp-block-synced-color) 10%, transparent);
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 		}
 	}
 
@@ -189,7 +189,7 @@
 	.block-editor-block-contextual-toolbar:not(.editor-header__toolbar *) {
 		background-color: transparent;
 		border: none;
-		// Follow the wrapped groups' shape. Mirrors `$elevation-medium`.
+		// Follow the wrapped groups' shape. Approximates `--wpds-shadow-outer-md`.
 		box-shadow: none;
 		filter:
 			drop-shadow(0 2px 3px rgba($black, 0.05))

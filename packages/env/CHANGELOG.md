@@ -4,6 +4,12 @@
 
 ### Bug Fixes
 
+-   Fix `wp-env` wrongly detecting that it is offline, by checking access to WordPress.org with `dns.lookup` instead of `dns.resolve` ([#85522](https://github.com/WordPress/gutenberg/pull/85522)).
+
+## 12.3.0 (2026-12-02)
+
+### Bug Fixes
+
 -   `wp-env reset` and `wp-env clean` now report a failed database reset or WordPress configuration and exit with a non-zero code instead of reporting success ([#84495](https://github.com/WordPress/gutenberg/pull/84495)).
 
 ### Internal

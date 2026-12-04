@@ -173,18 +173,28 @@ export function useIsPostTypeHierarchical( postType: string ) {
  * List of available options to order by.
  *
  * @param postType The post type to check.
- * @return List of order options.
+ * @return List of order options, or `undefined` while the post type loads.
  */
-export function useOrderByOptions( postType: string ): OrderByOption[] {
+export function useOrderByOptions(
+	postType: string
+): OrderByOption[] | undefined {
 	const supportsCustomOrder = useSelect(
 		( select ) => {
-			const type = select( coreStore ).getPostType( postType );
-			return !! type?.supports?.[ 'page-attributes' ];
+			const { getPostType, hasFinishedResolution } = select( coreStore );
+			const type = getPostType( postType );
+			// Wait for the post type, so menu order options don't appear late.
+			return hasFinishedResolution( 'getPostType', [ postType ] )
+				? !! type?.supports?.[ 'page-attributes' ]
+				: undefined;
 		},
 		[ postType ]
 	);
 
 	return useMemo( () => {
+		if ( supportsCustomOrder === undefined ) {
+			return undefined;
+		}
+
 		const orderByOptions: OrderByOption[] = [
 			{
 				label: __( 'Newest to oldest' ),
@@ -195,12 +205,12 @@ export function useOrderByOptions( postType: string ): OrderByOption[] {
 				value: 'date/asc',
 			},
 			{
-				/* translators: Label for ordering posts by title in ascending order. */
+				/* translators: Label for ordering by title in ascending order. */
 				label: __( 'A → Z' ),
 				value: 'title/asc',
 			},
 			{
-				/* translators: Label for ordering posts by title in descending order. */
+				/* translators: Label for ordering by title in descending order. */
 				label: __( 'Z → A' ),
 				value: 'title/desc',
 			},

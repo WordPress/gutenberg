@@ -243,10 +243,7 @@ const PlaylistTrackEdit = ( {
 							<MediaControl
 								mediaUrl={ image }
 								filename={
-									image
-										? ( getFilename( image ) as
-												string | undefined )
-										: undefined
+									image ? getFilename( image ) : undefined
 								}
 								allowedTypes={ TRACK_IMAGE_ALLOWED_MEDIA_TYPES }
 								onSelect={ onSelectTrackImage }

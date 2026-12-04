@@ -4,6 +4,31 @@
 
 ### Enhancements
 
+-   `AlignmentMatrixControl`, `Badge`, `BorderControl`, `Button`, `ButtonGroup`, `ColorPalette`, `CustomGradientPicker`, `CustomSelectControl`, `DropZone`, `FocalPointPicker`, `FormTokenField`, `InputControl`, `PaletteEdit`, `Placeholder`, `Popover`, `RangeControl`, `ResizableBox`, `Snackbar`, `Toolbar`, and `UnitControl`: Use the `--wpds-border-radius-*` tokens for their corner radii, so they follow the `cornerRadius` setting of `ThemeProvider` ([#87492](https://github.com/WordPress/gutenberg/pull/87492)).
+-   `ComboboxControl`, `DropdownMenu`, `DropZone`, `FormTokenField`, `Placeholder`, `RadioControl`, `ResizableBox`, `Snackbar`, `TextareaControl`, `TextControl`, `ToolbarButton`, and `Tooltip`: Use the `--wpds-typography-font-family-body` token for their font family ([#87490](https://github.com/WordPress/gutenberg/pull/87490)).
+-   `Tooltip` and `Snackbar`: Use the theme's surface, text, and stroke colors, like `Popover`, instead of a dark background. Both now have a stroke, and the `Snackbar` action uses the theme's link color. Tooltips use the root theme by default ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+-   `RangeControl` and `ResizableBox`: Show the value and size tooltips in the theme's surface, text, and stroke colors, like `Tooltip`, instead of a dark background. Legacy `--wp-components-color-*` overrides no longer affect the `ResizableBox` size tooltip ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+-   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
+-   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+-   `Toolbar`: Use the same surface as the `Menu` popup — medium radius, neutral surface stroke and background, and the shared elevation — with inset group dividers instead of full-height borders. A `--wp-components-color-background` override still sets the toolbar background. Dropdowns inside a toolbar use the default popover rather than the high-contrast `toolbar` variant, so the editor does not need the menu variant proposed in #83850 ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+
+### Deprecations
+
+-   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop and the `isAlternate` prop. Both are now no-ops, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, always use the default surface ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+
+### Bug Fixes
+
+-   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it ([#87893](https://github.com/WordPress/gutenberg/pull/87893)).
+-   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
+
+### Internal
+
+-   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+## 45.1.0 (2026-12-02)
+
+### Enhancements
+
 -   `ToolsPanel`: Use WPDS colors for the reset label and the disabled "Reset all" menu item. Legacy `--wp-components-color-accent-darker-10` overrides no longer affect them ([#86797](https://github.com/WordPress/gutenberg/pull/86797)).
 -   `CustomSelectControl`, `FormToggle`, `Menu`, `Modal`, `Popover`, `ResizableBox`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 -   `Badge`: Use the `--wpds-typography-line-height-sm` token for its line height ([#87154](https://github.com/WordPress/gutenberg/pull/87154)).
@@ -13,11 +38,9 @@
 -   `DropdownMenu`, `Dropdown`: Align menu spacing and dividers with the `Menu` component from `@wordpress/ui`: tighter popover and group padding, dividers inset to line up with item labels, and matching group label styles. This applies to any `Dropdown` that contains `MenuGroup`s ([#87092](https://github.com/WordPress/gutenberg/pull/87092)).
 -   `Tabs`, `TabPanel`: Make the hover, pressed, and focus background of horizontal tabs 32px tall, with the same clearance on every side, and draw the focus ring inside it ([#86913](https://github.com/WordPress/gutenberg/pull/86913)).
 -   `Panel`, `ToolsPanel`: Use the `--wpds-color-*` tokens for surfaces, dividers, labels, icons, and controls, so they follow the active theme ([#87427](https://github.com/WordPress/gutenberg/pull/87427)).
--   `Toolbar`: Use the same surface as the `Menu` popup — medium radius, neutral surface stroke and background, and the shared elevation — with inset group dividers instead of full-height borders. A `--wp-components-color-background` override still sets the toolbar background. Dropdowns inside a toolbar use the default popover rather than the high-contrast `toolbar` variant, so the editor does not need the menu variant proposed in #83850 ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Deprecations
 
--   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop and the `isAlternate` prop. Both are now no-ops, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, always use the default surface ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 -   `CustomSelectControl`: Deprecate in favor of `SelectControl` from `@wordpress/ui` ([#87076](https://github.com/WordPress/gutenberg/pull/87076)).
 
 ### Bug Fixes

@@ -80,7 +80,7 @@
 	border-radius: var(--wpds-border-radius-md);
 	background-color: $components-color-background;
 	// Same shadow as `.components-accessible-toolbar`.
-	box-shadow: $elevation-medium;
+	box-shadow: var(--wpds-shadow-outer-md);
 	display: inline-flex;
 	flex-shrink: 0;
 	flex-wrap: wrap;

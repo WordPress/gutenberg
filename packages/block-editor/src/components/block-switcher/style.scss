@@ -54,7 +54,7 @@
 
 		.block-editor-block-switcher__preview-patterns-container-list__item {
 			height: 100%;
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			position: relative;
 			border: $border-width solid transparent;
 

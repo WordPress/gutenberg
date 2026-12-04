@@ -16,7 +16,7 @@
 .block-editor-block-list__insertion-point-indicator {
 	position: absolute;
 	background: var(--wp-admin-theme-color);
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	transform-origin: center;
 	opacity: 0;
 	will-change: transform, opacity;
@@ -117,7 +117,7 @@
 			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 			border-radius: var(--wpds-border-radius-md);
 			background-color: var(--wpds-color-background-surface-neutral-strong);
-			box-shadow: $elevation-medium;
+			box-shadow: var(--wpds-shadow-outer-md);
 		}
 
 		&.has-parent {
@@ -171,7 +171,7 @@
 			// The box paints the background, like the toolbar box does for
 			// its groups.
 			background-color: var(--wpds-color-background-surface-neutral-strong);
-			box-shadow: $elevation-medium;
+			box-shadow: var(--wpds-shadow-outer-md);
 
 			// The same rule the Toolbar container has for its last group;
 			// this box stands in for it here.
@@ -204,7 +204,7 @@
 				transform: translate(-50%, -50%);
 				width: $button-size-small;
 				height: $button-size-small;
-				border-radius: $radius-small;
+				border-radius: var(--wpds-border-radius-sm);
 				background: $gray-900;
 			}
 
@@ -263,7 +263,7 @@
 			padding-right: 6px;
 			padding-left: 6px;
 			background-color: var(--wpds-color-background-surface-neutral-strong);
-			box-shadow: $elevation-medium;
+			box-shadow: var(--wpds-shadow-outer-md);
 
 			.show-icon-labels & {
 				padding-right: $grid-unit-15;
@@ -302,4 +302,12 @@
 
 .block-editor-block-tools--is-dragging > .popover-slot {
 	display: none;
+}
+
+// Clip the grid overlay to the editor canvas it covers.
+.block-editor-block-tools__grid-visualizer {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	pointer-events: none;
 }

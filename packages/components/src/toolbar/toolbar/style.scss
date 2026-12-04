@@ -7,9 +7,8 @@
 	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	border-radius: var(--wpds-border-radius-md);
 	background-color: $components-color-background;
-	// Same four-layer shadow Menu uses. `$elevation-medium` is that stack;
-	// the design-system elevation tokens are not restored.
-	box-shadow: $elevation-medium;
+	// Same shadow token as Menu.
+	box-shadow: var(--wpds-shadow-outer-md);
 	flex-shrink: 0;
 
 	// Groups paint their own background. Round the ends so that fill follows
@@ -103,7 +102,7 @@
 			content: "";
 			position: absolute;
 			display: block;
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			height: $grid-unit-40;
 
 			// Position the focus rectangle. Offsets are measured from the
