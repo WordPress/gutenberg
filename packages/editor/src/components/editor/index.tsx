@@ -24,9 +24,9 @@ interface EditorProps extends EditorInterfaceProps {
 	postType: string;
 	postId: number | string;
 	templateId?: number | string;
-	settings: Record< string, any >;
+	settings: ExperimentalEditorProviderProps[ 'settings' ];
 	children?: ReactNode;
-	initialEdits?: Record< string, any >;
+	initialEdits?: ExperimentalEditorProviderProps[ 'initialEdits' ];
 	initialViewport?: string;
 	renderingMode?: string;
 	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
