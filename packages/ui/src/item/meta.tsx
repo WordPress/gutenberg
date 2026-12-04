@@ -13,7 +13,7 @@ import { withId } from './with-id';
  *
  * Keep it static. Interactive elements belong in `Item.Actions`.
  */
-export const Meta = forwardRef< HTMLSpanElement, MetaProps >( function ItemMeta(
+export const Meta = forwardRef< HTMLDivElement, MetaProps >( function ItemMeta(
 	{ className, render, ...props },
 	ref
 ) {
@@ -24,13 +24,14 @@ export const Meta = forwardRef< HTMLSpanElement, MetaProps >( function ItemMeta(
 	useEffect( () => register?.( 'meta' ), [ register ] );
 
 	// A `Text`, so that a plain value has the typography of the
-	// description and not the font of the page.
+	// description and not the font of the page. A `div`, so that it can
+	// hold block content.
 	return (
 		<Text
 			ref={ ref }
 			variant="body-sm"
 			{ ...props }
-			render={ withId( render, id ) }
+			render={ withId( render ?? <div />, id ) }
 			id={ id }
 			className={ clsx( styles.meta, className ) }
 		/>

@@ -13,7 +13,7 @@ import type { ActionsProps } from './types';
  * control a name that includes the row it acts on, such as "Reset
  * background color".
  */
-export const Actions = forwardRef< HTMLSpanElement, ActionsProps >(
+export const Actions = forwardRef< HTMLDivElement, ActionsProps >(
 	function ItemActions( { render, ...props }, ref ) {
 		const context = useRowContext( 'Actions' );
 		const register = context?.register;
@@ -21,10 +21,11 @@ export const Actions = forwardRef< HTMLSpanElement, ActionsProps >(
 		useEffect( () => register?.( 'actions' ), [ register ] );
 
 		return useRender( {
-			defaultTagName: 'span',
+			// A `div`, so that it can hold block content, such as a field.
+			defaultTagName: 'div',
 			render,
 			ref,
-			props: mergeProps< 'span' >( { className: styles.actions }, props ),
+			props: mergeProps< 'div' >( { className: styles.actions }, props ),
 		} );
 	}
 );

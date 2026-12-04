@@ -187,7 +187,7 @@ export interface DescriptionProps extends ComponentProps< 'span' > {
 	children?: ReactNode;
 }
 
-export interface MetaProps extends ComponentProps< 'span' > {
+export interface MetaProps extends ComponentProps< 'div' > {
 	/**
 	 * Trailing status or detail, such as a `Badge` or a current value. In
 	 * `Item.LinkRow` and `Item.ButtonRow` it is also part of the accessible
@@ -200,7 +200,7 @@ export interface MetaProps extends ComponentProps< 'span' > {
 	children?: ReactNode;
 }
 
-export interface ActionsProps extends ComponentProps< 'span' > {
+export interface ActionsProps extends ComponentProps< 'div' > {
 	/**
 	 * The controls of the row, each with its own activation target.
 	 *
