@@ -549,3 +549,140 @@ test.describe( 'Taxonomies', () => {
 		await expect( suggestions ).toBeHidden();
 	} );
 } );
+
+test.describe( 'Taxonomies: a post with many tags', () => {
+	// More tags than the REST API returns in one page, and enough that a link
+	// to a next page listing all their ids is longer than servers accept.
+	const TAG_COUNT = 1000;
+	let tags = [];
+	let unassignedTag;
+	let postId;
+
+	test.beforeAll( async ( { requestUtils } ) => {
+		const prefix = 'many-' + generateRandomNumber();
+		const responses = await requestUtils.batchRest(
+			Array.from( { length: TAG_COUNT + 1 }, ( _, index ) => ( {
+				method: 'POST',
+				path: '/wp/v2/tags',
+				body: { name: `${ prefix }-${ index }` },
+			} ) )
+		);
+		const createdTags = responses.map( ( { body } ) => body );
+		unassignedTag = createdTags.pop();
+		tags = createdTags;
+	} );
+
+	test.beforeEach( async ( { admin, editor, page, requestUtils } ) => {
+		( { id: postId } = await requestUtils.createPost( {
+			title: 'A long list',
+			status: 'draft',
+			tags: tags.map( ( { id } ) => id ),
+		} ) );
+		await admin.editPost( postId );
+		await editor.openDocumentSettingsSidebar();
+		await openTaxonomyPanel( page, 'Tags' );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.batchRest(
+			[ ...tags, unassignedTag ].map( ( { id } ) => ( {
+				method: 'DELETE',
+				path: `/wp/v2/tags/${ id }?force=true`,
+			} ) )
+		);
+	} );
+
+	test( 'should show every assigned tag', async ( { page } ) => {
+		await expect(
+			page.getByRole( 'button', { name: 'Remove' } )
+		).toHaveCount( TAG_COUNT );
+	} );
+
+	test( 'should only change the tags that are added or removed', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		const [ removedTag ] = tags;
+		await expect( getTagChip( page, removedTag.name ) ).toBeVisible();
+
+		// The suggestions can be under the editor footer with this many tags
+		// shown, so the tag is picked with the keyboard.
+		const tagInput = page.getByRole( 'combobox', { name: 'Add tag' } );
+		await tagInput.fill( unassignedTag.name );
+		await expect(
+			page.getByRole( 'option', {
+				name: unassignedTag.name,
+				exact: true,
+			} )
+		).toBeVisible();
+		await tagInput.press( 'ArrowDown' );
+		await tagInput.press( 'Enter' );
+		await expect( getTagChip( page, unassignedTag.name ) ).toBeVisible();
+
+		await getTagChip( page, removedTag.name ).click();
+		await expect( getTagChip( page, removedTag.name ) ).toBeHidden();
+
+		await editor.saveDraft();
+		const post = await requestUtils.rest( {
+			path: `/wp/v2/posts/${ postId }`,
+			params: { context: 'edit' },
+		} );
+
+		expect( post.tags.toSorted( ( a, b ) => a - b ) ).toEqual(
+			[ ...tags.slice( 1 ), unassignedTag ]
+				.map( ( { id } ) => id )
+				.toSorted( ( a, b ) => a - b )
+		);
+	} );
+
+	test( 'should keep the assigned tags that could not be loaded', async ( {
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		// The assigned tags are requested with `include`, the suggestions are
+		// searched without it.
+		let hasFailedLoading = false;
+		await page.route( '**/wp/v2/tags**', async ( route ) => {
+			const request = route.request();
+			if (
+				request.method() !== 'GET' ||
+				! new URL( request.url() ).searchParams.has( 'include' )
+			) {
+				await route.continue();
+				return;
+			}
+
+			hasFailedLoading = true;
+			await failRequest( route );
+		} );
+		await page.reload();
+		await openTaxonomyPanel( page, 'Tags' );
+		await expect.poll( () => hasFailedLoading ).toBe( true );
+
+		const tagInput = page.getByRole( 'combobox', { name: 'Add tag' } );
+		await tagInput.fill( unassignedTag.name );
+		await expect(
+			page.getByRole( 'option', {
+				name: unassignedTag.name,
+				exact: true,
+			} )
+		).toBeVisible();
+		await tagInput.press( 'ArrowDown' );
+		await tagInput.press( 'Enter' );
+		await expect( getTagChip( page, unassignedTag.name ) ).toBeVisible();
+
+		await editor.saveDraft();
+		const post = await requestUtils.rest( {
+			path: `/wp/v2/posts/${ postId }`,
+			params: { context: 'edit' },
+		} );
+
+		expect( post.tags.toSorted( ( a, b ) => a - b ) ).toEqual(
+			[ ...tags, unassignedTag ]
+				.map( ( { id } ) => id )
+				.toSorted( ( a, b ) => a - b )
+		);
+	} );
+} );
