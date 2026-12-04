@@ -420,6 +420,7 @@ test.describe( 'Page List', () => {
 
 		test( 'should show an error notice when saving fails', async ( {
 			page,
+			requestUtils,
 		} ) => {
 			await page.route(
 				( url ) =>
@@ -449,12 +450,28 @@ test.describe( 'Page List', () => {
 			await expect(
 				page.locator( '.dataviews-action-modal__quick-edit' )
 			).toBeHidden();
-			await expect(
-				page.locator( '.components-snackbar' ).filter( {
-					hasText:
-						"Changes couldn't be saved: Sorry, you are not allowed to edit this post.",
+			const snackbars = page.locator( '.components-snackbar' );
+			await expect( snackbars ).toHaveCount( 1 );
+			await expect( snackbars ).toContainText(
+				"Changes couldn't be saved: Sorry, you are not allowed to edit this post."
+			);
+
+			// A successful retry replaces the error.
+			await page.unrouteAll();
+			await page
+				.getByRole( 'row', { name: /Privacy Policy/ } )
+				.filter( {
+					has: page.getByRole( 'cell', { name: 'Published' } ),
 				} )
-			).toBeVisible();
+				.getByRole( 'button', { name: 'Quick edit' } )
+				.click();
+			await page.getByRole( 'button', { name: 'Done' } ).click();
+			await expect( snackbars ).toHaveCount( 1 );
+			await expect( snackbars ).toHaveText( 'Changes saved.' );
+
+			// Reset the page that saved.
+			await requestUtils.deleteAllPages();
+			await createPages( requestUtils );
 		} );
 
 		// TODO: Wrap up this test once https://github.com/WordPress/gutenberg/pull/67584 is merged
@@ -644,16 +661,15 @@ test.describe( 'Page List', () => {
 
 			await page.getByRole( 'button', { name: 'Layout' } ).click();
 			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
-			await page
-				.getByRole( 'table' )
-				.getByRole( 'checkbox', { name: 'Select all' } )
-				.click();
-			await expect(
-				page.getByRole( 'checkbox', {
-					name: 'Deselect all',
-					exact: true,
-				} )
-			).toBeChecked();
+			for ( const title of [ 'Privacy Policy', 'Sample Page' ] ) {
+				const checkbox = page.getByRole( 'checkbox', {
+					name: `Select ${ title }`,
+				} );
+				await checkbox.click();
+				// The extensible site editor keeps the selection in the URL,
+				// so the checkbox only flips once the route has re-rendered.
+				await expect( checkbox ).toBeChecked();
+			}
 			await page
 				.getByRole( 'button', { name: 'Bulk edit', exact: true } )
 				.click();
@@ -667,8 +683,8 @@ test.describe( 'Page List', () => {
 
 			const snackbars = page.locator( '.components-snackbar' );
 			await expect( snackbars ).toHaveCount( 1 );
-			await expect( snackbars ).toHaveText(
-				/Changes couldn't be saved to 1 of \d+ items\./
+			await expect( snackbars ).toContainText(
+				"Changes couldn't be saved to 1 of 2 items."
 			);
 
 			// Reset the pages that saved.

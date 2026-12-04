@@ -1,5 +1,5 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
-import { useDispatch, useSelect } from '@wordpress/data';
+import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
@@ -18,6 +18,9 @@ import { unlock } from '../../lock-unlock';
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 
 const fieldsWithBulkEditSupport = [ 'status', 'date', 'author', 'discussion' ];
+
+// Numbers each save, so every Quick Edit notice gets a new ID.
+let saveCount = 0;
 
 /**
  * Reads the message of a failed save. A REST error arrives as a plain object,
@@ -85,8 +88,9 @@ export function QuickEditModal( {
 	);
 	const { editEntityRecord, saveEditedEntityRecord } =
 		useDispatch( coreDataStore );
-	const { createSuccessNotice, createErrorNotice } =
+	const { createSuccessNotice, createErrorNotice, removeNotices } =
 		useDispatch( noticesStore );
+	const registry = useRegistry();
 
 	const fields = usePostFields( { postType } );
 
@@ -137,49 +141,69 @@ export function QuickEditModal( {
 		).length;
 		const attemptedCount = savedCount + failures.length;
 
-		if ( attemptedCount > 0 && failures.length === 0 ) {
-			createSuccessNotice(
-				attemptedCount === 1
-					? __( 'Changes saved.' )
-					: sprintf(
-							/* translators: %d: The number of items. */
-							_n(
-								'Changes saved to %d item.',
-								'Changes saved to %d items.',
+		if ( attemptedCount > 0 ) {
+			// Keep one notice per Quick Edit target, so a successful retry
+			// replaces an earlier error. Each save gets a new ID, so its notice
+			// is shown and announced even when the text repeats.
+			const noticeIdPrefix = `quick-edit-save:${ postType }:${ [
+				...postId,
+			]
+				.sort()
+				.join( ',' ) }:`;
+			removeNotices(
+				registry
+					.select( noticesStore )
+					.getNotices()
+					.map( ( notice ) => notice.id )
+					.filter( ( id ) => id.startsWith( noticeIdPrefix ) )
+			);
+			const noticeId = noticeIdPrefix + ++saveCount;
+
+			if ( failures.length === 0 ) {
+				createSuccessNotice(
+					attemptedCount === 1
+						? __( 'Changes saved.' )
+						: sprintf(
+								/* translators: %d: The number of items. */
+								_n(
+									'Changes saved to %d item.',
+									'Changes saved to %d items.',
+									attemptedCount
+								),
 								attemptedCount
 							),
+					{ type: 'snackbar', id: noticeId }
+				);
+			} else {
+				let errorMessage;
+				if ( attemptedCount === 1 ) {
+					const reason = getErrorMessage( failures[ 0 ].reason );
+					errorMessage = reason
+						? sprintf(
+								/* translators: %s: The error message. */
+								__( "Changes couldn't be saved: %s" ),
+								reason
+							)
+						: __( "Changes couldn't be saved. Try again." );
+				} else {
+					errorMessage = sprintf(
+						/* translators: 1: The number of items that failed to save. 2: The number of items. */
+						_n(
+							"Changes couldn't be saved to %1$d of %2$d item.",
+							"Changes couldn't be saved to %1$d of %2$d items.",
 							attemptedCount
 						),
-				{ type: 'snackbar' }
-			);
-		} else if ( failures.length > 0 ) {
-			let errorMessage;
-			if ( attemptedCount === 1 ) {
-				const reason = getErrorMessage( failures[ 0 ].reason );
-				errorMessage = reason
-					? sprintf(
-							/* translators: %s: The error message. */
-							__( "Changes couldn't be saved: %s" ),
-							reason
-						)
-					: __( "Changes couldn't be saved. Try again." );
-			} else {
-				errorMessage = sprintf(
-					/* translators: 1: The number of items that failed to save. 2: The number of items. */
-					_n(
-						"Changes couldn't be saved to %1$d of %2$d item.",
-						"Changes couldn't be saved to %1$d of %2$d items.",
+						failures.length,
 						attemptedCount
-					),
-					failures.length,
-					attemptedCount
-				);
+					);
+				}
+				// Keep the notice until it is dismissed, so it can be read.
+				createErrorNotice( errorMessage, {
+					type: 'snackbar',
+					id: noticeId,
+					explicitDismiss: true,
+				} );
 			}
-			// Keep the notice until it is dismissed, so it can be read.
-			createErrorNotice( errorMessage, {
-				type: 'snackbar',
-				explicitDismiss: true,
-			} );
 		}
 		onSaved?.();
 		closeModal?.();
