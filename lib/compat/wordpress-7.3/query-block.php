@@ -15,13 +15,15 @@
  *
  * @since 7.3.0
  *
- * @param array    $query The current query vars.
- * @param WP_Block $block The block instance.
+ * @param array<string, mixed> $query The current query vars.
+ * @param WP_Block             $block The block instance.
  *
- * @return array The modified query vars.
+ * @return array<string, mixed> The modified query vars.
  */
 function gutenberg_filter_query_block_match_current_post_type( $query, $block ) {
-	if ( ! empty( $block->context['query']['matchCurrentPostType'] ) ) {
+	$block_query = $block->context['query'] ?? null;
+
+	if ( is_array( $block_query ) && ! empty( $block_query['matchCurrentPostType'] ) ) {
 		$post_type = get_post_type();
 		// Attachments use the `inherit` status, so listing them returns nothing.
 		if ( $post_type && 'attachment' !== $post_type && is_post_type_viewable( $post_type ) ) {
