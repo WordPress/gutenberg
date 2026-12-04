@@ -32,7 +32,9 @@ export default function TemplateActionsPanelContent() {
 	const [ isSwapModalOpen, setIsSwapModalOpen ] = useState( false );
 
 	const availableTemplates = useAvailableTemplates();
-	const hasSwapTargets = !! availableTemplates?.length;
+	const hasSwapTargets = !! (
+		availableTemplates && availableTemplates.length
+	);
 
 	const {
 		onNavigateToEntityRecord,
@@ -41,7 +43,13 @@ export default function TemplateActionsPanelContent() {
 		getEditorSettings,
 	} = useSelect( ( select ) => {
 		const { getEditorSettings: _getEditorSettings } = select( editorStore );
-		const editorSettings = _getEditorSettings();
+		const editorSettings = _getEditorSettings() as {
+			onNavigateToEntityRecord?: ( args: {
+				postId: string | number;
+				postType: string;
+			} ) => void;
+			onNavigateToPreviousEntityRecord?: () => void;
+		};
 		return {
 			onNavigateToEntityRecord: editorSettings.onNavigateToEntityRecord,
 			canCreateTemplate: !! select( coreStore ).canUser( 'create', {
@@ -58,14 +66,13 @@ export default function TemplateActionsPanelContent() {
 	const { get: getPreference } = useSelect( preferencesStore );
 	const { createSuccessNotice } = useDispatch( noticesStore );
 
-	const { editedRecord: template, hasResolved } = useEntityRecord(
-		'postType',
-		'wp_template',
-		templateId
-	);
+	const { editedRecord: template, hasResolved } = useEntityRecord< {
+		id: string | number;
+		title: string;
+	} >( 'postType', 'wp_template', templateId ?? '' );
 
 	const [ blocks ] = useEntityBlockEditor( 'postType', 'wp_template', {
-		id: templateId,
+		id: templateId ?? undefined,
 	} );
 
 	if ( ! hasResolved ) {
@@ -79,7 +86,11 @@ export default function TemplateActionsPanelContent() {
 				{
 					label: __( 'Back' ),
 					onClick: () =>
-						getEditorSettings().onNavigateToPreviousEntityRecord(),
+						(
+							getEditorSettings() as {
+								onNavigateToPreviousEntityRecord?: () => void;
+							}
+						 ).onNavigateToPreviousEntityRecord?.(),
 				},
 			]
 		: undefined;
@@ -95,7 +106,7 @@ export default function TemplateActionsPanelContent() {
 		}
 	};
 
-	const templateName = decodeEntities( template.title );
+	const templateName = decodeEntities( template.title ?? '' );
 
 	const previewContent = !! blocks?.length && (
 		<BlockPreview.Async>
@@ -167,7 +178,7 @@ export default function TemplateActionsPanelContent() {
 									variant="secondary"
 									onClick={ () => {
 										onNavigateToEntityRecord( {
-											postId: template.id,
+											postId: template.id ?? '',
 											postType: 'wp_template',
 										} );
 										mayShowTemplateEditNotice();

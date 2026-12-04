@@ -10,23 +10,35 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { cleanForSlug } from '@wordpress/url';
+import type { FormEvent } from 'react';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
 
 const DEFAULT_TITLE = __( 'Custom Template' );
 
-export default function CreateNewTemplateModal( { onClose } ) {
+export default function CreateNewTemplateModal( {
+	onClose,
+}: {
+	onClose: () => void;
+} ) {
 	const { defaultBlockTemplate, onNavigateToEntityRecord } = useSelect(
 		( select ) => {
 			const { getEditorSettings, getCurrentTemplateId } =
 				select( editorStore );
+			const settings = getEditorSettings() as {
+				defaultBlockTemplate?: string;
+				onNavigateToEntityRecord?: ( args: {
+					postId: string | number;
+					postType: string;
+				} ) => void;
+			};
 			return {
-				defaultBlockTemplate: getEditorSettings().defaultBlockTemplate,
-				onNavigateToEntityRecord:
-					getEditorSettings().onNavigateToEntityRecord,
+				defaultBlockTemplate: settings.defaultBlockTemplate,
+				onNavigateToEntityRecord: settings.onNavigateToEntityRecord,
 				getTemplateId: getCurrentTemplateId,
 			};
-		}
+		},
+		[]
 	);
 
 	const { createTemplate } = unlock( useDispatch( editorStore ) );
@@ -40,7 +52,7 @@ export default function CreateNewTemplateModal( { onClose } ) {
 		onClose();
 	};
 
-	const submit = async ( event ) => {
+	const submit = async ( event: FormEvent< HTMLFormElement > ) => {
 		event.preventDefault();
 
 		if ( isBusy ) {
@@ -97,7 +109,7 @@ export default function CreateNewTemplateModal( { onClose } ) {
 		} );
 
 		setIsBusy( false );
-		onNavigateToEntityRecord( {
+		onNavigateToEntityRecord?.( {
 			postId: newTemplate.id,
 			postType: 'wp_template',
 		} );

@@ -506,7 +506,7 @@ The dropdown menu includes a button for toggling the menu, a list of available t
 
 _Returns_
 
-- `React.ReactNode`: The rendered ClassicThemeControl component.
+- The rendered ClassicThemeControl component.
 
 ### PanelColorSettings
 

@@ -17,7 +17,12 @@ export default function ResetDefaultTemplate() {
 	const { postType, postId } = useEditedPostContext();
 	const { editEntityRecord } = useDispatch( coreStore );
 	// The default template in a post is indicated by an empty string.
-	if ( ! currentTemplateSlug || ! allowSwitchingTemplate ) {
+	if (
+		! currentTemplateSlug ||
+		! allowSwitchingTemplate ||
+		! postType ||
+		! postId
+	) {
 		return null;
 	}
 	return (

@@ -16,24 +16,34 @@ import PostPanelRow from '../post-panel-row';
 // empty value as no selection and shows its placeholder.
 const DEFAULT_TEMPLATE_VALUE = '//default';
 
-function PostTemplateToggle( { isOpen, onClick } ) {
+function PostTemplateToggle( {
+	isOpen,
+	onClick,
+}: {
+	isOpen: boolean;
+	onClick: () => void;
+} ) {
 	const templateTitle = useSelect( ( select ) => {
-		const templateSlug =
-			select( editorStore ).getEditedPostAttribute( 'template' );
+		const templateSlug = select( editorStore ).getEditedPostAttribute(
+			'template'
+		) as string;
 
-		const { supportsTemplateMode, availableTemplates } =
-			select( editorStore ).getEditorSettings();
-		if ( ! supportsTemplateMode && availableTemplates[ templateSlug ] ) {
+		const { supportsTemplateMode, availableTemplates } = select(
+			editorStore
+		).getEditorSettings() as {
+			supportsTemplateMode?: boolean;
+			availableTemplates?: Record< string, string >;
+		};
+		if ( ! supportsTemplateMode && availableTemplates?.[ templateSlug ] ) {
 			return availableTemplates[ templateSlug ];
 		}
-		const template =
-			select( coreStore ).canUser( 'create', {
-				kind: 'postType',
-				name: 'wp_template',
-			} ) && select( editorStore ).getCurrentTemplateId();
+		const template = ( select( coreStore ).canUser( 'create', {
+			kind: 'postType',
+			name: 'wp_template',
+		} ) && select( editorStore ).getCurrentTemplateId() ) as
+			{ title?: string; slug?: string } | false | null;
 		return (
-			template?.title ||
-			template?.slug ||
+			( template ? template.title || template.slug : undefined ) ||
 			availableTemplates?.[ templateSlug ]
 		);
 	}, [] );
@@ -54,12 +64,12 @@ function PostTemplateToggle( { isOpen, onClick } ) {
 /**
  * Renders the dropdown content for selecting a post template.
  *
- * @param {Object}   props         The component props.
- * @param {Function} props.onClose The function to close the dropdown.
+ * @param props         The component props.
+ * @param props.onClose The function to close the dropdown.
  *
- * @return {React.ReactNode} The rendered dropdown content.
+ * @return The rendered dropdown content.
  */
-function PostTemplateDropdownContent( { onClose } ) {
+function PostTemplateDropdownContent( { onClose }: { onClose: () => void } ) {
 	const allowSwitchingTemplate = useAllowSwitchingTemplates();
 	const {
 		availableTemplates,
@@ -73,24 +83,42 @@ function PostTemplateDropdownContent( { onClose } ) {
 	} = useSelect(
 		( select ) => {
 			const { canUser, getEntityRecords } = select( coreStore );
-			const editorSettings = select( editorStore ).getEditorSettings();
+			const editorSettings = select(
+				editorStore
+			).getEditorSettings() as {
+				availableTemplates?: Record< string, string >;
+				supportsTemplateMode?: boolean;
+				onNavigateToEntityRecord?: ( args: {
+					postId: string | number;
+					postType: string;
+				} ) => void;
+				onNavigateToPreviousEntityRecord?: () => void;
+			};
 			const canCreateTemplates = canUser( 'create', {
 				kind: 'postType',
 				name: 'wp_template',
 			} );
 			const _currentTemplateId =
 				select( editorStore ).getCurrentTemplateId();
+			const currentPostType = select( editorStore ).getCurrentPostType();
 			return {
 				availableTemplates: editorSettings.availableTemplates,
-				fetchedTemplates: canCreateTemplates
-					? getEntityRecords( 'postType', 'wp_template', {
-							post_type:
-								select( editorStore ).getCurrentPostType(),
-							per_page: -1,
-						} )
-					: undefined,
-				selectedTemplateSlug:
-					select( editorStore ).getEditedPostAttribute( 'template' ),
+				fetchedTemplates:
+					canCreateTemplates && currentPostType
+						? ( getEntityRecords( 'postType', 'wp_template', {
+								post_type: currentPostType,
+								per_page: -1,
+							} ) as
+								| {
+										slug: string;
+										title: { rendered: string };
+								  }[]
+								| null
+								| undefined )
+						: undefined,
+				selectedTemplateSlug: select(
+					editorStore
+				).getEditedPostAttribute( 'template' ) as string | undefined,
 				canCreate:
 					allowSwitchingTemplate &&
 					canCreateTemplates &&
@@ -181,10 +209,12 @@ function PostTemplateDropdownContent( { onClose } ) {
 						__next40pxDefaultSize
 						variant="link"
 						onClick={ () => {
-							onNavigateToEntityRecord( {
-								postId: currentTemplateId,
-								postType: 'wp_template',
-							} );
+							if ( currentTemplateId ) {
+								onNavigateToEntityRecord( {
+									postId: currentTemplateId,
+									postType: 'wp_template',
+								} );
+							}
 							onClose();
 							createSuccessNotice(
 								__(
@@ -196,7 +226,11 @@ function PostTemplateDropdownContent( { onClose } ) {
 										{
 											label: __( 'Back' ),
 											onClick: () =>
-												getEditorSettings().onNavigateToPreviousEntityRecord(),
+												(
+													getEditorSettings() as {
+														onNavigateToPreviousEntityRecord?: () => void;
+													}
+												 ).onNavigateToPreviousEntityRecord?.(),
 										},
 									],
 								}
@@ -216,8 +250,16 @@ function PostTemplateDropdownContent( { onClose } ) {
 	);
 }
 
+/**
+ * Provides a dropdown menu for selecting and managing post templates.
+ *
+ * The dropdown menu includes a button for toggling the menu, a list of available templates, and options for creating and editing templates.
+ *
+ * @return The rendered ClassicThemeControl component.
+ */
 function ClassicThemeControl() {
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
@@ -225,7 +267,7 @@ function ClassicThemeControl() {
 			// move around when the label changes.
 			anchor: popoverAnchor,
 			className: 'editor-post-template__dropdown',
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
@@ -251,11 +293,4 @@ function ClassicThemeControl() {
 	);
 }
 
-/**
- * Provides a dropdown menu for selecting and managing post templates.
- *
- * The dropdown menu includes a button for toggling the menu, a list of available templates, and options for creating and editing templates.
- *
- * @return {React.ReactNode} The rendered ClassicThemeControl component.
- */
 export default ClassicThemeControl;
