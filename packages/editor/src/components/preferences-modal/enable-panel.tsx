@@ -6,7 +6,7 @@ import { store as editorStore } from '../../store';
 const { PreferenceBaseOption } = unlock( preferencesPrivateApis );
 
 export default function EnablePanelOption( props: {
-	label: string;
+	label?: string;
 	panelName: string;
 } ) {
 	const { toggleEditorPanelEnabled } = useDispatch( editorStore );

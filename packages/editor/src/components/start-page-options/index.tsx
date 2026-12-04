@@ -93,9 +93,8 @@ export function useStartPatterns(): StartPattern[] {
 		return blockPatternsWithPostContentBlockType.filter( ( pattern ) => {
 			return (
 				( postType === 'page' && ! pattern.postTypes ) ||
-				( !! postType &&
-					Array.isArray( pattern.postTypes ) &&
-					pattern.postTypes.includes( postType ) )
+				( Array.isArray( pattern.postTypes ) &&
+					pattern.postTypes.includes( postType! ) )
 			);
 		} );
 	}, [ postType, blockPatternsWithPostContentBlockType ] );
@@ -163,10 +162,7 @@ function PatternSelection( {
 		<BlockPatternsList
 			blockPatterns={ blockPatterns }
 			onClickPattern={ ( _pattern: unknown, blocks: Block[] ) => {
-				if ( ! postType || ! postId ) {
-					return;
-				}
-				editEntityRecord( 'postType', postType, postId, {
+				editEntityRecord( 'postType', postType!, postId!, {
 					blocks,
 					content: ( {
 						blocks: blocksForSerialization = [],
@@ -346,13 +342,11 @@ export default function StartPageOptions() {
 		// sync manager's phantom save (fired off `receiveEntityRecords`
 		// at boot) is in flight, which would suppress the modal.
 		const hasEdits =
-			!! postType &&
-			!! postId &&
 			Object.keys(
 				getEntityRecordNonTransientEdits(
 					'postType',
-					postType,
-					postId
+					postType!,
+					postId!
 				) ?? {}
 			).length > 0;
 		const isFreshPage = ! hasEdits && isEditedPostEmpty();

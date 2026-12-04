@@ -11,12 +11,12 @@ const { Fill, Slot } = createSlotFill( 'PluginDocumentSettingPanel' );
 /**
  * Renders items below the Status & Availability panel in the Document Sidebar.
  *
- * @param {Object}                props                                 Component properties.
- * @param {string}                props.name                            Required. A machine-friendly name for the panel.
- * @param {string}                [props.className]                     An optional class name added to the row.
- * @param {string}                [props.title]                         The title of the panel
- * @param {WPBlockTypeIconRender} [props.icon=inherits from the plugin] The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
- * @param {React.ReactNode}       props.children                        Children to be rendered
+ * @param props           Component properties.
+ * @param props.name      Required. A machine-friendly name for the panel.
+ * @param props.className An optional class name added to the row.
+ * @param props.title     The title of the panel
+ * @param props.icon      The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
+ * @param props.children  Children to be rendered
  *
  * @example
  * ```js
@@ -58,18 +58,6 @@ const { Fill, Slot } = createSlotFill( 'PluginDocumentSettingPanel' );
  *  registerPlugin( 'document-setting-test', { render: MyDocumentSettingTest } );
  * ```
  *
- * @return {React.ReactNode} The component to be rendered.
- */
-/**
- * Renders a panel in the Document Sidebar.
- *
- * @param props           Component properties.
- * @param props.name      A machine-friendly name for the panel.
- * @param props.className An optional class name added to the panel body.
- * @param props.title     Title to display in the panel header.
- * @param props.icon      An optional icon to display in the panel header.
- * @param props.children  Children to be rendered inside the panel.
- *
  * @return The component to be rendered.
  */
 const PluginDocumentSettingPanel = ( {
@@ -108,7 +96,7 @@ const PluginDocumentSettingPanel = ( {
 	return (
 		<>
 			<EnablePluginDocumentSettingPanelOption
-				label={ title ?? '' }
+				label={ title }
 				panelName={ panelName }
 			/>
 			<Fill>

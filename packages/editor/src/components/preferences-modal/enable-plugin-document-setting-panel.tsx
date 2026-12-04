@@ -9,7 +9,7 @@ const EnablePluginDocumentSettingPanelOption = ( {
 	label,
 	panelName,
 }: {
-	label: string;
+	label?: string;
 	panelName: string;
 } ) => (
 	<Fill>

@@ -39,13 +39,11 @@ function useStartPatterns( fallbackContent: string ) {
 		const { getEntityRecord, getBlockPatterns } = select( coreStore );
 		const postId = getCurrentPostId();
 		const postType = getCurrentPostType();
-		const record =
-			postType && postId
-				? ( getEntityRecord( 'postType', postType, postId ) as
-						{ slug?: string } | undefined )
-				: undefined;
+		const record = getEntityRecord( 'postType', postType!, postId! ) as {
+			slug: string;
+		};
 		return {
-			slug: record?.slug ?? '',
+			slug: record.slug,
 			patterns: getBlockPatterns() as {
 				name: string;
 				title: string;
@@ -57,8 +55,7 @@ function useStartPatterns( fallbackContent: string ) {
 	}, [] );
 
 	const currentThemeStylesheet = useSelect(
-		( select ) => select( coreStore ).getCurrentTheme()?.stylesheet,
-		[]
+		( select ) => select( coreStore ).getCurrentTheme()!.stylesheet
 	);
 
 	// Duplicated from packages/block-library/src/pattern/edit.jsx.
@@ -158,7 +155,8 @@ function StartModal( {
 		<Modal
 			className="editor-start-template-options__modal"
 			title={ __( 'Choose a pattern' ) }
-			{ ...( { closeLabel: __( 'Cancel' ) } as object ) }
+			// @ts-expect-error Bug: `Modal` has no `closeLabel` prop, it is `closeButtonLabel`.
+			closeLabel={ __( 'Cancel' ) }
 			focusOnMount="firstElement"
 			onRequestClose={ onClose }
 			isFullScreen
@@ -201,36 +199,32 @@ export default function StartTemplateOptions() {
 			const _postId = getCurrentPostId();
 			const { getEditedEntityRecord, getEntityRecordNonTransientEdits } =
 				select( coreStore );
-			const templateRecord = (
-				_postType && _postId
-					? getEditedEntityRecord( 'postType', _postType, _postId )
-					: undefined
-			) as
-				| { content?: string; slug?: string; is_custom?: boolean }
-				| undefined;
+			const templateRecord = getEditedEntityRecord(
+				'postType',
+				_postType!,
+				_postId!
+			) as { content: string; slug: string; is_custom?: boolean };
 			// Read non-transient edits directly. `isEditedPostDirty` /
 			// `hasEditsForEntityRecord` also return true while the CRDT
 			// sync manager's phantom save (fired off `receiveEntityRecords`
 			// at boot) is in flight, which would suppress the modal.
 			const hasEdits =
-				!! _postType &&
-				!! _postId &&
 				Object.keys(
 					getEntityRecordNonTransientEdits(
 						'postType',
-						_postType,
-						_postId
+						_postType!,
+						_postId!
 					) ?? {}
 				).length > 0;
 
 			return {
 				shouldOpenModal:
 					! hasEdits &&
-					'' === templateRecord?.content &&
+					'' === templateRecord.content &&
 					TEMPLATE_POST_TYPE === _postType,
-				slug: templateRecord?.slug ?? '',
-				isCustom: templateRecord?.is_custom,
-				postType: _postType ?? '',
+				slug: templateRecord.slug,
+				isCustom: templateRecord.is_custom,
+				postType: _postType!,
 				postId: _postId,
 			};
 		},

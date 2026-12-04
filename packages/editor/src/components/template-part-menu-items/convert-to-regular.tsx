@@ -85,7 +85,7 @@ export default function ConvertToRegularBlocks( {
 				isOpen={ showConfirmDialog }
 				onConfirm={ () => {
 					replaceBlocks( clientId, getBlocks( clientId ) );
-					onClose?.();
+					onClose!();
 				} }
 				onCancel={ () => setShowConfirmDialog( false ) }
 				confirmButtonText={ __( 'Detach' ) }
