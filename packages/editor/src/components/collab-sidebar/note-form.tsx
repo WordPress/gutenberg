@@ -1,4 +1,5 @@
 import { useState } from '@wordpress/element';
+import type { ComponentProps, KeyboardEvent, SyntheticEvent } from 'react';
 import {
 	__experimentalTruncate as Truncate,
 	Button,
@@ -20,6 +21,7 @@ import noteMentionCompleter from './note-mention-completer';
  * sidebar is its only consumer, so it lives next to it.
  */
 import RichTextControl from './rich-text-control';
+import type { ThreadRecord } from './hooks';
 
 /*
  * `@` mentions are not on this list: the completer inserts a mention as a
@@ -43,11 +45,22 @@ export function NoteForm( {
 	note,
 	labels,
 	initialValue = note?.content?.raw ?? '',
+}: {
+	onSubmit: ( value: string ) => Promise< unknown >;
+	onCancel: ( event?: SyntheticEvent ) => void;
+	onChange?: ( value: string ) => void;
+	note?: ThreadRecord;
+	labels?: {
+		input?: string;
+		placeholder?: string;
+		submit?: string;
+	};
+	initialValue?: string;
 } ) {
 	const [ inputComment, setInputComment ] = useState( initialValue );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 
-	function updateComment( value ) {
+	function updateComment( value: string ) {
 		setInputComment( value );
 		onChange?.( value );
 	}
@@ -88,19 +101,21 @@ export function NoteForm( {
 				event.preventDefault();
 				submit();
 			} }
-			onKeyDown={ withIgnoreIMEEvents( ( event ) => {
-				if ( isKeyboardEvent.primary( event, 'Enter' ) ) {
-					event.preventDefault();
-					submit();
-					return;
-				}
+			onKeyDown={ withIgnoreIMEEvents(
+				( event: KeyboardEvent< HTMLElement > ) => {
+					if ( isKeyboardEvent.primary( event, 'Enter' ) ) {
+						event.preventDefault();
+						submit();
+						return;
+					}
 
-				if ( event.key === 'Escape' && ! event.defaultPrevented ) {
-					event.preventDefault();
-					// Passing event for reply forms.
-					onCancel( event );
+					if ( event.key === 'Escape' && ! event.defaultPrevented ) {
+						event.preventDefault();
+						// Passing event for reply forms.
+						onCancel( event );
+					}
 				}
-			} ) }
+			) }
 		>
 			<RichTextControl
 				id={ inputId }
@@ -111,7 +126,11 @@ export function NoteForm( {
 				disabled={ isSubmitting }
 				placeholder={ labels?.placeholder }
 				allowedFormats={ ALLOWED_NOTE_FORMATS }
-				completers={ NOTE_COMPLETERS }
+				completers={
+					NOTE_COMPLETERS as unknown as ComponentProps<
+						typeof RichTextControl
+					>[ 'completers' ]
+				}
 				focusOnMount={ !! note }
 			/>
 			<Stack

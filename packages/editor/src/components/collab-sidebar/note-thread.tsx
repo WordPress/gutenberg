@@ -1,5 +1,12 @@
 import clsx from 'clsx';
 import { useContext, useEffect, useRef, useState } from '@wordpress/element';
+import type {
+	FocusEvent,
+	KeyboardEvent,
+	MouseEvent,
+	RefObject,
+	SyntheticEvent,
+} from 'react';
 import { Button } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import {
@@ -25,7 +32,9 @@ import {
 	useNoteActions,
 	useNoteDraft,
 	usePickNote,
+	type ThreadRecord,
 } from './hooks';
+import type { NoteId } from './utils/types';
 import { getNoteExcerpt } from './utils/display';
 import {
 	focusNoteThread,
@@ -37,7 +46,23 @@ import { unlock } from '../../lock-unlock';
 
 const { useBlockElement } = unlock( blockEditorPrivateApis );
 
-function NoteReply( { note, onEditNote, onAddReply, onCancel } ) {
+function NoteReply( {
+	note,
+	onEditNote,
+	onAddReply,
+	onCancel,
+}: {
+	note: ThreadRecord;
+	onEditNote: (
+		note: { id: number; blockClientIds: string[] },
+		data: { content?: string; status?: string }
+	) => Promise< unknown >;
+	onAddReply: ( data: {
+		content: string;
+		parent?: number;
+	} ) => Promise< unknown >;
+	onCancel: ( event?: SyntheticEvent ) => void;
+} ) {
 	const { initialValue, setDraft } = useNoteDraft( note.id );
 	return (
 		<NoteCard role="treeitem">
@@ -70,7 +95,7 @@ function NoteReply( { note, onEditNote, onAddReply, onCancel } ) {
 					input: sprintf(
 						// translators: %1$s: note identifier, %2$s: author name
 						__( 'Reply to note %1$s by %2$s' ),
-						note.id,
+						note.id as unknown as string,
 						note.author_name
 					),
 					placeholder: __( 'Reply or @ mention' ),
@@ -78,6 +103,17 @@ function NoteReply( { note, onEditNote, onAddReply, onCancel } ) {
 			/>
 		</NoteCard>
 	);
+}
+
+export interface FloatingBoardProps {
+	y?: number;
+	height?: number;
+	registerThread: (
+		id: NoteId,
+		blockEl: HTMLElement | null,
+		floatingEl: HTMLElement
+	) => void;
+	unregisterThread: ( id: NoteId ) => void;
 }
 
 export function NoteThread( {
@@ -88,6 +124,17 @@ export function NoteThread( {
 	sidebarRef,
 	floating,
 	onKeyDown,
+}: {
+	note: ThreadRecord;
+	focusThreadOrAdjacent: (
+		thread: ThreadRecord,
+		nextThread: ThreadRecord | null
+	) => void;
+	isSelected: boolean;
+	expandReplies?: boolean;
+	sidebarRef: RefObject< HTMLElement | null >;
+	floating?: FloatingBoardProps;
+	onKeyDown: ( event: KeyboardEvent ) => void;
 } ) {
 	const isFloating = !! floating;
 	const { onCreate, onEdit, onDiscard, onDelete } = useNoteActions();
@@ -98,11 +145,11 @@ export function NoteThread( {
 	const { selectNote } = unlock( useDispatch( editorStore ) );
 	const { getSelectedNote } = unlock( useSelect( editorStore ) );
 	const relatedBlockElement = useBlockElement( note.blockClientId );
-	const setBlockHighlight = useEvent( ( isHighlighted ) =>
-		toggleBlockHighlight( note.blockClientId, isHighlighted )
+	const setBlockHighlight = useEvent( ( isHighlighted: boolean ) =>
+		toggleBlockHighlight( note.blockClientId!, isHighlighted )
 	);
 	const debouncedSetBlockHighlight = useDebounce( setBlockHighlight, 50 );
-	const floatingRef = useRef( null );
+	const floatingRef = useRef< HTMLDivElement >( null );
 	const isKeyboardTabbingRef = useRef( false );
 	// Minimized threads expand only while focused, not on block selection.
 	const [ hasFocus, setHasFocus ] = useState( false );
@@ -127,7 +174,7 @@ export function NoteThread( {
 	// sits at the panel's top, and scrolling to it scrolls the canvas there.
 	const isPlaced = ! floating || floating.y !== undefined;
 	useEffect( () => {
-		if ( ! isSelected || ! isPlaced || note.id === 'new' ) {
+		if ( ! isSelected || ! isPlaced || ( note.id as NoteId ) === 'new' ) {
 			return;
 		}
 		scrollNoteThreadIntoView( note.id, sidebarRef.current );
@@ -147,12 +194,12 @@ export function NoteThread( {
 	 * of the thread's DOM, but their focus events still bubble here through the
 	 * React tree. It also ignores window/tab blur.
 	 */
-	const focusOutside = useFocusOutside( ( event ) => {
+	const focusOutside = useFocusOutside( ( event: FocusEvent ) => {
 		setHasFocus( false );
 		// When another note is clicked, do nothing because the current note is automatically closed.
-		const isNoteFocused = event.relatedTarget?.closest(
-			'.editor-collab-sidebar-panel__thread'
-		);
+		const isNoteFocused = (
+			event.relatedTarget as Element | null
+		 )?.closest( '.editor-collab-sidebar-panel__thread' );
 		if ( isNoteFocused && ! isKeyboardTabbingRef.current ) {
 			return;
 		}
@@ -192,7 +239,7 @@ export function NoteThread( {
 		debouncedSetBlockHighlight( false );
 	}
 
-	function onFocus( event ) {
+	function onFocus( event: FocusEvent ) {
 		// Cancel any pending deselect and highlight the related block.
 		focusOutside.onFocus( event );
 		setHasFocus( true );
@@ -224,7 +271,7 @@ export function NoteThread( {
 		}
 	}
 
-	async function handleDelete( noteToDelete ) {
+	async function handleDelete( noteToDelete: ThreadRecord ) {
 		const deleted = await onDelete( noteToDelete );
 		// Leave the selection alone when the delete failed; the note is still there.
 		if ( ! deleted ) {
@@ -268,7 +315,7 @@ export function NoteThread( {
 				noteExcerpt
 			);
 
-	if ( isFloating && note.id === 'new' ) {
+	if ( isFloating && ( note.id as NoteId ) === 'new' ) {
 		return (
 			<AddNote
 				key={ note.blockClientId }
@@ -317,7 +364,7 @@ export function NoteThread( {
 				size="compact"
 				onClick={ () => {
 					focusNoteThread(
-						note.id,
+						note.id as unknown as string,
 						sidebarRef.current,
 						'[role="textbox"]'
 					);
@@ -361,7 +408,7 @@ export function NoteThread( {
 						size="compact"
 						variant="tertiary"
 						className="editor-collab-sidebar-panel__more-reply-button"
-						onClick={ ( event ) => {
+						onClick={ ( event: MouseEvent ) => {
 							event.stopPropagation();
 							onSelectNote();
 						} }
@@ -373,7 +420,7 @@ export function NoteThread( {
 								'%s more replies',
 								restReplies.length
 							),
-							restReplies.length
+							restReplies.length as unknown as string
 						) }
 					</Button>
 				</Stack>
@@ -395,7 +442,7 @@ export function NoteThread( {
 					onAddReply={ onCreate }
 					onCancel={ ( event ) => {
 						// Prevent the parent onClick from being triggered.
-						event.stopPropagation();
+						event?.stopPropagation();
 						onDeselectNote();
 						focusThreadOrAdjacent( note, note );
 					} }
@@ -406,13 +453,14 @@ export function NoteThread( {
 					className="editor-collab-sidebar-panel__skip-to-block"
 					variant="secondary"
 					size="compact"
-					onClick={ ( event ) => {
+					onClick={ ( event: MouseEvent ) => {
 						event.stopPropagation();
 						relatedBlockElement?.focus();
 						// Another of the note's blocks can be selected, and an
 						// unselected block can't take focus while the canvas is
 						// an editing host.
-						selectBlock( note.blockClientId, true );
+						// @ts-expect-error Bug: true is passed where InitialPosition (0 | -1 | null) is expected.
+						selectBlock( note.blockClientId!, true );
 					} }
 				>
 					{ __( 'Back to block' ) }

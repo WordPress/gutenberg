@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { useRef } from '@wordpress/element';
+import type { FocusEvent } from 'react';
 import { __experimentalUseFocusOutside as useFocusOutside } from '@wordpress/compose';
 import { useSelect, useDispatch } from '@wordpress/data';
 import {
@@ -8,7 +9,7 @@ import {
 } from '@wordpress/block-editor';
 import { NoteCard } from './note-card';
 import { NoteForm } from './note-form';
-import { FloatingContainer } from './floating-container';
+import { FloatingContainer, type FloatingProps } from './floating-container';
 import { isFocusInBlocks } from './utils/dom';
 import { useNoteActions, useNoteDraft } from './hooks';
 import { store as editorStore } from '../../store';
@@ -16,7 +17,13 @@ import { unlock } from '../../lock-unlock';
 
 const { useBlockElement } = unlock( blockEditorPrivateApis );
 
-export function AddNote( { clientIds, floating } ) {
+export function AddNote( {
+	clientIds,
+	floating,
+}: {
+	clientIds: string[];
+	floating?: FloatingProps;
+} ) {
 	const [ clientId ] = clientIds;
 	const blockElement = useBlockElement( clientId );
 	const { toggleBlockHighlight } = useDispatch( blockEditorStore );
@@ -32,10 +39,10 @@ export function AddNote( { clientIds, floating } ) {
 	 * link UI) portal out of the form's DOM, but their focus events still
 	 * bubble here through the React tree. It also ignores window/tab blur.
 	 */
-	const focusOutside = useFocusOutside( ( event ) => {
+	const focusOutside = useFocusOutside( ( event: FocusEvent ) => {
 		// Keep the form open when focus returns to it, e.g. on link popover Escape.
 		if (
-			event.relatedTarget?.closest(
+			( event.relatedTarget as Element | null )?.closest(
 				'.editor-collab-sidebar-panel__add-note'
 			)
 		) {

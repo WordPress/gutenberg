@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useRef, useState, useLayoutEffect } from '@wordpress/element';
+import type { ReactNode, RefObject } from 'react';
 import {
 	__experimentalConfirmDialog as ConfirmDialog,
 	Button,
@@ -15,8 +16,22 @@ import { moreVertical, published } from '@wordpress/icons';
 import { NoteCard } from './note-card';
 import { NoteForm } from './note-form';
 import { NoteReactions } from './reactions/note-reactions';
+import type { ThreadRecord } from './hooks';
 
-function NoteActionsMenu( { items, buttonRef } ) {
+interface NoteMenuItem {
+	id: string;
+	title: string;
+	isEligible: ( note: ThreadRecord ) => boolean;
+	onClick: () => void;
+}
+
+function NoteActionsMenu( {
+	items,
+	buttonRef,
+}: {
+	items: NoteMenuItem[];
+	buttonRef: RefObject< HTMLButtonElement | null >;
+} ) {
 	return (
 		<Menu.Root
 			// Let outside interactions reach the note thread's focus-out
@@ -56,11 +71,24 @@ export function Note( {
 	onDeleteNote,
 	onResolve,
 	isThreadResolved = false,
+}: {
+	note: ThreadRecord;
+	parentNote?: ThreadRecord;
+	isSelected: boolean;
+	onEditNote: (
+		note: { id: number; blockClientIds: string[] },
+		data: { content?: string; status?: string }
+	) => Promise< unknown >;
+	onDeleteNote: ( note: ThreadRecord ) => Promise< void >;
+	onResolve?: () => void;
+	isThreadResolved?: boolean;
 } ) {
-	const [ actionState, setActionState ] = useState( null );
-	const actionButtonRef = useRef( null );
+	const [ actionState, setActionState ] = useState<
+		'edit' | 'delete' | null
+	>( null );
+	const actionButtonRef = useRef< HTMLButtonElement >( null );
 
-	const commentRef = useRef( null );
+	const commentRef = useRef< HTMLDivElement >( null );
 	const rawContent = note?.content?.raw;
 	const [ prevContent, setPrevContent ] = useState( rawContent );
 	const [ isExpanded, setIsExpanded ] = useState( false );
@@ -83,16 +111,17 @@ export function Note( {
 	}, [ rawContent ] );
 
 	const canResolve = note.parent === 0;
-	const metaStatus = note.meta?._wp_note_status;
+	const metaStatus = ( note.meta as Record< string, unknown > | undefined )
+		?._wp_note_status;
 	const isResolutionNote =
 		metaStatus === 'resolved' || metaStatus === 'reopen';
 	const hasUserText =
 		typeof rawContent === 'string' && rawContent.trim() !== '';
 
-	const hasResolved = ( status ) =>
+	const hasResolved = ( status: string ) =>
 		status === 'approved' || parentNote?.status === 'approved';
 
-	const menuItems = [
+	const menuItems: NoteMenuItem[] = [
 		{
 			id: 'edit',
 			title: __( 'Edit' ),
@@ -131,7 +160,7 @@ export function Note( {
 		actionButtonRef.current?.focus();
 	};
 
-	let body;
+	let body: ReactNode;
 	if ( actionState === 'edit' ) {
 		body = (
 			<NoteForm
@@ -152,17 +181,17 @@ export function Note( {
 					input: sprintf(
 						// translators: %1$s: note identifier, %2$s: author name.
 						__( 'Edit note %1$s by %2$s' ),
-						note.id,
+						note.id as unknown as string,
 						note.author_name
 					),
 				} }
 			/>
 		);
 	} else {
-		let content;
+		let content: string | undefined;
 		if ( isResolutionNote ) {
 			const actionText =
-				note.meta._wp_note_status === 'resolved'
+				metaStatus === 'resolved'
 					? __( 'Marked as resolved' )
 					: __( 'Reopened' );
 			const raw = note?.content?.raw;

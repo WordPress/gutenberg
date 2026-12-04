@@ -16,7 +16,17 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { getAvatarBorderColor } from './utils/display';
 
-export function NoteByline( { avatar, name, date, userId } ) {
+export function NoteByline( {
+	avatar,
+	name,
+	date,
+	userId,
+}: {
+	avatar?: string;
+	name?: string;
+	date?: string | null;
+	userId?: number;
+} ) {
 	const hasAuthor = !! userId;
 	const fullDateId = useInstanceId( NoteByline, 'note-full-date' );
 	const dateSettings = getDateSettings();
@@ -38,7 +48,9 @@ export function NoteByline( { avatar, name, date, userId } ) {
 
 			if ( hasAuthor ) {
 				return {
-					dateFormat: siteSettings?.date_format,
+					dateFormat: (
+						siteSettings as { date_format?: string } | undefined
+					 )?.date_format,
 				};
 			}
 
@@ -47,18 +59,22 @@ export function NoteByline( { avatar, name, date, userId } ) {
 				currentUserAvatar: userData?.avatar_urls?.[ 48 ],
 				currentUserName: userData?.name,
 				currentUserId: userData?.id,
-				dateFormat: siteSettings?.date_format,
+				dateFormat: (
+					siteSettings as { date_format?: string } | undefined
+				 )?.date_format,
 			};
 		},
 		[ hasAuthor ]
 	);
 
 	const displayName = name ?? currentUserName;
-	const commentDate = getDate( date );
+	const commentDate = getDate( date ?? null );
 	const commentDateTime = dateI18n( 'c', commentDate );
 	const shouldShowHumanTimeDiff =
-		Math.floor( ( new Date() - commentDate ) / ( 1000 * 60 * 60 * 24 ) ) <
-		30;
+		Math.floor(
+			( new Date().getTime() - commentDate.getTime() ) /
+				( 1000 * 60 * 60 * 24 )
+		) < 30;
 
 	const commentDateText = shouldShowHumanTimeDiff
 		? humanTimeDiff( commentDate )
@@ -73,9 +89,9 @@ export function NoteByline( { avatar, name, date, userId } ) {
 	return (
 		<>
 			<Avatar
-				name={ displayName }
+				name={ displayName! }
 				src={ avatar || currentUserAvatar }
-				color={ getAvatarBorderColor( userId ?? currentUserId ) }
+				color={ getAvatarBorderColor( ( userId ?? currentUserId )! ) }
 				active
 				aria-hidden="true"
 			/>
