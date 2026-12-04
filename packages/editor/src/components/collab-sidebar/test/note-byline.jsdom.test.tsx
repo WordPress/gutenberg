@@ -1,17 +1,20 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useSelect } from '@wordpress/data';
 import { Tooltip } from '@wordpress/ui';
 import { NoteByline } from '../note-byline';
 
 vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
-	// The byline reads only optional site and user data.
-	useSelect: vi.fn( () => ( {} ) ),
+	useSelect: vi.fn(),
 } ) );
 
 describe( 'NoteByline', () => {
 	it( 'shows the full note date when the date gets keyboard focus', async () => {
+		// The byline reads only optional site and user data.
+		( useSelect as Mock ).mockReturnValue( {} );
 		const user = userEvent.setup();
 		render(
 			<Tooltip.Provider delay={ 0 } closeDelay={ 0 }>
