@@ -281,6 +281,24 @@ function runRandomly( seed: number, limit: number ) {
 	};
 }
 
+/**
+ * The deleted structs that the migration added to a rebuilt document, and
+ * the length of their content.
+ *
+ * @param doc The rebuilt document.
+ */
+function tombstonesOf( doc: Y.Doc ) {
+	let structs = 0;
+	let length = 0;
+	( doc.store.clients.get( doc.clientID ) ?? [] ).forEach( ( struct ) => {
+		if ( struct instanceof Y.Item && struct.deleted ) {
+			structs++;
+			length += struct.length;
+		}
+	} );
+	return { structs, length };
+}
+
 describe( 'migrateUndoStacks', () => {
 	it( 'restores deleted text, blocks, and attributes in the rebuilt document', () => {
 		const update = createSeed();
@@ -401,15 +419,10 @@ describe( 'migrateUndoStacks', () => {
 			50
 		);
 		// Undo restores only the text from before the level.
-		let tombstoneLength = 0;
-		( newDoc.store.clients.get( newDoc.clientID ) ?? [] ).forEach(
-			( struct ) => {
-				if ( struct instanceof Y.Item && struct.deleted ) {
-					tombstoneLength += struct.length;
-				}
-			}
-		);
-		expect( tombstoneLength ).toBe( 'First line'.length );
+		expect( tombstonesOf( newDoc ) ).toEqual( {
+			structs: 1,
+			length: 'First line'.length,
+		} );
 
 		const migrated = createUndoManager( newDoc, stacks );
 		migrated.undo();
@@ -420,6 +433,38 @@ describe( 'migrateUndoStacks', () => {
 		expect( blocksOf( newDoc ).get( 0 ).get( 'content' ).toString() ).toBe(
 			'Version 49'
 		);
+	} );
+
+	it( 'adds tombstones for the part of a struct that an earlier level inserted', () => {
+		const doc = new Y.Doc();
+		doc.clientID = 2;
+		Y.applyUpdate( doc, createSeed() );
+		const undoManager = new Y.UndoManager( doc.getMap( 'document' ), {
+			captureTimeout: 60_000,
+			trackedOrigins: new Set( [ ORIGIN ] ),
+		} );
+		const title = doc.getMap( 'document' ).get( 'title' ) as Y.Text;
+		doc.transact( () => title.insert( 5, 'ab' ), ORIGIN );
+		undoManager.stopCapturing();
+		// Yjs merges 'ab' and 'c' into one struct, which the second level
+		// deletes.
+		doc.transact( () => title.insert( 7, 'c' ), ORIGIN );
+		doc.transact( () => title.delete( 5, 3 ), ORIGIN );
+		expect( undoManager.undoStack ).toHaveLength( 2 );
+
+		const [ client ] = rotate( [ { doc, undoManager } ], 50 );
+		expect( tombstonesOf( client.doc ).length ).toBe( 'ab'.length );
+		const titleOf = () =>
+			(
+				client.doc.getMap( 'document' ).get( 'title' ) as Y.Text
+			 ).toString();
+		client.undoManager.undo();
+		expect( titleOf() ).toBe( 'Titleab' );
+		client.undoManager.undo();
+		expect( titleOf() ).toBe( 'Title' );
+		client.undoManager.redo();
+		client.undoManager.redo();
+		expect( titleOf() ).toBe( 'Title' );
 	} );
 
 	it( 'refuses to move the undo history of text formatting', () => {

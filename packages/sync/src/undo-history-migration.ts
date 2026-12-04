@@ -185,41 +185,6 @@ function forEachRange(
 }
 
 /**
- * Calls back for each part of a range that is not in a delete set.
- *
- * @param deleteSet The delete set.
- * @param client    Client of the range.
- * @param clock     Start of the range.
- * @param len       Length of the range.
- * @param callback  Called with the start and length of each part.
- */
-function forEachRangeOutside(
-	deleteSet: DeleteSet,
-	client: number,
-	clock: number,
-	len: number,
-	callback: ( clock: number, len: number ) => void
-): void {
-	const ranges = [ ...( deleteSet.clients.get( client ) ?? [] ) ].sort(
-		( a, b ) => a.clock - b.clock
-	);
-	const end = clock + len;
-	let start = clock;
-	for ( const range of ranges ) {
-		if ( range.clock >= end ) {
-			break;
-		}
-		if ( range.clock > start ) {
-			callback( start, range.clock - start );
-		}
-		start = Math.max( start, range.clock + range.len );
-	}
-	if ( start < end ) {
-		callback( start, end - start );
-	}
-}
-
-/**
  * Calls back for each struct of a range, splitting the structs at its ends.
  *
  * @param transaction A transaction on the document of the structs.
@@ -315,7 +280,8 @@ export function migrateUndoStacks(
 		);
 
 		// The deleted items to add as tombstones: every item a kept level
-		// deleted, the items those were redone as, and their deleted parents.
+		// deleted and did not insert itself (Yjs never restores those), the
+		// items those were redone as, and their deleted parents.
 		// When Yjs restores an item into a parent that was restored, it finds
 		// its place through the siblings that were restored, so those are
 		// needed too. Splitting the structs at the ends of each range makes
@@ -368,24 +334,21 @@ export function migrateUndoStacks(
 				}
 			}
 		};
-		// Yjs never restores an item that the same level inserted, so those
-		// need no tombstone.
+		// The pass above split the structs at the ends of each level's
+		// insertions, so each deleted struct is wholly inside or outside them.
+		// An item whose tombstone is left out can be the left neighbour of a
+		// restored item in the old document, so concurrent insertions at that
+		// place can be ordered differently than in the old document. The
+		// content is the same, and peers converge.
 		keptItems.forEach( ( stackItem ) =>
-			forEachRange( stackItem.deletions, ( client, clock, len ) =>
-				forEachRangeOutside(
-					stackItem.insertions,
-					client,
-					clock,
-					len,
-					( from, length ) =>
-						forEachStruct(
-							oldTransaction,
-							client,
-							from,
-							length,
-							markNeeded
-						)
-				)
+			Y.iterateDeletedStructs(
+				oldTransaction,
+				stackItem.deletions,
+				( struct ) => {
+					if ( ! Y.isDeleted( stackItem.insertions, struct.id ) ) {
+						markNeeded( struct );
+					}
+				}
 			)
 		);
 		// `mergeDeleteSets()` changes the ranges of the sets it merges, so
@@ -677,8 +640,8 @@ export function migrateUndoStacks(
 		}, UNDO_HISTORY_MIGRATION_ORIGIN );
 
 		// An undo deletes what the level inserted, after following the items
-		// that were redone. It also leaves alone what the level both inserted
-		// and deleted, so those IDs are kept as they are.
+		// that were redone. What the level both inserted and deleted has no
+		// counterpart, so it drops out.
 		const translateInsertions = (
 			client: number,
 			clock: number,
