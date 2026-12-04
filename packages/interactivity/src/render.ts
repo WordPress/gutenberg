@@ -222,8 +222,12 @@ const spliceIntoTree = (
 			( node ) =>
 				node.type === Directives &&
 				( ( node.props.type === 'template' &&
-					node.props.directives?.each ) ||
-					node.props.directives?.[ 'each-child' ] )
+					node.props.directives?.each?.some(
+						isDefaultDirectiveSuffix
+					) ) ||
+					node.props.directives?.[ 'each-child' ]?.some(
+						isDefaultDirectiveSuffix
+					) )
 		)
 	) {
 		warn(
