@@ -18,38 +18,41 @@ export default function PostsPerPage() {
 		const { getEditedPostAttribute, getCurrentPostType } =
 			select( editorStore );
 		const { getEditedEntityRecord, canUser } = select( coreStore );
-		const siteSettings = canUser( 'read', {
-			kind: 'root',
-			name: 'site',
-		} )
-			? getEditedEntityRecord( 'root', 'site' )
-			: undefined;
+		const siteSettings = (
+			canUser( 'read', {
+				kind: 'root',
+				name: 'site',
+			} )
+				? getEditedEntityRecord( 'root', 'site' )
+				: undefined
+		) as { posts_per_page?: number } | undefined;
 		return {
 			isTemplate: getCurrentPostType() === TEMPLATE_POST_TYPE,
-			postSlug: getEditedPostAttribute( 'slug' ),
+			postSlug: getEditedPostAttribute( 'slug' ) as string | undefined,
 			postsPerPage: siteSettings?.posts_per_page || 1,
 		};
 	}, [] );
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
 		[ popoverAnchor ]
 	);
 
-	if ( ! isTemplate || ! [ 'home', 'index' ].includes( postSlug ) ) {
+	if ( ! isTemplate || ! [ 'home', 'index' ].includes( postSlug! ) ) {
 		return null;
 	}
-	const setPostsPerPage = ( newValue ) => {
+	const setPostsPerPage = ( newValue?: string ) => {
 		editEntityRecord( 'root', 'site', undefined, {
 			posts_per_page: newValue,
 		} );
@@ -78,11 +81,11 @@ export default function PostsPerPage() {
 							onClose={ onClose }
 						/>
 						<NumberControl
-							placeholder={ 0 }
+							placeholder="0"
 							value={ postsPerPage }
 							spinControls="custom"
-							step="1"
-							min="1"
+							step={ 1 }
+							min={ 1 }
 							onChange={ setPostsPerPage }
 							label={ __( 'Posts per page' ) }
 							help={ __(

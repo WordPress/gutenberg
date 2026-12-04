@@ -999,7 +999,7 @@ This component allows to update comment and pingback settings for the current po
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostDiscussionPanel component.
+- The rendered PostDiscussionPanel component.
 
 ### PostExcerpt
 
@@ -1036,34 +1036,18 @@ _Returns_
 
 Renders the component for managing the featured image of a post.
 
-_Parameters_
-
-- _props_ `Object`: Props.
-- _props.currentPostId_ `number`: ID of the current post.
-- _props.featuredImageId_ `number`: ID of the featured image.
-- _props.onUpdateImage_ `Function`: Function to call when the image is updated.
-- _props.onRemoveImage_ `Function`: Function to call when the image is removed.
-- _props.media_ `Object`: The media object representing the featured image.
-- _props.postType_ `string`: Post type.
-- _props.noticeUI_ `Element`: UI for displaying notices.
-- _props.noticeOperations_ `Object`: Operations for managing notices.
-
-_Returns_
-
-- `Element`: Component to be rendered .
-
 ### PostFeaturedImageCheck
 
 Wrapper component that renders its children only if the post type supports a featured image and the theme supports post thumbnails.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostFeaturedImagePanel
 
@@ -1071,12 +1055,12 @@ Renders the panel for the post featured image.
 
 _Parameters_
 
-- _props_ `Object`: Props.
+- _props_ `{ withPanelBody?: boolean; }`: Props.
 - _props.withPanelBody_ `boolean`: Whether to include the panel body. Default true.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered. Return Null if the editor panel is disabled for featured image.
+- The component to be rendered. Return Null if the editor panel is disabled for featured image.
 
 ### PostFormat
 
@@ -1090,7 +1074,7 @@ _Usage_
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostFormat component.
+- The rendered PostFormat component.
 
 ### PostFormatCheck
 
@@ -1098,12 +1082,12 @@ Component check if there are any post formats.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The child elements to render.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The child elements to render.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component or null if post formats are disabled.
+- The rendered component or null if post formats are disabled.
 
 ### PostLastRevision
 
@@ -1306,7 +1290,7 @@ Renders the sync status of a post.
 
 _Returns_
 
-- `React.ReactNode`: The rendered sync status component.
+- The rendered sync status component.
 
 ### PostTaxonomies
 

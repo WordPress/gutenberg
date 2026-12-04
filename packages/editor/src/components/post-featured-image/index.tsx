@@ -20,8 +20,47 @@ import {
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
+import type { ComponentType, ReactNode } from 'react';
+import type { Type } from '@wordpress/core-data';
 import PostFeaturedImageCheck from './check';
 import { store as editorStore } from '../../store';
+import type { MediaUploadArgs } from '../../utils/types';
+
+interface MediaSize {
+	width: number;
+	height: number;
+	source_url: string;
+	file?: string;
+}
+
+interface MediaRecord {
+	id: number;
+	alt_text?: string;
+	slug?: string;
+	source_url?: string;
+	media_details: {
+		width?: number;
+		height?: number;
+		sizes?: Record< string, MediaSize >;
+	};
+}
+
+interface NoticeOperations {
+	removeAllNotices: () => void;
+	createErrorNotice: ( message: string ) => void;
+}
+
+interface PostFeaturedImageProps {
+	currentPostId?: number;
+	featuredImageId?: number;
+	onUpdateImage: ( image: { id: number } ) => void;
+	onRemoveImage: () => void;
+	media?: MediaRecord | null;
+	postType?: Type;
+	noticeUI?: ReactNode;
+	noticeOperations: NoticeOperations;
+	isRequestingFeaturedImageMedia?: boolean;
+}
 
 const ALLOWED_MEDIA_TYPES = [ 'image' ];
 
@@ -37,7 +76,10 @@ const instructions = (
 	</p>
 );
 
-function getMediaDetails( media, postId ) {
+function getMediaDetails(
+	media: MediaRecord | null | undefined,
+	postId: number | undefined
+) {
 	if ( ! media ) {
 		return {};
 	}
@@ -47,12 +89,13 @@ function getMediaDetails( media, postId ) {
 		'large',
 		media.id,
 		postId
-	);
+	) as string;
 	if ( defaultSize in ( media?.media_details?.sizes ?? {} ) ) {
 		return {
-			mediaWidth: media.media_details.sizes[ defaultSize ].width,
-			mediaHeight: media.media_details.sizes[ defaultSize ].height,
-			mediaSourceUrl: media.media_details.sizes[ defaultSize ].source_url,
+			mediaWidth: media.media_details.sizes![ defaultSize ].width,
+			mediaHeight: media.media_details.sizes![ defaultSize ].height,
+			mediaSourceUrl:
+				media.media_details.sizes![ defaultSize ].source_url,
 		};
 	}
 
@@ -62,13 +105,13 @@ function getMediaDetails( media, postId ) {
 		'thumbnail',
 		media.id,
 		postId
-	);
+	) as string;
 	if ( fallbackSize in ( media?.media_details?.sizes ?? {} ) ) {
 		return {
-			mediaWidth: media.media_details.sizes[ fallbackSize ].width,
-			mediaHeight: media.media_details.sizes[ fallbackSize ].height,
+			mediaWidth: media.media_details.sizes![ fallbackSize ].width,
+			mediaHeight: media.media_details.sizes![ fallbackSize ].height,
 			mediaSourceUrl:
-				media.media_details.sizes[ fallbackSize ].source_url,
+				media.media_details.sizes![ fallbackSize ].source_url,
 		};
 	}
 
@@ -90,14 +133,14 @@ function PostFeaturedImage( {
 	noticeUI,
 	noticeOperations,
 	isRequestingFeaturedImageMedia,
-} ) {
+}: PostFeaturedImageProps ) {
 	const returnsFocusRef = useRef( false );
 	const [ isLoading, setIsLoading ] = useState( false );
 	const { getSettings } = useSelect( blockEditorStore );
 	const { mediaSourceUrl } = getMediaDetails( media, currentPostId );
 
-	function onDropFiles( filesList ) {
-		getSettings().mediaUpload( {
+	function onDropFiles( filesList: File[] ) {
+		( getSettings().mediaUpload as ( args: MediaUploadArgs ) => void )( {
 			allowedTypes: ALLOWED_MEDIA_TYPES,
 			filesList,
 			onFileChange( [ image ] ) {
@@ -106,7 +149,7 @@ function PostFeaturedImage( {
 					return;
 				}
 				if ( image ) {
-					onUpdateImage( image );
+					onUpdateImage( image as { id: number } );
 				}
 				setIsLoading( false );
 			},
@@ -121,16 +164,10 @@ function PostFeaturedImage( {
 	/**
 	 * Generates the featured image alt text for this editing context.
 	 *
-	 * @param {Object} imageMedia                               The image media object.
-	 * @param {string} imageMedia.alt_text                      The alternative text of the image.
-	 * @param {Object} imageMedia.media_details                 The media details of the image.
-	 * @param {Object} imageMedia.media_details.sizes           The sizes of the image.
-	 * @param {Object} imageMedia.media_details.sizes.full      The full size details of the image.
-	 * @param {string} imageMedia.media_details.sizes.full.file The file name of the full size image.
-	 * @param {string} imageMedia.slug                          The slug of the image.
-	 * @return {string} The featured image alt text.
+	 * @param imageMedia The image media object.
+	 * @return The featured image alt text.
 	 */
-	function getImageDescription( imageMedia ) {
+	function getImageDescription( imageMedia: MediaRecord ) {
 		if ( imageMedia.alt_text ) {
 			return sprintf(
 				// Translators: %s: The selected image alt text.
@@ -143,11 +180,11 @@ function PostFeaturedImage( {
 			__(
 				'The current image has no alternative text. The file name is: %s'
 			),
-			imageMedia.media_details.sizes?.full?.file || imageMedia.slug
+			imageMedia.media_details.sizes?.full?.file || imageMedia.slug || ''
 		);
 	}
 
-	function returnFocus( node ) {
+	function returnFocus( node: HTMLButtonElement | null ) {
 		if ( returnsFocusRef.current && node ) {
 			node.focus();
 			returnsFocusRef.current = false;
@@ -207,14 +244,14 @@ function PostFeaturedImage( {
 										onClick={ open }
 										aria-label={
 											! featuredImageId
-												? null
+												? undefined
 												: __(
 														'Edit or replace the featured image'
 													)
 										}
 										aria-describedby={
 											! featuredImageId
-												? null
+												? undefined
 												: `editor-post-featured-image-${ featuredImageId }-describedby`
 										}
 										aria-haspopup="dialog"
@@ -302,16 +339,17 @@ const applyWithSelect = withSelect( ( select ) => {
 	const { getEntityRecord, getPostType, hasFinishedResolution } =
 		select( coreStore );
 	const { getCurrentPostId, getEditedPostAttribute } = select( editorStore );
-	const featuredImageId = getEditedPostAttribute( 'featured_media' );
+	const featuredImageId = getEditedPostAttribute( 'featured_media' ) as
+		number | undefined;
 
 	return {
 		media: featuredImageId
-			? getEntityRecord( 'postType', 'attachment', featuredImageId, {
+			? ( getEntityRecord( 'postType', 'attachment', featuredImageId, {
 					context: 'view',
-				} )
+				} ) as MediaRecord | undefined )
 			: null,
 		currentPostId: getCurrentPostId(),
-		postType: getPostType( getEditedPostAttribute( 'type' ) ),
+		postType: getPostType( getEditedPostAttribute( 'type' ) as string ),
 		featuredImageId,
 		isRequestingFeaturedImageMedia:
 			!! featuredImageId &&
@@ -324,54 +362,43 @@ const applyWithSelect = withSelect( ( select ) => {
 	};
 } );
 
-const applyWithDispatch = withDispatch(
-	( dispatch, { noticeOperations }, { select } ) => {
-		const { editPost } = dispatch( editorStore );
-		return {
-			onUpdateImage( image ) {
-				editPost( { featured_media: image.id } );
-			},
-			onDropImage( filesList ) {
-				select( blockEditorStore )
-					.getSettings()
-					.mediaUpload( {
-						allowedTypes: [ 'image' ],
-						filesList,
-						onFileChange( [ image ] ) {
-							editPost( { featured_media: image.id } );
-						},
-						onError( message ) {
-							noticeOperations.removeAllNotices();
-							noticeOperations.createErrorNotice( message );
-						},
-						multiple: false,
-					} );
-			},
-			onRemoveImage() {
-				editPost( { featured_media: 0 } );
-			},
-		};
-	}
-);
+const applyWithDispatch = withDispatch( ( dispatch, ownProps, { select } ) => {
+	const noticeOperations = ownProps.noticeOperations as NoticeOperations;
+	const { editPost } = dispatch( editorStore );
+	return {
+		onUpdateImage( image: { id: number } ) {
+			editPost( { featured_media: image.id } );
+		},
+		onDropImage( filesList: File[] ) {
+			(
+				select( blockEditorStore ).getSettings().mediaUpload as (
+					args: MediaUploadArgs
+				) => void
+			 )( {
+				allowedTypes: [ 'image' ],
+				filesList,
+				onFileChange( [ image ] ) {
+					editPost( { featured_media: image.id } );
+				},
+				onError( message: string ) {
+					noticeOperations.removeAllNotices();
+					noticeOperations.createErrorNotice( message );
+				},
+				multiple: false,
+			} );
+		},
+		onRemoveImage() {
+			editPost( { featured_media: 0 } );
+		},
+	};
+} );
 
 /**
  * Renders the component for managing the featured image of a post.
- *
- * @param {Object}   props                  Props.
- * @param {number}   props.currentPostId    ID of the current post.
- * @param {number}   props.featuredImageId  ID of the featured image.
- * @param {Function} props.onUpdateImage    Function to call when the image is updated.
- * @param {Function} props.onRemoveImage    Function to call when the image is removed.
- * @param {Object}   props.media            The media object representing the featured image.
- * @param {string}   props.postType         Post type.
- * @param {Element}  props.noticeUI         UI for displaying notices.
- * @param {Object}   props.noticeOperations Operations for managing notices.
- *
- * @return {Element} Component to be rendered .
  */
 export default compose(
 	withNotices,
 	applyWithSelect,
 	applyWithDispatch,
 	withFilters( 'editor.PostFeaturedImage' )
-)( PostFeaturedImage );
+)( PostFeaturedImage ) as ComponentType< {} >;
