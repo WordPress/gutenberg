@@ -65,19 +65,19 @@ export function NoteByline( { avatar, name, date, userId } ) {
 	const tooltipText = dateI18n(
 		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
 		_x( 'F j, Y g:i\xa0a', 'Note date full date format' ),
-		date
+		commentDate
 	);
 
 	// The tooltip is visual only, so the full date is also in the accessible
-	// name. A relative date keeps its visible text first.
-	const dateLabel = shouldShowHumanTimeDiff
-		? sprintf(
-				/* translators: 1: relative note date, such as "2 hours ago". 2: full note date and time. */
+	// name. The name starts with the visible date unless the full date has it.
+	const dateLabel = tooltipText.includes( commentDateText )
+		? tooltipText
+		: sprintf(
+				/* translators: 1: note date as shown, such as "2 hours ago". 2: full note date and time. */
 				__( '%1$s, %2$s' ),
 				commentDateText,
 				tooltipText
-			)
-		: tooltipText;
+			);
 
 	return (
 		<>
