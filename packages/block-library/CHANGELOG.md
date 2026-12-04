@@ -8,6 +8,7 @@
 
 ### Bug Fixes
 
+-   Heading: Render nothing for a heading without content, including one whose Block Bindings or Pattern Overrides value is empty, so empty heading elements no longer reach the page ([#68699](https://github.com/WordPress/gutenberg/pull/68699)).
 -   Buttons: Don't offer the transform from Paragraph for paragraphs containing footnotes, preventing text corruption and footnote loss ([#87727](https://github.com/WordPress/gutenberg/pull/87727)).
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
 -   List, Pullquote: Keep the HTML anchor of the first block when transforming Paragraph or Heading blocks into a List, or Paragraph blocks into a Pullquote ([#87842](https://github.com/WordPress/gutenberg/pull/87842)).
