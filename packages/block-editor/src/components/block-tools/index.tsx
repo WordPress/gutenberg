@@ -6,10 +6,10 @@ import { isTextField } from '@wordpress/dom';
 import { Popover as WCPopover } from '@wordpress/components';
 import { __unstableUseShortcutEventMatch as useShortcutEventMatch } from '@wordpress/keyboard-shortcuts';
 import { useRef, useState } from '@wordpress/element';
-import { hasBlockSupport, store as blocksStore } from '@wordpress/blocks';
+import { store as blocksStore } from '@wordpress/blocks';
 import { speak } from '@wordpress/a11y';
+import { withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { __, sprintf, _n } from '@wordpress/i18n';
-import type { TreeBlock } from '../../store/types';
 import EmptyBlockInserter from './empty-block-inserter';
 import {
 	InsertionPointOpenRef,
@@ -82,12 +82,14 @@ export default function BlockTools( {
 	const {
 		getBlocksByClientId,
 		getSelectedBlockClientIds,
+		getBlockIndex,
 		getBlockRootClientId,
 		getBlockEditingMode,
 		getBlockName,
 		isGroupable,
 		getEditedContentOnlySection,
 		canEditBlock,
+		canEditBlocksVisibility,
 	} = unlock( useSelect( blockEditorStore ) );
 	const { getGroupingBlockName } = useSelect( blocksStore );
 	const { showEmptyBlockSideInserter, showBlockToolbarPopover } =
@@ -126,7 +128,9 @@ export default function BlockTools( {
 			const clientIds = getSelectedBlockClientIds();
 			if ( clientIds.length ) {
 				event.preventDefault();
-				const rootClientId = getBlockRootClientId( clientIds[ 0 ] );
+				const firstClientId = clientIds[ 0 ];
+				const rootClientId = getBlockRootClientId( firstClientId );
+				const previousIndex = getBlockIndex( firstClientId );
 				const direction = isMatch( 'core/block-editor/move-up', event )
 					? 'up'
 					: 'down';
@@ -135,9 +139,9 @@ export default function BlockTools( {
 				} else {
 					moveBlocksDown( clientIds, rootClientId );
 				}
-				const blockLength = Array.isArray( clientIds )
-					? clientIds.length
-					: 1;
+				if ( getBlockIndex( firstClientId ) === previousIndex ) {
+					return;
+				}
 				const message = sprintf(
 					// translators: %d: Number of blocks moved.
 					_n(
@@ -145,7 +149,7 @@ export default function BlockTools( {
 						'%d blocks moved.',
 						clientIds.length
 					),
-					blockLength
+					clientIds.length
 				);
 				speak( message );
 			}
@@ -254,26 +258,7 @@ export default function BlockTools( {
 			const clientIds = getSelectedBlockClientIds();
 			if ( clientIds.length ) {
 				event.preventDefault();
-				const blocks = getBlocksByClientId( clientIds );
-				const supportsBlockVisibility = blocks.every(
-					( block: TreeBlock ) =>
-						hasBlockSupport( block.name, 'visibility', true )
-				);
-
-				if ( ! supportsBlockVisibility ) {
-					return;
-				}
-
-				// Don't allow visibility toggle for blocks that are not in the
-				// default editing mode or when block editing is disabled
-				// (e.g. Revisions UI with isPreviewMode).
-				if (
-					clientIds.some(
-						( id: string ) =>
-							getBlockEditingMode( id ) !== 'default' ||
-							! canEditBlock( id )
-					)
-				) {
+				if ( ! canEditBlocksVisibility( clientIds ) ) {
 					return;
 				}
 
@@ -292,12 +277,13 @@ export default function BlockTools( {
 	}
 	const blockToolbarRef = usePopoverScroll( __unstableContentRef );
 	const blockToolbarAfterRef = usePopoverScroll( __unstableContentRef );
+	const gridVisualizerRef = usePopoverScroll( __unstableContentRef );
 
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
 		<div
 			{ ...props }
-			onKeyDown={ onKeyDown }
+			onKeyDown={ withIgnoreIMEEvents( onKeyDown ) }
 			// Popover slots cannot be unmounted during dragging because the
 			// will just be rendered in a fallback popover slot instead.
 			className={ clsx( props.className, {
@@ -341,6 +327,13 @@ export default function BlockTools( {
 					name="__unstable-block-tools-after"
 					ref={ blockToolbarAfterRef }
 				/>
+				{ /* Grid drop targets must remain visible while other popovers are hidden during dragging. */ }
+				<div className="block-editor-block-tools__grid-visualizer">
+					<WCPopover.Slot
+						name="block-editor-grid-visualizer"
+						ref={ gridVisualizerRef }
+					/>
+				</div>
 				{ isZoomOutMode && ! isDragging && (
 					<ZoomOutModeInserters
 						// @ts-expect-error The inserters ignore `__unstableContentRef`.
