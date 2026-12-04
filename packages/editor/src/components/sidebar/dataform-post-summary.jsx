@@ -296,14 +296,6 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 							ENTITIES[ postType ]?.[ namespace ]?.isVisible
 						);
 					}
-					if ( field.id === 'status' ) {
-						return {
-							...field,
-							elements: field.elements.filter(
-								( element ) => element.value !== 'trash'
-							),
-						};
-					}
 					if ( field.id === 'template' ) {
 						// `usePostTemplatePanelMode` is reused in the Post Template panel to match
 						// the existing behavior. If the panel rendered nothing we should exclude the
@@ -329,9 +321,9 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 				.filter( Boolean )
 				// Editor-only fields, injected here rather than registered on
 				// the server: `revisions` switches the editor to its revisions
-				// view and `reading_settings` shares its component with the
-				// legacy summary panel, so both read the editor store, which the
-				// script modules of `@wordpress/core-fields` cannot import.
+				// view and `reading_settings` checks the template being edited,
+				// so both read the editor store, which the script modules of
+				// `@wordpress/core-fields` cannot import.
 				//
 				// Their ids are already in the form configurations the server
 				// builds (`revisions` in the default post type form and in the
@@ -371,22 +363,6 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 
 		if ( ! Object.keys( baseEdits ).length ) {
 			return;
-		}
-
-		if (
-			baseEdits.status &&
-			baseEdits.status !== 'future' &&
-			record?.status === 'future' &&
-			new Date( record.date ) > new Date()
-		) {
-			baseEdits.date = null;
-		}
-		if (
-			baseEdits.status &&
-			baseEdits.status === 'private' &&
-			record?.password
-		) {
-			baseEdits.password = '';
 		}
 
 		editEntityRecord( 'postType', postType, postId, baseEdits );

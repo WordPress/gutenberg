@@ -2,12 +2,41 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Link`: Draw the underline of neutral links in the text color ([#87428](https://github.com/WordPress/gutenberg/pull/87428)).
+-   `Tooltip`: Show a light background and dark text when rendered in a dark theme, instead of always using a fixed dark theme. Content inside `Tooltip.Popup` now inherits `--wpds-color-*` values from the theme at the portal container (the root theme by default) ([#87817](https://github.com/WordPress/gutenberg/pull/87817)).
+-   `Tooltip`: Use the surface, text, and stroke colors of the theme at the portal container (the root theme by default), like `Popover`, instead of a fixed dark theme. The popup now has a stroke, and content inside `Tooltip.Popup` inherits `--wpds-color-*` values from that theme ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+
+### Bug Fixes
+
+-   Form controls: Translate the "(Required)" and "(Optional)" label suffixes together with the label, so translators can change their order and brackets ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   `Menu`, `Popover`, `Combobox`, `Autocomplete`, `Select`: Close when focus moves into an iframe, such as the editor canvas ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
+-   `Tooltip`: Wrap long words and limit the popup width to the extra small surface width (240px by default) and to the space left in the viewport, so a long label such as a filename no longer widens the page ([#87918](https://github.com/WordPress/gutenberg/pull/87918)).
+
+### Internal
+
+-   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
+-   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+### Documentation
+
+-   `Avatar`: Document the dimension token of each `size`, and how to compute the outer footprint from it ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
+-   `CollapsibleCard.HeaderDescription`: Allow one line that says what the section is for, in addition to a short status or value ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
+
+## 0.28.0 (2026-12-02)
+
 ### Breaking Changes
 
 -   `Avatar`: Replace the compound API with a single component requiring `name`. Pass the image URL in `src` and its optional CORS setting in `crossOrigin`. Initials are the only fallback. The default avatar has the image role. Custom `render` elements keep their own role. Sizes now describe the intended high-DPI image size with a fixed additional footprint for the activity ring. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
 
+### New Features
+
+-   Add `SearchInput` component, a search field with a search icon and a clear button ([#87465](https://github.com/WordPress/gutenberg/pull/87465)).
+
 ### Enhancements
 
+-   `AlertDialog`, `Autocomplete`, `Combobox`, `Dialog`, `Drawer`, `Menu`, `Popover`, `Select`, `Switch`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
 -   `Avatar`: Add a visual `active` state with a ring, remove inactive borders, derive a contrasting fallback fill from the ring color, fit initials to small sizes, and enlarge single initials. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
 -   `Menu.CheckboxItem` uses a larger, centered 20px checkmark ([#86974](https://github.com/WordPress/gutenberg/pull/86974)).
 -   `Select`, `Combobox`, and the controls built on them: Use a larger, centered 20px checkmark for selected items ([#87021](https://github.com/WordPress/gutenberg/pull/87021)).
@@ -26,6 +55,7 @@
 -   `Notice.List`: Keep words apart across line breaks and block elements, such as paragraphs and list items, when announcing a notice's title and description ([#87350](https://github.com/WordPress/gutenberg/pull/87350)).
 -   `Button`, `Combobox`: Use `Highlight` and `HighlightText` for pressed buttons and focused or hovered chips in forced colors mode, so they follow the active contrast theme in Chromium. These chips no longer draw their text on a backplate ([#87010](https://github.com/WordPress/gutenberg/pull/87010)).
 -   `Input`, `InputControl`, and the controls built on them: Stop VoiceOver in Chrome on macOS from reading the value of a number input as a percentage of its range. Number inputs now set `aria-valuetext` to their value unless one is passed ([#87115](https://github.com/WordPress/gutenberg/pull/87115)).
+-   `Tabs`: Keep a horizontal `Tabs.List` within its container, so tabs that do not fit scroll instead of overflowing the container ([#87400](https://github.com/WordPress/gutenberg/pull/87400)).
 
 ### Internal
 
@@ -37,6 +67,8 @@
 
 ### Documentation
 
+-   Update component descriptions to describe what each component family is for, and which component to prefer instead, where one exists ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+-   `CollapsibleCard`: Add usage guidelines for header content ([#87681](https://github.com/WordPress/gutenberg/pull/87681)).
 -   `CollapsibleCard.Header`: Recommend `role="heading"` and `aria-level` to expose the header as a heading, instead of rendering it as a native `<h1>`–`<h6>` element, which can't contain the `<div>` trigger ([#87460](https://github.com/WordPress/gutenberg/pull/87460)).
 
 ## 0.27.0 (2026-11-18)
