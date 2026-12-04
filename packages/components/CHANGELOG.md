@@ -13,7 +13,7 @@
 
 ### Bug Fixes
 
--   `ResizableBox`: Don't show the handles of a `ResizableBox` with `showHandle` set to `false` when it is inside another `ResizableBox` that shows its handles ([#XXXXX](https://github.com/WordPress/gutenberg/pull/XXXXX)).
+-   `ResizableBox`: Don't show the handles of a `ResizableBox` with `showHandle` set to `false` when it is inside another `ResizableBox` that shows its handles ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).
 -   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it ([#87893](https://github.com/WordPress/gutenberg/pull/87893)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
 
