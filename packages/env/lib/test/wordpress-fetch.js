@@ -57,6 +57,59 @@ describe( 'latest WordPress version', () => {
 			{ workDirectoryPath: '/cache' }
 		);
 	} );
+	it( 'waits for a Retry-After delay longer than the backoff', async () => {
+		vi.useFakeTimers();
+		const fetch = vi
+			.fn()
+			.mockResolvedValueOnce(
+				new Response( '', {
+					status: 429,
+					headers: { 'retry-after': '30' },
+				} )
+			)
+			.mockResolvedValueOnce( Response.json( { 6.9: 'latest' } ) );
+		vi.stubGlobal( 'fetch', fetch );
+		const result = getLatestWordPressVersion( {
+			cacheDirectoryPath: '/cache',
+		} );
+		await vi.advanceTimersByTimeAsync( 29000 );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+		await vi.advanceTimersByTimeAsync( 1000 );
+		expect( await result ).toBe( '6.9' );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+	} );
+	it( 'fails without retrying when Retry-After exceeds 60 seconds', async () => {
+		const fetch = vi.fn().mockResolvedValue(
+			new Response( '', {
+				status: 503,
+				headers: { 'retry-after': '61' },
+			} )
+		);
+		vi.stubGlobal( 'fetch', fetch );
+		await expect(
+			getLatestWordPressVersion( { cacheDirectoryPath: '/cache' } )
+		).rejects.toThrow( 'retry requested after 61 seconds' );
+		expect( fetch ).toHaveBeenCalledTimes( 1 );
+	} );
+	it( 'retries a closed socket', async () => {
+		vi.useFakeTimers();
+		const socketError = new TypeError( 'fetch failed', {
+			cause: Object.assign( new Error( 'other side closed' ), {
+				code: 'UND_ERR_SOCKET',
+			} ),
+		} );
+		const fetch = vi
+			.fn()
+			.mockRejectedValueOnce( socketError )
+			.mockResolvedValueOnce( Response.json( { 6.9: 'latest' } ) );
+		vi.stubGlobal( 'fetch', fetch );
+		const result = getLatestWordPressVersion( {
+			cacheDirectoryPath: '/cache',
+		} );
+		await vi.runAllTimersAsync();
+		expect( await result ).toBe( '6.9' );
+		expect( fetch ).toHaveBeenCalledTimes( 2 );
+	} );
 	it( 'uses the cached version when offline', async () => {
 		lookup.mockRejectedValue( new Error( 'offline' ) );
 		getCache.mockResolvedValue( '6.8' );

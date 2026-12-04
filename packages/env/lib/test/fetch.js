@@ -27,7 +27,7 @@ beforeAll( async () => {
 	server = createServer( ( request, response ) => {
 		if ( request.url === '/redirect.zip' ) {
 			response.writeHead( 302, {
-				location: `http://ignored:secret@127.0.0.1:${ server.address().port }/plugin.zip`,
+				location: '/plugin.zip',
 			} );
 			response.end();
 		} else if ( request.url === '/data.zip' ) {
@@ -59,7 +59,7 @@ afterAll( async () => {
 } );
 
 describe( 'ZIP downloads', () => {
-	it( 'follows credential-bearing redirects and reports progress', async () => {
+	it( 'keeps credentials on a same-origin redirect and reports progress', async () => {
 		const root = await mkdtemp( path.join( tmpdir(), 'wp-env-fetch-' ) );
 		const progress = [];
 		try {
@@ -110,8 +110,17 @@ describe( 'ZIP downloads', () => {
 	} );
 	it( 'rejects redirects to non-HTTP protocols', async () => {
 		await expect( fetchURL( base + '/data.zip' ) ).rejects.toThrow(
-			'Unsupported redirect protocol.'
+			`Network request failed: ${ new URL( base ).host }`
 		);
+	} );
+	it( 'rejects malformed credentials without exposing them', async () => {
+		const request = fetchURL(
+			base.replace( 'http://', 'http://user:secret%zz@' ) + '/plugin.zip'
+		);
+		await expect( request ).rejects.toThrow(
+			'Invalid credentials in download URL.'
+		);
+		await expect( request ).rejects.not.toThrow( 'secret' );
 	} );
 	it( 'drops credentials on a cross-origin redirect', async () => {
 		const response = await fetchURL(
