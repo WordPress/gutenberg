@@ -3,8 +3,10 @@ import {
 	Avatar,
 	Stack,
 	Tooltip,
+	VisuallyHidden,
 } from '@wordpress/ui';
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { _x } from '@wordpress/i18n';
+import { useInstanceId } from '@wordpress/compose';
 import {
 	dateI18n,
 	getSettings as getDateSettings,
@@ -17,6 +19,7 @@ import { getAvatarBorderColor } from './utils/display';
 
 export function NoteByline( { avatar, name, date, userId } ) {
 	const hasAuthor = !! userId;
+	const fullDateId = useInstanceId( NoteByline, 'note-full-date' );
 	const dateSettings = getDateSettings();
 	const {
 		currentUserAvatar,
@@ -68,17 +71,6 @@ export function NoteByline( { avatar, name, date, userId } ) {
 		commentDate
 	);
 
-	// The tooltip is visual only, so the full date is also in the accessible
-	// name. The name starts with the visible date unless the full date has it.
-	const dateLabel = tooltipText.includes( commentDateText )
-		? tooltipText
-		: sprintf(
-				/* translators: 1: note date as shown, such as "2 hours ago". 2: full note date and time. */
-				__( '%1$s, %2$s' ),
-				commentDateText,
-				tooltipText
-			);
-
 	return (
 		<>
 			<Avatar
@@ -96,22 +88,28 @@ export function NoteByline( { avatar, name, date, userId } ) {
 					{ displayName }
 				</span>
 				{ date && (
-					<Tooltip.Root>
-						<Tooltip.Trigger
-							render={
-								<time
-									dateTime={ commentDateTime }
-									className="editor-collab-sidebar-panel__user-time"
-									// Let keyboard users focus the date to open its full-date tooltip.
-									tabIndex={ 0 }
-									aria-label={ dateLabel }
-								>
-									{ commentDateText }
-								</time>
-							}
-						/>
-						<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
-					</Tooltip.Root>
+					<>
+						<Tooltip.Root>
+							<Tooltip.Trigger
+								render={
+									<time
+										dateTime={ commentDateTime }
+										className="editor-collab-sidebar-panel__user-time"
+										// Let keyboard users focus the date to open its full-date tooltip.
+										tabIndex={ 0 }
+										// The tooltip is visual only, so screen readers get the full date as a description.
+										aria-describedby={ fullDateId }
+									>
+										{ commentDateText }
+									</time>
+								}
+							/>
+							<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
+						</Tooltip.Root>
+						<VisuallyHidden id={ fullDateId }>
+							{ tooltipText }
+						</VisuallyHidden>
+					</>
 				) }
 			</Stack>
 		</>

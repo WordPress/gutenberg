@@ -35,42 +35,36 @@ describe( 'NoteByline', () => {
 		const user = userEvent.setup();
 		renderByline( '2020-01-02T15:04:00' );
 
-		expect( screen.queryByText( /\d:\d\d/ ) ).not.toBeInTheDocument();
+		// Only the hidden description has the full date before focus.
+		expect( screen.getAllByText( /\d:\d\d/ ) ).toHaveLength( 1 );
 
 		await user.tab();
 
 		expect( screen.getByRole( 'time' ) ).toHaveFocus();
-		expect( await screen.findByText( /\d:\d\d/ ) ).toBeVisible();
+		expect( await screen.findAllByText( /\d:\d\d/ ) ).toHaveLength( 2 );
 	} );
 
-	it( 'names a recent note date with its visible text and the full date', () => {
+	it( 'describes a recent note date with the full date', () => {
 		const twoHoursAgo = new Date( Date.now() - 2 * 60 * 60 * 1000 );
 		renderByline( twoHoursAgo.toISOString() );
 
-		expect( screen.getByRole( 'time' ) ).toHaveTextContent( '2 hours ago' );
-		expect( screen.getByRole( 'time' ) ).toHaveAccessibleName(
-			/^2 hours ago, \w+ \d+, \d{4} \d+:\d\d\s[ap]m$/
+		const time = screen.getByRole( 'time' );
+		expect( time ).toHaveTextContent( '2 hours ago' );
+		// HTML-ARIA prohibits naming a `time` element.
+		expect( time ).not.toHaveAttribute( 'aria-label' );
+		expect( time ).toHaveAccessibleDescription(
+			/^\w+ \d+, \d{4} \d+:\d\d\s[ap]m$/
 		);
 	} );
 
-	it( 'names an older note date with the full date', () => {
+	it( 'describes an older note date with the full date', () => {
 		renderByline( '2020-01-02T15:04:00' );
 
 		expect( screen.getByRole( 'time' ) ).toHaveTextContent(
 			'January 2, 2020'
 		);
-		expect( screen.getByRole( 'time' ) ).toHaveAccessibleName(
+		expect( screen.getByRole( 'time' ) ).toHaveAccessibleDescription(
 			'January 2, 2020 3:04\xa0pm'
-		);
-	} );
-
-	it( 'keeps the visible date in the name when the site date format differs', () => {
-		( useSelect as Mock ).mockReturnValue( { dateFormat: 'Y-m-d' } );
-		renderByline( '2020-01-02T15:04:00' );
-
-		expect( screen.getByRole( 'time' ) ).toHaveTextContent( '2020-01-02' );
-		expect( screen.getByRole( 'time' ) ).toHaveAccessibleName(
-			'2020-01-02, January 2, 2020 3:04\xa0pm'
 		);
 	} );
 
@@ -93,10 +87,10 @@ describe( 'NoteByline', () => {
 		} );
 
 		// The REST API gives the note date in the site time zone, with no offset.
-		it( 'names the note date in the site time zone', () => {
+		it( 'describes the note date in the site time zone', () => {
 			renderByline( '2020-01-02T00:30:00' );
 
-			expect( screen.getByRole( 'time' ) ).toHaveAccessibleName(
+			expect( screen.getByRole( 'time' ) ).toHaveAccessibleDescription(
 				'January 2, 2020 12:30\xa0am'
 			);
 		} );
