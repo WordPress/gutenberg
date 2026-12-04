@@ -408,31 +408,24 @@ test.describe( 'Contrast Checker', () => {
 				has: page.getByRole( 'heading', { name: 'Background' } ),
 			} );
 
-		const linkWarning = elementsPanel.locator( WARNING_SELECTOR );
-
-		// The Link control is hidden by default; enable it via the Elements
-		// panel options menu.
-		await elementsPanel
-			.getByRole( 'button', { name: 'Elements options' } )
-			.click();
-		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Link, show' } )
-			.click();
-		await elementsPanel
-			.getByRole( 'button', { name: 'Elements options' } )
-			.click();
-
-		// Set the link color to black.
+		// Drill into Link and set the link color to black.
 		const linkButton = elementsPanel.getByRole( 'button', {
 			name: 'Link',
 			exact: true,
 		} );
 		await expect( linkButton ).toBeVisible();
 		await linkButton.click();
+		const typographyColorButton = editorSettings
+			.getByRole( 'heading', { name: 'Typography' } )
+			.locator( '../..' )
+			.getByRole( 'button', { name: 'Color', exact: true } );
+		await typographyColorButton.click();
 		await page.getByRole( 'option', { name: 'Black' } ).click();
-		await linkButton.click();
 
-		// Set the background to black (poor contrast with the black link).
+		// Return to the Block Inspector root and set the background to black.
+		await editorSettings
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
 		const backgroundButton = backgroundPanel.getByRole( 'button', {
 			name: 'Color',
 			exact: true,
@@ -441,14 +434,18 @@ test.describe( 'Contrast Checker', () => {
 		await page.getByRole( 'option', { name: 'Black' } ).click();
 		await backgroundButton.click();
 
-		// The icon-only "Low contrast" warning is shown on the Link control.
+		// Drill back into Link, the icon only "Low contrast" warning is shown on the Color control inside Typography.
+		await linkButton.click();
+		const linkWarning = editorSettings
+			.getByTestId( 'elements-drilldown-screen' )
+			.locator( WARNING_SELECTOR );
 		await expect( linkWarning ).toBeVisible();
 
 		// The full, link-specific warning message is shown inside the popover.
-		await linkButton.click();
+		await typographyColorButton.click();
 		await expect( page.locator( POPOVER_NOTICE_SELECTOR ) ).toContainText(
 			LINK_CONTRAST_WARNING
 		);
-		await linkButton.click();
+		await typographyColorButton.click();
 	} );
 } );

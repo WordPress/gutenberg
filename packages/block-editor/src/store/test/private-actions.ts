@@ -13,6 +13,7 @@ import {
 	hideViewportModal,
 	setSelectedBlockStyleState,
 	setSelectedBlockStyleStateCanvasPreview,
+	setInspectedElement,
 	editContentOnlySection,
 	stopEditingContentOnlySection,
 } from '../private-actions';
@@ -175,6 +176,17 @@ describe( 'private actions', () => {
 				type: 'SET_SELECTED_BLOCK_STYLE_STATE_CANVAS_PREVIEW',
 				clientId: 'client-1',
 				value: false,
+			} );
+		} );
+	} );
+
+	describe( 'setInspectedElement', () => {
+		it( 'returns the SET_INSPECTED_ELEMENT action with optional scrollTop', () => {
+			expect( setInspectedElement( 'client-1', 'link', 140 ) ).toEqual( {
+				type: 'SET_INSPECTED_ELEMENT',
+				clientId: 'client-1',
+				element: 'link',
+				scrollTop: 140,
 			} );
 		} );
 	} );

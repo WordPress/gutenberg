@@ -613,6 +613,11 @@ export interface State {
 		tabName: string;
 		options?: Record< string, unknown >;
 	} | null;
+	inspectedElement: {
+		clientId: string;
+		element: string;
+		scrollTop?: number;
+	} | null;
 	selectedBlockStyleState: SelectedBlockStyleState | undefined;
 	styleStateViewport: string;
 	isResponsiveEditing: boolean;
@@ -819,6 +824,12 @@ export type Action =
 			type: 'UPDATE_BLOCK_LIST_SETTINGS';
 			clientId: string | Record< string, BlockListSettings | undefined >;
 			settings?: BlockListSettings;
+	  }
+	| {
+			type: 'SET_INSPECTED_ELEMENT';
+			clientId: string;
+			element: string | null;
+			scrollTop?: number;
 	  }
 	| { type: 'UPDATE_SETTINGS'; settings: Settings; reset?: boolean };
 

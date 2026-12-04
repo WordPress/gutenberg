@@ -691,3 +691,25 @@ export function setResponsiveEditing( enabled: boolean ) {
 		enabled,
 	};
 }
+
+/**
+ * Sets or clears the element currently drilled into within the block inspector.
+ *
+ * @param clientId  The block client ID.
+ * @param element   The element name (e.g. 'link', 'button', 'h2'), or null to return to the root inspector.
+ * @param scrollTop Optional scrollTop position of the inspector container before drilling in.
+ *
+ * @return Action object.
+ */
+export function setInspectedElement(
+	clientId: string,
+	element: string | null,
+	scrollTop?: number
+) {
+	return {
+		type: 'SET_INSPECTED_ELEMENT',
+		clientId,
+		element,
+		scrollTop,
+	};
+}

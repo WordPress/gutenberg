@@ -1485,3 +1485,31 @@ export function isSelectedBlockStyleStateShownOnCanvas(
 
 	return state.selectedBlockStyleState.showStateOnCanvas ?? true;
 }
+
+/**
+ * Returns the element name currently drilled into for the given block, if any.
+ *
+ * @param state    Global application state.
+ * @param clientId The block client ID.
+ *
+ * @return Element name or null.
+ */
+export function getInspectedElement( state: State, clientId: string ) {
+	return state.inspectedElement?.clientId === clientId
+		? state.inspectedElement.element
+		: null;
+}
+
+/**
+ * Returns the saved scroll offset before drilling into an element for the given block.
+ *
+ * @param state    Global application state.
+ * @param clientId The block client ID.
+ *
+ * @return Saved scrollTop or undefined.
+ */
+export function getInspectedElementScrollTop( state: State, clientId: string ) {
+	return state.inspectedElement?.clientId === clientId
+		? state.inspectedElement.scrollTop
+		: undefined;
+}

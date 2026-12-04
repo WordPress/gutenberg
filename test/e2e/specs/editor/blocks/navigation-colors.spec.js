@@ -156,21 +156,30 @@ test.describe( 'Navigation colors', () => {
 		await page.getByRole( 'menuitem', { name: 'Group' } ).click();
 
 		// In the sidebar inspector we add a link color and link hover color to the group block.
-		// Link/element colors now live in the Elements panel.
+		// Link/element colors now live in the Elements drill down screen.
 		await editor.openDocumentSettingsSidebar();
-		await page.getByRole( 'button', { name: 'Elements options' } ).click();
-		await page
-			.getByRole( 'menuitemcheckbox', { name: 'Link, show' } )
-			.click();
-		await page
-			.getByRole( 'region', { name: 'Editor settings' } )
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings
 			.getByRole( 'button', { name: 'Link', exact: true } )
+			.click();
+		await settings
+			.getByRole( 'heading', { name: 'Typography' } )
+			.locator( '../..' )
+			.getByRole( 'button', { name: 'Color', exact: true } )
 			.click();
 		// rga(207, 46 ,46) is the color of the "vivid red" color preset.
 		await page
 			.getByRole( 'option', { name: 'Vivid red' } )
 			.click( { force: true } );
-		await page.getByRole( 'tab', { name: 'Hover' } ).click();
+		await settings.getByRole( 'button', { name: 'States' } ).click();
+		await page.getByRole( 'menuitemradio', { name: 'Hover' } ).click();
+		await settings
+			.getByRole( 'heading', { name: 'Typography' } )
+			.locator( '../..' )
+			.getByRole( 'button', { name: 'Color', exact: true } )
+			.click();
 		// rgb(155, 81, 224) is the color of the "vivid purple" color preset.
 		await page
 			.getByRole( 'option', { name: 'Vivid purple' } )

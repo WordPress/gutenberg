@@ -392,6 +392,7 @@ describe( 'inspector hook wrappers thread inheritedValue into the panel', () => 
 				name="core/paragraph"
 				setAttributes={ () => {} }
 				settings={ { color: { link: true } } }
+				asWrapper={ ( { children } ) => <>{ children }</> }
 			/>
 		);
 
