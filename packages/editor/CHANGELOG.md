@@ -4,7 +4,8 @@
 
 ### Bug Fixes
 
--   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+-   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
+-   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
 -   Block Bindings: Preserve saved fallbacks for unavailable post meta, post data, and term data, and retain explicitly empty pattern overrides when copying blocks ([#84428](https://github.com/WordPress/gutenberg/pull/84428)).
 
 ## 16.3.0 (2026-12-02)
