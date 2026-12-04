@@ -28,7 +28,15 @@ import type { ButtonRowProps } from './types';
  */
 export const ButtonRow = forwardRef< HTMLButtonElement, ButtonRowProps >(
 	function ItemButtonRow(
-		{ children, className, density, style, ...props },
+		{
+			children,
+			className,
+			density,
+			style,
+			// Not passed on, for JavaScript callers: the row has no pressed style.
+			'aria-pressed': ariaPressed,
+			...props
+		},
 		ref
 	) {
 		const row = useRow( {
