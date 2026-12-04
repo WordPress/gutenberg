@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove the `make-dir` dependency in favour of the native `fs.promises.mkdir` ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+
 ## 5.3.0 (2026-12-02)
 
 ### New Features

@@ -1,11 +1,10 @@
 const { dirname, join } = require( 'path' );
-const { writeFile } = require( 'fs' ).promises;
-const makeDir = require( 'make-dir' );
+const { mkdir, writeFile } = require( 'fs' ).promises;
 const { render } = require( 'mustache' );
 
 const writeOutputAsset = async ( inputFile, outputFile, view ) => {
 	const outputFilePath = join( view.rootDirectory, 'assets', outputFile );
-	await makeDir( dirname( outputFilePath ) );
+	await mkdir( dirname( outputFilePath ), { recursive: true } );
 	writeFile( outputFilePath, inputFile );
 };
 
@@ -18,7 +17,7 @@ const writeOutputTemplate = async ( inputFile, outputFile, view ) => {
 			view.rootDirectory,
 			render( outputFile, view )
 		);
-		await makeDir( dirname( outputFilePath ) );
+		await mkdir( dirname( outputFilePath ), { recursive: true } );
 		writeFile(
 			outputFilePath.replace( /\$slug/g, view.slug ),
 			renderedFile
