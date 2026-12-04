@@ -25,6 +25,32 @@ it( 'shows the focus ring of a button row rendered as another element, under the
 	).toBeGreaterThan( 0 );
 } );
 
+it( 'gives a plain meta value the typography of the description', async () => {
+	await render(
+		<div style={ { font: '18px Georgia, serif' } }>
+			<Item.ContentRow>
+				<Item.Label>Background</Item.Label>
+				<Item.Description>
+					The color behind the content.
+				</Item.Description>
+				<Item.Meta>Enabled</Item.Meta>
+			</Item.ContentRow>
+		</div>
+	);
+
+	const meta = getComputedStyle( screen.getByText( 'Enabled' ) );
+	const description = getComputedStyle(
+		screen.getByText( 'The color behind the content.' )
+	);
+	for ( const property of [
+		'fontFamily',
+		'fontSize',
+		'lineHeight',
+	] as const ) {
+		expect( meta[ property ] ).toBe( description[ property ] );
+	}
+} );
+
 it( 'keeps the media and the label in place inside an admin tree item', async () => {
 	await render(
 		<>

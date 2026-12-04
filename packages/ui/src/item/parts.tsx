@@ -124,7 +124,7 @@ export const Description = forwardRef< HTMLSpanElement, DescriptionProps >(
  * Keep it static. Interactive elements belong in `Item.Actions`.
  */
 export const Meta = forwardRef< HTMLSpanElement, MetaProps >( function ItemMeta(
-	{ render, ...props },
+	{ className, render, ...props },
 	ref
 ) {
 	const context = useRowContext( 'Meta' );
@@ -133,15 +133,18 @@ export const Meta = forwardRef< HTMLSpanElement, MetaProps >( function ItemMeta(
 
 	useEffect( () => register?.( 'meta' ), [ register ] );
 
-	return useRender( {
-		defaultTagName: 'span',
-		render: withId( render, id ),
-		ref,
-		props: mergeProps< 'span' >( props, {
-			id,
-			className: styles.meta,
-		} ),
-	} );
+	// A `Text`, so that a plain value has the typography of the
+	// description and not the font of the page.
+	return (
+		<Text
+			ref={ ref }
+			variant="body-sm"
+			{ ...props }
+			render={ withId( render, id ) }
+			id={ id }
+			className={ clsx( styles.meta, className ) }
+		/>
+	);
 } );
 
 /**
