@@ -54,44 +54,78 @@ class Render_Block_Search_Test extends WP_UnitTestCase {
 
 	/**
 	 * A percentage width is passed to the block as a custom property, so the
-	 * stylesheet can size the block when it floats or sits in a Row.
+	 * stylesheet can size the block when it floats or sits in a Row. Pixel
+	 * widths, and Row children set to Fill or Fixed, keep the width on the
+	 * inner wrapper.
+	 *
+	 * @dataProvider data_width_styles
+	 *
+	 * @param array       $attributes    Width-related block attributes.
+	 * @param string|null $form_style    Expected style on the block.
+	 * @param string      $wrapper_style Expected style on the inner wrapper.
 	 */
-	public function test_percentage_width_is_exposed_on_the_block() {
+	public function test_width_styles( $attributes, $form_style, $wrapper_style ) {
 		$output = gutenberg_render_block_core_search(
-			array(
-				'label'          => 'Search',
-				'buttonText'     => 'Search',
-				'buttonPosition' => 'button-outside',
-				'placeholder'    => '',
-				'width'          => 25,
-				'widthUnit'      => '%',
+			array_merge(
+				array(
+					'label'          => 'Search',
+					'buttonText'     => 'Search',
+					'buttonPosition' => 'button-outside',
+					'placeholder'    => '',
+				),
+				$attributes
 			)
 		);
 
 		$processor = new WP_HTML_Tag_Processor( $output );
 		$this->assertTrue( $processor->next_tag( 'form' ) );
-		$this->assertSame( '--wp--block-search--width: 25%', $processor->get_attribute( 'style' ) );
+		$this->assertSame( $form_style, $processor->get_attribute( 'style' ) );
 		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
-		$this->assertSame( 'width: var(--wp--block-search--inner-width, 25%)', $processor->get_attribute( 'style' ) );
+		$this->assertSame( $wrapper_style, $processor->get_attribute( 'style' ) );
 	}
 
-	public function test_pixel_width_stays_on_the_inner_wrapper() {
-		$output = gutenberg_render_block_core_search(
-			array(
-				'label'          => 'Search',
-				'buttonText'     => 'Search',
-				'buttonPosition' => 'button-outside',
-				'placeholder'    => '',
-				'align'          => 'left',
-				'width'          => 300,
-				'widthUnit'      => 'px',
-			)
+	public function data_width_styles() {
+		return array(
+			'percentage'        => array(
+				array(
+					'width'     => 25,
+					'widthUnit' => '%',
+				),
+				'--wp--block-search--width: 25%',
+				'width: var(--wp--block-search--inner-width, 25%)',
+			),
+			'pixels, aligned'   => array(
+				array(
+					'align'     => 'left',
+					'width'     => 300,
+					'widthUnit' => 'px',
+				),
+				null,
+				'width: 300px',
+			),
+			'percentage, Fill'  => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => '%',
+					'style'     => array( 'layout' => array( 'selfStretch' => 'fill' ) ),
+				),
+				null,
+				'width: 50%',
+			),
+			'percentage, Fixed' => array(
+				array(
+					'width'     => 50,
+					'widthUnit' => '%',
+					'style'     => array(
+						'layout' => array(
+							'selfStretch' => 'fixedNoShrink',
+							'flexSize'    => '300px',
+						),
+					),
+				),
+				null,
+				'width: 50%',
+			),
 		);
-
-		$processor = new WP_HTML_Tag_Processor( $output );
-		$this->assertTrue( $processor->next_tag( 'form' ) );
-		$this->assertNull( $processor->get_attribute( 'style' ) );
-		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-search__inside-wrapper' ) ) );
-		$this->assertSame( 'width: 300px', $processor->get_attribute( 'style' ) );
 	}
 }

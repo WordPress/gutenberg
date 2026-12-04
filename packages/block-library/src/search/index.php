@@ -160,17 +160,18 @@ function render_block_core_search( $attributes ) {
 	if ( $is_button_inside && ! empty( $border_color_classes ) ) {
 		$field_markup_classes[] = $border_color_classes;
 	}
-	$field_markup     = sprintf(
+	$field_markup       = sprintf(
 		'<div class="%s" %s>%s</div>',
 		esc_attr( implode( ' ', $field_markup_classes ) ),
 		$inline_styles['wrapper'],
 		$input . $query_params_markup . $button
 	);
-	$extra_attributes = array( 'class' => $classnames );
-	if ( ! empty( $inline_styles['block'] ) ) {
-		$extra_attributes['style'] = $inline_styles['block'];
-	}
-	$wrapper_attributes = get_block_wrapper_attributes( $extra_attributes );
+	$wrapper_attributes = get_block_wrapper_attributes(
+		array(
+			'class' => $classnames,
+			'style' => $inline_styles['block'],
+		)
+	);
 	$form_directives    = '';
 
 	// If it's interactive, add the directives.
@@ -371,6 +372,7 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
  * @return array Style HTML attribute.
  */
 function styles_for_block_core_search( $attributes ) {
+	$block_style      = '';
 	$wrapper_styles   = array();
 	$button_styles    = array();
 	$input_styles     = array();
@@ -382,8 +384,6 @@ function styles_for_block_core_search( $attributes ) {
 	// Add width styles.
 	$has_width = ! empty( $attributes['width'] ) && ! empty( $attributes['widthUnit'] );
 
-	$block_styles = array();
-
 	if ( $has_width ) {
 		$width_value = sprintf(
 			'%d%s',
@@ -391,14 +391,16 @@ function styles_for_block_core_search( $attributes ) {
 			esc_attr( $attributes['widthUnit'] )
 		);
 
-		if ( '%' === $attributes['widthUnit'] ) {
-			/*
-			 * When the block floats or sits in a Row, it shrinks to fit its
-			 * content, and a percentage on the inner wrapper would resolve
-			 * against that shrunken box. The stylesheet sizes the block from
-			 * this property in those cases and makes the inner wrapper fill it.
-			 */
-			$block_styles[]   = sprintf( '--wp--block-search--width: %s;', $width_value );
+		/*
+		 * Read by style.scss to size floated and Row blocks; see the comment
+		 * there. A Row child set to Fill or Fixed gets its size from the Row,
+		 * so its percentage stays on the inner wrapper, as it always has.
+		 */
+		$self_stretch       = $attributes['style']['layout']['selfStretch'] ?? null;
+		$is_sized_by_parent = in_array( $self_stretch, array( 'fill', 'fixed', 'fixedNoShrink' ), true );
+
+		if ( '%' === $attributes['widthUnit'] && ! $is_sized_by_parent ) {
+			$block_style      = sprintf( '--wp--block-search--width: %s;', $width_value );
 			$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', $width_value );
 		} else {
 			$wrapper_styles[] = sprintf( 'width: %s;', $width_value );
@@ -573,7 +575,8 @@ function styles_for_block_core_search( $attributes ) {
 	}
 
 	return array(
-		'block'   => implode( ' ', $block_styles ),
+		// Raw, because get_block_wrapper_attributes() filters and escapes it.
+		'block'   => $block_style,
 		'input'   => ! empty( $input_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $input_styles ) ) ) ) : '',
 		'button'  => ! empty( $button_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $button_styles ) ) ) ) : '',
 		'wrapper' => ! empty( $wrapper_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $wrapper_styles ) ) ) ) : '',

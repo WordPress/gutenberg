@@ -39,6 +39,7 @@ import {
 	PX_WIDTH_DEFAULT,
 	MIN_WIDTH,
 	isPercentageUnit,
+	isSizedByParentLayout,
 } from './utils';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { SearchAttributes, SearchTagName } from './types';
@@ -611,21 +612,19 @@ export default function SearchEdit( {
 		return styles;
 	};
 
-	// When the block floats or sits in a Row, it shrinks to fit its content,
-	// and a percentage on the inner wrapper would resolve against that
-	// shrunken box. The stylesheet sizes the block from this property in
-	// those cases and makes the inner wrapper fill it, as on the front end.
+	const widthValue =
+		width === undefined ? undefined : `${ width }${ widthUnit }`;
+
+	// Read by style.scss to size floated and Row blocks; see the comment there.
 	const percentageWidth =
-		width !== undefined && isPercentageUnit( widthUnit )
-			? `${ width }${ widthUnit }`
+		isPercentageUnit( widthUnit ) &&
+		! isSizedByParentLayout( style?.layout?.selfStretch )
+			? widthValue
 			: undefined;
 
 	// ResizableBox writes the width inline and can't express the percentage
 	// through `var()`, so editor.scss sizes the inner wrapper for those.
-	const getInnerWrapperWidth = () =>
-		width === undefined || percentageWidth
-			? 'auto'
-			: `${ width }${ widthUnit }`;
+	const innerWrapperWidth = ( ! percentageWidth && widthValue ) || 'auto';
 
 	const blockProps = useBlockProps( {
 		className: getBlockClassNames(),
@@ -668,7 +667,7 @@ export default function SearchEdit( {
 
 				<ResizableBox
 					size={ {
-						width: getInnerWrapperWidth(),
+						width: innerWrapperWidth,
 						height: 'auto',
 					} }
 					className={ clsx(

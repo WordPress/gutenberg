@@ -147,7 +147,9 @@ $button-spacing-y: math.div($grid-unit-15, 2); // 6px
 
 // A floated block or a Row item shrinks to fit its content, so a percentage
 // width can't be resolved against the block. Size the block from its parent
-// instead and let the inner wrapper fill it.
+// instead and let the inner wrapper fill it. The block only gets
+// `--wp--block-search--width` for a percentage width, and not when a Row sets
+// it to Fill or Fixed, since the Row then decides the block's size.
 :where(
 	.wp-block-search.alignleft,
 	.wp-block-search.alignright,
