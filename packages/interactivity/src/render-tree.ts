@@ -26,7 +26,8 @@ export const getRenderedRoot = (
 export const getRenderedRootElements = (
 	fragment: ContainerNode
 ): Element[] => {
-	const root = getRenderedRoot( fragment ) as RenderedVNode | null | undefined;
+	const root = getRenderedRoot( fragment ) as
+		RenderedVNode | null | undefined;
 	if ( ! root ) {
 		return [];
 	}

@@ -429,7 +429,10 @@ export function renderHTML(
 			containerElement.hasAttribute( 'data-wp-router-region' ) ) ||
 			containerElement.querySelector( '[data-wp-router-region]' ) )
 	) {
-		if ( mode === 'replace' && containerElement.hasAttribute( 'data-wp-router-region' ) ) {
+		if (
+			mode === 'replace' &&
+			containerElement.hasAttribute( 'data-wp-router-region' )
+		) {
 			warn(
 				'renderHTML(): this operation would remove a router region. Update the region’s contents with inner, or use router navigation to remove it.'
 			);
@@ -494,22 +497,6 @@ export function renderHTML(
 	if ( hasInlineHandler( template.content ) ) {
 		warn(
 			'renderHTML(): inline event handler attributes such as onclick are not supported. Use data-wp-on instead.'
-		);
-		return false;
-	}
-	// A router region inserted through renderHTML would not be owned by the
-	// router's region signals. Use navigation to create router regions.
-	if (
-		( mode === 'inner' || mode === 'replace' ) &&
-		nodes.some(
-			( node ) =>
-				node instanceof Element &&
-				( node.hasAttribute( 'data-wp-router-region' ) ||
-					node.querySelector( '[data-wp-router-region]' ) )
-		)
-	) {
-		warn(
-			'renderHTML(): markup containing data-wp-router-region is not supported. Use router navigation to create router regions.'
 		);
 		return false;
 	}
