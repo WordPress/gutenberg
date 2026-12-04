@@ -1,9 +1,4 @@
-import {
-	h,
-	render,
-	type ComponentChild,
-	type ContainerNode,
-} from 'preact';
+import { h, render, type ComponentChild, type ContainerNode } from 'preact';
 import { getInteractiveNamespace, parseDirectiveValue, toVdom } from './vdom';
 import { Directives, isDefaultDirectiveSuffix } from './hooks';
 import {
