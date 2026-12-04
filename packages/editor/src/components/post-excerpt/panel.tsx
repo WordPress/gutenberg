@@ -55,7 +55,7 @@ function ExcerptPanel() {
 		'wp_template',
 		'wp_template_part',
 		'wp_block',
-	].includes( postType );
+	].includes( postType! );
 
 	return (
 		<PanelBody
@@ -82,7 +82,7 @@ function ExcerptPanel() {
 /**
  * Is rendered if the post type supports excerpts and allows editing the excerpt.
  *
- * @return {React.ReactNode} The rendered PostExcerptPanel component.
+ * @return The rendered PostExcerptPanel component.
  */
 export default function PostExcerptPanel() {
 	return (
@@ -113,7 +113,7 @@ function PrivateExcerpt() {
 			const isTemplateOrTemplatePart = [
 				'wp_template',
 				'wp_template_part',
-			].includes( postType );
+			].includes( postType! );
 			const isPattern = postType === 'wp_block';
 			// These post types use the `excerpt` field as a description semantically, so we need to
 			// handle proper labeling and some flows where we should always render them as text.
@@ -122,15 +122,22 @@ function PrivateExcerpt() {
 			const _usedAttribute = isTemplateOrTemplatePart
 				? 'description'
 				: 'excerpt';
-			const _excerpt = getEditedPostAttribute( _usedAttribute );
+			const _excerpt = getEditedPostAttribute( _usedAttribute ) as
+				string | undefined;
 			// We need to fetch the entity in this case to check if we'll allow editing.
 			const template =
 				isTemplateOrTemplatePart &&
-				select( coreStore ).getEntityRecord(
+				( select( coreStore ).getEntityRecord(
 					'postType',
-					postType,
-					getCurrentPostId()
-				);
+					postType!,
+					getCurrentPostId()!
+				) as
+					| {
+							source?: string;
+							has_theme_file?: boolean;
+							is_custom?: boolean;
+					  }
+					| undefined );
 			const fallback =
 				! _excerpt && isTemplateOrTemplatePart
 					? getTemplateInfo( {
@@ -161,7 +168,8 @@ function PrivateExcerpt() {
 							template.is_custom ) ),
 			};
 		}, [] );
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	const label = shouldBeUsedAsDescription
 		? __( 'Description' )
 		: __( 'Excerpt' );
@@ -173,7 +181,7 @@ function PrivateExcerpt() {
 			anchor: popoverAnchor,
 			'aria-label': label,
 			headerTitle: label,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),

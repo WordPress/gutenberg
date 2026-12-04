@@ -14,13 +14,16 @@ import { store as editorStore } from '../../store';
  * Additionally templates and template parts override the `excerpt` field as `description` in
  * REST API. So this component handles proper labeling and updating the edited entity.
  *
- * @param {Object}  props                             - Component props.
- * @param {boolean} [props.hideLabelFromVision=false] - Whether to visually hide the textarea's label.
- * @param {boolean} [props.updateOnBlur=false]        - Whether to update the post on change or use local state and update on blur.
+ * @param props                     - Component props.
+ * @param props.hideLabelFromVision - Whether to visually hide the textarea's label.
+ * @param props.updateOnBlur        - Whether to update the post on change or use local state and update on blur.
  */
 export default function PostExcerpt( {
 	hideLabelFromVision = false,
 	updateOnBlur = false,
+}: {
+	hideLabelFromVision?: boolean;
+	updateOnBlur?: boolean;
 } ) {
 	const { excerpt, shouldUseDescriptionLabel, usedAttribute } = useSelect(
 		( select ) => {
@@ -32,17 +35,17 @@ export default function PostExcerpt( {
 			const _usedAttribute = [
 				'wp_template',
 				'wp_template_part',
-			].includes( postType )
+			].includes( postType! )
 				? 'description'
 				: 'excerpt';
 			return {
-				excerpt: getEditedPostAttribute( _usedAttribute ),
+				excerpt: getEditedPostAttribute( _usedAttribute ) as string,
 				// There are special cases where we want to label the excerpt as a description.
 				shouldUseDescriptionLabel: [
 					'wp_template',
 					'wp_template_part',
 					'wp_block',
-				].includes( postType ),
+				].includes( postType! ),
 				usedAttribute: _usedAttribute,
 			};
 		},
@@ -52,7 +55,7 @@ export default function PostExcerpt( {
 	const [ localExcerpt, setLocalExcerpt ] = useState(
 		decodeEntities( excerpt )
 	);
-	const updatePost = ( value ) => {
+	const updatePost = ( value: string ) => {
 		editPost( { [ usedAttribute ]: value } );
 	};
 	const label = shouldUseDescriptionLabel

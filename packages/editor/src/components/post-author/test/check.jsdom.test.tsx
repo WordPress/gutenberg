@@ -10,9 +10,9 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupUseSelectMock( hasAssignAuthorAction ) {
-	useSelect.mockImplementation( ( cb ) => {
-		return cb( () => ( {
+function setupUseSelectMock( hasAssignAuthorAction: boolean ) {
+	vi.mocked( useSelect ).mockImplementation( ( cb ) => {
+		return ( cb as Function )( () => ( {
 			getPostType: () => ( { supports: { author: true } } ),
 			getEditedPostAttribute: () => {},
 			getCurrentPost: () => ( {

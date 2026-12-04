@@ -962,7 +962,7 @@ Renders the control for selecting the post author.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostAuthorCheck
 
@@ -970,12 +970,12 @@ Wrapper component that renders its children only if the post type supports the a
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered. Return `null` if the post type doesn't supports the author or if there are no authors available.
+- The component to be rendered. Return `null` if the post type doesn't supports the author or if there are no authors available.
 
 ### PostAuthorPanel
 
@@ -983,7 +983,7 @@ Renders the Post Author Panel component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostComments
 
@@ -1007,9 +1007,9 @@ Renders an editable textarea for the post excerpt. Templates, template parts and
 
 _Parameters_
 
-- _props_ `Object`: - Component props.
-- _props.hideLabelFromVision_ `[boolean]`: - Whether to visually hide the textarea's label.
-- _props.updateOnBlur_ `[boolean]`: - Whether to update the post on change or use local state and update on blur.
+- _props_ `{ hideLabelFromVision?: boolean; updateOnBlur?: boolean; }`: - Component props.
+- _props.hideLabelFromVision_ `boolean`: - Whether to visually hide the textarea's label.
+- _props.updateOnBlur_ `boolean`: - Whether to update the post on change or use local state and update on blur.
 
 ### PostExcerptCheck
 
@@ -1017,12 +1017,12 @@ Component for checking if the post type supports the excerpt field.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostExcerptPanel
 
@@ -1030,7 +1030,7 @@ Is rendered if the post type supports excerpts and allows editing the excerpt.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostExcerptPanel component.
+- The rendered PostExcerptPanel component.
 
 ### PostFeaturedImage
 

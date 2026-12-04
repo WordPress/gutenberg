@@ -9,16 +9,18 @@ import {
 } from '@wordpress/ui';
 import { store as editorStore } from '../../store';
 import { useAuthorsQuery } from './hook';
+import type { AuthorItem } from './hook';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: AuthorItem[] = [];
 const SEARCH_DEBOUNCE_MS = 300;
 
-const isSameAuthor = ( authorA, authorB ) => authorA.value === authorB.value;
+const isSameAuthor = ( authorA: AuthorItem, authorB: AuthorItem ) =>
+	authorA.value === authorB.value;
 
 /**
  * Renders the control for selecting the post author.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 function PostAuthorControl() {
 	const [ inputValue, setInputValue ] = useState( '' );
@@ -33,7 +35,7 @@ function PostAuthorControl() {
 	// Nothing filters on the client, so stale results have to go.
 	const authors = isSearching ? EMPTY_ARRAY : items;
 
-	function onInputValueChange( nextInputValue ) {
+	function onInputValueChange( nextInputValue: string ) {
 		setInputValue( nextInputValue );
 
 		// Cleared by the user, or after a selection.
@@ -46,7 +48,7 @@ function PostAuthorControl() {
 		debouncedSetSearch( nextInputValue );
 	}
 
-	function onValueChange( author ) {
+	function onValueChange( author: AuthorItem | null ) {
 		if ( ! author ) {
 			return;
 		}

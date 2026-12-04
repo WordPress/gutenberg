@@ -1,14 +1,15 @@
+import type { ReactNode } from 'react';
 import PostTypeSupportCheck from '../post-type-support-check';
 
 /**
  * Component for checking if the post type supports the excerpt field.
  *
- * @param {Object}          props          Props.
- * @param {React.ReactNode} props.children Children to be rendered.
+ * @param props          Props.
+ * @param props.children Children to be rendered.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-function PostExcerptCheck( { children } ) {
+function PostExcerptCheck( { children }: { children: ReactNode } ) {
 	return (
 		<PostTypeSupportCheck supportKeys="excerpt">
 			{ children }
