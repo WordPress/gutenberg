@@ -28,6 +28,8 @@ add_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoint
  * Accepting it on collections lets a block that lists several posts, such as
  * Latest Posts, request their excerpts at its own length in one request.
  *
+ * @see https://core.trac.wordpress.org/changeset/58065
+ *
  * @param array        $query_params JSON Schema-formatted collection parameters.
  * @param WP_Post_Type $post_type    Post type object.
  * @return array Updated collection parameters.
