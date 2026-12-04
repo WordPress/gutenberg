@@ -101,20 +101,31 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 };
 
 export const disposeRegions = ( container: Element ): void => {
-	// One renderer can drive aliases outside `container`. Disposal tears
-	// down the whole renderer, so callers pass the shared parent rather than
-	// one alias when regions are attached together.
+	// One renderer can drive aliases outside `container`. A whole-renderer
+	// teardown is only safe when every alias is inside the container.
+	const inside = new Set< Element >(
+		container.querySelectorAll( islandSelector )
+	);
+	if ( container.matches( islandSelector ) ) {
+		inside.add( container );
+	}
 	const roots = new Set< IslandRoot >();
-	for ( const node of container.querySelectorAll( islandSelector ) ) {
+	for ( const node of inside ) {
 		const root = islandRoots.get( node );
 		if ( root && getRenderedRoot( root.fragment ) ) {
 			roots.add( root );
 		}
 	}
 	for ( const root of roots ) {
-		render( null, root.fragment );
-		for ( const node of [ ...root.elements ] ) {
-			forgetRegion( node );
+		const nodes = [ ...root.elements ];
+		const fullyContained = nodes.every( ( node ) => inside.has( node ) );
+		if ( fullyContained ) {
+			render( null, root.fragment );
+		}
+		for ( const node of nodes ) {
+			if ( fullyContained || inside.has( node ) ) {
+				forgetRegion( node );
+			}
 		}
 	}
 };
