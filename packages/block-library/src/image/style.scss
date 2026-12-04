@@ -72,6 +72,11 @@
 		}
 	}
 
+	// A rotated Image fits its content, so the caption wraps to the image width.
+	&.has-rotation > figcaption {
+		contain: inline-size;
+	}
+
 	.alignleft {
 		/*rtl:ignore*/
 		float: left;
@@ -335,6 +340,15 @@
 		figcaption {
 			display: none;
 		}
+	}
+
+	// The enlarged image copies the figure's classes and inline styles, so it
+	// would pick up a transform. State styles are important and print later,
+	// so this has to be important and more specific.
+	.lightbox-image-container .wp-block-image {
+		rotate: none !important;
+		translate: none !important;
+		scale: none !important;
 	}
 
 	.lightbox-thumbnail-container {
