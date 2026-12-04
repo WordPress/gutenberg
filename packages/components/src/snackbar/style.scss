@@ -27,18 +27,10 @@
 
 	&:focus {
 		@include outset-ring__focus();
-		// The snackbar floats over whatever is behind it, so the ring can't rely
-		// on that background for contrast. Fill the gap and a band outside the
-		// ring with the snackbar surface, so the ring only touches that color.
-		box-shadow:
-			0 0 0 calc(3 * var(--wpds-border-width-focus)) var(--wpds-color-background-surface-neutral-strong),
-			var(--wpds-shadow-outer-sm);
-
-		// Forced colors mode drops the box-shadow, so the ring would sit on the
-		// background again. Draw it inside the snackbar, clear of the border.
-		@media (forced-colors: active) {
-			outline-offset: calc(-1 * (var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus)));
-		}
+		// The snackbar floats over whatever is behind it, so a ring drawn
+		// outside can't rely on that background for contrast. Draw it inside,
+		// with the usual gap from the border, so it only touches the surface.
+		outline-offset: calc(-1 * (var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus)));
 	}
 
 	&.components-snackbar-explicit-dismiss {
