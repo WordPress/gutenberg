@@ -1,5 +1,6 @@
 import type { Block, BlockEditProps } from '@wordpress/blocks';
 import type { ReactNode } from 'react';
+import type { ImageCaptionPosition } from '../utils/image-caption-position';
 import type { Order } from './order-options';
 
 export interface GalleryImageAttribute {
@@ -26,13 +27,11 @@ export interface GalleryLayout {
 	[ key: string ]: unknown;
 }
 
-export type GalleryCaptionPosition = 'overlay' | 'outside';
-
 export interface GalleryViewportStyle {
 	columns?: number;
 	imageCrop?: boolean;
 	aspectRatio?: string;
-	captionPosition?: GalleryCaptionPosition;
+	captionPosition?: ImageCaptionPosition;
 	spacing?: {
 		blockGap?: string | { top?: string; left?: string };
 	};
@@ -54,7 +53,7 @@ export interface GalleryAttributes extends Record< string, unknown > {
 	shortCodeTransforms: Record< string, unknown >[];
 	columns?: number;
 	caption?: string;
-	captionPosition?: GalleryCaptionPosition;
+	captionPosition?: ImageCaptionPosition;
 	imageCrop: boolean;
 	randomOrder: boolean;
 	fixedHeight: boolean;

@@ -1,5 +1,6 @@
 @use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
+@use "./caption-overlay" as *;
 
 .wp-block-image {
 
@@ -137,6 +138,22 @@
 
 .wp-block-image figure {
 	margin: 0;
+}
+
+:where(:root) {
+	--wp--image-caption-viewport: default;
+}
+
+figure {
+	@include image-caption-position(overlay) {
+		position: relative;
+		@include image-caption-overlay();
+
+		// Keep the overlay within the image when the figure has no prescribed width.
+		:where(&:has(> figcaption):not(.alignwide, .alignfull, [data-align="wide"] > *, [data-align="full"] > *)) {
+			width: fit-content;
+		}
+	}
 }
 
 .wp-lightbox-container {

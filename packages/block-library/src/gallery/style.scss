@@ -1,7 +1,7 @@
 @use "sass:math";
-@use "@wordpress/base-styles/colors" as *;
 @use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
+@use "../image/caption-overlay" as *;
 
 // Import styles for rendering the static content of deprecated gallery versions.
 @use "./deprecated.scss" as *;
@@ -136,93 +136,60 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 	--wp--gallery-caption-position: overlay;
 }
 
+@mixin gallery-image-with-outside-caption() {
+	// In-flow captions contribute to the height of the row. Size the media
+	// from its aspect ratio instead of stretching it to that height.
+	--wp--gallery-image-crop-flex: 0 0 auto;
+	--wp--gallery-image-crop-height: auto;
+	justify-content: flex-start;
+
+	> :where(a, div, figcaption) {
+		flex: none;
+	}
+}
+
+.wp-block-gallery.has-nested-images.is-layout-flex figure.wp-block-image {
+	@include image-caption-position(outside) {
+		@include gallery-image-with-outside-caption();
+	}
+}
+
 @container style(--wp--gallery-caption-position: outside) {
 	.wp-block-gallery.has-nested-images.is-layout-flex figure.wp-block-image {
-		// In-flow captions contribute to the height of the row. Size the media
-		// from its aspect ratio instead of stretching it to that height.
-		--wp--gallery-image-crop-flex: 0 0 auto;
-		--wp--gallery-image-crop-height: auto;
-		justify-content: flex-start;
-
-		> :where(a, div, figcaption) {
-			flex: none;
+		@include image-caption-position(inherit) {
+			@include gallery-image-with-outside-caption();
 		}
 	}
 }
 
 @container style(--wp--gallery-caption-position: overlay) {
-	.wp-block-gallery.has-nested-images:where(.is-layout-flex) figcaption {
-		flex-grow: 1;
-		flex-basis: 100%;
-		text-align: center;
-	}
-
 	.wp-block-gallery.has-nested-images figure.wp-block-image {
-		// Position caption and scrim at the bottom.
-		&:has(figcaption)::before,
-		figcaption {
-			position: absolute;
-			bottom: 0;
-			right: 0;
-			left: 0;
-			max-height: 100%;
-		}
+		@include image-caption-position(inherit) {
+			@include image-caption-overlay();
 
-		// Create a background blur layer.
-		&:has(figcaption)::before {
-			content: "";
-			height: 100%;
-			max-height: 3em;
-			pointer-events: none;
-
-			// Blur the background under the gradient scrim.
-			backdrop-filter: blur(3px);
-
-			// Crop the caption so the blur is only on the edge.
-			mask-image: linear-gradient(0deg, $black 20%, transparent 100%);
-		}
-
-		// Place the caption at the bottom.
-		figcaption {
-			color: $white;
-			text-shadow: 0 0 1.5px $black;
-			font-size: 13px;
-			margin: 0;
-			overflow: auto;
-			padding: 1em;
-			text-align: center;
-			box-sizing: border-box;
-			@include custom-scrollbars-on-hover(transparent, rgba($white, 0.8));
-
-			// Dark gradient scrim.
-			background: linear-gradient(0deg, rgba($color: $black, $alpha: 0.4) 0%, transparent 100%);
-
-			img {
-				display: inline;
+			&:where(.is-layout-flex *) > figcaption {
+				flex-grow: 1;
+				flex-basis: 100%;
 			}
 
-			a {
-				color: inherit;
-			}
-		}
-
-		&.is-style-rounded,
-		&.has-custom-border {
-			> div,
-			> a {
-				flex: 1 1 auto;
-			}
-			figcaption {
-				flex: initial;
-				background: none;
-				color: inherit;
-				margin: 0;
-				padding: 10px 10px 9px;
-				position: relative;
-				text-shadow: none;
-			}
-			&::before {
-				content: none;
+			&.is-style-rounded,
+			&.has-custom-border {
+				> div,
+				> a {
+					flex: 1 1 auto;
+				}
+				> figcaption {
+					flex: initial;
+					background: none;
+					color: inherit;
+					margin: 0;
+					padding: 10px 10px 9px;
+					position: relative;
+					text-shadow: none;
+				}
+				&::before {
+					content: none;
+				}
 			}
 		}
 	}

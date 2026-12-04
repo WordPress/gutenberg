@@ -22,6 +22,8 @@ import {
 } from './shared';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
+import { isValidImageCaptionPosition } from '../utils/image-caption-position';
+import { ImageCaptionPositionControl } from '../utils/image-caption-position-control';
 import {
 	getUpdatedLinkTargetSettings,
 	getImageSizeAttributes,
@@ -38,7 +40,6 @@ import { hasSortableImages, sortImageBlocks } from './order-images';
 import {
 	getViewportGalleryStyle,
 	getUpdatedGalleryStyle,
-	isValidGalleryCaptionPosition,
 	isValidGalleryColumns,
 } from './responsive-styles';
 import type {
@@ -47,11 +48,6 @@ import type {
 	GalleryImageBlockAttributes,
 	GalleryMedia,
 } from './types';
-
-const CAPTION_POSITION_OPTIONS = [
-	{ label: _x( 'Overlay', 'Image caption position' ), value: 'overlay' },
-	{ label: __( 'Outside image' ), value: 'outside' },
-];
 
 const NAVIGATION_BUTTON_TYPE_OPTIONS = [
 	{
@@ -184,7 +180,7 @@ export default function GalleryControls( {
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
 	const baseCaptionPosition =
 		captionPosition === 'outside' ? 'outside' : 'overlay';
-	const viewportCaptionPosition = isValidGalleryCaptionPosition(
+	const viewportCaptionPosition = isValidImageCaptionPosition(
 		viewportStyle.captionPosition
 	)
 		? viewportStyle.captionPosition
@@ -679,26 +675,12 @@ export default function GalleryControls( {
 					} )
 				}
 			>
-				<ToggleGroupControl
-					label={ __( 'Image caption position' ) }
+				<ImageCaptionPositionControl
 					value={ activeCaptionPosition }
-					onChange={ ( value ) => {
-						if ( isValidGalleryCaptionPosition( value ) ) {
-							setGallerySettings( {
-								captionPosition: value,
-							} );
-						}
-					} }
-					isBlock
-				>
-					{ CAPTION_POSITION_OPTIONS.map( ( { label, value } ) => (
-						<ToggleGroupControlOption
-							key={ value }
-							value={ value }
-							label={ label }
-						/>
-					) ) }
-				</ToggleGroupControl>
+					onChange={ ( value ) =>
+						setGallerySettings( { captionPosition: value } )
+					}
+				/>
 			</ToolsPanelItem>
 			{ ! isViewportStyleState &&
 				lightboxSetting?.allowEditing &&

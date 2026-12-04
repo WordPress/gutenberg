@@ -43,6 +43,10 @@
 			"selector": "figcaption",
 			"role": "content"
 		},
+		"captionPosition": {
+			"type": "string",
+			"enum": [ "overlay", "outside" ]
+		},
 		"lightbox": {
 			"type": "object",
 			"enabled": {
