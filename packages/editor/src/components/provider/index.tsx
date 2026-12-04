@@ -152,14 +152,23 @@ function useBlockEditorProps(
 }
 
 export interface ExperimentalEditorProviderProps {
+	/** The post object. */
 	post: ProviderPost;
+	/** The editor settings. */
 	settings: Record< string, any >;
+	/** Indicates if the editor is in recovery mode. */
 	recovery?: boolean;
+	/** The initial edits for the editor. */
 	initialEdits?: Record< string, any >;
+	/** The device type an entity opens at, one of those `setDeviceType` accepts. Each entity opens at the width it names, so a width set from the device preview is view state that does not follow the user into the next one. The current width is left alone when omitted. */
 	initialViewport?: string;
+	/** The rendering mode this editor stays in, one of `post-only` or `template-locked`. Unlike the `defaultRenderingMode` editor setting, which is a starting point the user's saved "Show template" preference overrides, this is what the editor is for: it wins over that preference, and the controls that switch modes are not offered. Use it where only one mode makes sense, such as the site editor screens that show the whole site. The mode is resolved normally when omitted. */
 	renderingMode?: string;
+	/** The child components. */
 	children?: ReactNode;
+	/** The block editor provider component to use. Defaults to ExperimentalBlockEditorProvider. */
 	BlockEditorProviderComponent?: ComponentType< any >;
+	/** The template object. */
 	__unstableTemplate?: ProviderPost;
 }
 

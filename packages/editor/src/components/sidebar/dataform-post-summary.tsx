@@ -421,10 +421,10 @@ export default function DataFormPostSummary( {
 				) }
 				{ /* A form built from no fields renders nothing but its
 				     panel chrome, so it waits for the fields to arrive. */ }
-				{ ! isLoadingFields && ! fieldsError && data && (
+				{ ! isLoadingFields && ! fieldsError && (
 					<DataForm
-						data={ data }
-						fields={ fields ?? [] }
+						data={ data as Record< string, any > }
+						fields={ fields! }
 						form={ form }
 						onChange={ onChange }
 					/>
