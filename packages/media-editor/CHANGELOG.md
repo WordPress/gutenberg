@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The Crop panel has an Advanced section with number fields for the crop's position and size and for fine rotation. A field shows where the crop would land on the canvas before the value is committed ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
+
 ## 0.24.0 (2026-12-02)
 
 ### Enhancements

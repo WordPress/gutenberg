@@ -385,6 +385,14 @@ export interface ImageEditorController {
 	 * that ratio.
 	 */
 	setAspectRatio: ( aspectRatio: number | undefined ) => void;
+	/**
+	 * Settle the crop: grow it to fill the canvas, centre it, and move and
+	 * zoom the image under it so the same pixels stay framed. Call it when
+	 * a change to the crop area finishes — the canvas does this itself when
+	 * a drag ends, and a control that sets the crop numerically should do
+	 * the same when its value is committed.
+	 */
+	settleCrop: () => void;
 }
 
 /**

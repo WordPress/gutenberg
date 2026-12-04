@@ -71,6 +71,7 @@ import MediaEditorPanel, {
 import { getMediaTypeFromMimeType, type MediaType } from '../../utils';
 import { MediaEditorStateProvider, useMediaEditor } from '../../state';
 import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
+import { CropPreviewProvider } from '../../hooks/use-crop-preview';
 import MediaEditorKeyboardShortcutsModal from '../media-editor-keyboard-shortcuts-modal';
 import {
 	MEDIA_EDITOR_NOTICES_CONTEXT,
@@ -283,6 +284,11 @@ interface MediaEditorFrameContextValue {
 	 * frame.
 	 */
 	onRestoreOriginal: () => void;
+	/**
+	 * Report that a control that places the crop is being used, so the
+	 * canvas keeps its grid up while the person works.
+	 */
+	onPlacementControlInteraction: () => void;
 }
 
 const MediaEditorFrameContext =
@@ -306,13 +312,15 @@ function useMediaEditorFrameContext(): MediaEditorFrameContextValue {
 }
 
 function CropPanelContent( { disabled }: MediaEditorPanelFillProps ) {
-	const { aspectRatioPresets } = useMediaEditorFrameContext();
+	const { aspectRatioPresets, onPlacementControlInteraction } =
+		useMediaEditorFrameContext();
 	const { aspectRatioValue, setAspectRatioValue, aspectRatioOptions } =
 		useCropOptions( { aspectRatioPresets } );
 	return (
 		<MediaEditorCropPanel
 			aspectRatioValue={ aspectRatioValue }
 			onAspectRatioChange={ setAspectRatioValue }
+			onPlacementControlInteraction={ onPlacementControlInteraction }
 			aspectRatioOptions={ aspectRatioOptions }
 			disabled={ disabled }
 		/>
@@ -1208,6 +1216,7 @@ function MediaEditorContent( {
 		isSourceReplaced,
 		opensOriginal: !! onEditOriginal,
 		onRestoreOriginal: handleRestoreOriginal,
+		onPlacementControlInteraction: signalPlacementControlInteraction,
 	};
 
 	return (
@@ -1282,7 +1291,9 @@ function MediaEditorContent( {
 export function MediaEditor( props: MediaEditorProps ) {
 	return (
 		<MediaEditorStateProvider key={ props.id }>
-			<MediaEditorContent { ...props } />
+			<CropPreviewProvider>
+				<MediaEditorContent { ...props } />
+			</CropPreviewProvider>
 		</MediaEditorStateProvider>
 	);
 }
