@@ -682,6 +682,9 @@ describe( 'scope during attached rendering', () => {
 				{ callback: 'layout-effect', owner: 'new' },
 			] )
 		);
+		// The router commits the destination DOM before publishing `state.url`,
+		// so cleanups running while the outgoing page unmounts still observe
+		// the outgoing URL.
 		expect( watchCleanupReadings ).toEqual(
 			expect.arrayContaining( [
 				{
@@ -690,7 +693,7 @@ describe( 'scope during attached rendering', () => {
 						'Cannot call `getContext()` when there is no scope.'
 					),
 					href: previousUrl,
-					stateUrl: secondHref,
+					stateUrl: previousUrl,
 				},
 			] )
 		);
@@ -702,7 +705,7 @@ describe( 'scope during attached rendering', () => {
 						'Cannot call `getContext()` when there is no scope.'
 					),
 					href: previousUrl,
-					stateUrl: secondHref,
+					stateUrl: previousUrl,
 				},
 			] )
 		);
