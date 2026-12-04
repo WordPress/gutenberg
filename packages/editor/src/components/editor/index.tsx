@@ -1,15 +1,38 @@
+import type { ReactNode } from 'react';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
-import { Notice as WCNotice } from '@wordpress/components';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Existing usage; avoid UI migration during TypeScript conversion.
+	Notice as WCNotice,
+} from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { store as editorStore } from '../../store';
 import { TEMPLATE_POST_TYPE } from '../../store/constants';
-import EditorInterface from '../editor-interface';
-import { ExperimentalEditorProvider } from '../provider';
+import EditorInterface, {
+	type EditorInterfaceProps,
+} from '../editor-interface';
+import {
+	ExperimentalEditorProvider,
+	type ExperimentalEditorProviderProps,
+} from '../provider';
 import Sidebar from '../sidebar';
 import NotesSidebar from '../collab-sidebar';
 import GlobalStylesSidebar from '../global-styles-sidebar';
 import { GlobalStylesRenderer } from '../global-styles-renderer';
+
+interface EditorProps extends EditorInterfaceProps {
+	postType: string;
+	postId: number | string;
+	templateId?: number | string;
+	settings: Record< string, any >;
+	children?: ReactNode;
+	initialEdits?: Record< string, any >;
+	initialViewport?: string;
+	renderingMode?: string;
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+	extraContent?: ReactNode;
+	extraSidebarPanels?: ReactNode;
+}
 
 function Editor( {
 	postType,
@@ -29,7 +52,7 @@ function Editor( {
 	extraContent,
 	extraSidebarPanels,
 	...props
-} ) {
+}: EditorProps ) {
 	const {
 		post,
 		template,
@@ -50,7 +73,11 @@ function Editor( {
 			const { getRenderingMode, getCurrentPostType } =
 				select( editorStore );
 
-			const postArgs = [ 'postType', postType, postId ];
+			const postArgs: [ string, string, string | number ] = [
+				'postType',
+				postType,
+				postId,
+			];
 			// Named apart from the `renderingMode` prop, which is what this
 			// editor was told to be in rather than what it is in now.
 			const currentRenderingMode = getRenderingMode();
@@ -66,20 +93,25 @@ function Editor( {
 				: false;
 
 			return {
-				post: getEntityRecord( ...postArgs ),
+				post: getEntityRecord( ...postArgs ) as
+					ExperimentalEditorProviderProps[ 'post' ] | undefined,
 				template: templateId
-					? getEntityRecord(
+					? ( getEntityRecord(
 							'postType',
 							TEMPLATE_POST_TYPE,
 							templateId
-						)
+						) as
+							| ExperimentalEditorProviderProps[ '__unstableTemplate' ]
+							| undefined )
 					: undefined,
 				hasLoadedPost: hasFinishedResolution(
 					'getEntityRecord',
 					postArgs
 				),
-				error: getResolutionError( 'getEntityRecord', postArgs )
-					?.message,
+				error: (
+					getResolutionError( 'getEntityRecord', postArgs ) as
+						{ message?: string } | undefined
+				 )?.message,
 				isBlockTheme: _isBlockTheme,
 				showGlobalStyles:
 					_isBlockTheme &&
