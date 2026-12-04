@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   Keep focus in the view when an action, such as moving items to the trash, removes the control that had it. Focus moves to the "Select all" checkbox, or to the next item in the list layout, or to the search when no items are left, rather than to the document body ([#87248](https://github.com/WordPress/gutenberg/pull/87248)).
 
 ### Internal
 
