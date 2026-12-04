@@ -598,17 +598,10 @@ export default function LatestPostsEdit( {
 					per_page: postsToShow,
 					_embed: 'author,wp:featuredmedia',
 					ignore_sticky: true,
-					/*
-					 * One more than the highest length the block offers, so the
-					 * excerpts come back long enough to be trimmed below to any
-					 * length the setting allows, and the extra word marks the
-					 * ones that were cut short. Without this the excerpts arrive
-					 * at whatever length a theme's `excerpt_length` filter
-					 * returns, and the preview cannot match the front end.
-					 *
-					 * The length is constant, so moving the slider neither
-					 * changes this query nor refetches the posts.
-					 */
+					// One more than the highest length the block offers, so
+					// the excerpts are long enough to trim to any setting below
+					// and the preview matches the front end. Constant, so
+					// moving the slider does not refetch the posts.
 					excerpt_length: MAX_EXCERPT_LENGTH + 1,
 				} ).filter( ( [ , value ] ) => typeof value !== 'undefined' )
 			);
