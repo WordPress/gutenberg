@@ -307,9 +307,8 @@ add_action(
  * fragments it fetches, so spliced-in cards are identical to SSR'd ones.
  *
  * The `identity` mode decides how the card (and its comments) are named:
- * `data-wp-key` (the user key, `renderHTML`'s first fallback candidate),
- * `id` (its second fallback), or neither (`none` — synthetic keys at
- * splice time). The e2e journey runs all three modes.
+ * `data-wp-key` (the user key), `id`, or neither (`none` — synthetic keys
+ * at splice time). The e2e journey runs all three modes.
  *
  * @param array  $post     The post: id, title, text, comments (id => text).
  * @param string $identity Identity mode: 'data-wp-key', 'id', or 'none'.
@@ -324,9 +323,9 @@ function gutenberg_e2e_activity_feed_card( $post, $identity = 'data-wp-key' ) {
 	$text     = $post['text'] ?? '';
 	$comments = $post['comments'] ?? array();
 
-	// The key attribute for a named element: `data-wp-key` (user key),
-	// `id` (`renderHTML`'s fallback), or nothing (synthetic at splice
-	// time). Comments follow the card's mode so the markup stays coherent.
+	// The key attribute for a named element: `data-wp-key` (user key), `id`,
+	// or nothing (synthetic at splice time). Comments follow the card's mode
+	// so the markup stays coherent.
 	$key_attr = static function ( $name ) use ( $identity ) {
 		if ( 'id' === $identity ) {
 			return 'id="' . esc_attr( $name ) . '"';
