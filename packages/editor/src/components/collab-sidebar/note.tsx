@@ -17,6 +17,7 @@ import { NoteCard } from './note-card';
 import { NoteForm } from './note-form';
 import { NoteReactions } from './reactions/note-reactions';
 import type { ThreadRecord } from './hooks';
+import type { OnEditNote } from './types';
 
 interface NoteMenuItem {
 	id: string;
@@ -75,10 +76,7 @@ export function Note( {
 	note: ThreadRecord;
 	parentNote?: ThreadRecord;
 	isSelected: boolean;
-	onEditNote: (
-		note: { id: number; blockClientIds: string[] },
-		data: { content?: string; status?: string }
-	) => Promise< unknown >;
+	onEditNote: OnEditNote;
 	onDeleteNote: ( note: ThreadRecord ) => Promise< void >;
 	onResolve?: () => void;
 	isThreadResolved?: boolean;

@@ -35,6 +35,7 @@ import {
 	type ThreadRecord,
 } from './hooks';
 import type { NoteId } from './utils/types';
+import type { FloatingBoardProps, OnEditNote } from './types';
 import { getNoteExcerpt } from './utils/display';
 import {
 	focusNoteThread,
@@ -53,10 +54,7 @@ function NoteReply( {
 	onCancel,
 }: {
 	note: ThreadRecord;
-	onEditNote: (
-		note: { id: number; blockClientIds: string[] },
-		data: { content?: string; status?: string }
-	) => Promise< unknown >;
+	onEditNote: OnEditNote;
 	onAddReply: ( data: {
 		content: string;
 		parent?: number;
@@ -103,17 +101,6 @@ function NoteReply( {
 			/>
 		</NoteCard>
 	);
-}
-
-export interface FloatingBoardProps {
-	y?: number;
-	height?: number;
-	registerThread: (
-		id: NoteId,
-		blockEl: HTMLElement | null,
-		floatingEl: HTMLElement
-	) => void;
-	unregisterThread: ( id: NoteId ) => void;
 }
 
 export function NoteThread( {
