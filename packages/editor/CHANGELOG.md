@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
+-   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
+-   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
+-   `PostTitle`: Preserve literal Markdown characters when pasting text into the post title ([#85365](https://github.com/WordPress/gutenberg/pull/85365)).
+
+## 16.3.0 (2026-12-02)
+
 ### New Features
 
 -   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).
@@ -32,8 +41,6 @@
 -   `DocumentOutline`: Render the outline items as buttons instead of links, so selecting one no longer changes the page URL or adds a browser history entry ([#87483](https://github.com/WordPress/gutenberg/pull/87483)).
 -   `DocumentTools`: Fix arrow key navigation in the toolbar below the medium breakpoint ([#84175](https://github.com/WordPress/gutenberg/pull/84175)).
 -   Make punctuation keys in the keyboard shortcuts dialog readable by screen readers ([#85490](https://github.com/WordPress/gutenberg/pull/85490)).
--   `PostTitle`: Preserve literal Markdown characters when pasting text into the post title ([#85365](https://github.com/WordPress/gutenberg/pull/85365)).
-
 
 ### Internal
 
