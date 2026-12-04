@@ -14,6 +14,7 @@
 -   Tabs: Give each copy of an anchored Tabs block rendered more than once on a page, such as a synced pattern used twice, its own tab and panel IDs, so the second copy shows its panels ([#86376](https://github.com/WordPress/gutenberg/pull/86376)).
 -   Cover: Apply the duotone filter to a background image wrapped in a `picture` element, as image optimization plugins do ([#86067](https://github.com/WordPress/gutenberg/pull/86067)).
 -   Button: Leave focus where the user clicked when the link editor closes because focus moved elsewhere, instead of moving it back to the button text ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
+-   Latest Posts: Take the post title link's text decoration from its list item, so the decoration the block paints is the only one on the title. The link's own underline was drawn on top of it, which made "None" look like it did nothing and showed a strikethrough and an underline together ([#83350](https://github.com/WordPress/gutenberg/pull/83350)).
 
 ## 12.3.0 (2026-12-02)
 
