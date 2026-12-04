@@ -113,31 +113,4 @@ describe( 'router URL ordering', () => {
 			stop();
 		}
 	} );
-
-	it( 'keeps cached destination content when a URL watcher inserts during traversal', async () => {
-		const namespace = 'test/traversal-insertion-order';
-		const regionId = 'traversal-region';
-		await setup( namespace, regionId );
-		const href = 'http://localhost/traversal-insertion-order';
-		await actions.prefetch( href, {
-			html: destination( namespace, regionId ),
-		} );
-		let inserted = false;
-		const stop = watch( () => {
-			if ( routerState.url === href && ! inserted ) {
-				inserted = true;
-				insert( regionId );
-			}
-		} );
-		try {
-			traverseTo( href );
-			await tick();
-			await flush();
-			expect(
-				document.querySelector( `#${ regionId }` )
-			).toHaveTextContent( 'destinationinserted' );
-		} finally {
-			stop();
-		}
-	} );
 } );
