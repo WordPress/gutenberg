@@ -101,6 +101,9 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 };
 
 export const disposeRegions = ( container: Element ): void => {
+	// One renderer can drive aliases outside `container`. Disposal tears
+	// down the whole renderer, so callers pass the shared parent rather than
+	// one alias when regions are attached together.
 	const roots = new Set< IslandRoot >();
 	for ( const node of container.querySelectorAll( islandSelector ) ) {
 		const root = islandRoots.get( node );
