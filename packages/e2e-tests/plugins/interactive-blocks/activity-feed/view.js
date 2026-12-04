@@ -4,7 +4,37 @@ import {
 	getElement,
 	withSyncEvent,
 	renderHTML,
+	watch,
 } from '@wordpress/interactivity';
+
+const requestsByTarget = new WeakMap();
+let navigationGeneration = 0;
+const { state: routerState } = store( 'core/router' );
+watch( () => {
+	if ( routerState.navigating ) {
+		navigationGeneration += 1;
+	}
+} );
+
+function* fetchAndRender( selector, url, mode ) {
+	const target = document.querySelector( selector );
+	if ( ! target ) {
+		return;
+	}
+	const request = {};
+	const generation = navigationGeneration;
+	requestsByTarget.set( target, request );
+	const response = yield fetch( url );
+	const html = yield response.json();
+	if (
+		requestsByTarget.get( target ) !== request ||
+		navigationGeneration !== generation ||
+		document.querySelector( selector ) !== target
+	) {
+		return;
+	}
+	renderHTML( target, html, { mode } );
+}
 
 const { state } = store( 'test/activity-feed', {
 	state: {
@@ -38,14 +68,7 @@ const { state } = store( 'test/activity-feed', {
 			const identity = ref.dataset.identity ?? 'data-wp-key';
 			const url = new URL( ref.dataset.fragmentUrl );
 			url.searchParams.set( 'identity', identity );
-			const res = yield fetch( url );
-			const html = yield res.json();
-			const feedList = document.querySelector(
-				'[data-testid="feed-list"]'
-			);
-			if ( feedList ) {
-				renderHTML( feedList, html );
-			}
+			yield* fetchAndRender( '[data-testid="feed-list"]', url, 'append' );
 		},
 		// Create post: fetches a fragment for a new post (title from the
 		// input) and prepends it to the feed.
@@ -59,14 +82,7 @@ const { state } = store( 'test/activity-feed', {
 			const url = new URL( ref.dataset.fragmentUrl );
 			url.searchParams.set( 'title', title );
 			url.searchParams.set( 'identity', identity );
-			const res = yield fetch( url );
-			const html = yield res.json();
-			const feedList = document.querySelector(
-				'[data-testid="feed-list"]'
-			);
-			if ( feedList ) {
-				renderHTML( feedList, html, { mode: 'prepend' } );
-			}
+			yield* fetchAndRender( '[data-testid="feed-list"]', url, 'prepend' );
 		},
 		// Add comment: fetches a fragment for a new comment and splices it
 		// INTO the card that owns the button — a splice below a keyed
@@ -78,14 +94,11 @@ const { state } = store( 'test/activity-feed', {
 			const url = new URL( ref.dataset.fragmentUrl );
 			url.searchParams.set( 'identity', identity );
 			url.searchParams.set( 'postId', id );
-			const res = yield fetch( url );
-			const html = yield res.json();
-			const comments = document.querySelector(
-				`[data-testid="post-${ id }-comments"]`
+			yield* fetchAndRender(
+				`[data-testid="post-${ id }-comments"]`,
+				url,
+				'append'
 			);
-			if ( comments ) {
-				renderHTML( comments, html );
-			}
 		},
 	},
 } );
