@@ -71,5 +71,5 @@ export function usePaddingAppender( enabled?: boolean ) {
 		},
 		[ registry ]
 	);
-	return enabled ? [ effect, CSS ] : [];
+	return enabled ? ( [ effect, CSS ] as const ) : ( [] as const );
 }
