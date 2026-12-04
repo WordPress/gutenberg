@@ -55,7 +55,6 @@ function ResizableEditor( {
 				?.viewport,
 		[]
 	);
-	const resizeStartWidthRef = useRef( 0 );
 	const resizeDeviceTypeRef = useRef();
 	const disableMotion = useReducedMotion();
 	const { setCanvasWidth, setPhysicalCanvasSize, setIsResizingCanvas } =
@@ -146,9 +145,6 @@ function ResizableEditor( {
 				height: currentHeight,
 			} }
 			onResizeStart={ ( event, direction, element ) => {
-				// Measure once here, so that resizing does not force a layout
-				// on every pointer move.
-				resizeStartWidthRef.current = element.offsetWidth;
 				resizeDeviceTypeRef.current = getDeviceTypeByCanvasWidth(
 					element.offsetWidth,
 					viewportSettings
@@ -157,8 +153,8 @@ function ResizableEditor( {
 				setIsResizing( true );
 				setIsResizingCanvas( true );
 			} }
-			onResize={ ( event, direction, element, delta ) => {
-				const currentWidth = resizeStartWidthRef.current + delta.width;
+			onResize={ ( event, direction, element ) => {
+				const currentWidth = element.offsetWidth;
 				const nextHeight = getHeightForWidth?.( currentWidth );
 				if ( nextHeight !== undefined ) {
 					setResizingHeight( nextHeight );

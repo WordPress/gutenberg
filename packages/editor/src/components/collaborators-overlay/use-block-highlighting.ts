@@ -6,7 +6,7 @@ import {
 } from '@wordpress/core-data';
 // prettier-ignore
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
-import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useRef, useState } from '@wordpress/element';
 import { unlock } from '../../lock-unlock';
 import { getAvatarBorderColor } from '../collab-sidebar/utils/display';
 import { getAvatarUrl } from './get-avatar-url';
@@ -94,21 +94,8 @@ export function useBlockHighlighting(
 		useDebouncedRecompute( delayMs );
 	// Separate token for resize events: fires on the next animation frame so
 	// getBoundingClientRect() reflects the post-resize layout immediately.
-	const [ resizeToken, requestResizeRecompute ] =
+	const [ resizeToken, rerenderHighlightsOnResize ] =
 		useRequestAnimationFrameRecompute();
-	// Without other collaborators there is nothing to position, so skip the
-	// re-render on every frame of a resize (e.g. while resizing the canvas).
-	const hasOtherCollaboratorsRef = useRef( false );
-	useEffect( () => {
-		hasOtherCollaboratorsRef.current = userStates.some(
-			( user: ActiveCollaborator ) => ! user.isMe
-		);
-	}, [ userStates ] );
-	const rerenderHighlightsOnResize = useCallback( () => {
-		if ( hasOtherCollaboratorsRef.current ) {
-			requestResizeRecompute();
-		}
-	}, [ requestResizeRecompute ] );
 
 	// All DOM mutations and position computations live inside useEffect.
 	useEffect( () => {

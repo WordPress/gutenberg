@@ -6,7 +6,7 @@ import type {
 	PostEditorAwarenessState as ActiveCollaborator,
 } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
+import { useEffect, useState } from '@wordpress/element';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { unlock } from '../../lock-unlock';
 import { getAvatarUrl } from './get-avatar-url';
@@ -92,21 +92,8 @@ export function useRenderCursors(
 		useDebouncedRecompute( delayMs );
 	// Separate token for resize events: fires on the next animation frame so
 	// getBoundingClientRect() reflects the post-resize layout immediately.
-	const [ resizeToken, requestResizeRecompute ] =
+	const [ resizeToken, rerenderCursorsOnResize ] =
 		useRequestAnimationFrameRecompute();
-	// Without other collaborators there is nothing to position, so skip the
-	// re-render on every frame of a resize (e.g. while resizing the canvas).
-	const hasOtherCollaboratorsRef = useRef( false );
-	useEffect( () => {
-		hasOtherCollaboratorsRef.current = sortedUsers.some(
-			( user: ActiveCollaborator ) => ! user.isMe
-		);
-	}, [ sortedUsers ] );
-	const rerenderCursorsOnResize = useCallback( () => {
-		if ( hasOtherCollaboratorsRef.current ) {
-			requestResizeRecompute();
-		}
-	}, [ requestResizeRecompute ] );
 
 	// All DOM position computations live inside useEffect.
 	useEffect( () => {

@@ -15,26 +15,23 @@ export function useTypewriter() {
 			defaultView: Window;
 		};
 
+		let scrollResizeRafId: number | null | undefined;
 		let onKeyDownRafId: number | null | undefined;
 
 		let caretRect: DOMRect | null | undefined;
-		let isCaretRectStale = false;
 
 		function onScrollResize() {
-			// Measuring the caret forces a style and layout calculation, which
-			// is wasted on every frame of a scroll or a canvas resize. Only mark
-			// the caret position as stale, and measure it on the next key press.
-			isCaretRectStale = true;
+			if ( scrollResizeRafId ) {
+				return;
+			}
+
+			scrollResizeRafId = defaultView.requestAnimationFrame( () => {
+				computeCaretRectangle();
+				scrollResizeRafId = null;
+			} );
 		}
 
 		function onKeyDown( event: KeyboardEvent ) {
-			// Measure before the key changes the content, which gives the same
-			// position as measuring right after the scroll or resize.
-			if ( isCaretRectStale ) {
-				isCaretRectStale = false;
-				computeCaretRectangle();
-			}
-
 			// Ensure the any remaining request is cancelled.
 			if ( onKeyDownRafId ) {
 				defaultView.cancelAnimationFrame( onKeyDownRafId );
@@ -167,7 +164,6 @@ export function useTypewriter() {
 				'selectionchange',
 				computeCaretRectOnSelectionChange
 			);
-			isCaretRectStale = false;
 			computeCaretRectangle();
 		}
 
@@ -230,6 +226,7 @@ export function useTypewriter() {
 			);
 
 			// Cancelling an unset frame is a no-op.
+			defaultView.cancelAnimationFrame( scrollResizeRafId as number );
 			defaultView.cancelAnimationFrame( onKeyDownRafId as number );
 		};
 	}, [] );
