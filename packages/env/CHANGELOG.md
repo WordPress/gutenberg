@@ -8,7 +8,7 @@
 
 ### Internal
 
--   Replace `got` with native fetch for version checks and ZIP downloads.
+-   Replace `got` with native fetch for version checks and ZIP downloads ([#87987](https://github.com/WordPress/gutenberg/pull/87987)).
 
 ## 12.3.0 (2026-12-02)
 
