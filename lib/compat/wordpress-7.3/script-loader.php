@@ -15,7 +15,7 @@
  *
  * @param WP_Scripts $scripts WP_Scripts object.
  */
-function gutenberg_add_list_item_separator_to_i18n( $scripts ) {
+function gutenberg_add_list_item_separator_to_i18n( WP_Scripts $scripts ): void {
 	$locale_data = array(
 		', ' => array( wp_get_list_item_separator() ),
 	);
