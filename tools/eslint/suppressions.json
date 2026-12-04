@@ -3572,9 +3572,6 @@
 		},
 		"react-hooks/refs": {
 			"count": 2
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/editor/src/components/editor-interface/index.jsx": {
@@ -3606,28 +3603,8 @@
 			"count": 5
 		}
 	},
-	"packages/editor/src/components/header/back-button.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/header/header-skeleton.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/header/index.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/index.js": {
 		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/inserter-sidebar/index.tsx": {
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
@@ -3640,11 +3617,6 @@
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/media/media-editor-modal.tsx": {
 		"react/jsx-filename-extension": {
 			"count": 1
 		}
@@ -3898,11 +3870,6 @@
 			"count": 3
 		}
 	},
-	"packages/editor/src/components/preview-dropdown/index.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/provider/disable-non-page-content-blocks.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -3984,16 +3951,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/resizable-editor/index.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/resizable-editor/resize-handle.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/sidebar/dataform-post-summary.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4046,21 +4003,6 @@
 	},
 	"packages/editor/src/components/style-book/duotone-examples.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/styles-canvas/index.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/styles-canvas/revisions.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/styles-canvas/style-book.tsx": {
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
