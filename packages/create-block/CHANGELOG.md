@@ -4,7 +4,7 @@
 
 ### Internal
 
--   Remove the `make-dir` dependency in favour of the native `fs.promises.mkdir` ([#TBD](https://github.com/WordPress/gutenberg/pull/TBD)).
+-   Remove the `make-dir` dependency in favour of the native `fs.promises.mkdir` ([#87943](https://github.com/WordPress/gutenberg/pull/87943)).
 
 ## 5.3.0 (2026-12-02)
 
