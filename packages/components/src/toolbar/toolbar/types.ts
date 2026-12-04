@@ -13,7 +13,8 @@ export type ToolbarProps = {
 	 * Specifies the toolbar's style.
 	 *
 	 * Leave undefined for the default style. `'unstyled'` removes the
-	 * border and shadow from the toolbar.
+	 * border, radius, and shadow from the toolbar, and leaves the
+	 * background to the parent.
 	 *
 	 * @default undefined
 	 */

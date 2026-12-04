@@ -41,7 +41,7 @@ import type { BlockToolbarProps, PrivateBlockToolbarProps } from './types';
  * @param props.focusOnMount                Focus the toolbar when mounted.
  * @param props.__experimentalInitialIndex  The initial index of the toolbar item to focus.
  * @param props.__experimentalOnIndexChange Callback function to be called when the index of the focused toolbar item changes.
- * @param props.variant                     Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+ * @param props.variant                     Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
  * @param props.showPlaceholder             While no block is selected, show the default block's icon and the mover, disabled.
  */
 export function PrivateBlockToolbar( {
@@ -322,7 +322,7 @@ export const showPlaceholderKey = Symbol( 'showPlaceholder' );
  *
  * @param {Object}  props                Components props.
  * @param {boolean} props.hideDragHandle Show or hide the Drag Handle for drag and drop functionality.
- * @param {string}  props.variant        Style variant of the toolbar, also passed to the Dropdowns rendered from Block Toolbar Buttons.
+ * @param {string}  props.variant        Style variant of the toolbar: `toolbar` for the floating surface, `unstyled` for a flat bar.
  */
 export default function BlockToolbar(
 	props: BlockToolbarProps & { [ showPlaceholderKey ]?: boolean }

@@ -69,7 +69,7 @@ An accessible label for the toolbar.
 
 Specifies the toolbar's style.
 
-Leave undefined for the default style. `'unstyled'` removes the border and shadow from the toolbar.
+Leave undefined for the default style. `'unstyled'` removes the border, radius, and shadow from the toolbar, and leaves the background to the parent.
 
 -   Required: No
 -   Default: `undefined`
