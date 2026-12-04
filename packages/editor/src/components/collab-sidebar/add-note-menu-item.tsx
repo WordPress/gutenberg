@@ -87,7 +87,7 @@ export function AddNoteMenuItem( {
 					clientIds={ clientIds }
 					isDistractionFree={ isDistractionFree }
 					onClick={ () => {
-						onClick?.( clientIds );
+						onClick!( clientIds );
 						onClose();
 					} }
 				/>

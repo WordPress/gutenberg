@@ -61,7 +61,7 @@ function NoteReply( {
 		content: string;
 		parent?: number;
 	} ) => Promise< unknown >;
-	onCancel: ( event?: SyntheticEvent ) => void;
+	onCancel: ( event: SyntheticEvent ) => void;
 } ) {
 	const { initialValue, setDraft } = useNoteDraft( note.id );
 	return (
@@ -197,9 +197,9 @@ export function NoteThread( {
 	const focusOutside = useFocusOutside( ( event: FocusEvent ) => {
 		setHasFocus( false );
 		// When another note is clicked, do nothing because the current note is automatically closed.
-		const isNoteFocused = (
-			event.relatedTarget as Element | null
-		 )?.closest( '.editor-collab-sidebar-panel__thread' );
+		const isNoteFocused = event.relatedTarget?.closest(
+			'.editor-collab-sidebar-panel__thread'
+		);
 		if ( isNoteFocused && ! isKeyboardTabbingRef.current ) {
 			return;
 		}
@@ -442,7 +442,7 @@ export function NoteThread( {
 					onAddReply={ onCreate }
 					onCancel={ ( event ) => {
 						// Prevent the parent onClick from being triggered.
-						event?.stopPropagation();
+						event.stopPropagation();
 						onDeselectNote();
 						focusThreadOrAdjacent( note, note );
 					} }
@@ -459,7 +459,7 @@ export function NoteThread( {
 						// Another of the note's blocks can be selected, and an
 						// unselected block can't take focus while the canvas is
 						// an editing host.
-						// @ts-expect-error Bug: true is passed where InitialPosition (0 | -1 | null) is expected.
+						// @ts-expect-error `InitialPosition` omits `true`, which focuses the block.
 						selectBlock( note.blockClientId!, true );
 					} }
 				>

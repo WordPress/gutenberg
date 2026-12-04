@@ -47,7 +47,7 @@ export function NoteForm( {
 	initialValue = note?.content?.raw ?? '',
 }: {
 	onSubmit: ( value: string ) => Promise< unknown >;
-	onCancel: ( event?: SyntheticEvent ) => void;
+	onCancel: ( event: SyntheticEvent ) => void;
 	onChange?: ( value: string ) => void;
 	note?: ThreadRecord;
 	labels?: {

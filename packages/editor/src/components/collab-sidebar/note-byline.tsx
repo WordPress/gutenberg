@@ -68,7 +68,7 @@ export function NoteByline( {
 	);
 
 	const displayName = name ?? currentUserName;
-	const commentDate = getDate( date ?? null );
+	const commentDate = getDate( date );
 	const commentDateTime = dateI18n( 'c', commentDate );
 	const shouldShowHumanTimeDiff =
 		Math.floor(

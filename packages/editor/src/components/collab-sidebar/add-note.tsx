@@ -42,7 +42,7 @@ export function AddNote( {
 	const focusOutside = useFocusOutside( ( event: FocusEvent ) => {
 		// Keep the form open when focus returns to it, e.g. on link popover Escape.
 		if (
-			( event.relatedTarget as Element | null )?.closest(
+			event.relatedTarget?.closest(
 				'.editor-collab-sidebar-panel__add-note'
 			)
 		) {

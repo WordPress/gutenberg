@@ -111,8 +111,7 @@ export function Note( {
 	}, [ rawContent ] );
 
 	const canResolve = note.parent === 0;
-	const metaStatus = ( note.meta as Record< string, unknown > | undefined )
-		?._wp_note_status;
+	const metaStatus = note.meta?._wp_note_status;
 	const isResolutionNote =
 		metaStatus === 'resolved' || metaStatus === 'reopen';
 	const hasUserText =
