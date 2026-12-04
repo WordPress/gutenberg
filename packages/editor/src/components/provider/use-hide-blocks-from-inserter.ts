@@ -1,6 +1,5 @@
 import { useEffect } from '@wordpress/element';
 import { addFilter, removeFilter } from '@wordpress/hooks';
-import type { Block } from '@wordpress/blocks';
 
 // These post types are "structural" block lists.
 // We should be allowed to use
@@ -26,7 +25,7 @@ export function useHideBlocksFromInserter( postType: string, mode: string ) {
 		addFilter(
 			'blockEditor.__unstableCanInsertBlockType',
 			'removeTemplatePartsFromInserter',
-			( canInsert: boolean, blockType: Block ) => {
+			( canInsert: boolean, blockType: { name: string } ) => {
 				if (
 					! POST_TYPES_ALLOWING_POST_CONTENT_TEMPLATE_PART.includes(
 						postType
@@ -48,7 +47,7 @@ export function useHideBlocksFromInserter( postType: string, mode: string ) {
 			'removePostContentFromInserter',
 			(
 				canInsert: boolean,
-				blockType: Block,
+				blockType: { name: string },
 				rootClientId: string,
 				{
 					getBlockParentsByBlockName,
