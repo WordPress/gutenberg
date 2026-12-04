@@ -1248,6 +1248,9 @@ async function transpilePackage( packageName ) {
 		ignore: IGNORE_PATTERNS,
 		absolute: true,
 	} );
+	const emittedCssModuleFiles = new Set(
+		cssModuleFiles.map( ( file ) => path.normalize( file ) )
+	);
 
 	const assetFiles = await glob( `src/**/*.${ ASSET_EXTENSIONS }`, {
 		cwd: packageDir,
@@ -1271,11 +1274,13 @@ async function transpilePackage( packageName ) {
 	 * Keeps imports external so each source file is transpiled on its own,
 	 * except for SVGs and most styles, which are processed and inlined.
 	 *
-	 * A local CSS module is built to its own file, so that the files sharing
+	 * A CSS module in `src` is built to its own file, so that the files sharing
 	 * it do not each inline a copy. Its import is replaced with an inlined
 	 * module that imports that file and calls its `registerStyles`. This way,
 	 * the styles are registered in the importing file's body, after all of
-	 * its imports, at the same point as when the CSS itself was inlined.
+	 * its imports, at the same point as when the CSS itself was inlined. A CSS
+	 * module that is not built to its own file, such as one outside of `src`,
+	 * is inlined in the same way.
 	 *
 	 * Other stylesheets are inlined: they are imported only for their side
 	 * effects, and a bundler may drop such an import from a package that
@@ -1290,8 +1295,8 @@ async function transpilePackage( packageName ) {
 				return null;
 			}
 
-			// The CSS module's own file is external when it is local, and
-			// inlined otherwise.
+			// The CSS module's own file is external when it is built to its own
+			// file, which is imported by a relative path, and inlined otherwise.
 			if ( importer.startsWith( CSS_MODULE_IMPORT_PREFIX ) ) {
 				return source.startsWith( '.' )
 					? { id: source, external: true }
@@ -1325,10 +1330,6 @@ async function transpilePackage( packageName ) {
 					return null;
 				}
 
-				if ( ! source.startsWith( '.' ) ) {
-					return CSS_MODULE_IMPORT_PREFIX + resolved.id;
-				}
-
 				// Relativize path: make it relative to the importer with leading ./
 				let relativePath = normalizePath(
 					path.relative( path.dirname( importer ), resolved.id )
@@ -1337,8 +1338,15 @@ async function transpilePackage( packageName ) {
 					relativePath = './' + relativePath;
 				}
 
-				if ( CSS_MODULE_PATTERN.test( relativePath ) ) {
-					return CSS_MODULE_IMPORT_PREFIX + relativePath;
+				if ( CSS_MODULE_PATTERN.test( source ) ) {
+					return (
+						CSS_MODULE_IMPORT_PREFIX +
+						( emittedCssModuleFiles.has(
+							path.normalize( resolved.id )
+						)
+							? relativePath
+							: resolved.id )
+					);
 				}
 
 				return {
