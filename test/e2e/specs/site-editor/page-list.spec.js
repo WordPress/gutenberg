@@ -495,9 +495,16 @@ test.describe( 'Page List', () => {
 				0
 			);
 
-			// Escape asks before discarding the edit.
+			// Escape asks before discarding the edit, and Enter keeps it.
 			await page.keyboard.press( 'Escape' );
-			await page.getByRole( 'button', { name: 'Keep editing' } ).click();
+			const confirmation = page.getByRole( 'dialog', {
+				name: 'Discard unsaved changes?',
+			} );
+			await expect(
+				confirmation.getByRole( 'button', { name: 'Keep editing' } )
+			).toBeFocused();
+			await page.keyboard.press( 'Enter' );
+			await expect( confirmation ).toBeHidden();
 			await expect( modal ).toContainText(
 				"Changes couldn't be saved: Sorry, you are not allowed to edit this post."
 			);

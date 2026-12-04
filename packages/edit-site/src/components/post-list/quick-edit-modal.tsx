@@ -6,13 +6,13 @@ import { DataForm } from '@wordpress/dataviews';
 import type { Form } from '@wordpress/dataviews';
 import {
 	Button,
-	__experimentalConfirmDialog as ConfirmDialog,
 	Modal,
 	Popover as WCPopover,
 	__experimentalHStack as HStack,
 } from '@wordpress/components';
 import {
 	createPortal,
+	useCallback,
 	useEffect,
 	useMemo,
 	useRef,
@@ -89,10 +89,8 @@ export function QuickEditModal( {
 	const [ localEdits, setLocalEdits ] = useState< Partial< Post > >( {} );
 	const { record, hasFinishedResolution } = useSelect(
 		( select ) => {
-			const {
-				getEditedEntityRecord,
-				hasFinishedResolution: hasFinished,
-			} = select( coreDataStore );
+			const { getRawEntityRecord, hasFinishedResolution: hasFinished } =
+				select( coreDataStore );
 
 			if ( isBulk ) {
 				return {
@@ -108,9 +106,11 @@ export function QuickEditModal( {
 			];
 
 			return {
-				record: getEditedEntityRecord( ...args ),
+				// Show the saved values, which the changes are compared with.
+				// Unsaved edits from elsewhere aren't part of Quick Edit.
+				record: getRawEntityRecord( ...args ),
 				hasFinishedResolution: hasFinished(
-					'getEditedEntityRecord',
+					'getRawEntityRecord',
 					args
 				),
 			};
@@ -194,6 +194,11 @@ export function QuickEditModal( {
 		}
 	};
 
+	// The fields can be scrolled past the notice, so show each new failure.
+	const scrollIntoView = useCallback( ( node: HTMLDivElement | null ) => {
+		node?.scrollIntoView( { block: 'nearest' } );
+	}, [] );
+
 	const onSave = async () => {
 		const pending = getPendingEdits();
 		if ( pending.length === 0 ) {
@@ -255,35 +260,13 @@ export function QuickEditModal( {
 			return;
 		}
 
-		const singleMessage = failures[ 0 ].reason
+		let summary: string = failures[ 0 ].reason
 			? sprintf(
 					/* translators: %s: The error message. */
 					__( "Changes couldn't be saved: %s" ),
 					failures[ 0 ].reason
 				)
 			: __( "Changes couldn't be saved. Try again." );
-		if ( ! isCurrent ) {
-			// The modal that holds the changes is gone, so report the failure
-			// where the user can still see it.
-			createErrorNotice(
-				isBulk
-					? sprintf(
-							/* translators: %d: The number of items. */
-							_n(
-								"Changes couldn't be saved to %d item.",
-								"Changes couldn't be saved to %d items.",
-								failures.length
-							),
-							failures.length
-						)
-					: singleMessage,
-				{ type: 'snackbar', explicitDismiss: true }
-			);
-			return;
-		}
-
-		// Keep the modal open with the changes, so the user can try again.
-		let summary: string = singleMessage;
 		let items: string[] = [];
 		if ( isBulk ) {
 			const { getEditedEntityRecord } = registry.select( coreDataStore );
@@ -315,6 +298,18 @@ export function QuickEditModal( {
 					: title;
 			} );
 		}
+
+		if ( ! isCurrent ) {
+			// The modal that holds the changes is gone, so report the failure
+			// where the user can still see it.
+			createErrorNotice( [ summary, ...items ].join( ' ' ), {
+				type: 'snackbar',
+				explicitDismiss: true,
+			} );
+			return;
+		}
+
+		// Keep the modal open with the changes, so the user can try again.
 		setSaveError( ( previous ) => ( {
 			attempt: ( previous?.attempt ?? 0 ) + 1,
 			summary,
@@ -352,6 +347,7 @@ export function QuickEditModal( {
 					{ saveError && (
 						<Notice.Root
 							key={ saveError.attempt }
+							ref={ scrollIntoView }
 							intent="error"
 							className="dataviews-action-modal__quick-edit-notice"
 						>
@@ -400,16 +396,33 @@ export function QuickEditModal( {
 					{ __( 'Done' ) }
 				</Button>
 			</HStack>
-			<ConfirmDialog
-				isOpen={ isConfirmingDiscard }
-				onConfirm={ closeModal }
-				onCancel={ () => setIsConfirmingDiscard( false ) }
-				confirmButtonText={ __( 'Discard changes' ) }
-				cancelButtonText={ __( 'Keep editing' ) }
-				size="small"
-			>
-				{ __( 'Discard unsaved changes?' ) }
-			</ConfirmDialog>
+			{ isConfirmingDiscard && (
+				<Modal
+					title={ __( 'Discard unsaved changes?' ) }
+					size="small"
+					onRequestClose={ () => setIsConfirmingDiscard( false ) }
+					// Focus "Keep editing", the safe choice.
+					focusOnMount="firstContentElement"
+				>
+					<HStack justify="flex-end">
+						<Button
+							__next40pxDefaultSize
+							variant="tertiary"
+							onClick={ () => setIsConfirmingDiscard( false ) }
+						>
+							{ __( 'Keep editing' ) }
+						</Button>
+						<Button
+							__next40pxDefaultSize
+							variant="primary"
+							isDestructive
+							onClick={ closeModal }
+						>
+							{ __( 'Discard changes' ) }
+						</Button>
+					</HStack>
+				</Modal>
+			) }
 			{ modalElement &&
 				// Keep popovers inside modal isolation but outside the clipped frame.
 				createPortal( <WCPopover.Slot />, modalElement ) }
