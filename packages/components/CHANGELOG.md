@@ -10,11 +10,11 @@
 -   `RangeControl` and `ResizableBox`: Show the value and size tooltips in the theme's surface, text, and stroke colors, like `Tooltip`, instead of a dark background. Legacy `--wp-components-color-*` overrides no longer affect the `ResizableBox` size tooltip ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 -   `CustomSelectControl` and `Menu`: Use the WPDS surface stroke tokens for the popover border and the menu border and separator. The `CustomSelectControl` popover border and the `Menu` separator are lighter ([#87840](https://github.com/WordPress/gutenberg/pull/87840)).
 -   `Snackbar`: Use the `--wpds-shadow-outer-sm` token, which adapts its strength to the `ThemeProvider` background ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
--   `Toolbar`: Use the same surface as the `Menu` popup — medium radius, neutral surface stroke and background, and the shared elevation — with inset group dividers instead of full-height borders. A `--wp-components-color-background` override still sets the toolbar background. Dropdowns inside a toolbar use the default popover rather than the high-contrast `toolbar` variant, so the editor does not need the menu variant proposed in #83850 ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+-   `Toolbar`: Use the same surface as the `Menu` popup — medium radius, neutral surface stroke and background, and the shared elevation — with inset group dividers instead of full-height borders. A `--wp-components-color-background` override still sets the toolbar background. Dropdowns inside a toolbar use the default popover rather than the high-contrast `toolbar` variant, so the editor does not need the menu variant proposed in #83850. A standalone `ToolbarGroup` gets the same surface, and a `Toolbar` nested in another one drops its own surface and reads as a group ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Deprecations
 
--   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop and the `isAlternate` prop. Both are now no-ops, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, always use the default surface ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+-   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop and the `isAlternate` prop. Both are now no-ops, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, always use the default surface. The popover no longer adds the `is-alternate` class, and its high-contrast styles are removed ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Bug Fixes
 
