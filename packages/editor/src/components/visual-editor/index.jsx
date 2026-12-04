@@ -395,15 +395,8 @@ function VisualEditor( {
 		! isPreview && renderingMode === 'post-only' && ! isDesignPostType
 	);
 
-	const shouldConstrainCanvasHeight =
-		enableResizing &&
-		canvasWidth &&
-		containerSize?.height > 0 &&
-		containerSize?.width > CANVAS_MIN_WIDTH;
-	const canvasHeight = shouldConstrainCanvasHeight
-		? getCanvasHeight( canvasWidth, containerSize )
-		: '100%';
-
+	// Returns the canvas height for a given width, or undefined when the
+	// height should fill the available space.
 	const getHeightForWidth = useMemo(
 		() =>
 			enableResizing &&
@@ -413,6 +406,10 @@ function VisualEditor( {
 				: undefined,
 		[ enableResizing, containerSize ]
 	);
+	const canvasHeight =
+		canvasWidth && getHeightForWidth
+			? getHeightForWidth( canvasWidth )
+			: '100%';
 
 	// Resizable post types center their content vertically without filling
 	// the canvas, so the visible canvas height follows the content.
