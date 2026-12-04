@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import {
 	__experimentalHStack as HStack,
 	__experimentalHeading as Heading,
@@ -60,9 +59,7 @@ export default function SidebarNavigationScreen( {
 	return (
 		<>
 			<VStack
-				className={ clsx( 'edit-site-sidebar-navigation-screen__main', {
-					'has-footer': !! footer,
-				} ) }
+				className="edit-site-sidebar-navigation-screen__main"
 				spacing={ 0 }
 				justify="flex-start"
 			>
