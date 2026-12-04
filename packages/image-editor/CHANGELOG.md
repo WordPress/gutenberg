@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Make the separator between combined live announcements translatable ([#87994](https://github.com/WordPress/gutenberg/pull/87994)).
+
 ## 0.2.0 (2026-12-02)
 
 ### New Features
