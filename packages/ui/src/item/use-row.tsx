@@ -108,7 +108,7 @@ export function useRow( {
 
 			if ( mounted.actions && mounted.chevron ) {
 				warning(
-					'Item.Chevron: a row that holds controls should not also show a chevron. The glyph reads as belonging to the control beside it rather than to the row.'
+					'Item.Chevron: a row that holds controls does not show its chevron. Leave Item.Chevron out of a row that has Item.Actions.'
 				);
 			}
 
