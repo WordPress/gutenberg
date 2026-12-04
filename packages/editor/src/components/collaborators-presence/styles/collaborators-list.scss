@@ -5,7 +5,7 @@
 	.components-popover__content {
 		border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 		border-width: var(--wpds-border-width-xs) 0 0 var(--wpds-border-width-xs);
-		border-radius: $radius-large;
+		border-radius: var(--wpds-border-radius-lg);
 		background: var(--wpds-color-background-surface-neutral-strong);
 		color: var(--wpds-color-foreground-content-neutral);
 		box-shadow: var(--wpds-shadow-outer-sm);
