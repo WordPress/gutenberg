@@ -19,3 +19,38 @@ function gutenberg_register_view_config_controller_endpoints_7_3() {
 }
 remove_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoints_7_2', PHP_INT_MAX );
 add_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoints_7_3', PHP_INT_MAX );
+
+/**
+ * Adds the `excerpt_length` parameter to the collection endpoints of post
+ * types that support excerpts.
+ *
+ * The single post endpoint has accepted `excerpt_length` since WordPress 6.6.
+ * Accepting it on collections lets a block that lists several posts, such as
+ * Latest Posts, request their excerpts at its own length in one request.
+ *
+ * @param array        $query_params JSON Schema-formatted collection parameters.
+ * @param WP_Post_Type $post_type    Post type object.
+ * @return array Updated collection parameters.
+ */
+function gutenberg_add_excerpt_length_to_posts_collection_params( $query_params, $post_type ) {
+	if ( post_type_supports( $post_type->name, 'excerpt' ) ) {
+		$query_params['excerpt_length'] = array(
+			'description' => __( 'Override the default excerpt length.', 'gutenberg' ),
+			'type'        => 'integer',
+		);
+	}
+	return $query_params;
+}
+
+/**
+ * Registers the `excerpt_length` collection parameter for each post type
+ * shown in the REST API.
+ *
+ * @return void
+ */
+function gutenberg_register_excerpt_length_collection_param() {
+	foreach ( get_post_types( array( 'show_in_rest' => true ) ) as $post_type ) {
+		add_filter( "rest_{$post_type}_collection_params", 'gutenberg_add_excerpt_length_to_posts_collection_params', 10, 2 );
+	}
+}
+add_action( 'rest_api_init', 'gutenberg_register_excerpt_length_collection_param', 5 );
