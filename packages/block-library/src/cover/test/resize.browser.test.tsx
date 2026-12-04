@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
+import { userEvent } from 'vitest/browser';
 import { useState } from '@wordpress/element';
 import {
 	createBlock,
@@ -52,18 +53,26 @@ const {
 	ExperimentalBlockEditorProvider: BlockEditorProvider,
 } = unlock( blockEditorPrivateApis );
 
-async function setup( minHeightUnit: string | undefined, minHeight = 10 ) {
-	const block = createBlock( 'core/cover', {
-		overlayColor: 'black',
-		style: {
-			dimensions: {
-				minHeight: minHeightUnit
-					? `${ minHeight }${ minHeightUnit }`
-					: undefined,
-				minWidth: '50px',
+async function setup(
+	minHeightUnit: string | undefined,
+	minHeight = 10,
+	innerBlocks: ReturnType< typeof createBlock >[] = []
+) {
+	const block = createBlock(
+		'core/cover',
+		{
+			overlayColor: 'black',
+			style: {
+				dimensions: {
+					minHeight: minHeightUnit
+						? `${ minHeight }${ minHeightUnit }`
+						: undefined,
+					minWidth: '50px',
+				},
 			},
 		},
-	} );
+		innerBlocks
+	);
 	function TestEditor() {
 		const [ blocks, setBlocks ] = useState( [ block ] );
 		return (
@@ -259,6 +268,40 @@ describe( 'Cover resize units', () => {
 			expect( getResizeCallbacks().size ).toEqual( {
 				height: 120,
 				width: 'auto',
+			} )
+		);
+	} );
+	test( 'toggles full height for the selected viewport only', async () => {
+		const { getAttributes } = await setup( 'px', 300, [
+			createBlock( 'core/paragraph' ),
+		] );
+		await act( async () => {
+			unlock( dispatch( blockEditorStore ) ).setStyleStateViewport(
+				'@mobile'
+			);
+		} );
+		const getToggle = () =>
+			screen.getByRole( 'button', { name: 'Full height' } );
+		// The default minimum height is inherited, so it can't be toggled off.
+		await waitFor( () =>
+			expect( getToggle() ).toHaveAttribute( 'aria-pressed', 'false' )
+		);
+
+		await userEvent.click( getToggle() );
+		await waitFor( () =>
+			expect( getAttributes()?.style ).toEqual( {
+				dimensions: { minHeight: '300px', minWidth: '50px' },
+				'@mobile': { dimensions: { minHeight: '100vh' } },
+			} )
+		);
+		await waitFor( () =>
+			expect( getToggle() ).toHaveAttribute( 'aria-pressed', 'true' )
+		);
+
+		await userEvent.click( getToggle() );
+		await waitFor( () =>
+			expect( getAttributes()?.style ).toEqual( {
+				dimensions: { minHeight: '300px', minWidth: '50px' },
 			} )
 		);
 	} );

@@ -5,18 +5,18 @@ import {
 	useSettings,
 	__experimentalBlockAlignmentMatrixControl as BlockAlignmentMatrixControl,
 	__experimentalBlockFullHeightAligmentControl as FullHeightAlignmentControl,
-	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import { MenuItem, ToolbarButton } from '@wordpress/components';
 import { crop, link } from '@wordpress/icons';
 import { ALLOWED_MEDIA_TYPES, EMBED_VIDEO_BACKGROUND_TYPE } from '../shared';
-import { unlock } from '../../lock-unlock';
 import EmbedVideoUrlInput from './embed-video-url-input';
 import { getAllowedVideoProviders } from '../embed-video-utils';
+import {
+	getActiveMinHeightStyle,
+	setActiveMinHeight,
+} from './min-height-style-state';
 import type { CoverBlockControlsProps } from '../types';
-
-const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
 const FULL_HEIGHT = '100vh';
 
@@ -33,6 +33,7 @@ export default function CoverBlockControls( {
 	showEditMediaButton,
 	isEditMediaDisabled,
 	blockEditingMode,
+	selectedStyleState,
 }: CoverBlockControlsProps ) {
 	const {
 		contentPosition,
@@ -52,32 +53,45 @@ export default function CoverBlockControls( {
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
-	const minHeight = style?.dimensions?.minHeight;
-	const [ prevMinHeight, setPrevMinHeight ] = useState( minHeight );
+	// The toggle reads and writes the minimum height of the viewport the
+	// canvas previews, as the inspector does.
+	const { minHeight, isMinHeightInherited, hasAspectRatio } =
+		getActiveMinHeightStyle( style, selectedStyleState );
+	const viewport = selectedStyleState?.viewport ?? 'default';
+	// The value to restore is kept per viewport, so toggling in one viewport
+	// doesn't restore a value from another.
+	const [ prevMinHeights, setPrevMinHeights ] = useState<
+		Record< string, string | undefined >
+	>( {} );
 	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
+	// A full height inherited from the default style isn't shown as active:
+	// toggling it off can only remove a value the viewport sets itself.
 	const isMinFullHeight =
-		minHeight === FULL_HEIGHT && ! style?.dimensions?.aspectRatio;
+		minHeight === FULL_HEIGHT && ! isMinHeightInherited && ! hasAspectRatio;
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
 
+	// Reset aspect ratio when minHeight is set.
 	const setMinHeight = ( nextMinHeight?: string ) =>
 		setAttributes( {
-			style: cleanEmptyObject( {
-				...style,
-				dimensions: {
-					...style?.dimensions,
-					minHeight: nextMinHeight,
-					aspectRatio: undefined, // Reset aspect ratio when minHeight is set.
-				},
-			} ),
+			style: setActiveMinHeight(
+				style,
+				selectedStyleState,
+				nextMinHeight,
+				true
+			),
 		} );
 
 	const toggleMinFullHeight = () => {
 		if ( isMinFullHeight ) {
+			const prevMinHeight = prevMinHeights[ viewport ];
 			return setMinHeight(
 				prevMinHeight === FULL_HEIGHT ? undefined : prevMinHeight
 			);
 		}
-		setPrevMinHeight( minHeight );
+		setPrevMinHeights( ( current ) => ( {
+			...current,
+			[ viewport ]: isMinHeightInherited ? undefined : minHeight,
+		} ) );
 		return setMinHeight( FULL_HEIGHT );
 	};
 

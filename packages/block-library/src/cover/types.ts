@@ -1,4 +1,5 @@
 import type { BlockEditProps } from '@wordpress/blocks';
+import type { BlockStyleState } from '@wordpress/block-editor';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 
 export type CoverContentPosition =
@@ -119,6 +120,7 @@ export interface CoverBlockControlsProps {
 	showEditMediaButton: boolean;
 	isEditMediaDisabled: boolean;
 	blockEditingMode?: string | null;
+	selectedStyleState?: BlockStyleState;
 }
 
 export interface CoverInspectorControlsProps {

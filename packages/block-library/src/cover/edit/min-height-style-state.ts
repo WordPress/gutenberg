@@ -70,12 +70,17 @@ function isExplicitAspectRatio( aspectRatio: unknown ): boolean {
  *
  * @param style         Block style attribute.
  * @param selectedState Selected block style state.
- * @return The active minimum height and whether an aspect ratio applies.
+ * @return The active minimum height, whether it is inherited from the default
+ *         style, and whether an aspect ratio applies.
  */
 export function getActiveMinHeightStyle(
 	style: BlockStyle | undefined,
 	selectedState: BlockStyleState | undefined
-): { minHeight: string | undefined; hasAspectRatio: boolean } {
+): {
+	minHeight: string | undefined;
+	isMinHeightInherited: boolean;
+	hasAspectRatio: boolean;
+} {
 	const defaultDimensions = getDimensions( style, undefined );
 	const defaultMinHeight = hasValue( defaultDimensions.minHeight )
 		? `${ defaultDimensions.minHeight }`
@@ -86,6 +91,7 @@ export function getActiveMinHeightStyle(
 	if ( ! viewportState ) {
 		return {
 			minHeight: defaultMinHeight,
+			isMinHeightInherited: false,
 			hasAspectRatio: defaultHasAspectRatio,
 		};
 	}
@@ -93,22 +99,32 @@ export function getActiveMinHeightStyle(
 	const viewportDimensions = getDimensions( style, viewportState );
 
 	if ( isExplicitAspectRatio( viewportDimensions.aspectRatio ) ) {
-		return { minHeight: undefined, hasAspectRatio: true };
+		return {
+			minHeight: undefined,
+			isMinHeightInherited: false,
+			hasAspectRatio: true,
+		};
 	}
 
 	if ( hasValue( viewportDimensions.minHeight ) ) {
 		return {
 			minHeight: `${ viewportDimensions.minHeight }`,
+			isMinHeightInherited: false,
 			hasAspectRatio: false,
 		};
 	}
 
 	if ( hasValue( viewportDimensions.height ) ) {
-		return { minHeight: defaultMinHeight, hasAspectRatio: false };
+		return {
+			minHeight: defaultMinHeight,
+			isMinHeightInherited: defaultMinHeight !== undefined,
+			hasAspectRatio: false,
+		};
 	}
 
 	return {
 		minHeight: defaultMinHeight,
+		isMinHeightInherited: defaultMinHeight !== undefined,
 		hasAspectRatio: defaultHasAspectRatio,
 	};
 }
@@ -117,15 +133,18 @@ export function getActiveMinHeightStyle(
  * Returns the block style with the minimum height set for the selected
  * viewport, or for the default style when no viewport is selected.
  *
- * @param style         Block style attribute.
- * @param selectedState Selected block style state.
- * @param minHeight     Next minimum height, or `undefined` to remove it.
+ * @param style            Block style attribute.
+ * @param selectedState    Selected block style state.
+ * @param minHeight        Next minimum height, or `undefined` to remove it.
+ * @param resetAspectRatio Whether to also remove the aspect ratio set for the
+ *                         same viewport.
  * @return Updated block style attribute.
  */
 export function setActiveMinHeight(
 	style: BlockStyle | undefined,
 	selectedState: BlockStyleState | undefined,
-	minHeight: string | undefined
+	minHeight: string | undefined,
+	resetAspectRatio = false
 ): BlockStyle | undefined {
 	const viewportState = getViewportState( selectedState );
 	const stateStyle = getStyleForState( style, viewportState ) || {};
@@ -138,6 +157,7 @@ export function setActiveMinHeight(
 			dimensions: {
 				...getDimensions( style, viewportState ),
 				minHeight,
+				...( resetAspectRatio && { aspectRatio: undefined } ),
 			},
 		} )
 	);

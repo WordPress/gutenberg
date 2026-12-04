@@ -17,7 +17,11 @@ describe( 'getActiveMinHeightStyle', () => {
 				},
 				DEFAULT_STATE
 			)
-		).toEqual( { minHeight: '300px', hasAspectRatio: false } );
+		).toEqual( {
+			minHeight: '300px',
+			isMinHeightInherited: false,
+			hasAspectRatio: false,
+		} );
 	} );
 
 	it( 'reads the minimum height of the selected viewport', () => {
@@ -29,7 +33,11 @@ describe( 'getActiveMinHeightStyle', () => {
 				},
 				MOBILE_STATE
 			)
-		).toEqual( { minHeight: '100px', hasAspectRatio: false } );
+		).toEqual( {
+			minHeight: '100px',
+			isMinHeightInherited: false,
+			hasAspectRatio: false,
+		} );
 	} );
 
 	it( 'reads the viewport minimum height when a pseudo state is selected', () => {
@@ -41,7 +49,11 @@ describe( 'getActiveMinHeightStyle', () => {
 				},
 				{ viewport: '@mobile', pseudo: ':hover' }
 			)
-		).toEqual( { minHeight: '100px', hasAspectRatio: false } );
+		).toEqual( {
+			minHeight: '100px',
+			isMinHeightInherited: false,
+			hasAspectRatio: false,
+		} );
 	} );
 
 	it( 'falls back to the default values when the viewport has none', () => {
@@ -50,13 +62,21 @@ describe( 'getActiveMinHeightStyle', () => {
 				{ dimensions: { minHeight: '300px' } },
 				MOBILE_STATE
 			)
-		).toEqual( { minHeight: '300px', hasAspectRatio: false } );
+		).toEqual( {
+			minHeight: '300px',
+			isMinHeightInherited: true,
+			hasAspectRatio: false,
+		} );
 		expect(
 			getActiveMinHeightStyle(
 				{ dimensions: { aspectRatio: '16/9' } },
 				MOBILE_STATE
 			)
-		).toEqual( { minHeight: undefined, hasAspectRatio: true } );
+		).toEqual( {
+			minHeight: undefined,
+			isMinHeightInherited: false,
+			hasAspectRatio: true,
+		} );
 	} );
 
 	it( 'applies a viewport aspect ratio over the default minimum height', () => {
@@ -68,7 +88,11 @@ describe( 'getActiveMinHeightStyle', () => {
 				},
 				MOBILE_STATE
 			)
-		).toEqual( { minHeight: undefined, hasAspectRatio: true } );
+		).toEqual( {
+			minHeight: undefined,
+			isMinHeightInherited: false,
+			hasAspectRatio: true,
+		} );
 	} );
 
 	it( 'drops the default aspect ratio when the viewport sets a minimum height', () => {
@@ -80,7 +104,11 @@ describe( 'getActiveMinHeightStyle', () => {
 				},
 				MOBILE_STATE
 			)
-		).toEqual( { minHeight: '100px', hasAspectRatio: false } );
+		).toEqual( {
+			minHeight: '100px',
+			isMinHeightInherited: false,
+			hasAspectRatio: false,
+		} );
 	} );
 
 	it( 'ignores an auto aspect ratio in the viewport', () => {
@@ -92,7 +120,11 @@ describe( 'getActiveMinHeightStyle', () => {
 				},
 				MOBILE_STATE
 			)
-		).toEqual( { minHeight: '300px', hasAspectRatio: false } );
+		).toEqual( {
+			minHeight: '300px',
+			isMinHeightInherited: true,
+			hasAspectRatio: false,
+		} );
 	} );
 } );
 
@@ -145,6 +177,23 @@ describe( 'setActiveMinHeight', () => {
 				dimensions: { minWidth: '10px', minHeight: '120px' },
 				':hover': { color: { text: 'blue' } },
 			},
+		} );
+	} );
+
+	it( 'removes the aspect ratio of the same viewport when asked', () => {
+		expect(
+			setActiveMinHeight(
+				{
+					dimensions: { aspectRatio: '16/9' },
+					'@mobile': { dimensions: { aspectRatio: '1' } },
+				},
+				MOBILE_STATE,
+				'100vh',
+				true
+			)
+		).toEqual( {
+			dimensions: { aspectRatio: '16/9' },
+			'@mobile': { dimensions: { minHeight: '100vh' } },
 		} );
 	} );
 
