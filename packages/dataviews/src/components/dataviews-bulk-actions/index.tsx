@@ -1,7 +1,6 @@
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import {
-	useCallback,
 	useContext,
 	useLayoutEffect,
 	useMemo,
@@ -228,6 +227,14 @@ function ActionButton< Item >( {
 	);
 }
 
+// The elements whose size decides whether "Clear selection" fits.
+type ClearSelectionFitRefs = {
+	toolbar: React.Ref< HTMLDivElement >;
+	count: React.Ref< HTMLSpanElement >;
+	actions: React.Ref< HTMLDivElement >;
+	clear: React.Ref< HTMLButtonElement >;
+};
+
 function renderBulkActionsContent< Item >(
 	data: Item[],
 	actions: Action< Item >[],
@@ -241,7 +248,7 @@ function renderBulkActionsContent< Item >(
 	onChangeSelection: SetSelection,
 	totalItems: number,
 	isMobile: boolean,
-	toolbarRef: React.Ref< HTMLDivElement >,
+	fitRefs: ClearSelectionFitRefs,
 	isClearSelectionIconOnly: boolean,
 	selectionCheckboxRef?: React.Ref< HTMLSpanElement >,
 	onClearSelection?: () => void
@@ -253,8 +260,12 @@ function renderBulkActionsContent< Item >(
 	const clearSelection = selectedItems.length > 0 && (
 		<Tooltip.Root disabled={ ! isClearSelectionIconOnly }>
 			<Tooltip.Trigger
+				// Overrides the root's `disabled`, so it repeats it. Like
+				// `IconButton`, also keeps the tooltip closed while disabled.
+				disabled={ ! isClearSelectionIconOnly || !! actionInProgress }
 				render={
 					<Button
+						ref={ fitRefs.clear }
 						className="dataviews-bulk-actions__clear"
 						variant="minimal"
 						tone="neutral"
@@ -292,7 +303,7 @@ function renderBulkActionsContent< Item >(
 		) );
 	return (
 		<Stack
-			ref={ toolbarRef }
+			ref={ fitRefs.toolbar }
 			direction="row"
 			className={ clsx( 'dataviews-bulk-actions', {
 				'is-clear-selection-icon-only': isClearSelectionIconOnly,
@@ -321,7 +332,10 @@ function renderBulkActionsContent< Item >(
 				) }
 			</Field.Root>
 			{ !! selection.length && (
-				<span className="dataviews-bulk-actions-footer__item-count">
+				<span
+					ref={ fitRefs.count }
+					className="dataviews-bulk-actions-footer__item-count"
+				>
 					{ getFooterMessage(
 						selection.length,
 						data.length,
@@ -331,6 +345,7 @@ function renderBulkActionsContent< Item >(
 				</span>
 			) }
 			<Stack
+				ref={ fitRefs.actions }
 				direction="row"
 				className="dataviews-bulk-actions__actions"
 				gap="md"
@@ -446,7 +461,7 @@ function BulkActionsContent< Item >( {
 	const toolbarRef = useRef< HTMLDivElement >( null );
 	const [ isClearSelectionIconOnly, setIsClearSelectionIconOnly ] =
 		useState( false );
-	const updateClearSelectionFit = useCallback( () => {
+	const updateClearSelectionFit = () => {
 		const toolbar = toolbarRef.current;
 		// Nothing to fit when nothing is selected. Checked on the toolbar, as
 		// the one shown while an action runs keeps its selection.
@@ -465,14 +480,20 @@ function BulkActionsContent< Item >( {
 		// Leave the class to the next render.
 		toolbar.classList.toggle( 'is-clear-selection-icon-only', wasIconOnly );
 		setIsClearSelectionIconOnly( isOverflowing );
-	}, [] );
-	// Whenever the content may have changed, e.g. the actions or the count,
-	// and when the toolbar resizes.
+	};
+	// Measured whenever the content may have changed, e.g. the actions or the
+	// count, and when the toolbar or its content resizes without a render, e.g.
+	// when text spacing changes or a font loads.
 	useLayoutEffect( updateClearSelectionFit );
-	const resizeToolbarRef = useResizeObserver< HTMLDivElement >(
-		updateClearSelectionFit
-	);
-	const toolbarRefs = useMergeRefs( [ toolbarRef, resizeToolbarRef ] );
+	const fitRefs: ClearSelectionFitRefs = {
+		toolbar: useMergeRefs( [
+			toolbarRef,
+			useResizeObserver( updateClearSelectionFit ),
+		] ),
+		count: useResizeObserver( updateClearSelectionFit ),
+		actions: useResizeObserver( updateClearSelectionFit ),
+		clear: useResizeObserver( updateClearSelectionFit ),
+	};
 	const renderContent =
 		( actionInProgress: string | null ) => ( isIconOnly: boolean ) =>
 			renderBulkActionsContent(
@@ -488,7 +509,7 @@ function BulkActionsContent< Item >( {
 				onChangeSelection,
 				paginationInfo.totalItems,
 				isMobile,
-				toolbarRefs,
+				fitRefs,
 				isIconOnly,
 				selectionCheckboxRef,
 				onClearSelection
