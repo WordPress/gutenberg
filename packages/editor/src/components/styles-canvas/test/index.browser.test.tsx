@@ -270,14 +270,22 @@ describe( 'Style Book focus order', () => {
 
 	it( 'retains a supplied action when tabs are hidden', async () => {
 		await render(
-			<StyleBook
-				showTabs={ false }
-				isSelected={ undefined }
-				onSelect={ undefined }
-				onClick={ undefined }
-				headerActions={ <button>Close Style Book</button> }
-			/>
+			<>
+				<button>Before Style Book</button>
+				<StyleBook
+					showTabs={ false }
+					isSelected={ undefined }
+					onSelect={ undefined }
+					onClick={ undefined }
+					headerActions={ <button>Close Style Book</button> }
+				/>
+			</>
 		);
+		const beforeStyleBook = page.getByRole( 'button', {
+			name: 'Before Style Book',
+		} );
+		await beforeStyleBook.click();
+		await expect.element( beforeStyleBook ).toHaveFocus();
 		await userEvent.tab();
 		await expect
 			.element( page.getByRole( 'button', { name: 'Close Style Book' } ) )
