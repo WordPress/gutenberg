@@ -7,20 +7,33 @@ import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import useEntityContainsSnapshot from './use-entity-contains-snapshot';
 
+interface AutosaveSetting {
+	editLink: string;
+	crdtSnapshot?: string;
+}
+
 /**
  * Creates the warning notice about a more recent autosave.
  *
- * @param {Object}   props                      Function props.
- * @param {Object}   props.autosave             The `autosave` editor setting.
- * @param {Function} props.createWarningNotice  Action that creates the notice.
- * @param {Object}   props.registry             The data registry.
- * @param {Function} props.setCurrentRevisionId Action that opens a revision.
+ * @param props                      Function props.
+ * @param props.autosave             The `autosave` editor setting.
+ * @param props.createWarningNotice  Action that creates the notice.
+ * @param props.registry             The data registry.
+ * @param props.setCurrentRevisionId Action that opens a revision.
  */
 function showAutosaveExistsNotice( {
 	autosave,
 	createWarningNotice,
 	registry,
 	setCurrentRevisionId,
+}: {
+	autosave: AutosaveSetting;
+	createWarningNotice: (
+		content: string,
+		options?: Record< string, unknown >
+	) => void;
+	registry: ReturnType< typeof useRegistry >;
+	setCurrentRevisionId: ( id: number ) => void;
 } ) {
 	// The only place core exposes the autosave ID is the edit
 	// link, always `revision.php?revision=<autosave ID>`.
@@ -79,7 +92,17 @@ function showAutosaveExistsNotice( {
  * @param {boolean} props.recovery Whether the editor is in recovery mode.
  * @param {Object}  props.settings The editor settings.
  */
-export default function useAutosaveNotice( { post, recovery, settings } ) {
+interface UseAutosaveNoticeProps {
+	post: { type: string; id: number | string };
+	recovery: boolean;
+	settings: { autosave?: AutosaveSetting };
+}
+
+export default function useAutosaveNotice( {
+	post,
+	recovery,
+	settings,
+}: UseAutosaveNoticeProps ) {
 	const registry = useRegistry();
 	const { createWarningNotice } = useDispatch( noticesStore );
 	const { setCurrentRevisionId } = unlock( useDispatch( editorStore ) );

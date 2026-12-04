@@ -1,6 +1,6 @@
 import { useSelect } from '@wordpress/data';
 import { useMemo, useRef } from '@wordpress/element';
-import { createBlock, parse } from '@wordpress/blocks';
+import { createBlock, parse, type Block } from '@wordpress/blocks';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { diffRevisionContent } from '../post-revisions-preview/block-diff';
@@ -41,7 +41,7 @@ export function useRevisionBlocks() {
 	}, [] );
 
 	// Track previously rendered blocks to preserve clientIds between renders.
-	const previousBlocksRef = useRef( [] );
+	const previousBlocksRef = useRef< Block[] >( [] );
 
 	const blocks = useMemo( () => {
 		if ( ! isInRevisionsMode ) {
@@ -57,7 +57,7 @@ export function useRevisionBlocks() {
 
 		const currentContent = revision?.content?.raw ?? '';
 
-		let parsedBlocks;
+		let parsedBlocks: Block[];
 		if ( showDiff ) {
 			const previousContent = previousRevision?.content?.raw || '';
 			parsedBlocks = diffRevisionContent(

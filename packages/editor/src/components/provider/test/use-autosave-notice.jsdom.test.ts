@@ -5,32 +5,34 @@ import { privateApis as coreDataPrivateApis } from '@wordpress/core-data';
 import useAutosaveNotice from '../use-autosave-notice';
 import { SNAPSHOT_STATUS_SYNC_WAIT_MS } from '../use-entity-contains-snapshot';
 
-vi.mock( import( '@wordpress/data' ), () => ( {
+vi.mock( '@wordpress/data', () => ( {
 	useDispatch: vi.fn(),
 	useRegistry: vi.fn(),
 	useSelect: vi.fn(),
 } ) );
 
-vi.mock( import( '@wordpress/core-data' ), () => ( {
+vi.mock( '@wordpress/core-data', () => ( {
 	store: 'core',
 	privateApis: {
 		entityContainsSnapshot: vi.fn(),
 	},
 } ) );
 
-vi.mock( import( '@wordpress/notices' ), () => ( {
+vi.mock( '@wordpress/notices', () => ( {
 	store: 'core/notices',
 } ) );
 
-vi.mock( import( '../../../store' ), () => ( {
+vi.mock( '../../../store', () => ( {
 	store: 'core/editor',
 } ) );
 
-vi.mock( import( '../../../lock-unlock' ), () => ( {
-	unlock: ( object ) => object,
+vi.mock( '../../../lock-unlock', () => ( {
+	unlock: ( object: unknown ) => object,
 } ) );
 
-const { entityContainsSnapshot } = coreDataPrivateApis;
+const { entityContainsSnapshot } = coreDataPrivateApis as unknown as {
+	entityContainsSnapshot: ( ...args: any[] ) => boolean;
+};
 
 const createWarningNotice = vi.fn();
 const setCurrentRevisionId = vi.fn();
@@ -38,7 +40,7 @@ const isCollaborationEnabledForCurrentPost = vi.fn();
 const getEntitySyncConnectionStatus = vi.fn();
 const getEditorSettings = vi.fn();
 
-function select( store ) {
+function select( store: string ) {
 	if ( 'core' === store ) {
 		return { getEntitySyncConnectionStatus };
 	}
@@ -51,7 +53,15 @@ const EDIT_LINK = '/wp-admin/revision.php?revision=123';
 const NOTICE_TEXT =
 	'There is an autosave of this post that is more recent than the version below.';
 
-function renderAutosaveNotice( props ) {
+function renderAutosaveNotice(
+	props: Omit<
+		Parameters< typeof useAutosaveNotice >[ 0 ],
+		'post' | 'recovery'
+	> & {
+		post?: { type: string; id: number | string };
+		recovery?: boolean;
+	}
+) {
 	return renderHook( ( hookProps ) => useAutosaveNotice( hookProps ), {
 		initialProps: {
 			post: POST,
@@ -66,9 +76,11 @@ describe( 'useAutosaveNotice', () => {
 		vi.clearAllMocks();
 		vi.useFakeTimers();
 
-		useSelect.mockImplementation( ( callback ) => callback( select ) );
-		useRegistry.mockReturnValue( { select } );
-		useDispatch.mockImplementation( ( store ) => {
+		vi.mocked( useSelect ).mockImplementation( ( callback: any ) =>
+			callback( select )
+		);
+		vi.mocked( useRegistry ).mockReturnValue( { select } as any );
+		vi.mocked( useDispatch ).mockImplementation( ( store: any ) => {
 			if ( 'core/notices' === store ) {
 				return { createWarningNotice };
 			}
@@ -76,7 +88,7 @@ describe( 'useAutosaveNotice', () => {
 			return { setCurrentRevisionId };
 		} );
 
-		entityContainsSnapshot.mockReturnValue( false );
+		vi.mocked( entityContainsSnapshot ).mockReturnValue( false );
 		isCollaborationEnabledForCurrentPost.mockReturnValue( false );
 		getEntitySyncConnectionStatus.mockReturnValue( undefined );
 		getEditorSettings.mockReturnValue( {} );
@@ -147,7 +159,7 @@ describe( 'useAutosaveNotice', () => {
 		} );
 
 		it( 'suppresses the notice when the shared document already contains the snapshot', () => {
-			entityContainsSnapshot.mockReturnValue( true );
+			vi.mocked( entityContainsSnapshot ).mockReturnValue( true );
 
 			renderAutosaveNotice( { settings } );
 
@@ -177,7 +189,7 @@ describe( 'useAutosaveNotice', () => {
 			getEntitySyncConnectionStatus.mockReturnValue( {
 				status: 'connected',
 			} );
-			entityContainsSnapshot.mockReturnValue( true );
+			vi.mocked( entityContainsSnapshot ).mockReturnValue( true );
 			rerender( { post: POST, recovery: false, settings } );
 
 			act( () => {

@@ -3,6 +3,12 @@ import { useRegistry } from '@wordpress/data';
 import { store as uploadStore } from '@wordpress/upload-media';
 import { unlock } from '../../lock-unlock';
 
+declare global {
+	interface Window {
+		__clientSideMediaProcessing?: boolean;
+	}
+}
+
 /**
  * A hook that pauses the media upload queue when the browser goes offline
  * and resumes it when connectivity is restored.
