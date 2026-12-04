@@ -237,7 +237,7 @@ export default function EditorInterface( {
 					<Header
 						forceIsDirty={ forceIsDirty }
 						setEntitiesSavedStatesCallback={
-							setEntitiesSavedStatesCallback as unknown as () => void
+							setEntitiesSavedStatesCallback as () => void
 						}
 						customSaveButton={ customSaveButton }
 						// @ts-expect-error Bug: Header does not declare forceDisableBlockTools in its props.
