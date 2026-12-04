@@ -2,7 +2,7 @@
 
 ## Unreleased
 
--   `executeAbility()` now rejects with the `ability_output_schema_mismatch` error code instead of `ability_invalid_output` when an ability's output fails schema validation, matching the server. The message now says that the ability ran and, unless the ability is annotated as `readonly`, that the requested action may already have taken effect ([#87901](https://github.com/WordPress/gutenberg/issues/87901)).
+-   `executeAbility()` now rejects with the `ability_output_schema_mismatch` error code instead of `ability_invalid_output` when an ability's output fails schema validation, matching the server. The message now says that the ability ran and, unless the ability is annotated as `readonly`, that the requested action may already have taken effect ([#88009](https://github.com/WordPress/gutenberg/issues/88009)).
 
 ## 0.27.0 (2026-12-02)
 
