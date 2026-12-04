@@ -12,21 +12,15 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 
 function setupUseSelectMock( hasAssignAuthorAction: boolean ) {
 	vi.mocked( useSelect ).mockImplementation( ( cb ) => {
-		if ( typeof cb === 'function' ) {
-			return cb(
-				( () => ( {
-					getPostType: () => ( { supports: { author: true } } ),
-					getEditedPostAttribute: () => {},
-					getCurrentPost: () => ( {
-						_links: {
-							'wp:action-assign-author': hasAssignAuthorAction,
-						},
-					} ),
-				} ) ) as never,
-				null as never
-			);
-		}
-		return undefined;
+		return ( cb as Function )( () => ( {
+			getPostType: () => ( { supports: { author: true } } ),
+			getEditedPostAttribute: () => {},
+			getCurrentPost: () => ( {
+				_links: {
+					'wp:action-assign-author': hasAssignAuthorAction,
+				},
+			} ),
+		} ) );
 	} );
 }
 

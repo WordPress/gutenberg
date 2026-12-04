@@ -18,10 +18,8 @@ export default function PostAuthorCheck( {
 	children: ReactNode;
 } ) {
 	const { hasAssignAuthorAction } = useSelect( ( select ) => {
-		const post = select( editorStore ).getCurrentPost() as {
-			_links?: Record< string, unknown >;
-		};
-		const canAssignAuthor = post?._links?.[ 'wp:action-assign-author' ]
+		const post = select( editorStore ).getCurrentPost();
+		const canAssignAuthor = post._links?.[ 'wp:action-assign-author' ]
 			? true
 			: false;
 		return {

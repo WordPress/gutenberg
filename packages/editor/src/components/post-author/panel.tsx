@@ -23,10 +23,8 @@ function PostAuthorToggle( {
 		const id = select( editorStore ).getEditedPostAttribute( 'author' ) as
 			number | undefined;
 		return {
-			postAuthor: id
-				? ( select( coreStore ).getUser( id, BASE_QUERY ) as
-						Pick< User< 'view' >, 'name' > | undefined )
-				: undefined,
+			postAuthor: select( coreStore ).getUser( id!, BASE_QUERY ) as
+				Pick< User< 'view' >, 'name' > | undefined,
 		};
 	}, [] );
 	const authorName =

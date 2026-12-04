@@ -32,21 +32,20 @@ export default function PostExcerpt( {
 			const postType = getCurrentPostType();
 			// This special case is unfortunate, but the REST API of wp_template and wp_template_part
 			// support the excerpt field through the "description" field rather than "excerpt".
-			const _usedAttribute =
-				postType &&
-				[ 'wp_template', 'wp_template_part' ].includes( postType )
-					? 'description'
-					: 'excerpt';
+			const _usedAttribute = [
+				'wp_template',
+				'wp_template_part',
+			].includes( postType! )
+				? 'description'
+				: 'excerpt';
 			return {
-				excerpt:
-					( getEditedPostAttribute( _usedAttribute ) as
-						string | undefined ) ?? '',
+				excerpt: getEditedPostAttribute( _usedAttribute ) as string,
 				// There are special cases where we want to label the excerpt as a description.
-				shouldUseDescriptionLabel:
-					!! postType &&
-					[ 'wp_template', 'wp_template_part', 'wp_block' ].includes(
-						postType
-					),
+				shouldUseDescriptionLabel: [
+					'wp_template',
+					'wp_template_part',
+					'wp_block',
+				].includes( postType! ),
 				usedAttribute: _usedAttribute,
 			};
 		},

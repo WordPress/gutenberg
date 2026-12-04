@@ -54,10 +54,8 @@ export function useAuthorsQuery( search?: string ): {
 
 			return {
 				authors: getUsers( query ) as AuthorRecord[] | undefined,
-				postAuthor: _authorId
-					? ( getUser( _authorId, BASE_QUERY ) as
-							AuthorRecord | undefined )
-					: undefined,
+				postAuthor: getUser( _authorId!, BASE_QUERY ) as
+					AuthorRecord | undefined,
 				isLoading: isResolving( 'getUsers', [ query ] ),
 			};
 		},

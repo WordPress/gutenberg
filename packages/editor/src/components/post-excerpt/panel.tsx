@@ -51,9 +51,11 @@ function ExcerptPanel() {
 	}
 
 	// There are special cases where we want to label the excerpt as a description.
-	const shouldUseDescriptionLabel =
-		!! postType &&
-		[ 'wp_template', 'wp_template_part', 'wp_block' ].includes( postType );
+	const shouldUseDescriptionLabel = [
+		'wp_template',
+		'wp_template_part',
+		'wp_block',
+	].includes( postType! );
 
 	return (
 		<PanelBody
@@ -108,9 +110,10 @@ function PrivateExcerpt() {
 				isEditorPanelEnabled,
 			} = select( editorStore );
 			const postType = getCurrentPostType();
-			const isTemplateOrTemplatePart =
-				!! postType &&
-				[ 'wp_template', 'wp_template_part' ].includes( postType );
+			const isTemplateOrTemplatePart = [
+				'wp_template',
+				'wp_template_part',
+			].includes( postType! );
 			const isPattern = postType === 'wp_block';
 			// These post types use the `excerpt` field as a description semantically, so we need to
 			// handle proper labeling and some flows where we should always render them as text.
@@ -122,21 +125,19 @@ function PrivateExcerpt() {
 			const _excerpt = getEditedPostAttribute( _usedAttribute ) as
 				string | undefined;
 			// We need to fetch the entity in this case to check if we'll allow editing.
-			const template = (
-				isTemplateOrTemplatePart
-					? select( coreStore ).getEntityRecord(
-							'postType',
-							postType,
-							getCurrentPostId() ?? undefined
-						)
-					: undefined
-			) as
-				| {
-						source?: string;
-						has_theme_file?: boolean;
-						is_custom?: boolean;
-				  }
-				| undefined;
+			const template =
+				isTemplateOrTemplatePart &&
+				( select( coreStore ).getEntityRecord(
+					'postType',
+					postType!,
+					getCurrentPostId()!
+				) as
+					| {
+							source?: string;
+							has_theme_file?: boolean;
+							is_custom?: boolean;
+					  }
+					| undefined );
 			const fallback =
 				! _excerpt && isTemplateOrTemplatePart
 					? getTemplateInfo( {
@@ -161,10 +162,10 @@ function PrivateExcerpt() {
 					_shouldRender &&
 					( ! _shouldBeUsedAsDescription ||
 						isPattern ||
-						( !! template &&
+						( template &&
 							template.source === TEMPLATE_ORIGINS.custom &&
 							! template.has_theme_file &&
-							!! template.is_custom ) ),
+							template.is_custom ) ),
 			};
 		}, [] );
 	const [ popoverAnchor, setPopoverAnchor ] =
