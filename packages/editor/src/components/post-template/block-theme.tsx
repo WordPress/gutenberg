@@ -50,7 +50,7 @@ export default function BlockThemeControl() {
 	const { editedRecord: template, hasResolved } = useEntityRecord< {
 		id: string | number;
 		title: string;
-	} >( 'postType', 'wp_template', id ?? undefined );
+	} >( 'postType', 'wp_template', id! );
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const { setRenderingMode, setDefaultRenderingMode } = unlock(
 		useDispatch( editorStore )
@@ -83,10 +83,9 @@ export default function BlockThemeControl() {
 					label: __( 'Back' ),
 					onClick: () =>
 						(
-							getEditorSettings() as {
-								onNavigateToPreviousEntityRecord?: () => void;
-							}
-						 ).onNavigateToPreviousEntityRecord?.(),
+							getEditorSettings()
+								.onNavigateToPreviousEntityRecord as () => void
+						 )(),
 				},
 			]
 		: undefined;

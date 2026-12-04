@@ -37,8 +37,7 @@ export default function CreateNewTemplateModal( {
 				onNavigateToEntityRecord: settings.onNavigateToEntityRecord,
 				getTemplateId: getCurrentTemplateId,
 			};
-		},
-		[]
+		}
 	);
 
 	const { createTemplate } = unlock( useDispatch( editorStore ) );
@@ -109,7 +108,7 @@ export default function CreateNewTemplateModal( {
 		} );
 
 		setIsBusy( false );
-		onNavigateToEntityRecord?.( {
+		onNavigateToEntityRecord!( {
 			postId: newTemplate.id,
 			postType: 'wp_template',
 		} );

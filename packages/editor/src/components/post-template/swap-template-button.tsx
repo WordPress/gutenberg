@@ -29,13 +29,10 @@ export function SwapTemplateModal( {
 		name: string;
 		isDefault?: boolean;
 	} ) => {
-		if ( ! postType || ! postId ) {
-			return;
-		}
 		editEntityRecord(
 			'postType',
-			postType,
-			postId,
+			postType!,
+			postId!,
 			// Since we append the default template we need to properly
 			// update to an empty string.
 			{ template: template.isDefault ? '' : template.name },
@@ -95,15 +92,13 @@ function TemplatesList( {
 	} );
 	const templatesAsPatterns = useMemo(
 		() =>
-			( ( availableTemplates || [] ) as TemplateRecord[] ).map(
-				( template ) => ( {
-					name: template.slug,
-					blocks: parse( template.content.raw ),
-					title: decodeEntities( template.title.rendered ),
-					id: template.id,
-					isDefault: template.isDefault,
-				} )
-			),
+			( availableTemplates as TemplateRecord[] ).map( ( template ) => ( {
+				name: template.slug,
+				blocks: parse( template.content.raw ),
+				title: decodeEntities( template.title.rendered ),
+				id: template.id,
+				isDefault: template.isDefault,
+			} ) ),
 		[ availableTemplates ]
 	);
 

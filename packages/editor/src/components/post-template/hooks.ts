@@ -66,18 +66,12 @@ export function useAllowSwitchingTemplates() {
 function useTemplates( postType: string | null ) {
 	return useSelect(
 		( select ) =>
-			postType
-				? ( select( coreStore ).getEntityRecords(
-						'postType',
-						'wp_template',
-						{
-							per_page: -1,
-							post_type: postType,
-							// We look at the combined templates for now (old endpoint)
-							// because posts only accept slugs for templates, not IDs.
-						}
-					) as TemplateRecord[] | null | undefined )
-				: undefined,
+			select( coreStore ).getEntityRecords( 'postType', 'wp_template', {
+				per_page: -1,
+				post_type: postType,
+				// We look at the combined templates for now (old endpoint)
+				// because posts only accept slugs for templates, not IDs.
+			} ) as TemplateRecord[] | null,
 		[ postType ]
 	);
 }
@@ -97,9 +91,9 @@ export function useAvailableTemplates( {
 	const { postType, postId } = useEditedPostContext();
 	const [ postSlug ] = useEntityProp(
 		'postType',
-		postType ?? '',
+		postType!,
 		'slug',
-		postId ?? undefined
+		postId!
 	);
 	const currentTemplateSlug = useCurrentTemplateSlug();
 	const allowSwitchingTemplate = useAllowSwitchingTemplates();
@@ -109,7 +103,7 @@ export function useAvailableTemplates( {
 	// `allowSwitchingTemplate` above.
 	const defaultTemplate = useSelect(
 		( select ) => {
-			if ( ! includeDefaultTemplate || ! postType ) {
+			if ( ! includeDefaultTemplate ) {
 				return null;
 			}
 			// If the default template is already assigned, no need
@@ -178,10 +172,7 @@ export function usePostTemplatePanelMode() {
 			select( editorStore );
 		const { getPostType, canUser } = select( coreStore );
 		const postTypeSlug = getCurrentPostType();
-		const postType = postTypeSlug
-			? ( getPostType( postTypeSlug ) as
-					{ viewable?: boolean } | undefined )
-			: undefined;
+		const postType = getPostType( postTypeSlug! );
 		const settings = getEditorSettings() as {
 			__unstableIsBlockBasedTheme?: boolean;
 			availableTemplates?: Record< string, string >;
@@ -220,13 +211,10 @@ export function useCurrentTemplateSlug() {
 	const templates = useTemplates( postType );
 	const entityTemplate = useSelect(
 		( select ) => {
-			if ( ! postType || ! postId ) {
-				return undefined;
-			}
 			const post = select( coreStore ).getEditedEntityRecord(
 				'postType',
-				postType,
-				postId
+				postType!,
+				postId!
 			) as { template?: string } | undefined;
 			return post?.template;
 		},

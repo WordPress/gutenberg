@@ -59,9 +59,9 @@ export default function ClassicThemeContent() {
 	const { editedRecord: template } = useEntityRecord< {
 		id: string | number;
 		title: string;
-	} >( 'postType', 'wp_template', templateId ?? '' );
+	} >( 'postType', 'wp_template', templateId! );
 	const [ blocks ] = useEntityBlockEditor( 'postType', 'wp_template', {
-		id: templateId ?? undefined,
+		id: templateId!,
 	} );
 
 	// Path A: No block template and cannot create templates.
@@ -75,10 +75,9 @@ export default function ClassicThemeContent() {
 					label: __( 'Back' ),
 					onClick: () =>
 						(
-							getEditorSettings() as {
-								onNavigateToPreviousEntityRecord?: () => void;
-							}
-						 ).onNavigateToPreviousEntityRecord?.(),
+							getEditorSettings()
+								.onNavigateToPreviousEntityRecord as () => void
+						 )(),
 				},
 			]
 		: undefined;
@@ -139,7 +138,7 @@ export default function ClassicThemeContent() {
 								variant="secondary"
 								onClick={ () => {
 									onNavigateToEntityRecord( {
-										postId: template.id ?? '',
+										postId: template.id!,
 										postType: 'wp_template',
 									} );
 									mayShowTemplateEditNotice();

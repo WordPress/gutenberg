@@ -69,10 +69,10 @@ export default function TemplateActionsPanelContent() {
 	const { editedRecord: template, hasResolved } = useEntityRecord< {
 		id: string | number;
 		title: string;
-	} >( 'postType', 'wp_template', templateId ?? '' );
+	} >( 'postType', 'wp_template', templateId! );
 
 	const [ blocks ] = useEntityBlockEditor( 'postType', 'wp_template', {
-		id: templateId ?? undefined,
+		id: templateId!,
 	} );
 
 	if ( ! hasResolved ) {
@@ -87,10 +87,9 @@ export default function TemplateActionsPanelContent() {
 					label: __( 'Back' ),
 					onClick: () =>
 						(
-							getEditorSettings() as {
-								onNavigateToPreviousEntityRecord?: () => void;
-							}
-						 ).onNavigateToPreviousEntityRecord?.(),
+							getEditorSettings()
+								.onNavigateToPreviousEntityRecord as () => void
+						 )(),
 				},
 			]
 		: undefined;
@@ -178,7 +177,7 @@ export default function TemplateActionsPanelContent() {
 									variant="secondary"
 									onClick={ () => {
 										onNavigateToEntityRecord( {
-											postId: template.id ?? '',
+											postId: template.id!,
 											postType: 'wp_template',
 										} );
 										mayShowTemplateEditNotice();

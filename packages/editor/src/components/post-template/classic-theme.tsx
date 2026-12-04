@@ -34,16 +34,19 @@ function PostTemplateToggle( {
 			supportsTemplateMode?: boolean;
 			availableTemplates?: Record< string, string >;
 		};
-		if ( ! supportsTemplateMode && availableTemplates?.[ templateSlug ] ) {
-			return availableTemplates[ templateSlug ];
+		if ( ! supportsTemplateMode && availableTemplates![ templateSlug ] ) {
+			return availableTemplates![ templateSlug ];
 		}
-		const template = ( select( coreStore ).canUser( 'create', {
-			kind: 'postType',
-			name: 'wp_template',
-		} ) && select( editorStore ).getCurrentTemplateId() ) as
-			{ title?: string; slug?: string } | false | null;
+		const template =
+			select( coreStore ).canUser( 'create', {
+				kind: 'postType',
+				name: 'wp_template',
+			} ) && select( editorStore ).getCurrentTemplateId();
 		return (
-			( template ? template.title || template.slug : undefined ) ||
+			// @ts-expect-error Bug: `getCurrentTemplateId()` returns an ID, not a template record.
+			template?.title ||
+			// @ts-expect-error Bug: `getCurrentTemplateId()` returns an ID, not a template record.
+			template?.slug ||
 			availableTemplates?.[ templateSlug ]
 		);
 	}, [] );
@@ -100,22 +103,21 @@ function PostTemplateDropdownContent( { onClose }: { onClose: () => void } ) {
 			} );
 			const _currentTemplateId =
 				select( editorStore ).getCurrentTemplateId();
-			const currentPostType = select( editorStore ).getCurrentPostType();
 			return {
 				availableTemplates: editorSettings.availableTemplates,
-				fetchedTemplates:
-					canCreateTemplates && currentPostType
-						? ( getEntityRecords( 'postType', 'wp_template', {
-								post_type: currentPostType,
-								per_page: -1,
-							} ) as
-								| {
-										slug: string;
-										title: { rendered: string };
-								  }[]
-								| null
-								| undefined )
-						: undefined,
+				fetchedTemplates: canCreateTemplates
+					? ( getEntityRecords( 'postType', 'wp_template', {
+							post_type:
+								select( editorStore ).getCurrentPostType(),
+							per_page: -1,
+						} ) as
+							| {
+									slug: string;
+									title: { rendered: string };
+							  }[]
+							| null
+							| undefined )
+					: undefined,
 				selectedTemplateSlug: select(
 					editorStore
 				).getEditedPostAttribute( 'template' ) as string | undefined,
@@ -209,12 +211,10 @@ function PostTemplateDropdownContent( { onClose }: { onClose: () => void } ) {
 						__next40pxDefaultSize
 						variant="link"
 						onClick={ () => {
-							if ( currentTemplateId ) {
-								onNavigateToEntityRecord( {
-									postId: currentTemplateId,
-									postType: 'wp_template',
-								} );
-							}
+							onNavigateToEntityRecord( {
+								postId: currentTemplateId!,
+								postType: 'wp_template',
+							} );
 							onClose();
 							createSuccessNotice(
 								__(
@@ -227,10 +227,9 @@ function PostTemplateDropdownContent( { onClose }: { onClose: () => void } ) {
 											label: __( 'Back' ),
 											onClick: () =>
 												(
-													getEditorSettings() as {
-														onNavigateToPreviousEntityRecord?: () => void;
-													}
-												 ).onNavigateToPreviousEntityRecord?.(),
+													getEditorSettings()
+														.onNavigateToPreviousEntityRecord as () => void
+												 )(),
 										},
 									],
 								}
