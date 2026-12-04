@@ -229,16 +229,29 @@
 			overflow-wrap: anywhere;
 		}
 
+		/*
+		 * The media and the label of a link or button row are hidden spans,
+		 * which the admin tree styles would take for Dashicons. The span
+		 * defense restores the values below in an admin tree item.
+		 */
 		.media {
+			--_gcd-span-display: inline-flex;
+
 			grid-column: 1;
 			grid-row: 1 / span 2;
 			display: inline-flex;
+			/* The value that the span defense gives it in an admin tree item. */
+			line-height: 1;
 			align-items: center;
 			margin-inline-end: var(--_wp-ui-item-gap);
 			color: var(--wpds-color-foreground-content-neutral-weak);
 		}
 
 		.label {
+			--_gcd-span-font-family: var(--_wp-ui-text-font-family);
+			--_gcd-span-font-size: var(--_wp-ui-text-font-size);
+			--_gcd-span-line-height: var(--_wp-ui-text-line-height);
+
 			grid-column: 2;
 			grid-row: 1;
 			color: inherit;
