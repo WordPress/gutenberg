@@ -189,8 +189,11 @@ export default function GalleryControls( {
 	);
 
 	// Hide aspect ratio for multi-selection because it doesn't work across multiple blocks.
+	// A viewport override keeps the control shown even when Original is the
+	// only item, so the override can still be reset.
 	const canSetAspectRatio =
-		! multiGallerySelection && aspectRatioItems.length > 1;
+		! multiGallerySelection &&
+		( aspectRatioItems.length > 1 || hasViewportAspectRatio );
 
 	// Columns and crop to fit are Flex-only, so a Gallery in another layout has
 	// viewport settings to show only when aspect ratios are available. Without

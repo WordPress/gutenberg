@@ -44,8 +44,8 @@ const createGallery = ( attributes = {} ) =>
 		} ),
 	] );
 
-// The Gallery only offers its aspect ratio control when the theme or the
-// defaults provide ratios to choose from.
+// Ratios for the aspect ratio control. Without them only Original is offered,
+// so the control shows only for a saved ratio that isn't offered.
 const ASPECT_RATIO_SETTINGS = {
 	__experimentalFeatures: {
 		dimensions: {
@@ -328,6 +328,42 @@ describe( 'Gallery block', () => {
 			await setup( createGallery( { aspectRatio: '4/3' } ) );
 			await selectBlock( 'Block: Gallery' );
 
+			expect(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( '4/3 (unavailable)' );
+		} );
+
+		test( 'keeps the control for a viewport override to Original when no ratios are offered', async () => {
+			await setup( [
+				createGallery( {
+					aspectRatio: '4/3',
+					layout: { type: 'grid' },
+				} ),
+				createBlock( VIEWPORT_STATE_INITIALIZER ),
+			] );
+			await selectBlock( 'Block: Gallery Grid' );
+
+			const aspectRatio = await screen.findByRole( 'combobox', {
+				name: 'Aspect ratio',
+			} );
+			await userEvent.click( aspectRatio );
+			await userEvent.click(
+				await screen.findByRole( 'option', { name: 'Original' } )
+			);
+
+			// Original is now the only item, but the override can still be
+			// reset to bring back the saved ratio.
+			expect(
+				screen.getByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( 'Original' );
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', {
+					name: 'Aspect ratio, reset to default',
+				} )
+			);
 			expect(
 				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
 			).toHaveTextContent( '4/3 (unavailable)' );
