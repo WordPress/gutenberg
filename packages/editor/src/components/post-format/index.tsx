@@ -39,7 +39,7 @@ export const POST_FORMATS = [
  * <PostFormat />
  * ```
  *
- * @return {React.ReactNode} The rendered PostFormat component.
+ * @return The rendered PostFormat component.
  */
 export default function PostFormat() {
 	const instanceId = useInstanceId( PostFormat );
@@ -49,12 +49,13 @@ export default function PostFormat() {
 		( select ) => {
 			const { getEditedPostAttribute, getSuggestedPostFormat } =
 				select( editorStore );
-			const _postFormat = getEditedPostAttribute( 'format' );
+			const _postFormat = getEditedPostAttribute( 'format' ) as
+				string | undefined;
 			const themeSupports = select( coreStore ).getThemeSupports();
 			return {
 				postFormat: _postFormat ?? 'standard',
 				suggestedFormat: getSuggestedPostFormat(),
-				supportedFormats: themeSupports.formats,
+				supportedFormats: themeSupports.formats as string[] | undefined,
 			};
 		},
 		[]
@@ -73,7 +74,7 @@ export default function PostFormat() {
 
 	const { editPost } = useDispatch( editorStore );
 
-	const onUpdatePostFormat = ( format ) => editPost( { format } );
+	const onUpdatePostFormat = ( format: string ) => editPost( { format } );
 
 	return (
 		<PostFormatCheck>

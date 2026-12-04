@@ -14,7 +14,16 @@ import { TEMPLATE_POST_TYPE } from '../../store/constants';
 import PostPanelRow from '../post-panel-row';
 import { store as editorStore } from '../../store';
 
-const EMPTY_OBJECT = {};
+interface SiteSettingsRecord {
+	page_for_posts?: number;
+}
+
+interface PostsPageRecord {
+	id?: number;
+	title?: string;
+}
+
+const EMPTY_OBJECT: PostsPageRecord = {};
 
 export default function BlogTitle() {
 	const { editEntityRecord } = useDispatch( coreStore );
@@ -22,40 +31,46 @@ export default function BlogTitle() {
 		( select ) => {
 			const { getEntityRecord, getEditedEntityRecord, canUser } =
 				select( coreStore );
-			const siteSettings = canUser( 'read', {
-				kind: 'root',
-				name: 'site',
-			} )
-				? getEntityRecord( 'root', 'site' )
-				: undefined;
-			const _postsPageRecord = siteSettings?.page_for_posts
-				? getEditedEntityRecord(
-						'postType',
-						'page',
-						siteSettings?.page_for_posts
-					)
-				: EMPTY_OBJECT;
+			const siteSettings = (
+				canUser( 'read', {
+					kind: 'root',
+					name: 'site',
+				} )
+					? getEntityRecord( 'root', 'site' )
+					: undefined
+			) as SiteSettingsRecord | undefined;
+			const _postsPageRecord = (
+				siteSettings?.page_for_posts
+					? getEditedEntityRecord(
+							'postType',
+							'page',
+							siteSettings.page_for_posts
+						)
+					: EMPTY_OBJECT
+			) as PostsPageRecord | undefined;
 			const { getEditedPostAttribute, getCurrentPostType } =
 				select( editorStore );
 			return {
 				postsPageId: _postsPageRecord?.id,
 				postsPageTitle: _postsPageRecord?.title,
 				isTemplate: getCurrentPostType() === TEMPLATE_POST_TYPE,
-				postSlug: getEditedPostAttribute( 'slug' ),
+				postSlug: getEditedPostAttribute( 'slug' ) as
+					string | undefined,
 			};
 		},
 		[]
 	);
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
@@ -64,18 +79,19 @@ export default function BlogTitle() {
 
 	if (
 		! isTemplate ||
+		! postSlug ||
 		! [ 'home', 'index' ].includes( postSlug ) ||
 		! postsPageId
 	) {
 		return null;
 	}
 
-	const setPostsPageTitle = ( newValue ) => {
+	const setPostsPageTitle = ( newValue?: string ) => {
 		editEntityRecord( 'postType', 'page', postsPageId, {
 			title: newValue,
 		} );
 	};
-	const decodedTitle = decodeEntities( postsPageTitle );
+	const decodedTitle = decodeEntities( postsPageTitle ?? '' );
 	return (
 		<PostPanelRow label={ __( 'Blog title' ) } ref={ setPopoverAnchor }>
 			<Dropdown
@@ -106,7 +122,13 @@ export default function BlogTitle() {
 						<WCInputControl
 							placeholder={ __( 'No title' ) }
 							value={ postsPageTitle }
-							onChange={ debounce( setPostsPageTitle, 300 ) }
+							onChange={ debounce(
+								( newValue: unknown ) =>
+									setPostsPageTitle(
+										newValue as string | undefined
+									),
+								300
+							) }
 							label={ __( 'Blog title' ) }
 							help={ __(
 								'Set the Posts Page title. Appears in search results, and when the page is shared on social media.'

@@ -37,15 +37,18 @@ export default function SiteDiscussion() {
 			const { getEditedPostAttribute, getCurrentPostType } =
 				select( editorStore );
 			const { getEditedEntityRecord, canUser } = select( coreStore );
-			const siteSettings = canUser( 'read', {
-				kind: 'root',
-				name: 'site',
-			} )
-				? getEditedEntityRecord( 'root', 'site' )
-				: undefined;
+			const siteSettings = (
+				canUser( 'read', {
+					kind: 'root',
+					name: 'site',
+				} )
+					? getEditedEntityRecord( 'root', 'site' )
+					: undefined
+			) as { default_comment_status?: string } | undefined;
 			return {
 				isTemplate: getCurrentPostType() === TEMPLATE_POST_TYPE,
-				postSlug: getEditedPostAttribute( 'slug' ),
+				postSlug: getEditedPostAttribute( 'slug' ) as
+					string | undefined,
 				allowCommentsOnNewPosts:
 					siteSettings?.default_comment_status || '',
 			};
@@ -54,24 +57,29 @@ export default function SiteDiscussion() {
 	);
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
 		[ popoverAnchor ]
 	);
 
-	if ( ! isTemplate || ! [ 'home', 'index' ].includes( postSlug ) ) {
+	if (
+		! isTemplate ||
+		! postSlug ||
+		! [ 'home', 'index' ].includes( postSlug )
+	) {
 		return null;
 	}
-	const setAllowCommentsOnNewPosts = ( newValue ) => {
+	const setAllowCommentsOnNewPosts = ( newValue: string ) => {
 		editEntityRecord( 'root', 'site', undefined, {
 			default_comment_status: newValue ? 'open' : null,
 		} );

@@ -6,12 +6,13 @@ import { store as editorStore } from '../../store';
 /**
  * Renders the sync status of a post.
  *
- * @return {React.ReactNode} The rendered sync status component.
+ * @return The rendered sync status component.
  */
 export default function PostSyncStatus() {
 	const { syncStatus, postType } = useSelect( ( select ) => {
 		const { getEditedPostAttribute } = select( editorStore );
-		const meta = getEditedPostAttribute( 'meta' );
+		const meta = getEditedPostAttribute( 'meta' ) as
+			{ wp_pattern_sync_status?: string } | undefined;
 
 		// When the post is first created, the top level wp_pattern_sync_status is not set so get meta value instead.
 		const currentSyncStatus =
@@ -23,7 +24,7 @@ export default function PostSyncStatus() {
 			syncStatus: currentSyncStatus,
 			postType: getEditedPostAttribute( 'type' ),
 		};
-	} );
+	}, [] );
 
 	if ( postType !== 'wp_block' ) {
 		return null;

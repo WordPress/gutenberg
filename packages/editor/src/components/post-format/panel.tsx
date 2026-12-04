@@ -11,7 +11,7 @@ import { store as editorStore } from '../../store';
 /**
  * Renders the Post Author Panel component.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 function PostFormat() {
 	const { postFormat } = useSelect( ( select ) => {
@@ -27,14 +27,15 @@ function PostFormat() {
 
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
@@ -55,7 +56,7 @@ function PostFormat() {
 							aria-label={ sprintf(
 								// translators: %s: Current post format.
 								__( 'Change format: %s' ),
-								activeFormat?.caption
+								activeFormat?.caption ?? ''
 							) }
 							onClick={ onToggle }
 						>

@@ -16,7 +16,7 @@ import PostPanelRow from '../post-panel-row';
 
 const PANEL_NAME = 'discussion-panel';
 
-function ModalContents( { onClose } ) {
+function ModalContents( { onClose }: { onClose: () => void } ) {
 	return (
 		<div className="editor-post-discussion">
 			<InspectorPopoverHeader
@@ -35,7 +35,13 @@ function ModalContents( { onClose } ) {
 	);
 }
 
-function PostDiscussionToggle( { isOpen, onClick } ) {
+function PostDiscussionToggle( {
+	isOpen,
+	onClick,
+}: {
+	isOpen: boolean;
+	onClick: () => void;
+} ) {
 	const {
 		commentStatus,
 		pingStatus,
@@ -44,12 +50,14 @@ function PostDiscussionToggle( { isOpen, onClick } ) {
 	} = useSelect( ( select ) => {
 		const { getEditedPostAttribute } = select( editorStore );
 		const { getPostType } = select( coreStore );
-		const postType = getPostType( getEditedPostAttribute( 'type' ) );
+		const postType = getPostType(
+			getEditedPostAttribute( 'type' ) as string
+		);
 		return {
 			commentStatus: getEditedPostAttribute( 'comment_status' ) ?? 'open',
 			pingStatus: getEditedPostAttribute( 'ping_status' ) ?? 'open',
-			commentsSupported: !! postType.supports.comments,
-			trackbacksSupported: !! postType.supports.trackbacks,
+			commentsSupported: !! postType?.supports?.comments,
+			trackbacksSupported: !! postType?.supports?.trackbacks,
 		};
 	}, [] );
 	let label;
@@ -86,7 +94,7 @@ function PostDiscussionToggle( { isOpen, onClick } ) {
  * checks whether the current post has support for the
  * above and if the `discussion-panel` panel is enabled.
  *
- * @return {React.ReactNode} The rendered PostDiscussionPanel component.
+ * @return The rendered PostDiscussionPanel component.
  */
 export default function PostDiscussionPanel() {
 	const { isEnabled } = useSelect( ( select ) => {
@@ -98,14 +106,15 @@ export default function PostDiscussionPanel() {
 
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
