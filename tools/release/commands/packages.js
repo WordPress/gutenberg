@@ -4,7 +4,6 @@ const readline = require( 'readline' );
 const { command } = require( 'execa' );
 const glob = require( 'fast-glob' );
 const { inc: semverInc, parse: semverParse } = require( 'semver' );
-const { rimraf } = require( 'rimraf' );
 const { simpleGit } = require( 'simple-git' );
 const { log, formats } = require( '../lib/logger' );
 const {
@@ -2026,7 +2025,14 @@ async function runPackagesRelease( config, customMessages, deps = {} ) {
 			await Promise.all(
 				temporaryFolders
 					.filter( ( tempDir ) => fs.existsSync( tempDir ) )
-					.map( ( tempDir ) => rimraf( tempDir ) )
+					.map( ( tempDir ) =>
+						fs.promises.rm( tempDir, {
+							recursive: true,
+							force: true,
+							maxRetries: 10,
+							retryDelay: 100,
+						} )
+					)
 			)
 	);
 

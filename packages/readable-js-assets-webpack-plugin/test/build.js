@@ -4,7 +4,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { globSync } from 'glob';
 import { mkdirpSync } from 'mkdirp';
-import { rimrafSync } from 'rimraf';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import webpack from 'webpack';
 
@@ -16,12 +15,24 @@ describe( 'ReadableJsAssetsWebpackPlugin', () => {
 	const testDirectory = path.join( currentDirectory, 'fixtures' );
 
 	beforeEach( () => {
-		rimrafSync( outputDirectory );
+		fs.rmSync( outputDirectory, {
+			recursive: true,
+			force: true,
+			maxRetries: 10,
+			retryDelay: 100,
+		} );
 		mkdirpSync( outputDirectory );
 	} );
 
 	// This afterEach is necessary to prevent watched tests from retriggering on every run.
-	afterEach( () => rimrafSync( outputDirectory ) );
+	afterEach( () =>
+		fs.rmSync( outputDirectory, {
+			recursive: true,
+			force: true,
+			maxRetries: 10,
+			retryDelay: 100,
+		} )
+	);
 
 	test( 'should produce the expected output', async () => {
 		await new Promise( ( resolve ) => {
