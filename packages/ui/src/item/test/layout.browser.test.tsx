@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
+import { cdp } from 'vitest/browser';
 import '@wordpress/theme/design-tokens.css';
 import { ThemeProvider } from '@wordpress/theme';
 import { Button } from '../../button';
@@ -18,6 +19,20 @@ function contentBoxOf( element: Element ) {
 		parseFloat( style.borderInlineEndWidth ) +
 		parseFloat( style.paddingInlineEnd );
 	return { right: right - end, width: right - left - start - end };
+}
+
+/**
+ * Emulates a media feature in Chromium. The `CDPSession` type of Vitest
+ * gains its methods from the Playwright provider, which only the test
+ * runner depends on.
+ */
+async function emulateMediaFeature( name: string, value: string ) {
+	const session = cdp() as unknown as {
+		send: ( method: string, params: object ) => Promise< unknown >;
+	};
+	await session.send( 'Emulation.setEmulatedMedia', {
+		features: [ { name, value } ],
+	} );
 }
 
 function elementAtCenterOf( element: Element ) {
@@ -374,6 +389,67 @@ describe( 'Item layout', () => {
 				screen.getByRole( 'list', { name: 'At the top' } )
 			).borderBlockStartWidth
 		).toBe( '0px' );
+	} );
+
+	it( 'keeps the label and the description together next to a tall part', async () => {
+		await render(
+			<Item.ContentRow>
+				<Item.Media data-testid="media">
+					<span
+						style={ { display: 'block', width: 64, height: 64 } }
+					/>
+				</Item.Media>
+				<Item.Label>Profile photo</Item.Label>
+				<Item.Description>Shown next to your posts.</Item.Description>
+			</Item.ContentRow>
+		);
+
+		const label = screen.getByText( 'Profile photo' );
+		const description = screen.getByText( 'Shown next to your posts.' );
+		const media = screen.getByTestId( 'media' );
+
+		// The description starts right under the label: the only space
+		// between them is the padding of the description.
+		expect( description.getBoundingClientRect().top ).toBeCloseTo(
+			label.getBoundingClientRect().bottom,
+			0
+		);
+
+		// The two texts center together against the media.
+		const mediaRect = media.getBoundingClientRect();
+		const textCenter =
+			( label.getBoundingClientRect().top +
+				description.getBoundingClientRect().bottom ) /
+			2;
+		expect( textCenter ).toBeCloseTo(
+			mediaRect.top + mediaRect.height / 2,
+			0
+		);
+	} );
+
+	it( 'shows the label of a link row in the link color in forced colors', async () => {
+		await emulateMediaFeature( 'forced-colors', 'active' );
+
+		try {
+			await render(
+				<>
+					<Item.LinkRow href="/styles">
+						<Item.Label>Styles</Item.Label>
+					</Item.LinkRow>
+					<a href="/reference">Reference</a>
+				</>
+			);
+
+			expect(
+				getComputedStyle( screen.getByText( 'Styles' ) ).color
+			).toBe(
+				getComputedStyle(
+					screen.getByRole( 'link', { name: 'Reference' } )
+				).color
+			);
+		} finally {
+			await emulateMediaFeature( 'forced-colors', '' );
+		}
 	} );
 
 	it( 'draws a frame around a row outside a group', async () => {
