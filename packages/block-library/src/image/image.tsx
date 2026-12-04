@@ -1051,8 +1051,7 @@ export default function Image( {
 										image?.media_details?.sizes?.full
 											?.file ||
 										image?.slug ||
-										( getFilename( url ) as
-											string | undefined )
+										getFilename( url )
 									}
 									allowedTypes={ ALLOWED_MEDIA_TYPES }
 									onSelect={ onSelectImage }
