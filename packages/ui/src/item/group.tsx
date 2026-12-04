@@ -1,6 +1,7 @@
 import { mergeProps, useRender } from '@base-ui/react';
 import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
+import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
@@ -48,7 +49,9 @@ export const Group = forwardRef< HTMLUListElement, GroupProps >(
 						styles.group,
 						styles[ `is-${ density }` ],
 						styles[ `is-${ variant }` ],
-						variant === 'joined' && styles[ 'has-frame' ]
+						variant === 'joined' && styles[ 'has-frame' ],
+						variant === 'joined' && fullBleedStyles.frame,
+						variant === 'joined' && fullBleedStyles.joined
 					),
 				},
 				restProps

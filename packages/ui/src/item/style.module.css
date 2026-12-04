@@ -46,31 +46,6 @@
 			background-color: var(--wpds-color-background-surface-neutral-strong);
 		}
 
-		/*
-		 * Inside `Card.FullBleed` the card is the frame. Only the top and
-		 * the bottom lines of the frame stay, to separate the rows from
-		 * what is around them in the card, such as its header. At an edge
-		 * of the card, the border of the card draws that line, so the group
-		 * leaves it out.
-		 */
-		[data-wp-ui-card-fullbleed] > .has-frame {
-			--_wp-ui-item-radius: 0px;
-
-			border-inline-width: 0;
-			border-block-start-width: calc(var(--wpds-border-width-xs) * (1 - var(--_wp-ui-card-fullbleed-flush-block-start, 0)));
-			border-block-end-width: calc(var(--wpds-border-width-xs) * (1 - var(--_wp-ui-card-fullbleed-flush-block-end, 0)));
-			background-color: transparent;
-		}
-
-		/* Other content in the `FullBleed` sits between the rows and the edge. */
-		[data-wp-ui-card-fullbleed] > .has-frame:not(:first-child) {
-			border-block-start-width: var(--wpds-border-width-xs);
-		}
-
-		[data-wp-ui-card-fullbleed] > .has-frame:not(:last-child) {
-			border-block-end-width: var(--wpds-border-width-xs);
-		}
-
 		/* A joined group draws a line between its rows. */
 		.is-joined > .listitem + .listitem {
 			border-block-start: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
@@ -131,29 +106,6 @@
 		/* A row outside a group is the frame itself, so it takes the outer radius. */
 		.row.has-frame {
 			border-radius: var(--_wp-ui-item-radius);
-		}
-
-		/*
-		 * Inside `Card.FullBleed` a row has square corners, unless it sits
-		 * at an edge of the `FullBleed` that the card says is flush with
-		 * its own rounded corners. The row then follows them, so that its
-		 * focus ring is not clipped at an angle.
-		 */
-		[data-wp-ui-card-fullbleed] > .is-joined:first-child > .listitem:first-child > .row,
-		[data-wp-ui-card-fullbleed] > .row:first-child {
-			--_wp-ui-item-radius-block-start: var(--_wp-ui-card-fullbleed-radius-block-start, 0);
-		}
-
-		[data-wp-ui-card-fullbleed] > .is-joined:last-child > .listitem:last-child > .row,
-		[data-wp-ui-card-fullbleed] > .row:last-child {
-			--_wp-ui-item-radius-block-end: var(--_wp-ui-card-fullbleed-radius-block-end, 0);
-		}
-
-		[data-wp-ui-card-fullbleed] > .row {
-			border-start-start-radius: var(--_wp-ui-item-radius-block-start);
-			border-start-end-radius: var(--_wp-ui-item-radius-block-start);
-			border-end-start-radius: var(--_wp-ui-item-radius-block-end);
-			border-end-end-radius: var(--_wp-ui-item-radius-block-end);
 		}
 
 		/*

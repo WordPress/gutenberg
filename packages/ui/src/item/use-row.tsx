@@ -10,6 +10,7 @@ import {
 } from '@wordpress/element';
 import warning from '@wordpress/warning';
 import type { ReactElement } from 'react';
+import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
 import resetStyles from '../utils/css/resets.module.css';
 import styles from './style.module.css';
@@ -191,11 +192,13 @@ export function useRow( {
 		defenseStyles.div,
 		resetStyles[ 'box-sizing' ],
 		styles.row,
+		fullBleedStyles.row,
 		// Inside a group, the row inherits the density of the group.
 		! group && styles[ `is-${ density }` ],
 		isActivatable && styles[ 'is-activatable' ],
 		// Inside a group, the group or the list item draws the frame.
-		! group && styles[ 'has-frame' ]
+		! group && styles[ 'has-frame' ],
+		! group && fullBleedStyles.frame
 	);
 
 	// Inside a group the row is one of a list, so it wears a list item.
@@ -214,6 +217,7 @@ export function useRow( {
 				className={ clsx(
 					defenseStyles.li,
 					styles.listitem,
+					fullBleedStyles.item,
 					group === 'detached' && styles[ 'has-frame' ]
 				) }
 			>
