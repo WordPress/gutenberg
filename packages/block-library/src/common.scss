@@ -123,6 +123,14 @@ $fit-content: ".has-rotation:not(.alignwide):not(.alignfull):not(.is-layout-flex
 	justify-content: space-between;
 }
 
+.items-justified-space-around {
+	justify-content: space-around;
+}
+
+.items-justified-space-evenly {
+	justify-content: space-evenly;
+}
+
 .screen-reader-text {
 	border: 0;
 	clip-path: inset(50%);
