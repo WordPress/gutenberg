@@ -27,13 +27,7 @@ function useGlobalStylesUserConfig() {
 			const _globalStylesId =
 				select( coreStore ).__experimentalGetCurrentGlobalStylesId();
 
-			let record:
-				| {
-						settings?: GlobalStylesConfig[ 'settings' ];
-						styles?: GlobalStylesConfig[ 'styles' ];
-						_links?: Record< string, unknown >;
-				  }
-				| undefined;
+			let record: GlobalStylesConfig | undefined;
 
 			/*
 			 * Ensure that the global styles ID request is complete by testing `_globalStylesId`,
@@ -138,27 +132,17 @@ function useGlobalStylesUserConfig() {
 		 */
 		(
 			callbackOrObject:
-				| ( GlobalStylesConfig & {
-						_links?: Record< string, unknown >;
-				  } )
+				| GlobalStylesConfig
 				| ( (
-						currentConfig: GlobalStylesConfig & {
-							_links?: Record< string, unknown >;
-						}
-				  ) => GlobalStylesConfig & {
-						_links?: Record< string, unknown >;
-				  } ),
+						currentConfig: GlobalStylesConfig
+				  ) => GlobalStylesConfig ),
 			options: Record< string, unknown > = {}
 		) => {
 			const record = getEditedEntityRecord(
 				'root',
 				'globalStyles',
 				globalStylesId!
-			) as
-				| ( GlobalStylesConfig & {
-						_links?: Record< string, unknown >;
-				  } )
-				| undefined;
+			) as GlobalStylesConfig | undefined;
 
 			const currentConfig = {
 				styles: record?.styles ?? {},

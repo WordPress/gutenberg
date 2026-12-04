@@ -53,6 +53,7 @@ import { store as editorStore } from '../../store';
 import type {
 	BlockExample,
 	CategoryExamples,
+	ColorOrigin,
 	Duotone,
 	MultiOriginPalettes,
 	StyleBookCategory,
@@ -65,12 +66,6 @@ interface StyleBookNavigation {
 
 interface ExtendedBlockExample extends BlockExample {
 	variation?: string;
-}
-
-interface DuotoneGroup {
-	name: string;
-	slug: string;
-	duotones: Duotone[];
 }
 
 interface StyleBookProps {
@@ -167,7 +162,9 @@ function useMultiOriginPalettes() {
 		const result = {
 			colors,
 			gradients,
-			duotones: [] as DuotoneGroup[],
+			duotones: [] as Array<
+				Omit< ColorOrigin, 'colors' | 'gradients' >
+			>,
 		};
 
 		if ( themeDuotones && themeDuotones.length ) {
@@ -230,13 +227,11 @@ export function getExamplesForSinglePageUse( examples: BlockExample[] ) {
 		{ slug: 'overview' } as StyleBookCategory,
 		examples
 	);
-	examplesForSinglePageUse.push(
-		...( overviewCategoryExamples!.examples ?? [] )
-	);
+	examplesForSinglePageUse.push( ...overviewCategoryExamples!.examples! );
 	const otherExamples = examples.filter( ( example ) => {
 		return (
 			example.category !== 'overview' &&
-			! overviewCategoryExamples!.examples?.find(
+			! overviewCategoryExamples!.examples!.find(
 				( overviewExample ) => overviewExample.name === example.name
 			)
 		);
@@ -879,9 +874,7 @@ const Example = ( {
 							: undefined
 					}
 					render={ <div /> }
-					role={
-						!! onClick ? 'button' : ( null as unknown as undefined )
-					}
+					role={ !! onClick ? 'button' : undefined }
 					onClick={ onClick }
 					{ ...disabledProps }
 				>
