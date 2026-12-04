@@ -64,7 +64,7 @@ export interface LinkRowProps
 	 * new-tab notice, and makes `Item.Chevron` show the new-tab arrow.
 	 *
 	 * When both `target` and `openInNewTab` are set, `target` determines the
-	 * browsing context.
+	 * browsing context, and whether the row says that it opens in a new tab.
 	 */
 	target?: ComponentProps< 'a' >[ 'target' ];
 

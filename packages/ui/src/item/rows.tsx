@@ -244,7 +244,8 @@ function useRow( {
  * and all other props apply to the link. Use `render` to compose the row
  * with a router link. Pass `aria-label`, `aria-labelledby` and
  * `aria-describedby` to the row, not to the `render` element, so that they
- * combine with the references of the row.
+ * combine with the references of the row. Pass `target` to the row as well,
+ * so that the row knows whether the link opens in a new tab.
  *
  * With `openInNewTab`, or with `target="_blank"`, the row tells assistive
  * technology that it opens in a new tab, and its `Item.Chevron` shows the
@@ -272,7 +273,11 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 		},
 		ref
 	) {
-		const opensInNewTab = openInNewTab || /^_blank$/i.test( target ?? '' );
+		// An explicit target decides where the link opens, and so whether
+		// the row says that it opens in a new tab.
+		const resolvedTarget =
+			target ?? ( openInNewTab ? '_blank' : undefined );
+		const opensInNewTab = /^_blank$/i.test( resolvedTarget ?? '' );
 		const hasDestination = !! props.href || !! render;
 
 		useEffect( () => {
@@ -296,7 +301,7 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 			render,
 			ref,
 			props: mergeProps< 'a' >( props, row.labelling, {
-				target: target ?? ( openInNewTab ? '_blank' : undefined ),
+				target: resolvedTarget,
 				className: clsx(
 					defenseStyles.a,
 					focusStyles[ 'outset-ring--focus-except-active' ],
@@ -313,7 +318,7 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 					// of the link, which references it.
 					<span id={ row.newTabNoticeId } hidden>
 						{
-							/* translators: accessibility text appended to link text */
+							/* translators: accessibility text */
 							__( '(opens in a new tab)' )
 						}
 					</span>
