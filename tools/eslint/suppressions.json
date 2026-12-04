@@ -3706,47 +3706,18 @@
 			"count": 2
 		}
 	},
-	"packages/editor/src/components/post-revisions-preview/diff-markers.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-revisions-preview/revisions-canvas.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-code-diff.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-revisions-preview/revisions-header.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/editor/src/components/post-revisions-preview/revisions-slider.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-revisions-preview/test/revisions-code-diff.jsdom.test.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/post-revisions-preview/test/revisions-slider.jsdom.test.tsx": {
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
@@ -3954,17 +3925,9 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/visual-editor/edit-template-blocks-notification.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/visual-editor/index.tsx": {
 		"react-hooks/refs": {
 			"count": 2
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/editor/src/index.js": {
