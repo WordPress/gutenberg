@@ -175,6 +175,7 @@ Use an outer shadow token to raise a surface above the content beneath it. Choos
 | Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-shadow-outer-md` |
 | Surface above the whole page           | Dialog, drawer              | `--wpds-shadow-outer-lg` |
 
+- Every shadow token draws the edge of the surface: a white highlight along the top edge, a hairline ring, and a short contact shadow. The highlight shows on dark surfaces and fades out on light ones. Don't add a visible stroke to a surface that uses a shadow token.
 - Forced-colors mode removes box shadows. In that mode, draw a border or outline in `CanvasText` so the edge of the surface stays visible.
 - The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
 

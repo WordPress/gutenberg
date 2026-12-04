@@ -5,7 +5,6 @@
 
 $arrow-triangle-base-size: 14px;
 
-$shadow-popover-border-default: 0 0 0 var(--wpds-border-width-xs) var(--wpds-color-stroke-surface-neutral);
 $shadow-popover-border-top-only: 0 calc(var(--wpds-border-width-xs) * -1) 0 0 var(--wpds-color-stroke-surface-neutral);
 
 .components-popover {
@@ -24,8 +23,9 @@ $shadow-popover-border-top-only: 0 calc(var(--wpds-border-width-xs) * -1) 0 0 va
 
 .components-popover__content {
 	background: var(--wpds-color-background-surface-neutral-strong);
-	// The stroke stays on the box-shadow, since consumers override it there.
-	box-shadow: $shadow-popover-border-default, var(--wpds-shadow-outer-md);
+	// The shadow token draws the edge. Forced colors removes it, so an outline
+	// takes its place there (see below).
+	box-shadow: var(--wpds-shadow-outer-md);
 	border-radius: var(--wpds-border-radius-md);
 	box-sizing: border-box;
 	width: min-content;
@@ -132,10 +132,10 @@ $shadow-popover-border-top-only: 0 calc(var(--wpds-border-width-xs) * -1) 0 0 va
 }
 
 .components-popover__triangle-border {
-	// Stroke colors are the same as the .components-popover__content's outline
 	fill: transparent;
 	stroke-width: var(--wpds-border-width-xs);
-	stroke: var(--wpds-color-stroke-surface-neutral);
+	// Like the content's edge, the arrow's outline only shows in forced colors.
+	stroke: transparent;
 
 	@media (forced-colors: active) {
 		.components-popover:not(.is-unstyled) & {
