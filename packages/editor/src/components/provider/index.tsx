@@ -175,8 +175,6 @@ export interface ExperimentalEditorProviderProps {
 /**
  * This component provides the editor context and manages the state of the block editor.
  *
- * @param props The component props.
- *
  * @example
  * ```jsx
  * <ExperimentalEditorProvider
@@ -189,8 +187,6 @@ export interface ExperimentalEditorProviderProps {
  *   { children }
  * </ExperimentalEditorProvider>
  * ```
- *
- * @return The rendered ExperimentalEditorProvider component.
  */
 export const ExperimentalEditorProvider =
 	withRegistryProvider< ExperimentalEditorProviderProps >(
