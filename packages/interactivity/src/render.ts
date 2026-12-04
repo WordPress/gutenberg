@@ -368,6 +368,24 @@ const spliceIntoTree = (
 };
 
 /**
+ * Reports whether an element carries a directive that makes the parser
+ * discard its `data-wp-html` binding, so its children stay editable.
+ *
+ * @param element The element to inspect.
+ * @return Whether another directive conflicts with `data-wp-html`.
+ */
+const conflictsWithHtml = ( element: Element ): boolean =>
+	element
+		.getAttributeNames()
+		.some( ( name ) =>
+			[ 'text', 'each', 'router-region' ].some(
+				( prefix ) =>
+					name === `data-wp-${ prefix }` ||
+					name.startsWith( `data-wp-${ prefix }--` )
+			)
+		);
+
+/**
  * Checks a parsed tree for inline event handler attributes. A nested
  * `<template>` stores its content in a separate document fragment, so
  * `querySelectorAll()` does not descend into it.
@@ -495,6 +513,35 @@ export function renderHTML(
 	) {
 		warn(
 			'renderHTML(): cannot insert before/after the island root. Target its parent element instead.'
+		);
+		return false;
+	}
+
+	// Ownership checks that need only the raw DOM run before an unhydrated
+	// island is adopted. The tree-dependent checks in spliceIntoTree would
+	// otherwise fire data-wp-init, data-wp-watch and listeners before a
+	// rejected call returns false. Sibling modes write into the parent's
+	// children, so the container itself may own an element there.
+	const owner =
+		mode === 'inner' || mode === 'append' || mode === 'prepend'
+			? containerElement
+			: containerElement.parentElement;
+	const htmlOwner = owner?.closest( '[data-wp-html]' );
+	if (
+		owner?.closest( '[data-wp-text]' ) ||
+		( htmlOwner && ! conflictsWithHtml( htmlOwner ) )
+	) {
+		warn(
+			'renderHTML(): the container is inside content owned by data-wp-html or data-wp-text, which renderHTML cannot change. Use a container outside it, or update the value the directive reads.'
+		);
+		return false;
+	}
+	if (
+		containerElement.closest( 'template[data-wp-each]' ) ||
+		containerElement.closest( '[data-wp-each-child]' )
+	) {
+		warn(
+			'renderHTML(): the container is an item of a data-wp-each list, which renders its items from its template. Update the list state instead, or use a container outside the list.'
 		);
 		return false;
 	}
