@@ -45,10 +45,21 @@ export type AvatarProps = Omit<
 	 */
 	active?: boolean;
 	/**
-	 * The intended image size on high-DPI screens. The outer footprint also
-	 * reserves room for the activity ring. It remains constant across display
-	 * densities and activity states; the image adjusts
-	 * to the theme's focus-ring width within that space.
+	 * The intended image size on high-DPI screens. Each size uses a
+	 * dimension token:
+	 *
+	 * - `xs`: `--wpds-dimension-size-2xs`
+	 * - `sm`: `--wpds-dimension-size-sm`
+	 * - `md`: `--wpds-dimension-size-md`
+	 * - `lg`: `--wpds-dimension-size-lg`
+	 * - `xl`: twice `--wpds-dimension-size-md`
+	 *
+	 * The outer footprint is the size plus 3px, which holds the activity ring
+	 * at its high-DPI width. For example, the `sm` footprint is
+	 * `calc(var(--wpds-dimension-size-sm) + 3px)`. Lay out the content around
+	 * the avatar against the footprint. It stays the same whether or not the
+	 * avatar is active, and at every display density. The image fills the
+	 * footprint minus twice `--wpds-border-width-focus`.
 	 *
 	 * @default "md"
 	 */

@@ -1,6 +1,6 @@
 {
 	"name": "@wordpress/dependency-extraction-webpack-plugin",
-	"version": "7.2.0",
+	"version": "7.3.0",
 	"description": "Extract WordPress script dependencies from webpack bundles.",
 	"author": "The WordPress Contributors",
 	"license": "GPL-2.0-or-later",
@@ -51,7 +51,7 @@
 		"webpack": "^5.111.0"
 	},
 	"peerDependencies": {
-		"webpack": "^5.0.0"
+		"webpack": "^5.95.0"
 	},
 	"publishConfig": {
 		"access": "public"

@@ -185,10 +185,10 @@ export default function CoverInspectorControls( {
 						mediaUrl={ url }
 						mediaType={ isImageBackground ? 'image' : 'video' }
 						filename={
-							( ( image as CoverMedia | null )?.media_details
-								?.sizes?.full?.file ||
-								( image as CoverMedia | null )?.slug ||
-								getFilename( url! ) ) as string | undefined
+							( image as CoverMedia | null )?.media_details?.sizes
+								?.full?.file ||
+							( image as CoverMedia | null )?.slug ||
+							getFilename( url )
 						}
 						allowedTypes={ ALLOWED_MEDIA_TYPES }
 						onSelect={ onSelectMedia }

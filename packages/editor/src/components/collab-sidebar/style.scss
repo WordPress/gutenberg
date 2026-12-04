@@ -83,7 +83,7 @@
 .editor-collab-sidebar-panel__add-note {
 	position: relative;
 	padding: $grid-unit-20;
-	border-radius: $radius-large;
+	border-radius: var(--wpds-border-radius-lg);
 	border: $border-width solid var(--wpds-color-stroke-surface-neutral);
 	background-color: var(--wpds-color-background-surface-neutral-weak);
 	color: var(--wpds-color-foreground-content-neutral);
@@ -92,7 +92,7 @@
 
 	&.is-selected {
 		background-color: var(--wpds-color-background-surface-neutral-strong);
-		box-shadow: $elevation-medium;
+		box-shadow: var(--wpds-shadow-outer-md);
 		z-index: 1;
 	}
 
@@ -177,17 +177,6 @@
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
-}
-
-.editor-collab-sidebar-panel__user-avatar {
-	aspect-ratio: 1;
-	overflow: hidden;
-	border-radius: $radius-round;
-	flex-shrink: 0;
-	border-width: var(--wp-admin-border-width-focus);
-	border-style: solid;
-	padding: var(--wp-admin-border-width-focus);
-	background: $white;
 }
 
 .editor-collab-sidebar-panel__note-actions {
