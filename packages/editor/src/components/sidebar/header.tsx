@@ -18,7 +18,7 @@ export default function SidebarHeader() {
 		};
 	}, [] );
 
-	let documentLabel;
+	let documentLabel: string;
 	if ( isRevisionsMode ) {
 		documentLabel = __( 'Revision' );
 	} else if ( postTypeLabel ) {

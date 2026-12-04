@@ -12,7 +12,11 @@ const { BlockQuickNavigation } = unlock( blockEditorPrivateApis );
 
 const TEMPLATE_PART_BLOCK = 'core/template-part';
 
-function TemplateContentPanelInner( { postType } ) {
+function TemplateContentPanelInner( {
+	postType,
+}: {
+	postType: string | null;
+} ) {
 	const postContentBlockTypes = usePostContentBlockTypes();
 
 	const clientIds = useSelect(

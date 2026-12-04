@@ -4,6 +4,7 @@ import {
 	useLayoutEffect,
 	useMemo,
 } from '@wordpress/element';
+import type { ComponentType, ReactNode } from 'react';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import {
 	EntityProvider,
@@ -18,6 +19,7 @@ import {
 } from '@wordpress/block-editor';
 import { privateApis as editPatternsPrivateApis } from '@wordpress/patterns';
 import { createBlock } from '@wordpress/blocks';
+import type { PostRecord } from '../../store/types';
 import withRegistryProvider from './with-registry-provider';
 import { store as editorStore } from '../../store';
 import useAutosaveNotice from './use-autosave-notice';
@@ -76,7 +78,17 @@ const NON_CONTEXTUAL_POST_TYPES = [
  *
  * @return {Array} Block editor props.
  */
-function useBlockEditorProps( post, template, mode ) {
+type ProviderPost = PostRecord & {
+	id: string | number;
+	type: string;
+	slug?: string;
+};
+
+function useBlockEditorProps(
+	post: ProviderPost,
+	template: ProviderPost | null | undefined,
+	mode: string | undefined
+) {
 	const revisionBlocks = useRevisionBlocks();
 	const rootLevelPost = mode === 'template-locked' ? 'template' : 'post';
 	const [ postBlocks, onInput, onChange ] = useEntityBlockEditor(
@@ -85,7 +97,7 @@ function useBlockEditorProps( post, template, mode ) {
 		{ id: post.id }
 	);
 	const [ templateBlocks, onInputTemplate, onChangeTemplate ] =
-		useEntityBlockEditor( 'postType', template?.type, {
+		useEntityBlockEditor( 'postType', template?.type!, {
 			id: template?.id,
 		} );
 	const maybeNavigationBlocks = useMemo( () => {
@@ -100,6 +112,7 @@ function useBlockEditorProps( post, template, mode ) {
 				} ),
 			];
 		}
+		return undefined;
 	}, [ post.type, post.id ] );
 
 	// It is important that we don't create a new instance of blocks on every change
@@ -138,19 +151,22 @@ function useBlockEditorProps( post, template, mode ) {
 	];
 }
 
+export interface ExperimentalEditorProviderProps {
+	post: ProviderPost;
+	settings: Record< string, any >;
+	recovery?: boolean;
+	initialEdits?: Record< string, any >;
+	initialViewport?: string;
+	renderingMode?: string;
+	children?: ReactNode;
+	BlockEditorProviderComponent?: ComponentType< any >;
+	__unstableTemplate?: ProviderPost;
+}
+
 /**
  * This component provides the editor context and manages the state of the block editor.
  *
- * @param {Object}  props                                The component props.
- * @param {Object}  props.post                           The post object.
- * @param {Object}  props.settings                       The editor settings.
- * @param {boolean} props.recovery                       Indicates if the editor is in recovery mode.
- * @param {Array}   props.initialEdits                   The initial edits for the editor.
- * @param {string}  [props.initialViewport]              The device type an entity opens at, one of those `setDeviceType` accepts. Each entity opens at the width it names, so a width set from the device preview is view state that does not follow the user into the next one. The current width is left alone when omitted.
- * @param {string}  [props.renderingMode]                The rendering mode this editor stays in, one of `post-only` or `template-locked`. Unlike the `defaultRenderingMode` editor setting, which is a starting point the user's saved "Show template" preference overrides, this is what the editor is for: it wins over that preference, and the controls that switch modes are not offered. Use it where only one mode makes sense, such as the site editor screens that show the whole site. The mode is resolved normally when omitted.
- * @param {Object}  props.children                       The child components.
- * @param {Object}  [props.BlockEditorProviderComponent] The block editor provider component to use. Defaults to ExperimentalBlockEditorProvider.
- * @param {Object}  [props.__unstableTemplate]           The template object.
+ * @param props The component props.
  *
  * @example
  * ```jsx
@@ -163,345 +179,380 @@ function useBlockEditorProps( post, template, mode ) {
  * >
  *   { children }
  * </ExperimentalEditorProvider>
+ * ```
  *
- * @return {Object} The rendered ExperimentalEditorProvider component.
+ * @return The rendered ExperimentalEditorProvider component.
  */
-export const ExperimentalEditorProvider = withRegistryProvider(
-	( {
-		post,
-		settings,
-		recovery,
-		initialEdits,
-		initialViewport,
-		renderingMode: requestedRenderingMode,
-		children,
-		BlockEditorProviderComponent = ExperimentalBlockEditorProvider,
-		__unstableTemplate: template,
-	} ) => {
-		const hasTemplate = !! template;
-		// A post rendered on its own has no other mode than `post-only`,
-		// whatever mode the caller names. Waiting for a template would wait
-		// forever, and leave the editor in the mode of the last post, such as
-		// a page shown inside its template before Home.
-		const renderedOnItsOwn = isRenderedOnItsOwn( post, template );
-		const renderingMode =
-			requestedRenderingMode && renderedOnItsOwn
-				? 'post-only'
-				: requestedRenderingMode;
-		const {
-			editorSettings,
-			selection,
-			isReady,
-			mode,
-			defaultMode,
-			postTypeEntities,
-			isInRevisionsMode,
-			currentRevisionId,
-			browserBackup,
-		} = useSelect(
-			( select ) => {
-				const {
-					getEditorSettings,
-					getRenderingMode,
-					__unstableIsEditorReady,
-					getDefaultRenderingMode,
-					isRevisionsMode: _isRevisionsMode,
-					getCurrentRevisionId: _getCurrentRevisionId,
-					getBrowserBackup: _getBrowserBackup,
-				} = unlock( select( editorStore ) );
-				const { getEntitiesConfig, getEntityRecordEdits } =
-					select( coreStore );
-
-				// A post rendered on its own is `post-only` from its first
-				// render. The store only catches up once the effect below
-				// dispatches, after paint, so reading it alone would render one
-				// frame in the mode of the last post, with its lock.
-				const _mode = renderedOnItsOwn
-					? 'post-only'
-					: getRenderingMode();
-				// A caller that names the mode is stating what this context
-				// is for, so it wins over the post type default and the
-				// user's saved preference.
-				const _defaultMode = renderedOnItsOwn
-					? 'post-only'
-					: ( renderingMode ?? getDefaultRenderingMode( post.type ) );
-				/**
-				 * To avoid content "flash", wait until rendering mode has been resolved.
-				 * This is important for the initial render of the editor.
-				 *
-				 * - Wait for template to be resolved if the default mode is 'template-locked'.
-				 * - Wait for default mode to be resolved otherwise.
-				 */
-				const hasResolvedDefaultMode =
-					_defaultMode === 'template-locked'
-						? hasTemplate
-						: _defaultMode !== undefined;
-				// Wait until the default mode is retrieved and start rendering canvas.
-				const isRenderingModeReady = _defaultMode !== undefined;
-
-				// Read selection directly from entity edits using the post prop,
-				// bypassing getCurrentPostId() which lags behind in useEffect.
-				const entityEdits = getEntityRecordEdits(
-					'postType',
-					post.type,
-					post.id
-				);
-
-				return {
-					editorSettings: getEditorSettings(),
-					isReady: __unstableIsEditorReady(),
-					mode: isRenderingModeReady ? _mode : undefined,
-					defaultMode: hasResolvedDefaultMode
-						? _defaultMode
-						: undefined,
-					selection: entityEdits?.selection,
-					postTypeEntities:
-						post.type === 'wp_template'
-							? getEntitiesConfig( 'postType' )
-							: null,
-					isInRevisionsMode: _isRevisionsMode(),
-					currentRevisionId: _getCurrentRevisionId(),
-					browserBackup: _getBrowserBackup(),
-				};
-			},
-			[ post.type, post.id, hasTemplate, renderedOnItsOwn, renderingMode ]
-		);
-
-		const shouldRenderTemplate = hasTemplate && mode !== 'post-only';
-		const rootLevelPost = shouldRenderTemplate ? template : post;
-		const defaultBlockContext = useMemo( () => {
-			const postContext = {};
-			// If it is a template, try to inherit the post type from the name.
-			if ( post.type === 'wp_template' ) {
-				if ( post.slug === 'page' ) {
-					postContext.postType = 'page';
-				} else if ( post.slug === 'single' ) {
-					postContext.postType = 'post';
-				} else if ( post.slug.split( '-' )[ 0 ] === 'single' ) {
-					// If the slug is single-{postType}, infer the post type from the name.
-					const postTypeNames =
-						postTypeEntities?.map( ( entity ) => entity.name ) ||
-						[];
-					const match = post.slug.match(
-						`^single-(${ postTypeNames.join( '|' ) })(?:-.+)?$`
-					);
-					if ( match ) {
-						postContext.postType = match[ 1 ];
-					}
-				}
-			} else if (
-				! NON_CONTEXTUAL_POST_TYPES.includes( rootLevelPost.type ) ||
-				shouldRenderTemplate
-			) {
-				postContext.postId = post.id;
-				postContext.postType = post.type;
-			}
-
-			return {
-				...postContext,
-				templateSlug:
-					rootLevelPost.type === 'wp_template'
-						? rootLevelPost.slug
-						: undefined,
-			};
-		}, [
-			shouldRenderTemplate,
-			post.id,
-			post.type,
-			post.slug,
-			rootLevelPost.type,
-			rootLevelPost.slug,
-			postTypeEntities,
-		] );
-		const { id, type } = rootLevelPost;
-		const blockEditorSettings = useBlockEditorSettings(
-			editorSettings,
-			type,
-			id,
-			mode
-		);
-		const [ blocks, onInput, onChange ] = useBlockEditorProps(
+export const ExperimentalEditorProvider =
+	withRegistryProvider< ExperimentalEditorProviderProps >(
+		( {
 			post,
-			template,
-			mode
-		);
-
-		/*
-		 * Resolved here rather than by dispatching `setDeviceType`, which reads
-		 * the theme's breakpoints from the block editor store — the store this
-		 * provider is the one to fill, and has not yet when it mounts.
-		 */
-		const initialCanvasWidth = getCanvasWidthByDeviceType(
+			settings,
+			recovery,
+			initialEdits,
 			initialViewport,
-			blockEditorSettings.__experimentalFeatures?.viewport
-		);
+			renderingMode: requestedRenderingMode,
+			children,
+			BlockEditorProviderComponent = ExperimentalBlockEditorProvider,
+			__unstableTemplate: template,
+		} ) => {
+			const hasTemplate = !! template;
+			// A post rendered on its own has no other mode than `post-only`,
+			// whatever mode the caller names. Waiting for a template would wait
+			// forever, and leave the editor in the mode of the last post, such as
+			// a page shown inside its template before Home.
+			const renderedOnItsOwn = isRenderedOnItsOwn( post, template );
+			const renderingMode =
+				requestedRenderingMode && renderedOnItsOwn
+					? 'post-only'
+					: requestedRenderingMode;
+			const {
+				editorSettings,
+				selection,
+				isReady,
+				mode,
+				defaultMode,
+				postTypeEntities,
+				isInRevisionsMode,
+				currentRevisionId,
+				browserBackup,
+			} = useSelect(
+				( select ) => {
+					const {
+						getEditorSettings,
+						getRenderingMode,
+						__unstableIsEditorReady,
+						getDefaultRenderingMode,
+						isRevisionsMode: _isRevisionsMode,
+						getCurrentRevisionId: _getCurrentRevisionId,
+						getBrowserBackup: _getBrowserBackup,
+					} = unlock( select( editorStore ) );
+					const { getEntitiesConfig, getEntityRecordEdits } =
+						select( coreStore );
 
-		const {
-			updatePostLock,
-			setupEditor,
-			updateEditorSettings,
-			setCurrentTemplateId,
-			setEditedPost,
-			setRenderingMode,
-			setCanvasWidth,
-		} = unlock( useDispatch( editorStore ) );
-		const { editEntityRecord } = useDispatch( coreStore );
-		const registry = useRegistry();
+					// A post rendered on its own is `post-only` from its first
+					// render. The store only catches up once the effect below
+					// dispatches, after paint, so reading it alone would render one
+					// frame in the mode of the last post, with its lock.
+					const _mode = renderedOnItsOwn
+						? 'post-only'
+						: getRenderingMode();
+					// A caller that names the mode is stating what this context
+					// is for, so it wins over the post type default and the
+					// user's saved preference.
+					const _defaultMode = renderedOnItsOwn
+						? 'post-only'
+						: ( renderingMode ??
+							getDefaultRenderingMode( post.type ) );
+					/**
+					 * To avoid content "flash", wait until rendering mode has been resolved.
+					 * This is important for the initial render of the editor.
+					 *
+					 * - Wait for template to be resolved if the default mode is 'template-locked'.
+					 * - Wait for default mode to be resolved otherwise.
+					 */
+					const hasResolvedDefaultMode =
+						_defaultMode === 'template-locked'
+							? hasTemplate
+							: _defaultMode !== undefined;
+					// Wait until the default mode is retrieved and start rendering canvas.
+					const isRenderingModeReady = _defaultMode !== undefined;
 
-		const onChangeSelection = useCallback(
-			( newSelection ) => {
-				editEntityRecord(
-					'postType',
+					// Read selection directly from entity edits using the post prop,
+					// bypassing getCurrentPostId() which lags behind in useEffect.
+					const entityEdits = getEntityRecordEdits(
+						'postType',
+						post.type,
+						post.id
+					);
+
+					return {
+						editorSettings: getEditorSettings(),
+						isReady: __unstableIsEditorReady(),
+						mode: isRenderingModeReady ? _mode : undefined,
+						defaultMode: hasResolvedDefaultMode
+							? _defaultMode
+							: undefined,
+						selection: entityEdits?.selection,
+						postTypeEntities:
+							post.type === 'wp_template'
+								? getEntitiesConfig( 'postType' )
+								: null,
+						isInRevisionsMode: _isRevisionsMode(),
+						currentRevisionId: _getCurrentRevisionId(),
+						browserBackup: _getBrowserBackup(),
+					};
+				},
+				[
 					post.type,
 					post.id,
-					{ selection: newSelection },
-					{ undoIgnore: true }
-				);
-			},
-			[ editEntityRecord, post.type, post.id ]
-		);
+					hasTemplate,
+					renderedOnItsOwn,
+					renderingMode,
+				]
+			);
 
-		// Ideally this should be synced on each change and not just something you do once.
-		useLayoutEffect( () => {
-			// Assume that we don't need to initialize in the case of an error recovery.
-			if ( recovery ) {
-				return;
+			const shouldRenderTemplate = hasTemplate && mode !== 'post-only';
+			const rootLevelPost = shouldRenderTemplate ? template : post;
+			const defaultBlockContext = useMemo( () => {
+				const postContext: {
+					postId?: number | string;
+					postType?: string;
+				} = {};
+				// If it is a template, try to inherit the post type from the name.
+				if ( post.type === 'wp_template' ) {
+					if ( post.slug === 'page' ) {
+						postContext.postType = 'page';
+					} else if ( post.slug === 'single' ) {
+						postContext.postType = 'post';
+					} else if ( post.slug!.split( '-' )[ 0 ] === 'single' ) {
+						// If the slug is single-{postType}, infer the post type from the name.
+						const postTypeNames =
+							postTypeEntities?.map(
+								( entity ) => entity.name
+							) || [];
+						const match = post.slug!.match(
+							`^single-(${ postTypeNames.join( '|' ) })(?:-.+)?$`
+						);
+						if ( match ) {
+							postContext.postType = match[ 1 ];
+						}
+					}
+				} else if (
+					! NON_CONTEXTUAL_POST_TYPES.includes(
+						rootLevelPost.type
+					) ||
+					shouldRenderTemplate
+				) {
+					postContext.postId = post.id;
+					postContext.postType = post.type;
+				}
+
+				return {
+					...postContext,
+					templateSlug:
+						rootLevelPost.type === 'wp_template'
+							? rootLevelPost.slug
+							: undefined,
+				};
+			}, [
+				shouldRenderTemplate,
+				post.id,
+				post.type,
+				post.slug,
+				rootLevelPost.type,
+				rootLevelPost.slug,
+				postTypeEntities,
+			] );
+			const { id, type } = rootLevelPost;
+			const blockEditorSettings = useBlockEditorSettings(
+				editorSettings,
+				type,
+				id,
+				mode!
+			);
+			const [ blocks, onInput, onChange ] = useBlockEditorProps(
+				post,
+				template,
+				mode
+			);
+
+			/*
+			 * Resolved here rather than by dispatching `setDeviceType`, which reads
+			 * the theme's breakpoints from the block editor store — the store this
+			 * provider is the one to fill, and has not yet when it mounts.
+			 */
+			const initialCanvasWidth = getCanvasWidthByDeviceType(
+				initialViewport!,
+				(
+					blockEditorSettings.__experimentalFeatures as
+						{ viewport?: Record< string, unknown > } | undefined
+				 )?.viewport
+			);
+
+			const {
+				updatePostLock,
+				setupEditor,
+				updateEditorSettings,
+				setCurrentTemplateId,
+				setEditedPost,
+				setRenderingMode,
+				setCanvasWidth,
+			} = unlock( useDispatch( editorStore ) );
+			const { editEntityRecord } = useDispatch( coreStore );
+			const registry = useRegistry();
+
+			const onChangeSelection = useCallback(
+				( newSelection: unknown ) => {
+					editEntityRecord(
+						'postType',
+						post.type,
+						post.id,
+						{ selection: newSelection },
+						{ undoIgnore: true }
+					);
+				},
+				[ editEntityRecord, post.type, post.id ]
+			);
+
+			// Ideally this should be synced on each change and not just something you do once.
+			useLayoutEffect( () => {
+				// Assume that we don't need to initialize in the case of an error recovery.
+				if ( recovery ) {
+					return;
+				}
+
+				updatePostLock( settings.postLock );
+				// `setupEditor` may already have been dispatched by the
+				// editor's pre-mount kickoff (see edit-post's
+				// `initializeEditor`). Skip the redundant dispatch — it
+				// would otherwise re-parse + reset blocks for new posts.
+				if (
+					! registry.select( editorStore ).__unstableIsEditorReady()
+				) {
+					setupEditor( post, initialEdits, settings.template );
+				}
+
+				// The dependencies of the hook are omitted deliberately
+				// We only want to run setupEditor (with initialEdits) only once per post.
+				// A better solution in the future would be to split this effect into multiple ones.
+			}, [] );
+
+			// Manages the "more recent autosave" notice. Called after the mount
+			// effect above so that its own mount effect runs once `setupEditor`
+			// has populated the current post.
+			useAutosaveNotice( {
+				post,
+				recovery: !! recovery,
+				settings,
+			} );
+
+			// Synchronizes the active post with the state
+			useEffect( () => {
+				setEditedPost( post.type, post.id );
+				return () => setEditedPost( null, null );
+			}, [ post.type, post.id, setEditedPost ] );
+
+			// Opens the entity at the width it asks for. Keyed on the entity as well
+			// as the width, so that moving to another one leaves a width set from
+			// the device preview behind.
+			useEffect( () => {
+				if ( initialViewport ) {
+					setCanvasWidth( initialCanvasWidth );
+				}
+			}, [
+				post.type,
+				post.id,
+				initialViewport,
+				initialCanvasWidth,
+				setCanvasWidth,
+			] );
+
+			// Synchronize the editor settings as they change.
+			// Do it as a layout effect so that rendered UI with outdated settings is not painted.
+			useLayoutEffect( () => {
+				// Settings merge, so pass the prop even when `undefined`. That clears the
+				// mode when this editor stays mounted but loses the prop, as when going
+				// from Home to Navigation: both show the front page in the same editor.
+				updateEditorSettings( { ...settings, renderingMode } );
+
+				return () =>
+					updateEditorSettings( { renderingMode: undefined } );
+			}, [ settings, renderingMode, updateEditorSettings ] );
+
+			// Synchronizes the active template with the state.
+			useEffect( () => {
+				setCurrentTemplateId( template?.id );
+			}, [ template?.id, setCurrentTemplateId ] );
+
+			// Sets the right rendering mode when loading the editor.
+			useEffect( () => {
+				if ( defaultMode ) {
+					setRenderingMode( defaultMode );
+				}
+			}, [ defaultMode, setRenderingMode ] );
+
+			useHideBlocksFromInserter( post.type, mode! );
+
+			// Register the editor commands.
+			useCommands();
+
+			// Lock post saving when media uploads are in progress (experimental feature).
+			useUploadSaveLock();
+
+			// Pause/resume media upload queue on network disconnect/reconnect.
+			useNetworkReconnect();
+
+			if ( ! isReady || ! mode ) {
+				return null;
 			}
 
-			updatePostLock( settings.postLock );
-			// `setupEditor` may already have been dispatched by the
-			// editor's pre-mount kickoff (see edit-post's
-			// `initializeEditor`). Skip the redundant dispatch — it
-			// would otherwise re-parse + reset blocks for new posts.
-			if ( ! registry.select( editorStore ).__unstableIsEditorReady() ) {
-				setupEditor( post, initialEdits, settings.template );
-			}
+			// Selections should not be synced when in revision or preview modes.
+			const shouldSyncSelection =
+				! isInRevisionsMode && ! settings.isPreviewMode;
 
-			// The dependencies of the hook are omitted deliberately
-			// We only want to run setupEditor (with initialEdits) only once per post.
-			// A better solution in the future would be to split this effect into multiple ones.
-		}, [] );
-
-		// Manages the "more recent autosave" notice. Called after the mount
-		// effect above so that its own mount effect runs once `setupEditor`
-		// has populated the current post.
-		useAutosaveNotice( { post, recovery, settings } );
-
-		// Synchronizes the active post with the state
-		useEffect( () => {
-			setEditedPost( post.type, post.id );
-			return () => setEditedPost( null, null );
-		}, [ post.type, post.id, setEditedPost ] );
-
-		// Opens the entity at the width it asks for. Keyed on the entity as well
-		// as the width, so that moving to another one leaves a width set from
-		// the device preview behind.
-		useEffect( () => {
-			if ( initialViewport ) {
-				setCanvasWidth( initialCanvasWidth );
-			}
-		}, [
-			post.type,
-			post.id,
-			initialViewport,
-			initialCanvasWidth,
-			setCanvasWidth,
-		] );
-
-		// Synchronize the editor settings as they change.
-		// Do it as a layout effect so that rendered UI with outdated settings is not painted.
-		useLayoutEffect( () => {
-			// Settings merge, so pass the prop even when `undefined`. That clears the
-			// mode when this editor stays mounted but loses the prop, as when going
-			// from Home to Navigation: both show the front page in the same editor.
-			updateEditorSettings( { ...settings, renderingMode } );
-
-			return () => updateEditorSettings( { renderingMode: undefined } );
-		}, [ settings, renderingMode, updateEditorSettings ] );
-
-		// Synchronizes the active template with the state.
-		useEffect( () => {
-			setCurrentTemplateId( template?.id );
-		}, [ template?.id, setCurrentTemplateId ] );
-
-		// Sets the right rendering mode when loading the editor.
-		useEffect( () => {
-			if ( defaultMode ) {
-				setRenderingMode( defaultMode );
-			}
-		}, [ defaultMode, setRenderingMode ] );
-
-		useHideBlocksFromInserter( post.type, mode );
-
-		// Register the editor commands.
-		useCommands();
-
-		// Lock post saving when media uploads are in progress (experimental feature).
-		useUploadSaveLock();
-
-		// Pause/resume media upload queue on network disconnect/reconnect.
-		useNetworkReconnect();
-
-		if ( ! isReady || ! mode ) {
-			return null;
+			return (
+				<EntityProvider kind="root" type="site">
+					<PrivateEntityProvider
+						kind="postType"
+						type={ post.type }
+						id={ post.id }
+						revisionId={ currentRevisionId ?? undefined }
+						revision={ browserBackup ?? undefined }
+					>
+						<BlockContextProvider value={ defaultBlockContext }>
+							<BlockEditorProviderComponent
+								value={ blocks }
+								onChange={ onChange }
+								onInput={ onInput }
+								selection={
+									shouldSyncSelection ? selection : undefined
+								}
+								onChangeSelection={
+									shouldSyncSelection
+										? onChangeSelection
+										: noop
+								}
+								settings={ blockEditorSettings }
+								useSubRegistry={ false }
+							>
+								{ children }
+								{ ! settings.isPreviewMode && (
+									<>
+										<PatternsMenuItems />
+										<TemplatePartMenuItems />
+										{ mode === 'template-locked' && (
+											<DisableNonPageContentBlocks />
+										) }
+										{ type === 'wp_navigation' && (
+											// @ts-expect-error Bug: NavigationBlockEditingMode returns void instead of null.
+											<NavigationBlockEditingMode />
+										) }
+										<EditorKeyboardShortcutsRegister />
+										<EditorKeyboardShortcuts />
+										<KeyboardShortcutHelpModal />
+										<BlockRemovalWarnings />
+										<StartPageOptions />
+										<StartTemplateOptions />
+										<PatternRenameModal />
+										<PatternDuplicateModal />
+										<MediaEditorModalMount />
+									</>
+								) }
+							</BlockEditorProviderComponent>
+						</BlockContextProvider>
+					</PrivateEntityProvider>
+				</EntityProvider>
+			);
 		}
+	);
 
-		// Selections should not be synced when in revision or preview modes.
-		const shouldSyncSelection =
-			! isInRevisionsMode && ! settings.isPreviewMode;
-
-		return (
-			<EntityProvider kind="root" type="site">
-				<PrivateEntityProvider
-					kind="postType"
-					type={ post.type }
-					id={ post.id }
-					revisionId={ currentRevisionId ?? undefined }
-					revision={ browserBackup ?? undefined }
-				>
-					<BlockContextProvider value={ defaultBlockContext }>
-						<BlockEditorProviderComponent
-							value={ blocks }
-							onChange={ onChange }
-							onInput={ onInput }
-							selection={
-								shouldSyncSelection ? selection : undefined
-							}
-							onChangeSelection={
-								shouldSyncSelection ? onChangeSelection : noop
-							}
-							settings={ blockEditorSettings }
-							useSubRegistry={ false }
-						>
-							{ children }
-							{ ! settings.isPreviewMode && (
-								<>
-									<PatternsMenuItems />
-									<TemplatePartMenuItems />
-									{ mode === 'template-locked' && (
-										<DisableNonPageContentBlocks />
-									) }
-									{ type === 'wp_navigation' && (
-										<NavigationBlockEditingMode />
-									) }
-									<EditorKeyboardShortcutsRegister />
-									<EditorKeyboardShortcuts />
-									<KeyboardShortcutHelpModal />
-									<BlockRemovalWarnings />
-									<StartPageOptions />
-									<StartTemplateOptions />
-									<PatternRenameModal />
-									<PatternDuplicateModal />
-									<MediaEditorModalMount />
-								</>
-							) }
-						</BlockEditorProviderComponent>
-					</BlockContextProvider>
-				</PrivateEntityProvider>
-			</EntityProvider>
-		);
-	}
-);
+export interface EditorProviderProps extends Omit<
+	ExperimentalEditorProviderProps,
+	'BlockEditorProviderComponent'
+> {
+	useSubRegistry?: boolean;
+}
 
 /**
  * This component establishes a new post editing context, and serves as the entry point for a new post editor (or post with template editor).
@@ -511,14 +562,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
  *
  * All modification and changes are performed to the `@wordpress/core-data` store.
  *
- * @param {Object}          props                      The component props.
- * @param {Object}          [props.post]               The post object to edit. This is required.
- * @param {Object}          [props.__unstableTemplate] The template object wrapper the edited post.
- *                                                     This is optional and can only be used when the post type supports templates (like posts and pages).
- * @param {Object}          [props.settings]           The settings object to use for the editor.
- *                                                     This is optional and can be used to override the default settings.
- * @param {React.ReactNode} [props.children]           Children elements for which the BlockEditorProvider context should apply.
- *                                                     This is optional.
+ * @param props The component props.
  *
  * @example
  * ```jsx
@@ -531,9 +575,9 @@ export const ExperimentalEditorProvider = withRegistryProvider(
  * </EditorProvider>
  * ```
  *
- * @return {React.ReactNode} The rendered EditorProvider component.
+ * @return The rendered EditorProvider component.
  */
-export function EditorProvider( props ) {
+export function EditorProvider( props: EditorProviderProps ) {
 	return (
 		<ExperimentalEditorProvider
 			{ ...props }

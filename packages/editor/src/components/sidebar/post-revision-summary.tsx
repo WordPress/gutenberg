@@ -1,6 +1,8 @@
 import { useSelect } from '@wordpress/data';
 import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Existing usage; avoid UI migration during TypeScript conversion.
 	ExternalLink,
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Existing usage; avoid UI migration during TypeScript conversion.
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -31,11 +33,11 @@ export default function PostRevisionSummary() {
 		<>
 			<PostPanelSection className="editor-post-summary">
 				<VStack spacing={ 4 }>
-					<PostCardPanel postId={ postId } hideActions />
+					<PostCardPanel postId={ postId! } hideActions />
 					{ ! isViewingBrowserBackup && (
 						<ExternalLink
 							href={ addQueryArgs( 'revision.php', {
-								revision: revisionId,
+								revision: revisionId!,
 							} ) }
 						>
 							{ __( 'Open classic revisions screen' ) }
