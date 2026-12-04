@@ -1,14 +1,8 @@
 import { test, expect } from '@wordpress/e2e-test-utils-playwright';
 
-// Whether the run targets the extensible site editor (v2).
-const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
-
-test.describe( 'Site editor sidebar navigation', () => {
-	test.skip(
-		isSiteEditorV2,
-		'The extensible site editor sidebar title scrolls away with the list, so it cannot cover a focused item.'
-	);
-
+// The title of the extensible site editor sidebar scrolls away with the list,
+// so it can't cover a focused item.
+test.describe( 'Site editor sidebar navigation @site-editor-v1-only', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
 		await requestUtils.activateTheme( 'emptytheme' );
 	} );
