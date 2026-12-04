@@ -598,10 +598,6 @@ export default function LatestPostsEdit( {
 					per_page: postsToShow,
 					_embed: 'author,wp:featuredmedia',
 					ignore_sticky: true,
-					// One more than the highest length the block offers, so
-					// the excerpts are long enough to trim to any setting below
-					// and the preview matches the front end. Constant, so
-					// moving the slider does not refetch the posts.
 					excerpt_length: MAX_EXCERPT_LENGTH + 1,
 				} ).filter( ( [ , value ] ) => typeof value !== 'undefined' )
 			);
