@@ -66,6 +66,8 @@ To hide a row or a part, do not render it. The components set their own `display
 
 In a `Card`, place a joined group, or a single row, in a `Card.FullBleed` inside `Card.Content`. The rows then run from edge to edge, and the card is the frame. The group keeps only a line above its first row, which separates it from the card header.
 
+Give the group or the row a `Card.FullBleed` of its own. The rows follow the edges of the `Card.FullBleed`, so other content in it would end up between the rows and the edges of the card. Put that content in `Card.Content` instead.
+
 Without `Card.FullBleed`, a group in `Card.Content` keeps its own frame inside the padding of the card. Put a detached group there, since each of its rows has a frame of its own.
 
 If the card would hold nothing but the group, do not use a `Card`. A group already draws that surface.
