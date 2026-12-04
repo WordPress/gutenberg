@@ -370,6 +370,58 @@ describe( 'migrateUndoStacks', () => {
 		expect( resolve( selection.start.relativePosition ) ).toBeNull();
 	} );
 
+	it( 'adds no tombstones for content that a level inserted and deleted itself', () => {
+		const doc = new Y.Doc();
+		doc.clientID = 2;
+		Y.applyUpdate( doc, createSeed() );
+		// One level for all the edits, as when someone types for a while.
+		const undoManager = new Y.UndoManager( doc.getMap( 'document' ), {
+			captureTimeout: 60_000,
+			trackedOrigins: new Set( [ ORIGIN ] ),
+		} );
+		const content = blocksOf( doc ).get( 0 ).get( 'content' ) as Y.Text;
+		for ( let round = 0; round < 50; round++ ) {
+			doc.transact( () => {
+				content.delete( 0, content.length );
+				content.insert( 0, `Version ${ round }` );
+			}, ORIGIN );
+		}
+		expect( undoManager.undoStack ).toHaveLength( 1 );
+
+		const newDoc = new Y.Doc();
+		newDoc.clientID = 1002;
+		Y.applyUpdateV2( newDoc, rebuildCrdtDoc( doc ) );
+		const stacks = migrateUndoStacks(
+			doc.getMap( 'document' ),
+			{
+				undoStack: undoManager.undoStack,
+				redoStack: undoManager.redoStack,
+			},
+			newDoc.getMap( 'document' ),
+			50
+		);
+		// Undo restores only the text from before the level.
+		let tombstoneLength = 0;
+		( newDoc.store.clients.get( newDoc.clientID ) ?? [] ).forEach(
+			( struct ) => {
+				if ( struct instanceof Y.Item && struct.deleted ) {
+					tombstoneLength += struct.length;
+				}
+			}
+		);
+		expect( tombstoneLength ).toBe( 'First line'.length );
+
+		const migrated = createUndoManager( newDoc, stacks );
+		migrated.undo();
+		expect( blocksOf( newDoc ).get( 0 ).get( 'content' ).toString() ).toBe(
+			'First line'
+		);
+		migrated.redo();
+		expect( blocksOf( newDoc ).get( 0 ).get( 'content' ).toString() ).toBe(
+			'Version 49'
+		);
+	} );
+
 	it( 'refuses to move the undo history of text formatting', () => {
 		const client = createClient( 2, createSeed() );
 		client.doc.transact(

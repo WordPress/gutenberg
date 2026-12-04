@@ -185,6 +185,41 @@ function forEachRange(
 }
 
 /**
+ * Calls back for each part of a range that is not in a delete set.
+ *
+ * @param deleteSet The delete set.
+ * @param client    Client of the range.
+ * @param clock     Start of the range.
+ * @param len       Length of the range.
+ * @param callback  Called with the start and length of each part.
+ */
+function forEachRangeOutside(
+	deleteSet: DeleteSet,
+	client: number,
+	clock: number,
+	len: number,
+	callback: ( clock: number, len: number ) => void
+): void {
+	const ranges = [ ...( deleteSet.clients.get( client ) ?? [] ) ].sort(
+		( a, b ) => a.clock - b.clock
+	);
+	const end = clock + len;
+	let start = clock;
+	for ( const range of ranges ) {
+		if ( range.clock >= end ) {
+			break;
+		}
+		if ( range.clock > start ) {
+			callback( start, range.clock - start );
+		}
+		start = Math.max( start, range.clock + range.len );
+	}
+	if ( start < end ) {
+		callback( start, end - start );
+	}
+}
+
+/**
  * Calls back for each struct of a range, splitting the structs at its ends.
  *
  * @param transaction A transaction on the document of the structs.
@@ -333,11 +368,24 @@ export function migrateUndoStacks(
 				}
 			}
 		};
+		// Yjs never restores an item that the same level inserted, so those
+		// need no tombstone.
 		keptItems.forEach( ( stackItem ) =>
-			Y.iterateDeletedStructs(
-				oldTransaction,
-				stackItem.deletions,
-				markNeeded
+			forEachRange( stackItem.deletions, ( client, clock, len ) =>
+				forEachRangeOutside(
+					stackItem.insertions,
+					client,
+					clock,
+					len,
+					( from, length ) =>
+						forEachStruct(
+							oldTransaction,
+							client,
+							from,
+							length,
+							markNeeded
+						)
+				)
 			)
 		);
 		// `mergeDeleteSets()` changes the ranges of the sets it merges, so
