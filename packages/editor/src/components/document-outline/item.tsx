@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { ReactNode } from 'react';
 
 const TableOfContentsItem = ( {
 	children,
@@ -6,6 +7,12 @@ const TableOfContentsItem = ( {
 	isDisabled,
 	level,
 	onSelect,
+}: {
+	children?: ReactNode;
+	isValid: boolean;
+	isDisabled?: boolean;
+	level: string;
+	onSelect: () => void;
 } ) => {
 	function handleClick() {
 		if ( isDisabled ) {

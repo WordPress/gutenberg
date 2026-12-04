@@ -8,6 +8,7 @@ import {
 } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { Path, SVG, Line, Rect } from '@wordpress/components';
+import type { Block } from '@wordpress/blocks';
 import DocumentOutlineItem from './item';
 import { store as editorStore } from '../../store';
 import { DESIGN_POST_TYPES } from '../../store/constants';
@@ -78,36 +79,39 @@ function EmptyOutlineIllustration() {
  * level   - An integer with the heading level.
  * isEmpty - Flag indicating if the heading has no content.
  *
- * @param {?Array} blocks An array of blocks.
+ * @param blocks An array of blocks.
  *
- * @return {Array} An array of heading blocks enhanced with the properties described above.
+ * @return An array of heading blocks enhanced with the properties described above.
  */
-const computeOutlineHeadings = ( blocks = [] ) => {
+const computeOutlineHeadings = ( blocks: Block[] = [] ) => {
 	return blocks
 		.filter( ( block ) => block.name === 'core/heading' )
 		.map( ( block ) => ( {
 			...block,
-			level: block.attributes.level,
+			level: block.attributes.level as number,
 			isEmpty: isEmptyHeading( block ),
 		} ) );
 };
 
-const isEmptyHeading = ( heading ) =>
+const isEmptyHeading = ( heading: Block ) =>
 	! heading.attributes.content ||
-	heading.attributes.content.trim().length === 0;
+	( heading.attributes.content as string ).trim().length === 0;
 
 /**
  * Renders a document outline component.
  *
- * @param {Object}     props                         Props.
- * @param {() => void} [props.onSelect]              Function to be called when an outline item is selected
- * @param {boolean}    props.hasOutlineItemsDisabled Indicates whether the outline items are disabled.
+ * @param props                         Props.
+ * @param props.onSelect                Function to be called when an outline item is selected
+ * @param props.hasOutlineItemsDisabled Indicates whether the outline items are disabled.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export default function DocumentOutline( {
 	onSelect,
 	hasOutlineItemsDisabled,
+}: {
+	onSelect?: () => void;
+	hasOutlineItemsDisabled?: boolean;
 } ) {
 	const { selectBlock } = useDispatch( blockEditorStore );
 	const { title, isTitleSupported, isTitleRendered, postTitleClientId } =
@@ -118,11 +122,11 @@ export default function DocumentOutline( {
 				getPostBlocksByName,
 			} = unlock( select( editorStore ) );
 			const { getPostType } = select( coreStore );
-			const postTypeSlug = getEditedPostAttribute( 'type' );
+			const postTypeSlug = getEditedPostAttribute( 'type' ) as string;
 			const postType = getPostType( postTypeSlug );
 			const isPostOnly = getRenderingMode() === 'post-only';
 			return {
-				title: getEditedPostAttribute( 'title' ),
+				title: getEditedPostAttribute( 'title' ) as string,
 				isTitleSupported: postType?.supports?.title ?? false,
 				isTitleRendered:
 					isPostOnly && ! DESIGN_POST_TYPES.includes( postTypeSlug ),
@@ -137,7 +141,7 @@ export default function DocumentOutline( {
 		const clientIds = getClientIdsWithDescendants();
 		// Note: Don't modify data inside the `Array.map` callback,
 		// all compulations should happen in `computeOutlineHeadings`.
-		return clientIds.map( ( id ) => getBlock( id ) );
+		return clientIds.map( ( id ) => getBlock( id )! );
 	} );
 	const contentBlocks = useSelect( ( select ) => {
 		// When rendering in `post-only` mode all blocks are considered content blocks.
@@ -187,11 +191,11 @@ export default function DocumentOutline( {
 			...acc,
 			[ heading.level ]: ( acc[ heading.level ] || 0 ) + 1,
 		} ),
-		{}
+		{} as Record< number, number >
 	);
 	const hasMultipleH1 = countByLevel[ 1 ] > 1;
 
-	function isContentBlock( clientId ) {
+	function isContentBlock( clientId: string ) {
 		return Array.isArray( contentBlocks )
 			? contentBlocks.includes( clientId )
 			: true;
@@ -252,7 +256,8 @@ export default function DocumentOutline( {
 								? emptyHeadingContent
 								: getTextContent(
 										create( {
-											html: item.attributes.content,
+											html: item.attributes
+												.content as string,
 										} )
 									) }
 							{ isIncorrectLevel && incorrectLevelContent }

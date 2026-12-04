@@ -140,9 +140,9 @@ _Usage_
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.interval_ `[number]`: Time in seconds between checks. Defaults to the editor's `autosaveInterval` setting.
-- _props.autosave_ `[Function]`: Function to call when changes need to be saved. Defaults to the editor store's `autosave` action.
+- _props_ `{ interval?: number; autosave?: () => void; }`: The component props.
+- _props.interval_ `number`: Time in seconds between checks. Defaults to the editor's `autosaveInterval` setting.
+- _props.autosave_ `() => void`: Function to call when changes need to be saved. Defaults to the editor store's `autosave` action.
 
 ### BlockAlignmentToolbar
 
@@ -270,13 +270,13 @@ Renders a document outline component.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.onSelect_ `[() => void]`: Function to be called when an outline item is selected
+- _props_ `{ onSelect?: () => void; hasOutlineItemsDisabled?: boolean; }`: Props.
+- _props.onSelect_ `() => void`: Function to be called when an outline item is selected
 - _props.hasOutlineItemsDisabled_ `boolean`: Indicates whether the outline items are disabled.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### DocumentOutlineCheck
 
@@ -284,12 +284,12 @@ Component check if there are any headings (core/heading blocks) present in the d
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children?: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered or null if there are headings.
+- The component to be rendered or null if there are headings.
 
 ### EditorHistoryRedo
 
@@ -1605,17 +1605,6 @@ _Related_
 ### TableOfContents
 
 Renders a table of contents component.
-
-_Parameters_
-
-- _props_ `Object`: The component props.
-- _props.hasOutlineItemsDisabled_ `boolean`: Whether outline items are disabled.
-- _props.repositionDropdown_ `boolean`: Whether to reposition the dropdown.
-- _ref_ `Element.ref`: The component's ref.
-
-_Returns_
-
-- `React.ReactNode`: The rendered table of contents component.
 
 ### TextEditorGlobalKeyboardShortcuts
 
