@@ -2,6 +2,74 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `Tooltip`: Use the surface, text, and stroke colors of the theme at the portal container (the root theme by default), like `Popover`, instead of a fixed dark theme. The popup now has a stroke, and content inside `Tooltip.Popup` inherits `--wpds-color-*` values from that theme ([#87817](https://github.com/WordPress/gutenberg/pull/87817), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+
+### Bug Fixes
+
+-   Form controls: Translate the "(Required)" and "(Optional)" label suffixes together with the label, so translators can change their order and brackets ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   `Menu`, `Popover`, `Combobox`, `Autocomplete`, `Select`: Close when focus moves into an iframe, such as the editor canvas ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
+-   `Tooltip`: Wrap long words and limit the popup width to the extra small surface width (240px by default) and to the space left in the viewport, so a long label such as a filename no longer widens the page ([#87918](https://github.com/WordPress/gutenberg/pull/87918)).
+
+### Internal
+
+-   Remove the `@wordpress/private-apis` dependency and the `ThemeProvider` compatibility fallback, which no component uses anymore ([#87837](https://github.com/WordPress/gutenberg/pull/87837)).
+-   Use the same translator comment as other places that use the same string ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+### Documentation
+
+-   `Avatar`: Document the dimension token of each `size`, and how to compute the outer footprint from it ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
+
+## 0.28.0 (2026-12-02)
+
+### Breaking Changes
+
+-   `Avatar`: Replace the compound API with a single component requiring `name`. Pass the image URL in `src` and its optional CORS setting in `crossOrigin`. Initials are the only fallback. The default avatar has the image role. Custom `render` elements keep their own role. Sizes now describe the intended high-DPI image size with a fixed additional footprint for the activity ring. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
+
+### New Features
+
+-   Add `SearchInput` component, a search field with a search icon and a clear button ([#87465](https://github.com/WordPress/gutenberg/pull/87465)).
+
+### Enhancements
+
+-   `AlertDialog`, `Autocomplete`, `Combobox`, `Dialog`, `Drawer`, `Menu`, `Popover`, `Select`, `Switch`, and `Tooltip`: Use the `--wpds-shadow-outer-*` tokens, which adapt their strength to the `ThemeProvider` background ([#87287](https://github.com/WordPress/gutenberg/pull/87287)).
+-   `Avatar`: Add a visual `active` state with a ring, remove inactive borders, derive a contrasting fallback fill from the ring color, fit initials to small sizes, and enlarge single initials. ([#85208](https://github.com/WordPress/gutenberg/pull/85208))
+-   `Menu.CheckboxItem` uses a larger, centered 20px checkmark ([#86974](https://github.com/WordPress/gutenberg/pull/86974)).
+-   `Select`, `Combobox`, and the controls built on them: Use a larger, centered 20px checkmark for selected items ([#87021](https://github.com/WordPress/gutenberg/pull/87021)).
+-   `Tabs`: Make the hover, pressed, and focus background of horizontal tabs 32px tall, and draw the focus ring inside it. Default tabs give the background the same clearance on every side ([#86913](https://github.com/WordPress/gutenberg/pull/86913)).
+-   `Tabs`: Give the interaction background and keyboard focus ring of minimal horizontal tabs the same corners as default tabs ([#87348](https://github.com/WordPress/gutenberg/pull/87348)).
+-   `Input`, `InputControl`, and the controls built on them: Reduce the space between a prefix and the value by one step ([#87294](https://github.com/WordPress/gutenberg/pull/87294)).
+
+### Bug Fixes
+
+-   `Fieldset`: Let children wrap or truncate long text in a narrow container ([#87300](https://github.com/WordPress/gutenberg/pull/87300)).
+-   `SearchableChipSelect`, `SearchableChipSelectControl`: Name the chips toolbar "Selected items" for any number of chips, so it translates correctly in languages that use the singular form for numbers other than one ([#87219](https://github.com/WordPress/gutenberg/pull/87219)).
+-   `Badge`: Stop the underline of a surrounding link from reaching the label, including when the badge is a flex or grid item ([#87074](https://github.com/WordPress/gutenberg/pull/87074)).
+-   `Dialog`, `Drawer`, `AlertDialog`, `Tabs.Panel`: Stop the focus ring from also showing on descendant inputs, menu items, links, and other elements when the container itself is focused ([#87256](https://github.com/WordPress/gutenberg/pull/87256)).
+-   `Tabs`: Show the selection indicator as a solid line in forced colors mode at every pixel density ([#87347](https://github.com/WordPress/gutenberg/pull/87347)).
+-   `Tabs`: Show an outline only on the keyboard-focused tab in forced colors mode, not on a hovered tab ([#86913](https://github.com/WordPress/gutenberg/pull/86913)).
+-   `Notice.List`: Keep words apart across line breaks and block elements, such as paragraphs and list items, when announcing a notice's title and description ([#87350](https://github.com/WordPress/gutenberg/pull/87350)).
+-   `Button`, `Combobox`: Use `Highlight` and `HighlightText` for pressed buttons and focused or hovered chips in forced colors mode, so they follow the active contrast theme in Chromium. These chips no longer draw their text on a backplate ([#87010](https://github.com/WordPress/gutenberg/pull/87010)).
+-   `Input`, `InputControl`, and the controls built on them: Stop VoiceOver in Chrome on macOS from reading the value of a number input as a percentage of its range. Number inputs now set `aria-valuetext` to their value unless one is passed ([#87115](https://github.com/WordPress/gutenberg/pull/87115)).
+-   `Tabs`: Keep a horizontal `Tabs.List` within its container, so tabs that do not fit scroll instead of overflowing the container ([#87400](https://github.com/WordPress/gutenberg/pull/87400)).
+
+### Internal
+
+-   Update `@testing-library/user-event` development dependency to 14.6.13 ([#87240](https://github.com/WordPress/gutenberg/pull/87240)).
+-   Update `tabbable` dependency to 6.5.2 ([#87239](https://github.com/WordPress/gutenberg/pull/87239)).
+-   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).
+-   Update `@types/node` development dependency to 24.19.2 ([#87251](https://github.com/WordPress/gutenberg/pull/87251)).
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
+### Documentation
+
+-   Update component descriptions to describe what each component family is for, and which component to prefer instead, where one exists ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+-   `CollapsibleCard`: Add usage guidelines for header content ([#87681](https://github.com/WordPress/gutenberg/pull/87681)).
+-   `CollapsibleCard.Header`: Recommend `role="heading"` and `aria-level` to expose the header as a heading, instead of rendering it as a native `<h1>`–`<h6>` element, which can't contain the `<div>` trigger ([#87460](https://github.com/WordPress/gutenberg/pull/87460)).
+
+## 0.27.0 (2026-11-18)
+
 ### Breaking Changes
 
 -   `Calendar` and `RangeCalendar`: Fill their container width with no internal maximum. Constrain the container width to keep a compact calendar ([#86086](https://github.com/WordPress/gutenberg/pull/86086)).
@@ -9,6 +77,7 @@
 
 ### New Features
 
+-   `Notice.ActionButtonLink`: Add a button-styled link action for use within `Notice.Actions` ([#86959](https://github.com/WordPress/gutenberg/pull/86959)).
 -   `Notice.List`: Add `liveRegionContainer` to choose where announcements are rendered, including outside an app that a modal can hide ([#85799](https://github.com/WordPress/gutenberg/pull/85799)).
 -   `Meter.Indicator`: Add `success`, `warning`, and `error` tones ([#86675](https://github.com/WordPress/gutenberg/pull/86675)).
 -   `ControlWithError`: Add a `getInteractiveTarget` prop, so a control that validates a hidden stand-in element can attach the validation message to the description of the element users interact with ([#86254](https://github.com/WordPress/gutenberg/pull/86254)).
@@ -16,9 +85,12 @@
 
 ### Enhancements
 
+-   `ControlWithError`, `ValidatedInputControl`, `ValidatedTextareaControl`: Don't show the missing-value message when focus leaves an empty required control. Tabbing or clicking through a form no longer reports fields the user hasn't filled in, and coming back to type no longer reports an incomplete value on every keystroke ([#86600](https://github.com/WordPress/gutenberg/pull/86600)).
 -   `Autocomplete`: Throw an error in development when `Autocomplete.Input` is rendered inside `Autocomplete.Popup`. For a searchable picker that opens from a button, render an inline `Autocomplete` inside a standalone `Popover` component instead ([#86674](https://github.com/WordPress/gutenberg/pull/86674)).
+-   `Switch`, `SwitchControl`: Show a `1` on the track when the switch is on and a `0` when it's off, as on iOS, so the state doesn't rely on color and thumb position alone. The thumb is now a pill that spans the full switch height, the labels slide in and out of the track along with it, and disabled switches use the same track whether on or off ([#86678](https://github.com/WordPress/gutenberg/pull/86678)).
 -   `Select`, `Combobox`, `Autocomplete`, and the controls built on them: Keep group labels pinned to the top of the list while their group's items scroll. Inline lists get this when their items are inside a `ListBody` with a limited height ([#86535](https://github.com/WordPress/gutenberg/pull/86535)).
 -   `Input`, `InputControl`, `Textarea`, and `TextareaControl`: Style read-only fields with a muted border, keeping the value at full text contrast ([#86504](https://github.com/WordPress/gutenberg/pull/86504)).
+-   `Badge`: Add a dashed border to the `draft` intent so it stays visible on gray backgrounds ([#86744](https://github.com/WordPress/gutenberg/pull/86744)).
 -   `Avatar.Initials`: Reuse the grapheme segmenter while the locale is unchanged to avoid repeated allocations ([#86773](https://github.com/WordPress/gutenberg/pull/86773)).
 -   `Select`, `Combobox`, `Autocomplete`, and `Menu`: Tighten item label and description line-height, add spacing between labels and descriptions, and increase menu item block padding ([#84612](https://github.com/WordPress/gutenberg/pull/84612)).
 -   `Menu`: Reuse unchanged root and submenu context values to avoid extra consumer renders ([#86771](https://github.com/WordPress/gutenberg/pull/86771)).
@@ -39,6 +111,7 @@
 
 ### Internal
 
+-   Update the `@daypicker/react` dependency to 10.0.2 ([#86886](https://github.com/WordPress/gutenberg/pull/86886)).
 -   `Meter`, `Progress`: Use the new `--wpds-color-background-indicator-*` tokens for the filled portion. The colors are unchanged ([#86584](https://github.com/WordPress/gutenberg/pull/86584)).
 -   Update the Storybook development dependencies to 10.6.6 ([#86507](https://github.com/WordPress/gutenberg/pull/86507)).
 -   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
@@ -46,6 +119,7 @@
 ### Documentation
 
 -   `Notice`: Add a Storybook example showing a neutral-toned `Link` inside `Notice.Description` ([#86291](https://github.com/WordPress/gutenberg/pull/86291)).
+-   `Tabs`: Describe that each tab shows its panel in place, without a change of URL ([#86615](https://github.com/WordPress/gutenberg/pull/86615)).
 
 ## 0.26.0 (2026-11-04)
 

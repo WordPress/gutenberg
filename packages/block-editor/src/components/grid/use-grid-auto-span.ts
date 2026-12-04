@@ -11,7 +11,12 @@ import {
 	GridRect,
 } from './utils';
 import type { Layout } from '../../layouts/types';
-import type { GridItemAttributes } from './types';
+import {
+	getGridItemRowSpan,
+	getGridSpan,
+	measureGridItemAtRect,
+} from './grid-item-size';
+import type { GridItemAttributes, GridItemDimensions } from './types';
 
 interface AutoSpanItemState {
 	appliedRect: GridRect;
@@ -41,13 +46,6 @@ interface AutoSpanState {
 		base: number;
 		applied: number;
 	};
-}
-
-interface GridItemDimensions {
-	offsetWidth: number;
-	offsetHeight: number;
-	scrollWidth: number;
-	scrollHeight: number;
 }
 
 // Keep automatic span baselines across editor canvas remounts, such as when
@@ -185,69 +183,6 @@ function areGridRectsEqual( first: GridRect, second: GridRect ): boolean {
 }
 
 /**
- * Measures a grid item while it occupies a particular grid rectangle. The
- * temporary inline styles are restored before the browser paints.
- *
- * @param element   Grid item element.
- * @param rect      Grid rectangle to measure.
- * @param rowHeight Height of a grid row in pixels.
- *
- * @return Grid item dimensions at the requested size.
- */
-function measureElementAtRect(
-	element: HTMLElement,
-	rect: GridRect,
-	rowHeight: number
-): GridItemDimensions {
-	const gridStyle = element.parentElement!.style;
-	const overrides: [ CSSStyleDeclaration, string, string ][] = [
-		[
-			element.style,
-			'grid-column',
-			`${ rect.columnStart } / span ${ rect.columnSpan }`,
-		],
-		[
-			element.style,
-			'grid-row',
-			`${ rect.rowStart } / span ${ rect.rowSpan }`,
-		],
-		// Keep tracks fixed while measuring, including any implicit rows that
-		// would become explicit when the grid's row count is updated.
-		[
-			gridStyle,
-			'grid-template-rows',
-			`repeat(${ rect.rowEnd }, ${ rowHeight }px)`,
-		],
-		[ gridStyle, 'grid-auto-rows', `${ rowHeight }px` ],
-	];
-	const restoreStyles = overrides.map( ( [ style, property, value ] ) => {
-		const previousValue = style.getPropertyValue( property );
-		const previousPriority = style.getPropertyPriority( property );
-		style.setProperty( property, value );
-		return () => {
-			if ( previousValue ) {
-				style.setProperty( property, previousValue, previousPriority );
-			} else {
-				style.removeProperty( property );
-			}
-		};
-	} );
-
-	let dimensions: GridItemDimensions;
-	try {
-		dimensions = {
-			offsetWidth: element.offsetWidth,
-			offsetHeight: element.offsetHeight,
-			scrollWidth: element.scrollWidth,
-			scrollHeight: element.scrollHeight,
-		};
-	} finally {
-		restoreStyles.forEach( ( restore ) => restore() );
-	}
-	return dimensions;
-}
-
-/**
  * Expands an item's column span, preferring a collision-free placement that
  * stays as close as possible to its current position.
  *
@@ -362,7 +297,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			return;
 		}
 		const view = gridElement.ownerDocument.defaultView;
-		if ( ! view ) {
+		if ( ! view || ! ( gridElement instanceof view.HTMLElement ) ) {
 			return;
 		}
 
@@ -412,18 +347,14 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			if ( gridWidth <= 0 ) {
 				return false;
 			}
-			const rowGap = getCSSPixelValue( computedStyle.rowGap );
-			const columnGap = getCSSPixelValue( computedStyle.columnGap );
 			// Responsive styles can change the number and size of tracks without
 			// changing the layout attributes.
-			const gridRowTracks = getGridTracks(
-				computedStyle.gridTemplateRows,
-				rowGap
-			);
-			const gridColumnTracks = getGridTracks(
-				computedStyle.gridTemplateColumns,
-				columnGap
-			);
+			const gridRowTracks = getGridTracks( gridElement, 'row', {
+				computedStyle,
+			} );
+			const gridColumnTracks = getGridTracks( gridElement, 'column', {
+				computedStyle,
+			} );
 			const rowHeight = gridRowTracks[ 0 ].end - gridRowTracks[ 0 ].start;
 			const columnWidth =
 				gridColumnTracks[ 0 ].end - gridColumnTracks[ 0 ].start;
@@ -435,8 +366,9 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			) {
 				return false;
 			}
+			const rowGap = getCSSPixelValue( computedStyle.rowGap );
+			const columnGap = getCSSPixelValue( computedStyle.columnGap );
 			const columnCount = gridColumnTracks.length;
-			const rowPitch = rowHeight + rowGap;
 			const columnPitch = columnWidth + columnGap;
 
 			const rects = new Map< string, GridRect >();
@@ -548,7 +480,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 					columnSpan: 1,
 					rowSpan: 1,
 				} );
-				const oneCellDimensions = measureElementAtRect(
+				const oneCellDimensions = measureGridItemAtRect(
 					element,
 					oneCellRect,
 					rowHeight
@@ -570,11 +502,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 				);
 				const measuredAutoColumnSpan = Math.min(
 					columnCount,
-					contentWidth > columnWidth + 1
-						? Math.ceil(
-								( contentWidth + columnGap ) / columnPitch
-							)
-						: 1
+					getGridSpan( contentWidth, columnWidth, columnGap )
 				);
 				const gridSizeChanged =
 					itemState &&
@@ -656,7 +584,7 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 					desiredWidthRect
 				)
 					? oneCellDimensions
-					: measureElementAtRect(
+					: measureGridItemAtRect(
 							element,
 							desiredWidthRect,
 							rowHeight
@@ -670,38 +598,13 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 								0 )
 						: 0
 				);
-				let measuredAutoRowSpan =
-					contentHeight > rowHeight + 1
-						? Math.ceil( ( contentHeight + rowGap ) / rowPitch )
-						: 1;
-				if ( measuredAutoRowSpan > 1 ) {
-					const expandedDimensions = measureElementAtRect(
-						element,
-						new GridRect( {
-							columnStart: desiredWidthRect.columnStart,
-							rowStart: userRowStart,
-							columnSpan: desiredWidthRect.columnSpan,
-							rowSpan: measuredAutoRowSpan,
-						} ),
-						rowHeight
-					);
-					const expandedHeight = Math.max(
-						expandedDimensions.offsetHeight,
-						expandedDimensions.scrollHeight
-					);
-					const expandedOverflow =
-						expandedHeight -
-						( measuredAutoRowSpan * rowPitch - rowGap );
-					// Percentage heights plus margins can overflow by the same
-					// amount at every span. Grow only if extra space reduces the
-					// overflow; otherwise each resize would request more rows.
-					if (
-						expandedOverflow > 1 &&
-						expandedOverflow >= contentHeight - rowHeight - 1
-					) {
-						measuredAutoRowSpan = 1;
-					}
-				}
+				const measuredAutoRowSpan = getGridItemRowSpan(
+					element,
+					desiredWidthRect,
+					contentHeight,
+					rowHeight,
+					rowGap
+				);
 				const autoRowSpan =
 					itemState &&
 					! canShrink &&
@@ -854,10 +757,28 @@ export function useGridAutoSpan( { clientId }: { clientId: string } ) {
 			}
 		};
 
+		const isInDropPreview = ( node: Node ) => {
+			const element =
+				node instanceof view.Element ? node : node.parentElement;
+			return !! element?.closest(
+				'.block-editor-grid-visualizer__drop-preview-container'
+			);
+		};
 		// Text edits don't resize a stretched item, so watch the content too.
-		const mutationObserver = new view.MutationObserver( () =>
-			scheduleCheck( true )
-		);
+		// Skip mutations caused by mounting, updating, or removing the drop preview.
+		const mutationObserver = new view.MutationObserver( ( mutations ) => {
+			const hasContentMutation = mutations.some(
+				( { target, type, addedNodes, removedNodes } ) =>
+					! isInDropPreview( target ) &&
+					( type === 'characterData' ||
+						[ ...addedNodes, ...removedNodes ].some(
+							( node ) => ! isInDropPreview( node )
+						) )
+			);
+			if ( hasContentMutation ) {
+				scheduleCheck( true );
+			}
+		} );
 		mutationObserver.observe( gridElement, {
 			childList: true,
 			characterData: true,

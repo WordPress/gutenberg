@@ -51,6 +51,7 @@ const predefinedPluginTemplates = {
 			},
 			viewScript: 'file:./view.js',
 			example: {},
+			typescript: false,
 			folderName: './src/$slug',
 			npmDependencies: [
 				'@wordpress/block-editor',
