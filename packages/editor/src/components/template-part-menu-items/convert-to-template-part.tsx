@@ -2,6 +2,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { MenuItem } from '@wordpress/components';
 import { createBlock } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
 import { store as noticesStore } from '@wordpress/notices';
@@ -12,7 +13,13 @@ import { unlock } from '../../lock-unlock';
 
 const { CreateTemplatePartModal } = unlock( patternsPrivateApis );
 
-export default function ConvertToTemplatePart( { clientIds, blocks } ) {
+export default function ConvertToTemplatePart( {
+	clientIds,
+	blocks,
+}: {
+	clientIds: string[];
+	blocks: ( Block | null )[];
+} ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 	const { replaceBlocks } = useDispatch( blockEditorStore );
 	const { createSuccessNotice } = useDispatch( noticesStore );
@@ -43,7 +50,10 @@ export default function ConvertToTemplatePart( { clientIds, blocks } ) {
 		return null;
 	}
 
-	const onConvert = async ( templatePart ) => {
+	const onConvert = async ( templatePart: {
+		slug: string;
+		theme: string;
+	} ) => {
 		replaceBlocks(
 			clientIds,
 			createBlock( 'core/template-part', {

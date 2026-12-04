@@ -16,6 +16,7 @@ import {
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { __unstableSerializeAndClean } from '@wordpress/blocks';
+import type { Block } from '@wordpress/blocks';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as interfaceStore } from '@wordpress/interface';
 import {
@@ -35,12 +36,27 @@ const ALL_PATTERNS_CATEGORY = {
 	label: _x( 'All', 'patterns' ),
 };
 
+interface StartPattern {
+	name: string;
+	title: string;
+	blocks: Block[];
+	content: string;
+	categories?: string[];
+	postTypes?: string[];
+	[ key: string ]: unknown;
+}
+
+interface PatternCategory {
+	name: string;
+	label: string;
+}
+
 /**
  * Returns the patterns that can start the current post.
  *
- * @return {Object[]} The start patterns.
+ * @return The start patterns.
  */
-export function useStartPatterns() {
+export function useStartPatterns(): StartPattern[] {
 	// A pattern is a start pattern if it includes 'core/post-content' in its blockTypes,
 	// and it has no postTypes declared and the current post type is page or if
 	// the current post type is part of the postTypes declared.
@@ -58,7 +74,7 @@ export function useStartPatterns() {
 				blockPatternsWithPostContentBlockType: getPatternsByBlockTypes(
 					'core/post-content',
 					rootClientId
-				),
+				) as StartPattern[] | undefined,
 				postType: getCurrentPostType(),
 			};
 		},
@@ -77,22 +93,26 @@ export function useStartPatterns() {
 		return blockPatternsWithPostContentBlockType.filter( ( pattern ) => {
 			return (
 				( postType === 'page' && ! pattern.postTypes ) ||
-				( Array.isArray( pattern.postTypes ) &&
+				( !! postType &&
+					Array.isArray( pattern.postTypes ) &&
 					pattern.postTypes.includes( postType ) )
 			);
 		} );
 	}, [ postType, blockPatternsWithPostContentBlockType ] );
 }
 
-function useStartPatternCategories( startPatterns ) {
+function useStartPatternCategories( startPatterns: StartPattern[] ) {
 	const { registeredCategories, userCategories } = useSelect( ( select ) => {
 		return {
 			// The block editor settings already merge the categories from the
 			// REST API with the ones added through `block_editor_settings_all`.
-			registeredCategories:
-				select( blockEditorStore ).getSettings()
-					.__experimentalBlockPatternCategories,
-			userCategories: select( coreStore ).getUserPatternCategories(),
+			registeredCategories: (
+				select( blockEditorStore ).getSettings() as {
+					__experimentalBlockPatternCategories?: PatternCategory[];
+				}
+			 ).__experimentalBlockPatternCategories,
+			userCategories: select( coreStore ).getUserPatternCategories() as
+				PatternCategory[] | undefined,
 		};
 	}, [] );
 
@@ -111,7 +131,7 @@ function useStartPatternCategories( startPatterns ) {
 		const categories = getPopulatedCategories(
 			startPatterns,
 			allCategories
-		);
+		) as PatternCategory[];
 
 		// Filtering is not useful when no start pattern belongs to a
 		// registered category.
@@ -123,7 +143,13 @@ function useStartPatternCategories( startPatterns ) {
 	}, [ startPatterns, registeredCategories, userCategories ] );
 }
 
-function PatternSelection( { blockPatterns, onChoosePattern } ) {
+function PatternSelection( {
+	blockPatterns,
+	onChoosePattern,
+}: {
+	blockPatterns: StartPattern[];
+	onChoosePattern: () => void;
+} ) {
 	const { editEntityRecord } = useDispatch( coreStore );
 	const { postType, postId } = useSelect( ( select ) => {
 		const { getCurrentPostType, getCurrentPostId } = select( editorStore );
@@ -136,10 +162,17 @@ function PatternSelection( { blockPatterns, onChoosePattern } ) {
 	return (
 		<BlockPatternsList
 			blockPatterns={ blockPatterns }
-			onClickPattern={ ( _pattern, blocks ) => {
+			onClickPattern={ ( _pattern: unknown, blocks: Block[] ) => {
+				if ( ! postType || ! postId ) {
+					return;
+				}
 				editEntityRecord( 'postType', postType, postId, {
 					blocks,
-					content: ( { blocks: blocksForSerialization = [] } ) =>
+					content: ( {
+						blocks: blocksForSerialization = [],
+					}: {
+						blocks?: Block[];
+					} ) =>
 						__unstableSerializeAndClean( blocksForSerialization ),
 				} );
 				onChoosePattern();
@@ -148,7 +181,7 @@ function PatternSelection( { blockPatterns, onChoosePattern } ) {
 	);
 }
 
-function StartPageOptionsModal( { onClose } ) {
+function StartPageOptionsModal( { onClose }: { onClose: () => void } ) {
 	const [ showStartPatterns, setShowStartPatterns ] = useState( true );
 	const [ selectedCategory, setSelectedCategory ] = useState(
 		ALL_PATTERNS_CATEGORY.name
@@ -313,6 +346,8 @@ export default function StartPageOptions() {
 		// sync manager's phantom save (fired off `receiveEntityRecords`
 		// at boot) is in flight, which would suppress the modal.
 		const hasEdits =
+			!! postType &&
+			!! postId &&
 			Object.keys(
 				getEntityRecordNonTransientEdits(
 					'postType',

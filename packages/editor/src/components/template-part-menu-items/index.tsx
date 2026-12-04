@@ -9,7 +9,13 @@ import ConvertToTemplatePart from './convert-to-template-part';
 export default function TemplatePartMenuItems() {
 	return (
 		<BlockSettingsMenuControls>
-			{ ( { selectedClientIds, onClose } ) => (
+			{ ( {
+				selectedClientIds,
+				onClose,
+			}: {
+				selectedClientIds: string[];
+				onClose?: () => void;
+			} ) => (
 				<TemplatePartConverterMenuItem
 					clientIds={ selectedClientIds }
 					onClose={ onClose }
@@ -19,7 +25,13 @@ export default function TemplatePartMenuItems() {
 	);
 }
 
-function TemplatePartConverterMenuItem( { clientIds, onClose } ) {
+function TemplatePartConverterMenuItem( {
+	clientIds,
+	onClose,
+}: {
+	clientIds: string[];
+	onClose?: () => void;
+} ) {
 	const { blocks } = useSelect(
 		( select ) => {
 			const { getBlocksByClientId } = select( blockEditorStore );

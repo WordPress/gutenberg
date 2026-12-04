@@ -5,7 +5,10 @@ import { store as editorStore } from '../../store';
 
 const { PreferenceBaseOption } = unlock( preferencesPrivateApis );
 
-export default function EnablePublishSidebarOption( props ) {
+export default function EnablePublishSidebarOption( props: {
+	help?: string;
+	label: string;
+} ) {
 	const isChecked = useSelect( ( select ) => {
 		return select( editorStore ).isPublishSidebarEnabled();
 	}, [] );
@@ -15,7 +18,7 @@ export default function EnablePublishSidebarOption( props ) {
 	return (
 		<PreferenceBaseOption
 			isChecked={ isChecked }
-			onChange={ ( isEnabled ) =>
+			onChange={ ( isEnabled: boolean ) =>
 				isEnabled ? enablePublishSidebar() : disablePublishSidebar()
 			}
 			{ ...props }

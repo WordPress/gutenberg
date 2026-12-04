@@ -2,6 +2,7 @@ import { createSlotFill, PanelBody } from '@wordpress/components';
 import { usePluginContext } from '@wordpress/plugins';
 import { useDispatch, useSelect } from '@wordpress/data';
 import warning from '@wordpress/warning';
+import type { ReactElement, ReactNode } from 'react';
 import EnablePluginDocumentSettingPanelOption from '../preferences-modal/enable-plugin-document-setting-panel';
 import { store as editorStore } from '../../store';
 
@@ -59,12 +60,30 @@ const { Fill, Slot } = createSlotFill( 'PluginDocumentSettingPanel' );
  *
  * @return {React.ReactNode} The component to be rendered.
  */
+/**
+ * Renders a panel in the Document Sidebar.
+ *
+ * @param props           Component properties.
+ * @param props.name      A machine-friendly name for the panel.
+ * @param props.className An optional class name added to the panel body.
+ * @param props.title     Title to display in the panel header.
+ * @param props.icon      An optional icon to display in the panel header.
+ * @param props.children  Children to be rendered inside the panel.
+ *
+ * @return The component to be rendered.
+ */
 const PluginDocumentSettingPanel = ( {
 	name,
 	className,
 	title,
 	icon,
 	children,
+}: {
+	name: string;
+	className?: string;
+	title?: string;
+	icon?: ReactElement;
+	children?: ReactNode;
 } ) => {
 	const { name: pluginName } = usePluginContext();
 	const panelName = `${ pluginName }/${ name }`;
@@ -89,7 +108,7 @@ const PluginDocumentSettingPanel = ( {
 	return (
 		<>
 			<EnablePluginDocumentSettingPanelOption
-				label={ title }
+				label={ title ?? '' }
 				panelName={ panelName }
 			/>
 			<Fill>

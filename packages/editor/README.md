@@ -576,64 +576,20 @@ _Returns_
 
 ### PluginDocumentSettingPanel
 
-Renders items below the Status & Availability panel in the Document Sidebar.
-
-_Usage_
-
-```js
-// Using ES5 syntax
-var el = React.createElement;
-var __ = wp.i18n.__;
-var registerPlugin = wp.plugins.registerPlugin;
-var PluginDocumentSettingPanel = wp.editor.PluginDocumentSettingPanel;
-
-function MyDocumentSettingPlugin() {
-	return el(
-		PluginDocumentSettingPanel,
-		{
-			className: 'my-document-setting-plugin',
-			title: 'My Panel',
-			name: 'my-panel',
-		},
-		__( 'My Document Setting Panel' )
-	);
-}
-
-registerPlugin( 'my-document-setting-plugin', {
-	render: MyDocumentSettingPlugin,
-} );
-```
-
-```jsx
-// Using ESNext syntax
-import { registerPlugin } from '@wordpress/plugins';
-import { PluginDocumentSettingPanel } from '@wordpress/editor';
-
-const MyDocumentSettingTest = () => (
-	<PluginDocumentSettingPanel
-		className="my-document-setting-plugin"
-		title="My Panel"
-		name="my-panel"
-	>
-		<p>My Document Setting Panel</p>
-	</PluginDocumentSettingPanel>
-);
-
-registerPlugin( 'document-setting-test', { render: MyDocumentSettingTest } );
-```
+Renders a panel in the Document Sidebar.
 
 _Parameters_
 
-- _props_ `Object`: Component properties.
-- _props.name_ `string`: Required. A machine-friendly name for the panel.
-- _props.className_ `[string]`: An optional class name added to the row.
-- _props.title_ `[string]`: The title of the panel
-- _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
-- _props.children_ `React.ReactNode`: Children to be rendered
+- _props_ `{ name: string; className?: string; title?: string; icon?: ReactElement; children?: ReactNode; }`: Component properties.
+- _props.name_ `string`: A machine-friendly name for the panel.
+- _props.className_ `string`: An optional class name added to the panel body.
+- _props.title_ `string`: Title to display in the panel header.
+- _props.icon_ `ReactElement`: An optional icon to display in the panel header.
+- _props.children_ `ReactNode`: Children to be rendered inside the panel.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered.
+- The component to be rendered.
 
 ### PluginMoreMenuItem
 
