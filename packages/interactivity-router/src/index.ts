@@ -15,7 +15,6 @@ const {
 	parseDirectiveValue,
 	getInteractiveNamespace,
 	render,
-	flushSync,
 	parseServerData,
 	populateServerData,
 	batch,
@@ -647,15 +646,13 @@ window.addEventListener( 'popstate', async () => {
 		// feedback that a navigation which ended without rendering, such as one
 		// this traversal superseded, left open.
 		const { navigation } = privateState;
-		// Commit the destination DOM before publishing the URL, so a URL
-		// watcher that inserts content sees the destination, not the origin.
-		flushSync( () => renderPage( page ) );
 		batch( () => {
 			state.url = window.location.href;
 			if ( navigation.hasStarted ) {
 				navigation.hasStarted = false;
 				navigation.hasFinished = true;
 			}
+			renderPage( page );
 		} );
 		if ( isLoadingAnnounced ) {
 			a11ySpeak( 'loaded' );
@@ -968,11 +965,13 @@ export const { state, actions } = store< Store >( 'core/router', {
 				}
 
 				if ( canRenderPage ) {
-					// Render synchronously so the destination DOM is committed
-					// before `state.url` is published; a URL watcher then sees
-					// the committed page.
-					flushSync( () => renderPage( page ) );
+					// The batch keeps `state.url` and `renderPage()` together so
+					// consumers see the URL and the DOM change at once. Derivation
+					// reads whatever scope is ambient at the `navigate()` entry.
 					batch( () => {
+						// Updates the URL in the state.
+						state.url = href;
+
 						// Updates the navigation status once the new page rendering
 						// has been completed. The animation that a navigation which
 						// ended without rendering left running, such as one this
@@ -983,7 +982,8 @@ export const { state, actions } = store< Store >( 'core/router', {
 							navigation.hasFinished = true;
 						}
 
-						state.url = href;
+						// Renders the new page.
+						renderPage( page );
 					} );
 
 					window.history[

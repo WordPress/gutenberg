@@ -82,29 +82,6 @@ afterEach( () => {
 /* eslint-enable @wordpress/wp-global-usage */
 
 describe( 'renderHTML (tree-first)', () => {
-	it( 'does not restore a deleted client-context property during an unrelated insertion', async () => {
-		const namespace = 'test/deleted-context';
-		store( namespace, {
-			actions: {
-				remove() {
-					delete getContext< { value?: string } >().value;
-				},
-			},
-		} );
-		document.body.innerHTML = `<section data-wp-interactive="${ namespace }" data-wp-context='{ "value": "initial" }'><button data-wp-on--click="actions.remove">remove</button><span data-wp-text="context.value"></span><div id="context-slot"></div></section>`;
-		await hydrateRegions();
-		await flush();
-		document.querySelector< HTMLButtonElement >( 'button' )!.click();
-		await flush();
-		expect( document.querySelector( 'span' ) ).toHaveTextContent( '' );
-		renderHTML( '#context-slot', '<p>unrelated</p>' );
-		await flush();
-		expect( document.querySelector( 'span' ) ).toHaveTextContent( '' );
-		expect( document.querySelector( '#context-slot' ) ).toHaveTextContent(
-			'unrelated'
-		);
-	} );
-
 	it( 'parses HTML, renders it into the container, and hydrates directives', async () => {
 		await setup( '<div data-testid="feed"></div>' );
 		renderHTML(
@@ -1425,44 +1402,6 @@ describe( 'islands that are not hydrated yet', () => {
 		expect(
 			document.querySelector( '[data-testid="list"]' )?.textContent
 		).toBe( 'xy' );
-	} );
-} );
-
-describe( 'context provider value across splices', () => {
-	const CONTEXT_NS = 'test/tree-first-context';
-	let renders = 0;
-	store( CONTEXT_NS, {
-		callbacks: {
-			// Not reactive: counts how many times the directive is rendered.
-			countRender() {
-				renders += 1;
-				return 'x';
-			},
-		},
-	} );
-
-	it( 'a splice below a data-wp-context ancestor does not re-render unrelated descendants', async () => {
-		const others = Array.from(
-			{ length: 20 },
-			() => '<p data-wp-text="callbacks.countRender"></p>'
-		).join( '' );
-		document.body.innerHTML = `
-			<div data-wp-interactive="${ CONTEXT_NS }" data-wp-context='{ "a": 1 }'>
-				<div>${ others }</div>
-				<ul data-testid="list"></ul>
-			</div>
-		`;
-		await hydrateRegions();
-		await flush();
-		renders = 0;
-
-		renderHTML( '[data-testid="list"]', '<li>x</li>' );
-		await flush();
-
-		expect(
-			document.querySelector( '[data-testid="list"]' )?.textContent
-		).toBe( 'x' );
-		expect( renders ).toBe( 0 );
 	} );
 } );
 

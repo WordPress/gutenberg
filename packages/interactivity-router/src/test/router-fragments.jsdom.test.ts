@@ -17,9 +17,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { actions, state as routerState } from '../index';
-import { watch } from '../../../interactivity/src/utils';
-import { traverseTo } from './fixtures/helpers';
+import { actions } from '../index';
 import { store } from '../../../interactivity/src/store';
 import {
 	hydrateRegions,
@@ -96,62 +94,6 @@ const navigate = async ( href: string, html: string ) => {
 };
 
 describe( 'router fragment probes (R2-R4)', () => {
-	it( 'keeps cached destination content when a URL watcher inserts during traversal', async () => {
-		const namespace = 'test/traversal-insertion-order';
-		store( namespace, {} );
-		await setup(
-			`<section data-wp-interactive="${ namespace }"><div id="traversal-region" data-wp-interactive="${ namespace }" data-wp-router-region="traversal-ordering"><p>origin</p></div></section>`
-		);
-		const href = 'http://localhost/traversal-insertion-order';
-		await actions.prefetch( href, {
-			html: page(
-				`<section data-wp-interactive="${ namespace }"><div id="traversal-region" data-wp-interactive="${ namespace }" data-wp-router-region="traversal-ordering"><p>destination</p></div></section>`
-			),
-		} );
-		const stop = watch( () => {
-			if ( routerState.url === href ) {
-				renderHTML( '#traversal-region', '<p>inserted</p>' );
-			}
-		} );
-		try {
-			traverseTo( href );
-			await tick();
-			await flush();
-			expect(
-				document.querySelector( '#traversal-region' )
-			).toHaveTextContent( 'destinationinserted' );
-		} finally {
-			stop();
-		}
-	} );
-
-	it( 'keeps destination content when a URL watcher inserts during navigation', async () => {
-		const namespace = 'test/navigation-insertion-order';
-		store( namespace, {} );
-		await setup(
-			`<section data-wp-interactive="${ namespace }"><div id="ordering-region" data-wp-interactive="${ namespace }" data-wp-router-region="ordering"><p>origin</p></div></section>`
-		);
-		const href = 'http://localhost/navigation-insertion-order';
-		const stop = watch( () => {
-			if ( routerState.url === href ) {
-				renderHTML( '#ordering-region', '<p>inserted</p>' );
-			}
-		} );
-		try {
-			await navigate(
-				href,
-				page(
-					`<section data-wp-interactive="${ namespace }"><div id="ordering-region" data-wp-interactive="${ namespace }" data-wp-router-region="ordering"><p>destination</p></div></section>`
-				)
-			);
-			expect(
-				document.querySelector( '#ordering-region' )
-			).toHaveTextContent( 'destinationinserted' );
-		} finally {
-			stop();
-		}
-	} );
-
 	it( 'R2: renderHTML node inside a region is removed from the DOM on navigation', async () => {
 		await setup( `
 			<div data-wp-interactive="${ ROUTER_NS }">

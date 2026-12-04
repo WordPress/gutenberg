@@ -23,7 +23,6 @@ import { parseServerData, populateServerData } from './store';
 import { proxifyState } from './proxies';
 import {
 	afterNextFrame,
-	flushSync,
 	deepReadOnly,
 	navigationSignal,
 	onDOMReady,
@@ -87,7 +86,6 @@ export const privateApis = (
 			h,
 			cloneElement,
 			render,
-			flushSync,
 			proxifyState,
 			parseServerData,
 			populateServerData,

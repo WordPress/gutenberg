@@ -1,32 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { options as preactOptions } from 'preact';
-import {
-	kebabToCamelCase,
-	withScope,
-	afterNextFrame,
-	flushSync,
-} from '../utils';
+import { kebabToCamelCase, withScope, afterNextFrame } from '../utils';
 import { setScope, getScope, resetScope, type Scope } from '../scopes';
 import { setNamespace, getNamespace, resetNamespace } from '../namespaces';
 
 describe( 'Interactivity API', () => {
-	describe( 'flushSync', () => {
-		it( 'restores rendering scheduling when the commit throws', () => {
-			const { debounceRendering: scheduler } = preactOptions;
-			const error = new Error( 'commit failed' );
-			try {
-				expect( () =>
-					flushSync( () => {
-						throw error;
-					} )
-				).toThrow( error );
-				expect( preactOptions.debounceRendering ).toBe( scheduler );
-			} finally {
-				preactOptions.debounceRendering = scheduler;
-			}
-		} );
-	} );
-
 	describe( 'kebabToCamelCase', () => {
 		it( 'should work exactly as the PHP version', async () => {
 			expect( kebabToCamelCase( '' ) ).toBe( '' );

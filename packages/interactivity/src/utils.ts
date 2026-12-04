@@ -7,7 +7,6 @@ import {
 	type Inputs,
 } from 'preact/hooks';
 import { effect, signal } from '@preact/signals';
-import { options as preactOptions } from 'preact';
 import { getScope, resetScope, runWithoutScope, setScope } from './scopes';
 import { getNamespace, setNamespace, resetNamespace } from './namespaces';
 
@@ -31,29 +30,6 @@ declare global {
 export interface SyncAwareFunction extends Function {
 	sync?: boolean;
 }
-
-/**
- * Runs a callback with Preact rendering synchronously, so components it
- * invalidates are committed before it returns.
- *
- * Relies on a private Preact behavior: `enqueueRender` re-schedules its queue
- * whenever `options.debounceRendering` differs from the scheduler it last used,
- * so swapping in a synchronous scheduler flushes the queue on the next
- * invalidation. A Preact upgrade must re-run the router's router-fragments
- * tests.
- *
- * @param callback The work to commit synchronously.
- * @return The callback's return value.
- */
-export const flushSync = < Result >( callback: () => Result ): Result => {
-	const scheduler = preactOptions.debounceRendering;
-	preactOptions.debounceRendering = ( commit ) => commit();
-	try {
-		return callback();
-	} finally {
-		preactOptions.debounceRendering = scheduler;
-	}
-};
 
 /**
  * Executes a callback function after the next frame is rendered.
