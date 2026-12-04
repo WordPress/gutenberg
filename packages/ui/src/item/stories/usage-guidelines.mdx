@@ -14,7 +14,9 @@ The kind of row tells users, and assistive technology, what is interactive.
 -   **Use `Item.ButtonRow` when the whole row runs a command or opens a popup.**
 -   **Use `Item.ContentRow` when only the controls inside the row are interactive.** Clicking the label does nothing. Use it for an on and off setting, with a `Switch` in `Item.Actions`: in a link or button row, a click just beside the small switch would run the row instead.
 
-`Item.LinkRow` and `Item.ButtonRow` need an `Item.Label`, unless the row has an `aria-label` or `aria-labelledby` of its own. That name replaces the label, so include the visible label text in it. The label is the accessible name of the link or button, so assistive technology does not read it on its own: do not render it as a heading.
+`Item.LinkRow` and `Item.ButtonRow` need an `Item.Label`, unless the row has an `aria-label` or `aria-labelledby` of its own. That name replaces the label, so include the visible label text in it. The label is the accessible name of the link or button, so assistive technology does not read it on its own: do not render it as a heading. Its whole content becomes the name, even content hidden with the `hidden` attribute, so render other text, such as a loading state, only when it applies.
+
+Each item is a row, so the three components that make one end in `Row`. That keeps them apart from the parts that go inside a row, such as `Item.Label` and `Item.Actions`.
 
 ## Put static content in `Item.Meta` and controls in `Item.Actions`
 
@@ -57,6 +59,10 @@ Do not use several groups of one row each to get the look of detached rows. Assi
 
 -   **Use a row outside `Item.Group` for something that is always a single item.** It draws its own frame and has no list semantics.
 -   **Keep `Item.Group` for a list that can happen to hold one item.** It stays a list when more items arrive.
+
+## Set direction and language on a container
+
+Set the direction and the language of the content on a container, such as the page or the group, not on a row. The rows follow them.
 
 ## Hide a row by not rendering it
 

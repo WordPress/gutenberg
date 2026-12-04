@@ -48,10 +48,14 @@ export const SeparateGroups: Story = {
 	render: () => (
 		<Stack direction="column" gap="xl">
 			<Stack direction="column" gap="sm">
-				<Text variant="heading-md" render={ <h3 /> } id="access">
+				<Text
+					variant="heading-md"
+					render={ <h3 /> }
+					id="item-story-access"
+				>
 					Access
 				</Text>
-				<Item.Group aria-labelledby="access">
+				<Item.Group aria-labelledby="item-story-access">
 					<Item.LinkRow href="#collaborators">
 						<Item.Label>Collaborators</Item.Label>
 						<Item.Chevron />
@@ -63,10 +67,14 @@ export const SeparateGroups: Story = {
 				</Item.Group>
 			</Stack>
 			<Stack direction="column" gap="sm">
-				<Text variant="heading-md" render={ <h3 /> } id="automation">
+				<Text
+					variant="heading-md"
+					render={ <h3 /> }
+					id="item-story-automation"
+				>
 					Automation
 				</Text>
-				<Item.Group aria-labelledby="automation">
+				<Item.Group aria-labelledby="item-story-automation">
 					<Item.LinkRow href="#webhooks">
 						<Item.Label>Webhooks</Item.Label>
 						<Item.Chevron />

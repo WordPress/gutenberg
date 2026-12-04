@@ -79,7 +79,11 @@ export function useRow( {
 		chevron: false,
 	} );
 	// The description and the meta are in state: the control of the row
-	// references them.
+	// references them. So the reference appears on the render after they
+	// mount, not on the first one. A control focused on mount, or rendered
+	// on the server without hydration, has no description until then. This
+	// is accepted for now: referencing ids that may not exist would fail
+	// accessibility checks for rows without a description.
 	const [ parts, setParts ] = useState( {
 		description: false,
 		meta: false,

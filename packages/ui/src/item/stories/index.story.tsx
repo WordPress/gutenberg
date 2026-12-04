@@ -213,7 +213,7 @@ export const InsideACard: Story = {
 	render: ( args ) => (
 		<Card.Root>
 			<Card.Header>
-				<Card.Title render={ <h2 /> } id="notifications">
+				<Card.Title render={ <h2 /> } id="item-story-notifications">
 					Notifications
 				</Card.Title>
 				<Text variant="body-sm">
@@ -228,7 +228,7 @@ export const InsideACard: Story = {
 		</Card.Root>
 	),
 	args: {
-		'aria-labelledby': 'notifications',
+		'aria-labelledby': 'item-story-notifications',
 		children: [
 			<Item.LinkRow href="#email" key="email">
 				<Item.Label>Email</Item.Label>
