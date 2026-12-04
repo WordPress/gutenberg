@@ -4,7 +4,7 @@
 
 ### New Features
 
--   `Item`: Add a row for lists of items and settings, composed from its parts. `Item.LinkRow`, `Item.ButtonRow` and `Item.ContentRow` say what the row does. `Item.Group` lists any mix of them, joined in one frame or detached in a frame each. Controls in `Item.Actions` are never nested inside the link or button of a row ([#86676](https://github.com/WordPress/gutenberg/pull/86676)).
+-   `Item`: Add `Item.Group`, `Item.LinkRow`, `Item.ButtonRow`, `Item.ContentRow` and their parts, for lists of items and settings ([#86676](https://github.com/WordPress/gutenberg/pull/86676)).
 
 ### Enhancements
 
