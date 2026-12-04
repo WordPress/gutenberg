@@ -25,26 +25,31 @@
 	},
 	"devDependencies": {
 		"@mawesome/dependency-audit": "^0.4.6",
-		"@types/node": "^24.13.3",
+		"@types/node": "^24.19.2",
 		"@types/semver": "^7.8.0",
+		"@typescript/native": "npm:typescript@^7.0.2",
+		"@wordpress/block-editor": "file:../../packages/block-editor",
+		"@wordpress/blocks": "file:../../packages/blocks",
 		"@wordpress/create-block": "file:../../packages/create-block",
 		"@wordpress/element": "file:../../packages/element",
+		"@wordpress/i18n": "file:../../packages/i18n",
 		"@wordpress/monorepo-tools": "file:../monorepo",
 		"@wordpress/scripts": "file:../../packages/scripts",
 		"@wordpress/ui": "file:../../packages/ui",
 		"chalk": "^4.1.1",
 		"esbuild": "^0.27.2",
-		"glob": "^13.0.6",
+		"glob": "^14.0.6",
 		"jsonc-parser": "^3.3.1",
 		"semver": "^7.5.4",
 		"simple-git": "^4.0.2",
-		"vitest": "^5.1.0"
+		"vitest": "^5.1.1"
 	},
 	"publishConfig": {
 		"access": "public"
 	},
 	"scripts": {
 		"check-installed-deps": "node ./check-installed-deps.mjs",
+		"check-block-library-frontend-styles": "node ./check-block-library-frontend-styles.ts",
 		"check-licenses": "node ./check-licenses.mjs",
 		"check-private-apis": "node ./check-private-apis.mjs",
 		"dependency-audit": "dependency-audit --collapse-root-cause \"../../packages/*\"",

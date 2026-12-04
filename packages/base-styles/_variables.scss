@@ -16,6 +16,7 @@ $font-family-headings: -apple-system, system-ui, "Segoe UI", Roboto, Oxygen-Sans
 $font-family-body: -apple-system, system-ui, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
 $font-family-mono: Menlo, Consolas, monaco, monospace;
 
+// stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the font family variables are deprecated.
 $default-font: $font-family-body; // Todo: deprecate in favor of $family variables
 $default-line-height: 1.4; // Todo: deprecate in favor of $line-height tokens
 
@@ -70,6 +71,8 @@ $radius-round: 50%;     // For circles and ovals.
 /**
  * Elevation scale.
  */
+
+// Prefer the matching --wpds-shadow-outer-* design tokens in new code.
 
 // For sections and containers that group related content and controls, which may overlap other content. Example: Preview Frame.
 $elevation-x-small: 0 1px 1px rgba(colors.$black, 0.03), 0 1px 2px rgba(colors.$black, 0.02), 0 3px 3px rgba(colors.$black, 0.02), 0 4px 4px rgba(colors.$black, 0.01);
@@ -127,6 +130,7 @@ $editor-font-size: 16px;
 $default-block-margin: 28px; // This value provides a consistent, contiguous spacing between blocks.
 $text-editor-font-size: 15px;
 $editor-line-height: 1.8;
+// stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the font family variables are deprecated.
 $editor-html-font: $font-family-mono;
 
 /**
@@ -143,9 +147,11 @@ $radio-input-size-sm: 24px; // Width & height for small viewports.
 
 // Deprecated, please avoid using these.
 $block-padding: 14px; // Used to define space between block footprint and surrounding borders.
+// stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the radius variables are deprecated.
 $radius-block-ui: $radius-small;
 $shadow-popover: $elevation-x-small;
 $shadow-modal: $elevation-large;
+// stylelint-disable-next-line declaration-property-value-disallowed-list -- Alias kept until the font size variables are deprecated.
 $default-font-size: $font-size-medium;
 
 /**
