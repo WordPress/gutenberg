@@ -6,20 +6,20 @@ import useNetworkReconnect from '../use-network-reconnect';
 const mockPauseQueue = vi.fn();
 const mockResumeQueue = vi.fn();
 
-vi.mock( '@wordpress/data', () => ( {
+vi.mock( import( '@wordpress/data' ), ( () => ( {
 	useRegistry: vi.fn(),
-} ) );
+} ) ) as any );
 
-vi.mock( '@wordpress/upload-media', () => ( {
+vi.mock( import( '@wordpress/upload-media' ), ( () => ( {
 	store: 'core/upload-media',
-} ) );
+} ) ) as any );
 
-vi.mock( '../../../lock-unlock', () => ( {
+vi.mock( import( '../../../lock-unlock' ), ( () => ( {
 	unlock: vi.fn( () => ( {
 		pauseQueue: mockPauseQueue,
 		resumeQueue: mockResumeQueue,
 	} ) ),
-} ) );
+} ) ) as any );
 
 describe( 'useNetworkReconnect', () => {
 	const originalAddEventListener = window.addEventListener;
