@@ -421,6 +421,9 @@ export default dedupePlugins( [
 			'@wordpress/react-no-unsafe-timeout': 'error',
 			'@wordpress/i18n-hyphenated-range': 'error',
 			'@wordpress/i18n-no-flanking-whitespace': 'error',
+			// The recommended config only warns for these heuristic rules.
+			'@wordpress/i18n-no-html-wrapped-strings': 'error',
+			'@wordpress/i18n-no-concatenation': 'error',
 			'@wordpress/i18n-text-domain': [
 				'error',
 				{
@@ -1139,7 +1142,9 @@ export default dedupePlugins( [
 	},
 
 	// Override: bundled packages — restrict private-apis imports, both direct
-	// and via each package's local `lock-unlock` wrapper module.
+	// and via each package's local `lock-unlock` wrapper module. Development
+	// files such as tests and stories are excluded, because plugins do not
+	// bundle them.
 	// `packages/ui` is excluded because this entry would replace its more
 	// specific overrides above; it gets the same restriction through
 	// `UI_RESTRICTED_IMPORTS`. `packages/e2e-test-utils-playwright` is
@@ -1153,6 +1158,7 @@ export default dedupePlugins( [
 					'packages/e2e-test-utils-playwright/**',
 				].includes( files )
 		),
+		ignores: developmentFiles,
 		rules: {
 			'no-restricted-imports': [
 				'error',

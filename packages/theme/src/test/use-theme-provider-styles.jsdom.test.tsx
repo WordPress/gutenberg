@@ -19,6 +19,9 @@ import { type ReactNode } from 'react';
 import { ThemeProvider } from '../theme-provider';
 import { useThemeProviderStyles } from '../use-theme-provider-styles';
 import { DEFAULT_SEED_COLORS } from '../color-ramps';
+import { DEFAULT_THEME_SETTINGS } from '../default-theme-settings';
+import { shadowTokensCSS } from '../shadow';
+import fallbacks from '../../prebuilt/js/design-token-fallbacks.mjs';
 
 describe( 'useThemeProviderStyles', () => {
 	describe( 'resolvedSettings', () => {
@@ -105,6 +108,50 @@ describe( 'useThemeProviderStyles', () => {
 					'pronounced'
 				);
 			} );
+
+			it( 'resets a setting to its default when given the default value', () => {
+				const { result } = renderHook(
+					() =>
+						useThemeProviderStyles( {
+							color: {
+								background:
+									DEFAULT_THEME_SETTINGS.color.background,
+							},
+							cornerRadius: DEFAULT_THEME_SETTINGS.cornerRadius,
+						} ),
+					{ wrapper }
+				);
+
+				expect( result.current.resolvedSettings.color ).toEqual( {
+					primary: '#abcdef',
+					background: DEFAULT_THEME_SETTINGS.color.background,
+				} );
+				expect( result.current.resolvedSettings.cornerRadius ).toBe(
+					DEFAULT_THEME_SETTINGS.cornerRadius
+				);
+			} );
+		} );
+
+		it( 'matches the published defaults when a setting is neither set nor inherited', () => {
+			// Setting one color seed makes the provider resolve the other one
+			// to its default.
+			const { result } = renderHook( () =>
+				useThemeProviderStyles( {
+					color: {
+						background: DEFAULT_THEME_SETTINGS.color.background,
+					},
+				} )
+			);
+
+			expect( result.current.resolvedSettings.color ).toEqual(
+				DEFAULT_THEME_SETTINGS.color
+			);
+			expect( result.current.resolvedSettings.cornerRadius ).toBe(
+				DEFAULT_THEME_SETTINGS.cornerRadius
+			);
+			expect( Object.isFrozen( DEFAULT_THEME_SETTINGS.color ) ).toBe(
+				true
+			);
 		} );
 	} );
 
@@ -174,6 +221,24 @@ describe( 'useThemeProviderStyles', () => {
 			).toBe(
 				styles[ '--wpds-color-background-surface-neutral-strong' ]
 			);
+		} );
+
+		it( 'scales the shadows for the neutral surface color, not the seed', () => {
+			// Both seeds generate the same neutral surface color, `#9d9d9d`.
+			const expected = Object.fromEntries( shadowTokensCSS( '#9d9d9d' ) )[
+				'--wpds-shadow-outer-md'
+			];
+
+			for ( const background of [ '#777777', '#999999' ] ) {
+				const styles = renderHook( () =>
+					useThemeProviderStyles( { color: { background } } )
+				).result.current.themeProviderStyles;
+
+				expect(
+					styles[ '--wpds-color-background-surface-neutral' ]
+				).toBe( '#9d9d9d' );
+				expect( styles[ '--wpds-shadow-outer-md' ] ).toBe( expected );
+			}
 		} );
 
 		it( 're-emits inherited color tokens so portaled subtrees can re-apply them', () => {
@@ -251,6 +316,14 @@ describe( 'useThemeProviderStyles', () => {
 
 			expect( result.current.themeProviderStyles ).not.toHaveProperty(
 				'--wpds-cursor-control'
+			);
+		} );
+
+		it( 'has a published default that matches the cursor control design token', () => {
+			// The provider sets no cursor by default, so the default cursor
+			// is the value of the design token.
+			expect( DEFAULT_THEME_SETTINGS.cursor.control ).toBe(
+				fallbacks[ '--wpds-cursor-control' ]
 			);
 		} );
 	} );
