@@ -442,7 +442,8 @@ const hasInlineHandler = ( root: ParentNode ): boolean => {
  * @return Whether the operation was accepted, including an accepted no-op.
  *         `false` means a guard rejected the call (no island, a container
  *         that is not in the document or is unsupported, or an unsupported
- *         mode); the reason is logged when `SCRIPT_DEBUG` is enabled.
+ *         mode); the reason is logged to the console the first time it
+ *         occurs when `SCRIPT_DEBUG` is enabled.
  */
 export function renderHTML(
 	container: Element | string,

@@ -823,7 +823,7 @@ Some containers are rejected because something else owns their content:
 
 `renderHTML()` does not sanitize the HTML it receives. Only pass markup you trust, such as a response from your own server. Markup with inline event handler attributes, such as `onclick`, is rejected; use [`data-wp-on`](#wp-on) instead.
 
-`renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found, the container is no longer in the document, or the mode is not supported for that container. The reason is logged to the console when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
+`renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found, the container is no longer in the document, or the mode is not supported for that container. The reason is logged to the console the first time it occurs when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
 
 The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still the intended target and that the response belongs to the current request before calling `renderHTML()`. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
 
