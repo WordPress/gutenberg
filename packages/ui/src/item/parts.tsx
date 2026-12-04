@@ -4,6 +4,7 @@ import { forwardRef, useEffect } from '@wordpress/element';
 import { arrowUpRight, chevronRight } from '@wordpress/icons';
 import { Icon } from '../icon';
 import { Text } from '../text';
+import defenseStyles from '../utils/css/global-css-defense.module.css';
 import { enforceRenderProps } from '../utils/enforce-render-props';
 import styles from './style.module.css';
 import { useRowContext } from './context';
@@ -41,7 +42,10 @@ export const Media = forwardRef< HTMLSpanElement, MediaProps >(
 			render,
 			ref,
 			props: mergeProps< 'span' >(
-				{ 'aria-hidden': true, className: styles.media },
+				{
+					'aria-hidden': true,
+					className: clsx( defenseStyles.span, styles.media ),
+				},
 				props
 			),
 		} );
@@ -76,7 +80,11 @@ export const Label = forwardRef< HTMLSpanElement, LabelProps >(
 				aria-hidden={
 					context?.isActivatable ? true : props[ 'aria-hidden' ]
 				}
-				className={ clsx( styles.label, className ) }
+				className={ clsx(
+					defenseStyles.span,
+					styles.label,
+					className
+				) }
 			/>
 		);
 	}

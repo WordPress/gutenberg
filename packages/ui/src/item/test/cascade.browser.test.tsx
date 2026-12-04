@@ -7,6 +7,56 @@ import '@wordpress/theme/design-tokens.css';
 // override made from the same cascade layer.
 import * as Item from '../index';
 
+it( 'keeps the media and the label in place inside an admin tree item', async () => {
+	await render(
+		<>
+			<style>
+				{
+					// The admin tree styles assume that every hidden span is a Dashicon.
+					'[role="treeitem"] span[aria-hidden] { display: inline; font-family: dashicons; font-size: 20px; line-height: 1; position: absolute; pointer-events: none; }'
+				}
+			</style>
+			<div role="tree">
+				<div role="treeitem" aria-selected="false">
+					<Item.LinkRow href="/inside">
+						<Item.Media data-testid="inside-media">
+							<svg width="24" height="24" />
+						</Item.Media>
+						<Item.Label>Inside</Item.Label>
+					</Item.LinkRow>
+				</div>
+			</div>
+			<Item.LinkRow href="/outside">
+				<Item.Media data-testid="outside-media">
+					<svg width="24" height="24" />
+				</Item.Media>
+				<Item.Label>Outside</Item.Label>
+			</Item.LinkRow>
+		</>
+	);
+
+	for ( const [ inside, outside ] of [
+		[ screen.getByText( 'Inside' ), screen.getByText( 'Outside' ) ],
+		[
+			screen.getByTestId( 'inside-media' ),
+			screen.getByTestId( 'outside-media' ),
+		],
+	] ) {
+		const actual = getComputedStyle( inside );
+		const expected = getComputedStyle( outside );
+		for ( const property of [
+			'position',
+			'display',
+			'fontFamily',
+			'fontSize',
+			'lineHeight',
+			'pointerEvents',
+		] as const ) {
+			expect( actual[ property ] ).toBe( expected[ property ] );
+		}
+	}
+} );
+
 it( 'styles the label and the description, whatever the order of the stylesheets', async () => {
 	await render(
 		<Item.ContentRow>
