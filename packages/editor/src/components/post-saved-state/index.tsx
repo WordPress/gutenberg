@@ -10,7 +10,7 @@ import { __ } from '@wordpress/i18n';
 import { Icon, check, cloud, cloudUpload } from '@wordpress/icons';
 import { displayShortcut } from '@wordpress/keycodes';
 import { store as preferencesStore } from '@wordpress/preferences';
-import { STATUS_OPTIONS } from '../../components/post-status';
+import { STATUS_OPTIONS } from '../post-status/constants';
 import { store as editorStore } from '../../store';
 import { ATTACHMENT_POST_TYPE } from '../../store/constants';
 
