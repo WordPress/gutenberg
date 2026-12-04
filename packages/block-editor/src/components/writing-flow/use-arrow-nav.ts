@@ -8,7 +8,15 @@ import {
 	isRTL,
 	isFormElement,
 } from '@wordpress/dom';
-import { UP, DOWN, LEFT, RIGHT } from '@wordpress/keycodes';
+import {
+	UP,
+	DOWN,
+	LEFT,
+	RIGHT,
+	HOME,
+	END,
+	isAppleOS,
+} from '@wordpress/keycodes';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { useRefEffect } from '@wordpress/compose';
 import { getBlockType, hasBlockSupport } from '@wordpress/blocks';
@@ -255,6 +263,48 @@ export default function useArrowNav() {
 			const isNavEdge = isVertical ? isVerticalEdge : isHorizontalEdge;
 			const { ownerDocument } = node;
 			const { defaultView } = ownerDocument;
+
+			const isDocumentEdgeNav = isAppleOS()
+				? metaKey && isVertical
+				: ctrlKey && ( keyCode === HOME || keyCode === END );
+
+			// The browser would move to the edge of the editing host, which can
+			// be a single field, or contain more than the blocks (e.g. the post
+			// title).
+			if (
+				isDocumentEdgeNav &&
+				! getSettings().isPreviewMode &&
+				// Extending needs a text selection, moving a selected block.
+				getSelectionStart()[ shiftKey ? 'attributeKey' : 'clientId' ] &&
+				isNavigationCandidate( target, keyCode, hasModifier )
+			) {
+				const isEnd = isDown || keyCode === END;
+				let edge: HTMLElement | undefined = getSettings()
+					.keepCaretInsideBlock
+					? target
+					: node;
+				while ( edge && ! getBlockClientId( edge ) ) {
+					edge = getClosestTabbable( edge, isEnd, node );
+				}
+
+				if ( ! edge ) {
+					return;
+				}
+
+				if ( shiftKey ) {
+					setContentEditableWrapper( node, true );
+					// A mounted element's window has a selection.
+					defaultView!
+						.getSelection()!
+						.extend( edge, isEnd ? edge.childNodes.length : 0 );
+				} else {
+					verticalRect = null;
+					placeCaretAtVerticalEdge( edge, isEnd );
+				}
+
+				event.preventDefault();
+				return;
+			}
 
 			if ( ! isNav ) {
 				return;

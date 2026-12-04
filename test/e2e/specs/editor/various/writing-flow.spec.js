@@ -1634,6 +1634,183 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 				{ name: 'core/image', hasUrl: true },
 			] );
 	} );
+
+	test.describe( 'start and end of the post', () => {
+		const [ TO_START, TO_END ] =
+			process.platform === 'darwin'
+				? [ 'Meta+ArrowUp', 'Meta+ArrowDown' ]
+				: [ 'Control+Home', 'Control+End' ];
+
+		test.beforeEach( async ( { editor, page } ) => {
+			await page.keyboard.type( 'title' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'first' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'second' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'third' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'fourth' );
+			await page.keyboard.press( 'Enter' );
+			await page.keyboard.type( 'fifth' );
+			await page.keyboard.press( 'ArrowUp' );
+			await page.keyboard.press( 'ArrowUp' );
+			await page.keyboard.type( '|' );
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( [
+					{ attributes: { content: 'first' } },
+					{ attributes: { content: 'second' } },
+					{ attributes: { content: 'third|' } },
+					{ attributes: { content: 'fourth' } },
+					{ attributes: { content: 'fifth' } },
+				] );
+		} );
+
+		test( 'should move the caret', async ( { editor, page } ) => {
+			await page.keyboard.press( TO_START );
+			await page.keyboard.type( 'a' );
+			await page.keyboard.press( TO_END );
+			await page.keyboard.type( 'b' );
+
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( [
+					{ attributes: { content: 'afirst' } },
+					{ attributes: { content: 'second' } },
+					{ attributes: { content: 'third|' } },
+					{ attributes: { content: 'fourth' } },
+					{ attributes: { content: 'fifthb' } },
+				] );
+		} );
+
+		test( 'should extend the selection with Shift', async ( {
+			editor,
+			page,
+		} ) => {
+			await page.keyboard.press( `Shift+${ TO_START }` );
+			await expect
+				.poll( () =>
+					page.evaluate(
+						() =>
+							window.wp.data
+								.select( 'core/block-editor' )
+								.getMultiSelectedBlockClientIds().length
+					)
+				)
+				.toBe( 3 );
+			await page.keyboard.press( 'Backspace' );
+
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( [
+					{ attributes: { content: '' } },
+					{ attributes: { content: 'fourth' } },
+					{ attributes: { content: 'fifth' } },
+				] );
+		} );
+
+		test( 'should move the caret from selected blocks', async ( {
+			editor,
+			page,
+			pageUtils,
+		} ) => {
+			// Select all text, then all blocks.
+			await pageUtils.pressKeys( 'primary+a', { times: 2 } );
+			await expect(
+				editor.canvas.locator( '.is-multi-selected' )
+			).toHaveCount( 5 );
+			// Shrink the selection to blocks away from the end.
+			await page.keyboard.press( 'Shift+ArrowUp' );
+			await expect(
+				editor.canvas.locator( '.is-multi-selected' )
+			).toHaveCount( 4 );
+			await page.keyboard.press( TO_END );
+			await page.keyboard.type( 'b' );
+
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( [
+					{ attributes: { content: 'first' } },
+					{ attributes: { content: 'second' } },
+					{ attributes: { content: 'third|' } },
+					{ attributes: { content: 'fourth' } },
+					{ attributes: { content: 'fifthb' } },
+				] );
+		} );
+
+		test( 'should forget the horizontal position', async ( {
+			editor,
+			page,
+		} ) => {
+			// Remember a horizontal position, at the end of the text.
+			await page.keyboard.press( 'ArrowDown' );
+			await page.keyboard.press( TO_START );
+			await page.keyboard.press( 'ArrowDown' );
+			await page.keyboard.type( 'a' );
+
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( [
+					{ attributes: { content: 'first' } },
+					{ attributes: { content: 'asecond' } },
+					{ attributes: { content: 'third|' } },
+					{ attributes: { content: 'fourth' } },
+					{ attributes: { content: 'fifth' } },
+				] );
+		} );
+
+		test( 'should stay in a block that contains the caret', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.setPreferences( 'core', {
+				keepCaretInsideBlock: true,
+			} );
+			await page.keyboard.press( TO_START );
+			await page.keyboard.type( 'a' );
+			await page.keyboard.press( TO_END );
+			await page.keyboard.type( 'b' );
+			await editor.setPreferences( 'core', {
+				keepCaretInsideBlock: false,
+			} );
+
+			await expect
+				.poll( editor.getBlocks )
+				.toMatchObject( [
+					{ attributes: { content: 'first' } },
+					{ attributes: { content: 'second' } },
+					{ attributes: { content: 'athird|b' } },
+					{ attributes: { content: 'fourth' } },
+					{ attributes: { content: 'fifth' } },
+				] );
+		} );
+
+		test( 'should stay in the post title and text fields', async ( {
+			editor,
+			page,
+		} ) => {
+			const title = editor.canvas.getByRole( 'textbox', {
+				name: 'Add title',
+			} );
+			await title.click();
+			await expect( title ).toBeFocused();
+			await page.keyboard.press( TO_START );
+			await page.keyboard.type( 'a' );
+			await expect( title ).toHaveText( 'atitle' );
+
+			await editor.insertBlock( { name: 'core/shortcode' } );
+			const field = editor.canvas.getByRole( 'textbox', {
+				name: 'Shortcode text',
+			} );
+			await field.click();
+			await page.keyboard.type( 'text' );
+			await expect( field ).toHaveValue( 'text' );
+			await page.keyboard.press( TO_START );
+			await page.keyboard.type( 'a' );
+			await expect( field ).toHaveValue( 'atext' );
+		} );
+	} );
 } );
 
 class WritingFlowUtils {
