@@ -5,10 +5,10 @@ import type { ComponentProps } from '../utils/types';
 /**
  * How much space each row takes.
  *
- * - `comfortable`: full-width rows on a settings screen.
+ * - `default`: full-width rows on a settings screen.
  * - `compact`: rows in a narrow context such as the block inspector.
  */
-export type Density = 'comfortable' | 'compact';
+export type Density = 'default' | 'compact';
 
 /**
  * How the rows of a group relate to each other visually.
@@ -40,7 +40,7 @@ export interface GroupProps extends ComponentProps< 'ul' > {
 	/**
 	 * How much space each row takes.
 	 *
-	 * @default "comfortable"
+	 * @default "default"
 	 */
 	density?: Density;
 }
@@ -50,7 +50,7 @@ interface StandaloneRowProps {
 	 * How much space a row outside an `Item.Group` takes. It has no effect
 	 * inside an `Item.Group`, which sets the density of its rows.
 	 *
-	 * @default "comfortable"
+	 * @default "default"
 	 */
 	density?: Density;
 }
