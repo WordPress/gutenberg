@@ -360,10 +360,11 @@ const spliceIntoTree = (
  * The container can be an element or a CSS selector (no match → throw) and
  * can be inside an island (`[data-wp-interactive]`), carry its own
  * `data-wp-interactive`, or receive markup containing islands. At an island
- * root, the only supported operation is `replace` with exactly one
- * `data-wp-interactive` element (whitespace and comments aside); a matching
- * `data-wp-key` keeps its element and state. To insert beside an island or
- * replace it with other markup, target its parent.
+ * root, `before` and `after` are rejected. `replace` requires exactly one
+ * `data-wp-interactive` element (whitespace and comments aside); `append`,
+ * `prepend` and `inner` edit the root's children. A matching `data-wp-key`
+ * keeps its element and state. To insert beside an island or replace it with
+ * other markup, target its parent.
  * Router regions ARE supported — the region signal is written
  * through from the spliced tree. Unsupported (warn + no-op): items of a
  * `data-wp-each` list and their content, `<template>` elements, the
