@@ -611,6 +611,71 @@ test.describe( 'Page List', () => {
 	} );
 
 	test.describe( 'Bulk Quick Edit', () => {
+		test( 'shows one notice when some saves fail', async ( {
+			page,
+			requestUtils,
+		} ) => {
+			// Fail the first save only, so the other pages save.
+			let hasFailedASave = false;
+			await page.route(
+				( url ) =>
+					/\/wp\/v2\/pages\/\d+$/.test(
+						url.searchParams.get( 'rest_route' ) ?? url.pathname
+					),
+				async ( route ) => {
+					if (
+						route.request().method() === 'GET' ||
+						hasFailedASave
+					) {
+						await route.continue();
+						return;
+					}
+					hasFailedASave = true;
+					await route.fulfill( {
+						status: 500,
+						contentType: 'application/json',
+						body: JSON.stringify( {
+							code: 'rest_failed',
+							message: 'The request failed.',
+						} ),
+					} );
+				}
+			);
+
+			await page.getByRole( 'button', { name: 'Layout' } ).click();
+			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+			await page
+				.getByRole( 'table' )
+				.getByRole( 'checkbox', { name: 'Select all' } )
+				.click();
+			await expect(
+				page.getByRole( 'checkbox', {
+					name: 'Deselect all',
+					exact: true,
+				} )
+			).toBeChecked();
+			await page
+				.getByRole( 'button', { name: 'Bulk edit', exact: true } )
+				.click();
+
+			const modal = page.locator( '.dataviews-action-modal__quick-edit' );
+			await modal.getByRole( 'button', { name: 'Edit Status' } ).click();
+			await page.getByRole( 'radio', { name: 'Pending Review' } ).check();
+			await page.keyboard.press( 'Escape' );
+			await modal.getByRole( 'button', { name: 'Done' } ).click();
+			await expect( modal ).toBeHidden();
+
+			const snackbars = page.locator( '.components-snackbar' );
+			await expect( snackbars ).toHaveCount( 1 );
+			await expect( snackbars ).toHaveText(
+				/Changes couldn't be saved to 1 of \d+ items\./
+			);
+
+			// Reset the pages that saved.
+			await requestUtils.deleteAllPages();
+			await createPages( requestUtils );
+		} );
+
 		test( 'keeps bulk-editable fields accessible after table sorting', async ( {
 			page,
 		} ) => {

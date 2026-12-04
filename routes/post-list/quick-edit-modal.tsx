@@ -178,36 +178,31 @@ export function QuickEditModal( {
 			( result ): result is PromiseRejectedResult =>
 				result.status === 'rejected'
 		);
+		// A save resolves without a record when the item had nothing to save.
+		const savedCount = results.filter(
+			( result ) =>
+				result.status === 'fulfilled' && result.value !== undefined
+		).length;
+		const attemptedCount = savedCount + failures.length;
 
-		if ( failures.length === 0 ) {
+		if ( attemptedCount > 0 && failures.length === 0 ) {
 			createSuccessNotice(
-				isBulk
-					? sprintf(
+				attemptedCount === 1
+					? __( 'Changes saved.' )
+					: sprintf(
 							/* translators: %d: The number of items. */
 							_n(
 								'Changes saved to %d item.',
 								'Changes saved to %d items.',
-								postId.length
+								attemptedCount
 							),
-							postId.length
-						)
-					: __( 'Changes saved.' ),
-				{ type: 'snackbar', id: 'quick-edit-save' }
+							attemptedCount
+						),
+				{ type: 'snackbar' }
 			);
-		} else {
+		} else if ( failures.length > 0 ) {
 			let errorMessage;
-			if ( isBulk ) {
-				errorMessage = sprintf(
-					/* translators: 1: The number of items that failed to save. 2: The number of items. */
-					_n(
-						"Changes couldn't be saved to %1$d of %2$d item.",
-						"Changes couldn't be saved to %1$d of %2$d items.",
-						postId.length
-					),
-					failures.length,
-					postId.length
-				);
-			} else {
+			if ( attemptedCount === 1 ) {
 				const reason = getErrorMessage( failures[ 0 ].reason );
 				errorMessage = reason
 					? sprintf(
@@ -216,11 +211,21 @@ export function QuickEditModal( {
 							reason
 						)
 					: __( "Changes couldn't be saved. Try again." );
+			} else {
+				errorMessage = sprintf(
+					/* translators: 1: The number of items that failed to save. 2: The number of items. */
+					_n(
+						"Changes couldn't be saved to %1$d of %2$d item.",
+						"Changes couldn't be saved to %1$d of %2$d items.",
+						attemptedCount
+					),
+					failures.length,
+					attemptedCount
+				);
 			}
 			// Keep the notice until it is dismissed, so it can be read.
 			createErrorNotice( errorMessage, {
 				type: 'snackbar',
-				id: 'quick-edit-save',
 				explicitDismiss: true,
 			} );
 		}
