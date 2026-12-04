@@ -35,6 +35,7 @@ export default function CategoriesEdit( {
 		showEmpty,
 		label,
 		showLabel,
+		listStyleType,
 		taxonomy: taxonomySlug,
 	},
 	setAttributes,
@@ -57,6 +58,14 @@ export default function CategoriesEdit( {
 		} ) ),
 		taxonomySlug
 	);
+
+	const listStyleItems = [
+		{ label: __( 'Default' ), value: 'inherit' },
+		{ label: __( 'None' ), value: 'none' },
+		{ label: __( 'Disc' ), value: 'disc' },
+		{ label: __( 'Circle' ), value: 'circle' },
+		{ label: __( 'Square' ), value: 'square' },
+	];
 
 	const taxonomy = allTaxonomies?.find( ( t ) => t.slug === taxonomySlug );
 
@@ -214,6 +223,10 @@ export default function CategoriesEdit( {
 
 	const blockProps = useBlockProps( {
 		className: classes,
+		style:
+			listStyleType && listStyleType !== 'inherit'
+				? { listStyleType }
+				: undefined,
 	} );
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
@@ -231,6 +244,7 @@ export default function CategoriesEdit( {
 							showOnlyTopLevel: false,
 							showEmpty: false,
 							showLabel: true,
+							listStyleType: 'inherit',
 						} );
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
@@ -277,6 +291,32 @@ export default function CategoriesEdit( {
 							onChange={ toggleAttribute( 'displayAsDropdown' ) }
 						/>
 					</ToolsPanelItem>
+					{ ! displayAsDropdown && (
+						<ToolsPanelItem
+							hasValue={ () => listStyleType !== 'inherit' }
+							label={ __( 'List style' ) }
+							onDeselect={ () =>
+								setAttributes( { listStyleType: 'inherit' } )
+							}
+							isShownByDefault
+						>
+							<SelectControl
+								label={ __( 'List style' ) }
+								items={ listStyleItems }
+								value={
+									listStyleItems.find(
+										( item ) => item.value === listStyleType
+									) ?? listStyleItems[ 0 ]
+								}
+								onValueChange={ ( item ) =>
+									item &&
+									setAttributes( {
+										listStyleType: item.value,
+									} )
+								}
+							/>
+						</ToolsPanelItem>
+					) }
 					{ displayAsDropdown && (
 						<ToolsPanelItem
 							hasValue={ () => ! showLabel }
