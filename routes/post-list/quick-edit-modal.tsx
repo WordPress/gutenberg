@@ -67,13 +67,29 @@ const fieldsWithBulkEditSupport = [ 'status', 'date', 'author', 'discussion' ];
 
 /**
  * Reads the message of a failed save. A REST error arrives as a plain object,
- * so this does not rely on the rejection being an `Error`.
+ * so this does not rely on the rejection being an `Error`. A rejected field
+ * gives its reason in `data.params`, while the message only names the field.
  *
  * @param reason The rejection reason of a save.
  * @return The message, if there is one.
  */
 function getErrorMessage( reason: unknown ): string | undefined {
-	const message = ( reason as { message?: unknown } | null )?.message;
+	const { message, data } =
+		( reason as {
+			message?: unknown;
+			data?: { params?: unknown };
+		} | null ) ?? {};
+	const params = data?.params;
+	const fieldReasons =
+		params && typeof params === 'object' && ! Array.isArray( params )
+			? Object.values( params ).filter(
+					( value ): value is string =>
+						typeof value === 'string' && !! value
+				)
+			: [];
+	if ( fieldReasons.length > 0 ) {
+		return fieldReasons.join( ' ' );
+	}
 	return typeof message === 'string' && message ? message : undefined;
 }
 

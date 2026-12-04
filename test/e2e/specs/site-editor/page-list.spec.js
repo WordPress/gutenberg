@@ -535,6 +535,47 @@ test.describe( 'Page List', () => {
 			await fields.discussion.assertInitialState( page );
 		} );
 
+		test( 'should show why the server rejected a field', async ( {
+			page,
+		} ) => {
+			await page.route(
+				( url ) =>
+					/\/wp\/v2\/pages\/\d+$/.test(
+						url.searchParams.get( 'rest_route' ) ?? url.pathname
+					),
+				async ( route ) => {
+					if ( ! isSaveRequest( route.request() ) ) {
+						await route.continue();
+						return;
+					}
+					await route.fulfill( {
+						status: 400,
+						contentType: 'application/json',
+						body: JSON.stringify( {
+							code: 'rest_invalid_param',
+							message: 'Invalid parameter(s): comment_status',
+							data: {
+								status: 400,
+								params: {
+									comment_status:
+										'comment_status is not one of open and closed.',
+								},
+							},
+						} ),
+					} );
+				}
+			);
+
+			await fields.discussion.performEdit( page );
+			await page.getByRole( 'button', { name: 'Done' } ).click();
+
+			await expect(
+				page.locator( '.dataviews-action-modal__quick-edit' )
+			).toContainText(
+				"Changes couldn't be saved: comment_status is not one of open and closed."
+			);
+		} );
+
 		// TODO: Wrap up this test once https://github.com/WordPress/gutenberg/pull/67584 is merged
 		// test( 'should update pages according to the changes', async ( {
 		// 	page,
