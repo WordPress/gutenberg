@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
-import { cdp } from 'vitest/browser';
+import { cdp, userEvent } from 'vitest/browser';
 import '@wordpress/theme/design-tokens.css';
 import { ThemeProvider } from '@wordpress/theme';
 import { Badge } from '../../badge';
@@ -34,6 +34,26 @@ async function emulateMediaFeature( name: string, value: string ) {
 	await session.send( 'Emulation.setEmulatedMedia', {
 		features: [ { name, value } ],
 	} );
+}
+
+/** The WCAG contrast ratio between two computed `rgb()` colors. */
+function contrastRatio( foreground: string, background: string ) {
+	const luminance = ( color: string ) => {
+		const [ r, g, b ] = ( color.match( /[\d.]+/g ) ?? [] )
+			.slice( 0, 3 )
+			.map( ( channel ) => {
+				const value = Number( channel ) / 255;
+				return value <= 0.04045
+					? value / 12.92
+					: ( ( value + 0.055 ) / 1.055 ) ** 2.4;
+			} );
+		return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+	};
+	const [ lighter, darker ] = [
+		luminance( foreground ),
+		luminance( background ),
+	].sort( ( a, b ) => b - a );
+	return ( lighter + 0.05 ) / ( darker + 0.05 );
 }
 
 function elementAtCenterOf( element: Element ) {
@@ -475,6 +495,36 @@ describe( 'Item layout', () => {
 			screen.getByTestId( 'chevron' ),
 		] ) {
 			expect( getComputedStyle( part ).color ).toBe( disabledColor );
+		}
+	} );
+
+	it( 'keeps the description readable on a hovered row', async () => {
+		// No transition, so that the tint is final when it is measured.
+		await emulateMediaFeature( 'prefers-reduced-motion', 'reduce' );
+
+		try {
+			await render(
+				<Item.LinkRow href="/users" data-testid="control">
+					<Item.Label>Users</Item.Label>
+					<Item.Description>Manage who can sign in.</Item.Description>
+				</Item.LinkRow>
+			);
+
+			const control = screen.getByTestId( 'control' );
+			await userEvent.hover( control );
+
+			// Only `className` and `style` reach the row, so it has no
+			// test id: the tint is on the parent of the link.
+			// eslint-disable-next-line testing-library/no-node-access
+			const row = getComputedStyle( control.parentElement! );
+			const description = getComputedStyle(
+				screen.getByText( 'Manage who can sign in.' )
+			);
+			expect(
+				contrastRatio( description.color, row.backgroundColor )
+			).toBeGreaterThanOrEqual( 4.5 );
+		} finally {
+			await emulateMediaFeature( 'prefers-reduced-motion', '' );
 		}
 	} );
 
