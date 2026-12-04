@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createBlock, registerBlockType } from '@wordpress/blocks';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
@@ -333,19 +333,40 @@ describe( 'Gallery block', () => {
 			).not.toBeInTheDocument();
 		} );
 
-		test( 'does not show a Settings tab when the Gallery has no viewport-enabled controls', async () => {
+		test( 'sets a mobile caption position on a Grid Gallery and restores the desktop position on reset', async () => {
 			await setup( [
-				createGallery( { layout: { type: 'grid' } } ),
+				createGallery( {
+					layout: { type: 'grid' },
+					captionPosition: 'outside',
+				} ),
 				createBlock( VIEWPORT_STATE_INITIALIZER ),
 			] );
 			await selectBlock( 'Block: Gallery Grid' );
 
-			expect(
-				screen.queryByRole( 'tab', { name: 'Settings' } )
-			).not.toBeInTheDocument();
+			const captionPosition = await screen.findByRole( 'radiogroup', {
+				name: 'Image caption position',
+			} );
+			const outside = within( captionPosition ).getByRole( 'radio', {
+				name: 'Outside image',
+			} );
+			const overlay = within( captionPosition ).getByRole( 'radio', {
+				name: 'Overlay',
+			} );
+			expect( outside ).toBeChecked();
 			expect(
 				screen.queryByLabelText( 'Crop images to fit' )
 			).not.toBeInTheDocument();
+
+			await userEvent.click( overlay );
+			expect( overlay ).toBeChecked();
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Settings options' } )
+			);
+			await userEvent.click(
+				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
+			);
+			expect( outside ).toBeChecked();
 		} );
 
 		test( 'offers the aspect ratio for a viewport state in a non-Flex layout', async () => {

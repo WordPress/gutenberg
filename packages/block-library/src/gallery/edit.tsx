@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { CSSProperties } from 'react';
 import {
 	MenuGroup,
 	MenuItem,
@@ -23,6 +24,8 @@ import { createBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { createBlobURL } from '@wordpress/blob';
 import { store as noticesStore } from '@wordpress/notices';
+import { getViewportMediaQueries } from '@wordpress/global-styles-engine';
+import type { GlobalStylesSettings } from '@wordpress/global-styles-engine';
 import {
 	link as linkIcon,
 	customLink,
@@ -115,6 +118,10 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 	const [ lightboxSetting ] = useSettings( 'blocks.core/image.lightbox' ) as [
 		{ enabled?: boolean; allowEditing?: boolean } | undefined,
 	];
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		GlobalStylesSettings[ 'viewport' ],
+	];
+	const responsiveMediaQueries = getViewportMediaQueries( viewportSettings );
 
 	const linkOptions = ! lightboxSetting?.allowEditing
 		? LINK_OPTIONS.filter(
@@ -378,6 +385,11 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 			'has-nested-images',
 			`wp-block-gallery-${ clientId }`
 		),
+		...( attributes.captionPosition === 'outside' && {
+			style: {
+				'--wp--gallery-caption-position': 'outside',
+			} as CSSProperties,
+		} ),
 	} );
 
 	const innerBlocksProps = useInnerBlocksProps( blockProps, {
@@ -528,6 +540,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 				style={ attributes.style }
 				clientId={ clientId }
 				isFlexLayout={ isFlexLayout }
+				responsiveMediaQueries={ responsiveMediaQueries }
 			/>
 			{ isDynamic ? (
 				<GalleryDynamicView

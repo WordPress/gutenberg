@@ -1,5 +1,6 @@
 import { MAX_COLUMNS } from './constants';
 import type {
+	GalleryCaptionPosition,
 	GalleryStyle,
 	GalleryViewportStyle,
 	GetUpdatedGalleryStyleOptions,
@@ -15,6 +16,12 @@ export function isValidGalleryColumns( value: unknown ): value is number {
 		( value as number ) >= 1 &&
 		( value as number ) <= MAX_COLUMNS
 	);
+}
+
+export function isValidGalleryCaptionPosition(
+	value: unknown
+): value is GalleryCaptionPosition {
+	return value === 'overlay' || value === 'outside';
 }
 
 /*
@@ -151,7 +158,7 @@ function getImageCropCSS( selector: string, imageCrop: boolean ): string {
 	const mediaSelector = `${ imageSelector } a,${ imageSelector } img`;
 
 	if ( imageCrop ) {
-		return `${ imageSelector }{align-self:inherit !important;margin-bottom:0 !important;}${ wrapperSelector },${ linkSelector }{display:flex !important;}${ mediaSelector }{width:100% !important;flex:1 0 0% !important;height:100% !important;object-fit:cover !important;}`;
+		return `${ imageSelector }{align-self:inherit !important;margin-bottom:0 !important;}${ wrapperSelector },${ linkSelector }{display:flex !important;}${ mediaSelector }{width:100% !important;flex:var(--wp--gallery-image-crop-flex, 1 0 0%) !important;height:var(--wp--gallery-image-crop-height, 100%) !important;object-fit:cover !important;}`;
 	}
 
 	return `${ imageSelector }{align-self:auto !important;margin-top:0 !important;margin-bottom:auto !important;}${ wrapperSelector }{display:block !important;}${ linkSelector }{display:inline-block !important;}${ mediaSelector }{width:auto !important;flex:0 1 auto !important;height:auto !important;object-fit:fill !important;}`;
@@ -217,6 +224,13 @@ export function getGalleryResponsiveCSS(
 
 			if ( isValidGalleryAspectRatio( viewportStyle.aspectRatio ) ) {
 				css += getAspectRatioCSS( selector, viewportStyle.aspectRatio );
+			}
+
+			if (
+				isValidGalleryCaptionPosition( viewportStyle.captionPosition )
+			) {
+				// Viewport rules override the inline desktop position.
+				css += `${ getGallerySelector( selector ) }{--wp--gallery-caption-position:${ viewportStyle.captionPosition } !important;}`;
 			}
 
 			return css ? `${ mediaQuery }{${ css }}` : '';

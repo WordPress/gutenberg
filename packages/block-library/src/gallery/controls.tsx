@@ -38,6 +38,7 @@ import { hasSortableImages, sortImageBlocks } from './order-images';
 import {
 	getViewportGalleryStyle,
 	getUpdatedGalleryStyle,
+	isValidGalleryCaptionPosition,
 	isValidGalleryColumns,
 } from './responsive-styles';
 import type {
@@ -46,6 +47,11 @@ import type {
 	GalleryImageBlockAttributes,
 	GalleryMedia,
 } from './types';
+
+const CAPTION_POSITION_OPTIONS = [
+	{ label: _x( 'Overlay', 'Image caption position' ), value: 'overlay' },
+	{ label: __( 'Outside image' ), value: 'outside' },
+];
 
 const NAVIGATION_BUTTON_TYPE_OPTIONS = [
 	{
@@ -107,6 +113,7 @@ export default function GalleryControls( {
 	const {
 		navigationButtonType,
 		columns,
+		captionPosition,
 		imageCrop,
 		randomOrder,
 		linkTarget,
@@ -170,19 +177,20 @@ export default function GalleryControls( {
 	const canSetAspectRatio =
 		! multiGallerySelection && aspectRatioOptions.length > 1;
 
-	// Columns and crop to fit are Flex-only, so a Gallery in another layout has
-	// viewport settings to show only when aspect ratios are available. Without
-	// this the viewport Settings panel would render empty.
-	const hasViewportSettings = isFlexLayout || canSetAspectRatio;
-	if ( isViewportStyleState && ! hasViewportSettings ) {
-		return null;
-	}
-
 	const viewportStyle = isViewportStyleState
 		? getViewportGalleryStyle( attributes.style, viewport )
 		: {};
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
+	const baseCaptionPosition =
+		captionPosition === 'outside' ? 'outside' : 'overlay';
+	const viewportCaptionPosition = isValidGalleryCaptionPosition(
+		viewportStyle.captionPosition
+	)
+		? viewportStyle.captionPosition
+		: undefined;
+	const activeCaptionPosition =
+		viewportCaptionPosition ?? baseCaptionPosition;
 	// Normalized so a Gallery with no aspect ratio and one explicitly set to
 	// Original compare equal, and a viewport override matching either is
 	// dropped rather than stored.
@@ -243,8 +251,7 @@ export default function GalleryControls( {
 		);
 	}
 
-	// The multi-selection settings can all be hidden, e.g. for galleries in a
-	// grid layout without a lightbox. Without this the panel would render empty.
+	// Keep the existing Settings panel availability for multi-selection.
 	if (
 		multiGallerySelection &&
 		! isFlexLayout &&
@@ -320,6 +327,7 @@ export default function GalleryControls( {
 					columns: baseColumns,
 					imageCrop: baseImageCrop,
 					aspectRatio: baseAspectRatio,
+					captionPosition: baseCaptionPosition,
 				},
 				settings,
 			} ),
@@ -425,6 +433,7 @@ export default function GalleryControls( {
 			setGallerySettings( {
 				columns: undefined,
 				imageCrop: undefined,
+				captionPosition: undefined,
 				...( ! multiGallerySelection && { aspectRatio: undefined } ),
 			} );
 			return;
@@ -432,6 +441,7 @@ export default function GalleryControls( {
 
 		setAttributes( {
 			navigationButtonType: 'icon',
+			captionPosition: 'overlay',
 			...( ! multiGallerySelection && { randomOrder: false } ),
 			...( isFlexLayout && {
 				columns: undefined,
@@ -653,6 +663,43 @@ export default function GalleryControls( {
 					/>
 				</ToolsPanelItem>
 			) }
+			<ToolsPanelItem
+				isShownByDefault
+				label={ __( 'Image caption position' ) }
+				hasValue={ () =>
+					isViewportStyleState
+						? viewportCaptionPosition !== undefined
+						: baseCaptionPosition === 'outside'
+				}
+				onDeselect={ () =>
+					setGallerySettings( {
+						captionPosition: isViewportStyleState
+							? undefined
+							: 'overlay',
+					} )
+				}
+			>
+				<ToggleGroupControl
+					label={ __( 'Image caption position' ) }
+					value={ activeCaptionPosition }
+					onChange={ ( value ) => {
+						if ( isValidGalleryCaptionPosition( value ) ) {
+							setGallerySettings( {
+								captionPosition: value,
+							} );
+						}
+					} }
+					isBlock
+				>
+					{ CAPTION_POSITION_OPTIONS.map( ( { label, value } ) => (
+						<ToggleGroupControlOption
+							key={ value }
+							value={ value }
+							label={ label }
+						/>
+					) ) }
+				</ToggleGroupControl>
+			</ToolsPanelItem>
 			{ ! isViewportStyleState &&
 				lightboxSetting?.allowEditing &&
 				hasLightboxImages && (
