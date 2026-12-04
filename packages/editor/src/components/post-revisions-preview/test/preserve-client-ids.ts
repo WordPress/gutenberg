@@ -7,7 +7,9 @@ describe( 'preserveClientIds', () => {
 			{ name: 'core/paragraph', clientId: 'new-1', attributes: {} },
 		];
 		expect( preserveClientIds( newBlocks, [] ) ).toBe( newBlocks );
+		// @ts-expect-error Testing invalid null input.
 		expect( preserveClientIds( newBlocks, null ) ).toBe( newBlocks );
+		// @ts-expect-error Testing invalid undefined input.
 		expect( preserveClientIds( newBlocks, undefined ) ).toBe( newBlocks );
 	} );
 
@@ -16,7 +18,9 @@ describe( 'preserveClientIds', () => {
 			{ name: 'core/paragraph', clientId: 'prev-1', attributes: {} },
 		];
 		expect( preserveClientIds( [], prevBlocks ) ).toEqual( [] );
+		// @ts-expect-error Testing invalid null input.
 		expect( preserveClientIds( null, prevBlocks ) ).toBe( null );
+		// @ts-expect-error Testing invalid undefined input.
 		expect( preserveClientIds( undefined, prevBlocks ) ).toBe( undefined );
 	} );
 

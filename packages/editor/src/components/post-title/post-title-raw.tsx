@@ -1,3 +1,4 @@
+import type { ForwardedRef } from 'react';
 import clsx from 'clsx';
 import { TextareaControl as WCTextareaControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
@@ -12,27 +13,31 @@ import usePostTitle from './use-post-title';
 /**
  * Renders a raw post title input field.
  *
- * @param {Object}  _            Unused parameter.
- * @param {Element} forwardedRef Reference to the component's DOM node.
+ * @param _            Unused parameter.
+ * @param forwardedRef Reference to the component's DOM node.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-function PostTitleRaw( _, forwardedRef ) {
+function PostTitleRaw(
+	_: Record< string, unknown >,
+	forwardedRef: ForwardedRef< { focus: () => void } >
+) {
 	const { placeholder } = useSelect( ( select ) => {
 		const { getSettings } = select( blockEditorStore );
 		const { titlePlaceholder } = getSettings();
 
 		return {
-			placeholder: titlePlaceholder,
+			placeholder: titlePlaceholder as string | undefined,
 		};
 	}, [] );
 
 	const [ isSelected, setIsSelected ] = useState( false );
 
 	const { title, setTitle: onUpdate } = usePostTitle();
-	const { ref: focusRef } = usePostTitleFocus( forwardedRef );
+	const { ref: focusRef } =
+		usePostTitleFocus< HTMLTextAreaElement >( forwardedRef );
 
-	function onChange( value ) {
+	function onChange( value: string ) {
 		onUpdate( value.replace( REGEXP_NEWLINES, ' ' ) );
 	}
 
@@ -52,12 +57,12 @@ function PostTitleRaw( _, forwardedRef ) {
 	} );
 
 	const decodedPlaceholder =
-		decodeEntities( placeholder ) || __( 'Add title' );
+		decodeEntities( placeholder! ) || __( 'Add title' );
 
 	return (
 		<WCTextareaControl
 			ref={ focusRef }
-			value={ title }
+			value={ title as string }
 			onChange={ onChange }
 			onFocus={ onSelect }
 			onBlur={ onUnselect }
