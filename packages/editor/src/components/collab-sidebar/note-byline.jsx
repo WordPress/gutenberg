@@ -91,6 +91,8 @@ export function NoteByline( { avatar, name, date, userId } ) {
 								<time
 									dateTime={ commentDateTime }
 									className="editor-collab-sidebar-panel__user-time"
+									// Let keyboard users focus the date to open its full-date tooltip.
+									tabIndex={ 0 }
 								>
 									{ commentDateText }
 								</time>
