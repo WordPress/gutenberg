@@ -7,7 +7,7 @@ import {
 import { PanelBody, ResizableBox, RangeControl } from '@wordpress/components';
 import { useEntityProp } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { __, isRTL } from '@wordpress/i18n';
+import { __, isRTL, sprintf } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import type {
 	CommentAuthorAvatarAttributes,
@@ -103,7 +103,11 @@ export default function Edit( {
 				src={
 					avatarUrls ? avatarUrls[ avatarUrls.length - 1 ] : avatarURL
 				}
-				alt={ `${ authorName } ${ __( 'Avatar' ) }` }
+				alt={ sprintf(
+					/* translators: %s: Comment author name. */
+					__( '%s Avatar' ),
+					authorName ?? ''
+				) }
 				{ ...blockProps }
 			/>
 		</ResizableBox>

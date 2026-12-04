@@ -833,14 +833,19 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					return;
 				}
 
+				const imageRef = state.selectedImage!.imageRef!;
 				let {
 					naturalWidth,
 					naturalHeight,
 					offsetWidth: originalWidth,
 					offsetHeight: originalHeight,
-				} = state.selectedImage!.imageRef!;
-				let { x: screenPosX, y: screenPosY } =
-					state.selectedImage!.imageRef!.getBoundingClientRect();
+				} = imageRef;
+				// A transform keeps the image's on-screen centre, so place it from there.
+				const imageRect = imageRef.getBoundingClientRect();
+				const imageCenterX = imageRect.x + imageRect.width / 2;
+				const imageCenterY = imageRect.y + imageRect.height / 2;
+				let screenPosX = imageCenterX - originalWidth / 2;
+				let screenPosY = imageCenterY - originalHeight / 2;
 
 				// Natural ratio of the image clicked to open the lightbox.
 				const naturalRatio = naturalWidth / naturalHeight;
@@ -965,6 +970,17 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				screenPosX -= cropX * containerScale;
 				screenPosY -= cropY * containerScale;
 
+				// A scale grows the figure around its centre, so the zoom starts
+				// from the scaled image.
+				const image = imageRef as HTMLImageElement;
+				const figure = image.offsetParent ?? image;
+				const figureScale =
+					parseFloat( window.getComputedStyle( figure ).scale ) || 1;
+				screenPosX =
+					imageCenterX + ( screenPosX - imageCenterX ) * figureScale;
+				screenPosY =
+					imageCenterY + ( screenPosY - imageCenterY ) * figureScale;
+
 				state.overlayStyles = `
 					--wp--lightbox-initial-top-position: ${ screenPosY }px;
 					--wp--lightbox-initial-left-position: ${ screenPosX }px;
@@ -979,7 +995,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					--wp--lightbox-thumbnail-height: ${
 						hasCroppedSource ? thumbnailHeight : containerHeight
 					}px;
-					--wp--lightbox-scale: ${ containerScale };
+					--wp--lightbox-scale: ${ containerScale * figureScale };
 					--wp--lightbox-scrollbar-width: ${
 						window.innerWidth - document.documentElement.clientWidth
 					}px;
