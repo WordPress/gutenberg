@@ -94,6 +94,26 @@ const COMMIT_DISTANCE_RATIO = 0.2;
 const FLICK_DISTANCE_PX = 50;
 const FLICK_MAX_DURATION_MS = 300;
 
+// Approximate line height for wheel events measured in lines.
+const WHEEL_LINE_HEIGHT_PX = 16;
+
+/**
+ * Converts wheel deltas to pixels for `scrollTop`.
+ *
+ * @param event    The wheel event.
+ * @param scroller The scroll container.
+ * @return The scroll distance in pixels.
+ */
+function getWheelDeltaPx( event: WheelEvent, scroller: Element ): number {
+	if ( event.deltaMode === WheelEvent.DOM_DELTA_LINE ) {
+		return event.deltaY * WHEEL_LINE_HEIGHT_PX;
+	}
+	if ( event.deltaMode === WheelEvent.DOM_DELTA_PAGE ) {
+		return event.deltaY * scroller.clientHeight;
+	}
+	return event.deltaY;
+}
+
 /**
  * How far a committed swipe travels before the image is swapped.
  *
@@ -178,10 +198,30 @@ async function waitForImage( img: HTMLImageElement | null ): Promise< void > {
 	}
 }
 
-const focusableSelectors = [
-	'.wp-lightbox-close-button',
-	'.wp-lightbox-navigation-button',
-];
+/**
+ * Finds tabbable caption links and lightbox buttons.
+ *
+ * @param overlay The lightbox dialog.
+ * @return Elements in sequential focus order.
+ */
+function getTabbableElements( overlay: HTMLElement ): HTMLElement[] {
+	return Array.from(
+		overlay.querySelectorAll< HTMLElement >( 'a[href], button' )
+	)
+		.filter(
+			( element ) =>
+				element.tabIndex >= 0 &&
+				! element.matches( ':disabled' ) &&
+				! element.closest( '[inert]' ) &&
+				element.getClientRects().length > 0 &&
+				window.getComputedStyle( element ).visibility === 'visible'
+		)
+		.sort(
+			( a, b ) =>
+				( a.tabIndex || Number.MAX_SAFE_INTEGER ) -
+				( b.tabIndex || Number.MAX_SAFE_INTEGER )
+		);
+}
 
 /**
  * Returns the appropriate src URL for an image.
@@ -432,33 +472,36 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					} else if ( event.key === 'ArrowRight' ) {
 						actions.showNextImage( event );
 					} else if ( event.key === 'Tab' ) {
-						// Traps focus within the overlay.
-						const focusableElements = Array.from(
-							document.querySelectorAll< HTMLElement >(
-								focusableSelectors as unknown as string
-							)
-						);
-						const firstFocusableElement = focusableElements[ 0 ];
-						const lastFocusableElement =
-							focusableElements[ focusableElements.length - 1 ];
-						if (
-							event.shiftKey &&
-							event.target === firstFocusableElement
-						) {
-							event.preventDefault();
-							lastFocusableElement.focus();
-						} else if (
-							! event.shiftKey &&
-							event.target === lastFocusableElement
-						) {
-							event.preventDefault();
-							firstFocusableElement.focus();
+						const { ref } = getElement();
+						if ( ! ref || event.defaultPrevented ) {
+							return;
 						}
+						const tabbableElements = getTabbableElements( ref );
+						const index = tabbableElements.findIndex(
+							( element ) => element === event.target
+						);
+
+						// Keep caption links in the tab order across browser settings.
+						const step = event.shiftKey ? -1 : 1;
+						const wrapTo = event.shiftKey
+							? tabbableElements.at( -1 )
+							: tabbableElements[ 0 ];
+						const next = tabbableElements[ index + step ] ?? wrapTo;
+						event.preventDefault();
+						next?.focus();
 					}
 				}
 			} ),
 			handleTouchMove: withSyncEvent( ( event: TouchEvent ) => {
 				if ( ! state.overlayEnabled ) {
+					return;
+				}
+
+				// Let gestures that start on the caption scroll it natively.
+				if (
+					event.target instanceof Element &&
+					event.target.closest( '.wp-lightbox-caption-scroll' )
+				) {
 					return;
 				}
 
@@ -524,6 +567,33 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				stopDragAnimations();
 				resetTouchDrag();
 			},
+			handleCaptionWheel: withSyncEvent( ( event: WheelEvent ) => {
+				const { currentTarget, target } = event;
+				if (
+					! state.overlayEnabled ||
+					event.ctrlKey ||
+					! ( currentTarget instanceof Element )
+				) {
+					return;
+				}
+
+				const scroller = currentTarget.querySelector< HTMLElement >(
+					'.wp-lightbox-caption-scroll'
+				);
+				if ( ! scroller || scroller.hidden ) {
+					return;
+				}
+
+				// Let the browser scroll when the pointer is over the caption.
+				if ( target instanceof Node && scroller.contains( target ) ) {
+					return;
+				}
+
+				scroller.scrollTop += getWheelDeltaPx( event, scroller );
+				// Without this the page behind still scrolls underneath the
+				// overlay, even though the caption is what moved.
+				event.preventDefault();
+			} ),
 			handleTouchCancel() {
 				// The gesture was interrupted — the browser cancelled the drag, or
 				// a system gesture took over — so no `touchend` will arrive to
@@ -763,14 +833,19 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					return;
 				}
 
+				const imageRef = state.selectedImage!.imageRef!;
 				let {
 					naturalWidth,
 					naturalHeight,
 					offsetWidth: originalWidth,
 					offsetHeight: originalHeight,
-				} = state.selectedImage!.imageRef!;
-				let { x: screenPosX, y: screenPosY } =
-					state.selectedImage!.imageRef!.getBoundingClientRect();
+				} = imageRef;
+				// A transform keeps the image's on-screen centre, so place it from there.
+				const imageRect = imageRef.getBoundingClientRect();
+				const imageCenterX = imageRect.x + imageRect.width / 2;
+				const imageCenterY = imageRect.y + imageRect.height / 2;
+				let screenPosX = imageCenterX - originalWidth / 2;
+				let screenPosY = imageCenterY - originalHeight / 2;
 
 				// Natural ratio of the image clicked to open the lightbox.
 				const naturalRatio = naturalWidth / naturalHeight;
@@ -843,6 +918,12 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					verticalPadding = 80;
 				}
 
+				// Leave room for the caption and keep the inset consistent
+				// when navigating a gallery.
+				const imageSafeArea = 24;
+				horizontalPadding += imageSafeArea * 2;
+				verticalPadding += imageSafeArea * 2;
+
 				const targetMaxWidth = Math.min(
 					window.innerWidth - horizontalPadding,
 					containerWidth
@@ -862,6 +943,12 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					containerHeight = targetMaxHeight;
 					containerWidth = containerHeight * fullSizeRatio;
 				}
+
+				// Keep the container on whole pixels, so that centering it with
+				// `translate(-50%, -50%)` doesn't land on sub-pixel positions,
+				// which makes the image blurry.
+				containerWidth = Math.round( containerWidth );
+				containerHeight = Math.round( containerHeight );
 
 				const hasCroppedSource =
 					naturalRatio.toFixed( 2 ) !== fullSizeRatio.toFixed( 2 );
@@ -883,17 +970,22 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				screenPosX -= cropX * containerScale;
 				screenPosY -= cropY * containerScale;
 
-				// As of this writing, using the calculations above will render the
-				// lightbox with a small, erroneous whitespace on the left side of the
-				// image in iOS Safari, perhaps due to an inconsistency in how browsers
-				// handle absolute positioning and CSS transformation. In any case,
-				// adding 1 pixel to the container width and height solves the problem,
-				// though this can be removed if the issue is fixed in the future.
+				// A scale grows the figure around its centre, so the zoom starts
+				// from the scaled image.
+				const image = imageRef as HTMLImageElement;
+				const figure = image.offsetParent ?? image;
+				const figureScale =
+					parseFloat( window.getComputedStyle( figure ).scale ) || 1;
+				screenPosX =
+					imageCenterX + ( screenPosX - imageCenterX ) * figureScale;
+				screenPosY =
+					imageCenterY + ( screenPosY - imageCenterY ) * figureScale;
+
 				state.overlayStyles = `
 					--wp--lightbox-initial-top-position: ${ screenPosY }px;
 					--wp--lightbox-initial-left-position: ${ screenPosX }px;
-					--wp--lightbox-container-width: ${ containerWidth + 1 }px;
-					--wp--lightbox-container-height: ${ containerHeight + 1 }px;
+					--wp--lightbox-container-width: ${ containerWidth }px;
+					--wp--lightbox-container-height: ${ containerHeight }px;
 					--wp--lightbox-image-width: ${ containerWidth }px;
 					--wp--lightbox-image-height: ${ containerHeight }px;
 					--wp--lightbox-initial-clip: inset(${ cropY }px ${ cropX }px);
@@ -903,7 +995,7 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					--wp--lightbox-thumbnail-height: ${
 						hasCroppedSource ? thumbnailHeight : containerHeight
 					}px;
-					--wp--lightbox-scale: ${ containerScale };
+					--wp--lightbox-scale: ${ containerScale * figureScale };
 					--wp--lightbox-scrollbar-width: ${
 						window.innerWidth - document.documentElement.clientWidth
 					}px;
@@ -1052,6 +1144,18 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				const imageMetadata = getImageMetadata( imageId );
 				if ( imageMetadata ) {
 					imageMetadata.buttonRef = ref!;
+				}
+			},
+			setCaption() {
+				// Preact reconciles children separately from a plain innerHTML prop.
+				// This watch applies the caption HTML sanitized by wp_kses_post().
+				const { ref } = getElement();
+				if ( ! ref ) {
+					return;
+				}
+				const caption = state.selectedImage?.caption || '';
+				if ( ref.innerHTML !== caption ) {
+					ref.innerHTML = caption;
 				}
 			},
 		},

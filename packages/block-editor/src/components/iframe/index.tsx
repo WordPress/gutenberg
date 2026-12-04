@@ -32,9 +32,6 @@ import { cloneEvent } from './clone-event';
 const BRIDGED_EVENTS = [
 	{ native: 'dragover', react: 'onDragOver' },
 	{ native: 'mousemove', react: 'onMouseMove' },
-	{ native: 'pointerdown', react: 'onPointerDown' },
-	{ native: 'mousedown', react: 'onMouseDown' },
-	{ native: 'click', react: 'onClick' },
 	{ native: 'keydown', react: 'onKeyDown' },
 ] as const satisfies ReadonlyArray< {
 	native: string;
@@ -116,8 +113,6 @@ function getPortalBoundaryEventProps( props: IframeProps ) {
  *
  * - `dragover` and `mousemove` keep drag-and-drop and pointer tracking working
  *   across the frame boundary.
- * - `pointerdown`, `mousedown`, and `click` let parent-document popups treat
- *   a canvas press as an outside press.
  * - `keydown` lets parent shortcuts see canvas keystrokes.
  *
  * Pair with `getPortalBoundaryEventProps` so React ancestors do not also
@@ -252,7 +247,9 @@ function Iframe( {
 				( event.target as Element ).tagName === 'A' &&
 				( event.target as Element )
 					.getAttribute( 'href' )
-					?.startsWith( '#' )
+					?.startsWith( '#' ) &&
+				// Links in editable text open the link UI, they don't scroll.
+				! ( event.target as HTMLElement ).isContentEditable
 			) {
 				event.preventDefault();
 				// Manually handle link fragment navigation within the iframe. The iframe's

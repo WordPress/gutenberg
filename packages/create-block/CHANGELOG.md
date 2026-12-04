@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 5.3.0 (2026-12-02)
+
 ### New Features
 
 -   Add the `--typescript` option to scaffold the block source files in TypeScript. External templates opt in with the `typescript` default value, and template file names can use Mustache variables. The default template now names the files with JSX `edit.jsx` and `save.jsx` ([#87623](https://github.com/WordPress/gutenberg/pull/87623)).
