@@ -48,8 +48,9 @@ export interface HeaderDescriptionProps extends ComponentProps< 'div' > {
 	 * so assistive technologies consume it only through the description
 	 * relationship, avoiding double announcements.
 	 *
-	 * Keep it to a short status or value. Don't place interactive elements
-	 * or rich content in it, since the entire header is a button.
+	 * Keep it to a short status, a value, or one line that says what the
+	 * section is for. Don't place interactive elements or rich content in
+	 * it, since the entire header is a button.
 	 */
 	children?: ReactNode;
 }

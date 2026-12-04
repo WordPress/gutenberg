@@ -66,8 +66,7 @@ const transforms = {
 				return createBlock(
 					'core/list',
 					{
-						// @ts-expect-error Bug: `blockAttributes` is an array, so the anchor is always lost.
-						anchor: blockAttributes.anchor,
+						anchor: blockAttributes[ 0 ]?.anchor,
 					},
 					childBlocks
 				);
