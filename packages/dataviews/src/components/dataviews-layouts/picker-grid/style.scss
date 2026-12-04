@@ -54,7 +54,8 @@
 		}
 
 		.dataviews-view-picker-grid__title-actions {
-			padding: var(--wpds-dimension-padding-sm) 0 var(--wpds-dimension-padding-xs);
+			// The stack gap spaces the title from the content below it.
+			padding-top: var(--wpds-dimension-padding-sm);
 		}
 
 		.dataviews-view-picker-grid__title-field {
@@ -210,10 +211,17 @@
 		}
 	}
 
-	// Space the fields from the badges above them. Neither ends with padding,
-	// so the selection background keeps an even inset at the bottom.
-	.dataviews-view-picker-grid__badge-fields + .dataviews-view-picker-grid__fields {
-		padding-top: var(--wpds-dimension-padding-md);
+	.dataviews-view-picker-grid__badge-fields {
+		// Without a badge to show, add no spacing to the bottom of the card.
+		&:not(:has(> .dataviews-view-picker-grid__field-value > :not(:empty))) {
+			display: none;
+		}
+
+		// Space the badges from field values below them, but not from the
+		// bottom of the card.
+		&:has(+ .dataviews-view-picker-grid__fields .dataviews-view-picker-grid__field-value:not(:empty)) {
+			padding-bottom: var(--wpds-dimension-padding-md);
+		}
 	}
 }
 

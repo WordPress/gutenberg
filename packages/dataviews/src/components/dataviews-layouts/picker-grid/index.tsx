@@ -128,18 +128,18 @@ function GridItem< Item >( {
 				aria-hidden
 				tabIndex={ -1 }
 			/>
-			{ showTitle && (
-				<Stack
-					direction="row"
-					justify="space-between"
-					className="dataviews-view-picker-grid__title-actions"
-				>
-					<div className="dataviews-view-picker-grid__title-field dataviews-title-field">
-						{ renderedTitleField }
-					</div>
-				</Stack>
-			) }
 			<Stack direction="column" gap="xs">
+				{ showTitle && (
+					<Stack
+						direction="row"
+						justify="space-between"
+						className="dataviews-view-picker-grid__title-actions"
+					>
+						<div className="dataviews-view-picker-grid__title-field dataviews-title-field">
+							{ renderedTitleField }
+						</div>
+					</Stack>
+				) }
 				{ showDescription && descriptionField?.render && (
 					<descriptionField.render
 						item={ item }
