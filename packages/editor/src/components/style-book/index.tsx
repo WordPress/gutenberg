@@ -879,7 +879,9 @@ const Example = ( {
 							: undefined
 					}
 					render={ <div /> }
-					role={ !! onClick ? 'button' : undefined }
+					role={
+						!! onClick ? 'button' : ( null as unknown as undefined )
+					}
 					onClick={ onClick }
 					{ ...disabledProps }
 				>
