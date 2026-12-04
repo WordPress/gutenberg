@@ -2,6 +2,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
 import RevisionDiffPanel from '../revision-diff-panel';
+import type { DiffPart } from '../revision-diff-panel';
 
 /**
  * Panel that shows changed block attributes for the selected block
@@ -23,14 +24,7 @@ export default function RevisionBlockDiffPanel() {
 		block.attributes as
 			| {
 					__revisionDiffStatus?: {
-						changedAttributes?: Record<
-							string,
-							{
-								added?: boolean;
-								removed?: boolean;
-								value: string;
-							}[]
-						>;
+						changedAttributes?: Record< string, DiffPart[] >;
 					};
 			  }
 			| undefined

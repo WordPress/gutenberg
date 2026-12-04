@@ -53,7 +53,7 @@ function PostLastRevision() {
 				text={ sprintf(
 					/* translators: %s: number of revisions. */
 					__( 'Revisions (%s)' ),
-					String( revisionsCount ?? 0 )
+					String( revisionsCount )
 				) }
 			/>
 		</PostLastRevisionCheck>
@@ -79,15 +79,15 @@ export function PrivatePostLastRevision() {
 				<Button
 					{ ...buttonProps }
 					className="editor-private-post-last-revision__button"
-					text={ String( revisionsCount ?? 0 ) }
+					text={ String( revisionsCount ) }
 					aria-label={ sprintf(
 						/* translators: %d: number of revisions. */
 						_n(
 							'Open revisions screen: %d revision',
 							'Open revisions screen: %d revisions',
-							revisionsCount ?? 0
+							revisionsCount
 						),
-						revisionsCount ?? 0
+						revisionsCount
 					) }
 					variant="tertiary"
 					size="compact"

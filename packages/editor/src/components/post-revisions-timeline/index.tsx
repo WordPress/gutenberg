@@ -72,10 +72,8 @@ export default function PostRevisionsTimeline() {
 			const { getEntityConfig } = select( coreStore );
 
 			const _postType = getCurrentPostType();
-			const entityConfig = _postType
-				? ( getEntityConfig( 'postType', _postType ) as
-						{ revisionKey?: string } | undefined )
-				: undefined;
+			const entityConfig = getEntityConfig( 'postType', _postType! ) as
+				{ revisionKey?: string } | undefined;
 			const _revisionKey = entityConfig?.revisionKey || 'id';
 			const _currentRevisionId = _getCurrentRevisionId();
 
@@ -170,7 +168,7 @@ export default function PostRevisionsTimeline() {
 		if ( index < 0 ) {
 			return;
 		}
-		const page = Math.floor( index / ( view.perPage ?? PAGE_SIZE ) ) + 1;
+		const page = Math.floor( index / view.perPage! ) + 1;
 		setView( ( v ) => ( v.page === page ? v : { ...v, page } ) );
 	}, [ currentRevisionId, revisions, revisionKey, view.perPage ] );
 

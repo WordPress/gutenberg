@@ -105,7 +105,7 @@ vi.mock( import( '@wordpress/dataviews' ), async ( importOriginal ) => {
 		DataViewsPicker: DataViewsPicker as never,
 		filterSortAndPaginate: ( ( data: unknown[] ) => ( {
 			data,
-			paginationInfo: { totalItems: data.length, totalPages: 1 },
+			paginationInfo: { totalItems: data.length },
 		} ) ) as never,
 	};
 } );

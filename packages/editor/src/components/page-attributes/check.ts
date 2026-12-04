@@ -15,12 +15,9 @@ export function PageAttributesCheck( { children }: { children: ReactNode } ) {
 	const supportsPageAttributes = useSelect( ( select ) => {
 		const { getEditedPostAttribute } = select( editorStore );
 		const { getPostType } = select( coreStore );
-		const postTypeSlug = getEditedPostAttribute( 'type' ) as
-			string | undefined;
-		const postType = postTypeSlug
-			? ( getPostType( postTypeSlug ) as
-					{ supports?: Record< string, boolean > } | undefined )
-			: undefined;
+		const postType = getPostType(
+			getEditedPostAttribute( 'type' ) as string
+		);
 
 		return !! postType?.supports?.[ 'page-attributes' ];
 	}, [] );

@@ -19,8 +19,14 @@ import { __experimentalInspectorPopoverHeader as InspectorPopoverHeader } from '
 import { filterURLForDisplay } from '@wordpress/url';
 import PostPanelRow from '../post-panel-row';
 import { buildTermsTree } from '../../utils/terms';
-import type { TermTreeNode } from '../../utils/types';
 import { store as editorStore } from '../../store';
+
+interface PageTreeNode {
+	id: number;
+	parent?: number;
+	name: string;
+	children?: PageTreeNode[];
+}
 
 interface PagePostRecord {
 	id: number;
@@ -135,33 +141,22 @@ export function PageAttributesParent() {
 
 	const parentOptions = useMemo( () => {
 		const getOptionsFromTree = (
-			tree: TermTreeNode< {
-				id: number;
-				parent?: number;
-				name: string;
-			} >[],
+			tree: PageTreeNode[],
 			level = 0
 		): PageOption[] => {
 			const mappedNodes = tree.map( ( treeNode ) => [
 				{
-					value: Number( treeNode.id ),
+					value: treeNode.id,
 					label:
-						'— '.repeat( level ) +
-						decodeEntities( treeNode.name ?? '' ),
-					rawName: treeNode.name ?? '',
+						'— '.repeat( level ) + decodeEntities( treeNode.name ),
+					rawName: treeNode.name,
 				},
 				...getOptionsFromTree( treeNode.children || [], level + 1 ),
 			] );
 
 			const sortedNodes = mappedNodes.sort( ( [ a ], [ b ] ) => {
-				const priorityA = getItemPriority(
-					a.rawName ?? '',
-					fieldValue
-				);
-				const priorityB = getItemPriority(
-					b.rawName ?? '',
-					fieldValue
-				);
+				const priorityA = getItemPriority( a.rawName!, fieldValue );
+				const priorityB = getItemPriority( b.rawName!, fieldValue );
 				return priorityA >= priorityB ? 1 : -1;
 			} );
 
@@ -172,24 +167,16 @@ export function PageAttributesParent() {
 			return [];
 		}
 
-		const flatItems = pageItems.map( ( item ) => ( {
+		let tree: PageTreeNode[] = pageItems.map( ( item ) => ( {
 			id: item.id,
 			parent: item.parent,
 			name: getTitle( item ),
 		} ) );
 
 		// Only build a hierarchical tree when not searching.
-		const tree: TermTreeNode< {
-			id: number;
-			parent?: number;
-			name: string;
-		} >[] = ! fieldValue
-			? buildTermsTree( flatItems )
-			: flatItems.map( ( item ) => ( {
-					...item,
-					parent: item.parent,
-					children: [],
-				} ) );
+		if ( ! fieldValue ) {
+			tree = buildTermsTree( tree );
+		}
 
 		const opts = getOptionsFromTree( tree );
 
@@ -197,9 +184,9 @@ export function PageAttributesParent() {
 		const optsHasParent = opts.find(
 			( item ) => item.value === parentPostId
 		);
-		if ( parentPostTitle && parentPostId && ! optsHasParent ) {
+		if ( parentPostTitle && ! optsHasParent ) {
 			opts.unshift( {
-				value: parentPostId,
+				value: parentPostId!,
 				label: parentPostTitle,
 			} );
 		}
@@ -240,7 +227,7 @@ export function PageAttributesParent() {
 				}[]
 			}
 			onFilterValueChange={ debounce(
-				( value: unknown ) => handleKeydown( String( value ?? '' ) ),
+				handleKeydown as ( ...args: unknown[] ) => void,
 				300
 			) }
 			onChange={ handleChange }
@@ -352,13 +339,12 @@ export function ParentRow() {
 									),
 									{
 										a: (
+											// @ts-expect-error `createInterpolateElement` fills in the children.
 											<ExternalLink
 												href={ __(
 													'https://wordpress.org/documentation/article/page-post-settings-sidebar/#page-attributes'
 												) }
-											>
-												{ null }
-											</ExternalLink>
+											/>
 										),
 									}
 								) }
