@@ -10,7 +10,6 @@ import { external } from '@wordpress/icons';
 import { Link, VisuallyHidden } from '@wordpress/ui';
 import { usePostScheduleLabel } from '../post-schedule/label';
 import { store as editorStore } from '../../store';
-import { getPostViewLinkProps } from '../../utils/post-view-target';
 import usePostViewTarget from '../../utils/use-post-view-target';
 
 const POSTNAME = '%postname%';
@@ -119,7 +118,7 @@ export default function PostPublishPanelPostpublish( {
 				<Link
 					ref={ postLinkRef }
 					href={ link }
-					{ ...getPostViewLinkProps( linkTarget ) }
+					target={ linkTarget }
 					openInNewTab
 				>
 					{ decodeEntities( post.title ) || __( '(no title)' ) }
@@ -156,7 +155,7 @@ export default function PostPublishPanelPostpublish( {
 							__next40pxDefaultSize
 							icon={ external }
 							iconPosition="right"
-							{ ...getPostViewLinkProps( linkTarget ) }
+							target={ linkTarget }
 						>
 							{ viewPostLabel }
 							<VisuallyHidden render={ <span /> }>

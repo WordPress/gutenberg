@@ -5,7 +5,6 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as editorStore } from '../../store';
-import { getPostViewLinkProps } from '../../utils/post-view-target';
 import usePostViewTarget from '../../utils/use-post-view-target';
 
 export default function PostViewLink() {
@@ -37,7 +36,7 @@ export default function PostViewLink() {
 			icon={ external }
 			label={ label || __( 'View post' ) }
 			href={ permalink }
-			{ ...getPostViewLinkProps( viewTarget ) }
+			target={ viewTarget }
 			showTooltip={ ! showIconLabels }
 			size="compact"
 		/>

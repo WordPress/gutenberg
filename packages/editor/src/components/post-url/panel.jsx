@@ -9,7 +9,6 @@ import PostURLCheck from './check';
 import PostURL from './index';
 import PostPanelRow from '../post-panel-row';
 import { store as editorStore } from '../../store';
-import { getPostViewLinkProps } from '../../utils/post-view-target';
 import usePostViewTarget from '../../utils/use-post-view-target';
 
 /**
@@ -115,7 +114,7 @@ function FrontPageLink() {
 		<Link
 			className="editor-post-url__front-page-link"
 			href={ postLink }
-			{ ...getPostViewLinkProps( viewTarget ) }
+			target={ viewTarget }
 			openInNewTab
 		>
 			{ postLink }

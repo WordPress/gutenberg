@@ -9,10 +9,7 @@ import { InputControl, InputLayout, Link, Stack } from '@wordpress/ui';
 import { cleanForSlug, safeDecodeURIComponent } from '@wordpress/url';
 import { __ } from '@wordpress/i18n';
 import { hasActionLink } from '../../shared/has-action-link';
-import {
-	getPostViewLinkProps,
-	getPostViewTarget,
-} from '../../shared/post-view-window';
+import { getPostViewTarget } from '../../shared/post-view-target';
 import type { PostWithSlug } from './types';
 import styles from './style.module.css';
 
@@ -154,7 +151,7 @@ const SlugEdit = ( {
 						<Link
 							className={ styles[ 'help-link' ] }
 							href={ permalink }
-							{ ...getPostViewLinkProps( permalinkTarget ) }
+							target={ permalinkTarget }
 							openInNewTab
 						>
 							{ slug ? (
@@ -176,7 +173,7 @@ const SlugEdit = ( {
 				<Link
 					className={ styles[ 'help-link' ] }
 					href={ permalink }
-					{ ...getPostViewLinkProps( permalinkTarget ) }
+					target={ permalinkTarget }
 					openInNewTab
 				>
 					{ permalink }

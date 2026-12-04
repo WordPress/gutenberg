@@ -23,7 +23,6 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { decodeEntities } from '@wordpress/html-entities';
 import { unlock } from '../../lock-unlock';
 import { store as editorStore } from '../../store';
-import { openPostView } from '../../utils/post-view-target';
 import usePostViewTarget from '../../utils/use-post-view-target';
 import {
 	PATTERN_POST_TYPE,
@@ -364,7 +363,7 @@ const getEditorCommandLoader = () =>
 					category: 'view',
 					callback: ( { close } ) => {
 						close();
-						openPostView( viewLink, viewTarget );
+						window.open( viewLink, viewTarget );
 					},
 				} );
 			}
