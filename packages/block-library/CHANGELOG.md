@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
+-   Archives: Make the label above the dropdown editable in the editor canvas ([#70492](https://github.com/WordPress/gutenberg/pull/70492)).
 
 ### Bug Fixes
 
