@@ -9,24 +9,32 @@ vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
 const mockSavePost = vi.fn();
 
-vi.mock( '@wordpress/data', async ( importOriginal ) => {
+vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 	return {
-		...( await importOriginal< typeof import( '@wordpress/data' ) >() ),
+		...( await importOriginal() ),
 		useDispatch: () => ( { savePost: mockSavePost } ),
 		useDispatchWithMap: vi.fn(),
 		useSelect: vi.fn(),
-	};
+	} as Awaited< ReturnType< typeof importOriginal > >;
 } );
 
-vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
-	useViewportMatch: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/compose' ),
+	async ( importOriginal ) =>
+		( {
+			...( await importOriginal() ),
+			useViewportMatch: vi.fn(),
+		} ) as unknown as Awaited< ReturnType< typeof importOriginal > >
+);
 
-vi.mock( '@wordpress/icons', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/icons' ) >() ),
-	Icon: () => <div data-testid="test-icon" />,
-} ) );
+vi.mock(
+	import( '@wordpress/icons' ),
+	async ( importOriginal ) =>
+		( {
+			...( await importOriginal() ),
+			Icon: () => <div data-testid="test-icon" />,
+		} ) as unknown as Awaited< ReturnType< typeof importOriginal > >
+);
 
 describe( 'PostSavedState', () => {
 	it( 'should display saving while save in progress, even if not saveable', () => {
