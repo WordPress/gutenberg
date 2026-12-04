@@ -110,7 +110,11 @@ export function useRow( {
 			const mounted = mountedRef.current;
 			mounted[ part ] = true;
 
-			if ( mounted.actions && mounted.chevron ) {
+			if (
+				process.env.NODE_ENV !== 'production' &&
+				mounted.actions &&
+				mounted.chevron
+			) {
 				warning(
 					'Item.Chevron: a row that holds controls does not show its chevron. Leave Item.Chevron out of a row that has Item.Actions.'
 				);
