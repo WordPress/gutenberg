@@ -1,6 +1,6 @@
 import { mergeProps, useRender } from '@base-ui/react';
 import clsx from 'clsx';
-import { forwardRef, useEffect } from '@wordpress/element';
+import { forwardRef, useEffect, useRef } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import warning from '@wordpress/warning';
 import defenseStyles from '../utils/css/global-css-defense.module.css';
@@ -54,16 +54,23 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 		const resolvedTarget =
 			target ?? ( openInNewTab ? '_blank' : undefined );
 		const opensInNewTab = /^_blank$/i.test( resolvedTarget ?? '' );
-		// An empty `href` is a link to the current document.
-		const hasDestination = props.href !== undefined || !! render;
+		const linkRef = useRef< HTMLAnchorElement >( null );
 
+		// The rendered link, and not the props, tells whether there is a
+		// destination: a `render` element may or may not supply one, and an
+		// empty `href` is a link to the current document.
 		useEffect( () => {
-			if ( ! hasDestination ) {
+			if (
+				process.env.NODE_ENV !== 'production' &&
+				linkRef.current &&
+				! linkRef.current.hasAttribute( 'href' )
+			) {
 				warning(
 					'Item.LinkRow: pass an `href`, or a `render` prop that supplies one. Without it the row is not a link, and keyboard users cannot reach it.'
 				);
 			}
-		}, [ hasDestination ] );
+		} );
+
 		const row = useRow( {
 			isActivatable: true,
 			opensInNewTab,
@@ -76,7 +83,7 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 		const link = useRender( {
 			defaultTagName: 'a',
 			render,
-			ref,
+			ref: [ ref, linkRef ],
 			props: mergeProps< 'a' >( props, row.labelling, {
 				target: resolvedTarget,
 				className: clsx(
