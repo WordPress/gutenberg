@@ -67,3 +67,7 @@
 .block-library-query-inspector__taxonomy-control-limited-count {
 	padding-block: var(--wpds-dimension-padding-xs);
 }
+
+.block-library-query-inspector__taxonomy-control-missing-terms {
+	margin-block-start: var(--wpds-dimension-gap-sm);
+}
