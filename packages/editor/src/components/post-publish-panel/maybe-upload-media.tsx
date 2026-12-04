@@ -1,3 +1,4 @@
+import type { Block } from '@wordpress/blocks';
 import {
 	PanelBody,
 	Button,
@@ -14,10 +15,17 @@ import {
 import { useState } from '@wordpress/element';
 import { unlock } from '../../lock-unlock';
 
+type SideloadMedia = { id: number; url: string };
+type MediaSideloadFromUrl = ( args: {
+	url: string;
+	onSuccess: ( media: SideloadMedia ) => void;
+	onError: () => void;
+} ) => void;
+
 const { mediaSideloadFromUrlKey } = unlock( blockEditorPrivateApis );
 
-function flattenBlocks( blocks ) {
-	const result = [];
+function flattenBlocks( blocks: Block[] ): Block[] {
+	const result: Block[] = [];
 
 	blocks.forEach( ( block ) => {
 		result.push( block );
@@ -34,16 +42,18 @@ function flattenBlocks( blocks ) {
  * different logic as well) in determining whether the media is
  * present, and whether it's external.
  *
- * @param {{name: string, attributes: Object}} block The block.
- * @return {boolean?} Whether the block has external media
+ * @param block The block.
+ * @return Whether the block has external media.
  */
-function hasExternalMedia( block ) {
+function hasExternalMedia( block: Block ) {
 	if ( block.name === 'core/image' || block.name === 'core/cover' ) {
-		return block.attributes.url && ! block.attributes.id;
+		return Boolean( block.attributes.url && ! block.attributes.id );
 	}
 
 	if ( block.name === 'core/media-text' ) {
-		return block.attributes.mediaUrl && ! block.attributes.mediaId;
+		return Boolean(
+			block.attributes.mediaUrl && ! block.attributes.mediaId
+		);
 	}
 
 	return undefined;
@@ -55,17 +65,33 @@ function hasExternalMedia( block ) {
  * Different blocks use different attribute names, so we need this
  * function to normalize things into a consistent naming scheme.
  *
- * @param {{name: string, attributes: Object}} block The block.
- * @return {{url: ?string, alt: ?string, id: ?number}} The media info for the block.
+ * @param block The block.
+ * @return The media info for the block.
  */
-function getMediaInfo( block ) {
+function getMediaInfo( block: Block ): {
+	url?: string;
+	alt?: string;
+	id?: number;
+} {
 	if ( block.name === 'core/image' || block.name === 'core/cover' ) {
-		const { url, alt, id } = block.attributes;
+		const { url, alt, id } = block.attributes as {
+			url?: string;
+			alt?: string;
+			id?: number;
+		};
 		return { url, alt, id };
 	}
 
 	if ( block.name === 'core/media-text' ) {
-		const { mediaUrl: url, mediaAlt: alt, mediaId: id } = block.attributes;
+		const {
+			mediaUrl: url,
+			mediaAlt: alt,
+			mediaId: id,
+		} = block.attributes as {
+			mediaUrl?: string;
+			mediaAlt?: string;
+			mediaId?: number;
+		};
 		return { url, alt, id };
 	}
 
@@ -73,7 +99,15 @@ function getMediaInfo( block ) {
 }
 
 // Image component to represent a single image in the upload dialog.
-function Image( { clientId, alt, url } ) {
+function Image( {
+	clientId,
+	alt,
+	url,
+}: {
+	clientId: string;
+	alt?: string;
+	url?: string;
+} ) {
 	const { selectBlock } = useDispatch( blockEditorStore );
 	return (
 		<motion.img
@@ -113,10 +147,9 @@ export default function MaybeUploadMediaPanel() {
 	const { editorBlocks, mediaSideloadFromUrl } = useSelect(
 		( select ) => ( {
 			editorBlocks: select( blockEditorStore ).getBlocks(),
-			mediaSideloadFromUrl:
-				select( blockEditorStore ).getSettings()[
-					mediaSideloadFromUrlKey
-				],
+			mediaSideloadFromUrl: select( blockEditorStore ).getSettings()[
+				mediaSideloadFromUrlKey
+			] as MediaSideloadFromUrl | undefined,
 		} ),
 		[]
 	);
@@ -144,10 +177,13 @@ export default function MaybeUploadMediaPanel() {
 	 * Different blocks use different attribute names, so we need this
 	 * function to ensure we modify the correct attributes for each type.
 	 *
-	 * @param {{name: string, attributes: Object}} block The block.
-	 * @param {{id: number, url: string}}          media Media library file info.
+	 * @param block The block.
+	 * @param media Media library file info.
 	 */
-	function updateBlockWithUploadedMedia( block, media ) {
+	function updateBlockWithUploadedMedia(
+		block: Block,
+		media: SideloadMedia
+	) {
 		if ( block.name === 'core/image' || block.name === 'core/cover' ) {
 			updateBlockAttributes( block.clientId, {
 				id: media.id,
@@ -165,30 +201,38 @@ export default function MaybeUploadMediaPanel() {
 
 	// Handle fetching and uploading all external media in the post.
 	function uploadImages() {
+		if ( ! mediaSideloadFromUrl ) {
+			return;
+		}
+
 		setIsUploading( true );
 		setHadUploadError( false );
 
 		// Multiple blocks can be using the same URL, so we
 		// should ensure we only fetch and upload each of them once.
 		const mediaUrls = new Set(
-			blocksWithExternalMedia.map( ( block ) => {
-				const { url } = getMediaInfo( block );
-				return url;
-			} )
+			blocksWithExternalMedia
+				.map( ( block ) => getMediaInfo( block ).url )
+				.filter( ( url ): url is string => Boolean( url ) )
 		);
 
 		// Create an upload promise for each URL, that we can wait for in all
 		// blocks that make use of that media. The server sideloads each URL,
 		// so this works even when the editor is cross-origin isolated.
-		const uploadPromises = Object.fromEntries(
+		const uploadPromises: Record<
+			string,
+			Promise< SideloadMedia >
+		> = Object.fromEntries(
 			[ ...mediaUrls ].map( ( url ) => {
-				const uploadPromise = new Promise( ( resolve, reject ) => {
-					mediaSideloadFromUrl( {
-						url,
-						onSuccess: ( media ) => resolve( media ),
-						onError: () => reject(),
-					} );
-				} );
+				const uploadPromise = new Promise< SideloadMedia >(
+					( resolve, reject ) => {
+						mediaSideloadFromUrl( {
+							url,
+							onSuccess: ( media ) => resolve( media ),
+							onError: () => reject(),
+						} );
+					}
+				);
 
 				return [ url, uploadPromise ];
 			} )
@@ -198,6 +242,10 @@ export default function MaybeUploadMediaPanel() {
 		Promise.allSettled(
 			blocksWithExternalMedia.map( ( block ) => {
 				const { url } = getMediaInfo( block );
+
+				if ( ! url || ! uploadPromises[ url ] ) {
+					return Promise.resolve();
+				}
 
 				return uploadPromises[ url ]
 					.then( ( media ) =>
@@ -212,7 +260,7 @@ export default function MaybeUploadMediaPanel() {
 	}
 
 	return (
-		<PanelBody initialOpen title={ panelBodyTitle }>
+		<PanelBody initialOpen title={ panelBodyTitle as unknown as string }>
 			<p>
 				{ __(
 					'Upload external images to the Media Library. Images from different domains may load slowly, display incorrectly, or be removed unexpectedly.'

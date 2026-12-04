@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { PanelBody } from '@wordpress/components';
@@ -5,6 +6,9 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useState, useEffect } from '@wordpress/element';
 import HierarchicalTermSelector from '../post-taxonomies/hierarchical-term-selector';
 import { store as editorStore } from '../../store';
+
+const TypedHierarchicalTermSelector =
+	HierarchicalTermSelector as unknown as ComponentType< { slug: string } >;
 
 function MaybeCategoryPanel() {
 	const { hasNoCategory, hasSiteCategories } = useSelect( ( select ) => {
@@ -14,27 +18,31 @@ function MaybeCategoryPanel() {
 			'root',
 			'taxonomy',
 			'category'
-		);
+		) as { types?: string[]; rest_base?: string } | undefined;
 		const defaultCategoryId = canUser( 'read', {
 			kind: 'root',
 			name: 'site',
 		} )
-			? getEntityRecord( 'root', 'site' )?.default_category
+			? (
+					getEntityRecord( 'root', 'site' ) as
+						{ default_category?: number } | undefined
+				 )?.default_category
 			: undefined;
 		const defaultCategory = defaultCategoryId
-			? getEntityRecord( 'taxonomy', 'category', defaultCategoryId )
+			? ( getEntityRecord( 'taxonomy', 'category', defaultCategoryId ) as
+					{ id?: number } | undefined )
 			: undefined;
 		const postTypeSupportsCategories =
 			categoriesTaxonomy &&
-			categoriesTaxonomy.types.some( ( type ) => type === postType );
+			categoriesTaxonomy.types?.some( ( type ) => type === postType );
 		const categories =
-			categoriesTaxonomy &&
-			select( editorStore ).getEditedPostAttribute(
+			categoriesTaxonomy?.rest_base &&
+			( select( editorStore ).getEditedPostAttribute(
 				categoriesTaxonomy.rest_base
-			);
+			) as number[] | undefined );
 		const siteCategories = postTypeSupportsCategories
 			? !! select( coreStore ).getEntityRecords( 'taxonomy', 'category', {
-					exclude: [ defaultCategoryId ],
+					exclude: defaultCategoryId ? [ defaultCategoryId ] : [],
 					per_page: 1,
 				} )?.length
 			: false;
@@ -81,13 +89,16 @@ function MaybeCategoryPanel() {
 	];
 
 	return (
-		<PanelBody initialOpen={ false } title={ panelBodyTitle }>
+		<PanelBody
+			initialOpen={ false }
+			title={ panelBodyTitle as unknown as string }
+		>
 			<p>
 				{ __(
 					'Categories provide a helpful way to group related posts together and to quickly tell readers what a post is about.'
 				) }
 			</p>
-			<HierarchicalTermSelector slug="category" />
+			<TypedHierarchicalTermSelector slug="category" />
 		</PanelBody>
 	);
 }

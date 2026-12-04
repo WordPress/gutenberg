@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { __ } from '@wordpress/i18n';
 import { Icon as WCIcon, PanelBody } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
@@ -15,7 +16,7 @@ import { store as editorStore } from '../../store';
 import MaybeCategoryPanel from './maybe-category-panel';
 import MaybeUploadMedia from './maybe-upload-media';
 
-function PostPublishPanelPrepublish( { children } ) {
+function PostPublishPanelPrepublish( { children }: { children?: ReactNode } ) {
 	const {
 		isBeingScheduled,
 		isRequestingSiteIcon,
@@ -27,12 +28,21 @@ function PostPublishPanelPrepublish( { children } ) {
 		const { getCurrentPost, isEditedPostBeingScheduled } =
 			select( editorStore );
 		const { getEntityRecord, isResolving } = select( coreStore );
-		const siteData =
-			getEntityRecord( 'root', '__unstableBase', undefined ) || {};
+		const siteData = ( getEntityRecord(
+			'root',
+			'__unstableBase',
+			undefined
+		) || {} ) as {
+			site_icon_url?: string;
+			name?: string;
+			home?: string;
+		};
+		const currentPost = getCurrentPost() as
+			{ _links?: Record< string, unknown > } | undefined;
 
 		return {
 			hasPublishAction:
-				getCurrentPost()._links?.[ 'wp:action-publish' ] ?? false,
+				currentPost?._links?.[ 'wp:action-publish' ] ?? false,
 			isBeingScheduled: isEditedPostBeingScheduled(),
 			isRequestingSiteIcon: isResolving( 'getEntityRecord', [
 				'root',
@@ -45,10 +55,10 @@ function PostPublishPanelPrepublish( { children } ) {
 		};
 	}, [] );
 
-	let siteIcon = (
+	let siteIcon: ReactNode = (
 		<WCIcon
 			className="components-site-icon"
-			size="36px"
+			size={ 36 }
 			icon={ wordpress }
 		/>
 	);
@@ -96,7 +106,8 @@ function PostPublishPanelPrepublish( { children } ) {
 				{ siteIcon }
 				<div className="components-site-info">
 					<span className="components-site-name">
-						{ decodeEntities( siteTitle ) || __( '(Untitled)' ) }
+						{ decodeEntities( siteTitle ?? '' ) ||
+							__( '(Untitled)' ) }
 					</span>
 					<span className="components-site-home">{ siteHome }</span>
 				</div>
@@ -106,29 +117,33 @@ function PostPublishPanelPrepublish( { children } ) {
 				<>
 					<PanelBody
 						initialOpen={ false }
-						title={ [
-							__( 'Visibility:' ),
-							<span
-								className="editor-post-publish-panel__link"
-								key="label"
-							>
-								<PostVisibilityLabel />
-							</span>,
-						] }
+						title={
+							[
+								__( 'Visibility:' ),
+								<span
+									className="editor-post-publish-panel__link"
+									key="label"
+								>
+									<PostVisibilityLabel />
+								</span>,
+							] as unknown as string
+						}
 					>
 						<PrivatePostVisibility showPopoverHeader={ false } />
 					</PanelBody>
 					<PanelBody
 						initialOpen={ false }
-						title={ [
-							__( 'Publish:' ),
-							<span
-								className="editor-post-publish-panel__link"
-								key="label"
-							>
-								<PostScheduleLabel />
-							</span>,
-						] }
+						title={
+							[
+								__( 'Publish:' ),
+								<span
+									className="editor-post-publish-panel__link"
+									key="label"
+								>
+									<PostScheduleLabel />
+								</span>,
+							] as unknown as string
+						}
 					>
 						<PrivatePostSchedule
 							showPopoverHeader={ false }

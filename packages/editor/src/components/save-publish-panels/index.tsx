@@ -14,12 +14,19 @@ const { EntitiesSavedStates } = unlock( coreDataPrivateApis );
 
 export const ActionsPanelFill = Fill;
 
+export interface SavePublishPanelsProps {
+	setEntitiesSavedStatesCallback: ( callback: boolean ) => void;
+	closeEntitiesSavedStates: () => void;
+	isEntitiesSavedStatesOpen: boolean;
+	forceIsDirtyPublishPanel?: boolean;
+}
+
 export default function SavePublishPanels( {
 	setEntitiesSavedStatesCallback,
 	closeEntitiesSavedStates,
 	isEntitiesSavedStatesOpen,
 	forceIsDirtyPublishPanel,
-} ) {
+}: SavePublishPanelsProps ) {
 	const { closePublishSidebar, togglePublishSidebar } =
 		useDispatch( editorStore );
 	const {
