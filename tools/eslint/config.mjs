@@ -421,6 +421,9 @@ export default dedupePlugins( [
 			'@wordpress/react-no-unsafe-timeout': 'error',
 			'@wordpress/i18n-hyphenated-range': 'error',
 			'@wordpress/i18n-no-flanking-whitespace': 'error',
+			// The recommended config only warns for these heuristic rules.
+			'@wordpress/i18n-no-html-wrapped-strings': 'error',
+			'@wordpress/i18n-no-concatenation': 'error',
 			'@wordpress/i18n-text-domain': [
 				'error',
 				{

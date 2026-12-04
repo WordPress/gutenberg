@@ -183,7 +183,46 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	 * as-is. There's nothing that this code can knowingly modify to add the
 	 * lightbox behavior.
 	 */
-	$processor = new WP_HTML_Tag_Processor( $block_content );
+	$processor = new class( $block_content ) extends WP_HTML_Tag_Processor {
+		/**
+		 * Extracts a caption starting at the selected figure's opening tag.
+		 *
+		 * @since 7.3.0
+		 *
+		 * @return string Sanitized caption HTML, or an empty string.
+		 */
+		public function block_core_image_get_lightbox_caption(): string {
+			$figure_depth  = 1;
+			$caption_start = null;
+			$query         = array( 'tag_closers' => 'visit' );
+
+			while ( $figure_depth > 0 && $this->next_tag( $query ) ) {
+				$tag = $this->get_tag();
+				if ( 'FIGURE' === $tag ) {
+					$figure_depth += $this->is_tag_closer() ? -1 : 1;
+					continue;
+				}
+				if ( 1 !== $figure_depth || 'FIGCAPTION' !== $tag ) {
+					continue;
+				}
+
+				if ( ! $this->is_tag_closer() ) {
+					if ( null !== $caption_start ) {
+						return '';
+					}
+					$this->set_bookmark( 'caption' );
+					$opener        = $this->bookmarks['caption'];
+					$caption_start = $opener->start + $opener->length;
+				} elseif ( null !== $caption_start ) {
+					$this->set_bookmark( 'caption' );
+					$caption_end = $this->bookmarks['caption']->start;
+					return wp_kses_post( substr( $this->get_updated_html(), $caption_start, $caption_end - $caption_start ) );
+				}
+			}
+
+			return '';
+		}
+	};
 
 	if ( $processor->next_tag( 'figure' ) ) {
 		$processor->set_bookmark( 'figure' );
@@ -230,6 +269,13 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 	$figure_class_names = $processor->get_attribute( 'class' );
 	$figure_styles      = $processor->get_attribute( 'style' );
 
+	// Read the rendered caption so dynamic gallery images are covered too.
+	$caption = '';
+	if ( false !== stripos( $block_content, '<figcaption' ) ) {
+		$caption = $processor->block_core_image_get_lightbox_caption();
+		$processor->seek( 'figure' );
+	}
+
 	// Create unique id and set the image metadata in the state.
 	$unique_image_id = uniqid();
 	wp_interactivity_state(
@@ -247,6 +293,7 @@ function block_core_image_render_lightbox( $block_content, array $block, WP_Bloc
 					'targetHeight'           => $img_height,
 					'scaleAttr'              => $block['attrs']['scale'] ?? false,
 					'alt'                    => $alt,
+					'caption'                => $caption,
 					'galleryId'              => $block_instance->context['galleryId'] ?? null,
 					'customAriaLabel'        => $custom_aria_label ?? null,
 					'navigationButtonType'   => $block_instance->context['navigationButtonType'] ?? 'icon',
@@ -379,6 +426,7 @@ function block_core_image_print_lightbox_overlay() {
 			data-wp-on--touchmove="actions.handleTouchMove"
 			data-wp-on--touchend="actions.handleTouchEnd"
 			data-wp-on--touchcancel="actions.handleTouchCancel"
+			data-wp-on--wheel="actions.handleCaptionWheel"
 			data-wp-on-window--resize="callbacks.setOverlayStyles"
 			data-wp-on-window--scroll="actions.handleScroll"
 			data-wp-bind--style="state.overlayStyles"
@@ -408,6 +456,15 @@ function block_core_image_print_lightbox_overlay() {
 							sizes="100vw"
 						>
 					</figure>
+				</div>
+				<div class="wp-lightbox-caption-scroll" data-wp-bind--hidden="!state.selectedImage.caption">
+					<div class="wp-lightbox-caption-spacer" aria-hidden="true"></div>
+					<div class="wp-lightbox-caption-panel" style="background-color: {$background_color}">
+						<div
+							class="wp-element-caption wp-lightbox-caption"
+							data-wp-watch="callbacks.setCaption"
+						></div>
+					</div>
 				</div>
 				<button type="button" style="fill:{$close_button_color}" class="wp-lightbox-navigation-button wp-lightbox-navigation-button-next" data-wp-bind--hidden="!state.hasNavigation" data-wp-on--click="actions.showNextImage" data-wp-bind--aria-label="state.nextButtonAriaLabel">
 					<span class="wp-lightbox-navigation-text" data-wp-bind--hidden="!state.hasNavigationText">{$next_button_text}</span>
