@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import {
 	BlockInspector,
 	store as blockEditorStore,
@@ -27,7 +28,13 @@ import { store as editorStore } from '../../store';
 
 const SIDEBAR_ACTIVE_BY_DEFAULT = true;
 
-function Sidebar( { extraPanels, onActionPerformed } ) {
+function Sidebar( {
+	extraPanels,
+	onActionPerformed,
+}: {
+	extraPanels?: ReactNode;
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+} ) {
 	useAutoSwitchEditorSidebars();
 
 	const { tabName, keyboardShortcut, isRevisionsMode } = useSelect(
@@ -41,7 +48,7 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 			const _isEditorSidebarOpened = [
 				sidebars.block,
 				sidebars.document,
-			].includes( sidebar );
+			].includes( sidebar! );
 			let _tabName = sidebar;
 			if ( ! _isEditorSidebarOpened ) {
 				_tabName = select( blockEditorStore ).getBlockSelectionStart()
@@ -62,11 +69,11 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 
-	function onTabSelect( newSelectedTabId ) {
+	function onTabSelect( newSelectedTabId: string ) {
 		enableComplementaryArea( 'core', newSelectedTabId );
 	}
 
-	let tabContent;
+	let tabContent: ReactNode;
 	if ( isRevisionsMode ) {
 		tabContent = <PostRevisionSummary />;
 	} else {
@@ -87,7 +94,7 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 
 	return (
 		<PluginSidebar
-			identifier={ tabName }
+			identifier={ tabName! }
 			header={ <SidebarHeader /> }
 			closeLabel={ __( 'Close Settings' ) }
 			className="editor-sidebar__panel"
@@ -96,7 +103,7 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 				/* translators: button label text should, if possible, be under 16 characters. */
 				_x( 'Settings', 'panel button label' )
 			}
-			toggleShortcut={ keyboardShortcut }
+			toggleShortcut={ keyboardShortcut as string | undefined }
 			icon={ isRTL() ? drawerLeft : drawerRight }
 			isActiveByDefault={ SIDEBAR_ACTIVE_BY_DEFAULT }
 			// Makes `Tabs.Root` the container, so the tab list passed as

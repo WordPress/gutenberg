@@ -1,10 +1,17 @@
 import { useState } from '@wordpress/element';
+import type { ComponentType } from 'react';
 import { useRegistry, createRegistry, RegistryProvider } from '@wordpress/data';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { storeConfig as blockEditorStoreConfig } from '@wordpress/block-editor';
 import { storeConfig } from '../../store';
 
-function getSubRegistry( subRegistries, registry, useSubRegistry ) {
+type Registry = ReturnType< typeof useRegistry >;
+
+function getSubRegistry(
+	subRegistries: WeakMap< Registry, Registry >,
+	registry: Registry,
+	useSubRegistry: boolean
+) {
 	if ( ! useSubRegistry ) {
 		return registry;
 	}
@@ -23,11 +30,18 @@ function getSubRegistry( subRegistries, registry, useSubRegistry ) {
 	return subRegistry;
 }
 
-const withRegistryProvider = createHigherOrderComponent(
-	( WrappedComponent ) =>
-		( { useSubRegistry = true, ...props } ) => {
+const withRegistryProvider = < P extends object >(
+	WrappedComponent: ComponentType< P & { registry?: Registry } >
+) => {
+	const WithRegistryProvider = createHigherOrderComponent(
+		( ( {
+			useSubRegistry = true,
+			...props
+		}: P & { useSubRegistry?: boolean } ) => {
 			const registry = useRegistry();
-			const [ subRegistries ] = useState( () => new WeakMap() );
+			const [ subRegistries ] = useState(
+				() => new WeakMap< Registry, Registry >()
+			);
 			const subRegistry = getSubRegistry(
 				subRegistries,
 				registry,
@@ -35,16 +49,28 @@ const withRegistryProvider = createHigherOrderComponent(
 			);
 
 			if ( subRegistry === registry ) {
-				return <WrappedComponent registry={ registry } { ...props } />;
+				return (
+					<WrappedComponent
+						registry={ registry }
+						{ ...( props as P ) }
+					/>
+				);
 			}
 
 			return (
 				<RegistryProvider value={ subRegistry }>
-					<WrappedComponent registry={ subRegistry } { ...props } />
+					<WrappedComponent
+						registry={ subRegistry }
+						{ ...( props as P ) }
+					/>
 				</RegistryProvider>
 			);
-		},
-	'withRegistryProvider'
-);
+		} ) as any,
+		'withRegistryProvider'
+	);
+	return WithRegistryProvider(
+		WrappedComponent as ComponentType< any >
+	) as ComponentType< P & { useSubRegistry?: boolean } >;
+};
 
 export default withRegistryProvider;
