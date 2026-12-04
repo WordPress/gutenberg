@@ -197,7 +197,7 @@
 			cursor: var(--wpds-cursor-control);
 		}
 
-		.surface[data-disabled] {
+		.surface:is([data-disabled], :disabled) {
 			cursor: default;
 		}
 
@@ -211,7 +211,7 @@
 		 * The row drops its tint while a control in `.actions` is hovered,
 		 * so that the hover style of that control stays visible.
 		 */
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface[data-disabled])) {
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) {
 			background-color: var(--wpds-color-background-interactive-neutral-weak-active);
 		}
 
@@ -277,7 +277,7 @@
 			color: var(--wpds-color-foreground-interactive-neutral-weak);
 		}
 
-		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface[data-disabled])) > :is(.media, .description, .chevron) {
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface:is([data-disabled], :disabled))) > :is(.media, .description, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
 		}
 
@@ -291,7 +291,7 @@
 			}
 		}
 
-		.row:has(> .surface[data-disabled]) > :is(.media, .label, .description, .meta, .chevron) {
+		.row:has(> .surface:is([data-disabled], :disabled)) > :is(.media, .label, .description, .meta, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-disabled);
 
 			/*

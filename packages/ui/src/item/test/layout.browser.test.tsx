@@ -528,6 +528,25 @@ describe( 'Item layout', () => {
 		}
 	} );
 
+	it( 'dims a button row disabled by its fieldset', async () => {
+		await render(
+			<>
+				<fieldset disabled>
+					<Item.ButtonRow onClick={ () => {} }>
+						<Item.Label>Export</Item.Label>
+					</Item.ButtonRow>
+				</fieldset>
+				<Item.ButtonRow onClick={ () => {} } disabled>
+					<Item.Label>Import</Item.Label>
+				</Item.ButtonRow>
+			</>
+		);
+
+		expect( getComputedStyle( screen.getByText( 'Export' ) ).color ).toBe(
+			getComputedStyle( screen.getByText( 'Import' ) ).color
+		);
+	} );
+
 	it( 'shows the label of a link row in the link color in forced colors', async () => {
 		await emulateMediaFeature( 'forced-colors', 'active' );
 
