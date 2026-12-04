@@ -84,14 +84,23 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 			defaultTagName: 'a',
 			render,
 			ref: [ ref, linkRef ],
-			props: mergeProps< 'a' >( props, row.labelling, {
-				target: resolvedTarget,
-				className: clsx(
-					defenseStyles.a,
-					focusStyles[ 'outset-ring--focus-except-active' ],
-					styles.surface
-				),
-			} ),
+			props: mergeProps< 'a' >(
+				{
+					// The link is empty, so a dragged copy would carry no
+					// text. A consumer can still allow dragging.
+					draggable: false,
+				},
+				props,
+				row.labelling,
+				{
+					target: resolvedTarget,
+					className: clsx(
+						defenseStyles.a,
+						focusStyles[ 'outset-ring--focus-except-active' ],
+						styles.surface
+					),
+				}
+			),
 		} );
 
 		return row.wrap(

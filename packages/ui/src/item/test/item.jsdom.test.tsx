@@ -389,6 +389,29 @@ describe( 'Item', () => {
 		expect( screen.getByRole( 'link' ) ).toHaveAccessibleName( 'Zones' );
 	} );
 
+	it( 'does not let a link row be dragged, unless the consumer allows it', () => {
+		const { rerender } = render(
+			<Item.LinkRow href="/billing">
+				<Item.Label>Billing</Item.Label>
+			</Item.LinkRow>
+		);
+		// Dragged, the empty link would carry no text.
+		expect( screen.getByRole( 'link' ) ).toHaveAttribute(
+			'draggable',
+			'false'
+		);
+
+		rerender(
+			<Item.LinkRow href="/billing" draggable>
+				<Item.Label>Billing</Item.Label>
+			</Item.LinkRow>
+		);
+		expect( screen.getByRole( 'link' ) ).toHaveAttribute(
+			'draggable',
+			'true'
+		);
+	} );
+
 	it( 'leaves aria-pressed out of a button row, which has no pressed style', () => {
 		render(
 			// @ts-expect-error A button row has no pressed state.
