@@ -106,7 +106,7 @@ const spliceIntoTree = (
 	const path = findPathToElement( root, container );
 	if ( ! path || path.length === 0 ) {
 		warn(
-			'renderHTML(): the container could not be located in the island tree. Is it inside a data-wp-each list, a template, or content owned by data-wp-html?'
+			'renderHTML(): the container could not be located in the island tree. Is it inside a data-wp-each list, a template, content owned by data-wp-html, or an unsupported component wrapper?'
 		);
 		return false;
 	}

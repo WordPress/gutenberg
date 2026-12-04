@@ -116,6 +116,29 @@ test.describe( 'Router regions', () => {
 				regionsWithAttachTo: [ region3Body ],
 			},
 		} );
+
+		// Pages for a region that GAINS attachTo across a navigation. Page 1
+		// renders region-gain in place; page 2 attaches it to the container.
+		const regionGain = { type: 'div', data: { id: 'region-gain' } };
+		const regionGainAttached = {
+			type: 'div',
+			data: { id: 'region-gain', attachTo: '#regions-with-attach-to' },
+		};
+		const pageGain2 = await utils.addPostWithBlock( 'test/router-regions', {
+			alias: 'router regions - gain - page 2',
+			attributes: {
+				page: 'gainpage2',
+				regionsWithAttachTo: [ regionGainAttached ],
+			},
+		} );
+		await utils.addPostWithBlock( 'test/router-regions', {
+			alias: 'router regions - gain - page 1',
+			attributes: {
+				page: 'gainpage1',
+				next: pageGain2,
+				regionsWithAttachTo: [ regionGain ],
+			},
+		} );
 	} );
 
 	test.beforeEach( async ( { interactivityUtils: utils, page } ) => {
@@ -745,8 +768,7 @@ test.describe( 'Router regions', () => {
 	// already HAS attachTo from the initial page. The router treats it as an
 	// already-attached region (in `initialRegionsToAttach`), so it re-points
 	// it correctly. The double-render bug needs a region that GAINS attachTo
-	// later; that path is covered by the unit tests in
-	// `packages/interactivity-router/src/test/attach-to.jsdom.test.ts`.
+	// later, covered by the next test.
 	test( 'should render an attachTo region only in its new target when the target changes between pages', async ( {
 		page,
 		interactivityUtils: utils,
@@ -776,6 +798,26 @@ test.describe( 'Router regions', () => {
 		await expect(
 			page.locator( 'body > [data-testid="region3"]' )
 		).toHaveCount( 0 );
+	} );
+
+	test( 'should render a region only once when it gains `attachTo`', async ( {
+		page,
+		interactivityUtils: utils,
+	} ) => {
+		await page.goto( utils.getLink( 'router regions - gain - page 1' ) );
+		const region = page.getByTestId( 'region-gain' );
+
+		await expect( region ).toBeVisible();
+		await expect( region ).toHaveCount( 1 );
+
+		await page.getByTestId( 'next' ).click();
+
+		await expect( region ).toHaveCount( 1 );
+		await expect(
+			page
+				.getByTestId( 'regions-with-attach-to' )
+				.getByTestId( 'region-gain' )
+		).toBeVisible();
 	} );
 
 	// Regression test for https://github.com/WordPress/gutenberg/issues/76447.
