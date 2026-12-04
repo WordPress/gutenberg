@@ -7,11 +7,6 @@ import XCTest
 final class SelectionTests: XCTestCase {
 	let app = XCUIApplication()
 
-	/// How long the first tap gets to focus the paragraph before a retry.
-	/// Focus can take over 3 seconds to show when the tap lands, and a
-	/// retry on a paragraph that is about to focus opens the edit menu, so
-	/// retry only once the tap has clearly been dropped.
-	static let focusRetryTimeout: TimeInterval = 10
 	/// How long the keyboard and the canvas get to settle after focus.
 	static let settleTimeout: TimeInterval = 5
 	/// The pause between two reads of a frame while it settles.
@@ -85,25 +80,8 @@ final class SelectionTests: XCTestCase {
 
 		// Select the second paragraph, with the caret at the end of its line:
 		// a tap on the caret opens the edit menu instead of selecting a word.
-		// The simulator now and then drops a tap, like the first one of a
-		// run, so tap again if focus does not show.
-		let lineEnd = second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) )
-		lineEnd.tap()
-		let focused = web.textViews.matching( NSPredicate( format: "hasKeyboardFocus == true" ) ).firstMatch
-		if !focused.waitForExistence( timeout: Self.focusRetryTimeout ) {
-			lineEnd.tap()
-		}
-		XCTAssertTrue( focused.waitForExistence( timeout: 10 ), "The tap did not focus the paragraph" )
-
-		// Focus that shows long after the tap no longer counts as the
-		// tap's, and WebKit then focuses the paragraph without the
-		// keyboard. The next tap brings the keyboard up without moving the
-		// caret, so spend a tap on it here, not the double tap below.
-		let keyboard = app.keyboards.firstMatch
-		if !keyboard.waitForExistence( timeout: Self.settleTimeout ) {
-			lineEnd.tap()
-		}
-		XCTAssertTrue( keyboard.waitForExistence( timeout: Self.settleTimeout ), "No software keyboard" )
+		// Focus it here, not with the double tap below.
+		editor.focus( at: second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 
 		// Wait for the canvas to stop moving under the keyboard, so the
 		// frames below are where the words are now.
@@ -154,9 +132,7 @@ final class SelectionTests: XCTestCase {
 		// The heading has siblings, so it is edited through the canvas
 		// wrapper. The paragraph in the quote has none and is edited on
 		// its own.
-		heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
-		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
+		editor.focus( at: heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		quote.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
 		app.typeText( "Y" )
 
@@ -184,9 +160,8 @@ final class SelectionTests: XCTestCase {
 		let second = editor.block( title: "Paragraph", content: "Second here" )
 		XCTAssertTrue( second.waitForExistence( timeout: 240 ), "The post did not load" )
 
-		second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
+		editor.focus( at: second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
 		app.toolbars[ "Toolbar" ].buttons[ "Done" ].tap()
 		XCTAssertTrue( keyboard.waitForNonExistence( timeout: 5 ), "Done did not hide the keyboard" )
 
@@ -198,6 +173,78 @@ final class SelectionTests: XCTestCase {
 		XCTAssertTrue( editor.block( title: "Paragraph", content: "XSecond here" ).waitForExistence( timeout: 5 ), "The paragraph did not get the X at its start" )
 		XCTAssertTrue( editor.block( title: "Paragraph", content: "First here" ).exists )
 		XCTAssertEqual( editor.getBlocks().count, 2 )
+	}
+
+	func testTapAfterSwipingKeyboardAwayPlacesCaret() throws {
+		let base = ProcessInfo.processInfo.environment[ "WP_BASE_URL" ] ?? "http://127.0.0.1:9400"
+		var url = URLComponents( string: base + "/wp-admin/post-new.php" )!
+		url.queryItems = [ URLQueryItem(
+			name: "content",
+			value: "<!-- wp:paragraph --><p>First here</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Second here</p><!-- /wp:paragraph -->"
+		) ]
+		app.launchEnvironment[ "START_URL" ] = url.url!.absoluteString
+		app.launch()
+
+		let second = editor.block( title: "Paragraph", content: "Second here" )
+		XCTAssertTrue( second.waitForExistence( timeout: 240 ), "The post did not load" )
+
+		editor.focus( at: second.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
+		let keyboard = app.keyboards.firstMatch
+
+		// Unlike Done, this leaves the canvas focused, with the page blurred.
+		let window = app.windows.firstMatch
+		window.coordinate( withNormalizedOffset: CGVector( dx: 0.5, dy: 0.3 ) ).press( forDuration: 0.05, thenDragTo: window.coordinate( withNormalizedOffset: CGVector( dx: 0.5, dy: 0.98 ) ) )
+		XCTAssertTrue( keyboard.waitForNonExistence( timeout: 5 ), "The drag did not hide the keyboard" )
+
+		second.coordinate( withNormalizedOffset: CGVector( dx: 0.02, dy: 0.5 ) ).tap()
+		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard again" )
+		app.typeText( "X" )
+
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "XSecond here" ).waitForExistence( timeout: 5 ), "The paragraph did not get the X at its start" )
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "First here" ).exists )
+		XCTAssertEqual( editor.getBlocks().count, 2 )
+	}
+
+	/// Drags the canvas in small steps until the element's middle is between
+	/// these heights.
+	func scroll( to element: XCUIElement, between low: CGFloat, and high: CGFloat ) {
+		let start = app.windows.firstMatch.coordinate( withNormalizedOffset: CGVector( dx: 0.04, dy: 0.35 ) )
+		for _ in 0..<40 {
+			let y = element.frame.midY
+			if y > low && y < high { return }
+			start.press( forDuration: 0.05, thenDragTo: start.withOffset( CGVector( dx: 0, dy: y >= high ? -80 : 80 ) ), withVelocity: .slow, thenHoldForDuration: 0.5 )
+		}
+	}
+
+	func testTapIntoQuoteWithCaretOffScreenPlacesCaret() throws {
+		let base = ProcessInfo.processInfo.environment[ "WP_BASE_URL" ] ?? "http://127.0.0.1:9400"
+		var url = URLComponents( string: base + "/wp-admin/post-new.php" )!
+		url.queryItems = [ URLQueryItem( name: "content", value: "<!-- wp:quote --><blockquote class=\"wp-block-quote\"><!-- wp:paragraph --><p>Quote here</p><!-- /wp:paragraph --></blockquote><!-- /wp:quote --><!-- wp:paragraph --><p>Filler paragraph 1, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Filler paragraph 2, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Filler paragraph 3, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Filler paragraph 4, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Filler paragraph 5, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Filler paragraph 6, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Filler paragraph 7, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Filler paragraph 8, long enough to wrap onto a few lines on a phone screen so that the page scrolls.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Far below here</p><!-- /wp:paragraph -->" ) ]
+		app.launchEnvironment[ "START_URL" ] = url.url!.absoluteString
+		app.launch()
+
+		let quote = editor.block( title: "Paragraph", content: "Quote here" )
+		let below = editor.block( title: "Paragraph", content: "Far below here" )
+		XCTAssertTrue( quote.waitForExistence( timeout: 240 ), "The post did not load" )
+
+		// The last paragraph has siblings, so it is edited through the
+		// canvas wrapper. The paragraph in the quote has none.
+		scroll( to: below, between: 150, and: 350 )
+		editor.focus( at: below.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
+		app.typeText( "A" )
+
+		// Back up to the quote: the caret is now far below, out of view.
+		let caretBlock = editor.block( title: "Paragraph", content: "Far below hereA" )
+		scroll( to: quote, between: 150, and: 300 )
+		XCTAssertGreaterThan( stableFrame( of: caretBlock ).minY, app.windows.firstMatch.frame.maxY, "The caret's paragraph is still on screen" )
+
+		// The paragraph is wider than its text: the caret goes to the end,
+		// away from the start, where a misplaced caret also lands.
+		quote.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
+		app.typeText( "X" )
+
+		XCTAssertTrue( editor.block( title: "Paragraph", content: "Quote hereX" ).waitForExistence( timeout: 5 ), "The quote did not get the X at its end" )
+		XCTAssertTrue( caretBlock.exists, "The paragraph far below changed" )
 	}
 
 	/// Opens the block editor that is not in an iframe, like GutenbergKit's,
@@ -223,9 +270,7 @@ final class SelectionTests: XCTestCase {
 		// The heading has siblings, so it is edited through the canvas
 		// wrapper. The paragraph in the quote has none and is edited on
 		// its own.
-		heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
-		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
+		editor.focus( at: heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 		quote.coordinate( withNormalizedOffset: CGVector( dx: 0.02, dy: 0.5 ) ).tap()
 		app.typeText( "X" )
 
@@ -244,9 +289,7 @@ final class SelectionTests: XCTestCase {
 		let heading = editor.block( title: "Heading 2", content: "Delta echo" )
 		XCTAssertTrue( heading.waitForExistence( timeout: 240 ), "The editor did not load" )
 
-		heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ).tap()
-		let keyboard = app.keyboards.firstMatch
-		XCTAssertTrue( keyboard.waitForExistence( timeout: 10 ), "The tap did not open the keyboard" )
+		editor.focus( at: heading.coordinate( withNormalizedOffset: CGVector( dx: 0.9, dy: 0.5 ) ) )
 
 		// A touch that starts on the quote and scrolls the canvas. Slowly,
 		// and held at the end, so the canvas doesn't keep scrolling.
