@@ -37,7 +37,6 @@ directive(
 		const client = useRef< Record< string, object > >(
 			Object.create( null )
 		);
-		const server: Record< string, object > = Object.create( null );
 		// Rebuilds the Provider value only when its inputs change. A new object
 		// on every render makes the Provider re-render every context consumer
 		// below it, even when nothing changed.
