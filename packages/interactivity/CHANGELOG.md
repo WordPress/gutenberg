@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `renderHTML()`, which renders an HTML string relative to a container and hydrates its directives as part of an interactive island ([#81462](https://github.com/WordPress/gutenberg/pull/81462)).
+
 ## 8.3.0 (2026-12-02)
 
 ## 8.2.0 (2026-11-18)
@@ -50,10 +54,6 @@
 ### Breaking Changes
 
 -   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
-
-### New Features
-
--   Add `renderHTML()`, which renders an HTML string relative to a container and hydrates its directives as part of an interactive island ([#81462](https://github.com/WordPress/gutenberg/pull/81462)).
 
 ### Enhancements
 
