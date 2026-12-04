@@ -18,7 +18,13 @@ import { useSyncExternalStore } from '@wordpress/element';
  * discarded once the session ends. See `getFailureCount`.
  */
 
-let state = null;
+export interface TrackerState {
+	total: number;
+	completed: number;
+	pending: string[];
+}
+
+let state: TrackerState | null = null;
 
 /**
  * Running tally of files that finished by failing, counted since the editor
@@ -26,12 +32,10 @@ let state = null;
  * `completed` and `pending` inside `state`: `state` is cleared the moment a
  * session finishes, which is exactly when a consumer needs to know whether
  * anything actually uploaded. It only ever grows; see `getFailureCount`.
- *
- * @type {number}
  */
 let cumulativeFailures = 0;
 
-const listeners = new Set();
+const listeners = new Set< () => void >();
 
 function notify() {
 	listeners.forEach( ( listener ) => listener() );
@@ -40,9 +44,9 @@ function notify() {
 /**
  * Registers a new batch of files that have started uploading.
  *
- * @param {string[]} filenames Filenames in submission order.
+ * @param filenames Filenames in submission order.
  */
-export function addFiles( filenames ) {
+export function addFiles( filenames: string[] ) {
 	if ( ! filenames.length ) {
 		return;
 	}
@@ -60,9 +64,9 @@ export function addFiles( filenames ) {
 /**
  * Advances the tracker by a number of successfully uploaded files.
  *
- * @param {number} count Number of files that finished since the last call.
+ * @param count Number of files that finished since the last call.
  */
-export function advance( count ) {
+export function advance( count: number ) {
 	finish( count, 0 );
 }
 
@@ -73,7 +77,7 @@ export function advance( count ) {
  * but they are also tallied so consumers can tell an empty queue that uploaded
  * everything from one that uploaded nothing.
  *
- * @param {number} [count] Number of files that failed since the last call.
+ * @param count Number of files that failed since the last call.
  */
 export function advanceFailed( count = 1 ) {
 	finish( count, count );
@@ -82,10 +86,10 @@ export function advanceFailed( count = 1 ) {
 /**
  * Advances the tracker by a number of finished files.
  *
- * @param {number} count  Number of files that finished since the last call.
- * @param {number} failed How many of those files failed.
+ * @param count  Number of files that finished since the last call.
+ * @param failed How many of those files failed.
  */
-function finish( count, failed ) {
+function finish( count: number, failed: number ) {
 	if ( ! state || count <= 0 ) {
 		return;
 	}
@@ -139,7 +143,7 @@ export function getState() {
 	return state;
 }
 
-function subscribe( listener ) {
+function subscribe( listener: () => void ) {
 	listeners.add( listener );
 	return () => {
 		listeners.delete( listener );

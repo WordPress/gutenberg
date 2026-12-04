@@ -24,28 +24,37 @@ export default function PostContentInformation() {
 			kind: 'root',
 			name: 'site',
 		} )
-			? getEntityRecord( 'root', 'site' )
+			? getEntityRecord< { page_for_posts?: number } >( 'root', 'site' )
 			: undefined;
 		const postType = getCurrentPostType();
 		const _id = getCurrentPostId();
-		const isPostsPage = +_id === siteSettings?.page_for_posts;
+		const isPostsPage = +( _id as number ) === siteSettings?.page_for_posts;
 		const showPostContentInfo =
 			! isPostsPage &&
 			! [ TEMPLATE_POST_TYPE, TEMPLATE_PART_POST_TYPE ].includes(
-				postType
+				postType!
 			);
-		return showPostContentInfo && getEditedPostAttribute( 'content' );
+		return ( showPostContentInfo &&
+			getEditedPostAttribute( 'content' ) ) as string | false;
 	}, [] );
 	return <PostContentInformationUI postContent={ postContent } />;
 }
 
-export function PostContentInformationUI( { postContent } ) {
+export function PostContentInformationUI( {
+	postContent,
+}: {
+	postContent?: string | false;
+} ) {
 	/*
 	 * translators: If your word count is based on single characters (e.g. East Asian characters),
 	 * enter 'characters_excluding_spaces' or 'characters_including_spaces'. Otherwise, enter 'words'.
 	 * Do not translate into your own language.
 	 */
-	const wordCountType = _x( 'words', 'Word count type. Do not translate!' );
+	const wordCountType = _x(
+		'words',
+		'Word count type. Do not translate!'
+	) as
+		'words' | 'characters_excluding_spaces' | 'characters_including_spaces';
 	const wordsCounted = useMemo(
 		() => ( postContent ? wordCount( postContent, wordCountType ) : 0 ),
 		[ postContent, wordCountType ]

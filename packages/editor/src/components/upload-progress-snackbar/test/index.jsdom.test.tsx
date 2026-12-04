@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render, act } from '@testing-library/react';
 import { useSelect } from '@wordpress/data';
 import { speak } from '@wordpress/a11y';
@@ -15,7 +16,7 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 		useDispatch: vi.fn( () => ( {
 			createNotice: mockCreateNotice,
 			removeNotice: mockRemoveNotice,
-		} ) ),
+		} ) ) as Mock,
 		useDispatchWithMap: vi.fn(),
 		useSelect: vi.fn(),
 	};
@@ -25,7 +26,24 @@ vi.mock( import( '@wordpress/a11y' ), () => ( {
 	speak: vi.fn(),
 } ) );
 
-function mockQueue( items, failureCount = 0, warnings = [] ) {
+interface MockUploadItem {
+	id: string;
+	sourceFile: { name: string };
+	status: string;
+	parentId?: string;
+}
+
+interface MockWarning {
+	id: string;
+	code: string;
+	message: string;
+}
+
+function mockQueue(
+	items: MockUploadItem[],
+	failureCount = 0,
+	warnings: MockWarning[] = []
+) {
 	const storeSelect = {
 		getItems: () => items,
 		isUploading: () => items.length > 0,
@@ -36,12 +54,17 @@ function mockQueue( items, failureCount = 0, warnings = [] ) {
 		getFailureCount: () => failureCount,
 		getWarnings: () => warnings,
 	} );
-	useSelect.mockImplementation( ( mapSelect ) =>
-		mapSelect( () => storeSelect )
+	( useSelect as Mock ).mockImplementation(
+		( mapSelect: ( s: () => unknown ) => unknown ) =>
+			mapSelect( () => storeSelect )
 	);
 }
 
-function makeItem( id, name, { parentId } = {} ) {
+function makeItem(
+	id: string,
+	name: string,
+	{ parentId }: { parentId?: string } = {}
+): MockUploadItem {
 	return {
 		id,
 		sourceFile: { name },
@@ -166,7 +189,7 @@ describe( 'UploadProgressSnackbar', () => {
 			addFiles( [ 'a.jpg' ] );
 		} );
 		render( <UploadProgressSnackbar /> );
-		speak.mockClear();
+		vi.mocked( speak ).mockClear();
 
 		act( () => {
 			advance( 1 );
@@ -381,7 +404,7 @@ describe( 'UploadProgressSnackbar', () => {
 		rerender( <UploadProgressSnackbar /> );
 
 		// The user dismisses the snackbar that reported two images.
-		mockCreateNotice.mock.lastCall[ 2 ].onDismiss();
+		mockCreateNotice.mock.lastCall![ 2 ].onDismiss();
 
 		mockQueue( [], 0, warnings );
 		rerender( <UploadProgressSnackbar /> );
