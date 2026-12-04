@@ -30,46 +30,37 @@ function getSubRegistry(
 	return subRegistry;
 }
 
-const withRegistryProvider = < P extends object >(
-	WrappedComponent: ComponentType< P & { registry?: Registry } >
-) =>
-	createHigherOrderComponent(
-		( ( Component: ComponentType< P & { registry?: Registry } > ) =>
-			( {
-				useSubRegistry = true,
-				...props
-			}: P & { useSubRegistry?: boolean } ) => {
-				const registry = useRegistry();
-				const [ subRegistries ] = useState(
-					() => new WeakMap< Registry, Registry >()
-				);
-				const subRegistry = getSubRegistry(
-					subRegistries,
-					registry,
-					useSubRegistry
-				);
+const withRegistryProvider = createHigherOrderComponent(
+	( WrappedComponent: ComponentType< { registry: Registry } > ) =>
+		( {
+			useSubRegistry = true,
+			...props
+		}: {
+			useSubRegistry?: boolean;
+		} ) => {
+			const registry = useRegistry();
+			const [ subRegistries ] = useState(
+				() => new WeakMap< Registry, Registry >()
+			);
+			const subRegistry = getSubRegistry(
+				subRegistries,
+				registry,
+				useSubRegistry
+			);
 
-				if ( subRegistry === registry ) {
-					return (
-						<Component
-							registry={ registry }
-							{ ...( props as P ) }
-						/>
-					);
-				}
+			if ( subRegistry === registry ) {
+				return <WrappedComponent registry={ registry } { ...props } />;
+			}
 
-				return (
-					<RegistryProvider value={ subRegistry }>
-						<Component
-							registry={ subRegistry }
-							{ ...( props as P ) }
-						/>
-					</RegistryProvider>
-				);
-			} ) as any,
-		'withRegistryProvider'
-	)( WrappedComponent as ComponentType< any > ) as ComponentType<
-		P & { useSubRegistry?: boolean }
-	>;
+			return (
+				<RegistryProvider value={ subRegistry }>
+					<WrappedComponent registry={ subRegistry } { ...props } />
+				</RegistryProvider>
+			);
+		},
+	'withRegistryProvider'
+) as < P extends object >(
+	WrappedComponent: ComponentType< P >
+) => ComponentType< P & { useSubRegistry?: boolean } >;
 
 export default withRegistryProvider;
