@@ -1373,15 +1373,6 @@ _Returns_
 
 Renders the `PostTitle` component.
 
-_Parameters_
-
-- _\__ `Object`: Unused parameter.
-- _forwardedRef_ `Element`: Forwarded ref for the component.
-
-_Returns_
-
-- `React.ReactNode`: The rendered PostTitle component.
-
 ### PostTitleRaw
 
 Undocumented declaration.

@@ -205,11 +205,6 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 
 /**
  * Renders the `PostTitle` component.
- *
- * @param _            Unused parameter.
- * @param forwardedRef Forwarded ref for the component.
- *
- * @return The rendered PostTitle component.
  */
 export default forwardRef< { focus: () => void } >( ( _, forwardedRef ) => (
 	<PostTypeSupportCheck supportKeys="title">
