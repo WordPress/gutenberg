@@ -3,10 +3,13 @@ import {
 	transformStyles,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
-import { SandBox } from '@wordpress/components';
+import { privateApis as componentsPrivateApis } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { __ } from '@wordpress/i18n';
+import { unlock } from '../lock-unlock';
 import type { HTMLEditPreviewProps } from './types';
+
+const { PrivateSandBox } = unlock( componentsPrivateApis );
 
 // Default styles used to unset some of the styles
 // that might be inherited from the editor style.
@@ -43,7 +46,7 @@ export default function HTMLEditPreview( {
 
 	return (
 		<>
-			<SandBox
+			<PrivateSandBox
 				html={ content }
 				styles={ styles as string[] }
 				title={ __( 'Custom HTML Preview' ) }

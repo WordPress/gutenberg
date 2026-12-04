@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { screen, waitFor } from '@testing-library/react';
-import SandBox from '..';
+import SandBox, { PrivateSandBox } from '..';
 
 it( 'restores current content and metadata when a same-origin iframe moves', async () => {
 	const props = {
@@ -67,19 +67,19 @@ describe( 'viewport units', () => {
 
 	// Fix the iframe's height with CSS, as the Custom HTML block's preview
 	// pane does, so 50vh is half of 300px.
-	const FixedHeightSandBox = ( props: {
-		preserveViewportUnits?: boolean;
-	} ) => (
+	const FixedHeight = ( { children }: { children: React.ReactNode } ) => (
 		<>
 			<style>{ '.fixed-height iframe { height: 300px; }' }</style>
-			<div className="fixed-height">
-				<SandBox html={ html } title="Viewport units" { ...props } />
-			</div>
+			<div className="fixed-height">{ children }</div>
 		</>
 	);
 
 	it( 'removes sizes in viewport units by default', async () => {
-		await render( <FixedHeightSandBox /> );
+		await render(
+			<FixedHeight>
+				<PrivateSandBox html={ html } title="Viewport units" />
+			</FixedHeight>
+		);
 		const iframe =
 			screen.getByTitle< HTMLIFrameElement >( 'Viewport units' );
 
@@ -89,12 +89,44 @@ describe( 'viewport units', () => {
 	} );
 
 	it( 'keeps sizes in viewport units with preserveViewportUnits', async () => {
-		await render( <FixedHeightSandBox preserveViewportUnits /> );
+		await render(
+			<FixedHeight>
+				<PrivateSandBox
+					html={ html }
+					title="Viewport units"
+					preserveViewportUnits
+				/>
+			</FixedHeight>
+		);
 		const iframe =
 			screen.getByTitle< HTMLIFrameElement >( 'Viewport units' );
 
 		await waitFor( () =>
 			expect( iframe ).toHaveAttribute( 'height', '170' )
+		);
+	} );
+
+	it( 'ignores preserveViewportUnits on the public SandBox', async () => {
+		// The prop is private, so a public consumer passing it, for example
+		// from JavaScript, still gets the default removal.
+		const privateProps = { preserveViewportUnits: true } as Record<
+			string,
+			unknown
+		>;
+		await render(
+			<FixedHeight>
+				<SandBox
+					html={ html }
+					title="Viewport units"
+					{ ...privateProps }
+				/>
+			</FixedHeight>
+		);
+		const iframe =
+			screen.getByTitle< HTMLIFrameElement >( 'Viewport units' );
+
+		await waitFor( () =>
+			expect( iframe ).toHaveAttribute( 'height', '20' )
 		);
 	} );
 } );

@@ -7,9 +7,9 @@ import {
 	useMemo,
 } from '@wordpress/element';
 import { useEvent, useFocusableIframe, useMergeRefs } from '@wordpress/compose';
-import type { SandBoxProps } from './types';
+import type { PrivateSandBoxProps, SandBoxProps } from './types';
 
-type SandBoxContentProps = Omit< SandBoxProps, 'allowSameOrigin' >;
+type SandBoxContentProps = Omit< PrivateSandBoxProps, 'allowSameOrigin' >;
 
 /**
  * Matches CSS viewport-relative length values such as `100vh`, `50.5vw`,
@@ -552,6 +552,18 @@ function SameOriginSandBox( {
 	);
 }
 
+// This is the private API for the SandBox component. It allows access to all
+// props, including `preserveViewportUnits`, not just the public ones.
+export function PrivateSandBox( {
+	allowSameOrigin = false,
+	...contentProps
+}: PrivateSandBoxProps ) {
+	if ( allowSameOrigin ) {
+		return <SameOriginSandBox { ...contentProps } />;
+	}
+	return <IsolatedSandBox { ...contentProps } />;
+}
+
 /**
  * This component provides an isolated environment for arbitrary HTML via iframes.
  *
@@ -563,11 +575,10 @@ function SameOriginSandBox( {
  * );
  * ```
  */
-function SandBox( { allowSameOrigin = false, ...contentProps }: SandBoxProps ) {
-	if ( allowSameOrigin ) {
-		return <SameOriginSandBox { ...contentProps } />;
-	}
-	return <IsolatedSandBox { ...contentProps } />;
+function SandBox( props: SandBoxProps ) {
+	// The public component ignores the private props, so an auto-sized iframe
+	// always has its viewport-unit sizes removed.
+	return <PrivateSandBox { ...props } preserveViewportUnits={ false } />;
 }
 
 export default SandBox;

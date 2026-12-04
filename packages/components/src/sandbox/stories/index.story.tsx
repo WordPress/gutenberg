@@ -39,23 +39,3 @@ WithForm.args = {
 	html: '<form action="#"><label for="name">Name</label><input id="name" type="text" /><button type="submit">Submit</button></form>',
 	allowForms: true,
 };
-
-// The iframe's height is set by its container, not by its content, so sizes in
-// viewport units are safe to keep.
-const FixedHeightTemplate: StoryFn< typeof SandBox > = ( args ) => (
-	<>
-		<style>
-			{ '.sandbox-story-fixed-height iframe { height: 100%; }' }
-		</style>
-		<div className="sandbox-story-fixed-height" style={ { height: 300 } }>
-			<SandBox { ...args } />
-		</div>
-	</>
-);
-
-export const PreserveViewportUnits = FixedHeightTemplate.bind( {} );
-PreserveViewportUnits.args = {
-	title: 'Sandbox preview with viewport units',
-	html: '<style>.box { min-height: 50vh; background: #dde; }</style><div class="box">This box is 50vh tall, half of the 300px iframe.</div>',
-	preserveViewportUnits: true,
-};
