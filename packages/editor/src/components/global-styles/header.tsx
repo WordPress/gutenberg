@@ -8,8 +8,17 @@ import {
 } from '@wordpress/components';
 import { isRTL, __ } from '@wordpress/i18n';
 import { chevronRight, chevronLeft } from '@wordpress/icons';
+import type { ReactNode } from 'react';
 
-function ScreenHeader( { title, description, onBack } ) {
+function ScreenHeader( {
+	title,
+	description,
+	onBack,
+}: {
+	title: ReactNode;
+	description?: ReactNode;
+	onBack?: () => void;
+} ) {
 	return (
 		<VStack spacing={ 0 }>
 			<View>

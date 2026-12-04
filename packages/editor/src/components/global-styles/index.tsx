@@ -6,12 +6,27 @@ import { uploadMedia } from '@wordpress/media-utils';
 import { GlobalStylesBlockLink } from './block-link';
 import { useGlobalStyles } from './hooks';
 
+interface ServerStyle {
+	isGlobalStyles?: boolean;
+}
+
+interface GlobalStylesEditorSettings {
+	styles?: ServerStyle[];
+	__unstableResolvedAssets?: Record< string, unknown >;
+	colors?: unknown[];
+	gradients?: unknown[];
+	__experimentalDiscussionSettings?: unknown;
+	fontLibraryEnabled?: boolean;
+	responsiveEditingEnabled?: boolean;
+	blockStatesEditingEnabled?: boolean;
+}
+
 /**
  * Hook to fetch server CSS and settings for BlockEditorProvider that are not Global Styles.
  *
- * @param {Object} settings The editor settings object.
+ * @param settings The editor settings object.
  */
-function useServerData( settings ) {
+function useServerData( settings?: GlobalStylesEditorSettings ) {
 	const styles = settings?.styles;
 	const __unstableResolvedAssets = settings?.__unstableResolvedAssets;
 	const colors = settings?.colors;
@@ -43,7 +58,10 @@ function useServerData( settings ) {
 	// Create server settings object
 	const serverSettings = useMemo( () => {
 		return {
-			__unstableResolvedAssets,
+			__unstableResolvedAssets: __unstableResolvedAssets as Record<
+				string,
+				unknown
+			>,
 			settings: {
 				color: {
 					palette: {
@@ -83,6 +101,12 @@ export default function GlobalStylesUIWrapper( {
 	settings,
 	selectedViewport,
 	showResponsiveStateControls = true,
+}: {
+	path?: string;
+	onPathChange?: ( path: string ) => void;
+	settings?: GlobalStylesEditorSettings;
+	selectedViewport?: string;
+	showResponsiveStateControls?: boolean;
 } ) {
 	const {
 		user: userConfig,

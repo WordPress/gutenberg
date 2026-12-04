@@ -13,14 +13,17 @@ import { useGlobalStyles } from './hooks';
 /**
  * Action menu with Reset, Welcome Guide, and Additional CSS.
  *
- * @param {Object}   props                  Component props.
- * @param {boolean}  props.hideWelcomeGuide Whether to hide the Welcome Guide option.
- * @param {Function} props.onChangePath     Callback for navigation to different paths (e.g., '/css').
- * @return {React.JSX.Element} The Global Styles Action Menu component.
+ * @param props                  Component props.
+ * @param props.hideWelcomeGuide Whether to hide the Welcome Guide option.
+ * @param props.onChangePath     Callback for navigation to different paths (e.g., '/css').
+ * @return The Global Styles Action Menu component.
  */
 export function GlobalStylesActionMenu( {
 	hideWelcomeGuide = false,
 	onChangePath,
+}: {
+	hideWelcomeGuide?: boolean;
+	onChangePath: ( path: string ) => void;
 } ) {
 	const { user, setUser } = useGlobalStyles();
 
@@ -41,7 +44,8 @@ export function GlobalStylesActionMenu( {
 
 		const globalStylesId = __experimentalGetCurrentGlobalStylesId();
 		const globalStyles = globalStylesId
-			? getEntityRecord( 'root', 'globalStyles', globalStylesId )
+			? ( getEntityRecord( 'root', 'globalStyles', globalStylesId ) as
+					{ _links?: Record< string, unknown > } | undefined )
 			: undefined;
 
 		return {

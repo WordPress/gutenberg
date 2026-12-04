@@ -3,6 +3,7 @@ import {
 	mergeGlobalStyles,
 	getStyle,
 	getSetting,
+	type GlobalStylesConfig,
 } from '@wordpress/global-styles-engine';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect, useDispatch } from '@wordpress/data';
@@ -26,7 +27,13 @@ function useGlobalStylesUserConfig() {
 			const _globalStylesId =
 				select( coreStore ).__experimentalGetCurrentGlobalStylesId();
 
-			let record;
+			let record:
+				| {
+						settings?: GlobalStylesConfig[ 'settings' ];
+						styles?: GlobalStylesConfig[ 'styles' ];
+						_links?: Record< string, unknown >;
+				  }
+				| undefined;
 
 			/*
 			 * Ensure that the global styles ID request is complete by testing `_globalStylesId`,
@@ -65,14 +72,14 @@ function useGlobalStylesUserConfig() {
 						'root',
 						'globalStyles',
 						_globalStylesId
-					);
+					) as typeof record;
 				} else {
 					record = getEntityRecord(
 						'root',
 						'globalStyles',
 						_globalStylesId,
 						{ context: 'view' }
-					);
+					) as typeof record;
 				}
 			}
 
@@ -125,16 +132,33 @@ function useGlobalStylesUserConfig() {
 	const setConfig = useCallback(
 		/**
 		 * Set the global styles config.
-		 * @param {Function|Object} callbackOrObject If the callbackOrObject is a function, pass the current config to the callback so the consumer can merge values.
-		 *                                           Otherwise, overwrite the current config with the incoming object.
-		 * @param {Object}          options          Options for editEntityRecord Core selector.
+		 * @param callbackOrObject If the callbackOrObject is a function, pass the current config to the callback so the consumer can merge values.
+		 *                         Otherwise, overwrite the current config with the incoming object.
+		 * @param options          Options for editEntityRecord Core selector.
 		 */
-		( callbackOrObject, options = {} ) => {
+		(
+			callbackOrObject:
+				| ( GlobalStylesConfig & {
+						_links?: Record< string, unknown >;
+				  } )
+				| ( (
+						currentConfig: GlobalStylesConfig & {
+							_links?: Record< string, unknown >;
+						}
+				  ) => GlobalStylesConfig & {
+						_links?: Record< string, unknown >;
+				  } ),
+			options: Record< string, unknown > = {}
+		) => {
 			const record = getEditedEntityRecord(
 				'root',
 				'globalStyles',
-				globalStylesId
-			);
+				globalStylesId!
+			) as
+				| ( GlobalStylesConfig & {
+						_links?: Record< string, unknown >;
+				  } )
+				| undefined;
 
 			const currentConfig = {
 				styles: record?.styles ?? {},
@@ -150,7 +174,7 @@ function useGlobalStylesUserConfig() {
 			editEntityRecord(
 				'root',
 				'globalStyles',
-				globalStylesId,
+				globalStylesId!,
 				{
 					styles: cleanEmptyObject( updatedConfig.styles ) || {},
 					settings: cleanEmptyObject( updatedConfig.settings ) || {},
@@ -162,7 +186,7 @@ function useGlobalStylesUserConfig() {
 		[ globalStylesId, editEntityRecord, getEditedEntityRecord ]
 	);
 
-	return [ isReady, config, setConfig ];
+	return [ isReady, config, setConfig ] as const;
 }
 
 /**
@@ -171,17 +195,20 @@ function useGlobalStylesUserConfig() {
 function useGlobalStylesBaseConfig() {
 	const baseConfig = useSelect(
 		( select ) =>
-			select( coreStore ).__experimentalGetCurrentThemeBaseGlobalStyles(),
+			select(
+				coreStore
+			).__experimentalGetCurrentThemeBaseGlobalStyles() as
+				GlobalStylesConfig | undefined,
 		[]
 	);
-	return [ !! baseConfig, baseConfig ];
+	return [ !! baseConfig, baseConfig ] as const;
 }
 
 /**
  * Hook to get merged global styles configuration
  *
- * @return {Object} Object containing merged, base, user configs and setUser function
- *                  { merged, base, user, setUser }
+ * @return Object containing merged, base, user configs and setUser function
+ *         { merged, base, user, setUser }
  */
 export function useGlobalStyles() {
 	const [ isUserConfigReady, userConfig, setUserConfig ] =
@@ -207,11 +234,11 @@ export function useGlobalStyles() {
 /**
  * Hook to get a style value from global styles
  *
- * @param {string}  path      Style path (e.g., 'color.background')
- * @param {string=} blockName Optional block name
- * @return {*} Style value
+ * @param path      Style path (e.g., 'color.background')
+ * @param blockName Optional block name
+ * @return Style value
  */
-export function useStyle( path, blockName ) {
+export function useStyle( path: string, blockName?: string ) {
 	const { merged } = useGlobalStyles();
 	return useMemo(
 		() => getStyle( merged, path, blockName ),
@@ -222,11 +249,11 @@ export function useStyle( path, blockName ) {
 /**
  * Hook to get a setting value from global styles
  *
- * @param {string}  path      Setting path (e.g., 'spacing.blockGap')
- * @param {string=} blockName Optional block name
- * @return {*} Setting value
+ * @param path      Setting path (e.g., 'spacing.blockGap')
+ * @param blockName Optional block name
+ * @return Setting value
  */
-export function useSetting( path, blockName ) {
+export function useSetting( path: string, blockName?: string ) {
 	const { merged } = useGlobalStyles();
 	return useMemo(
 		() => getSetting( merged, path, blockName ),

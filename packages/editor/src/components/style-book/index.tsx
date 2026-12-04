@@ -12,7 +12,16 @@ import {
 	__experimentalUseMultipleOriginColorsAndGradients as useMultipleOriginColorsAndGradients,
 } from '@wordpress/block-editor';
 import { useSelect, dispatch } from '@wordpress/data';
-import { mergeGlobalStyles } from '@wordpress/global-styles-engine';
+import {
+	mergeGlobalStyles,
+	type GlobalStylesConfig,
+} from '@wordpress/global-styles-engine';
+import type {
+	ComponentProps,
+	ForwardedRef,
+	KeyboardEvent,
+	MouseEvent,
+} from 'react';
 import {
 	useMemo,
 	useState,
@@ -27,34 +36,65 @@ import { uploadMedia } from '@wordpress/media-utils';
 import { store as coreStore } from '@wordpress/core-data';
 import { Tabs } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
-import { STYLE_BOOK_IFRAME_STYLES } from './constants';
+import {
+	STYLE_BOOK_IFRAME_STYLES,
+	STYLE_BOOK_COLOR_GROUPS,
+	STYLE_BOOK_PREVIEW_CATEGORIES,
+} from './constants';
 import {
 	getExamplesByCategory,
 	getTopLevelStyleBookCategories,
 } from './categories';
 import { getExamples } from './examples';
 import { GlobalStylesRenderer } from '../global-styles-renderer';
-import {
-	STYLE_BOOK_COLOR_GROUPS,
-	STYLE_BOOK_PREVIEW_CATEGORIES,
-} from '../style-book/constants';
 import { useGlobalStylesOutputWithConfig } from '../../hooks/use-global-styles-output';
 import { useStyle, useGlobalStyles } from '../global-styles';
 import { store as editorStore } from '../../store';
+import type {
+	BlockExample,
+	CategoryExamples,
+	Duotone,
+	MultiOriginPalettes,
+	StyleBookCategory,
+} from './types';
+
+interface StyleBookNavigation {
+	top?: boolean;
+	block?: string;
+}
+
+interface ExtendedBlockExample extends BlockExample {
+	variation?: string;
+}
+
+interface DuotoneGroup {
+	name: string;
+	slug: string;
+	duotones: Duotone[];
+}
+
+interface StyleBookProps {
+	isSelected?: ( blockName: string ) => boolean;
+	onClick?: ( event: MouseEvent | KeyboardEvent ) => void;
+	onSelect?: ( blockName: string, isBlockVariation?: boolean ) => void;
+	showTabs?: boolean;
+	userConfig?: GlobalStylesConfig;
+	path?: string;
+}
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 
-function isObjectEmpty( object ) {
+function isObjectEmpty( object?: object ) {
 	return ! object || Object.keys( object ).length === 0;
 }
 
 /**
  * Scrolls to a section within an iframe.
  *
- * @param {string}            anchorId The id of the element to scroll to.
- * @param {HTMLIFrameElement} iframe   The target iframe.
+ * @param anchorId The id of the element to scroll to.
+ * @param iframe   The target iframe.
  */
-const scrollToSection = ( anchorId, iframe ) => {
+const scrollToSection = ( anchorId: string, iframe: HTMLIFrameElement ) => {
 	if ( ! anchorId || ! iframe || ! iframe?.contentDocument ) {
 		return;
 	}
@@ -74,10 +114,12 @@ const scrollToSection = ( anchorId, iframe ) => {
  * Parses a Block Editor navigation path to build a style book navigation path.
  * The object can be extended to include a category, representing a style book tab/section.
  *
- * @param {string} path An internal Block Editor navigation path.
- * @return {null|{block: string}} An object containing the example to navigate to.
+ * @param path An internal Block Editor navigation path.
+ * @return An object containing the example to navigate to.
  */
-const getStyleBookNavigationFromPath = ( path ) => {
+const getStyleBookNavigationFromPath = (
+	path: string
+): StyleBookNavigation | null => {
 	if ( path && typeof path === 'string' ) {
 		if (
 			path === '/' ||
@@ -98,7 +140,7 @@ const getStyleBookNavigationFromPath = ( path ) => {
  * The inclusion of default (Core) palettes is controlled by the relevant
  * theme.json property e.g. defaultPalette, defaultGradients, defaultDuotone.
  *
- * @return {Object} Object containing properties for each type of palette.
+ * @return Object containing properties for each type of palette.
  */
 function useMultiOriginPalettes() {
 	const { colors, gradients } = useMultipleOriginColorsAndGradients();
@@ -114,10 +156,19 @@ function useMultiOriginPalettes() {
 		'color.duotone.custom',
 		'color.duotone.theme',
 		'color.duotone.default'
-	);
+	) as [
+		boolean | undefined,
+		Duotone[] | undefined,
+		Duotone[] | undefined,
+		Duotone[] | undefined,
+	];
 
 	const palettes = useMemo( () => {
-		const result = { colors, gradients, duotones: [] };
+		const result = {
+			colors,
+			gradients,
+			duotones: [] as DuotoneGroup[],
+		};
 
 		if ( themeDuotones && themeDuotones.length ) {
 			result.duotones.push( {
@@ -170,20 +221,22 @@ function useMultiOriginPalettes() {
 
 /**
  * Get deduped examples for single page stylebook.
- * @param {Array} examples Array of examples.
- * @return {Array} Deduped examples.
+ * @param examples Array of examples.
+ * @return Deduped examples.
  */
-export function getExamplesForSinglePageUse( examples ) {
-	const examplesForSinglePageUse = [];
+export function getExamplesForSinglePageUse( examples: BlockExample[] ) {
+	const examplesForSinglePageUse: BlockExample[] = [];
 	const overviewCategoryExamples = getExamplesByCategory(
-		{ slug: 'overview' },
+		{ slug: 'overview' } as StyleBookCategory,
 		examples
 	);
-	examplesForSinglePageUse.push( ...overviewCategoryExamples.examples );
+	examplesForSinglePageUse.push(
+		...( overviewCategoryExamples!.examples ?? [] )
+	);
 	const otherExamples = examples.filter( ( example ) => {
 		return (
 			example.category !== 'overview' &&
-			! overviewCategoryExamples.examples.find(
+			! overviewCategoryExamples!.examples?.find(
 				( overviewExample ) => overviewExample.name === example.name
 			)
 		);
@@ -196,11 +249,14 @@ export function getExamplesForSinglePageUse( examples ) {
 /**
  * Applies a block variation to each example by updating its attributes.
  *
- * @param {Array}  examples  Array of examples
- * @param {string} variation Block variation name.
- * @return {Array} Updated examples with variation applied.
+ * @param examples  Array of examples
+ * @param variation Block variation name.
+ * @return Updated examples with variation applied.
  */
-function applyBlockVariationsToExamples( examples, variation ) {
+function applyBlockVariationsToExamples(
+	examples: ExtendedBlockExample[],
+	variation?: string
+) {
 	if ( ! variation ) {
 		return examples;
 	}
@@ -218,9 +274,9 @@ function applyBlockVariationsToExamples( examples, variation ) {
 						},
 					} ) )
 				: {
-						...example.blocks,
+						...example.blocks!,
 						attributes: {
-							...example.blocks.attributes,
+							...example.blocks!.attributes,
 							style: undefined,
 							className: `is-style-${ variation }`,
 						},
@@ -237,13 +293,16 @@ function StyleBook(
 		showTabs = true,
 		userConfig = {},
 		path = '',
-	},
-	ref
+	}: StyleBookProps,
+	ref: ForwardedRef< HTMLDivElement >
 ) {
 	const textColor = useStyle( 'color.text' );
 	const backgroundColor = useStyle( 'color.background' );
 	const colors = useMultiOriginPalettes();
-	const examples = useMemo( () => getExamples( colors ), [ colors ] );
+	const examples = useMemo(
+		() => getExamples( colors as unknown as MultiOriginPalettes ),
+		[ colors ]
+	);
 	const tabs = useMemo(
 		() =>
 			getTopLevelStyleBookCategories().filter( ( category ) =>
@@ -275,10 +334,10 @@ function StyleBook(
 	const settings = useMemo(
 		() => ( {
 			...originalSettings,
-			styles:
-				! isObjectEmpty( globalStyles ) && ! isObjectEmpty( userConfig )
-					? globalStyles
-					: originalSettings.styles,
+			styles: ( ! isObjectEmpty( globalStyles ) &&
+			! isObjectEmpty( userConfig )
+				? globalStyles
+				: originalSettings.styles ) as typeof originalSettings.styles,
 			isPreviewMode: true,
 		} ),
 		[ globalStyles, originalSettings, userConfig ]
@@ -330,7 +389,7 @@ function StyleBook(
 							>
 								<StyleBookBody
 									category={ tab.slug }
-									examples={ filteredExamples }
+									examples={ filteredExamples! }
 									isSelected={ isSelected }
 									onSelect={ onSelect }
 									settings={ settings }
@@ -358,13 +417,13 @@ function StyleBook(
 /**
  * Style Book Preview component renders the stylebook without the Editor dependency.
  *
- * @param {Object}   props              Component props.
- * @param {string}   props.path         Current path in global styles.
- * @param {Function} props.onPathChange Callback when the path changes.
- * @param {Object}   props.userConfig   User configuration.
- * @param {boolean}  props.isStatic     Whether the stylebook is static or clickable.
- * @param {Object}   props.settings     Optional editor settings to use instead of the editor store settings.
- * @return {Object} Style Book Preview component.
+ * @param props              Component props.
+ * @param props.path         Current path in global styles.
+ * @param props.onPathChange Callback when the path changes.
+ * @param props.userConfig   User configuration.
+ * @param props.isStatic     Whether the stylebook is static or clickable.
+ * @param props.settings     Optional editor settings to use instead of the editor store settings.
+ * @return Style Book Preview component.
  */
 export const StyleBookPreview = ( {
 	userConfig = {},
@@ -372,9 +431,19 @@ export const StyleBookPreview = ( {
 	path,
 	onPathChange,
 	settings: settingsProp,
+}: {
+	userConfig?: GlobalStylesConfig;
+	isStatic?: boolean;
+	path?: string;
+	onPathChange?: ( path: string ) => void;
+	settings?: ComponentProps< typeof BlockEditorProvider >[ 'settings' ];
 } ) => {
 	const editorSettings = useSelect(
-		( select ) => settingsProp ?? select( editorStore ).getEditorSettings(),
+		( select ) =>
+			( settingsProp ??
+				select( editorStore ).getEditorSettings() ) as NonNullable<
+				ComponentProps< typeof BlockEditorProvider >[ 'settings' ]
+			>,
 		[ settingsProp ]
 	);
 
@@ -399,7 +468,7 @@ export const StyleBookPreview = ( {
 	const section = path ?? internalPath;
 	const onChangeSection = onPathChange ?? setInternalPath;
 
-	const isSelected = ( blockName ) => {
+	const isSelected = ( blockName: string ) => {
 		// Match '/blocks/core%2Fbutton' and
 		// '/blocks/core%2Fbutton/typography', but not
 		// '/blocks/core%2Fbuttons'.
@@ -411,7 +480,7 @@ export const StyleBookPreview = ( {
 		);
 	};
 
-	const onSelect = ( blockName, isBlockVariation = false ) => {
+	const onSelect = ( blockName: string, isBlockVariation = false ) => {
 		if (
 			STYLE_BOOK_COLOR_GROUPS.find(
 				( group ) => group.slug === blockName
@@ -436,11 +505,11 @@ export const StyleBookPreview = ( {
 	};
 
 	const colors = useMultiOriginPalettes();
-	const examples = getExamples( colors );
+	const examples = getExamples( colors as unknown as MultiOriginPalettes );
 	const examplesForSinglePageUse = getExamplesForSinglePageUse( examples );
 
-	let previewCategory = null;
-	let blockVariation = null;
+	let previewCategory: string | null = null;
+	let blockVariation: string | undefined;
 	if ( section.includes( '/colors' ) ) {
 		previewCategory = 'colors';
 	} else if (
@@ -479,12 +548,15 @@ export const StyleBookPreview = ( {
 				examples: [
 					examples.find(
 						( example ) => example.name === previewCategory
-					),
+					)!,
 				],
 			};
 		}
 
-		return getExamplesByCategory( categoryDefinition, examples );
+		return getExamplesByCategory(
+			categoryDefinition as StyleBookCategory,
+			examples
+		);
 	}, [ categoryDefinition, examples, previewCategory ] );
 
 	const displayedExamples = useMemo( () => {
@@ -525,10 +597,12 @@ export const StyleBookPreview = ( {
 	const settings = useMemo(
 		() => ( {
 			...editorSettings,
-			styles:
-				! isObjectEmpty( globalStyles ) && ! isObjectEmpty( userConfig )
-					? globalStyles
-					: editorSettings.styles,
+			styles: ( ! isObjectEmpty( globalStyles ) &&
+			! isObjectEmpty( userConfig )
+				? globalStyles
+				: editorSettings.styles ) as NonNullable<
+				ComponentProps< typeof BlockEditorProvider >[ 'settings' ]
+			>[ 'styles' ],
 			isPreviewMode: true,
 		} ),
 		[ globalStyles, editorSettings, userConfig ]
@@ -539,11 +613,11 @@ export const StyleBookPreview = ( {
 			<BlockEditorProvider settings={ settings }>
 				<GlobalStylesRenderer disableRootPadding />
 				<StyleBookBody
-					examples={ displayedExamples }
+					examples={ displayedExamples! }
 					settings={ settings }
 					goTo={ goTo }
-					isSelected={ ! isStatic ? isSelected : null }
-					onSelect={ ! isStatic ? onSelect : null }
+					isSelected={ ! isStatic ? isSelected : undefined }
+					onSelect={ ! isStatic ? onSelect : undefined }
 				/>
 			</BlockEditorProvider>
 		</div>
@@ -558,17 +632,31 @@ export const StyleBookBody = ( {
 	settings,
 	title,
 	goTo,
+}: {
+	category?: string;
+	examples: {
+		examples?: ExtendedBlockExample[];
+		subcategories?: CategoryExamples[];
+	};
+	isSelected?: ( blockName: string ) => boolean;
+	onClick?: ( event: MouseEvent | KeyboardEvent ) => void;
+	onSelect?: ( blockName: string, isBlockVariation?: boolean ) => void;
+	settings: NonNullable<
+		ComponentProps< typeof BlockEditorProvider >[ 'settings' ]
+	>;
+	title?: string;
+	goTo: StyleBookNavigation | null;
 } ) => {
 	const [ isFocused, setIsFocused ] = useState( false );
 	const [ hasIframeLoaded, setHasIframeLoaded ] = useState( false );
-	const iframeRef = useRef( null );
+	const iframeRef = useRef< HTMLIFrameElement >( null );
 	// The presence of an `onClick` prop indicates that the Style Book is being used as a button.
 	// In this case, add additional props to the iframe to make it behave like a button.
 	const buttonModeProps = {
 		role: 'button',
 		onFocus: () => setIsFocused( true ),
 		onBlur: () => setIsFocused( false ),
-		onKeyDown: ( event ) => {
+		onKeyDown: ( event: KeyboardEvent ) => {
 			if ( event.defaultPrevented ) {
 				return;
 			}
@@ -578,7 +666,7 @@ export const StyleBookBody = ( {
 				onClick( event );
 			}
 		},
-		onClick: ( event ) => {
+		onClick: ( event: MouseEvent ) => {
 			if ( event.defaultPrevented ) {
 				return;
 			}
@@ -636,7 +724,22 @@ export const StyleBookBody = ( {
 };
 
 const Examples = memo(
-	( { className, filteredExamples, label, isSelected, onSelect } ) => {
+	( {
+		className,
+		filteredExamples,
+		label,
+		isSelected,
+		onSelect,
+	}: {
+		className: string;
+		filteredExamples: {
+			examples?: ExtendedBlockExample[];
+			subcategories?: CategoryExamples[];
+		};
+		label: string;
+		isSelected?: ( blockName: string ) => boolean;
+		onSelect?: ( blockName: string, isBlockVariation?: boolean ) => void;
+	} ) => {
 		return (
 			<Composite
 				orientation="vertical"
@@ -660,7 +763,7 @@ const Examples = memo(
 												example.name,
 												!! example.variation
 											)
-									: null
+									: undefined
 							}
 						/>
 					) ) }
@@ -687,7 +790,15 @@ const Examples = memo(
 	}
 );
 
-const Subcategory = ( { examples, isSelected, onSelect } ) => {
+const Subcategory = ( {
+	examples,
+	isSelected,
+	onSelect,
+}: {
+	examples?: ExtendedBlockExample[];
+	isSelected?: ( blockName: string ) => boolean;
+	onSelect?: ( blockName: string, isBlockVariation?: boolean ) => void;
+} ) => {
 	return (
 		!! examples?.length &&
 		examples.map( ( example ) => (
@@ -698,7 +809,9 @@ const Subcategory = ( { examples, isSelected, onSelect } ) => {
 				content={ example.content }
 				blocks={ example.blocks }
 				isSelected={ isSelected?.( example.name ) }
-				onClick={ !! onSelect ? () => onSelect( example.name ) : null }
+				onClick={
+					!! onSelect ? () => onSelect( example.name ) : undefined
+				}
 			/>
 		) )
 	);
@@ -706,7 +819,21 @@ const Subcategory = ( { examples, isSelected, onSelect } ) => {
 
 const disabledExamples = [ 'example-duotones' ];
 
-const Example = ( { id, title, blocks, isSelected, onClick, content } ) => {
+const Example = ( {
+	id,
+	title,
+	blocks,
+	isSelected,
+	onClick,
+	content,
+}: {
+	id: string;
+	title: string;
+	blocks?: BlockExample[ 'blocks' ];
+	isSelected?: boolean;
+	onClick?: () => void;
+	content?: BlockExample[ 'content' ];
+} ) => {
 	const originalSettings = useSelect(
 		( select ) => select( blockEditorStore ).getSettings(),
 		[]
@@ -752,7 +879,7 @@ const Example = ( { id, title, blocks, isSelected, onClick, content } ) => {
 							: undefined
 					}
 					render={ <div /> }
-					role={ !! onClick ? 'button' : null }
+					role={ !! onClick ? 'button' : undefined }
 					onClick={ onClick }
 					{ ...disabledProps }
 				>

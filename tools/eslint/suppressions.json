@@ -3604,40 +3604,14 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/global-styles-sidebar/index.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles-sidebar/welcome-guide-image.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/global-styles-sidebar/welcome-guide.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
 	"packages/editor/src/components/global-styles/header.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 5
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles/index.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/global-styles/menu.tsx": {
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/editor/src/components/header/back-button.jsx": {
@@ -4109,11 +4083,6 @@
 	},
 	"packages/editor/src/components/style-book/duotone-examples.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/style-book/index.tsx": {
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
