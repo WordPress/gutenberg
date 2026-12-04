@@ -80,9 +80,12 @@ export type PrivateSandBoxProps = SandBoxProps & {
 	 * Whether to keep `width`, `height`, `min-height` and `max-height` values
 	 * set in viewport units, such as `50vh`, in the content.
 	 *
-	 * By default these values are removed. The iframe grows to fit its
+	 * By default these values are removed from inline styles and from
+	 * top-level stylesheet rules, because the iframe grows to fit its
 	 * content, and viewport units are relative to the iframe, so content
-	 * sized with them would make the iframe grow without end.
+	 * sized with them would make the iframe grow without end. A value inside
+	 * a grouping rule, such as `@media`, is kept, so content sized with
+	 * viewport units can collapse at some widths and not at others.
 	 *
 	 * Only enable this when the iframe's height is set by its container,
 	 * for example with CSS, so that it doesn't follow its content.
