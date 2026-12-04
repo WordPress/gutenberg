@@ -91,18 +91,24 @@ directive(
 		// Get the content of this router region.
 		const vdom = routerRegions.get( regionId )!.value;
 
-		// A navigation advances this signal; local renderHTML edits do not.
-		// Invalidate the server context once per region and navigation, after
-		// the directive data-wp-context has evaluated the new value.
+		// A navigation advances this signal at its start, while the region
+		// still renders the old vdom. Wait for a new component vdom to arrive
+		// before invalidating, so the server context changes once for the
+		// new page. A local edit at the same generation, or a remount at
+		// that generation, does not invalidate.
 		const generation = navigationSignal.value;
-		const acknowledged = useRef< number | undefined >( undefined );
+		const invalidatedGeneration = useRef< number >( generation );
+		const previousVdom = useRef< typeof vdom >( vdom );
 		useLayoutEffect( () => {
+			const changed = previousVdom.current !== vdom;
+			previousVdom.current = vdom;
 			if (
 				vdom &&
 				typeof vdom.type !== 'string' &&
-				acknowledged.current !== generation
+				changed &&
+				invalidatedGeneration.current !== generation
 			) {
-				acknowledged.current = generation;
+				invalidatedGeneration.current = generation;
 				navigationContextSignal.value =
 					navigationContextSignal.peek() + 1;
 			}
