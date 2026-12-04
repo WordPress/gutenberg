@@ -2,7 +2,6 @@ import readline from 'readline';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import fetch from 'node-fetch';
 import { gte } from 'semver';
 
 const REPO = 'WordPress/gutenberg';
