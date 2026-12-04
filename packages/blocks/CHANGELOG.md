@@ -2,8 +2,11 @@
 
 ## Unreleased
 
+## 17.3.0 (2026-12-02)
+
 ### New Features
 
+-   Block attribute definitions accept `uniqueItems` on `array` attributes and `properties` on `object` attributes. During real-time collaboration, the items that collaborators add to or remove from a list of unique items at the same time are all kept ([#86628](https://github.com/WordPress/gutenberg/pull/86628)).
 -   Add the `rotate` style property, for the `transform.rotate` block support ([#86240](https://github.com/WordPress/gutenberg/pull/86240)).
 -   Add the `translate` style property, for the `transform.translate` block support ([#86282](https://github.com/WordPress/gutenberg/pull/86282)).
 -   Add the `scale` style property, for the `transform.scale` block support ([#86727](https://github.com/WordPress/gutenberg/pull/86727)).
@@ -11,9 +14,18 @@
 
 ### Bug Fixes
 
+-   `registerBlockType`: Make the `settings` properties optional when the first argument is a block name, since `block.json` metadata registered on the server provides them ([#87623](https://github.com/WordPress/gutenberg/pull/87623)).
 -   `BlockEditProps`: Add the `name` prop passed to a block's `edit` component ([#87485](https://github.com/WordPress/gutenberg/pull/87485)).
 -   `BlockConfiguration`: Type `example.attributes` as `Partial< Attributes >` instead of the `BlockType` attribute schema ([#87543](https://github.com/WordPress/gutenberg/pull/87543)).
 -   `BlockVariation`: Type `attributes` as `Partial< Attributes >` ([#87551](https://github.com/WordPress/gutenberg/pull/87551)).
+-   `BlockExampleInnerBlock`: Type `attributes` as `Record< string, unknown >` instead of the `BlockType` attribute schema ([#87585](https://github.com/WordPress/gutenberg/pull/87585)).
+-   `SpacingProps`: Accept `AxialDirection[]` for `margin` and `padding` ([#87596](https://github.com/WordPress/gutenberg/pull/87596)).
+-   `BlockExampleInnerBlock`: Make `attributes` optional ([#87616](https://github.com/WordPress/gutenberg/pull/87616)).
+-   `BlockDeprecation`: Make `save` optional for dynamic block deprecations ([#87600](https://github.com/WordPress/gutenberg/pull/87600)).
+-   `BlockVariation`: Type `icon` as `BlockTypeIcon`, so it accepts icon descriptors ([#87557](https://github.com/WordPress/gutenberg/pull/87557)).
+-   `BlockConfiguration`: Allow `getEditWrapperProps` to return `undefined` ([#87654](https://github.com/WordPress/gutenberg/pull/87654)).
+-   `BlockEditProps`: Add optional `toggleSelection` prop ([#87682](https://github.com/WordPress/gutenberg/pull/87682)).
+-   Paste handling: remove Microsoft Word comments and their markers from pasted content ([#86812](https://github.com/WordPress/gutenberg/pull/86812)).
 
 ### Internal
 

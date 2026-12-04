@@ -483,7 +483,7 @@ test.describe( 'Navigation block', () => {
 			await navigation.addPage( 'Cat' );
 
 			/**
-			 * Test: Can add submenu item(custome-link) using the keyboard
+			 * Test: Can add submenu item(custom-link) using the keyboard
 			 */
 			navigation.useToolbarButton( 'Add submenu' );
 
@@ -837,7 +837,7 @@ test.describe( 'Navigation block', () => {
 					},
 				} );
 
-				// Open the insepctor sidebar, as this is the easiest way to visually see block selection
+				// Open the inspector sidebar, as this is the easiest way to visually see block selection
 				await editor.openDocumentSettingsSidebar();
 
 				// CRITICAL: Wait for synced link entities to load BEFORE interacting with them
