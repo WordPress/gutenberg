@@ -6,8 +6,7 @@
  */
 
 /**
- * Renders the `core/image` block on the server,
- * adding a data-id attribute to the element if core/gallery has added on pre-render.
+ * Renders the `core/image` block on the server.
  *
  * @since 5.9.0
  *
@@ -15,11 +14,59 @@
  * @param string   $content    The block content.
  * @param WP_Block $block      The block object.
  *
- * @return string The block content with the data-id attribute added.
+ * @return string The rendered block content.
  */
 function render_block_core_image( $attributes, $content, $block ) {
 	if ( false === stripos( $content, '<img' ) ) {
 		return '';
+	}
+
+	// An unset position uses the surrounding Gallery's styles or the Image default.
+	$caption_position = $attributes['captionPosition'] ?? null;
+	$style            = $attributes['style'] ?? null;
+	$caption_classes  = array();
+	$viewport_styles  = array();
+	if ( 'overlay' === $caption_position || 'outside' === $caption_position ) {
+		$caption_classes[] = "wp-block-image--caption-{$caption_position}";
+	}
+	if ( is_array( $style ) && ( isset( $style['@mobile'] ) || isset( $style['@tablet'] ) ) ) {
+		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
+		$media_queries     = array();
+		if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+			$media_queries = wp_get_viewport_media_queries( $viewport_settings );
+		} elseif ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+			$media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+		}
+
+		foreach ( $media_queries as $viewport => $media_query ) {
+			$viewport_style = $style[ $viewport ] ?? null;
+			$position       = is_array( $viewport_style ) ? ( $viewport_style['captionPosition'] ?? null ) : null;
+			if ( 'overlay' !== $position && 'outside' !== $position ) {
+				continue;
+			}
+			$name              = substr( $viewport, 1 );
+			$caption_classes[] = "wp-block-image--caption-{$name}-{$position}";
+			$viewport_styles[] = array(
+				'selector'     => ':root',
+				'declarations' => array( '--wp--image-caption-viewport' => $name ),
+				'rules_group'  => $media_query,
+			);
+		}
+	}
+	if ( $viewport_styles ) {
+		$caption_classes[] = 'wp-block-image--caption-responsive';
+	}
+	if ( $caption_classes ) {
+		$figure_processor = new WP_HTML_Tag_Processor( $content );
+		if ( $figure_processor->next_tag( 'FIGURE' ) ) {
+			foreach ( $caption_classes as $caption_class ) {
+				$figure_processor->add_class( $caption_class );
+			}
+			$content = $figure_processor->get_updated_html();
+			if ( $viewport_styles ) {
+				wp_style_engine_get_stylesheet_from_css_rules( $viewport_styles, array( 'context' => 'block-supports' ) );
+			}
+		}
 	}
 
 	$processor = new class( $content ) extends WP_HTML_Tag_Processor {

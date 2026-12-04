@@ -11,6 +11,8 @@ import {
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 	useBlockEditingMode,
+	useSettings,
+	useStyleOverride,
 } from '@wordpress/block-editor';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -19,8 +21,14 @@ import { store as noticesStore } from '@wordpress/notices';
 import { useResizeObserver } from '@wordpress/compose';
 import { getProtocol, prependHTTPS } from '@wordpress/url';
 import { store as uploadStore } from '@wordpress/upload-media';
+import {
+	getViewportMediaQueries,
+	type GlobalStylesSettings,
+} from '@wordpress/global-styles-engine';
 import type { ReactNode } from 'react';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
+import { isValidImageCaptionPosition } from '../utils/image-caption-position';
+import { getImageCaptionViewportStyles } from './caption-position';
 import Image from './image';
 import { getDefaultLinkDestination, isValidFileType } from './utils';
 import { useMaxWidthObserver } from './use-max-width-observer';
@@ -99,6 +107,7 @@ export function ImageEdit( {
 		scale,
 		align,
 		metadata,
+		captionPosition,
 	} = attributes;
 
 	const [ temporaryURL, setTemporaryURL ] = useState< string | undefined >(
@@ -346,16 +355,33 @@ export function ImageEdit( {
 
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
+	const [ viewportSettings ] = useSettings( 'viewport' ) as [
+		GlobalStylesSettings[ 'viewport' ],
+	];
+	const { classes: viewportCaptionClasses, css: viewportCaptionCSS } =
+		getImageCaptionViewportStyles(
+			attributes.style,
+			getViewportMediaQueries( viewportSettings )
+		);
+	useStyleOverride( { css: viewportCaptionCSS } );
 
-	const classes = clsx( className, {
-		'is-transient': !! temporaryURL || isSideloading,
-		'is-resized': !! width || !! height,
-		[ `size-${ sizeSlug }` ]: sizeSlug,
-		'has-custom-border':
-			!! borderProps.className ||
-			( borderProps.style &&
-				Object.keys( borderProps.style ).length > 0 ),
-	} );
+	const classes = clsx(
+		className,
+		isValidImageCaptionPosition( captionPosition ) &&
+			`wp-block-image--caption-${ captionPosition }`,
+		viewportCaptionClasses,
+		{
+			'wp-block-image--caption-responsive':
+				!! viewportCaptionClasses.length,
+			'is-transient': !! temporaryURL || isSideloading,
+			'is-resized': !! width || !! height,
+			[ `size-${ sizeSlug }` ]: sizeSlug,
+			'has-custom-border':
+				!! borderProps.className ||
+				( borderProps.style &&
+					Object.keys( borderProps.style ).length > 0 ),
+		}
+	);
 
 	const blockProps = useBlockProps( {
 		ref: containerRef,

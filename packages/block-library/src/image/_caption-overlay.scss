@@ -1,0 +1,81 @@
+@use "@wordpress/base-styles/colors" as *;
+@use "@wordpress/base-styles/mixins" as *;
+
+// Media rules set the active viewport on the document. An Image's classes then
+// select that viewport's override or fall back to the base caption position.
+@mixin image-caption-position($position) {
+	$base: ".wp-block-image--caption-#{$position}";
+	@if $position == inherit {
+		$base: ":not(:where(.wp-block-image--caption-overlay, .wp-block-image--caption-outside))";
+	}
+
+	&#{$base}:not(:where(.wp-block-image--caption-responsive)) {
+		@content;
+	}
+
+	@container style(--wp--image-caption-viewport: default) {
+		&#{$base}:where(.wp-block-image--caption-responsive) {
+			@content;
+		}
+	}
+
+	@each $viewport in mobile, tablet {
+		$prefix: ".wp-block-image--caption-#{$viewport}";
+		$selector: "#{$base}:not(:where(#{$prefix}-overlay, #{$prefix}-outside))";
+		@if $position != inherit {
+			$selector: ":is(#{$prefix}-#{$position}, #{$selector})";
+		}
+		@container style(--wp--image-caption-viewport: #{$viewport}) {
+			&#{$selector}:where(.wp-block-image--caption-responsive) {
+				@content;
+			}
+		}
+	}
+}
+
+@mixin image-caption-overlay() {
+	// An outside caption on another Grid item can make the row taller than the image.
+	&:where(.is-layout-grid > *):has(> figcaption) {
+		align-self: start;
+	}
+
+	// Position the caption and scrim at the bottom of the image.
+	&:has(> figcaption)::before,
+	> figcaption {
+		position: absolute;
+		bottom: 0;
+		right: 0;
+		left: 0;
+		max-height: 100%;
+	}
+
+	&:has(> figcaption)::before {
+		content: "";
+		height: 100%;
+		max-height: 3em;
+		pointer-events: none;
+		backdrop-filter: blur(3px);
+		mask-image: linear-gradient(0deg, $black 20%, transparent 100%);
+	}
+
+	> figcaption {
+		color: $white;
+		text-shadow: 0 0 1.5px $black;
+		font-size: 13px;
+		margin: 0;
+		overflow: auto;
+		padding: 1em;
+		text-align: center;
+		box-sizing: border-box;
+		@include custom-scrollbars-on-hover(transparent, rgba($white, 0.8));
+		background: linear-gradient(0deg, rgba($color: $black, $alpha: 0.4) 0%, transparent 100%);
+
+		img {
+			display: inline;
+		}
+
+		a {
+			color: inherit;
+		}
+	}
+}
