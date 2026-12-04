@@ -6,7 +6,6 @@
 	display: inline-flex;
 	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	border-radius: var(--wpds-border-radius-md);
-	background-color: $components-color-background;
 	// Same shadow token as Menu.
 	box-shadow: var(--wpds-shadow-outer-md);
 	flex-shrink: 0;
@@ -54,10 +53,15 @@
 		}
 	}
 
+	// `unstyled` leaves the background to the consumer, such as the docked
+	// block toolbar, which paints its own.
+	&:where(:not(.is-unstyled)) {
+		background-color: $components-color-background;
+	}
+
 	&.is-unstyled {
 		border: none;
 		border-radius: 0;
-		background-color: transparent;
 		box-shadow: none;
 
 		// The outer chrome goes away. Direct groups keep no divider, matching

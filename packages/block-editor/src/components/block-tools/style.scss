@@ -118,6 +118,13 @@
 			border-radius: var(--wpds-border-radius-md);
 			background-color: var(--wpds-color-background-surface-neutral-strong);
 			box-shadow: var(--wpds-shadow-outer-md);
+
+			// With text labels, the rows wrap and get their own shape.
+			.show-icon-labels & {
+				border: none;
+				background-color: transparent;
+				box-shadow: none;
+			}
 		}
 
 		&.has-parent {

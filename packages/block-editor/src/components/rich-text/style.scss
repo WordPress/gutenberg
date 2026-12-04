@@ -10,8 +10,13 @@
 		width: auto;
 		min-width: auto;
 		margin-bottom: $grid-unit-10;
+	}
+
+	// The popover content paints the surface. Keep the toolbar flat, since
+	// the content's `overflow` would clip its shadow.
+	.components-accessible-toolbar {
+		border: none;
 		box-shadow: none;
-		outline: none;
 	}
 
 	.components-toolbar-group {
