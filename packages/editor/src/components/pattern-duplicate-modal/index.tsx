@@ -27,8 +27,8 @@ export default function PatternDuplicateModal() {
 			return {
 				record: getEditedEntityRecord(
 					'postType',
-					_postType,
-					getCurrentPostId()
+					_postType!,
+					getCurrentPostId()!
 				),
 				postType: _postType,
 			};

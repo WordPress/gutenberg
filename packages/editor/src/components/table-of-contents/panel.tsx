@@ -6,7 +6,13 @@ import TimeToRead from '../time-to-read';
 import DocumentOutline from '../document-outline';
 import CharacterCount from '../character-count';
 
-function TableOfContentsPanel( { hasOutlineItemsDisabled, onRequestClose } ) {
+function TableOfContentsPanel( {
+	hasOutlineItemsDisabled,
+	onRequestClose,
+}: {
+	hasOutlineItemsDisabled?: boolean;
+	onRequestClose?: () => void;
+} ) {
 	const { headingCount, paragraphCount, numberOfBlocks } = useSelect(
 		( select ) => {
 			const { getGlobalBlockCount } = select( blockEditorStore );
@@ -29,7 +35,7 @@ function TableOfContentsPanel( { hasOutlineItemsDisabled, onRequestClose } ) {
 				className="table-of-contents__wrapper"
 				role="note"
 				aria-label={ __( 'Document Statistics' ) }
-				tabIndex="0"
+				tabIndex={ 0 }
 			>
 				<ul role="list" className="table-of-contents__counts">
 					<li className="table-of-contents__count">

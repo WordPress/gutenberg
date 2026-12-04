@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render } from '@testing-library/react';
 import { useSelect, useDispatch } from '@wordpress/data';
 import AutosaveMonitor from '../';
@@ -11,11 +12,19 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useDispatch: vi.fn(),
 } ) );
 
+interface MockState {
+	editsReference: number;
+	isDirty: boolean;
+	isAutosaveable: boolean;
+	isAutosaving: boolean;
+	autosaveInterval: number;
+}
+
 // The current edited-post state, read live by the mocked selectors so it can be
 // changed between timer ticks without re-rendering the component.
-let state;
+let state: MockState;
 
-function setState( overrides = {} ) {
+function setState( overrides: Partial< MockState > = {} ) {
 	state = {
 		editsReference: 1,
 		isDirty: false,
@@ -27,7 +36,9 @@ function setState( overrides = {} ) {
 }
 
 function runAutosaveTimer() {
-	const callback = setInterval.mock.calls.at( -1 )[ 0 ];
+	const callback = vi
+		.mocked( setInterval )
+		.mock.calls.at( -1 )![ 0 ] as () => void;
 	callback();
 }
 
@@ -44,24 +55,26 @@ describe( 'AutosaveMonitor', () => {
 		// component destructures the ones it needs from each call. The mapping
 		// form `useSelect( mapSelect )` receives a `select` that resolves to the
 		// same selectors.
-		useSelect.mockImplementation( ( mapSelectOrStore ) => {
-			const selectors = {
-				getReferenceByDistinctEdits: () => state.editsReference,
-				isEditedPostDirty: () => state.isDirty,
-				isEditedPostAutosaveable: () => state.isAutosaveable,
-				isAutosavingPost: () => state.isAutosaving,
-				getEditorSettings: () => ( {
-					autosaveInterval: state.autosaveInterval,
-				} ),
-			};
-			if ( typeof mapSelectOrStore === 'function' ) {
-				return mapSelectOrStore( () => selectors );
+		( useSelect as Mock ).mockImplementation(
+			( mapSelectOrStore: unknown ) => {
+				const selectors = {
+					getReferenceByDistinctEdits: () => state.editsReference,
+					isEditedPostDirty: () => state.isDirty,
+					isEditedPostAutosaveable: () => state.isAutosaveable,
+					isAutosavingPost: () => state.isAutosaving,
+					getEditorSettings: () => ( {
+						autosaveInterval: state.autosaveInterval,
+					} ),
+				};
+				if ( typeof mapSelectOrStore === 'function' ) {
+					return mapSelectOrStore( () => selectors );
+				}
+				return selectors;
 			}
-			return selectors;
-		} );
-		useDispatch.mockReturnValue( { autosave: vi.fn() } );
-		setInterval.mockClear();
-		clearInterval.mockClear();
+		);
+		( useDispatch as Mock ).mockReturnValue( { autosave: vi.fn() } );
+		vi.mocked( setInterval ).mockClear();
+		vi.mocked( clearInterval ).mockClear();
 	} );
 
 	it( 'should render nothing', () => {
@@ -92,8 +105,8 @@ describe( 'AutosaveMonitor', () => {
 			<AutosaveMonitor autosave={ autosave } interval={ 10 } />
 		);
 
-		setInterval.mockClear();
-		clearInterval.mockClear();
+		vi.mocked( setInterval ).mockClear();
+		vi.mocked( clearInterval ).mockClear();
 		rerender( <AutosaveMonitor autosave={ autosave } interval={ 999 } /> );
 
 		expect( clearInterval ).toHaveBeenCalled();

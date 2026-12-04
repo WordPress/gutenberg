@@ -1,3 +1,4 @@
+import type { ComponentProps, ReactNode } from 'react';
 import { createSlotFill, PanelBody } from '@wordpress/components';
 import { usePluginContext } from '@wordpress/plugins';
 
@@ -34,7 +35,7 @@ const { Fill, Slot } = createSlotFill( 'PluginPrePublishPanel' );
  * );
  * ```
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 const PluginPrePublishPanel = ( {
 	children,
@@ -42,6 +43,12 @@ const PluginPrePublishPanel = ( {
 	title,
 	initialOpen = false,
 	icon,
+}: {
+	children?: ReactNode;
+	className?: string;
+	title?: string;
+	initialOpen?: boolean;
+	icon?: ComponentProps< typeof PanelBody >[ 'icon' ] | string | false;
 } ) => {
 	const { icon: pluginIcon } = usePluginContext();
 
@@ -51,7 +58,11 @@ const PluginPrePublishPanel = ( {
 				className={ className }
 				initialOpen={ initialOpen || ! title }
 				title={ title }
-				icon={ icon ?? pluginIcon }
+				icon={
+					( icon ?? pluginIcon ) as ComponentProps<
+						typeof PanelBody
+					>[ 'icon' ]
+				}
 			>
 				{ children }
 			</PanelBody>

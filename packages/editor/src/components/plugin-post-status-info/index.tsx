@@ -1,6 +1,7 @@
 /**
  * Defines as extensibility slot for the Summary panel.
  */
+import type { ReactNode } from 'react';
 import { createSlotFill, PanelRow } from '@wordpress/components';
 
 const { Fill, Slot } = createSlotFill( 'PluginPostStatusInfo' );
@@ -46,9 +47,15 @@ const { Fill, Slot } = createSlotFill( 'PluginPostStatusInfo' );
  * );
  * ```
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-const PluginPostStatusInfo = ( { children, className } ) => (
+const PluginPostStatusInfo = ( {
+	children,
+	className,
+}: {
+	children?: ReactNode;
+	className?: string;
+} ) => (
 	<Fill>
 		<PanelRow className={ className }>{ children }</PanelRow>
 	</Fill>

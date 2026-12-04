@@ -27,8 +27,8 @@ export default function PatternRenameModal() {
 			return {
 				record: getEditedEntityRecord(
 					'postType',
-					_postType,
-					getCurrentPostId()
+					_postType!,
+					getCurrentPostId()!
 				),
 				postType: _postType,
 			};
