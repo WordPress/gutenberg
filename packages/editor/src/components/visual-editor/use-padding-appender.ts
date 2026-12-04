@@ -8,11 +8,11 @@ import { isUnmodifiedDefaultBlock } from '@wordpress/blocks';
 const CSS =
 	':root :where(.editor-styles-wrapper)::after {content: ""; display: block; height: 40vh;}';
 
-export function usePaddingAppender( enabled ) {
+export function usePaddingAppender( enabled?: boolean ) {
 	const registry = useRegistry();
-	const effect = useRefEffect(
+	const effect = useRefEffect< HTMLElement >(
 		( node ) => {
-			function onMouseDown( event ) {
+			function onMouseDown( event: PointerEvent ) {
 				if (
 					event.target !== node &&
 					// Tests for the parent element because in the iframed editor if the click is

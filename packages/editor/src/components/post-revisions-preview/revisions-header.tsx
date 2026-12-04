@@ -15,12 +15,18 @@ import { unlock } from '../../lock-unlock';
 /**
  * Header component for revisions preview mode.
  *
- * @param {Object}   props              Component props.
- * @param {boolean}  props.showDiff     Whether diff highlighting is enabled.
- * @param {Function} props.onToggleDiff Callback to toggle diff highlighting.
- * @return {React.JSX.Element} The revisions header component.
+ * @param props              Component props.
+ * @param props.showDiff     Whether diff highlighting is enabled.
+ * @param props.onToggleDiff Callback to toggle diff highlighting.
+ * @return The revisions header component.
  */
-function RevisionsHeader( { showDiff, onToggleDiff } ) {
+function RevisionsHeader( {
+	showDiff,
+	onToggleDiff,
+}: {
+	showDiff: boolean;
+	onToggleDiff: () => void;
+} ) {
 	const {
 		currentRevisionId,
 		isViewingBrowserBackup,
@@ -55,7 +61,7 @@ function RevisionsHeader( { showDiff, onToggleDiff } ) {
 		}
 	};
 
-	let browserBackupLabel;
+	let browserBackupLabel: string | undefined;
 	if ( isViewingBrowserBackup ) {
 		browserBackupLabel = browserBackupDate
 			? sprintf(

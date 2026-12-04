@@ -18,10 +18,10 @@ const COMPACT_TIER = { minCanvasWidth: 482, width: 82 };
  * content can scroll into view on a short canvas; the room goes away with the
  * margin.
  *
- * @param {boolean} isCompact Whether to reserve the compact width only.
- * @return {string} CSS for the canvas document.
+ * @param isCompact Whether to reserve the compact width only.
+ * @return CSS for the canvas document.
  */
-export function getCanvasMarginCSS( isCompact ) {
+export function getCanvasMarginCSS( isCompact?: boolean ) {
 	const tiers = isCompact ? [ COMPACT_TIER ] : [ COMPACT_TIER, FULL_TIER ];
 	// Non-inherited, so a change restyles the root alone, not the document.
 	const roomProperty =

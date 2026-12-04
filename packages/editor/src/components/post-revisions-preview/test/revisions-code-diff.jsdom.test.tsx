@@ -15,6 +15,12 @@ function renderCodeDiff( {
 	previousRevision,
 	showDiff = true,
 	isPreviousRevisionLoading = false,
+}: {
+	currentContent?: string;
+	previousContent?: string;
+	previousRevision?: { content?: { raw?: string } } | null;
+	showDiff?: boolean;
+	isPreviousRevisionLoading?: boolean;
 } = {} ) {
 	const resolvedPreviousRevision =
 		previousRevision === undefined
