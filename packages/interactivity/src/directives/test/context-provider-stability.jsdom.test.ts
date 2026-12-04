@@ -3,7 +3,7 @@
  *
  * A fresh Provider value on every render re-renders every directive consumer
  * below it. This suite proves the value is rebuilt only when its directive
- * entries or inherited context change, without using renderHTML().
+ * entries or inherited context change.
  */
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
