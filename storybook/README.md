@@ -20,7 +20,7 @@ Standalone MDX documents are written to `docs.json`. Documents attached to a sto
 
 ## Manifest snapshot regression testing
 
-Storybook upgrades and inocuous code refactoring have been a frequent source of accidental documentation regressions, resulting in component or prop descriptions being accidentally removed.
+Storybook upgrades and innocuous code refactoring have been a frequent source of accidental documentation regressions, resulting in component or prop descriptions being accidentally removed.
 
 To catch these, a consolidated snapshot of the components manifest is committed:
 

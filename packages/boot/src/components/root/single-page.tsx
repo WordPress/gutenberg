@@ -12,6 +12,7 @@ import PluginArea from '../plugin-area';
 import { unlock } from '../../lock-unlock';
 import type { CanvasData } from '../../store/types';
 import useSyncBodyBackground from './use-sync-body-background';
+import { CONTENT_COLOR } from './content-color';
 import styles from './style.module.scss';
 import useRouteTitle from '../app/use-route-title';
 import useRouteFocus from '../app/use-route-focus';
@@ -44,7 +45,7 @@ export default function RootSinglePage() {
 			<PluginArea />
 			<ThemeProvider
 				isRoot
-				color={ { ...themeColors, background: '#f8f8f8' } }
+				color={ { ...themeColors, ...CONTENT_COLOR } }
 			>
 				<ThemeProvider color={ themeColors }>
 					<div
@@ -61,17 +62,17 @@ export default function RootSinglePage() {
 					>
 						<UnsavedChangesWarning />
 						<SavePanel />
-						<SnackbarNotices
-							className={ styles[ 'notices-snackbar' ] }
-						/>
+						{ /*
+						 * Snackbars float over the content, so they take its colors
+						 * and shadow strength instead of the admin color scheme's.
+						 */ }
+						<ThemeProvider color={ CONTENT_COLOR }>
+							<SnackbarNotices
+								className={ styles[ 'notices-snackbar' ] }
+							/>
+						</ThemeProvider>
 						<div className={ styles.surfaces }>
-							<ThemeProvider
-								color={ {
-									...themeColors,
-									// Reset to the default background color.
-									background: '#fcfcfc',
-								} }
-							>
+							<ThemeProvider color={ CONTENT_COLOR }>
 								<Outlet />
 								{ /* Render Canvas in Root to prevent remounting on route changes */ }
 								{ ( canvas || canvas === null ) && (

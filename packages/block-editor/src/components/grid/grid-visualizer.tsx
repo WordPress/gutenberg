@@ -39,6 +39,7 @@ import {
 	getStyleForState,
 } from '../../hooks/block-style-state';
 import { isPlainObject } from '../../utils/object';
+import { getLayoutFrame, getLayoutRect, toLayoutPoint } from '../../utils/dom';
 import type {
 	AutoGridVisualizerProps,
 	GridDropBlock,
@@ -149,8 +150,22 @@ const GridVisualizerGrid = forwardRef(
 			};
 		}, [ gridElement ] );
 
+		// The cover starts at the painted box's physical top-left corner,
+		// including when the grid overhangs the canvas or is right-to-left.
+		const anchor = useMemo(
+			() => ( {
+				getBoundingClientRect() {
+					const { left, top } = gridElement.getBoundingClientRect();
+					return new window.DOMRect( left, top );
+				},
+				contextElement: gridElement,
+			} ),
+			[ gridElement ]
+		);
+
 		return (
 			<BlockPopoverCover
+				{ ...( isManualGrid && { anchor } ) }
 				className={ clsx( 'block-editor-grid-visualizer', {
 					'is-dropping-allowed': isDragging,
 					'is-manual-grid': isManualGrid,
@@ -469,45 +484,43 @@ function useGridVisualizerDropZone(
 			};
 		}
 		const { columns, rows, isRightToLeft } = tracksRef.current;
-		const bounds = dropZone.getBoundingClientRect();
-		const left =
-			( ( isRightToLeft
-				? bounds.right - event.clientX
-				: event.clientX - bounds.left ) *
-				dropZone.offsetWidth ) /
-			bounds.width;
-		const top =
-			( ( event.clientY - bounds.top ) * dropZone.offsetHeight ) /
-			bounds.height;
+		let { clientX, clientY } = event;
 		const blockElement = refsMap.get( srcClientId );
 		const dragOffset = blockElement
 			? blockDragOffsets.get( blockElement )
 			: undefined;
-		let inlineOffset = 0;
-		let topOffset = 0;
 		if ( dragOffset && blockElement ) {
-			inlineOffset = isRightToLeft ? dragOffset.right : dragOffset.left;
-			topOffset = dragOffset.top;
+			const corner = isRightToLeft ? 'topRight' : 'topLeft';
+			let { x, y } = dragOffset[ corner ];
 			const frame = blockElement.ownerDocument.defaultView
 				?.frameElement as HTMLElement | null;
 			if ( frame && frame.ownerDocument === dropZone.ownerDocument ) {
 				const frameBounds = frame.getBoundingClientRect();
-				inlineOffset *= frameBounds.width / frame.offsetWidth;
-				topOffset *= frameBounds.height / frame.offsetHeight;
+				x *= frameBounds.width / frame.offsetWidth;
+				y *= frameBounds.height / frame.offsetHeight;
 			}
-			inlineOffset *= dropZone.offsetWidth / bounds.width;
-			topOffset *= dropZone.offsetHeight / bounds.height;
+			clientX -= x;
+			clientY -= y;
 		}
+		// Measure the pointer or dragged corner in the overlay's grid axes.
+		const layoutFrame = getLayoutFrame( grid );
+		const bounds = getLayoutRect( dropZone, layoutFrame );
+		if ( ! bounds.width || ! bounds.height ) {
+			return;
+		}
+		const { x, y } = toLayoutPoint( layoutFrame, clientX, clientY );
+		const left =
+			( ( isRightToLeft ? bounds.right - x : x - bounds.left ) *
+				dropZone.offsetWidth ) /
+			bounds.width;
+		const top =
+			( ( y - bounds.top ) * dropZone.offsetHeight ) / bounds.height;
 		// Snap the visual's leading edge, retaining the point where the block
 		// was grabbed. Larger blocks then switch halfway between cell starts
 		// when moving left or up, just as single-cell blocks do.
-		const getTrack = (
-			tracks: GridTrack[],
-			position: number,
-			offset: number
-		) =>
+		const getTrack = ( tracks: GridTrack[], position: number ) =>
 			dragOffset
-				? getClosestTrack( tracks, position - offset ) + 1
+				? getClosestTrack( tracks, position ) + 1
 				: tracks.findIndex(
 						( track, index ) =>
 							position <=
@@ -515,8 +528,8 @@ function useGridVisualizerDropZone(
 								( tracks[ index + 1 ]?.start ?? Infinity ) ) /
 								2
 					) + 1;
-		const column = getTrack( columns, left, inlineOffset );
-		const row = getTrack( rows, top, topOffset );
+		const column = getTrack( columns, left );
+		const row = getTrack( rows, top );
 		if ( ! column || ! row ) {
 			return;
 		}

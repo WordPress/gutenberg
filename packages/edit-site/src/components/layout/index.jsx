@@ -1,5 +1,9 @@
 import clsx from 'clsx';
-import { NavigableRegion, getAdminThemeColors } from '@wordpress/admin-ui';
+import {
+	ADMIN_CONTENT_BACKGROUND,
+	NavigableRegion,
+	getAdminThemeColors,
+} from '@wordpress/admin-ui';
 import {
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
@@ -42,7 +46,7 @@ const { useStyle, UploadProgressSnackbar } = unlock( editorPrivateApis );
 
 const ANIMATION_DURATION = 0.3;
 // Reset to the default background color.
-const CONTENT_COLOR = { background: '#fcfcfc' };
+const CONTENT_COLOR = { background: ADMIN_CONTENT_BACKGROUND };
 
 function Layout() {
 	const { query, name: routeKey, areas, widths } = useLocation();
@@ -156,7 +160,20 @@ function Layout() {
 						</NavigableRegion>
 					) }
 
-					<SnackbarNotices className="edit-site-layout__snackbar" />
+					{ /*
+					 * Snackbars take the content colors, like tooltips and
+					 * popovers, which render in the root provider.
+					 *
+					 * Known limit: snackbars are fixed to the viewport, so they
+					 * can float over the admin background, for example over the
+					 * full-screen sidebar on mobile, or on narrow desktop
+					 * screens. Their focus ring is then tuned for light content
+					 * and can have low contrast. Snackbars need a focus ring that
+					 * doesn't depend on what is behind them.
+					 */ }
+					<ThemeProvider color={ CONTENT_COLOR }>
+						<SnackbarNotices className="edit-site-layout__snackbar" />
+					</ThemeProvider>
 					<UploadProgressSnackbar />
 
 					{ isMobileViewport &&
