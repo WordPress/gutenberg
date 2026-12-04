@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import deprecated from '@wordpress/deprecated';
 import { ComplementaryAreaMoreMenuItem } from '@wordpress/interface';
 
@@ -47,9 +48,14 @@ import { ComplementaryAreaMoreMenuItem } from '@wordpress/interface';
  * );
  * ```
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-export default function PluginSidebarMoreMenuItem( props ) {
+export default function PluginSidebarMoreMenuItem(
+	props: Omit<
+		ComponentProps< typeof ComplementaryAreaMoreMenuItem >,
+		'scope'
+	> & { as?: unknown }
+) {
 	// The menu renders the item itself, so `as` is dropped rather than
 	// forwarded.
 	const { as, ...itemProps } = props;

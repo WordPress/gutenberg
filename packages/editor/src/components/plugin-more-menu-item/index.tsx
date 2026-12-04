@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import deprecated from '@wordpress/deprecated';
 import { usePluginContext } from '@wordpress/plugins';
 import { ActionItem } from '@wordpress/interface';
@@ -57,9 +58,13 @@ import { ActionItem } from '@wordpress/interface';
  * );
  * ```
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-export default function PluginMoreMenuItem( props ) {
+export default function PluginMoreMenuItem(
+	props: Omit< ComponentProps< typeof ActionItem >, 'name' > & {
+		as?: unknown;
+	}
+) {
 	const context = usePluginContext();
 	// The menu renders the item itself, so `as` is dropped rather than
 	// forwarded.
