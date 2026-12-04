@@ -1156,12 +1156,12 @@ This component checks the publishing status of the current post. If the post is 
 
 _Parameters_
 
-- _props_ `Object`: Component properties.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children?: ReactNode; }`: Component properties.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The rendered child elements or null if the post is already published or the user doesn't have the capability to publish.
+- The rendered child elements or null if the post is already published or the user doesn't have the capability to publish.
 
 ### PostPingbacks
 

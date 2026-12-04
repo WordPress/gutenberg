@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useSelect } from '@wordpress/data';
 import PostViewLink from '../';
@@ -17,18 +18,19 @@ const DEFAULTS = {
 	showIconLabels: false,
 };
 
-function setupUseSelectMock( overrides = {} ) {
+function setupUseSelectMock( overrides: Record< string, unknown > = {} ) {
 	// Use object spread (not destructure defaults) so an explicit `undefined`
 	// override actually overrides the default value.
 	const data = { ...DEFAULTS, ...overrides };
-	useSelect.mockImplementation( ( cb ) =>
-		cb( () => ( {
-			getCurrentPostType: () => 'post',
-			getPostType: () => data.postType,
-			getPermalink: () => data.permalink,
-			isCurrentPostPublished: () => data.isPublished,
-			get: () => data.showIconLabels,
-		} ) )
+	( useSelect as Mock ).mockImplementation(
+		( cb: ( s: () => unknown ) => unknown ) =>
+			cb( () => ( {
+				getCurrentPostType: () => 'post',
+				getPostType: () => data.postType,
+				getPermalink: () => data.permalink,
+				isCurrentPostPublished: () => data.isPublished,
+				get: () => data.showIconLabels,
+			} ) )
 	);
 }
 

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useSelect } from '@wordpress/data';
 import { PostPendingStatusCheck } from '../check';
@@ -10,17 +11,19 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupUseSelectMock( hasPublishAction ) {
-	useSelect.mockImplementation( ( cb ) => {
-		return cb( () => ( {
-			isCurrentPostPublished: () => false,
-			getCurrentPost: () => ( {
-				_links: {
-					'wp:action-publish': hasPublishAction,
-				},
-			} ),
-		} ) );
-	} );
+function setupUseSelectMock( hasPublishAction: boolean ) {
+	( useSelect as Mock ).mockImplementation(
+		( cb: ( s: () => unknown ) => unknown ) => {
+			return cb( () => ( {
+				isCurrentPostPublished: () => false,
+				getCurrentPost: () => ( {
+					_links: {
+						'wp:action-publish': hasPublishAction,
+					},
+				} ),
+			} ) );
+		}
+	);
 }
 
 describe( 'PostPendingStatusCheck', () => {
