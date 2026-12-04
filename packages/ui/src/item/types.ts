@@ -98,8 +98,10 @@ export interface ButtonRowProps
 			| 'loading'
 			| 'loadingAnnouncement'
 			// `Button` shows a pressed state only in its neutral minimal
-			// variant. The row has no pressed style: use a `Switch` in
-			// `Item.Actions` for an on and off setting.
+			// variant. The row has no pressed style: for an on and off
+			// setting, use an `Item.ContentRow` with a `Switch` in
+			// `Item.Actions`. That row is not a target, so a click just
+			// beside the small switch does not run anything.
 			| 'aria-pressed'
 		>,
 		StandaloneRowProps {
