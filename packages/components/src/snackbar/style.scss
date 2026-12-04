@@ -27,10 +27,12 @@
 
 	&:focus {
 		@include outset-ring__focus();
-		// The snackbar floats over whatever is behind it, so a ring drawn
-		// outside can't keep its contrast. Draw it inside the stroke, where it
-		// only touches the snackbar surface.
-		outline-offset: calc(-1 * (var(--wpds-border-width-focus) + var(--wpds-border-width-xs)));
+		// The snackbar floats over whatever is behind it, so the ring can't rely
+		// on that background for contrast. Fill the gap and a band outside the
+		// ring with the snackbar surface, so the ring only touches that color.
+		box-shadow:
+			0 0 0 calc(3 * var(--wpds-border-width-focus)) var(--wpds-color-background-surface-neutral-strong),
+			var(--wpds-shadow-outer-sm);
 	}
 
 	&.components-snackbar-explicit-dismiss {
