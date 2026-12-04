@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import '@wordpress/theme/design-tokens.css';
+import { ThemeProvider } from '@wordpress/theme';
 import { Button } from '../../button';
 import * as Card from '../../card';
-import { ThemeProvider } from '../../utils/theme-provider';
 import * as Item from '../index';
 
 /** The box inside the border and padding of an element. */
