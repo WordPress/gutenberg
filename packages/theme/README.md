@@ -229,6 +229,15 @@ The `cornerRadius` prop sets the overall roundness preset for the theme subtree.
 
 `ThemeProvider` has no light or dark mode. It accepts color seeds and turns them into semantic design tokens. Consumers define light and dark themes by choosing those seeds: a light background seed makes the generated color ramp favor darker contrasting colors, while a dark background seed makes it favor lighter contrasting colors. The primary seed controls the accent color rather than the overall light or dark appearance.
 
+### Shadows
+
+The background seed also sets the strength of the `--wpds-shadow-outer-*` tokens. `ThemeProvider` scales them for its neutral surface color: the value of `--wpds-color-background-surface-neutral` that it generates from the seed, which can differ slightly from the seed itself. With the default background seed, the shadows match the `$elevation-*` shadows in `@wordpress/base-styles`. Black shadows show less against a dark color, so every layer's opacity is scaled to darken the neutral surface color by about the same perceived amount (CIELAB lightness) as it darkens white: about 1.3× for `#bbbbbb`, 3.2× for `#3d3d3d`, and up to 5× for the darkest colors, with no single layer above 25%. Near black, a shadow has little left to darken, so it shows less. See [Raising a surface](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/docs/tokens.md#raising-a-surface) for which shadow to use for each kind of surface.
+
+A shadow falls on whatever is painted behind an element on screen, but a CSS custom property takes its value from the element's parents in the markup. The shadow tokens can't detect what is behind an element, so they assume that the area behind a surface uses the neutral surface color of the provider the surface is rendered in. That holds when you paint that area with `--wpds-color-background-surface-neutral` from the same provider. Two layouts break the assumption, and the consumer has to handle both:
+
+- **A surface has its own `ThemeProvider` to change its own colors**, such as a dark panel on a light page. Resolve the shadow token outside the inner provider, for example in a custom property on a wrapper element, and use that value for the surface's shadow.
+- **A floating layer is rendered inside one provider but appears over an area painted with a different provider's colors.** For example, a notice list rendered inside a dark sidebar can float over light content. Render the layer under the provider of the area it covers, or wrap it in a `ThemeProvider` with that area's background seed. The provider's wrapper element uses `display: contents`, so it doesn't change how the layer is positioned. It does regenerate the color tokens inside the layer, so check that the layer's own colors still look right. A layer that renders through a portal mounts outside any provider you wrap it in, so place its portal container under the provider of the area it covers instead.
+
 ### Nesting Providers
 
 The provider can be used recursively to override or modify the theme for a specific subtree.

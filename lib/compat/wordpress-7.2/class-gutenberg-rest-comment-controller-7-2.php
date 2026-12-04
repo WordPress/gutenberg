@@ -1114,6 +1114,8 @@ class Gutenberg_REST_Comment_Controller_7_2 extends WP_REST_Comments_Controller 
 	 *
 	 * @since 7.2.0
 	 *
+	 * @global wpdb $wpdb WordPress database abstraction object.
+	 *
 	 * @param int[] $note_ids Array of note comment IDs.
 	 */
 	protected function prefetch_reaction_summaries( $note_ids ) {
