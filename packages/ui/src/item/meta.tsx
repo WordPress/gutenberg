@@ -7,11 +7,8 @@ import type { MetaProps } from './types';
 import { withId } from './with-id';
 
 /**
- * Trailing status or detail, such as a `Badge` or a current value. In
- * `Item.LinkRow` and `Item.ButtonRow` it is also part of the accessible
- * description of the link or button.
- *
- * Keep it static. Interactive elements belong in `Item.Actions`.
+ * A status or value at the end of the row, such as a `Badge`. Keep it
+ * static: controls go in `Item.Actions`.
  */
 export const Meta = forwardRef< HTMLDivElement, MetaProps >( function ItemMeta(
 	{ className, render, ...props },
@@ -23,9 +20,8 @@ export const Meta = forwardRef< HTMLDivElement, MetaProps >( function ItemMeta(
 
 	useEffect( () => register?.( 'meta' ), [ register ] );
 
-	// A `Text`, so that a plain value has the typography of the
-	// description and not the font of the page. A `div`, so that it can
-	// hold block content.
+	// A `Text`, so a plain value gets the description's typography. A
+	// `div`, so it can hold block content.
 	return (
 		<Text
 			ref={ ref }

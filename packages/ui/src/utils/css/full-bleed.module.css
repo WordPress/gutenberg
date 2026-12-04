@@ -3,13 +3,11 @@
 
 	@layer components {
 		/*
-		 * How content that draws a frame of its own, such as `Item.Group`,
-		 * fits edge to edge in `Card.FullBleed`. `Card.FullBleed` applies
+		 * How content with a frame of its own, such as `Item.Group`, fits
+		 * edge to edge in `Card.FullBleed`. `Card.FullBleed` applies
 		 * `.container`, and the content applies the classes of its parts.
-		 * The rules live in one module so that they can combine both sides
-		 * without a public hook, such as a data attribute.
-		 *
-		 * The card says where the `FullBleed` sits with the private
+		 * One module holds both sides, so no public hook is needed. The
+		 * card reports where the `FullBleed` sits with the private
 		 * `--_wp-ui-card-fullbleed-*` custom properties.
 		 */
 
