@@ -69,6 +69,7 @@ export default function NavigationPlaceholder( {
 							clientId={ clientId }
 							onSelectNavigationMenu={ onSelectNavigationMenu }
 							onSelectClassicMenu={ onSelectClassicMenu }
+							onCreateNew={ onCreateEmpty }
 						/>
 
 						<hr />

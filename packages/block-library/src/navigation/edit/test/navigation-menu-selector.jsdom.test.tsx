@@ -405,6 +405,28 @@ describe( 'NavigationMenuSelector', () => {
 				} );
 			} );
 
+			it( 'should label the menus with the action label', async () => {
+				const user = userEvent.setup();
+
+				mockNavigationMenu( {
+					navigationMenus: [ navigationMenu1 ],
+					hasResolvedNavigationMenus: true,
+					canSwitchNavigationMenu: true,
+				} );
+
+				render(
+					<NavigationMenuSelector actionLabel="Switch to '%s'" />
+				);
+
+				await user.click( screen.getByRole( 'button' ) );
+
+				expect(
+					screen.getByRole( 'menuitemradio', {
+						name: `Switch to '${ navigationMenu1.title.rendered }'`,
+					} )
+				).toBeInTheDocument();
+			} );
+
 			it( 'should render fallback title when menu has no title', async () => {
 				const user = userEvent.setup();
 
