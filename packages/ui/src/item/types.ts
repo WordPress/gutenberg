@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { ButtonProps } from '../button/types';
 import type { ComponentProps } from '../utils/types';
 
@@ -57,8 +57,22 @@ interface StandaloneRowProps {
 
 export interface LinkRowProps
 	extends
-		Omit< ComponentProps< 'a' >, 'children' | 'target' >,
+		Omit<
+			ComponentProps< 'a' >,
+			'children' | 'target' | 'className' | 'style'
+		>,
 		StandaloneRowProps {
+	/**
+	 * Class names for the row. All the other props, the `ref` and the
+	 * `render` prop apply to the link that covers the row.
+	 */
+	className?: string;
+
+	/**
+	 * Styles for the row, not for the link that covers it.
+	 */
+	style?: CSSProperties;
+
 	/**
 	 * Where to open the linked document. `"_blank"` also adds the accessible
 	 * new-tab notice, and makes `Item.Chevron` show the new-tab arrow.
@@ -97,14 +111,30 @@ export interface ButtonRowProps
 			| 'size'
 			| 'loading'
 			| 'loadingAnnouncement'
-			// `Button` shows a pressed state only in its neutral minimal
-			// variant. The row has no pressed style: for an on and off
-			// setting, use an `Item.ContentRow` with a `Switch` in
-			// `Item.Actions`. That row is not a target, so a click just
-			// beside the small switch does not run anything.
 			| 'aria-pressed'
+			| 'className'
+			| 'style'
 		>,
 		StandaloneRowProps {
+	/**
+	 * A row has no pressed style. `Button` shows one only in its neutral
+	 * minimal variant, which a row does not use. For an on and off setting,
+	 * use an `Item.ContentRow` with a `Switch` in `Item.Actions`: that row
+	 * is not a target, so a click just beside the small switch does nothing.
+	 */
+	'aria-pressed'?: never;
+
+	/**
+	 * Class names for the row. All the other props, the `ref` and the
+	 * `render` prop apply to the button that covers the row.
+	 */
+	className?: string;
+
+	/**
+	 * Styles for the row, not for the button that covers it.
+	 */
+	style?: CSSProperties;
+
 	/**
 	 * The parts of the row. `Item.Label` is required: it names the button,
 	 * unless the row has an `aria-label` or `aria-labelledby` of its own.

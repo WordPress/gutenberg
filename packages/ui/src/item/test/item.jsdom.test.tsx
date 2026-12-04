@@ -389,6 +389,19 @@ describe( 'Item', () => {
 		expect( screen.getByRole( 'link' ) ).toHaveAccessibleName( 'Zones' );
 	} );
 
+	it( 'leaves aria-pressed out of a button row, which has no pressed style', () => {
+		render(
+			// @ts-expect-error A button row has no pressed state.
+			<Item.ButtonRow aria-pressed onClick={ () => {} }>
+				<Item.Label>Mute</Item.Label>
+			</Item.ButtonRow>
+		);
+
+		expect(
+			screen.getByRole( 'button', { name: 'Mute' } )
+		).not.toHaveAttribute( 'aria-pressed' );
+	} );
+
 	it( 'warns when a link or button row has no label', () => {
 		render(
 			<Item.LinkRow href="/zones">
