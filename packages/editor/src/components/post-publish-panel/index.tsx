@@ -75,12 +75,9 @@ export default function PostPublishPanel( {
 		const postType = getPostType(
 			getEditedPostAttribute( 'type' ) as string
 		);
-		const currentPost = getCurrentPost() as
-			{ _links?: Record< string, unknown > } | undefined;
-
 		return {
 			hasPublishAction:
-				currentPost?._links?.[ 'wp:action-publish' ] ?? false,
+				getCurrentPost()._links?.[ 'wp:action-publish' ] ?? false,
 			isPostTypeViewable: postType?.viewable,
 			isBeingScheduled: isEditedPostBeingScheduled(),
 			isDirty: isEditedPostDirty(),
@@ -111,7 +108,7 @@ export default function PostPublishPanel( {
 	// for unpublished posts, so `isPublished && isDirty` cannot be true on
 	// mount — it implies a publish-then-edit transition.
 	const prevPostIdRef = useRef( currentPostId );
-	const stableOnClose = useEvent( onClose ?? ( () => {} ) );
+	const stableOnClose = useEvent( onClose! );
 	useEffect( () => {
 		const postChanged = currentPostId !== prevPostIdRef.current;
 		prevPostIdRef.current = currentPostId;
@@ -131,7 +128,7 @@ export default function PostPublishPanel( {
 
 	function onSubmit() {
 		if ( ! hasPublishAction || ! isPostTypeViewable ) {
-			onClose?.();
+			onClose!();
 		}
 	}
 

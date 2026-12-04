@@ -201,19 +201,16 @@ export default function MaybeUploadMediaPanel() {
 
 	// Handle fetching and uploading all external media in the post.
 	function uploadImages() {
-		if ( ! mediaSideloadFromUrl ) {
-			return;
-		}
-
 		setIsUploading( true );
 		setHadUploadError( false );
 
 		// Multiple blocks can be using the same URL, so we
 		// should ensure we only fetch and upload each of them once.
 		const mediaUrls = new Set(
-			blocksWithExternalMedia
-				.map( ( block ) => getMediaInfo( block ).url )
-				.filter( ( url ): url is string => Boolean( url ) )
+			blocksWithExternalMedia.map( ( block ) => {
+				const { url } = getMediaInfo( block );
+				return url!;
+			} )
 		);
 
 		// Create an upload promise for each URL, that we can wait for in all
@@ -226,7 +223,7 @@ export default function MaybeUploadMediaPanel() {
 			[ ...mediaUrls ].map( ( url ) => {
 				const uploadPromise = new Promise< SideloadMedia >(
 					( resolve, reject ) => {
-						mediaSideloadFromUrl( {
+						mediaSideloadFromUrl!( {
 							url,
 							onSuccess: ( media ) => resolve( media ),
 							onError: () => reject(),
@@ -243,11 +240,7 @@ export default function MaybeUploadMediaPanel() {
 			blocksWithExternalMedia.map( ( block ) => {
 				const { url } = getMediaInfo( block );
 
-				if ( ! url || ! uploadPromises[ url ] ) {
-					return Promise.resolve();
-				}
-
-				return uploadPromises[ url ]
+				return uploadPromises[ url! ]
 					.then( ( media ) =>
 						updateBlockWithUploadedMedia( block, media )
 					)

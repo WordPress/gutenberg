@@ -29,20 +29,20 @@ const PAGENAME = '%pagename%';
  */
 
 const getFuturePostUrl = ( post: {
-	slug?: string;
-	permalink_template?: string;
+	slug: string;
+	permalink_template: string;
 } ) => {
-	const { slug = '', permalink_template: permalinkTemplate = '' } = post;
+	const { slug } = post;
 
-	if ( permalinkTemplate.includes( POSTNAME ) ) {
-		return permalinkTemplate.replace( POSTNAME, slug );
+	if ( post.permalink_template.includes( POSTNAME ) ) {
+		return post.permalink_template.replace( POSTNAME, slug );
 	}
 
-	if ( permalinkTemplate.includes( PAGENAME ) ) {
-		return permalinkTemplate.replace( PAGENAME, slug );
+	if ( post.permalink_template.includes( PAGENAME ) ) {
+		return post.permalink_template.replace( PAGENAME, slug );
 	}
 
-	return permalinkTemplate;
+	return post.permalink_template;
 };
 
 function CopyButton( { text }: { text: string } ) {
@@ -94,9 +94,9 @@ export default function PostPublishPanelPostpublish( {
 			post: getCurrentPost() as {
 				status?: string;
 				type?: string;
-				slug?: string;
-				permalink_template?: string;
-				link?: string;
+				slug: string;
+				permalink_template: string;
+				link: string;
 				title?: string;
 			},
 			postType: getPostType(
@@ -118,8 +118,7 @@ export default function PostPublishPanelPostpublish( {
 	const viewPostLabel = postType?.labels?.view_item;
 	const addNewPostLabel = postType?.labels?.add_new_item;
 	const link =
-		( post.status === 'future' ? getFuturePostUrl( post ) : post.link ) ??
-		'';
+		post.status === 'future' ? getFuturePostUrl( post ) : post.link;
 	const addLink = addQueryArgs( 'post-new.php', {
 		post_type: post.type,
 	} );

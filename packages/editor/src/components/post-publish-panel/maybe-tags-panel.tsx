@@ -54,12 +54,13 @@ const MaybeTagsPanel = () => {
 				'root',
 				'taxonomy',
 				'post_tag'
-			) as { types?: string[]; rest_base?: string } | undefined;
-			const _isPostTypeSupported =
-				postType && tagsTaxonomy?.types?.includes( postType );
+			) as { types: string[]; rest_base: string } | undefined;
+			const _isPostTypeSupported = tagsTaxonomy?.types?.includes(
+				postType!
+			);
 			const areTagsFetched = tagsTaxonomy !== undefined;
 			const tags =
-				tagsTaxonomy?.rest_base &&
+				tagsTaxonomy &&
 				( select( editorStore ).getEditedPostAttribute(
 					tagsTaxonomy.rest_base
 				) as number[] | undefined );

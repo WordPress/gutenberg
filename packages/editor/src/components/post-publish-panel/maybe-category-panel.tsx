@@ -18,7 +18,7 @@ function MaybeCategoryPanel() {
 			'root',
 			'taxonomy',
 			'category'
-		) as { types?: string[]; rest_base?: string } | undefined;
+		) as { types: string[]; rest_base: string } | undefined;
 		const defaultCategoryId = canUser( 'read', {
 			kind: 'root',
 			name: 'site',
@@ -34,15 +34,15 @@ function MaybeCategoryPanel() {
 			: undefined;
 		const postTypeSupportsCategories =
 			categoriesTaxonomy &&
-			categoriesTaxonomy.types?.some( ( type ) => type === postType );
+			categoriesTaxonomy.types.some( ( type ) => type === postType );
 		const categories =
-			categoriesTaxonomy?.rest_base &&
+			categoriesTaxonomy &&
 			( select( editorStore ).getEditedPostAttribute(
 				categoriesTaxonomy.rest_base
 			) as number[] | undefined );
 		const siteCategories = postTypeSupportsCategories
 			? !! select( coreStore ).getEntityRecords( 'taxonomy', 'category', {
-					exclude: defaultCategoryId ? [ defaultCategoryId ] : [],
+					exclude: [ defaultCategoryId ],
 					per_page: 1,
 				} )?.length
 			: false;

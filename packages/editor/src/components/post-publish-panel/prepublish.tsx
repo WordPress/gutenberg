@@ -37,12 +37,9 @@ function PostPublishPanelPrepublish( { children }: { children?: ReactNode } ) {
 			name?: string;
 			home?: string;
 		};
-		const currentPost = getCurrentPost() as
-			{ _links?: Record< string, unknown > } | undefined;
-
 		return {
 			hasPublishAction:
-				currentPost?._links?.[ 'wp:action-publish' ] ?? false,
+				getCurrentPost()._links?.[ 'wp:action-publish' ] ?? false,
 			isBeingScheduled: isEditedPostBeingScheduled(),
 			isRequestingSiteIcon: isResolving( 'getEntityRecord', [
 				'root',
