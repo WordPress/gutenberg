@@ -30,7 +30,6 @@ function render_block_core_media_text( $attributes, $content ) {
 	}
 
 	$has_media_on_right = 'right' === ( $attributes['mediaPosition'] ?? null );
-	$image_fill         = (bool) ( $attributes['imageFill'] ?? false );
 	$focal_point_attr   = $attributes['focalPoint'] ?? null;
 	$focal_point_x      = null;
 	$focal_point_y      = null;
@@ -45,8 +44,10 @@ function render_block_core_media_text( $attributes, $content ) {
 
 	// An aspect ratio set on the block is applied to the media rather than the
 	// block wrapper, so it has to be added to the injected featured image here.
+	// It turns "Crop image to fill" off, as the two are mutually exclusive.
 	$aspect_ratio     = $attributes['style']['dimensions']['aspectRatio'] ?? null;
-	$has_aspect_ratio = ! $image_fill && $aspect_ratio && 'auto' !== $aspect_ratio;
+	$has_aspect_ratio = is_string( $aspect_ratio ) && '' !== trim( $aspect_ratio ) && 'auto' !== strtolower( trim( $aspect_ratio ) );
+	$image_fill       = ! $has_aspect_ratio && (bool) ( $attributes['imageFill'] ?? false );
 
 	$unique_id = 'wp-block-media-text__media-' . wp_unique_id();
 

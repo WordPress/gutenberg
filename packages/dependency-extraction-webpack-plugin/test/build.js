@@ -1,83 +1,183 @@
-const fs = require( 'fs' );
-const path = require( 'path' );
-const glob = require( 'glob' ).sync;
-const mkdirp = require( 'mkdirp' ).mkdirp.sync;
-const rimraf = require( 'rimraf' ).sync;
-const webpack = require( 'webpack' );
+import fs from 'node:fs';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { globSync } from 'glob';
+import { mkdirpSync } from 'mkdirp';
+import { rimrafSync } from 'rimraf';
+import {
+	afterAll,
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	test,
+} from 'vitest';
+import webpack from 'webpack';
 
-const fixturesPath = path.join( __dirname, 'fixtures' );
+const require = createRequire( import.meta.url );
+const currentDirectory = path.dirname( fileURLToPath( import.meta.url ) );
+const fixturesPath = path.join( currentDirectory, 'fixtures' );
 const configFixtures = fs.readdirSync( fixturesPath ).sort();
 
-afterAll( () => rimraf( path.join( __dirname, 'build' ) ) );
+afterAll( () => rimrafSync( path.join( currentDirectory, 'build' ) ) );
+
+function expectCompilationError( stats ) {
+	expect( stats.hasErrors() ).toBe( true );
+	expect( stats.toString( { errors: true, all: false } ) ).toMatchSnapshot();
+}
+
+/**
+ * Lists, for each JavaScript file emitted to a folder, the specifiers its
+ * static `import` declarations and its `import()` calls name.
+ *
+ * @param {string} outputDirectory Folder of an unminified module build.
+ * @return {Record<string, { static: string[], dynamic: string[] }>} Specifiers by file and import kind.
+ */
+function getEmittedImports( outputDirectory ) {
+	const specifiers = ( content, pattern ) =>
+		[
+			...new Set(
+				Array.from(
+					content.matchAll( pattern ),
+					( match ) => match[ 1 ]
+				)
+			),
+		].sort();
+
+	return Object.fromEntries(
+		globSync( '**/*.@(js|mjs)', { cwd: outputDirectory } )
+			.sort()
+			.map( ( file ) => {
+				const content = fs.readFileSync(
+					path.join( outputDirectory, file ),
+					'utf-8'
+				);
+				return [
+					file,
+					{
+						static: specifiers(
+							content,
+							/^import\s(?:[^;]*?\sfrom\s)?"([^"]+)";$/gm
+						),
+						dynamic: specifiers(
+							content,
+							/\bimport\("([^"]+)"\)/g
+						),
+					},
+				];
+			} )
+	);
+}
+
+function loadWebpackConfig( configPath, defaults ) {
+	const config = require( configPath );
+
+	return {
+		...defaults,
+		...config,
+		output: { ...defaults.output, ...config.output },
+		experiments: { ...defaults.experiments, ...config.experiments },
+	};
+}
+
+/**
+ * Returns the webpack options that build a fixture as classic scripts or as
+ * script modules.
+ *
+ * @param {string}                configCase      Name of the fixture folder.
+ * @param {'scripts' | 'modules'} moduleMode      Kind of output.
+ * @param {string}                outputDirectory Folder to emit the build to.
+ * @return {webpack.Configuration} Webpack options.
+ */
+function getFixtureOptions( configCase, moduleMode, outputDirectory ) {
+	const testDirectory = path.join( fixturesPath, configCase );
+	const options = loadWebpackConfig(
+		path.join( testDirectory, 'webpack.config.js' ),
+		{
+			name: `${ configCase }-${ moduleMode }`,
+			target: 'web',
+			context: testDirectory,
+			entry: './index.js',
+			mode: 'production',
+			optimization: {
+				minimize: false,
+				chunkIds: 'named',
+				moduleIds: 'named',
+			},
+			output: {},
+			experiments: {},
+		}
+	);
+	options.output.path = outputDirectory;
+
+	if ( moduleMode === 'modules' ) {
+		options.target = 'es2024';
+		options.output.module = true;
+		options.output.chunkFormat = 'module';
+		options.output.library = options.output.library || {};
+		options.output.library.type = 'module';
+		options.experiments.outputModule = true;
+	}
+
+	return options;
+}
+
+/**
+ * Compiles a fixture as classic scripts or as script modules.
+ *
+ * @param {string}                configCase      Name of the fixture folder.
+ * @param {'scripts' | 'modules'} moduleMode      Kind of output.
+ * @param {string}                outputDirectory Folder to emit the build to.
+ * @return {Promise<webpack.Stats>} Stats of the compilation.
+ */
+function compileFixture( configCase, moduleMode, outputDirectory ) {
+	const options = getFixtureOptions(
+		configCase,
+		moduleMode,
+		outputDirectory
+	);
+
+	return new Promise( ( resolve, reject ) =>
+		webpack( options, ( err, stats ) => {
+			if ( err ) {
+				return reject( err );
+			}
+			resolve( stats );
+		} )
+	);
+}
 
 describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 	'DependencyExtractionWebpackPlugin %s',
 	( moduleMode ) => {
 		describe.each( configFixtures )( 'Webpack `%s`', ( configCase ) => {
-			const testDirectory = path.join( fixturesPath, configCase );
 			const outputDirectory = path.join(
-				__dirname,
+				currentDirectory,
 				'build',
 				moduleMode,
 				configCase
 			);
 
 			beforeEach( () => {
-				rimraf( outputDirectory );
-				mkdirp( outputDirectory );
+				rimrafSync( outputDirectory );
+				mkdirpSync( outputDirectory );
 			} );
 
 			// This afterEach is necessary to prevent watched tests from retriggering on every run.
-			afterEach( () => rimraf( outputDirectory ) );
+			afterEach( () => rimrafSync( outputDirectory ) );
 
 			test( 'should produce expected output', async () => {
-				const options = Object.assign(
-					{
-						name: `${ configCase }-${ moduleMode }`,
-						target: 'web',
-						context: testDirectory,
-						entry: './index.js',
-						mode: 'production',
-						optimization: {
-							minimize: false,
-							chunkIds: 'named',
-							moduleIds: 'named',
-						},
-						output: {},
-						experiments: {},
-					},
-					require( path.join( testDirectory, 'webpack.config.js' ) )
-				);
-				options.output.path = outputDirectory;
-
-				if ( moduleMode === 'modules' ) {
-					options.target = 'es2024';
-					options.output.module = true;
-					options.output.chunkFormat = 'module';
-					options.output.library = options.output.library || {};
-					options.output.library.type = 'module';
-					options.experiments.outputModule = true;
-				}
-
-				/** @type {webpack.Stats} */
-				const stats = await new Promise( ( resolve, reject ) =>
-					webpack( options, ( err, _stats ) => {
-						if ( err ) {
-							return reject( err );
-						}
-						resolve( _stats );
-					} )
+				const stats = await compileFixture(
+					configCase,
+					moduleMode,
+					outputDirectory
 				);
 
-				/* eslint-disable jest/no-conditional-expect */
 				if ( configCase.includes( 'error' ) ) {
-					expect( stats.hasErrors() ).toBe( true );
-					expect(
-						stats.toString( { errors: true, all: false } )
-					).toMatchSnapshot();
+					expectCompilationError( stats );
 					return;
 				}
-				/* eslint-enable jest/no-conditional-expect */
 
 				if ( stats.hasErrors() ) {
 					throw new Error(
@@ -85,9 +185,10 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 					);
 				}
 
-				const assetFiles = glob(
-					`${ outputDirectory }/+(*.asset|assets).@(json|php)`
-				);
+				const assetFiles = globSync( '+(*.asset|assets).@(json|php)', {
+					cwd: outputDirectory,
+					absolute: true,
+				} ).sort();
 
 				expect( assetFiles.length ).toBeGreaterThan( 0 );
 
@@ -131,12 +232,103 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 	}
 );
 
+describe( 'DependencyExtractionWebpackPlugin modules emitted imports', () => {
+	describe.each(
+		configFixtures.filter(
+			( configCase ) => ! configCase.includes( 'error' )
+		)
+	)( 'Webpack `%s`', ( configCase ) => {
+		const outputDirectory = path.join(
+			currentDirectory,
+			'build',
+			'modules-emitted-imports',
+			configCase
+		);
+
+		beforeEach( () => {
+			rimrafSync( outputDirectory );
+			mkdirpSync( outputDirectory );
+		} );
+
+		afterEach( () => rimrafSync( outputDirectory ) );
+
+		test( 'should keep the kind of each import of an external', async () => {
+			const stats = await compileFixture(
+				configCase,
+				'modules',
+				outputDirectory
+			);
+
+			if ( stats.hasErrors() ) {
+				throw new Error(
+					stats.toString( { errors: true, all: false } )
+				);
+			}
+
+			expect( getEmittedImports( outputDirectory ) ).toMatchSnapshot();
+		} );
+	} );
+} );
+
+describe( 'DependencyExtractionWebpackPlugin modules rebuild', () => {
+	const configCase = 'wordpress-script-modules';
+	const outputDirectory = path.join(
+		currentDirectory,
+		'build',
+		'modules-rebuild',
+		configCase
+	);
+
+	beforeEach( () => {
+		rimrafSync( outputDirectory );
+		mkdirpSync( outputDirectory );
+	} );
+
+	afterEach( () => rimrafSync( outputDirectory ) );
+
+	test( 'should keep both import kinds of an unchanged file', async () => {
+		// Keep the modules in memory between compilations, as watch rebuilds do.
+		const compiler = webpack( {
+			...getFixtureOptions( configCase, 'modules', outputDirectory ),
+			cache: true,
+		} );
+		const run = () =>
+			new Promise( ( resolve, reject ) =>
+				compiler.run( ( err, stats ) =>
+					err ? reject( err ) : resolve( stats )
+				)
+			);
+
+		await run();
+		const stats = await run();
+		await new Promise( ( resolve ) => compiler.close( resolve ) );
+
+		// The second compilation reuses the file's module from the cache.
+		const { modules } = stats.toJson( {
+			all: false,
+			modules: true,
+			nestedModules: true,
+			cachedModules: true,
+		} );
+		const bothKindsModule = modules
+			.flatMap( ( module ) => [ module, ...( module.modules ?? [] ) ] )
+			.find( ( { name } ) => name === './both-kinds.js' );
+		expect( bothKindsModule ).toMatchObject( { built: false } );
+		expect(
+			getEmittedImports( outputDirectory )[ 'both-kinds.mjs' ]
+		).toEqual( {
+			static: [ '@wordpress/a11y' ],
+			dynamic: [ '@wordpress/a11y' ],
+		} );
+	} );
+} );
+
 describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 	'DependencyExtractionWebpackPlugin %s asset version',
 	( moduleMode ) => {
 		const fixtureDirectory = path.join( fixturesPath, 'style-cache-group' );
 		const workingDirectory = path.join(
-			__dirname,
+			currentDirectory,
 			'build',
 			moduleMode,
 			'style-cache-group-version'
@@ -144,8 +336,8 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 		const sourceDirectory = path.join( workingDirectory, 'src' );
 
 		beforeEach( () => {
-			rimraf( workingDirectory );
-			mkdirp( sourceDirectory );
+			rimrafSync( workingDirectory );
+			mkdirpSync( sourceDirectory );
 			for ( const file of [ 'index.js', 'style.css' ] ) {
 				fs.copyFileSync(
 					path.join( fixtureDirectory, file ),
@@ -154,10 +346,11 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 			}
 		} );
 
-		afterEach( () => rimraf( workingDirectory ) );
+		afterEach( () => rimrafSync( workingDirectory ) );
 
 		const build = async ( outputDirectory ) => {
-			const options = Object.assign(
+			const options = loadWebpackConfig(
+				path.join( fixtureDirectory, 'webpack.config.js' ),
 				{
 					name: `style-cache-group-version-${ moduleMode }`,
 					target: 'web',
@@ -171,8 +364,7 @@ describe.each( /** @type {const} */ ( [ 'scripts', 'modules' ] ) )(
 					},
 					output: {},
 					experiments: {},
-				},
-				require( path.join( fixtureDirectory, 'webpack.config.js' ) )
+				}
 			);
 			options.output.path = outputDirectory;
 

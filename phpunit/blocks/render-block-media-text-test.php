@@ -70,7 +70,7 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 	 * Test gutenberg_render_block_core_media_text with the featured image on the left.
 	 */
 	public function test_render_block_core_media_text_featured_image() {
-		$this->setup_query();
+		self::setup_query();
 
 		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
 
@@ -96,7 +96,7 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 	 * and a second media & text block nested inside the content area.
 	 */
 	public function test_render_block_core_media_text_featured_image_nested() {
-		$this->setup_query();
+		self::setup_query();
 		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media"></figure><div class="wp-block-media-text__content"><p></p></div></div></div></div>';
 
 		// Assert that the rendered block contains the featured image.
@@ -120,7 +120,7 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 	 * Test gutenberg_render_block_core_media_text with the featured image on the right.
 	 */
 	public function test_render_block_core_media_text_featured_image_media_on_right() {
-		$this->setup_query();
+		self::setup_query();
 
 		$content = '<div class="wp-block-media-text has-media-on-the-right is-stacked-on-mobile"><div class="wp-block-media-text__content"><p></p></div><figure class="wp-block-media-text__media"></figure></div>';
 
@@ -148,7 +148,7 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 	 * and a second media & text block nested inside the content area.
 	 */
 	public function test_render_block_core_media_text_featured_image_media_on_right_nested() {
-		$this->setup_query();
+		self::setup_query();
 
 		$content = '<div class="wp-block-media-text has-media-on-the-right is-stacked-on-mobile"><div class="wp-block-media-text__content"><div class="wp-block-media-text is-stacked-on-mobile"><div class="wp-block-media-text__content"><p></p></div><figure class="wp-block-media-text__media"></figure></div></div><figure class="wp-block-media-text__media"></figure></div>';
 
@@ -230,6 +230,49 @@ class Render_Block_MediaText_Test extends WP_UnitTestCase {
 		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
 		// Note `is-aspect-ratio-aware` on the wrapper contains "aspect-ratio",
 		// so match on the declaration and the media class instead.
+		$this->assertStringNotContainsString( 'aspect-ratio:', $rendered );
+		$this->assertStringNotContainsString( 'has-aspect-ratio', $rendered );
+	}
+
+	/**
+	 * Test that an aspect ratio turns "Crop image to fill" off, as in the JS `save`.
+	 */
+	public function test_render_block_core_media_text_featured_image_aspect_ratio_with_image_fill() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'imageFill'        => true,
+			'style'            => array(
+				'dimensions' => array(
+					'aspectRatio' => '4/3',
+				),
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
+		$this->assertStringContainsString( 'aspect-ratio:4/3', $rendered );
+		$this->assertStringNotContainsString( 'is-image-fill-element', $rendered );
+	}
+
+	/**
+	 * Test that an aspect ratio that isn't a string is ignored.
+	 */
+	public function test_render_block_core_media_text_featured_image_invalid_aspect_ratio() {
+		$this->setup_query();
+
+		$content = '<div class="wp-block-media-text is-stacked-on-mobile"><figure class="wp-block-media-text__media is-aspect-ratio-aware"></figure><div class="wp-block-media-text__content"><p></p></div></div>';
+
+		$attributes = array(
+			'useFeaturedImage' => true,
+			'style'            => array(
+				'dimensions' => array(
+					'aspectRatio' => array( '16/9' ),
+				),
+			),
+		);
+		$rendered   = gutenberg_render_block_core_media_text( $attributes, $content );
 		$this->assertStringNotContainsString( 'aspect-ratio:', $rendered );
 		$this->assertStringNotContainsString( 'has-aspect-ratio', $rendered );
 	}

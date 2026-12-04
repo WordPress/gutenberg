@@ -17,7 +17,6 @@ export default function RevisionsView() {
 				lastRevisionId: getCurrentPostLastRevisionId(),
 				revisionsCount: getCurrentPostRevisionsCount(),
 				disableVisualRevisions:
-					// @ts-expect-error Editor settings are typed as a bare `Object`.
 					!! getEditorSettings().disableVisualRevisions,
 			};
 		}, [] );
@@ -28,7 +27,7 @@ export default function RevisionsView() {
 				href: addQueryArgs( 'revision.php', {
 					revision: lastRevisionId,
 				} ),
-		  }
+			}
 		: { onClick: () => setCurrentRevisionId( lastRevisionId ) };
 
 	return (

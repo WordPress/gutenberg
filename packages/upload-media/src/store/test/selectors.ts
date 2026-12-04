@@ -1,3 +1,5 @@
+import { describe, expect, it, vi } from 'vitest';
+import * as privateSelectors from '../private-selectors';
 import {
 	getItems,
 	isUploading,
@@ -6,6 +8,8 @@ import {
 } from '../selectors';
 import {
 	getActiveUploadCount,
+	getFailureCount,
+	getWarnings,
 	getActiveImageProcessingCount,
 	getActiveVideoProcessingCount,
 	getFailedItems,
@@ -23,14 +27,59 @@ import {
 } from '../types';
 
 describe( 'selectors', () => {
+	describe( 'getFailureCount', () => {
+		it( 'should return the number of failed uploads', () => {
+			const state: State = {
+				queue: [],
+				queueStatus: 'active',
+				failureCount: 3,
+				warnings: [],
+				blobUrls: {},
+				settings: {
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
+				},
+			};
+
+			expect( getFailureCount( state ) ).toBe( 3 );
+		} );
+	} );
+
+	describe( 'getWarnings', () => {
+		it( 'should return the upload warnings', () => {
+			const warnings = [
+				{ id: '1', code: 'GENERAL', message: 'Missing sizes' },
+			];
+			const state: State = {
+				queue: [],
+				queueStatus: 'active',
+				failureCount: 0,
+				warnings,
+				blobUrls: {},
+				settings: {
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
+				},
+			};
+
+			expect( getWarnings( state ) ).toBe( warnings );
+		} );
+	} );
+
 	describe( 'getItems', () => {
 		it( 'should return empty array by default', () => {
 			const state: State = {
 				queue: [],
 				queueStatus: 'paused',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -53,9 +102,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'paused',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -78,9 +131,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'paused',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -105,9 +162,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'paused',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -137,9 +198,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -173,9 +238,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -192,9 +261,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -220,9 +293,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -276,9 +353,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -300,9 +381,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -332,9 +417,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -361,9 +450,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'active',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -375,13 +468,15 @@ describe( 'selectors', () => {
 
 	describe( 'removed selectors', () => {
 		it( 'isUploadingToPost is no longer exported', () => {
-			const privateSelectors = require( '../private-selectors' );
-			expect( privateSelectors.isUploadingToPost ).toBeUndefined();
+			expect( privateSelectors ).not.toHaveProperty(
+				'isUploadingToPost'
+			);
 		} );
 
 		it( 'getPausedUploadForPost is no longer exported', () => {
-			const privateSelectors = require( '../private-selectors' );
-			expect( privateSelectors.getPausedUploadForPost ).toBeUndefined();
+			expect( privateSelectors ).not.toHaveProperty(
+				'getPausedUploadForPost'
+			);
 		} );
 	} );
 
@@ -429,9 +524,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'paused',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
@@ -452,9 +551,13 @@ describe( 'selectors', () => {
 					},
 				] as QueueItem[],
 				queueStatus: 'paused',
+				failureCount: 0,
+				warnings: [],
 				blobUrls: {},
 				settings: {
-					mediaUpload: jest.fn(),
+					mediaUpload: vi.fn(),
+					maxConcurrentUploads: 5,
+					maxConcurrentImageProcessing: 2,
 				},
 			};
 
