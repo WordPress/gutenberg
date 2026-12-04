@@ -9,6 +9,12 @@ beforeEach( () => {
 	document.body.innerHTML = '';
 } );
 
+const flush = async () => {
+	await new Promise( ( resolve ) => setTimeout( resolve, 0 ) );
+	await new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
+	await new Promise( ( resolve ) => requestAnimationFrame( resolve ) );
+};
+
 it.each( [ 'outer', '', 'toString', '__proto__', null, 1 ] )(
 	'rejects unsupported mode %s without replacing the island',
 	( mode ) => {
@@ -48,6 +54,23 @@ it.each( [ 'append', 'prepend', 'inner' ] as const )(
 		expect( target.querySelector( 'b' ) ).toBeNull();
 	}
 );
+
+it( 'does not hydrate an island when a raw-dom guard rejects the call', async () => {
+	const namespace = 'test/render-html-unhydrated-guard';
+	let inits = 0;
+	store( namespace, {
+		state: { label: 'owned' },
+		callbacks: {
+			initItem() {
+				inits += 1;
+			},
+		},
+	} );
+	document.body.innerHTML = `<section data-wp-interactive="${ namespace }"><div id="text" data-wp-text="state.label">owned</div><span data-wp-init="callbacks.initItem"></span></section>`;
+	expect( renderHTML( '#text', '<b>new</b>' ) ).toBe( false );
+	await flush();
+	expect( inits ).toBe( 0 );
+} );
 
 it.each( [
 	'data-wp-each="state.items"',
