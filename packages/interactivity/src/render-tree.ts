@@ -23,11 +23,18 @@ export const getRenderedRoot = (
 ): VNode< any > | undefined =>
 	( fragment as ContainerNode & { __k?: VNode< any > } ).__k;
 
-export const getRenderedRootElement = (
+export const getRenderedRootElements = (
 	fragment: ContainerNode
-): Element | null => {
+): Element[] => {
 	const root = getRenderedRoot( fragment ) as RenderedVNode | undefined;
-	return root?.__e instanceof Element ? root.__e : null;
+	if ( ! root ) {
+		return [];
+	}
+	const children = getRenderedChildren( root );
+	const roots = children.length ? children : [ root ];
+	return roots
+		.map( ( vnode ) => ( vnode as RenderedVNode )?.__e )
+		.filter( ( node ): node is Element => node instanceof Element );
 };
 
 const isSupportedWrapper = ( vnode: VNode< any > ): boolean =>

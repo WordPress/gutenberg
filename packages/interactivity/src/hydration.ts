@@ -6,7 +6,7 @@ import {
 } from 'preact';
 import { toVdom } from './vdom';
 import { createRootFragment, splitTask } from './utils';
-import { getRenderedRoot, getRenderedRootElement } from './render-tree';
+import { getRenderedRoot, getRenderedRootElements } from './render-tree';
 
 export const islandAttribute = 'data-wp-interactive';
 export const islandSelector = `[${ islandAttribute }]`;
@@ -86,8 +86,7 @@ export const replaceRegion = ( node: Element, vdom: ComponentChild ): void => {
 	const root = islandRoots.get( node )!;
 	render( vdom, fragment );
 	forgetRegion( node );
-	const replacement = getRenderedRootElement( fragment );
-	if ( replacement ) {
+	for ( const replacement of getRenderedRootElements( fragment ) ) {
 		registerRoot( replacement, root );
 		initialVdom.set( replacement, toVdom( replacement ) );
 	}
@@ -103,7 +102,7 @@ export const disposeRegions = ( container: Element ): void => {
 	}
 	for ( const root of roots ) {
 		render( null, root.fragment );
-		for ( const node of root.elements ) {
+		for ( const node of [ ...root.elements ] ) {
 			forgetRegion( node );
 		}
 	}
