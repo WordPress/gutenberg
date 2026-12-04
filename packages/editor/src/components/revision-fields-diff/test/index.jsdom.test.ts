@@ -1,8 +1,8 @@
-import type { ChangeObject } from 'diff';
 import { describe, expect, it } from 'vitest';
 import { getFieldsDiffEntries } from '../';
+import type { DiffPart } from '../../revision-diff-panel';
 
-function getText( parts: ChangeObject< string >[], type: 'added' | 'removed' ) {
+function getText( parts: DiffPart[], type: 'added' | 'removed' ) {
 	return parts
 		.filter( ( part ) => Boolean( part[ type ] ) )
 		.map( ( part ) => part.value )
