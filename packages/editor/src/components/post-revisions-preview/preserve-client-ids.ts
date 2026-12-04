@@ -38,15 +38,15 @@ export function preserveClientIds< T extends PreservedBlock >(
 	for ( const chunk of diffResult ) {
 		if ( chunk.removed ) {
 			// Blocks only in prev render - skip them.
-			prevIndex += chunk.count!;
+			prevIndex += chunk.count;
 		} else if ( chunk.added ) {
 			// Blocks only in new render - keep new clientIds.
-			for ( let i = 0; i < chunk.count!; i++ ) {
+			for ( let i = 0; i < chunk.count; i++ ) {
 				result.push( newBlocks[ newIndex++ ] );
 			}
 		} else {
 			// Matched blocks - preserve clientIds from prev render.
-			for ( let i = 0; i < chunk.count!; i++ ) {
+			for ( let i = 0; i < chunk.count; i++ ) {
 				const newBlock = newBlocks[ newIndex++ ];
 				const prevBlock = prevBlocks[ prevIndex++ ];
 				result.push( {

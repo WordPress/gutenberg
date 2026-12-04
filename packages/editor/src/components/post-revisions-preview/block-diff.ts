@@ -378,14 +378,14 @@ function diffRawBlocks(
 
 	for ( const part of diff ) {
 		if ( part.added ) {
-			for ( let i = 0; i < part.count!; i++ ) {
+			for ( let i = 0; i < part.count; i++ ) {
 				result.push( {
 					...currentRaw[ currIdx++ ],
 					__revisionDiffStatus: { status: 'added' },
 				} );
 			}
 		} else if ( part.removed ) {
-			for ( let i = 0; i < part.count!; i++ ) {
+			for ( let i = 0; i < part.count; i++ ) {
 				result.push( {
 					...previousRaw[ prevIdx++ ],
 					__revisionDiffStatus: { status: 'removed' },
@@ -393,7 +393,7 @@ function diffRawBlocks(
 			}
 		} else {
 			// Matched blocks - recursively diff their innerBlocks.
-			for ( let i = 0; i < part.count!; i++ ) {
+			for ( let i = 0; i < part.count; i++ ) {
 				const currBlock = currentRaw[ currIdx++ ];
 				const prevBlock = previousRaw[ prevIdx++ ];
 
@@ -900,12 +900,8 @@ export function diffRevisionContent(
 	previousContent: string
 ): DiffBlock[] {
 	// Grammar parse both contents.
-	const currentRaw = grammarParse(
-		currentContent || ''
-	) as RawBlockWithDiff[];
-	const previousRaw = grammarParse(
-		previousContent || ''
-	) as RawBlockWithDiff[];
+	const currentRaw = grammarParse( currentContent || '' );
+	const previousRaw = grammarParse( previousContent || '' );
 
 	// Diff the raw block arrays.
 	const mergedRaw = diffRawBlocks( currentRaw, previousRaw );

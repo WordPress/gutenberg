@@ -27,7 +27,7 @@ function PostTitleRaw(
 		const { titlePlaceholder } = getSettings();
 
 		return {
-			placeholder: titlePlaceholder as string | undefined,
+			placeholder: titlePlaceholder as string,
 		};
 	}, [] );
 
@@ -57,7 +57,7 @@ function PostTitleRaw(
 	} );
 
 	const decodedPlaceholder =
-		decodeEntities( placeholder! ) || __( 'Add title' );
+		decodeEntities( placeholder ) || __( 'Add title' );
 
 	return (
 		<WCTextareaControl
