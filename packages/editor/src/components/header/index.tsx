@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useState } from '@wordpress/element';
 import { PinnedItems } from '@wordpress/interface';
 import CollapsibleBlockToolbar from '../collapsible-block-toolbar';
+import type { PostPublishButtonProps } from '../post-publish-button/types';
 import DocumentBar from '../document-bar';
 import DocumentTools from '../document-tools';
 import HeaderSkeleton from './header-skeleton';
@@ -27,7 +28,7 @@ function Header( {
 }: {
 	customSaveButton?: ReactNode;
 	forceIsDirty?: boolean;
-	setEntitiesSavedStatesCallback?: () => void;
+	setEntitiesSavedStatesCallback?: PostPublishButtonProps[ 'setEntitiesSavedStatesCallback' ];
 } ) {
 	const isWideViewport = useViewportMatch( 'large' );
 	const isLargeViewport = useViewportMatch( 'medium' );
@@ -106,7 +107,7 @@ function Header( {
 				hasCenter ? (
 					<>
 						<CollaboratorsPresence
-							postType={ postType! }
+							postType={ postType }
 							postId={ postId as number | null }
 						/>
 						<DocumentBar />
@@ -117,7 +118,7 @@ function Header( {
 				<>
 					{ ! hasCenter && ! isTooNarrowForDocumentBar && (
 						<CollaboratorsPresence
-							postType={ postType! }
+							postType={ postType }
 							postId={ postId as number | null }
 						/>
 					) }

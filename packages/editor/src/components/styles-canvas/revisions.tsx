@@ -208,7 +208,7 @@ function StylesCanvasRevisions(
 	// nothing to compare.
 	let codeRevision: GlobalStylesConfig | null = userConfig;
 	if ( isComparingRevision ) {
-		codeRevision = selectedRevision as GlobalStylesConfig;
+		codeRevision = selectedRevision;
 	} else if ( revisionId && ! selectedRevision ) {
 		codeRevision = null;
 	}
@@ -274,7 +274,7 @@ function StylesCanvasRevisions(
 						{ /* The `revisions` name is what tests and tooling look up, so it stays on the pane showing the selected revision. */ }
 						<RevisionPreview
 							{ ...previewProps }
-							config={ selectedRevision as GlobalStylesConfig }
+							config={ selectedRevision }
 							frameRef={ setSelectedFrame }
 							name="revisions"
 							title={ __( 'Selected revision' ) }

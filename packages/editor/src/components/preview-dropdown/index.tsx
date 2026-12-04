@@ -14,6 +14,7 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 } from '@wordpress/ui';
+import type { DeviceType } from '../../utils/types';
 import { store as editorStore } from '../../store';
 import MoreMenuItem from '../more-menu/more-menu-item';
 import { toMenuItems } from '../more-menu/more-menu-submenu';
@@ -80,7 +81,7 @@ function PreviewMenu( {
 			getSettings().__experimentalFeatures?.viewport
 		);
 		return {
-			deviceType: getDeviceType() as keyof typeof DEVICE_TYPE_METADATA,
+			deviceType: getDeviceType() as DeviceType,
 			homeUrl: (
 				getEntityRecord( 'root', '__unstableBase' ) as
 					{ home?: string } | undefined
@@ -108,9 +109,7 @@ function PreviewMenu( {
 		unlock( useDispatch( blockEditorStore ) );
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 
-	const handleDevicePreviewChange = (
-		newDeviceType: keyof typeof DEVICE_TYPE_METADATA
-	) => {
+	const handleDevicePreviewChange = ( newDeviceType: DeviceType ) => {
 		setDeviceType( newDeviceType );
 		resetZoomLevel();
 	};

@@ -89,9 +89,7 @@ function StylesCanvasRevisionStyleBook( {
 			forwardedRef={ forwardedRef }
 			path={ path }
 			onPathChange={ onPathChange }
-			userConfig={
-				( selectedRevision || userConfig ) as GlobalStylesConfig
-			}
+			userConfig={ selectedRevision || userConfig }
 		/>
 	);
 }

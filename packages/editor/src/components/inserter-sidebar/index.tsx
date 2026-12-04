@@ -55,7 +55,7 @@ export default function InserterSidebar() {
 	const { disableComplementaryArea } = useDispatch( interfaceStore );
 
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
-	const libraryRef = useRef< unknown >( null );
+	const libraryRef = useRef< unknown >( undefined );
 
 	// When closing the inserter, focus should return to the toggle button.
 	const closeInserterSidebar = useCallback( () => {
