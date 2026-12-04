@@ -199,7 +199,7 @@ Begin by opening the main `src/index.js` file. Then pull in the required JavaScr
 
 ```js
 // File: src/index.js
-import { createRoot } from 'react-dom';
+import { createRoot } from '@wordpress/element';
 import domReady from '@wordpress/dom-ready';
 import { registerCoreBlocks } from '@wordpress/block-library';
 import Editor from './editor';

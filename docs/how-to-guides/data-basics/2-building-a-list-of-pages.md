@@ -212,7 +212,7 @@ Finally, here’s how `MyFirstApp` looks once we wire it all together:
 
 ```js
 import { useState } from 'react';
-import { createRoot } from 'react-dom';
+import { createRoot } from '@wordpress/element';
 import { SearchControl } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
@@ -361,7 +361,7 @@ All the pieces are in place, great! Here’s the complete JavaScript code of our
 
 ```js
 import { useState } from 'react';
-import { createRoot } from 'react-dom';
+import { createRoot } from '@wordpress/element';
 import { SearchControl, Spinner } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';

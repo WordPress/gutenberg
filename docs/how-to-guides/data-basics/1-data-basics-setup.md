@@ -18,7 +18,7 @@ Go ahead and create these files using the following snippets:
 **src/index.js:**
 
 ```js
-import { createRoot } from 'react-dom';
+import { createRoot } from '@wordpress/element';
 import './style.css';
 
 function MyFirstApp() {
