@@ -6,6 +6,10 @@
 
 -   The widget toolbar and the widget tile in edit mode use the `--wpds-shadow-outer-xs` design token, so their shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
 
+### Internal
+
+-   Remove private API usage and `@wordpress/private-apis` dependency ([#86118](https://github.com/WordPress/gutenberg/pull/86118)).
+
 ## 0.13.0 (2026-12-02)
 
 ### Bug Fixes

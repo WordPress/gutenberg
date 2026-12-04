@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Export `useCommandContext` React hook for setting the active Command Palette context ([#86118](https://github.com/WordPress/gutenberg/pull/86118)).
+
 ## 2.3.0 (2026-12-02)
 
 ## 2.2.0 (2026-11-18)
