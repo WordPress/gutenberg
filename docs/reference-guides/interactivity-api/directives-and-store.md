@@ -826,7 +826,18 @@ Some containers are rejected because something else owns their content:
 
 `renderHTML()` returns `true` when an operation is accepted, including an accepted no-op, and `false` when it is rejected, for example when no island is found, the container is no longer in the document, or the mode is not supported for that container. The reason is logged to the console the first time it occurs when `SCRIPT_DEBUG` is enabled. A missing selector match throws.
 
-The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still the intended target and that the response belongs to the current request before calling `renderHTML()`. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
+The caller owns asynchronous request ordering. Capture the intended target before fetching and check that it is still the intended target and that the response belongs to the current request before calling `renderHTML()`. A navigation can finish before the fetch resolves, so a response started for the outgoing page must be discarded even though no navigation is in flight when `renderHTML()` is called. Invalidate pending requests when navigation supersedes them. The synchronous renderer cannot distinguish an old response from a current one; aborting a request does not replace the final commit check.
+
+```js
+const target = document.querySelector( selector );
+const request = ++state.request;
+const response = yield fetch( url );
+if ( request === state.request && target.isConnected ) {
+	renderHTML( target, yield response.text() );
+}
+```
+
+Bump `state.request` when navigation starts to discard in-flight responses.
 
 Inserted markup is temporary: it lasts until a navigation replaces its router region. The router keeps the page as it was first prepared, so returning to a page shows that content without later insertions, as a full reload would. To keep inserted content across navigation, insert it again after the navigation.
 
