@@ -18,7 +18,7 @@ function DownloadableBlocksNoResults() {
 							href="https://developer.wordpress.org/block-editor/"
 							openInNewTab
 						>
-							{ __( 'Get started here' ) }.
+							{ __( 'Get started here.' ) }
 						</Notice.ActionLink>
 					</Notice.Actions>
 				</Notice.Root>

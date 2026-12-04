@@ -2,12 +2,11 @@
 @use "@wordpress/base-styles/z-index" as *;
 
 .components-tooltip {
-	// Temporary hack: swap the foreground and background tokens to invert the
-	// theme. See https://github.com/WordPress/gutenberg/issues/87834.
-	background: var(--wpds-color-foreground-content-neutral);
+	background: var(--wpds-color-background-surface-neutral-strong);
 	font-family: var(--wpds-typography-font-family-body);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	border-radius: var(--wpds-border-radius-md);
-	color: var(--wpds-color-background-surface-neutral);
+	color: var(--wpds-color-foreground-content-neutral);
 	text-align: center;
 	line-height: 1.4;
 	font-size: 12px;
