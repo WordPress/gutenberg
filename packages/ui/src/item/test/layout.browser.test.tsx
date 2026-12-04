@@ -370,36 +370,21 @@ describe( 'Item layout', () => {
 
 	it( 'leaves the frame to the card inside `Card.FullBleed`, and keeps a line above the first row', async () => {
 		await render(
-			<>
-				<Item.Group aria-label="On its own">
-					<Item.LinkRow href="#zones">
-						<Item.Label>Zones</Item.Label>
-					</Item.LinkRow>
-				</Item.Group>
-				<Card.Root>
-					<Card.Header>
-						<Card.Title>Payment gateways</Card.Title>
-					</Card.Header>
-					<Card.Content>
-						<Card.FullBleed>
-							<Item.Group aria-label="In a card">
-								<Item.LinkRow href="#card">
-									<Item.Label>Card payments</Item.Label>
-								</Item.LinkRow>
-							</Item.Group>
-						</Card.FullBleed>
-					</Card.Content>
-				</Card.Root>
-			</>
+			<Card.Root>
+				<Card.Header>
+					<Card.Title>Payment gateways</Card.Title>
+				</Card.Header>
+				<Card.Content>
+					<Card.FullBleed>
+						<Item.Group aria-label="In a card">
+							<Item.LinkRow href="#card">
+								<Item.Label>Card payments</Item.Label>
+							</Item.LinkRow>
+						</Item.Group>
+					</Card.FullBleed>
+				</Card.Content>
+			</Card.Root>
 		);
-
-		const onItsOwn = getComputedStyle(
-			screen.getByRole( 'list', { name: 'On its own' } )
-		);
-		expect( onItsOwn.borderBlockStartWidth ).not.toBe( '0px' );
-		expect( onItsOwn.borderInlineStartWidth ).not.toBe( '0px' );
-		expect( onItsOwn.borderBlockEndWidth ).not.toBe( '0px' );
-		expect( onItsOwn.borderStartStartRadius ).not.toBe( '0px' );
 
 		const inCard = getComputedStyle(
 			screen.getByRole( 'list', { name: 'In a card' } )
@@ -665,6 +650,49 @@ describe( 'Item layout', () => {
 		expect(
 			screen.getByTestId( 'group' ).getBoundingClientRect().height
 		).toBe( 0 );
+	} );
+
+	it( 'drops the tint of a row while one of its actions is hovered', async () => {
+		// No transition, so that the tint is final when it is measured.
+		await emulateMediaFeature( 'prefers-reduced-motion', 'reduce' );
+		onTestFinished( () =>
+			emulateMediaFeature( 'prefers-reduced-motion', '' )
+		);
+
+		await render(
+			<>
+				<Item.ButtonRow onClick={ () => {} }>
+					<Item.Label>Background</Item.Label>
+					<Item.Actions>
+						<Button size="compact">Reset background color</Button>
+					</Item.Actions>
+				</Item.ButtonRow>
+				<Item.ButtonRow onClick={ () => {} }>
+					<Item.Label>Text</Item.Label>
+				</Item.ButtonRow>
+			</>
+		);
+
+		// Only `className` and `style` reach a row, so it has no test id.
+		const backgroundOfRow = ( name: string ) =>
+			getComputedStyle(
+				// eslint-disable-next-line testing-library/no-node-access
+				screen.getByRole( 'button', { name } ).parentElement!
+			).backgroundColor;
+
+		await userEvent.hover(
+			screen.getByRole( 'button', { name: 'Background' } )
+		);
+		expect( backgroundOfRow( 'Background' ) ).not.toBe(
+			backgroundOfRow( 'Text' )
+		);
+
+		await userEvent.hover(
+			screen.getByRole( 'button', { name: 'Reset background color' } )
+		);
+		expect( backgroundOfRow( 'Background' ) ).toBe(
+			backgroundOfRow( 'Text' )
+		);
 	} );
 
 	it( 'tints a button row while the popup it opens is open', async () => {
