@@ -35,7 +35,7 @@ beforeEach( () => {
 	vi.mocked( useDispatch ).mockReturnValue( actions );
 } );
 
-it( 'keeps responsive styles discoverable but prevents activation on Desktop', async () => {
+it( 'keeps responsive styles available on Desktop', async () => {
 	await render( <Preview disabled={ false } /> );
 	const trigger = page.getByRole( 'button', { name: 'View', exact: true } );
 	await userEvent.tab();
@@ -47,17 +47,15 @@ it( 'keeps responsive styles discoverable but prevents activation on Desktop', a
 	const option = page.getByRole( 'menuitemcheckbox', {
 		name: 'Responsive styles',
 	} );
-	await expect.element( option ).toHaveAttribute( 'aria-disabled', 'true' );
 	await expect
 		.element( option )
 		.toHaveAccessibleDescription(
-			'Select Tablet or Mobile to style a specific viewport.'
+			'On Desktop, style changes apply to all viewports.'
 		);
 	await userEvent.keyboard( '{ArrowDown}{ArrowDown}{ArrowDown}' );
 	await expect.element( option ).toHaveFocus();
 	await userEvent.keyboard( '{Enter} ' );
-	expect( setResponsiveEditing ).not.toHaveBeenCalled();
-	await expect.element( option ).toHaveAttribute( 'aria-checked', 'false' );
+	expect( setResponsiveEditing ).toHaveBeenCalledWith( true );
 } );
 
 function Preview( { disabled }: { disabled: boolean } ) {
