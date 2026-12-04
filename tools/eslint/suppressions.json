@@ -3638,11 +3638,6 @@
 			"count": 3
 		}
 	},
-	"packages/editor/src/components/sidebar/post-revision-summary.tsx": {
-		"@wordpress/use-recommended-components": {
-			"count": 2
-		}
-	},
 	"packages/editor/src/components/start-page-options/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 3
