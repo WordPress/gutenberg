@@ -12,16 +12,17 @@ import { store as editorStore } from '../../store';
 function PageAttributesOrder() {
 	const order = useSelect(
 		( select ) =>
-			select( editorStore ).getEditedPostAttribute( 'menu_order' ) ?? 0,
+			( select( editorStore ).getEditedPostAttribute( 'menu_order' ) as
+				number | undefined ) ?? 0,
 		[]
 	);
 	const { editPost } = useDispatch( editorStore );
-	const [ orderInput, setOrderInput ] = useState( null );
+	const [ orderInput, setOrderInput ] = useState< string | null >( null );
 
-	const setUpdatedOrder = ( value ) => {
-		setOrderInput( value );
+	const setUpdatedOrder = ( value?: string ) => {
+		setOrderInput( value ?? null );
 		const newOrder = Number( value );
-		if ( Number.isInteger( newOrder ) && value.trim?.() !== '' ) {
+		if ( Number.isInteger( newOrder ) && value?.trim?.() !== '' ) {
 			editPost( { menu_order: newOrder } );
 		}
 	};
@@ -51,7 +52,7 @@ function PageAttributesOrder() {
  * for setting the order of a given page.
  * The component is now not used in core but was kept for backward compatibility.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export default function PageAttributesOrderWithChecks() {
 	return (

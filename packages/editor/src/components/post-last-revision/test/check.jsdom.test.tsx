@@ -10,19 +10,25 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupDataMock( id, count ) {
-	useSelect.mockImplementation( ( mapSelect ) =>
-		mapSelect( () => ( {
-			getCurrentPostLastRevisionId: () => id,
-			getCurrentPostRevisionsCount: () => count,
-			getEditedPostAttribute: () => null,
-			getPostType: () => ( {
-				supports: {
-					revisions: true,
-				},
-			} ),
-		} ) )
-	);
+function setupDataMock( id: number | null, count: number ) {
+	vi.mocked( useSelect ).mockImplementation( ( mapSelect ) => {
+		if ( typeof mapSelect === 'function' ) {
+			return mapSelect(
+				( () => ( {
+					getCurrentPostLastRevisionId: () => id,
+					getCurrentPostRevisionsCount: () => count,
+					getEditedPostAttribute: () => null,
+					getPostType: () => ( {
+						supports: {
+							revisions: true,
+						},
+					} ),
+				} ) ) as never,
+				null as never
+			);
+		}
+		return undefined;
+	} );
 }
 
 describe( 'PostLastRevisionCheck', () => {

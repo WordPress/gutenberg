@@ -1,20 +1,31 @@
 import { PanelBody } from '@wordpress/components';
 import PostPanelRow from '../post-panel-row';
 
+export interface DiffPart {
+	added?: boolean;
+	removed?: boolean;
+	value: string;
+}
+
 /**
  * Renders a panel of word-level diffs.
  *
- * @param {Object}  props
- * @param {string}  props.title       Panel title.
- * @param {Object}  props.entries     Map of key → diffWords parts arrays.
- * @param {boolean} props.initialOpen Whether the panel starts open.
- * @param {string}  [props.className] Optional class for the content wrapper.
+ * @param props
+ * @param props.title       Panel title.
+ * @param props.entries     Map of key → diffWords parts arrays.
+ * @param props.initialOpen Whether the panel starts open.
+ * @param props.className   Optional class for the content wrapper.
  */
 export default function RevisionDiffPanel( {
 	title,
 	entries,
 	initialOpen,
 	className,
+}: {
+	title: string;
+	entries?: Record< string, DiffPart[] > | null;
+	initialOpen?: boolean;
+	className?: string;
 } ) {
 	if ( ! entries ) {
 		return null;

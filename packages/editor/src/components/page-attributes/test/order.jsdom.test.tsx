@@ -13,26 +13,32 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 } ) );
 
 function setupDataMock( order = 0 ) {
-	useSelect.mockImplementation( ( mapSelect ) =>
-		mapSelect( () => ( {
-			getPostType: () => ( {
-				supports: {
-					'page-attributes': true,
-				},
-			} ),
-			getEditedPostAttribute: ( attr ) => {
-				switch ( attr ) {
-					case 'menu_order':
-						return order;
-					default:
-						return null;
-				}
-			},
-		} ) )
-	);
+	vi.mocked( useSelect ).mockImplementation( ( mapSelect ) => {
+		if ( typeof mapSelect === 'function' ) {
+			return mapSelect(
+				( () => ( {
+					getPostType: () => ( {
+						supports: {
+							'page-attributes': true,
+						},
+					} ),
+					getEditedPostAttribute: ( attr: string ) => {
+						switch ( attr ) {
+							case 'menu_order':
+								return order;
+							default:
+								return null;
+						}
+					},
+				} ) ) as never,
+				null as never
+			);
+		}
+		return undefined;
+	} );
 
 	const editPost = vi.fn();
-	useDispatch.mockImplementation( () => ( {
+	vi.mocked( useDispatch ).mockImplementation( () => ( {
 		editPost,
 	} ) );
 

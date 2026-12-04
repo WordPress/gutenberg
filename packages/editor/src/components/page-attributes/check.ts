@@ -1,20 +1,23 @@
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { ReactNode } from 'react';
 import { store as editorStore } from '../../store';
 
 /**
  * Wrapper component that renders its children only if the post type supports page attributes.
  *
- * @param {Object}          props          - The component props.
- * @param {React.ReactNode} props.children - The child components to render.
+ * @param props          - The component props.
+ * @param props.children - The child components to render.
  *
- * @return {React.ReactNode} The rendered child components or null if page attributes are not supported.
+ * @return The rendered child components or null if page attributes are not supported.
  */
-export function PageAttributesCheck( { children } ) {
+export function PageAttributesCheck( { children }: { children: ReactNode } ) {
 	const supportsPageAttributes = useSelect( ( select ) => {
 		const { getEditedPostAttribute } = select( editorStore );
 		const { getPostType } = select( coreStore );
-		const postType = getPostType( getEditedPostAttribute( 'type' ) );
+		const postType = getPostType(
+			getEditedPostAttribute( 'type' ) as string
+		);
 
 		return !! postType?.supports?.[ 'page-attributes' ];
 	}, [] );

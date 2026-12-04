@@ -1,16 +1,17 @@
 import { useSelect } from '@wordpress/data';
+import type { ReactNode } from 'react';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { store as editorStore } from '../../store';
 
 /**
  * Wrapper component that renders its children if the post has more than one revision.
  *
- * @param {Object}          props          Props.
- * @param {React.ReactNode} props.children Children to be rendered.
+ * @param props          Props.
+ * @param props.children Children to be rendered.
  *
- * @return {React.ReactNode} Rendered child components if post has more than one revision, otherwise null.
+ * @return Rendered child components if post has more than one revision, otherwise null.
  */
-function PostLastRevisionCheck( { children } ) {
+function PostLastRevisionCheck( { children }: { children: ReactNode } ) {
 	const { lastRevisionId, revisionsCount } = useSelect( ( select ) => {
 		const { getCurrentPostLastRevisionId, getCurrentPostRevisionsCount } =
 			select( editorStore );

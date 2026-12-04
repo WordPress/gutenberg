@@ -8,16 +8,17 @@ import { useSelect } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import RevisionDiffPanel from '../revision-diff-panel';
+import type { DiffPart } from '../revision-diff-panel';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
 /**
  * Safely stringifies a value for display and comparison.
  *
- * @param {*} value The value to stringify.
- * @return {string} The stringified value.
+ * @param value The value to stringify.
+ * @return The stringified value.
  */
-function stringifyValue( value ) {
+function stringifyValue( value: unknown ): string {
 	if ( value === null || value === undefined ) {
 		return '';
 	}
@@ -30,10 +31,10 @@ function stringifyValue( value ) {
 /**
  * Determines whether a meta value should be treated as empty.
  *
- * @param {string} str The stringified value.
- * @return {boolean} Whether the value is effectively empty.
+ * @param str The stringified value.
+ * @return Whether the value is effectively empty.
  */
-function isEmptyMeta( str ) {
+function isEmptyMeta( str: string ): boolean {
 	return ! str || str === '[]' || str === '{}';
 }
 
@@ -65,7 +66,7 @@ export default function RevisionFieldsDiffPanel() {
 			...Object.keys( previousMeta ),
 		] );
 
-		const result = {};
+		const result: Record< string, DiffPart[] > = {};
 
 		for ( const key of allMetaKeys ) {
 			const revStr = stringifyValue( revisionMeta[ key ] );

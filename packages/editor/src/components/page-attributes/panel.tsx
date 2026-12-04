@@ -13,7 +13,7 @@ function AttributesPanel() {
 		const { getPostType } = select( coreStore );
 		return {
 			isEnabled: isEditorPanelEnabled( PANEL_NAME ),
-			postType: getPostType( getEditedPostAttribute( 'type' ) ),
+			postType: getPostType( getEditedPostAttribute( 'type' ) as string ),
 		};
 	}, [] );
 
@@ -27,7 +27,7 @@ function AttributesPanel() {
 /**
  * Renders the Page Attributes Panel component.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export default function PageAttributesPanel() {
 	return (

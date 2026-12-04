@@ -1,6 +1,7 @@
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { DataViewsPicker, filterSortAndPaginate } from '@wordpress/dataviews';
+import type { Field, View } from '@wordpress/dataviews';
 import { dateI18n, getDate, humanTimeDiff, getSettings } from '@wordpress/date';
 import { useCallback, useEffect, useMemo, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -10,10 +11,20 @@ import { unlock } from '../../lock-unlock';
 import { PostContentInformationUI } from '../post-content-information';
 import authorField from './author-field';
 
+interface RevisionItem {
+	id: number;
+	date?: string;
+	slug?: string;
+	content?: {
+		raw?: string;
+	};
+	[ key: string ]: unknown;
+}
+
 const PAGE_SIZE = 10;
-const EMPTY_ARRAY = [];
-const defaultLayouts = { pickerActivity: true };
-const baseView = {
+const EMPTY_ARRAY: never[] = [];
+const defaultLayouts = { pickerActivity: true as const };
+const baseView: View = {
 	type: 'pickerActivity',
 	titleField: 'date',
 	descriptionField: 'details',
@@ -25,7 +36,7 @@ const baseView = {
 
 const DAY_IN_MILLISECONDS = 86400000;
 
-function getDisplayDate( value ) {
+function getDisplayDate( value?: string ) {
 	const dateNowInMs = getDate( null ).getTime();
 	const date = getDate( value ?? null );
 	return dateNowInMs - date.getTime() > DAY_IN_MILLISECONDS
@@ -33,12 +44,12 @@ function getDisplayDate( value ) {
 		: humanTimeDiff( date );
 }
 
-function isAutosaveRevision( item ) {
+function isAutosaveRevision( item: RevisionItem ) {
 	// Autosaves use the `{parent_id}-autosave-v1` slug, like Core's `wp_is_post_autosave()`.
 	return item.slug?.endsWith( '-autosave-v1' ) ?? false;
 }
 
-function RevisionBadges( { item } ) {
+function RevisionBadges( { item }: { item: RevisionItem } ) {
 	if ( ! isAutosaveRevision( item ) ) {
 		return null;
 	}
@@ -48,7 +59,7 @@ function RevisionBadges( { item } ) {
 
 export default function PostRevisionsTimeline() {
 	const { setCurrentRevisionId } = unlock( useDispatch( editorStore ) );
-	const [ view, setView ] = useState( baseView );
+	const [ view, setView ] = useState< View >( baseView );
 
 	const { revisions, revisionKey, currentRevisionId } = useSelect(
 		( select ) => {
@@ -61,13 +72,15 @@ export default function PostRevisionsTimeline() {
 			const { getEntityConfig } = select( coreStore );
 
 			const _postType = getCurrentPostType();
-			const entityConfig = getEntityConfig( 'postType', _postType );
+			const entityConfig = getEntityConfig( 'postType', _postType! ) as
+				{ revisionKey?: string } | undefined;
 			const _revisionKey = entityConfig?.revisionKey || 'id';
 			const _currentRevisionId = _getCurrentRevisionId();
 
 			return {
 				// Same desc-ordered window the header slider renders (warm cache).
-				revisions: getPageRevisions( getRevisionPage() ),
+				revisions: getPageRevisions( getRevisionPage() ) as
+					RevisionItem[] | undefined,
 				revisionKey: _revisionKey,
 				currentRevisionId: _currentRevisionId,
 			};
@@ -77,7 +90,7 @@ export default function PostRevisionsTimeline() {
 
 	const isLoading = ! revisions;
 
-	const fields = useMemo(
+	const fields = useMemo< Field< RevisionItem >[] >(
 		() => [
 			{
 				id: 'date',
@@ -113,7 +126,7 @@ export default function PostRevisionsTimeline() {
 				enableSorting: false,
 				enableHiding: false,
 			},
-			authorField,
+			authorField as Field< RevisionItem >,
 			{
 				id: 'details',
 				label: __( 'Details' ),
@@ -155,7 +168,7 @@ export default function PostRevisionsTimeline() {
 		if ( index < 0 ) {
 			return;
 		}
-		const page = Math.floor( index / view.perPage ) + 1;
+		const page = Math.floor( index / view.perPage! ) + 1;
 		setView( ( v ) => ( v.page === page ? v : { ...v, page } ) );
 	}, [ currentRevisionId, revisions, revisionKey, view.perPage ] );
 
@@ -166,7 +179,7 @@ export default function PostRevisionsTimeline() {
 	);
 
 	const onChangeSelection = useCallback(
-		( newSelection ) => {
+		( newSelection: string[] ) => {
 			// Revisions mode always keeps one revision selected. Clicking the
 			// active revision yields an empty selection, which we ignore so the
 			// timeline never ends up with nothing selected.
@@ -180,7 +193,7 @@ export default function PostRevisionsTimeline() {
 	);
 
 	const getItemId = useCallback(
-		( item ) => String( item[ revisionKey ] ),
+		( item: RevisionItem ) => String( item[ revisionKey ] ),
 		[ revisionKey ]
 	);
 
