@@ -17,6 +17,7 @@ import {
 	DIFF_DESCRIPTION_IDS,
 } from './diff-format-types';
 import { useDiffMarkers } from './diff-markers';
+import type { RevisionDiffStatus } from './block-diff';
 
 const { usePrivateStyleOverride, PrivateBlockContext } = unlock(
 	blockEditorPrivateApis
@@ -112,7 +113,7 @@ const REVISION_DIFF_STYLES = `
  * @return The aria-label string, or undefined if not applicable.
  */
 function getDiffStatusLabel(
-	status: 'added' | 'removed' | 'modified',
+	status: RevisionDiffStatus[ 'status' ],
 	blockTitle: string
 ) {
 	switch ( status ) {
@@ -147,7 +148,7 @@ function BlockDiffLabelProvider( {
 	attributes,
 	children,
 }: {
-	status: 'added' | 'removed' | 'modified';
+	status: RevisionDiffStatus[ 'status' ];
 	name: string;
 	attributes: Record< string, unknown >;
 	children: ReactNode;

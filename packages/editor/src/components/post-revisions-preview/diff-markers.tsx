@@ -14,9 +14,9 @@ import {
 import { __ } from '@wordpress/i18n';
 import { Tooltip } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
-import type { DiffBlock } from './block-diff';
+import type { DiffBlock, RevisionDiffStatus } from './block-diff';
 
-type DiffStatus = 'added' | 'removed' | 'modified';
+type DiffStatus = RevisionDiffStatus[ 'status' ];
 
 interface DiffMarker {
 	clientId: string;

@@ -30,8 +30,11 @@ export default function EditTemplateBlocksNotification( {
 			select( editorStore );
 
 		return {
-			onNavigateToEntityRecord:
-				getEditorSettings().onNavigateToEntityRecord,
+			onNavigateToEntityRecord: getEditorSettings()
+				.onNavigateToEntityRecord as ( args: {
+				postId: string | number;
+				postType: string;
+			} ) => void,
 			templateId: getCurrentTemplateId(),
 		};
 	}, [] );
@@ -53,10 +56,12 @@ export default function EditTemplateBlocksNotification( {
 				return;
 			}
 
-			const target = event.target as HTMLElement;
 			if (
-				! target.classList.contains( 'is-root-container' ) ||
-				target.dataset?.type === 'core/template-part'
+				! ( event.target as HTMLElement ).classList.contains(
+					'is-root-container'
+				) ||
+				( event.target as HTMLElement ).dataset?.type ===
+					'core/template-part'
 			) {
 				return;
 			}
@@ -84,12 +89,7 @@ export default function EditTemplateBlocksNotification( {
 			confirmButtonText={ __( 'Edit template' ) }
 			onConfirm={ () => {
 				setIsDialogOpen( false );
-				(
-					onNavigateToEntityRecord as ( args: {
-						postId: string | number;
-						postType: string;
-					} ) => void
-				 )( {
+				onNavigateToEntityRecord( {
 					postId: templateId!,
 					postType: 'wp_template',
 				} );
