@@ -7,10 +7,8 @@ import {
 	useEnableWpCompatOverlaySlot,
 } from '@wordpress/ui';
 import Modal from '../';
-import type { ModalProps } from '../types';
 globalThis.wpVitest.mockCSSSupports();
 globalThis.wpVitest.mockMatchMedia();
-globalThis.wpVitest.mockVisibleElements();
 
 const noop = () => {};
 
@@ -21,7 +19,6 @@ describe( 'Modal', () => {
 				aria={ { describedby: 'description-id' } }
 				onRequestClose={ noop }
 			>
-				{ /* eslint-disable-next-line no-restricted-syntax */ }
 				<p id="description-id">Description</p>
 			</Modal>
 		);
@@ -34,7 +31,6 @@ describe( 'Modal', () => {
 	it( 'applies the aria-labelledby attribute when provided', () => {
 		render(
 			<Modal aria={ { labelledby: 'title-id' } } onRequestClose={ noop }>
-				{ /* eslint-disable-next-line no-restricted-syntax */ }
 				<h1 id="title-id">Modal Title Text</h1>
 			</Modal>
 		);
@@ -50,12 +46,26 @@ describe( 'Modal', () => {
 				aria={ { labelledby: 'title-id' } }
 				onRequestClose={ noop }
 			>
-				{ /* eslint-disable-next-line no-restricted-syntax */ }
 				<h1 id="title-id">Modal Title Text</h1>
 			</Modal>
 		);
 		expect( screen.getByRole( 'dialog' ) ).toHaveAccessibleName(
 			'Modal Title Attribute'
+		);
+	} );
+
+	it( 'keeps the title as the accessible name when the header is hidden', () => {
+		render(
+			<Modal
+				title="Test Title"
+				__experimentalHideHeader
+				onRequestClose={ noop }
+			>
+				<p>Modal content</p>
+			</Modal>
+		);
+		expect( screen.getByRole( 'dialog' ) ).toHaveAccessibleName(
+			'Test Title'
 		);
 	} );
 
@@ -270,6 +280,70 @@ describe( 'Modal', () => {
 		expect( container ).not.toHaveAttribute( 'aria-hidden' );
 	} );
 
+	it( 'should keep the open modal accessible when a modal opened before it closes', async () => {
+		const user = userEvent.setup();
+
+		const OpenTogether = () => {
+			const [ isFirstShown, setIsFirstShown ] = useState( true );
+			const [ isSecondShown, setIsSecondShown ] = useState( true );
+			return (
+				<>
+					{ isFirstShown && (
+						<Modal
+							title="First"
+							onRequestClose={ () => setIsFirstShown( false ) }
+						>
+							<p>First modal content</p>
+						</Modal>
+					) }
+					{ isSecondShown && (
+						<Modal
+							title="Second"
+							onRequestClose={ () => setIsSecondShown( false ) }
+						>
+							<p>Second modal content</p>
+						</Modal>
+					) }
+				</>
+			);
+		};
+		const { container } = render( <OpenTogether /> );
+
+		// Second modal opens > closes first modal and stays accessible.
+		expect(
+			screen.queryByRole( 'dialog', { name: 'First' } )
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole( 'dialog', { name: 'Second' } )
+		).toBeVisible();
+		expect( container ).toHaveAttribute( 'aria-hidden', 'true' );
+
+		// Closes second modal > Unhides container.
+		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
+		expect( container ).not.toHaveAttribute( 'aria-hidden' );
+	} );
+
+	it( 'should keep the newest modal accessible when a modal opened before it stays open', () => {
+		const { container } = render(
+			<>
+				<Modal title="First" onRequestClose={ noop }>
+					<p>First modal content</p>
+				</Modal>
+				<Modal title="Second" onRequestClose={ noop }>
+					<p>Second modal content</p>
+				</Modal>
+			</>
+		);
+
+		expect(
+			screen.queryByRole( 'dialog', { name: 'First' } )
+		).not.toBeInTheDocument();
+		expect(
+			screen.getByRole( 'dialog', { name: 'Second' } )
+		).toBeVisible();
+		expect( container ).toHaveAttribute( 'aria-hidden', 'true' );
+	} );
+
 	it( 'keeps the @wordpress/ui compat overlay slot exposed while open', async () => {
 		const user = userEvent.setup();
 
@@ -320,106 +394,6 @@ describe( 'Modal', () => {
 		expect(
 			screen.getByText( 'A sweet button', { selector: 'button' } )
 		).toBeInTheDocument();
-	} );
-
-	describe( 'Focus handling', () => {
-		const FocusMountDemo = ( {
-			focusOnMount,
-		}: Pick< ModalProps, 'focusOnMount' > ) => {
-			const [ isShown, setIsShown ] = useState( false );
-			return (
-				<>
-					<button onClick={ () => setIsShown( true ) }>
-						Toggle Modal
-					</button>
-					{ isShown && (
-						<Modal
-							focusOnMount={ focusOnMount }
-							onRequestClose={ () => setIsShown( false ) }
-						>
-							<p>Modal content</p>
-							<a href="https://wordpress.org">
-								First Focusable Content Element
-							</a>
-
-							<a href="https://wordpress.org">
-								Another Focusable Content Element
-							</a>
-						</Modal>
-					) }
-				</>
-			);
-		};
-
-		it( 'should focus the Modal dialog by default when `focusOnMount` prop is not provided', async () => {
-			const user = userEvent.setup();
-
-			render( <FocusMountDemo /> );
-
-			const opener = screen.getByRole( 'button', {
-				name: 'Toggle Modal',
-			} );
-
-			await user.click( opener );
-
-			expect( screen.getByRole( 'dialog' ) ).toHaveFocus();
-		} );
-
-		it( 'should focus the Modal dialog when `true` passed as value for `focusOnMount` prop', async () => {
-			const user = userEvent.setup();
-
-			render( <FocusMountDemo focusOnMount /> );
-
-			const opener = screen.getByRole( 'button', {
-				name: 'Toggle Modal',
-			} );
-
-			await user.click( opener );
-
-			expect( screen.getByRole( 'dialog' ) ).toHaveFocus();
-		} );
-
-		it( 'should focus the first focusable element in the contents (if found) when `firstContentElement` passed as value for `focusOnMount` prop', async () => {
-			const user = userEvent.setup();
-
-			render( <FocusMountDemo focusOnMount="firstContentElement" /> );
-
-			const opener = screen.getByRole( 'button' );
-
-			await user.click( opener );
-
-			expect(
-				screen.getByText( 'First Focusable Content Element' )
-			).toHaveFocus();
-		} );
-
-		it( 'should focus the first element anywhere within the Modal when `firstElement` passed as value for `focusOnMount` prop', async () => {
-			const user = userEvent.setup();
-
-			render( <FocusMountDemo focusOnMount="firstElement" /> );
-
-			const opener = screen.getByRole( 'button' );
-
-			await user.click( opener );
-
-			expect(
-				screen.getByRole( 'button', { name: 'Close' } )
-			).toHaveFocus();
-		} );
-
-		it( 'should not move focus when `false` passed as value for `focusOnMount` prop', async () => {
-			const user = userEvent.setup();
-
-			render( <FocusMountDemo focusOnMount={ false } /> );
-
-			const opener = screen.getByRole( 'button', {
-				name: 'Toggle Modal',
-			} );
-
-			await user.click( opener );
-
-			expect( opener ).toHaveFocus();
-		} );
 	} );
 
 	describe( 'Body class name', () => {

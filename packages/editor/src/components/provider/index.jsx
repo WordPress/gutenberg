@@ -9,6 +9,7 @@ import {
 	EntityProvider,
 	useEntityBlockEditor,
 	store as coreStore,
+	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import {
 	BlockEditorProvider,
@@ -40,9 +41,11 @@ import PatternDuplicateModal from '../pattern-duplicate-modal';
 import TemplatePartMenuItems from '../template-part-menu-items';
 import MediaEditorModalMount from '../media/media-editor-modal';
 import { getCanvasWidthByDeviceType } from '../../utils/device-type';
+import { isRenderedOnItsOwn } from './template-around';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { PatternsMenuItems } = unlock( editPatternsPrivateApis );
+const { PrivateEntityProvider } = unlock( coreDataPrivateApis );
 
 const noop = () => {};
 
@@ -144,6 +147,7 @@ function useBlockEditorProps( post, template, mode ) {
  * @param {boolean} props.recovery                       Indicates if the editor is in recovery mode.
  * @param {Array}   props.initialEdits                   The initial edits for the editor.
  * @param {string}  [props.initialViewport]              The device type an entity opens at, one of those `setDeviceType` accepts. Each entity opens at the width it names, so a width set from the device preview is view state that does not follow the user into the next one. The current width is left alone when omitted.
+ * @param {string}  [props.renderingMode]                The rendering mode this editor stays in, one of `post-only` or `template-locked`. Unlike the `defaultRenderingMode` editor setting, which is a starting point the user's saved "Show template" preference overrides, this is what the editor is for: it wins over that preference, and the controls that switch modes are not offered. Use it where only one mode makes sense, such as the site editor screens that show the whole site. The mode is resolved normally when omitted.
  * @param {Object}  props.children                       The child components.
  * @param {Object}  [props.BlockEditorProviderComponent] The block editor provider component to use. Defaults to ExperimentalBlockEditorProvider.
  * @param {Object}  [props.__unstableTemplate]           The template object.
@@ -169,11 +173,21 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		recovery,
 		initialEdits,
 		initialViewport,
+		renderingMode: requestedRenderingMode,
 		children,
 		BlockEditorProviderComponent = ExperimentalBlockEditorProvider,
 		__unstableTemplate: template,
 	} ) => {
 		const hasTemplate = !! template;
+		// A post rendered on its own has no other mode than `post-only`,
+		// whatever mode the caller names. Waiting for a template would wait
+		// forever, and leave the editor in the mode of the last post, such as
+		// a page shown inside its template before Home.
+		const renderedOnItsOwn = isRenderedOnItsOwn( post, template );
+		const renderingMode =
+			requestedRenderingMode && renderedOnItsOwn
+				? 'post-only'
+				: requestedRenderingMode;
 		const {
 			editorSettings,
 			selection,
@@ -183,6 +197,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			postTypeEntities,
 			isInRevisionsMode,
 			currentRevisionId,
+			browserBackup,
 		} = useSelect(
 			( select ) => {
 				const {
@@ -192,12 +207,24 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 					getDefaultRenderingMode,
 					isRevisionsMode: _isRevisionsMode,
 					getCurrentRevisionId: _getCurrentRevisionId,
+					getBrowserBackup: _getBrowserBackup,
 				} = unlock( select( editorStore ) );
 				const { getEntitiesConfig, getEntityRecordEdits } =
 					select( coreStore );
 
-				const _mode = getRenderingMode();
-				const _defaultMode = getDefaultRenderingMode( post.type );
+				// A post rendered on its own is `post-only` from its first
+				// render. The store only catches up once the effect below
+				// dispatches, after paint, so reading it alone would render one
+				// frame in the mode of the last post, with its lock.
+				const _mode = renderedOnItsOwn
+					? 'post-only'
+					: getRenderingMode();
+				// A caller that names the mode is stating what this context
+				// is for, so it wins over the post type default and the
+				// user's saved preference.
+				const _defaultMode = renderedOnItsOwn
+					? 'post-only'
+					: ( renderingMode ?? getDefaultRenderingMode( post.type ) );
 				/**
 				 * To avoid content "flash", wait until rendering mode has been resolved.
 				 * This is important for the initial render of the editor.
@@ -234,9 +261,10 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 							: null,
 					isInRevisionsMode: _isRevisionsMode(),
 					currentRevisionId: _getCurrentRevisionId(),
+					browserBackup: _getBrowserBackup(),
 				};
 			},
-			[ post.type, post.id, hasTemplate ]
+			[ post.type, post.id, hasTemplate, renderedOnItsOwn, renderingMode ]
 		);
 
 		const shouldRenderTemplate = hasTemplate && mode !== 'post-only';
@@ -383,8 +411,13 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		// Synchronize the editor settings as they change.
 		// Do it as a layout effect so that rendered UI with outdated settings is not painted.
 		useLayoutEffect( () => {
-			updateEditorSettings( settings );
-		}, [ settings, updateEditorSettings ] );
+			// Settings merge, so pass the prop even when `undefined`. That clears the
+			// mode when this editor stays mounted but loses the prop, as when going
+			// from Home to Navigation: both show the front page in the same editor.
+			updateEditorSettings( { ...settings, renderingMode } );
+
+			return () => updateEditorSettings( { renderingMode: undefined } );
+		}, [ settings, renderingMode, updateEditorSettings ] );
 
 		// Synchronizes the active template with the state.
 		useEffect( () => {
@@ -413,13 +446,18 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			return null;
 		}
 
+		// Selections should not be synced when in revision or preview modes.
+		const shouldSyncSelection =
+			! isInRevisionsMode && ! settings.isPreviewMode;
+
 		return (
 			<EntityProvider kind="root" type="site">
-				<EntityProvider
+				<PrivateEntityProvider
 					kind="postType"
 					type={ post.type }
 					id={ post.id }
 					revisionId={ currentRevisionId ?? undefined }
+					revision={ browserBackup ?? undefined }
 				>
 					<BlockContextProvider value={ defaultBlockContext }>
 						<BlockEditorProviderComponent
@@ -427,10 +465,10 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 							onChange={ onChange }
 							onInput={ onInput }
 							selection={
-								isInRevisionsMode ? undefined : selection
+								shouldSyncSelection ? selection : undefined
 							}
 							onChangeSelection={
-								isInRevisionsMode ? noop : onChangeSelection
+								shouldSyncSelection ? onChangeSelection : noop
 							}
 							settings={ blockEditorSettings }
 							useSubRegistry={ false }
@@ -459,7 +497,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 							) }
 						</BlockEditorProviderComponent>
 					</BlockContextProvider>
-				</EntityProvider>
+				</PrivateEntityProvider>
 			</EntityProvider>
 		);
 	}

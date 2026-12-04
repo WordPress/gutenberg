@@ -1,9 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { getLocaleData, resetLocaleData, setLocaleData } from '@wordpress/i18n';
 import {
 	displayShortcutList,
 	displayShortcut,
 	rawShortcut,
 	ariaKeyShortcut,
+	keyboardShortcut,
 	shortcutAriaLabel,
 	isKeyboardEvent,
 } from '..';
@@ -164,6 +166,52 @@ describe( 'displayShortcut', () => {
 } );
 
 describe( 'shortcutAriaLabel', () => {
+	it.each( [
+		[ '\\', 'Backslash' ],
+		[ '/', 'Forward-slash' ],
+		[ '+', 'Plus' ],
+		[ '-', 'Minus' ],
+	] )(
+		'describes %s with and without modifiers on both platforms',
+		( key, label ) => {
+			expect( shortcutAriaLabel.undefined( key, isAppleOSFalse ) ).toBe(
+				label
+			);
+			expect( shortcutAriaLabel.undefined( key, isAppleOSTrue ) ).toBe(
+				label
+			);
+			expect(
+				shortcutAriaLabel.primaryShift( key, isAppleOSFalse )
+			).toBe( 'Control + Shift + ' + label );
+			expect( shortcutAriaLabel.primaryShift( key, isAppleOSTrue ) ).toBe(
+				'Shift Command ' + label
+			);
+		}
+	);
+
+	it( 'translates the readable standalone punctuation names', () => {
+		const previousLocale = getLocaleData();
+		setLocaleData( {
+			Backslash: [ 'Barra inversa' ],
+			'Forward-slash': [ 'Barra obliqua' ],
+			Plus: [ 'Più' ],
+			Minus: [ 'Meno' ],
+		} );
+
+		try {
+			expect( shortcutAriaLabel.undefined( '\\' ) ).toBe(
+				'Barra inversa'
+			);
+			expect( shortcutAriaLabel.undefined( '/' ) ).toBe(
+				'Barra obliqua'
+			);
+			expect( shortcutAriaLabel.undefined( '+' ) ).toBe( 'Più' );
+			expect( shortcutAriaLabel.undefined( '-' ) ).toBe( 'Meno' );
+		} finally {
+			resetLocaleData( previousLocale );
+		}
+	} );
+
 	describe( 'primary', () => {
 		it( 'should output "Control + Period" on Windows', () => {
 			const shortcut = shortcutAriaLabel.primary( '.', isAppleOSFalse );
@@ -851,6 +899,86 @@ describe( 'isKeyboardEvent', () => {
 				altKey: true,
 				key: 'm',
 			} );
+		} );
+	} );
+
+	describe( 'non-Latin keyboard layouts', () => {
+		it( 'should identify Ctrl + S on a Cyrillic layout', () => {
+			// On a Russian layout the S key produces "ы".
+			const event = new window.KeyboardEvent( 'keydown', {
+				ctrlKey: true,
+				key: 'ы',
+				keyCode: 83,
+			} );
+
+			expect(
+				isKeyboardEvent.primary( event, 's', isAppleOSFalse )
+			).toBe( true );
+			expect(
+				isKeyboardEvent.primary( event, 'd', isAppleOSFalse )
+			).toBe( false );
+		} );
+
+		it( 'should identify Ctrl + Shift + Z on a Cyrillic layout', () => {
+			const event = new window.KeyboardEvent( 'keydown', {
+				ctrlKey: true,
+				shiftKey: true,
+				key: 'Я',
+				keyCode: 90,
+			} );
+
+			expect(
+				isKeyboardEvent.primaryShift( event, 'z', isAppleOSFalse )
+			).toBe( true );
+		} );
+
+		it( 'should not treat plain typing as a letter shortcut', () => {
+			const event = new window.KeyboardEvent( 'keydown', {
+				key: 'ы',
+				keyCode: 83,
+			} );
+
+			expect( isKeyboardEvent.undefined( event, 's' ) ).toBe( false );
+		} );
+
+		it( 'should still match a shortcut registered with a non-Latin character', () => {
+			const event = new window.KeyboardEvent( 'keydown', {
+				ctrlKey: true,
+				key: 'ы',
+				keyCode: 83,
+			} );
+
+			expect(
+				isKeyboardEvent.primary( event, 'ы', isAppleOSFalse )
+			).toBe( true );
+		} );
+	} );
+} );
+
+describe( 'keyboardShortcut', () => {
+	it( 'should output every representation on Windows', () => {
+		expect( keyboardShortcut.primaryShift( 'm', isAppleOSFalse ) ).toEqual(
+			{
+				displayShortcut: 'Ctrl+Shift+M',
+				ariaKeyShortcut: 'Control+Shift+M',
+				label: 'Control + Shift + M',
+			}
+		);
+	} );
+
+	it( 'should output every representation on MacOS', () => {
+		expect( keyboardShortcut.primaryShift( 'm', isAppleOSTrue ) ).toEqual( {
+			displayShortcut: '⇧⌘M',
+			ariaKeyShortcut: 'Shift+Meta+M',
+			label: 'Shift Command M',
+		} );
+	} );
+
+	it( 'should output every representation without a modifier', () => {
+		expect( keyboardShortcut.undefined( 'm', isAppleOSFalse ) ).toEqual( {
+			displayShortcut: 'M',
+			ariaKeyShortcut: 'M',
+			label: 'M',
 		} );
 	} );
 } );

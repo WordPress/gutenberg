@@ -8,7 +8,7 @@ export interface HeadingData {
 	/** The heading level. */
 	level: number;
 	/** Link to the heading. */
-	link: string;
+	link?: string | null;
 }
 
 export interface NestedHeadingData {
@@ -97,7 +97,7 @@ export function createListItemBlocks(
 					content: link
 						? `<a href="${ escapeAttribute(
 								link
-						  ) }">${ escapeEditableHTML( content ) }</a>`
+							) }">${ escapeEditableHTML( content ) }</a>`
 						: escapeEditableHTML( content ),
 				},
 				children?.length
@@ -107,7 +107,7 @@ export function createListItemBlocks(
 								{ ordered },
 								createListItemBlocks( children, ordered )
 							),
-					  ]
+						]
 					: []
 			)
 	);

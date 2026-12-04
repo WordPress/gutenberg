@@ -4,6 +4,123 @@
 
 ### Breaking Changes
 
+-   `valid-sprintf`: Report calls with more or fewer placeholder values than the format string reads, except when the only value is a variable or property, which may hold an array of values, and `_n()` or `_nx()` format strings whose singular and plural use different placeholders. Treat `%%` and `%` with flags, such as `% %`, as escaped percent signs, as `sprintf` does, and stop failing on a translation function call with a variable argument ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+### New Features
+
+-   Add [`@wordpress/i18n-no-html-wrapped-strings`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-no-html-wrapped-strings.md) to the recommended i18n ruleset as a warning. It reports translatable strings wrapped in a single HTML element without attributes, such as `'<strong>Warning</strong>'` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+-   Add [`@wordpress/i18n-no-concatenation`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-no-concatenation.md) to the recommended i18n ruleset as a warning. It reports translated strings combined with other text, such as `__( 'Hello' ) + name` or `{ __( 'Read' ) } <a>{ __( 'more' ) }</a>` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+### Bug Fixes
+
+-   `i18n-translator-comments`, `i18n-plural-placeholder`, `i18n-no-placeholders-only`: Find placeholders the same way as `sprintf`, so that `%%%s` contains a placeholder and `% %` is an escaped percent sign. `i18n-no-placeholders-only` no longer fails on a non-string argument, such as `__( 1 )` ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
+
+## 29.0.0 (2026-12-02)
+
+### Breaking Changes
+
+-   Add [`@wordpress/i18n-plural-placeholder`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/eslint-plugin/docs/rules/i18n-plural-placeholder.md) to the recommended i18n ruleset. It reports `_n()` and `_nx()` calls where neither string contains a placeholder for the number ([#87264](https://github.com/WordPress/gutenberg/pull/87264)).
+
+### Enhancements
+
+-   `use-recommended-components`: Allow `SearchInput` from `@wordpress/ui` with the `allowUseWithCaution` option ([#87465](https://github.com/WordPress/gutenberg/pull/87465)).
+-   `use-recommended-components`: Mark `CustomSelectControl` as deprecated and suggest composing `Select` for the small size ([#87076](https://github.com/WordPress/gutenberg/pull/87076)).
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
+## 28.2.0 (2026-11-18)
+
+### Enhancements
+
+-   `use-recommended-components`: Recommend the WordPress UI select controls instead of legacy `SelectControl` and `CustomSelectControl` ([#86663](https://github.com/WordPress/gutenberg/pull/86663)).
+-   `use-recommended-components`: Flag `Spinner` from `@wordpress/components` in favor of `Spinner` from `@wordpress/ui` ([#86352](https://github.com/WordPress/gutenberg/pull/86352)).
+-   `use-recommended-components`: Flag `Menu` from `@wordpress/components` in favor of `Menu` from `@wordpress/ui` in Gutenberg or `DropdownMenu` elsewhere ([#86324](https://github.com/WordPress/gutenberg/pull/86324)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
+
+## 28.1.0 (2026-11-04)
+
+### Enhancements
+
+-   `use-recommended-components`: Flag `CustomGradientPicker` from `@wordpress/components` in favor of `GradientPicker` with `clearable={ false }` ([#85953](https://github.com/WordPress/gutenberg/pull/85953)).
+-   `use-recommended-components`: Recommend `getWpCompatOverlaySlot` from `@wordpress/ui` ([#85835](https://github.com/WordPress/gutenberg/pull/85835)).
+-   `use-recommended-components`: Link directly to Storybook migration guides in lint messages ([#85752](https://github.com/WordPress/gutenberg/pull/85752)).
+-   `use-recommended-components`: Link to the `ProgressBar` migration guide in lint messages and rule documentation ([#85520](https://github.com/WordPress/gutenberg/pull/85520)).
+-   `use-recommended-components`: Update the deprecation message for `TabbableContainer` to mention the `useConstrainedTabbing` hook from `@wordpress/compose` ([#85521](https://github.com/WordPress/gutenberg/pull/85521)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.0.5 ([#86173](https://github.com/WordPress/gutenberg/pull/86173)).
+
+## 28.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+### Enhancements
+
+-   `use-recommended-components`: Recommend `useEnableWpCompatOverlaySlot` from `@wordpress/ui` ([#84305](https://github.com/WordPress/gutenberg/pull/84305)).
+-   `use-recommended-components`: Recommend `Notice` from `@wordpress/ui` instead of `Tip` from `@wordpress/components` ([#84197](https://github.com/WordPress/gutenberg/pull/84197)).
+-   `use-recommended-components`: Recognize `Avatar` from `@wordpress/ui` as use-with-caution. ([#84145](https://github.com/WordPress/gutenberg/pull/84145))
+
+### Bug Fixes
+
+-   `use-recommended-components`: Require `allowUseWithCaution` for `ControlWithError`, `ValidatedInputControl`, and `ValidatedTextareaControl` from `@wordpress/ui`, matching their Storybook status ([#84319](https://github.com/WordPress/gutenberg/pull/84319)).
+
+### Internal
+
+-   Remove the unused `@eslint-community/eslint-plugin-eslint-comments` dependency ([#85102](https://github.com/WordPress/gutenberg/pull/85102)).
+
+## 27.1.0 (2026-10-07)
+
+### New Features
+
+-   `use-recommended-components`: Add an `allowUseWithCaution` option that allows `@wordpress/ui` components marked "Use with caution" ([#83536](https://github.com/WordPress/gutenberg/pull/83536)).
+
+### Enhancements
+
+-   `use-recommended-components`: Recommend `Switch` and `SwitchControl` from `@wordpress/ui`, and flag `FormToggle` and `ToggleControl` from `@wordpress/components` ([#84097](https://github.com/WordPress/gutenberg/pull/84097)).
+-   `test-unit`: Allow generated titles passed through variables with `vitest/valid-title`'s `allowArguments` option ([#83995](https://github.com/WordPress/gutenberg/pull/83995)).
+-   `use-recommended-components`: Recommend `Progress` from `@wordpress/ui` and flag `ProgressBar` from `@wordpress/components`. ([#84021](https://github.com/WordPress/gutenberg/pull/84021))
+-   `use-recommended-components`: Recognize the new `@wordpress/ui` Meter as use-with-caution. ([#83855](https://github.com/WordPress/gutenberg/pull/83855))
+-   `use-recommended-components`: Recommend `Checkbox`, `CheckboxControl`, and `CheckboxGroup` from `@wordpress/ui`, and flag `CheckboxControl` from `@wordpress/components` ([#83771](https://github.com/WordPress/gutenberg/pull/83771)).
+-   `use-recommended-components`: Recommend `Radio`, `RadioGroup`, and `RadioGroupControl` from `@wordpress/ui`, and flag `RadioControl` from `@wordpress/components` ([#83872](https://github.com/WordPress/gutenberg/pull/83872)).
+-   `use-recommended-components`: Update the "Use with caution" entry from `LinkButton` to `ButtonLink` to match the renamed `@wordpress/ui` component ([#83789](https://github.com/WordPress/gutenberg/pull/83789)).
+-   Update `use-recommended-components` rule to mark `Notice` from `@wordpress/ui` as recommended, and to prefer it over `@wordpress/components` `Notice` ([#82685](https://github.com/WordPress/gutenberg/pull/82685)).
+-   `use-recommended-components`: Recognize the new `@wordpress/ui` Progress as use-with-caution. ([#83781](https://github.com/WordPress/gutenberg/pull/83781))
+-   Update `use-recommended-components` rule to prefer `Badge` from `@wordpress/ui` over the private `@wordpress/components` `Badge`. ([#82379](https://github.com/WordPress/gutenberg/pull/82379))
+
+### Bug Fixes
+
+-   Update `typescript-eslint` to `^8.70.1`, whose peer range includes TypeScript 6.0 ([#83754](https://github.com/WordPress/gutenberg/pull/83754)).
+
+## 27.0.0 (2026-09-23)
+
+### Breaking Changes
+
+-   Switch `test-unit` from Jest to `@vitest/eslint-plugin` recommended rules with explicit imports at the 27.0.0 boundary. Jest consumers must configure `eslint-plugin-jest` directly. ([#82843](https://github.com/WordPress/gutenberg/pull/82843)).
+
+### Enhancements
+
+-   Update `use-recommended-components` deprecation message for `__experimentalZStack` to point to writing CSS ([#83344](https://github.com/WordPress/gutenberg/pull/83344)).
+-   Update `use-recommended-components` deprecation message for `ResponsiveWrapper` to point to the CSS `aspect-ratio` property ([#83347](https://github.com/WordPress/gutenberg/pull/83347)).
+-   Update `use-recommended-components` deprecation message for `__experimentalScrollable` to point to writing CSS ([#83273](https://github.com/WordPress/gutenberg/pull/83273)).
+-   Update `use-recommended-components` deprecation message for `__experimentalDivider` to point to `Separator` subcomponents and design tokens ([#83040](https://github.com/WordPress/gutenberg/pull/83040)).
+-   Update `use-recommended-components` rule to mark `Select` and `SelectControl` from `@wordpress/ui` as recommended ([#83030](https://github.com/WordPress/gutenberg/pull/83030)).
+-   `recommended`: Apply the TypeScript rules and parser to `.mts` and `.cts` files ([#83071](https://github.com/WordPress/gutenberg/pull/83071)).
+-   `recommended`: Resolve imports through `.mjs`, `.cjs`, `.mts` and `.cts`, and exempt `.d.mts` and `.d.cts` from the TypeScript resolver settings alongside `.d.ts` ([#83071](https://github.com/WordPress/gutenberg/pull/83071)).
+-   `recommended`: Report type-only imports of undeclared packages in `import/no-extraneous-dependencies` ([#83336](https://github.com/WordPress/gutenberg/pull/83336)).
+-   `no-i18n-in-save`: Recognise the `.mjs`, `.cjs`, `.mts` and `.cts` spellings of `save` and `deprecated` ([#83071](https://github.com/WordPress/gutenberg/pull/83071)).
+
+## 26.0.0 (2026-09-10)
+
+### Breaking Changes
+
 -   The `esnext` ruleset no longer configures a parser, so JavaScript and JSX files are parsed by ESLint's default parser instead of `@babel/eslint-parser` ([#82144](https://github.com/WordPress/gutenberg/pull/82144)).
 
 ### Enhancements

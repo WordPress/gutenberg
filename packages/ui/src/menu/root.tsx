@@ -1,11 +1,13 @@
 import { Menu as _Menu } from '@base-ui/react/menu';
 import { DirectionProvider } from '../utils/direction-provider';
-import { MenuContext } from './context';
+import { MenuContext, MenuGroupContext } from './context';
 import type { RootProps } from './types';
-import { useIframeDismissalBridge } from './use-iframe-dismissal-bridge';
+import { useCloseOnFrameFocus } from '../utils/use-close-on-frame-focus';
+
+const ROOT_CONTEXT_VALUE = { isSubmenu: false };
 
 /**
- * Groups all parts of a menu.
+ * A menu of actions and options that opens from a trigger button.
  *
  * `Menu.Root` manages the open state and provides context for menu triggers,
  * popups, and items. Compose it with `Menu.Trigger` and `Menu.Popup` to build
@@ -62,19 +64,17 @@ function Root( props: RootProps ) {
 			trigger.focus();
 		}
 	};
-	const iframeDismissalProps = useIframeDismissalBridge( {
-		actionsRef: props.actionsRef,
-		defaultOpen: props.defaultOpen,
-		disabled: props.disabled,
-		modal: props.modal,
-		onOpenChange: handleOpenChange,
-		open: props.open,
-	} );
+	const frameFocusProps = useCloseOnFrameFocus<
+		_Menu.Root.Actions,
+		_Menu.Root.ChangeEventDetails
+	>( { ...props, onOpenChange: handleOpenChange } );
 
 	return (
 		<DirectionProvider>
-			<MenuContext.Provider value={ { isSubmenu: false } }>
-				<_Menu.Root { ...props } { ...iframeDismissalProps } />
+			<MenuContext.Provider value={ ROOT_CONTEXT_VALUE }>
+				<MenuGroupContext.Provider value={ null }>
+					<_Menu.Root { ...props } { ...frameFocusProps } />
+				</MenuGroupContext.Provider>
 			</MenuContext.Provider>
 		</DirectionProvider>
 	);

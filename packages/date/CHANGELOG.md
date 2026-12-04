@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 6.3.0 (2026-12-02)
+
+### Enhancements
+
+-   Update `moment-timezone` to `^0.6.6` for IANA timezone data 2026f, so sites in zones whose rules changed since 2023, such as Paraguay and Kazakhstan, show dates in the right local time. Scripts that use the shared `moment.tz` also get its 0.6 fixes: adding days across a daylight saving gap now skips the nonexistent hour, and a time-only parse such as `moment.tz( '09:00', 'HH:mm', zone )` uses the date in that zone. TypeScript projects that import `@wordpress/date` get the stricter `moment-timezone` 0.6 type definitions ([#87538](https://github.com/WordPress/gutenberg/pull/87538)).
+
+## 6.2.0 (2026-11-18)
+
+## 6.1.0 (2026-11-04)
+
+## 6.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+### Internal
+
+-   Convert the tests to TypeScript, and split tsconfig into a build project and a default dev project so the tests are type checked without publishing their declarations ([#84830](https://github.com/WordPress/gutenberg/pull/84830)).
+
+## 5.57.0 (2026-10-07)
+
+### Bug Fixes
+
+-   `date`: Drop a backslash that ends the format string instead of emitting the literal text `undefined`, matching PHP's `date()` ([#81528](https://github.com/WordPress/gutenberg/pull/81528)).
+
+## 5.56.0 (2026-09-23)
+
+## 5.55.0 (2026-09-10)
+
 ## 5.54.0 (2026-08-26)
 
 ## 5.53.0 (2026-08-12)

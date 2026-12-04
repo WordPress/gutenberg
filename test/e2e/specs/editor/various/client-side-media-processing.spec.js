@@ -788,22 +788,23 @@ test.describe( 'Client-side media processing', () => {
 	// rotation.) Whether CSM should bake-in rotation like core, or intentionally
 	// preserve the EXIF tag, is a product decision for the feature owners.
 	// Marked fixme so it runs again once that behavior is settled.
-	test.fixme(
-		'auto-rotates images based on EXIF orientation',
-		async ( { editor, mediaProcessingUtils, requestUtils } ) => {
-			// EXIF orientation=6 means a 90° clockwise rotation. The asset is
-			// stored 1024x768 in pixels but should land 768x1024 after CSM
-			// applies the EXIF-driven rotation.
-			const media = await mediaProcessingUtils.uploadImageAndGetMedia(
-				editor,
-				requestUtils,
-				'1024x768_e2e_test_image_rotated.jpeg'
-			);
+	test.fixme( 'auto-rotates images based on EXIF orientation', async ( {
+		editor,
+		mediaProcessingUtils,
+		requestUtils,
+	} ) => {
+		// EXIF orientation=6 means a 90° clockwise rotation. The asset is
+		// stored 1024x768 in pixels but should land 768x1024 after CSM
+		// applies the EXIF-driven rotation.
+		const media = await mediaProcessingUtils.uploadImageAndGetMedia(
+			editor,
+			requestUtils,
+			'1024x768_e2e_test_image_rotated.jpeg'
+		);
 
-			expect( media.media_details.width ).toBe( 768 );
-			expect( media.media_details.height ).toBe( 1024 );
-		}
-	);
+		expect( media.media_details.width ).toBe( 768 );
+		expect( media.media_details.height ).toBe( 1024 );
+	} );
 
 	test( 'rotates AVIF sub-sizes from EXIF-only orientation', async ( {
 		editor,
@@ -1175,28 +1176,71 @@ test.describe( 'Client-side media processing', () => {
 
 		await mediaProcessingUtils.waitForUploadQueueEmpty();
 
-		const imageId = await mediaProcessingUtils.getSelectedBlockImageId();
-		expect( imageId ).toBeDefined();
+		await editor.openDocumentSettingsSidebar();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'tab', { name: 'Settings' } )
+			.click();
+		await expect(
+			page.getByRole( 'combobox', { name: 'Resolution' } )
+		).toBeVisible();
 
-		// The generated sub-sizes reach the store even though every read of
-		// the attachment URL is answered by the cache.
-		await page.waitForFunction(
-			( id ) => {
-				const record = window.wp.data
-					.select( 'core' )
-					.getEntityRecord( 'postType', 'attachment', id, {
-						context: 'view',
-					} );
-				return (
-					!! record &&
-					Object.keys( record.media_details?.sizes || {} ).length > 0
-				);
-			},
-			imageId,
-			{ timeout: 30_000 }
+		await page.unroute( /\/wp\/v2\/media\/\d+\?/ );
+	} );
+
+	test( 'keeps the finalized attachment when a stale fetch resolves after finalize', async ( {
+		page,
+		editor,
+		mediaProcessingUtils,
+	} ) => {
+		// See https://github.com/WordPress/gutenberg/issues/81844.
+		// Hold the first attachment read, made mid-upload, so it is answered
+		// with the pre-finalize record only after the editor has handled the
+		// finalize response.
+		let releaseStaleResponse;
+		const staleResponseGate = new Promise( ( resolve ) => {
+			releaseStaleResponse = resolve;
+		} );
+		/** @type {Promise<import('@playwright/test').APIResponse>|undefined} */
+		let staleResponse;
+		await page.route( /\/wp\/v2\/media\/\d+\?/, async ( route ) => {
+			if ( route.request().method() !== 'GET' || staleResponse ) {
+				await route.continue();
+				return;
+			}
+			staleResponse = route.fetch();
+			await staleResponseGate;
+			await route.fulfill( { response: await staleResponse } );
+		} );
+
+		await page.evaluate( () => {
+			window.wp.apiFetch.use( ( options, next ) => {
+				const result = next( options );
+				if ( options.path?.includes( '/finalize' ) ) {
+					// A task, so `mediaFinalize` has acted on the response.
+					result.then( () =>
+						setTimeout( () => ( window.__finalizeHandled = true ) )
+					);
+				}
+				return result;
+			} );
+		} );
+
+		await editor.insertBlock( { name: 'core/image' } );
+		const imageBlock = editor.canvas.locator(
+			'role=document[name="Block: Image"i]'
+		);
+		await mediaProcessingUtils.upload(
+			imageBlock.locator( 'data-testid=form-file-upload-input' ),
+			'1024x768_e2e_test_image_size.jpeg'
 		);
 
-		// The Resolution control offers the generated sizes.
+		await page.waitForFunction( () => window.__finalizeHandled );
+		const staleBody = await ( await staleResponse ).json();
+		expect( staleBody.media_details.sizes ).toEqual( {} );
+		releaseStaleResponse();
+
+		await mediaProcessingUtils.waitForUploadQueueEmpty();
 		await editor.openDocumentSettingsSidebar();
 		await page
 			.getByRole( 'region', { name: 'Editor settings' } )

@@ -6,6 +6,7 @@
 	> a,
 	> figure > a {
 		display: inline-block;
+		color: inherit;
 	}
 
 	img {
@@ -71,6 +72,11 @@
 		}
 	}
 
+	// A rotated Image fits its content, so the caption wraps to the image width.
+	&.has-rotation > figcaption {
+		contain: inline-size;
+	}
+
 	.alignleft {
 		/*rtl:ignore*/
 		float: left;
@@ -117,7 +123,7 @@
 
 		// If a browser supports it, we will switch to using a circular SVG mask.
 		@supports (mask-image: none) or (-webkit-mask-image: none) {
-			mask-image: url('data:image/svg+xml;utf8,<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><circle cx="50" cy="50" r="50"/></svg>');
+			mask-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Ccircle cx='50' cy='50' r='50'/%3E%3C/svg%3E");
 			mask-mode: alpha;
 			mask-repeat: no-repeat;
 			mask-size: contain;
@@ -147,7 +153,7 @@
 		cursor: zoom-in;
 	}
 
-	img:hover + button {
+	&:has(img:hover) button {
 		opacity: 1;
 	}
 
@@ -300,10 +306,16 @@
 		top: 50%;
 		left: 50%;
 		transform-origin: top left;
-		transform: translate(-50%, -50%);
+		// `--wp--lightbox-drag-offset` is set on this element by `view.js` while
+		// a swipe is in progress, and the slide and fade that follow a swipe are
+		// scripted animations rather than rules here.
+		transform: translate(calc(-50% + var(--wp--lightbox-drag-offset, 0px)), -50%);
 		width: var(--wp--lightbox-container-width);
 		height: var(--wp--lightbox-container-height);
 		z-index: 2000001;
+		// Clicking the image does not close the lightbox, so it should not
+		// appear clickable.
+		cursor: default;
 	}
 
 	.wp-block-image {
@@ -330,6 +342,20 @@
 		}
 	}
 
+	// The enlarged image copies the figure's classes and inline styles, so it
+	// would pick up a transform. State styles are important and print later,
+	// so this has to be important and more specific.
+	.lightbox-image-container .wp-block-image {
+		rotate: none !important;
+		translate: none !important;
+		scale: none !important;
+	}
+
+	.lightbox-thumbnail-container {
+		--wp--lightbox-image-width: var(--wp--lightbox-thumbnail-width);
+		--wp--lightbox-image-height: var(--wp--lightbox-thumbnail-height);
+	}
+
 	button {
 		border: none;
 		background: none;
@@ -342,6 +368,46 @@
 		z-index: 2000000;
 		background-color: rgb(255, 255, 255);
 		opacity: 0.9;
+	}
+
+	// A separate layer lets long captions scroll over the clipped image.
+	.wp-lightbox-caption-scroll {
+		position: absolute;
+		inset: 0;
+		// Above the image (2000001), below the navigation/close chrome (>=2000002).
+		z-index: 2000001;
+		overflow-y: auto;
+		// Keep caption scrolling from reaching the page behind the overlay.
+		overscroll-behavior: contain;
+		// Let clicks and swipes outside the panel reach the lightbox underneath.
+		pointer-events: none;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	// Start the caption half an image height below the viewport midpoint,
+	// at the bottom edge of the centered image.
+	.wp-lightbox-caption-spacer {
+		height: calc(50vh + var(--wp--lightbox-container-height, 0px) / 2);
+	}
+
+	.wp-lightbox-caption-panel {
+		padding-block: 24px;
+		// Match the image inset with a minimum gutter.
+		padding-inline: max(16px, calc((100% - var(--wp--lightbox-container-width, 100%)) / 2));
+		cursor: default;
+		// Allow scrolling, text selection, and link clicks inside the panel.
+		pointer-events: auto;
+	}
+
+	.wp-lightbox-caption {
+		margin: 0 auto;
+		// Cap the theme's content width at 90vw.
+		max-width: min(90vw, var(--wp--style--global--content-size, 480px));
+
+		// The `wp-element-caption` class lets global styles set alignment.
 	}
 
 	// When fading, make the image come in slightly slower
@@ -384,7 +450,11 @@
 					}
 				}
 				.scrim {
-					animation: turn-on-visibility 0.4s forwards;
+					// Don't use `forwards`: an animation that stays in effect keeps
+					// the scrim, and the image above it, on compositor layers that
+					// aren't snapped to the pixel grid, so the image looks blurry.
+					opacity: 1;
+					animation: turn-on-visibility 0.4s;
 				}
 			}
 			&.show-closing-animation {
@@ -444,9 +514,11 @@
 
 @keyframes lightbox-zoom-in {
 	0% {
+		clip-path: var(--wp--lightbox-initial-clip);
 		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50vh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
 	}
 	100% {
+		clip-path: inset(0);
 		transform: translate(-50%, -50%) scale(1, 1);
 	}
 }
@@ -454,6 +526,7 @@
 @keyframes lightbox-zoom-out {
 	0% {
 		visibility: visible;
+		clip-path: inset(0);
 		transform: translate(-50%, -50%) scale(1, 1);
 	}
 	99% {
@@ -461,6 +534,7 @@
 	}
 	100% {
 		visibility: hidden;
+		clip-path: var(--wp--lightbox-initial-clip);
 		transform: translate(calc((-100vw + var(--wp--lightbox-scrollbar-width)) / 2 + var(--wp--lightbox-initial-left-position)), calc(-50vh + var(--wp--lightbox-initial-top-position))) scale(var(--wp--lightbox-scale));
 	}
 }

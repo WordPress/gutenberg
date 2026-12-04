@@ -21,7 +21,7 @@ import {
 	privateApis as editorPrivateApis,
 } from '@wordpress/editor';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
-import { ThemeProvider } from '@wordpress/theme';
+import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
 import { PluginArea } from '@wordpress/plugins';
 import { SnackbarNotices, store as noticesStore } from '@wordpress/notices';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -42,16 +42,21 @@ const { useStyle, UploadProgressSnackbar } = unlock( editorPrivateApis );
 
 const ANIMATION_DURATION = 0.3;
 // Reset to the default background color.
-const CONTENT_COLOR = { background: '#fcfcfc' };
+const CONTENT_COLOR = {
+	background: DEFAULT_THEME_SETTINGS.color.background,
+};
 
 function Layout() {
 	const { query, name: routeKey, areas, widths } = useLocation();
 	// Force canvas to 'view' on notfound route to show the error message and allow navigation.
-	const canvas = routeKey === 'notfound' ? 'view' : query?.canvas ?? 'view';
+	const canvas =
+		routeKey === 'notfound' ? 'view' : ( query?.canvas ?? 'view' );
 	const showMobileSiteHub = !! areas.mobileContent;
 	const hasMobileAreas =
 		areas.mobileSidebar || areas.mobileContent || areas.preview;
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
+	const showCanvas =
+		!! areas.preview && ( ! isMobileViewport || canvas === 'edit' );
 	const mobileToggleRef = useRef();
 	const sidebarRegionRef = useRef();
 	const navigateRegionsProps = useNavigateRegions();
@@ -80,7 +85,7 @@ function Layout() {
 		if ( previousCanvaMode === 'edit' ) {
 			const desktopToggle = sidebarRegionRef.current
 				? // We're typically expecting the `<DashboardBackButton />` component as the first tabbable element.
-				  focus.tabbable.find( sidebarRegionRef.current )[ 0 ]
+					focus.tabbable.find( sidebarRegionRef.current )[ 0 ]
 				: undefined;
 			( desktopToggle ?? mobileToggleRef.current )?.focus();
 		}
@@ -153,63 +158,62 @@ function Layout() {
 						</NavigableRegion>
 					) }
 
-					<SnackbarNotices className="edit-site-layout__snackbar" />
+					{ /*
+					 * Snackbars take the content colors, like tooltips and
+					 * popovers, which render in the root provider.
+					 *
+					 * Known limit: snackbars are fixed to the viewport, so they
+					 * can float over the admin background, for example over the
+					 * full-screen sidebar on mobile, or on narrow desktop
+					 * screens. Their focus ring is then tuned for light content
+					 * and can have low contrast. Snackbars need a focus ring that
+					 * doesn't depend on what is behind them.
+					 */ }
+					<ThemeProvider color={ CONTENT_COLOR }>
+						<SnackbarNotices className="edit-site-layout__snackbar" />
+					</ThemeProvider>
 					<UploadProgressSnackbar />
 
-					{ isMobileViewport && hasMobileAreas && (
-						<div className="edit-site-layout__mobile">
-							<SidebarNavigationProvider>
-								{ canvas !== 'edit' ? (
-									<>
-										{ showMobileSiteHub && (
-											<SiteHubMobile
-												ref={ mobileToggleRef }
-											/>
-										) }
-										{ areas.mobileContent ? (
-											/*
-											 * ThemeProvider wraps SidebarContent (rather than
-											 * just the content) so the scroll wrapper it renders
-											 * inherits the content background tokens. See
-											 * `.edit-site-sidebar__screen-wrapper` in style.scss.
-											 */
-											<ThemeProvider
-												color={ CONTENT_COLOR }
-											>
-												<SidebarContent
-													routeKey={ routeKey }
-												>
-													<div className="edit-site-layout__mobile-content">
-														<ErrorBoundary>
-															{
-																areas.mobileContent
-															}
-														</ErrorBoundary>
-													</div>
-												</SidebarContent>
-											</ThemeProvider>
-										) : (
+					{ isMobileViewport &&
+						hasMobileAreas &&
+						canvas !== 'edit' && (
+							<div className="edit-site-layout__mobile">
+								<SidebarNavigationProvider>
+									{ showMobileSiteHub && (
+										<SiteHubMobile
+											ref={ mobileToggleRef }
+										/>
+									) }
+									{ areas.mobileContent ? (
+										/*
+										 * ThemeProvider wraps SidebarContent (rather than
+										 * just the content) so the scroll wrapper it renders
+										 * inherits the content background tokens. See
+										 * `.edit-site-sidebar__screen-wrapper` in style.scss.
+										 */
+										<ThemeProvider color={ CONTENT_COLOR }>
 											<SidebarContent
 												routeKey={ routeKey }
 											>
-												<ErrorBoundary>
-													{ areas.mobileSidebar }
-												</ErrorBoundary>
+												<div className="edit-site-layout__mobile-content">
+													<ErrorBoundary>
+														{ areas.mobileContent }
+													</ErrorBoundary>
+												</div>
 											</SidebarContent>
-										) }
-										<SaveHub />
-										<SavePanel />
-									</>
-								) : (
-									<ThemeProvider color={ CONTENT_COLOR }>
-										<ErrorBoundary>
-											{ areas.preview }
-										</ErrorBoundary>
-									</ThemeProvider>
-								) }
-							</SidebarNavigationProvider>
-						</div>
-					) }
+										</ThemeProvider>
+									) : (
+										<SidebarContent routeKey={ routeKey }>
+											<ErrorBoundary>
+												{ areas.mobileSidebar }
+											</ErrorBoundary>
+										</SidebarContent>
+									) }
+									<SaveHub />
+									<SavePanel />
+								</SidebarNavigationProvider>
+							</div>
+						) }
 
 					{ ! isMobileViewport &&
 						areas.content &&
@@ -241,7 +245,7 @@ function Layout() {
 						</div>
 					) }
 
-					{ ! isMobileViewport && areas.preview && (
+					{ showCanvas && (
 						<div className="edit-site-layout__canvas-container">
 							{ canvasResizer }
 							{ !! canvasSize.width && (

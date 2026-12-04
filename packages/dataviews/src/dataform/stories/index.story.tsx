@@ -12,7 +12,8 @@ import VisibilityComponent from './visibility';
 
 const meta = {
 	tags: [ 'manifest' ],
-	title: 'DataViews/DataForm',
+	id: 'dataviews-dataform',
+	title: 'Design System/DataViews/DataForm',
 	component: DataForm,
 };
 export default meta;
@@ -35,6 +36,17 @@ export const LayoutCard = {
 		withSummary: {
 			control: { type: 'boolean' },
 			description: 'Whether the card has a summary.',
+		},
+		headingLevel: {
+			control: { type: 'select' },
+			description: 'The heading level of the card titles.',
+			options: [ 1, 2, 3, 4, 5, 6 ],
+		},
+		descriptionVisibility: {
+			control: { type: 'select' },
+			description:
+				'When the card descriptions are visible: only while the card is open, or always, in the header.',
+			options: [ 'when-open', 'always' ],
 		},
 	},
 	args: {
@@ -83,10 +95,15 @@ export const LayoutPanel = {
 				'Custom text for the modal cancel button. Defaults to "Cancel".',
 			if: { arg: 'openAs', eq: 'modal' },
 		},
+		disabled: {
+			control: { type: 'boolean' },
+			description: 'Disable all fields in the form.',
+		},
 	},
 	args: {
 		openAs: 'default',
 		showPlaceholderIfEmpty: false,
+		disabled: false,
 	},
 };
 

@@ -1,7 +1,14 @@
 import clsx from 'clsx';
 import { colord } from 'colord';
-import { useInstanceId } from '@wordpress/compose';
-import { useEffect, useRef, useState, useMemo } from '@wordpress/element';
+import { useInstanceId, useIsomorphicLayoutEffect } from '@wordpress/compose';
+import {
+	forwardRef,
+	useEffect,
+	useRef,
+	useState,
+	useMemo,
+} from '@wordpress/element';
+import type { ForwardedRef } from 'react';
 import { __, sprintf } from '@wordpress/i18n';
 import { plus } from '@wordpress/icons';
 import Button from '../../button';
@@ -32,18 +39,22 @@ import type {
 import type { CustomColorPickerDropdownProps } from '../../color-palette/types';
 import DropdownContentWrapper from '../../dropdown/dropdown-content-wrapper';
 
-function ControlPointButton( {
-	isOpen,
-	position,
-	color,
-	disablePositioning,
-	...additionalProps
-}: WordPressComponentProps< ControlPointButtonProps, 'button', true > ) {
-	const instanceId = useInstanceId( ControlPointButton );
+function UnforwardedControlPointButton(
+	{
+		isOpen,
+		position,
+		color,
+		disablePositioning,
+		...additionalProps
+	}: WordPressComponentProps< ControlPointButtonProps, 'button', true >,
+	ref: ForwardedRef< HTMLButtonElement >
+) {
+	const instanceId = useInstanceId( UnforwardedControlPointButton );
 	const descriptionId = `components-custom-gradient-picker__control-point-button-description-${ instanceId }`;
 	return (
 		<>
 			<Button
+				ref={ ref }
 				aria-label={ sprintf(
 					// translators: 1: gradient position e.g: 70. 2: gradient color code e.g: rgb(52,121,151).
 					__(
@@ -69,11 +80,13 @@ function ControlPointButton( {
 					? __( 'Press the button to change the color.' )
 					: __(
 							'Use your left or right arrow keys or drag and drop with the mouse to change the gradient position. Press the button to change the color or remove the control point.'
-					  ) }
+						) }
 			</VisuallyHidden>
 		</>
 	);
 }
+
+const ControlPointButton = forwardRef( UnforwardedControlPointButton );
 
 function GradientColorPickerDropdown( {
 	isRenderedInSidebar,
@@ -167,17 +180,57 @@ function ControlPoints( {
 		}
 	};
 
-	// Adding `cleanEventListeners` to the dependency array below requires the function itself to be wrapped in a `useCallback`
-	// This memoization would prevent the event listeners from being properly cleaned.
-	// Instead, we'll pass a ref to the function in our `useEffect` so `cleanEventListeners` itself is no longer a dependency.
+	// Keep the cleanup for the registered listeners across rerenders during a drag.
 	const cleanEventListenersRef = useRef< () => void >( undefined );
-	cleanEventListenersRef.current = cleanEventListeners;
 
 	useEffect( () => {
 		return () => {
 			cleanEventListenersRef.current?.();
 		};
 	}, [] );
+
+	const buttonsRef = useRef< ( HTMLButtonElement | null )[] >( [] );
+	const keyboardMoveRef = useRef<
+		| { button: HTMLButtonElement; index: number; position: number }
+		| undefined
+	>( undefined );
+
+	const moveControlPointWithKeyboard = (
+		button: HTMLButtonElement,
+		index: number,
+		position: number
+	) => {
+		const newControlPoints = updateControlPointPosition(
+			controlPoints,
+			index,
+			position
+		);
+		// The serializer sorts points by position with a stable sort.
+		const newIndex = controlPoints.filter(
+			( point, otherIndex ) =>
+				otherIndex !== index &&
+				( point.position < position ||
+					( point.position === position && otherIndex < index ) )
+		).length;
+		if ( newControlPoints !== controlPoints && newIndex !== index ) {
+			keyboardMoveRef.current = { button, index: newIndex, position };
+		}
+		onChange( newControlPoints );
+	};
+
+	// Sorting can give the moved point another index while focus stays on the
+	// button at the old index, so move focus to the point's new index.
+	useIsomorphicLayoutEffect( () => {
+		const move = keyboardMoveRef.current;
+		keyboardMoveRef.current = undefined;
+		if (
+			move &&
+			controlPoints[ move.index ]?.position === move.position &&
+			move.button.matches( ':focus' )
+		) {
+			buttonsRef.current[ move.index ]?.focus();
+		}
+	}, [ controlPoints ] );
 
 	return (
 		<>
@@ -194,6 +247,9 @@ function ControlPoints( {
 							renderToggle={ ( { isOpen, onToggle } ) => (
 								<ControlPointButton
 									key={ index }
+									ref={ ( button ) => {
+										buttonsRef.current[ index ] = button;
+									} }
 									onClick={ () => {
 										if (
 											controlPointMoveStateRef.current &&
@@ -217,13 +273,15 @@ function ControlPoints( {
 											window &&
 											window.addEventListener
 										) {
+											cleanEventListenersRef.current?.();
 											controlPointMoveStateRef.current = {
 												initialPosition,
 												index,
 												significantMoveHappened: false,
 												listenersActivated: true,
 											};
-											onStartControlPointChange();
+											cleanEventListenersRef.current =
+												cleanEventListeners;
 											window.addEventListener(
 												'mousemove',
 												onMouseMove
@@ -232,6 +290,7 @@ function ControlPoints( {
 												'mouseup',
 												cleanEventListeners
 											);
+											onStartControlPointChange();
 										}
 									} }
 									onKeyDown={ ( event ) => {
@@ -252,14 +311,12 @@ function ControlPoints( {
 											// Stop propagation of the key press event to avoid focus moving
 											// to another editor area.
 											event.stopPropagation();
-											onChange(
-												updateControlPointPosition(
-													controlPoints,
-													index,
-													clampPercent(
-														point.position -
-															KEYBOARD_CONTROL_POINT_VARIATION
-													)
+											moveControlPointWithKeyboard(
+												event.currentTarget,
+												index,
+												clampPercent(
+													point.position -
+														KEYBOARD_CONTROL_POINT_VARIATION
 												)
 											);
 										} else if (
@@ -268,14 +325,12 @@ function ControlPoints( {
 											// Stop propagation of the key press event to avoid focus moving
 											// to another editor area.
 											event.stopPropagation();
-											onChange(
-												updateControlPointPosition(
-													controlPoints,
-													index,
-													clampPercent(
-														point.position +
-															KEYBOARD_CONTROL_POINT_VARIATION
-													)
+											moveControlPointWithKeyboard(
+												event.currentTarget,
+												index,
+												clampPercent(
+													point.position +
+														KEYBOARD_CONTROL_POINT_VARIATION
 												)
 											);
 										}
@@ -408,7 +463,7 @@ function InsertPoint( {
 					? {
 							left: `${ insertPosition }%`,
 							transform: 'translateX( -50% )',
-					  }
+						}
 					: undefined
 			}
 		/>

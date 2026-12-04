@@ -2,8 +2,36 @@
 
 ## Unreleased
 
+## 5.3.0 (2026-12-02)
+
+### New Features
+
+-   Add the `--typescript` option to scaffold the block source files in TypeScript. External templates opt in with the `typescript` default value, and template file names can use Mustache variables. The default template now names the files with JSX `edit.jsx` and `save.jsx` ([#87623](https://github.com/WordPress/gutenberg/pull/87623)).
+
 ### Bug Fixes
 
+-   Keep the version ranges, versions and tags of `npmDependencies` and `npmDevDependencies` in the generated `package.json`, instead of `latest` ([#87623](https://github.com/WordPress/gutenberg/pull/87623)).
+-   Use the first variant of a template when no variant is selected, so its values apply as in the interactive mode ([#87623](https://github.com/WordPress/gutenberg/pull/87623)).
+
+## 5.2.0 (2026-11-18)
+
+## 5.1.0 (2026-11-04)
+
+## 5.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+## 4.100.0 (2026-10-07)
+
+## 4.99.0 (2026-09-23)
+
+## 4.98.0 (2026-09-10)
+
+### Bug Fixes
+
+-   Remove the npm version requirement and add consumer tests for Node.js 20 and 22 ([#82657](https://github.com/WordPress/gutenberg/pull/82657)).
 -   Point the scaffolding output at the generated `env` script (`npm run env start`) instead of `npx wp-env start` ([#82331](https://github.com/WordPress/gutenberg/pull/82331)).
 
 ### Internal

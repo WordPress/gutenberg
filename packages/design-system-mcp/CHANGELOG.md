@@ -2,6 +2,42 @@
 
 ## Unreleased
 
+## 0.18.0 (2026-12-02)
+
+### Enhancements
+
+-   `get_components` now shows only the first paragraph of each component description. `get_component_details` still shows the full description ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+-   `get_component_details` now shows the package above the component description, which improves how an agent can understand the component's package when its description includes subheadings ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+
+### Bug Fixes
+
+-   Fix the `get_components` tool description, which incorrectly stated that the list includes package names ([#87778](https://github.com/WordPress/gutenberg/pull/87778)).
+
+## 0.17.0 (2026-11-18)
+
+### Enhancements
+
+-   `get_component_details` now includes each example's story description above its code snippet ([#86815](https://github.com/WordPress/gutenberg/pull/86815)).
+-   Add `Page` from `@wordpress/admin-ui` to the component catalog, and name `@wordpress/admin-ui` as a component source in the server instructions ([#86615](https://github.com/WordPress/gutenberg/pull/86615)).
+
+## 0.16.0 (2026-11-04)
+
+### New Features
+
+-   Add `get_patterns` and `get_pattern_details` tools, serving the design system pattern guidance (copy to clipboard, destructive actions, error messages, save and submit) from the Storybook docs manifest. The server instructions now describe how patterns, components, and design tokens relate, and which tools to call for each kind of request ([#84864](https://github.com/WordPress/gutenberg/pull/84864)).
+
+## 0.15.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+## 0.14.0 (2026-10-07)
+
+## 0.13.0 (2026-09-23)
+
+## 0.12.0 (2026-09-10)
+
 ### Internal
 
 -   Enforce NodeNext module resolution in the build project so future declaration imports are checked against the package's published ESM resolution rules. ([#82088](https://github.com/WordPress/gutenberg/pull/82088))
