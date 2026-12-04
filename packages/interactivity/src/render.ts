@@ -216,15 +216,18 @@ const spliceIntoTree = (
 
 	// A `data-wp-each` list renders its items from its template on every
 	// render, so markup spliced into, beside or in place of an item would not
-	// stay.
+	// stay. The internal `each-child` marker identifies those items; the
+	// template element itself is never an insertion target. A unique-ID
+	// `each` entry is ignored by the directive, so it does not own content.
 	if (
 		path.some(
 			( node ) =>
 				node.type === Directives &&
-				( ( node.props.type === 'template' &&
-					node.props.directives?.each?.some(
-						isDefaultDirectiveSuffix
-					) ) ||
+				( node.props.directives?.each?.some(
+						( entry ) =>
+							isDefaultDirectiveSuffix( entry ) &&
+							! entry.uniqueId
+					) ||
 					node.props.directives?.[ 'each-child' ]?.some(
 						isDefaultDirectiveSuffix
 					) )
