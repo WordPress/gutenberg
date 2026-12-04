@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Query Loop: Add a "Use current post type" option so a custom query can list content of the same post type as the one being viewed ([#87187](https://github.com/WordPress/gutenberg/issues/87187)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 
 ### Bug Fixes

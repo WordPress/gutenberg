@@ -1,12 +1,79 @@
 import { describe, expect, it } from 'vitest';
+import type { Block } from '@wordpress/blocks';
 import { terms } from './fixtures';
 import {
 	getEntitiesInfo,
 	getValueFromObjectPath,
 	getQueryContextFromTemplate,
+	getTransformedBlocksFromPattern,
+	canMatchCurrentPostType,
 } from '../utils';
+import type { QueryAttributes } from '../types';
 
 describe( 'Query block utils', () => {
+	describe( 'getTransformedBlocksFromPattern', () => {
+		const pattern = [
+			{
+				name: 'core/query',
+				clientId: 'pattern-query',
+				attributes: { query: { postType: 'post', perPage: 3 } },
+				innerBlocks: [],
+			},
+		] as unknown as Block[];
+
+		it( 'should keep matchCurrentPostType from the existing block', () => {
+			const { newBlocks } = getTransformedBlocksFromPattern( pattern, {
+				query: {
+					postType: 'page',
+					inherit: false,
+					matchCurrentPostType: true,
+				},
+			} as unknown as QueryAttributes );
+
+			expect( newBlocks[ 0 ].attributes.query ).toEqual( {
+				postType: 'page',
+				inherit: false,
+				perPage: 3,
+				matchCurrentPostType: true,
+			} );
+		} );
+
+		it( 'should keep matchCurrentPostType off when the existing block turns it off', () => {
+			const { newBlocks } = getTransformedBlocksFromPattern(
+				[
+					{
+						name: 'core/query',
+						clientId: 'matching-query',
+						attributes: { query: { matchCurrentPostType: true } },
+						innerBlocks: [],
+					},
+				] as unknown as Block[],
+				{
+					query: {
+						postType: 'page',
+						inherit: false,
+						matchCurrentPostType: false,
+					},
+				} as unknown as QueryAttributes
+			);
+
+			expect( newBlocks[ 0 ].attributes.query ).toHaveProperty(
+				'matchCurrentPostType',
+				false
+			);
+		} );
+
+		it( 'should not add matchCurrentPostType when the existing block does not use it', () => {
+			const { newBlocks } = getTransformedBlocksFromPattern( pattern, {
+				query: { postType: 'page', inherit: false },
+			} as unknown as QueryAttributes );
+
+			expect( newBlocks[ 0 ].attributes.query ).not.toHaveProperty(
+				'matchCurrentPostType'
+			);
+		} );
+	} );
+
 	describe( 'getEntitiesInfo', () => {
 		it( 'should return an empty object when no terms provided', () => {
 			expect( getEntitiesInfo() ).toEqual( {
@@ -116,5 +183,20 @@ describe( 'Query block utils', () => {
 				templateType: 'archive',
 			} );
 		} );
+	} );
+	describe( 'canMatchCurrentPostType', () => {
+		it.each( [ undefined, 'single', 'single-book', 'page', 'singular' ] )(
+			'should be true for the %s template',
+			( templateSlug ) => {
+				expect( canMatchCurrentPostType( templateSlug ) ).toBe( true );
+			}
+		);
+
+		it.each( [ 'archive', 'home', 'index' ] )(
+			'should be false for the %s template',
+			( templateSlug ) => {
+				expect( canMatchCurrentPostType( templateSlug ) ).toBe( false );
+			}
+		);
 	} );
 } );
