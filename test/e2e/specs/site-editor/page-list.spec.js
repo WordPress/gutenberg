@@ -1,6 +1,12 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 const { setPublishDate } = require( '../editor/various/post-summary/utils' );
 
+// A save updates the page with PUT, which the REST API client can send as a
+// POST that overrides its method.
+const isSaveRequest = ( request ) =>
+	request.method() === 'PUT' ||
+	request.headers()[ 'x-http-method-override' ] === 'PUT';
+
 const createPages = async ( requestUtils ) => {
 	await requestUtils.createPage( {
 		title: 'Privacy Policy',
@@ -433,7 +439,7 @@ test.describe( 'Page List', () => {
 						url.searchParams.get( 'rest_route' ) ?? url.pathname
 					),
 				async ( route ) => {
-					if ( route.request().method() === 'GET' ) {
+					if ( ! isSaveRequest( route.request() ) ) {
 						await route.continue();
 						return;
 					}
@@ -651,7 +657,7 @@ test.describe( 'Page List', () => {
 					),
 				async ( route ) => {
 					if (
-						route.request().method() === 'GET' ||
+						! isSaveRequest( route.request() ) ||
 						hasFailedASave
 					) {
 						await route.continue();
