@@ -13,6 +13,7 @@ import {
 } from '../constants';
 import isValidRequiredForArray from './utils/is-valid-required-for-array';
 import isValidElements from './utils/is-valid-elements';
+import formatList from '../utils/format-list';
 
 function getValueFormatted< Item >( {
 	item,
@@ -23,7 +24,7 @@ function getValueFormatted< Item >( {
 } ): string {
 	const value = field.getValue( { item } );
 	const arr = Array.isArray( value ) ? value : [];
-	return arr.join( ', ' );
+	return formatList( arr.map( String ) );
 }
 
 function render( { item, field }: DataViewRenderFieldProps< any > ) {

@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { __, _x, sprintf } from '@wordpress/i18n';
+import { __, _x, sprintf, formatList } from '@wordpress/i18n';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useMemo, useState } from '@wordpress/element';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
@@ -133,7 +133,7 @@ export function TemplatePartImportControls( {
 				sprintf(
 					/* translators: %s: the list of widgets */
 					__( 'Unable to import the following widgets: %s.' ),
-					Array.from( skippedWidgets ).join( ', ' )
+					formatList( Array.from( skippedWidgets ) )
 				),
 				{
 					type: 'snackbar',

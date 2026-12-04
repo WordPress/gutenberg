@@ -45,6 +45,32 @@ _Returns_
 
 Default, singleton instance of `I18n`.
 
+### formatList
+
+Joins list items into a string with the conjunction ("and") of the current locale, such as "A, B, and C" in English or "A、B、C" in Japanese, using `Intl.ListFormat`. The locale comes from the `lang` header of the locale data, so the list matches the language of the translated strings.
+
+When `Intl.ListFormat` has no data for the current locale, the items are joined with the translatable list item separator (a comma followed by a space in English).
+
+_Usage_
+
+```js
+import { __, sprintf, formatList } from '@wordpress/i18n';
+
+sprintf(
+	// translators: %s: List of viewport names.
+	__( 'Block is hidden on %s' ),
+	formatList( [ __( 'Mobile' ), __( 'Tablet' ) ] )
+); // "Block is hidden on Mobile and Tablet"
+```
+
+_Parameters_
+
+- _items_ `string[]`: List items to join.
+
+_Returns_
+
+- `string`: The formatted list.
+
 ### getLocaleData
 
 Returns locale data by domain in a Jed-formatted JSON object shape.

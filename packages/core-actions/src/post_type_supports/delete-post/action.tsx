@@ -158,7 +158,8 @@ const deletePost: ActionScriptParts< Template | TemplatePart | Pattern > = {
 															'Some errors occurred while reverting the items: %s'
 														),
 														[ ...errors ].join(
-															','
+															/* translators: Used between list items, there is a space after the comma. */
+															__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
 														)
 													)
 												: sprintf(
@@ -167,7 +168,8 @@ const deletePost: ActionScriptParts< Template | TemplatePart | Pattern > = {
 															'Some errors occurred while deleting the items: %s'
 														),
 														[ ...errors ].join(
-															','
+															/* translators: Used between list items, there is a space after the comma. */
+															__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
 														)
 													);
 										},

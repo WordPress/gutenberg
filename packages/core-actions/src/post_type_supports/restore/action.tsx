@@ -112,7 +112,10 @@ const restorePost: ActionScriptParts< PostWithPermissions > = {
 						__(
 							'Some errors occurred while restoring the posts: %s'
 						),
-						[ ...errorMessages ].join( ',' )
+						[ ...errorMessages ].join(
+							/* translators: Used between list items, there is a space after the comma. */
+							__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+						)
 					);
 				}
 			}

@@ -12,5 +12,6 @@ export {
 	_n,
 	_nx,
 	isRTL,
+	formatList,
 	hasTranslation,
 } from './default-i18n';

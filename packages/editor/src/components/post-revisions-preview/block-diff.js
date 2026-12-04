@@ -16,7 +16,7 @@ import {
 	concat,
 	applyFormat,
 } from '@wordpress/rich-text';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, _n, sprintf, formatList } from '@wordpress/i18n';
 import { unlock } from '../../lock-unlock';
 import { DIFF_DESCRIPTION_IDS } from './diff-format-types';
 
@@ -516,7 +516,7 @@ function describeFormatChange(
 	}
 	return {
 		type: 'changed',
-		description: parts.join( ', ' ) || __( 'Formatting changed' ),
+		description: formatList( parts ) || __( 'Formatting changed' ),
 	};
 }
 

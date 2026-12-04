@@ -34,6 +34,7 @@ import {
 	OPERATOR_OVER,
 	OPERATOR_STARTS_WITH,
 } from '../constants';
+import formatList from './format-list';
 
 const filterTextWrappers = {
 	Name: <span className="dataviews-filters__summary-filter-text-name" />,
@@ -98,10 +99,10 @@ const isNoneOperatorDefinition = {
 	filterText: ( filter: NormalizedFilter, activeElements: Option[] ) =>
 		createInterpolateElement(
 			sprintf(
-				/* translators: 1: Filter name (e.g. "Author"). 2: Filter value (e.g. "Admin"): "Author is none of: Admin, Editor". */
+				/* translators: 1: Filter name (e.g. "Author"). 2: Filter value (e.g. "Admin"): "Author is none of: Admin and Editor". */
 				__( '<Name>%1$s is none of: </Name><Value>%2$s</Value>' ),
 				filter.name,
-				activeElements.map( ( element ) => element.label ).join( ', ' )
+				formatList( activeElements.map( ( element ) => element.label ) )
 			),
 			filterTextWrappers
 		),
@@ -186,12 +187,12 @@ const OPERATORS: {
 		filterText: ( filter: NormalizedFilter, activeElements: Option[] ) =>
 			createInterpolateElement(
 				sprintf(
-					/* translators: 1: Filter name (e.g. "Author"). 2: Filter value (e.g. "Admin"): "Author includes all: Admin, Editor". */
+					/* translators: 1: Filter name (e.g. "Author"). 2: Filter value (e.g. "Admin"): "Author includes all: Admin and Editor". */
 					__( '<Name>%1$s includes all: </Name><Value>%2$s</Value>' ),
 					filter.name,
-					activeElements
-						.map( ( element ) => element.label )
-						.join( ', ' )
+					formatList(
+						activeElements.map( ( element ) => element.label )
+					)
 				),
 				filterTextWrappers
 			),

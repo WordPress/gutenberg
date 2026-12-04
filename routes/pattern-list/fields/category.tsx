@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, formatList } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useMemo } from '@wordpress/element';
@@ -32,7 +32,7 @@ function CategoryField( { item }: { item: NormalizedPattern } ) {
 
 	return (
 		<span className="pattern-category-field">
-			{ categoryLabels.join( ', ' ) }
+			{ formatList( categoryLabels ) }
 		</span>
 	);
 }
