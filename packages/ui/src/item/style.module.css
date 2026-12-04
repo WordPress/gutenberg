@@ -272,12 +272,12 @@
 			}
 		}
 
-		.row:has(> .surface[data-disabled]) > .label {
+		.row:has(> .surface[data-disabled]) > :is(.media, .label, .description, .meta, .chevron) {
 			color: var(--wpds-color-foreground-interactive-neutral-disabled);
 
 			/*
-			 * The label is not the disabled control, so forced colors would
-			 * otherwise give it the ordinary text color.
+			 * The parts are not the disabled control, so forced colors would
+			 * otherwise give them the ordinary text color.
 			 */
 			@media (forced-colors: active) {
 				color: GrayText;

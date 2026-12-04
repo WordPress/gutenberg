@@ -427,6 +427,32 @@ describe( 'Item layout', () => {
 		);
 	} );
 
+	it( 'dims every part of a disabled button row', async () => {
+		await render(
+			<Item.ButtonRow onClick={ () => {} } disabled>
+				<Item.Media data-testid="media">
+					<svg width="24" height="24" />
+				</Item.Media>
+				<Item.Label>Export</Item.Label>
+				<Item.Description>Download a copy.</Item.Description>
+				<Item.Meta>Weekly</Item.Meta>
+				<Item.Chevron data-testid="chevron" />
+			</Item.ButtonRow>
+		);
+
+		const disabledColor = getComputedStyle(
+			screen.getByText( 'Export' )
+		).color;
+		for ( const part of [
+			screen.getByText( 'Download a copy.' ),
+			screen.getByText( 'Weekly' ),
+			screen.getByTestId( 'media' ),
+			screen.getByTestId( 'chevron' ),
+		] ) {
+			expect( getComputedStyle( part ).color ).toBe( disabledColor );
+		}
+	} );
+
 	it( 'shows the label of a link row in the link color in forced colors', async () => {
 		await emulateMediaFeature( 'forced-colors', 'active' );
 
