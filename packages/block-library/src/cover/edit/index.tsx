@@ -52,8 +52,7 @@ import CoverInspectorControls from './inspector-controls';
 import CoverBlockControls from './block-controls';
 import CoverPlaceholder from './cover-placeholder';
 import ResizableCoverPopover from './resizable-cover-popover';
-import { getActiveMinHeightStyle } from './min-height-style-state';
-import { setStateDimensions } from '../../utils/style-state';
+import { useCoverMinHeight } from './min-height-style-state';
 import {
 	getMediaColor,
 	compositeIsDark,
@@ -550,17 +549,13 @@ function CoverEdit( {
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
-	const selectedStyleState = useSelect(
-		( select ) =>
-			select( blockEditorStore ).getSelectedBlockStyleState( clientId ),
-		[ clientId ]
-	);
-	// The resizer reads and writes the minimum height of the viewport the
+	// The resizer reads and writes the minimum height of the style state the
 	// canvas previews, as the inspector does.
-	const { minHeight, hasAspectRatio } = getActiveMinHeightStyle(
-		style,
-		selectedStyleState
-	);
+	const {
+		minHeight,
+		hasAspectRatio,
+		setMinHeight: setStateMinHeight,
+	} = useCoverMinHeight( clientId, style, setAttributes );
 	const resizableBoxDimensions = useMemo( () => {
 		const [ quantity, unit ] = parseQuantityAndUnitFromRawValue(
 			minHeight ?? ''
@@ -796,7 +791,7 @@ function CoverEdit( {
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			onClearMedia={ onClearMedia }
 			blockEditingMode={ blockEditingMode }
-			selectedStyleState={ selectedStyleState }
+			clientId={ clientId }
 			onEditMedia={ openCoverMediaEditorModal }
 			editMediaButtonRef={ editMediaButtonRef }
 			showEditMediaButton={ showEditMediaButton }
@@ -828,12 +823,9 @@ function CoverEdit( {
 			pixelHeight === undefined
 				? undefined
 				: Number( ( pixelHeight / pixelsPerUnit ).toFixed( 2 ) );
-		setAttributes( {
-			style: setStateDimensions( style, selectedStyleState, {
-				minHeight:
-					value === undefined ? undefined : `${ value }${ unit }`,
-			} ),
-		} );
+		setStateMinHeight(
+			value === undefined ? undefined : `${ value }${ unit }`
+		);
 	};
 
 	const resizableCoverProps = {

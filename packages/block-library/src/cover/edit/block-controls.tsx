@@ -12,8 +12,7 @@ import { crop, link } from '@wordpress/icons';
 import { ALLOWED_MEDIA_TYPES, EMBED_VIDEO_BACKGROUND_TYPE } from '../shared';
 import EmbedVideoUrlInput from './embed-video-url-input';
 import { getAllowedVideoProviders } from '../embed-video-utils';
-import { getActiveMinHeightStyle } from './min-height-style-state';
-import { getStyleStateKey, setStateDimensions } from '../../utils/style-state';
+import { useCoverMinHeight } from './min-height-style-state';
 import type { CoverBlockControlsProps } from '../types';
 
 const FULL_HEIGHT = '100vh';
@@ -31,7 +30,7 @@ export default function CoverBlockControls( {
 	showEditMediaButton,
 	isEditMediaDisabled,
 	blockEditingMode,
-	selectedStyleState,
+	clientId,
 }: CoverBlockControlsProps ) {
 	const {
 		contentPosition,
@@ -53,9 +52,13 @@ export default function CoverBlockControls( {
 	];
 	// The toggle reads and writes the minimum height of the style state the
 	// canvas previews, as the inspector does.
-	const { minHeight, isMinHeightInherited, hasAspectRatio } =
-		getActiveMinHeightStyle( style, selectedStyleState );
-	const stateKey = getStyleStateKey( selectedStyleState );
+	const {
+		minHeight,
+		isMinHeightInherited,
+		hasAspectRatio,
+		stateKey,
+		setMinHeight: setStateMinHeight,
+	} = useCoverMinHeight( clientId, style, setAttributes );
 	// The value to restore is kept per state, so toggling in one state
 	// doesn't restore a value from another.
 	const [ prevMinHeights, setPrevMinHeights ] = useState<
@@ -70,12 +73,7 @@ export default function CoverBlockControls( {
 
 	// Reset aspect ratio when minHeight is set.
 	const setMinHeight = ( nextMinHeight?: string ) =>
-		setAttributes( {
-			style: setStateDimensions( style, selectedStyleState, {
-				minHeight: nextMinHeight,
-				aspectRatio: undefined,
-			} ),
-		} );
+		setStateMinHeight( nextMinHeight, true );
 
 	const toggleMinFullHeight = () => {
 		if ( isMinFullHeight ) {
