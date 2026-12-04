@@ -21,14 +21,20 @@ import {
 	store as coreStore,
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
+import type { Taxonomy, Term } from '@wordpress/core-data';
 import { speak } from '@wordpress/a11y';
 import { decodeEntities } from '@wordpress/html-entities';
+import type { ComponentProps, FormEvent } from 'react';
 import { buildTermsTree } from '../../utils/terms';
+import type { TermTreeNode } from '../../utils/types';
 import { normalizeTextString } from '../../utils/normalize-text-string';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
 const { RECEIVE_INTERMEDIATE_RESULTS } = unlock( coreDataPrivateApis );
+
+type HierarchicalTerm = Pick< Term< 'view' >, 'id' | 'name' | 'parent' >;
+type HierarchicalTermNode = TermTreeNode< HierarchicalTerm >;
 
 /**
  * Module Constants
@@ -42,10 +48,10 @@ const DEFAULT_QUERY = {
 	[ RECEIVE_INTERMEDIATE_RESULTS ]: true,
 };
 const MIN_TERMS_COUNT_FOR_FILTER = 8;
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: never[] = [];
 const SPEAK_DEBOUNCE_MS = 500;
 
-function getResultCount( termsTree ) {
+function getResultCount( termsTree: HierarchicalTermNode[] ): number {
 	let count = 0;
 	for ( const term of termsTree ) {
 		count++;
@@ -63,6 +69,11 @@ const TermCheckbox = memo( function Checkbox( {
 	name,
 	checked,
 	onToggle,
+}: {
+	id: number;
+	name: string;
+	checked: boolean;
+	onToggle: ( id: number ) => void;
 } ) {
 	return (
 		<WCCheckboxControl
@@ -73,7 +84,15 @@ const TermCheckbox = memo( function Checkbox( {
 	);
 } );
 
-function TermRow( { term, selectedTerms, onToggle } ) {
+function TermRow( {
+	term,
+	selectedTerms,
+	onToggle,
+}: {
+	term: HierarchicalTermNode;
+	selectedTerms: Set< number >;
+	onToggle: ( id: number ) => void;
+} ) {
 	return (
 		<div className="editor-post-taxonomies__hierarchical-terms-choice">
 			<TermCheckbox
@@ -101,14 +120,17 @@ function TermRow( { term, selectedTerms, onToggle } ) {
 /**
  * Sort Terms by Selected.
  *
- * @param {Object[]} termsTree Array of terms in tree format.
- * @param {number[]} terms     Selected terms.
+ * @param termsTree Array of terms in tree format.
+ * @param terms     Selected terms.
  *
- * @return {Object[]} Sorted array of terms.
+ * @return Sorted array of terms.
  */
-export function sortBySelected( termsTree, terms ) {
+export function sortBySelected< T extends { id: number; children?: T[] } >(
+	termsTree: T[],
+	terms: number[]
+): T[] {
 	const selectedTerms = new Set( terms );
-	const treeHasSelection = ( termTree ) => {
+	const treeHasSelection = ( termTree: T ): boolean => {
 		if ( selectedTerms.has( termTree.id ) ) {
 			return true;
 		}
@@ -117,8 +139,8 @@ export function sortBySelected( termsTree, terms ) {
 
 	// Partition rather than sort: each subtree is walked once, and terms keep
 	// their relative order within each group.
-	const selected = [];
-	const unselected = [];
+	const selected: T[] = [];
+	const unselected: T[] = [];
 	for ( const termTree of termsTree ) {
 		if ( treeHasSelection( termTree ) ) {
 			selected.push( termTree );
@@ -133,16 +155,21 @@ export function sortBySelected( termsTree, terms ) {
 /**
  * Find term by parent id or name.
  *
- * @param {Object[]}      terms  Array of Terms.
- * @param {number|string} parent id.
- * @param {string}        name   Term name.
- * @return {Object} Term object.
+ * @param terms  Array of Terms.
+ * @param parent id.
+ * @param name   Term name.
+ * @return Term object.
  */
-export function findTerm( terms, parent, name ) {
+export function findTerm(
+	terms: HierarchicalTerm[],
+	parent: number | string,
+	name: string
+): HierarchicalTerm | undefined {
 	return terms.find( ( term ) => {
 		return (
 			( ( ! term.parent && ! parent ) ||
-				parseInt( term.parent ) === parseInt( parent ) ) &&
+				parseInt( String( term.parent ) ) ===
+					parseInt( String( parent ) ) ) &&
 			decodeEntities( term.name ).toLowerCase() === name.toLowerCase()
 		);
 	} );
@@ -151,13 +178,17 @@ export function findTerm( terms, parent, name ) {
 /**
  * Get filter matcher function.
  *
- * @param {string} filterValue Filter value.
- * @return {(function(Object): (Object|boolean))} Matcher function.
+ * @param filterValue Filter value.
+ * @return Matcher function.
  */
-export function getFilterMatcher( filterValue ) {
+export function getFilterMatcher(
+	filterValue: string
+): ( originalTerm: HierarchicalTermNode ) => HierarchicalTermNode | false {
 	// Normalize once rather than per visited term.
 	const normalizedFilterValue = normalizeTextString( filterValue );
-	const matchTermsForFilter = ( originalTerm ) => {
+	const matchTermsForFilter = (
+		originalTerm: HierarchicalTermNode
+	): HierarchicalTermNode | false => {
 		if ( '' === filterValue ) {
 			return originalTerm;
 		}
@@ -171,7 +202,7 @@ export function getFilterMatcher( filterValue ) {
 		if ( term.children.length > 0 ) {
 			term.children = term.children
 				.map( matchTermsForFilter )
-				.filter( ( child ) => child );
+				.filter( ( child ): child is HierarchicalTermNode => !! child );
 		}
 
 		// If the term's name contains the filterValue, or it has children
@@ -196,16 +227,13 @@ export function getFilterMatcher( filterValue ) {
 /**
  * Hierarchical term selector.
  *
- * @param {Object} props      Component props.
- * @param {string} props.slug Taxonomy slug.
- * @return {Element}        Hierarchical term selector component.
+ * @param props      Component props.
+ * @param props.slug Taxonomy slug.
+ * @return Hierarchical term selector component.
  */
-export function HierarchicalTermSelector( { slug } ) {
+export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 	const [ adding, setAdding ] = useState( false );
 	const [ formName, setFormName ] = useState( '' );
-	/**
-	 * @type {[number|'', Function]}
-	 */
 	const [ formParent, setFormParent ] = useState( '' );
 	const [ showForm, setShowForm ] = useState( false );
 	const [ filterValue, setFilterValue ] = useState( '' );
@@ -227,7 +255,11 @@ export function HierarchicalTermSelector( { slug } ) {
 				select( editorStore );
 			const { getEntityRecord, getEntityRecords, isResolving } =
 				select( coreStore );
-			const _taxonomy = getEntityRecord( 'root', 'taxonomy', slug );
+			const _taxonomy = getEntityRecord< Taxonomy >(
+				'root',
+				'taxonomy',
+				slug
+			);
 			const post = getCurrentPost();
 
 			return {
@@ -241,17 +273,20 @@ export function HierarchicalTermSelector( { slug } ) {
 							'wp:action-assign-' + _taxonomy.rest_base
 						]
 					: false,
-				terms: _taxonomy
+				terms: ( _taxonomy
 					? getEditedPostAttribute( _taxonomy.rest_base )
-					: EMPTY_ARRAY,
+					: EMPTY_ARRAY ) as number[],
 				loading: isResolving( 'getEntityRecords', [
 					'taxonomy',
 					slug,
 					DEFAULT_QUERY,
 				] ),
 				availableTerms:
-					getEntityRecords( 'taxonomy', slug, DEFAULT_QUERY ) ||
-					EMPTY_ARRAY,
+					getEntityRecords< HierarchicalTerm >(
+						'taxonomy',
+						slug,
+						DEFAULT_QUERY
+					) || EMPTY_ARRAY,
 				taxonomy: _taxonomy,
 			};
 		},
@@ -278,7 +313,7 @@ export function HierarchicalTermSelector( { slug } ) {
 		}
 		return availableTermsTree
 			.map( getFilterMatcher( deferredFilterValue ) )
-			.filter( ( term ) => term );
+			.filter( ( term ): term is HierarchicalTermNode => !! term );
 	}, [ availableTermsTree, deferredFilterValue ] );
 
 	const resultCount = getResultCount( shownTerms );
@@ -302,19 +337,18 @@ export function HierarchicalTermSelector( { slug } ) {
 	/**
 	 * Update terms for post.
 	 *
-	 * @param {number[]} termIds Term ids.
+	 * @param termIds Term ids.
 	 */
-	const onUpdateTerms = ( termIds ) => {
-		editPost( { [ taxonomy.rest_base ]: termIds } );
+	const onUpdateTerms = ( termIds: number[] ) => {
+		editPost( { [ taxonomy!.rest_base ]: termIds } );
 	};
 
 	// Stable, so unchanged checkboxes can bail out of re-rendering.
-	const onToggleTerm = useEvent( ( termId ) => {
-		const id = parseInt( termId, 10 );
+	const onToggleTerm = useEvent( ( termId: number ) => {
 		onUpdateTerms(
-			selectedTerms.has( id )
-				? terms.filter( ( term ) => term !== id )
-				: [ ...terms, id ]
+			selectedTerms.has( termId )
+				? terms.filter( ( term ) => term !== termId )
+				: [ ...terms, termId ]
 		);
 	} );
 
@@ -325,25 +359,27 @@ export function HierarchicalTermSelector( { slug } ) {
 	/**
 	 * Append new term.
 	 *
-	 * @param {Object} term Term object.
-	 * @return {Promise} A promise that resolves to save term object.
+	 * @param term        Term object.
+	 * @param term.name   Term name.
+	 * @param term.parent Optional parent term id.
+	 * @return A promise that resolves to save term object.
 	 */
-	const addTerm = ( term ) => {
+	const addTerm = ( term: { name: string; parent?: string } ) => {
 		return saveEntityRecord( 'taxonomy', slug, term, {
 			throwOnError: true,
-		} );
+		} ) as Promise< HierarchicalTerm >;
 	};
 
-	const onChangeFormName = ( value ) => {
+	const onChangeFormName = ( value: string ) => {
 		setFormName( value );
 	};
 
 	/**
 	 * Handler for changing form parent.
 	 *
-	 * @param {number|''} parentId Parent post id.
+	 * @param parentId Parent post id.
 	 */
-	const onChangeFormParent = ( parentId ) => {
+	const onChangeFormParent = ( parentId: string ) => {
 		setFormParent( parentId );
 	};
 
@@ -351,7 +387,7 @@ export function HierarchicalTermSelector( { slug } ) {
 		setShowForm( ! showForm );
 	};
 
-	const onAddTerm = async ( event ) => {
+	const onAddTerm = async ( event: FormEvent< HTMLFormElement > ) => {
 		event.preventDefault();
 		if ( formName === '' || adding ) {
 			return;
@@ -376,14 +412,14 @@ export function HierarchicalTermSelector( { slug } ) {
 		const lockName = `term-create-${ slug }`;
 		lockPostSaving( lockName );
 		try {
-			let newTerm;
+			let newTerm: HierarchicalTerm;
 			try {
 				newTerm = await addTerm( {
 					name: formName,
 					parent: formParent ? formParent : undefined,
 				} );
 			} catch ( error ) {
-				createErrorNotice( error.message, {
+				createErrorNotice( ( error as Error ).message, {
 					type: 'snackbar',
 				} );
 				return;
@@ -400,7 +436,7 @@ export function HierarchicalTermSelector( { slug } ) {
 			setFormParent( '' );
 			const assignedTermIds = registry
 				.select( editorStore )
-				.getEditedPostAttribute( taxonomy.rest_base );
+				.getEditedPostAttribute( taxonomy!.rest_base ) as number[];
 			onUpdateTerms( [ ...assignedTermIds, newTerm.id ] );
 		} finally {
 			setAdding( false );
@@ -409,9 +445,9 @@ export function HierarchicalTermSelector( { slug } ) {
 	};
 
 	const labelWithFallback = (
-		labelProperty,
-		fallbackIsCategory,
-		fallbackIsNotCategory
+		labelProperty: keyof Taxonomy[ 'labels' ],
+		fallbackIsCategory: string,
+		fallbackIsNotCategory: string
 	) =>
 		taxonomy?.labels?.[ labelProperty ] ??
 		( slug === 'category' ? fallbackIsCategory : fallbackIsNotCategory );
@@ -461,7 +497,7 @@ export function HierarchicalTermSelector( { slug } ) {
 			) }
 			<div
 				className="editor-post-taxonomies__hierarchical-terms-list"
-				tabIndex="0"
+				tabIndex={ 0 }
 				role="group"
 				aria-label={ groupLabel }
 			>
@@ -501,7 +537,11 @@ export function HierarchicalTermSelector( { slug } ) {
 								noOptionLabel={ noParentOption }
 								onChange={ onChangeFormParent }
 								selectedId={ formParent }
-								tree={ availableTermsTree }
+								tree={
+									availableTermsTree as unknown as ComponentProps<
+										typeof TreeSelect
+									>[ 'tree' ]
+								}
 							/>
 						) }
 						<Button

@@ -1,6 +1,7 @@
 import { BaseControl, Button } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Taxonomy, Term } from '@wordpress/core-data';
 import { unescapeTerms } from '../../utils/terms';
 
 const MIN_MOST_USED_TERMS = 3;
@@ -13,17 +14,28 @@ const DEFAULT_QUERY = {
 	context: 'view',
 };
 
-export default function MostUsedTerms( { onSelect, taxonomy } ) {
+type MostUsedTerm = Term< 'view' > & { id: number; name: string };
+
+export default function MostUsedTerms( {
+	onSelect,
+	taxonomy,
+}: {
+	onSelect: ( term: MostUsedTerm ) => void;
+	taxonomy: Taxonomy< 'edit' >;
+} ) {
 	const { _terms, showTerms } = useSelect(
 		( select ) => {
-			const mostUsedTerms = select( coreStore ).getEntityRecords(
+			const mostUsedTerms = select(
+				coreStore
+			).getEntityRecords< MostUsedTerm >(
 				'taxonomy',
 				taxonomy.slug,
 				DEFAULT_QUERY
 			);
 			return {
 				_terms: mostUsedTerms,
-				showTerms: mostUsedTerms?.length >= MIN_MOST_USED_TERMS,
+				showTerms:
+					( mostUsedTerms?.length ?? 0 ) >= MIN_MOST_USED_TERMS,
 			};
 		},
 		[ taxonomy.slug ]
