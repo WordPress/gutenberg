@@ -193,8 +193,10 @@ export function QuickEditModal( {
 
 		if ( attemptedCount > 0 ) {
 			// Keep one notice per Quick Edit target, so a successful retry
-			// replaces an earlier error. Each save gets a new ID, so its notice
-			// is shown and announced even when the text repeats.
+			// replaces an earlier error. The target is the whole selection, so
+			// an error from another selection stays until it is dismissed.
+			// Each save gets a new ID, so its notice is shown and announced
+			// even when the text repeats.
 			const noticeIdPrefix = `quick-edit-save:${ postType }:${ [
 				...postId,
 			]
