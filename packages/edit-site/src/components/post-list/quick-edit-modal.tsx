@@ -288,7 +288,8 @@ export function QuickEditModal( {
 			: __( "Changes couldn't be saved. Try again." );
 		let items: string[] = [];
 		if ( isBulk ) {
-			const { getEditedEntityRecord } = registry.select( coreDataStore );
+			// Name pages as the list does, from their saved record.
+			const { getRawEntityRecord } = registry.select( coreDataStore );
 			summary = [
 				savedCount > 0 && savedMessage,
 				sprintf(
@@ -305,7 +306,7 @@ export function QuickEditModal( {
 				.join( ' ' );
 			items = failures.map( ( { id, reason } ) => {
 				const title = getTitle(
-					getEditedEntityRecord( 'postType', postType, id )
+					getRawEntityRecord( 'postType', postType, id )
 				);
 				return reason
 					? sprintf(
