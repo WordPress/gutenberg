@@ -278,7 +278,8 @@ export const LinkRow = forwardRef< HTMLAnchorElement, LinkRowProps >(
 		const resolvedTarget =
 			target ?? ( openInNewTab ? '_blank' : undefined );
 		const opensInNewTab = /^_blank$/i.test( resolvedTarget ?? '' );
-		const hasDestination = !! props.href || !! render;
+		// An empty `href` is a link to the current document.
+		const hasDestination = props.href !== undefined || !! render;
 
 		useEffect( () => {
 			if ( ! hasDestination ) {
