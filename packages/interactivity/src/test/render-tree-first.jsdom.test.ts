@@ -1514,6 +1514,6 @@ describe( 'renderHTML below elements with directives', () => {
 
 		pathState.color = 'blue';
 		await flush();
-		expect( box ).toHaveStyle( { color: 'rgb(0, 0, 255)' } );
+		expect( box.style.color ).toBe( 'blue' );
 	} );
 } );
