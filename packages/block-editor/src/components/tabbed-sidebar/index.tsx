@@ -1,14 +1,9 @@
-import {
-	Button,
-	privateApis as componentsPrivateApis,
-} from '@wordpress/components';
-import { forwardRef } from '@wordpress/element';
+import { Button } from '@wordpress/components';
+import { forwardRef, useState } from '@wordpress/element';
 import { closeSmall } from '@wordpress/icons';
+import { Tabs } from '@wordpress/ui';
 import type { ForwardedRef } from 'react';
-import { unlock } from '../../lock-unlock';
 import type { TabbedSidebarProps } from './types';
-
-const { Tabs: WCTabs } = unlock( componentsPrivateApis );
 
 /**
  * A component that creates a tabbed sidebar with a close button.
@@ -59,51 +54,63 @@ function TabbedSidebar(
 	}: TabbedSidebarProps,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
-	return (
-		<div className="block-editor-tabbed-sidebar">
-			<WCTabs
-				selectOnMove={ false }
-				defaultTabId={ defaultTabId }
-				onSelect={ onSelect }
-				selectedTabId={ selectedTab }
-			>
-				<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
-					<Button
-						className="block-editor-tabbed-sidebar__close-button"
-						icon={ closeSmall }
-						label={ closeButtonLabel }
-						onClick={ () => onClose() }
-						size="compact"
-					/>
+	// The tabs are always controlled, so a panel's contents render only while
+	// its tab is selected, whether or not `selectedTab` is given.
+	const [ uncontrolledTab, setUncontrolledTab ] = useState(
+		defaultTabId ?? tabs[ 0 ]?.name
+	);
+	const activeTab = selectedTab ?? uncontrolledTab;
 
-					<WCTabs.TabList
-						className="block-editor-tabbed-sidebar__tablist"
-						ref={ ref }
-					>
-						{ tabs.map( ( tab ) => (
-							<WCTabs.Tab
-								key={ tab.name }
-								tabId={ tab.name }
-								className="block-editor-tabbed-sidebar__tab"
-							>
-								{ tab.title }
-							</WCTabs.Tab>
-						) ) }
-					</WCTabs.TabList>
-				</div>
-				{ tabs.map( ( tab ) => (
-					<WCTabs.TabPanel
-						key={ tab.name }
-						tabId={ tab.name }
-						focusable={ false }
-						className="block-editor-tabbed-sidebar__tabpanel"
-						ref={ tab.panelRef }
-					>
-						{ tab.panel }
-					</WCTabs.TabPanel>
-				) ) }
-			</WCTabs>
-		</div>
+	return (
+		<Tabs.Root
+			className="block-editor-tabbed-sidebar"
+			value={ activeTab }
+			onValueChange={ ( value ) => {
+				const tabId = String( value );
+				setUncontrolledTab( tabId );
+				onSelect( tabId );
+			} }
+		>
+			<div className="block-editor-tabbed-sidebar__tablist-and-close-button">
+				<Button
+					className="block-editor-tabbed-sidebar__close-button"
+					icon={ closeSmall }
+					label={ closeButtonLabel }
+					onClick={ () => onClose() }
+					size="compact"
+				/>
+
+				<Tabs.List
+					className="block-editor-tabbed-sidebar__tablist"
+					activateOnFocus={ false }
+					ref={ ref }
+				>
+					{ tabs.map( ( tab ) => (
+						<Tabs.Tab
+							key={ tab.name }
+							value={ tab.name }
+							className="block-editor-tabbed-sidebar__tab"
+						>
+							{ tab.title }
+						</Tabs.Tab>
+					) ) }
+				</Tabs.List>
+			</div>
+			{ tabs.map( ( tab ) => (
+				<Tabs.Panel
+					key={ tab.name }
+					value={ tab.name }
+					// Keep every panel in the DOM, as the inserter and the list
+					// view hold refs to them, and render only the selected one.
+					keepMounted
+					tabIndex={ -1 }
+					className="block-editor-tabbed-sidebar__tabpanel"
+					ref={ tab.panelRef }
+				>
+					{ activeTab === tab.name && tab.panel }
+				</Tabs.Panel>
+			) ) }
+		</Tabs.Root>
 	);
 }
 

@@ -24,10 +24,6 @@
 		top: 0;
 		// Sit above the panel's scrolling content within the stacking context above.
 		z-index: 1;
-
-		&.editor-sidebar__panel-tabs {
-			top: 0;
-		}
 	}
 
 	p:not(.components-base-control__help, .components-form-token-field__help) {
