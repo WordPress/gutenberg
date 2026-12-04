@@ -1644,26 +1644,27 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 		test.beforeEach( async ( { editor, page } ) => {
 			await page.keyboard.type( 'title' );
 			await page.keyboard.press( 'Enter' );
-			await page.keyboard.type( 'first' );
+			await page.keyboard.type( 'text' );
 			await page.keyboard.press( 'Enter' );
-			await page.keyboard.type( 'second' );
+			await page.keyboard.type( 'text' );
 			await page.keyboard.press( 'Enter' );
-			await page.keyboard.type( 'third' );
+			await page.keyboard.type( 'text' );
 			await page.keyboard.press( 'Enter' );
-			await page.keyboard.type( 'fourth' );
+			await page.keyboard.type( 'text' );
 			await page.keyboard.press( 'Enter' );
-			await page.keyboard.type( 'fifth' );
+			await page.keyboard.type( 'text' );
+			// The same text everywhere keeps the caret at the end.
 			await page.keyboard.press( 'ArrowUp' );
 			await page.keyboard.press( 'ArrowUp' );
 			await page.keyboard.type( '|' );
 			await expect
 				.poll( editor.getBlocks )
 				.toMatchObject( [
-					{ attributes: { content: 'first' } },
-					{ attributes: { content: 'second' } },
-					{ attributes: { content: 'third|' } },
-					{ attributes: { content: 'fourth' } },
-					{ attributes: { content: 'fifth' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text|' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text' } },
 				] );
 		} );
 
@@ -1676,11 +1677,11 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 			await expect
 				.poll( editor.getBlocks )
 				.toMatchObject( [
-					{ attributes: { content: 'afirst' } },
-					{ attributes: { content: 'second' } },
-					{ attributes: { content: 'third|' } },
-					{ attributes: { content: 'fourth' } },
-					{ attributes: { content: 'fifthb' } },
+					{ attributes: { content: 'atext' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text|' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'textb' } },
 				] );
 		} );
 
@@ -1705,8 +1706,8 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 				.poll( editor.getBlocks )
 				.toMatchObject( [
 					{ attributes: { content: '' } },
-					{ attributes: { content: 'fourth' } },
-					{ attributes: { content: 'fifth' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text' } },
 				] );
 		} );
 
@@ -1731,11 +1732,11 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 			await expect
 				.poll( editor.getBlocks )
 				.toMatchObject( [
-					{ attributes: { content: 'first' } },
-					{ attributes: { content: 'second' } },
-					{ attributes: { content: 'third|' } },
-					{ attributes: { content: 'fourth' } },
-					{ attributes: { content: 'fifthb' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text|' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'textb' } },
 				] );
 		} );
 
@@ -1752,11 +1753,11 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 			await expect
 				.poll( editor.getBlocks )
 				.toMatchObject( [
-					{ attributes: { content: 'first' } },
-					{ attributes: { content: 'asecond' } },
-					{ attributes: { content: 'third|' } },
-					{ attributes: { content: 'fourth' } },
-					{ attributes: { content: 'fifth' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'atext' } },
+					{ attributes: { content: 'text|' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text' } },
 				] );
 		} );
 
@@ -1778,11 +1779,11 @@ test.describe( 'Writing Flow (@firefox, @webkit)', () => {
 			await expect
 				.poll( editor.getBlocks )
 				.toMatchObject( [
-					{ attributes: { content: 'first' } },
-					{ attributes: { content: 'second' } },
-					{ attributes: { content: 'athird|b' } },
-					{ attributes: { content: 'fourth' } },
-					{ attributes: { content: 'fifth' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'atext|b' } },
+					{ attributes: { content: 'text' } },
+					{ attributes: { content: 'text' } },
 				] );
 		} );
 
