@@ -115,6 +115,7 @@ export interface GridItemMoverProps {
 	isDisabled?: boolean | 0 | null;
 	onClick: () => void;
 	description: string;
+	shortcut?: string;
 }
 
 export interface GridVisualizerProps {

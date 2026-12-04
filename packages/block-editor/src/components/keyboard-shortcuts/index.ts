@@ -186,6 +186,26 @@ function KeyboardShortcutsRegister() {
 			},
 		} );
 
+		registerShortcut( {
+			name: 'core/block-editor/move-grid-left',
+			category: 'block',
+			description: __( 'Move the selected grid item left.' ),
+			keyCombination: {
+				modifier: 'secondary',
+				character: 'r',
+			},
+		} );
+
+		registerShortcut( {
+			name: 'core/block-editor/move-grid-right',
+			category: 'block',
+			description: __( 'Move the selected grid item right.' ),
+			keyCombination: {
+				modifier: 'secondary',
+				character: 'u',
+			},
+		} );
+
 		// List view shortcuts.
 		registerShortcut( {
 			name: 'core/block-editor/collapse-list-view',

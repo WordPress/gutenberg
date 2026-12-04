@@ -9,6 +9,7 @@
 
 ### Enhancements
 
+-   Grid: Add keyboard shortcuts to move items in a manual grid ([#63977](https://github.com/WordPress/gutenberg/issues/63977)).
 -   Block drag chip and canvas stop hint: Use the theme's surface, text, and stroke colors instead of fixed dark colors ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 
 ### Bug Fixes

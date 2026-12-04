@@ -27,6 +27,8 @@ import { BlockRenameModal, useBlockRename } from '../block-rename';
 import { BlockVisibilityModal } from '../block-visibility';
 import MultiBlockFormatEdit from '../rich-text/multi-block-format-edit';
 import type { BlockToolsProps } from './types';
+import { GridMoverContext } from '../grid/mover-context';
+import type { GridMoveDirection, GridMover } from '../grid/mover-context';
 
 function selector( select: SelectFunction ) {
 	const {
@@ -79,6 +81,7 @@ export default function BlockTools( {
 		blockVisibilitySetting,
 	} = useSelect( selector, [] );
 	const isMatch = useShortcutEventMatch();
+	const gridMovers = useRef( new Map< string, GridMover >() );
 	const {
 		getBlocksByClientId,
 		getSelectedBlockClientIds,
@@ -121,20 +124,43 @@ export default function BlockTools( {
 			return;
 		}
 
-		if (
-			isMatch( 'core/block-editor/move-up', event ) ||
-			isMatch( 'core/block-editor/move-down', event )
-		) {
+		let gridDirection: GridMoveDirection | undefined;
+		if ( isMatch( 'core/block-editor/move-grid-left', event ) ) {
+			gridDirection = 'left';
+		} else if ( isMatch( 'core/block-editor/move-grid-right', event ) ) {
+			gridDirection = 'right';
+		} else if ( isMatch( 'core/block-editor/move-up', event ) ) {
+			gridDirection = 'up';
+		} else if ( isMatch( 'core/block-editor/move-down', event ) ) {
+			gridDirection = 'down';
+		}
+		if ( gridDirection ) {
 			const clientIds = getSelectedBlockClientIds();
+			const gridMover =
+				clientIds.length === 1 &&
+				gridMovers.current.get( clientIds[ 0 ] );
+			if ( gridMover ) {
+				event.preventDefault();
+				if ( gridMover( gridDirection ) ) {
+					speak(
+						sprintf(
+							// translators: %d: Number of blocks moved.
+							_n( '%d block moved.', '%d blocks moved.', 1 ),
+							1
+						)
+					);
+				}
+				return;
+			}
+			if ( gridDirection === 'left' || gridDirection === 'right' ) {
+				return;
+			}
 			if ( clientIds.length ) {
 				event.preventDefault();
 				const firstClientId = clientIds[ 0 ];
 				const rootClientId = getBlockRootClientId( firstClientId );
 				const previousIndex = getBlockIndex( firstClientId );
-				const direction = isMatch( 'core/block-editor/move-up', event )
-					? 'up'
-					: 'down';
-				if ( direction === 'up' ) {
+				if ( gridDirection === 'up' ) {
 					moveBlocksUp( clientIds, rootClientId );
 				} else {
 					moveBlocksDown( clientIds, rootClientId );
@@ -319,9 +345,11 @@ export default function BlockTools( {
 						ref={ blockToolbarRef }
 					/>
 				) }
-				<MultiBlockFormatEdit contentRef={ __unstableContentRef }>
-					{ children }
-				</MultiBlockFormatEdit>
+				<GridMoverContext.Provider value={ gridMovers.current }>
+					<MultiBlockFormatEdit contentRef={ __unstableContentRef }>
+						{ children }
+					</MultiBlockFormatEdit>
+				</GridMoverContext.Provider>
 				{ /* Used for inline rich text popovers. */ }
 				<WCPopover.Slot
 					name="__unstable-block-tools-after"
