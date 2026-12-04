@@ -16,14 +16,56 @@ import {
 	setDefaultBlockName,
 	setFreeformContentHandlerName,
 	getBlockTypes,
+	type BlockSaveProps,
 } from '@wordpress/blocks';
 import { RawHTML } from '@wordpress/element';
 import * as _selectors from '../selectors';
 
-const selectors = { ..._selectors };
+type MockState = Record< string, unknown > & {
+	currentPost?: Record< string, unknown >;
+	postType?: string;
+	initialEdits?: Record< string, unknown >;
+	editor?: {
+		present?: {
+			edits?: Record< string, unknown >;
+			blocks?: { value?: unknown[]; isDirty?: boolean };
+		};
+		past?: unknown[];
+		future?: unknown[];
+	};
+	saving?: {
+		successful?: boolean;
+		error?: unknown;
+		pending?: boolean;
+		requesting?: boolean;
+	};
+	__experimentalGetDirtyEntityRecords?: () => unknown[];
+	__experimentalGetEntitiesBeingSaved?: () => unknown[];
+	getCurrentUser?: () => unknown;
+	hasFetchedAutosaves?: () => boolean;
+	getAutosave?: () => unknown;
+	getBlocks?: () => unknown[];
+};
+
+type WrappedSelector = ( ( state: MockState, ...args: never[] ) => unknown ) & {
+	isRegistrySelector?: boolean;
+	registry?: { select: () => unknown };
+	clear?: () => void;
+};
+
+const _selectorsRecord = _selectors as unknown as Record<
+	string,
+	WrappedSelector
+>;
+const selectors = { ..._selectors } as unknown as {
+	[ K in keyof typeof _selectors ]: (
+		state?: MockState,
+		...args: unknown[]
+	) => ReturnType< ( typeof _selectors )[ K ] >;
+} & Record< string, WrappedSelector >;
 const selectorNames = Object.keys( selectors );
 selectorNames.forEach( ( name ) => {
-	selectors[ name ] = ( state, ...args ) => {
+	const wrapped: WrappedSelector = ( state, ...args ) => {
 		const select = () => ( {
 			getRawEntityRecord() {
 				return state.currentPost;
@@ -67,7 +109,7 @@ selectorNames.forEach( ( name ) => {
 			},
 
 			hasEditsForEntityRecord() {
-				return Object.keys( this.getEntityRecordEdits() ).length > 0;
+				return Object.keys( this.getEntityRecordEdits()! ).length > 0;
 			},
 
 			getEditedEntityRecord() {
@@ -113,10 +155,12 @@ selectorNames.forEach( ( name ) => {
 			},
 
 			getPostType() {
-				const postTypeLabel = {
-					post: 'Post',
-					page: 'Page',
-				}[ state.postType ];
+				const postTypeLabel = (
+					{
+						post: 'Post',
+						page: 'Page',
+					} as Record< string, string >
+				 )[ state.postType! ];
 
 				return {
 					labels: {
@@ -134,20 +178,20 @@ selectorNames.forEach( ( name ) => {
 		} );
 
 		selectorNames.forEach( ( otherName ) => {
-			if ( _selectors[ otherName ].isRegistrySelector ) {
-				_selectors[ otherName ].registry = { select };
+			if ( _selectorsRecord[ otherName ].isRegistrySelector ) {
+				_selectorsRecord[ otherName ].registry = { select };
 			}
 		} );
 
-		return _selectors[ name ]( state, ...args );
+		return _selectorsRecord[ name ]( state, ...args );
 	};
-	selectors[ name ].isRegistrySelector =
-		_selectors[ name ].isRegistrySelector;
-	if ( selectors[ name ].isRegistrySelector ) {
-		selectors[ name ].registry = {
-			select: () => _selectors[ name ].registry.select(),
+	wrapped.isRegistrySelector = _selectorsRecord[ name ].isRegistrySelector;
+	if ( wrapped.isRegistrySelector ) {
+		wrapped.registry = {
+			select: () => _selectorsRecord[ name ].registry!.select(),
 		};
 	}
+	selectors[ name ] = wrapped;
 } );
 const {
 	hasEditorUndo,
@@ -194,12 +238,13 @@ const {
 } = selectors;
 
 describe( 'selectors', () => {
-	let cachedSelectors;
+	let cachedSelectors: Array< { clear: () => void } >;
 
 	beforeAll( () => {
-		cachedSelectors = Object.entries( selectors )
-			.filter( ( [ , selector ] ) => selector.clear )
-			.map( ( [ , selector ] ) => selector );
+		cachedSelectors = Object.values( selectors ).filter(
+			( selector ): selector is WrappedSelector & { clear: () => void } =>
+				'clear' in selector && typeof selector.clear === 'function'
+		);
 	} );
 
 	beforeEach( () => {
@@ -215,7 +260,8 @@ describe( 'selectors', () => {
 
 		registerBlockType( 'core/test-block-a', {
 			apiVersion: 3,
-			save: ( props ) => props.attributes.text,
+			save: ( { attributes }: BlockSaveProps< { text?: string } > ) =>
+				attributes.text!,
 			category: 'design',
 			title: 'Test Block A',
 			icon: 'test',
@@ -224,7 +270,8 @@ describe( 'selectors', () => {
 
 		registerBlockType( 'core/test-block-b', {
 			apiVersion: 3,
-			save: ( props ) => props.attributes.text,
+			save: ( { attributes }: BlockSaveProps< { text?: string } > ) =>
+				attributes.text!,
 			category: 'text',
 			title: 'Test Block B',
 			icon: 'test',
@@ -236,7 +283,8 @@ describe( 'selectors', () => {
 
 		registerBlockType( 'core/test-block-c', {
 			apiVersion: 3,
-			save: ( props ) => props.attributes.text,
+			save: ( { attributes }: BlockSaveProps< { text?: string } > ) =>
+				attributes.text!,
 			category: 'text',
 			title: 'Test Block C',
 			icon: 'test',
@@ -246,7 +294,11 @@ describe( 'selectors', () => {
 
 		registerBlockType( 'core/freeform', {
 			apiVersion: 3,
-			save: ( props ) => <RawHTML>{ props.attributes.content }</RawHTML>,
+			save: ( {
+				attributes,
+			}: BlockSaveProps< { content?: string } > ) => (
+				<RawHTML>{ attributes.content ?? '' }</RawHTML>
+			),
 			category: 'text',
 			title: 'Test Freeform Content Handler',
 			icon: 'test',
@@ -287,7 +339,9 @@ describe( 'selectors', () => {
 		unregisterBlockType( 'core/freeform' );
 		unregisterBlockType( 'core/test-default' );
 
+		// @ts-expect-error -- resetting handler name in test cleanup.
 		setFreeformContentHandlerName( undefined );
+		// @ts-expect-error -- resetting default block name in test cleanup.
 		setDefaultBlockName( undefined );
 	} );
 
@@ -2330,7 +2384,7 @@ describe( 'selectors', () => {
 	} );
 
 	describe( 'getEditedPostContent', () => {
-		let originalDefaultBlockName;
+		let originalDefaultBlockName: string | null;
 
 		beforeAll( () => {
 			originalDefaultBlockName = getDefaultBlockName();
@@ -2351,7 +2405,7 @@ describe( 'selectors', () => {
 		} );
 
 		afterAll( () => {
-			setDefaultBlockName( originalDefaultBlockName );
+			setDefaultBlockName( originalDefaultBlockName! );
 			getBlockTypes().forEach( ( block ) => {
 				unregisterBlockType( block.name );
 			} );
@@ -2449,7 +2503,7 @@ describe( 'selectors', () => {
 		} );
 
 		it( 'returns empty string for single unmodified default block', () => {
-			const defaultBlock = createBlock( getDefaultBlockName() );
+			const defaultBlock = createBlock( getDefaultBlockName()! );
 			const state = {
 				editor: {
 					present: {
@@ -2469,7 +2523,7 @@ describe( 'selectors', () => {
 		} );
 
 		it( 'should not return empty string for modified default block', () => {
-			const defaultBlock = createBlock( getDefaultBlockName() );
+			const defaultBlock = createBlock( getDefaultBlockName()! );
 			const state = {
 				editor: {
 					present: {

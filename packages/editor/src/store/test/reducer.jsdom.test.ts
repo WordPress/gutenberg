@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import deepFreeze from 'deep-freeze';
+import type { EditorAction } from '../types';
 import {
 	hasSameKeys,
 	isUpdatingSamePostProperty,
@@ -161,6 +162,7 @@ describe( 'state', () => {
 
 	describe( 'saving()', () => {
 		it( 'should update when a request is started', () => {
+			// @ts-expect-error -- testing null state.
 			const state = saving( null, {
 				type: 'REQUEST_POST_UPDATE_START',
 				options: { isAutosave: true },
@@ -174,7 +176,7 @@ describe( 'state', () => {
 
 	describe( 'postSavingLock', () => {
 		it( 'returns empty object by default', () => {
-			const state = postSavingLock( undefined, {} );
+			const state = postSavingLock( undefined, {} as EditorAction );
 
 			expect( state ).toEqual( {} );
 		} );
@@ -219,7 +221,7 @@ describe( 'state', () => {
 
 	describe( 'postAutosavingLock', () => {
 		it( 'returns empty object by default', () => {
-			const state = postAutosavingLock( undefined, {} );
+			const state = postAutosavingLock( undefined, {} as EditorAction );
 
 			expect( state ).toEqual( {} );
 		} );
@@ -264,7 +266,7 @@ describe( 'state', () => {
 
 	describe( 'removedPanels', () => {
 		it( 'should remove panel', () => {
-			const original = deepFreeze( [] );
+			const original = deepFreeze( [] as string[] ) as string[];
 			const state = removedPanels( original, {
 				type: 'REMOVE_PANEL',
 				panelName: 'post-status',
@@ -273,7 +275,7 @@ describe( 'state', () => {
 		} );
 
 		it( 'should not remove already removed panel', () => {
-			const original = deepFreeze( [ 'post-status' ] );
+			const original = deepFreeze( [ 'post-status' ] ) as string[];
 			const state = removedPanels( original, {
 				type: 'REMOVE_PANEL',
 				panelName: 'post-status',
@@ -284,11 +286,15 @@ describe( 'state', () => {
 
 	describe( 'blockInserterPanel()', () => {
 		it( 'should apply default state', () => {
-			expect( blockInserterPanel( undefined, {} ) ).toEqual( false );
+			expect(
+				blockInserterPanel( undefined, {} as EditorAction )
+			).toEqual( false );
 		} );
 
 		it( 'should default to returning the same state', () => {
-			expect( blockInserterPanel( true, {} ) ).toBe( true );
+			expect( blockInserterPanel( true, {} as EditorAction ) ).toBe(
+				true
+			);
 		} );
 
 		it( 'should close the inserter when opening the list view panel', () => {
@@ -312,11 +318,13 @@ describe( 'state', () => {
 
 	describe( 'listViewPanel()', () => {
 		it( 'should apply default state', () => {
-			expect( listViewPanel( undefined, {} ) ).toEqual( false );
+			expect( listViewPanel( undefined, {} as EditorAction ) ).toEqual(
+				false
+			);
 		} );
 
 		it( 'should default to returning the same state', () => {
-			expect( listViewPanel( true, {} ) ).toBe( true );
+			expect( listViewPanel( true, {} as EditorAction ) ).toBe( true );
 		} );
 
 		it( 'should set the open state of the list view panel', () => {
