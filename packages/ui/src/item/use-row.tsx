@@ -121,10 +121,12 @@ export function useRow( {
 
 	const hasExplicitName = !! ( ariaLabel || ariaLabelledBy );
 
+	// After every render, so that a label removed later is noticed too. The
+	// effects of the parts run before this one, so the label has registered
+	// itself by now if the row has one.
 	useEffect( () => {
-		// The effects of the parts run before this one, so the label has
-		// registered itself by now if the row has one.
 		if (
+			process.env.NODE_ENV !== 'production' &&
 			isActivatable &&
 			! hasExplicitName &&
 			! mountedRef.current.label
@@ -133,7 +135,7 @@ export function useRow( {
 				'Item: an <Item.LinkRow> or <Item.ButtonRow> needs an <Item.Label>. Without it the link or button of the row has no accessible name.'
 			);
 		}
-	}, [ isActivatable, hasExplicitName ] );
+	} );
 
 	const context = useMemo< RowContextValue >(
 		() => ( {

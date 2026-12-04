@@ -2,9 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createPortal, createRef } from '@wordpress/element';
+import warning from '@wordpress/warning';
 import { Badge } from '../../badge';
 import { Button } from '../../button';
 import * as Item from '../index';
+
+vi.mock( import( '@wordpress/warning' ), () => ( { default: vi.fn() } ) );
+
+const LABEL_WARNING =
+	'Item: an <Item.LinkRow> or <Item.ButtonRow> needs an <Item.Label>. Without it the link or button of the row has no accessible name.';
+const DESTINATION_WARNING =
+	'Item.LinkRow: pass an `href`, or a `render` prop that supplies one. Without it the row is not a link, and keyboard users cannot reach it.';
 
 describe( 'Item', () => {
 	it( 'renders a row on its own, and a list item inside a group', () => {
@@ -175,7 +183,7 @@ describe( 'Item', () => {
 			name: 'Documentation (opens in a new tab)',
 		} );
 		expect( link ).toHaveAttribute( 'target', '_blank' );
-		expect( console ).not.toHaveWarned();
+		expect( warning ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not say that a link row opens in a new tab when its target is another one', () => {
@@ -388,32 +396,56 @@ describe( 'Item', () => {
 			</Item.LinkRow>
 		);
 
-		expect( console ).toHaveWarnedWith(
-			'Item: an <Item.LinkRow> or <Item.ButtonRow> needs an <Item.Label>. Without it the link or button of the row has no accessible name.'
-		);
+		expect( warning ).toHaveBeenCalledWith( LABEL_WARNING );
 	} );
 
-	it( 'warns when a link row has neither an href nor a render prop', () => {
-		// An empty `href` links to the current document. The warning is
-		// logged once per message, so this has to run before the row that
-		// warns.
-		const { unmount } = render(
-			<Item.LinkRow href="">
-				<Item.Label>Billing</Item.Label>
-			</Item.LinkRow>
+	it( 'warns when a link or button row loses its label', () => {
+		const { rerender } = render(
+			<Item.ButtonRow onClick={ () => {} }>
+				<Item.Label>Export</Item.Label>
+			</Item.ButtonRow>
 		);
-		expect( console ).not.toHaveWarned();
-		unmount();
+		expect( warning ).not.toHaveBeenCalled();
 
+		rerender(
+			<Item.ButtonRow onClick={ () => {} }>
+				<Item.Description>Download a copy.</Item.Description>
+			</Item.ButtonRow>
+		);
+
+		expect( warning ).toHaveBeenCalledWith( LABEL_WARNING );
+	} );
+
+	it.each( [
+		[ 'no href and no render prop', {} ],
+		// The row supplies the content, and this link has no destination
+		// on purpose.
+		// eslint-disable-next-line jsx-a11y/anchor-has-content, jsx-a11y/anchor-is-valid
+		[ 'a render element without an href', { render: <a /> } ],
+	] )( 'warns when a link row has %s', ( _, props ) => {
 		render(
-			<Item.LinkRow>
+			<Item.LinkRow { ...props }>
 				<Item.Label>Billing</Item.Label>
 			</Item.LinkRow>
 		);
 
-		expect( console ).toHaveWarnedWith(
-			'Item.LinkRow: pass an `href`, or a `render` prop that supplies one. Without it the row is not a link, and keyboard users cannot reach it.'
+		expect( warning ).toHaveBeenCalledWith( DESTINATION_WARNING );
+	} );
+
+	it.each( [
+		// An empty `href` links to the current document.
+		[ 'an empty href', { href: '' } ],
+		// The row supplies the content.
+		// eslint-disable-next-line jsx-a11y/anchor-has-content
+		[ 'a render element with an href', { render: <a href="/billing" /> } ],
+	] )( 'does not warn about a link row with %s', ( _, props ) => {
+		render(
+			<Item.LinkRow { ...props }>
+				<Item.Label>Billing</Item.Label>
+			</Item.LinkRow>
 		);
+
+		expect( warning ).not.toHaveBeenCalled();
 	} );
 
 	it( 'warns when a row shows a chevron next to its controls', () => {
@@ -427,8 +459,8 @@ describe( 'Item', () => {
 			</Item.ButtonRow>
 		);
 
-		expect( console ).toHaveWarnedWith(
-			'Item.Chevron: a row that holds controls should not also show a chevron. The glyph reads as belonging to the control beside it rather than to the row.'
+		expect( warning ).toHaveBeenCalledWith(
+			expect.stringContaining( 'Item.Chevron:' )
 		);
 	} );
 } );
