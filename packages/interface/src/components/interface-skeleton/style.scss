@@ -219,6 +219,11 @@ html.interface-interface-skeleton__html-container {
 	outline: 1px solid transparent; // Shown for Windows 10 High Contrast mode.
 	overflow-y: auto;
 
+	// Wide enough on large screens for a short label under each icon.
+	@include break-wide() {
+		width: $grid-unit-10 * 10;
+	}
+
 	// Panels in the secondary sidebar slide out from behind the rail. On
 	// smaller viewports the secondary sidebar covers the screen, rail included.
 	@include break-medium() {

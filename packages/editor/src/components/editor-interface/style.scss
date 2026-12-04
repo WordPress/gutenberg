@@ -52,9 +52,97 @@
 	align-items: center;
 	gap: var(--wpds-dimension-gap-md);
 	padding-block: var(--wpds-dimension-padding-md);
+	box-sizing: border-box;
+	min-height: 100%;
 }
 
-.editor-rail__button.is-unavailable {
+.editor-rail__group {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-md);
+	align-self: stretch;
+}
+
+// The site views sit at the end of the rail, apart from the editing tools.
+.editor-rail__group.is-site {
+	margin-top: auto;
+}
+
+.editor-rail.has-labels {
+	padding-inline: var(--wpds-dimension-padding-xs);
+
+	.editor-rail__group {
+		gap: var(--wpds-dimension-gap-xs);
+	}
+}
+
+// The labelled item is an unstyled `Button`, styled here with the tokens a
+// minimal neutral toggle uses.
+.editor-rail__item {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-xs);
+	width: 100%;
+	padding: var(--wpds-dimension-padding-sm) var(--wpds-dimension-padding-xs);
+	border-radius: var(--wpds-border-radius-md);
+	background: var(--wpds-color-background-interactive-neutral-weak);
+	color: var(--wpds-color-foreground-interactive-neutral);
+	cursor: var(--wpds-cursor-control);
+
+	&:not([data-disabled]):is(:hover, :active) {
+		background: var(--wpds-color-background-interactive-neutral-weak-active);
+		color: var(--wpds-color-foreground-interactive-neutral-active);
+	}
+
+	&[aria-pressed="true"] .editor-rail__item-icon {
+		background: var(--wpds-color-background-interactive-neutral-strong);
+		color: var(--wpds-color-foreground-interactive-neutral-strong);
+
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background-color: Highlight;
+			color: HighlightText;
+		}
+	}
+
+	&[aria-pressed="true"]:not([data-disabled]):is(:hover, :active) .editor-rail__item-icon {
+		background: var(--wpds-color-background-interactive-neutral-strong-active);
+		color: var(--wpds-color-foreground-interactive-neutral-strong-active);
+	}
+
+	&[data-disabled] {
+		cursor: default;
+	}
+}
+
+.editor-rail__item-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: $grid-unit-50;
+	height: $grid-unit-40;
+	border-radius: var(--wpds-border-radius-md);
+}
+
+.editor-rail__item-label {
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-xs);
+	font-weight: var(--wpds-typography-font-weight-default);
+	line-height: var(--wpds-typography-line-height-xs);
+	display: -webkit-box;
+	max-width: 100%;
+	overflow: hidden;
+	text-align: center;
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
+.editor-rail__button.is-unavailable,
+.editor-rail__item.is-unavailable {
 	opacity: 0.4;
 }
 
