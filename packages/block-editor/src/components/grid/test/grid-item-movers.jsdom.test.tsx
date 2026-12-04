@@ -30,7 +30,10 @@ describe( 'manual grid item movers', () => {
 			apiVersion: 3,
 			title: 'Grid item',
 			category: 'design',
-			attributes: { style: { type: 'object' } },
+			attributes: {
+				style: { type: 'object' },
+				lock: { type: 'object' },
+			},
 		} );
 	} );
 
@@ -275,6 +278,16 @@ describe( 'manual grid item movers', () => {
 					.select( blockEditorStore )
 					.getBlockOrder( grid.clientId )
 			).toEqual( [ item.clientId, sibling.clientId ] );
+			act( () => {
+				registry
+					.dispatch( blockEditorStore )
+					.updateBlockAttributes( item.clientId, {
+						lock: { move: true },
+					} );
+			} );
+			press( 'r' );
+			press( 'y' );
+			expect( layout() ).toEqual( { columnStart: 2, rowStart: 2 } );
 			act( () => {
 				registry
 					.dispatch( blockEditorStore )

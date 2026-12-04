@@ -93,6 +93,7 @@ export default function BlockTools( {
 		getEditedContentOnlySection,
 		canEditBlock,
 		canEditBlocksVisibility,
+		canMoveBlocks,
 	} = unlock( useSelect( blockEditorStore ) );
 	const { getGroupingBlockName } = useSelect( blocksStore );
 	const { showEmptyBlockSideInserter, showBlockToolbarPopover } =
@@ -141,7 +142,10 @@ export default function BlockTools( {
 				gridMovers.current.get( clientIds[ 0 ] );
 			if ( gridMover ) {
 				event.preventDefault();
-				if ( gridMover( gridDirection ) ) {
+				if (
+					canMoveBlocks( clientIds ) &&
+					gridMover( gridDirection )
+				) {
 					speak(
 						sprintf(
 							// translators: %d: Number of blocks moved.
