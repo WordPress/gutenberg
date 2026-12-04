@@ -1,0 +1,123 @@
+import { createRequire } from 'node:module';
+import { createServer } from 'node:http';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+const require = createRequire( import.meta.url );
+const AdmZip = require( 'adm-zip' );
+const { fetchURL } = require( '../fetch' );
+const { downloadZipSource } = require( '../download-sources' );
+let server;
+let otherServer;
+let base;
+let auth;
+
+beforeAll( async () => {
+	const zip = new AdmZip();
+	zip.addFile( 'plugin/file.txt', Buffer.from( 'content' ) );
+	const data = zip.toBuffer();
+	otherServer = createServer( ( request, response ) => {
+		auth = request.headers.authorization;
+		response.end( data );
+	} );
+	await new Promise( ( resolve ) =>
+		otherServer.listen( 0, '127.0.0.1', resolve )
+	);
+	server = createServer( ( request, response ) => {
+		if ( request.url === '/redirect.zip' ) {
+			response.writeHead( 302, {
+				location: `http://ignored:secret@127.0.0.1:${ server.address().port }/plugin.zip`,
+			} );
+			response.end();
+		} else if ( request.url === '/data.zip' ) {
+			response.writeHead( 302, { location: 'data:text/plain,test' } );
+			response.end();
+		} else if ( request.url === '/cross.zip' ) {
+			response.writeHead( 302, {
+				location: `http://127.0.0.1:${ otherServer.address().port }/plugin.zip`,
+			} );
+			response.end();
+		} else if ( request.url === '/plugin.zip' ) {
+			auth = request.headers.authorization;
+			response.writeHead( 200, { 'content-length': data.length } );
+			response.end( data );
+		} else {
+			response.writeHead( 404 );
+			response.end();
+		}
+	} );
+	await new Promise( ( resolve ) =>
+		server.listen( 0, '127.0.0.1', resolve )
+	);
+	base = `http://127.0.0.1:${ server.address().port }`;
+} );
+
+afterAll( async () => {
+	await new Promise( ( resolve ) => server.close( resolve ) );
+	await new Promise( ( resolve ) => otherServer.close( resolve ) );
+} );
+
+describe( 'ZIP downloads', () => {
+	it( 'follows credential-bearing redirects and reports progress', async () => {
+		const root = await mkdtemp( path.join( tmpdir(), 'wp-env-fetch-' ) );
+		const progress = [];
+		try {
+			await downloadZipSource(
+				{
+					url:
+						base.replace( 'http://', 'http://user:pass@' ) +
+						'/redirect.zip',
+					path: path.join( root, 'plugin' ),
+				},
+				{
+					onProgress: ( value ) => progress.push( value ),
+					debug: false,
+				}
+			);
+			expect( auth ).toBe(
+				`Basic ${ Buffer.from( 'user:pass' ).toString( 'base64' ) }`
+			);
+			expect(
+				await readFile(
+					path.join( root, 'plugin', 'file.txt' ),
+					'utf8'
+				)
+			).toBe( 'content' );
+			expect( progress[ 0 ] ).toBe( 0 );
+			expect( progress.at( -1 ) ).toBe( 1 );
+		} finally {
+			await rm( root, { recursive: true, force: true } );
+		}
+	} );
+	it( 'rejects HTTP errors without exposing credentials', async () => {
+		const root = await mkdtemp( path.join( tmpdir(), 'wp-env-fetch-' ) );
+		try {
+			await expect(
+				downloadZipSource(
+					{
+						url:
+							base.replace( 'http://', 'http://user:secret@' ) +
+							'/missing.zip',
+						path: path.join( root, 'plugin' ),
+					},
+					{ onProgress: () => {}, debug: false }
+				)
+			).rejects.toThrow( 'Download failed: HTTP 404' );
+		} finally {
+			await rm( root, { recursive: true, force: true } );
+		}
+	} );
+	it( 'rejects redirects to non-HTTP protocols', async () => {
+		await expect( fetchURL( base + '/data.zip' ) ).rejects.toThrow(
+			'Unsupported redirect protocol.'
+		);
+	} );
+	it( 'drops credentials on a cross-origin redirect', async () => {
+		const response = await fetchURL(
+			base.replace( 'http://', 'http://user:pass@' ) + '/cross.zip'
+		);
+		await response.body.cancel();
+		expect( auth ).toBeUndefined();
+	} );
+} );

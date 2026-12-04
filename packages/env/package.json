@@ -49,7 +49,6 @@
 		"copy-dir": "^1.3.0",
 		"cross-spawn": "^7.0.6",
 		"docker-compose": "^0.24.3",
-		"got": "^11.8.5",
 		"js-yaml": "^5.5.0",
 		"ora": "^4.0.2",
 		"rimraf": "^5.0.10",
