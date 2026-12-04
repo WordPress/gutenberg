@@ -6,13 +6,13 @@ import PostRevisionsTimeline from '../';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
-vi.mock( '@wordpress/data', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/data' ) >() ),
+vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	useSelect: vi.fn(),
 	useDispatch: vi.fn(),
 } ) );
 
-vi.mock( '../author-field', () => ( {
+vi.mock( import( '../author-field' ), () => ( {
 	default: {
 		id: 'author',
 		label: 'Author',
@@ -42,7 +42,7 @@ vi.mock( '../author-field', () => ( {
 	},
 } ) );
 
-vi.mock( '@wordpress/dataviews', async ( importOriginal ) => {
+vi.mock( import( '@wordpress/dataviews' ), async ( importOriginal ) => {
 	interface MockField {
 		id: string;
 		label: string;
@@ -101,9 +101,7 @@ vi.mock( '@wordpress/dataviews', async ( importOriginal ) => {
 	DataViewsPicker.Footer = () => null;
 
 	return {
-		...( await importOriginal<
-			typeof import( '@wordpress/dataviews' )
-		>() ),
+		...( await importOriginal() ),
 		DataViewsPicker: DataViewsPicker as never,
 		filterSortAndPaginate: ( ( data: unknown[] ) => ( {
 			data,
@@ -112,17 +110,17 @@ vi.mock( '@wordpress/dataviews', async ( importOriginal ) => {
 	};
 } );
 
-vi.mock( '../../../lock-unlock', () => ( {
-	unlock: ( object: Record< string, unknown > ) => {
+vi.mock( import( '../../../lock-unlock' ), () => ( {
+	unlock: ( ( object: Record< string, unknown > ) => {
 		return {
 			...object,
 			registerPrivateActions: vi.fn(),
 			registerPrivateSelectors: vi.fn(),
 		};
-	},
+	} ) as never,
 } ) );
 
-vi.mock( '../../post-content-information', () => ( {
+vi.mock( import( '../../post-content-information' ), () => ( {
 	PostContentInformationUI: () => null,
 } ) );
 
