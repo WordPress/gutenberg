@@ -95,7 +95,6 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 			identifier={ tabName }
 			// The tabbed sidebar brings its own tab list and close button.
 			header={ false }
-			closeLabel={ __( 'Close Settings' ) }
 			className="editor-sidebar__panel"
 			title={
 				/* translators: button label text should, if possible, be under 16 characters. */
@@ -131,6 +130,7 @@ function Sidebar( { extraPanels, onActionPerformed } ) {
 				onSelect={ onTabSelect }
 				onClose={ () => disableComplementaryArea( 'core' ) }
 				closeButtonLabel={ __( 'Close Settings' ) }
+				closeButtonShortcut={ keyboardShortcut }
 			/>
 		</PluginSidebar>
 	);

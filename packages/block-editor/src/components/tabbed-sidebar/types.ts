@@ -38,4 +38,9 @@ export interface TabbedSidebarProps {
 	 * Accessibility label for the close button.
 	 */
 	closeButtonLabel: string;
+	/**
+	 * The keyboard shortcut that also closes the sidebar, shown in the close
+	 * button's tooltip.
+	 */
+	closeButtonShortcut?: string | { display: string; ariaLabel: string };
 }

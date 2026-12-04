@@ -85,3 +85,10 @@ Array of tab objects. Each tab should have:
 -   **Type:** `String`
 
 Accessibility label for the close button.
+
+#### `closeButtonShortcut`
+
+-   **Type:** `String|Object`
+-   **Default:** `undefined`
+
+The keyboard shortcut that also closes the sidebar, shown in the close button's tooltip. Takes the same value as the `shortcut` prop of `Button`.

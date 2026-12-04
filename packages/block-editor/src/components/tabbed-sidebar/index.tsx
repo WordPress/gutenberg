@@ -32,15 +32,16 @@ import type { TabbedSidebarProps } from './types';
  * }
  * ```
  *
- * @param props                  Component props.
- * @param props.defaultTabId     The ID of the tab to be selected by default when the component renders.
- * @param props.onClose          Function called when the close button is clicked.
- * @param props.onSelect         Function called when a tab is selected. Receives the selected tab's ID as an argument.
- * @param props.selectedTab      The ID of the currently selected tab.
- * @param props.tabs             Array of tab objects. Each tab should have: name (string), title (string),
- *                               panel (React.Node), and optionally panelRef (React.Ref).
- * @param props.closeButtonLabel Accessibility label for the close button.
- * @param ref                    Forward ref to the tabs list element.
+ * @param props                     Component props.
+ * @param props.defaultTabId        The ID of the tab to be selected by default when the component renders.
+ * @param props.onClose             Function called when the close button is clicked.
+ * @param props.onSelect            Function called when a tab is selected. Receives the selected tab's ID as an argument.
+ * @param props.selectedTab         The ID of the currently selected tab.
+ * @param props.tabs                Array of tab objects. Each tab should have: name (string), title (string),
+ *                                  panel (React.Node), and optionally panelRef (React.Ref).
+ * @param props.closeButtonLabel    Accessibility label for the close button.
+ * @param props.closeButtonShortcut The keyboard shortcut that also closes the sidebar, shown in the close button's tooltip.
+ * @param ref                       Forward ref to the tabs list element.
  * @return The tabbed sidebar component.
  */
 function TabbedSidebar(
@@ -51,6 +52,7 @@ function TabbedSidebar(
 		selectedTab,
 		tabs,
 		closeButtonLabel,
+		closeButtonShortcut,
 	}: TabbedSidebarProps,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
@@ -76,6 +78,7 @@ function TabbedSidebar(
 					className="block-editor-tabbed-sidebar__close-button"
 					icon={ closeSmall }
 					label={ closeButtonLabel }
+					shortcut={ closeButtonShortcut }
 					onClick={ () => onClose() }
 					size="compact"
 				/>
