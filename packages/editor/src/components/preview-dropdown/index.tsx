@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import clsx from 'clsx';
 import { useViewportMatch } from '@wordpress/compose';
 import { Button } from '@wordpress/components';
@@ -26,8 +27,18 @@ import { unlock } from '../../lock-unlock';
 
 const { getViewportBreakpoints } = unlock( globalStylesEnginePrivateApis );
 
-function PreviewMenu( { forceIsAutosaveable, disabled } ) {
-	const menuActionsRef = useRef( null );
+interface PreviewDropdownProps {
+	forceIsAutosaveable?: boolean;
+	disabled?: boolean;
+}
+
+function PreviewMenu( {
+	forceIsAutosaveable,
+	disabled,
+}: PreviewDropdownProps ) {
+	const menuActionsRef: NonNullable<
+		ComponentProps< typeof Menu.Root >[ 'actionsRef' ]
+	> = useRef( null );
 	useEffect( () => {
 		if ( disabled ) {
 			menuActionsRef.current?.close();
@@ -69,12 +80,15 @@ function PreviewMenu( { forceIsAutosaveable, disabled } ) {
 			getSettings().__experimentalFeatures?.viewport
 		);
 		return {
-			deviceType: getDeviceType(),
-			homeUrl: getEntityRecord( 'root', '__unstableBase' )?.home,
+			deviceType: getDeviceType() as keyof typeof DEVICE_TYPE_METADATA,
+			homeUrl: (
+				getEntityRecord( 'root', '__unstableBase' ) as
+					{ home?: string } | undefined
+			 )?.home,
 			hasMobileViewport: viewportBreakpoints.mobile !== undefined,
 			hasTabletViewport: viewportBreakpoints.tablet !== undefined,
 			isTemplate: _currentPostType === 'wp_template',
-			isViewable: getPostType( _currentPostType )?.viewable ?? false,
+			isViewable: getPostType( _currentPostType! )?.viewable ?? false,
 			showIconLabels: get( 'core', 'showIconLabels' ),
 			isTemplateHidden: getRenderingMode() === 'post-only',
 			hasRenderingMode: !! getEditorSettings().renderingMode,
@@ -94,12 +108,16 @@ function PreviewMenu( { forceIsAutosaveable, disabled } ) {
 		unlock( useDispatch( blockEditorStore ) );
 	const { enableComplementaryArea } = useDispatch( interfaceStore );
 
-	const handleDevicePreviewChange = ( newDeviceType ) => {
+	const handleDevicePreviewChange = (
+		newDeviceType: keyof typeof DEVICE_TYPE_METADATA
+	) => {
 		setDeviceType( newDeviceType );
 		resetZoomLevel();
 	};
 
-	const handleResponsiveEditingChange = ( newIsResponsiveEditing ) => {
+	const handleResponsiveEditingChange = (
+		newIsResponsiveEditing: boolean
+	) => {
 		setResponsiveEditing( newIsResponsiveEditing );
 		setStyleStateViewport(
 			newIsResponsiveEditing
@@ -121,8 +139,6 @@ function PreviewMenu( { forceIsAutosaveable, disabled } ) {
 	 * The choices for the device type.
 	 * Duplicated in block-editor block-visibility constants, and in the edit-site
 	 * and boot `viewport` modules. Update all four when adding new viewport types.
-	 *
-	 * @type {Array}
 	 */
 	const choices = [
 		{
@@ -287,7 +303,7 @@ function PreviewMenu( { forceIsAutosaveable, disabled } ) {
 	);
 }
 
-export default function PreviewDropdown( props ) {
+export default function PreviewDropdown( props: PreviewDropdownProps ) {
 	const isMobile = useViewportMatch( 'medium', '<' );
 	if ( isMobile ) {
 		return null;

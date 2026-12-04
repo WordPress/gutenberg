@@ -6,6 +6,7 @@ import {
 	__experimentalText as WCText,
 	__unstableMotion as motion,
 	__unstableAnimatePresence as AnimatePresence,
+	type IconType,
 } from '@wordpress/components';
 import { BlockIcon, store as blockEditorStore } from '@wordpress/block-editor';
 import { chevronLeftSmall, chevronRightSmall, layout } from '@wordpress/icons';
@@ -14,6 +15,7 @@ import {
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import { store as commandsStore } from '@wordpress/commands';
+import type { MouseEvent } from 'react';
 import { useRef, useEffect } from '@wordpress/element';
 import { useReducedMotion } from '@wordpress/compose';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -24,8 +26,6 @@ import usePageTypeBadge from '../../utils/pageTypeBadge';
 import { getStylesCanvasTitle } from '../styles-canvas';
 import { unlock } from '../../lock-unlock';
 import useEditedSectionDetails from './useEditedSectionDetails';
-
-/** @typedef {import("@wordpress/components").IconType} IconType */
 
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
 const MotionButton = motion.create( Button );
@@ -40,14 +40,17 @@ const MotionButton = motion.create( Button );
  * <DocumentBar />
  * ```
  *
- * @param {Object}   props       The component props.
- * @param {string}   props.title A title for the document, defaulting to the document or template title currently being edited.
- * @param {IconType} props.icon  An icon for the document, no default.
- *                               (A default icon indicating the document post type is no longer used.)
+ * @param props       The component props.
+ * @param props.title A title for the document, defaulting to the document or template title currently being edited.
+ * @param props.icon  An icon for the document, no default.
+ *                    (A default icon indicating the document post type is no longer used.)
  *
- * @return {React.ReactNode} The rendered DocumentBar component.
+ * @return The rendered DocumentBar component.
  */
-export default function DocumentBar( props ) {
+export default function DocumentBar( props: {
+	title?: string;
+	icon?: IconType;
+} ) {
 	// Get action to lock the pattern design
 	const { stopEditingContentOnlySection } = unlock(
 		useDispatch( blockEditorStore )
@@ -84,9 +87,9 @@ export default function DocumentBar( props ) {
 		const _postId = getCurrentPostId();
 		const _document = getEditedEntityRecord(
 			'postType',
-			_postType,
-			_postId
-		);
+			_postType!,
+			_postId!
+		) as { title?: string };
 
 		const { default_template_types: templateTypes = [] } =
 			getCurrentTheme() ?? {};
@@ -95,7 +98,7 @@ export default function DocumentBar( props ) {
 			templateTypes,
 			template: _document,
 		} );
-		const _postTypeLabel = getPostType( _postType )?.labels?.singular_name;
+		const _postTypeLabel = getPostType( _postType! )?.labels?.singular_name;
 
 		// Check if styles canvas is active and get its title
 		const { getStylesPath, getShowStylebook } = unlock(
@@ -118,6 +121,7 @@ export default function DocumentBar( props ) {
 				! isResolvingSelector(
 					'getEditedEntityRecord',
 					'postType',
+					// @ts-expect-error Bug: `isResolving` expects an args array as the second argument.
 					_postType,
 					_postId
 				),
@@ -132,7 +136,7 @@ export default function DocumentBar( props ) {
 	const { open: openCommandCenter } = useDispatch( commandsStore );
 	const isReducedMotion = useReducedMotion();
 
-	const isTemplate = TEMPLATE_POST_TYPES.includes( postType );
+	const isTemplate = TEMPLATE_POST_TYPES.includes( postType! );
 	const hasBackButton =
 		!! onNavigateToPreviousEntityRecord || !! unlockedPatternInfo;
 	const entityTitle = isTemplate ? templateTitle : documentTitle;
@@ -146,16 +150,16 @@ export default function DocumentBar( props ) {
 	const icon = props.icon;
 
 	// Determine the back button action
-	const handleBackClick = ( event ) => {
+	const handleBackClick = ( event: MouseEvent ) => {
 		event.stopPropagation();
 		if ( unlockedPatternInfo ) {
 			stopEditingContentOnlySection();
 		} else if ( onNavigateToPreviousEntityRecord ) {
-			onNavigateToPreviousEntityRecord();
+			( onNavigateToPreviousEntityRecord as () => void )();
 		}
 	};
 
-	const pageTypeBadge = usePageTypeBadge( postId );
+	const pageTypeBadge = usePageTypeBadge( postId! );
 
 	const mountedRef = useRef( false );
 	const slideFromEnd = isRTL() ? 'translateX(-15%)' : 'translateX(15%)';
@@ -209,7 +213,7 @@ export default function DocumentBar( props ) {
 					<motion.div
 						className="editor-document-bar__title"
 						// Force entry animation when the back button is added or removed.
-						key={ hasBackButton }
+						key={ String( hasBackButton ) }
 						initial={
 							mountedRef.current
 								? {

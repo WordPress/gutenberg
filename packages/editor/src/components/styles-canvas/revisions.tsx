@@ -12,10 +12,15 @@ import {
 	__unstableIframe as Iframe,
 } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
+import type { ComponentProps, ForwardedRef, Ref } from 'react';
 import { useMemo, useState, forwardRef } from '@wordpress/element';
 import { __, _x } from '@wordpress/i18n';
 import { useGlobalStylesRevisions } from '@wordpress/global-styles-ui';
-import { mergeGlobalStyles } from '@wordpress/global-styles-engine';
+import {
+	mergeGlobalStyles,
+	type GlobalStylesConfig,
+} from '@wordpress/global-styles-engine';
+import type { Block } from '@wordpress/blocks';
 import { useGlobalStyles } from '../global-styles/hooks';
 import { useGlobalStylesOutputWithConfig } from '../../hooks/use-global-styles-output';
 import { unlock } from '../../lock-unlock';
@@ -28,22 +33,22 @@ const {
 	BlockStyleVariationOverridesWithConfig,
 } = unlock( blockEditorPrivateApis );
 
-function isObjectEmpty( object ) {
+function isObjectEmpty( object?: object | null ) {
 	return ! object || Object.keys( object ).length === 0;
 }
 
 /**
  * Previews the editor's blocks with a global styles config.
  *
- * @param {Object}                       props            Component props.
- * @param {Object}                       props.config     The global styles config to preview.
- * @param {Object}                       props.baseConfig The theme's base global styles.
- * @param {Array<Object>}                props.blocks     The blocks to preview.
- * @param {Object}                       props.settings   Block editor settings.
- * @param {string}                       props.name       The iframe name.
- * @param {string}                       [props.title]    The iframe's accessible name.
- * @param {React.Ref<HTMLIFrameElement>} [props.frameRef] Receives the iframe element.
- * @return {React.JSX.Element} The preview.
+ * @param props            Component props.
+ * @param props.config     The global styles config to preview.
+ * @param props.baseConfig The theme's base global styles.
+ * @param props.blocks     The blocks to preview.
+ * @param props.settings   Block editor settings.
+ * @param props.name       The iframe name.
+ * @param props.title      The iframe's accessible name.
+ * @param props.frameRef   Receives the iframe element.
+ * @return The preview.
  */
 function RevisionPreview( {
 	config,
@@ -53,6 +58,16 @@ function RevisionPreview( {
 	name,
 	title,
 	frameRef,
+}: {
+	config: GlobalStylesConfig;
+	baseConfig: GlobalStylesConfig;
+	blocks: Block[];
+	settings: NonNullable<
+		ComponentProps< typeof ExperimentalBlockEditorProvider >[ 'settings' ]
+	>;
+	name: string;
+	title?: string;
+	frameRef?: Ref< HTMLIFrameElement >;
 } ) {
 	const mergedConfig = useMemo( () => {
 		if ( ! isObjectEmpty( config ) && ! isObjectEmpty( baseConfig ) ) {
@@ -63,10 +78,11 @@ function RevisionPreview( {
 
 	const [ globalStyles ] = useGlobalStylesOutputWithConfig( mergedConfig );
 
-	const editorStyles =
+	const editorStyles = (
 		! isObjectEmpty( globalStyles ) && ! isObjectEmpty( config )
 			? globalStyles
-			: settings.styles;
+			: settings.styles
+	) as ComponentProps< typeof EditorStyles >[ 'styles' ];
 
 	return (
 		<Iframe
@@ -110,12 +126,15 @@ function RevisionPreview( {
  * visual view shows the two side by side, and the code view shows what
  * changed between them.
  *
- * @param {Object}             props      Component props.
- * @param {string}             props.path Current path in global styles.
- * @param {React.ForwardedRef} ref        Ref to the Revisions component.
- * @return {React.JSX.Element} The Revisions component or null if loading.
+ * @param props      Component props.
+ * @param props.path Current path in global styles.
+ * @param ref        Ref to the Revisions component.
+ * @return The Revisions component or null if loading.
  */
-function StylesCanvasRevisions( { path }, ref ) {
+function StylesCanvasRevisions(
+	{ path }: { path?: string },
+	ref: ForwardedRef< HTMLDivElement >
+) {
 	const blocks = useSelect( ( select ) => {
 		// This is not ideal: it's like a loop (reading from block-editor to render it).
 		return select( blockEditorStore ).getBlocks();
@@ -158,12 +177,16 @@ function StylesCanvasRevisions( { path }, ref ) {
 		[ originalSettings ]
 	);
 
-	const [ view, setView ] = useState( 'visual' );
+	const [ view, setView ] = useState< string | number | undefined >(
+		'visual'
+	);
 
 	// The selected revision's preview is only there when comparing in the
 	// visual view, so the previews scroll together only then.
-	const [ selectedFrame, setSelectedFrame ] = useState( null );
-	const [ currentFrame, setCurrentFrame ] = useState( null );
+	const [ selectedFrame, setSelectedFrame ] =
+		useState< HTMLIFrameElement | null >( null );
+	const [ currentFrame, setCurrentFrame ] =
+		useState< HTMLIFrameElement | null >( null );
 	useSyncedScroll( selectedFrame, currentFrame );
 
 	if ( isLoading ) {
@@ -183,9 +206,9 @@ function StylesCanvasRevisions( { path }, ref ) {
 	// sidebar does: the two endpoints need not serialize the same styles
 	// identically. A revision the path names but the list doesn't hold has
 	// nothing to compare.
-	let codeRevision = userConfig;
+	let codeRevision: GlobalStylesConfig | null = userConfig;
 	if ( isComparingRevision ) {
-		codeRevision = selectedRevision;
+		codeRevision = selectedRevision as GlobalStylesConfig;
 	} else if ( revisionId && ! selectedRevision ) {
 		codeRevision = null;
 	}
@@ -251,7 +274,7 @@ function StylesCanvasRevisions( { path }, ref ) {
 						{ /* The `revisions` name is what tests and tooling look up, so it stays on the pane showing the selected revision. */ }
 						<RevisionPreview
 							{ ...previewProps }
-							config={ selectedRevision }
+							config={ selectedRevision as GlobalStylesConfig }
 							frameRef={ setSelectedFrame }
 							name="revisions"
 							title={ __( 'Selected revision' ) }

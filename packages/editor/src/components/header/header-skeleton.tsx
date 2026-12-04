@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { __unstableMotion as motion } from '@wordpress/components';
+import type { ReactNode } from 'react';
 import { isRTL } from '@wordpress/i18n';
 import BackButton, { useHasBackButton } from './back-button';
 
@@ -14,18 +15,23 @@ const toolbarVariations = {
 /**
  * Header skeleton component providing the common layout structure.
  *
- * @param {Object}            props           Component props.
- * @param {string}            props.className Additional class name.
- * @param {React.JSX.Element} props.toolbar   Content for the left toolbar area.
- * @param {React.JSX.Element} props.center    Content for the center area.
- * @param {React.JSX.Element} props.settings  Content for the right settings area.
- * @return {React.JSX.Element} The header skeleton component.
+ * @param props           Component props.
+ * @param props.className Additional class name.
+ * @param props.toolbar   Content for the left toolbar area.
+ * @param props.center    Content for the center area.
+ * @param props.settings  Content for the right settings area.
+ * @return The header skeleton component.
  */
 export default function HeaderSkeleton( {
 	className,
 	toolbar,
 	center,
 	settings,
+}: {
+	className?: string;
+	toolbar?: ReactNode;
+	center?: ReactNode;
+	settings?: ReactNode;
 } ) {
 	const hasBackButton = useHasBackButton();
 	const backButtonHiddenX = isRTL() ? '100%' : '-100%';

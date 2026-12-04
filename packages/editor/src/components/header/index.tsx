@@ -2,6 +2,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useMediaQuery, useViewportMatch } from '@wordpress/compose';
 import { store as preferencesStore } from '@wordpress/preferences';
+import type { ReactNode } from 'react';
 import { useState } from '@wordpress/element';
 import { PinnedItems } from '@wordpress/interface';
 import CollapsibleBlockToolbar from '../collapsible-block-toolbar';
@@ -23,6 +24,10 @@ function Header( {
 	customSaveButton,
 	forceIsDirty,
 	setEntitiesSavedStatesCallback,
+}: {
+	customSaveButton?: ReactNode;
+	forceIsDirty?: boolean;
+	setEntitiesSavedStatesCallback?: () => void;
 } ) {
 	const isWideViewport = useViewportMatch( 'large' );
 	const isLargeViewport = useViewportMatch( 'medium' );
@@ -68,7 +73,7 @@ function Header( {
 	}, [] );
 
 	const canBeZoomedOut =
-		[ 'post', 'page', 'wp_template' ].includes( postType ) &&
+		[ 'post', 'page', 'wp_template' ].includes( postType! ) &&
 		hasSectionRootClientId;
 
 	const [ isBlockToolsCollapsed, setIsBlockToolsCollapsed ] =
@@ -101,8 +106,8 @@ function Header( {
 				hasCenter ? (
 					<>
 						<CollaboratorsPresence
-							postType={ postType }
-							postId={ postId }
+							postType={ postType! }
+							postId={ postId as number | null }
 						/>
 						<DocumentBar />
 					</>
@@ -112,8 +117,8 @@ function Header( {
 				<>
 					{ ! hasCenter && ! isTooNarrowForDocumentBar && (
 						<CollaboratorsPresence
-							postType={ postType }
-							postId={ postId }
+							postType={ postType! }
+							postId={ postId as number | null }
 						/>
 					) }
 					{ ! customSaveButton && ! isPublishSidebarOpened && (

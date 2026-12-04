@@ -5,6 +5,7 @@ import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { closeSmall } from '@wordpress/icons';
 import { useFocusOnMount, useFocusReturn } from '@wordpress/compose';
+import type { KeyboardEvent } from 'react';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { unlock } from '../../lock-unlock';
 import StylesCanvasStyleBook from './style-book';
@@ -15,11 +16,11 @@ import ResizableEditor from '../resizable-editor';
 /**
  * Helper function to get the title for the styles canvas based on current state.
  *
- * @param {string}  path          Current styles path.
- * @param {boolean} showStylebook Whether stylebook is visible.
- * @return {string} Translated string for the canvas title.
+ * @param path          Current styles path.
+ * @param showStylebook Whether stylebook is visible.
+ * @return Translated string for the canvas title.
  */
-export function getStylesCanvasTitle( path, showStylebook ) {
+export function getStylesCanvasTitle( path?: string, showStylebook?: boolean ) {
 	if ( showStylebook ) {
 		return __( 'Style Book' );
 	}
@@ -33,7 +34,7 @@ export function getStylesCanvasTitle( path, showStylebook ) {
  * Styles canvas component - orchestrates rendering of style book and revisions.
  * Determines what content to show based on global styles navigation state.
  *
- * @return {React.JSX.Element} The styles canvas or null if nothing to render.
+ * @return The styles canvas or null if nothing to render.
  */
 export default function StylesCanvas() {
 	const { stylesPath, showStylebook, showListViewByDefault, isPreviewMode } =
@@ -89,7 +90,7 @@ export default function StylesCanvas() {
 		resetStylesNavigation();
 	};
 
-	const closeOnEscape = ( event ) => {
+	const closeOnEscape = ( event: KeyboardEvent ) => {
 		if ( event.keyCode === ESCAPE && ! event.defaultPrevented ) {
 			event.preventDefault();
 			onCloseCanvas();

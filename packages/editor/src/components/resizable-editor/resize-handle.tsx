@@ -2,11 +2,18 @@ import { __ } from '@wordpress/i18n';
 import { LEFT, RIGHT } from '@wordpress/keycodes';
 import { __unstableMotion as motion } from '@wordpress/components';
 import { Tooltip, VisuallyHidden } from '@wordpress/ui';
+import type { KeyboardEvent } from 'react';
 
 const DELTA_DISTANCE = 20; // The distance to resize per keydown in pixels.
 
-export default function ResizeHandle( { direction, resizeWidthBy } ) {
-	function handleKeyDown( event ) {
+export default function ResizeHandle( {
+	direction,
+	resizeWidthBy,
+}: {
+	direction: 'left' | 'right';
+	resizeWidthBy: ( delta: number ) => void;
+} ) {
+	function handleKeyDown( event: KeyboardEvent< HTMLButtonElement > ) {
 		const { keyCode } = event;
 
 		if ( keyCode !== LEFT && keyCode !== RIGHT ) {

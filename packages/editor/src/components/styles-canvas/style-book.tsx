@@ -1,5 +1,7 @@
 import { useMemo, forwardRef } from '@wordpress/element';
+import type { ForwardedRef } from 'react';
 import { useGlobalStylesRevisions } from '@wordpress/global-styles-ui';
+import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
 import StyleBook from '../style-book';
 import { STYLE_BOOK_COLOR_GROUPS } from '../style-book/constants';
 import { useGlobalStyles } from '../global-styles/hooks';
@@ -9,6 +11,11 @@ function StyleBookWithNavigation( {
 	onPathChange,
 	userConfig,
 	forwardedRef,
+}: {
+	path?: string;
+	onPathChange?: ( path: string ) => void;
+	userConfig?: GlobalStylesConfig;
+	forwardedRef?: ForwardedRef< HTMLDivElement >;
 } ) {
 	return (
 		<StyleBook
@@ -19,10 +26,10 @@ function StyleBookWithNavigation( {
 				// Match '/blocks/core%2Fbutton' and
 				// '/blocks/core%2Fbutton/typography', but not
 				// '/blocks/core%2Fbuttons'.
-				path === `/blocks/${ encodeURIComponent( blockName ) }` ||
-				path?.startsWith(
-					`/blocks/${ encodeURIComponent( blockName ) }/`
-				)
+				( path === `/blocks/${ encodeURIComponent( blockName ) }` ||
+					path?.startsWith(
+						`/blocks/${ encodeURIComponent( blockName ) }/`
+					) ) as boolean
 			}
 			onSelect={ ( blockName ) => {
 				if (
@@ -47,7 +54,15 @@ function StyleBookWithNavigation( {
 	);
 }
 
-function StylesCanvasRevisionStyleBook( { path, onPathChange, forwardedRef } ) {
+function StylesCanvasRevisionStyleBook( {
+	path,
+	onPathChange,
+	forwardedRef,
+}: {
+	path?: string;
+	onPathChange?: ( path: string ) => void;
+	forwardedRef?: ForwardedRef< HTMLDivElement >;
+} ) {
 	const { user: userConfig } = useGlobalStyles();
 	const { revisions, isLoading } = useGlobalStylesRevisions();
 
@@ -74,7 +89,9 @@ function StylesCanvasRevisionStyleBook( { path, onPathChange, forwardedRef } ) {
 			forwardedRef={ forwardedRef }
 			path={ path }
 			onPathChange={ onPathChange }
-			userConfig={ selectedRevision || userConfig }
+			userConfig={
+				( selectedRevision || userConfig ) as GlobalStylesConfig
+			}
 		/>
 	);
 }
@@ -83,13 +100,22 @@ function StylesCanvasRevisionStyleBook( { path, onPathChange, forwardedRef } ) {
  * Style Book content component for global styles.
  * Provides the business logic for StyleBook behavior in the global styles context.
  *
- * @param {Object}             props              Component props.
- * @param {string}             props.path         Current path in global styles.
- * @param {Function}           props.onPathChange Callback when the path changes.
- * @param {React.ForwardedRef} ref                Ref to the Style Book component.
- * @return {React.JSX.Element} The Style Book component.
+ * @param props              Component props.
+ * @param props.path         Current path in global styles.
+ * @param props.onPathChange Callback when the path changes.
+ * @param ref                Ref to the Style Book component.
+ * @return The Style Book component.
  */
-function StylesCanvasStyleBook( { path, onPathChange }, ref ) {
+function StylesCanvasStyleBook(
+	{
+		path,
+		onPathChange,
+	}: {
+		path?: string;
+		onPathChange?: ( path: string ) => void;
+	},
+	ref: ForwardedRef< HTMLDivElement >
+) {
 	if ( path?.startsWith( '/revisions' ) ) {
 		return (
 			<StylesCanvasRevisionStyleBook
