@@ -83,10 +83,7 @@ function gutenberg_block_bindings_is_inner_blocks_value( $value ) {
 
 /**
  * Stops tracking a bound block, and the ones rendering inside it, once it has
- * rendered.
- *
- * A block that throws stays tracked. If something catches the exception, later
- * bound blocks count as nested for the rest of the page load.
+ * rendered. A block that throws stays tracked for the rest of the page load.
  *
  * @since 7.3.0
  *
@@ -112,8 +109,9 @@ add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_bloc
 /**
  * Parses the inner blocks a source supplies.
  *
- * The markup never went through the sanitizing on save, so it is sanitized with
- * `wp_kses_post()`. Embeds expand as in post content.
+ * The markup never went through the sanitizing on save, so it is sanitized as
+ * the post content of a user who can't add custom CSS. Embeds expand as in post
+ * content.
  *
  * @since 7.3.0
  *
@@ -125,61 +123,36 @@ add_filter( 'render_block', 'gutenberg_block_bindings_forget_rendered_inner_bloc
 function gutenberg_block_bindings_parse_bound_inner_blocks( $markup ) {
 	global $wp_embed;
 
-	$markup = wp_kses_post( $markup );
+	$markup = wp_unslash( gutenberg_strip_custom_css_from_blocks( wp_slash( wp_kses_post( $markup ) ) ) );
 	if ( $wp_embed instanceof WP_Embed ) {
 		$markup = $wp_embed->run_shortcode( $markup );
 		$markup = $wp_embed->autoembed( $markup );
 	}
 
-	return gutenberg_block_bindings_strip_custom_css( parse_blocks( $markup ) );
-}
-
-/**
- * Removes the custom CSS of the supplied blocks and their inner blocks. Only
- * users who can edit CSS may add it, and the author of the value is unknown.
- *
- * @since 7.3.0
- *
- * @param array[] $blocks The parsed blocks.
- * @return array[] The parsed blocks.
- */
-function gutenberg_block_bindings_strip_custom_css( $blocks ) {
-	foreach ( $blocks as &$block ) {
-		if ( isset( $block['attrs']['style'] ) ) {
-			$block['attrs']['style'] = gutenberg_strip_custom_css_from_style_array( $block['attrs']['style'] );
-			if ( empty( $block['attrs']['style'] ) ) {
-				unset( $block['attrs']['style'] );
-			}
-		}
-		$block['innerBlocks'] = gutenberg_block_bindings_strip_custom_css( $block['innerBlocks'] );
-	}
-	return $blocks;
+	return parse_blocks( $markup );
 }
 
 /**
  * Returns the inner content of a block with slots for the given number of inner
- * blocks.
- *
- * The slots replace the fallback inner blocks and the HTML between them. A block
- * without any gets them before the closing tag of its wrapper, the last
- * top-level element of its markup.
+ * blocks. They go where the first fallback inner block was or, without any,
+ * before the closing tag of the last top-level element.
  *
  * @since 7.3.0
  *
  * @param array $inner_content The inner content of the block.
  * @param int   $count         The number of inner blocks.
- * @return array|null The inner content, or null if there's no wrapper to put
- *                    the inner blocks in.
+ * @return array|null The inner content, or null without an element to put the inner blocks in.
  */
 function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, $count ) {
 	if ( ! is_array( $inner_content ) ) {
 		return null;
 	}
 
-	$slots     = array_fill( 0, $count, null );
-	$own_slots = array_keys( $inner_content, null, true );
-	if ( $own_slots ) {
-		return array_merge( array_slice( $inner_content, 0, $own_slots[0] ), $slots, array_slice( $inner_content, end( $own_slots ) + 1 ) );
+	$slots      = array_fill( 0, $count, null );
+	$first_slot = array_search( null, $inner_content, true );
+	if ( false !== $first_slot ) {
+		$html_after = array_filter( array_slice( $inner_content, $first_slot + 1 ), 'is_string' );
+		return array_merge( array_slice( $inner_content, 0, $first_slot ), $slots, $html_after );
 	}
 
 	$processor     = WP_HTML_Processor::create_fragment( implode( '', $inner_content ) );
@@ -208,10 +181,8 @@ function gutenberg_block_bindings_get_inner_content_with_slots( $inner_content, 
 
 /**
  * Replaces the inner blocks of a bound block with the ones its source supplies.
- *
- * Runs last on the `innerBlocks` value and returns null, so it never becomes an
- * attribute. Only the block's own binding counts, not the one `__default`
- * expands to.
+ * Returns null, so the value never becomes an attribute. Only the block's own
+ * binding counts, not the one `__default` expands to.
  *
  * A binding whose source call (source, arguments, used context, block name and
  * attributes) is already rendering renders its fallback inner blocks, so sources
