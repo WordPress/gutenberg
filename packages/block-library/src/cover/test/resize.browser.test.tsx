@@ -23,6 +23,7 @@ type ResizeCallbacks = {
 	onResizeStart: ( height: number ) => void;
 	onResize: ( height: number ) => void;
 	onResizeStop: ( height: number ) => void;
+	size: { height: number | string; width: number | string };
 };
 
 const resize = vi.hoisted( () => ( {
@@ -233,4 +234,32 @@ describe( 'Cover resize units', () => {
 			} );
 		}
 	);
+	test( 'resizes the minimum height of the selected viewport', async () => {
+		const { getAttributes } = await setup( 'px', 300 );
+		await act( async () => {
+			unlock( dispatch( blockEditorStore ) ).setStyleStateViewport(
+				'@mobile'
+			);
+		} );
+		await waitFor( () =>
+			expect( getResizeCallbacks().size ).toEqual( {
+				height: 300,
+				width: 'auto',
+			} )
+		);
+		await act( async () => {
+			getResizeCallbacks().onResizeStart( 300 );
+			getResizeCallbacks().onResizeStop( 120 );
+		} );
+		expect( getAttributes()?.style ).toEqual( {
+			dimensions: { minHeight: '300px', minWidth: '50px' },
+			'@mobile': { dimensions: { minHeight: '120px' } },
+		} );
+		await waitFor( () =>
+			expect( getResizeCallbacks().size ).toEqual( {
+				height: 120,
+				width: 'auto',
+			} )
+		);
+	} );
 } );

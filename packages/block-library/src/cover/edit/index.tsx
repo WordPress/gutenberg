@@ -53,6 +53,10 @@ import CoverBlockControls from './block-controls';
 import CoverPlaceholder from './cover-placeholder';
 import ResizableCoverPopover from './resizable-cover-popover';
 import {
+	getActiveMinHeightStyle,
+	setActiveMinHeight,
+} from './min-height-style-state';
+import {
 	getMediaColor,
 	compositeIsDark,
 	DEFAULT_BACKGROUND_COLOR,
@@ -63,9 +67,7 @@ import { getBackgroundEmbedHtml } from '../embed-video-utils';
 import { unlock } from '../../lock-unlock';
 import type { CoverAttributes, CoverEditProps, CoverMedia } from '../types';
 
-const { openMediaEditorModalKey, cleanEmptyObject } = unlock(
-	blockEditorPrivateApis
-);
+const { openMediaEditorModalKey } = unlock( blockEditorPrivateApis );
 
 function getInnerBlocksTemplate(
 	attributes: Record< string, unknown >
@@ -550,7 +552,17 @@ function CoverEdit( {
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
-	const minHeight = style?.dimensions?.minHeight;
+	const selectedStyleState = useSelect(
+		( select ) =>
+			select( blockEditorStore ).getSelectedBlockStyleState( clientId ),
+		[ clientId ]
+	);
+	// The resizer reads and writes the minimum height of the viewport the
+	// canvas previews, as the inspector does.
+	const { minHeight, hasAspectRatio } = getActiveMinHeightStyle(
+		style,
+		selectedStyleState
+	);
 	const resizableBoxDimensions = useMemo( () => {
 		const [ quantity, unit ] = parseQuantityAndUnitFromRawValue(
 			minHeight ?? ''
@@ -818,14 +830,11 @@ function CoverEdit( {
 				? undefined
 				: Number( ( pixelHeight / pixelsPerUnit ).toFixed( 2 ) );
 		setAttributes( {
-			style: cleanEmptyObject( {
-				...style,
-				dimensions: {
-					...style?.dimensions,
-					minHeight:
-						value === undefined ? undefined : `${ value }${ unit }`,
-				},
-			} ),
+			style: setActiveMinHeight(
+				style,
+				selectedStyleState,
+				value === undefined ? undefined : `${ value }${ unit }`
+			),
 		} );
 	};
 
@@ -861,7 +870,7 @@ function CoverEdit( {
 			setMinHeight( newMinHeight );
 		},
 		// Hide the resize handle if an aspect ratio is set, as the aspect ratio takes precedence.
-		showHandle: ! style?.dimensions?.aspectRatio,
+		showHandle: ! hasAspectRatio,
 		size: resizableBoxDimensions,
 		width,
 	};
