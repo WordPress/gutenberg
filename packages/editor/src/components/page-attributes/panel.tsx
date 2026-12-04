@@ -11,9 +11,14 @@ function AttributesPanel() {
 		const { getEditedPostAttribute, isEditorPanelEnabled } =
 			select( editorStore );
 		const { getPostType } = select( coreStore );
+		const postTypeSlug = getEditedPostAttribute( 'type' ) as
+			string | undefined;
 		return {
 			isEnabled: isEditorPanelEnabled( PANEL_NAME ),
-			postType: getPostType( getEditedPostAttribute( 'type' ) ),
+			postType: postTypeSlug
+				? ( getPostType( postTypeSlug ) as
+						{ hierarchical?: boolean } | undefined )
+				: undefined,
 		};
 	}, [] );
 
@@ -27,7 +32,7 @@ function AttributesPanel() {
 /**
  * Renders the Page Attributes Panel component.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export default function PageAttributesPanel() {
 	return (

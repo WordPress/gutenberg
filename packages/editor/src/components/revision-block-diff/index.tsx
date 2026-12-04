@@ -19,8 +19,22 @@ export default function RevisionBlockDiffPanel() {
 		return null;
 	}
 
-	const changedAttributes =
-		block.attributes?.__revisionDiffStatus?.changedAttributes;
+	const changedAttributes = (
+		block.attributes as
+			| {
+					__revisionDiffStatus?: {
+						changedAttributes?: Record<
+							string,
+							{
+								added?: boolean;
+								removed?: boolean;
+								value: string;
+							}[]
+						>;
+					};
+			  }
+			| undefined
+	 )?.__revisionDiffStatus?.changedAttributes;
 
 	return (
 		<RevisionDiffPanel

@@ -6,18 +6,26 @@ import PostRevisionsTimeline from '../';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
-vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
+vi.mock( '@wordpress/data', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( '@wordpress/data' ) >() ),
 	useSelect: vi.fn(),
 	useDispatch: vi.fn(),
 } ) );
 
-vi.mock( import( '../author-field' ), () => ( {
+vi.mock( '../author-field', () => ( {
 	default: {
 		id: 'author',
 		label: 'Author',
-		getValue: ( { item } ) => item?._embedded?.author?.[ 0 ]?.name,
-		render: ( { item } ) => {
+		getValue: ( {
+			item,
+		}: {
+			item?: { _embedded?: { author?: { name?: string }[] } };
+		} ) => item?._embedded?.author?.[ 0 ]?.name,
+		render: ( {
+			item,
+		}: {
+			item?: { _embedded?: { author?: { name?: string }[] } };
+		} ) => {
 			const authorName = item?._embedded?.author?.[ 0 ]?.name;
 
 			return createElement(
@@ -34,8 +42,27 @@ vi.mock( import( '../author-field' ), () => ( {
 	},
 } ) );
 
-vi.mock( import( '@wordpress/dataviews' ), async ( importOriginal ) => {
-	const DataViewsPicker = ( { data, fields, getItemId, selection } ) => {
+vi.mock( '@wordpress/dataviews', async ( importOriginal ) => {
+	interface MockField {
+		id: string;
+		label: string;
+		getValue?: ( args: { item: Record< string, unknown > } ) => string;
+		render?: ( args: {
+			item: Record< string, unknown >;
+			field: MockField;
+		} ) => ReturnType< typeof createElement >;
+	}
+	const DataViewsPicker = ( {
+		data,
+		fields,
+		getItemId,
+		selection,
+	}: {
+		data: Record< string, unknown >[];
+		fields: MockField[];
+		getItemId: ( item: Record< string, unknown > ) => string;
+		selection: string[];
+	} ) => {
 		const titleField = fields.find( ( field ) => field.id === 'date' );
 
 		return (
@@ -44,7 +71,7 @@ vi.mock( import( '@wordpress/dataviews' ), async ( importOriginal ) => {
 					<div
 						key={ getItemId( item ) }
 						role="option"
-						aria-label={ titleField.getValue( { item } ) }
+						aria-label={ titleField?.getValue?.( { item } ) }
 						aria-selected={ selection.includes(
 							getItemId( item )
 						) }
@@ -74,17 +101,19 @@ vi.mock( import( '@wordpress/dataviews' ), async ( importOriginal ) => {
 	DataViewsPicker.Footer = () => null;
 
 	return {
-		...( await importOriginal() ),
-		DataViewsPicker,
-		filterSortAndPaginate: ( data ) => ( {
+		...( await importOriginal<
+			typeof import( '@wordpress/dataviews' )
+		>() ),
+		DataViewsPicker: DataViewsPicker as never,
+		filterSortAndPaginate: ( ( data: unknown[] ) => ( {
 			data,
-			paginationInfo: { totalItems: data.length },
-		} ),
+			paginationInfo: { totalItems: data.length, totalPages: 1 },
+		} ) ) as never,
 	};
 } );
 
-vi.mock( import( '../../../lock-unlock' ), () => ( {
-	unlock: ( object ) => {
+vi.mock( '../../../lock-unlock', () => ( {
+	unlock: ( object: Record< string, unknown > ) => {
 		return {
 			...object,
 			registerPrivateActions: vi.fn(),
@@ -93,12 +122,12 @@ vi.mock( import( '../../../lock-unlock' ), () => ( {
 	},
 } ) );
 
-vi.mock( import( '../../post-content-information' ), () => ( {
+vi.mock( '../../post-content-information', () => ( {
 	PostContentInformationUI: () => null,
 } ) );
 
 describe( 'PostRevisionsTimeline', () => {
-	let getCurrentRevision;
+	let getCurrentRevision: ReturnType< typeof vi.fn >;
 
 	beforeEach( () => {
 		const revisions = [
@@ -127,26 +156,38 @@ describe( 'PostRevisionsTimeline', () => {
 				_embedded: { author: [ { id: 1, name: 'Alice' } ] },
 			},
 		];
-		const users = {
+		const users: Record< number, { name: string } > = {
 			1: { name: 'Alice' },
 			2: { name: 'Bob' },
 		};
 
 		getCurrentRevision = vi.fn( () => revisions[ 0 ] );
 
-		useSelect.mockImplementation( ( mapSelect ) =>
-			mapSelect( () => ( {
-				getCurrentPostType: () => 'post',
-				getCurrentRevisionId: () => 3,
-				getCurrentRevision,
-				getRevisionPage: () => 1,
-				getPageRevisions: () => revisions,
-				getCurrentPostLastRevisionId: () => 2,
-				getEntityConfig: () => ( { revisionKey: 'id' } ),
-				getEntityRecord: ( _kind, _name, id ) => users[ id ],
-			} ) )
-		);
-		useDispatch.mockReturnValue( { setCurrentRevisionId: vi.fn() } );
+		vi.mocked( useSelect ).mockImplementation( ( mapSelect ) => {
+			if ( typeof mapSelect === 'function' ) {
+				return mapSelect(
+					( () => ( {
+						getCurrentPostType: () => 'post',
+						getCurrentRevisionId: () => 3,
+						getCurrentRevision,
+						getRevisionPage: () => 1,
+						getPageRevisions: () => revisions,
+						getCurrentPostLastRevisionId: () => 2,
+						getEntityConfig: () => ( { revisionKey: 'id' } ),
+						getEntityRecord: (
+							_kind: string,
+							_name: string,
+							id: number
+						) => users[ id ],
+					} ) ) as never,
+					null as never
+				);
+			}
+			return undefined;
+		} );
+		vi.mocked( useDispatch ).mockReturnValue( {
+			setCurrentRevisionId: vi.fn(),
+		} as never );
 	} );
 
 	it( 'keeps the author field intact and labels autosaves', () => {

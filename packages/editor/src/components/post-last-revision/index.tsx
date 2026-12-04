@@ -27,7 +27,7 @@ function usePostLastRevisionInfo() {
 /**
  * Renders the component for displaying the last revision of a post.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 function PostLastRevision() {
 	const { lastRevisionId, revisionsCount, disableVisualRevisions } =
@@ -53,7 +53,7 @@ function PostLastRevision() {
 				text={ sprintf(
 					/* translators: %s: number of revisions. */
 					__( 'Revisions (%s)' ),
-					revisionsCount
+					String( revisionsCount ?? 0 )
 				) }
 			/>
 		</PostLastRevisionCheck>
@@ -79,15 +79,15 @@ export function PrivatePostLastRevision() {
 				<Button
 					{ ...buttonProps }
 					className="editor-private-post-last-revision__button"
-					text={ revisionsCount }
+					text={ String( revisionsCount ?? 0 ) }
 					aria-label={ sprintf(
 						/* translators: %d: number of revisions. */
 						_n(
 							'Open revisions screen: %d revision',
 							'Open revisions screen: %d revisions',
-							revisionsCount
+							revisionsCount ?? 0
 						),
-						revisionsCount
+						revisionsCount ?? 0
 					) }
 					variant="tertiary"
 					size="compact"

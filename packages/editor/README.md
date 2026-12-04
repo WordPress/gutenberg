@@ -467,12 +467,12 @@ Wrapper component that renders its children only if the post type supports page 
 
 _Parameters_
 
-- _props_ `Object`: - The component props.
-- _props.children_ `React.ReactNode`: - The child components to render.
+- _props_ `{ children: ReactNode; }`: - The component props.
+- _props.children_ `ReactNode`: - The child components to render.
 
 _Returns_
 
-- `React.ReactNode`: The rendered child components or null if page attributes are not supported.
+- The rendered child components or null if page attributes are not supported.
 
 ### PageAttributesOrder
 
@@ -480,7 +480,7 @@ Renders the Page Attributes Order component. A number input in an editor interfa
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PageAttributesPanel
 
@@ -488,7 +488,7 @@ Renders the Page Attributes Panel component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PageAttributesParent
 
@@ -496,7 +496,7 @@ Renders the Page Attributes Parent component. A dropdown menu in an editor inter
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered. Return null if post type is not hierarchical.
+- The component to be rendered. Return null if post type is not hierarchical.
 
 ### PageTemplate
 
@@ -1095,7 +1095,7 @@ Renders the component for displaying the last revision of a post.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostLastRevisionCheck
 
@@ -1103,12 +1103,12 @@ Wrapper component that renders its children if the post has more than one revisi
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: Rendered child components if post has more than one revision, otherwise null.
+- Rendered child components if post has more than one revision, otherwise null.
 
 ### PostLastRevisionPanel
 

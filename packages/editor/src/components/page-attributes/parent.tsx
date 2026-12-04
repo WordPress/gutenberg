@@ -19,9 +19,24 @@ import { __experimentalInspectorPopoverHeader as InspectorPopoverHeader } from '
 import { filterURLForDisplay } from '@wordpress/url';
 import PostPanelRow from '../post-panel-row';
 import { buildTermsTree } from '../../utils/terms';
+import type { TermTreeNode } from '../../utils/types';
 import { store as editorStore } from '../../store';
 
-function getTitle( post ) {
+interface PagePostRecord {
+	id: number;
+	parent?: number;
+	title?: {
+		rendered?: string;
+	};
+}
+
+interface PageOption {
+	value: number;
+	label: string;
+	rawName?: string;
+}
+
+function getTitle( post: PagePostRecord ) {
 	return post?.title?.rendered
 		? decodeEntities( post.title.rendered )
 		: sprintf(
@@ -31,7 +46,7 @@ function getTitle( post ) {
 			);
 }
 
-export const getItemPriority = ( name, searchValue ) => {
+export const getItemPriority = ( name: string, searchValue: string ) => {
 	const normalizedName = removeAccents( name || '' ).toLowerCase();
 	const normalizedSearch = removeAccents( searchValue || '' ).toLowerCase();
 	if ( normalizedName === normalizedSearch ) {
@@ -49,7 +64,7 @@ export const getItemPriority = ( name, searchValue ) => {
  * Renders the Page Attributes Parent component. A dropdown menu in an editor interface
  * for selecting the parent page of a given page.
  *
- * @return {React.ReactNode} The component to be rendered. Return null if post type is not hierarchical.
+ * @return The component to be rendered. Return null if post type is not hierarchical.
  */
 export function PageAttributesParent() {
 	const { editPost } = useDispatch( editorStore );
@@ -70,12 +85,14 @@ export function PageAttributesParent() {
 			} = select( coreStore );
 			const { getCurrentPostId, getEditedPostAttribute } =
 				select( editorStore );
-			const postTypeSlug = getEditedPostAttribute( 'type' );
-			const pageId = getEditedPostAttribute( 'parent' );
-			const pType = getPostType( postTypeSlug );
+			const postTypeSlug = getEditedPostAttribute( 'type' ) as string;
+			const pageId = getEditedPostAttribute( 'parent' ) as
+				number | undefined;
+			const pType = getPostType( postTypeSlug ) as
+				{ hierarchical?: boolean } | undefined;
 			const postId = getCurrentPostId();
 			const postIsHierarchical = pType?.hierarchical ?? false;
-			const query = {
+			const query: Record< string, unknown > = {
 				per_page: 100,
 				exclude: postId,
 				parent_exclude: postId,
@@ -92,7 +109,8 @@ export function PageAttributesParent() {
 			}
 
 			const parentPost = pageId
-				? getEntityRecord( 'postType', postTypeSlug, pageId )
+				? ( getEntityRecord( 'postType', postTypeSlug, pageId ) as
+						PagePostRecord | undefined )
 				: null;
 
 			return {
@@ -100,7 +118,8 @@ export function PageAttributesParent() {
 				parentPostId: pageId,
 				parentPostTitle: parentPost ? getTitle( parentPost ) : '',
 				pageItems: postIsHierarchical
-					? getEntityRecords( 'postType', postTypeSlug, query )
+					? ( getEntityRecords( 'postType', postTypeSlug, query ) as
+							PagePostRecord[] | null )
 					: null,
 				isLoading: postIsHierarchical
 					? isResolving( 'getEntityRecords', [
@@ -115,20 +134,34 @@ export function PageAttributesParent() {
 	);
 
 	const parentOptions = useMemo( () => {
-		const getOptionsFromTree = ( tree, level = 0 ) => {
+		const getOptionsFromTree = (
+			tree: TermTreeNode< {
+				id: number;
+				parent?: number;
+				name: string;
+			} >[],
+			level = 0
+		): PageOption[] => {
 			const mappedNodes = tree.map( ( treeNode ) => [
 				{
-					value: treeNode.id,
+					value: Number( treeNode.id ),
 					label:
-						'— '.repeat( level ) + decodeEntities( treeNode.name ),
-					rawName: treeNode.name,
+						'— '.repeat( level ) +
+						decodeEntities( treeNode.name ?? '' ),
+					rawName: treeNode.name ?? '',
 				},
 				...getOptionsFromTree( treeNode.children || [], level + 1 ),
 			] );
 
 			const sortedNodes = mappedNodes.sort( ( [ a ], [ b ] ) => {
-				const priorityA = getItemPriority( a.rawName, fieldValue );
-				const priorityB = getItemPriority( b.rawName, fieldValue );
+				const priorityA = getItemPriority(
+					a.rawName ?? '',
+					fieldValue
+				);
+				const priorityB = getItemPriority(
+					b.rawName ?? '',
+					fieldValue
+				);
 				return priorityA >= priorityB ? 1 : -1;
 			} );
 
@@ -139,16 +172,24 @@ export function PageAttributesParent() {
 			return [];
 		}
 
-		let tree = pageItems.map( ( item ) => ( {
+		const flatItems = pageItems.map( ( item ) => ( {
 			id: item.id,
 			parent: item.parent,
 			name: getTitle( item ),
 		} ) );
 
 		// Only build a hierarchical tree when not searching.
-		if ( ! fieldValue ) {
-			tree = buildTermsTree( tree );
-		}
+		const tree: TermTreeNode< {
+			id: number;
+			parent?: number;
+			name: string;
+		} >[] = ! fieldValue
+			? buildTermsTree( flatItems )
+			: flatItems.map( ( item ) => ( {
+					...item,
+					parent: item.parent,
+					children: [],
+				} ) );
 
 		const opts = getOptionsFromTree( tree );
 
@@ -156,7 +197,7 @@ export function PageAttributesParent() {
 		const optsHasParent = opts.find(
 			( item ) => item.value === parentPostId
 		);
-		if ( parentPostTitle && ! optsHasParent ) {
+		if ( parentPostTitle && parentPostId && ! optsHasParent ) {
 			opts.unshift( {
 				value: parentPostId,
 				label: parentPostTitle,
@@ -171,18 +212,18 @@ export function PageAttributesParent() {
 	/**
 	 * Handle user input.
 	 *
-	 * @param {string} inputValue The current value of the input field.
+	 * @param inputValue The current value of the input field.
 	 */
-	const handleKeydown = ( inputValue ) => {
+	const handleKeydown = ( inputValue: string ) => {
 		setFieldValue( inputValue );
 	};
 
 	/**
 	 * Handle author selection.
 	 *
-	 * @param {Object} selectedPostId The selected Author.
+	 * @param selectedPostId The selected Author.
 	 */
-	const handleChange = ( selectedPostId ) => {
+	const handleChange = ( selectedPostId?: string | number | null ) => {
 		editPost( { parent: selectedPostId } );
 	};
 
@@ -191,9 +232,17 @@ export function PageAttributesParent() {
 			className="editor-page-attributes__parent"
 			label={ __( 'Parent' ) }
 			help={ __( 'Choose a parent page.' ) }
-			value={ parentPostId }
-			options={ parentOptions }
-			onFilterValueChange={ debounce( handleKeydown, 300 ) }
+			value={ parentPostId as unknown as string | undefined }
+			options={
+				parentOptions as unknown as {
+					value: string;
+					label: string;
+				}[]
+			}
+			onFilterValueChange={ debounce(
+				( value: unknown ) => handleKeydown( String( value ?? '' ) ),
+				300
+			) }
 			onChange={ handleChange }
 			hideLabelFromVision
 			isLoading={ isLoading }
@@ -201,16 +250,24 @@ export function PageAttributesParent() {
 	);
 }
 
-function PostParentToggle( { isOpen, onClick } ) {
+function PostParentToggle( {
+	isOpen,
+	onClick,
+}: {
+	isOpen: boolean;
+	onClick: () => void;
+} ) {
 	const parentPost = useSelect( ( select ) => {
 		const { getEditedPostAttribute } = select( editorStore );
-		const parentPostId = getEditedPostAttribute( 'parent' );
+		const parentPostId = getEditedPostAttribute( 'parent' ) as
+			number | undefined;
 		if ( ! parentPostId ) {
 			return null;
 		}
 		const { getEntityRecord } = select( coreStore );
-		const postTypeSlug = getEditedPostAttribute( 'type' );
-		return getEntityRecord( 'postType', postTypeSlug, parentPostId );
+		const postTypeSlug = getEditedPostAttribute( 'type' ) as string;
+		return getEntityRecord( 'postType', postTypeSlug, parentPostId ) as
+			PagePostRecord | undefined;
 	}, [] );
 	const parentTitle = useMemo(
 		() => ( ! parentPost ? __( 'None' ) : getTitle( parentPost ) ),
@@ -236,19 +293,22 @@ function PostParentToggle( { isOpen, onClick } ) {
 export function ParentRow() {
 	const homeUrl = useSelect( ( select ) => {
 		// Site index.
-		return select( coreStore ).getEntityRecord( 'root', '__unstableBase' )
-			?.home;
+		return (
+			select( coreStore ).getEntityRecord( 'root', '__unstableBase' ) as
+				{ home?: string } | undefined
+		 )?.home;
 	}, [] );
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
@@ -277,10 +337,9 @@ export function ParentRow() {
 									__(
 										'Child pages inherit characteristics from their parent, such as URL structure. For instance, if "Pricing" is a child of "Services", its URL would be %s<wbr />/services<wbr />/pricing.'
 									),
-									filterURLForDisplay( homeUrl ).replace(
-										/([/.])/g,
-										'<wbr />$1'
-									)
+									filterURLForDisplay(
+										homeUrl ?? ''
+									).replace( /([/.])/g, '<wbr />$1' )
 								),
 								{
 									wbr: <wbr />,
@@ -297,7 +356,9 @@ export function ParentRow() {
 												href={ __(
 													'https://wordpress.org/documentation/article/page-post-settings-sidebar/#page-attributes'
 												) }
-											/>
+											>
+												{ null }
+											</ExternalLink>
 										),
 									}
 								) }
