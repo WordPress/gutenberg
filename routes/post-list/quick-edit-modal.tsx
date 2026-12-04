@@ -5,6 +5,7 @@ import { DataForm } from '@wordpress/dataviews';
 import type { Form } from '@wordpress/dataviews';
 import {
 	Button,
+	__experimentalConfirmDialog as ConfirmDialog,
 	Modal,
 	Popover as WCPopover,
 	__experimentalHStack as HStack,
@@ -121,6 +122,7 @@ export function QuickEditModal( {
 	);
 	const [ isSaving, setIsSaving ] = useState( false );
 	const [ saveError, setSaveError ] = useState< SaveError | null >( null );
+	const [ isConfirmingDiscard, setIsConfirmingDiscard ] = useState( false );
 	const [ localEdits, setLocalEdits ] = useState< Record< string, any > >(
 		{}
 	);
@@ -189,47 +191,63 @@ export function QuickEditModal( {
 	const onChange = ( edits: Record< string, any > ) => {
 		setLocalEdits( ( prev ) => ( { ...prev, ...edits } ) );
 	};
+
 	// The changes each item has saved, so a retry sends each item only the
 	// changes it still needs.
 	const savedEditsRef = useRef< Record< string, Record< string, unknown > > >(
 		{}
 	);
-	// Changes when the selection changes or the modal closes, so a save that
-	// ends afterwards only reports its result.
-	const sessionRef = useRef< object | null >( null );
-	// Reset when the selection changes. Compare its items, as the list can
-	// pass the same selection as a new array, such as after a save.
-	const selectionKey = postId.join( ',' );
+	// A save that ends after the modal closed only reports its result. The
+	// list gives each selection its own modal, so this covers a new selection
+	// too.
+	const isMountedRef = useRef( false );
 	useEffect( () => {
-		setLocalEdits( {} );
-		setSaveError( null );
-		savedEditsRef.current = {};
-		const session = {};
-		sessionRef.current = session;
+		isMountedRef.current = true;
 		return () => {
-			sessionRef.current = null;
+			isMountedRef.current = false;
 		};
-	}, [ selectionKey ] );
+	}, [] );
 
-	const onSave = async () => {
-		// Keep the draft out of the shared entity edits: saving those would
-		// also save changes made elsewhere, and a failed save would leave the
-		// draft behind after Cancel.
-		const pending = postId.flatMap( ( id ) => {
+	// Keep the draft out of the shared entity edits: saving those would also
+	// save changes made elsewhere, and a failed save would leave the draft
+	// behind after Cancel. Send each item only the fields that differ from
+	// what it has saved.
+	const getPendingEdits = () => {
+		const { getRawEntityRecord } = registry.select( coreDataStore );
+		return postId.flatMap( ( id ) => {
+			const persisted = getRawEntityRecord(
+				'postType',
+				postType,
+				id
+			) as unknown as Record< string, unknown > | undefined;
 			const saved = savedEditsRef.current[ id ] ?? {};
 			const edits = Object.fromEntries(
 				Object.entries( localEdits ).filter(
-					( [ key, value ] ) => saved[ key ] !== value
+					( [ key, value ] ) =>
+						value !== saved[ key ] && value !== persisted?.[ key ]
 				)
 			);
 			return Object.keys( edits ).length ? [ { id, edits } ] : [];
 		} );
+	};
+
+	// Escape asks before discarding changes. Cancel discards them, as
+	// choosing it is the decision.
+	const requestClose = () => {
+		if ( getPendingEdits().length > 0 ) {
+			setIsConfirmingDiscard( true );
+		} else {
+			closeModal();
+		}
+	};
+
+	const onSave = async () => {
+		const pending = getPendingEdits();
 		if ( pending.length === 0 ) {
 			closeModal();
 			return;
 		}
 
-		const session = sessionRef.current;
 		setIsSaving( true );
 		const results = await Promise.allSettled(
 			pending.map( ( { id, edits } ) =>
@@ -271,7 +289,7 @@ export function QuickEditModal( {
 			),
 			savedCount
 		);
-		const isCurrent = !! session && session === sessionRef.current;
+		const isCurrent = isMountedRef.current;
 
 		if ( failures.length === 0 ) {
 			createSuccessNotice(
@@ -357,7 +375,8 @@ export function QuickEditModal( {
 			size="small"
 			overlayClassName="dataviews-action-modal__quick-edit"
 			__experimentalHideHeader
-			onRequestClose={ closeModal }
+			title={ isBulk ? __( 'Bulk edit' ) : __( 'Quick edit' ) }
+			onRequestClose={ requestClose }
 			// The modal holds a draft, so it closes only through its buttons
 			// and Escape, and not at all while saving.
 			shouldCloseOnClickOutside={ false }
@@ -428,6 +447,16 @@ export function QuickEditModal( {
 					{ __( 'Done' ) }
 				</Button>
 			</HStack>
+			<ConfirmDialog
+				isOpen={ isConfirmingDiscard }
+				onConfirm={ closeModal }
+				onCancel={ () => setIsConfirmingDiscard( false ) }
+				confirmButtonText={ __( 'Discard changes' ) }
+				cancelButtonText={ __( 'Keep editing' ) }
+				size="small"
+			>
+				{ __( 'Discard unsaved changes?' ) }
+			</ConfirmDialog>
 			{ modalElement &&
 				// Keep popovers inside modal isolation but outside the clipped frame.
 				createPortal( <WCPopover.Slot />, modalElement ) }

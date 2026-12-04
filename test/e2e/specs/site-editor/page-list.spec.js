@@ -424,6 +424,29 @@ test.describe( 'Page List', () => {
 			await createPages( requestUtils );
 		} );
 
+		test( 'should not save a field that was changed back', async ( {
+			page,
+		} ) => {
+			const saves = [];
+			page.on( 'request', ( request ) => {
+				if ( isSaveRequest( request ) ) {
+					saves.push( request.url() );
+				}
+			} );
+
+			await fields.discussion.performEdit( page );
+			await page.getByLabel( 'Closed', { exact: true } ).check();
+			await page.getByRole( 'button', { name: 'Done' } ).click();
+
+			await expect(
+				page.locator( '.dataviews-action-modal__quick-edit' )
+			).toBeHidden();
+			await expect( page.locator( '.components-snackbar' ) ).toHaveCount(
+				0
+			);
+			expect( saves ).toEqual( [] );
+		} );
+
 		test( 'should keep the edits and show an error when saving fails', async ( {
 			page,
 		} ) => {
@@ -470,6 +493,13 @@ test.describe( 'Page List', () => {
 			await fields.discussion.assertEditedState( page );
 			await expect( page.locator( '.components-snackbar' ) ).toHaveCount(
 				0
+			);
+
+			// Escape asks before discarding the edit.
+			await page.keyboard.press( 'Escape' );
+			await page.getByRole( 'button', { name: 'Keep editing' } ).click();
+			await expect( modal ).toContainText(
+				"Changes couldn't be saved: Sorry, you are not allowed to edit this post."
 			);
 
 			// Cancel discards the edit that failed to save.
