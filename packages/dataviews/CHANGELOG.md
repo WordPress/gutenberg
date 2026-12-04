@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Announce to screen readers when selecting items makes the bulk actions available, and when clearing the selection removes them ([#87247](https://github.com/WordPress/gutenberg/pull/87247)).
+
 ### Bug Fixes
 
 -   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).
