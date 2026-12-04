@@ -15,6 +15,7 @@
 -   Cover: Apply the duotone filter to a background image wrapped in a `picture` element, as image optimization plugins do ([#86067](https://github.com/WordPress/gutenberg/pull/86067)).
 -   Button: Leave focus where the user clicked when the link editor closes because focus moved elsewhere, instead of moving it back to the button text ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
 -   Term Template: Fall back to the values the editor requests when the markup leaves out `termQuery` keys such as `order`, `orderBy` or `hideEmpty`, instead of logging "Undefined array key" warnings and ordering the terms newest first ([#83161](https://github.com/WordPress/gutenberg/pull/83161)).
+-   Cover: Make the resize handle read and update the minimum height of the selected viewport when responsive editing is on ([#87951](https://github.com/WordPress/gutenberg/pull/87951)).
 
 ## 12.3.0 (2026-12-02)
 
