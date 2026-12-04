@@ -1514,6 +1514,7 @@ describe( 'renderHTML below elements with directives', () => {
 
 		pathState.color = 'blue';
 		await flush();
+		// eslint-disable-next-line jest-dom/prefer-to-have-style -- toHaveStyle() is disallowed in jsdom tests.
 		expect( box.style.color ).toBe( 'blue' );
 	} );
 } );
