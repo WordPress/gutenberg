@@ -30,12 +30,15 @@ add_action( 'rest_api_init', 'gutenberg_register_view_config_controller_endpoint
  *
  * @see https://core.trac.wordpress.org/changeset/58065
  *
+ * Some post types, such as `wp_font_family`, are served by their own
+ * controllers, which apply the same filter without the post type object.
+ *
  * @param array<string, mixed> $query_params JSON Schema-formatted collection parameters.
- * @param WP_Post_Type         $post_type    Post type object.
+ * @param WP_Post_Type|null    $post_type    Post type object, if passed by the controller.
  * @return array<string, mixed> Updated collection parameters.
  */
-function gutenberg_add_excerpt_length_to_posts_collection_params( $query_params, $post_type ) {
-	if ( post_type_supports( $post_type->name, 'excerpt' ) ) {
+function gutenberg_add_excerpt_length_to_posts_collection_params( $query_params, $post_type = null ) {
+	if ( $post_type instanceof WP_Post_Type && post_type_supports( $post_type->name, 'excerpt' ) ) {
 		$query_params['excerpt_length'] = array(
 			'description' => __( 'Override the default excerpt length.', 'gutenberg' ),
 			'type'        => 'integer',
