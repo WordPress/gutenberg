@@ -161,8 +161,12 @@
 		 * The link or button of the row covers the row; it does not wrap
 		 * it. Controls in `.actions` sit above it, so nothing interactive
 		 * is nested and each control keeps its own target.
+		 *
+		 * Only as a child of its row: a browser can drop a copy of the link
+		 * elsewhere, such as into an editable field, where it must not
+		 * cover the page.
 		 */
-		.surface {
+		.row > .surface {
 			--_wp-ui-item-surface-radius:
 				var(--_wp-ui-item-radius-block-start)
 				var(--_wp-ui-item-radius-block-start)
