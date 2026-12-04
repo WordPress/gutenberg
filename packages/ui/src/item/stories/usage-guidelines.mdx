@@ -60,7 +60,7 @@ Do not use several groups of one row each to get the look of detached rows. Assi
 
 ## Hide a row by not rendering it
 
-To hide a row or a part, do not render it. Do not use the `hidden` attribute. The parts and `Item.ContentRow` set their own `display`, which overrides it, as other `@wordpress/ui` components do. On `Item.LinkRow` and `Item.ButtonRow`, `hidden` hides only the link or the button, and leaves a row that does nothing.
+To hide a row or a part, do not render it. Do not use the `hidden` attribute: several of the components set their own `display`, which overrides it, as other `@wordpress/ui` components do. On `Item.LinkRow` and `Item.ButtonRow`, `hidden` hides only the link or the button, and leaves a row that does nothing.
 
 ## Use `Card.FullBleed` to put rows in a card
 
