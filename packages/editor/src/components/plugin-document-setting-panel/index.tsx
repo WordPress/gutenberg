@@ -82,7 +82,7 @@ const PluginDocumentSettingPanel = ( {
 	name: string;
 	className?: string;
 	title?: string;
-	icon?: ReactElement;
+	icon?: string | ReactElement;
 	children?: ReactNode;
 } ) => {
 	const { name: pluginName } = usePluginContext();
@@ -116,7 +116,7 @@ const PluginDocumentSettingPanel = ( {
 					<PanelBody
 						className={ className }
 						title={ title }
-						icon={ icon }
+						icon={ icon as ReactElement }
 						opened={ opened }
 						onToggle={ () => toggleEditorPanelOpened( panelName ) }
 					>

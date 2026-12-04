@@ -16,14 +16,18 @@ vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 globalThis.wpVitest.mockResizeObserver();
 
 // This allows us to tweak the returned value on each test.
-vi.mock( '@wordpress/data', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/data' ) >() ),
+vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
+	...( await importOriginal() ),
 	useSelect: vi.fn(),
 } ) );
-vi.mock( '@wordpress/compose', async ( importOriginal ) => ( {
-	...( await importOriginal< typeof import( '@wordpress/compose' ) >() ),
-	useViewportMatch: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/compose' ),
+	async ( importOriginal ) =>
+		( {
+			...( await importOriginal() ),
+			useViewportMatch: vi.fn(),
+		} ) as unknown as Awaited< ReturnType< typeof importOriginal > >
+);
 
 function setupActiveModal( preferences: Record< string, unknown > = {} ) {
 	const user = userEvent.setup();

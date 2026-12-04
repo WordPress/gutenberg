@@ -580,11 +580,11 @@ Renders a panel in the Document Sidebar.
 
 _Parameters_
 
-- _props_ `{ name: string; className?: string; title?: string; icon?: ReactElement; children?: ReactNode; }`: Component properties.
+- _props_ `{ name: string; className?: string; title?: string; icon?: string | ReactElement; children?: ReactNode; }`: Component properties.
 - _props.name_ `string`: A machine-friendly name for the panel.
 - _props.className_ `string`: An optional class name added to the panel body.
 - _props.title_ `string`: Title to display in the panel header.
-- _props.icon_ `ReactElement`: An optional icon to display in the panel header.
+- _props.icon_ `string | ReactElement`: An optional icon to display in the panel header.
 - _props.children_ `ReactNode`: Children to be rendered inside the panel.
 
 _Returns_
