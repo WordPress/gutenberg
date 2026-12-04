@@ -23,6 +23,16 @@
 	--wpds-border-width-sm: 2px;
 	/* Extra small width */
 	--wpds-border-width-xs: 1px;
+	/* Background color for indicators with a brand tone and normal emphasis (eg. the filled portion of a meter). */
+	--wpds-color-background-indicator-brand: #3858e9;
+	/* Background color for indicators with an error tone and normal emphasis (eg. the filled portion of a meter). */
+	--wpds-color-background-indicator-error: #9c0000;
+	/* Background color for indicators with a neutral tone and normal emphasis (eg. the filled portion of a progressbar or meter). */
+	--wpds-color-background-indicator-neutral: #1e1e1e;
+	/* Background color for indicators with a success tone and normal emphasis (eg. the filled portion of a meter). */
+	--wpds-color-background-indicator-success: #005e12;
+	/* Background color for indicators with a warning tone and normal emphasis (eg. the filled portion of a meter). */
+	--wpds-color-background-indicator-warning: #6d4700;
 	/* Background color for interactive elements with brand tone and strong emphasis. */
 	--wpds-color-background-interactive-brand-strong: #3858e9;
 	/* Background color for interactive elements with brand tone and strong emphasis that are hovered, focused, or active. */
@@ -60,9 +70,9 @@
 	/* Solid background color for neutral interactive controls in their disabled state. */
 	--wpds-color-background-interactive-neutral-disabled: #fff;
 	/* Background color for interactive elements with neutral tone and strong emphasis. */
-	--wpds-color-background-interactive-neutral-strong: #2e2e2e;
+	--wpds-color-background-interactive-neutral-strong: #1e1e1e;
 	/* Background color for interactive elements with neutral tone and strong emphasis that are hovered, focused, or active. */
-	--wpds-color-background-interactive-neutral-strong-active: #1e1e1e;
+	--wpds-color-background-interactive-neutral-strong-active: #2e2e2e;
 	/* Background color for interactive elements with neutral tone and strong emphasis, in their disabled state. */
 	--wpds-color-background-interactive-neutral-strong-disabled: #e5e5e5;
 	/* Background color for interactive elements with neutral tone and weak emphasis. */
@@ -99,22 +109,28 @@
 	--wpds-color-background-surface-warning: #fde5bd;
 	/* Background color for surfaces with warning tone and weak emphasis. */
 	--wpds-color-background-surface-warning-weak: #fff7e1;
-	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb and filled track). */
+	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb). */
 	--wpds-color-background-thumb-brand: #3858e9;
-	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb and filled track) that are hovered, focused, or active. */
+	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb) that are hovered, focused, or active. */
 	--wpds-color-background-thumb-brand-active: #3858e9;
-	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb and filled track), in their disabled state. */
+	/* Background color for thumbs with a brand tone and normal emphasis (eg. slider thumb), in their disabled state. */
 	--wpds-color-background-thumb-brand-disabled: #dbdbdb;
-	/* Background color for thumbs with a neutral tone and normal emphasis (eg. progressbar indicator). */
-	--wpds-color-background-thumb-neutral: #1e1e1e;
+	/* Background color for thumbs with a brand tone and strong emphasis (eg. switch knob when on). */
+	--wpds-color-background-thumb-brand-strong: #eff0f2;
+	/* Background color for thumbs with a neutral tone and normal emphasis (eg. switch knob when off). */
+	--wpds-color-background-thumb-neutral: #f0f0f0;
+	/* Background color for thumbs with a neutral tone and normal emphasis (eg. switch knob), in their disabled state. */
+	--wpds-color-background-thumb-neutral-disabled: #f0f0f0;
 	/* Background color for thumbs with a neutral tone and weak emphasis (eg. scrollbar thumb). */
 	--wpds-color-background-thumb-neutral-weak: #8b8b8b;
 	/* Background color for thumbs with a neutral tone and weak emphasis (eg. scrollbar thumb) that are hovered, focused, or active. */
 	--wpds-color-background-thumb-neutral-weak-active: #6c6c6c;
 	/* Background color for thumbs with a neutral tone and weak emphasis (eg. scrollbar thumb), in their disabled state. */
 	--wpds-color-background-thumb-neutral-weak-disabled: #dbdbdb;
-	/* Background color for tracks with a neutral tone and normal emphasis (eg. slider or progressbar track). */
+	/* Background color for tracks with a neutral tone and normal emphasis (eg. slider, progressbar, or switch track). */
 	--wpds-color-background-track-neutral: #dbdbdb;
+	/* Background color for tracks with a neutral tone and normal emphasis (eg. switch track), in their disabled state. */
+	--wpds-color-background-track-neutral-disabled: #e5e5e5;
 	/* Background color for tracks with a neutral tone and weak emphasis (eg. scrollbar track). */
 	--wpds-color-background-track-neutral-weak: #f0f0f0;
 	/* Foreground color for content like text with caution tone and normal emphasis. */
@@ -311,6 +327,22 @@
 	--wpds-motion-easing-expressive: cubic-bezier(0.25, 0, 0, 1);
 	/* Nearly imperceptible easing for hover, color, and background transitions */
 	--wpds-motion-easing-subtle: cubic-bezier(0.15, 0, 0.15, 1);
+	/* Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers. */
+	--wpds-shadow-outer-lg:
+		0px 5px 15px #00000014, 0px 15px 27px #00000012,
+		0px 30px 36px #0000000a, 0px 50px 43px #00000005;
+	/* Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus. */
+	--wpds-shadow-outer-md:
+		0px 2px 3px #0000000d, 0px 4px 5px #0000000a, 0px 12px 12px #00000008,
+		0px 16px 16px #00000005;
+	/* Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars. */
+	--wpds-shadow-outer-sm:
+		0px 1px 2px #0000000d, 0px 2px 3px #0000000a, 0px 6px 6px #00000008,
+		0px 8px 8px #00000005;
+	/* Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb. */
+	--wpds-shadow-outer-xs:
+		0px 1px 1px #00000008, 0px 1px 2px #00000005, 0px 3px 3px #00000005,
+		0px 4px 4px #00000003;
 	/* Body font family */
 	--wpds-typography-font-family-body:
 		-apple-system, system-ui, "Segoe UI", "Roboto", "Oxygen-Sans", "Ubuntu",
