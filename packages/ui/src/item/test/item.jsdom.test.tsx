@@ -178,6 +178,21 @@ describe( 'Item', () => {
 		expect( console ).not.toHaveWarned();
 	} );
 
+	it( 'does not say that a link row opens in a new tab when its target is another one', () => {
+		render(
+			<Item.LinkRow href="/docs" openInNewTab target="_self">
+				<Item.Label>Documentation</Item.Label>
+				<Item.Chevron />
+			</Item.LinkRow>
+		);
+
+		const link = screen.getByRole( 'link', { name: 'Documentation' } );
+		expect( link ).toHaveAttribute( 'target', '_self' );
+		expect( link ).not.toHaveAccessibleDescription(
+			'(opens in a new tab)'
+		);
+	} );
+
 	it( 'keeps the row named when a part renders its own element with an id', () => {
 		render(
 			<Item.LinkRow href="/billing">
