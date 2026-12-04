@@ -12,10 +12,8 @@ import { crop, link } from '@wordpress/icons';
 import { ALLOWED_MEDIA_TYPES, EMBED_VIDEO_BACKGROUND_TYPE } from '../shared';
 import EmbedVideoUrlInput from './embed-video-url-input';
 import { getAllowedVideoProviders } from '../embed-video-utils';
-import {
-	getActiveMinHeightStyle,
-	setActiveMinHeight,
-} from './min-height-style-state';
+import { getActiveMinHeightStyle } from './min-height-style-state';
+import { getStyleStateKey, setStateDimensions } from '../../utils/style-state';
 import type { CoverBlockControlsProps } from '../types';
 
 const FULL_HEIGHT = '100vh';
@@ -53,19 +51,19 @@ export default function CoverBlockControls( {
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
-	// The toggle reads and writes the minimum height of the viewport the
+	// The toggle reads and writes the minimum height of the style state the
 	// canvas previews, as the inspector does.
 	const { minHeight, isMinHeightInherited, hasAspectRatio } =
 		getActiveMinHeightStyle( style, selectedStyleState );
-	const viewport = selectedStyleState?.viewport ?? 'default';
-	// The value to restore is kept per viewport, so toggling in one viewport
+	const stateKey = getStyleStateKey( selectedStyleState );
+	// The value to restore is kept per state, so toggling in one state
 	// doesn't restore a value from another.
 	const [ prevMinHeights, setPrevMinHeights ] = useState<
 		Record< string, string | undefined >
 	>( {} );
 	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
 	// A full height inherited from the default style isn't shown as active:
-	// toggling it off can only remove a value the viewport sets itself.
+	// toggling it off can only remove a value the state sets itself.
 	const isMinFullHeight =
 		minHeight === FULL_HEIGHT && ! isMinHeightInherited && ! hasAspectRatio;
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
@@ -73,24 +71,22 @@ export default function CoverBlockControls( {
 	// Reset aspect ratio when minHeight is set.
 	const setMinHeight = ( nextMinHeight?: string ) =>
 		setAttributes( {
-			style: setActiveMinHeight(
-				style,
-				selectedStyleState,
-				nextMinHeight,
-				true
-			),
+			style: setStateDimensions( style, selectedStyleState, {
+				minHeight: nextMinHeight,
+				aspectRatio: undefined,
+			} ),
 		} );
 
 	const toggleMinFullHeight = () => {
 		if ( isMinFullHeight ) {
-			const prevMinHeight = prevMinHeights[ viewport ];
+			const prevMinHeight = prevMinHeights[ stateKey ];
 			return setMinHeight(
 				prevMinHeight === FULL_HEIGHT ? undefined : prevMinHeight
 			);
 		}
 		setPrevMinHeights( ( current ) => ( {
 			...current,
-			[ viewport ]: isMinHeightInherited ? undefined : minHeight,
+			[ stateKey ]: isMinHeightInherited ? undefined : minHeight,
 		} ) );
 		return setMinHeight( FULL_HEIGHT );
 	};

@@ -52,10 +52,8 @@ import CoverInspectorControls from './inspector-controls';
 import CoverBlockControls from './block-controls';
 import CoverPlaceholder from './cover-placeholder';
 import ResizableCoverPopover from './resizable-cover-popover';
-import {
-	getActiveMinHeightStyle,
-	setActiveMinHeight,
-} from './min-height-style-state';
+import { getActiveMinHeightStyle } from './min-height-style-state';
+import { setStateDimensions } from '../../utils/style-state';
 import {
 	getMediaColor,
 	compositeIsDark,
@@ -831,11 +829,10 @@ function CoverEdit( {
 				? undefined
 				: Number( ( pixelHeight / pixelsPerUnit ).toFixed( 2 ) );
 		setAttributes( {
-			style: setActiveMinHeight(
-				style,
-				selectedStyleState,
-				value === undefined ? undefined : `${ value }${ unit }`
-			),
+			style: setStateDimensions( style, selectedStyleState, {
+				minHeight:
+					value === undefined ? undefined : `${ value }${ unit }`,
+			} ),
 		} );
 	};
 
