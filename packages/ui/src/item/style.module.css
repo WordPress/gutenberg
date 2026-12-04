@@ -265,6 +265,19 @@
 		}
 
 		/*
+		 * The other parts of a link or button row are also part of the
+		 * control. Its weak foreground darkens with the hover tint, so the
+		 * description keeps its contrast on it.
+		 */
+		.is-activatable > :is(.media, .description, .chevron) {
+			color: var(--wpds-color-foreground-interactive-neutral-weak);
+		}
+
+		.is-activatable:hover:not(:has(> .actions:hover)):not(:has(> .surface[data-disabled])) > :is(.media, .description, .chevron) {
+			color: var(--wpds-color-foreground-interactive-neutral-weak-active);
+		}
+
+		/*
 		 * The label of a link row is not inside the link, so forced colors
 		 * would otherwise give it the ordinary text color.
 		 */
