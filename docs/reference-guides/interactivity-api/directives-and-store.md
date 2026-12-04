@@ -848,12 +848,12 @@ An explicit `data-wp-key` defines item identity during server hydration, inserti
 
 In every mode except `append`, unkeyed inserted items get auto-generated keys. Insertion preserves existing items, while unkeyed `inner` and `replace` content mounts fresh with its own context and `data-wp-init`. `append` is safe without keys because its new items follow the existing items.
 
-Use the same `data-wp-key` on server-rendered content and subsequent markup for the same entity. Router navigation does not assign synthetic insertion keys: unkeyed destination elements can reuse existing elements by position, retaining client context and focus even when their `id` or content differs. Use explicit keys when entity identity matters.
+Use the same `data-wp-key` on server-rendered content and subsequent markup for the same entity. Router navigation does not assign synthetic insertion keys: unkeyed destination elements can reuse existing elements by position, retaining client context and focus even when their `id` or content differs. This is existing router behavior, unchanged by `renderHTML()`. Use explicit keys when entity identity matters.
 
 #### Known limitations
 
 - **Unkeyed refreshes remount.** `inner`/`replace` content without `data-wp-key` mounts fresh, including content with an `id`. `data-wp-init` runs, client context resets, and focus is lost when the focused element is removed. Auto-generated keys are unique to each insertion and cannot identify an entity across refreshes.
-- **Duplicate deliveries are not deduplicated.** If the same entity arrives twice (e.g. a push race), a second copy is rendered even with a matching `data-wp-key`. The key distinguishes items; it does not merge duplicates.
+- **Duplicate deliveries are not deduplicated.** If the same entity arrives twice (e.g. a push race), a second copy is rendered even with a matching `data-wp-key`. The key distinguishes items; it does not merge duplicates. This describes existing Interactivity API behavior; `renderHTML()` does not change it.
 
 ## Values of directives are references to store properties
 
