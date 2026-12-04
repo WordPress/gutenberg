@@ -75,9 +75,16 @@ function render_block_core_post_excerpt( $attributes, $content, $block ) {
 	$excerpt = get_the_excerpt( $block->context['postId'] );
 
 	remove_filter( 'excerpt_length', 'block_core_post_excerpt_excerpt_length', PHP_INT_MAX );
+	remove_filter( 'excerpt_more', $filter_excerpt_more );
 
 	if ( isset( $excerpt_length ) ) {
 		$excerpt = wp_trim_words( $excerpt, $excerpt_length );
+	}
+
+	$has_excerpt = '' !== trim( $excerpt );
+
+	if ( ! $has_excerpt && empty( $more_text ) ) {
+		return '';
 	}
 
 	$classes = array();
@@ -92,14 +99,14 @@ function render_block_core_post_excerpt( $attributes, $content, $block ) {
 	$content               = '<p class="wp-block-post-excerpt__excerpt">' . $excerpt;
 	$show_more_on_new_line = ! isset( $attributes['showMoreOnNewLine'] ) || $attributes['showMoreOnNewLine'];
 	if ( $show_more_on_new_line && ! empty( $more_text ) ) {
-		$content .= '</p><p class="wp-block-post-excerpt__more-text">' . $more_text . '</p>';
+		// Skip the empty excerpt paragraph, and only output the more link.
+		$content  = $has_excerpt ? $content . '</p>' : '';
+		$content .= '<p class="wp-block-post-excerpt__more-text">' . $more_text . '</p>';
 	} elseif ( empty( $more_text ) ) {
 		$content .= '</p>';
 	} else {
-		$separator = '' === $excerpt ? '' : ' ';
-		$content  .= $separator . $more_text . '</p>';
+		$content .= ( $has_excerpt ? ' ' : '' ) . $more_text . '</p>';
 	}
-	remove_filter( 'excerpt_more', $filter_excerpt_more );
 	return sprintf( '<div %1$s>%2$s</div>', $wrapper_attributes, $content );
 }
 
