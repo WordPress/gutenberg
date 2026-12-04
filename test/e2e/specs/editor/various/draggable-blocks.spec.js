@@ -18,7 +18,7 @@ async function dragTo( page, x, y ) {
 	}
 }
 
-test.describe( 'Draggable block', () => {
+test.describe( 'Draggable block (@firefox, @webkit)', () => {
 	test.beforeEach( async ( { admin } ) => {
 		await admin.createNewPost();
 	} );
@@ -54,6 +54,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the upper half of the paragraph block to trigger the indicator.
 		const firstParagraph = editor.canvas.locator(
@@ -127,6 +130,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the bottom half of the paragraph block to trigger the indicator.
 		const secondParagraph = editor.canvas.locator(
@@ -171,7 +177,8 @@ test.describe( 'Draggable block', () => {
 <!-- /wp:paragraph -->` );
 	} );
 
-	test( 'can drag and drop to the start of a horizontal block list', async ( {
+	// Firefox puts the drop indicator in the wrong spot in a row.
+	test( 'can drag and drop to the start of a horizontal block list (-firefox)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -209,6 +216,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the left half of the paragraph block to trigger the indicator.
 		const firstParagraph = editor.canvas.locator(
@@ -251,7 +261,8 @@ test.describe( 'Draggable block', () => {
 <!-- /wp:group -->` );
 	} );
 
-	test( 'can drag and drop to the end of a horizontal block list', async ( {
+	// Firefox puts the drop indicator in the wrong spot in a row.
+	test( 'can drag and drop to the end of a horizontal block list (-firefox)', async ( {
 		editor,
 		page,
 	} ) => {
@@ -289,6 +300,9 @@ test.describe( 'Draggable block', () => {
 		await dragHandle.hover();
 		// Start dragging.
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		// Move to and hover on the right half of the paragraph block to trigger the indicator.
 		const secondParagraph = editor.canvas.locator(
@@ -335,7 +349,7 @@ test.describe( 'Draggable block', () => {
 <!-- /wp:group -->` );
 	} );
 
-	test( 'can drag and drop to an empty parent block like Group or Columns', async ( {
+	test( 'can drag and drop to an empty parent block like Group or Columns (-firefox, -webkit)', async ( {
 		page,
 		editor,
 		pageUtils,
@@ -496,6 +510,9 @@ test.describe( 'Draggable block', () => {
 		);
 		await dragHandle.hover();
 		await page.mouse.down();
+		// Move over the handle first, as a hand does: a browser may start no
+		// drag when the first move lands in the editor iframe.
+		await dragHandle.hover( { position: { x: 1, y: 1 } } );
 
 		const firstParagraph = editor.canvas.locator(
 			'role=document[name="Block: Paragraph"i] >> text=1'
@@ -561,10 +578,11 @@ test.describe( 'Draggable block', () => {
 		] );
 	} );
 
+	// Without a caret in the list, Firefox starts no drag from the bullet.
 	for ( const caretIn of [ undefined, '1', '2' ] ) {
 		test( `can drag a list item by its bullet${
-			caretIn ? ` with the caret in item ${ caretIn }` : ''
-		} (@webkit)`, async ( { page, editor } ) => {
+			caretIn ? ` with the caret in item ${ caretIn }` : ' (-firefox)'
+		}`, async ( { page, editor } ) => {
 			await editor.insertBlock( {
 				name: 'core/list',
 				innerBlocks: [
@@ -648,7 +666,7 @@ test.describe( 'Draggable block', () => {
 		} );
 	}
 
-	test( 'stops editing the canvas after a press on a bullet when another block is selected (@webkit)', async ( {
+	test( 'stops editing the canvas after a press on a bullet when another block is selected', async ( {
 		page,
 		editor,
 		pageUtils,
