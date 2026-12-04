@@ -1,4 +1,3 @@
-@use "@wordpress/base-styles/colors" as *;
 @use "@wordpress/base-styles/variables" as *;
 
 /* The stop element is invisible, so its focus indication is drawn around the
@@ -30,15 +29,16 @@
 	margin-inline: auto;
 	width: fit-content;
 	z-index: 2;
-	background: $black;
-	font-family: $default-font;
-	border-radius: $radius-medium;
-	color: $gray-100;
+	background: var(--wpds-color-background-surface-neutral-strong);
+	font-family: var(--wpds-typography-font-family-body);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	border-radius: var(--wpds-border-radius-md);
+	color: var(--wpds-color-foreground-content-neutral);
 	text-align: center;
 	line-height: 1.4;
 	font-size: 12px;
 	padding: $grid-unit-05 $grid-unit-10;
-	box-shadow: $elevation-small;
+	box-shadow: var(--wpds-shadow-outer-sm);
 	white-space: nowrap;
 	pointer-events: none;
 }
