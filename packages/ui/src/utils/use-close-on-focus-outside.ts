@@ -1,5 +1,5 @@
 import { mergeProps } from '@base-ui/react';
-import type { RefObject } from 'react';
+import type { FocusEvent, RefObject } from 'react';
 import { __experimentalUseFocusOutside as useFocusOutside } from '@wordpress/compose';
 import {
 	createContext,
@@ -23,9 +23,9 @@ export function useFocusOutsideProps< Props extends object >( props: Props ) {
 }
 
 /**
- * Closes an open popup when focus moves outside it and its trigger, also into
- * an iframe such as the editor canvas. Presses inside an iframe never reach
- * Base UI's outside press listeners: https://github.com/mui/base-ui/issues/5410.
+ * Closes an open popup when focus moves outside it and its trigger, into an
+ * iframe such as the editor canvas. Presses inside an iframe never reach Base
+ * UI's outside press listeners: https://github.com/mui/base-ui/issues/5410.
  *
  * Spread `rootProps` onto the Base UI root, and provide `focusOutsideProps` to
  * `FocusOutsideContext` around it.
@@ -56,8 +56,15 @@ export function useCloseOnFocusOutside<
 		defaultOpen ?? false
 	);
 	const isOpen = open ?? uncontrolledOpen;
+
+	function closeOnFrameFocus( { target }: FocusEvent ) {
+		// Base UI handles focus that stays in the document.
+		if ( target.ownerDocument.activeElement?.tagName === 'IFRAME' ) {
+			resolvedActionsRef.current?.close();
+		}
+	}
 	const focusOutsideProps = useFocusOutside(
-		isOpen ? () => resolvedActionsRef.current?.close() : undefined
+		isOpen ? closeOnFrameFocus : undefined
 	);
 
 	return {

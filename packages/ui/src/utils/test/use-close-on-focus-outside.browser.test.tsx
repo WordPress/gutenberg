@@ -119,4 +119,49 @@ describe( 'useCloseOnFocusOutside', () => {
 			.element( trigger )
 			.toHaveAttribute( 'aria-expanded', 'true' );
 	} );
+
+	it( 'keeps a popover open when it opens an overlay outside its React tree', async () => {
+		let overlay: HTMLElement | null = null;
+		await render(
+			<>
+				<Popover.Root>
+					<Popover.Trigger>Open</Popover.Trigger>
+					<Popover.Popup>
+						<Popover.Title>Title</Popover.Title>
+						<button onClick={ () => overlay?.focus() }>
+							Media Library
+						</button>
+					</Popover.Popup>
+				</Popover.Root>
+				<div
+					ref={ ( element ) => {
+						overlay = element;
+					} }
+					role="dialog"
+					aria-label="Media"
+					tabIndex={ -1 }
+				/>
+			</>
+		);
+		const trigger = page.getByRole( 'button', {
+			name: 'Open',
+			exact: true,
+		} );
+
+		await trigger.click();
+		await page
+			.getByRole( 'button', { name: 'Media Library', exact: true } )
+			.click();
+		await expect
+			.element(
+				page.getByRole( 'dialog', { name: 'Media', exact: true } )
+			)
+			.toHaveFocus();
+		// The popup closes in a timeout.
+		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
+
+		await expect
+			.element( trigger )
+			.toHaveAttribute( 'aria-expanded', 'true' );
+	} );
 } );
