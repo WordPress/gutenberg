@@ -339,7 +339,11 @@
 			align-items: center;
 			justify-content: flex-end;
 			gap: var(--wpds-dimension-gap-xs);
-			margin-inline-start: var(--_wp-ui-item-gap);
+			/*
+			 * Padding and not a margin: the meta is a `Text`, which resets
+			 * its margin in the same layer.
+			 */
+			padding-inline-start: var(--_wp-ui-item-gap);
 		}
 
 		.chevron {

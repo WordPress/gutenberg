@@ -51,6 +51,25 @@ it( 'gives a plain meta value the typography of the description', async () => {
 	}
 } );
 
+it( 'keeps the space between the label and the meta, whatever the order of the stylesheets', async () => {
+	await render(
+		<Item.ContentRow>
+			<Item.Label>Comments</Item.Label>
+			<Item.Meta>Enabled</Item.Meta>
+		</Item.ContentRow>
+	);
+
+	const meta = screen.getByText( 'Enabled' );
+	const metaContentStart =
+		meta.getBoundingClientRect().left +
+		parseFloat( getComputedStyle( meta ).paddingInlineStart );
+
+	expect(
+		metaContentStart -
+			screen.getByText( 'Comments' ).getBoundingClientRect().right
+	).toBeGreaterThan( 0 );
+} );
+
 it( 'keeps the media and the label in place inside an admin tree item', async () => {
 	await render(
 		<>
