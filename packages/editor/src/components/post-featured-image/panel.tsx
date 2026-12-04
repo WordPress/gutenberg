@@ -32,9 +32,7 @@ export default function PostFeaturedImagePanel( {
 		const { getPostType } = select( coreStore );
 
 		return {
-			postType: getPostType(
-				getEditedPostAttribute( 'type' ) as string
-			) as Type | undefined,
+			postType: getPostType( getEditedPostAttribute( 'type' ) as string ),
 			isEnabled: isEditorPanelEnabled( PANEL_NAME ),
 			isOpened: isEditorPanelOpened( PANEL_NAME ),
 		};
