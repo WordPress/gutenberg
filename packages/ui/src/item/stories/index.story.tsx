@@ -144,9 +144,7 @@ export const ButtonRowWithActions: Story = {
 					<Icon icon={ color } />
 				</Item.Media>
 				<Item.Label>Color</Item.Label>
-				<Item.Meta>
-					<Text variant="body-sm">#3858e9</Text>
-				</Item.Meta>
+				<Item.Meta>#3858e9</Item.Meta>
 				<Item.Actions>
 					<IconButton
 						label="Reset background color"
