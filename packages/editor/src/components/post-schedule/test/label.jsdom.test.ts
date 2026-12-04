@@ -15,7 +15,12 @@ describe( 'getFullPostScheduleLabel', () => {
 
 		setSettings( {
 			...settings,
-			timezone: { offset: 10, string: 'Australia/Sydney', abbr: 'AEST' },
+			timezone: {
+				...settings.timezone,
+				offset: 10,
+				string: 'Australia/Sydney',
+				abbr: 'AEST',
+			},
 		} );
 
 		const label = getFullPostScheduleLabel( '2022-04-28T15:30:00' );
@@ -31,7 +36,7 @@ describe( 'getFullPostScheduleLabel', () => {
 
 		setSettings( {
 			...settings,
-			timezone: { offsetFormatted: 10 },
+			timezone: { ...settings.timezone, offsetFormatted: '10' },
 		} );
 
 		const label = getFullPostScheduleLabel( '2022-04-28T15:30:00' );
@@ -71,7 +76,7 @@ describe( 'getPostScheduleLabel', () => {
 
 		setSettings( {
 			...settings,
-			timezone: { offset: 10 },
+			timezone: { ...settings.timezone, offset: 10 },
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );
@@ -92,7 +97,7 @@ describe( 'getPostScheduleLabel', () => {
 
 		setSettings( {
 			...settings,
-			timezone: { offset: 10 },
+			timezone: { ...settings.timezone, offset: 10 },
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );
@@ -113,7 +118,7 @@ describe( 'getPostScheduleLabel', () => {
 
 		setSettings( {
 			...settings,
-			timezone: { offset: 10 },
+			timezone: { ...settings.timezone, offset: 10 },
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );
@@ -134,7 +139,7 @@ describe( 'getPostScheduleLabel', () => {
 
 		setSettings( {
 			...settings,
-			timezone: { offset: 10 },
+			timezone: { ...settings.timezone, offset: 10 },
 		} );
 
 		const now = new Date( '2022-04-28T03:00:00.000Z' );

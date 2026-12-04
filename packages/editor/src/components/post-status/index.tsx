@@ -28,7 +28,10 @@ import { STATUS_OPTIONS } from './constants';
 
 export { STATUS_OPTIONS };
 
-const postStatusesInfo = {
+const postStatusesInfo: Record<
+	string,
+	{ label: string; icon: typeof drafts }
+> = {
 	'auto-draft': { label: __( 'Draft' ), icon: drafts },
 	draft: { label: __( 'Draft' ), icon: drafts },
 	pending: { label: __( 'Pending' ), icon: pending },
@@ -47,9 +50,11 @@ export default function PostStatus() {
 				getCurrentPost,
 			} = select( editorStore );
 			return {
-				status: getEditedPostAttribute( 'status' ),
-				date: getEditedPostAttribute( 'date' ),
-				password: getEditedPostAttribute( 'password' ),
+				status: getEditedPostAttribute( 'status' ) as string,
+				date: getEditedPostAttribute( 'date' ) as
+					string | null | undefined,
+				password: getEditedPostAttribute( 'password' ) as
+					string | undefined,
 				postId: getCurrentPostId(),
 				postType: getCurrentPostType(),
 				canEdit:
@@ -64,7 +69,8 @@ export default function PostStatus() {
 		'editor-change-status__password-input'
 	);
 	const { editEntityRecord } = useDispatch( coreStore );
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
@@ -73,14 +79,14 @@ export default function PostStatus() {
 			anchor: popoverAnchor,
 			'aria-label': __( 'Status & visibility' ),
 			headerTitle: __( 'Status & visibility' ),
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
 		[ popoverAnchor ]
 	);
 
-	if ( DESIGN_POST_TYPES.includes( postType ) ) {
+	if ( DESIGN_POST_TYPES.includes( postType! ) ) {
 		return null;
 	}
 
@@ -88,25 +94,29 @@ export default function PostStatus() {
 		status: newStatus = status,
 		password: newPassword = password,
 		date: newDate = date,
+	}: {
+		status?: string;
+		password?: string;
+		date?: string | null;
 	} ) => {
-		editEntityRecord( 'postType', postType, postId, {
+		editEntityRecord( 'postType', postType!, postId!, {
 			status: newStatus,
 			date: newDate,
 			password: newPassword,
 		} );
 	};
 
-	const handleTogglePassword = ( value ) => {
+	const handleTogglePassword = ( value: boolean ) => {
 		setShowPassword( value );
 		if ( ! value ) {
 			updatePost( { password: '' } );
 		}
 	};
 
-	const handleStatus = ( value ) => {
-		let newDate = date;
+	const handleStatus = ( value: string ) => {
+		let newDate: string | null | undefined = date;
 		let newPassword = password;
-		if ( status === 'future' && new Date( date ) > new Date() ) {
+		if ( status === 'future' && new Date( date! ) > new Date() ) {
 			newDate = null;
 		}
 		if ( value === 'private' && password ) {
@@ -137,7 +147,7 @@ export default function PostStatus() {
 							aria-label={ sprintf(
 								// translators: %s: Current post status.
 								__( 'Change status: %s' ),
-								postStatusesInfo[ status ]?.label
+								postStatusesInfo[ status ]?.label ?? ''
 							) }
 							aria-expanded={ isOpen }
 						>
@@ -208,7 +218,7 @@ export default function PostStatus() {
 																password: value,
 															} )
 														}
-														value={ password }
+														value={ password! }
 														placeholder={ __(
 															'Use a secure password'
 														) }

@@ -31,13 +31,13 @@ function getSiteMonth() {
 /**
  * Formats the day of a date with a time, without a timezone.
  *
- * @param {Date}   date The date.
- * @param {string} time The time, as `H:i:s`.
+ * @param date The date.
+ * @param time The time, as `H:i:s`.
  *
- * @return {string} The date, e.g. `2026-10-31T23:59:59`.
+ * @return The date, e.g. `2026-10-31T23:59:59`.
  */
-function toTimezonelessDate( date, time ) {
-	const pad = ( number ) => String( number ).padStart( 2, '0' );
+function toTimezonelessDate( date: Date, time: string ) {
+	const pad = ( number: number ) => String( number ).padStart( 2, '0' );
 	return `${ date.getFullYear() }-${ pad( date.getMonth() + 1 ) }-${ pad(
 		date.getDate()
 	) }T${ time }`;
@@ -49,11 +49,11 @@ function toTimezonelessDate( date, time ) {
  * bounds carry none. Both are exclusive: they are the last second of the
  * previous month and the first second of the next one.
  *
- * @param {Date} date A date in the month.
+ * @param date A date in the month.
  *
- * @return {{after: string, before: string}} The bounds.
+ * @return The bounds.
  */
-function getMonthBounds( date ) {
+function getMonthBounds( date: Date ) {
 	const year = date.getFullYear();
 	const month = date.getMonth();
 	return {
@@ -68,12 +68,12 @@ function getMonthBounds( date ) {
 /**
  * Renders the PostSchedule component. It allows the user to schedule a post.
  *
- * @param {Object}   props         Props.
- * @param {Function} props.onClose Function to close the component.
+ * @param props         Props.
+ * @param props.onClose Function to close the component.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
-export default function PostSchedule( props ) {
+export default function PostSchedule( props: { onClose?: () => void } ) {
 	return (
 		<PrivatePostSchedule
 			{ ...props }
@@ -88,10 +88,16 @@ export function PrivatePostSchedule( {
 	showPopoverHeader = true,
 	showPopoverHeaderActions,
 	isCompact,
+}: {
+	onClose?: () => void;
+	showPopoverHeader?: boolean;
+	showPopoverHeaderActions?: boolean;
+	isCompact?: boolean;
 } ) {
 	const { postDate, postType, isDateFloating } = useSelect(
 		( select ) => ( {
-			postDate: select( editorStore ).getEditedPostAttribute( 'date' ),
+			postDate: select( editorStore ).getEditedPostAttribute( 'date' ) as
+				string | null | undefined,
 			postType: select( editorStore ).getCurrentPostType(),
 			isDateFloating: select( editorStore ).isEditedPostDateFloating(),
 		} ),
@@ -99,7 +105,7 @@ export function PrivatePostSchedule( {
 	);
 
 	const { editPost } = useDispatch( editorStore );
-	const onUpdateDate = ( date ) => {
+	const onUpdateDate = ( date: string | null ) => {
 		editPost( { date } );
 		speak(
 			date
@@ -129,13 +135,13 @@ export function PrivatePostSchedule( {
 	// Pick up published and scheduled site posts.
 	const eventsByPostType = useSelect(
 		( select ) =>
-			select( coreStore ).getEntityRecords( 'postType', postType, {
+			select( coreStore ).getEntityRecords( 'postType', postType!, {
 				status: 'publish,future',
 				...getMonthBounds( previewedMonth ),
 				exclude: [ select( editorStore ).getCurrentPostId() ],
 				per_page: 100,
 				_fields: 'id,date',
-			} ),
+			} ) as Array< { date: string } > | null,
 		[ previewedMonth, postType ]
 	);
 
@@ -170,7 +176,7 @@ export function PrivatePostSchedule( {
 				_x( 'dmy', 'date order' )
 			}
 			events={ events }
-			onMonthPreviewed={ ( date ) =>
+			onMonthPreviewed={ ( date: string ) =>
 				setPreviewedMonth( parseISO( date ) )
 			}
 			onClose={ onClose }

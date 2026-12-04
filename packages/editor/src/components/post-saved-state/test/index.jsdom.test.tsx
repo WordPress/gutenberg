@@ -15,22 +15,30 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => {
 		useDispatch: () => ( { savePost: mockSavePost } ),
 		useDispatchWithMap: vi.fn(),
 		useSelect: vi.fn(),
-	};
+	} as Awaited< ReturnType< typeof importOriginal > >;
 } );
 
-vi.mock( import( '@wordpress/compose' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	useViewportMatch: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/compose' ),
+	async ( importOriginal ) =>
+		( {
+			...( await importOriginal() ),
+			useViewportMatch: vi.fn(),
+		} ) as unknown as Awaited< ReturnType< typeof importOriginal > >
+);
 
-vi.mock( import( '@wordpress/icons' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	Icon: () => <div data-testid="test-icon" />,
-} ) );
+vi.mock(
+	import( '@wordpress/icons' ),
+	async ( importOriginal ) =>
+		( {
+			...( await importOriginal() ),
+			Icon: () => <div data-testid="test-icon" />,
+		} ) as unknown as Awaited< ReturnType< typeof importOriginal > >
+);
 
 describe( 'PostSavedState', () => {
 	it( 'should display saving while save in progress, even if not saveable', () => {
-		useSelect.mockImplementation( () => ( {
+		vi.mocked( useSelect ).mockImplementation( () => ( {
 			isDirty: false,
 			isNew: true,
 			isSaveable: false,
@@ -46,7 +54,7 @@ describe( 'PostSavedState', () => {
 	} );
 
 	it( 'returns a disabled button if the post is not saveable', () => {
-		useSelect.mockImplementation( () => ( {
+		vi.mocked( useSelect ).mockImplementation( () => ( {
 			isDirty: false,
 			isNew: true,
 			isSaveable: false,
@@ -60,7 +68,7 @@ describe( 'PostSavedState', () => {
 	} );
 
 	it( 'returns a disabled button while a non-post entity is being saved', () => {
-		useSelect.mockImplementation( () => ( {
+		vi.mocked( useSelect ).mockImplementation( () => ( {
 			isDirty: true,
 			isNew: false,
 			isSaveable: true,
@@ -78,7 +86,7 @@ describe( 'PostSavedState', () => {
 	} );
 
 	it( 'should return Saved text if not new and not dirty', () => {
-		useSelect.mockImplementation( () => ( {
+		vi.mocked( useSelect ).mockImplementation( () => ( {
 			isDirty: false,
 			isNew: false,
 			isSaveable: true,
@@ -97,7 +105,7 @@ describe( 'PostSavedState', () => {
 	it( 'should return Save button if edits to be saved', async () => {
 		const user = userEvent.setup();
 
-		useSelect.mockImplementation( () => ( {
+		vi.mocked( useSelect ).mockImplementation( () => ( {
 			isDirty: true,
 			isNew: false,
 			isSaveable: true,
@@ -106,7 +114,7 @@ describe( 'PostSavedState', () => {
 		} ) );
 
 		// Simulate the viewport being considered large.
-		useViewportMatch.mockImplementation( () => true );
+		vi.mocked( useViewportMatch ).mockImplementation( () => true );
 
 		render( <PostSavedState /> );
 

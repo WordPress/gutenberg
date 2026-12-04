@@ -13,18 +13,20 @@ import { store as editorStore } from '../../store';
 /**
  * Renders the `PostURLPanel` component.
  *
- * @return {React.ReactNode} The rendered PostURLPanel component.
+ * @return The rendered PostURLPanel component.
  */
 export default function PostURLPanel() {
 	const { isFrontPage } = useSelect( ( select ) => {
 		const { getCurrentPostId } = select( editorStore );
 		const { getEditedEntityRecord, canUser } = select( coreStore );
-		const siteSettings = canUser( 'read', {
-			kind: 'root',
-			name: 'site',
-		} )
-			? getEditedEntityRecord( 'root', 'site' )
-			: undefined;
+		const siteSettings = (
+			canUser( 'read', {
+				kind: 'root',
+				name: 'site',
+			} )
+				? getEditedEntityRecord( 'root', 'site' )
+				: undefined
+		) as { page_on_front?: number } | undefined;
 		const _id = getCurrentPostId();
 		return {
 			isFrontPage: siteSettings?.page_on_front === _id,
@@ -32,14 +34,15 @@ export default function PostURLPanel() {
 	}, [] );
 	// Use internal state instead of a ref to make sure that the component
 	// re-renders when the popover's anchor updates.
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	// Memoize popoverProps to avoid returning a new object every time.
 	const popoverProps = useMemo(
 		() => ( {
 			// Anchor the popover to the middle of the entire row so that it doesn't
 			// move around when the label changes.
 			anchor: popoverAnchor,
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
@@ -74,7 +77,13 @@ export default function PostURLPanel() {
 	);
 }
 
-function PostURLToggle( { isOpen, onClick } ) {
+function PostURLToggle( {
+	isOpen,
+	onClick,
+}: {
+	isOpen: boolean;
+	onClick: () => void;
+} ) {
 	const { slug } = useSelect( ( select ) => {
 		return {
 			slug: select( editorStore ).getEditedPostSlug(),

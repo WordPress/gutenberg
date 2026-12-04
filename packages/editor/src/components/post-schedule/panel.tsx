@@ -12,10 +12,11 @@ import { DESIGN_POST_TYPES } from '../../store/constants';
 /**
  * Renders the Post Schedule Panel component.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export default function PostSchedulePanel() {
-	const [ popoverAnchor, setPopoverAnchor ] = useState( null );
+	const [ popoverAnchor, setPopoverAnchor ] =
+		useState< HTMLDivElement | null >( null );
 	const postType = useSelect(
 		( select ) => select( editorStore ).getCurrentPostType(),
 		[]
@@ -27,7 +28,7 @@ export default function PostSchedulePanel() {
 			// move around when the label changes.
 			anchor: popoverAnchor,
 			'aria-label': __( 'Change publish date' ),
-			placement: 'left-start',
+			placement: 'left-start' as const,
 			offset: 36,
 			shift: true,
 		} ),
@@ -36,7 +37,7 @@ export default function PostSchedulePanel() {
 
 	const label = usePostScheduleLabel();
 	const fullLabel = usePostScheduleLabel( { full: true } );
-	if ( DESIGN_POST_TYPES.includes( postType ) ) {
+	if ( DESIGN_POST_TYPES.includes( postType! ) ) {
 		return null;
 	}
 
