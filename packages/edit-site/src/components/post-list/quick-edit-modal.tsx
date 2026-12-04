@@ -49,6 +49,10 @@ function getErrorMessage( reason: unknown ): string | undefined {
  * @return Whether the values are the same.
  */
 function isSameValue( a: unknown, b: unknown ): boolean {
+	// A cleared control gives `undefined`, which means the same as `null`.
+	if ( a === undefined || a === null ) {
+		return b === undefined || b === null;
+	}
 	if ( Array.isArray( a ) && Array.isArray( b ) ) {
 		return (
 			a.length === b.length &&
@@ -180,8 +184,10 @@ export function QuickEditModal( {
 			const edits = Object.fromEntries(
 				Object.entries( localEdits ).filter(
 					( [ key, value ] ) =>
-						! isSameValue( value, saved[ key ] ) &&
-						! isSameValue( value, persisted?.[ key ] )
+						! (
+							Object.hasOwn( saved, key ) &&
+							isSameValue( value, saved[ key ] )
+						) && ! isSameValue( value, persisted?.[ key ] )
 				)
 			);
 			return Object.keys( edits ).length ? [ { id, edits } ] : [];
@@ -216,7 +222,17 @@ export function QuickEditModal( {
 				saveEntityRecord(
 					'postType',
 					postType,
-					{ id, ...edits },
+					{
+						id,
+						// JSON drops `undefined`, so send a cleared field as
+						// `null`.
+						...Object.fromEntries(
+							Object.entries( edits ).map( ( [ key, value ] ) => [
+								key,
+								value === undefined ? null : value,
+							] )
+						),
+					},
 					{ throwOnError: true }
 				)
 			)
