@@ -3,8 +3,7 @@
  * `state.url`. A watcher reacting to the URL must see the destination region.
  *
  * These probes share one module registry, so each uses a distinct region id
- * and a fresh DOM. They insert plain DOM nodes rather than using renderHTML(),
- * keeping this suite independent of the Interactivity API insertion feature.
+ * and a fresh DOM. They insert plain DOM nodes directly into the region.
  */
 
 import { describe, expect, it, vi } from 'vitest';
