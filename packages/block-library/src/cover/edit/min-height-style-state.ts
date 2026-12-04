@@ -17,8 +17,7 @@ import {
  *
  * @param style         Block style attribute.
  * @param selectedState Selected block style state.
- * @return The active minimum height, whether it is inherited from the default
- *         style, and whether an aspect ratio applies.
+ * @return The active minimum height and whether an aspect ratio applies.
  */
 export function getActiveMinHeightStyle(
 	style: BlockStyle | undefined,
@@ -29,17 +28,12 @@ export function getActiveMinHeightStyle(
 		getStyleStateKey( selectedState ) === 'default:default';
 
 	if ( ! isDefaultState && stateDimensions.aspectRatio ) {
-		return {
-			minHeight: undefined,
-			isMinHeightInherited: false,
-			hasAspectRatio: true,
-		};
+		return { minHeight: undefined, hasAspectRatio: true };
 	}
 
 	if ( ! isDefaultState && stateDimensions.minHeight ) {
 		return {
 			minHeight: stateDimensions.minHeight as string,
-			isMinHeightInherited: false,
 			hasAspectRatio: false,
 		};
 	}
@@ -47,7 +41,6 @@ export function getActiveMinHeightStyle(
 	const defaults = getStateDimensions( style, undefined );
 	return {
 		minHeight: defaults.minHeight as string | undefined,
-		isMinHeightInherited: ! isDefaultState && !! defaults.minHeight,
 		hasAspectRatio: !! defaults.aspectRatio,
 	};
 }
@@ -59,8 +52,7 @@ export function getActiveMinHeightStyle(
  * @param clientId      Block client ID.
  * @param style         Block style attribute.
  * @param setAttributes Block attribute setter.
- * @return The active minimum height values, the key of the selected state,
- *         and the setter.
+ * @return The active minimum height values and the setter.
  */
 export function useCoverMinHeight(
 	clientId: string,
@@ -73,27 +65,15 @@ export function useCoverMinHeight(
 		[ clientId ]
 	);
 
-	/**
-	 * Saves a minimum height to the selected style state.
-	 *
-	 * @param minHeight        Next minimum height, or `undefined` to remove it.
-	 * @param resetAspectRatio Whether to also remove the aspect ratio of the
-	 *                         selected state.
-	 */
-	const setMinHeight = (
-		minHeight: string | undefined,
-		resetAspectRatio = false
-	) =>
+	const setMinHeight = ( minHeight: string | undefined ) =>
 		setAttributes( {
 			style: setStateDimensions( style, selectedStyleState, {
 				minHeight,
-				...( resetAspectRatio && { aspectRatio: undefined } ),
 			} ),
 		} );
 
 	return {
 		...getActiveMinHeightStyle( style, selectedStyleState ),
-		stateKey: getStyleStateKey( selectedStyleState ),
 		setMinHeight,
 	};
 }

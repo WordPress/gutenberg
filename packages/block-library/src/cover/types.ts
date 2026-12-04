@@ -119,7 +119,6 @@ export interface CoverBlockControlsProps {
 	showEditMediaButton: boolean;
 	isEditMediaDisabled: boolean;
 	blockEditingMode?: string | null;
-	clientId: string;
 }
 
 export interface CoverInspectorControlsProps {

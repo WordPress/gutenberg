@@ -5,15 +5,18 @@ import {
 	useSettings,
 	__experimentalBlockAlignmentMatrixControl as BlockAlignmentMatrixControl,
 	__experimentalBlockFullHeightAligmentControl as FullHeightAlignmentControl,
+	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { __ } from '@wordpress/i18n';
 import { MenuItem, ToolbarButton } from '@wordpress/components';
 import { crop, link } from '@wordpress/icons';
 import { ALLOWED_MEDIA_TYPES, EMBED_VIDEO_BACKGROUND_TYPE } from '../shared';
+import { unlock } from '../../lock-unlock';
 import EmbedVideoUrlInput from './embed-video-url-input';
 import { getAllowedVideoProviders } from '../embed-video-utils';
-import { useCoverMinHeight } from './min-height-style-state';
 import type { CoverBlockControlsProps } from '../types';
+
+const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
 const FULL_HEIGHT = '100vh';
 
@@ -30,7 +33,6 @@ export default function CoverBlockControls( {
 	showEditMediaButton,
 	isEditMediaDisabled,
 	blockEditingMode,
-	clientId,
 }: CoverBlockControlsProps ) {
 	const {
 		contentPosition,
@@ -50,42 +52,32 @@ export default function CoverBlockControls( {
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
 	];
-	// The toggle reads and writes the minimum height of the style state the
-	// canvas previews, as the inspector does.
-	const {
-		minHeight,
-		isMinHeightInherited,
-		hasAspectRatio,
-		stateKey,
-		setMinHeight: setStateMinHeight,
-	} = useCoverMinHeight( clientId, style, setAttributes );
-	// The value to restore is kept per state, so toggling in one state
-	// doesn't restore a value from another.
-	const [ prevMinHeights, setPrevMinHeights ] = useState<
-		Record< string, string | undefined >
-	>( {} );
+	const minHeight = style?.dimensions?.minHeight;
+	const [ prevMinHeight, setPrevMinHeight ] = useState( minHeight );
 	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
-	// A full height inherited from the default style isn't shown as active:
-	// toggling it off can only remove a value the state sets itself.
 	const isMinFullHeight =
-		minHeight === FULL_HEIGHT && ! isMinHeightInherited && ! hasAspectRatio;
+		minHeight === FULL_HEIGHT && ! style?.dimensions?.aspectRatio;
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
 
-	// Reset aspect ratio when minHeight is set.
 	const setMinHeight = ( nextMinHeight?: string ) =>
-		setStateMinHeight( nextMinHeight, true );
+		setAttributes( {
+			style: cleanEmptyObject( {
+				...style,
+				dimensions: {
+					...style?.dimensions,
+					minHeight: nextMinHeight,
+					aspectRatio: undefined, // Reset aspect ratio when minHeight is set.
+				},
+			} ),
+		} );
 
 	const toggleMinFullHeight = () => {
 		if ( isMinFullHeight ) {
-			const prevMinHeight = prevMinHeights[ stateKey ];
 			return setMinHeight(
 				prevMinHeight === FULL_HEIGHT ? undefined : prevMinHeight
 			);
 		}
-		setPrevMinHeights( ( current ) => ( {
-			...current,
-			[ stateKey ]: isMinHeightInherited ? undefined : minHeight,
-		} ) );
+		setPrevMinHeight( minHeight );
 		return setMinHeight( FULL_HEIGHT );
 	};
 

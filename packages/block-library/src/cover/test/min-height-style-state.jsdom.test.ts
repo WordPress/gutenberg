@@ -16,7 +16,6 @@ describe( 'getActiveMinHeightStyle', () => {
 			)
 		).toEqual( {
 			minHeight: '300px',
-			isMinHeightInherited: false,
 			hasAspectRatio: false,
 		} );
 	} );
@@ -32,7 +31,6 @@ describe( 'getActiveMinHeightStyle', () => {
 			)
 		).toEqual( {
 			minHeight: '100px',
-			isMinHeightInherited: false,
 			hasAspectRatio: false,
 		} );
 	} );
@@ -45,7 +43,6 @@ describe( 'getActiveMinHeightStyle', () => {
 			)
 		).toEqual( {
 			minHeight: '300px',
-			isMinHeightInherited: true,
 			hasAspectRatio: true,
 		} );
 	} );
@@ -61,7 +58,6 @@ describe( 'getActiveMinHeightStyle', () => {
 			)
 		).toEqual( {
 			minHeight: undefined,
-			isMinHeightInherited: false,
 			hasAspectRatio: true,
 		} );
 		expect(
@@ -74,7 +70,6 @@ describe( 'getActiveMinHeightStyle', () => {
 			)
 		).toEqual( {
 			minHeight: '100px',
-			isMinHeightInherited: false,
 			hasAspectRatio: false,
 		} );
 	} );
