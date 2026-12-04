@@ -153,16 +153,20 @@ export function AutocompleterUI( {
 		),
 		useRefEffect( ( node: HTMLElement ) => {
 			const { ownerDocument } = node;
-			const listener = ( event: MouseEvent | TouchEvent ) => {
+			const listener = (
+				event: MouseEvent | TouchEvent | FocusEvent
+			) => {
 				if ( ! node.contains( event.target as Node ) ) {
 					onClickOutside( event );
 				}
 			};
 			ownerDocument.addEventListener( 'mousedown', listener );
 			ownerDocument.addEventListener( 'touchstart', listener );
+			ownerDocument.addEventListener( 'focusin', listener );
 			return () => {
 				ownerDocument.removeEventListener( 'mousedown', listener );
 				ownerDocument.removeEventListener( 'touchstart', listener );
+				ownerDocument.removeEventListener( 'focusin', listener );
 			};
 		}, [] ),
 	] );
