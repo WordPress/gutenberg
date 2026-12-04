@@ -299,6 +299,41 @@ describe( 'Gallery block', () => {
 		} );
 	} );
 
+	describe( 'Aspect ratio', () => {
+		test( 'shows a saved ratio the theme no longer offers as unavailable', async () => {
+			await setup(
+				createGallery( { aspectRatio: '4/3' } ),
+				ASPECT_RATIO_SETTINGS
+			);
+			await selectBlock( 'Block: Gallery' );
+
+			const aspectRatio = await screen.findByRole( 'combobox', {
+				name: 'Aspect ratio',
+			} );
+			expect( aspectRatio ).toHaveTextContent( '4/3 (unavailable)' );
+			await userEvent.click( aspectRatio );
+			expect(
+				await screen.findByRole( 'option', {
+					name: '4/3 (unavailable)',
+				} )
+			).toHaveAttribute( 'aria-disabled', 'true' );
+			expect(
+				await screen.findByRole( 'option', { name: 'Original' } )
+			).not.toHaveAttribute( 'aria-disabled' );
+		} );
+
+		test( 'keeps the control for a saved ratio when no ratios are offered', async () => {
+			// Without ratios from the theme or the defaults, only Original is
+			// offered.
+			await setup( createGallery( { aspectRatio: '4/3' } ) );
+			await selectBlock( 'Block: Gallery' );
+
+			expect(
+				await screen.findByRole( 'combobox', { name: 'Aspect ratio' } )
+			).toHaveTextContent( '4/3 (unavailable)' );
+		} );
+	} );
+
 	describe( 'Layout', () => {
 		test( 'keeps the custom Gallery controls for the default Flex layout', async () => {
 			await setup( createGallery() );

@@ -166,9 +166,31 @@ export default function GalleryControls( {
 		...( themeOptions || [] ),
 	];
 
+	const viewportStyle = isViewportStyleState
+		? getViewportGalleryStyle( attributes.style, viewport )
+		: {};
+	// Normalized so a Gallery with no aspect ratio and one explicitly set to
+	// Original compare equal, and a viewport override matching either is
+	// dropped rather than stored.
+	const baseAspectRatio = aspectRatio || 'auto';
+	const hasViewportAspectRatio =
+		isViewportStyleState &&
+		Object.hasOwn( viewportStyle, 'aspectRatio' ) &&
+		typeof viewportStyle.aspectRatio === 'string' &&
+		!! viewportStyle.aspectRatio;
+	const activeAspectRatio = hasViewportAspectRatio
+		? viewportStyle.aspectRatio
+		: baseAspectRatio;
+	// A saved ratio the theme no longer offers, such as after a theme switch,
+	// is listed as unavailable and keeps the control shown.
+	const aspectRatioItems = addUnavailableItem(
+		aspectRatioOptions,
+		activeAspectRatio
+	);
+
 	// Hide aspect ratio for multi-selection because it doesn't work across multiple blocks.
 	const canSetAspectRatio =
-		! multiGallerySelection && aspectRatioOptions.length > 1;
+		! multiGallerySelection && aspectRatioItems.length > 1;
 
 	// Columns and crop to fit are Flex-only, so a Gallery in another layout has
 	// viewport settings to show only when aspect ratios are available. Without
@@ -178,15 +200,8 @@ export default function GalleryControls( {
 		return null;
 	}
 
-	const viewportStyle = isViewportStyleState
-		? getViewportGalleryStyle( attributes.style, viewport )
-		: {};
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
-	// Normalized so a Gallery with no aspect ratio and one explicitly set to
-	// Original compare equal, and a viewport override matching either is
-	// dropped rather than stored.
-	const baseAspectRatio = aspectRatio || 'auto';
 	const hasViewportColumns =
 		isViewportStyleState &&
 		Object.hasOwn( viewportStyle, 'columns' ) &&
@@ -195,20 +210,12 @@ export default function GalleryControls( {
 		isViewportStyleState &&
 		Object.hasOwn( viewportStyle, 'imageCrop' ) &&
 		typeof viewportStyle.imageCrop === 'boolean';
-	const hasViewportAspectRatio =
-		isViewportStyleState &&
-		Object.hasOwn( viewportStyle, 'aspectRatio' ) &&
-		typeof viewportStyle.aspectRatio === 'string' &&
-		!! viewportStyle.aspectRatio;
 	const activeColumns = hasViewportColumns
 		? viewportStyle.columns
 		: baseColumns;
 	const activeImageCrop = hasViewportImageCrop
 		? viewportStyle.imageCrop
 		: baseImageCrop;
-	const activeAspectRatio = hasViewportAspectRatio
-		? viewportStyle.aspectRatio
-		: baseAspectRatio;
 
 	const currentOrder =
 		appliedSort &&
@@ -606,22 +613,23 @@ export default function GalleryControls( {
 							'Set a consistent aspect ratio for all images in the gallery.'
 						) }
 						value={
-							aspectRatioOptions.find(
+							aspectRatioItems.find(
 								( item ) => item.value === activeAspectRatio
-							) ?? aspectRatioOptions[ 0 ]
+							) ?? null
 						}
-						items={ aspectRatioOptions }
+						items={ aspectRatioItems }
 						onValueChange={ ( item ) => {
 							if ( item && item.value !== activeAspectRatio ) {
 								setAspectRatio( item.value as string );
 							}
 						} }
 					>
-						{ aspectRatioOptions.map( ( item, index ) => (
+						{ aspectRatioItems.map( ( item, index ) => (
 							<SelectControl.Item
 								key={ `${ item.value }-${ index }` }
 								value={ item }
 								label={ item.label }
+								disabled={ item.disabled }
 							>
 								<SelectControl.ItemLabel>
 									{ item.label }
