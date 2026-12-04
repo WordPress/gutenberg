@@ -588,10 +588,14 @@ test.describe( 'PHP-only pattern blocks', () => {
 			.getByRole( 'searchbox', { name: 'Search' } )
 			.fill( 'Self-referencing PHP-only block' );
 
-		const blockOption = page.getByRole( 'option', {
-			name: 'Self-referencing PHP-only block',
-			exact: true,
-		} );
+		// The search results replace the full block list after a delay, so target
+		// them: hovering the item in the full list loses its preview on the swap.
+		const blockOption = page
+			.getByRole( 'listbox', { name: 'Blocks' } )
+			.getByRole( 'option', {
+				name: 'Self-referencing PHP-only block',
+				exact: true,
+			} );
 		await blockOption.hover();
 
 		const preview = page
