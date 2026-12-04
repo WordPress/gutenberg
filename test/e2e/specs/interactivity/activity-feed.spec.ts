@@ -130,8 +130,13 @@ const browseFeed = async ( page: Page ) => {
 	// element keeps its identity and its state (the like survives), and
 	// init does not re-run. The videos→photos swap re-inited the card (11)
 	// because post-11's key matched nothing in the videos tree; this
-	// same-key swap must NOT re-init (stays 11).
+	// same-key swap must NOT re-init (stays 11). Check that the click
+	// really navigated before relying on the identity assertions.
+	const historyLength = await page.evaluate( () => history.length );
 	await page.getByTestId( 'tab-photos' ).click();
+	await expect
+		.poll( () => page.evaluate( () => history.length ) )
+		.toBeGreaterThan( historyLength );
 	await expect( page.getByTestId( 'post-11' ) ).toBeVisible();
 	await expect( page.getByTestId( 'post-11-like' ) ).toHaveText( '1' );
 	await expect( page.getByTestId( 'init-total' ) ).toHaveText( '11' );
