@@ -32,7 +32,7 @@
 
 ### Bug Fixes
 
--   Commit destination regions before publishing `state.url` during navigation and cached traversal, so synchronous URL watchers observe the destination DOM ([#81462](https://github.com/WordPress/gutenberg/pull/81462)).
+-   Commit destination regions before publishing `state.url` during navigation and cached traversal, so synchronous URL watchers observe the destination DOM ([#88028](https://github.com/WordPress/gutenberg/pull/88028)).
 
 ## 2.57.0 (2026-10-07)
 
