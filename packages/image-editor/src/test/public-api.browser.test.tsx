@@ -5,10 +5,11 @@ import { useEffect, useState } from '@wordpress/element';
 // Only what the package exports, as a consumer would import it.
 import {
 	ImageEditorCanvas,
+	applyImageEdit,
 	createImageEditorState,
 	exportImage,
 	getOutputSize,
-	mapEditToOriginal,
+	getImageEdit,
 	useImageEditor,
 	type ImageEditorController,
 	type ImageEditorState,
@@ -118,7 +119,7 @@ describe( 'the public API', () => {
 		expect( rejected ).toBeTruthy();
 	} );
 
-	it( 'crops and maps the edit to the original from the package exports alone', async () => {
+	it( 'crops and describes the edit from the package exports alone', async () => {
 		let controller!: ImageEditorController;
 		const onController = ( next: ImageEditorController ) => {
 			controller = next;
@@ -145,13 +146,63 @@ describe( 'the public API', () => {
 
 		act( () => controller.snapRotate90( 1 ) );
 		act( () => controller.toggleFlip( 'horizontal' ) );
-		expect(
-			mapEditToOriginal( controller.state ).map( ( { type } ) => type )
-		).toEqual( [ 'flip', 'rotate', 'crop' ] );
+		const edit = getImageEdit( controller.state );
+		expect( edit?.flip ).toEqual( { horizontal: true, vertical: false } );
+		expect( edit?.rotation ).toBeGreaterThan( 0 );
+		expect( edit?.crop ).toBeDefined();
 
 		act( () => controller.reset() );
 		expect( controller.state.aspectRatio ).toBeUndefined();
-		expect( mapEditToOriginal( controller.state ) ).toEqual( [] );
+		expect( getImageEdit( controller.state ) ).toEqual( {} );
+	} );
+
+	it( 'shows an edit applied from code', async () => {
+		// The left half of the turned image: 300 by 1200 pixels.
+		const edit = {
+			rotation: 90,
+			crop: { x: 0, y: 0, width: 0.5, height: 1 },
+		};
+		const applied = applyImageEdit(
+			createImageEditorState( { image: IMAGE } ),
+			edit
+		);
+		if ( ! ( 'state' in applied ) ) {
+			throw new Error( `Rejected as ${ applied.rejected }` );
+		}
+		let controller!: ImageEditorController;
+		const onController = ( next: ImageEditorController ) => {
+			controller = next;
+		};
+		await render(
+			<ConsumerEditor
+				onController={ onController }
+				initialState={ applied.state }
+			/>
+		);
+		const handle = await screen.findByRole( 'button', {
+			name: 'Resize from bottom-right corner',
+		} );
+
+		expect( getImageEdit( controller.state ) ).toEqual( {
+			rotation: 90,
+			crop: {
+				x: expect.closeTo( 0 ),
+				y: expect.closeTo( 0 ),
+				width: expect.closeTo( 0.5 ),
+				height: expect.closeTo( 1 ),
+			},
+		} );
+		fireEvent.pointerDown( handle, {
+			button: 0,
+			clientX: 100,
+			clientY: 100,
+			pointerId: 1,
+		} );
+		const tooltip = await screen.findByTestId(
+			'image-editor-dimensions-tooltip'
+		);
+		expect( tooltip ).toHaveTextContent( 'W: 300px H: 1200px' );
+		fireEvent.pointerUp( handle, { pointerId: 1 } );
 	} );
 
 	it( 'starts with the crop locked to a ratio', async () => {

@@ -80,7 +80,7 @@
 			transform: translateX(-50%);
 			width: inherit;
 			height: $grid-unit-05;
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			@media not (prefers-reduced-motion) {
 				transition: width 0.3s ease-out;
 			}
@@ -114,11 +114,6 @@
 		flex-shrink: 1;
 		flex-basis: 0%;
 		isolation: isolate;
-	}
-
-	// Visual editor: inner container provides the scrollable viewport.
-	.editor-visual-editor {
-		overflow: hidden;
 	}
 
 	// Code (text) editor: allow internal scrolling so long content doesn't push
