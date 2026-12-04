@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
+
 ## 7.3.0 (2026-12-02)
 
 ### Bug Fixes
