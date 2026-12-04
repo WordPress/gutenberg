@@ -81,7 +81,8 @@ export interface LinkRowProps
 	openInNewTab?: boolean;
 
 	/**
-	 * The parts of the row. `Item.Label` is required: it names the link.
+	 * The parts of the row. `Item.Label` is required: it names the link,
+	 * unless the row has an `aria-label` or `aria-labelledby` of its own.
 	 */
 	children?: ReactNode;
 }
@@ -96,10 +97,15 @@ export interface ButtonRowProps
 			| 'size'
 			| 'loading'
 			| 'loadingAnnouncement'
+			// `Button` shows a pressed state only in its neutral minimal
+			// variant. The row has no pressed style: use a `Switch` in
+			// `Item.Actions` for an on and off setting.
+			| 'aria-pressed'
 		>,
 		StandaloneRowProps {
 	/**
-	 * The parts of the row. `Item.Label` is required: it names the button.
+	 * The parts of the row. `Item.Label` is required: it names the button,
+	 * unless the row has an `aria-label` or `aria-labelledby` of its own.
 	 */
 	children?: ReactNode;
 }
