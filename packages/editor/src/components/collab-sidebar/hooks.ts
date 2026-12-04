@@ -9,10 +9,12 @@ import {
 	useMemo,
 	useSyncExternalStore,
 } from '@wordpress/element';
+import type { RefObject } from 'react';
 import { useEvent } from '@wordpress/compose';
 import { getBlockType } from '@wordpress/blocks';
 import { RichTextData } from '@wordpress/rich-text';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
+import type { Comment } from '@wordpress/core-data';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import {
 	store as blockEditorStore,
@@ -27,6 +29,7 @@ import {
 	getNoteIdsFromMetadata,
 	addNoteIdToMetadata,
 	removeNoteIdFromMetadata,
+	type NoteMetadata,
 } from './utils/metadata';
 import { getTextAttributeKey, toRecord } from './utils/rich-text';
 import {
@@ -45,17 +48,33 @@ import {
 } from './utils/note-selection';
 import { focusNoteThread } from './utils/dom';
 import { getThreadLayout } from './utils/layout';
+import type {
+	BlockAttributes,
+	BlockSelection,
+	NoteAnchor,
+	NoteId,
+} from './utils/types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: never[] = [];
+
+export interface ThreadRecord extends Omit< Comment< 'edit' >, 'status' > {
+	status: string;
+	reply: ThreadRecord[];
+	blockClientIds: string[];
+	blockClientId: string | null;
+	_links?: Record< string, unknown >;
+}
 
 /**
  * Unsent note drafts, keyed by block client ID for new notes and note ID for replies.
  */
-export const NoteDraftsContext = createContext();
+export const NoteDraftsContext = createContext< Map< NoteId, string > >(
+	new Map()
+);
 
-export function useNoteThreads( postId ) {
+export function useNoteThreads( postId: number | string | null | undefined ) {
 	const queryArgs = {
 		post: postId,
 		type: 'note',
@@ -63,7 +82,7 @@ export function useNoteThreads( postId ) {
 		per_page: -1,
 	};
 
-	const { records: threads } = useEntityRecords(
+	const { records: threads } = useEntityRecords< Comment< 'edit' > >(
 		'root',
 		'comment',
 		queryArgs,
@@ -91,7 +110,7 @@ export function useNoteThreads( postId ) {
 				getBlockAttributes: selectBlockAttributes,
 			} = select( blockEditorStore );
 
-			const pairs = [];
+			const pairs: Array< string | unknown > = [];
 			for ( const clientId of getClientIdsWithDescendants() ) {
 				const noteId =
 					selectBlockAttributes( clientId )?.metadata?.noteId;
@@ -115,12 +134,12 @@ export function useNoteThreads( postId ) {
 		 * together. getNoteIdsFromMetadata returns numeric ids, matching the
 		 * types returned by the comments REST endpoint.
 		 */
-		const blocksWithNotes = {};
+		const blocksWithNotes: Record< string, number[] > = {};
 		// Duplicating or splitting a block copies its notes, so a note can
 		// belong to several blocks.
-		const clientIdsByNoteId = new Map();
+		const clientIdsByNoteId = new Map< number, string[] >();
 		for ( let i = 0; i < blockNotes.length; i += 2 ) {
-			const clientId = blockNotes[ i ];
+			const clientId = blockNotes[ i ] as string;
 			const noteIds = getNoteIdsFromMetadata( {
 				noteId: blockNotes[ i + 1 ],
 			} );
@@ -132,18 +151,18 @@ export function useNoteThreads( postId ) {
 				if ( ! clientIdsByNoteId.has( noteId ) ) {
 					clientIdsByNoteId.set( noteId, [] );
 				}
-				clientIdsByNoteId.get( noteId ).push( clientId );
+				clientIdsByNoteId.get( noteId )!.push( clientId );
 			}
 		}
 
 		// Materialize threads; collect roots; replies linked in a second pass
 		// via unshift to invert order (matches prior reverse semantics).
-		const threadsById = new Map();
-		const rootThreads = [];
+		const threadsById = new Map< number, ThreadRecord >();
+		const rootThreads: ThreadRecord[] = [];
 		for ( const item of threads ) {
 			const blockClientIds =
 				( item.parent === 0 && clientIdsByNoteId.get( item.id ) ) || [];
-			const thread = {
+			const thread: ThreadRecord = {
 				...item,
 				reply: [],
 				blockClientIds,
@@ -158,7 +177,7 @@ export function useNoteThreads( postId ) {
 			if ( item.parent !== 0 ) {
 				threadsById
 					.get( item.parent )
-					?.reply.unshift( threadsById.get( item.id ) );
+					?.reply.unshift( threadsById.get( item.id )! );
 			}
 		}
 
@@ -171,8 +190,8 @@ export function useNoteThreads( postId ) {
 		// marker start offset. Ties (rare; two markers at the same offset)
 		// fall back to creation order via thread id. Blocks themselves are
 		// already iterated in document order above.
-		const unresolved = [];
-		const resolved = [];
+		const unresolved: ThreadRecord[] = [];
+		const resolved: ThreadRecord[] = [];
 		for ( const [ clientId, noteIds ] of Object.entries(
 			blocksWithNotes
 		) ) {
@@ -188,7 +207,12 @@ export function useNoteThreads( postId ) {
 						start: getInlineMarkerStart( thread, attributes ),
 					};
 				} )
-				.filter( Boolean )
+				.filter(
+					(
+						entry
+					): entry is { thread: ThreadRecord; start: number } =>
+						Boolean( entry )
+				)
 				.sort( ( a, b ) => {
 					if ( a.start !== b.start ) {
 						return a.start - b.start;
@@ -245,12 +269,14 @@ export function useNoteActions() {
 
 	// Splitting and merging store rich text as an HTML string, but the
 	// marker helpers only write rich text data.
-	const getNoteAttributes = ( clientId ) => {
+	const getNoteAttributes = (
+		clientId: string
+	): BlockAttributes | null | undefined => {
 		const attributes = getBlockAttributes( clientId );
 		if ( ! attributes ) {
 			return attributes;
 		}
-		const schema = getBlockType( getBlockName( clientId ) )?.attributes;
+		const schema = getBlockType( getBlockName( clientId )! )?.attributes;
 		return Object.fromEntries(
 			Object.entries( attributes ).map( ( [ key, value ] ) => [
 				key,
@@ -262,10 +288,11 @@ export function useNoteActions() {
 		);
 	};
 
-	const onError = ( error ) => {
+	const onError = ( error: unknown ) => {
+		const err = error as { message?: string; code?: string };
 		const errorMessage =
-			error.message && error.code !== 'unknown_error'
-				? decodeEntities( error.message )
+			err.message && err.code !== 'unknown_error'
+				? decodeEntities( err.message )
 				: __( 'An error occurred while performing an update.' );
 		createNotice( 'error', errorMessage, {
 			type: 'snackbar',
@@ -278,14 +305,24 @@ export function useNoteActions() {
 	 * note back with it. The last call flags the post as changed, so "Save
 	 * draft" turns on.
 	 */
-	const updateNoteAnchor = ( clientIds, attributes, options ) => {
+	const updateNoteAnchor = (
+		clientIds: string | string[],
+		attributes: Record< string, unknown >,
+		options?: { uniqueByBlock?: boolean }
+	) => {
 		__unstableMarkNextChangeAsNotPersistent( { history: 'ignore' } );
 		updateBlockAttributes( clientIds, attributes, options );
 		__unstableMarkLastChangeAsPersistent();
 	};
 
-	const updateNoteAnchors = ( clientIds, getNewAttributes ) => {
-		const attributesByClientId = {};
+	const updateNoteAnchors = (
+		clientIds: Iterable< string >,
+		getNewAttributes: (
+			attributes: BlockAttributes,
+			clientId: string
+		) => BlockAttributes | null | undefined
+	) => {
+		const attributesByClientId: Record< string, BlockAttributes > = {};
 		for ( const clientId of clientIds ) {
 			const attributes = getNoteAttributes( clientId );
 			if ( ! attributes ) {
@@ -304,16 +341,16 @@ export function useNoteActions() {
 		}
 	};
 
-	const removeNoteMarker = ( clientIds, noteId ) =>
+	const removeNoteMarker = ( clientIds: string[], noteId: NoteId ) =>
 		updateNoteAnchors( clientIds, ( attributes ) => {
 			const removed = removeInlineNote( attributes, noteId );
 			return removed && { [ removed.attributeKey ]: removed.value };
 		} );
 
 	// A caret or whole blocks select no text.
-	const getSelectedNoteRanges = ( clientIds ) =>
+	const getSelectedNoteRanges = ( clientIds: string[] ) =>
 		isFullySelected() || isSelectionCollapsed()
-			? new Map()
+			? new Map< string, NoteAnchor >()
 			: getNoteRanges( {
 					blocks: clientIds.map( ( clientId ) => ( {
 						clientId,
@@ -324,8 +361,10 @@ export function useNoteActions() {
 							getBlockCount
 						),
 					} ) ),
-					selectionStart: getSelectionStart(),
-					selectionEnd: getSelectionEnd(),
+					selectionStart:
+						getSelectionStart() as Required< BlockSelection >,
+					selectionEnd:
+						getSelectionEnd() as Required< BlockSelection >,
 				} );
 
 	// A text block the selection gives no text, like the block a selection
@@ -343,12 +382,13 @@ export function useNoteActions() {
 
 	// The draft marker (id `new`) wraps the text an unsent note is about, so
 	// the anchor follows edits until the note is sent.
-	const onDiscard = ( clientIds ) => removeNoteMarker( clientIds, 'new' );
+	const onDiscard = ( clientIds: string[] ) =>
+		removeNoteMarker( clientIds, 'new' );
 
 	// Starting again from another selection moves the marker. A caret or the
 	// whole block keeps it, so a block's unsent draft keeps its text; across
 	// blocks, a marker left by one block's draft isn't this note's.
-	const onStart = ( clientIds ) => {
+	const onStart = ( clientIds: string[] ) => {
 		const selectedClientIds = getSelectedBlockClientIds();
 		if (
 			clientIds[ 0 ] !== selectedClientIds[ 0 ] ||
@@ -361,13 +401,16 @@ export function useNoteActions() {
 			return;
 		}
 		updateNoteAnchors( clientIds, ( attributes, clientId ) => {
-			const newAttributes = {};
+			const newAttributes: BlockAttributes = {};
 			const removed = removeInlineNote( attributes, 'new' );
 			if ( removed ) {
 				newAttributes[ removed.attributeKey ] = removed.value;
 			}
 			const range = ranges.get( clientId );
-			const bindings = attributes.metadata?.bindings;
+			const bindings = (
+				attributes.metadata as
+					{ bindings?: Record< string, unknown > } | undefined
+			 )?.bindings;
 			// Selection offsets are in the bound value, not the stored one.
 			if (
 				range &&
@@ -387,13 +430,19 @@ export function useNoteActions() {
 		} );
 	};
 
-	const onCreate = async ( { content, parent } ) => {
+	const onCreate = async ( {
+		content,
+		parent,
+	}: {
+		content: string;
+		parent?: number;
+	} ) => {
 		try {
 			// Capture the target blocks *before* the async save: selection may
 			// shift during the round-trip, attaching the note to the wrong block.
 			const clientIds = ! parent ? getNoteClientIds() : [];
 
-			const savedRecord = await saveEntityRecord(
+			const savedRecord = ( await saveEntityRecord(
 				'root',
 				'comment',
 				{
@@ -404,7 +453,7 @@ export function useNoteActions() {
 					parent: parent || 0,
 				},
 				{ throwOnError: true }
-			);
+			) ) as Comment< 'edit' > | undefined;
 
 			/*
 			 * If it's a top-level note, update the block attributes with the
@@ -414,10 +463,10 @@ export function useNoteActions() {
 			 */
 			if ( ! parent && savedRecord?.id ) {
 				updateNoteAnchors( clientIds, ( attributes ) => {
-					const newAttributes = {
+					const newAttributes: BlockAttributes = {
 						metadata: cleanEmptyObject(
 							addNoteIdToMetadata(
-								attributes.metadata,
+								attributes.metadata as NoteMetadata | undefined,
 								savedRecord.id
 							)
 						),
@@ -438,6 +487,7 @@ export function useNoteActions() {
 			}
 
 			createNotice(
+				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
 				'snackbar',
 				parent ? __( 'Reply added.' ) : __( 'Note added.' ),
 				{
@@ -448,10 +498,14 @@ export function useNoteActions() {
 			return savedRecord;
 		} catch ( error ) {
 			onError( error );
+			return undefined;
 		}
 	};
 
-	const onEdit = async ( note, { content, status } ) => {
+	const onEdit = async (
+		note: { id: number; blockClientIds: string[] },
+		{ content, status }: { content?: string; status?: string }
+	) => {
 		const { id } = note;
 		try {
 			// For resolution or reopen actions, create a new note with metadata.
@@ -523,18 +577,27 @@ export function useNoteActions() {
 				}
 			);
 
-			createNotice( 'snackbar', __( 'Note updated.' ), {
-				type: 'snackbar',
-				isDismissible: true,
-			} );
+			createNotice(
+				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
+				'snackbar',
+				__( 'Note updated.' ),
+				{
+					type: 'snackbar',
+					isDismissible: true,
+				}
+			);
 
 			return savedRecord;
 		} catch ( error ) {
 			onError( error );
+			return undefined;
 		}
 	};
 
-	const restoreNote = async ( noteId, anchors ) => {
+	const restoreNote = async (
+		noteId: number,
+		anchors: Map< string, ( NoteAnchor & { text: string } ) | null >
+	) => {
 		try {
 			// Untrash first, so a failure doesn't leave an anchor without a note.
 			await saveEntityRecord(
@@ -547,15 +610,15 @@ export function useNoteActions() {
 			// No anchors (a reply or an orphan), or their blocks are gone:
 			// the note comes back on its own.
 			updateNoteAnchors( anchors.keys(), ( attributes, clientId ) => {
-				const newAttributes = {};
+				const newAttributes: BlockAttributes = {};
 				// The editor's undo may have brought the anchor back already.
 				if (
-					! getNoteIdsFromMetadata( attributes.metadata ).includes(
-						noteId
-					)
+					! getNoteIdsFromMetadata(
+						attributes.metadata as NoteMetadata | undefined
+					).includes( noteId )
 				) {
 					newAttributes.metadata = addNoteIdToMetadata(
-						attributes.metadata,
+						attributes.metadata as NoteMetadata | undefined,
 						noteId
 					);
 				}
@@ -582,16 +645,21 @@ export function useNoteActions() {
 				return newAttributes;
 			} );
 
-			createNotice( 'snackbar', __( 'Note restored.' ), {
-				type: 'snackbar',
-				isDismissible: true,
-			} );
+			createNotice(
+				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
+				'snackbar',
+				__( 'Note restored.' ),
+				{
+					type: 'snackbar',
+					isDismissible: true,
+				}
+			);
 		} catch ( error ) {
 			onError( error );
 		}
 	};
 
-	const onDelete = async ( note ) => {
+	const onDelete = async ( note: ThreadRecord ) => {
 		try {
 			// Without the trash, the note can only be deleted permanently,
 			// and there's nothing for Undo to bring back.
@@ -605,28 +673,31 @@ export function useNoteActions() {
 			);
 
 			// What Undo needs to re-attach the note to its blocks.
-			const anchors = new Map();
+			const anchors = new Map<
+				string,
+				( NoteAnchor & { text: string } ) | null
+			>();
 			updateNoteAnchors(
 				note.blockClientIds,
 				( attributes, clientId ) => {
 					if (
 						! getNoteIdsFromMetadata(
-							attributes.metadata
+							attributes.metadata as NoteMetadata | undefined
 						).includes( note.id )
 					) {
 						return null;
 					}
-					const newAttributes = {
+					const newAttributes: BlockAttributes = {
 						metadata: cleanEmptyObject(
 							removeNoteIdFromMetadata(
-								attributes.metadata,
+								attributes.metadata as NoteMetadata | undefined,
 								note.id
 							)
 						),
 					};
 					// Strip the inline marker too (if any) so the deleted note's
 					// highlight doesn't linger in the content.
-					let inline = null;
+					let inline: ( NoteAnchor & { text: string } ) | null = null;
 					const removed = removeInlineNote( attributes, note.id );
 					if ( removed ) {
 						const { value, ...anchor } = removed;
@@ -638,22 +709,29 @@ export function useNoteActions() {
 				}
 			);
 
-			createNotice( 'snackbar', __( 'Note deleted.' ), {
-				type: 'snackbar',
-				isDismissible: true,
-				actions: canMoveToTrash
-					? [
-							{
-								label: __( 'Undo' ),
-								onClick: () => restoreNote( note.id, anchors ),
-							},
-						]
-					: [],
-			} );
+			createNotice(
+				// @ts-expect-error Bug: 'snackbar' is not in noticesStore status union.
+				'snackbar',
+				__( 'Note deleted.' ),
+				{
+					type: 'snackbar',
+					isDismissible: true,
+					actions: canMoveToTrash
+						? [
+								{
+									label: __( 'Undo' ),
+									onClick: () =>
+										restoreNote( note.id, anchors ),
+								},
+							]
+						: [],
+				}
+			);
 
 			return true;
 		} catch ( error ) {
 			onError( error );
+			return undefined;
 		}
 	};
 
@@ -666,10 +744,10 @@ export function useNoteActions() {
  * @param {string|number} key The block client ID for a new note, or the note ID for a reply.
  * @return {Object} The draft stored when the form mounted, its setter, and a check for a stored draft.
  */
-export function useNoteDraft( key ) {
+export function useNoteDraft( key: NoteId ) {
 	const drafts = useContext( NoteDraftsContext );
 	const [ initialValue ] = useState( () => drafts.get( key ) ?? '' );
-	const setDraft = ( content ) => {
+	const setDraft = ( content: string ) => {
 		if ( content ) {
 			drafts.set( key, content );
 		} else {
@@ -680,13 +758,21 @@ export function useNoteDraft( key ) {
 	return { initialValue, setDraft, hasDraft };
 }
 
+interface CaretChange {
+	clientIds: string[];
+	previousClientIds: string[];
+	isBlockChange: boolean;
+	attributes: BlockAttributes | null | undefined;
+	noteAtCaret: NoteId | undefined | null;
+}
+
 /**
  * Calls back when the caret moves, see `getCaretChange`. A store
  * subscription, not `useSelect`: nothing renders from it.
  *
- * @param {(caret: Object) => void} onChange Receives `{ clientIds, previousClientIds, isBlockChange, attributes, noteAtCaret }`; `attributes` only while one block is selected.
+ * @param onChange Receives `{ clientIds, previousClientIds, isBlockChange, attributes, noteAtCaret }`; `attributes` only while one block is selected.
  */
-function useCaretChange( onChange ) {
+function useCaretChange( onChange: ( caret: CaretChange ) => void ) {
 	const registry = useRegistry();
 	const handleChange = useEvent( onChange );
 	useEffect( () => {
@@ -705,8 +791,8 @@ function useCaretChange( onChange ) {
 					clientIds.length === 1
 						? getBlockAttributes( clientIds[ 0 ] )
 						: undefined,
-				selectionStart: getSelectionStart(),
-				selectionEnd: getSelectionEnd(),
+				selectionStart: getSelectionStart() as BlockSelection,
+				selectionEnd: getSelectionEnd() as BlockSelection,
 			};
 		};
 		let snapshot = getSnapshot();
@@ -737,12 +823,20 @@ function useCaretChange( onChange ) {
 /**
  * Syncs the selected note with the caret; see "Note selection" in the README.
  *
- * @param {Object}                        props
- * @param {Array}                         props.notes     Threads shown in the sidebar.
- * @param {Map}                           props.drafts    Unsent note drafts, see `NoteDraftsContext`.
- * @param {(clientIds: string[]) => void} props.onDiscard Drops the draft marker of a form's blocks.
+ * @param props
+ * @param props.notes     Threads shown in the sidebar.
+ * @param props.drafts    Unsent note drafts, see `NoteDraftsContext`.
+ * @param props.onDiscard Drops the draft marker of a form's blocks.
  */
-export function useNoteSelection( { notes, drafts, onDiscard } ) {
+export function useNoteSelection( {
+	notes,
+	drafts,
+	onDiscard,
+}: {
+	notes: ThreadRecord[];
+	drafts: Map< NoteId, string >;
+	onDiscard: ( clientIds: string[] ) => void;
+} ) {
 	const { getBlockAttributes, getBlockCount, getBlockName } =
 		useSelect( blockEditorStore );
 	const { getSelectedNote } = unlock( useSelect( editorStore ) );
@@ -755,9 +849,9 @@ export function useNoteSelection( { notes, drafts, onDiscard } ) {
 		// count it among each note's blocks.
 		const [ clientId ] = caret.clientIds;
 		const blockNoteIds = getNoteIdsFromMetadata(
-			caret.attributes?.metadata
+			caret.attributes?.metadata as NoteMetadata | undefined
 		);
-		const isTextBlock = ( id ) =>
+		const isTextBlock = ( id: string ) =>
 			!! getTextAttributeKey( id, getBlockName, getBlockCount );
 		const noteId = pickNoteForCaret( {
 			...caret,
@@ -771,7 +865,10 @@ export function useNoteSelection( { notes, drafts, onDiscard } ) {
 						isTextBlock
 					).includes( clientId )
 			),
-			hasDraft: hasBlockDraft( drafts, caret.clientIds ),
+			hasDraft: hasBlockDraft(
+				drafts as Map< string, unknown >,
+				caret.clientIds
+			),
 			selectedNoteId,
 		} );
 
@@ -781,7 +878,10 @@ export function useNoteSelection( { notes, drafts, onDiscard } ) {
 			( caret.isBlockChange || noteId !== 'new' );
 		if (
 			isLeavingForm &&
-			! hasBlockDraft( drafts, caret.previousClientIds )
+			! hasBlockDraft(
+				drafts as Map< string, unknown >,
+				caret.previousClientIds
+			)
 		) {
 			onDiscard( caret.previousClientIds );
 		}
@@ -802,13 +902,23 @@ export function useNoteSelection( { notes, drafts, onDiscard } ) {
  *
  * @return {(noteId: number|string, clientId: ?string, options?: Object) => void} Picks a note, see `selectNote` for the options.
  */
-export function usePickNote( { drafts, onDiscard } ) {
+export function usePickNote( {
+	drafts,
+	onDiscard,
+}: {
+	drafts: Map< NoteId, string >;
+	onDiscard: ( clientIds: string[] ) => void;
+} ) {
 	const { getSelectedBlockClientIds } = useSelect( blockEditorStore );
 	const { getSelectedNote } = unlock( useSelect( editorStore ) );
 	const { selectBlock, toggleBlockHighlight } =
 		useDispatch( blockEditorStore );
 	const { selectNote } = unlock( useDispatch( editorStore ) );
-	return ( noteId, clientId, options ) => {
+	return (
+		noteId: NoteId,
+		clientId?: string | null,
+		options?: { focus?: boolean }
+	) => {
 		const formClientIds = getSelectedBlockClientIds();
 		if ( clientId ) {
 			// A new note keeps the blocks it's added to selected.
@@ -823,7 +933,7 @@ export function usePickNote( { drafts, onDiscard } ) {
 		if (
 			getSelectedNote() === 'new' &&
 			noteId !== 'new' &&
-			! hasBlockDraft( drafts, formClientIds )
+			! hasBlockDraft( drafts as Map< string, unknown >, formClientIds )
 		) {
 			onDiscard( formClientIds );
 		}
@@ -839,7 +949,13 @@ export function usePickNote( { drafts, onDiscard } ) {
  * @param {Object}  props.sidebarRef Ref to the sidebar element.
  * @param {boolean} props.isPlaced   Whether the selected thread is positioned; focusing it earlier scrolls the canvas to the top.
  */
-export function useNoteFocus( { sidebarRef, isPlaced } ) {
+export function useNoteFocus( {
+	sidebarRef,
+	isPlaced,
+}: {
+	sidebarRef: RefObject< HTMLElement | null >;
+	isPlaced: boolean;
+} ) {
 	const { selectNote } = unlock( useDispatch( editorStore ) );
 	const { selectedNote, noteFocused } = useSelect( ( select ) => {
 		const { getSelectedNote, isNoteFocused } = unlock(
@@ -878,7 +994,15 @@ const subscribeNoop = () => () => {};
  * @param {number}       props.contentHeight Content height that fits every thread.
  * @param {boolean}      props.isFloating    Whether the notes float over the canvas.
  */
-function useCanvasRoom( { canvas, contentHeight, isFloating } ) {
+function useCanvasRoom( {
+	canvas,
+	contentHeight,
+	isFloating,
+}: {
+	canvas: Element | null | undefined;
+	contentHeight: number;
+	isFloating: boolean;
+} ) {
 	useLayoutEffect( () => {
 		if ( ! isFloating || ! canvas || ! contentHeight ) {
 			return;
@@ -907,16 +1031,24 @@ function useCanvasRoom( { canvas, contentHeight, isFloating } ) {
  * @param {?HTMLElement} props.canvas     Canvas scroll container.
  * @param {boolean}      props.isFloating Whether the notes float over the canvas.
  */
-function useMirroredScroll( { sidebarRef, canvas, isFloating } ) {
+function useMirroredScroll( {
+	sidebarRef,
+	canvas,
+	isFloating,
+}: {
+	sidebarRef: RefObject< HTMLElement | null >;
+	canvas: Element | null | undefined;
+	isFloating: boolean;
+} ) {
 	useLayoutEffect( () => {
 		const panel = sidebarRef?.current;
 		if ( ! isFloating || ! panel || ! canvas ) {
 			return;
 		}
 
-		const isNear = ( a, b ) => Math.abs( a - b ) < 1;
+		const isNear = ( a: number, b: number ) => Math.abs( a - b ) < 1;
 
-		let range;
+		let range: number | undefined;
 		const syncRange = () => {
 			const next = canvas.scrollHeight - canvas.clientHeight;
 			if ( next !== range ) {
@@ -938,7 +1070,7 @@ function useMirroredScroll( { sidebarRef, canvas, isFloating } ) {
 
 		// `instant` overrides a theme's `scroll-behavior: smooth`, which
 		// would animate every sync.
-		const scrollPanelTo = ( top ) => {
+		const scrollPanelTo = ( top: number ) => {
 			panel.scrollTo( { top, behavior: 'instant' } );
 			panelEcho = panel.scrollTop;
 		};
@@ -981,7 +1113,7 @@ function useMirroredScroll( { sidebarRef, canvas, isFloating } ) {
 		// Root scrolling elements (documentElement/body) don't fire scroll
 		// on themselves; capture on the window catches them in either canvas.
 		// Scrollable blocks fire there too, and are skipped.
-		const onCanvasScroll = ( event ) => {
+		const onCanvasScroll = ( event: Event ) => {
 			if (
 				event.target === canvas ||
 				event.target === canvas.ownerDocument
@@ -990,11 +1122,11 @@ function useMirroredScroll( { sidebarRef, canvas, isFloating } ) {
 			}
 		};
 		const listenerOptions = { passive: true, capture: true };
-		view.addEventListener( 'scroll', onCanvasScroll, listenerOptions );
+		view?.addEventListener( 'scroll', onCanvasScroll, listenerOptions );
 		panel.addEventListener( 'scroll', fromPanel, { passive: true } );
 		return () => {
 			resizeObserver.disconnect();
-			view.removeEventListener(
+			view?.removeEventListener(
 				'scroll',
 				onCanvasScroll,
 				listenerOptions
@@ -1019,6 +1151,11 @@ function usePanelOffsets( {
 	frameOffset,
 	scrollbarWidth,
 	isFloating,
+}: {
+	sidebarRef: RefObject< HTMLElement | null >;
+	frameOffset: number;
+	scrollbarWidth: number;
+	isFloating: boolean;
 } ) {
 	useLayoutEffect( () => {
 		const panel = sidebarRef?.current;
@@ -1043,6 +1180,12 @@ export function useFloatingBoard( {
 	isFloating,
 	sidebarRef,
 	orderedBlockIds,
+}: {
+	threads: ThreadRecord[];
+	selectedNoteId?: NoteId;
+	isFloating: boolean;
+	sidebarRef: RefObject< HTMLElement | null >;
+	orderedBlockIds: string[];
 } ) {
 	const [ store ] = useState( createBoardStore );
 

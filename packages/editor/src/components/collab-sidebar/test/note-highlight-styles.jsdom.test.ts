@@ -211,17 +211,18 @@ describe( 'buildBlockHighlightCss', () => {
 
 	// A thread is inline iff a `core/note` marker with its id exists in the
 	// block; these attributes hold a marker for note 7 only.
-	const attributesByClientId = {
+	const attributesByClientId: Record< string, { content: string } > = {
 		'block-inline': {
 			content: 'a <span class="wp-note" data-id="7">b</span> c',
 		},
 	};
-	const getBlockAttributes = ( clientId ) =>
+	const getBlockAttributes = ( clientId: string ) =>
 		attributesByClientId[ clientId ] ?? { content: 'no markers here' };
 	const nonTextClientIds = new Set( [ 'image-1' ] );
-	const isTextBlock = ( clientId ) => ! nonTextClientIds.has( clientId );
+	const isTextBlock = ( clientId: string ) =>
+		! nonTextClientIds.has( clientId );
 
-	const overlaySelectorFor = ( clientId ) =>
+	const overlaySelectorFor = ( clientId: string ) =>
 		`[data-block="${ clientId }"]:not(.is-multi-selected)::after`;
 
 	/*
@@ -246,7 +247,7 @@ describe( 'buildBlockHighlightCss', () => {
 		for ( const [ clientId, author ] of [
 			[ 'abc-1', 1 ],
 			[ 'abc-2', 3 ],
-		] ) {
+		] as const ) {
 			const color = getAvatarBorderColor( author );
 			expect( css ).toContain(
 				`${ overlaySelectorFor(

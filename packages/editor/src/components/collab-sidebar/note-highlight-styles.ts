@@ -8,6 +8,16 @@ import { getAvatarBorderColor } from './utils/display';
 import { getTextAttributeKey } from './utils/rich-text';
 import { getBlockLevelClientIds } from './utils/note-anchor';
 import { getNoteMarkerSelector } from './utils/dom';
+import type { BlockAttributes, NoteId } from './utils/types';
+
+interface HighlightThread {
+	id?: NoteId | null;
+	author?: number;
+}
+
+interface BlockHighlightThread extends HighlightThread {
+	blockClientIds?: string[];
+}
 
 // Hex alpha (~25%) for the note tint, kept low to preserve text contrast.
 const TINT_ALPHA = '40';
@@ -23,7 +33,7 @@ const RULE_THICKNESS_EMPHASIZED = '3px';
  * @param {string} color The author's `#RRGGBB` color.
  * @return {string} A CSS color value.
  */
-function ruleColor( color ) {
+function ruleColor( color: string ) {
 	return `color-mix(in srgb, currentColor 30%, ${ color })`;
 }
 
@@ -46,7 +56,10 @@ const FORCED_COLORS_RESET =
  * @param {string|null} selectedId ID of the currently selected note, if any.
  * @return {string} A serialized CSS string targeting the in-content note markers.
  */
-export function buildHighlightCss( threads, selectedId = null ) {
+export function buildHighlightCss(
+	threads?: HighlightThread[] | null,
+	selectedId: NoteId | null = null
+) {
 	const rules = [ BASE_RESET ];
 	for ( const thread of threads ?? [] ) {
 		if ( ! thread?.id ) {
@@ -80,19 +93,19 @@ export function buildHighlightCss( threads, selectedId = null ) {
  * @return {string} A serialized CSS string targeting the blocks' wrapper elements.
  */
 export function buildBlockHighlightCss(
-	threads,
-	getBlockAttributes,
-	isTextBlock
+	threads: BlockHighlightThread[] | null | undefined,
+	getBlockAttributes: ( clientId: string ) => BlockAttributes | null,
+	isTextBlock?: ( clientId: string ) => boolean
 ) {
-	const rules = [];
-	const highlightedBlocks = new Set();
+	const rules: string[] = [];
+	const highlightedBlocks = new Set< string >();
 	const anchors = ( threads ?? [] ).flatMap( ( thread ) =>
 		thread?.id
 			? getBlockLevelClientIds(
 					thread.id,
-					thread.blockClientIds,
+					thread.blockClientIds ?? [],
 					getBlockAttributes,
-					isTextBlock
+					isTextBlock!
 				).map( ( clientId ) => ( { thread, clientId } ) )
 			: []
 	);
@@ -133,7 +146,15 @@ export function buildBlockHighlightCss(
  * @param {boolean}     [props.isHidden]   Whether the notes are hidden.
  * @return {null} Renders nothing; styles are applied via `useStyleOverride`.
  */
-export function NoteHighlightStyles( { threads, selectedId, isHidden } ) {
+export function NoteHighlightStyles( {
+	threads,
+	selectedId,
+	isHidden,
+}: {
+	threads: BlockHighlightThread[];
+	selectedId?: NoteId | null;
+	isHidden?: boolean;
+} ) {
 	const currentUserId = useSelect(
 		( select ) => select( coreStore ).getCurrentUser()?.id,
 		[]
