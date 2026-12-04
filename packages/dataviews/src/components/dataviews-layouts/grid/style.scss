@@ -193,8 +193,9 @@
 		font-size: 12px;
 		line-height: 16px;
 
-		&:not(:empty) {
-			padding: 0 0 var(--wpds-dimension-padding-md);
+		// Without values, add no spacing to the bottom of the card.
+		&:not(:has(.dataviews-view-grid__field-value:not(:empty))) {
+			display: none;
 		}
 
 		.dataviews-view-grid__field-value:not(:empty) {
@@ -239,10 +240,10 @@
 		}
 	}
 
-	.dataviews-view-grid__badge-fields {
-		&:not(:empty) {
-			padding-bottom: var(--wpds-dimension-padding-md);
-		}
+	// Space the fields from the badges above them. Neither ends with padding,
+	// so the selection background keeps an even inset at the bottom.
+	.dataviews-view-grid__badge-fields + .dataviews-view-grid__fields {
+		padding-top: var(--wpds-dimension-padding-md);
 	}
 
 	&.is-refreshing {
