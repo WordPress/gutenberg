@@ -56,8 +56,8 @@ function PostDiscussionToggle( {
 		return {
 			commentStatus: getEditedPostAttribute( 'comment_status' ) ?? 'open',
 			pingStatus: getEditedPostAttribute( 'ping_status' ) ?? 'open',
-			commentsSupported: !! postType?.supports?.comments,
-			trackbacksSupported: !! postType?.supports?.trackbacks,
+			commentsSupported: !! postType!.supports.comments,
+			trackbacksSupported: !! postType!.supports.trackbacks,
 		};
 	}, [] );
 	let label;

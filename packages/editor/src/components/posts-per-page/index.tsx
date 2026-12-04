@@ -49,11 +49,7 @@ export default function PostsPerPage() {
 		[ popoverAnchor ]
 	);
 
-	if (
-		! isTemplate ||
-		! postSlug ||
-		! [ 'home', 'index' ].includes( postSlug )
-	) {
+	if ( ! isTemplate || ! [ 'home', 'index' ].includes( postSlug! ) ) {
 		return null;
 	}
 	const setPostsPerPage = ( newValue?: string ) => {

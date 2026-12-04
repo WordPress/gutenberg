@@ -24,7 +24,7 @@ export default function PostSyncStatus() {
 			syncStatus: currentSyncStatus,
 			postType: getEditedPostAttribute( 'type' ),
 		};
-	}, [] );
+	} );
 
 	if ( postType !== 'wp_block' ) {
 		return null;

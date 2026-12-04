@@ -21,16 +21,10 @@ import {
 } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import type { ComponentType, ReactNode } from 'react';
+import type { Type } from '@wordpress/core-data';
 import PostFeaturedImageCheck from './check';
 import { store as editorStore } from '../../store';
 import type { MediaUploadArgs } from '../../utils/types';
-
-interface PostTypeInfo {
-	labels?: {
-		featured_image?: string;
-		set_featured_image?: string;
-	};
-}
 
 interface MediaSize {
 	width: number;
@@ -44,7 +38,7 @@ interface MediaRecord {
 	alt_text?: string;
 	slug?: string;
 	source_url?: string;
-	media_details?: {
+	media_details: {
 		width?: number;
 		height?: number;
 		sizes?: Record< string, MediaSize >;
@@ -62,7 +56,7 @@ interface PostFeaturedImageProps {
 	onUpdateImage: ( image: { id: number } ) => void;
 	onRemoveImage: () => void;
 	media?: MediaRecord | null;
-	postType?: PostTypeInfo;
+	postType?: Type;
 	noticeUI?: ReactNode;
 	noticeOperations: NoticeOperations;
 	isRequestingFeaturedImageMedia?: boolean;
@@ -97,11 +91,11 @@ function getMediaDetails(
 		postId
 	) as string;
 	if ( defaultSize in ( media?.media_details?.sizes ?? {} ) ) {
-		const size = media.media_details!.sizes![ defaultSize ];
 		return {
-			mediaWidth: size.width,
-			mediaHeight: size.height,
-			mediaSourceUrl: size.source_url,
+			mediaWidth: media.media_details.sizes![ defaultSize ].width,
+			mediaHeight: media.media_details.sizes![ defaultSize ].height,
+			mediaSourceUrl:
+				media.media_details.sizes![ defaultSize ].source_url,
 		};
 	}
 
@@ -113,18 +107,18 @@ function getMediaDetails(
 		postId
 	) as string;
 	if ( fallbackSize in ( media?.media_details?.sizes ?? {} ) ) {
-		const size = media.media_details!.sizes![ fallbackSize ];
 		return {
-			mediaWidth: size.width,
-			mediaHeight: size.height,
-			mediaSourceUrl: size.source_url,
+			mediaWidth: media.media_details.sizes![ fallbackSize ].width,
+			mediaHeight: media.media_details.sizes![ fallbackSize ].height,
+			mediaSourceUrl:
+				media.media_details.sizes![ fallbackSize ].source_url,
 		};
 	}
 
 	// Use full image size when fallbackSize and defaultSize are not available.
 	return {
-		mediaWidth: media.media_details?.width,
-		mediaHeight: media.media_details?.height,
+		mediaWidth: media.media_details.width,
+		mediaHeight: media.media_details.height,
 		mediaSourceUrl: media.source_url,
 	};
 }
@@ -146,9 +140,7 @@ function PostFeaturedImage( {
 	const { mediaSourceUrl } = getMediaDetails( media, currentPostId );
 
 	function onDropFiles( filesList: File[] ) {
-		const mediaUpload = getSettings().mediaUpload as
-			( ( args: MediaUploadArgs ) => void ) | undefined;
-		mediaUpload?.( {
+		( getSettings().mediaUpload as ( args: MediaUploadArgs ) => void )( {
 			allowedTypes: ALLOWED_MEDIA_TYPES,
 			filesList,
 			onFileChange( [ image ] ) {
@@ -156,8 +148,8 @@ function PostFeaturedImage( {
 					setIsLoading( true );
 					return;
 				}
-				if ( image && image.id ) {
-					onUpdateImage( { id: image.id } );
+				if ( image ) {
+					onUpdateImage( image as { id: number } );
 				}
 				setIsLoading( false );
 			},
@@ -188,7 +180,7 @@ function PostFeaturedImage( {
 			__(
 				'The current image has no alternative text. The file name is: %s'
 			),
-			imageMedia.media_details?.sizes?.full?.file || imageMedia.slug || ''
+			imageMedia.media_details.sizes?.full?.file || imageMedia.slug || ''
 		);
 	}
 
@@ -357,8 +349,7 @@ const applyWithSelect = withSelect( ( select ) => {
 				} ) as MediaRecord | undefined )
 			: null,
 		currentPostId: getCurrentPostId(),
-		postType: getPostType( getEditedPostAttribute( 'type' ) as string ) as
-			PostTypeInfo | undefined,
+		postType: getPostType( getEditedPostAttribute( 'type' ) as string ),
 		featuredImageId,
 		isRequestingFeaturedImageMedia:
 			!! featuredImageId &&
@@ -379,16 +370,15 @@ const applyWithDispatch = withDispatch( ( dispatch, ownProps, { select } ) => {
 			editPost( { featured_media: image.id } );
 		},
 		onDropImage( filesList: File[] ) {
-			const mediaUpload = select( blockEditorStore ).getSettings()
-				.mediaUpload as
-				( ( args: MediaUploadArgs ) => void ) | undefined;
-			mediaUpload?.( {
+			(
+				select( blockEditorStore ).getSettings().mediaUpload as (
+					args: MediaUploadArgs
+				) => void
+			 )( {
 				allowedTypes: [ 'image' ],
 				filesList,
 				onFileChange( [ image ] ) {
-					if ( image?.id ) {
-						editPost( { featured_media: image.id } );
-					}
+					editPost( { featured_media: image.id } );
 				},
 				onError( message: string ) {
 					noticeOperations.removeAllNotices();

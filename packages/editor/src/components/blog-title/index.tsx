@@ -79,8 +79,7 @@ export default function BlogTitle() {
 
 	if (
 		! isTemplate ||
-		! postSlug ||
-		! [ 'home', 'index' ].includes( postSlug ) ||
+		! [ 'home', 'index' ].includes( postSlug! ) ||
 		! postsPageId
 	) {
 		return null;

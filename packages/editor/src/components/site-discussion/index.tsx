@@ -72,11 +72,7 @@ export default function SiteDiscussion() {
 		[ popoverAnchor ]
 	);
 
-	if (
-		! isTemplate ||
-		! postSlug ||
-		! [ 'home', 'index' ].includes( postSlug )
-	) {
+	if ( ! isTemplate || ! [ 'home', 'index' ].includes( postSlug! ) ) {
 		return null;
 	}
 	const setAllowCommentsOnNewPosts = ( newValue: string ) => {
