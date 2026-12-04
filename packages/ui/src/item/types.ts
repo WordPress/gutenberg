@@ -141,7 +141,10 @@ export interface DescriptionProps extends ComponentProps< 'span' > {
 	 * accessible description of the row's control, and the row sets the `id`
 	 * of this part.
 	 *
-	 * Use one `Item.Description` per row.
+	 * Use one `Item.Description` per row. Keep it to one or two short
+	 * sentences, at most about 150 characters: the other parts of the row
+	 * center vertically, so a long description leaves them far from the
+	 * label.
 	 */
 	children?: ReactNode;
 }
