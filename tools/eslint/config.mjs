@@ -421,6 +421,9 @@ export default dedupePlugins( [
 			'@wordpress/react-no-unsafe-timeout': 'error',
 			'@wordpress/i18n-hyphenated-range': 'error',
 			'@wordpress/i18n-no-flanking-whitespace': 'error',
+			// The recommended config only warns for these heuristic rules.
+			'@wordpress/i18n-no-html-wrapped-strings': 'error',
+			'@wordpress/i18n-no-concatenation': 'error',
 			'@wordpress/i18n-text-domain': [
 				'error',
 				{
@@ -1225,11 +1228,22 @@ export default dedupePlugins( [
 		},
 	},
 
-	// Override: Components package and root Storybook stories — disable use-recommended-components.
+	// Override: Components package — disable use-recommended-components.
 	{
-		files: [ 'packages/components/**', 'storybook/stories/**' ],
+		files: [ 'packages/components/**' ],
 		rules: {
 			'@wordpress/use-recommended-components': 'off',
+		},
+	},
+
+	// Override: Storybook — allow "Use with caution" UI components, but keep flagging deprecated ones.
+	{
+		files: [ 'storybook/**' ],
+		rules: {
+			'@wordpress/use-recommended-components': [
+				'error',
+				{ allowUseWithCaution: true },
+			],
 		},
 	},
 

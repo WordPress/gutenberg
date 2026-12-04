@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 3.3.0 (2026-12-02)
+
+## 3.2.0 (2026-11-18)
+
 ### Bug Fixes
 
 -   Update router regions beneath ignored unique-ID `data-wp-html` entries, and allow `attachTo` to target elements whose `data-wp-html` is ignored because of a unique ID or an unsupported host such as `textarea` ([#86968](https://github.com/WordPress/gutenberg/pull/86968)).
@@ -126,7 +130,7 @@
 
 ### Bug Fixes
 
--   Preserve `media` attribute on intial style sheets after client-side navigation. ([70668](https://github.com/WordPress/gutenberg/pull/70668))
+-   Preserve `media` attribute on initial style sheets after client-side navigation. ([70668](https://github.com/WordPress/gutenberg/pull/70668))
 
 -   Ignores `<noscript>` elements while preparing DOM. ([70905](https://github.com/WordPress/gutenberg/pull/70905))
 
