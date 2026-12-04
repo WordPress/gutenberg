@@ -20,7 +20,7 @@ $block-inserter-tabs-height: 44px;
 	background: none;
 	border: none;
 	padding: 0;
-	font-family: $default-font;
+	font-family: var(--wpds-typography-font-family-body);
 	font-size: var(--wpds-typography-font-size-md);
 	line-height: 0;
 
@@ -56,7 +56,7 @@ $block-inserter-tabs-height: 44px;
 	.components-popover__content {
 		border: none;
 		outline: none;
-		box-shadow: $elevation-x-small;
+		box-shadow: var(--wpds-shadow-outer-xs);
 
 		.block-editor-inserter__quick-inserter > * {
 			border-left: $border-width solid var(--wpds-color-stroke-surface-neutral);
@@ -64,12 +64,12 @@ $block-inserter-tabs-height: 44px;
 
 			&:first-child {
 				border-top: $border-width solid var(--wpds-color-stroke-surface-neutral);
-				border-radius: $radius-medium $radius-medium 0 0;
+				border-radius: var(--wpds-border-radius-md) var(--wpds-border-radius-md) 0 0;
 			}
 
 			&:last-child {
 				border-bottom: $border-width solid var(--wpds-color-stroke-surface-neutral);
-				border-radius: 0 0 $radius-medium $radius-medium;
+				border-radius: 0 0 var(--wpds-border-radius-md) var(--wpds-border-radius-md);
 			}
 		}
 	}
@@ -310,7 +310,7 @@ $block-inserter-tabs-height: 44px;
 	min-height: $grid-unit-60 * 3;
 	color: var(--wpds-color-foreground-content-neutral-weak);
 	background: var(--wpds-color-background-surface-neutral-weak);
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 }
 
 .block-editor-inserter__tips {

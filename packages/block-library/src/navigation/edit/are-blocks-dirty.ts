@@ -1,6 +1,9 @@
 import type { Block } from '@wordpress/blocks';
 
-export function areBlocksDirty( originalBlocks: Block[], blocks: Block[] ) {
+export function areBlocksDirty(
+	originalBlocks: Block[] | undefined,
+	blocks: Block[]
+) {
 	return ! isDeepEqual( originalBlocks, blocks, ( prop, x ) => {
 		// Skip inner blocks of page list during comparison as they
 		// are **always** controlled and may be updated async due to
