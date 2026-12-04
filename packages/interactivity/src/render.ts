@@ -48,8 +48,9 @@ const vdomChildren = ( vnode: any ): any[] => vnode?.__k ?? [];
 const getTreeRoot = ( fragment: any ): any => fragment?.__k?.__k?.[ 0 ] ?? null;
 
 // Synthetic-key counter (see spliceIntoTree): monotonically increasing so
-// successive splices never collide; the prefix is reserved so user
-// `data-wp-key` values can never collide with it.
+// successive splices never collide. The prefix is chosen to avoid collisions
+// with the `data-wp-key` values callers normally use; explicit keys are
+// caller-owned and are not checked against it.
 let syntheticKeyId = 0;
 const syntheticKeyPrefix = 'wpiapi-synthetic-';
 
