@@ -34,14 +34,37 @@ describe( 'NoteByline', () => {
 	it( 'shows the full note date when the date gets keyboard focus', async () => {
 		const user = userEvent.setup();
 		renderByline( '2020-01-02T15:04:00' );
+		// Skip the hidden description, so only the tooltip can match.
+		const visibleOnly = { ignore: '[hidden]' };
 
-		// Only the hidden description has the full date before focus.
-		expect( screen.getAllByText( /\d:\d\d/ ) ).toHaveLength( 1 );
+		expect(
+			screen.queryByText( /^January 2, 2020 3:04\spm$/, visibleOnly )
+		).not.toBeInTheDocument();
 
 		await user.tab();
 
 		expect( screen.getByRole( 'time' ) ).toHaveFocus();
-		expect( await screen.findAllByText( /\d:\d\d/ ) ).toHaveLength( 2 );
+		expect(
+			await screen.findByText( /^January 2, 2020 3:04\spm$/, visibleOnly )
+		).toBeVisible();
+	} );
+
+	// Replies are tree items named from their content.
+	it( 'keeps the full date out of the name of a tree item around it', () => {
+		render(
+			<div role="treeitem" aria-selected="false">
+				<NoteByline
+					avatar={ undefined }
+					name="Jane Doe"
+					date="2020-01-02T15:04:00"
+					userId={ 1 }
+				/>
+			</div>
+		);
+
+		expect( screen.getByRole( 'treeitem' ) ).not.toHaveAccessibleName(
+			/3:04/
+		);
 	} );
 
 	it( 'describes a recent note date with the full date', () => {

@@ -3,7 +3,6 @@ import {
 	Avatar,
 	Stack,
 	Tooltip,
-	VisuallyHidden,
 } from '@wordpress/ui';
 import { _x } from '@wordpress/i18n';
 import { useInstanceId } from '@wordpress/compose';
@@ -106,9 +105,10 @@ export function NoteByline( { avatar, name, date, userId } ) {
 							/>
 							<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
 						</Tooltip.Root>
-						<VisuallyHidden id={ fullDateId }>
+						{ /* Hidden, so only the description reads it, not a reply's name. */ }
+						<span id={ fullDateId } hidden>
 							{ tooltipText }
-						</VisuallyHidden>
+						</span>
 					</>
 				) }
 			</Stack>
