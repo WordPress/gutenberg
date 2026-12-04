@@ -14,20 +14,28 @@ import {
 } from '@wordpress/ui';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Taxonomy, Term } from '@wordpress/core-data';
 import { useDebounce } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
 import { store as noticesStore } from '@wordpress/notices';
+import type { KeyboardEvent } from 'react';
 import { store as editorStore } from '../../store';
 import { unescapeString } from '../../utils/terms';
 import MostUsedTerms from './most-used-terms';
 
+interface TermItem {
+	value: string;
+	label: string;
+	creatable?: boolean;
+}
+
+type FlatTerm = Pick< Term< 'view' >, 'id' | 'name' >;
+
 /**
  * Shared reference to an empty array for cases where it is important to avoid
  * returning a new array reference on every invocation.
- *
- * @type {Array<any>}
  */
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: never[] = [];
 
 /**
  * How the max suggestions limit was chosen:
@@ -48,24 +56,26 @@ let pendingTermId = 0;
 /**
  * Maps a term record to the `{ value, label }` shape the select works with.
  *
- * @param {Object} term The term record.
+ * @param term The term record.
  *
- * @return {{value: string, label: string}} The select item.
+ * @return The select item.
  */
-const termToItem = ( term ) => ( {
+const termToItem = ( term: FlatTerm ): TermItem => ( {
 	value: String( term.id ),
 	label: unescapeString( term.name ),
 } );
-const itemToTermId = ( item ) => Number( item.value );
-const isSameTerm = ( termA, termB ) => termA.value === termB.value;
-const isSameTermName = ( nameA, nameB ) =>
+const itemToTermId = ( item: TermItem ): number => Number( item.value );
+const isSameTerm = ( termA: TermItem, termB: TermItem ): boolean =>
+	termA.value === termB.value;
+const isSameTermName = ( nameA: string, nameB: string ): boolean =>
 	nameA.toLowerCase() === nameB.toLowerCase();
-const hasTermName = ( terms, name ) =>
+const hasTermName = ( terms: TermItem[], name: string ): boolean =>
 	terms.some( ( term ) => isSameTermName( term.label, name ) );
-const isPendingTerm = ( item ) => item.value.startsWith( PENDING_TERM_PREFIX );
+const isPendingTerm = ( item: TermItem ): boolean =>
+	item.value.startsWith( PENDING_TERM_PREFIX );
 
-function parseTermNames( input ) {
-	const names = [];
+function parseTermNames( input: string ): string[] {
+	const names: string[] = [];
 	for ( const part of input.split( ',' ) ) {
 		const name = part.trim();
 		if ( name && ! names.some( ( n ) => isSameTermName( n, name ) ) ) {
@@ -78,20 +88,21 @@ function parseTermNames( input ) {
 /**
  * Renders a flat term selector component.
  *
- * @param {Object} props      The component props.
- * @param {string} props.slug The slug of the taxonomy.
+ * @param props      The component props.
+ * @param props.slug The slug of the taxonomy.
  *
- * @return {React.ReactNode} The rendered flat term selector component.
+ * @return The rendered flat term selector component.
  */
-export function FlatTermSelector( { slug } ) {
-	const [ values, setValues ] = useState( EMPTY_ARRAY );
+export function FlatTermSelector( { slug }: { slug: string } ) {
+	const [ values, setValues ] = useState< TermItem[] >( EMPTY_ARRAY );
 	const [ inputValue, setInputValue ] = useState( '' );
-	const [ suggestions, setSuggestions ] = useState( EMPTY_ARRAY );
+	const [ suggestions, setSuggestions ] =
+		useState< TermItem[] >( EMPTY_ARRAY );
 	const [ isSearching, setIsSearching ] = useState( false );
 	const lastSearchRef = useRef( '' );
 	// Terms being created, so that a request that resolves can tell whether its
 	// term is still shown by the time it does.
-	const pendingTermsRef = useRef( new Set() );
+	const pendingTermsRef = useRef( new Set< string >() );
 	const registry = useRegistry();
 
 	const { editPost, lockPostSaving, unlockPostSaving } =
@@ -111,11 +122,19 @@ export function FlatTermSelector( { slug } ) {
 				select( editorStore );
 			const { getEntityRecords, getEntityRecord, hasFinishedResolution } =
 				select( coreStore );
-			const post = getCurrentPost();
-			const _taxonomy = getEntityRecord( 'root', 'taxonomy', slug );
-			const _termIds = _taxonomy
-				? getEditedPostAttribute( _taxonomy.rest_base )
-				: EMPTY_ARRAY;
+			const post = getCurrentPost() as {
+				_links?: Record< string, unknown >;
+			};
+			const _taxonomy = getEntityRecord< Taxonomy >(
+				'root',
+				'taxonomy',
+				slug
+			);
+			const _termIds = (
+				_taxonomy
+					? getEditedPostAttribute( _taxonomy.rest_base )
+					: EMPTY_ARRAY
+			) as number[] | undefined;
 			const canCreate =
 				!! _taxonomy &&
 				!! post._links?.[ 'wp:action-create-' + _taxonomy.rest_base ];
@@ -145,7 +164,7 @@ export function FlatTermSelector( { slug } ) {
 				taxonomy: _taxonomy,
 				termIds: _termIds,
 				terms: _termIds?.length
-					? getEntityRecords( 'taxonomy', slug, query )
+					? getEntityRecords< FlatTerm >( 'taxonomy', slug, query )
 					: EMPTY_ARRAY,
 				hasResolvedTerms: hasFinishedResolution( 'getEntityRecords', [
 					'taxonomy',
@@ -171,10 +190,10 @@ export function FlatTermSelector( { slug } ) {
 	}, [ terms, hasResolvedTerms ] );
 
 	const searchTerms = useCallback(
-		async ( search ) => {
+		async ( search: string ) => {
 			const records = await registry
 				.resolveSelect( coreStore )
-				.getEntityRecords( 'taxonomy', slug, {
+				.getEntityRecords< FlatTerm >( 'taxonomy', slug, {
 					...DEFAULT_QUERY,
 					search,
 				} );
@@ -220,47 +239,58 @@ export function FlatTermSelector( { slug } ) {
 		[ suggestions, creatableItem ]
 	);
 
-	if ( ! hasAssignAction ) {
+	if ( ! hasAssignAction || ! taxonomy ) {
 		return null;
 	}
 
-	async function findOrCreateTerm( name ) {
+	async function findOrCreateTerm( name: string ): Promise< TermItem > {
 		try {
-			const newTerm = await saveEntityRecord(
+			const newTerm = ( await saveEntityRecord(
 				'taxonomy',
 				slug,
 				{ name },
 				{ throwOnError: true }
-			);
+			) ) as FlatTerm;
 			return termToItem( newTerm );
 		} catch ( error ) {
-			if ( error.code !== 'term_exists' ) {
+			const err = error as {
+				code?: string;
+				data?: { term_id?: number };
+			};
+			if ( err.code !== 'term_exists' ) {
 				throw error;
 			}
 
-			return { value: String( error.data.term_id ), label: name };
+			return { value: String( err.data?.term_id ), label: name };
 		}
 	}
 
-	function onUpdateTerms( newTermIds ) {
+	function onUpdateTerms( newTermIds: number[] ) {
+		if ( ! taxonomy ) {
+			return;
+		}
 		editPost( { [ taxonomy.rest_base ]: newTermIds } );
 	}
 
 	// Assigns a term on top of the terms assigned at that moment, rather than
 	// the ones a request closed over: a term created in parallel, or picked
 	// from the most used ones, may have been assigned in the meantime.
-	function assignTerm( termId ) {
+	function assignTerm( termId: number ) {
+		if ( ! taxonomy ) {
+			return;
+		}
 		const assignedTermIds = registry
 			.select( editorStore )
-			.getEditedPostAttribute( taxonomy.rest_base );
+			.getEditedPostAttribute( taxonomy.rest_base ) as
+			number[] | undefined;
 
 		if ( ! assignedTermIds?.includes( termId ) ) {
 			onUpdateTerms( [ ...( assignedTermIds ?? EMPTY_ARRAY ), termId ] );
 		}
 	}
 
-	async function createTerm( name ) {
-		const pendingTerm = {
+	async function createTerm( name: string ): Promise< boolean > {
+		const pendingTerm: TermItem = {
 			// A term removed and created again shouldn't share a key with the
 			// earlier request, which may still resolve.
 			value: PENDING_TERM_PREFIX + ++pendingTermId,
@@ -274,13 +304,16 @@ export function FlatTermSelector( { slug } ) {
 		// without it.
 		lockPostSaving( pendingTerm.value );
 		try {
-			let savedTerm;
+			let savedTerm: TermItem;
 			try {
 				savedTerm = await findOrCreateTerm( name );
 			} catch ( error ) {
-				createErrorNotice( error.message, {
-					type: 'snackbar',
-				} );
+				createErrorNotice(
+					( error as { message?: string } )?.message ?? '',
+					{
+						type: 'snackbar',
+					}
+				);
 				// Nothing was assigned, so only the shown term has to go.
 				pendingTermsRef.current.delete( pendingTerm.value );
 				setValues( ( currentValues ) =>
@@ -317,7 +350,7 @@ export function FlatTermSelector( { slug } ) {
 		}
 	}
 
-	async function createTerms( names ) {
+	async function createTerms( names: string[] ) {
 		const results = await Promise.all(
 			names.map( ( name ) => createTerm( name ) )
 		);
@@ -328,8 +361,8 @@ export function FlatTermSelector( { slug } ) {
 		}
 	}
 
-	function onKeyDownCapture( event ) {
-		const { target } = event;
+	function onKeyDownCapture( event: KeyboardEvent< HTMLDivElement > ) {
+		const target = event.target as HTMLElement;
 		if (
 			event.key !== 'Enter' ||
 			// Enter confirms the composed text.
@@ -349,7 +382,7 @@ export function FlatTermSelector( { slug } ) {
 		createTerms( newTermNames );
 	}
 
-	async function onChange( newValues ) {
+	async function onChange( newValues: TermItem[] ) {
 		const isCreatingTerm = newValues.some(
 			( item ) => item.value === CREATE_TERM_VALUE
 		);
@@ -384,8 +417,8 @@ export function FlatTermSelector( { slug } ) {
 		);
 	}
 
-	function appendTerm( newTerm ) {
-		if ( termIds.includes( newTerm.id ) ) {
+	function appendTerm( newTerm: FlatTerm ) {
+		if ( termIds?.includes( newTerm.id ) ) {
 			return;
 		}
 
@@ -412,7 +445,7 @@ export function FlatTermSelector( { slug } ) {
 	const notFoundLabel =
 		taxonomy?.labels?.not_found ?? __( 'No results found.' );
 
-	function onInputValueChange( nextInputValue ) {
+	function onInputValueChange( nextInputValue: string ) {
 		setInputValue( nextInputValue );
 		// Tracked here rather than in the search, so that a request already in
 		// flight is discarded once it resolves.

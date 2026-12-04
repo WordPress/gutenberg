@@ -7,12 +7,12 @@ import { store as editorStore } from '../../store';
 /**
  * Renders the PostSticky component. It provides a checkbox control for the sticky post feature.
  *
- * @return {React.ReactNode} The rendered component.
+ * @return The rendered component.
  */
 export default function PostSticky() {
 	const postSticky = useSelect( ( select ) => {
-		return (
-			select( editorStore ).getEditedPostAttribute( 'sticky' ) ?? false
+		return Boolean(
+			select( editorStore ).getEditedPostAttribute( 'sticky' )
 		);
 	}, [] );
 	const { editPost } = useDispatch( editorStore );
