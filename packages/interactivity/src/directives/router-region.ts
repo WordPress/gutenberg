@@ -33,7 +33,7 @@ export const routerRegions = new Map<
  * @param entry The directive entry.
  * @return The region ID.
  */
-export const getRegionId = ( entry: DirectiveEntry ): string =>
+export const getRegionId = ( entry: DirectiveEntry ): string | undefined =>
 	typeof entry.value === 'string' ? entry.value : ( entry.value as any )?.id;
 
 // Content written by `updateRegion`, which keeps the page's server context.
