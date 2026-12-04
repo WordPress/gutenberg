@@ -1,13 +1,14 @@
 import { mergeProps, useRender } from '@base-ui/react';
+import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
+import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import styles from './style.module.css';
 import type { FullBleedProps } from './types';
 
 const FULL_BLEED_PROPS = {
-	className: styles.fullbleed,
-	// A hook for components that draw a frame of their own, such as
-	// `Item.Group`. Edge to edge in a card, they drop that frame.
-	'data-wp-ui-card-fullbleed': '',
+	// The shared class lets components that draw a frame of their own, such
+	// as `Item.Group`, drop that frame edge to edge in a card.
+	className: clsx( styles.fullbleed, fullBleedStyles.container ),
 };
 
 /**
