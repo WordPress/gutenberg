@@ -144,6 +144,13 @@ describe( 'Cover resize units', () => {
 	} );
 
 	afterEach( async () => {
+		// The viewport is kept in the shared store, so reset it for the
+		// next test, whatever order the tests run in.
+		await act( async () => {
+			unlock( dispatch( blockEditorStore ) ).setStyleStateViewport(
+				'default'
+			);
+		} );
 		// The iframe must finish unmounting before unregistering its blocks.
 		await act( async () => {
 			await unmountEditor?.();
