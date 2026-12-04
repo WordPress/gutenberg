@@ -20,12 +20,16 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	useSelect: vi.fn(),
 } ) );
-vi.mock( import( '@wordpress/compose' ), async ( importOriginal ) => ( {
-	...( await importOriginal() ),
-	useViewportMatch: vi.fn(),
-} ) );
+vi.mock(
+	import( '@wordpress/compose' ),
+	async ( importOriginal ) =>
+		( {
+			...( await importOriginal() ),
+			useViewportMatch: vi.fn(),
+		} ) as unknown as Awaited< ReturnType< typeof importOriginal > >
+);
 
-function setupActiveModal( preferences = {} ) {
+function setupActiveModal( preferences: Record< string, unknown > = {} ) {
 	const user = userEvent.setup();
 	const editorSelectors = {
 		getCurrentPostType: () => 'post',
@@ -39,31 +43,39 @@ function setupActiveModal( preferences = {} ) {
 		isCollaborationEnabledForCurrentPost: () => true,
 	} );
 
-	useViewportMatch.mockReturnValue( true );
-	useSelect.mockImplementation( ( mapSelect ) =>
-		mapSelect( ( store ) => {
-			if ( store === interfaceStore ) {
-				return {
-					isModalActive: () => true,
-				};
-			}
-			if ( store === editorStore ) {
-				return editorSelectors;
-			}
-			if ( store === preferencesStore ) {
-				return {
-					get: ( scope, featureName ) => preferences[ featureName ],
-				};
-			}
-			if ( store === coreStore ) {
-				return {
-					getEntityRecords: () => [],
-					getPostType: () => ( { supports: {} } ),
-					getThemeSupports: () => ( {} ),
-				};
-			}
-		} )
-	);
+	vi.mocked( useViewportMatch ).mockReturnValue( true );
+	vi.mocked( useSelect ).mockImplementation( ( mapSelect ) => {
+		if ( typeof mapSelect !== 'function' ) {
+			return undefined;
+		}
+		return mapSelect(
+			( ( store: unknown ) => {
+				if ( store === interfaceStore ) {
+					return {
+						isModalActive: () => true,
+					};
+				}
+				if ( store === editorStore ) {
+					return editorSelectors;
+				}
+				if ( store === preferencesStore ) {
+					return {
+						get: ( _scope: string, featureName: string ) =>
+							preferences[ featureName ],
+					};
+				}
+				if ( store === coreStore ) {
+					return {
+						getEntityRecords: () => [],
+						getPostType: () => ( { supports: {} } ),
+						getThemeSupports: () => ( {} ),
+					};
+				}
+				return {};
+			} ) as never,
+			null as never
+		);
+	} );
 
 	render(
 		<SlotFillProvider>
@@ -76,12 +88,12 @@ function setupActiveModal( preferences = {} ) {
 
 describe( 'EditPostPreferencesModal', () => {
 	beforeEach( () => {
-		useSelect.mockReset();
-		useViewportMatch.mockReset();
+		vi.mocked( useSelect ).mockReset();
+		vi.mocked( useViewportMatch ).mockReset();
 	} );
 
 	it( 'should not render when the modal is not active', () => {
-		useSelect.mockImplementation( () => false );
+		vi.mocked( useSelect ).mockImplementation( () => false );
 		render( <EditPostPreferencesModal /> );
 		expect(
 			screen.queryByRole( 'dialog', { name: 'Preferences' } )

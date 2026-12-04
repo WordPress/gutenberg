@@ -3756,14 +3756,6 @@
 			"count": 1
 		}
 	},
-	"packages/editor/src/components/plugin-document-setting-panel/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/post-card-panel/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 3
@@ -4076,46 +4068,6 @@
 			"count": 3
 		}
 	},
-	"packages/editor/src/components/preferences-modal/enable-panel.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/preferences-modal/enable-plugin-document-setting-panel.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/preferences-modal/enable-publish-sidebar.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/preferences-modal/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/preferences-modal/test/index.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/editor/src/components/preview-dropdown/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -4282,26 +4234,14 @@
 			"count": 3
 		}
 	},
-	"packages/editor/src/components/start-page-options/index.jsx": {
+	"packages/editor/src/components/start-page-options/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 3
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
-	"packages/editor/src/components/start-template-options/index.jsx": {
+	"packages/editor/src/components/start-template-options/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 2
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/editor/src/components/style-book/color-examples.tsx": {
@@ -4367,38 +4307,6 @@
 		}
 	},
 	"packages/editor/src/components/template-content-panel/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/template-part-content-panel/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/template-part-menu-items/convert-to-regular.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/template-part-menu-items/convert-to-template-part.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/editor/src/components/template-part-menu-items/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		},

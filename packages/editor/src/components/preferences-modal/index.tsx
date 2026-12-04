@@ -7,6 +7,7 @@ import {
 	privateApis as preferencesPrivateApis,
 } from '@wordpress/preferences';
 import { store as interfaceStore } from '@wordpress/interface';
+import type { ReactNode } from 'react';
 import EnablePanelOption from './enable-panel';
 import EnablePluginDocumentSettingPanelOption from './enable-plugin-document-setting-panel';
 import EnablePublishSidebarOption from './enable-publish-sidebar';
@@ -19,6 +20,11 @@ import PostTypeSupportCheck from '../post-type-support-check';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
+interface ExtraSections {
+	general?: ReactNode;
+	appearance?: ReactNode;
+}
+
 const {
 	PreferencesModal,
 	PreferencesModalTabs,
@@ -26,7 +32,11 @@ const {
 	PreferenceToggleControl,
 } = unlock( preferencesPrivateApis );
 
-export default function EditorPreferencesModal( { extraSections = {} } ) {
+export default function EditorPreferencesModal( {
+	extraSections = {},
+}: {
+	extraSections?: ExtraSections;
+} ) {
 	const isActive = useSelect( ( select ) => {
 		return select( interfaceStore ).isModalActive( 'editor/preferences' );
 	}, [] );
@@ -45,7 +55,11 @@ export default function EditorPreferencesModal( { extraSections = {} } ) {
 	);
 }
 
-function PreferencesModalContents( { extraSections = {} } ) {
+function PreferencesModalContents( {
+	extraSections = {},
+}: {
+	extraSections?: ExtraSections;
+} ) {
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const { showFooterOptions, showCollaborationOptions } = useSelect(
 		( select ) => {

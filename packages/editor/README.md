@@ -624,16 +624,16 @@ registerPlugin( 'document-setting-test', { render: MyDocumentSettingTest } );
 
 _Parameters_
 
-- _props_ `Object`: Component properties.
+- _props_ `{ name: string; className?: string; title?: string; icon?: string | ReactElement; children?: ReactNode; }`: Component properties.
 - _props.name_ `string`: Required. A machine-friendly name for the panel.
-- _props.className_ `[string]`: An optional class name added to the row.
-- _props.title_ `[string]`: The title of the panel
-- _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
-- _props.children_ `React.ReactNode`: Children to be rendered
+- _props.className_ `string`: An optional class name added to the row.
+- _props.title_ `string`: The title of the panel
+- _props.icon_ `string | ReactElement`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
+- _props.children_ `ReactNode`: Children to be rendered
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered.
+- The component to be rendered.
 
 ### PluginMoreMenuItem
 

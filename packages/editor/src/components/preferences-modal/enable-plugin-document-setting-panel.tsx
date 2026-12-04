@@ -5,7 +5,13 @@ const { Fill, Slot } = createSlotFill(
 	'EnablePluginDocumentSettingPanelOption'
 );
 
-const EnablePluginDocumentSettingPanelOption = ( { label, panelName } ) => (
+const EnablePluginDocumentSettingPanelOption = ( {
+	label,
+	panelName,
+}: {
+	label?: string;
+	panelName: string;
+} ) => (
 	<Fill>
 		<EnablePanelOption label={ label } panelName={ panelName } />
 	</Fill>

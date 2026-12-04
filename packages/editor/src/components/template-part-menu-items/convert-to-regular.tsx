@@ -9,7 +9,13 @@ import { __, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useState } from '@wordpress/element';
 
-export default function ConvertToRegularBlocks( { clientId, onClose } ) {
+export default function ConvertToRegularBlocks( {
+	clientId,
+	onClose,
+}: {
+	clientId: string;
+	onClose?: () => void;
+} ) {
 	const [ showConfirmDialog, setShowConfirmDialog ] = useState( false );
 
 	const { getBlocks } = useSelect( blockEditorStore );
@@ -21,16 +27,19 @@ export default function ConvertToRegularBlocks( { clientId, onClose } ) {
 			const { getEntityRecord, getCurrentTheme } = select( coreStore );
 
 			const block = getBlock( clientId );
-			const { slug, theme } = block?.attributes ?? {};
+			const { slug, theme } = ( block?.attributes ?? {} ) as {
+				slug?: string;
+				theme?: string;
+			};
 			const themeSlug = theme || getCurrentTheme()?.stylesheet;
 			const templatePartId =
 				themeSlug && slug ? `${ themeSlug }//${ slug }` : null;
 			const entity = templatePartId
-				? getEntityRecord(
+				? ( getEntityRecord(
 						'postType',
 						'wp_template_part',
 						templatePartId
-					)
+					) as { title?: { rendered?: string } } | undefined )
 				: null;
 
 			return {
@@ -76,7 +85,7 @@ export default function ConvertToRegularBlocks( { clientId, onClose } ) {
 				isOpen={ showConfirmDialog }
 				onConfirm={ () => {
 					replaceBlocks( clientId, getBlocks( clientId ) );
-					onClose();
+					onClose!();
 				} }
 				onCancel={ () => setShowConfirmDialog( false ) }
 				confirmButtonText={ __( 'Detach' ) }
