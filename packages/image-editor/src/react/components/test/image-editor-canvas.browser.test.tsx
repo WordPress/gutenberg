@@ -4,6 +4,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { ImageEditorCanvas } from '../image-editor-canvas';
 import type { InternalImageEditorController } from '../../hooks/use-image-editor';
+import type { NormalizedRect } from '../../../core/types';
 import {
 	DEFAULT_STATE,
 	MAX_ROTATION_OFFSET,
@@ -17,6 +18,9 @@ import '../../../style.scss';
 const GRID_TEST_ID = 'image-editor-grid';
 const GRID_INTERACTIVE_CLASS = 'wp-image-editor__canvas--grid-interactive';
 const SHOW_GRID_CLASS = 'wp-image-editor__canvas--show-grid';
+const PREVIEWING_CLASS = 'wp-image-editor__canvas--previewing';
+const PREVIEW_RECT_TEST_ID = 'crop-preview-rect';
+const STENCIL_TEST_ID = 'image-editor-stencil';
 
 function createController(): InternalImageEditorController {
 	// The brand on the controller type is a marker only `useImageEditor`
@@ -107,6 +111,51 @@ describe( 'ImageEditorCanvas', () => {
 		const canvas = screen.getByRole( 'group', { name: 'Crop area' } );
 		expect( canvas ).not.toHaveClass( GRID_INTERACTIVE_CLASS );
 		expect( canvas ).not.toHaveClass( SHOW_GRID_CLASS );
+	} );
+
+	it( 'shows a preview crop instead of the one in the state', async () => {
+		const controller = createController();
+		const canvasWith = ( previewCropRect: NormalizedRect | null ) => (
+			<ImageEditorCanvas
+				src="test.jpg"
+				controller={ controller }
+				showDimming={ false }
+				previewCropRect={ previewCropRect }
+			/>
+		);
+
+		const { rerender } = await renderCanvas( canvasWith( null ) );
+		await screen.findByTestId( STENCIL_TEST_ID );
+		expect(
+			screen.queryByTestId( PREVIEW_RECT_TEST_ID )
+		).not.toBeInTheDocument();
+
+		await rerender(
+			canvasWith( { x: 0.2, y: 0.2, width: 0.3, height: 0.3 } )
+		);
+
+		expect(
+			await screen.findByTestId( PREVIEW_RECT_TEST_ID )
+		).toBeInTheDocument();
+		// The crop area the state holds is hidden while the preview stands
+		// in for it, so the two are never both on screen.
+		expect(
+			screen.getByRole( 'group', { name: 'Crop area' } )
+		).toHaveClass( PREVIEWING_CLASS );
+		await waitFor( () =>
+			expect(
+				getComputedStyle( screen.getByTestId( STENCIL_TEST_ID ) )
+					.opacity
+			).toBe( '0' )
+		);
+
+		await rerender( canvasWith( null ) );
+
+		await waitFor( () =>
+			expect(
+				screen.queryByTestId( PREVIEW_RECT_TEST_ID )
+			).not.toBeInTheDocument()
+		);
 	} );
 
 	it( 'describes and focuses the crop area when requested', async () => {
