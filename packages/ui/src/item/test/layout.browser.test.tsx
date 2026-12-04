@@ -547,6 +547,28 @@ describe( 'Item layout', () => {
 		);
 	} );
 
+	it( 'shows the chevron in the text color in forced colors', async () => {
+		await emulateMediaFeature( 'forced-colors', 'active' );
+
+		try {
+			await render(
+				<>
+					<Item.LinkRow href="/styles">
+						<Item.Label>Styles</Item.Label>
+						<Item.Chevron data-testid="chevron" />
+					</Item.LinkRow>
+					<span>Reference</span>
+				</>
+			);
+
+			expect(
+				getComputedStyle( screen.getByTestId( 'chevron' ) ).color
+			).toBe( getComputedStyle( screen.getByText( 'Reference' ) ).color );
+		} finally {
+			await emulateMediaFeature( 'forced-colors', '' );
+		}
+	} );
+
 	it( 'shows the label of a link row in the link color in forced colors', async () => {
 		await emulateMediaFeature( 'forced-colors', 'active' );
 
