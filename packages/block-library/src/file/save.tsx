@@ -34,6 +34,11 @@ export default function save( {
 	// actually rendered.
 	const describedById = hasFilename ? fileId : undefined;
 
+	// Leave out a download button without text, which would be a link without
+	// an accessible name.
+	const hasDownloadButton =
+		showDownloadButton && ! RichText.isEmpty( downloadButtonText );
+
 	return (
 		href && (
 			<div { ...useBlockProps.save() }>
@@ -60,7 +65,7 @@ export default function save( {
 						<RichText.Content value={ fileName } />
 					</a>
 				) }
-				{ showDownloadButton && (
+				{ hasDownloadButton && (
 					<a
 						href={ href }
 						className={ clsx(

@@ -7,7 +7,6 @@ import {
 	unstable__bootstrapServerSideBlockDefinitions as bootstrapServerSideBlockDefinitions,
 	unregisterBlockType,
 } from '@wordpress/blocks';
-// @ts-expect-error `@wordpress/block-library` does not expose type declarations for its entry point.
 import { registerCoreBlocks } from '@wordpress/block-library';
 import metadata from '../block.json';
 
