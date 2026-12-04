@@ -21,7 +21,7 @@ export function isValidGalleryColumns( value: unknown ): value is number {
 export function isValidGalleryCaptionPosition(
 	value: unknown
 ): value is GalleryCaptionPosition {
-	return value === 'overlay' || value === 'below';
+	return value === 'overlay' || value === 'outside';
 }
 
 /*

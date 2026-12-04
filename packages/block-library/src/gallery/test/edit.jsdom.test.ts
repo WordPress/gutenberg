@@ -337,7 +337,7 @@ describe( 'Gallery block', () => {
 			await setup( [
 				createGallery( {
 					layout: { type: 'grid' },
-					captionPosition: 'below',
+					captionPosition: 'outside',
 				} ),
 				createBlock( VIEWPORT_STATE_INITIALIZER ),
 			] );
@@ -346,7 +346,7 @@ describe( 'Gallery block', () => {
 			const captionPosition = await screen.findByRole( 'combobox', {
 				name: 'Image caption position',
 			} );
-			expect( captionPosition ).toHaveTextContent( 'Below image' );
+			expect( captionPosition ).toHaveTextContent( 'Outside image' );
 			expect(
 				screen.queryByLabelText( 'Crop images to fit' )
 			).not.toBeInTheDocument();
@@ -363,7 +363,7 @@ describe( 'Gallery block', () => {
 			await userEvent.click(
 				await screen.findByRole( 'menuitem', { name: 'Reset all' } )
 			);
-			expect( captionPosition ).toHaveTextContent( 'Below image' );
+			expect( captionPosition ).toHaveTextContent( 'Outside image' );
 		} );
 
 		test( 'offers the aspect ratio for a viewport state in a non-Flex layout', async () => {

@@ -115,7 +115,7 @@ function block_core_gallery_is_valid_aspect_ratio( $value ) {
  * @return bool Whether the value is a valid caption position.
  */
 function block_core_gallery_is_valid_caption_position( $value ) {
-	return 'overlay' === $value || 'below' === $value;
+	return 'overlay' === $value || 'outside' === $value;
 }
 
 /**
@@ -568,11 +568,11 @@ function block_core_gallery_render( $attributes, $content, $block ) {
 	$has_nested_images = $processed_content->has_class( 'has-nested-images' );
 
 	// Keep caption placement on the gallery wrapper and out of saved HTML.
-	if ( $has_nested_images && 'below' === ( $attributes['captionPosition'] ?? null ) ) {
+	if ( $has_nested_images && 'outside' === ( $attributes['captionPosition'] ?? null ) ) {
 		$existing_style = $processed_content->get_attribute( 'style' );
 		$processed_content->set_attribute(
 			'style',
-			'--wp--gallery-caption-position:below;' . ( is_string( $existing_style ) ? $existing_style : '' )
+			'--wp--gallery-caption-position:outside;' . ( is_string( $existing_style ) ? $existing_style : '' )
 		);
 	}
 

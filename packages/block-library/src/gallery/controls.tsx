@@ -50,7 +50,7 @@ import type {
 
 const CAPTION_POSITION_OPTIONS = [
 	{ label: _x( 'Overlay', 'Image caption position' ), value: 'overlay' },
-	{ label: __( 'Below image' ), value: 'below' },
+	{ label: __( 'Outside image' ), value: 'outside' },
 ];
 
 const NAVIGATION_BUTTON_TYPE_OPTIONS = [
@@ -183,7 +183,7 @@ export default function GalleryControls( {
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
 	const baseCaptionPosition =
-		captionPosition === 'below' ? 'below' : 'overlay';
+		captionPosition === 'outside' ? 'outside' : 'overlay';
 	const viewportCaptionPosition = isValidGalleryCaptionPosition(
 		viewportStyle.captionPosition
 	)
@@ -669,7 +669,7 @@ export default function GalleryControls( {
 				hasValue={ () =>
 					isViewportStyleState
 						? viewportCaptionPosition !== undefined
-						: baseCaptionPosition === 'below'
+						: baseCaptionPosition === 'outside'
 				}
 				onDeselect={ () =>
 					setGallerySettings( {

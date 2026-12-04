@@ -136,7 +136,7 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 	--wp--gallery-caption-position: overlay;
 }
 
-@container style(--wp--gallery-caption-position: below) {
+@container style(--wp--gallery-caption-position: outside) {
 	.wp-block-gallery.has-nested-images.is-layout-flex figure.wp-block-image {
 		// In-flow captions contribute to the height of the row. Size the media
 		// from its aspect ratio instead of stretching it to that height.

@@ -26,7 +26,7 @@ export interface GalleryLayout {
 	[ key: string ]: unknown;
 }
 
-export type GalleryCaptionPosition = 'overlay' | 'below';
+export type GalleryCaptionPosition = 'overlay' | 'outside';
 
 export interface GalleryViewportStyle {
 	columns?: number;
