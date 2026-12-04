@@ -13,7 +13,7 @@
 
 ### Bug Fixes
 
--   `Snackbar`: Draw the focus ring inside the snackbar's edge, so it keeps its contrast over any background.
+-   `Snackbar`: Draw the focus ring inside the snackbar's edge, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it ([#87893](https://github.com/WordPress/gutenberg/pull/87893)).
 -   `Autocomplete`: Close the suggestions popover when pressing Tab or Shift+Tab ([#87858](https://github.com/WordPress/gutenberg/pull/87858)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
