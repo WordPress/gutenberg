@@ -481,12 +481,16 @@ test.describe( 'Page List', () => {
 			await fields.discussion.performEdit( page );
 			const doneButton = page.getByRole( 'button', { name: 'Done' } );
 			await doneButton.click();
-			// Done can't send the changes again while they are saving.
+			// Done can't send the changes again while they are saving, and
+			// Escape can't close the modal.
 			await expect( doneButton ).toBeDisabled();
+			const modal = page.locator( '.dataviews-action-modal__quick-edit' );
+			await page.keyboard.press( 'Escape' );
+			await expect( page.getByRole( 'alertdialog' ) ).toHaveCount( 0 );
+			await expect( modal ).toBeVisible();
 			failSave();
 
 			// The modal stays open with the edit and explains the failure.
-			const modal = page.locator( '.dataviews-action-modal__quick-edit' );
 			await expect( modal ).toContainText(
 				"Changes couldn't be saved: Sorry, you are not allowed to edit this post."
 			);

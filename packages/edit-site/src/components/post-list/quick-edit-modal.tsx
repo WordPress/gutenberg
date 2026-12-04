@@ -354,7 +354,24 @@ export function QuickEditModal( {
 			// The modal holds a draft, so it closes only through its buttons
 			// and Escape, and not at all while saving.
 			shouldCloseOnClickOutside={ false }
-			shouldCloseOnEsc={ ! isSaving }
+			shouldCloseOnEsc={ false }
+			// Handle Escape here: `Modal` plays its exit animation before it
+			// asks to close, so Done could start a save in the meantime, and
+			// the modal may stay open to ask first.
+			onKeyDown={ ( event ) => {
+				if (
+					event.key !== 'Escape' ||
+					event.defaultPrevented ||
+					event.nativeEvent.isComposing
+				) {
+					return;
+				}
+				event.preventDefault();
+				event.stopPropagation();
+				if ( ! isSaving ) {
+					requestClose();
+				}
+			} }
 			focusOnMount="firstElement"
 		>
 			<div className="dataviews-action-modal__quick-edit-header">
