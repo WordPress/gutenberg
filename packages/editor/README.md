@@ -340,6 +340,10 @@ _Usage_
 _Parameters_
 
 - _props_ `EditorProviderProps`: The component props.
+- _props.post_ `EditorProviderProps`: The post object to edit. This is required.
+- _props.\_\_unstableTemplate_ `EditorProviderProps`: The template object wrapper the edited post. This is optional and can only be used when the post type supports templates (like posts and pages).
+- _props.settings_ `EditorProviderProps`: The settings object to use for the editor. This is optional and can be used to override the default settings.
+- _props.children_ `EditorProviderProps`: Children elements for which the BlockEditorProvider context should apply. This is optional.
 
 _Returns_
 

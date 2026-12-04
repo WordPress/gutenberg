@@ -4,7 +4,7 @@ import {
 	useLayoutEffect,
 	useMemo,
 } from '@wordpress/element';
-import type { ComponentType, ReactNode } from 'react';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import {
 	EntityProvider,
@@ -18,8 +18,8 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { privateApis as editPatternsPrivateApis } from '@wordpress/patterns';
-import { createBlock } from '@wordpress/blocks';
-import type { PostRecord } from '../../store/types';
+import { createBlock, type TemplateItem } from '@wordpress/blocks';
+import type { EditorSettings, PostRecord } from '../../store/types';
 import withRegistryProvider from './with-registry-provider';
 import { store as editorStore } from '../../store';
 import useAutosaveNotice from './use-autosave-notice';
@@ -155,11 +155,18 @@ export interface ExperimentalEditorProviderProps {
 	/** The post object. */
 	post: ProviderPost;
 	/** The editor settings. */
-	settings: Record< string, any >;
+	settings: Partial< EditorSettings > & {
+		autosave?: {
+			editLink: string;
+			crdtSnapshot?: string;
+		};
+		isPreviewMode?: boolean;
+		template?: TemplateItem[];
+	};
 	/** Indicates if the editor is in recovery mode. */
 	recovery?: boolean;
 	/** The initial edits for the editor. */
-	initialEdits?: Record< string, any >;
+	initialEdits?: Record< string, unknown >;
 	/** The device type an entity opens at, one of those `setDeviceType` accepts. Each entity opens at the width it names, so a width set from the device preview is view state that does not follow the user into the next one. The current width is left alone when omitted. */
 	initialViewport?: string;
 	/** The rendering mode this editor stays in, one of `post-only` or `template-locked`. Unlike the `defaultRenderingMode` editor setting, which is a starting point the user's saved "Show template" preference overrides, this is what the editor is for: it wins over that preference, and the controls that switch modes are not offered. Use it where only one mode makes sense, such as the site editor screens that show the whole site. The mode is resolved normally when omitted. */
@@ -167,7 +174,12 @@ export interface ExperimentalEditorProviderProps {
 	/** The child components. */
 	children?: ReactNode;
 	/** The block editor provider component to use. Defaults to ExperimentalBlockEditorProvider. */
-	BlockEditorProviderComponent?: ComponentType< any >;
+	BlockEditorProviderComponent?: ComponentType<
+		ComponentProps< typeof BlockEditorProvider > & {
+			selection?: unknown;
+			onChangeSelection?: ( selection: unknown ) => void;
+		}
+	>;
 	/** The template object. */
 	__unstableTemplate?: ProviderPost;
 }
@@ -407,7 +419,7 @@ export const ExperimentalEditorProvider =
 					return;
 				}
 
-				updatePostLock( settings.postLock );
+				updatePostLock( settings.postLock! );
 				// `setupEditor` may already have been dispatched by the
 				// editor's pre-mount kickoff (see edit-post's
 				// `initializeEditor`). Skip the redundant dispatch — it
@@ -567,7 +579,11 @@ export interface EditorProviderProps extends Omit<
  *
  * All modification and changes are performed to the `@wordpress/core-data` store.
  *
- * @param props The component props.
+ * @param props                    The component props.
+ * @param props.post               The post object to edit. This is required.
+ * @param props.__unstableTemplate The template object wrapper the edited post. This is optional and can only be used when the post type supports templates (like posts and pages).
+ * @param props.settings           The settings object to use for the editor. This is optional and can be used to override the default settings.
+ * @param props.children           Children elements for which the BlockEditorProvider context should apply. This is optional.
  *
  * @example
  * ```jsx
