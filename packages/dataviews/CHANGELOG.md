@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   DataForm: Add a `descriptionVisibility` option to the `card` layout. Set it to `'always'` to show the card's description in its header, so it stays visible while the card is collapsed ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
+
 ### Bug Fixes
 
 -   DataForm: Translate the "(Required)" and "(Optional)" suffixes of date and date time field labels together with the label, so translators can change their order ([#87487](https://github.com/WordPress/gutenberg/pull/87487)).

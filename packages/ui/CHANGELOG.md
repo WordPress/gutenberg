@@ -22,6 +22,7 @@
 ### Documentation
 
 -   `Avatar`: Document the dimension token of each `size`, and how to compute the outer footprint from it ([#87892](https://github.com/WordPress/gutenberg/pull/87892)).
+-   `CollapsibleCard.HeaderDescription`: Allow one line that says what the section is for, in addition to a short status or value ([#87813](https://github.com/WordPress/gutenberg/pull/87813)).
 
 ## 0.28.0 (2026-12-02)
 
