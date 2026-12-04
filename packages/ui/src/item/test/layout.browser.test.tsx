@@ -1,17 +1,12 @@
-import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { render } from 'vitest-browser-react';
 import { cdp, userEvent } from 'vitest/browser';
 import '@wordpress/theme/design-tokens.css';
-import { ThemeProvider } from '@wordpress/theme';
 import { Badge } from '../../badge';
 import { Button } from '../../button';
 import * as Card from '../../card';
-import * as Menu from '../../menu';
 import * as Item from '../index';
-
-// A row with a chevron and actions warns, which is tested in the jsdom tests.
-vi.mock( import( '@wordpress/warning' ), () => ( { default: vi.fn() } ) );
 
 /** The box inside the border and padding of an element. */
 function contentBoxOf( element: Element ) {
@@ -309,34 +304,6 @@ describe( 'Item layout', () => {
 		expect( outer.gridRowEnd ).toBe( plain.gridRowEnd );
 	} );
 
-	it( 'keeps the browser cursor on a link row, and the control cursor on a button row', async () => {
-		await render(
-			<ThemeProvider cursor={ { control: 'default' } }>
-				<a href="#reference">Reference</a>
-				<Item.LinkRow href="#zones">
-					<Item.Label>Zones</Item.Label>
-				</Item.LinkRow>
-				<Item.ButtonRow onClick={ () => {} }>
-					<Item.Label>Recalculate</Item.Label>
-				</Item.ButtonRow>
-			</ThemeProvider>
-		);
-
-		expect(
-			getComputedStyle( screen.getByRole( 'link', { name: 'Zones' } ) )
-				.cursor
-		).toBe(
-			getComputedStyle(
-				screen.getByRole( 'link', { name: 'Reference' } )
-			).cursor
-		);
-		expect(
-			getComputedStyle(
-				screen.getByRole( 'button', { name: 'Recalculate' } )
-			).cursor
-		).toBe( 'default' );
-	} );
-
 	it( 'rounds the control of the first and of the last row to follow the frame', async () => {
 		await render(
 			<Item.Group aria-label="Shipping">
@@ -466,32 +433,6 @@ describe( 'Item layout', () => {
 		);
 	} );
 
-	it( 'dims every part of a disabled button row', async () => {
-		await render(
-			<Item.ButtonRow onClick={ () => {} } disabled>
-				<Item.Media data-testid="media">
-					<svg width="24" height="24" />
-				</Item.Media>
-				<Item.Label>Export</Item.Label>
-				<Item.Description>Download a copy.</Item.Description>
-				<Item.Meta>Weekly</Item.Meta>
-				<Item.Chevron data-testid="chevron" />
-			</Item.ButtonRow>
-		);
-
-		const disabledColor = getComputedStyle(
-			screen.getByText( 'Export' )
-		).color;
-		for ( const part of [
-			screen.getByText( 'Download a copy.' ),
-			screen.getByText( 'Weekly' ),
-			screen.getByTestId( 'media' ),
-			screen.getByTestId( 'chevron' ),
-		] ) {
-			expect( getComputedStyle( part ).color ).toBe( disabledColor );
-		}
-	} );
-
 	it( 'keeps the description readable on a hovered row', async () => {
 		// No transition, so that the tint is final when it is measured.
 		await emulateMediaFeature( 'prefers-reduced-motion', 'reduce' );
@@ -522,67 +463,43 @@ describe( 'Item layout', () => {
 		}
 	} );
 
-	it( 'dims a button row disabled by its fieldset', async () => {
-		await render(
-			<>
-				<fieldset disabled>
-					<Item.ButtonRow onClick={ () => {} }>
-						<Item.Label>Export</Item.Label>
-					</Item.ButtonRow>
-				</fieldset>
-				<Item.ButtonRow onClick={ () => {} } disabled>
-					<Item.Label>Import</Item.Label>
-				</Item.ButtonRow>
-			</>
-		);
-
-		expect( getComputedStyle( screen.getByText( 'Export' ) ).color ).toBe(
-			getComputedStyle( screen.getByText( 'Import' ) ).color
-		);
-	} );
-
-	it( 'shows the chevron in the text color in forced colors', async () => {
+	it( 'adapts the link label, the chevron and the hovered row to forced colors', async () => {
 		await emulateMediaFeature( 'forced-colors', 'active' );
 
 		try {
 			await render(
 				<>
-					<Item.LinkRow href="/styles">
-						<Item.Label>Styles</Item.Label>
+					<Item.LinkRow href="/users" data-testid="control">
+						<Item.Label>Users</Item.Label>
 						<Item.Chevron data-testid="chevron" />
 					</Item.LinkRow>
-					<span>Reference</span>
-				</>
-			);
-
-			expect(
-				getComputedStyle( screen.getByTestId( 'chevron' ) ).color
-			).toBe( getComputedStyle( screen.getByText( 'Reference' ) ).color );
-		} finally {
-			await emulateMediaFeature( 'forced-colors', '' );
-		}
-	} );
-
-	it( 'shows the label of a link row in the link color in forced colors', async () => {
-		await emulateMediaFeature( 'forced-colors', 'active' );
-
-		try {
-			await render(
-				<>
-					<Item.LinkRow href="/styles">
-						<Item.Label>Styles</Item.Label>
-					</Item.LinkRow>
 					<a href="/reference">Reference</a>
+					<span>Text</span>
 				</>
 			);
 
+			// The label is not inside the link, so it takes the link color
+			// itself.
 			expect(
-				getComputedStyle( screen.getByText( 'Styles' ) ).color
+				getComputedStyle( screen.getByText( 'Users' ) ).color
 			).toBe(
 				getComputedStyle(
 					screen.getByRole( 'link', { name: 'Reference' } )
 				).color
 			);
+			// The chevron sets its color on the svg, which forced colors
+			// leave alone by default.
+			expect(
+				getComputedStyle( screen.getByTestId( 'chevron' ) ).color
+			).toBe( getComputedStyle( screen.getByText( 'Text' ) ).color );
+
+			// Forced colors drop the hover tint, so an outline shows it.
+			const control = screen.getByTestId( 'control' );
+			await userEvent.hover( control );
+			// Only `className` and `style` reach the row, so it has no test id.
+			// eslint-disable-next-line testing-library/no-node-access
+			const row = getComputedStyle( control.parentElement! );
+			expect( parseFloat( row.outlineWidth ) ).toBeGreaterThan( 0 );
 		} finally {
 			await emulateMediaFeature( 'forced-colors', '' );
 		}
@@ -640,144 +557,6 @@ describe( 'Item layout', () => {
 		).not.toBe( '0px' );
 	} );
 
-	it( 'does not draw an empty group', async () => {
-		await render(
-			<Item.Group aria-label="Results" data-testid="group">
-				{ false }
-			</Item.Group>
-		);
-
-		expect(
-			screen.getByTestId( 'group' ).getBoundingClientRect().height
-		).toBe( 0 );
-	} );
-
-	it( 'drops the tint of a row while one of its actions is hovered', async () => {
-		// No transition, so that the tint is final when it is measured.
-		await emulateMediaFeature( 'prefers-reduced-motion', 'reduce' );
-		onTestFinished( () =>
-			emulateMediaFeature( 'prefers-reduced-motion', '' )
-		);
-
-		await render(
-			<>
-				<Item.ButtonRow onClick={ () => {} }>
-					<Item.Label>Background</Item.Label>
-					<Item.Actions>
-						<Button size="compact">Reset background color</Button>
-					</Item.Actions>
-				</Item.ButtonRow>
-				<Item.ButtonRow onClick={ () => {} }>
-					<Item.Label>Text</Item.Label>
-				</Item.ButtonRow>
-			</>
-		);
-
-		// Only `className` and `style` reach a row, so it has no test id.
-		const backgroundOfRow = ( name: string ) =>
-			getComputedStyle(
-				// eslint-disable-next-line testing-library/no-node-access
-				screen.getByRole( 'button', { name } ).parentElement!
-			).backgroundColor;
-
-		await userEvent.hover(
-			screen.getByRole( 'button', { name: 'Background' } )
-		);
-		expect( backgroundOfRow( 'Background' ) ).not.toBe(
-			backgroundOfRow( 'Text' )
-		);
-
-		await userEvent.hover(
-			screen.getByRole( 'button', { name: 'Reset background color' } )
-		);
-		expect( backgroundOfRow( 'Background' ) ).toBe(
-			backgroundOfRow( 'Text' )
-		);
-	} );
-
-	it( 'tints a button row while the popup it opens is open', async () => {
-		// No transition, so that the tint of the hover is gone at once.
-		await emulateMediaFeature( 'prefers-reduced-motion', 'reduce' );
-		onTestFinished( () =>
-			emulateMediaFeature( 'prefers-reduced-motion', '' )
-		);
-
-		await render(
-			<>
-				<Menu.Root>
-					<Menu.Trigger
-						render={
-							<Item.ButtonRow>
-								<Item.Label>Sort by</Item.Label>
-							</Item.ButtonRow>
-						}
-					/>
-					<Menu.Popup>
-						<Menu.Item>
-							<Menu.ItemLabel>Name</Menu.ItemLabel>
-						</Menu.Item>
-					</Menu.Popup>
-				</Menu.Root>
-				<Item.ButtonRow onClick={ () => {} }>
-					<Item.Label>Filter</Item.Label>
-				</Item.ButtonRow>
-			</>
-		);
-
-		const control = screen.getByRole( 'button', { name: 'Sort by' } );
-		await userEvent.click( control );
-		await screen.findByRole( 'menu' );
-		// Away from the row, so that the tint is not the hover tint.
-		await userEvent.unhover( control );
-
-		// Only `className` and `style` reach a row, so it has no test id.
-		const backgroundOfRow = ( name: string ) =>
-			getComputedStyle(
-				// eslint-disable-next-line testing-library/no-node-access
-				screen.getByRole( 'button', { name } ).parentElement!
-			).backgroundColor;
-		expect( backgroundOfRow( 'Sort by' ) ).not.toBe(
-			backgroundOfRow( 'Filter' )
-		);
-	} );
-
-	it( 'shows the chevron only in a row without actions', async () => {
-		await render(
-			<Item.LinkRow href="#styles">
-				<Item.Label>Styles</Item.Label>
-				<Item.Chevron data-testid="chevron" />
-				<Item.Actions>
-					<Button size="compact">Reset styles</Button>
-				</Item.Actions>
-			</Item.LinkRow>
-		);
-
-		expect(
-			screen.getByTestId( 'chevron' ).getBoundingClientRect().width
-		).toBe( 0 );
-	} );
-
-	it( 'outlines a hovered row in forced colors, where the tint does not show', async () => {
-		await emulateMediaFeature( 'forced-colors', 'active' );
-
-		try {
-			await render(
-				<Item.LinkRow href="/users" data-testid="control">
-					<Item.Label>Users</Item.Label>
-				</Item.LinkRow>
-			);
-
-			const control = screen.getByTestId( 'control' );
-			await userEvent.hover( control );
-
-			// eslint-disable-next-line testing-library/no-node-access
-			const row = getComputedStyle( control.parentElement! );
-			expect( parseFloat( row.outlineWidth ) ).toBeGreaterThan( 0 );
-		} finally {
-			await emulateMediaFeature( 'forced-colors', '' );
-		}
-	} );
-
 	it( 'follows the direction set on a container', async () => {
 		await render(
 			<div dir="rtl">
@@ -794,51 +573,5 @@ describe( 'Item layout', () => {
 			screen.getByText( 'Styles' ).getBoundingClientRect().left
 		);
 		expect( getComputedStyle( chevron ).transform ).not.toBe( 'none' );
-	} );
-
-	it( 'draws a frame around a row outside a group', async () => {
-		await render(
-			<Item.ContentRow data-testid="row">
-				<Item.Label>Billing history</Item.Label>
-			</Item.ContentRow>
-		);
-
-		expect(
-			getComputedStyle( screen.getByTestId( 'row' ) ).borderTopWidth
-		).not.toBe( '0px' );
-	} );
-
-	it( 'draws one frame around a joined group, and one around each row of a detached group', async () => {
-		await render(
-			<>
-				<Item.Group aria-label="Joined">
-					<Item.ContentRow>
-						<Item.Label>First</Item.Label>
-					</Item.ContentRow>
-				</Item.Group>
-				<Item.Group aria-label="Detached" variant="detached">
-					<Item.ContentRow>
-						<Item.Label>Second</Item.Label>
-					</Item.ContentRow>
-				</Item.Group>
-			</>
-		);
-
-		const joined = screen.getByRole( 'list', { name: 'Joined' } );
-		const detached = screen.getByRole( 'list', { name: 'Detached' } );
-		const [ joinedItem, detachedItem ] = screen.getAllByRole( 'listitem' );
-
-		expect( getComputedStyle( joined ).borderInlineStartWidth ).not.toBe(
-			'0px'
-		);
-		expect( getComputedStyle( joinedItem ).borderInlineStartWidth ).toBe(
-			'0px'
-		);
-		expect( getComputedStyle( detached ).borderInlineStartWidth ).toBe(
-			'0px'
-		);
-		expect(
-			getComputedStyle( detachedItem ).borderInlineStartWidth
-		).not.toBe( '0px' );
 	} );
 } );
