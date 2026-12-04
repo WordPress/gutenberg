@@ -394,6 +394,17 @@ describe( 'Item', () => {
 	} );
 
 	it( 'warns when a link row has neither an href nor a render prop', () => {
+		// An empty `href` links to the current document. The warning is
+		// logged once per message, so this has to run before the row that
+		// warns.
+		const { unmount } = render(
+			<Item.LinkRow href="">
+				<Item.Label>Billing</Item.Label>
+			</Item.LinkRow>
+		);
+		expect( console ).not.toHaveWarned();
+		unmount();
+
 		render(
 			<Item.LinkRow>
 				<Item.Label>Billing</Item.Label>
