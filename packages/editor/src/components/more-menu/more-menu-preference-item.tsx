@@ -80,16 +80,14 @@ export default function MoreMenuPreferenceItem( {
 		label,
 		messageActivated,
 		messageDeactivated,
-		toggle: handleToggling ? undefined : () => onToggle?.(),
+		toggle: handleToggling ? undefined : () => {},
 	} );
 
 	return (
 		<Menu.CheckboxItem
 			checked={ isActive }
 			onCheckedChange={ () => {
-				if ( handleToggling ) {
-					onToggle?.();
-				}
+				onToggle?.();
 				toggle();
 			} }
 			shortcut={ shortcut }

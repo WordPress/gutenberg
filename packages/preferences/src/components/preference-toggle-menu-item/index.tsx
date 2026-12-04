@@ -32,7 +32,7 @@ export default function PreferenceToggleMenuItem( {
 		label,
 		messageActivated,
 		messageDeactivated,
-		toggle: handleToggling ? undefined : () => onToggle?.(),
+		toggle: handleToggling ? undefined : () => {},
 	} );
 
 	return (
@@ -40,9 +40,7 @@ export default function PreferenceToggleMenuItem( {
 			icon={ isActive ? check : null }
 			isSelected={ isActive }
 			onClick={ () => {
-				if ( handleToggling ) {
-					onToggle?.();
-				}
+				onToggle?.();
 				toggle();
 			} }
 			role="menuitemcheckbox"
