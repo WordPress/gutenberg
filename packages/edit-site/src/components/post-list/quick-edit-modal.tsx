@@ -1,4 +1,4 @@
-import { __ } from '@wordpress/i18n';
+import { __, _n, sprintf } from '@wordpress/i18n';
 import { useDispatch, useSelect } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
 import type { Post } from '@wordpress/core-data';
@@ -12,11 +12,24 @@ import {
 } from '@wordpress/components';
 import { createPortal, useEffect, useMemo, useState } from '@wordpress/element';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
+import { store as noticesStore } from '@wordpress/notices';
 import { unlock } from '../../lock-unlock';
 
 const { usePostFields, PostCardPanel } = unlock( editorPrivateApis );
 
 const fieldsWithBulkEditSupport = [ 'status', 'date', 'author', 'discussion' ];
+
+/**
+ * Reads the message of a failed save. A REST error arrives as a plain object,
+ * so this does not rely on the rejection being an `Error`.
+ *
+ * @param reason The rejection reason of a save.
+ * @return The message, if there is one.
+ */
+function getErrorMessage( reason: unknown ): string | undefined {
+	const message = ( reason as { message?: unknown } | null )?.message;
+	return typeof message === 'string' && message ? message : undefined;
+}
 
 interface QuickEditModalProps {
 	postType: string;
@@ -72,6 +85,8 @@ export function QuickEditModal( {
 	);
 	const { editEntityRecord, saveEditedEntityRecord } =
 		useDispatch( coreDataStore );
+	const { createSuccessNotice, createErrorNotice } =
+		useDispatch( noticesStore );
 
 	const fields = usePostFields( { postType } );
 
@@ -104,14 +119,62 @@ export function QuickEditModal( {
 			editEntityRecord( 'postType', postType, id, localEdits );
 		}
 
-		if ( isBulk ) {
-			await Promise.allSettled(
-				postId.map( ( id ) =>
-					saveEditedEntityRecord( 'postType', postType, id )
-				)
+		const results = await Promise.allSettled(
+			postId.map( ( id ) =>
+				saveEditedEntityRecord( 'postType', postType, id, {
+					throwOnError: true,
+				} )
+			)
+		);
+		const failures = results.filter(
+			( result ): result is PromiseRejectedResult =>
+				result.status === 'rejected'
+		);
+
+		if ( failures.length === 0 ) {
+			createSuccessNotice(
+				isBulk
+					? sprintf(
+							/* translators: %d: The number of items. */
+							_n(
+								'Changes saved to %d item.',
+								'Changes saved to %d items.',
+								postId.length
+							),
+							postId.length
+						)
+					: __( 'Changes saved.' ),
+				{ type: 'snackbar', id: 'quick-edit-save' }
 			);
 		} else {
-			await saveEditedEntityRecord( 'postType', postType, postId[ 0 ] );
+			let errorMessage;
+			if ( isBulk ) {
+				errorMessage = sprintf(
+					/* translators: 1: The number of items that failed to save. 2: The number of items. */
+					_n(
+						"Changes couldn't be saved to %1$d of %2$d item.",
+						"Changes couldn't be saved to %1$d of %2$d items.",
+						postId.length
+					),
+					failures.length,
+					postId.length
+				);
+			} else {
+				const reason = getErrorMessage( failures[ 0 ].reason );
+				errorMessage = reason
+					? sprintf(
+							/* translators: %s: The error message. */
+							__( "Changes couldn't be saved: %s" ),
+							reason
+						)
+					: __( "Changes couldn't be saved. Try again." );
+			}
+			// Keep the notice until it is dismissed, so it can be read.
+			createErrorNotice( errorMessage, {
+				type: 'snackbar',
+				id: 'quick-edit-save',
+				explicitDismiss: true,
+			} );
 		}
 		onSaved?.();
 		closeModal?.();

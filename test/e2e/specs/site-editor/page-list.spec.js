@@ -398,6 +398,11 @@ test.describe( 'Page List', () => {
 			await expect(
 				page.locator( '.dataviews-action-modal__quick-edit' )
 			).toBeHidden();
+			await expect(
+				page
+					.locator( '.components-snackbar' )
+					.filter( { hasText: 'Changes saved.' } )
+			).toBeVisible();
 
 			// Find the Privacy Policy row and verify updated values
 			const row = page.getByRole( 'row', { name: /Privacy Policy/ } );
@@ -411,6 +416,45 @@ test.describe( 'Page List', () => {
 			// Reset the page to its original state
 			await requestUtils.deleteAllPages();
 			await createPages( requestUtils );
+		} );
+
+		test( 'should show an error notice when saving fails', async ( {
+			page,
+		} ) => {
+			await page.route(
+				( url ) =>
+					/\/wp\/v2\/pages\/\d+$/.test(
+						url.searchParams.get( 'rest_route' ) ?? url.pathname
+					),
+				async ( route ) => {
+					if ( route.request().method() === 'GET' ) {
+						await route.continue();
+						return;
+					}
+					await route.fulfill( {
+						status: 403,
+						contentType: 'application/json',
+						body: JSON.stringify( {
+							code: 'rest_cannot_edit',
+							message:
+								'Sorry, you are not allowed to edit this post.',
+						} ),
+					} );
+				}
+			);
+
+			await fields.discussion.performEdit( page );
+			await page.getByRole( 'button', { name: 'Done' } ).click();
+
+			await expect(
+				page.locator( '.dataviews-action-modal__quick-edit' )
+			).toBeHidden();
+			await expect(
+				page.locator( '.components-snackbar' ).filter( {
+					hasText:
+						"Changes couldn't be saved: Sorry, you are not allowed to edit this post.",
+				} )
+			).toBeVisible();
 		} );
 
 		// TODO: Wrap up this test once https://github.com/WordPress/gutenberg/pull/67584 is merged
