@@ -750,6 +750,24 @@ describe( 'Item layout', () => {
 		}
 	} );
 
+	it( 'follows the direction set on a container', async () => {
+		await render(
+			<div dir="rtl">
+				<Item.LinkRow href="#styles">
+					<Item.Label>Styles</Item.Label>
+					<Item.Chevron data-testid="chevron" />
+				</Item.LinkRow>
+			</div>
+		);
+
+		const chevron = screen.getByTestId( 'chevron' );
+		// The chevron is at the start of the line, mirrored to point left.
+		expect( chevron.getBoundingClientRect().right ).toBeLessThan(
+			screen.getByText( 'Styles' ).getBoundingClientRect().left
+		);
+		expect( getComputedStyle( chevron ).transform ).not.toBe( 'none' );
+	} );
+
 	it( 'draws a frame around a row outside a group', async () => {
 		await render(
 			<Item.ContentRow data-testid="row">
