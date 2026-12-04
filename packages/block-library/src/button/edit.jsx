@@ -397,6 +397,8 @@ function ButtonEdit( props ) {
 						setIsEditingURL( false );
 						richTextRef.current?.focus();
 					} }
+					// Leave focus where the user moved it.
+					onFocusOutside={ () => setIsEditingURL( false ) }
 					anchor={ popoverAnchor }
 					focusOnMount={ isEditingURL ? 'firstElement' : false }
 					__unstableSlotName="__unstable-block-tools-after"
