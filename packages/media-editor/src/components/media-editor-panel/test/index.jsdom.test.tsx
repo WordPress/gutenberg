@@ -287,40 +287,46 @@ describe( 'MediaEditorPanel', () => {
 		).toThrow( 'MediaEditorPanel is rendered outside the media editor.' );
 	} );
 
-	it( 'keeps the first of two panels that share a name, and warns', () => {
-		function Toggle() {
-			const [ shown, setShown ] = useState( true );
+	it( 'throws when another mounted panel has its name', () => {
+		expect( () =>
+			render(
+				<Editor>
+					<MediaEditorPanel name="plugin/same" title="First">
+						first
+					</MediaEditorPanel>
+					<MediaEditorPanel name="plugin/same" title="Second">
+						second
+					</MediaEditorPanel>
+				</Editor>
+			)
+		).toThrow(
+			'A media editor panel named "plugin/same" is already registered.'
+		);
+	} );
+
+	it( 'frees a name when its panel unmounts, for a panel that mounts in the same render', () => {
+		function Swap() {
+			const [ swapped, setSwapped ] = useState( false );
 			return (
 				<>
-					<button onClick={ () => setShown( false ) }>hide</button>
-					{ shown && (
-						<MediaEditorPanel name="plugin/same" title="First">
-							first
-						</MediaEditorPanel>
-					) }
+					<button onClick={ () => setSwapped( true ) }>swap</button>
+					<MediaEditorPanel
+						key={ swapped ? 'second' : 'first' }
+						name="plugin/same"
+						title={ swapped ? 'Second' : 'First' }
+					>
+						{ swapped ? 'second' : 'first' }
+					</MediaEditorPanel>
 				</>
 			);
 		}
 		render(
 			<Editor>
-				<Toggle />
-				<MediaEditorPanel name="plugin/same" title="Second">
-					second
-				</MediaEditorPanel>
+				<Swap />
 			</Editor>
 		);
 
-		expect( mockedWarning ).toHaveBeenCalledWith(
-			expect.stringContaining( '"plugin/same"' )
-		);
-		expect( screen.getByTestId( 'tabs' ) ).toHaveTextContent(
-			/^plugin\/same$/
-		);
-		expect(
-			screen.getByRole( 'region', { name: 'First' } )
-		).toHaveTextContent( /^first$/ );
-
-		fireEvent.click( screen.getByRole( 'button', { name: 'hide' } ) );
+		fireEvent.click( screen.getByRole( 'button', { name: 'swap' } ) );
 
 		expect(
 			screen.getByRole( 'region', { name: 'Second' } )

@@ -61,12 +61,8 @@ const shouldSeverEntityLink = (
 	// Move these declarations here, after the null checks
 	const originalHostname = originalUrlObj.hostname;
 	const newHostname = newUrlObj.hostname;
-	const originalPath = normalizePath(
-		getPath( originalUrlObj.toString() ) as string | undefined
-	);
-	const newPath = normalizePath(
-		getPath( newUrlObj.toString() ) as string | undefined
-	);
+	const originalPath = normalizePath( getPath( originalUrlObj.toString() ) );
+	const newPath = normalizePath( getPath( newUrlObj.toString() ) );
 
 	// If hostname or path changed, sever the entity link
 	if ( originalHostname !== newHostname || originalPath !== newPath ) {
