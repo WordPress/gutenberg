@@ -15,6 +15,7 @@ import { store as blockEditorStore } from '../../store';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import {
 	getBlocksFromFiles,
+	preparePasteBlocks,
 	setClipboardBlocks,
 	setContentEditableWrapper,
 } from './utils';
@@ -68,6 +69,7 @@ export default function useClipboardHandler() {
 		__unstableIsSelectionMergeable,
 		__unstableGetSelectedBlocksWithPartialSelection,
 		canInsertBlockType,
+		canRemoveBlocks,
 		getBlockRootClientId,
 		getBlockAttributes,
 		getSelectionStart,
@@ -156,6 +158,15 @@ export default function useClipboardHandler() {
 				! shouldHandleWholeBlocks && ! isSelectionMergeable;
 			event.preventDefault();
 
+			// Bail early if any selected block cannot be removed, so cut
+			// neither flashes, shows a moved notice, nor alters the clipboard.
+			if (
+				event.type === 'cut' &&
+				! canRemoveBlocks( selectedBlockClientIds )
+			) {
+				return;
+			}
+
 			if ( selectedBlockClientIds.length === 1 ) {
 				flashBlock( selectedBlockClientIds[ 0 ] );
 			}
@@ -228,7 +239,15 @@ export default function useClipboardHandler() {
 			}
 
 			if ( isFullySelected ) {
-				return { type: 'replace', blocks };
+				const preparedBlocks = preparePasteBlocks(
+					blocks,
+					registry,
+					selectedBlockClientIds
+				);
+				if ( ! preparedBlocks ) {
+					return { type: 'none' };
+				}
+				return { type: 'replace', blocks: preparedBlocks };
 			}
 
 			// If a block doesn't support splitting, let rich text paste
@@ -249,7 +268,20 @@ export default function useClipboardHandler() {
 			// Pasting over an entirely selected block replaces it, the
 			// equivalent of pasting into an empty block.
 			if ( isEntireBlockSelected ) {
-				return { type: 'replace', blocks };
+				const preparedBlocks = preparePasteBlocks(
+					blocks,
+					registry,
+					selectedBlockClientIds
+				);
+				if ( ! preparedBlocks ) {
+					return { type: 'none' };
+				}
+				return { type: 'replace', blocks: preparedBlocks };
+			}
+
+			const preparedBlocks = preparePasteBlocks( blocks, registry );
+			if ( ! preparedBlocks ) {
+				return { type: 'none' };
 			}
 
 			const [ firstSelectedClientId ] = selectedBlockClientIds;
@@ -257,7 +289,7 @@ export default function useClipboardHandler() {
 
 			const newBlocks: Block[] = [];
 
-			for ( const block of blocks ) {
+			for ( const block of preparedBlocks ) {
 				if ( canInsertBlockType( block.name, rootClientId ) ) {
 					newBlocks.push( block );
 				} else {

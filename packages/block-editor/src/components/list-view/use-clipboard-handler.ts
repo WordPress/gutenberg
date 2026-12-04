@@ -6,7 +6,11 @@ import { store as blockEditorStore } from '../../store';
 import { useNotifyCopy } from '../../utils/use-notify-copy';
 import { focusListItem } from './utils';
 import { getPasteEventData } from '../../utils/pasting';
-import { getBlocksFromFiles, setClipboardBlocks } from '../writing-flow/utils';
+import {
+	getBlocksFromFiles,
+	preparePasteBlocks,
+	setClipboardBlocks,
+} from '../writing-flow/utils';
 import type { TreeBlock } from '../../store/types';
 import type { ListViewSelectBlock } from './types';
 
@@ -60,6 +64,15 @@ export default function useClipboardHandler( {
 			event: ClipboardEvent,
 			selectedBlockClientIds: string[]
 		) {
+			// Bail early if any selected block cannot be removed, so cut
+			// neither flashes, shows a moved notice, nor alters the clipboard.
+			if (
+				event.type === 'cut' &&
+				! canRemoveBlocks( selectedBlockClientIds )
+			) {
+				return;
+			}
+
 			if ( selectedBlockClientIds.length === 1 ) {
 				flashBlock( selectedBlockClientIds[ 0 ] );
 			}
@@ -72,11 +85,6 @@ export default function useClipboardHandler( {
 			setClipboardBlocks( event, blocks, registry );
 
 			if ( event.type === 'cut' ) {
-				// Don't update the selection if the blocks cannot be deleted.
-				if ( ! canRemoveBlocks( selectedBlockClientIds ) ) {
-					return;
-				}
-
 				const [ firstBlockClientId ] = selectedBlockClientIds;
 				const hadSelection = getSelectedBlockClientIds().length > 0;
 				let blockToFocus =
@@ -114,7 +122,7 @@ export default function useClipboardHandler( {
 				return;
 			}
 
-			const blocks = files.length
+			const rawBlocks = files.length
 				? getBlocksFromFiles( files )
 				: // The `BLOCKS` mode returns blocks.
 					( pasteHandler( {
@@ -124,18 +132,27 @@ export default function useClipboardHandler( {
 					} ) as Block[] );
 
 			const [ selectedBlockClientId ] = selectedBlockClientIds;
+			const canInsertIntoSelected =
+				selectedBlockClientIds.length === 1 &&
+				rawBlocks.every( ( block ) =>
+					canInsertBlockType( block.name, selectedBlockClientId )
+				);
+
+			const blocks = preparePasteBlocks(
+				rawBlocks,
+				registry,
+				canInsertIntoSelected ? [] : selectedBlockClientIds
+			);
+			if ( ! blocks ) {
+				return;
+			}
 
 			// If a single block is focused, and the blocks to be posted can
 			// be inserted within the block, then append the pasted blocks
 			// within the focused block. For example, if you have copied a paragraph
 			// block and paste it within a single Group block, this will append
 			// the paragraph block within the Group block.
-			if (
-				selectedBlockClientIds.length === 1 &&
-				blocks.every( ( block ) =>
-					canInsertBlockType( block.name, selectedBlockClientId )
-				)
-			) {
+			if ( canInsertIntoSelected ) {
 				insertBlocks( blocks, undefined, selectedBlockClientId );
 				updateFocusAndSelection( blocks[ 0 ]?.clientId, false );
 				return;
