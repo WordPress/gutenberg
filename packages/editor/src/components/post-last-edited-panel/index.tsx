@@ -19,7 +19,7 @@ export default function PostLastEditedPanel() {
 				{ sprintf(
 					// translators: %s: Human-readable time difference, e.g. "2 days ago".
 					__( 'Last edited %s.' ),
-					humanTimeDiff( modified )
+					humanTimeDiff( modified as string )
 				) }
 			</WCText>
 		</div>

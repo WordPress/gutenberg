@@ -9,8 +9,7 @@ import { unlock } from '../../../lock-unlock';
 import ViewportStatus from '../';
 import '../style.scss';
 
-/** @type {ReturnType<typeof createRegistry>} */
-let registry;
+let registry: ReturnType< typeof createRegistry >;
 
 beforeEach( () => {
 	registry = createRegistry();

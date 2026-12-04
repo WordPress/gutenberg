@@ -36,7 +36,8 @@ export default function ViewportStatus() {
 		return null;
 	}
 
-	const { label, icon } = DEVICE_TYPE_METADATA[ deviceType ];
+	const { label, icon } =
+		DEVICE_TYPE_METADATA[ deviceType as keyof typeof DEVICE_TYPE_METADATA ];
 	// Allow a pixel of rounding difference between layout and the requested size.
 	const isConstrained =
 		physicalCanvasWidth !== undefined &&

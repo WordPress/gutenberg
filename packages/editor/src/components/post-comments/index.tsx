@@ -25,12 +25,13 @@ const COMMENT_OPTIONS = [
 function PostComments() {
 	const commentStatus = useSelect(
 		( select ) =>
-			select( editorStore ).getEditedPostAttribute( 'comment_status' ) ??
-			'open',
+			( select( editorStore ).getEditedPostAttribute(
+				'comment_status'
+			) as string ) ?? 'open',
 		[]
 	);
 	const { editPost } = useDispatch( editorStore );
-	const handleStatus = ( newCommentStatus ) =>
+	const handleStatus = ( newCommentStatus: string ) =>
 		editPost( {
 			comment_status: newCommentStatus,
 		} );

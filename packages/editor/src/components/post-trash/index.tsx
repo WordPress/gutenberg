@@ -11,10 +11,15 @@ import PostTrashCheck from './check';
 /**
  * Displays the Post Trash Button and Confirm Dialog in the Editor.
  *
- * @param {?{onActionPerformed: Object}} An object containing the onActionPerformed function.
- * @return {React.ReactNode} The rendered PostTrash component.
+ * @param props                   Component props.
+ * @param props.onActionPerformed Callback invoked after trash/delete action.
+ * @return The rendered PostTrash component.
  */
-export default function PostTrash( { onActionPerformed } ) {
+export default function PostTrash( {
+	onActionPerformed,
+}: {
+	onActionPerformed?: ( action: string, items: unknown[] ) => void;
+} ) {
 	const registry = useRegistry();
 	const { isNew, isDeleting, postId, title, canMoveToTrash } = useSelect(
 		( select ) => {
@@ -24,8 +29,11 @@ export default function PostTrash( { onActionPerformed } ) {
 				isDeleting: store.isDeletingPost(),
 				postId: store.getCurrentPostId(),
 				title: store.getCurrentPostAttribute( 'title' ),
-				canMoveToTrash:
-					!! store.getCurrentPost()._links?.[ 'wp:action-trash' ],
+				canMoveToTrash: !! (
+					store.getCurrentPost() as {
+						_links?: Record< string, unknown >;
+					}
+				 )._links?.[ 'wp:action-trash' ],
 			};
 		},
 		[]
@@ -80,7 +88,7 @@ export default function PostTrash( { onActionPerformed } ) {
 				confirmButtonText={ label }
 				size="small"
 			>
-				{ sprintf( message, title ) }
+				{ sprintf( message, title as string ) }
 			</ConfirmDialog>
 		</PostTrashCheck>
 	);
