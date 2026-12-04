@@ -43,21 +43,9 @@ const PatternEdit = ( {
 
 	// Duplicated in packages/editor/src/components/start-template-options/index.jsx.
 	function injectThemeAttributeInBlockTemplateContent( block: Block ) {
-		if (
-			block.innerBlocks.find(
-				( innerBlock ) => innerBlock.name === 'core/template-part'
-			)
-		) {
-			block.innerBlocks = block.innerBlocks.map( ( innerBlock ) => {
-				if (
-					innerBlock.name === 'core/template-part' &&
-					innerBlock.attributes.theme === undefined
-				) {
-					innerBlock.attributes.theme = currentThemeStylesheet;
-				}
-				return innerBlock;
-			} );
-		}
+		block.innerBlocks = block.innerBlocks.map( ( innerBlock ) => {
+			return injectThemeAttributeInBlockTemplateContent( innerBlock );
+		} );
 
 		if (
 			block.name === 'core/template-part' &&
