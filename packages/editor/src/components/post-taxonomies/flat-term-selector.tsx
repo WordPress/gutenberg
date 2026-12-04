@@ -122,9 +122,7 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 				select( editorStore );
 			const { getEntityRecords, getEntityRecord, hasFinishedResolution } =
 				select( coreStore );
-			const post = getCurrentPost() as {
-				_links?: Record< string, unknown >;
-			};
+			const post = getCurrentPost();
 			const _taxonomy = getEntityRecord< Taxonomy >(
 				'root',
 				'taxonomy',
@@ -239,7 +237,7 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 		[ suggestions, creatableItem ]
 	);
 
-	if ( ! hasAssignAction || ! taxonomy ) {
+	if ( ! hasAssignAction ) {
 		return null;
 	}
 
@@ -255,33 +253,27 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 		} catch ( error ) {
 			const err = error as {
 				code?: string;
-				data?: { term_id?: number };
+				data: { term_id: number };
 			};
 			if ( err.code !== 'term_exists' ) {
 				throw error;
 			}
 
-			return { value: String( err.data?.term_id ), label: name };
+			return { value: String( err.data.term_id ), label: name };
 		}
 	}
 
 	function onUpdateTerms( newTermIds: number[] ) {
-		if ( ! taxonomy ) {
-			return;
-		}
-		editPost( { [ taxonomy.rest_base ]: newTermIds } );
+		editPost( { [ taxonomy!.rest_base ]: newTermIds } );
 	}
 
 	// Assigns a term on top of the terms assigned at that moment, rather than
 	// the ones a request closed over: a term created in parallel, or picked
 	// from the most used ones, may have been assigned in the meantime.
 	function assignTerm( termId: number ) {
-		if ( ! taxonomy ) {
-			return;
-		}
 		const assignedTermIds = registry
 			.select( editorStore )
-			.getEditedPostAttribute( taxonomy.rest_base ) as
+			.getEditedPostAttribute( taxonomy!.rest_base ) as
 			number[] | undefined;
 
 		if ( ! assignedTermIds?.includes( termId ) ) {
@@ -308,12 +300,9 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 			try {
 				savedTerm = await findOrCreateTerm( name );
 			} catch ( error ) {
-				createErrorNotice(
-					( error as { message?: string } )?.message ?? '',
-					{
-						type: 'snackbar',
-					}
-				);
+				createErrorNotice( ( error as Error ).message, {
+					type: 'snackbar',
+				} );
 				// Nothing was assigned, so only the shown term has to go.
 				pendingTermsRef.current.delete( pendingTerm.value );
 				setValues( ( currentValues ) =>
@@ -418,7 +407,7 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 	}
 
 	function appendTerm( newTerm: FlatTerm ) {
-		if ( termIds?.includes( newTerm.id ) ) {
+		if ( termIds!.includes( newTerm.id ) ) {
 			return;
 		}
 

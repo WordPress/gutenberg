@@ -234,7 +234,7 @@ export function getFilterMatcher(
 export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 	const [ adding, setAdding ] = useState( false );
 	const [ formName, setFormName ] = useState( '' );
-	const [ formParent, setFormParent ] = useState< number | '' >( '' );
+	const [ formParent, setFormParent ] = useState( '' );
 	const [ showForm, setShowForm ] = useState( false );
 	const [ filterValue, setFilterValue ] = useState( '' );
 	// Filtering rebuilds the visible list, so let typing stay responsive and
@@ -260,9 +260,7 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 				'taxonomy',
 				slug
 			);
-			const post = getCurrentPost() as {
-				_links?: Record< string, unknown >;
-			};
+			const post = getCurrentPost();
 
 			return {
 				hasCreateAction: _taxonomy
@@ -275,9 +273,9 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 							'wp:action-assign-' + _taxonomy.rest_base
 						]
 					: false,
-				terms: ( ( _taxonomy
+				terms: ( _taxonomy
 					? getEditedPostAttribute( _taxonomy.rest_base )
-					: EMPTY_ARRAY ) ?? EMPTY_ARRAY ) as number[],
+					: EMPTY_ARRAY ) as number[],
 				loading: isResolving( 'getEntityRecords', [
 					'taxonomy',
 					slug,
@@ -342,10 +340,7 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 	 * @param termIds Term ids.
 	 */
 	const onUpdateTerms = ( termIds: number[] ) => {
-		if ( ! taxonomy ) {
-			return;
-		}
-		editPost( { [ taxonomy.rest_base ]: termIds } );
+		editPost( { [ taxonomy!.rest_base ]: termIds } );
 	};
 
 	// Stable, so unchanged checkboxes can bail out of re-rendering.
@@ -357,7 +352,7 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 		);
 	} );
 
-	if ( ! hasAssignAction || ! taxonomy ) {
+	if ( ! hasAssignAction ) {
 		return null;
 	}
 
@@ -369,7 +364,7 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 	 * @param term.parent Optional parent term id.
 	 * @return A promise that resolves to save term object.
 	 */
-	const addTerm = ( term: { name: string; parent?: number } ) => {
+	const addTerm = ( term: { name: string; parent?: string } ) => {
 		return saveEntityRecord( 'taxonomy', slug, term, {
 			throwOnError: true,
 		} ) as Promise< HierarchicalTerm >;
@@ -385,7 +380,7 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 	 * @param parentId Parent post id.
 	 */
 	const onChangeFormParent = ( parentId: string ) => {
-		setFormParent( parentId ? Number( parentId ) : '' );
+		setFormParent( parentId );
 	};
 
 	const onToggleForm = () => {
@@ -424,12 +419,9 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 					parent: formParent ? formParent : undefined,
 				} );
 			} catch ( error ) {
-				createErrorNotice(
-					( error as { message?: string } )?.message ?? '',
-					{
-						type: 'snackbar',
-					}
-				);
+				createErrorNotice( ( error as Error ).message, {
+					type: 'snackbar',
+				} );
 				return;
 			}
 			const defaultName =
@@ -442,10 +434,9 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 			speak( termAddedMessage, 'assertive' );
 			setFormName( '' );
 			setFormParent( '' );
-			const assignedTermIds = ( registry
+			const assignedTermIds = registry
 				.select( editorStore )
-				.getEditedPostAttribute( taxonomy.rest_base ) ??
-				EMPTY_ARRAY ) as number[];
+				.getEditedPostAttribute( taxonomy!.rest_base ) as number[];
 			onUpdateTerms( [ ...assignedTermIds, newTerm.id ] );
 		} finally {
 			setAdding( false );
@@ -545,7 +536,7 @@ export function HierarchicalTermSelector( { slug }: { slug: string } ) {
 								label={ parentSelectLabel }
 								noOptionLabel={ noParentOption }
 								onChange={ onChangeFormParent }
-								selectedId={ String( formParent ) }
+								selectedId={ formParent }
 								tree={
 									availableTermsTree as unknown as ComponentProps<
 										typeof TreeSelect

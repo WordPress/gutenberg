@@ -19,15 +19,12 @@ export default function PostTaxonomiesCheck( {
 } ) {
 	const hasTaxonomies = useSelect( ( select ) => {
 		const postType = select( editorStore ).getCurrentPostType();
-		if ( ! postType ) {
-			return false;
-		}
 		const taxonomies = select( coreStore ).getEntityRecords< Taxonomy >(
 			'root',
 			'taxonomy'
 		);
 		return taxonomies?.some( ( taxonomy ) =>
-			taxonomy.types.includes( postType )
+			taxonomy.types.includes( postType! )
 		);
 	}, [] );
 	if ( ! hasTaxonomies ) {

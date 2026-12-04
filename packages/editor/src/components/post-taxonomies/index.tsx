@@ -37,9 +37,7 @@ export function PostTaxonomies( {
 		( taxonomy ) =>
 			// In some circumstances .visibility can end up as undefined so optional chaining operator required.
 			// https://github.com/WordPress/gutenberg/issues/40326
-			!! postType &&
-			taxonomy.types.includes( postType ) &&
-			taxonomy.visibility?.show_ui
+			taxonomy.types.includes( postType! ) && taxonomy.visibility?.show_ui
 	);
 
 	return visibleTaxonomies.map( ( taxonomy ) => {

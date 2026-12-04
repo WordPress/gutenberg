@@ -16,11 +16,9 @@ export default function PostStickyCheck( {
 	children: ReactNode;
 } ) {
 	const { hasStickyAction, postType } = useSelect( ( select ) => {
-		const post = select( editorStore ).getCurrentPost() as {
-			_links?: Record< string, unknown >;
-		};
+		const post = select( editorStore ).getCurrentPost();
 		return {
-			hasStickyAction: Boolean( post._links?.[ 'wp:action-sticky' ] ),
+			hasStickyAction: post._links?.[ 'wp:action-sticky' ] ?? false,
 			postType: select( editorStore ).getCurrentPostType(),
 		};
 	}, [] );

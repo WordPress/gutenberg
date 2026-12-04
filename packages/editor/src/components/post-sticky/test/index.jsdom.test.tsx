@@ -18,20 +18,14 @@ function setupUseSelectMock( {
 	postType: string;
 } ) {
 	vi.mocked( useSelect ).mockImplementation( ( cb ) => {
-		if ( typeof cb === 'function' ) {
-			return cb(
-				( () => ( {
-					getCurrentPostType: () => postType,
-					getCurrentPost: () => ( {
-						_links: {
-							'wp:action-sticky': hasStickyAction,
-						},
-					} ),
-				} ) ) as never,
-				null as never
-			);
-		}
-		return undefined;
+		return ( cb as Function )( () => ( {
+			getCurrentPostType: () => postType,
+			getCurrentPost: () => ( {
+				_links: {
+					'wp:action-sticky': hasStickyAction,
+				},
+			} ),
+		} ) );
 	} );
 }
 

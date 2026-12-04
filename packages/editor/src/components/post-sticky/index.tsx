@@ -11,8 +11,9 @@ import { store as editorStore } from '../../store';
  */
 export default function PostSticky() {
 	const postSticky = useSelect( ( select ) => {
-		return Boolean(
-			select( editorStore ).getEditedPostAttribute( 'sticky' )
+		return (
+			( select( editorStore ).getEditedPostAttribute( 'sticky' ) as
+				boolean | undefined ) ?? false
 		);
 	}, [] );
 	const { editPost } = useDispatch( editorStore );
