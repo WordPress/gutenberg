@@ -1,4 +1,9 @@
-export default function WelcomeGuideImage( { nonAnimatedSrc, animatedSrc } ) {
+import type { WelcomeGuideImageProps } from './types';
+
+export default function WelcomeGuideImage( {
+	nonAnimatedSrc,
+	animatedSrc,
+}: WelcomeGuideImageProps ) {
 	return (
 		<picture className="edit-post-welcome-guide__image">
 			<source

@@ -106,6 +106,7 @@ export default function WelcomeGuideDefault() {
 									),
 									{
 										a: (
+											// @ts-expect-error `createInterpolateElement` fills in the children.
 											<ExternalLink
 												href={ __(
 													'https://wordpress.org/documentation/article/wordpress-block-editor/'
