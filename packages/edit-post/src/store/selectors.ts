@@ -7,8 +7,16 @@ import {
 } from '@wordpress/editor';
 import deprecated from '@wordpress/deprecated';
 import { unlock } from '../lock-unlock';
-const { interfaceStore } = unlock( editorPrivateApis );
-const EMPTY_ARRAY = [];
+import type {
+	EditPostState,
+	InterfaceStore,
+	LegacyPanels,
+	MetaBox,
+} from './types';
+const { interfaceStore } = unlock< { interfaceStore: InterfaceStore } >(
+	editorPrivateApis
+);
+const EMPTY_ARRAY: never[] = [];
 const EMPTY_OBJECT = {};
 
 /**
@@ -35,7 +43,7 @@ export const isEditorSidebarOpened = createRegistrySelector(
 		const activeGeneralSidebar =
 			select( interfaceStore ).getActiveComplementaryArea( 'core' );
 		return [ 'edit-post/document', 'edit-post/block' ].includes(
-			activeGeneralSidebar
+			activeGeneralSidebar!
 		);
 	}
 );
@@ -95,12 +103,15 @@ export const getActiveGeneralSidebarName = createRegistrySelector(
  *     },
  * }
  *
- * @param {string[] | undefined} inactivePanels An array of inactive panel names.
- * @param {string[] | undefined} openPanels     An array of open panel names.
+ * @param inactivePanels An array of inactive panel names.
+ * @param openPanels     An array of open panel names.
  *
- * @return {Object} The converted panel data.
+ * @return The converted panel data.
  */
-function convertPanelsToOldFormat( inactivePanels, openPanels ) {
+function convertPanelsToOldFormat(
+	inactivePanels: string[] | undefined,
+	openPanels: string[] | undefined
+) {
 	// First reduce the inactive panels.
 	const panelsWithEnabledState = inactivePanels?.reduce(
 		( accumulatedPanels, panelName ) => ( {
@@ -109,7 +120,7 @@ function convertPanelsToOldFormat( inactivePanels, openPanels ) {
 				enabled: false,
 			},
 		} ),
-		{}
+		{} as LegacyPanels
 	);
 
 	// Then reduce the open panels, passing in the result of the previous
@@ -179,21 +190,28 @@ export const getPreferences = createRegistrySelector( ( select ) => () => {
 
 /**
  *
- * @param {Object} state         Global application state.
- * @param {string} preferenceKey Preference Key.
- * @param {*}      defaultValue  Default Value.
+ * @param state         Global application state.
+ * @param preferenceKey Preference Key.
+ * @param defaultValue  Default Value.
  *
- * @return {*} Preference Value.
+ * @return Preference Value.
  */
-export function getPreference( state, preferenceKey, defaultValue ) {
+export function getPreference(
+	state: EditPostState,
+	preferenceKey: string,
+	defaultValue: unknown
+): unknown {
 	deprecated( `select( 'core/edit-post' ).getPreference`, {
 		since: '6.0',
 		alternative: `select( 'core/preferences' ).get`,
 	} );
 
 	// Avoid using the `getPreferences` registry selector where possible.
-	const preferences = getPreferences( state );
-	const value = preferences[ preferenceKey ];
+	const preferences = getPreferences(
+		// @ts-expect-error `getPreferences` takes no arguments.
+		state
+	);
+	const value = ( preferences as Record< string, unknown > )[ preferenceKey ];
 	return value === undefined ? defaultValue : value;
 }
 
@@ -234,13 +252,13 @@ export const isPublishSidebarOpened = createRegistrySelector(
  *
  * @deprecated
  *
- * @param {Object} state     Global application state.
- * @param {string} panelName A string that identifies the panel.
+ * @param state     Global application state.
+ * @param panelName A string that identifies the panel.
  *
- * @return {boolean} Whether or not the panel is removed.
+ * @return Whether or not the panel is removed.
  */
 export const isEditorPanelRemoved = createRegistrySelector(
-	( select ) => ( state, panelName ) => {
+	( select ) => ( state: EditPostState, panelName: string ) => {
 		deprecated( `select( 'core/edit-post' ).isEditorPanelRemoved`, {
 			since: '6.5',
 			alternative: `select( 'core/editor' ).isEditorPanelRemoved`,
@@ -255,13 +273,13 @@ export const isEditorPanelRemoved = createRegistrySelector(
  *
  * @deprecated
  *
- * @param {Object} state     Global application state.
- * @param {string} panelName A string that identifies the panel.
+ * @param state     Global application state.
+ * @param panelName A string that identifies the panel.
  *
- * @return {boolean} Whether or not the panel is enabled.
+ * @return Whether or not the panel is enabled.
  */
 export const isEditorPanelEnabled = createRegistrySelector(
-	( select ) => ( state, panelName ) => {
+	( select ) => ( state: EditPostState, panelName: string ) => {
 		deprecated( `select( 'core/edit-post' ).isEditorPanelEnabled`, {
 			since: '6.5',
 			alternative: `select( 'core/editor' ).isEditorPanelEnabled`,
@@ -276,13 +294,13 @@ export const isEditorPanelEnabled = createRegistrySelector(
  *
  * @deprecated
  *
- * @param {Object} state     Global application state.
- * @param {string} panelName A string that identifies the panel.
+ * @param state     Global application state.
+ * @param panelName A string that identifies the panel.
  *
- * @return {boolean} Whether or not the panel is open.
+ * @return Whether or not the panel is open.
  */
 export const isEditorPanelOpened = createRegistrySelector(
-	( select ) => ( state, panelName ) => {
+	( select ) => ( state: EditPostState, panelName: string ) => {
 		deprecated( `select( 'core/edit-post' ).isEditorPanelOpened`, {
 			since: '6.5',
 			alternative: `select( 'core/editor' ).isEditorPanelOpened`,
@@ -296,13 +314,13 @@ export const isEditorPanelOpened = createRegistrySelector(
  *
  * @deprecated since WP 6.3 use `core/interface` store's selector with the same name instead.
  *
- * @param {Object} state     Global application state.
- * @param {string} modalName A string that uniquely identifies the modal.
+ * @param      state     Global application state.
+ * @param      modalName A string that uniquely identifies the modal.
  *
- * @return {boolean} Whether the modal is active.
+ * @return Whether the modal is active.
  */
 export const isModalActive = createRegistrySelector(
-	( select ) => ( state, modalName ) => {
+	( select ) => ( state: EditPostState, modalName: string ) => {
 		deprecated( `select( 'core/edit-post' ).isModalActive`, {
 			since: '6.3',
 			alternative: `select( 'core/interface' ).isModalActive`,
@@ -314,13 +332,13 @@ export const isModalActive = createRegistrySelector(
 /**
  * Returns whether the given feature is enabled or not.
  *
- * @param {Object} state   Global application state.
- * @param {string} feature Feature slug.
+ * @param state   Global application state.
+ * @param feature Feature slug.
  *
- * @return {boolean} Is active.
+ * @return Is active.
  */
 export const isFeatureActive = createRegistrySelector(
-	( select ) => ( state, feature ) => {
+	( select ) => ( state: EditPostState, feature: string ) => {
 		return !! select( preferencesStore ).get( 'core/edit-post', feature );
 	}
 );
@@ -329,13 +347,13 @@ export const isFeatureActive = createRegistrySelector(
  * Returns true if the plugin item is pinned to the header.
  * When the value is not set it defaults to true.
  *
- * @param {Object} state      Global application state.
- * @param {string} pluginName Plugin item name.
+ * @param state      Global application state.
+ * @param pluginName Plugin item name.
  *
- * @return {boolean} Whether the plugin item is pinned.
+ * @return Whether the plugin item is pinned.
  */
 export const isPluginItemPinned = createRegistrySelector(
-	( select ) => ( state, pluginName ) => {
+	( select ) => ( state: EditPostState, pluginName: string ) => {
 		return select( interfaceStore ).isItemPinned( 'core', pluginName );
 	}
 );
@@ -343,29 +361,29 @@ export const isPluginItemPinned = createRegistrySelector(
 /**
  * Returns an array of active meta box locations.
  *
- * @param {Object} state Post editor state.
+ * @param state Post editor state.
  *
- * @return {string[]} Active meta box locations.
+ * @return Active meta box locations.
  */
 export const getActiveMetaBoxLocations = createSelector(
-	( state ) => {
+	( state: EditPostState ) => {
 		return Object.keys( state.metaBoxes.locations ).filter( ( location ) =>
 			isMetaBoxLocationActive( state, location )
 		);
 	},
-	( state ) => [ state.metaBoxes.locations ]
+	( state: EditPostState ) => [ state.metaBoxes.locations ]
 );
 
 /**
  * Returns true if a metabox location is active and visible
  *
- * @param {Object} state    Post editor state.
- * @param {string} location Meta box location to test.
+ * @param state    Post editor state.
+ * @param location Meta box location to test.
  *
- * @return {boolean} Whether the meta box location is active and visible.
+ * @return Whether the meta box location is active and visible.
  */
 export const isMetaBoxLocationVisible = createRegistrySelector(
-	( select ) => ( state, location ) => {
+	( select ) => ( state: EditPostState, location: string ) => {
 		return (
 			isMetaBoxLocationActive( state, location ) &&
 			getMetaBoxesPerLocation( state, location )?.some( ( { id } ) => {
@@ -381,12 +399,15 @@ export const isMetaBoxLocationVisible = createRegistrySelector(
  * Returns true if there is an active meta box in the given location, or false
  * otherwise.
  *
- * @param {Object} state    Post editor state.
- * @param {string} location Meta box location to test.
+ * @param state    Post editor state.
+ * @param location Meta box location to test.
  *
- * @return {boolean} Whether the meta box location is active.
+ * @return Whether the meta box location is active.
  */
-export function isMetaBoxLocationActive( state, location ) {
+export function isMetaBoxLocationActive(
+	state: EditPostState,
+	location: string
+): boolean {
 	const metaBoxes = getMetaBoxesPerLocation( state, location );
 	return !! metaBoxes && metaBoxes.length !== 0;
 }
@@ -394,48 +415,51 @@ export function isMetaBoxLocationActive( state, location ) {
 /**
  * Returns the list of all the available meta boxes for a given location.
  *
- * @param {Object} state    Global application state.
- * @param {string} location Meta box location to test.
+ * @param state    Global application state.
+ * @param location Meta box location to test.
  *
- * @return {?Array} List of meta boxes.
+ * @return List of meta boxes.
  */
-export function getMetaBoxesPerLocation( state, location ) {
+export function getMetaBoxesPerLocation(
+	state: EditPostState,
+	location: string
+): MetaBox[] | undefined {
 	return state.metaBoxes.locations[ location ];
 }
 
 /**
  * Returns the list of all the available meta boxes.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Array} List of meta boxes.
+ * @return List of meta boxes.
  */
 export const getAllMetaBoxes = createSelector(
-	( state ) => {
+	( state: EditPostState ) => {
 		return Object.values( state.metaBoxes.locations ).flat();
 	},
-	( state ) => [ state.metaBoxes.locations ]
+	( state: EditPostState ) => [ state.metaBoxes.locations ]
 );
 
 /**
  * Returns true if the post is using Meta Boxes
  *
- * @param {Object} state Global application state
+ * @param state Global application state
  *
- * @return {boolean} Whether there are metaboxes or not.
+ * @return Whether there are metaboxes or not.
  */
-export function hasMetaBoxes( state ) {
+export function hasMetaBoxes( state: EditPostState ): boolean {
 	return getActiveMetaBoxLocations( state ).length > 0;
 }
 
 /**
  * Returns true if the Meta Boxes are being saved.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the metaboxes are being saved.
+ * @return Whether the metaboxes are being saved.
  */
-export function isSavingMetaBoxes( state ) {
+export function isSavingMetaBoxes( state: EditPostState ): boolean {
 	return state.metaBoxes.isSaving;
 }
 
@@ -532,11 +556,11 @@ export const isEditingTemplate = createRegistrySelector( ( select ) => () => {
 /**
  * Returns true if meta boxes are initialized.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether meta boxes are initialized.
+ * @return Whether meta boxes are initialized.
  */
-export function areMetaBoxesInitialized( state ) {
+export function areMetaBoxesInitialized( state: EditPostState ): boolean {
 	return state.metaBoxes.initialized;
 }
 

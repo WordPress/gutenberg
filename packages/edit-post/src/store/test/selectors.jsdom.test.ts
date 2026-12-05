@@ -5,6 +5,7 @@ import {
 	getActiveMetaBoxLocations,
 	isMetaBoxLocationActive,
 } from '../selectors';
+import type { EditPostState } from '../types';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
@@ -19,7 +20,9 @@ describe( 'selectors', () => {
 				},
 			};
 
-			expect( hasMetaBoxes( state ) ).toBe( true );
+			expect( hasMetaBoxes( state as unknown as EditPostState ) ).toBe(
+				true
+			);
 		} );
 
 		it( 'should return false if there are no active meta boxes', () => {
@@ -31,7 +34,9 @@ describe( 'selectors', () => {
 				},
 			};
 
-			expect( hasMetaBoxes( state ) ).toBe( false );
+			expect( hasMetaBoxes( state as unknown as EditPostState ) ).toBe(
+				false
+			);
 		} );
 	} );
 
@@ -44,7 +49,9 @@ describe( 'selectors', () => {
 				},
 			};
 
-			expect( isSavingMetaBoxes( state ) ).toBe( true );
+			expect(
+				isSavingMetaBoxes( state as unknown as EditPostState )
+			).toBe( true );
 		} );
 
 		it( 'should return false if no meta boxes are saving', () => {
@@ -55,7 +62,9 @@ describe( 'selectors', () => {
 				},
 			};
 
-			expect( isSavingMetaBoxes( state ) ).toBe( false );
+			expect(
+				isSavingMetaBoxes( state as unknown as EditPostState )
+			).toBe( false );
 		} );
 	} );
 
@@ -70,7 +79,11 @@ describe( 'selectors', () => {
 				},
 			};
 
-			const result = getActiveMetaBoxLocations( state, 'side' );
+			const result = getActiveMetaBoxLocations(
+				state as unknown as EditPostState,
+				// @ts-expect-error `getActiveMetaBoxLocations` takes only the state.
+				'side'
+			);
 
 			expect( result ).toEqual( [ 'side' ] );
 		} );
@@ -86,7 +99,10 @@ describe( 'selectors', () => {
 				},
 			};
 
-			const result = isMetaBoxLocationActive( state, 'side' );
+			const result = isMetaBoxLocationActive(
+				state as unknown as EditPostState,
+				'side'
+			);
 
 			expect( result ).toBe( false );
 		} );
@@ -100,7 +116,10 @@ describe( 'selectors', () => {
 				},
 			};
 
-			const result = isMetaBoxLocationActive( state, 'side' );
+			const result = isMetaBoxLocationActive(
+				state as unknown as EditPostState,
+				'side'
+			);
 
 			expect( result ).toBe( true );
 		} );
