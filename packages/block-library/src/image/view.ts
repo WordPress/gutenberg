@@ -37,10 +37,10 @@ const touchStartEvent = {
 };
 
 /**
- * Elements made inert while the lightbox is open, so only those are restored
- * when it closes.
+ * The lightbox `<dialog>` element, so it can be closed after the close
+ * animation has finished.
  */
-let inertElements: Element[] = [];
+let overlayDialog: HTMLDialogElement | null = null;
 
 /**
  * Timer for the cleanup that runs after the close animation. Reopening the
@@ -199,31 +199,6 @@ async function waitForImage( img: HTMLImageElement | null ): Promise< void > {
 }
 
 /**
- * Finds tabbable caption links and lightbox buttons.
- *
- * @param overlay The lightbox dialog.
- * @return Elements in sequential focus order.
- */
-function getTabbableElements( overlay: HTMLElement ): HTMLElement[] {
-	return Array.from(
-		overlay.querySelectorAll< HTMLElement >( 'a[href], button' )
-	)
-		.filter(
-			( element ) =>
-				element.tabIndex >= 0 &&
-				! element.matches( ':disabled' ) &&
-				! element.closest( '[inert]' ) &&
-				element.getClientRects().length > 0 &&
-				window.getComputedStyle( element ).visibility === 'visible'
-		)
-		.sort(
-			( a, b ) =>
-				( a.tabIndex || Number.MAX_SAFE_INTEGER ) -
-				( b.tabIndex || Number.MAX_SAFE_INTEGER )
-		);
-}
-
-/**
  * Returns the appropriate src URL for an image.
  *
  * @param root0             Image metadata.
@@ -330,12 +305,6 @@ const { state, actions, callbacks } = store< LightboxStore >(
 			get overlayOpened(): boolean {
 				return state.selectedImageId !== null;
 			},
-			get roleAttribute(): string | null {
-				return state.overlayOpened ? 'dialog' : null;
-			},
-			get ariaModal(): string | null {
-				return state.overlayOpened ? 'true' : null;
-			},
 			get ariaLabel(): string | undefined {
 				return (
 					state.selectedImage!.customAriaLabel ||
@@ -434,6 +403,10 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					// milliseconds longer than the duration, otherwise a user may scroll
 					// too soon and cause the animation to look sloppy.
 					closeCleanupTimer = setTimeout( function () {
+						// Closes the dialog only now, because a closed dialog is not
+						// rendered and the close animation would be cut off.
+						overlayDialog?.close();
+
 						// Delays before changing the focus. Otherwise the focus ring will
 						// appear on Firefox before the image has finished animating, which
 						// looks broken.
@@ -465,33 +438,38 @@ const { state, actions, callbacks } = store< LightboxStore >(
 			} ),
 			handleKeydown: withSyncEvent( ( event: KeyboardEvent ) => {
 				if ( state.overlayEnabled ) {
-					if ( event.key === 'Escape' ) {
-						actions.hideLightbox();
-					} else if ( event.key === 'ArrowLeft' ) {
+					if ( event.key === 'ArrowLeft' ) {
 						actions.showPreviousImage( event );
 					} else if ( event.key === 'ArrowRight' ) {
 						actions.showNextImage( event );
-					} else if ( event.key === 'Tab' ) {
-						const { ref } = getElement();
-						if ( ! ref || event.defaultPrevented ) {
-							return;
-						}
-						const tabbableElements = getTabbableElements( ref );
-						const index = tabbableElements.findIndex(
-							( element ) => element === event.target
-						);
-
-						// Keep caption links in the tab order across browser settings.
-						const step = event.shiftKey ? -1 : 1;
-						const wrapTo = event.shiftKey
-							? tabbableElements.at( -1 )
-							: tabbableElements[ 0 ];
-						const next = tabbableElements[ index + step ] ?? wrapTo;
-						event.preventDefault();
-						next?.focus();
 					}
 				}
 			} ),
+			handleCancel: withSyncEvent( ( event: Event ) => {
+				// Escape fires `cancel` wherever the focus is. Keeps the dialog open
+				// so the close animation can run before it is closed.
+				event.preventDefault();
+				actions.hideLightbox();
+			} ),
+			handleClose() {
+				const { ref } = getElement();
+				// Browsers can close the dialog without a cancelable `cancel` event,
+				// for example when Escape is pressed repeatedly. Resets the state
+				// right away in that case, as there is nothing left to animate.
+				if (
+					! state.overlayEnabled ||
+					( ref as HTMLDialogElement | null )?.open
+				) {
+					return;
+				}
+				clearTimeout( closeCleanupTimer );
+				state.overlayEnabled = false;
+				state.selectedImage?.buttonRef?.focus( {
+					preventScroll: true,
+				} );
+				state.selectedImageId = null;
+				state.selectedGalleryId = null;
+			},
 			handleTouchMove: withSyncEvent( ( event: TouchEvent ) => {
 				if ( ! state.overlayEnabled ) {
 					return;
@@ -1107,35 +1085,17 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				imageMetadata.buttonTop = buttonTop;
 				imageMetadata.buttonRight = buttonRight;
 			},
-			setOverlayFocus() {
-				if ( state.overlayEnabled ) {
-					// Moves the focus to the dialog when it opens.
-					const { ref } = getElement();
-					ref!.focus();
-				}
-			},
-			setInertElements() {
-				if ( ! state.overlayEnabled ) {
-					inertElements.forEach( ( el ) =>
-						el.removeAttribute( 'inert' )
-					);
-					inertElements = [];
-					return;
-				}
-				// Inerts the overlay's siblings at each level, not its ancestors.
+			setDialogOpen() {
 				const { ref } = getElement();
-				let node: Element | null = ref;
-				while ( node && node !== document.body && node.parentElement ) {
-					for ( const sibling of node.parentElement.children ) {
-						if (
-							sibling !== node &&
-							! sibling.hasAttribute( 'inert' )
-						) {
-							sibling.setAttribute( 'inert', '' );
-							inertElements.push( sibling );
-						}
+				overlayDialog = ref as HTMLDialogElement | null;
+				if ( state.overlayEnabled && overlayDialog ) {
+					// Opening it as a modal puts it in the top layer and makes the
+					// rest of the page inert.
+					if ( ! overlayDialog.open ) {
+						overlayDialog.showModal();
 					}
-					node = node.parentElement;
+					// Moves the focus to the dialog itself, not its first button.
+					overlayDialog.focus();
 				}
 			},
 			initTriggerButton() {
