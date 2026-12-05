@@ -6,6 +6,10 @@
 
 -   Migrate the Options menu to `Menu` from `@wordpress/ui` ([#87622](https://github.com/WordPress/gutenberg/pull/87622)).
 
+### Bug Fixes
+
+-   Load sidebar widgets when an empty block-widget instance has no content, preserving its editable paragraph and widget ID ([#85044](https://github.com/WordPress/gutenberg/pull/85044)).
+
 ## 7.3.0 (2026-12-02)
 
 ### Bug Fixes
