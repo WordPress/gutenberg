@@ -11,6 +11,7 @@ export interface EditPostSettings {
 	disableLayoutStyles?: boolean;
 	supportsTemplateMode?: boolean;
 	template?: TemplateItem[];
+	[ key: string ]: unknown;
 }
 
 export interface LayoutProps {
