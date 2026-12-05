@@ -5,6 +5,7 @@ import { useSelect } from '@wordpress/data';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { store as editPostStore } from '../../../store';
 import { unlock } from '../../../lock-unlock';
+import type { MetaBoxesProps } from '../types';
 
 const { useNativeUndo } = unlock( blockEditorPrivateApis );
 
@@ -15,10 +16,10 @@ const { useNativeUndo } = unlock( blockEditorPrivateApis );
  * iframe in it. That reload breaks a classic editor rendered by a meta box.
  * `moveBefore` only works between connected nodes.
  *
- * @param {Element} parent Element to move into.
- * @param {Element} node   Element to move.
+ * @param parent Element to move into.
+ * @param node   Element to move.
  */
-function move( parent, node ) {
+function move( parent: Element, node: Element ) {
 	if ( parent.moveBefore && parent.isConnected && node.isConnected ) {
 		parent.moveBefore( node, null );
 	} else {
@@ -29,13 +30,13 @@ function move( parent, node ) {
 /**
  * Render metabox area.
  *
- * @param {Object} props          Component props.
- * @param {string} props.location metabox location.
- * @return {Component} The component to be rendered.
+ * @param props          Component props.
+ * @param props.location metabox location.
+ * @return The component to be rendered.
  */
-function MetaBoxesArea( { location } ) {
-	const container = useRef( null );
-	const formRef = useRef( null );
+function MetaBoxesArea( { location }: MetaBoxesProps ) {
+	const container = useRef< HTMLDivElement >( null );
+	const formRef = useRef< Element | null >( null );
 
 	// A layout effect because the cleanup has to run before React detaches the
 	// meta boxes: `moveBefore` needs them connected.
@@ -45,12 +46,15 @@ function MetaBoxesArea( { location } ) {
 		);
 
 		if ( formRef.current ) {
-			move( container.current, formRef.current );
+			move( container.current!, formRef.current );
 		}
 
 		return () => {
 			if ( formRef.current ) {
-				move( document.querySelector( '#metaboxes' ), formRef.current );
+				move(
+					document.querySelector( '#metaboxes' )!,
+					formRef.current
+				);
 			}
 		};
 	}, [ location ] );

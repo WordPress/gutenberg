@@ -4,6 +4,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { useEffect } from '@wordpress/element';
 import { store as editPostStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import type { MetaBox } from '../../store/types';
 
 /**
  * Checks whether any meta box is incompatible with real-time collaboration.
@@ -14,11 +15,11 @@ import { unlock } from '../../lock-unlock';
  * listed a second time under the new location, without the flag. A meta box
  * is therefore compatible when any entry with its id has the flag.
  *
- * @param {Array} metaBoxes Meta boxes from all locations.
+ * @param metaBoxes Meta boxes from all locations.
  *
- * @return {boolean} Whether at least one meta box is incompatible.
+ * @return Whether at least one meta box is incompatible.
  */
-function hasIncompatibleMetaBox( metaBoxes ) {
+function hasIncompatibleMetaBox( metaBoxes: MetaBox[] ) {
 	const compatibleIds = new Set();
 
 	for ( const metaBox of metaBoxes ) {
@@ -33,9 +34,9 @@ function hasIncompatibleMetaBox( metaBoxes ) {
 /**
  * Initializes WordPress `postboxes` script and the logic for saving meta boxes.
  *
- * @param { boolean } enabled
+ * @param enabled
  */
-export const useMetaBoxInitialization = ( enabled ) => {
+export const useMetaBoxInitialization = ( enabled: boolean ) => {
 	const {
 		isEnabledAndEditorReady,
 		isCollaborationEnabled,

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { useSelect } from '@wordpress/data';
 import {
 	default as EnableCustomFieldsOption,
@@ -14,8 +15,8 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	useSelect: vi.fn(),
 } ) );
 
-function setupUseSelectMock( areCustomFieldsEnabled ) {
-	useSelect.mockImplementation( () => {
+function setupUseSelectMock( areCustomFieldsEnabled: boolean ) {
+	( useSelect as Mock ).mockImplementation( () => {
 		return areCustomFieldsEnabled;
 	} );
 }
@@ -77,10 +78,13 @@ describe( 'CustomFieldsConfirmation', () => {
 		const setAttribute = vi.fn();
 		const getElementById = vi
 			.spyOn( document, 'getElementById' )
-			.mockImplementation( () => ( {
-				submit,
-				querySelector: () => ( { setAttribute } ),
-			} ) );
+			.mockImplementation(
+				() =>
+					( {
+						submit,
+						querySelector: () => ( { setAttribute } ),
+					} ) as unknown as HTMLElement
+			);
 		render( <CustomFieldsConfirmation /> );
 
 		await user.click( screen.getByRole( 'button' ) );
