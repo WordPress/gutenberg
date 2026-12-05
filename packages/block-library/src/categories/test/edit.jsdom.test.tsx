@@ -68,7 +68,13 @@ let CategoriesEdit: ComponentType< {
 let taxonomies: ( typeof publicTaxonomy )[] | null;
 let terms: unknown[] | null;
 
-function Edit( { taxonomy = 'category' }: { taxonomy?: string } ) {
+function Edit( {
+	taxonomy = 'category',
+	attributes = {},
+}: {
+	taxonomy?: string;
+	attributes?: Partial< typeof defaultAttributes >;
+} ) {
 	return (
 		<SlotFillProvider>
 			<BlockEditContextProvider
@@ -79,7 +85,11 @@ function Edit( { taxonomy = 'category' }: { taxonomy?: string } ) {
 				} }
 			>
 				<CategoriesEdit
-					attributes={ { ...defaultAttributes, taxonomy } }
+					attributes={ {
+						...defaultAttributes,
+						taxonomy,
+						...attributes,
+					} }
 					className=""
 					setAttributes={ vi.fn() }
 					clientId="categories-test"
@@ -172,5 +182,52 @@ describe( 'Categories taxonomy setting', () => {
 		expect(
 			screen.getByRole( 'combobox', { name: 'Taxonomy' } )
 		).toHaveTextContent( 'secret (unavailable)' );
+	} );
+} );
+
+describe( 'Categories dropdown label', () => {
+	beforeAll( async () => {
+		const { default: EditComponent } = await vi.importActual< {
+			default: typeof CategoriesEdit;
+		} >( '../edit' );
+		CategoriesEdit = EditComponent;
+	} );
+
+	beforeEach( () => {
+		vi.mocked( useEntityRecords ).mockImplementation( ( kind ) => {
+			const records =
+				kind === 'root'
+					? [ publicTaxonomy ]
+					: [ { id: 1, name: 'News', parent: 0, count: 1 } ];
+			return {
+				records,
+				isResolving: false,
+				hasStarted: true,
+				hasResolved: true,
+				status: Status.Success,
+				totalItems: records.length,
+				totalPages: 1,
+			};
+		} );
+	} );
+
+	test( 'renders the editable label inside a label element', () => {
+		render(
+			<Edit
+				attributes={ {
+					displayAsDropdown: true,
+					showLabel: true,
+					label: 'Topics',
+				} }
+			/>
+		);
+
+		// The editable text is a <span> inside a <label>, so `label` element
+		// styles apply in the editor like on the front end.
+		expect(
+			screen.getByText( 'Topics', {
+				selector: 'label.wp-block-categories__label > span',
+			} )
+		).toBe( screen.getByRole( 'textbox', { name: 'Label text' } ) );
 	} );
 } );
