@@ -54,6 +54,7 @@ import CoverPlaceholder from './cover-placeholder';
 import ResizableCoverPopover from './resizable-cover-popover';
 import {
 	getMediaColor,
+	getVideoFrameColor,
 	compositeIsDark,
 	DEFAULT_BACKGROUND_COLOR,
 	DEFAULT_OVERLAY_COLOR,
@@ -280,6 +281,9 @@ function CoverEdit( {
 	const backgroundType = useFeaturedImage
 		? IMAGE_BACKGROUND_TYPE
 		: originalBackgroundType;
+	const videoSampleRef = useRef< { url: string; color?: string } >(
+		undefined
+	);
 
 	const { createErrorNotice } = useDispatch( noticesStore );
 	const { gradientClass, gradientValue } = __experimentalUseGradient();
@@ -318,10 +322,18 @@ function CoverEdit( {
 		const isImage = [ newMedia?.type, newMedia?.media_type ].includes(
 			IMAGE_BACKGROUND_TYPE
 		);
+		const videoUrl =
+			mediaAttributes?.backgroundType === VIDEO_BACKGROUND_TYPE
+				? mediaAttributes.url?.replaceAll( '&amp;', '&' )
+				: undefined;
+		const sampledColor =
+			videoUrl && videoSampleRef.current?.url === videoUrl
+				? videoSampleRef.current.color
+				: undefined;
 
-		const averageBackgroundColor = await getMediaColor(
-			isImage ? newMedia?.url : undefined
-		);
+		const averageBackgroundColor =
+			sampledColor ??
+			( await getMediaColor( isImage ? newMedia?.url : undefined ) );
 
 		// Read latest values to avoid stale closures.
 		const { attributes: currentAttrs, overlayColor: currentOverlay } =
@@ -379,6 +391,11 @@ function CoverEdit( {
 			}
 		}
 
+		// Once the selected video has loaded, replace the fallback with a frame sample.
+		videoSampleRef.current = videoUrl
+			? { url: videoUrl, color: sampledColor }
+			: undefined;
+
 		registry.batch( () => {
 			setAttributes( {
 				...mediaAttributes,
@@ -393,7 +410,55 @@ function CoverEdit( {
 		} );
 	};
 
+	const onVideoLoadedData = ( video: HTMLVideoElement ) => {
+		if (
+			! url ||
+			video !== mediaElement.current ||
+			video.currentSrc !== video.src
+		) {
+			return;
+		}
+
+		const color = getVideoFrameColor( video );
+		if ( ! color ) {
+			return;
+		}
+
+		const wasJustSelected =
+			videoSampleRef.current?.url === url &&
+			! videoSampleRef.current.color;
+		videoSampleRef.current = { url, color };
+		if ( ! wasJustSelected ) {
+			return;
+		}
+
+		const newOverlayColor = isUserOverlayColor ? overlayColor.color : color;
+		const newIsDark = compositeIsDark( dimRatio, newOverlayColor, color );
+		registry.batch( () => {
+			if ( newOverlayColor !== overlayColor.color ) {
+				__unstableMarkNextChangeAsNotPersistent();
+				setOverlayColor( newOverlayColor );
+			}
+			if ( newIsDark !== isDark ) {
+				__unstableMarkNextChangeAsNotPersistent();
+				setAttributes( { isDark: newIsDark } );
+			}
+		} );
+	};
+
+	const getBackgroundColor = () => {
+		if ( backgroundType === VIDEO_BACKGROUND_TYPE ) {
+			return (
+				( videoSampleRef.current?.url === url
+					? videoSampleRef.current?.color
+					: undefined ) ?? DEFAULT_BACKGROUND_COLOR
+			);
+		}
+		return getMediaColor( url );
+	};
+
 	const onClearMedia = () => {
+		videoSampleRef.current = undefined;
 		let newOverlayColor = overlayColor.color;
 
 		// Skip for embeds, which never auto-assign an overlay color; otherwise
@@ -424,7 +489,7 @@ function CoverEdit( {
 	};
 
 	const onSetOverlayColor = async ( newOverlayColor?: string ) => {
-		const averageBackgroundColor = await getMediaColor( url );
+		const averageBackgroundColor = await getBackgroundColor();
 
 		// Read latest dimRatio after await to avoid stale closure.
 		const { attributes: currentAttrs } = getLatestProps();
@@ -454,7 +519,7 @@ function CoverEdit( {
 	};
 
 	const onUpdateDimRatio = async ( newDimRatio?: number ) => {
-		const averageBackgroundColor = await getMediaColor( url );
+		const averageBackgroundColor = await getBackgroundColor();
 
 		// Read latest overlayColor after await to avoid stale closure.
 		const { overlayColor: currentOverlay } = getLatestProps();
@@ -962,12 +1027,16 @@ function CoverEdit( {
 					) ) }
 				{ url && isVideoBackground && (
 					<video
+						key={ url }
 						ref={ mediaElement as RefObject< HTMLVideoElement > }
 						className="wp-block-cover__video-background"
 						autoPlay={ ! prefersReducedMotion }
 						muted
 						loop
 						src={ url }
+						onLoadedData={ ( event ) =>
+							onVideoLoadedData( event.currentTarget )
+						}
 						poster={ poster }
 						style={ mediaStyle }
 					/>
