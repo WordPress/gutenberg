@@ -271,7 +271,7 @@ Directly manipulating the DOM using vanilla JavaScript APIs — such as `documen
 
 Always use Interactivity API directives to modify DOM elements. For example, `data-wp-text`, `data-wp-bind`, `data-wp-each`, `data-wp-class`, `data-wp-style`, etc.
 
-For cases where you need to update the inner HTML of an element or make other imperative DOM changes that are not possible using the existing directives, use the [`data-wp-watch`](/docs/reference-guides/interactivity-api/directives-and-store.md#wp-watch) directive. This directive runs a callback whenever [reactive state](/docs/reference-guides/interactivity-api/core-concepts/understanding-global-state-local-context-derived-state-and-config.md) changes, giving you a controlled way to perform side effects — including imperative DOM updates — that re-execute correctly after each navigation:
+For cases where you need to update the inner HTML of an element or make other imperative DOM changes that are not possible using the existing directives, use the [`data-wp-watch`](/docs/reference-guides/interactivity-api/directives.md#wp-watch) directive. This directive runs a callback whenever [reactive state](/docs/reference-guides/interactivity-api/core-concepts/understanding-global-state-local-context-derived-state-and-config.md) changes, giving you a controlled way to perform side effects — including imperative DOM updates — that re-execute correctly after each navigation:
 
 ```html
 <div

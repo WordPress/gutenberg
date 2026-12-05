@@ -1302,9 +1302,33 @@
 		"parent": "interactivity-api"
 	},
 	{
-		"title": "Directives and Store",
-		"slug": "directives-and-store",
-		"markdown_source": "../docs/reference-guides/interactivity-api/directives-and-store.md",
+		"title": "Directives",
+		"slug": "directives",
+		"markdown_source": "../docs/reference-guides/interactivity-api/directives.md",
+		"parent": "interactivity-api"
+	},
+	{
+		"title": "Store",
+		"slug": "store",
+		"markdown_source": "../docs/reference-guides/interactivity-api/store.md",
+		"parent": "interactivity-api"
+	},
+	{
+		"title": "Server API",
+		"slug": "server-api",
+		"markdown_source": "../docs/reference-guides/interactivity-api/server-api.md",
+		"parent": "interactivity-api"
+	},
+	{
+		"title": "Client API",
+		"slug": "client-api",
+		"markdown_source": "../docs/reference-guides/interactivity-api/client-api.md",
+		"parent": "interactivity-api"
+	},
+	{
+		"title": "Router",
+		"slug": "router",
+		"markdown_source": "../docs/reference-guides/interactivity-api/router.md",
 		"parent": "interactivity-api"
 	},
 	{
