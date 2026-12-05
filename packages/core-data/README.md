@@ -46,7 +46,7 @@ function MyAuthorsListBase() {
 
 ## What's an entity?
 
-An entity represents a data source. Each item within the entity is called an entity record. Available entities are defined in `rootEntitiesConfig` at ./src/entities.js.
+An entity represents a data source. Each item within the entity is called an entity record. Available entities are defined in `rootEntitiesConfig` at ./src/entities.ts.
 
 As of right now, the default entities defined by this package map to the [REST API handbook](https://developer.wordpress.org/rest-api/reference/), though there is nothing in the design that prevents it from being used to interact with any other API.
 
@@ -158,6 +158,110 @@ wp.data.select( 'core' ).getStatuses();
 
 // Single record
 wp.data.select( 'core' ).getStatus( recordId );
+```
+
+## Registering custom entities
+
+Core Data ships with an entity for each built-in WordPress REST API resource — posts, users, taxonomies, and so on — grouped under the reserved `root` kind. When a plugin exposes its own REST API endpoint, register a matching entity to read and edit its records with the same utilities (`getEntityRecords`, `getEntityRecord`, and the matching hooks) instead of writing a custom data store.
+
+Register entities by dispatching the `addEntities` action with one or more entity configurations:
+
+```js
+wp.data.dispatch( 'core' ).addEntities( [
+	{
+		kind: 'my-plugin',
+		name: 'product',
+		label: 'Products',
+		baseURL: '/my-plugin/v1/products',
+	},
+] );
+```
+
+Register the entity before any component queries it with `getEntityRecords`. A reliable place is the top level of a script enqueued in the editor with `wp-data` and `wp-core-data` among its dependencies, before the app renders.
+
+### Entity configuration
+
+These are the most commonly used properties of an entity configuration:
+
+- `kind` (string): A namespace that groups related entities. Built-in entities use the reserved `root` kind; a plugin uses its own value, such as the plugin slug.
+- `name` (string): The entity name, unique within its `kind`. Pass it to the generic utilities as `getEntityRecords( kind, name )`.
+- `baseURL` (string): The REST API path, relative to the site root, that the entity maps to — for example, `/my-plugin/v1/products`.
+- `baseURLParams` (object): Extra query parameters appended to every request, such as `{ context: 'edit' }`.
+- `label` (string): A human-readable label for the entity.
+- `plural` (string): The plural name, which the built-in entities use to generate shorthand selector names.
+- `key` (string | false): The record property that acts as the unique identifier when it is not `id`. Pass `false` for entities without a key.
+- `supportsPagination` (boolean): Whether the collection endpoint returns pagination headers that Core Data tracks.
+
+The `EntityConfig` type in `packages/core-data/src/types.ts` documents the full set of options.
+
+Query entities registered at runtime through the generic utilities, `getEntityRecords( kind, name )` and `getEntityRecord( kind, name, id )`. Core Data generates the friendlier shorthand selectors, such as `getPostTypes()`, ahead of time for the built-in `root` entities, so those shorthands do not exist for entities added at runtime.
+
+### Example: exposing a custom endpoint
+
+This plugin registers a `my-plugin/v1/products` REST route in PHP, registers a matching entity in JavaScript, and reads the records in the editor.
+
+Register the endpoint first, and provide a `permission_callback`:
+
+```php
+add_action( 'rest_api_init', function () {
+	register_rest_route(
+		'my-plugin/v1',
+		'/products',
+		array(
+			'methods'             => WP_REST_Server::READABLE,
+			'permission_callback' => function () {
+				return current_user_can( 'edit_posts' );
+			},
+			'callback'            => function () {
+				return array(
+					array(
+						'id'   => 1,
+						'name' => 'Coffee',
+					),
+					array(
+						'id'   => 2,
+						'name' => 'Tea',
+					),
+				);
+			},
+		)
+	);
+} );
+```
+
+Register the entity and read from it in a script enqueued with `wp-data`, `wp-core-data`, and `wp-element` as dependencies:
+
+```js
+const { useSelect } = wp.data;
+
+wp.data.dispatch( 'core' ).addEntities( [
+	{
+		kind: 'my-plugin',
+		name: 'product',
+		label: 'Products',
+		baseURL: '/my-plugin/v1/products',
+	},
+] );
+
+function ProductsList() {
+	const products = useSelect(
+		( select ) =>
+			select( 'core' ).getEntityRecords( 'my-plugin', 'product' ),
+		[]
+	);
+
+	if ( ! products ) {
+		return 'Loading…';
+	}
+
+	return (
+		<ul>
+			{ products.map( ( product ) => (
+				<li key={ product.id }>{ product.name }</li>
+			) ) }
+		</ul>
+	);
+}
 ```
 
 ## Syncing entity records (private)
