@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import {
 	ToggleControl,
 	Spinner as WCSpinner,
@@ -5,9 +6,14 @@ import {
 	__experimentalToolsPanelItem as ToolsPanelItem,
 } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { InspectorControls, useBlockProps } from '@wordpress/block-editor';
+import {
+	InspectorControls,
+	RichText,
+	useBlockProps,
+} from '@wordpress/block-editor';
 import { useServerSideRender } from '@wordpress/server-side-render';
-import { useDisabled } from '@wordpress/compose';
+import { useDisabled, useMergeRefs } from '@wordpress/compose';
+import { useMemo } from '@wordpress/element';
 import { SelectControl } from '@wordpress/ui';
 import type { BlockEditProps } from '@wordpress/blocks';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
@@ -26,18 +32,38 @@ export default function ArchivesEdit( {
 	setAttributes,
 	name,
 }: BlockEditProps< ArchivesAttributes > ) {
+	// The label is edited in place, so it is left out of the preview request:
+	// typing in it must not fetch a new preview.
+	const { label, ...previewAttributes } = attributes;
 	const { showLabel, showPostCounts, displayAsDropdown, type } = attributes;
+	const hasEditableLabel = displayAsDropdown && showLabel;
 
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 
 	const { content, status, error } = useServerSideRender( {
-		attributes,
+		attributes: previewAttributes,
 		skipBlockSupportAttributes: true,
 		block: name,
 	} );
 
+	// The preview is not interactive. With an editable label, only the
+	// dropdown is disabled, so the label stays editable.
 	const disabledRef = useDisabled();
-	const blockProps = useBlockProps( { ref: disabledRef } );
+	const blockProps = useBlockProps();
+	const disabledBlockRef = useMergeRefs( [ blockProps.ref, disabledRef ] );
+
+	// The server renders the default label, which the editable one replaces,
+	// so only its dropdown is kept.
+	const dropdownHtml = useMemo( () => {
+		if ( ! hasEditableLabel || ! content ) {
+			return '';
+		}
+		const doc = new window.DOMParser().parseFromString(
+			content,
+			'text/html'
+		);
+		return doc.querySelector( 'select' )?.outerHTML ?? '';
+	}, [ hasEditableLabel, content ] );
 
 	return (
 		<>
@@ -152,8 +178,37 @@ export default function ArchivesEdit( {
 					</p>
 				</div>
 			) }
-			{ status === 'success' && (
-				<HtmlRenderer wrapperProps={ blockProps } html={ content } />
+			{ status === 'success' && hasEditableLabel && (
+				<div
+					{ ...blockProps }
+					className={ clsx(
+						blockProps.className,
+						'wp-block-archives-dropdown'
+					) }
+				>
+					<RichText
+						identifier="label"
+						tagName="label"
+						className="wp-block-archives__label"
+						aria-label={ __( 'Label text' ) }
+						placeholder={ __( 'Archives' ) }
+						withoutInteractiveFormatting
+						value={ label }
+						onChange={ ( value: string ) =>
+							setAttributes( { label: value } )
+						}
+					/>
+					<HtmlRenderer
+						wrapperProps={ { ref: disabledRef } }
+						html={ dropdownHtml }
+					/>
+				</div>
+			) }
+			{ status === 'success' && ! hasEditableLabel && (
+				<HtmlRenderer
+					wrapperProps={ { ...blockProps, ref: disabledBlockRef } }
+					html={ content }
+				/>
 			) }
 		</>
 	);

@@ -16,6 +16,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 |-----------|------|---------|-------------|
 | `displayAsDropdown` | `boolean` | `false` | — |
 | `showLabel` | `boolean` | `true` | — |
+| `label` | `string` | — | [Role](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-attributes/#role): `content` |
 | `showPostCounts` | `boolean` | `false` | — |
 | `type` | `string` | `"monthly"` | — |
 
