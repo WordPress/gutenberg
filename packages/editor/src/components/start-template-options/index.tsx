@@ -155,7 +155,6 @@ function StartModal( {
 		<Modal
 			className="editor-start-template-options__modal"
 			title={ __( 'Choose a pattern' ) }
-			closeButtonLabel={ __( 'Cancel' ) }
 			focusOnMount="firstElement"
 			onRequestClose={ onClose }
 			isFullScreen
