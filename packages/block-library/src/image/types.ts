@@ -362,7 +362,7 @@ export interface LightboxStore {
 	callbacks: {
 		setOverlayStyles: () => void;
 		setButtonStyles: () => void;
-		setDialogOpen: () => void;
+		setOverlayFocus: () => void;
 		initTriggerButton: () => void;
 		setCaption: () => void;
 	};

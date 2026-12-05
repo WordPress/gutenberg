@@ -417,7 +417,7 @@ function block_core_image_print_lightbox_overlay() {
 			data-wp-bind--aria-label="state.ariaLabel"
 			data-wp-class--active="state.overlayEnabled"
 			data-wp-class--show-closing-animation="state.overlayOpened"
-			data-wp-watch---dialog="callbacks.setDialogOpen"
+			data-wp-watch---focus="callbacks.setOverlayFocus"
 			data-wp-on--keydown="actions.handleKeydown"
 			data-wp-on--cancel="actions.handleCancel"
 			data-wp-on--close="actions.handleClose"

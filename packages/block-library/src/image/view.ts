@@ -377,8 +377,9 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// Cancels the cleanup of a previous close that hasn't run yet.
 				clearTimeout( closeCleanupTimer );
 
-				// Opens the dialog right away. If it were opened by a watch, which
-				// runs after the next paint, the content image would already be
+				// Opens the dialog as a modal, which puts it in the top layer and
+				// makes the rest of the page inert. It is opened right away: a watch
+				// runs after the next paint, so the content image would already be
 				// hidden in that frame while the dialog is not shown yet.
 				if ( overlayDialog && ! overlayDialog.open ) {
 					overlayDialog.showModal();
@@ -1092,17 +1093,13 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				imageMetadata.buttonTop = buttonTop;
 				imageMetadata.buttonRight = buttonRight;
 			},
-			setDialogOpen() {
+			setOverlayFocus() {
 				const { ref } = getElement();
 				overlayDialog = ref as HTMLDialogElement | null;
-				if ( state.overlayEnabled && overlayDialog ) {
-					// Opening it as a modal puts it in the top layer and makes the
-					// rest of the page inert.
-					if ( ! overlayDialog.open ) {
-						overlayDialog.showModal();
-					}
+				// The dialog itself is opened in `showLightbox()`.
+				if ( state.overlayEnabled ) {
 					// Moves the focus to the dialog itself, not its first button.
-					overlayDialog.focus();
+					overlayDialog?.focus();
 				}
 			},
 			initTriggerButton() {
