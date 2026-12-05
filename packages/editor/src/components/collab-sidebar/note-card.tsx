@@ -1,8 +1,21 @@
 import clsx from 'clsx';
 import { Stack } from '@wordpress/ui';
+import type { ComponentPropsWithoutRef, ReactNode } from 'react';
 import { NoteByline } from './note-byline';
+import type { ThreadRecord } from './hooks';
 
-export function NoteCard( { note, actions, className, children, ...props } ) {
+interface NoteCardProps extends ComponentPropsWithoutRef< typeof Stack > {
+	note?: Partial< ThreadRecord >;
+	actions?: ReactNode;
+}
+
+export function NoteCard( {
+	note,
+	actions,
+	className,
+	children,
+	...props
+}: NoteCardProps ) {
 	return (
 		<Stack
 			direction="column"

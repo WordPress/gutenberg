@@ -1,5 +1,17 @@
 import clsx from 'clsx';
 import { Stack } from '@wordpress/ui';
+import type { ComponentPropsWithoutRef, Ref } from 'react';
+
+export interface FloatingProps {
+	y?: number;
+	ref: Ref< HTMLDivElement >;
+}
+
+interface FloatingContainerProps extends ComponentPropsWithoutRef<
+	typeof Stack
+> {
+	floating?: FloatingProps;
+}
 
 export function FloatingContainer( {
 	floating,
@@ -7,7 +19,7 @@ export function FloatingContainer( {
 	style,
 	children,
 	...props
-} ) {
+}: FloatingContainerProps ) {
 	const isFloating = !! floating;
 	return (
 		<Stack

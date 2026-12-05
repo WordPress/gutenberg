@@ -1,4 +1,5 @@
 import { Fragment, useContext, useEffect, useMemo } from '@wordpress/element';
+import type { KeyboardEvent, RefObject } from 'react';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { useDebounce } from '@wordpress/compose';
 import { speak } from '@wordpress/a11y';
@@ -17,6 +18,7 @@ import {
 	useNoteActions,
 	useNoteFocus,
 	usePickNote,
+	type ThreadRecord,
 } from './hooks';
 import { AddNote } from './add-note';
 import {
@@ -33,6 +35,11 @@ export function Notes( {
 	sidebarRef,
 	isFloating = false,
 	filters = DEFAULT_NOTES_FILTERS,
+}: {
+	notes: ThreadRecord[];
+	sidebarRef: RefObject< HTMLElement | null >;
+	isFloating?: boolean;
+	filters?: typeof DEFAULT_NOTES_FILTERS;
 } ) {
 	const { onDiscard } = useNoteActions();
 	const { selectNote } = unlock( useDispatch( editorStore ) );
@@ -73,8 +80,8 @@ export function Notes( {
 			blockClientIds: selectedBlockClientIds,
 			blockClientId: selectedBlockClientId,
 			content: { rendered: '' },
-		};
-		const out = [];
+		} as unknown as ThreadRecord;
+		const out: ThreadRecord[] = [];
 		orderedBlockIds.forEach( ( blockId ) => {
 			// Blocks can carry multiple notes — surface them all.
 			const threadsForBlock = notes.filter(
@@ -133,7 +140,10 @@ export function Notes( {
 	 * as it will be after the change, or `null` when it's being removed. A
 	 * thread the filters would hide is leaving too.
 	 */
-	function focusThreadOrAdjacent( thread, nextThread ) {
+	function focusThreadOrAdjacent(
+		thread: ThreadRecord,
+		nextThread: ThreadRecord | null
+	) {
 		if ( nextThread && filterNotes( [ nextThread ], filters ).length ) {
 			focusNoteThread( thread.id, sidebarRef.current );
 			return;
@@ -144,7 +154,7 @@ export function Notes( {
 			threads[ currentIndex + 1 ] ?? threads[ currentIndex - 1 ];
 		if ( ! adjacentThread ) {
 			selectNote( undefined );
-			toggleBlockHighlight( thread.blockClientId, false );
+			toggleBlockHighlight( thread.blockClientId!, false );
 			relatedBlockElement?.focus();
 			return;
 		}
@@ -155,7 +165,11 @@ export function Notes( {
 		focusNoteThread( adjacentThread.id, sidebarRef.current );
 	}
 
-	const navigate = ( event, thread, isSelected ) => {
+	const navigate = (
+		event: KeyboardEvent,
+		thread: ThreadRecord,
+		isSelected: boolean
+	) => {
 		if ( event.defaultPrevented ) {
 			return;
 		}
@@ -179,7 +193,7 @@ export function Notes( {
 			// Collapse thread.
 			selectNote( undefined );
 			if ( thread.blockClientId ) {
-				toggleBlockHighlight( thread.blockClientId, false );
+				toggleBlockHighlight( thread.blockClientId!, false );
 			}
 			focusThreadOrAdjacent( thread, thread );
 		} else if ( isSelfTarget ) {
