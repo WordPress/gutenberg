@@ -15,6 +15,7 @@ import {
 	useCallback,
 	useEffect,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -144,26 +145,67 @@ export default function EditorInterface( {
 		};
 	}, [] );
 	const { setShowRevisionDiff } = unlock( useDispatch( editorStore ) );
-	const { setIsListViewOpened } = useDispatch( editorStore );
+	const { setIsInserterOpened, setIsListViewOpened } =
+		useDispatch( editorStore );
 	const registry = useRegistry();
 
 	/*
-	 * A host can pass views of its own for the rail, which then also holds
-	 * the inserter and List View in place of the header's toggles. All of
-	 * them open in the secondary sidebar, one at a time.
+	 * A host can pass views of its own for a rail of the site's views, which
+	 * the header's Site toggle shows and hides. The rail shows while one of
+	 * its views is open in the secondary sidebar, where the inserter and List
+	 * View also open, one at a time.
 	 */
 	const hasRail = !! rail && ! isPreviewMode && ! isDistractionFree;
 	const openRailView = hasRail
 		? rail.views.find( ( view ) => view.id === rail.openViewId )
 		: undefined;
 	const railRef = useRef( rail );
+	// The view the Site toggle reopens: the last one open.
+	const lastRailViewIdRef = useRef( null );
+	const siteToggleRef = useRef( null );
 	// Declared before the effects that read it, so they see this render's.
 	useLayoutEffect( () => {
 		railRef.current = rail;
+		if ( openRailView ) {
+			lastRailViewIdRef.current = openRailView.id;
+		}
 	} );
 
-	// Opening the inserter or List View, from the rail or anywhere else, such
-	// as a block's inserter or a shortcut, closes the host's view.
+	const isSiteOpen = !! openRailView;
+	const railToggle = useMemo( () => {
+		if ( ! hasRail ) {
+			return null;
+		}
+		return {
+			isOpen: isSiteOpen,
+			toggleRef: siteToggleRef,
+			toggle: () => {
+				const current = railRef.current;
+				if ( ! current?.views.length ) {
+					return;
+				}
+				if ( isSiteOpen ) {
+					current.onChangeView( null );
+					return;
+				}
+				const lastId = lastRailViewIdRef.current;
+				setIsInserterOpened( false );
+				setIsListViewOpened( false );
+				current.onChangeView(
+					current.views.some( ( view ) => view.id === lastId )
+						? lastId
+						: current.views[ 0 ].id
+				);
+			},
+		};
+	}, [ hasRail, isSiteOpen, setIsInserterOpened, setIsListViewOpened ] );
+	const closeSite = () => {
+		rail.onChangeView( null );
+		siteToggleRef.current?.focus();
+	};
+
+	// Opening the inserter or List View, from the header or anywhere else,
+	// such as a block's inserter or a shortcut, closes the site's views.
 	useEffect( () => {
 		if (
 			( isInserterOpened || isListViewOpened ) &&
@@ -248,7 +290,7 @@ export default function EditorInterface( {
 	}
 
 	return (
-		<RailContext.Provider value={ hasRail }>
+		<RailContext.Provider value={ railToggle }>
 			<InterfaceSkeleton
 				isDistractionFree={ isDistractionFree }
 				className={ clsx( 'editor-editor-interface', className, {
@@ -273,7 +315,7 @@ export default function EditorInterface( {
 				}
 				editorNotices={ <Notices /> }
 				rail={
-					hasRail && (
+					openRailView && (
 						<Rail
 							views={ rail.views }
 							openViewId={ openRailView?.id ?? null }
@@ -290,7 +332,7 @@ export default function EditorInterface( {
 							<RailViewPanel
 								key={ openRailView.id }
 								view={ openRailView }
-								onClose={ () => rail.onChangeView( null ) }
+								onClose={ closeSite }
 							/>
 						) ) )
 				}

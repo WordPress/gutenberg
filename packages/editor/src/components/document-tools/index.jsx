@@ -4,7 +4,7 @@ import { useSelect, useDispatch } from '@wordpress/data';
 import { __, _x } from '@wordpress/i18n';
 import { NavigableToolbar } from '@wordpress/block-editor';
 import { ToolbarButton, ToolbarItem } from '@wordpress/components';
-import { listView, plus } from '@wordpress/icons';
+import { globe, listView, plus } from '@wordpress/icons';
 import { useCallback, useContext } from '@wordpress/element';
 import { store as keyboardShortcutsStore } from '@wordpress/keyboard-shortcuts';
 import { store as preferencesStore } from '@wordpress/preferences';
@@ -62,8 +62,11 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 		}
 	};
 
-	// The rail holds the inserter and List View when the editor shows one.
-	const hasRail = useContext( RailContext );
+	// The Site toggle, when the editor has a rail of the site's views.
+	const site = useContext( RailContext );
+	const siteToggleRef = site?.toggleRef;
+	const isSiteOpen = !! site?.isOpen;
+	const toggleSite = site?.toggle;
 	const isWideViewport = useViewportMatch( 'wide' );
 	// Undo and redo aren't rendered below this, so they stay out of the roving tabindex.
 	const isMediumViewport = useViewportMatch( 'medium' );
@@ -103,7 +106,21 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 			variant="unstyled"
 		>
 			<div className="editor-document-tools__left">
-				{ ! isDistractionFree && ! hasRail && (
+				{ ! isDistractionFree && site && (
+					<ToolbarButton
+						ref={ siteToggleRef }
+						className="editor-document-tools__site-toggle"
+						icon={ globe }
+						isPressed={ isSiteOpen }
+						onClick={ toggleSite }
+						/* translators: Label for the button that shows the site's pages, templates, patterns and so on. */
+						label={ __( 'Site' ) }
+						showTooltip={ ! showIconLabels }
+						variant={ showIconLabels ? 'tertiary' : undefined }
+						aria-expanded={ isSiteOpen }
+					/>
+				) }
+				{ ! isDistractionFree && (
 					<ToolbarButton
 						ref={ inserterSidebarToggleRef }
 						className="editor-document-tools__inserter-toggle"
@@ -140,7 +157,7 @@ function DocumentTools( { className, disableBlockTools = false } ) {
 								/>
 							</>
 						) }
-						{ ! isDistractionFree && ! hasRail && (
+						{ ! isDistractionFree && (
 							<ToolbarButton
 								className="editor-document-tools__document-overview-toggle"
 								icon={ listView }
