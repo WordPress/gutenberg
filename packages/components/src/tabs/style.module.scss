@@ -66,7 +66,7 @@
 			transform:
 				translateX(calc(var(--selected-start) * var(--direction-factor) * 1px))
 				scaleX(calc(var(--selected-width, 0) / var(--antialiasing-factor)));
-			border-bottom: var(--wp-admin-border-width-focus) solid currentColor;
+			border-bottom: var(--wpds-border-width-sm) solid currentColor;
 		}
 	}
 	&:has(
@@ -88,7 +88,7 @@
 			z-index: 1;
 			height: max(0px, calc(var(--selected-height, 0) * 1px - 2 * var(--wpds-dimension-padding-md)));
 			transform: translateY(calc(var(--selected-top, 0) * 1px));
-			border-inline-start: var(--wp-admin-border-width-focus) solid currentColor;
+			border-inline-start: var(--wpds-border-width-sm) solid currentColor;
 		}
 	}
 }

@@ -13,7 +13,7 @@
 
 ### Bug Fixes
 
--   `Tabs`: Draw the vertical selection indicator with a border, like the horizontal one. It no longer shows as a dot in forced colors mode when no tab is selected, and the indicator is no longer thickened by an extra outline in forced colors mode ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
+-   `Tabs`: Draw the selection indicator with a border in both orientations, using the `--wpds-border-width-sm` token for its width. It no longer shows as a dot in forced colors mode when no tab is selected, and no longer gets thicker in forced colors mode ([#88052](https://github.com/WordPress/gutenberg/pull/88052)).
 -   `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when `showHandle` is `false` ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).
 -   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it ([#87893](https://github.com/WordPress/gutenberg/pull/87893)).
