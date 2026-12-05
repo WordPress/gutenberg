@@ -11,7 +11,15 @@ import { unlock } from '../../lock-unlock';
 
 const { NoteIconSlotFill } = unlock( blockEditorPrivateApis );
 
-function NoteMenuItem( { clientIds, onClick, isDistractionFree } ) {
+function NoteMenuItem( {
+	clientIds,
+	onClick,
+	isDistractionFree,
+}: {
+	clientIds: string[];
+	onClick: () => void;
+	isDistractionFree?: boolean;
+} ) {
 	const { isValid, isClassicBlock, shortcut } = useSelect(
 		( select ) => {
 			const { getBlockName, isBlockValid } = select( blockEditorStore );
@@ -39,7 +47,7 @@ function NoteMenuItem( { clientIds, onClick, isDistractionFree } ) {
 
 	const isDisabled = isDistractionFree || isClassicBlock;
 
-	let infoText;
+	let infoText: string | undefined;
 
 	if ( isDistractionFree ) {
 		infoText = __( 'Notes are disabled in distraction free mode.' );
@@ -52,22 +60,34 @@ function NoteMenuItem( { clientIds, onClick, isDistractionFree } ) {
 			onClick={ onClick }
 			disabled={ isDisabled }
 			info={ infoText }
-			shortcut={ shortcut }
+			shortcut={ shortcut as string | undefined }
 		>
 			{ __( 'Add note' ) }
 		</MenuItem>
 	);
 }
 
-export function AddNoteMenuItem( { onClick, isDistractionFree } ) {
+export function AddNoteMenuItem( {
+	onClick,
+	isDistractionFree,
+}: {
+	onClick?: ( clientIds: string[] ) => void;
+	isDistractionFree?: boolean;
+} ) {
 	return (
 		<NoteIconSlotFill.Fill>
-			{ ( { clientIds, onClose } ) => (
+			{ ( {
+				clientIds,
+				onClose,
+			}: {
+				clientIds: string[];
+				onClose: () => void;
+			} ) => (
 				<NoteMenuItem
 					clientIds={ clientIds }
 					isDistractionFree={ isDistractionFree }
 					onClick={ () => {
-						onClick( clientIds );
+						onClick!( clientIds );
 						onClose();
 					} }
 				/>

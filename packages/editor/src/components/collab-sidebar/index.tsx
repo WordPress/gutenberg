@@ -29,12 +29,19 @@ import {
 	useNoteThreads,
 	usePickNote,
 } from './hooks';
+import type { NoteId } from './utils/types';
 import PostTypeSupportCheck from '../post-type-support-check';
 import { CanvasMargin } from '../visual-editor/canvas-margin';
 import { unlock } from '../../lock-unlock';
 
-function NotesSidebar( { postId, drafts } ) {
-	const sidebarRef = useRef( null );
+function NotesSidebar( {
+	postId,
+	drafts,
+}: {
+	postId: number;
+	drafts: Map< NoteId, string >;
+} ) {
+	const sidebarRef = useRef< HTMLElement >( null );
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const { ref: canvasMarginRef } = useSlot( CanvasMargin.name );
 
@@ -102,6 +109,10 @@ function NotesSidebar( { postId, drafts } ) {
 		targetClientIds,
 		noteId: targetNoteId,
 		isApproved,
+	}: {
+		targetClientIds: string[];
+		noteId: NoteId;
+		isApproved: boolean;
 	} ) {
 		const [ targetClientId ] = targetClientIds;
 		if ( ! targetClientId ) {
@@ -130,7 +141,7 @@ function NotesSidebar( { postId, drafts } ) {
 		pickNote( targetNoteId, targetClientId, { focus: true } );
 	}
 
-	function addNewNote( targetClientIds ) {
+	function addNewNote( targetClientIds: string[] ) {
 		return focusNote( {
 			targetClientIds,
 			noteId: 'new',
@@ -227,7 +238,7 @@ function NotesSidebar( { postId, drafts } ) {
 }
 
 export default function NotesSidebarContainer() {
-	const [ drafts ] = useState( () => new Map() );
+	const [ drafts ] = useState( () => new Map< NoteId, string >() );
 	const { postId, editorMode, revisionsMode, isDistractionFree } = useSelect(
 		( select ) => {
 			const { getCurrentPostId, getEditorMode, isRevisionsMode } = unlock(
