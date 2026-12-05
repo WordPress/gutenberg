@@ -25,7 +25,6 @@ const deprecateSlot = ( name ) => {
 	} );
 };
 
-/* eslint-disable jsdoc/require-param */
 /**
  * @see PluginBlockSettingsMenuItem in `@wordpress/editor` package.
  */
@@ -128,5 +127,3 @@ export function __experimentalPluginPostExcerpt() {
 	} );
 	return PluginPostExcerpt;
 }
-
-/* eslint-enable jsdoc/require-param */
