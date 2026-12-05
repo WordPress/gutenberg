@@ -1,10 +1,11 @@
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
-import { DataForm } from '@wordpress/dataviews';
+import { DataForm, type Field, type Form } from '@wordpress/dataviews';
 import { Notice, Stack } from '@wordpress/ui';
 import { useMemo } from '@wordpress/element';
 import { useViewConfig } from '@wordpress/views';
+import type { FunctionComponent, ReactNode } from 'react';
 import PostCardPanel from '../post-card-panel';
 import PluginPostStatusInfo from '../plugin-post-status-info';
 import PostPanelSection from '../post-panel-section';
@@ -15,7 +16,7 @@ import { useFields } from '../../dataviews/fields-loader';
 import revisionsField from '../../dataviews/fields/revisions';
 import readingSettingsField from '../../dataviews/fields/reading-settings';
 
-const EMPTY_FORM = { layout: { type: 'panel' }, fields: [] };
+const EMPTY_FORM: Form = { layout: { type: 'panel' }, fields: [] };
 const VIEW_CONFIG_FIELDS = [ 'form' ];
 
 /**
@@ -24,10 +25,10 @@ const VIEW_CONFIG_FIELDS = [ 'form' ];
  * concept of the Preferences → Panels switches or of `removeEditorPanel`, so we
  * reproduce their effect on the form.
  *
- * @param {Object} form The DataForm summary form configuration.
- * @return {Object} The form with the hidden fields removed.
+ * @param form The DataForm summary form configuration.
+ * @return The form with the hidden fields removed.
  */
-function useInspectorPanelVisibility( form ) {
+function useInspectorPanelVisibility( form: Form ): Form {
 	const {
 		isPostStatusRemoved,
 		featuredImageEnabled,
@@ -55,7 +56,7 @@ function useInspectorPanelVisibility( form ) {
 		// belongs to the `post-status` summary panel: `discussion`/`parent` honor
 		// their own switch, but every one of them is hidden while the `post-status`
 		// panel is removed.
-		const visibilityById = {
+		const visibilityById: Record< string, boolean > = {
 			featured_media: featuredImageEnabled,
 			excerpt: excerptEnabled,
 			'post-content-info': true,
@@ -63,19 +64,21 @@ function useInspectorPanelVisibility( form ) {
 			discussion: discussionEnabled && ! isPostStatusRemoved,
 			parent: pageAttributesEnabled && ! isPostStatusRemoved,
 		};
-		const isFieldVisible = ( id ) =>
+		const isFieldVisible = ( id: string ) =>
 			id in visibilityById ? visibilityById[ id ] : ! isPostStatusRemoved;
 		// Recurse into `children` so a panel-tied field is dropped wherever it
 		// sits in the form: the PHP view-config filter can nest such a field
 		// inside another field's group.
-		const filterFields = ( fields ) =>
-			fields.reduce( ( acc, field ) => {
+		type FormFieldEntry = NonNullable< Form[ 'fields' ] >[ number ];
+		const filterFields = ( fields: FormFieldEntry[] ): FormFieldEntry[] =>
+			fields.reduce< FormFieldEntry[] >( ( acc, field ) => {
 				const id = typeof field === 'string' ? field : field.id;
 				if ( ! isFieldVisible( id ) ) {
 					return acc;
 				}
 				if (
 					typeof field !== 'string' &&
+					'children' in field &&
 					Array.isArray( field.children )
 				) {
 					const children = filterFields( field.children );
@@ -84,7 +87,7 @@ function useInspectorPanelVisibility( form ) {
 					if ( ! children.length ) {
 						return acc;
 					}
-					acc.push( { ...field, children } );
+					acc.push( { ...field, children } as FormFieldEntry );
 					return acc;
 				}
 				acc.push( field );
@@ -118,7 +121,15 @@ function useInspectorPanelVisibility( form ) {
 // Currently only `wp_template` uses this: `posts_per_page` and
 // `default_comment_status` target `root/site`, and `posts_page_title` targets
 // the posts page (the `page` assigned as `page_for_posts`).
-const ENTITIES = {
+interface EntityConfig {
+	kind: string;
+	name: string;
+	getId?: ( select: ReturnType< typeof useRegistry >[ 'select' ] ) => unknown;
+	fields: string[];
+	isVisible: ( item: Record< string, any > ) => boolean;
+}
+
+const ENTITIES: Record< string, Record< string, EntityConfig > > = {
 	wp_template: {
 		root_site: {
 			kind: 'root',
@@ -131,8 +142,12 @@ const ENTITIES = {
 			kind: 'postType',
 			name: 'page',
 			getId: ( select ) =>
-				select( coreDataStore ).getEditedEntityRecord( 'root', 'site' )
-					?.page_for_posts,
+				(
+					select( coreDataStore ).getEditedEntityRecord(
+						'root',
+						'site'
+					) as { page_for_posts?: number } | undefined
+				 )?.page_for_posts,
 			fields: [ 'posts_page_title' ],
 			isVisible: ( item ) =>
 				[ 'home', 'index' ].includes( item.slug ?? '' ),
@@ -150,8 +165,13 @@ const ENTITIES = {
 // conditions (e.g. only for `home`/`index` templates); the generic guard
 // `!! item[ namespace ]` ensures the field is hidden when the sub-record
 // hasn't been fetched.
-function bindFieldToNamespace( field, namespace, isVisible = () => true ) {
-	const subItem = ( item ) => item?.[ namespace ] ?? {};
+function bindFieldToNamespace(
+	field: Field< Record< string, any > >,
+	namespace: string,
+	isVisible: ( item: Record< string, any > ) => boolean = () => true
+): Field< Record< string, any > > {
+	const subItem = ( item: Record< string, any > ) =>
+		item?.[ namespace ] ?? {};
 	return {
 		...field,
 		getValue: ( { item } ) =>
@@ -159,17 +179,24 @@ function bindFieldToNamespace( field, namespace, isVisible = () => true ) {
 				? field.getValue( { item: subItem( item ) } )
 				: subItem( item )[ field.id ],
 		setValue: ( { item, value } ) => ( {
-			[ namespace ]: field.setValue( { item: subItem( item ), value } ),
+			[ namespace ]: field.setValue!( { item: subItem( item ), value } ),
 		} ),
 		render: field.render
 			? ( props ) =>
-					field.render( { ...props, item: subItem( props.item ) } )
+					( field.render as FunctionComponent< typeof props > )( {
+						...props,
+						item: subItem( props.item ),
+					} )
 			: undefined,
 		isVisible: ( item ) => isVisible( item ) && !! item[ namespace ],
 	};
 }
 
-export default function DataFormPostSummary( { onActionPerformed } ) {
+export default function DataFormPostSummary( {
+	onActionPerformed,
+}: {
+	onActionPerformed?: ( actionId: string, items: unknown[] ) => void;
+} ) {
 	const { postType, postId, isPostStatusRemoved, availableTemplates } =
 		useSelect( ( select ) => {
 			const {
@@ -192,7 +219,7 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		}, [] );
 	const { form: formConfig } = useViewConfig( {
 		kind: 'postType',
-		name: postType,
+		name: postType!,
 		fields: VIEW_CONFIG_FIELDS,
 	} );
 	// Bridge the legacy editor-panel visibility (Preferences → Panels and
@@ -218,11 +245,11 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		( select ) => {
 			const { getEditedEntityRecord, canUser } = select( coreDataStore );
 
-			const records = {};
+			const records: Record< string, unknown > = {};
 
 			// Other entities the current post type needs merged into its form.
 			for ( const [ namespace, entity ] of Object.entries(
-				ENTITIES[ postType ] ?? {}
+				ENTITIES[ postType! ] ?? {}
 			) ) {
 				if (
 					! canUser( 'read', {
@@ -240,7 +267,7 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 				records[ namespace ] = getEditedEntityRecord(
 					entity.kind,
 					entity.name,
-					id
+					id as string | number
 				);
 			}
 
@@ -254,7 +281,7 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		if ( ! record ) {
 			return record;
 		}
-		const extra = { ...entityRecords };
+		const extra: Record< string, unknown > = { ...entityRecords };
 		if ( availableTemplates && Object.keys( availableTemplates ).length ) {
 			extra.available_templates = availableTemplates;
 		}
@@ -266,9 +293,9 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 
 	// Map of namespaced field id to the namespace key its entity is merged under.
 	const fieldNamespaces = useMemo( () => {
-		const map = {};
+		const map: Record< string, string > = {};
 		for ( const [ namespace, entity ] of Object.entries(
-			ENTITIES[ postType ] ?? {}
+			ENTITIES[ postType! ] ?? {}
 		) ) {
 			for ( const id of entity.fields ?? [] ) {
 				map[ id ] = namespace;
@@ -283,17 +310,17 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		fields: _fields,
 		isLoading: isLoadingFields,
 		error: fieldsError,
-	} = useFields( { kind: 'postType', name: postType } );
+	} = useFields( { kind: 'postType', name: postType! } );
 	const fields = useMemo(
 		() =>
-			_fields
+			( _fields as Field< Record< string, any > >[] | undefined )
 				?.map( ( field ) => {
 					const namespace = fieldNamespaces[ field.id ];
 					if ( namespace ) {
 						return bindFieldToNamespace(
 							field,
 							namespace,
-							ENTITIES[ postType ]?.[ namespace ]?.isVisible
+							ENTITIES[ postType! ]?.[ namespace ]?.isVisible
 						);
 					}
 					if ( field.id === 'template' ) {
@@ -318,7 +345,9 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 					}
 					return field;
 				} )
-				.filter( Boolean )
+				.filter( ( f ): f is Field< Record< string, any > > =>
+					Boolean( f )
+				)
 				// Editor-only fields, injected here rather than registered on
 				// the server: `revisions` switches the editor to its revisions
 				// view and `reading_settings` checks the template being edited,
@@ -331,7 +360,10 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 				// `reading_settings` in the `wp_template` one), yet nothing
 				// registers a field for them: every other consumer of those forms
 				// drops the ids for want of a field.
-				.concat( revisionsField, readingSettingsField ),
+				.concat(
+					revisionsField as Field< Record< string, any > >,
+					readingSettingsField as Field< Record< string, any > >
+				),
 		[
 			_fields,
 			templatePanelMode,
@@ -341,11 +373,11 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 		]
 	);
 
-	const onChange = ( edits ) => {
+	const onChange = ( edits: Record< string, unknown > ) => {
 		// Route edits that target another entity (merged in under a namespace)
 		// back to that entity; collect the rest for the post being edited.
-		const entities = ENTITIES[ postType ] ?? {};
-		const baseEdits = {};
+		const entities = ENTITIES[ postType! ] ?? {};
+		const baseEdits: Record< string, unknown > = {};
 		for ( const [ key, value ] of Object.entries( edits ) ) {
 			const entity = entities[ key ];
 			if ( entity ) {
@@ -355,7 +387,12 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 				const id = entity.getId
 					? entity.getId( registry.select )
 					: undefined;
-				editEntityRecord( entity.kind, entity.name, id, value );
+				editEntityRecord(
+					entity.kind,
+					entity.name,
+					id as string | number,
+					value as Record< string, unknown >
+				);
 			} else {
 				baseEdits[ key ] = value;
 			}
@@ -365,14 +402,14 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 			return;
 		}
 
-		editEntityRecord( 'postType', postType, postId, baseEdits );
+		editEntityRecord( 'postType', postType!, postId!, baseEdits );
 	};
 	return (
 		<PostPanelSection className="editor-post-summary">
 			<Stack direction="column" gap="lg">
 				<PostCardPanel
-					postType={ postType }
-					postId={ postId }
+					postType={ postType! }
+					postId={ postId! }
 					onActionPerformed={ onActionPerformed }
 				/>
 				{ fieldsError && (
@@ -386,8 +423,8 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 				     panel chrome, so it waits for the fields to arrive. */ }
 				{ ! isLoadingFields && ! fieldsError && (
 					<DataForm
-						data={ data }
-						fields={ fields }
+						data={ data as Record< string, any > }
+						fields={ fields! }
 						form={ form }
 						onChange={ onChange }
 					/>
@@ -396,7 +433,7 @@ export default function DataFormPostSummary( { onActionPerformed } ) {
 					<>
 						<PluginPostStatusInfo.Slot>
 							{ ( fills ) =>
-								fills.length > 0 && (
+								( fills as ReactNode[] ).length > 0 && (
 									<Stack direction="column" gap="xs">
 										{ fills }
 									</Stack>

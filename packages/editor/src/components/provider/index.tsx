@@ -4,6 +4,7 @@ import {
 	useLayoutEffect,
 	useMemo,
 } from '@wordpress/element';
+import type { ComponentProps, ComponentType, ReactNode } from 'react';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import {
 	EntityProvider,
@@ -17,7 +18,8 @@ import {
 	privateApis as blockEditorPrivateApis,
 } from '@wordpress/block-editor';
 import { privateApis as editPatternsPrivateApis } from '@wordpress/patterns';
-import { createBlock } from '@wordpress/blocks';
+import { createBlock, type TemplateItem } from '@wordpress/blocks';
+import type { EditorSettings, PostRecord } from '../../store/types';
 import withRegistryProvider from './with-registry-provider';
 import { store as editorStore } from '../../store';
 import useAutosaveNotice from './use-autosave-notice';
@@ -61,22 +63,32 @@ const NON_CONTEXTUAL_POST_TYPES = [
 	'wp_template_part',
 ];
 
+type ProviderPost = PostRecord & {
+	id: string | number;
+	type: string;
+	slug?: string;
+};
+
 /**
  * Depending on the post, template and template mode,
  * returns the appropriate blocks and change handlers for the block editor provider.
  *
- * @param {Array}   post     Block list.
- * @param {boolean} template Whether the page content has focus (and the surrounding template is inert). If `true` return page content blocks. Default `false`.
- * @param {string}  mode     Rendering mode.
+ * @param post     Block list.
+ * @param template Whether the page content has focus (and the surrounding template is inert). If `true` return page content blocks. Default `false`.
+ * @param mode     Rendering mode.
  *
  * @example
  * ```jsx
  * const [ blocks, onInput, onChange ] = useBlockEditorProps( post, template, mode );
  * ```
  *
- * @return {Array} Block editor props.
+ * @return Block editor props.
  */
-function useBlockEditorProps( post, template, mode ) {
+function useBlockEditorProps(
+	post: ProviderPost,
+	template: ProviderPost | null | undefined,
+	mode: string | undefined
+): ReturnType< typeof useEntityBlockEditor > {
 	const revisionBlocks = useRevisionBlocks();
 	const rootLevelPost = mode === 'template-locked' ? 'template' : 'post';
 	const [ postBlocks, onInput, onChange ] = useEntityBlockEditor(
@@ -85,7 +97,7 @@ function useBlockEditorProps( post, template, mode ) {
 		{ id: post.id }
 	);
 	const [ templateBlocks, onInputTemplate, onChangeTemplate ] =
-		useEntityBlockEditor( 'postType', template?.type, {
+		useEntityBlockEditor( 'postType', template?.type!, {
 			id: template?.id,
 		} );
 	const maybeNavigationBlocks = useMemo( () => {
@@ -100,6 +112,7 @@ function useBlockEditorProps( post, template, mode ) {
 				} ),
 			];
 		}
+		return undefined;
 	}, [ post.type, post.id ] );
 
 	// It is important that we don't create a new instance of blocks on every change
@@ -138,19 +151,41 @@ function useBlockEditorProps( post, template, mode ) {
 	];
 }
 
+export interface ExperimentalEditorProviderProps {
+	/** The post object. */
+	post: ProviderPost;
+	/** The editor settings. */
+	settings: Partial< EditorSettings > & {
+		autosave?: {
+			editLink: string;
+			crdtSnapshot?: string;
+		};
+		isPreviewMode?: boolean;
+		template?: TemplateItem[];
+	};
+	/** Indicates if the editor is in recovery mode. */
+	recovery?: boolean;
+	/** The initial edits for the editor. */
+	initialEdits?: Record< string, unknown >;
+	/** The device type an entity opens at, one of those `setDeviceType` accepts. Each entity opens at the width it names, so a width set from the device preview is view state that does not follow the user into the next one. The current width is left alone when omitted. */
+	initialViewport?: string;
+	/** The rendering mode this editor stays in, one of `post-only` or `template-locked`. Unlike the `defaultRenderingMode` editor setting, which is a starting point the user's saved "Show template" preference overrides, this is what the editor is for: it wins over that preference, and the controls that switch modes are not offered. Use it where only one mode makes sense, such as the site editor screens that show the whole site. The mode is resolved normally when omitted. */
+	renderingMode?: string;
+	/** The child components. */
+	children?: ReactNode;
+	/** The block editor provider component to use. Defaults to ExperimentalBlockEditorProvider. */
+	BlockEditorProviderComponent?: ComponentType<
+		ComponentProps< typeof BlockEditorProvider > & {
+			selection?: unknown;
+			onChangeSelection?: ( selection: unknown ) => void;
+		}
+	>;
+	/** The template object. */
+	__unstableTemplate?: ProviderPost;
+}
+
 /**
  * This component provides the editor context and manages the state of the block editor.
- *
- * @param {Object}  props                                The component props.
- * @param {Object}  props.post                           The post object.
- * @param {Object}  props.settings                       The editor settings.
- * @param {boolean} props.recovery                       Indicates if the editor is in recovery mode.
- * @param {Array}   props.initialEdits                   The initial edits for the editor.
- * @param {string}  [props.initialViewport]              The device type an entity opens at, one of those `setDeviceType` accepts. Each entity opens at the width it names, so a width set from the device preview is view state that does not follow the user into the next one. The current width is left alone when omitted.
- * @param {string}  [props.renderingMode]                The rendering mode this editor stays in, one of `post-only` or `template-locked`. Unlike the `defaultRenderingMode` editor setting, which is a starting point the user's saved "Show template" preference overrides, this is what the editor is for: it wins over that preference, and the controls that switch modes are not offered. Use it where only one mode makes sense, such as the site editor screens that show the whole site. The mode is resolved normally when omitted.
- * @param {Object}  props.children                       The child components.
- * @param {Object}  [props.BlockEditorProviderComponent] The block editor provider component to use. Defaults to ExperimentalBlockEditorProvider.
- * @param {Object}  [props.__unstableTemplate]           The template object.
  *
  * @example
  * ```jsx
@@ -163,8 +198,7 @@ function useBlockEditorProps( post, template, mode ) {
  * >
  *   { children }
  * </ExperimentalEditorProvider>
- *
- * @return {Object} The rendered ExperimentalEditorProvider component.
+ * ```
  */
 export const ExperimentalEditorProvider = withRegistryProvider(
 	( {
@@ -177,7 +211,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		children,
 		BlockEditorProviderComponent = ExperimentalBlockEditorProvider,
 		__unstableTemplate: template,
-	} ) => {
+	}: ExperimentalEditorProviderProps ) => {
 		const hasTemplate = !! template;
 		// A post rendered on its own has no other mode than `post-only`,
 		// whatever mode the caller names. Waiting for a template would wait
@@ -270,19 +304,22 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		const shouldRenderTemplate = hasTemplate && mode !== 'post-only';
 		const rootLevelPost = shouldRenderTemplate ? template : post;
 		const defaultBlockContext = useMemo( () => {
-			const postContext = {};
+			const postContext: {
+				postId?: number | string;
+				postType?: string;
+			} = {};
 			// If it is a template, try to inherit the post type from the name.
 			if ( post.type === 'wp_template' ) {
 				if ( post.slug === 'page' ) {
 					postContext.postType = 'page';
 				} else if ( post.slug === 'single' ) {
 					postContext.postType = 'post';
-				} else if ( post.slug.split( '-' )[ 0 ] === 'single' ) {
+				} else if ( post.slug!.split( '-' )[ 0 ] === 'single' ) {
 					// If the slug is single-{postType}, infer the post type from the name.
 					const postTypeNames =
 						postTypeEntities?.map( ( entity ) => entity.name ) ||
 						[];
-					const match = post.slug.match(
+					const match = post.slug!.match(
 						`^single-(${ postTypeNames.join( '|' ) })(?:-.+)?$`
 					);
 					if ( match ) {
@@ -318,7 +355,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			editorSettings,
 			type,
 			id,
-			mode
+			mode!
 		);
 		const [ blocks, onInput, onChange ] = useBlockEditorProps(
 			post,
@@ -332,8 +369,11 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		 * provider is the one to fill, and has not yet when it mounts.
 		 */
 		const initialCanvasWidth = getCanvasWidthByDeviceType(
-			initialViewport,
-			blockEditorSettings.__experimentalFeatures?.viewport
+			initialViewport!,
+			(
+				blockEditorSettings.__experimentalFeatures as
+					{ viewport?: Record< string, unknown > } | undefined
+			 )?.viewport
 		);
 
 		const {
@@ -349,7 +389,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		const registry = useRegistry();
 
 		const onChangeSelection = useCallback(
-			( newSelection ) => {
+			( newSelection: unknown ) => {
 				editEntityRecord(
 					'postType',
 					post.type,
@@ -368,7 +408,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 				return;
 			}
 
-			updatePostLock( settings.postLock );
+			updatePostLock( settings.postLock! );
 			// `setupEditor` may already have been dispatched by the
 			// editor's pre-mount kickoff (see edit-post's
 			// `initializeEditor`). Skip the redundant dispatch — it
@@ -385,7 +425,11 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 		// Manages the "more recent autosave" notice. Called after the mount
 		// effect above so that its own mount effect runs once `setupEditor`
 		// has populated the current post.
-		useAutosaveNotice( { post, recovery, settings } );
+		useAutosaveNotice( {
+			post,
+			recovery: recovery!,
+			settings,
+		} );
 
 		// Synchronizes the active post with the state
 		useEffect( () => {
@@ -431,7 +475,7 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 			}
 		}, [ defaultMode, setRenderingMode ] );
 
-		useHideBlocksFromInserter( post.type, mode );
+		useHideBlocksFromInserter( post.type, mode! );
 
 		// Register the editor commands.
 		useCommands();
@@ -503,6 +547,13 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 	}
 );
 
+export interface EditorProviderProps extends Omit<
+	ExperimentalEditorProviderProps,
+	'BlockEditorProviderComponent'
+> {
+	useSubRegistry?: boolean;
+}
+
 /**
  * This component establishes a new post editing context, and serves as the entry point for a new post editor (or post with template editor).
  *
@@ -511,14 +562,11 @@ export const ExperimentalEditorProvider = withRegistryProvider(
  *
  * All modification and changes are performed to the `@wordpress/core-data` store.
  *
- * @param {Object}          props                      The component props.
- * @param {Object}          [props.post]               The post object to edit. This is required.
- * @param {Object}          [props.__unstableTemplate] The template object wrapper the edited post.
- *                                                     This is optional and can only be used when the post type supports templates (like posts and pages).
- * @param {Object}          [props.settings]           The settings object to use for the editor.
- *                                                     This is optional and can be used to override the default settings.
- * @param {React.ReactNode} [props.children]           Children elements for which the BlockEditorProvider context should apply.
- *                                                     This is optional.
+ * @param props                    The component props.
+ * @param props.post               The post object to edit. This is required.
+ * @param props.__unstableTemplate The template object wrapper the edited post. This is optional and can only be used when the post type supports templates (like posts and pages).
+ * @param props.settings           The settings object to use for the editor. This is optional and can be used to override the default settings.
+ * @param props.children           Children elements for which the BlockEditorProvider context should apply. This is optional.
  *
  * @example
  * ```jsx
@@ -531,9 +579,9 @@ export const ExperimentalEditorProvider = withRegistryProvider(
  * </EditorProvider>
  * ```
  *
- * @return {React.ReactNode} The rendered EditorProvider component.
+ * @return The rendered EditorProvider component.
  */
-export function EditorProvider( props ) {
+export function EditorProvider( props: EditorProviderProps ) {
 	return (
 		<ExperimentalEditorProvider
 			{ ...props }

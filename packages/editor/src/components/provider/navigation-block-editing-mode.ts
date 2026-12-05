@@ -10,7 +10,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
  * the user can focus on editing the Navigation Menu content only.
  */
 
-export default function NavigationBlockEditingMode() {
+export default function NavigationBlockEditingMode(): undefined {
 	const registry = useRegistry();
 	// In the navigation block editor,
 	// the navigation block is the only root block.
