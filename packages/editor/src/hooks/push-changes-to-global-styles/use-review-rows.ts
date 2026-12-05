@@ -1,9 +1,8 @@
 import { useMemo } from '@wordpress/element';
 import {
 	getValueFromVariable,
-	privateApis as globalStylesEnginePrivateApis,
+	resolveStyle,
 } from '@wordpress/global-styles-engine';
-import { unlock } from '../../lock-unlock';
 import { getStyleLabel } from './style-labels';
 import {
 	formatStyleValue,
@@ -13,8 +12,6 @@ import {
 	formatBlockGap,
 } from './format-style-value';
 import type { ChangeRow, GlobalStylesConfig, ReviewRow } from './types';
-
-const { resolveStyle } = unlock( globalStylesEnginePrivateApis );
 
 /**
  * Turns a raw style value into readable text, using the row's `format` hint so

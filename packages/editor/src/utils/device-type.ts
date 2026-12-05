@@ -1,12 +1,10 @@
-import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
+import {
+	getViewportBreakpoints,
+	getViewportBreakpointValueInPixels,
+} from '@wordpress/global-styles-engine';
 import { __ } from '@wordpress/i18n';
 import { desktop, tablet, mobile } from '@wordpress/icons';
-import { unlock } from '../lock-unlock';
 import type { DeviceType, ViewportSettings } from './types';
-
-const { getViewportBreakpoints, getViewportBreakpointValueInPixels } = unlock(
-	globalStylesEnginePrivateApis
-);
 
 const VIEWPORT_KEY_BY_DEVICE_TYPE: Partial<
 	Record< string, 'tablet' | 'mobile' >
@@ -53,17 +51,17 @@ export function getDeviceTypeByCanvasWidth(
 	const breakpoints = getViewportBreakpoints( viewportSettings );
 
 	// Mobile
-	if (
-		width &&
-		width <= getViewportBreakpointValueInPixels( breakpoints.mobile )
-	) {
+	const mobileWidth = getViewportBreakpointValueInPixels(
+		breakpoints.mobile
+	);
+	if ( width && mobileWidth !== undefined && width <= mobileWidth ) {
 		return MOBILE_DEVICE_TYPE;
 	}
 	// Tablet
-	if (
-		width &&
-		width <= getViewportBreakpointValueInPixels( breakpoints.tablet )
-	) {
+	const tabletWidth = getViewportBreakpointValueInPixels(
+		breakpoints.tablet
+	);
+	if ( width && tabletWidth !== undefined && width <= tabletWidth ) {
 		return TABLET_DEVICE_TYPE;
 	}
 	// Desktop

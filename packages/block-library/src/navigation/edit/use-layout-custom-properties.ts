@@ -1,9 +1,6 @@
 import { useSettings, useStyleOverride } from '@wordpress/block-editor';
-import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
-import { unlock } from '../../lock-unlock';
+import { getResponsiveMediaQueries } from '@wordpress/global-styles-engine';
 import type { UseLayoutCustomPropertiesOptions } from '../types';
-
-const { getResponsiveMediaQueries } = unlock( globalStylesEnginePrivateApis );
 
 const JUSTIFICATION_VALUES: Record< string, string > = {
 	left: 'flex-start',

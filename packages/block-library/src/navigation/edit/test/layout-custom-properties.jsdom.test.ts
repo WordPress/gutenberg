@@ -11,14 +11,8 @@ vi.mock( import( '@wordpress/block-editor' ), ( () => ( {
 } ) ) as never );
 
 vi.mock( import( '@wordpress/global-styles-engine' ), ( () => ( {
-	privateApis: {},
-} ) ) as never );
-
-vi.mock( import( '../../../lock-unlock' ), ( () => ( {
-	unlock: () => ( {
-		getResponsiveMediaQueries: ( ...args: unknown[] ) =>
-			mockGetResponsiveMediaQueries( ...args ),
-	} ),
+	getResponsiveMediaQueries: ( ...args: unknown[] ) =>
+		mockGetResponsiveMediaQueries( ...args ),
 } ) ) as never );
 
 describe( 'Navigation layout custom properties', () => {

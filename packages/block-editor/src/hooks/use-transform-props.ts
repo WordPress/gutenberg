@@ -1,9 +1,6 @@
-import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
+import { isZeroRotation } from '@wordpress/global-styles-engine';
 import { getInlineStyles } from './style';
 import type { StyleAttributes } from './types';
-import { unlock } from '../lock-unlock';
-
-const { isZeroRotation } = unlock( globalStylesEnginePrivateApis );
 
 // This utility is intended to assist where the serialization of the transform
 // block support is being skipped for a block but the transform related CSS
