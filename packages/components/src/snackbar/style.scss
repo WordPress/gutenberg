@@ -16,6 +16,9 @@
 	max-width: var(--wpds-dimension-surface-width-lg);
 	box-sizing: border-box;
 	cursor: var(--wpds-cursor-control);
+	// `anywhere` also lowers the min-content width, so a long word, such as
+	// a filename, wraps instead of widening the snackbar and the page.
+	overflow-wrap: anywhere;
 
 	// Re-enable pointer events, which are disabled by the
 	// .components-snackbar-list styles.
