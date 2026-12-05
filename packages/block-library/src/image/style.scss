@@ -72,6 +72,11 @@
 		}
 	}
 
+	// A rotated Image fits its content, so the caption wraps to the image width.
+	&.has-rotation > figcaption {
+		contain: inline-size;
+	}
+
 	.alignleft {
 		/*rtl:ignore*/
 		float: left;
@@ -301,7 +306,10 @@
 		top: 50%;
 		left: 50%;
 		transform-origin: top left;
-		transform: translate(-50%, -50%);
+		// `--wp--lightbox-drag-offset` is set on this element by `view.js` while
+		// a swipe is in progress, and the slide and fade that follow a swipe are
+		// scripted animations rather than rules here.
+		transform: translate(calc(-50% + var(--wp--lightbox-drag-offset, 0px)), -50%);
 		width: var(--wp--lightbox-container-width);
 		height: var(--wp--lightbox-container-height);
 		z-index: 2000001;
@@ -334,6 +342,15 @@
 		}
 	}
 
+	// The enlarged image copies the figure's classes and inline styles, so it
+	// would pick up a transform. State styles are important and print later,
+	// so this has to be important and more specific.
+	.lightbox-image-container .wp-block-image {
+		rotate: none !important;
+		translate: none !important;
+		scale: none !important;
+	}
+
 	.lightbox-thumbnail-container {
 		--wp--lightbox-image-width: var(--wp--lightbox-thumbnail-width);
 		--wp--lightbox-image-height: var(--wp--lightbox-thumbnail-height);
@@ -351,6 +368,46 @@
 		z-index: 2000000;
 		background-color: rgb(255, 255, 255);
 		opacity: 0.9;
+	}
+
+	// A separate layer lets long captions scroll over the clipped image.
+	.wp-lightbox-caption-scroll {
+		position: absolute;
+		inset: 0;
+		// Above the image (2000001), below the navigation/close chrome (>=2000002).
+		z-index: 2000001;
+		overflow-y: auto;
+		// Keep caption scrolling from reaching the page behind the overlay.
+		overscroll-behavior: contain;
+		// Let clicks and swipes outside the panel reach the lightbox underneath.
+		pointer-events: none;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	// Start the caption half an image height below the viewport midpoint,
+	// at the bottom edge of the centered image.
+	.wp-lightbox-caption-spacer {
+		height: calc(50vh + var(--wp--lightbox-container-height, 0px) / 2);
+	}
+
+	.wp-lightbox-caption-panel {
+		padding-block: 24px;
+		// Match the image inset with a minimum gutter.
+		padding-inline: max(16px, calc((100% - var(--wp--lightbox-container-width, 100%)) / 2));
+		cursor: default;
+		// Allow scrolling, text selection, and link clicks inside the panel.
+		pointer-events: auto;
+	}
+
+	.wp-lightbox-caption {
+		margin: 0 auto;
+		// Cap the theme's content width at 90vw.
+		max-width: min(90vw, var(--wp--style--global--content-size, 480px));
+
+		// The `wp-element-caption` class lets global styles set alignment.
 	}
 
 	// When fading, make the image come in slightly slower
@@ -393,7 +450,11 @@
 					}
 				}
 				.scrim {
-					animation: turn-on-visibility 0.4s forwards;
+					// Don't use `forwards`: an animation that stays in effect keeps
+					// the scrim, and the image above it, on compositor layers that
+					// aren't snapped to the pixel grid, so the image looks blurry.
+					opacity: 1;
+					animation: turn-on-visibility 0.4s;
 				}
 			}
 			&.show-closing-animation {

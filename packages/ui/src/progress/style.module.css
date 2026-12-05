@@ -2,6 +2,11 @@
 	@layer utilities, components, compositions, overrides;
 
 	@layer components {
+		.root {
+			/* Keep progress readable; consumers can override the width for their layout. */
+			width: 160px;
+		}
+
 		.label,
 		.value {
 			color: var(--wpds-color-foreground-content-neutral);
@@ -31,7 +36,7 @@
 			inset-block-start: 0;
 			height: 100%;
 			border-radius: inherit;
-			color: var(--wpds-color-background-thumb-neutral);
+			color: var(--wpds-color-background-indicator-neutral);
 			background-color: currentColor;
 
 			@media not (prefers-reduced-motion) {

@@ -5,15 +5,16 @@ import { __ } from '@wordpress/i18n';
 import { Stack } from '../stack';
 import type { RootProps } from './types';
 import resetStyles from '../utils/css/resets.module.css';
+import styles from './style.module.css';
 
 const DEFAULT_RENDER = ( props: React.ComponentProps< typeof Stack > ) => (
 	<Stack { ...props } direction="column" gap="sm" />
 );
 
 /**
- * Groups the progress bar, label, and value for a task.
- * Pass `null` as the value for indeterminate progress.
- * Use `Progress.Label`, `aria-label`, or `aria-labelledby` to name the task.
+ * A progress bar that shows how much of a task is complete, with an optional
+ * label and value. Pass `null` as the value for indeterminate progress. Use
+ * `Progress.Label`, `aria-label`, or `aria-labelledby` to name the task.
  */
 const Root = forwardRef< HTMLDivElement, RootProps >( function ProgressRoot(
 	{ className, render = DEFAULT_RENDER, ...props },
@@ -26,7 +27,11 @@ const Root = forwardRef< HTMLDivElement, RootProps >( function ProgressRoot(
 			getAriaValueText={ ( formattedValue ) =>
 				formattedValue || __( 'In progress' )
 			}
-			className={ clsx( resetStyles[ 'box-sizing' ], className ) }
+			className={ clsx(
+				resetStyles[ 'box-sizing' ],
+				styles.root,
+				className
+			) }
 			{ ...props }
 		/>
 	);

@@ -46,17 +46,25 @@
 	&.is-connected {
 		.block-editor-block-switcher .components-button::before {
 			background: color-mix(in srgb, var(--wp-block-synced-color) 10%, transparent);
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 		}
 	}
 
-	// Disabled block toolbar icon should have a fixed color.
+	// A disabled block icon only shows the block type, so it reads as content.
 	.components-button.block-editor-block-toolbar__block-icon-button[aria-disabled="true"] {
-		color: $gray-900;
+		color: var(--wpds-color-foreground-content-neutral);
 
 		// Since it's not clickable, though, don't show a hover state.
 		&:hover {
-			color: $gray-900;
+			color: var(--wpds-color-foreground-content-neutral);
+		}
+	}
+
+	// In the placeholder the icon is disabled like the rest of the toolbar.
+	.is-placeholder & .components-button.block-editor-block-toolbar__block-icon-button[aria-disabled="true"] {
+		&,
+		&:hover {
+			color: var(--wpds-color-foreground-interactive-neutral-disabled);
 		}
 	}
 
@@ -90,7 +98,7 @@
 	display: block;
 	width: 100%;
 	// Block UI appearance.
-	background-color: $white;
+	background-color: var(--wpds-color-background-surface-neutral-strong);
 	flex-shrink: 3;
 
 	// Raise the specificity.
@@ -178,6 +186,58 @@
 }
 
 .show-icon-labels {
+	// Text labels make the toolbar long, so let it wrap instead of
+	// overflowing the available width (e.g. behind an open sidebar).
+	.block-editor-block-contextual-toolbar:not(.editor-header__toolbar *) {
+		background-color: transparent;
+		border: none;
+
+		.block-editor-block-toolbar {
+			flex-wrap: wrap;
+			overflow: visible;
+			max-width: 100%;
+
+			.block-editor-block-toolbar__slot {
+				flex-wrap: wrap;
+			}
+			.components-toolbar-group {
+				background-color: var(--wpds-color-background-surface-neutral-strong);
+			}
+			// Groups can wrap onto several rows, so each one carries its own
+			// border instead of the toolbar having a single outer border.
+			.components-toolbar-group,
+			.components-toolbar,
+			.block-editor-block-parent-selector:not(:has(.components-toolbar-group)) {
+				border: $border-width solid $gray-900;
+				margin: 0 (-$border-width) (-$border-width) 0;
+				padding: 0;
+
+				//Nested groups shouldn't duplicate border styles.
+				.components-toolbar-group {
+					border: none;
+					margin: 0;
+
+					// Except if there are adjacent groups which need a border between them.
+					+ .components-toolbar-group {
+						border-left: 1px solid $gray-900;
+					}
+				}
+			}
+
+			.block-editor-block-parent-selector,
+			.block-editor-block-parent-selector__button {
+				border: none;
+				margin: 0;
+
+				// Overrides an override: https://github.com/WordPress/gutenberg/blob/fix/text-labels-toolbar/packages/block-editor/src/components/block-tools/style.scss#L176
+				.components-toolbar-group:last-child {
+					border-right: 1px solid $gray-900;
+				}
+			}
+		}
+	}
+
+
 	.block-editor-block-toolbar {
 		.components-button.has-icon:where(:not(.has-text)) {
 			width: auto;
@@ -298,9 +358,6 @@
 		gap: $grid-unit-15;
 		.block-editor-block-patterns-list__list-item {
 			margin-bottom: 0;
-		}
-		.block-editor-inserter__media-list__list-item {
-			min-height: 100px;
 		}
 	}
 }

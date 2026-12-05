@@ -4,8 +4,11 @@ import {
 	FlexItem,
 } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
-// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
-import { Menu, Stack } from '@wordpress/ui';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Intentional early adoption of the new Menu, pending WordPress/gutenberg#76135.
+	Menu,
+	Stack,
+} from '@wordpress/ui';
 import { ScreenHeader } from '../screen-header';
 
 export interface PresetEditHeaderMenuItem {
@@ -16,7 +19,7 @@ export interface PresetEditHeaderMenuItem {
 
 interface PresetEditHeaderProps {
 	title: string;
-	description?: string;
+	description?: string | React.ReactElement;
 	menuLabel: string;
 	menuItems: PresetEditHeaderMenuItem[];
 }

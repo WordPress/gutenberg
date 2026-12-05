@@ -71,14 +71,14 @@ export function WidgetHeader( {
 	// Actual footprint of the identity cluster plus the gap before the toolbar.
 	// Measured, so whatever identity holds (a help tip, a future badge) is
 	// reserved without a per-element constant.
-	const [ identityReserve, setIdentityReserve ] = useState( 0 );
+	const [ identityWidth, setIdentityWidth ] = useState( 0 );
 	const identityMeasureRef = useResizeObserver< HTMLDivElement >(
 		( [ entry ] ) => {
 			const { columnGap } = getComputedStyle(
 				entry.target.parentElement as HTMLElement
 			);
 
-			setIdentityReserve(
+			setIdentityWidth(
 				entry.contentRect.width + ( parseFloat( columnGap ) || 0 )
 			);
 		}
@@ -126,10 +126,21 @@ export function WidgetHeader( {
 			);
 		}
 	);
-	const [ titleMeasureRef, isTitleTruncated ] =
+	const [ titleMeasureRef, isTitleTruncated, titleOverflow ] =
 		useIsTruncated< HTMLHeadingElement >(
 			widgetType?.help ? 0 : infotipReserve
 		);
+
+	// The clipped part of the title is added back, so the inline controls give
+	// way before the title truncates. It comes from the title's own observer:
+	// an infotip that appears or leaves resizes the title, not the identity.
+	const identityReserve = identityWidth + titleOverflow;
+
+	// An infotip shown only for a clipped title leaves once the title fits.
+	// While it holds focus it stays, so focus does not drop to the document.
+	// Without a help note it always shows the title, so its popup is never
+	// empty when it stays for focus alone.
+	const [ infotipHasFocus, setInfotipHasFocus ] = useState( false );
 
 	const hasIdentity = showIdentity && !! widgetType?.title;
 	const totalReserved = Object.values( reserved ).reduce(
@@ -159,8 +170,17 @@ export function WidgetHeader( {
 					align="center"
 					gap="sm"
 					className={ styles.identity }
-					// @ts-expect-error `inert` is not declared in React 18's HTML attribute types.
 					inert={ inertValue( editMode ) }
+					onFocus={ () => setInfotipHasFocus( true ) }
+					onBlur={ ( event ) => {
+						if (
+							! event.currentTarget.contains(
+								event.relatedTarget as Node | null
+							)
+						) {
+							setInfotipHasFocus( false );
+						}
+					} }
 				>
 					{ widgetType.icon && (
 						<span className={ styles.icon } aria-hidden="true">
@@ -177,11 +197,13 @@ export function WidgetHeader( {
 						{ widgetType.title }
 					</Card.Title>
 
-					{ ( widgetType.help || isTitleTruncated ) && (
+					{ ( widgetType.help ||
+						isTitleTruncated ||
+						infotipHasFocus ) && (
 						<WidgetInfotip
 							ref={ infotipMeasureRef }
 							title={ widgetType.title }
-							showTitle={ isTitleTruncated }
+							showTitle={ isTitleTruncated || ! widgetType.help }
 							content={ widgetType.help?.content }
 							links={ widgetType.help?.links }
 						/>
