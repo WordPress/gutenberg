@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Deprecations
+
+-   Restore the `getTemplatePartIcon` export, which was removed without a deprecation notice, and deprecate it. Use the icons from `@wordpress/icons` directly instead.
+
 ### Enhancements
 
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).

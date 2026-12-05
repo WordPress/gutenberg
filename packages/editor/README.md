@@ -389,6 +389,20 @@ getDerivedStateFromError is used to render a fallback UI after an error has been
 
 > **Deprecated** since 5.3, use `wp.blockEditor.getFontSizeClass` instead.
 
+### getTemplatePartIcon
+
+> **Deprecated** since 7.2. Use the icons from `@wordpress/icons` directly.
+
+Helper function to retrieve the corresponding icon by area name.
+
+_Parameters_
+
+- _areaOrIconName_ `string`: The area name (e.g., 'header', 'navigation-overlay').
+
+_Returns_
+
+- `ReactElement`: The corresponding icon.
+
 ### InnerBlocks
 
 > **Deprecated** since 5.3, use `wp.blockEditor.InnerBlocks` instead.
