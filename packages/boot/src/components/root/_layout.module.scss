@@ -103,6 +103,10 @@
 	flex-grow: 1;
 	margin: 0;
 	gap: variables.$grid-unit-10;
+	// The canvas renders inside the content provider, but its shadow falls on
+	// the admin background. Resolve the shadow token here, under the admin
+	// provider, so its strength matches that background.
+	--wp-boot-canvas-shadow: var(--wpds-shadow-outer-xs);
 
 	@include mixins.break-medium {
 		margin: variables.$grid-unit-10;
@@ -180,7 +184,7 @@
 	overflow-y: auto;
 	background: var(--wpds-color-background-surface-neutral);
 	color: var(--wpds-color-foreground-content-neutral);
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+	box-shadow: var(--wp-boot-canvas-shadow);
 	border: 1px solid var(--wpds-color-stroke-surface-neutral-weak);
 	position: relative;
 
