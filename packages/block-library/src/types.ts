@@ -11,5 +11,6 @@ declare global {
 	interface Window {
 		__experimentalEnableBlockExperiments?: boolean;
 		__unstableAutoRegisterBlocks?: string[];
+		__unstableAutoRegisterBlockPatterns?: Record< string, string >;
 	}
 }
