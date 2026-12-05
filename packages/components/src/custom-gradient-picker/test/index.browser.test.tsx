@@ -113,12 +113,13 @@ describe( 'CustomGradientPicker', () => {
 				<ControlledCustomGradientPicker initialValue="linear-gradient(90deg,#ff0000 40%,#0000ff 50%)" />
 			);
 
-			await user.tab();
-			expect(
-				screen.getByRole( 'button', {
+			// Focus the point directly, not with Tab. A pointer left over the bar
+			// by an earlier test adds an insert-point button before the points.
+			screen
+				.getByRole( 'button', {
 					name: /position 40% with color code #ff0000/,
 				} )
-			).toHaveFocus();
+				.focus();
 
 			// The first press ties the points and the second passes the other
 			// one. The third shows that the arrow keys still move the same point.

@@ -5,6 +5,7 @@ import {
 	Tooltip,
 } from '@wordpress/ui';
 import { _x } from '@wordpress/i18n';
+import { useInstanceId } from '@wordpress/compose';
 import {
 	dateI18n,
 	getSettings as getDateSettings,
@@ -17,6 +18,7 @@ import { getAvatarBorderColor } from './utils/display';
 
 export function NoteByline( { avatar, name, date, userId } ) {
 	const hasAuthor = !! userId;
+	const fullDateId = useInstanceId( NoteByline, 'note-full-date' );
 	const dateSettings = getDateSettings();
 	const {
 		currentUserAvatar,
@@ -65,7 +67,7 @@ export function NoteByline( { avatar, name, date, userId } ) {
 	const tooltipText = dateI18n(
 		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
 		_x( 'F j, Y g:i\xa0a', 'Note date full date format' ),
-		date
+		commentDate
 	);
 
 	return (
@@ -85,19 +87,29 @@ export function NoteByline( { avatar, name, date, userId } ) {
 					{ displayName }
 				</span>
 				{ date && (
-					<Tooltip.Root>
-						<Tooltip.Trigger
-							render={
-								<time
-									dateTime={ commentDateTime }
-									className="editor-collab-sidebar-panel__user-time"
-								>
-									{ commentDateText }
-								</time>
-							}
-						/>
-						<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
-					</Tooltip.Root>
+					<>
+						<Tooltip.Root>
+							<Tooltip.Trigger
+								render={
+									<time
+										dateTime={ commentDateTime }
+										className="editor-collab-sidebar-panel__user-time"
+										// Let keyboard users focus the date to open its full-date tooltip.
+										tabIndex={ 0 }
+										// The tooltip is visual only, so screen readers get the full date as a description.
+										aria-describedby={ fullDateId }
+									>
+										{ commentDateText }
+									</time>
+								}
+							/>
+							<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
+						</Tooltip.Root>
+						{ /* Hidden, so only the description reads it, not a reply's name. */ }
+						<span id={ fullDateId } hidden>
+							{ tooltipText }
+						</span>
+					</>
 				) }
 			</Stack>
 		</>
