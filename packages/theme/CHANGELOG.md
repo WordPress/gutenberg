@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `DEFAULT_THEME_SETTINGS`, the values that `ThemeProvider` uses for the settings that are neither set nor inherited. Pass a value from it to reset that setting in a nested provider ([#87915](https://github.com/WordPress/gutenberg/pull/87915)).
+
 ## 5.1.0 (2026-12-02)
 
 ### New Features

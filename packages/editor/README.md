@@ -467,12 +467,12 @@ Wrapper component that renders its children only if the post type supports page 
 
 _Parameters_
 
-- _props_ `Object`: - The component props.
-- _props.children_ `React.ReactNode`: - The child components to render.
+- _props_ `{ children: ReactNode; }`: - The component props.
+- _props.children_ `ReactNode`: - The child components to render.
 
 _Returns_
 
-- `React.ReactNode`: The rendered child components or null if page attributes are not supported.
+- The rendered child components or null if page attributes are not supported.
 
 ### PageAttributesOrder
 
@@ -480,7 +480,7 @@ Renders the Page Attributes Order component. A number input in an editor interfa
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PageAttributesPanel
 
@@ -488,7 +488,7 @@ Renders the Page Attributes Panel component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PageAttributesParent
 
@@ -496,7 +496,7 @@ Renders the Page Attributes Parent component. A dropdown menu in an editor inter
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered. Return null if post type is not hierarchical.
+- The component to be rendered. Return null if post type is not hierarchical.
 
 ### PageTemplate
 
@@ -506,7 +506,7 @@ The dropdown menu includes a button for toggling the menu, a list of available t
 
 _Returns_
 
-- `React.ReactNode`: The rendered ClassicThemeControl component.
+- The rendered ClassicThemeControl component.
 
 ### PanelColorSettings
 
@@ -624,16 +624,16 @@ registerPlugin( 'document-setting-test', { render: MyDocumentSettingTest } );
 
 _Parameters_
 
-- _props_ `Object`: Component properties.
+- _props_ `{ name: string; className?: string; title?: string; icon?: string | ReactElement; children?: ReactNode; }`: Component properties.
 - _props.name_ `string`: Required. A machine-friendly name for the panel.
-- _props.className_ `[string]`: An optional class name added to the row.
-- _props.title_ `[string]`: The title of the panel
-- _props.icon_ `[WPBlockTypeIconRender]`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
-- _props.children_ `React.ReactNode`: Children to be rendered
+- _props.className_ `string`: An optional class name added to the row.
+- _props.title_ `string`: The title of the panel
+- _props.icon_ `string | ReactElement`: The [Dashicon](https://developer.wordpress.org/resource/dashicons/) icon slug string, or an SVG WP element, to be rendered when the sidebar is pinned to toolbar.
+- _props.children_ `ReactNode`: Children to be rendered
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered.
+- The component to be rendered.
 
 ### PluginMoreMenuItem
 
@@ -962,7 +962,7 @@ Renders the control for selecting the post author.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostAuthorCheck
 
@@ -970,12 +970,12 @@ Wrapper component that renders its children only if the post type supports the a
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered. Return `null` if the post type doesn't supports the author or if there are no authors available.
+- The component to be rendered. Return `null` if the post type doesn't supports the author or if there are no authors available.
 
 ### PostAuthorPanel
 
@@ -983,7 +983,7 @@ Renders the Post Author Panel component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostComments
 
@@ -999,7 +999,7 @@ This component allows to update comment and pingback settings for the current po
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostDiscussionPanel component.
+- The rendered PostDiscussionPanel component.
 
 ### PostExcerpt
 
@@ -1007,9 +1007,9 @@ Renders an editable textarea for the post excerpt. Templates, template parts and
 
 _Parameters_
 
-- _props_ `Object`: - Component props.
-- _props.hideLabelFromVision_ `[boolean]`: - Whether to visually hide the textarea's label.
-- _props.updateOnBlur_ `[boolean]`: - Whether to update the post on change or use local state and update on blur.
+- _props_ `{ hideLabelFromVision?: boolean; updateOnBlur?: boolean; }`: - Component props.
+- _props.hideLabelFromVision_ `boolean`: - Whether to visually hide the textarea's label.
+- _props.updateOnBlur_ `boolean`: - Whether to update the post on change or use local state and update on blur.
 
 ### PostExcerptCheck
 
@@ -1017,12 +1017,12 @@ Component for checking if the post type supports the excerpt field.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostExcerptPanel
 
@@ -1030,27 +1030,11 @@ Is rendered if the post type supports excerpts and allows editing the excerpt.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostExcerptPanel component.
+- The rendered PostExcerptPanel component.
 
 ### PostFeaturedImage
 
 Renders the component for managing the featured image of a post.
-
-_Parameters_
-
-- _props_ `Object`: Props.
-- _props.currentPostId_ `number`: ID of the current post.
-- _props.featuredImageId_ `number`: ID of the featured image.
-- _props.onUpdateImage_ `Function`: Function to call when the image is updated.
-- _props.onRemoveImage_ `Function`: Function to call when the image is removed.
-- _props.media_ `Object`: The media object representing the featured image.
-- _props.postType_ `string`: Post type.
-- _props.noticeUI_ `Element`: UI for displaying notices.
-- _props.noticeOperations_ `Object`: Operations for managing notices.
-
-_Returns_
-
-- `Element`: Component to be rendered .
 
 ### PostFeaturedImageCheck
 
@@ -1058,12 +1042,12 @@ Wrapper component that renders its children only if the post type supports a fea
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostFeaturedImagePanel
 
@@ -1071,12 +1055,12 @@ Renders the panel for the post featured image.
 
 _Parameters_
 
-- _props_ `Object`: Props.
+- _props_ `{ withPanelBody?: boolean; }`: Props.
 - _props.withPanelBody_ `boolean`: Whether to include the panel body. Default true.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered. Return Null if the editor panel is disabled for featured image.
+- The component to be rendered. Return Null if the editor panel is disabled for featured image.
 
 ### PostFormat
 
@@ -1090,7 +1074,7 @@ _Usage_
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostFormat component.
+- The rendered PostFormat component.
 
 ### PostFormatCheck
 
@@ -1098,12 +1082,12 @@ Component check if there are any post formats.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The child elements to render.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The child elements to render.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component or null if post formats are disabled.
+- The rendered component or null if post formats are disabled.
 
 ### PostLastRevision
 
@@ -1111,7 +1095,7 @@ Renders the component for displaying the last revision of a post.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostLastRevisionCheck
 
@@ -1119,12 +1103,12 @@ Wrapper component that renders its children if the post has more than one revisi
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: Rendered child components if post has more than one revision, otherwise null.
+- Rendered child components if post has more than one revision, otherwise null.
 
 ### PostLastRevisionPanel
 
@@ -1202,15 +1186,15 @@ Renders a panel for publishing a post.
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.forceIsDirty_ `[boolean]`: Whether to force the dirty state.
-- _props.onClose_ `()=>void`: Called when the panel requests to close.
-- _props.PostPublishExtension_ `[React.ComponentType]`: Component rendered after publishing.
-- _props.PrePublishExtension_ `[React.ComponentType]`: Component rendered before publishing.
+- _props_ `PostPublishPanelProps`: Component props.
+- _props.forceIsDirty_ `PostPublishPanelProps[ 'forceIsDirty' ]`: Whether to force the dirty state.
+- _props.onClose_ `PostPublishPanelProps[ 'onClose' ]`: Called when the panel requests to close.
+- _props.PostPublishExtension_ `PostPublishPanelProps[ 'PostPublishExtension' ]`: Component rendered after publishing.
+- _props.PrePublishExtension_ `PostPublishPanelProps[ 'PrePublishExtension' ]`: Component rendered before publishing.
 
 _Returns_
 
-- `React.JSX.Element`: The post publish panel.
+- The post publish panel.
 
 ### PostSavedState
 
@@ -1218,12 +1202,12 @@ Component showing whether the post is saved or not and providing save buttons.
 
 _Parameters_
 
-- _props_ `Object`: Component props.
-- _props.forceIsDirty_ `?boolean`: Whether to force the post to be marked as dirty.
+- _props_ `{ forceIsDirty?: boolean; }`: Component props.
+- _props.forceIsDirty_ `boolean`: Whether to force the post to be marked as dirty.
 
 _Returns_
 
-- `React.ComponentType`: The component.
+- The component.
 
 ### PostSchedule
 
@@ -1231,12 +1215,12 @@ Renders the PostSchedule component. It allows the user to schedule a post.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.onClose_ `Function`: Function to close the component.
+- _props_ `{ onClose?: () => void; }`: Props.
+- _props.onClose_ `{ onClose?: () => void; }`: Function to close the component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostScheduleCheck
 
@@ -1244,12 +1228,12 @@ Wrapper component that renders its children only if post has a publish action.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: - The component to be rendered or null if there is no publish action.
+- The component to be rendered or null if there is no publish action.
 
 ### PostScheduleLabel
 
@@ -1257,11 +1241,12 @@ Renders the PostScheduleLabel component.
 
 _Parameters_
 
-- _props_ `Object`: Props.
+- _props_ `{ full?: boolean; }`: Props.
+- _props.full_ `{ full?: boolean; }`: Whether to get the full label or not. Default is false.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostSchedulePanel
 
@@ -1269,7 +1254,7 @@ Renders the Post Schedule Panel component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostSticky
 
@@ -1277,7 +1262,7 @@ Renders the PostSticky component. It provides a checkbox control for the sticky 
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostStickyCheck
 
@@ -1285,12 +1270,12 @@ Wrapper component that renders its children only if post has a sticky action.
 
 _Parameters_
 
-- _props_ `Object`: Props.
-- _props.children_ `React.ReactNode`: Children to be rendered.
+- _props_ `{ children: ReactNode; }`: Props.
+- _props.children_ `ReactNode`: Children to be rendered.
 
 _Returns_
 
-- `React.ReactNode`: The component to be rendered or null if post type is not 'post' or hasStickyAction is false.
+- The component to be rendered or null if post type is not 'post' or hasStickyAction is false.
 
 ### PostSwitchToDraftButton
 
@@ -1306,7 +1291,7 @@ Renders the sync status of a post.
 
 _Returns_
 
-- `React.ReactNode`: The rendered sync status component.
+- The rendered sync status component.
 
 ### PostTaxonomies
 
@@ -1314,12 +1299,12 @@ Renders the taxonomies associated with a post.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.taxonomyWrapper_ `Function`: The wrapper function for each taxonomy component.
+- _props_ `{ taxonomyWrapper?: TaxonomyWrapper; }`: The component props.
+- _props.taxonomyWrapper_ `TaxonomyWrapper`: The wrapper function for each taxonomy component.
 
 _Returns_
 
-- `Array`: An array of JSX elements representing the visible taxonomies.
+- An array of JSX elements representing the visible taxonomies.
 
 ### PostTaxonomiesCheck
 
@@ -1327,12 +1312,12 @@ Renders the children components only if the current post type has taxonomies.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The children components to render.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The children components to render.
 
 _Returns_
 
-- `React.ReactNode`: The rendered children components or null if the current post type has no taxonomies.
+- The rendered children components or null if the current post type has no taxonomies.
 
 ### PostTaxonomiesFlatTermSelector
 
@@ -1340,12 +1325,12 @@ Renders a flat term selector component.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
+- _props_ `{ slug: string; }`: The component props.
 - _props.slug_ `string`: The slug of the taxonomy.
 
 _Returns_
 
-- `React.ReactNode`: The rendered flat term selector component.
+- The rendered flat term selector component.
 
 ### PostTaxonomiesHierarchicalTermSelector
 
@@ -1353,12 +1338,12 @@ Hierarchical term selector.
 
 _Parameters_
 
-- _props_ `Object`: Component props.
+- _props_ `{ slug: string; }`: Component props.
 - _props.slug_ `string`: Taxonomy slug.
 
 _Returns_
 
-- `Element`: Hierarchical term selector component.
+- Hierarchical term selector component.
 
 ### PostTaxonomiesPanel
 
@@ -1366,7 +1351,7 @@ Component that renders the post taxonomies panel.
 
 _Returns_
 
-- `React.ReactNode`: The rendered component.
+- The rendered component.
 
 ### PostTemplatePanel
 
@@ -1453,12 +1438,12 @@ _Usage_
 
 _Parameters_
 
-- _props_ `{ onClose: () => void }`: The props for the component.
+- _props_ `{ onClose?: () => void; }`: The props for the component.
 - _props.onClose_ `() => void`: Callback function to be executed when the popover is closed.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostURL component.
+- The rendered PostURL component.
 
 ### PostURLCheck
 
@@ -1466,12 +1451,12 @@ Check if the post URL is valid and visible.
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.children_ `React.ReactNode`: The child components.
+- _props_ `{ children: ReactNode; }`: The component props.
+- _props.children_ `ReactNode`: The child components.
 
 _Returns_
 
-- `React.ReactNode`: The child components if the post URL is valid and visible, otherwise null.
+- The child components if the post URL is valid and visible, otherwise null.
 
 ### PostURLLabel
 
@@ -1479,7 +1464,7 @@ Represents a label component for a post URL.
 
 _Returns_
 
-- `React.ReactNode`: The PostURLLabel component.
+- The PostURLLabel component.
 
 ### PostURLPanel
 
@@ -1487,7 +1472,7 @@ Renders the `PostURLPanel` component.
 
 _Returns_
 
-- `React.ReactNode`: The rendered PostURLPanel component.
+- The rendered PostURLPanel component.
 
 ### PostVisibility
 
@@ -1697,12 +1682,12 @@ Custom hook to get the label for post schedule.
 
 _Parameters_
 
-- _options_ `Object`: Options for the hook.
+- _options_ `{ full?: boolean; }`: Options for the hook.
 - _options.full_ `boolean`: Whether to get the full label or not. Default is false.
 
 _Returns_
 
-- `string`: The label for post schedule.
+- The label for post schedule.
 
 ### usePostURLLabel
 
@@ -1710,7 +1695,7 @@ Custom hook to get the label for the post URL.
 
 _Returns_
 
-- `string`: The filtered and decoded post URL label.
+- The filtered and decoded post URL label.
 
 ### usePostVisibilityLabel
 
