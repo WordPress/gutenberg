@@ -20,7 +20,7 @@
 -   `DropZone`: Accept a drag that carries files and HTML when `onFilesDrop` is set and `onHTMLDrop` isn't, such as a file drag in Chrome on Windows ([#87999](https://github.com/WordPress/gutenberg/pull/87999)).
 -   `Snackbar`: Wrap long words, so a long message such as a filename no longer widens the page ([#87995](https://github.com/WordPress/gutenberg/pull/87995)).
 -   `GradientPicker`, `CustomGradientPicker`: Keep focus on a control point that the arrow keys move past another control point ([#86780](https://github.com/WordPress/gutenberg/pull/86780)).
--   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading.
+-   `ComboboxControl`: Enter selects an option only while the suggestions list shows it. Before, Enter could select an option the user could not see: one highlighted for earlier input when no option matched, or one picked while the list was closed or loading ([#88059](https://github.com/WordPress/gutenberg/pull/88059)).
 
 ### Internal
 
