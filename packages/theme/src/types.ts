@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import type { ThemeProviderColorWarning } from './theme-provider-color-warnings.ts';
+import type { ContrastLevel } from './color-ramps/lib/contrast-levels.ts';
 
 export type CornerRadiusPreset = 'none' | 'subtle' | 'moderate' | 'pronounced';
 
@@ -68,6 +69,28 @@ export interface ThemeProviderSettings {
 	 * nested provider, pass `DEFAULT_THEME_SETTINGS.cornerRadius`.
 	 */
 	cornerRadius?: CornerRadiusPreset;
+
+	/**
+	 * The contrast level of the generated theme colors.
+	 *
+	 * - `'standard'`: the default colors.
+	 * - `'more'`: stronger text, strokes and surface separation. Weak text,
+	 *   links and the labels on solid fills reach WCAG AAA (7:1), and body
+	 *   text uses pure black or white. Status text and pressed states keep
+	 *   their standard colors. This is the level to use for
+	 *   `prefers-contrast: more`.
+	 * - `'less'`: softer text, strokes and field edges, for people who prefer
+	 *   a quieter interface. Weak text and links still meet WCAG AA, focus
+	 *   indicators keep at least 3:1, and solid fills and the text on them
+	 *   keep their standard contrast.
+	 *
+	 * Any level other than `'standard'` generates every color ramp at
+	 * runtime. Unknown values are treated as `'standard'`.
+	 *
+	 * When omitted, inherits from the parent `ThemeProvider`. If there is no
+	 * parent value, `'standard'` applies.
+	 */
+	contrast?: ContrastLevel;
 }
 
 /**

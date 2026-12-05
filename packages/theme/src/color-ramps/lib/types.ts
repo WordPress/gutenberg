@@ -66,6 +66,12 @@ export type ContrastRequirement = {
 	 * target as a reason to recalculate the ramp.
 	 */
 	ignoreWhenAdjustingSeed?: boolean;
+	/**
+	 * When true, a missed target doesn't cause the seed to be adjusted, but is
+	 * still reported as a warning. Unlike `ignoreWhenAdjustingSeed`, the step
+	 * stays in the warnings check.
+	 */
+	skipSeedAdjustment?: boolean;
 };
 
 export type RampStepConfig = {

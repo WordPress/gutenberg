@@ -225,6 +225,80 @@ The `cursor` prop accepts an object with the following optional properties:
 
 The `cornerRadius` prop sets the overall roundness preset for the theme subtree. Accepts `'none'` (square corners), `'subtle'`, `'moderate'`, or `'pronounced'` (most rounded) (default: `'subtle'`). This scales the primitive `--wpds-border-radius-*` tokens for the provider subtree. The preset sets the overall amount of roundness, not an individual border-radius token size.
 
+### Contrast
+
+The `contrast` prop sets the contrast level of the generated colors: `'less'`, `'standard'` or `'more'` (default: `'standard'`).
+
+```tsx
+import { ThemeProvider } from '@wordpress/theme';
+
+function App() {
+	return (
+		<ThemeProvider contrast="more">
+			{ /* Your app content */ }
+		</ThemeProvider>
+	);
+}
+```
+
+Each level is a fixed table of contrast targets for every role, such as body text, weak text, field edges, separators and surfaces:
+
+- `'more'` raises weak text, links and the labels on solid fills to WCAG AAA (7:1), strengthens field edges, separators and surfaces, and uses pure black or white for body text. Status text and pressed states keep their standard colors, so they still differ from links and body text.
+- `'less'` softens text, separators, field edges and surfaces, for people who prefer a quieter interface. Weak text and links still meet WCAG AA (4.5:1), and focus indicators keep at least 3:1. Field edges fall below the WCAG minimum for non-text contrast (3:1), so offer `'less'` as a choice rather than a default.
+
+Solid fills, such as buttons, and the text on them keep their standard contrast at `'less'`. At `'more'`, the primary seed can be darkened or lightened so the label on it reaches 7:1. Where that would make the fill weaker against the background, the seed is kept and the label keeps its standard contrast.
+
+Any level other than `'standard'` generates every color ramp at runtime, instead of using the prebuilt default ramps.
+
+To follow the user's operating system preference, map `prefers-contrast` to the setting. When forced colors are active, such as with a Windows contrast theme, the browser replaces most colors and can report either `prefers-contrast` value, so use `'standard'`. No operating system offers a setting for less contrast outside forced colors, so `'less'` is mostly useful as an in-app preference.
+
+```tsx
+import { useEffect, useState } from '@wordpress/element';
+import { ThemeProvider } from '@wordpress/theme';
+
+type ContrastLevel = 'less' | 'standard' | 'more';
+
+function useSystemContrast() {
+	const [ contrast, setContrast ] = useState< ContrastLevel >( 'standard' );
+	useEffect( () => {
+		const forced = window.matchMedia( '(forced-colors: active)' );
+		const more = window.matchMedia( '(prefers-contrast: more)' );
+		const less = window.matchMedia( '(prefers-contrast: less)' );
+		const queries = [ forced, more, less ];
+		const update = () => {
+			if ( forced.matches ) {
+				setContrast( 'standard' );
+			} else if ( more.matches ) {
+				setContrast( 'more' );
+			} else if ( less.matches ) {
+				setContrast( 'less' );
+			} else {
+				setContrast( 'standard' );
+			}
+		};
+		update();
+		queries.forEach( ( query ) =>
+			query.addEventListener( 'change', update )
+		);
+		return () =>
+			queries.forEach( ( query ) =>
+				query.removeEventListener( 'change', update )
+			);
+	}, [] );
+	return contrast;
+}
+
+function App() {
+	return (
+		<ThemeProvider contrast={ useSystemContrast() }>
+			{ /* Your app content */ }
+		</ThemeProvider>
+	);
+}
+```
+
+Like the other settings, `contrast` inherits from the closest parent `ThemeProvider` when omitted.
+
 ### Light and dark themes
 
 `ThemeProvider` has no light or dark mode. It accepts color seeds and turns them into semantic design tokens. Consumers define light and dark themes by choosing those seeds: a light background seed makes the generated color ramp favor darker contrasting colors, while a dark background seed makes it favor lighter contrasting colors. The primary seed controls the accent color rather than the overall light or dark appearance.
