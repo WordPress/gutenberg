@@ -44,7 +44,7 @@ const BYTES_PER_PIXEL = 4;
  * An animation loaded with `[n=-1]` (every frame stacked into one tall image)
  * costs at most frames * width * pageHeight * 4 bytes, so a long animation of
  * otherwise modest dimensions can exhaust the heap even though a single frame
- * is small. wasm-vips 0.0.19 grows its heap up to 2 GiB, but growth can fail
+ * is small. wasm-vips grows its heap up to 2 GiB, but growth can fail
  * on memory-constrained devices, so ~0.75 GiB leaves headroom for that and
  * for the resize and re-encode steps.
  *

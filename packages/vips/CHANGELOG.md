@@ -5,6 +5,7 @@
 ### Bug Fixes
 
 -   Replace the worker and retry the call once when wasm-vips crashes in it, for example when it runs out of memory, and no longer throw (and leak memory) when `getUltraHdrInfo` probes a plain JPEG ([#87203](https://github.com/WordPress/gutenberg/pull/87203)).
+-   Update `wasm-vips` to 0.0.20, which fixes excessive memory growth in its allocator when processing many images ([#87936](https://github.com/WordPress/gutenberg/pull/87936)).
 
 ## 5.3.0 (2026-12-02)
 
