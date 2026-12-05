@@ -1099,6 +1099,14 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// The dialog itself is opened in `showLightbox()`.
 				if ( state.overlayEnabled ) {
 					// Moves the focus to the dialog itself, not its first button.
+					// `showModal()` would do this natively if the dialog had the
+					// `autofocus` attribute, but Chromium doesn't support that yet:
+					// it still focuses the first button.
+					// See https://github.com/whatwg/html/pull/8199 and
+					// https://issues.chromium.org/issues/40369887.
+					// TODO: Replace this with the `autofocus` attribute once Chromium
+					// supports it. The dialog must also be visible when `showModal()`
+					// is called, as a hidden element can't be focused.
 					overlayDialog?.focus();
 				}
 			},
