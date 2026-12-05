@@ -6,18 +6,28 @@ vi.mock( import( '@wordpress/dom' ), () => ( {
 	getScrollContainer: vi.fn(),
 } ) );
 
-let observers;
+let observers: FakeResizeObserver[];
+
+type ResizeCallback = (
+	entries: Array< {
+		target: Element;
+		borderBoxSize: Array< { blockSize: number } >;
+	} >
+) => void;
 
 class FakeResizeObserver {
-	constructor( callback ) {
+	callback: ResizeCallback;
+	targets: Set< Element >;
+
+	constructor( callback: ResizeCallback ) {
 		this.callback = callback;
 		this.targets = new Set();
 		observers.push( this );
 	}
-	observe( target ) {
+	observe( target: Element ) {
 		this.targets.add( target );
 	}
-	unobserve( target ) {
+	unobserve( target: Element ) {
 		this.targets.delete( target );
 	}
 	disconnect() {
@@ -26,7 +36,7 @@ class FakeResizeObserver {
 }
 
 // Like the browser, only observers watching the element are notified.
-function resize( target, blockSize ) {
+function resize( target: Element, blockSize: number ) {
 	for ( const observer of observers ) {
 		if ( observer.targets.has( target ) ) {
 			observer.callback( [
@@ -39,7 +49,9 @@ function resize( target, blockSize ) {
 describe( 'createBoardStore', () => {
 	beforeEach( () => {
 		observers = [];
-		vi.mocked( getScrollContainer ).mockReturnValue( { scrollTop: 0 } );
+		vi.mocked( getScrollContainer ).mockReturnValue( {
+			scrollTop: 0,
+		} as unknown as Element );
 		vi.stubGlobal( 'ResizeObserver', FakeResizeObserver );
 	} );
 
@@ -55,7 +67,7 @@ describe( 'createBoardStore', () => {
 		root.className = 'is-root-container';
 		const blockEl = document.createElement( 'p' );
 		root.appendChild( blockEl );
-		blockEl.getBoundingClientRect = () => ( { top: 100 } );
+		blockEl.getBoundingClientRect = () => ( { top: 100 } ) as DOMRect;
 		const floatingEl = document.createElement( 'div' );
 
 		const unsubscribe = store.subscribe( () => {} );

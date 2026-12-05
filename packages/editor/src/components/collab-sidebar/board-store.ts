@@ -1,7 +1,16 @@
 import { getScrollContainer } from '@wordpress/dom';
 import { getNoteAnchorRect } from './utils/dom';
+import type { NoteId } from './utils/types';
 
-const EMPTY_SNAPSHOT = {
+export interface BoardSnapshot {
+	heights: Record< NoteId, number >;
+	anchorRects: Record< NoteId, { top: number } >;
+	canvas: Element | null | undefined;
+	frameOffset: number;
+	scrollbarWidth: number;
+}
+
+const EMPTY_SNAPSHOT: BoardSnapshot = {
 	heights: {},
 	anchorRects: {},
 	canvas: null,
@@ -9,7 +18,10 @@ const EMPTY_SNAPSHOT = {
 	scrollbarWidth: 0,
 };
 
-function isSameTops( a, b ) {
+function isSameTops(
+	a: Record< string, { top: number } | undefined >,
+	b: Record< string, { top: number } | undefined >
+) {
 	const keys = Object.keys( a );
 	return (
 		keys.length === Object.keys( b ).length &&
@@ -17,7 +29,10 @@ function isSameTops( a, b ) {
 	);
 }
 
-function isSameHeights( a, b ) {
+function isSameHeights(
+	a: Record< string, number | undefined >,
+	b: Record< string, number | undefined >
+) {
 	const keys = Object.keys( a );
 	return (
 		keys.length === Object.keys( b ).length &&
@@ -34,26 +49,26 @@ function isSameHeights( a, b ) {
  * of measuring directly. The observers only exist while the store has
  * subscribers.
  *
- * @return {Object} Store.
+ * @return Store.
  */
 export function createBoardStore() {
-	const listeners = new Set();
-	const blockRefs = new Map();
-	const floatingRefs = new Map();
-	const idByElement = new WeakMap();
-	const heights = {};
-	let rootEl = null;
-	let canvas = null;
-	let frameEl = null;
-	let observer = null;
-	let styleObserver = null;
+	const listeners = new Set< () => void >();
+	const blockRefs = new Map< NoteId, HTMLElement | null >();
+	const floatingRefs = new Map< NoteId, HTMLElement >();
+	const idByElement = new WeakMap< Element, NoteId >();
+	const heights: Record< NoteId, number > = {};
+	let rootEl: Element | null = null;
+	let canvas: Element | null | undefined = null;
+	let frameEl: Element | null = null;
+	let observer: ResizeObserver | null = null;
+	let styleObserver: MutationObserver | null = null;
 	let snapshot = EMPTY_SNAPSHOT;
 
 	function measure() {
 		// Anchors are stored in canvas content-space, so scrolling alone
 		// never changes the snapshot.
 		const scrollTop = canvas?.scrollTop ?? 0;
-		const anchorRects = {};
+		const anchorRects: Record< NoteId, { top: number } > = {};
 		for ( const [ id, blockEl ] of blockRefs ) {
 			if ( blockEl ) {
 				const rect = getNoteAnchorRect( id, blockEl );
@@ -99,7 +114,7 @@ export function createBoardStore() {
 		}
 	}
 
-	function onResize( entries ) {
+	function onResize( entries: ResizeObserverEntry[] ) {
 		for ( const entry of entries ) {
 			const id = idByElement.get( entry.target );
 			if ( id !== undefined ) {
@@ -126,8 +141,12 @@ export function createBoardStore() {
 
 	// The block move animation offsets blocks with a transform, which resizes
 	// nothing. Measure once it clears, not on every animation frame.
-	function onStyleChange( records ) {
-		if ( records.some( ( { target } ) => ! target.style.transform ) ) {
+	function onStyleChange( records: MutationRecord[] ) {
+		if (
+			records.some(
+				( { target } ) => ! ( target as HTMLElement ).style.transform
+			)
+		) {
 			requestMeasure();
 		}
 	}
@@ -179,13 +198,13 @@ export function createBoardStore() {
 	}
 
 	function disconnect() {
-		observer.disconnect();
-		styleObserver.disconnect();
+		observer!.disconnect();
+		styleObserver!.disconnect();
 		observer = null;
 		styleObserver = null;
 	}
 
-	function untrackFloating( id ) {
+	function untrackFloating( id: NoteId ) {
 		const floatingEl = floatingRefs.get( id );
 		if ( floatingEl ) {
 			observer?.unobserve( floatingEl );
@@ -195,7 +214,7 @@ export function createBoardStore() {
 	}
 
 	return {
-		subscribe( listener ) {
+		subscribe( listener: () => void ) {
 			listeners.add( listener );
 			if ( ! observer ) {
 				connect();
@@ -214,7 +233,11 @@ export function createBoardStore() {
 
 		requestMeasure,
 
-		registerThread( id, blockEl, floatingEl ) {
+		registerThread(
+			id: NoteId,
+			blockEl: HTMLElement | null,
+			floatingEl: HTMLElement
+		) {
 			blockRefs.set( id, blockEl );
 			if ( floatingRefs.get( id ) !== floatingEl ) {
 				untrackFloating( id );
@@ -226,7 +249,7 @@ export function createBoardStore() {
 			requestMeasure();
 		},
 
-		unregisterThread( id ) {
+		unregisterThread( id: NoteId ) {
 			blockRefs.delete( id );
 			untrackFloating( id );
 			delete heights[ id ];
