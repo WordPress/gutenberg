@@ -39,6 +39,7 @@ import {
 	PX_WIDTH_DEFAULT,
 	MIN_WIDTH,
 	isPercentageUnit,
+	isSizedByParentLayout,
 } from './utils';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import type { SearchAttributes, SearchTagName } from './types';
@@ -611,12 +612,27 @@ export default function SearchEdit( {
 		return styles;
 	};
 
+	const widthValue =
+		width === undefined ? undefined : `${ width }${ widthUnit }`;
+
+	// Read by style.scss to size floated and Row blocks; see the comment there.
+	const percentageWidth =
+		isPercentageUnit( widthUnit ) &&
+		! isSizedByParentLayout( style?.layout?.selfStretch )
+			? widthValue
+			: undefined;
+
+	// ResizableBox writes the width inline and can't express the percentage
+	// through `var()`, so editor.scss sizes the inner wrapper for those.
+	const innerWrapperWidth = ( ! percentageWidth && widthValue ) || 'auto';
+
 	const blockProps = useBlockProps( {
 		className: getBlockClassNames(),
 		style: {
 			...typographyProps.style,
 			// Input opts out of text decoration.
 			textDecoration: undefined,
+			'--wp--block-search--width': percentageWidth,
 		},
 	} );
 
@@ -651,14 +667,12 @@ export default function SearchEdit( {
 
 				<ResizableBox
 					size={ {
-						width:
-							width === undefined
-								? 'auto'
-								: `${ width }${ widthUnit }`,
+						width: innerWrapperWidth,
 						height: 'auto',
 					} }
 					className={ clsx(
 						'wp-block-search__inside-wrapper',
+						{ 'is-percentage-width': !! percentageWidth },
 						isButtonPositionInside
 							? borderProps.className
 							: undefined

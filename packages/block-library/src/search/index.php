@@ -167,7 +167,10 @@ function render_block_core_search( $attributes ) {
 		$input . $query_params_markup . $button
 	);
 	$wrapper_attributes = get_block_wrapper_attributes(
-		array( 'class' => $classnames )
+		array(
+			'class' => $classnames,
+			'style' => $inline_styles['block'],
+		)
 	);
 	$form_directives    = '';
 
@@ -369,6 +372,7 @@ function apply_block_core_search_border_styles( $attributes, $property, &$wrappe
  * @return array Style HTML attribute.
  */
 function styles_for_block_core_search( $attributes ) {
+	$block_style      = '';
 	$wrapper_styles   = array();
 	$button_styles    = array();
 	$input_styles     = array();
@@ -381,11 +385,26 @@ function styles_for_block_core_search( $attributes ) {
 	$has_width = ! empty( $attributes['width'] ) && ! empty( $attributes['widthUnit'] );
 
 	if ( $has_width ) {
-		$wrapper_styles[] = sprintf(
-			'width: %d%s;',
+		$width_value = sprintf(
+			'%d%s',
 			esc_attr( $attributes['width'] ),
 			esc_attr( $attributes['widthUnit'] )
 		);
+
+		/*
+		 * Read by style.scss to size floated and Row blocks; see the comment
+		 * there. A Row child set to Fill or Fixed gets its size from the Row,
+		 * so its percentage stays on the inner wrapper, as it always has.
+		 */
+		$self_stretch       = $attributes['style']['layout']['selfStretch'] ?? null;
+		$is_sized_by_parent = in_array( $self_stretch, array( 'fill', 'fixed', 'fixedNoShrink' ), true );
+
+		if ( '%' === $attributes['widthUnit'] && ! $is_sized_by_parent ) {
+			$block_style      = sprintf( '--wp--block-search--width: %s;', $width_value );
+			$wrapper_styles[] = sprintf( 'width: var(--wp--block-search--inner-width, %s);', $width_value );
+		} else {
+			$wrapper_styles[] = sprintf( 'width: %s;', $width_value );
+		}
 	}
 
 	// Add minimum width and height styles.
@@ -556,6 +575,8 @@ function styles_for_block_core_search( $attributes ) {
 	}
 
 	return array(
+		// Raw, because get_block_wrapper_attributes() filters and escapes it.
+		'block'   => $block_style,
 		'input'   => ! empty( $input_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $input_styles ) ) ) ) : '',
 		'button'  => ! empty( $button_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $button_styles ) ) ) ) : '',
 		'wrapper' => ! empty( $wrapper_styles ) ? sprintf( ' style="%s"', esc_attr( safecss_filter_attr( implode( ' ', $wrapper_styles ) ) ) ) : '',
