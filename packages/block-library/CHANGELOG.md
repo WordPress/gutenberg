@@ -9,6 +9,7 @@
 ### Bug Fixes
 
 -   Image: Keep a one-line caption in the lightbox from showing a scrollbar, by leaving room for it below the image ([#88046](https://github.com/WordPress/gutenberg/pull/88046)).
+-   Latest Posts: Apply the block's excerpt length setting on the front end and in the editor preview even when a theme or plugin filters `excerpt_length` ([#87521](https://github.com/WordPress/gutenberg/pull/87521)).
 -   Comment Date: Show the comment date in the selected date format in the editor, instead of the raw date string ([#88034](https://github.com/WordPress/gutenberg/pull/88034)).
 -   Unsupported: Return the original block's title as the accessibility label when that block type is registered, instead of throwing an error ([#87976](https://github.com/WordPress/gutenberg/pull/87976)).
 -   Comment Author Avatar: Use numbers for the minimum and maximum of the image size control, so its reset fill is drawn correctly ([#87974](https://github.com/WordPress/gutenberg/pull/87974)).

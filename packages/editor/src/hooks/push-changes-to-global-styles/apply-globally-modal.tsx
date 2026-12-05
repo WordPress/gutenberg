@@ -45,7 +45,9 @@ export default function ApplyGloballyModal( {
 	onApply: ( rowsToPush: ChangeRow[] ) => void;
 	onRequestClose: () => void;
 } ) {
-	const { merged } = useGlobalStyles() as { merged: GlobalStylesConfig };
+	const { merged } = useGlobalStyles() as unknown as {
+		merged: GlobalStylesConfig;
+	};
 	const reviewRows = useReviewRows( rows, merged, name, elements );
 
 	const [ selection, setSelection ] = useState< string[] >( () =>
