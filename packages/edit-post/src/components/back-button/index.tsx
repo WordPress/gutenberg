@@ -5,17 +5,18 @@ import { useSelect } from '@wordpress/data';
 import { isRTL } from '@wordpress/i18n';
 import FullscreenModeClose from './fullscreen-mode-close';
 import { unlock } from '../../lock-unlock';
+import type { BackButtonFillProps, BackButtonProps } from './types';
 
 const { BackButton: BackButtonFill } = unlock( editorPrivateApis );
 
-function BackButton( { initialPost } ) {
+function BackButton( { initialPost }: BackButtonProps ) {
 	const showIconLabels = useSelect( ( select ) => {
 		return select( preferencesStore ).get( 'core', 'showIconLabels' );
 	}, [] );
 
 	return (
 		<BackButtonFill>
-			{ ( { length } ) =>
+			{ ( { length }: BackButtonFillProps ) =>
 				length <= 1 && (
 					<motion.div
 						variants={ {

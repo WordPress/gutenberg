@@ -13,7 +13,9 @@ import { store as editorStore } from '@wordpress/editor';
 export default function InitPatternModal() {
 	const { editPost } = useDispatch( editorStore );
 	const { isCleanNewPost } = useSelect( editorStore );
-	const [ syncType, setSyncType ] = useState( undefined );
+	const [ syncType, setSyncType ] = useState< 'unsynced' | undefined >(
+		undefined
+	);
 	const [ title, setTitle ] = useState( '' );
 	const [ isModalOpen, setIsModalOpen ] = useState( () => isCleanNewPost() );
 

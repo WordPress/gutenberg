@@ -5,13 +5,19 @@ import { addQueryArgs } from '@wordpress/url';
 import { chevronLeft, chevronRight } from '@wordpress/icons';
 import { store as editorStore } from '@wordpress/editor';
 import { store as coreStore } from '@wordpress/core-data';
+import type { FullscreenModeCloseProps } from './types';
 
-function FullscreenModeClose( { showTooltip, icon, href, initialPost } ) {
+function FullscreenModeClose( {
+	showTooltip,
+	icon,
+	href,
+	initialPost,
+}: FullscreenModeCloseProps ) {
 	const postType = useSelect(
 		( select ) => {
 			const { getCurrentPostType } = select( editorStore );
 			const { getPostType } = select( coreStore );
-			return getPostType( initialPost?.type || getCurrentPostType() );
+			return getPostType( initialPost?.type || getCurrentPostType()! );
 		},
 		[ initialPost?.type ]
 	);

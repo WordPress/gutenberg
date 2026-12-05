@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import {
 	privateApis as editorPrivateApis,
 	PluginBlockSettingsMenuItem as EditorPluginBlockSettingsMenuItem,
@@ -18,18 +19,19 @@ const isSiteEditor = getPath( window.location.href )?.includes(
 	'site-editor.php'
 );
 
-const deprecateSlot = ( name ) => {
+const deprecateSlot = ( name: string ) => {
 	deprecated( `wp.editPost.${ name }`, {
 		since: '6.6',
 		alternative: `wp.editor.${ name }`,
 	} );
 };
 
-/* eslint-disable jsdoc/require-param */
 /**
  * @see PluginBlockSettingsMenuItem in `@wordpress/editor` package.
  */
-export function PluginBlockSettingsMenuItem( props ) {
+export function PluginBlockSettingsMenuItem(
+	props: ComponentProps< typeof EditorPluginBlockSettingsMenuItem >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -40,7 +42,9 @@ export function PluginBlockSettingsMenuItem( props ) {
 /**
  * @see PluginDocumentSettingPanel in `@wordpress/editor` package.
  */
-export function PluginDocumentSettingPanel( props ) {
+export function PluginDocumentSettingPanel(
+	props: ComponentProps< typeof EditorPluginDocumentSettingPanel >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -51,7 +55,9 @@ export function PluginDocumentSettingPanel( props ) {
 /**
  * @see PluginMoreMenuItem in `@wordpress/editor` package.
  */
-export function PluginMoreMenuItem( props ) {
+export function PluginMoreMenuItem(
+	props: ComponentProps< typeof EditorPluginMoreMenuItem >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -62,7 +68,9 @@ export function PluginMoreMenuItem( props ) {
 /**
  * @see PluginPrePublishPanel in `@wordpress/editor` package.
  */
-export function PluginPrePublishPanel( props ) {
+export function PluginPrePublishPanel(
+	props: ComponentProps< typeof EditorPluginPrePublishPanel >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -73,7 +81,9 @@ export function PluginPrePublishPanel( props ) {
 /**
  * @see PluginPostPublishPanel in `@wordpress/editor` package.
  */
-export function PluginPostPublishPanel( props ) {
+export function PluginPostPublishPanel(
+	props: ComponentProps< typeof EditorPluginPostPublishPanel >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -84,7 +94,9 @@ export function PluginPostPublishPanel( props ) {
 /**
  * @see PluginPostStatusInfo in `@wordpress/editor` package.
  */
-export function PluginPostStatusInfo( props ) {
+export function PluginPostStatusInfo(
+	props: ComponentProps< typeof EditorPluginPostStatusInfo >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -95,7 +107,9 @@ export function PluginPostStatusInfo( props ) {
 /**
  * @see PluginSidebar in `@wordpress/editor` package.
  */
-export function PluginSidebar( props ) {
+export function PluginSidebar(
+	props: ComponentProps< typeof EditorPluginSidebar >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -106,7 +120,9 @@ export function PluginSidebar( props ) {
 /**
  * @see PluginSidebarMoreMenuItem in `@wordpress/editor` package.
  */
-export function PluginSidebarMoreMenuItem( props ) {
+export function PluginSidebarMoreMenuItem(
+	props: ComponentProps< typeof EditorPluginSidebarMoreMenuItem >
+) {
 	if ( isSiteEditor ) {
 		return null;
 	}
@@ -128,5 +144,3 @@ export function __experimentalPluginPostExcerpt() {
 	} );
 	return PluginPostExcerpt;
 }
-
-/* eslint-enable jsdoc/require-param */

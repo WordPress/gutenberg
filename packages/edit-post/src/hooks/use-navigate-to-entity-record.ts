@@ -2,6 +2,11 @@ import { useCallback, useReducer } from '@wordpress/element';
 import { useSelect, useDispatch, useRegistry } from '@wordpress/data';
 import { store as editorStore } from '@wordpress/editor';
 import { store as coreStore } from '@wordpress/core-data';
+import type {
+	PostHistoryAction,
+	PostHistoryItem,
+	PostReference,
+} from './types';
 
 /**
  * A hook that records the 'entity' history in the post editor as a user
@@ -11,23 +16,28 @@ import { store as coreStore } from '@wordpress/core-data';
  *
  * Used to control displaying UI elements like the back button.
  *
- * @param {number} initialPostId        The post id of the post when the editor loaded.
- * @param {string} initialPostType      The post type of the post when the editor loaded.
- * @param {string} defaultRenderingMode The rendering mode to switch to when navigating.
+ * @param initialPostId        The post id of the post when the editor loaded.
+ * @param initialPostType      The post type of the post when the editor loaded.
+ * @param defaultRenderingMode The rendering mode to switch to when navigating.
  *
- * @return {Object} An object containing the `currentPost` variable and
- *                 `onNavigateToEntityRecord` and `onNavigateToPreviousEntityRecord` functions.
+ * @return An object containing the `currentPost` variable and
+ *         `onNavigateToEntityRecord` and `onNavigateToPreviousEntityRecord` functions.
  */
 export default function useNavigateToEntityRecord(
-	initialPostId,
-	initialPostType,
-	defaultRenderingMode
+	initialPostId: number,
+	initialPostType: string,
+	defaultRenderingMode: string
 ) {
 	const registry = useRegistry();
 	const [ postHistory, dispatch ] = useReducer(
 		(
-			historyState,
-			{ type, post, previousRenderingMode, selectedBlockClientId }
+			historyState: PostHistoryItem[],
+			{
+				type,
+				post,
+				previousRenderingMode,
+				selectedBlockClientId,
+			}: PostHistoryAction
 		) => {
 			if ( type === 'push' ) {
 				// Update the current item with the selected block clientId before pushing new item
@@ -61,7 +71,7 @@ export default function useNavigateToEntityRecord(
 	const { editEntityRecord } = useDispatch( coreStore );
 
 	const onNavigateToEntityRecord = useCallback(
-		( params ) => {
+		( params: PostReference ) => {
 			// Read entity selection (already has external IDs from onChangeSelection)
 			const entityEdits = registry
 				.select( coreStore )
