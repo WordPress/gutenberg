@@ -22,8 +22,9 @@ import type { ListViewBranchProps, ListViewExpansionState } from './types';
  * Given a block, returns the total number of blocks in that subtree. This is used to help determine
  * the list position of a block.
  *
- * When a block is collapsed, we do not count their children as part of that total. In the current drag
- * implementation dragged blocks and their children are not counted.
+ * When a block is collapsed or dragged, we do not count its children as part of that total
+ * because nested blocks are not rendered while collapsed or dragging (a dragged block itself
+ * still occupies one row in the DOM layout).
  *
  * @param block               block tree
  * @param expansionState      state that notes which branches are collapsed
@@ -39,7 +40,7 @@ function countBlocks(
 ): number {
 	const isDragged = draggedClientIds?.includes( block.clientId );
 	if ( isDragged ) {
-		return 0;
+		return 1;
 	}
 	const isExpanded = expansionState[ block.clientId ] ?? isExpandedByDefault;
 	if ( ! isExpanded ) {
@@ -160,10 +161,20 @@ function ListViewBranch( props: ListViewBranchProps ) {
 		const isDragged = !! draggedClientIds?.includes( clientId );
 
 		const { start, end, focusedClientId } = fixedListWindow;
+		// When multiple blocks are dragged, rows after the dragged selection are
+		// visually translated up by `( draggedClientIds.length - 1 )` rows while
+		// the dragged rows remain in DOM layout. Extend the end of the window by
+		// that offset so rows pulled into view stay mounted alongside rows still
+		// within the DOM scroll window.
+		const draggedOffset =
+			draggedClientIds && draggedClientIds.length > 1
+				? draggedClientIds.length - 1
+				: 0;
 		// A block counts as in view when any row of its subtree is, so the
 		// ancestors of every rendered row stay mounted and Arrow Left can
 		// reach the parent.
-		const blockInView = blockListPosition < end && nextPosition > start;
+		const blockInView =
+			blockListPosition < end + draggedOffset && nextPosition > start;
 
 		const position = index + 1;
 		const updatedPath =
