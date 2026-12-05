@@ -241,11 +241,11 @@ class Tests_Blocks_RenderBlockCorePostExcerpt extends WP_UnitTestCase {
 	}
 
 	/**
-	 * An empty excerpt with no more text must render an empty paragraph.
+	 * An empty excerpt with no more text must render nothing.
 	 *
 	 * @covers ::gutenberg_render_block_core_post_excerpt
 	 */
-	public function test_should_render_empty_paragraph_when_excerpt_and_more_text_are_empty() {
+	public function test_should_render_nothing_when_excerpt_and_more_text_are_empty() {
 		// The test post has an excerpt, so force an empty one for this scenario.
 		$force_empty_excerpt = static function () {
 			return '';
@@ -261,10 +261,10 @@ class Tests_Blocks_RenderBlockCorePostExcerpt extends WP_UnitTestCase {
 
 			$rendered = gutenberg_render_block_core_post_excerpt( $attributes, '', $this->get_block_for_test_post() );
 
-			$this->assertStringContainsString(
-				'<p class="wp-block-post-excerpt__excerpt"></p>',
+			$this->assertSame(
+				'',
 				$rendered,
-				'Failed to assert that an empty excerpt with no more text renders an empty paragraph.'
+				'Failed to assert that an empty excerpt with no more text renders nothing.'
 			);
 		} finally {
 			remove_filter( 'get_the_excerpt', $force_empty_excerpt );
