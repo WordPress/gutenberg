@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Preserve explicitly saved registered custom attributes when migrating deprecated block content ([#85723](https://github.com/WordPress/gutenberg/pull/85723)).
+
 ## 17.3.0 (2026-12-02)
 
 ### New Features
