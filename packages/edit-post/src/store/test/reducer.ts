@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { isSavingMetaBoxes, metaBoxLocations } from '../reducer';
+import type { EditPostAction } from '../types';
 
 describe( 'state', () => {
 	describe( 'isSavingMetaBoxes', () => {
 		it( 'should return default state', () => {
-			const actual = isSavingMetaBoxes( undefined, {} );
+			const actual = isSavingMetaBoxes( undefined, {} as EditPostAction );
 			expect( actual ).toBe( false );
 		} );
 
@@ -29,7 +30,7 @@ describe( 'state', () => {
 
 	describe( 'metaBoxLocations()', () => {
 		it( 'should return default state', () => {
-			const state = metaBoxLocations( undefined, {} );
+			const state = metaBoxLocations( undefined, {} as EditPostAction );
 
 			expect( state ).toEqual( {} );
 		} );

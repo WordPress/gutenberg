@@ -3,11 +3,11 @@
  * whether the meta box area is opened or not.
  * If the MetaBox Area is visible returns it, and returns the original container instead.
  *
- * @param {string} location Meta Box location.
+ * @param location Meta Box location.
  *
- * @return {string} HTML content.
+ * @return HTML content.
  */
-export const getMetaBoxContainer = ( location ) => {
+export const getMetaBoxContainer = ( location: string ) => {
 	const area = document.querySelector(
 		`.edit-post-meta-boxes-area.is-${ location } .metabox-location-${ location }`
 	);
