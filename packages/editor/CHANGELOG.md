@@ -6,10 +6,6 @@
 
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 
-### Deprecations
-
--   Restore the `getTemplatePartIcon` export, which was removed without a deprecation notice, and deprecate it. Use the icons from `@wordpress/icons` directly instead ([#88040](https://github.com/WordPress/gutenberg/pull/88040)).
-
 ### Bug Fixes
 
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
@@ -18,6 +14,7 @@
 ### Internal
 
 -   Remove the internal components of the old post summary, which the DataForm-based inspector replaced ([#87902](https://github.com/WordPress/gutenberg/pull/87902)).
+-   Restore the `getTemplatePartIcon` export, which was removed without a deprecation notice, and deprecate it. Use the icons from `@wordpress/icons` directly instead ([#88040](https://github.com/WordPress/gutenberg/pull/88040)).
 
 ## 16.3.0 (2026-12-02)
 
