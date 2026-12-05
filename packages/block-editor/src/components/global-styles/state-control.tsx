@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, sprintf, formatList } from '@wordpress/i18n';
 import { chevronDown, moreVertical } from '@wordpress/icons';
 import { Button } from '@wordpress/components';
 import {
@@ -92,7 +92,7 @@ export default function StateControl( {
 	}
 
 	const currentStateLabel = activeStates.length
-		? activeStates.map( ( state ) => state.label ).join( ', ' )
+		? formatList( activeStates.map( ( state ) => state.label ) )
 		: __( 'Default' );
 	const [ side, align = 'center' ] = (
 		menuPopoverProps.placement ?? 'right-start'

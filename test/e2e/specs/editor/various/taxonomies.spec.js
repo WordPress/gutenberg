@@ -445,7 +445,9 @@ test.describe( 'Taxonomies', () => {
 			.getByRole( 'combobox', { name: 'Add tag' } )
 			.fill( tagNames );
 		await page
-			.getByRole( 'option', { name: `Create: ${ tagNames }` } )
+			.getByRole( 'option', {
+				name: `Create: ${ firstTagName } and ${ secondTagName }`,
+			} )
 			.click();
 
 		const publishButton = page
@@ -494,7 +496,9 @@ test.describe( 'Taxonomies', () => {
 			.getByRole( 'combobox', { name: 'Add tag' } )
 			.fill( tagNames );
 		await page
-			.getByRole( 'option', { name: `Create: ${ tagNames }` } )
+			.getByRole( 'option', {
+				name: `Create: ${ firstTagName } and ${ secondTagName }`,
+			} )
 			.click();
 
 		await expect( getTagChip( page, firstTagName ) ).toBeVisible();

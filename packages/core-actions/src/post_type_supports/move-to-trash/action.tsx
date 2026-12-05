@@ -167,7 +167,10 @@ const trashPost: ActionScriptParts< PostWithPermissions > = {
 											__(
 												'Some errors occurred while moving the items to the trash: %s'
 											),
-											[ ...errorMessages ].join( ',' )
+											[ ...errorMessages ].join(
+												/* translators: Used between list items, there is a space after the comma. */
+												__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+											)
 										);
 									}
 								}

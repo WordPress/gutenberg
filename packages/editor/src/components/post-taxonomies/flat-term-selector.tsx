@@ -1,4 +1,4 @@
-import { __, _n, _x, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf, formatList } from '@wordpress/i18n';
 import {
 	useCallback,
 	useEffect,
@@ -215,14 +215,14 @@ export function FlatTermSelector( { slug }: { slug: string } ) {
 		hasCreateAction &&
 		! isSearching &&
 		newTermNames.some( ( name ) => ! hasTermName( suggestions, name ) );
-	const newTermNamesLabel = newTermNames.join( ', ' );
+	const newTermNamesLabel = formatList( newTermNames );
 	const creatableItem = useMemo(
 		() =>
 			showCreatableItem
 				? {
 						value: CREATE_TERM_VALUE,
 						label: sprintf(
-							/* translators: %s: term name, or a comma-separated list of term names. */
+							/* translators: %s: term name, or a list of term names. */
 							_x( 'Create: %s', 'term' ),
 							newTermNamesLabel
 						),

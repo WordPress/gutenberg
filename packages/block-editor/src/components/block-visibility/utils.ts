@@ -1,5 +1,5 @@
 import { privateApis as globalStylesEnginePrivateApis } from '@wordpress/global-styles-engine';
-import { __, sprintf } from '@wordpress/i18n';
+import { __, sprintf, formatList } from '@wordpress/i18n';
 import {
 	BLOCK_VISIBILITY_VIEWPORT_ENTRIES,
 	BLOCK_VISIBILITY_VIEWPORTS,
@@ -181,9 +181,9 @@ export function getBlockVisibilityLabel(
 
 		if ( hiddenViewports.length > 0 ) {
 			return sprintf(
-				/* translators: %s: comma-separated list of viewport names (Desktop, Tablet, Mobile) */
+				/* translators: %s: list of viewport names (Desktop, Tablet, Mobile) */
 				__( 'Block is hidden on %s' ),
-				hiddenViewports.join( ', ' )
+				formatList( hiddenViewports )
 			);
 		}
 	}

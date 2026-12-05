@@ -130,6 +130,46 @@ describe( 'createI18n', () => {
 		} );
 	} );
 
+	describe( 'formatList', () => {
+		const items = [ 'A', 'B', 'C' ];
+
+		it( 'uses English without locale data', () => {
+			const locale = createI18n();
+			expect( locale.formatList( items ) ).toBe( 'A, B, and C' );
+			expect( locale.formatList( [ 'A', 'B' ] ) ).toBe( 'A and B' );
+			expect( locale.formatList( [ 'A' ] ) ).toBe( 'A' );
+			expect( locale.formatList( [] ) ).toBe( '' );
+		} );
+
+		it.each( [
+			[ 'de', 'A, B und C' ],
+			[ 'fr', 'A, B et C' ],
+			[ 'ja_JP', 'A、B、C' ],
+			[ 'pt_BR', 'A, B e C' ],
+			[ 'de_DE_formal', 'A, B und C' ],
+		] )(
+			'uses the locale from the `lang` header (%s)',
+			( lang, expected ) => {
+				const locale = createI18n( { '': { lang } } );
+				expect( locale.formatList( items ) ).toBe( expected );
+			}
+		);
+
+		it( 'falls back to the translated separator for an unsupported locale', () => {
+			const locale = createI18n( {
+				'': { lang: 'tah' },
+				', ': [ ' / ' ],
+			} );
+			expect( locale.formatList( items ) ).toBe( 'A / B / C' );
+		} );
+
+		it( 'follows locale data changes', () => {
+			const locale = createI18n();
+			locale.setLocaleData( { '': { lang: 'de' } } );
+			expect( locale.formatList( items ) ).toBe( 'A, B und C' );
+		} );
+	} );
+
 	describe( 'setLocaleData', () => {
 		const createTestLocaleWithAdditionalData = () => {
 			const locale = createI18n< 'test_domain' | 'test_domain2' >(

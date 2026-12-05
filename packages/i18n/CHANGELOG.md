@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `formatList()` to join list items with the conjunction of the current locale using `Intl.ListFormat` ([#87994](https://github.com/WordPress/gutenberg/pull/87994)).
+
 ## 7.3.0 (2026-12-02)
 
 ## 7.2.0 (2026-11-18)

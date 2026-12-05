@@ -28,6 +28,84 @@ const DEFAULT_LOCALE_DATA: LocaleData = {
 const I18N_HOOK_REGEXP = /^i18n\.(n?gettext|has_translation)(_|$)/;
 
 /**
+ * WordPress locale slugs with no `Intl` data, mapped to the closest tag that
+ * has some.
+ */
+const LANGUAGE_ALIASES: Record< string, string > = {
+	ary: 'ar-MA', // Moroccan Arabic.
+	haz: 'fa', // Hazaragi, a variety of Persian.
+};
+
+/**
+ * Turns the `lang` header of the locale data (a WordPress locale slug such as
+ * `ja_JP` or `pt_PT_ao90`, or a language tag such as `de`) into a BCP 47 tag.
+ *
+ * Keeps only the language, script and region: WordPress variant suffixes are
+ * not always valid BCP 47 variants.
+ *
+ * @param lang The `lang` header of the locale data.
+ *
+ * @return The BCP 47 tag, or `undefined` when there is no language.
+ */
+function getLanguageTag( lang: unknown ): string | undefined {
+	if ( typeof lang !== 'string' ) {
+		return undefined;
+	}
+	const subtags = lang.trim().split( /[_-]/ );
+	const language = subtags.shift()?.toLowerCase();
+	if ( ! language ) {
+		return undefined;
+	}
+	const normalized = [ LANGUAGE_ALIASES[ language ] ?? language ];
+	for ( const subtag of subtags ) {
+		// A script is four letters, a region two letters or three digits.
+		if (
+			/^[a-z]{4}$/i.test( subtag ) ||
+			/^([a-z]{2}|\d{3})$/i.test( subtag )
+		) {
+			normalized.push( subtag );
+		}
+	}
+	return normalized.join( '-' );
+}
+
+/**
+ * Cache of `Intl.ListFormat` instances by language tag. `null` marks a tag
+ * the runtime has no list data for.
+ */
+const listFormatCache = new Map< string, Intl.ListFormat | null >();
+
+/**
+ * Returns an `Intl.ListFormat` for the given language tag, or `null` when the
+ * runtime does not support `Intl.ListFormat` or has no data for the tag.
+ * Without this check, `Intl.ListFormat` would silently fall back to the
+ * browser's default language, which may differ from the UI language.
+ *
+ * @param tag BCP 47 language tag.
+ */
+function getListFormat( tag: string ): Intl.ListFormat | null {
+	if ( listFormatCache.has( tag ) ) {
+		return listFormatCache.get( tag ) ?? null;
+	}
+	let listFormat: Intl.ListFormat | null = null;
+	try {
+		if (
+			typeof Intl !== 'undefined' &&
+			typeof Intl.ListFormat === 'function' &&
+			Intl.ListFormat.supportedLocalesOf( [ tag ] ).length > 0
+		) {
+			listFormat = new Intl.ListFormat( tag, {
+				type: 'conjunction',
+			} );
+		}
+	} catch {
+		// An invalid language tag throws a RangeError.
+	}
+	listFormatCache.set( tag, listFormat );
+	return listFormat;
+}
+
+/**
  * Create an i18n instance
  *
  * @param [initialData]   Locale data configuration.
@@ -327,6 +405,22 @@ export const createI18n = < TextDomain extends string >(
 		return 'rtl' === _x( 'ltr', 'text direction' );
 	};
 
+	const formatList: I18n< TextDomain >[ 'formatList' ] = ( items ) => {
+		const metadata = tannin.data?.default?.[ '' ];
+		const lang =
+			metadata && ! Array.isArray( metadata ) ? metadata.lang : undefined;
+		// Without locale data, the UI is in English.
+		const tag = getLanguageTag( lang ) ?? 'en';
+		const listFormat = getListFormat( tag );
+		if ( listFormat ) {
+			return listFormat.format( items );
+		}
+		return items.join(
+			/* translators: Used between list items, there is a space after the comma. */
+			__( ', ' ) // eslint-disable-line @wordpress/i18n-no-flanking-whitespace
+		);
+	};
+
 	const hasTranslation: I18n< TextDomain >[ 'hasTranslation' ] = (
 		single,
 		context,
@@ -391,6 +485,7 @@ export const createI18n = < TextDomain extends string >(
 		_n,
 		_nx,
 		isRTL,
+		formatList,
 		hasTranslation,
 	};
 };

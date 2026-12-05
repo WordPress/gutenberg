@@ -157,6 +157,16 @@ export interface I18n< TextDomain extends string = string > {
 	isRTL: () => boolean;
 
 	/**
+	 * Joins list items into a string with the conjunction ("and") of the
+	 * current locale, such as "A, B, and C" in English or "A、B、C" in
+	 * Japanese, using `Intl.ListFormat`.
+	 *
+	 * When `Intl.ListFormat` has no data for the current locale, the items are
+	 * joined with the translatable list item separator (a comma followed by a space in English).
+	 */
+	formatList: ( items: readonly string[] ) => string;
+
+	/**
 	 * Check if there is a translation for a given string in singular form.
 	 */
 	hasTranslation: (

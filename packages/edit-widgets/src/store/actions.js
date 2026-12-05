@@ -1,4 +1,4 @@
-import { __, sprintf } from '@wordpress/i18n';
+import { __, sprintf, formatList } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as interfaceStore } from '@wordpress/interface';
 import { getWidgetIdFromBlock } from '@wordpress/widgets';
@@ -272,7 +272,7 @@ export const saveWidgetArea =
 				sprintf(
 					/* translators: %s: List of widget names */
 					__( 'Could not save the following widgets: %s.' ),
-					failedWidgetNames.join( ', ' )
+					formatList( failedWidgetNames )
 				)
 			);
 		}
