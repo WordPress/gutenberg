@@ -105,39 +105,21 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 
 		$third_block = do_blocks( $tabs_block );
 
-		$first_number  = $this->get_tabs_number( $first_block );
-		$second_number = $this->get_tabs_number( $second_block );
-		$third_number  = $this->get_tabs_number( $third_block );
+		$instances = array( $first_block, $second_block, $third_block );
+		$ids       = array();
 
-		/*
-		 * Rendering a tabs block advances the `tabs_` counter by a fixed amount,
-		 * so the unrelated ID must leave the gap between two blocks unchanged.
-		 */
-		$this->assertSame(
-			$second_number - $first_number,
-			$third_number - $second_number,
-			'The unrelated ID should not have advanced the tabs counter.'
-		);
+		foreach ( $instances as $rendered_block ) {
+			$context      = $this->get_tabs_context( $rendered_block );
+			$ids[]        = $context['tabsId'] ?? '';
+			$rendered_ids = $this->get_rendered_tab_ids( $rendered_block );
 
-		$processor = new WP_HTML_Tag_Processor( $first_block . $second_block . $third_block );
-
-		foreach ( array( $first_number, $second_number, $third_number ) as $number ) {
-			foreach ( array( 1, 2 ) as $tab_number ) {
-				$tab_id = "tabs_{$number}-tab-{$tab_number}";
-
-				$processor->next_tag( array( 'tag_name' => 'button' ) );
-				$this->assertSame( "tab__{$tab_id}", $processor->get_attribute( 'id' ) );
-				$this->assertSame( $tab_id, $processor->get_attribute( 'aria-controls' ) );
-			}
-
-			foreach ( array( 1, 2 ) as $tab_number ) {
-				$tab_id = "tabs_{$number}-tab-{$tab_number}";
-
-				$processor->next_tag( array( 'class_name' => 'wp-block-tab-panel' ) );
-				$this->assertSame( $tab_id, $processor->get_attribute( 'id' ) );
-				$this->assertSame( "tab__{$tab_id}", $processor->get_attribute( 'aria-labelledby' ) );
+			foreach ( $context['tabsList'] ?? array() as $tab_id ) {
+				$this->assertContains( 'tab__' . $tab_id, $rendered_ids['buttons'] );
+				$this->assertContains( $tab_id, $rendered_ids['panels'] );
 			}
 		}
+
+		$this->assertSame( $ids, array_unique( $ids ), 'Each render should have its own instance ID.' );
 	}
 
 	/**
@@ -196,7 +178,7 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 				$this->assertSame( 'rendered-twice', $context['tabsId'] ?? '', 'The first render should keep the anchor.' );
 				$this->assertSame( 'rendered-twice-tab-1', $panels[0], 'The first render should keep the anchor-based panel IDs.' );
 			} else {
-				$this->assertStringStartsWith( 'rendered-twice__', $context['tabsId'] ?? '', 'A later render should be prefixed with the anchor.' );
+				$this->assertStringStartsWith( 'rendered-twice-', $context['tabsId'] ?? '', 'A later render should get a suffixed ID.' );
 				$this->assertNotSame( 'rendered-twice', $context['tabsId'] ?? '', 'A later render should not reuse the anchor.' );
 			}
 		}
@@ -250,7 +232,103 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Returns the block markup used by the context and ID tests.
+	 * The list is JSON-encoded into data-wp-context, so IDs must stay raw.
+	 * Escaping them earlier would put `&amp;` into deep links.
+	 *
+	 * @covers ::block_core_tabs_generate_tabs_list
+	 * @covers ::block_core_tabs_render_block_callback
+	 */
+	public function test_should_not_double_escape_tab_ids(): void {
+		$rendered_block = do_blocks( $this->get_tabs_block_markup( 'faq&more' ) );
+		$context        = $this->get_tabs_context( $rendered_block );
+
+		$this->assertSame( 'faq&more', $context['tabsId'] ?? null );
+		$this->assertSame(
+			array( 'faq&more-tab-1', 'faq&more-tab-2' ),
+			$context['tabsList'] ?? null
+		);
+
+		$ids = $this->get_rendered_tab_ids( $rendered_block );
+		$this->assertSame(
+			array( 'faq&more-tab-1', 'faq&more-tab-2' ),
+			$ids['panels']
+		);
+	}
+
+	/**
+	 * Generated IDs are derived from the post ID and a within-post index, so a
+	 * block rendered in a separate request cannot claim another post's ID.
+	 *
+	 * @covers ::block_core_tabs_provide_context
+	 * @covers ::block_core_tabs_render_block_callback
+	 */
+	public function test_should_generate_distinct_ids_for_different_posts(): void {
+		$original_post  = $GLOBALS['post'] ?? null;
+		$first_post_id  = self::factory()->post->create();
+		$second_post_id = self::factory()->post->create();
+
+		$GLOBALS['post'] = get_post( $first_post_id );
+		$first_block     = do_blocks( $this->get_tabs_block_markup() );
+		$GLOBALS['post'] = get_post( $second_post_id );
+		$second_block    = do_blocks( $this->get_tabs_block_markup() );
+
+		$GLOBALS['post'] = $original_post;
+
+		$first_context  = $this->get_tabs_context( $first_block );
+		$second_context = $this->get_tabs_context( $second_block );
+		$first_id       = $first_context['tabsId'] ?? '';
+		$second_id      = $second_context['tabsId'] ?? '';
+
+		$this->assertSame( "tabs_{$first_post_id}_1", $first_id );
+		$this->assertSame( "tabs_{$second_post_id}_1", $second_id );
+		$this->assertNotSame( $first_id, $second_id );
+
+		$first_ids  = $this->get_rendered_tab_ids( $first_block );
+		$second_ids = $this->get_rendered_tab_ids( $second_block );
+		$this->assertSame( array(), array_intersect( $first_ids['buttons'], $second_ids['buttons'] ) );
+		$this->assertSame( array(), array_intersect( $first_ids['panels'], $second_ids['panels'] ) );
+	}
+
+	/**
+	 * Authored anchors stay usable as deep links, while later copies get a
+	 * suffix so their buttons and panels do not point at the first copy.
+	 *
+	 * @covers ::block_core_tabs_provide_context
+	 * @covers ::block_core_tabs_render_block_callback
+	 * @covers ::block_core_tab_list_render_callback
+	 * @covers ::block_core_tab_panel_render
+	 */
+	public function test_should_preserve_anchor_and_disambiguate_duplicate_renders(): void {
+		$original_post   = $GLOBALS['post'] ?? null;
+		$post_id         = self::factory()->post->create();
+		$GLOBALS['post'] = get_post( $post_id );
+
+		$markup       = $this->get_tabs_block_markup( 'faq' );
+		$first_block  = do_blocks( $markup );
+		$second_block = do_blocks( $markup );
+
+		$GLOBALS['post'] = $original_post;
+
+		$first_context  = $this->get_tabs_context( $first_block );
+		$second_context = $this->get_tabs_context( $second_block );
+		$first_id       = $first_context['tabsId'] ?? '';
+		$second_id      = $second_context['tabsId'] ?? '';
+
+		$this->assertSame( 'faq', $first_id, 'The authored anchor is preserved for deep links.' );
+		$this->assertSame( 'faq-1', $second_id );
+		$this->assertSame( array( 'faq-tab-1', 'faq-tab-2' ), $first_context['tabsList'] ?? null );
+		$this->assertSame( array( 'faq-1-tab-1', 'faq-1-tab-2' ), $second_context['tabsList'] ?? null );
+
+		$first_ids  = $this->get_rendered_tab_ids( $first_block );
+		$second_ids = $this->get_rendered_tab_ids( $second_block );
+		$this->assertSame( array( 'tab__faq-tab-1', 'tab__faq-tab-2' ), $first_ids['buttons'] );
+		$this->assertSame( array( 'faq-tab-1', 'faq-tab-2' ), $first_ids['panels'] );
+		$this->assertSame( array( 'tab__faq-1-tab-1', 'tab__faq-1-tab-2' ), $second_ids['buttons'] );
+		$this->assertSame( array( 'faq-1-tab-1', 'faq-1-tab-2' ), $second_ids['panels'] );
+	}
+
+	/**
+	 * Returns the block markup used by the ID and context tests.
 	 *
 	 * @param string $anchor Optional HTML anchor for the tabs block.
 	 *

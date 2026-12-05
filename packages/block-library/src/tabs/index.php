@@ -57,32 +57,49 @@ function block_core_tabs_generate_tabs_list( array $innerblocks = array(), strin
  * @return array Modified context.
  */
 function block_core_tabs_provide_context( array $context, array $parsed_block ): array {
-	if ( 'core/tabs' === $parsed_block['blockName'] ) {
-		static $seen_ids = array();
-
-		$anchor = $parsed_block['attrs']['anchor'] ?? '';
-		$anchor = is_string( $anchor ) ? $anchor : '';
-
-		/*
-		 * Use the anchor as the tabs ID the first time it is rendered, so links
-		 * to its tabs keep working. A repeat render (e.g. a synced pattern used
-		 * twice) gets a generated ID, so its tab IDs don't clash. Every ID used
-		 * is recorded so generated IDs and anchors never collide.
-		 */
-		if ( '' !== $anchor && ! isset( $seen_ids[ $anchor ] ) ) {
-			$tabs_id = $anchor;
-		} else {
-			do {
-				$tabs_id = wp_unique_prefixed_id( '' !== $anchor ? $anchor . '__' : 'tabs_' );
-			} while ( isset( $seen_ids[ $tabs_id ] ) );
-		}
-
-		$seen_ids[ $tabs_id ] = true;
-
-		$tabs_list                 = block_core_tabs_generate_tabs_list( $parsed_block['innerBlocks'] ?? array(), $tabs_id );
-		$context['core/tabs-list'] = $tabs_list;
-		$context['core/tabs-id']   = $tabs_id;
+	if ( 'core/tabs' !== $parsed_block['blockName'] ) {
+		return $context;
 	}
+
+	static $seen_ids          = array();
+	static $instances_per_key = array();
+
+	$anchor  = $parsed_block['attrs']['anchor'] ?? '';
+	$anchor  = is_string( $anchor ) ? $anchor : '';
+	$post_id = function_exists( 'get_the_ID' ) ? (int) get_the_ID() : 0;
+	if ( 0 === $post_id && function_exists( 'get_queried_object_id' ) ) {
+		$post_id = (int) get_queried_object_id();
+	}
+
+	/*
+	 * Instance IDs must survive being rendered in different server requests,
+	 * otherwise an inserted HTML fragment can reuse an ID already on the page.
+	 * The post ID plus a within-post index is stable for a given post and
+	 * differs between posts. An authored anchor is a public deep-link contract,
+	 * so the first render keeps it verbatim; later copies in the same request
+	 * get a numeric suffix, and all assigned IDs are recorded so anchors and
+	 * generated IDs cannot collide.
+	 */
+	$instance_key                       = $post_id > 0 ? 'post-' . $post_id : 'request';
+	$instances_per_key[ $instance_key ] = ( $instances_per_key[ $instance_key ] ?? 0 ) + 1;
+	$instance_index                     = $instances_per_key[ $instance_key ];
+
+	$generated_id = $post_id > 0
+		? sprintf( 'tabs_%d_%d', $post_id, $instance_index )
+		: wp_unique_prefixed_id( 'tabs_' );
+	$id_base      = '' !== $anchor ? $anchor : $generated_id;
+	$tabs_id      = $id_base;
+	$suffix       = 1;
+
+	while ( isset( $seen_ids[ $tabs_id ] ) ) {
+		$tabs_id = $id_base . '-' . $suffix;
+		++$suffix;
+	}
+	$seen_ids[ $tabs_id ] = true;
+
+	$tabs_list                 = block_core_tabs_generate_tabs_list( $parsed_block['innerBlocks'] ?? array(), $tabs_id );
+	$context['core/tabs-list'] = $tabs_list;
+	$context['core/tabs-id']   = $tabs_id;
 
 	return $context;
 }
