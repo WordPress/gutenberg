@@ -1,4 +1,10 @@
-export default function WelcomeGuideImage( { nonAnimatedSrc, animatedSrc } ) {
+export default function WelcomeGuideImage( {
+	nonAnimatedSrc,
+	animatedSrc,
+}: {
+	nonAnimatedSrc: string;
+	animatedSrc: string;
+} ) {
 	return (
 		<picture className="editor-welcome-guide__image">
 			<source

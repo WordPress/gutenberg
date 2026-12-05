@@ -98,13 +98,13 @@ describe( 'utils', () => {
 				( category ) => category.slug === 'theme'
 			);
 			const themeCategoryExamples = getExamplesByCategory(
-				themeCategory,
+				themeCategory!,
 				exampleThemeBlocks
 			);
 
-			expect( themeCategoryExamples.slug ).toEqual( 'theme' );
+			expect( themeCategoryExamples!.slug ).toEqual( 'theme' );
 
-			const siteIdentity = themeCategoryExamples.subcategories.find(
+			const siteIdentity = themeCategoryExamples!.subcategories!.find(
 				( subcategory ) => subcategory.slug === 'site-identity'
 			);
 			expect( siteIdentity ).toEqual( {
@@ -129,7 +129,7 @@ describe( 'utils', () => {
 				],
 			} );
 
-			const design = themeCategoryExamples.subcategories.find(
+			const design = themeCategoryExamples!.subcategories!.find(
 				( subcategory ) => subcategory.slug === 'design'
 			);
 			expect( design ).toEqual( {
@@ -144,7 +144,7 @@ describe( 'utils', () => {
 				],
 			} );
 
-			const posts = themeCategoryExamples.subcategories.find(
+			const posts = themeCategoryExamples!.subcategories!.find(
 				( subcategory ) => subcategory.slug === 'posts'
 			);
 

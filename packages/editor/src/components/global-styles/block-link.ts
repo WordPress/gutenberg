@@ -6,11 +6,17 @@ import { usePrevious } from '@wordpress/compose';
 /**
  * Auto-navigate to block styles when a block is selected in the canvas.
  *
- * @param {Object}   props
- * @param {string}   props.path         Current navigation path.
- * @param {Function} props.onPathChange Callback to change the navigation path.
+ * @param props
+ * @param props.path         Current navigation path.
+ * @param props.onPathChange Callback to change the navigation path.
  */
-export function GlobalStylesBlockLink( { path, onPathChange } ) {
+export function GlobalStylesBlockLink( {
+	path,
+	onPathChange,
+}: {
+	path?: string;
+	onPathChange?: ( path: string ) => void;
+} ) {
 	const { selectedBlockName, selectedBlockClientId } = useSelect(
 		( select ) => {
 			const { getSelectedBlockClientId, getBlockName } =
@@ -44,7 +50,7 @@ export function GlobalStylesBlockLink( { path, onPathChange } ) {
 		) {
 			return;
 		}
-		const newPath = '/blocks/' + encodeURIComponent( selectedBlockName );
+		const newPath = '/blocks/' + encodeURIComponent( selectedBlockName! );
 		// Avoid navigating to the same path. This can happen when selecting
 		// a new block of the same type.
 		if ( newPath !== path ) {
