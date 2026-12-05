@@ -4,6 +4,7 @@ import { cloneBlock } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
 import { store as blockEditorStore } from '../../store';
 import { SelectionContext } from './selection-context';
+import { ROOT_SELECTION_TARGET } from './pick-selection-target';
 import type { BlockSelection } from '../../store/types';
 import type {
 	BlockSelectionState,
@@ -195,11 +196,10 @@ export default function useBlockSync( {
 	onInput = noop,
 }: UseBlockSyncProps ) {
 	const registry = useRegistry();
-	const { getSelection, onChangeSelection } = useContext( SelectionContext );
+	const { onChangeSelection, reconciler } = useContext( SelectionContext );
 
 	const {
 		resetBlocks,
-		resetSelection,
 		replaceInnerBlocks,
 		setHasControlledInnerBlocks,
 		updateBlockAttributes,
@@ -210,7 +210,6 @@ export default function useBlockSync( {
 		getBlocks,
 		getSelectionStart,
 		getSelectionEnd,
-		getBlockParents,
 		areInnerBlocksControlled,
 	} = registry.select( blockEditorStore );
 
@@ -219,6 +218,9 @@ export default function useBlockSync( {
 		outgoing: Block[][];
 	} >( { incoming: null, outgoing: [] } );
 	const subscribedRef = useRef( false );
+	// The value this controller's blocks have now, in external IDs: the last
+	// one it took or sent out.
+	const valueRef = useRef< Block[] | undefined >( controlledBlocks );
 
 	// Mapping between external (original) and internal (cloned) client IDs.
 	// This allows stable external IDs while using unique internal IDs.
@@ -226,127 +228,17 @@ export default function useBlockSync( {
 		externalToInternal: new Map(),
 		internalToExternal: new Map(),
 	} );
-
-	// Tracks which context selection has already been applied, to avoid
-	// duplicate restoration.
-	const appliedSelectionRef = useRef< BlockSelectionState | null >( null );
-	// Flag to prevent the subscription from re-reporting a selection
-	// change that was just restored from context (which would loop).
-	const isRestoringSelectionRef = useRef( false );
-
-	// Restores selection from the SelectionContext using the current
-	// idMapping.  Called after blocks are (re-)cloned so that the
-	// mapping is guaranteed to be fresh.
-	const restoreSelection = () => {
-		const selection = getSelection();
-		if (
-			! selection?.selectionStart?.clientId ||
-			selection === appliedSelectionRef.current
-		) {
+	// Registers this controller's mapping with the canvas's reconciler while
+	// it is mounted. The mapping object is the one cloning fills, so a
+	// re-clone is visible without registering again. Declared before the
+	// effect that syncs blocks, so that a controller is registered by the
+	// time it first asks the reconciler to run.
+	useEffect( () => {
+		if ( ! clientId ) {
 			return;
 		}
-
-		const startClientId = selection.selectionStart.clientId;
-
-		// Check if this selection belongs to this controller.
-		// Inner block controllers (clientId is set) own the block if
-		// the external ID appears in their clone mapping.
-		// The root controller (no clientId) owns it if the block
-		// exists directly in the store.
-		const isOurs = clientId
-			? idMappingRef.current.externalToInternal.has( startClientId )
-			: !! getBlockName( startClientId );
-
-		if ( isOurs ) {
-			appliedSelectionRef.current = selection;
-			// Inner block controllers need to convert external→internal
-			// IDs via the clone mapping; the root controller uses
-			// external IDs directly (no mapping needed).
-			const convert = ( sel?: BlockSelection ) => {
-				if ( ! sel?.clientId || ! clientId ) {
-					return sel;
-				}
-				return {
-					...sel,
-					clientId:
-						idMappingRef.current.externalToInternal.get(
-							sel.clientId
-						) ?? sel.clientId,
-				};
-			};
-			// Flag prevents the subscription from re-reporting this
-			// selection change back to the entity (which would cause
-			// an infinite update loop).
-			isRestoringSelectionRef.current = true;
-			// The check above found the selection start.
-			resetSelection(
-				convert( selection.selectionStart )!,
-				// The store accepts an unset selection end.
-				convert( selection.selectionEnd ) as BlockSelection,
-				selection.initialPosition
-			);
-			isRestoringSelectionRef.current = false;
-		}
-	};
-
-	// Whether the block-editor's current selection sits inside a *different*
-	// inner block controller of the same block type.
-	//
-	// Several controllers can render one entity — two Navigation blocks using
-	// the same menu, two Post Content blocks showing the same post. Each keeps
-	// private clones of that entity's blocks, but they all map the same
-	// external IDs, so each of them recognizes the entity's selection as its
-	// own. A controller that finds the selection already sitting in another
-	// controller is therefore looking at a selection that belongs to a copy
-	// other than itself.
-	//
-	// The root controller is never one of several instances, and a selection
-	// held by the root block list belongs to no controller at all.
-	const isSelectionHeldByAnotherController = () => {
-		if ( clientId === null ) {
-			return false;
-		}
-
-		const currentStartClientId = getSelectionStart()?.clientId;
-		if ( ! currentStartClientId ) {
-			return false;
-		}
-
-		// One of our own clones, so the selection is already where it
-		// belongs and there is no need to walk the tree for it.
-		if (
-			idMappingRef.current.internalToExternal.has( currentStartClientId )
-		) {
-			return false;
-		}
-
-		// A selection anywhere inside this controller is in this copy, even
-		// one inside a controller nested in it, such as a synced pattern
-		// inside Post Content. Outside it, another copy is a controller of
-		// the same block type, such as a second Navigation block. One of
-		// another type, such as a Template Part around Post Title, renders
-		// another entity, and the root block list belongs to no controller.
-		// The selected block counts as well as its parents: adding a link to
-		// a Navigation block can leave that Navigation block selected.
-		// Two controllers of one type that render different entities, such
-		// as Template Parts on different slugs, count as copies too. Telling
-		// them apart would need each controller to record its entity in the
-		// store. The block type is the simpler check, and where it is wrong
-		// it only skips a restore, leaving the selection where it is.
-		const holders = [
-			...getBlockParents( currentStartClientId ),
-			currentStartClientId,
-		];
-		const blockName = getBlockName( clientId );
-		return (
-			! holders.includes( clientId ) &&
-			holders.some(
-				( holderId ) =>
-					areInnerBlocksControlled( holderId ) &&
-					getBlockName( holderId ) === blockName
-			)
-		);
-	};
+		return reconciler.register( clientId, idMappingRef.current );
+	}, [ reconciler, clientId ] );
 
 	// Whether the controlled value has the same structure as the clones
 	// already in the store: the same external IDs in the same order, all
@@ -358,9 +250,11 @@ export default function useBlockSync( {
 		blocks.every( ( block, index ) => {
 			const clone = clones[ index ];
 			return (
-				idMappingRef.current.internalToExternal.get(
+				// A block created in this controller has no clone, so its
+				// ID is its external ID.
+				( idMappingRef.current.internalToExternal.get(
 					clone.clientId
-				) === block.clientId &&
+				) ?? clone.clientId ) === block.clientId &&
 				areBlockFieldsEqual( block, clone ) &&
 				! hasRemovedAttribute( block, clone ) &&
 				( areInnerBlocksControlled( clone.clientId ) ||
@@ -436,9 +330,6 @@ export default function useBlockSync( {
 					updateBlockAttributes( changedClientIds, changes, {
 						uniqueByBlock: true,
 					} );
-					// As after re-cloning, let an undo restore its recorded
-					// selection even if it is the one restored last time.
-					appliedSelectionRef.current = null;
 				}
 				return;
 			}
@@ -446,10 +337,27 @@ export default function useBlockSync( {
 			// Batch so that the controlled flag and block replacement
 			// are applied atomically — subscribers see a consistent state.
 			registry.batch( () => {
+				// The selection, in external IDs, if it is on one of the
+				// clones about to be replaced.
+				const selectionStart = getSelectionStart();
+				const heldSelection =
+					selectionStart?.clientId &&
+					reconciler.getOwner( selectionStart.clientId ) === clientId
+						? restoreSelectionIds(
+								{
+									selectionStart,
+									selectionEnd: getSelectionEnd(),
+								},
+								idMappingRef.current
+							)
+						: null;
+
+				const { externalToInternal, internalToExternal } =
+					idMappingRef.current;
 				// Clear previous mappings and build new ones during cloning.
 				// This ensures the mapping stays in sync with the current blocks.
-				idMappingRef.current.externalToInternal.clear();
-				idMappingRef.current.internalToExternal.clear();
+				externalToInternal.clear();
+				internalToExternal.clear();
 
 				const storeBlocks = controlledBlocks.map( ( block ) =>
 					cloneBlockWithMapping( block, idMappingRef.current )
@@ -468,11 +376,12 @@ export default function useBlockSync( {
 				} );
 				replaceInnerBlocks( clientId, storeBlocks );
 
-				// Invalidate the applied-selection ref so that
-				// restoreSelection() at the end of the
-				// controlledBlocks effect re-applies with the
-				// freshly-built mapping (new internal IDs).
-				appliedSelectionRef.current = null;
+				// The selection was on clones this controller has just
+				// replaced. Tell the canvas, which puts it back on the new
+				// clones once every controller has synced.
+				if ( heldSelection ) {
+					reconciler.noteReplaced( clientId, heldSelection );
+				}
 			} );
 		} else {
 			if ( subscribedRef.current ) {
@@ -517,7 +426,8 @@ export default function useBlockSync( {
 	}, [ onInput, onChange ] );
 
 	// Determine if blocks need to be reset when they change.
-	// Also restores selection from context after blocks are set.
+	// Also asks the canvas to reconcile the recorded selection after blocks
+	// are set.
 	useEffect( () => {
 		const isOutgoing =
 			// An unset value is never pending.
@@ -525,6 +435,7 @@ export default function useBlockSync( {
 				controlledBlocks as Block[]
 			);
 		const storeMatch = getBlocks( clientId ) === controlledBlocks;
+		valueRef.current = controlledBlocks;
 
 		if ( isOutgoing ) {
 			// Skip block reset if the value matches expected outbound sync
@@ -548,20 +459,16 @@ export default function useBlockSync( {
 			pendingChangesRef.current.outgoing = [];
 			setControlledBlocks();
 
-			// An edit made in another block rendering this same entity
-			// arrives here as an external change too, but that one must not
-			// move the selection: the caret is in the block being edited,
-			// and restoring would drag it — and the canvas — into this copy.
-			// See https://github.com/WordPress/gutenberg/issues/79096.
-			if ( ! isSelectionHeldByAnotherController() ) {
-				// Restore selection from context if it targets our scope.
-				// Only done when blocks were reset from an external source
-				// (undo/redo, entity navigation) — NOT for outgoing changes,
-				// because dispatching resetSelection between keystrokes
-				// breaks the isUpdatingSameBlockAttribute chain and creates
-				// per-character undo levels.
-				restoreSelection();
-			}
+			// Ask the canvas to reconcile the recorded selection once every
+			// controller has synced. Only done when blocks were reset from
+			// an external source (undo/redo, entity navigation) — NOT for
+			// outgoing changes, because dispatching resetSelection between
+			// keystrokes breaks the isUpdatingSameBlockAttribute chain and
+			// creates per-character undo levels.
+			reconciler.request(
+				clientId ?? ROOT_SELECTION_TARGET,
+				controlledBlocks
+			);
 		}
 	}, [ controlledBlocks, clientId ] );
 
@@ -607,6 +514,10 @@ export default function useBlockSync( {
 				pendingChangesRef.current.incoming = null;
 				isPersistent = newIsPersistent;
 				blockHistoryMode = newBlockHistoryMode;
+				// A change from outside can move the selection with it,
+				// as when a controller re-clones. That is not an edit.
+				prevSelectionStart = getSelectionStart();
+				prevSelectionEnd = getSelectionEnd();
 				return;
 			}
 
@@ -622,6 +533,8 @@ export default function useBlockSync( {
 			const blocksChanged = areBlocksDifferent || didPersistenceChange;
 
 			// Check if selection changed.
+			const oldSelectionStart = prevSelectionStart;
+			const oldSelectionEnd = prevSelectionEnd;
 			const newSelectionStart = getSelectionStart();
 			const newSelectionEnd = getSelectionEnd();
 			const selectionChanged =
@@ -666,6 +579,20 @@ export default function useBlockSync( {
 							blocksForParent
 						);
 
+						// Tell the canvas where the selection was before and
+						// after this edit, so that an undo or a redo of it
+						// takes the selection back to this controller.
+						reconciler.noteEdit(
+							clientId ?? ROOT_SELECTION_TARGET,
+							{
+								value: valueRef.current,
+								selectionStart: oldSelectionStart,
+								selectionEnd: oldSelectionEnd,
+							},
+							{ value: blocksForParent, ...selectionInfo }
+						);
+						valueRef.current = blocksForParent;
+
 						const updateParent = isPersistent
 							? onChangeRef.current
 							: onInputRef.current;
@@ -683,7 +610,7 @@ export default function useBlockSync( {
 						selectionChanged &&
 						! blocksChanged &&
 						newSelectionStart?.clientId &&
-						! isRestoringSelectionRef.current
+						! reconciler.isRestoring()
 					) {
 						// Report selection via onChangeSelection.
 						// Each useBlockSync only reports if the selected block
@@ -692,15 +619,10 @@ export default function useBlockSync( {
 						// ID appears in their clone mapping.
 						// The root controller owns it if the block is not inside
 						// any controlled inner block.
-						const isOurs = clientId
-							? idMappingRef.current.internalToExternal.has(
-									newSelectionStart.clientId
-								)
-							: ! getBlockParents(
-									newSelectionStart.clientId
-								).some( ( parentId ) =>
-									areInnerBlocksControlled( parentId )
-								);
+						const isOurs =
+							reconciler.getOwner(
+								newSelectionStart.clientId
+							) === ( clientId ?? ROOT_SELECTION_TARGET );
 
 						if ( isOurs ) {
 							const selectionInfo = {
