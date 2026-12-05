@@ -113,6 +113,48 @@ export function getBlockWithoutAttributes( state: State, clientId: string ) {
 }
 
 /**
+ * Returns the editing mode available for inheritance from a parent block.
+ * This reads the parent's effective mode and its disabled inheritance option;
+ * it does not calculate the full cascade or an individual child's editing mode.
+ * For other modes it returns the parent's mode, not a guarantee of inheritance.
+ *
+ * @param state    Global application state.
+ * @param clientId The parent block client ID.
+ * @return The parent's editing mode for inheritance.
+ */
+export function getInheritedBlockEditingMode(
+	state: State,
+	clientId: string | null = ''
+) {
+	const id = clientId ?? '';
+	const editingMode = state.blocks.blockEditingModes.get( id );
+	// An explicitly non-inheriting disabled mode affects the wrapper only.
+	// Derived modes take precedence, for example outside an edited section.
+	if (
+		editingMode?.mode === 'disabled' &&
+		editingMode.inherited === false &&
+		! state.derivedBlockEditingModes?.has( id )
+	) {
+		return 'default';
+	}
+	return getBlockEditingMode( state, id );
+}
+
+/**
+ * Returns the explicitly set editing mode and its inheritance option.
+ *
+ * @param state    Global application state.
+ * @param clientId The block client ID.
+ * @return The explicit editing mode, or undefined if none is set.
+ */
+export function getExplicitBlockEditingMode(
+	state: State,
+	clientId: string | null = ''
+) {
+	return state.blocks.blockEditingModes.get( clientId ?? '' );
+}
+
+/**
  * Returns true if all of the descendants of a block with the given client ID
  * have an editing mode of 'disabled', or false otherwise.
  *
@@ -122,9 +164,17 @@ export function getBlockWithoutAttributes( state: State, clientId: string ) {
  * @return Whether the block descendants are disabled.
  */
 export const isBlockSubtreeDisabled = ( state: State, clientId: string ) => {
+	if (
+		getBlockEditingMode( state, clientId ) === 'disabled' &&
+		getInheritedBlockEditingMode( state, clientId ) !== 'disabled'
+	) {
+		return false;
+	}
 	const isChildSubtreeDisabled = ( childClientId: string ): boolean => {
 		return (
 			getBlockEditingMode( state, childClientId ) === 'disabled' &&
+			getInheritedBlockEditingMode( state, childClientId ) ===
+				'disabled' &&
 			getBlockOrder( state, childClientId ).every(
 				isChildSubtreeDisabled
 			)
@@ -271,7 +321,10 @@ function hasExplicitDisabledParent( state: State, clientId: string ) {
 			state.blocks.blockEditingModes.get( parent );
 
 		if ( parentBlockEditingMode ) {
-			return parentBlockEditingMode === 'disabled';
+			return (
+				parentBlockEditingMode.mode === 'disabled' &&
+				parentBlockEditingMode.inherited
+			);
 		}
 
 		parent = state.blocks.parents.get( parent );
@@ -362,7 +415,7 @@ function getListViewClientIdsTreeUnmemoized(
 			const explicitBlockEditingMode =
 				_state.blocks.blockEditingModes.get( clientId );
 			if ( explicitBlockEditingMode ) {
-				return explicitBlockEditingMode !== 'disabled';
+				return explicitBlockEditingMode.mode !== 'disabled';
 			}
 
 			if ( hasExplicitDisabledParent( _state, clientId ) ) {

@@ -1389,11 +1389,22 @@ export const blocks = pipe(
 		action: Action
 	) {
 		switch ( action.type ) {
-			case 'SET_BLOCK_EDITING_MODE':
-				if ( state.get( action.clientId ) === action.mode ) {
+			case 'SET_BLOCK_EDITING_MODE': {
+				const previous = state.get( action.clientId );
+				const inherited =
+					action.mode !== 'disabled' ||
+					action.options?.inherited !== false;
+				if (
+					previous?.mode === action.mode &&
+					previous.inherited === inherited
+				) {
 					return state;
 				}
-				return new Map( state ).set( action.clientId, action.mode );
+				return new Map( state ).set( action.clientId, {
+					mode: action.mode,
+					inherited,
+				} );
+			}
 			case 'UNSET_BLOCK_EDITING_MODE': {
 				if ( ! state.has( action.clientId ) ) {
 					return state;
@@ -2832,7 +2843,7 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 	] as string;
 	const sectionClientIds = state.blocks.order.get( sectionRootClientId );
 	const hasDisabledBlocks = Array.from( state.blocks.blockEditingModes ).some(
-		( [ , mode ] ) => mode === 'disabled'
+		( [ , { mode, inherited } ] ) => mode === 'disabled' && inherited
 	);
 	const templatePartClientIds: string[] = [];
 	const syncedPatternClientIds: string[] = [];
@@ -2914,7 +2925,8 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 		// It's an expensive calculation, so only do it if there are disabled blocks.
 		if ( hasDisabledBlocks ) {
 			// Look through parents to find one with an explicit block editing mode.
-			let ancestorBlockEditingMode;
+			let ancestorBlockEditingMode:
+				{ mode: BlockEditingMode; inherited: boolean } | undefined;
 			let parent = state.blocks.parents.get( clientId );
 			while ( parent !== undefined ) {
 				if ( state.blocks.blockEditingModes.has( parent ) ) {
@@ -2931,7 +2943,10 @@ function getDerivedBlockEditingModesForTree( state: State, treeClientId = '' ) {
 			}
 
 			// If the ancestor block editing mode is disabled, it's inherited by the child.
-			if ( ancestorBlockEditingMode === 'disabled' ) {
+			if (
+				ancestorBlockEditingMode?.mode === 'disabled' &&
+				ancestorBlockEditingMode.inherited
+			) {
 				derivedBlockEditingModes.set( clientId, 'disabled' );
 				return;
 			}
