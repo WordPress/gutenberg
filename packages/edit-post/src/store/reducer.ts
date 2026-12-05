@@ -57,7 +57,7 @@ export function metaBoxLocations(
 		case 'SET_META_BOXES_PER_LOCATIONS': {
 			const newState = { ...state };
 			for ( const [ location, metaboxes ] of Object.entries(
-				action.metaBoxesPerLocation as MetaBoxesPerLocation
+				action.metaBoxesPerLocation
 			) ) {
 				newState[ location ] = mergeMetaboxes(
 					newState[ location ],

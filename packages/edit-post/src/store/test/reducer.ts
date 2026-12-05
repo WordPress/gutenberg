@@ -12,7 +12,7 @@ describe( 'state', () => {
 		it( 'should set saving flag to true', () => {
 			const action = {
 				type: 'REQUEST_META_BOX_UPDATES',
-			};
+			} as EditPostAction;
 			const actual = isSavingMetaBoxes( false, action );
 
 			expect( actual ).toBe( true );
@@ -21,7 +21,7 @@ describe( 'state', () => {
 		it( 'should set saving flag to false', () => {
 			const action = {
 				type: 'META_BOX_UPDATES_SUCCESS',
-			};
+			} as EditPostAction;
 			const actual = isSavingMetaBoxes( true, action );
 
 			expect( actual ).toBe( false );
@@ -39,14 +39,14 @@ describe( 'state', () => {
 			const action = {
 				type: 'SET_META_BOXES_PER_LOCATIONS',
 				metaBoxesPerLocation: {
-					normal: [ { id: 'postcustom' } ],
+					normal: [ { id: 'postcustom', title: 'Custom Fields' } ],
 				},
-			};
+			} as EditPostAction;
 
 			const state = metaBoxLocations( undefined, action );
 
 			expect( state ).toEqual( {
-				normal: [ { id: 'postcustom' } ],
+				normal: [ { id: 'postcustom', title: 'Custom Fields' } ],
 			} );
 		} );
 
@@ -67,7 +67,7 @@ describe( 'state', () => {
 					],
 					advanced: [ { id: 'd', title: 'D' } ],
 				},
-			};
+			} as EditPostAction;
 			const newState = metaBoxLocations( oldState, action );
 			expect( newState ).toEqual( {
 				normal: [

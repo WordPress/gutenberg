@@ -20,8 +20,4 @@ export type EditPostAction =
 			type: 'SET_META_BOXES_PER_LOCATIONS';
 			metaBoxesPerLocation: MetaBoxesPerLocation;
 	  }
-	| { type: 'META_BOXES_INITIALIZED' }
-	| {
-			type: string;
-			[ key: string ]: unknown;
-	  };
+	| { type: 'META_BOXES_INITIALIZED' };

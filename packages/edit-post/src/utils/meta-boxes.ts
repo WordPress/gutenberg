@@ -5,7 +5,7 @@
  *
  * @param location Meta Box location.
  *
- * @return HTML content.
+ * @return The meta box container element, or null.
  */
 export const getMetaBoxContainer = ( location: string ) => {
 	const area = document.querySelector(
