@@ -112,7 +112,6 @@ const AvatarInspectorControls = ( {
 								size: newSize,
 							} )
 						}
-						// @ts-expect-error Bug: `minSize` is an avatar URL key, so it is a string.
 						min={ avatar.minSize }
 						max={ avatar.maxSize }
 						initialPosition={ attributes?.size }
