@@ -30,6 +30,7 @@ _Defined via the [`attributes`](https://developer.wordpress.org/block-editor/ref
 | `mediaWidth` | `number` | `50` | — |
 | `mediaSizeSlug` | `string` | — | — |
 | `isStackedOnMobile` | `boolean` | `true` | — |
+| `isAspectRatioAware` | `boolean` | `true` | — |
 | `verticalAlignment` | `string` | — | — |
 | `imageFill` | `boolean` | — | — |
 | `focalPoint` | `object` | — | — |
@@ -52,6 +53,7 @@ _Defined via the [`supports`](https://developer.wordpress.org/block-editor/refer
   - [`link`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#color-link): `true`
   - [`button`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#color-button): `true`
 - [`dimensions`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#dimensions):
+  - `aspectRatio`: `true`
   - `minHeight`: `true`
   - `minWidth`: `true`
 - [`spacing`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-supports/#spacing):
@@ -80,6 +82,8 @@ _Defined via the [`usesContext` and `providesContext`](https://developer.wordpre
 
 _Defined via the [`selectors`](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-selectors/) property in block.json._
 
+- **dimensions**:
+  - aspectRatio: `.wp-block-media-text__media.is-aspect-ratio-aware img, .wp-block-media-text__media.is-aspect-ratio-aware video`
 - **filter**:
   - duotone: `.wp-block-media-text > .wp-block-media-text__media img, .wp-block-media-text > .wp-block-media-text__media video`
 
@@ -90,7 +94,7 @@ This is a [**hybrid block**](https://developer.wordpress.org/block-editor/gettin
 ```html
 <!-- wp:media-text {"mediaType":"image"} -->
 <div class="wp-block-media-text is-stacked-on-mobile">
-	<figure class="wp-block-media-text__media">
+	<figure class="wp-block-media-text__media is-aspect-ratio-aware">
 		<img src="data:image/jpeg;base64,/9j/2wBDAAMCAgICAgMCAgIDAwMDBAYEBAQEBAgGBgUGCQgKCgkICQkKDA8MCgsOCwkJDRENDg8QEBEQCgwSExIQEw8QEBD/yQALCAABAAEBAREA/8wABgAQEAX/2gAIAQEAAD8A0s8g/9k=" alt=""/>
 	</figure>
 	<div class="wp-block-media-text__content">
