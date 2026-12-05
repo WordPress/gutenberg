@@ -3,20 +3,21 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { RegistryProvider, createRegistry } from '@wordpress/data';
 import { useMetaBoxInitialization } from '../use-meta-box-initialization';
 import { STORE_NAME } from '../../../store/constants';
+import type { MetaBox } from '../../../store/types';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
 // Mock unlock to be an identity function so private actions are directly accessible.
 vi.mock( import( '../../../lock-unlock' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
-	unlock: ( value ) => value,
+	unlock: < T, >( value: unknown ) => value as T,
 } ) );
 
 const storeConfig = {
 	actions: {
 		forceUpdate: vi.fn( () => ( { type: 'FORCE_UPDATE' } ) ),
 	},
-	reducer: ( state = {}, action ) =>
+	reducer: ( state = {}, action: { type: string } ) =>
 		action.type === 'FORCE_UPDATE' ? { ...state } : state,
 };
 
@@ -36,6 +37,10 @@ function createMockStores( {
 	isEditorReady = true,
 	isCollaborationEnabled = true,
 	metaBoxes = [],
+}: {
+	isEditorReady?: boolean;
+	isCollaborationEnabled?: boolean;
+	metaBoxes?: MetaBox[];
 } = {} ) {
 	return {
 		'core/editor': {
@@ -75,12 +80,15 @@ function createMockStores( {
 	};
 }
 
-function TestComponent( { enabled } ) {
+function TestComponent( { enabled }: { enabled: boolean } ) {
 	useMetaBoxInitialization( enabled );
 	return null;
 }
 
-function renderHook( registry, enabled = true ) {
+function renderHook(
+	registry: ReturnType< typeof createRegistry >,
+	enabled = true
+) {
 	return render(
 		<RegistryProvider value={ registry }>
 			<TestComponent enabled={ enabled } />

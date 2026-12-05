@@ -6,10 +6,11 @@ import EnableCustomFieldsOption from './enable-custom-fields';
 import EnablePanelOption from './enable-panel';
 import { store as editPostStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import type { MetaBoxesSectionProps } from './types';
 
 const { PreferencesModalSection } = unlock( preferencesPrivateApis );
 
-export function MetaBoxesSection( sectionProps ) {
+export function MetaBoxesSection( sectionProps: MetaBoxesSectionProps ) {
 	const { areCustomFieldsRegistered, metaBoxes } = useSelect( ( select ) => {
 		const { getEditorSettings } = select( editorStore );
 		const { getAllMetaBoxes } = select( editPostStore );

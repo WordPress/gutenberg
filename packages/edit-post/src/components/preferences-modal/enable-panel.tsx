@@ -2,10 +2,11 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { store as editorStore } from '@wordpress/editor';
 import { privateApis as preferencesPrivateApis } from '@wordpress/preferences';
 import { unlock } from '../../lock-unlock';
+import type { EnablePanelOptionProps } from './types';
 
 const { PreferenceBaseOption } = unlock( preferencesPrivateApis );
 
-export default function EnablePanelOption( props ) {
+export default function EnablePanelOption( props: EnablePanelOptionProps ) {
 	const { toggleEditorPanelEnabled } = useDispatch( editorStore );
 	const { isChecked, isRemoved } = useSelect(
 		( select ) => {

@@ -6,23 +6,29 @@ import { store as editorStore } from '@wordpress/editor';
 import { privateApis as preferencesPrivateApis } from '@wordpress/preferences';
 import { getPathAndQueryString } from '@wordpress/url';
 import { unlock } from '../../lock-unlock';
+import type {
+	CustomFieldsConfirmationProps,
+	EnableCustomFieldsOptionProps,
+} from './types';
 
 const { PreferenceBaseOption } = unlock( preferencesPrivateApis );
 
 function submitCustomFieldsForm() {
 	const customFieldsForm = document.getElementById(
 		'toggle-custom-fields-form'
-	);
+	) as HTMLFormElement;
 
 	// Ensure the referrer values is up to update with any
 	customFieldsForm
-		.querySelector( '[name="_wp_http_referer"]' )
+		.querySelector( '[name="_wp_http_referer"]' )!
 		.setAttribute( 'value', getPathAndQueryString( window.location.href ) );
 
 	customFieldsForm.submit();
 }
 
-export function CustomFieldsConfirmation( { willEnable } ) {
+export function CustomFieldsConfirmation( {
+	willEnable,
+}: CustomFieldsConfirmationProps ) {
 	const [ isReloading, setIsReloading ] = useState( false );
 	return (
 		<>
@@ -50,7 +56,9 @@ export function CustomFieldsConfirmation( { willEnable } ) {
 	);
 }
 
-export default function EnableCustomFieldsOption( { label } ) {
+export default function EnableCustomFieldsOption( {
+	label,
+}: EnableCustomFieldsOptionProps ) {
 	const areCustomFieldsEnabled = useSelect( ( select ) => {
 		return !! select( editorStore ).getEditorSettings().enableCustomFields;
 	}, [] );
