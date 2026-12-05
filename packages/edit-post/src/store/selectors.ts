@@ -314,8 +314,8 @@ export const isEditorPanelOpened = createRegistrySelector(
  *
  * @deprecated since WP 6.3 use `core/interface` store's selector with the same name instead.
  *
- * @param state     Global application state.
- * @param modalName A string that uniquely identifies the modal.
+ * @param      state     Global application state.
+ * @param      modalName A string that uniquely identifies the modal.
  *
  * @return Whether the modal is active.
  */
