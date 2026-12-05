@@ -391,12 +391,17 @@ function useBlockEditorSettings(
 	}, [ settings.allowedBlockTypes, hiddenBlockTypes, blockTypes ] );
 
 	// The "Attachments" media category depends on the edited post and its post
-	// type label (which gates whether it's offered and words its copy), so the
-	// categories are derived rather than being a static list.
+	// type label (which gates whether it's offered and words its copy), and the
+	// "Files" category on the allowed MIME types, so the categories are derived
+	// rather than being a static list.
 	const inserterMediaCategories = useMemo(
 		() =>
-			getInserterMediaCategories( currentPostId!, viewablePostTypeLabel ),
-		[ currentPostId, viewablePostTypeLabel ]
+			getInserterMediaCategories(
+				currentPostId!,
+				viewablePostTypeLabel,
+				settings.allowedMimeTypes
+			),
+		[ currentPostId, viewablePostTypeLabel, settings.allowedMimeTypes ]
 	);
 
 	return useMemo( () => {

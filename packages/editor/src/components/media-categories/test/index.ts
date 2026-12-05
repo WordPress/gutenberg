@@ -321,6 +321,38 @@ describe( 'getInserterMediaCategories', () => {
 		);
 	} );
 
+	it( 'only queries the file media types the site allows', () => {
+		vi.mocked( subscribe ).mockReturnValue( vi.fn() );
+		const hasFinishedResolution = vi.fn().mockReturnValue( true );
+		vi.mocked( select ).mockReturnValue( { hasFinishedResolution } );
+
+		const getFilesQuery = (
+			allowedMimeTypes?: Record< string, string >
+		) => {
+			const files = getInserterMediaCategories(
+				42,
+				'Post',
+				allowedMimeTypes
+			).find( ( category ) => category.name === 'files' );
+			files?.subscribe?.( vi.fn() );
+			return files && hasFinishedResolution.mock.lastCall?.[ 1 ][ 2 ];
+		};
+
+		expect( getFilesQuery()?.media_type ).toEqual( [
+			'application',
+			'text',
+		] );
+		expect(
+			getFilesQuery( { pdf: 'application/pdf', jpg: 'image/jpeg' } )
+				?.media_type
+		).toEqual( [ 'application' ] );
+		expect(
+			getFilesQuery( { txt: 'text/plain', jpg: 'image/jpeg' } )
+				?.media_type
+		).toEqual( [ 'text' ] );
+		expect( getFilesQuery( { jpg: 'image/jpeg' } ) ).toBeUndefined();
+	} );
+
 	it( 'excludes attached images when there is no viewable post type label', () => {
 		// The label is empty for non-viewable post types (synced patterns,
 		// navigation, templates) and before the record resolves.
