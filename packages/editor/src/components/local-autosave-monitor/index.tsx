@@ -19,7 +19,7 @@ const requestIdleCallback = window.requestIdleCallback
 	? window.requestIdleCallback
 	: window.requestAnimationFrame;
 
-let hasStorageSupport;
+let hasStorageSupport: boolean | undefined;
 
 /**
  * Function which returns true if the current environment supports browser
@@ -71,7 +71,7 @@ function useAutosaveNotice() {
 	// Read and parse the backup once per post, so that its snapshot (if any)
 	// can drive the snapshot status decision below.
 	const localAutosave = useMemo( () => {
-		const backup = localAutosaveGet( postId, isEditedPostNew );
+		const backup = localAutosaveGet( postId!, isEditedPostNew );
 		if ( ! backup ) {
 			return null;
 		}
@@ -85,8 +85,8 @@ function useAutosaveNotice() {
 	}, [ postId, isEditedPostNew ] );
 
 	const snapshotStatus = useEntityContainsSnapshot( {
-		postType,
-		postId,
+		postType: postType!,
+		postId: postId!,
 		snapshot: localAutosaveGetSnapshot( localAutosave ),
 	} );
 
@@ -104,12 +104,12 @@ function useAutosaveNotice() {
 			// The shared document provably holds everything the backup
 			// captured, so the backup is redundant even when its content
 			// differs from the current post (e.g. after a revision restore).
-			localAutosaveClear( postId, isEditedPostNew );
+			localAutosaveClear( postId!, isEditedPostNew );
 			return;
 		}
 
 		const { post_title: title, content, excerpt } = localAutosave;
-		const edits = { title, content, excerpt };
+		const edits: Record< string, unknown > = { title, content, excerpt };
 
 		const { getEditedPostAttribute, getEditorSettings } =
 			registry.select( editorStore );
@@ -122,7 +122,7 @@ function useAutosaveNotice() {
 
 		if ( ! hasDifference ) {
 			// If there is no difference, it can be safely ejected from storage.
-			localAutosaveClear( postId, isEditedPostNew );
+			localAutosaveClear( postId!, isEditedPostNew );
 			return;
 		}
 
@@ -194,7 +194,7 @@ function useAutosavePurge() {
 			( ( lastIsAutosavingRef.current && ! isAutosaving ) ||
 				( lastIsDirtyRef.current && ! isDirty ) )
 		) {
-			localAutosaveClear( postId, isEditedPostNew );
+			localAutosaveClear( postId!, isEditedPostNew );
 		}
 
 		lastIsDirtyRef.current = isDirty;
@@ -206,7 +206,7 @@ function useAutosavePurge() {
 	const prevPostId = usePrevious( postId );
 	useEffect( () => {
 		if ( prevPostId === postId && wasEditedPostNew && ! isEditedPostNew ) {
-			localAutosaveClear( postId, true );
+			localAutosaveClear( postId!, true );
 		}
 	}, [ isEditedPostNew, postId ] );
 }

@@ -14,10 +14,10 @@ const POST_TYPES_ALLOWING_POST_CONTENT_TEMPLATE_PART = [
  * In some specific contexts,
  * the template part and post content blocks need to be hidden.
  *
- * @param {string} postType Post Type
- * @param {string} mode     Rendering mode
+ * @param postType Post Type
+ * @param mode     Rendering mode
  */
-export function useHideBlocksFromInserter( postType, mode ) {
+export function useHideBlocksFromInserter( postType: string, mode: string ) {
 	useEffect( () => {
 		/*
 		 * Prevent adding template part in the editor.
@@ -25,7 +25,7 @@ export function useHideBlocksFromInserter( postType, mode ) {
 		addFilter(
 			'blockEditor.__unstableCanInsertBlockType',
 			'removeTemplatePartsFromInserter',
-			( canInsert, blockType ) => {
+			( canInsert: boolean, blockType: { name: string } ) => {
 				if (
 					! POST_TYPES_ALLOWING_POST_CONTENT_TEMPLATE_PART.includes(
 						postType
@@ -46,10 +46,17 @@ export function useHideBlocksFromInserter( postType, mode ) {
 			'blockEditor.__unstableCanInsertBlockType',
 			'removePostContentFromInserter',
 			(
-				canInsert,
-				blockType,
-				rootClientId,
-				{ getBlockParentsByBlockName }
+				canInsert: boolean,
+				blockType: { name: string },
+				rootClientId: string,
+				{
+					getBlockParentsByBlockName,
+				}: {
+					getBlockParentsByBlockName: (
+						clientId: string,
+						blockName: string
+					) => string[];
+				}
 			) => {
 				if (
 					! POST_TYPES_ALLOWING_POST_CONTENT_TEMPLATE_PART.includes(

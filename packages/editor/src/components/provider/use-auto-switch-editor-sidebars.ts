@@ -25,7 +25,7 @@ function useAutoSwitchEditorSidebars() {
 		const isEditorSidebarOpened = [
 			'edit-post/document',
 			'edit-post/block',
-		].includes( activeGeneralSidebar );
+		].includes( activeGeneralSidebar! );
 		const isDistractionFree = getPreference( 'core', 'distractionFree' );
 		if ( ! isEditorSidebarOpened || isDistractionFree ) {
 			return;
