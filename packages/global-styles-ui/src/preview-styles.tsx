@@ -63,7 +63,7 @@ function PreviewStyles( {
 	const [ headingFontWeight = fontWeight ] = useStyle< string >(
 		'elements.h1.typography.fontWeight'
 	);
-	const [ textColor = 'black' ] = useStyle< string >( 'color.text' );
+	const [ textColor ] = useStyle< string >( 'color.text' );
 	const [ headingColor = textColor ] = useStyle< string >(
 		'elements.h1.color.text'
 	);
