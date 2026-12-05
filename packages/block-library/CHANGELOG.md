@@ -8,6 +8,7 @@
 
 ### Bug Fixes
 
+-   Image: Show only one scrollbar in the lightbox, instead of the page scrollbar next to the caption's scrollbar ([#88046](https://github.com/WordPress/gutenberg/pull/88046)).
 -   Unsupported: Return the original block's title as the accessibility label when that block type is registered, instead of throwing an error ([#87976](https://github.com/WordPress/gutenberg/pull/87976)).
 -   Buttons: Don't offer the transform from Paragraph for paragraphs containing footnotes, preventing text corruption and footnote loss ([#87727](https://github.com/WordPress/gutenberg/pull/87727)).
 -   Post Navigation Link: Keep the custom label on the front end when an arrow is shown ([#86122](https://github.com/WordPress/gutenberg/pull/86122)).
