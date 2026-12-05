@@ -2239,21 +2239,6 @@
 			"count": 1
 		}
 	},
-	"packages/edit-post/src/store/actions.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/store/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/store/test/actions.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/add-new-pattern/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
