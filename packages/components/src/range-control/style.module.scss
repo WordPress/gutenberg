@@ -214,7 +214,6 @@
 
 .tooltip {
 	background: var(--wpds-color-background-surface-neutral-strong);
-	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 	border-radius: var(--wpds-border-radius-sm);
 	box-shadow: var(--wpds-shadow-outer-sm);
 	color: var(--wpds-color-foreground-content-neutral);
@@ -250,6 +249,12 @@
 	}
 	@starting-style {
 		opacity: 0;
+	}
+
+	// The shadow token draws the edge. Forced-colors mode removes shadows, so
+	// draw a border there instead.
+	@media (forced-colors: active) {
+		border: var(--wpds-border-width-xs) solid CanvasText;
 	}
 }
 

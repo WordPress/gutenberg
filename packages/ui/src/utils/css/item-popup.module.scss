@@ -15,9 +15,18 @@
 			min-width: var(--anchor-width);
 			max-width: min(var(--available-width), var(--_wp-ui-item-popup-max-width, var(--available-width)));
 			border-radius: var(--wpds-border-radius-md);
-			border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
 			box-shadow: var(--wpds-shadow-outer-md);
 			background-color: var(--wpds-color-background-surface-neutral-strong);
+		}
+
+		/*
+		 * The shadow token draws the edge, with no border. Forced-colors mode
+		 * removes shadows, so draw a border there instead.
+		 */
+		@media (forced-colors: active) {
+			.popup {
+				border: var(--wpds-border-width-xs) solid CanvasText;
+			}
 		}
 
 		.is-width-anchor {
