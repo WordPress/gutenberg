@@ -2239,27 +2239,12 @@
 			"count": 1
 		}
 	},
-	"packages/edit-post/src/lock-unlock.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-post/src/store/actions.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
-	"packages/edit-post/src/store/constants.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-post/src/store/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/store/reducer.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2274,17 +2259,7 @@
 			"count": 1
 		}
 	},
-	"packages/edit-post/src/store/test/reducer.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-post/src/store/test/selectors.jsdom.test.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/utils/meta-boxes.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
