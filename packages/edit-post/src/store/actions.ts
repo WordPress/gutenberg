@@ -49,7 +49,7 @@ export const closeGeneralSidebar =
  * @deprecated since WP 6.3 use `core/interface` store's action with the same name instead.
  *
  *
- * @param name A string that uniquely identifies the modal.
+ * @param      name A string that uniquely identifies the modal.
  *
  * @return Action object.
  */
