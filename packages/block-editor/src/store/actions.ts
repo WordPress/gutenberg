@@ -243,14 +243,23 @@ export const selectPreviousBlock =
 			dispatch.selectBlock( previousBlockClientId, -1 );
 		} else if ( fallbackToParent ) {
 			const firstParentClientId = select.getBlockRootClientId( clientId );
-			if ( firstParentClientId ) {
+			if (
+				firstParentClientId &&
+				select.getBlockEditingMode( firstParentClientId ) !== 'disabled'
+			) {
 				dispatch.selectBlock( firstParentClientId, -1 );
 			} else {
-				// Fallback to next block when no previous block and no parent
+				// A disabled parent cannot take selection; try the next sibling.
 				const nextBlockClientId =
 					select.getNextBlockClientId( clientId );
-				if ( nextBlockClientId ) {
+				if (
+					nextBlockClientId &&
+					select.getBlockEditingMode( nextBlockClientId ) !==
+						'disabled'
+				) {
 					dispatch.selectBlock( nextBlockClientId, 0 );
+				} else if ( firstParentClientId ) {
+					dispatch.clearSelectedBlock();
 				}
 			}
 		}
@@ -2374,20 +2383,24 @@ export const registerInserterMediaCategory =
  *
  * @see useBlockEditingMode
  *
- * @param {string}           clientId The block client ID, or `''` for the root container.
- * @param {BlockEditingMode} mode     The block editing mode. One of `'disabled'`,
- *                                    `'contentOnly'`, or `'default'`.
+ * @param {string}           clientId          The block client ID, or `''` for the root container.
+ * @param {BlockEditingMode} mode              The block editing mode. One of `'disabled'`,
+ *                                             `'contentOnly'`, or `'default'`.
+ * @param {Object}           options           Editing mode options.
+ * @param {boolean}          options.inherited Whether disabled mode is inherited. Defaults to true.
  *
  * @return {Object} Action object.
  */
 export function setBlockEditingMode(
 	clientId: string = '',
-	mode: BlockEditingMode
+	mode: BlockEditingMode,
+	options?: { inherited?: boolean }
 ) {
 	return {
 		type: 'SET_BLOCK_EDITING_MODE',
 		clientId,
 		mode,
+		...( options && { options } ),
 	};
 }
 

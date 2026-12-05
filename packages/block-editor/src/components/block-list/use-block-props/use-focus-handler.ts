@@ -20,6 +20,7 @@ export function useFocusHandler( clientId: string ) {
 		isBlockMultiSelected,
 		isAncestorMultiSelected,
 		isMultiSelecting,
+		getBlockEditingMode,
 	} = useSelect( blockEditorStore );
 	const { selectBlock, selectionChange } = useDispatch( blockEditorStore );
 
@@ -34,6 +35,9 @@ export function useFocusHandler( clientId: string ) {
 			 * @param event Focus event.
 			 */
 			function onFocus( event: FocusEvent ) {
+				if ( getBlockEditingMode( clientId ) === 'disabled' ) {
+					return;
+				}
 				// Focus events target elements.
 				const target = event.target as HTMLElement;
 

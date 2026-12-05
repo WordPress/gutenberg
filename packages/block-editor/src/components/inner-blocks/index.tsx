@@ -248,7 +248,7 @@ export function useInnerBlocksProps<
 				isZoomOut,
 				getTemplateLock,
 				getBlockRootClientId,
-				getBlockEditingMode,
+				getInheritedBlockEditingMode,
 				getBlockSettings,
 				getSectionRootClientId,
 			} = unlock( select( blockEditorStore ) );
@@ -267,11 +267,12 @@ export function useInnerBlocksProps<
 
 			const { hasBlockSupport, getBlockType } = select( blocksStore );
 			const blockName = getBlockName( clientId );
-			const blockEditingMode = getBlockEditingMode( clientId );
+			const inheritedBlockEditingMode =
+				getInheritedBlockEditingMode( clientId );
 			const parentClientId = getBlockRootClientId( clientId );
 			const [ defaultLayout ] = getBlockSettings( clientId, 'layout' );
 
-			let _isDropZoneDisabled = blockEditingMode === 'disabled';
+			let _isDropZoneDisabled = inheritedBlockEditingMode === 'disabled';
 
 			if ( isZoomOut() ) {
 				// In zoom out mode, we want to disable the drop zone for the sections.
