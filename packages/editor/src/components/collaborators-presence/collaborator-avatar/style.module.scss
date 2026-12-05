@@ -1,0 +1,6 @@
+// Without its color, the avatar uses the neutral fill and ring of the theme.
+// The filter turns the image gray too.
+.dimmed {
+	opacity: 0.5;
+	filter: grayscale(1);
+}
