@@ -207,13 +207,26 @@
 	position: fixed;
 	top: 0;
 	left: 0;
-	z-index: 100000;
 	overflow: hidden;
 	width: 100%;
 	height: 100vh;
+	// Resets the user agent styles of the `dialog` element.
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: none;
+	background: none;
+	color: inherit;
 	box-sizing: border-box;
 	visibility: hidden;
 	cursor: zoom-out;
+
+	// The scrim inside the dialog is used as the backdrop, so its color and
+	// animations keep working as before.
+	&::backdrop {
+		background: none;
+	}
 
 	.wp-lightbox-close-button {
 		font-family: inherit;
