@@ -49,6 +49,41 @@ let inertElements: Element[] = [];
 let closeCleanupTimer: ReturnType< typeof setTimeout > | undefined;
 
 /**
+ * Class added to the root element while the lightbox is open.
+ */
+const PAGE_SCROLLBAR_HIDDEN_CLASS = 'has-lightbox-open';
+
+/**
+ * Hides the page scrollbar while the lightbox is open, so it doesn't appear
+ * next to the caption's scrollbar.
+ *
+ * The styles paint the scrollbar's space with the scrim color, which a classic
+ * theme's page background may not match.
+ */
+function hidePageScrollbar() {
+	const root = document.documentElement;
+	const scrim = document.querySelector< HTMLElement >(
+		'.wp-lightbox-overlay .scrim'
+	);
+	if ( scrim?.style.backgroundColor ) {
+		root.style.setProperty(
+			'--wp--lightbox-background-color',
+			scrim.style.backgroundColor
+		);
+	}
+	root.classList.add( PAGE_SCROLLBAR_HIDDEN_CLASS );
+}
+
+/**
+ * Shows the page scrollbar again once the lightbox has closed.
+ */
+function showPageScrollbar() {
+	const root = document.documentElement;
+	root.classList.remove( PAGE_SCROLLBAR_HIDDEN_CLASS );
+	root.style.removeProperty( '--wp--lightbox-background-color' );
+}
+
+/**
  * Per-gesture state for the in-progress horizontal drag on the lightbox.
  *
  * `direction` is null until the gesture exceeds a small disambiguation
@@ -421,6 +456,8 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				state.selectedGalleryId = galleryId || null;
 				state.overlayEnabled = true;
 
+				hidePageScrollbar();
+
 				// Computes the styles of the overlay for the animation.
 				callbacks.setOverlayStyles();
 			},
@@ -444,6 +481,8 @@ const { state, actions, callbacks } = store< LightboxStore >(
 						// Resets the selected image and gallery ids.
 						state.selectedImageId = null;
 						state.selectedGalleryId = null;
+
+						showPageScrollbar();
 					}, 450 );
 				}
 			},
