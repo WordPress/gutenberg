@@ -1,5 +1,11 @@
-import { Stack, Tooltip } from '@wordpress/ui';
-import { __, _x } from '@wordpress/i18n';
+import {
+	// eslint-disable-next-line @wordpress/use-recommended-components -- Pending Design System review, see #76135.
+	Avatar,
+	Stack,
+	Tooltip,
+} from '@wordpress/ui';
+import { _x } from '@wordpress/i18n';
+import { useInstanceId } from '@wordpress/compose';
 import {
 	dateI18n,
 	getSettings as getDateSettings,
@@ -8,11 +14,11 @@ import {
 } from '@wordpress/date';
 import { store as coreStore } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
-import { store as blockEditorStore } from '@wordpress/block-editor';
 import { getAvatarBorderColor } from './utils/display';
 
 export function NoteByline( { avatar, name, date, userId } ) {
-	const hasAvatar = !! avatar;
+	const hasAuthor = !! userId;
+	const fullDateId = useInstanceId( NoteByline, 'note-full-date' );
 	const dateSettings = getDateSettings();
 	const {
 		currentUserAvatar,
@@ -30,27 +36,24 @@ export function NoteByline( { avatar, name, date, userId } ) {
 				? getEntityRecord( 'root', 'site' )
 				: undefined;
 
-			if ( hasAvatar ) {
+			if ( hasAuthor ) {
 				return {
 					dateFormat: siteSettings?.date_format,
 				};
 			}
 
-			const { getSettings } = select( blockEditorStore );
-			const { __experimentalDiscussionSettings } = getSettings();
-			const defaultAvatar = __experimentalDiscussionSettings?.avatarURL;
 			const userData = getCurrentUser();
 			return {
-				currentUserAvatar:
-					userData?.avatar_urls?.[ 48 ] ?? defaultAvatar,
+				currentUserAvatar: userData?.avatar_urls?.[ 48 ],
 				currentUserName: userData?.name,
 				currentUserId: userData?.id,
 				dateFormat: siteSettings?.date_format,
 			};
 		},
-		[ hasAvatar ]
+		[ hasAuthor ]
 	);
 
+	const displayName = name ?? currentUserName;
 	const commentDate = getDate( date );
 	const commentDateTime = dateI18n( 'c', commentDate );
 	const shouldShowHumanTimeDiff =
@@ -64,45 +67,49 @@ export function NoteByline( { avatar, name, date, userId } ) {
 	const tooltipText = dateI18n(
 		// translators: Use a non-breaking space between 'g:i' and 'a' if appropriate.
 		_x( 'F j, Y g:i\xa0a', 'Note date full date format' ),
-		date
+		commentDate
 	);
 
 	return (
 		<>
-			<img
+			<Avatar
+				name={ displayName }
 				src={ avatar || currentUserAvatar }
-				className="editor-collab-sidebar-panel__user-avatar"
-				// translators: alt text for user avatar image
-				alt={ __( 'User avatar' ) }
-				width={ 32 }
-				height={ 32 }
-				style={ {
-					borderColor: getAvatarBorderColor(
-						userId ?? currentUserId
-					),
-				} }
+				color={ getAvatarBorderColor( userId ?? currentUserId ) }
+				active
+				aria-hidden="true"
 			/>
 			<Stack
 				direction="column"
 				className="editor-collab-sidebar-panel__user-info"
 			>
 				<span className="editor-collab-sidebar-panel__user-name">
-					{ name ?? currentUserName }
+					{ displayName }
 				</span>
 				{ date && (
-					<Tooltip.Root>
-						<Tooltip.Trigger
-							render={
-								<time
-									dateTime={ commentDateTime }
-									className="editor-collab-sidebar-panel__user-time"
-								>
-									{ commentDateText }
-								</time>
-							}
-						/>
-						<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
-					</Tooltip.Root>
+					<>
+						<Tooltip.Root>
+							<Tooltip.Trigger
+								render={
+									<time
+										dateTime={ commentDateTime }
+										className="editor-collab-sidebar-panel__user-time"
+										// Let keyboard users focus the date to open its full-date tooltip.
+										tabIndex={ 0 }
+										// The tooltip is visual only, so screen readers get the full date as a description.
+										aria-describedby={ fullDateId }
+									>
+										{ commentDateText }
+									</time>
+								}
+							/>
+							<Tooltip.Popup>{ tooltipText }</Tooltip.Popup>
+						</Tooltip.Root>
+						{ /* Hidden, so only the description reads it, not a reply's name. */ }
+						<span id={ fullDateId } hidden>
+							{ tooltipText }
+						</span>
+					</>
 				) }
 			</Stack>
 		</>

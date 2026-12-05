@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 5.3.0 (2026-12-02)
+
+### New Features
+
+-   Include TypeScript type declarations ([#87197](https://github.com/WordPress/gutenberg/pull/87197)).
+
 ## 5.2.0 (2026-11-18)
 
 ### Bug Fixes

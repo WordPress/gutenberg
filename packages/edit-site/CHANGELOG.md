@@ -2,6 +2,22 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The preview frame and the content areas use the `--wpds-shadow-outer-*` design tokens, so their shadows are easier to see on darker admin color schemes ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
+### Bug Fixes
+
+-   Snackbars use the content colors, so their focus ring stays readable over light content ([#87818](https://github.com/WordPress/gutenberg/pull/87818), [#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+-   Templates: Clear the selection after deleting the selected template in the list layout, so the preview no longer shows "You attempted to edit an item that doesn't exist" ([#87286](https://github.com/WordPress/gutenberg/pull/87286)).
+
+## 8.3.0 (2026-12-02)
+
+### Bug Fixes
+
+-   Remove the empty `search` query arg from the Patterns URL after resetting the filters or clearing the search ([#87383](https://github.com/WordPress/gutenberg/pull/87383)).
+-   Navigation: Keep selected links readable on hover and keyboard focus when a custom theme changes the selection color ([#87177](https://github.com/WordPress/gutenberg/pull/87177)).
+
 ## 8.2.0 (2026-11-18)
 
 ### Enhancements
