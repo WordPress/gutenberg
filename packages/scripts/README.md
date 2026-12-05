@@ -503,7 +503,8 @@ _Example:_
 	"scripts": {
 		"test:e2e": "wp-scripts test-e2e",
 		"test:e2e:help": "wp-scripts test-e2e --help",
-		"test:e2e:debug": "wp-scripts test-e2e --debug"
+		"test:e2e:debug": "wp-scripts test-e2e --debug",
+		"test:e2e:watch": "wp-scripts test-e2e --ui"
 	}
 }
 ```
@@ -514,7 +515,7 @@ This is how you execute those scripts using the presented setup:
 - `npm run test:e2e:help` - prints all available options to configure the test runner.
 - `npm run test:e2e:debug` - runs all tests interactively with the Playwright inspector.
 - `npm run test:e2e FILE_NAME` - runs a specific test file.
-- `npm run test:e2e -- --watch` - runs all tests interactively with watch mode and enhanced debugging.
+- `npm run test:e2e:watch` - opens Playwright UI mode. Expand a spec in the sidebar, hover over a test, and click the triangle next to it to run it. Click the eye icon next to a test to re-run it whenever its file changes.
 
 By default, Playwright looks for JavaScript or TypeScript files with `.test` or `.spec` suffix in the project root-level `/specs` folder, for example `/specs/login-screen.wrong-credentials.spec.ts`.
 
