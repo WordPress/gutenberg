@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
+-   Image: Render the lightbox overlay as a native `<dialog>` element, so the focus can't move to the page behind it and Escape closes it wherever the focus is ([#88042](https://github.com/WordPress/gutenberg/pull/88042)).
 
 ### Bug Fixes
 
