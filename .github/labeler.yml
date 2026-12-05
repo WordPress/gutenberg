@@ -202,6 +202,10 @@
     - changed-files:
           - any-glob-to-any-file: 'packages/plugins/**'
 
+'[Package] Polyfill':
+    - changed-files:
+          - any-glob-to-any-file: 'packages/polyfill/**'
+
 '[Package] Preferences':
     - changed-files:
           - any-glob-to-any-file: 'packages/preferences/**'

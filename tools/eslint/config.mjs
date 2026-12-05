@@ -105,7 +105,6 @@ const developmentFiles = [
 	'**/benchmark/**/*.js',
 	`**/@(__mocks__|__tests__|test)/**/*.${ SCRIPT_EXT }`,
 	`**/@(storybook|stories)/**/*.${ SCRIPT_EXT }`,
-	'packages/babel-preset-default/bin/**/*.js',
 	`packages/theme/bin/**/*.${ SCRIPT_EXT }`,
 	'packages/theme/terrazzo.config.ts',
 ];
