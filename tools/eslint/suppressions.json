@@ -1998,14 +1998,6 @@
 			"count": 2
 		}
 	},
-	"packages/edit-post/src/components/layout/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/edit-post/src/components/meta-boxes/meta-boxes-area/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 1
@@ -2013,14 +2005,6 @@
 	},
 	"packages/edit-post/src/components/welcome-guide/default.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
