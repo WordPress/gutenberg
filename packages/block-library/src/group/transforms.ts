@@ -1,6 +1,13 @@
-import { createBlock, cloneSanitizedBlock } from '@wordpress/blocks';
+import {
+	createBlock,
+	cloneSanitizedBlock,
+	privateApis as blocksPrivateApis,
+} from '@wordpress/blocks';
 import type { Block, BlockType } from '@wordpress/blocks';
 import type { GroupAttributes, GroupLayout } from './types';
+import { unlock } from '../lock-unlock';
+
+const { isBlockAllowedInParent } = unlock( blocksPrivateApis );
 
 function getLayout( attributes: Record< string, unknown > ): GroupLayout {
 	const { layout } = attributes;
@@ -100,6 +107,10 @@ const transforms = {
 			type: 'block',
 			isMultiBlock: true,
 			blocks: [ '*' ],
+			isMatch: ( _attributes: unknown, blocks: Block[] ) =>
+				blocks.every( ( { name } ) =>
+					isBlockAllowedInParent( name, 'core/group' )
+				),
 			__experimentalConvert( blocks: Block[] ) {
 				const alignments: Array< string | undefined > = [
 					'wide',
