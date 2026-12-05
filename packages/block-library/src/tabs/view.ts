@@ -12,13 +12,21 @@ const { actions, state }: TabsStore = store< TabsStore >(
 	{
 		state: {
 			/**
-			 * Gets a contextually aware list of tabs for the current tabs block.
+			 * Gets the list of tabs for the current tabs block.
+			 *
+			 * The list travels in the block's local context so an HTML fragment
+			 * needs no global state payload. Markup rendered before the list was
+			 * moved into context still has state[ tabsId ], so that remains a
+			 * fallback.
+			 *
+			 * @type {Array}
 			 */
 			get tabsList(): string[] {
 				const context = getContext< TabsStoreContext >();
-				const tabsId = context?.tabsId;
-				const tabsList = state[ tabsId ] as string[];
-				return tabsList;
+				if ( Array.isArray( context?.tabsList ) ) {
+					return context.tabsList;
+				}
+				return state[ context?.tabsId ] as string[];
 			},
 			/**
 			 * Gets the index of the active tab element whether it

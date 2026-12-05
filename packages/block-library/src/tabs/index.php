@@ -126,6 +126,7 @@ function block_core_tabs_render_block_callback( array $attributes, string $conte
 			array(
 				'tabsId'         => $tabs_id,
 				'activeTabIndex' => $active_tab_index,
+				'tabsList'       => $tabs_list,
 			)
 		)
 	);
@@ -137,9 +138,14 @@ function block_core_tabs_render_block_callback( array $attributes, string $conte
 	// Text direction for the arrow keys, as the view script can't use `isRTL()`.
 	wp_interactivity_config( 'core/tabs', array( 'isRTL' => is_rtl() ) );
 
-	/**
-	 * Builds a client side state for just this tabs instance, so each
-	 * core/tabs block manages its own state, like context.
+	/*
+	 * The tab list is written to data-wp-context above so every fragment is
+	 * self-contained: global interactivity state is printed once in wp_footer,
+	 * which an HTML fragment inserted after page load never carries. This
+	 * state entry is kept only for backward compatibility with markup rendered
+	 * before the list moved into context, and for server-side directive
+	 * evaluation that still reads state[ tabsId ]. New client code reads
+	 * context.tabsList first and uses this entry only as a fallback.
 	 */
 	wp_interactivity_state(
 		'core/tabs',

@@ -223,6 +223,106 @@ class Tests_Blocks_Render_Tabs extends WP_UnitTestCase {
 	}
 
 	/**
+	 * The tab list travels in data-wp-context so a fragment from another
+	 * request carries its own list.
+	 *
+	 * @covers ::block_core_tabs_provide_context
+	 * @covers ::block_core_tabs_render_block_callback
+	 * @covers ::block_core_tab_list_render_callback
+	 * @covers ::block_core_tab_panel_render
+	 */
+	public function test_should_include_tabs_list_in_data_wp_context(): void {
+		$rendered_block = do_blocks( $this->get_tabs_block_markup() );
+		$context        = $this->get_tabs_context( $rendered_block );
+		$tabs_id        = $context['tabsId'] ?? '';
+
+		$this->assertStringStartsWith( 'tabs_', $tabs_id );
+		$this->assertSame( 0, $context['activeTabIndex'] ?? null );
+		$this->assertSame(
+			array( "{$tabs_id}-tab-1", "{$tabs_id}-tab-2" ),
+			$context['tabsList'] ?? null,
+			'A fragment should carry its own tab list in data-wp-context.'
+		);
+
+		$ids = $this->get_rendered_tab_ids( $rendered_block );
+		$this->assertSame( array( "tab__{$tabs_id}-tab-1", "tab__{$tabs_id}-tab-2" ), $ids['buttons'] );
+		$this->assertSame( array( "{$tabs_id}-tab-1", "{$tabs_id}-tab-2" ), $ids['panels'] );
+	}
+
+	/**
+	 * Returns the block markup used by the context and ID tests.
+	 *
+	 * @param string $anchor Optional HTML anchor for the tabs block.
+	 *
+	 * @return string Block markup.
+	 */
+	private function get_tabs_block_markup( string $anchor = '' ): string {
+		$attributes = '' === $anchor ? '' : ' {"anchor":"' . $anchor . '"}';
+
+		return <<<BLOCK_CONTENT
+			<!-- wp:tabs{$attributes} -->
+			<div class="wp-block-tabs"><!-- wp:tab-list -->
+			<div role="tablist" class="wp-block-tab-list"><button type="button" role="tab">Description</button><button type="button" role="tab">Reviews</button></div>
+			<!-- /wp:tab-list -->
+
+			<!-- wp:tab-panels -->
+			<div class="wp-block-tab-panels"><!-- wp:tab-panel {"label":"Description"} -->
+			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel"></section>
+			<!-- /wp:tab-panel -->
+
+			<!-- wp:tab-panel {"label":"Reviews"} -->
+			<section role="tabpanel" tabindex="0" class="wp-block-tab-panel"></section>
+			<!-- /wp:tab-panel --></div>
+			<!-- /wp:tab-panels --></div>
+			<!-- /wp:tabs -->
+		BLOCK_CONTENT;
+	}
+
+	/**
+	 * Reads data-wp-context from the tabs wrapper.
+	 *
+	 * @param string $rendered_block Rendered tabs block.
+	 *
+	 * @return array Tabs context.
+	 */
+	private function get_tabs_context( string $rendered_block ): array {
+		$processor = new WP_HTML_Tag_Processor( $rendered_block );
+		$this->assertTrue( $processor->next_tag( array( 'class_name' => 'wp-block-tabs' ) ) );
+
+		$context = json_decode( (string) $processor->get_attribute( 'data-wp-context' ), true );
+		$this->assertIsArray( $context );
+
+		return $context;
+	}
+
+	/**
+	 * Collects button and panel IDs in document order.
+	 *
+	 * @param string $rendered_block Rendered tabs block.
+	 *
+	 * @return array Button and panel ID lists.
+	 */
+	private function get_rendered_tab_ids( string $rendered_block ): array {
+		$processor = new WP_HTML_Tag_Processor( $rendered_block );
+		$buttons   = array();
+
+		while ( $processor->next_tag( 'button' ) ) {
+			$buttons[] = (string) $processor->get_attribute( 'id' );
+		}
+
+		$panel_processor = new WP_HTML_Tag_Processor( $rendered_block );
+		$panels          = array();
+		while ( $panel_processor->next_tag( array( 'class_name' => 'wp-block-tab-panel' ) ) ) {
+			$panels[] = (string) $panel_processor->get_attribute( 'id' );
+		}
+
+		return array(
+			'buttons' => $buttons,
+			'panels'  => $panels,
+		);
+	}
+
+	/**
 	 * An inactive panel is hidden with `until-found` rather than outright, so
 	 * that the browser's find-in-page can still reach its content. Which panel
 	 * is hidden is left to the client, so a visitor without JavaScript is given
