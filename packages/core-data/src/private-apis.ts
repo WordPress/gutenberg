@@ -15,7 +15,7 @@ import {
 } from './components/entities-saved-states';
 import { useIsDirty as useEntitiesSavedStatesIsDirty } from './components/entities-saved-states/hooks/use-is-dirty';
 import UnsavedChangesWarning from './components/unsaved-changes-warning';
-import { PrivateEntityProvider } from './entity-provider';
+import { PrivateEntityProvider } from './private-entity-provider';
 import { lock } from './lock-unlock';
 import {
 	CRDT_AUTOSAVE_SNAPSHOT_KEY,
