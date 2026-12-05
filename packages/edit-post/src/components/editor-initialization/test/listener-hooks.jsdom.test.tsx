@@ -1,5 +1,6 @@
 import { render, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { RegistryProvider, createRegistry } from '@wordpress/data';
 import { useUpdatePostLinkListener } from '../listener-hooks';
 import { STORE_NAME } from '../../../store/constants';
@@ -11,7 +12,7 @@ describe( 'listener hook tests', () => {
 		actions: {
 			forceUpdate: vi.fn( () => ( { type: 'FORCE_UPDATE' } ) ),
 		},
-		reducer: ( state = {}, action ) =>
+		reducer: ( state = {}, action: { type: string } ) =>
 			action.type === 'FORCE_UPDATE' ? { ...state } : state,
 	};
 	const mockStores = {
@@ -65,11 +66,17 @@ describe( 'listener hook tests', () => {
 		},
 	};
 
-	const setMockReturnValue = ( store, functionName, value ) => {
-		mockStores[ store ].selectors[ functionName ].mockReturnValue( value );
+	const setMockReturnValue = (
+		store: keyof typeof mockStores,
+		functionName: string,
+		value: unknown
+	) => {
+		( mockStores[ store ].selectors as Record< string, Mock > )[
+			functionName
+		].mockReturnValue( value );
 	};
 
-	const setupPostTypeScenario = ( postType, isViewable = true ) => {
+	const setupPostTypeScenario = ( postType: string, isViewable = true ) => {
 		setMockReturnValue( 'core/editor', 'getEditedPostAttribute', postType );
 		setMockReturnValue( 'core', 'getPostType', {
 			viewable: isViewable,

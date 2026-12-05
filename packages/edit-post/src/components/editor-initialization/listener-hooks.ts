@@ -16,19 +16,24 @@ export const useUpdatePostLinkListener = () => {
 		const { getPostType } = select( coreStore );
 		const { getCurrentPost, getEditedPostAttribute } =
 			select( editorStore );
-		const postType = getPostType( getEditedPostAttribute( 'type' ) );
+		const postType = getPostType(
+			getEditedPostAttribute( 'type' ) as string
+		);
 		return {
 			isViewable: postType?.viewable,
 			newPermalink: getCurrentPost().link,
 		};
 	}, [] );
 
-	const nodeToUpdateRef = useRef();
+	const nodeToUpdateRef = useRef< HTMLElement | null | undefined >(
+		undefined
+	);
 
 	useEffect( () => {
 		nodeToUpdateRef.current =
-			document.querySelector( VIEW_AS_PREVIEW_LINK_SELECTOR ) ||
-			document.querySelector( VIEW_AS_LINK_SELECTOR );
+			document.querySelector< HTMLElement >(
+				VIEW_AS_PREVIEW_LINK_SELECTOR
+			) || document.querySelector< HTMLElement >( VIEW_AS_LINK_SELECTOR );
 	}, [] );
 
 	useEffect( () => {

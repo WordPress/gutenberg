@@ -1,5 +1,6 @@
 import { render, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Mock, MockInstance } from 'vitest';
 import { useSelect } from '@wordpress/data';
 import { default as BrowserURL, getPostEditURL } from '../';
 
@@ -9,8 +10,16 @@ vi.mock( import( '../../../../../data/src/components/use-select' ), () => ( {
 	default: vi.fn(),
 } ) );
 
-function setupUseSelectMock( { postId, postStatus, currentRevisionId } ) {
-	useSelect.mockImplementation( () => {
+function setupUseSelectMock( {
+	postId,
+	postStatus,
+	currentRevisionId,
+}: {
+	postId: number;
+	postStatus: string;
+	currentRevisionId?: number | null;
+} ) {
+	( useSelect as Mock ).mockImplementation( () => {
 		return {
 			postId,
 			postStatus,
@@ -32,7 +41,7 @@ describe( 'getPostEditURL', () => {
 } );
 
 describe( 'BrowserURL', () => {
-	let replaceStateSpy;
+	let replaceStateSpy: MockInstance< typeof window.history.replaceState >;
 
 	beforeEach( () => {
 		vi.useFakeTimers();
