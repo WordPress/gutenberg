@@ -7,7 +7,11 @@ import { store as editorStore } from '../../store';
 import PostTextEditor from '../post-text-editor';
 import PostTitleRaw from '../post-title/post-title-raw';
 
-export default function TextEditor( { autoFocus = false } ) {
+export default function TextEditor( {
+	autoFocus = false,
+}: {
+	autoFocus?: boolean;
+} ) {
 	const { switchEditorMode } = useDispatch( editorStore );
 	const { shortcut, isRichEditingEnabled } = useSelect( ( select ) => {
 		const { getEditorSettings } = select( editorStore );
@@ -19,7 +23,7 @@ export default function TextEditor( { autoFocus = false } ) {
 		};
 	}, [] );
 
-	const titleRef = useRef();
+	const titleRef = useRef< { focus: () => void } >( null );
 	useEffect( () => {
 		if ( autoFocus ) {
 			return;
@@ -36,7 +40,7 @@ export default function TextEditor( { autoFocus = false } ) {
 						__next40pxDefaultSize
 						variant="tertiary"
 						onClick={ () => switchEditorMode( 'visual' ) }
-						shortcut={ shortcut }
+						shortcut={ shortcut! }
 					>
 						{ __( 'Exit code editor' ) }
 					</Button>

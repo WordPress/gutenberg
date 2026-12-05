@@ -1,10 +1,11 @@
+import type { ClipboardEvent } from 'react';
 import clsx from 'clsx';
 import { __ } from '@wordpress/i18n';
 import { forwardRef, useState } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
-import { pasteHandler } from '@wordpress/blocks';
+import { pasteHandler, type Block } from '@wordpress/blocks';
 import {
 	privateApis as richTextPrivateApis,
 	create,
@@ -20,7 +21,7 @@ import { unlock } from '../../lock-unlock';
 
 const { useRichText } = unlock( richTextPrivateApis );
 
-const PostTitle = forwardRef( ( _, forwardedRef ) => {
+const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 	const { placeholder, isEditingContentOnlySection, isPreview } = useSelect(
 		( select ) => {
 			const { getSettings, getEditedContentOnlySection } = unlock(
@@ -43,7 +44,10 @@ const PostTitle = forwardRef( ( _, forwardedRef ) => {
 
 	const { title, setTitle: onUpdate } = usePostTitle();
 
-	const [ selection, setSelection ] = useState( {} );
+	const [ selection, setSelection ] = useState< {
+		start?: number;
+		end?: number;
+	} >( {} );
 
 	const { clearSelectedBlock, insertBlocks, insertDefaultBlock } =
 		useDispatch( blockEditorStore );
@@ -57,13 +61,13 @@ const PostTitle = forwardRef( ( _, forwardedRef ) => {
 		ref: richTextRef,
 	} = useRichText( {
 		value: title,
-		onChange( newValue ) {
+		onChange( newValue: string ) {
 			onUpdate( newValue.replace( REGEXP_NEWLINES, ' ' ) );
 		},
 		placeholder: decodedPlaceholder,
 		selectionStart: selection.start,
 		selectionEnd: selection.end,
-		onSelectionChange( newStart, newEnd ) {
+		onSelectionChange( newStart?: number, newEnd?: number ) {
 			setSelection( ( sel ) => {
 				const { start, end } = sel;
 				if ( start === newStart && end === newEnd ) {
@@ -78,7 +82,7 @@ const PostTitle = forwardRef( ( _, forwardedRef ) => {
 		__unstableDisableFormats: false,
 	} );
 
-	function onInsertBlockAfter( blocks ) {
+	function onInsertBlockAfter( blocks: Block[] ) {
 		insertBlocks( blocks, 0 );
 	}
 
@@ -100,8 +104,8 @@ const PostTitle = forwardRef( ( _, forwardedRef ) => {
 	// events and does not carry the input type. Handled on beforeinput rather
 	// than keydown: moving focus to the new block while the keydown is still
 	// being handled leaves the iOS keyboard's auto-capitalization stale.
-	const enterRef = useRefEffect( ( element ) => {
-		function onBeforeInput( event ) {
+	const enterRef = useRefEffect< HTMLHeadingElement >( ( element ) => {
+		function onBeforeInput( event: InputEvent ) {
 			if (
 				event.inputType === 'insertParagraph' ||
 				event.inputType === 'insertLineBreak'
@@ -116,7 +120,7 @@ const PostTitle = forwardRef( ( _, forwardedRef ) => {
 		};
 	}, [] );
 
-	function onPaste( event ) {
+	function onPaste( event: ClipboardEvent< HTMLHeadingElement > ) {
 		const clipboardData = event.clipboardData;
 
 		let plainText = '';
@@ -155,7 +159,7 @@ const PostTitle = forwardRef( ( _, forwardedRef ) => {
 				// In the majority of cases it is assumed that HTML in the title
 				// is undesirable.
 				const contentNoHTML = stripHTML(
-					firstBlock.attributes.content
+					firstBlock.attributes.content as string
 				);
 				onUpdate( contentNoHTML );
 				onInsertBlockAfter( content.slice( 1 ) );
@@ -201,13 +205,8 @@ const PostTitle = forwardRef( ( _, forwardedRef ) => {
 
 /**
  * Renders the `PostTitle` component.
- *
- * @param {Object}  _            Unused parameter.
- * @param {Element} forwardedRef Forwarded ref for the component.
- *
- * @return {React.ReactNode} The rendered PostTitle component.
  */
-export default forwardRef( ( _, forwardedRef ) => (
+export default forwardRef< { focus: () => void } >( ( _, forwardedRef ) => (
 	<PostTypeSupportCheck supportKeys="title">
 		<PostTitle ref={ forwardedRef } />
 	</PostTypeSupportCheck>

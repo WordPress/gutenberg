@@ -13,7 +13,7 @@ import { diffRevisionHTML } from '../post-revisions-preview/block-diff';
  * the previous revision, matching how the revision's blocks are marked. The
  * setter is a no-op there, so the title cannot be edited.
  *
- * @return {Object} An object containing the current title and a function to update the title.
+ * @return An object containing the current title and a function to update the title.
  */
 export default function usePostTitle() {
 	const { postType, postId, previousTitle } = useSelect( ( select ) => {
@@ -37,18 +37,18 @@ export default function usePostTitle() {
 		};
 	}, [] );
 
-	const [ title, setTitle ] = useEntityProp(
+	const [ title, setTitle ] = useEntityProp< string >(
 		'postType',
-		postType,
+		postType!,
 		'title',
-		postId
+		postId!
 	);
 
 	const value = useMemo(
 		() =>
 			previousTitle === undefined
 				? title
-				: diffRevisionHTML( title, previousTitle ),
+				: diffRevisionHTML( title!, previousTitle ),
 		[ title, previousTitle ]
 	);
 

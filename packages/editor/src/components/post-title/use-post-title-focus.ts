@@ -1,3 +1,4 @@
+import type { ForwardedRef } from 'react';
 import { useEffect, useImperativeHandle, useRef } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as editorStore } from '../../store';
@@ -5,12 +6,14 @@ import { store as editorStore } from '../../store';
 /**
  * Custom hook that manages the focus behavior of the post title input field.
  *
- * @param {Element} forwardedRef - The forwarded ref for the input field.
+ * @param forwardedRef - The forwarded ref for the input field.
  *
- * @return {Object} - The ref object.
+ * @return - The ref object.
  */
-export default function usePostTitleFocus( forwardedRef ) {
-	const ref = useRef();
+export default function usePostTitleFocus<
+	T extends HTMLElement = HTMLElement,
+>( forwardedRef: ForwardedRef< { focus: () => void } > ) {
+	const ref = useRef< T >( null );
 
 	const { isCleanNewPost } = useSelect( ( select ) => {
 		const { isCleanNewPost: _isCleanNewPost } = select( editorStore );
@@ -32,9 +35,9 @@ export default function usePostTitleFocus( forwardedRef ) {
 		}
 
 		const { defaultView } = ref.current.ownerDocument;
-		const { name, parent } = defaultView;
+		const { name, parent } = defaultView!;
 		const ownerDocument =
-			name === 'editor-canvas' ? parent.document : defaultView.document;
+			name === 'editor-canvas' ? parent.document : defaultView!.document;
 		const { activeElement, body } = ownerDocument;
 
 		// Only autofocus the title when the post is entirely empty. This should

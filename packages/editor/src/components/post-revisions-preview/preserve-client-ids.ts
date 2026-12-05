@@ -1,5 +1,11 @@
 import { diffArrays } from 'diff';
 
+export interface PreservedBlock {
+	name: string;
+	clientId: string;
+	innerBlocks?: PreservedBlock[];
+}
+
 /**
  * Preserves clientIds from previously rendered blocks to prevent flashing.
  * Uses LCS algorithm to match blocks by name.
@@ -7,11 +13,14 @@ import { diffArrays } from 'diff';
  * This compares the newly parsed blocks against the last rendered blocks
  * to maintain React key stability.
  *
- * @param {Array} newBlocks  Newly parsed blocks with fresh clientIds.
- * @param {Array} prevBlocks Previously rendered blocks with stable clientIds.
- * @return {Array} Blocks with preserved clientIds where possible.
+ * @param newBlocks  Newly parsed blocks with fresh clientIds.
+ * @param prevBlocks Previously rendered blocks with stable clientIds.
+ * @return Blocks with preserved clientIds where possible.
  */
-export function preserveClientIds( newBlocks, prevBlocks ) {
+export function preserveClientIds< T extends PreservedBlock >(
+	newBlocks: T[],
+	prevBlocks: T[]
+): T[] {
 	if ( ! prevBlocks?.length || ! newBlocks?.length ) {
 		return newBlocks;
 	}
@@ -24,7 +33,7 @@ export function preserveClientIds( newBlocks, prevBlocks ) {
 
 	let newIndex = 0;
 	let prevIndex = 0;
-	const result = [];
+	const result: T[] = [];
 
 	for ( const chunk of diffResult ) {
 		if ( chunk.removed ) {
@@ -44,8 +53,8 @@ export function preserveClientIds( newBlocks, prevBlocks ) {
 					...newBlock,
 					clientId: prevBlock.clientId,
 					innerBlocks: preserveClientIds(
-						newBlock.innerBlocks,
-						prevBlock.innerBlocks
+						newBlock.innerBlocks!,
+						prevBlock.innerBlocks!
 					),
 				} );
 			}

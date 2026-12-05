@@ -1,3 +1,4 @@
+/// <reference path="./block-library.d.ts" />
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
 	createBlock,
@@ -9,21 +10,34 @@ import {
 import { RichTextData } from '@wordpress/rich-text';
 import * as paragraphBlock from '@wordpress/block-library/build-module/paragraph/index.mjs';
 import * as groupBlock from '@wordpress/block-library/build-module/group/index.mjs';
-import { diffRevisionContent, diffRevisionHTML } from '../block-diff';
+import {
+	diffRevisionContent,
+	diffRevisionHTML,
+	type DiffBlock,
+	type RevisionDiffStatus,
+} from '../block-diff';
 import {
 	registerDiffFormatTypes,
 	unregisterDiffFormatTypes,
 } from '../diff-format-types';
+
+interface NormalizedBlock {
+	name: string;
+	attributes: Record< string, unknown > & {
+		__revisionDiffStatus?: RevisionDiffStatus;
+	};
+	innerBlocks: NormalizedBlock[];
+}
 
 /**
  * Convert blocks to a normalized format for comparison.
  * Converts RichTextData to HTML strings, similar to E2E test utils.
  * Always includes __revisionDiffStatus so we can verify its absence.
  *
- * @param {Array} blocks The blocks to normalize.
- * @return {Array} Normalized blocks with RichTextData converted to strings.
+ * @param blocks The blocks to normalize.
+ * @return Normalized blocks with RichTextData converted to strings.
  */
-function normalizeBlockTree( blocks ) {
+function normalizeBlockTree( blocks: DiffBlock[] ): NormalizedBlock[] {
 	return blocks.map( ( block ) => {
 		const attributes = Object.fromEntries(
 			Object.entries( block.attributes ).map( ( [ key, value ] ) => {
@@ -49,14 +63,17 @@ describe( 'diffRevisionContent', () => {
 		// Register actual core blocks for testing.
 		if ( ! getBlockType( 'core/paragraph' ) ) {
 			registerBlockType(
-				{ name: paragraphBlock.name, ...paragraphBlock.metadata },
-				paragraphBlock.settings
+				{
+					...paragraphBlock.metadata,
+					name: paragraphBlock.name,
+				} as never,
+				paragraphBlock.settings as never
 			);
 		}
 		if ( ! getBlockType( 'core/group' ) ) {
 			registerBlockType(
-				{ name: groupBlock.name, ...groupBlock.metadata },
-				groupBlock.settings
+				{ ...groupBlock.metadata, name: groupBlock.name } as never,
+				groupBlock.settings as never
 			);
 		}
 
@@ -475,7 +492,7 @@ describe( 'diffRevisionContent', () => {
 		const unchanged = normalized.find(
 			( b ) => b.attributes.__revisionDiffStatus === undefined
 		);
-		expect( unchanged.attributes.content ).toBe( 'Alpha content' );
+		expect( unchanged!.attributes.content ).toBe( 'Alpha content' );
 	} );
 
 	it( 'places paired modification at current-revision position when only unchanged blocks sit between', () => {
@@ -914,8 +931,8 @@ describe( 'diffRevisionContent', () => {
 			// then prev P2 can only pair with curr P2 (not curr P1).
 			// Verify no crossing by checking modified blocks appear
 			// in a consistent order.
-			const modifiedIndices = [];
-			const removedIndices = [];
+			const modifiedIndices: number[] = [];
+			const removedIndices: number[] = [];
 			statuses.forEach( ( s, i ) => {
 				if ( s === 'modified' ) {
 					modifiedIndices.push( i );

@@ -3,11 +3,12 @@
  * stopped treating whitespace as a token in `diffWords`, which coalesces
  * adjacent word changes into a single removed/added pair.
  */
-import { diffArrays, diffWordsWithSpace } from 'diff';
+import { diffArrays, diffWordsWithSpace, type Change } from 'diff';
 import { parse as grammarParse } from '@wordpress/block-serialization-default-parser';
 import {
 	privateApis as blocksPrivateApis,
 	getBlockType,
+	type Block,
 } from '@wordpress/blocks';
 import {
 	RichTextData,
@@ -15,12 +16,42 @@ import {
 	slice,
 	concat,
 	applyFormat,
+	type RichTextFormatList,
 } from '@wordpress/rich-text';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { unlock } from '../../lock-unlock';
 import { DIFF_DESCRIPTION_IDS } from './diff-format-types';
 
 const { parseRawBlock } = unlock( blocksPrivateApis );
+
+export interface RevisionDiffStatus {
+	status: 'added' | 'removed' | 'modified';
+	changedAttributes?: Record< string, Change[] >;
+}
+
+type ParsedRawBlock = ReturnType< typeof grammarParse >[ number ];
+
+interface RawBlockWithDiff extends ParsedRawBlock {
+	__revisionDiffStatus?: RevisionDiffStatus;
+	__previousRawBlock?: RawBlockWithDiff;
+	innerBlocks: RawBlockWithDiff[];
+}
+
+export interface DiffBlock extends Block {
+	__revisionDiffStatus?: RevisionDiffStatus;
+	innerBlocks: DiffBlock[];
+}
+
+interface IndexedRawBlock {
+	block: RawBlockWithDiff;
+	index: number;
+}
+
+interface TextDiffPart {
+	added?: boolean;
+	removed?: boolean;
+	value: string;
+}
 
 /**
  * Whether a grammar-parsed raw block is a whitespace-only freeform pseudo-block
@@ -32,10 +63,10 @@ const { parseRawBlock } = unlock( blocksPrivateApis );
  * anyway (`parseRawBlock` returns undefined for them), so dropping them
  * before the diff has no user-visible effect.
  *
- * @param {Object} rawBlock A raw block from `@wordpress/block-serialization-default-parser`.
- * @return {boolean} True if the block should be excluded from LCS matching.
+ * @param rawBlock A raw block from `@wordpress/block-serialization-default-parser`.
+ * @return True if the block should be excluded from LCS matching.
  */
-function isWhitespaceRawBlock( rawBlock ) {
+function isWhitespaceRawBlock( rawBlock: ParsedRawBlock ) {
 	return (
 		rawBlock.blockName === null &&
 		( ! rawBlock.innerHTML || ! rawBlock.innerHTML.trim() )
@@ -45,10 +76,10 @@ function isWhitespaceRawBlock( rawBlock ) {
 /**
  * Safely stringifies a value for display and comparison.
  *
- * @param {*} value The value to stringify.
- * @return {string} The stringified value.
+ * @param value The value to stringify.
+ * @return The stringified value.
  */
-function stringifyValue( value ) {
+function stringifyValue( value: unknown ) {
 	if ( value === null || value === undefined ) {
 		return '';
 	}
@@ -73,11 +104,11 @@ function stringifyValue( value ) {
  * Words are extracted using Intl.Segmenter for proper multilingual support
  * (CJK, Thai, etc.) rather than splitting on whitespace.
  *
- * @param {string} text1 First text to compare.
- * @param {string} text2 Second text to compare.
- * @return {number} Similarity score between 0 and 1.
+ * @param text1 First text to compare.
+ * @param text2 Second text to compare.
+ * @return Similarity score between 0 and 1.
  */
-function textSimilarity( text1, text2 ) {
+function textSimilarity( text1: string, text2: string ) {
 	if ( ! text1 && ! text2 ) {
 		return 1;
 	}
@@ -91,8 +122,8 @@ function textSimilarity( text1, text2 ) {
 	// Safari's Intl.Segmenter returns isWordLike: false for numeric segments,
 	// so fall back to a Unicode-aware regex for letters and numbers.
 	const wordLikeRegex = /[\p{L}\p{N}]/u;
-	const getWords = ( text ) => {
-		const words = [];
+	const getWords = ( text: string ) => {
+		const words: string[] = [];
 		for ( const { segment, isWordLike } of segmenter.segment( text ) ) {
 			if ( isWordLike || wordLikeRegex.test( segment ) ) {
 				words.push( segment );
@@ -133,12 +164,12 @@ function textSimilarity( text1, text2 ) {
  *    used to find the best match. Blocks must share at least 50% of their
  *    words to be paired, preventing unrelated paragraphs from being merged.
  *
- * @param {Array} blocks Raw blocks with diff status.
- * @return {Array} Blocks with similar pairs converted to modifications.
+ * @param blocks Raw blocks with diff status.
+ * @return Blocks with similar pairs converted to modifications.
  */
-function pairSimilarBlocks( blocks ) {
-	const removed = [];
-	const added = [];
+function pairSimilarBlocks( blocks: RawBlockWithDiff[] ) {
+	const removed: IndexedRawBlock[] = [];
+	const added: IndexedRawBlock[] = [];
 
 	// Separate blocks by status, tracking original indices.
 	blocks.forEach( ( block, index ) => {
@@ -155,27 +186,27 @@ function pairSimilarBlocks( blocks ) {
 		return blocks;
 	}
 
-	const pairedRemoved = new Set(); // Indices of removed blocks filtered out.
-	const pairedAdded = new Set(); // Indices of added blocks filtered out.
-	const modifications = new Map(); // Index → modified block.
+	const pairedRemoved = new Set< number >(); // Indices of removed blocks filtered out.
+	const pairedAdded = new Set< number >(); // Indices of added blocks filtered out.
+	const modifications = new Map< number, RawBlockWithDiff >(); // Index → modified block.
 	const SIMILARITY_THRESHOLD = 0.5;
 
 	// Group candidates by block name for efficient lookup.
-	const addedByName = new Map();
+	const addedByName = new Map< string | null, IndexedRawBlock[] >();
 	for ( const add of added ) {
 		const name = add.block.blockName;
 		if ( ! addedByName.has( name ) ) {
 			addedByName.set( name, [] );
 		}
-		addedByName.get( name ).push( add );
+		addedByName.get( name )!.push( add );
 	}
-	const removedByName = new Map();
+	const removedByName = new Map< string | null, IndexedRawBlock[] >();
 	for ( const rem of removed ) {
 		const name = rem.block.blockName;
 		if ( ! removedByName.has( name ) ) {
 			removedByName.set( name, [] );
 		}
-		removedByName.get( name ).push( rem );
+		removedByName.get( name )!.push( rem );
 	}
 
 	// For each removed block, find best matching added block.
@@ -196,7 +227,7 @@ function pairSimilarBlocks( blocks ) {
 			continue;
 		}
 
-		let bestMatch = null;
+		let bestMatch: IndexedRawBlock | null = null;
 
 		// If there's exactly one removed and one added of this type,
 		// pair them directly — no ambiguity, no similarity check needed.
@@ -240,7 +271,7 @@ function pairSimilarBlocks( blocks ) {
 		if ( bestMatch ) {
 			maxPairedAddedIndex = bestMatch.index;
 
-			const modifiedBlock = {
+			const modifiedBlock: RawBlockWithDiff = {
 				...bestMatch.block,
 				__revisionDiffStatus: { status: 'modified' },
 				__previousRawBlock: rem.block,
@@ -296,11 +327,11 @@ function pairSimilarBlocks( blocks ) {
 				return null;
 			}
 			if ( modifications.has( index ) ) {
-				return modifications.get( index );
+				return modifications.get( index )!;
 			}
 			return block;
 		} )
-		.filter( Boolean );
+		.filter( Boolean ) as RawBlockWithDiff[];
 }
 
 /**
@@ -313,17 +344,20 @@ function pairSimilarBlocks( blocks ) {
  * `@wordpress/block-serialization-default-parser`. The duplicate work for
  * inner-block recursion is negligible and keeps the contract self-contained.
  *
- * @param {Array} currentRaw  Current revision's raw blocks.
- * @param {Array} previousRaw Previous revision's raw blocks.
- * @return {Array} Merged raw blocks with diff status injected.
+ * @param currentRaw  Current revision's raw blocks.
+ * @param previousRaw Previous revision's raw blocks.
+ * @return Merged raw blocks with diff status injected.
  */
-function diffRawBlocks( currentRaw, previousRaw ) {
+function diffRawBlocks(
+	currentRaw: RawBlockWithDiff[],
+	previousRaw: RawBlockWithDiff[]
+): RawBlockWithDiff[] {
 	// Strip whitespace-only freeform pseudo-blocks before LCS — see
 	// `isWhitespaceRawBlock` for why.
 	currentRaw = currentRaw.filter( ( b ) => ! isWhitespaceRawBlock( b ) );
 	previousRaw = previousRaw.filter( ( b ) => ! isWhitespaceRawBlock( b ) );
 
-	const createBlockSignature = ( rawBlock ) =>
+	const createBlockSignature = ( rawBlock: RawBlockWithDiff ) =>
 		JSON.stringify( {
 			name: rawBlock.blockName,
 			attrs: rawBlock.attrs,
@@ -338,7 +372,7 @@ function diffRawBlocks( currentRaw, previousRaw ) {
 
 	const diff = diffArrays( previousSigs, currentSigs );
 
-	const result = [];
+	const result: RawBlockWithDiff[] = [];
 	let currIdx = 0;
 	let prevIdx = 0;
 
@@ -384,17 +418,17 @@ function diffRawBlocks( currentRaw, previousRaw ) {
 /**
  * Check if formatting has changed at specific character indices.
  *
- * @param {Array}  currentFormats  Current formats array.
- * @param {Array}  previousFormats Previous formats array.
- * @param {number} currentIndex    Character index in current.
- * @param {number} previousIndex   Character index in previous.
- * @return {boolean} True if formatting changed at these indices.
+ * @param currentFormats  Current formats array.
+ * @param previousFormats Previous formats array.
+ * @param currentIndex    Character index in current.
+ * @param previousIndex   Character index in previous.
+ * @return True if formatting changed at these indices.
  */
 function hasFormatChangedAtIndex(
-	currentFormats,
-	previousFormats,
-	currentIndex,
-	previousIndex
+	currentFormats: RichTextFormatList[],
+	previousFormats: RichTextFormatList[],
+	currentIndex: number,
+	previousIndex: number
 ) {
 	const currFmts = currentFormats[ currentIndex ] || [];
 	const prevFmts = previousFormats[ previousIndex ] || [];
@@ -423,18 +457,18 @@ function hasFormatChangedAtIndex(
  * Analyze what formatting changed between two character positions.
  * Returns both the change type (for styling) and a description (for tooltip).
  *
- * @param {Array}  currentFormats  Current formats array.
- * @param {Array}  previousFormats Previous formats array.
- * @param {number} currIdx         Character index in current.
- * @param {number} prevIdx         Character index in previous.
- * @return {{ type: 'added'|'removed'|'changed', description: string }} Change info.
+ * @param currentFormats  Current formats array.
+ * @param previousFormats Previous formats array.
+ * @param currIdx         Character index in current.
+ * @param prevIdx         Character index in previous.
+ * @return Change info.
  */
 function describeFormatChange(
-	currentFormats,
-	previousFormats,
-	currIdx,
-	prevIdx
-) {
+	currentFormats: RichTextFormatList[],
+	previousFormats: RichTextFormatList[],
+	currIdx: number,
+	prevIdx: number
+): { type: 'added' | 'removed' | 'changed'; description: string } {
 	const currFmts = currentFormats[ currIdx ] || [];
 	const prevFmts = previousFormats[ prevIdx ] || [];
 
@@ -528,11 +562,11 @@ function describeFormatChange(
  * more verbose for screen readers. This merges such runs into a single removed part and a
  * single added part.
  *
- * @param {Array<{ added?: boolean, removed?: boolean, value: string }>} parts Output from `diffWordsWithSpace`.
- * @return {Array<{ added?: boolean, removed?: boolean, value: string }>} Merged parts.
+ * @param parts Output from `diffWordsWithSpace`.
+ * @return Merged parts.
  */
-function mergeTextDiffParts( parts ) {
-	const result = [];
+function mergeTextDiffParts( parts: TextDiffPart[] ) {
+	const result: TextDiffPart[] = [];
 	let index = 0;
 
 	while ( index < parts.length ) {
@@ -586,11 +620,14 @@ function mergeTextDiffParts( parts ) {
  * - Text changes: apply revision/diff-removed and revision/diff-added formats
  * - Format-only changes (text unchanged): apply revision/diff-format-changed format
  *
- * @param {RichTextData} currentRichText  Current revision's rich text.
- * @param {RichTextData} previousRichText Previous revision's rich text.
- * @return {RichTextData} New rich text with diff formatting applied.
+ * @param currentRichText  Current revision's rich text.
+ * @param previousRichText Previous revision's rich text.
+ * @return New rich text with diff formatting applied.
  */
-function applyRichTextDiff( currentRichText, previousRichText ) {
+function applyRichTextDiff(
+	currentRichText: RichTextData,
+	previousRichText: RichTextData
+) {
 	const currentText = currentRichText.toPlainText();
 	const previousText = previousRichText.toPlainText();
 
@@ -652,7 +689,7 @@ function applyRichTextDiff( currentRichText, previousRichText ) {
 			const len = part.value.length;
 
 			// Helper to check format change at offset within this unchanged part.
-			const checkFormatChanged = ( offset ) =>
+			const checkFormatChanged = ( offset: number ) =>
 				hasFormatChangedAtIndex(
 					currentFormats,
 					previousFormats,
@@ -736,11 +773,11 @@ function applyRichTextDiff( currentRichText, previousRichText ) {
  * Apply inline diff formatting to two HTML strings, for fields that are
  * stored as HTML rather than as blocks, such as the post title.
  *
- * @param {string} currentHTML  Current revision's HTML.
- * @param {string} previousHTML Previous revision's HTML.
- * @return {RichTextData} Rich text with the diff marks applied.
+ * @param currentHTML  Current revision's HTML.
+ * @param previousHTML Previous revision's HTML.
+ * @return Rich text with the diff marks applied.
  */
-export function diffRevisionHTML( currentHTML, previousHTML ) {
+export function diffRevisionHTML( currentHTML: string, previousHTML: string ) {
 	return applyRichTextDiff(
 		RichTextData.fromHTMLString( currentHTML || '' ),
 		RichTextData.fromHTMLString( previousHTML || '' )
@@ -752,17 +789,21 @@ export function diffRevisionHTML( currentHTML, previousHTML ) {
  * - Rich-text attributes: applies inline diff formatting (ins/del marks).
  * - Other attributes: computes word-level diffs for the sidebar panel.
  *
- * @param {Object} currentBlock  Current parsed block.
- * @param {Object} previousBlock Previous parsed block.
- * @param {Object} diffStatus    The __revisionDiffStatus object to attach changedAttributes to.
+ * @param currentBlock  Current parsed block.
+ * @param previousBlock Previous parsed block.
+ * @param diffStatus    The __revisionDiffStatus object to attach changedAttributes to.
  */
-function applyDiffToBlock( currentBlock, previousBlock, diffStatus ) {
+function applyDiffToBlock(
+	currentBlock: DiffBlock,
+	previousBlock: Block,
+	diffStatus: RevisionDiffStatus
+) {
 	const blockType = getBlockType( currentBlock.name );
 	if ( ! blockType ) {
 		return;
 	}
 
-	const changedAttributes = {};
+	const changedAttributes: Record< string, Change[] > = {};
 
 	for ( const [ attrName, attrDef ] of Object.entries(
 		blockType.attributes
@@ -805,10 +846,13 @@ function applyDiffToBlock( currentBlock, previousBlock, diffStatus ) {
  * Copies __revisionDiffStatus from raw blocks to parsed blocks and applies
  * rich text diffs to modified blocks.
  *
- * @param {Object} parsedBlock Parsed block (with inner blocks).
- * @param {Object} rawBlock    Raw block (with __revisionDiffStatus and __previousRawBlock).
+ * @param parsedBlock Parsed block (with inner blocks).
+ * @param rawBlock    Raw block (with __revisionDiffStatus and __previousRawBlock).
  */
-function applyDiffRecursively( parsedBlock, rawBlock ) {
+function applyDiffRecursively(
+	parsedBlock: DiffBlock,
+	rawBlock: RawBlockWithDiff
+) {
 	// Copy diff status from raw block to parsed block.
 	if ( rawBlock.__revisionDiffStatus ) {
 		// Apply diffs if this block is modified and has a previous raw block.
@@ -847,11 +891,14 @@ function applyDiffRecursively( parsedBlock, rawBlock ) {
 /**
  * Diff two revision contents at the grammar level.
  *
- * @param {string} currentContent  Current revision's raw content.
- * @param {string} previousContent Previous revision's raw content.
- * @return {Array} Array of parsed blocks with diff status attributes.
+ * @param currentContent  Current revision's raw content.
+ * @param previousContent Previous revision's raw content.
+ * @return Array of parsed blocks with diff status attributes.
  */
-export function diffRevisionContent( currentContent, previousContent ) {
+export function diffRevisionContent(
+	currentContent: string,
+	previousContent: string
+): DiffBlock[] {
 	// Grammar parse both contents.
 	const currentRaw = grammarParse( currentContent || '' );
 	const previousRaw = grammarParse( previousContent || '' );
@@ -862,11 +909,11 @@ export function diffRevisionContent( currentContent, previousContent ) {
 	// Parse each raw block and apply diff status.
 	return mergedRaw
 		.map( ( rawBlock ) => {
-			const parsed = parseRawBlock( rawBlock );
+			const parsed = parseRawBlock( rawBlock ) as DiffBlock | undefined;
 			if ( parsed ) {
 				applyDiffRecursively( parsed, rawBlock );
 			}
 			return parsed;
 		} )
-		.filter( Boolean );
+		.filter( Boolean ) as DiffBlock[];
 }
