@@ -922,11 +922,12 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// caption doesn't make the caption layer scroll. The real panel is
 				// hidden until a caption is set, so it measures a hidden copy that
 				// holds one line. The image is centered, so the room is kept on
-				// both sides.
+				// both sides. Images without a caption get the same room, so
+				// images keep their size when navigating a gallery.
 				const captionMeasure = document.querySelector< HTMLElement >(
 					'.wp-lightbox-overlay .wp-lightbox-caption-measure'
 				);
-				if ( state.selectedImage!.caption && captionMeasure ) {
+				if ( captionMeasure ) {
 					// Rounds up so subpixel heights can't leave the panel short.
 					const captionSpace = Math.ceil(
 						captionMeasure.getBoundingClientRect().height
