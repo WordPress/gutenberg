@@ -43,7 +43,9 @@ _Optional._ Called when the block can be removed. `forward` is true when the sel
 
 ### `allowedFormats: Array`
 
-_Optional._ By default, all registered formats are allowed. This setting can be used to fine-tune the allowed formats. If you want to limit the formats allowed, you can specify using allowedFormats property in your code. If you want to allow only bold and italic settings, then you need to pass it in array. Example: `[ 'core/bold', 'core/link' ]`.
+_Optional._ Lists the registered format types whose controls and shortcuts are available in this field. If omitted, the field allows all registered formats. Pass `[ 'core/bold', 'core/italic' ]` for bold and italic, or `[]` to disable the format controls and shortcuts.
+
+This setting does not restrict which HTML tags can appear in the field. For example, pasted content can retain `<strong>` and `<em>` tags even when you pass `[]`.
 
 {% ESNext %}
 
@@ -52,7 +54,7 @@ _Optional._ By default, all registered formats are allowed. This setting can be 
 	tagName="h2"
 	identifier="content"
 	value={ attributes.content }
-	allowedFormats={ [ 'core/bold', 'core/italic' ] } // Allow the content to be made bold or italic, but do not allow other formatting options
+	allowedFormats={ [ 'core/bold', 'core/italic' ] }
 	onChange={ ( content ) => setAttributes( { content } ) }
 	placeholder={ __( 'Heading...' ) }
 />
