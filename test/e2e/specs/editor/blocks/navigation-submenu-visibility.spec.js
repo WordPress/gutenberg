@@ -259,3 +259,245 @@ test.describe( 'Navigation block - Submenu Visibility', () => {
 		} );
 	} );
 } );
+
+test.describe( 'Navigation block - Submenu Display', () => {
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllMenus();
+	} );
+
+	test( 'When Inline is selected, click submenus unfold inline on the page', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await admin.createNewPost();
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu with Inline Submenus',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-submenu {"label":"Services"} -->' +
+				'<!-- wp:navigation-link {"label":"Design","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-link {"label":"Blog","url":"#"} /-->',
+		} );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: { ref: menu.id },
+		} );
+
+		await test.step( 'Submenu Display is only shown for vertical menus that open on click', async () => {
+			await editor.openDocumentSettingsSidebar();
+			await setNavigationOrientationToVertical( page );
+
+			const settingsPanel = await getSettingsPanel( page );
+			const submenuVisibilityGroup = settingsPanel.getByRole(
+				'radiogroup',
+				{ name: 'Submenu Visibility' }
+			);
+			const submenuDisplayGroup = settingsPanel.getByRole( 'radiogroup', {
+				name: 'Submenu Display',
+			} );
+
+			await expect( submenuDisplayGroup ).toBeHidden();
+			await submenuVisibilityGroup
+				.getByRole( 'radio', { name: 'Click' } )
+				.click();
+			await submenuDisplayGroup
+				.getByRole( 'radio', { name: 'Inline' } )
+				.click();
+		} );
+
+		await test.step( 'Submenus push the items after them down and stay open', async () => {
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const navigation = page.getByRole( 'navigation' );
+			const blogLink = navigation.getByRole( 'link', { name: 'Blog' } );
+			const aboutToggle = navigation.getByRole( 'button', {
+				name: 'About',
+			} );
+			const closedTop = ( await blogLink.boundingBox() ).y;
+
+			await aboutToggle.click();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Team' } )
+			).toBeVisible();
+			expect( ( await blogLink.boundingBox() ).y ).toBeGreaterThan(
+				closedTop
+			);
+
+			// Opening the next submenu takes one click, and the open one stays
+			// open rather than closing and moving the toggle under the pointer.
+			await navigation
+				.getByRole( 'button', { name: 'Services' } )
+				.click();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Design' } )
+			).toBeVisible();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Team' } )
+			).toBeVisible();
+
+			await aboutToggle.click();
+			await expect(
+				navigation.getByRole( 'link', { name: 'Team' } )
+			).toBeHidden();
+		} );
+	} );
+
+	[ 'center', 'right' ].forEach( ( justifyContent ) => {
+		test( `An open inline submenu keeps its parent item in place when the menu is justified ${ justifyContent }`, async ( {
+			page,
+			requestUtils,
+		} ) => {
+			const menu = await requestUtils.createNavigationMenu( {
+				title: 'Test Menu with Justified Inline Submenus',
+				content:
+					'<!-- wp:navigation-submenu {"label":"About"} -->' +
+					'<!-- wp:navigation-link {"label":"Our wonderful team","url":"#"} /-->' +
+					'<!-- /wp:navigation-submenu -->' +
+					'<!-- wp:navigation-link {"label":"Blog","url":"#"} /-->',
+			} );
+			const post = await requestUtils.createPost( {
+				status: 'publish',
+				content: `<!-- wp:navigation ${ JSON.stringify( {
+					ref: menu.id,
+					overlayMenu: 'never',
+					submenuVisibility: 'click',
+					submenuDisplay: 'inline',
+					layout: {
+						type: 'flex',
+						orientation: 'vertical',
+						justifyContent,
+					},
+				} ) } /-->`,
+			} );
+			await page.goto( `/?p=${ post.id }` );
+
+			const navigation = page.getByRole( 'navigation' );
+			const aboutToggle = navigation.getByRole( 'button', {
+				name: 'About',
+			} );
+			const submenuLink = navigation.getByRole( 'link', {
+				name: 'Our wonderful team',
+			} );
+			// Compare the edge the justification anchors the items to: the
+			// right edge when justified right, the middle when centered.
+			const getAnchor = async ( locator ) => {
+				const { x, width } = await locator.boundingBox();
+				return justifyContent === 'right' ? x + width : x + width / 2;
+			};
+			const closedAnchor = await getAnchor( aboutToggle );
+
+			await aboutToggle.click();
+			await expect( submenuLink ).toBeVisible();
+
+			// The submenu is wider than its parent's label, which used to
+			// push the label to the left edge of the item.
+			expect( await getAnchor( aboutToggle ) ).toBeCloseTo(
+				closedAnchor,
+				0
+			);
+		} );
+	} );
+
+	test( 'An inline submenu containing the current page starts open', async ( {
+		page,
+		requestUtils,
+	} ) => {
+		const currentPage = await requestUtils.createPage( {
+			title: 'Team',
+			status: 'publish',
+		} );
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu with the Current Page',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				`<!-- wp:navigation-link {"label":"Team","type":"page","kind":"post-type","id":${ currentPage.id },"url":"${ currentPage.link }"} /-->` +
+				'<!-- /wp:navigation-submenu -->' +
+				'<!-- wp:navigation-submenu {"label":"Services"} -->' +
+				'<!-- wp:navigation-link {"label":"Design","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+		await requestUtils.rest( {
+			method: 'POST',
+			path: `/wp/v2/pages/${ currentPage.id }`,
+			data: {
+				content: `<!-- wp:navigation ${ JSON.stringify( {
+					ref: menu.id,
+					overlayMenu: 'never',
+					submenuVisibility: 'click',
+					submenuDisplay: 'inline',
+					layout: { type: 'flex', orientation: 'vertical' },
+				} ) } /-->`,
+			},
+		} );
+		await page.goto( `/?page_id=${ currentPage.id }` );
+
+		const navigation = page.getByRole( 'navigation' );
+		const aboutToggle = navigation.getByRole( 'button', {
+			name: 'About',
+		} );
+		const teamLink = navigation.getByRole( 'link', { name: 'Team' } );
+
+		await expect( teamLink ).toBeVisible();
+		await expect( aboutToggle ).toHaveAttribute( 'aria-expanded', 'true' );
+		await expect(
+			navigation.getByRole( 'link', { name: 'Design' } )
+		).toBeHidden();
+
+		// It can still be closed and reopened like any other submenu.
+		await aboutToggle.click();
+		await expect( teamLink ).toBeHidden();
+		await aboutToggle.click();
+		await expect( teamLink ).toBeVisible();
+	} );
+
+	test( 'Reset all restores the Dropdown display', async ( {
+		admin,
+		editor,
+		page,
+		requestUtils,
+	} ) => {
+		await admin.createNewPost();
+		const menu = await requestUtils.createNavigationMenu( {
+			title: 'Test Menu for Resetting Submenu Display',
+			content:
+				'<!-- wp:navigation-submenu {"label":"About"} -->' +
+				'<!-- wp:navigation-link {"label":"Team","url":"#"} /-->' +
+				'<!-- /wp:navigation-submenu -->',
+		} );
+		await editor.insertBlock( {
+			name: 'core/navigation',
+			attributes: {
+				ref: menu.id,
+				submenuVisibility: 'click',
+				submenuDisplay: 'inline',
+				layout: { type: 'flex', orientation: 'vertical' },
+			},
+		} );
+		await editor.openDocumentSettingsSidebar();
+
+		const settingsPanel = await getSettingsPanel( page );
+		await expect(
+			settingsPanel
+				.getByRole( 'radiogroup', { name: 'Submenu Display' } )
+				.getByRole( 'radio', { name: 'Inline' } )
+		).toBeChecked();
+
+		await settingsPanel
+			.getByRole( 'button', { name: 'Display options' } )
+			.click();
+		await page.getByRole( 'menuitem', { name: 'Reset all' } ).click();
+
+		await expect
+			.poll( async () => ( await editor.getBlocks() )[ 0 ].attributes )
+			.toMatchObject( {
+				submenuVisibility: 'hover',
+				submenuDisplay: 'dropdown',
+			} );
+	} );
+} );
