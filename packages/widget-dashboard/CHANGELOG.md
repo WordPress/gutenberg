@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   The widget toolbar and the widget tile in edit mode use the `--wpds-shadow-outer-xs` design token, so their shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
+
+### Bug Fixes
+
+-   Widget header: reserve the full title width when fitting inline controls and add a buffer before expanding them to prevent flicker while resizing ([#86794](https://github.com/WordPress/gutenberg/pull/86794)).
+
+## 0.13.0 (2026-12-02)
+
+### Bug Fixes
+
+-   Widget frame: keep the card padding below a framed body when a footer follows, so the widget's last line no longer sits on the footer divider ([#87238](https://github.com/WordPress/gutenberg/pull/87238)).
+
+### Internal
+
+-   Update `@testing-library/user-event` development dependency to 14.6.13 ([#87240](https://github.com/WordPress/gutenberg/pull/87240)).
+-   Update `uuid` dependency to 14.0.3 ([#87242](https://github.com/WordPress/gutenberg/pull/87242)).
+-   Update Storybook development dependencies to 10.6.8 ([#87255](https://github.com/WordPress/gutenberg/pull/87255)).
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+
 ## 0.12.0 (2026-11-18)
 
 ### Bug Fixes

@@ -10,7 +10,7 @@
  *
  * @return The query string part of the URL.
  */
-export function getQueryString( url: string ): string | void {
+export function getQueryString( url: string ): string | undefined {
 	let query;
 	try {
 		query = new URL( url, 'http://example.com' ).search.substring( 1 );
@@ -19,4 +19,5 @@ export function getQueryString( url: string ): string | void {
 	if ( query ) {
 		return query;
 	}
+	return undefined;
 }
