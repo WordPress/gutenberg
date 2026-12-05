@@ -1,11 +1,13 @@
 import { useMemo, useCallback } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
+import type { SelectFunction } from '@wordpress/data';
 import {
 	store as coreStore,
 	__experimentalFetchLinkSuggestions as fetchLinkSuggestions,
 	__experimentalFetchUrlData as fetchUrlData,
 	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
+import type { Settings, WpTemplatePart } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { useViewportMatch } from '@wordpress/compose';
@@ -37,11 +39,11 @@ const EMPTY_OBJECT = {};
  * patterns the user can edit, and an author can still use an administrator's
  * pattern. Every pattern the user can edit, they can also read.
  *
- * @param {(store: Object) => Object} select Registry select.
- * @return {Object[]|null|undefined} Pattern records, undefined while loading,
- *                                    or null if the request failed.
+ * @param select Registry select.
+ * @return Pattern records, undefined while loading,
+ *         or null if the request failed.
  */
-function __experimentalReusableBlocksSelect( select ) {
+function __experimentalReusableBlocksSelect( select: SelectFunction ) {
 	const { RECEIVE_INTERMEDIATE_RESULTS } = unlock( coreDataPrivateApis );
 	const { getEntityRecords, hasFinishedResolution } = select( coreStore );
 	const query = {
@@ -62,11 +64,11 @@ function __experimentalReusableBlocksSelect( select ) {
 		: undefined;
 }
 
-function __experimentalUserPatternCategoriesSelect( select ) {
+function __experimentalUserPatternCategoriesSelect( select: SelectFunction ) {
 	return select( coreStore ).getUserPatternCategories();
 }
 
-function currentUserIdSelect( select ) {
+function currentUserIdSelect( select: SelectFunction ) {
 	return select( coreStore ).getCurrentUser()?.id;
 }
 
@@ -147,14 +149,19 @@ const {
 /**
  * React hook used to compute the block editor settings to use for the post editor.
  *
- * @param {Object} settings      EditorProvider settings prop.
- * @param {string} postType      Editor root level post type.
- * @param {string} postId        Editor root level post ID.
- * @param {string} renderingMode Editor rendering mode.
+ * @param settings      EditorProvider settings prop.
+ * @param postType      Editor root level post type.
+ * @param postId        Editor root level post ID.
+ * @param renderingMode Editor rendering mode.
  *
- * @return {Object} Block Editor Settings.
+ * @return Block Editor Settings.
  */
-function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
+function useBlockEditorSettings(
+	settings: Record< string, any >,
+	postType: string,
+	postId: number | string,
+	renderingMode: string
+) {
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const {
 		allImageSizes,
@@ -203,11 +210,19 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 				kind: 'root',
 				name: 'site',
 			} )
-				? getEntityRecord( 'root', 'site' )
+				? getEntityRecord< Settings >( 'root', 'site' )
 				: undefined;
 
 			// Fetch image sizes from REST API index for client-side media processing.
-			const baseData = getEntityRecord( 'root', '__unstableBase' );
+			const baseData = getEntityRecord( 'root', '__unstableBase' ) as
+				| {
+						image_sizes?: unknown;
+						image_size_threshold?: number;
+						image_strip_meta?: boolean;
+						image_max_bit_depth?: number;
+						generate_animated_image_subsizes?: boolean;
+				  }
+				| undefined;
 
 			// The attached-images category follows the post being edited, not the
 			// root-level entity in `postType`/`postId`. With "Show template" on,
@@ -247,11 +262,10 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 					'allowRightClickOverrides'
 				),
 				blockTypes: getBlockTypes(),
-				canUseUnfilteredHTML: getRawEntityRecord(
-					'postType',
-					postType,
-					postId
-				)?._links?.hasOwnProperty( 'wp:action-unfiltered-html' ),
+				canUseUnfilteredHTML: (
+					getRawEntityRecord( 'postType', postType, postId ) as
+						{ _links?: Record< string, unknown > } | undefined
+				 )?._links?.hasOwnProperty( 'wp:action-unfiltered-html' ),
 				focusMode: get( 'core', 'focusMode' ),
 				hasFixedToolbar:
 					get( 'core', 'fixedToolbar' ) || ! isLargeViewport,
@@ -282,7 +296,7 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 				deviceType: getDeviceType(),
 				isNavigationOverlayContext:
 					postType === 'wp_template_part' && postId
-						? getEntityRecord(
+						? getEntityRecord< WpTemplatePart >(
 								'postType',
 								'wp_template_part',
 								postId
@@ -308,7 +322,7 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 	const blockPatterns = useMemo(
 		() =>
 			[ ...( settingsBlockPatterns || [] ) ].filter(
-				( { postTypes } ) => {
+				( { postTypes }: { postTypes?: string[] } ) => {
 					return (
 						! postTypes ||
 						( Array.isArray( postTypes ) &&
@@ -340,11 +354,11 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 	 * Creates a Post entity.
 	 * This is utilised by the Link UI to allow for on-the-fly creation of Posts/Pages.
 	 *
-	 * @param {Object} options parameters for the post being created. These mirror those used on 3rd param of saveEntityRecord.
-	 * @return {Object} the post type object that was created.
+	 * @param options parameters for the post being created. These mirror those used on 3rd param of saveEntityRecord.
+	 * @return the post type object that was created.
 	 */
 	const createPageEntity = useCallback(
-		( options ) => {
+		( options: Record< string, unknown > ) => {
 			if ( ! userCanCreatePages ) {
 				return Promise.reject( {
 					message: __(
@@ -369,7 +383,7 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 					: settings.allowedBlockTypes || [];
 
 			return defaultAllowedBlockTypes.filter(
-				( type ) => ! hiddenBlockTypes.includes( type )
+				( type: string ) => ! hiddenBlockTypes.includes( type )
 			);
 		}
 
@@ -381,12 +395,12 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 	// categories are derived rather than being a static list.
 	const inserterMediaCategories = useMemo(
 		() =>
-			getInserterMediaCategories( currentPostId, viewablePostTypeLabel ),
+			getInserterMediaCategories( currentPostId!, viewablePostTypeLabel ),
 		[ currentPostId, viewablePostTypeLabel ]
 	);
 
 	return useMemo( () => {
-		const blockEditorSettings = {
+		const blockEditorSettings: Record< string | symbol, unknown > = {
 			...Object.fromEntries(
 				Object.entries( settings ).filter( ( [ key ] ) =>
 					BLOCK_EDITOR_SETTINGS.includes( key )
@@ -405,7 +419,10 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 			hasFixedToolbar,
 			isDistractionFree,
 			keepCaretInsideBlock,
-			[ getMediaSelectKey ]: ( select, attachmentId ) => {
+			[ getMediaSelectKey ]: (
+				select: SelectFunction,
+				attachmentId: number
+			) => {
 				return select( coreStore ).getEntityRecord(
 					'postType',
 					'attachment',
@@ -420,6 +437,11 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 				onUpdate,
 				onUndo,
 				onClose,
+			}: {
+				id: number;
+				onUpdate: () => void;
+				onUndo: () => void;
+				onClose: () => void;
 			} ) => openMediaEditorModal( { id, onUpdate, onUndo, onClose } ),
 			mediaUpload: hasUploadPermissions ? mediaUpload : undefined,
 			[ mediaUploadOnSuccessKey ]: hasUploadPermissions
@@ -432,7 +454,7 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 			mediaFinalize: hasUploadPermissions ? mediaFinalize : undefined,
 			mediaDelete: hasUploadPermissions ? mediaDelete : undefined,
 			__experimentalBlockPatterns: blockPatterns,
-			[ selectBlockPatternsKey ]: ( select ) => {
+			[ selectBlockPatternsKey ]: ( select: SelectFunction ) => {
 				const { hasFinishedResolution, getBlockPatternsForPostType } =
 					unlock( select( coreStore ) );
 				const patterns = getBlockPatternsForPostType( postType );
@@ -445,8 +467,10 @@ function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
 			[ userPatternCategoriesSelectKey ]:
 				__experimentalUserPatternCategoriesSelect,
 			__experimentalBlockPatternCategories: blockPatternCategories,
-			__experimentalFetchLinkSuggestions: ( search, searchOptions ) =>
-				fetchLinkSuggestions( search, searchOptions, settings ),
+			__experimentalFetchLinkSuggestions: (
+				search: string,
+				searchOptions: Record< string, unknown >
+			) => fetchLinkSuggestions( search, searchOptions, settings ),
 			inserterMediaCategories,
 			__experimentalFetchRichUrlData: fetchUrlData,
 			// Todo: This only checks the top level post, not the post within a template or any other entity that can be edited.
