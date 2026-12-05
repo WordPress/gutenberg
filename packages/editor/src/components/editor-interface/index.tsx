@@ -11,6 +11,7 @@ import {
 } from '@wordpress/block-editor';
 import { useViewportMatch } from '@wordpress/compose';
 import { useState, useCallback, useLayoutEffect } from '@wordpress/element';
+import type { ReactNode, Ref } from 'react';
 import { decodeEntities } from '@wordpress/html-entities';
 import { InlineNotices } from '@wordpress/notices';
 import { ThemeProvider } from '@wordpress/theme';
@@ -67,6 +68,18 @@ function Notices() {
 	);
 }
 
+export interface EditorInterfaceProps {
+	className?: string;
+	children?: ReactNode;
+	forceIsDirty?: boolean;
+	contentRef?: Ref< HTMLDivElement >;
+	autoFocus?: boolean;
+	customSaveButton?: ReactNode;
+	customSavePanel?: ReactNode;
+	forceDisableBlockTools?: boolean;
+	iframeProps?: Record< string, unknown >;
+}
+
 export default function EditorInterface( {
 	className,
 	children,
@@ -77,7 +90,7 @@ export default function EditorInterface( {
 	customSavePanel,
 	forceDisableBlockTools,
 	iframeProps,
-} ) {
+}: EditorInterfaceProps ) {
 	const {
 		mode,
 		postId,
@@ -160,7 +173,7 @@ export default function EditorInterface( {
 
 	// Runs unconditionally so join/leave/save notifications are dispatched
 	// regardless of viewport width or whether the header centre area is visible.
-	useCollaboratorNotifications( postId, postType );
+	useCollaboratorNotifications( postId as number | null, postType! );
 
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const secondarySidebarLabel = isListViewOpened
@@ -173,9 +186,9 @@ export default function EditorInterface( {
 	// Local state for save panel.
 	// Note 'truthy' callback implies an open panel.
 	const [ entitiesSavedStatesCallback, setEntitiesSavedStatesCallback ] =
-		useState( false );
+		useState< boolean | ( ( arg?: unknown ) => void ) >( false );
 	const closeEntitiesSavedStates = useCallback(
-		( arg ) => {
+		( arg?: unknown ) => {
 			if ( typeof entitiesSavedStatesCallback === 'function' ) {
 				entitiesSavedStatesCallback( arg );
 			}
@@ -224,9 +237,10 @@ export default function EditorInterface( {
 					<Header
 						forceIsDirty={ forceIsDirty }
 						setEntitiesSavedStatesCallback={
-							setEntitiesSavedStatesCallback
+							setEntitiesSavedStatesCallback as () => void
 						}
 						customSaveButton={ customSaveButton }
+						// @ts-expect-error Bug: Header does not declare forceDisableBlockTools in its props.
 						forceDisableBlockTools={ forceDisableBlockTools }
 					/>
 				)
@@ -276,8 +290,8 @@ export default function EditorInterface( {
 							) }
 							{ children }
 							<CollaboratorsOverlay
-								postId={ postId }
-								postType={ postType }
+								postId={ postId as number | null }
+								postType={ postType! }
 							/>
 						</>
 					) }
@@ -315,7 +329,7 @@ export default function EditorInterface( {
 									closeEntitiesSavedStates
 								}
 								isEntitiesSavedStatesOpen={
-									entitiesSavedStatesCallback
+									entitiesSavedStatesCallback as boolean
 								}
 								setEntitiesSavedStatesCallback={
 									setEntitiesSavedStatesCallback
