@@ -56,9 +56,16 @@ import { unlock } from '../../lock-unlock';
 import useEditPostCommands from '../../commands/use-commands';
 import useNavigateToEntityRecord from '../../hooks/use-navigate-to-entity-record';
 import { useMetaBoxInitialization } from '../meta-boxes/use-meta-box-initialization';
+import type {
+	ActionItem,
+	DragGestureState,
+	EditPostSettings,
+	HeightConstraints,
+	LayoutProps,
+	NavigationState,
+} from './types';
 
 const { useCommandContext } = unlock( commandsPrivateApis );
-/** @type {{} & {useDrag: import('@use-gesture/react').useDrag}} */
 const { useDrag } = unlock( componentsPrivateApis );
 const { Editor, FullscreenMode, UploadProgressSnackbar } =
 	unlock( editorPrivateApis );
@@ -69,7 +76,7 @@ const DESIGN_POST_TYPES = [
 	'wp_navigation',
 ];
 
-function useEditorStyles( settings ) {
+function useEditorStyles( settings: EditPostSettings ) {
 	const { hasThemeStyleSupport } = useSelect( ( select ) => {
 		return {
 			hasThemeStyleSupport:
@@ -134,19 +141,21 @@ function MetaBoxesMain() {
 
 	const isShort = useMediaQuery( '(max-height: 549px)' );
 
-	const [ { min = 0, max }, setHeightConstraints ] = useState( () => ( {} ) );
+	const [ { min = 0, max }, setHeightConstraints ] =
+		useState< HeightConstraints >( () => ( {} ) );
 	// Keeps the resizable area’s size constraints updated taking into account
 	// editor notices. The constraints are also used to derive the value for the
 	// aria-valuenow attribute on the separator.
-	const effectSizeConstraints = useRefEffect( ( node ) => {
-		const container = node.closest(
+	const effectSizeConstraints = useRefEffect( ( node: HTMLElement ) => {
+		const container = node.closest< HTMLElement >(
 			'.interface-interface-skeleton__content'
 		);
 		if ( ! container ) {
 			return;
 		}
-		const noticeContainer = container.querySelector( '.editor-notices' );
-		const resizeHandle = container.querySelector(
+		const noticeContainer =
+			container.querySelector< HTMLElement >( '.editor-notices' );
+		const resizeHandle = container.querySelector< HTMLElement >(
 			'.edit-post-meta-boxes-main__presenter'
 		);
 		const deriveConstraints = () => {
@@ -165,33 +174,39 @@ function MetaBoxesMain() {
 		}
 		return () => observer.disconnect();
 	}, [] );
-	const metaBoxesMainRef = useRef();
+	const metaBoxesMainRef = useRef< HTMLElement >( undefined );
 	const setMainRefs = useMergeRefs( [
 		metaBoxesMainRef,
 		effectSizeConstraints,
 	] );
 
-	const separatorRef = useRef();
+	const separatorRef = useRef< HTMLButtonElement >( undefined );
 	const separatorHelpId = useId();
 
-	const heightRef = useRef();
+	const heightRef = useRef< number >( undefined );
 
-	const getAriaValueNow = ( height ) =>
-		Math.round( ( ( height - min ) / ( max - min ) ) * 100 );
+	const getAriaValueNow = ( height: number ) =>
+		Math.round( ( ( height - min ) / ( max! - min ) ) * 100 );
 	const persistIsOpen = ( to = ! isOpen ) =>
 		setPreference( 'core/edit-post', 'metaBoxesMainIsOpen', to );
 
 	/**
-	 * @param {number|'auto'} [candidateHeight] Height in pixels or 'auto'.
-	 * @param {boolean}       isPersistent      Whether to persist the height in preferences.
+	 * @param candidateHeight Height in pixels or 'auto'.
+	 * @param isPersistent    Whether to persist the height in preferences.
 	 */
-	const applyHeight = ( candidateHeight = 'auto', isPersistent ) => {
+	const applyHeight = (
+		candidateHeight: number | 'auto' = 'auto',
+		isPersistent?: boolean
+	) => {
 		let styleHeight;
 		if ( candidateHeight === 'auto' ) {
 			isPersistent = false; // Just in case — “auto” should never persist.
 			styleHeight = candidateHeight;
 		} else {
-			candidateHeight = Math.min( max, Math.max( min, candidateHeight ) );
+			candidateHeight = Math.min(
+				max!,
+				Math.max( min, candidateHeight )
+			);
 			heightRef.current = candidateHeight;
 			styleHeight = `${ candidateHeight }px`;
 		}
@@ -205,10 +220,12 @@ function MetaBoxesMain() {
 		// Applies imperative DOM updates only when not persisting the value
 		// because otherwise it's done by the subsequent render.
 		else {
-			metaBoxesMainRef.current.style.height = styleHeight;
+			metaBoxesMainRef.current!.style.height = styleHeight;
 			if ( ! isShort ) {
-				separatorRef.current.ariaValueNow =
-					getAriaValueNow( candidateHeight );
+				// @ts-expect-error `ariaValueNow` is typed as a string, and takes a number here.
+				separatorRef.current!.ariaValueNow = getAriaValueNow(
+					candidateHeight as number
+				);
 			}
 		}
 	};
@@ -217,16 +234,23 @@ function MetaBoxesMain() {
 	// TODO: Support more/all keyboard interactions from the window splitter pattern:
 	// https://www.w3.org/WAI/ARIA/apg/patterns/windowsplitter/
 	const bindDragGesture = useDrag(
-		( { movement, first, last, memo, tap, args } ) => {
-			const pane = metaBoxesMainRef.current;
+		( {
+			movement,
+			first,
+			last,
+			memo,
+			tap,
+			args,
+		}: DragGestureState ): DragGestureState[ 'memo' ] | void => {
+			const pane = metaBoxesMainRef.current!;
 			const [ , yMovement ] = movement;
 			if ( first ) {
 				pane.classList.add( 'is-resizing' );
 				let fromHeight = heightRef.current ?? pane.offsetHeight;
 				if ( isOpen ) {
 					// Starts from max in case shortening the window has imposed it.
-					if ( fromHeight > max ) {
-						fromHeight = max;
+					if ( fromHeight > max! ) {
+						fromHeight = max!;
 					}
 				} else {
 					fromHeight = min;
@@ -236,7 +260,7 @@ function MetaBoxesMain() {
 			}
 
 			if ( ! first && ! last && ! tap ) {
-				applyHeight( memo.fromHeight - yMovement );
+				applyHeight( memo!.fromHeight - yMovement );
 				return memo;
 			}
 			// Here, `last === true` – it’s the final event of the gesture.
@@ -247,7 +271,7 @@ function MetaBoxesMain() {
 				onTap?.();
 				return;
 			}
-			const nextIsOpen = heightRef.current > min;
+			const nextIsOpen = heightRef.current! > min;
 			persistIsOpen( nextIsOpen );
 			// Persists height only if still open. This is so that when closed by a drag the
 			// prior height can be restored by the toggle button instead of having to drag
@@ -348,7 +372,7 @@ function Layout( {
 	postType: initialPostType,
 	settings,
 	initialEdits,
-} ) {
+}: LayoutProps ) {
 	useEditPostCommands();
 	const { createErrorNotice } = useDispatch( noticesStore );
 	const {
@@ -363,7 +387,7 @@ function Layout( {
 
 	// Keep the latest navigation state in a ref so that `onActionPerformed`
 	// doesn't change identity every time the entity history changes.
-	const navigationStateRef = useRef( {} );
+	const navigationStateRef = useRef< NavigationState >( {} );
 	useEffect( () => {
 		navigationStateRef.current = {
 			currentPostId,
@@ -482,7 +506,7 @@ function Layout( {
 		'has-metaboxes': hasActiveMetaboxes,
 	} );
 
-	function onPluginAreaError( name ) {
+	function onPluginAreaError( name: string ) {
 		createErrorNotice(
 			sprintf(
 				/* translators: %s: plugin name */
@@ -497,7 +521,7 @@ function Layout( {
 	const { createSuccessNotice } = useDispatch( noticesStore );
 
 	const onActionPerformed = useCallback(
-		( actionId, items ) => {
+		( actionId: string, items: ActionItem[] ) => {
 			switch ( actionId ) {
 				case 'move-to-trash':
 					{
@@ -556,7 +580,7 @@ function Layout( {
 							sprintf(
 								// translators: %s: Title of the created post or template, e.g: "Hello world".
 								__( '"%s" successfully created.' ),
-								decodeEntities( title ) || __( '(no title)' )
+								decodeEntities( title! ) || __( '(no title)' )
 							),
 							{
 								type: 'snackbar',
