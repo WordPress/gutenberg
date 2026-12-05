@@ -395,4 +395,42 @@ class WP_Block_Supports_Dimensions_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'height:unset', $actual );
 		$this->assertStringNotContainsString( 'min-height:unset', $actual );
 	}
+
+	public function test_min_height_does_not_unset_aspect_ratio_when_unused() {
+		$this->test_block_name = 'test/min-height-does-not-unset-aspect-ratio-when-unused';
+		register_block_type(
+			$this->test_block_name,
+			array(
+				'api_version' => 3,
+				'attributes'  => array(
+					'style' => array(
+						'type' => 'object',
+					),
+				),
+				'supports'    => array(
+					'dimensions' => array(
+						'aspectRatio' => true,
+						'minHeight'   => true,
+					),
+				),
+			)
+		);
+
+		$actual = gutenberg_render_dimensions_support(
+			'<div class="wp-block-test" style="min-height:300px">Hello</div>',
+			array(
+				'blockName' => $this->test_block_name,
+				'attrs'     => array(
+					'style' => array(
+						'dimensions' => array(
+							'minHeight' => '300px',
+						),
+					),
+				),
+			)
+		);
+
+		$this->assertStringNotContainsString( 'aspect-ratio:unset', $actual );
+		$this->assertStringNotContainsString( 'aspect-ratio: unset', $actual );
+	}
 }
