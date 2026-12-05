@@ -1,3 +1,4 @@
+import type { CSSProperties, Ref } from 'react';
 import clsx from 'clsx';
 import {
 	BlockList,
@@ -9,7 +10,7 @@ import {
 } from '@wordpress/block-editor';
 import { useEffect, useRef, useMemo, useState } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
-import { parse } from '@wordpress/blocks';
+import { parse, type Block } from '@wordpress/blocks';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { __experimentalUseSlotFills as useSlotFills } from '@wordpress/components';
@@ -55,11 +56,13 @@ const {
  * block inside it, recursing through any nesting levels,
  * and return its attributes.
  *
- * @param {Array} blocks A list of blocks.
+ * @param blocks A list of blocks.
  *
- * @return {Object | undefined} The Post Content block.
+ * @return The Post Content block.
  */
-function getPostContentAttributes( blocks ) {
+function getPostContentAttributes(
+	blocks: Block[]
+): Record< string, unknown > | undefined {
 	for ( let i = 0; i < blocks.length; i++ ) {
 		if ( blocks[ i ].name === 'core/post-content' ) {
 			return blocks[ i ].attributes;
@@ -74,9 +77,10 @@ function getPostContentAttributes( blocks ) {
 			}
 		}
 	}
+	return undefined;
 }
 
-function checkForPostContentAtRootLevel( blocks ) {
+function checkForPostContentAtRootLevel( blocks: Block[] ) {
 	for ( let i = 0; i < blocks.length; i++ ) {
 		if ( blocks[ i ].name === 'core/post-content' ) {
 			return true;
@@ -92,12 +96,18 @@ const CANVAS_TARGET_ASPECT_RATIO = 9 / 16;
  * Returns the canvas height, keeping the aspect ratio of the available space
  * without exceeding it.
  *
- * @param {number} width         The canvas width in pixels.
- * @param {Object} containerSize The available space, as `{ width, height }` in pixels.
- * @return {number} The canvas height in pixels.
+ * @param width                The canvas width in pixels.
+ * @param containerSize        The available space, as `{ width, height }` in pixels.
+ * @param containerSize.width  The container width in pixels.
+ * @param containerSize.height The container height in pixels.
+ * @return The canvas height in pixels.
  */
-export function getCanvasHeight( width, containerSize ) {
-	const lerp = ( a, b, amount ) => a + ( b - a ) * amount;
+export function getCanvasHeight(
+	width: number,
+	containerSize: { width: number; height: number }
+) {
+	const lerp = ( a: number, b: number, amount: number ) =>
+		a + ( b - a ) * amount;
 
 	// The narrower the canvas within the available space, the closer to the
 	// target aspect ratio.
@@ -126,6 +136,11 @@ function VisualEditor( {
 	iframeProps,
 	contentRef,
 	className,
+}: {
+	autoFocus?: boolean;
+	iframeProps?: { style?: CSSProperties; [ key: string ]: unknown };
+	contentRef?: Ref< HTMLElement >;
+	className?: string;
 } ) {
 	const isMobileViewport = useViewportMatch( 'small', '<' );
 	const {
@@ -166,21 +181,21 @@ function VisualEditor( {
 
 		const editorSettings = getEditorSettings();
 		const supportsTemplateMode = editorSettings.supportsTemplateMode;
-		const postTypeObject = getPostType( postTypeSlug );
+		const postTypeObject = getPostType( postTypeSlug! );
 		const currentTemplateId = getCurrentTemplateId();
 		const _canvasWidth = getCanvasWidth();
 		const template = currentTemplateId
-			? getEditedEntityRecord(
+			? ( getEditedEntityRecord(
 					'postType',
 					TEMPLATE_POST_TYPE,
 					currentTemplateId
-				)
+				) as { content?: string; blocks?: Block[] } | undefined )
 			: undefined;
 
 		return {
 			renderingMode: _renderingMode,
 			postContentAttributes: editorSettings.postContentAttributes,
-			isDesignPostType: DESIGN_POST_TYPES.includes( postTypeSlug ),
+			isDesignPostType: DESIGN_POST_TYPES.includes( postTypeSlug! ),
 			// Post template fetch returns a 404 on classic themes, which
 			// messes with e2e tests, so check it's a block theme first.
 			editedPostTemplate:
@@ -222,10 +237,14 @@ function VisualEditor( {
 		};
 	}, [] );
 
-	const localRef = useRef();
-	const [ globalLayoutSettings ] = useSettings( 'layout' );
+	const localRef = useRef< HTMLElement >( null );
+	const [ globalLayoutSettings ] = useSettings( 'layout' ) as [
+		Record< string, unknown > | undefined,
+	];
 
-	const [ containerSize, setContainerSize ] = useState();
+	const [ containerSize, setContainerSize ] = useState<
+		{ width: number; height: number } | undefined
+	>( undefined );
 	const containerRef = useResizeObserver( ( entries ) => {
 		const { width, height } = entries[ 0 ].contentRect;
 		setContainerSize( ( size ) =>
@@ -304,7 +323,18 @@ function VisualEditor( {
 		);
 	}, [ editedPostTemplate?.content, editedPostTemplate?.blocks ] );
 
-	const { layout = {}, align = '' } = newestPostContentAttributes || {};
+	const {
+		layout = {},
+		align = '',
+	}: {
+		layout?: {
+			type?: string;
+			inherit?: boolean;
+			contentSize?: string;
+			wideSize?: string;
+		};
+		align?: string;
+	} = newestPostContentAttributes || {};
 
 	const postContentLayoutClasses = useLayoutClasses(
 		newestPostContentAttributes,
@@ -358,7 +388,7 @@ function VisualEditor( {
 		blockListLayout?.type === 'default' && ! hasPostContentAtRootLevel
 			? fallbackLayout
 			: blockListLayout;
-	const titleRef = useRef();
+	const titleRef = useRef< { focus: () => void } >( null );
 	useEffect( () => {
 		if ( ! autoFocus || ! isCleanNewPost() ) {
 			return;
@@ -376,7 +406,7 @@ function VisualEditor( {
 		NAVIGATION_POST_TYPE,
 		TEMPLATE_PART_POST_TYPE,
 		PATTERN_POST_TYPE,
-	].includes( postType );
+	].includes( postType! );
 
 	const enableResizing =
 		( isResizablePostType &&
@@ -398,10 +428,10 @@ function VisualEditor( {
 	const shouldConstrainCanvasHeight =
 		enableResizing &&
 		canvasWidth &&
-		containerSize?.height > 0 &&
-		containerSize?.width > CANVAS_MIN_WIDTH;
+		containerSize?.height! > 0 &&
+		containerSize?.width! > CANVAS_MIN_WIDTH;
 	const canvasHeight = shouldConstrainCanvasHeight
-		? getCanvasHeight( canvasWidth, containerSize )
+		? getCanvasHeight( canvasWidth, containerSize! )
 		: '100%';
 
 	// Resizable post types center their content vertically without filling
@@ -591,7 +621,8 @@ function VisualEditor( {
 								// Pass in the html element of the iframe to
 								// ensure the drop zone extends to the edges of
 								// the iframe.
-								localRef.current?.parentNode
+								localRef.current?.parentNode as
+									HTMLElement | undefined
 							}
 							__unstableDisableDropZone={
 								// In template preview mode, disable drop zones at the root of the template.

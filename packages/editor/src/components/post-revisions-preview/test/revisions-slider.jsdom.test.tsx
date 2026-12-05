@@ -11,7 +11,7 @@ const loadedRevisions = [
 	{ id: 1, date: '2026-07-14T11:00:00' },
 ];
 
-function getRevisionsSlider( revisions ) {
+function getRevisionsSlider( revisions?: typeof loadedRevisions ) {
 	return (
 		<RevisionsSlider
 			revisions={ revisions }

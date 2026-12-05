@@ -14,17 +14,25 @@ import {
 import { __ } from '@wordpress/i18n';
 import { Tooltip } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
+import type { DiffBlock, RevisionDiffStatus } from './block-diff';
+
+type DiffStatus = RevisionDiffStatus[ 'status' ];
+
+interface DiffMarker {
+	clientId: string;
+	status: DiffStatus;
+}
 
 const { useBlockElementRef } = unlock( blockEditorPrivateApis );
 
 /**
  * Recursively collect blocks with diff status.
  *
- * @param {Array} blocks The blocks to search.
- * @return {Array} Blocks with __revisionDiffStatus.
+ * @param blocks The blocks to search.
+ * @return Blocks with __revisionDiffStatus.
  */
-function collectDiffBlocks( blocks ) {
-	const result = [];
+function collectDiffBlocks( blocks: DiffBlock[] ): DiffMarker[] {
+	const result: DiffMarker[] = [];
 	for ( const block of blocks ) {
 		if ( block.__revisionDiffStatus?.status ) {
 			result.push( {
@@ -45,7 +53,7 @@ const STATUS_LABELS = {
 	modified: __( 'Go to modified block' ),
 };
 
-function calculatePosition( el ) {
+function calculatePosition( el: HTMLElement | null ) {
 	if ( ! el ) {
 		return null;
 	}
@@ -63,14 +71,22 @@ function calculatePosition( el ) {
 /**
  * Button component for a single diff marker.
  *
- * @param {Object}   props           Component props.
- * @param {string}   props.clientId  The block client ID.
- * @param {string}   props.status    The diff status (added/removed/modified).
- * @param {Function} props.subscribe Function to subscribe to position updates.
- * @return {React.JSX.Element} The diff marker button or null if position not calculated.
+ * @param props           Component props.
+ * @param props.clientId  The block client ID.
+ * @param props.status    The diff status (added/removed/modified).
+ * @param props.subscribe Function to subscribe to position updates.
+ * @return The diff marker button or null if position not calculated.
  */
-function DiffMarkerButton( { clientId, status, subscribe } ) {
-	const blockRef = useRef();
+function DiffMarkerButton( {
+	clientId,
+	status,
+	subscribe,
+}: {
+	clientId: string;
+	status: DiffStatus;
+	subscribe: ( cb: () => void ) => () => void;
+} ) {
+	const blockRef = useRef< HTMLElement >( null );
 	useBlockElementRef( clientId, blockRef );
 	const [ position, setPosition ] = useState( () =>
 		calculatePosition( blockRef.current )
@@ -115,24 +131,24 @@ function DiffMarkerButton( { clientId, status, subscribe } ) {
  * Returns a ref callback for the content element and a DiffMarkers component.
  * Must be used inside a BlockEditorProvider context.
  *
- * @return {Array} Tuple of [contentRef, DiffMarkersComponent].
+ * @return Tuple of [contentRef, DiffMarkersComponent].
  */
 export function useDiffMarkers() {
 	const [ isMounted, setIsMounted ] = useState( false );
-	const subscribersRef = useRef( new Set() );
+	const subscribersRef = useRef( new Set< () => void >() );
 	const blocks = useSelect(
-		( select ) => select( blockEditorStore ).getBlocks(),
+		( select ) => select( blockEditorStore ).getBlocks() as DiffBlock[],
 		[]
 	);
 	const diffBlocks = useMemo( () => collectDiffBlocks( blocks ), [ blocks ] );
-	const subscribe = useCallback( ( callback ) => {
+	const subscribe = useCallback( ( callback: () => void ) => {
 		subscribersRef.current.add( callback );
 		return () => subscribersRef.current.delete( callback );
 	}, [] );
-	const contentRef = useRefEffect( ( element ) => {
+	const contentRef = useRefEffect< HTMLElement >( ( element ) => {
 		const { ownerDocument } = element;
 		const { defaultView } = ownerDocument;
-		const resizeObserver = new defaultView.ResizeObserver( () => {
+		const resizeObserver = new defaultView!.ResizeObserver( () => {
 			subscribersRef.current.forEach( ( cb ) => cb() );
 		} );
 		resizeObserver.observe( ownerDocument.body );
@@ -141,7 +157,7 @@ export function useDiffMarkers() {
 		};
 	}, [] );
 	return [
-		useMergeRefs( [ contentRef, setIsMounted ] ),
+		useMergeRefs( [ contentRef, setIsMounted as unknown as () => void ] ),
 		<div
 			key="diff-markers"
 			className="revision-diff-markers"
@@ -158,5 +174,5 @@ export function useDiffMarkers() {
 					/>
 				) ) }
 		</div>,
-	];
+	] as const;
 }

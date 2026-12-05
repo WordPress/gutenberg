@@ -10,9 +10,9 @@ export function useZoomOutModeExit() {
 	const { getSettings, isZoomOut } = unlock( useSelect( blockEditorStore ) );
 	const { resetZoomLevel } = unlock( useDispatch( blockEditorStore ) );
 
-	return useRefEffect(
+	return useRefEffect< HTMLElement >(
 		( node ) => {
-			function onDoubleClick( event ) {
+			function onDoubleClick( event: MouseEvent ) {
 				if ( ! isZoomOut() ) {
 					return;
 				}

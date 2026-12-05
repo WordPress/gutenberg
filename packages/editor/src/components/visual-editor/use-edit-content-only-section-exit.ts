@@ -15,18 +15,18 @@ export function useEditContentOnlySectionExit() {
 		useDispatch( blockEditorStore )
 	);
 
-	return useRefEffect(
+	return useRefEffect< HTMLElement >(
 		( node ) => {
-			function onClick( event ) {
+			function onClick( event: MouseEvent ) {
 				const editedContentOnlySection = getEditedContentOnlySection();
 				if ( ! editedContentOnlySection ) {
 					return;
 				}
 
 				// Check if the click is outside the edited block first.
-				const isClickOutside = ! event.target.closest(
-					`[data-block="${ editedContentOnlySection }"]`
-				);
+				const isClickOutside = ! (
+					event.target as HTMLElement
+				 ).closest( `[data-block="${ editedContentOnlySection }"]` );
 
 				// Only prevent default and stop editing if clicking outside.
 				// This allows default behavior (e.g., file dialogs) to work when clicking inside.

@@ -57,19 +57,25 @@ export default function ConnectedRevisionsSlider() {
 	);
 }
 
+interface RevisionItem {
+	id?: number | string;
+	date?: string;
+	[ key: string ]: unknown;
+}
+
 /**
  * Slider component for navigating revisions with pagination.
  *
- * @param {Object}          props                      Component props.
- * @param {Array|undefined} props.revisions            Revisions on the current page.
- * @param {number}          props.perPage              Revisions per page.
- * @param {number|string}   props.currentRevisionId    Selected revision ID.
- * @param {string}          props.revisionKey          Revision identifier key.
- * @param {number}          props.revisionPage         Current page.
- * @param {number}          props.totalRevisions       Total number of revisions.
- * @param {Function}        props.setCurrentRevisionId Selects a revision.
- * @param {Function}        props.setRevisionPage      Selects a page.
- * @return {React.JSX.Element} The revisions slider component.
+ * @param props                      Component props.
+ * @param props.revisions            Revisions on the current page.
+ * @param props.perPage              Revisions per page.
+ * @param props.currentRevisionId    Selected revision ID.
+ * @param props.revisionKey          Revision identifier key.
+ * @param props.revisionPage         Current page.
+ * @param props.totalRevisions       Total number of revisions.
+ * @param props.setCurrentRevisionId Selects a revision.
+ * @param props.setRevisionPage      Selects a page.
+ * @return The revisions slider component.
  */
 export function RevisionsSlider( {
 	revisions: rawRevisions,
@@ -80,17 +86,28 @@ export function RevisionsSlider( {
 	totalRevisions,
 	setCurrentRevisionId,
 	setRevisionPage,
+}: {
+	revisions?: RevisionItem[];
+	perPage?: number;
+	currentRevisionId?: number | string | null;
+	revisionKey?: string;
+	revisionPage?: number;
+	totalRevisions?: number;
+	setCurrentRevisionId: ( id: number | string ) => void;
+	setRevisionPage: ( page: number ) => void;
 } ) {
 	const setFocusOnMountRef = useFocusOnMount( true );
-	const initialActiveElementRef = useRef();
-	const loadingRef = useCallback( ( node ) => {
+	const initialActiveElementRef = useRef< Element | null | undefined >(
+		undefined
+	);
+	const loadingRef = useCallback( ( node: SVGSVGElement | null ) => {
 		if ( node && initialActiveElementRef.current === undefined ) {
 			initialActiveElementRef.current = node.ownerDocument.activeElement;
 		}
 	}, [] );
 
 	const focusOnMountRef = useCallback(
-		( node ) => {
+		( node: HTMLInputElement | null ) => {
 			if ( ! node ) {
 				setFocusOnMountRef( null );
 				return;
@@ -114,7 +131,7 @@ export function RevisionsSlider( {
 	);
 
 	const isLoading = ! rawRevisions;
-	const totalPages = Math.ceil( totalRevisions / perPage ) || 1;
+	const totalPages = Math.ceil( totalRevisions! / perPage! ) || 1;
 
 	// Reverse desc→asc so the slider reads oldest (left) → newest (right).
 	const revisions = useMemo(
@@ -123,19 +140,19 @@ export function RevisionsSlider( {
 	);
 
 	const selectedIndex = revisions?.findIndex(
-		( r ) => r[ revisionKey ] === currentRevisionId
+		( r ) => r[ revisionKey! ] === currentRevisionId
 	);
 
-	const handleSliderChange = ( index ) => {
-		const revision = revisions?.[ index ];
+	const handleSliderChange = ( index?: number ) => {
+		const revision = revisions?.[ index! ];
 		if ( revision ) {
-			setCurrentRevisionId( revision[ revisionKey ] );
+			setCurrentRevisionId( revision[ revisionKey! ] as number | string );
 		}
 	};
 
 	const dateSettings = getDateSettings();
-	const renderTooltipContent = ( index ) => {
-		const revision = revisions?.[ index ];
+	const renderTooltipContent = ( index?: number | string | null ) => {
+		const revision = revisions?.[ index as number ];
 		if ( ! revision ) {
 			return index;
 		}
@@ -156,7 +173,7 @@ export function RevisionsSlider( {
 		);
 	}
 
-	if ( totalRevisions <= 1 ) {
+	if ( totalRevisions! <= 1 ) {
 		return (
 			<span className="editor-revisions-header__no-revisions">
 				{ __( 'Only one revision found.' ) }
@@ -164,14 +181,14 @@ export function RevisionsSlider( {
 		);
 	}
 
-	const getPageRangeLabel = ( page ) => {
-		const end = totalRevisions - ( page - 1 ) * perPage;
-		const start = Math.max( 1, end - perPage + 1 );
+	const getPageRangeLabel = ( page: number ) => {
+		const end = totalRevisions! - ( page - 1 ) * perPage!;
+		const start = Math.max( 1, end - perPage! + 1 );
 		return sprintf(
 			/* translators: 1: first revision number, 2: last revision number */
 			__( 'Revisions %1$s–%2$s' ),
-			start,
-			end
+			String( start ),
+			String( end )
 		);
 	};
 
@@ -181,11 +198,13 @@ export function RevisionsSlider( {
 		) : (
 			<RangeControl
 				ref={ focusOnMountRef }
-				aria-valuetext={ renderTooltipContent( selectedIndex ) }
+				aria-valuetext={
+					renderTooltipContent( selectedIndex ) as string
+				}
 				className="editor-revisions-header__slider"
 				hideLabelFromVision
 				label={ __( 'Revision' ) }
-				max={ revisions?.length - 1 }
+				max={ revisions!.length - 1 }
 				min={ 0 }
 				marks
 				onChange={ handleSliderChange }
@@ -204,12 +223,12 @@ export function RevisionsSlider( {
 			<Button
 				icon={ chevronLeft }
 				label={
-					revisionPage < totalPages
-						? getPageRangeLabel( revisionPage + 1 )
+					revisionPage! < totalPages
+						? getPageRangeLabel( revisionPage! + 1 )
 						: __( 'No older revisions' )
 				}
-				onClick={ () => setRevisionPage( revisionPage + 1 ) }
-				disabled={ isLoading || revisionPage >= totalPages }
+				onClick={ () => setRevisionPage( revisionPage! + 1 ) }
+				disabled={ isLoading || revisionPage! >= totalPages }
 				size="compact"
 				accessibleWhenDisabled
 			/>
@@ -226,12 +245,12 @@ export function RevisionsSlider( {
 			<Button
 				icon={ chevronRight }
 				label={
-					revisionPage > 1
-						? getPageRangeLabel( revisionPage - 1 )
+					revisionPage! > 1
+						? getPageRangeLabel( revisionPage! - 1 )
 						: __( 'No newer revisions' )
 				}
-				onClick={ () => setRevisionPage( revisionPage - 1 ) }
-				disabled={ isLoading || revisionPage <= 1 }
+				onClick={ () => setRevisionPage( revisionPage! - 1 ) }
+				disabled={ isLoading || revisionPage! <= 1 }
 				size="compact"
 				accessibleWhenDisabled
 			/>

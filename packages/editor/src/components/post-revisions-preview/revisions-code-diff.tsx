@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { diffLines } from 'diff';
 import clsx from 'clsx';
 import { Spinner as WCSpinner } from '@wordpress/components';
@@ -13,14 +14,42 @@ import { unlock } from '../../lock-unlock';
 const MAX_DIFF_EDIT_LENGTH = 1000;
 const DIFF_TIMEOUT = 100;
 
+interface DiffPart {
+	value: string;
+	added?: boolean;
+	removed?: boolean;
+}
+
+interface CodeDiffRow {
+	value: string;
+	status: 'added' | 'removed' | 'unchanged';
+	previousLineNumber: number | null;
+	currentLineNumber: number | null;
+}
+
+interface SplitCodeDiffLine {
+	value: string;
+	status: 'added' | 'removed' | 'unchanged';
+	lineNumber: number;
+}
+
+interface SplitCodeDiffRow {
+	previous: SplitCodeDiffLine | null;
+	current: SplitCodeDiffLine | null;
+}
+
+interface RevisionWithContent {
+	content?: { raw?: string };
+}
+
 /**
  * Diff parts often end in a newline. Remove the trailing empty item so it is
  * not rendered as another source line.
  *
- * @param {string} value Diff part value.
- * @return {string[]} Lines in the diff part.
+ * @param value Diff part value.
+ * @return Lines in the diff part.
  */
-function splitLines( value ) {
+function splitLines( value: string ) {
 	const lines = value.split( '\n' );
 	if ( lines[ lines.length - 1 ] === '' ) {
 		lines.pop();
@@ -31,11 +60,14 @@ function splitLines( value ) {
 /**
  * Diffs two contents line by line.
  *
- * @param {string} previousContent Previous content.
- * @param {string} currentContent  Current content.
- * @return {Array<Object>} Diff parts, each marked as added, removed or neither.
+ * @param previousContent Previous content.
+ * @param currentContent  Current content.
+ * @return Diff parts, each marked as added, removed or neither.
  */
-function getDiffParts( previousContent, currentContent ) {
+function getDiffParts(
+	previousContent: string,
+	currentContent: string
+): DiffPart[] {
 	const parts = diffLines( previousContent, currentContent, {
 		maxEditLength: MAX_DIFF_EDIT_LENGTH,
 		timeout: DIFF_TIMEOUT,
@@ -56,20 +88,24 @@ function getDiffParts( previousContent, currentContent ) {
  * Creates the rows shown in the code diff and adds line numbers for both
  * revisions.
  *
- * @param {string}  previousContent Previous revision content.
- * @param {string}  currentContent  Selected revision content.
- * @param {boolean} showDiff        Whether changes should be highlighted.
- * @return {Array<Object>} Code-diff rows.
+ * @param previousContent Previous revision content.
+ * @param currentContent  Selected revision content.
+ * @param showDiff        Whether changes should be highlighted.
+ * @return Code-diff rows.
  */
-export function getCodeDiffRows( previousContent, currentContent, showDiff ) {
-	const parts = showDiff
+export function getCodeDiffRows(
+	previousContent: string,
+	currentContent: string,
+	showDiff: boolean
+): CodeDiffRow[] {
+	const parts: DiffPart[] = showDiff
 		? getDiffParts( previousContent, currentContent )
 		: [ { value: currentContent } ];
 	let previousLineNumber = 1;
 	let currentLineNumber = 1;
 
 	return parts.flatMap( ( part ) => {
-		let status = 'unchanged';
+		let status: CodeDiffRow[ 'status' ] = 'unchanged';
 		if ( part.added ) {
 			status = 'added';
 		} else if ( part.removed ) {
@@ -77,7 +113,7 @@ export function getCodeDiffRows( previousContent, currentContent, showDiff ) {
 		}
 
 		return splitLines( part.value ).map( ( value ) => {
-			const row = {
+			const row: CodeDiffRow = {
 				value,
 				status,
 				previousLineNumber: null,
@@ -102,17 +138,20 @@ export function getCodeDiffRows( previousContent, currentContent, showDiff ) {
  * both sides; a run of changes pairs its removed and added lines up in order,
  * leaving a side empty where the other has more lines.
  *
- * @param {string} previousContent Previous content.
- * @param {string} currentContent  Current content.
- * @return {Array<{previous: Object|null, current: Object|null}>} Rows.
+ * @param previousContent Previous content.
+ * @param currentContent  Current content.
+ * @return Rows.
  */
-export function getSplitCodeDiffRows( previousContent, currentContent ) {
+export function getSplitCodeDiffRows(
+	previousContent: string,
+	currentContent: string
+): SplitCodeDiffRow[] {
 	const parts = getDiffParts( previousContent, currentContent );
-	const rows = [];
+	const rows: SplitCodeDiffRow[] = [];
 	let previousLineNumber = 1;
 	let currentLineNumber = 1;
-	let removedLines = [];
-	let addedLines = [];
+	let removedLines: string[] = [];
+	let addedLines: string[] = [];
 
 	const flushChanges = () => {
 		const length = Math.max( removedLines.length, addedLines.length );
@@ -172,18 +211,23 @@ export function getSplitCodeDiffRows( previousContent, currentContent ) {
  * Determines whether the code diff should wait for an older revision or fall
  * back to showing the selected revision without a diff.
  *
- * @param {Object}      options                             Display options.
- * @param {Object|null} options.previousRevision            Previous revision.
- * @param {boolean}     options.showDiff                    Whether changes should be highlighted.
- * @param {boolean}     options.hasOlderRevisionPage        Whether another revisions page exists.
- * @param {boolean}     options.hasFinishedPreviousRevision Whether the previous revision request finished.
- * @return {Object} Code-diff display state.
+ * @param options                             Display options.
+ * @param options.previousRevision            Previous revision.
+ * @param options.showDiff                    Whether changes should be highlighted.
+ * @param options.hasOlderRevisionPage        Whether another revisions page exists.
+ * @param options.hasFinishedPreviousRevision Whether the previous revision request finished.
+ * @return Code-diff display state.
  */
 export function getCodeDiffDisplayState( {
 	previousRevision,
 	showDiff,
 	hasOlderRevisionPage,
 	hasFinishedPreviousRevision,
+}: {
+	previousRevision: RevisionWithContent | null | undefined;
+	showDiff: boolean;
+	hasOlderRevisionPage: boolean;
+	hasFinishedPreviousRevision: boolean;
 } ) {
 	const needsPreviousRevision =
 		showDiff && previousRevision === null && hasOlderRevisionPage;
@@ -224,8 +268,8 @@ export default function ConnectedRevisionsCodeDiff() {
 			const postId = editorSelectors.getCurrentPostId();
 			const entityConfig = coreSelectors.getEntityConfig(
 				'postType',
-				postType
-			);
+				postType!
+			) as { revisionKey?: string } | undefined;
 			const revisionKey = entityConfig?.revisionKey || 'id';
 
 			hasFinishedPreviousRevision = coreSelectors.hasFinishedResolution(
@@ -257,18 +301,23 @@ export default function ConnectedRevisionsCodeDiff() {
 /**
  * Shows the selected revision's raw block markup as a read-only diff.
  *
- * @param {Object}      props                           Component props.
- * @param {Object}      props.revision                  Selected revision.
- * @param {Object|null} props.previousRevision          Previous revision.
- * @param {boolean}     props.showDiff                  Whether to show changes.
- * @param {boolean}     props.isPreviousRevisionLoading Whether the previous revision is loading.
- * @return {React.JSX.Element} The revision code diff.
+ * @param props                           Component props.
+ * @param props.revision                  Selected revision.
+ * @param props.previousRevision          Previous revision.
+ * @param props.showDiff                  Whether to show changes.
+ * @param props.isPreviousRevisionLoading Whether the previous revision is loading.
+ * @return The revision code diff.
  */
 export function RevisionsCodeDiff( {
 	revision,
 	previousRevision,
 	showDiff,
 	isPreviousRevisionLoading,
+}: {
+	revision?: RevisionWithContent | null;
+	previousRevision?: RevisionWithContent | null;
+	showDiff: boolean;
+	isPreviousRevisionLoading: boolean;
 } ) {
 	const rows = useMemo( () => {
 		if ( ! revision || isPreviousRevisionLoading ) {
@@ -304,13 +353,13 @@ export function RevisionsCodeDiff( {
  * The scrollable, focusable region both code-diff tables render in, with the
  * message shown instead of a table when there is nothing to list.
  *
- * @param {Object}          props              Component props.
- * @param {string}          [props.className]  Extra class for the region.
- * @param {string}          props.label        Accessible name of the region.
- * @param {boolean}         props.isEmpty      Whether to show the message instead of the table.
- * @param {string}          props.emptyMessage Message shown when there is nothing to list.
- * @param {React.ReactNode} props.children     The table.
- * @return {React.JSX.Element} The code-diff region.
+ * @param props              Component props.
+ * @param [props.className]  Extra class for the region.
+ * @param props.label        Accessible name of the region.
+ * @param props.isEmpty      Whether to show the message instead of the table.
+ * @param props.emptyMessage Message shown when there is nothing to list.
+ * @param props.children     The table.
+ * @return The code-diff region.
  */
 function CodeDiffRegion( {
 	className,
@@ -318,6 +367,12 @@ function CodeDiffRegion( {
 	isEmpty,
 	emptyMessage,
 	children,
+}: {
+	className?: string;
+	label: string;
+	isEmpty: boolean;
+	emptyMessage: string;
+	children: ReactNode;
 } ) {
 	return (
 		<div
@@ -341,14 +396,24 @@ function CodeDiffRegion( {
  * Renders code-diff rows as a scrollable, read-only table, with both line
  * numbers in one column of code. `SplitCodeDiffTable` shows them side by side.
  *
- * @param {Object}        props              Component props.
- * @param {Array<Object>} props.rows         Rows from `getCodeDiffRows`.
- * @param {boolean}       props.showDiff     Whether rows carry change markers.
- * @param {string}        props.label        Accessible name of the region.
- * @param {string}        props.emptyMessage Message shown when there are no rows.
- * @return {React.JSX.Element} The code-diff table.
+ * @param props              Component props.
+ * @param props.rows         Rows from `getCodeDiffRows`.
+ * @param props.showDiff     Whether rows carry change markers.
+ * @param props.label        Accessible name of the region.
+ * @param props.emptyMessage Message shown when there are no rows.
+ * @return The code-diff table.
  */
-export function CodeDiffTable( { rows, showDiff, label, emptyMessage } ) {
+export function CodeDiffTable( {
+	rows,
+	showDiff,
+	label,
+	emptyMessage,
+}: {
+	rows: CodeDiffRow[];
+	showDiff: boolean;
+	label: string;
+	emptyMessage: string;
+} ) {
 	return (
 		<CodeDiffRegion
 			label={ label }
@@ -370,7 +435,7 @@ export function CodeDiffTable( { rows, showDiff, label, emptyMessage } ) {
 				<tbody>
 					{ rows.map( ( row, index ) => {
 						let marker = '';
-						let statusLabel = __( 'Unchanged' );
+						let statusLabel: string = __( 'Unchanged' );
 						if ( row.status === 'added' ) {
 							marker = '+';
 							statusLabel = __( 'Added' );
@@ -418,11 +483,11 @@ export function CodeDiffTable( { rows, showDiff, label, emptyMessage } ) {
  * Renders one side of a side-by-side code-diff row: its line number, change
  * marker and code, or empty cells when the side has no line.
  *
- * @param {Object}      props      Component props.
- * @param {Object|null} props.line The side's line, from `getSplitCodeDiffRows`.
- * @return {React.JSX.Element} The side's cells.
+ * @param props      Component props.
+ * @param props.line The side's line, from `getSplitCodeDiffRows`.
+ * @return The side's cells.
  */
-function SplitCodeDiffSide( { line } ) {
+function SplitCodeDiffSide( { line }: { line: SplitCodeDiffLine | null } ) {
 	if ( ! line ) {
 		return (
 			<>
@@ -434,7 +499,7 @@ function SplitCodeDiffSide( { line } ) {
 	}
 
 	let marker = '';
-	let statusLabel = __( 'Unchanged' );
+	let statusLabel: string = __( 'Unchanged' );
 	if ( line.status === 'added' ) {
 		marker = '+';
 		statusLabel = __( 'Added' );
@@ -469,13 +534,13 @@ function SplitCodeDiffSide( { line } ) {
  * Renders side-by-side code-diff rows as a read-only table, the previous
  * content on the start side and the current content on the end side.
  *
- * @param {Object}        props               Component props.
- * @param {Array<Object>} props.rows          Rows from `getSplitCodeDiffRows`.
- * @param {string}        props.label         Accessible name of the region.
- * @param {string}        props.previousLabel Name of the previous content.
- * @param {string}        props.currentLabel  Name of the current content.
- * @param {string}        props.emptyMessage  Message shown when there are no rows.
- * @return {React.JSX.Element} The side-by-side code diff.
+ * @param props               Component props.
+ * @param props.rows          Rows from `getSplitCodeDiffRows`.
+ * @param props.label         Accessible name of the region.
+ * @param props.previousLabel Name of the previous content.
+ * @param props.currentLabel  Name of the current content.
+ * @param props.emptyMessage  Message shown when there are no rows.
+ * @return The side-by-side code diff.
  */
 export function SplitCodeDiffTable( {
 	rows,
@@ -483,6 +548,12 @@ export function SplitCodeDiffTable( {
 	previousLabel,
 	currentLabel,
 	emptyMessage,
+}: {
+	rows: SplitCodeDiffRow[];
+	label: string;
+	previousLabel: string;
+	currentLabel: string;
+	emptyMessage: string;
 } ) {
 	return (
 		<CodeDiffRegion

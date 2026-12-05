@@ -1,3 +1,4 @@
+import type { RefObject } from 'react';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { useEffect, useState } from '@wordpress/element';
@@ -15,18 +16,25 @@ import { store as editorStore } from '../../store';
  *   is focusing on editing page content and double clicks on a disabled
  *   template block.
  *
- * @param {Object}                       props
- * @param {React.RefObject<HTMLElement>} props.contentRef Ref to the block
- *                                                        editor iframe canvas.
+ * @param props
+ * @param props.contentRef Ref to the block
+ *                         editor iframe canvas.
  */
-export default function EditTemplateBlocksNotification( { contentRef } ) {
+export default function EditTemplateBlocksNotification( {
+	contentRef,
+}: {
+	contentRef: RefObject< HTMLElement | null >;
+} ) {
 	const { onNavigateToEntityRecord, templateId } = useSelect( ( select ) => {
 		const { getEditorSettings, getCurrentTemplateId } =
 			select( editorStore );
 
 		return {
-			onNavigateToEntityRecord:
-				getEditorSettings().onNavigateToEntityRecord,
+			onNavigateToEntityRecord: getEditorSettings()
+				.onNavigateToEntityRecord as ( args: {
+				postId: string | number;
+				postType: string;
+			} ) => void,
 			templateId: getCurrentTemplateId(),
 		};
 	}, [] );
@@ -43,14 +51,17 @@ export default function EditTemplateBlocksNotification( { contentRef } ) {
 	const [ isDialogOpen, setIsDialogOpen ] = useState( false );
 
 	useEffect( () => {
-		const handleDblClick = ( event ) => {
+		const handleDblClick = ( event: MouseEvent ) => {
 			if ( ! canEditTemplate ) {
 				return;
 			}
 
 			if (
-				! event.target.classList.contains( 'is-root-container' ) ||
-				event.target.dataset?.type === 'core/template-part'
+				! ( event.target as HTMLElement ).classList.contains(
+					'is-root-container'
+				) ||
+				( event.target as HTMLElement ).dataset?.type ===
+					'core/template-part'
 			) {
 				return;
 			}
@@ -79,7 +90,7 @@ export default function EditTemplateBlocksNotification( { contentRef } ) {
 			onConfirm={ () => {
 				setIsDialogOpen( false );
 				onNavigateToEntityRecord( {
-					postId: templateId,
+					postId: templateId!,
 					postType: 'wp_template',
 				} );
 			} }

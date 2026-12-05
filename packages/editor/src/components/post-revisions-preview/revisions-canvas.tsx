@@ -1,3 +1,4 @@
+import type { ComponentType, ReactNode } from 'react';
 import clsx from 'clsx';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
@@ -16,6 +17,7 @@ import {
 	DIFF_DESCRIPTION_IDS,
 } from './diff-format-types';
 import { useDiffMarkers } from './diff-markers';
+import type { RevisionDiffStatus } from './block-diff';
 
 const { usePrivateStyleOverride, PrivateBlockContext } = unlock(
 	blockEditorPrivateApis
@@ -106,11 +108,14 @@ const REVISION_DIFF_STYLES = `
 /**
  * Returns an accessible label for a block based on its revision diff status.
  *
- * @param {string} status     The diff status: 'added', 'removed', or 'modified'.
- * @param {string} blockTitle The human-readable block type name.
- * @return {string|undefined} The aria-label string, or undefined if not applicable.
+ * @param status     The diff status: 'added', 'removed', or 'modified'.
+ * @param blockTitle The human-readable block type name.
+ * @return The aria-label string, or undefined if not applicable.
  */
-function getDiffStatusLabel( status, blockTitle ) {
+function getDiffStatusLabel(
+	status: RevisionDiffStatus[ 'status' ],
+	blockTitle: string
+) {
 	switch ( status ) {
 		case 'added':
 			// translators: %s: block type name e.g. "Paragraph"
@@ -130,15 +135,28 @@ function getDiffStatusLabel( status, blockTitle ) {
  * Only the block itself is affected: nested blocks set up their own private
  * context, so they don't inherit an ancestor's diff label.
  *
- * @param {Object}      props            Component props.
- * @param {string}      props.status     The diff status.
- * @param {string}      props.name       The block name.
- * @param {Object}      props.attributes The block attributes.
- * @param {JSX.Element} props.children   The block to label.
- * @return {JSX.Element} The labelled block.
+ * @param props            Component props.
+ * @param props.status     The diff status.
+ * @param props.name       The block name.
+ * @param props.attributes The block attributes.
+ * @param props.children   The block to label.
+ * @return The labelled block.
  */
-function BlockDiffLabelProvider( { status, name, attributes, children } ) {
-	const context = useContext( PrivateBlockContext );
+function BlockDiffLabelProvider( {
+	status,
+	name,
+	attributes,
+	children,
+}: {
+	status: RevisionDiffStatus[ 'status' ];
+	name: string;
+	attributes: Record< string, unknown >;
+	children: ReactNode;
+} ) {
+	const context = useContext( PrivateBlockContext ) as Record<
+		string,
+		unknown
+	>;
 	// Resolve the variation-aware title (e.g. "Row" instead of "Group") so
 	// blocks are announced by the name users know them as. The canvas's
 	// default wrapper labels can't be reused here: in preview mode they
@@ -171,11 +189,23 @@ function BlockDiffLabelProvider( { status, name, attributes, children } ) {
 /**
  * Filter to add diff status CSS classes to blocks.
  *
- * @param {Object} BlockListBlock The original block list block component.
- * @return {Function} Enhanced component with diff status classes.
+ * @param BlockListBlock The original block list block component.
+ * @return Enhanced component with diff status classes.
  */
-function withRevisionDiffClasses( BlockListBlock ) {
-	return function WithRevisionDiffClasses( props ) {
+function withRevisionDiffClasses(
+	BlockListBlock: ComponentType< Record< string, unknown > >
+) {
+	return function WithRevisionDiffClasses( props: {
+		block?: {
+			__revisionDiffStatus?: {
+				status?: 'added' | 'removed' | 'modified';
+			};
+		};
+		className?: string;
+		name: string;
+		attributes: Record< string, unknown >;
+		[ key: string ]: unknown;
+	} ) {
 		const { block, className, name, attributes } = props;
 		const diffStatus = block?.__revisionDiffStatus?.status;
 
@@ -214,10 +244,10 @@ addFilter( 'editor.BlockListBlock', FILTER_NAME, withRevisionDiffClasses );
  * Component to inject diff styles via style overrides.
  * Must be rendered inside ExperimentalBlockEditorProvider.
  *
- * @param {Object}  props          Component props.
- * @param {boolean} props.showDiff Whether to show diff highlighting.
+ * @param props          Component props.
+ * @param props.showDiff Whether to show diff highlighting.
  */
-function DiffStyleOverrides( { showDiff } ) {
+function DiffStyleOverrides( { showDiff }: { showDiff: boolean } ) {
 	usePrivateStyleOverride( {
 		css: showDiff ? REVISION_DIFF_STYLES : '',
 	} );
@@ -253,7 +283,7 @@ function DiffDescriptions() {
 	);
 }
 
-function CanvasContent( { showDiff } ) {
+function CanvasContent( { showDiff }: { showDiff: boolean } ) {
 	const [ contentRef, diffMarkers ] = useDiffMarkers();
 	return (
 		<>
@@ -268,7 +298,7 @@ function CanvasContent( { showDiff } ) {
  * Canvas component that renders a post revision in read-only mode.
  * Block preparation and settings are handled by the parent EditorProvider.
  *
- * @return {React.JSX.Element} The revisions canvas component.
+ * @return The revisions canvas component.
  */
 export default function RevisionsCanvas() {
 	useEffect( () => {
