@@ -38,16 +38,6 @@
 		pointer-events: none;
 		transform-origin: var(--direction-start) top;
 		color: var(--wpds-color-foreground-interactive-neutral);
-
-		// Windows high contrast mode.
-		outline: 2px solid transparent;
-		outline-offset: -1px;
-	}
-
-	// Without a selected tab, the indicator has no size, but forced colors
-	// mode would still draw its outline as a dot.
-	&:not(:has([aria-selected="true"]))::before {
-		content: none;
 	}
 
 	/* Using a large value to avoid antialiasing rounding issues
@@ -96,10 +86,9 @@
 			top: var(--wpds-dimension-padding-md);
 			inset-inline-start: 0;
 			z-index: 1;
-			width: var(--wp-admin-border-width-focus);
 			height: max(0px, calc(var(--selected-height, 0) * 1px - 2 * var(--wpds-dimension-padding-md)));
 			transform: translateY(calc(var(--selected-top, 0) * 1px));
-			background-color: currentColor;
+			border-inline-start: var(--wp-admin-border-width-focus) solid currentColor;
 		}
 	}
 }
