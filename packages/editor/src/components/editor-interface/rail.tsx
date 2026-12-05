@@ -23,6 +23,10 @@ export interface RailView {
 	label: string;
 	icon: React.JSX.Element;
 	component: ComponentType;
+	/**
+	 * Buttons of the view's own, shown in its panel's header.
+	 */
+	actions?: ComponentType;
 }
 
 /**
@@ -151,6 +155,7 @@ export function RailViewPanel( {
 	onClose: () => void;
 } ) {
 	const ViewComponent = view.component;
+	const ViewActions = view.actions;
 	return (
 		// eslint-disable-next-line jsx-a11y/no-static-element-interactions
 		<div
@@ -166,18 +171,21 @@ export function RailViewPanel( {
 				<Text variant="heading-md" render={ <h2 /> }>
 					{ view.label }
 				</Text>
-				<IconButton
-					icon={ closeSmall }
-					size="compact"
-					variant="minimal"
-					tone="neutral"
-					label={ sprintf(
-						/* translators: %s: Name of a view, such as Pages. */
-						__( 'Close %s' ),
-						view.label
-					) }
-					onClick={ onClose }
-				/>
+				<div className="editor-rail-panel__header-actions">
+					{ ViewActions && <ViewActions /> }
+					<IconButton
+						icon={ closeSmall }
+						size="compact"
+						variant="minimal"
+						tone="neutral"
+						label={ sprintf(
+							/* translators: %s: Name of a view, such as Pages. */
+							__( 'Close %s' ),
+							view.label
+						) }
+						onClick={ onClose }
+					/>
+				</div>
 			</div>
 			<div className="editor-rail-panel__content">
 				<ViewComponent />

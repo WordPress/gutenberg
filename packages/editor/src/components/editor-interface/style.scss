@@ -153,6 +153,12 @@
 	}
 }
 
+.editor-rail-panel__header-actions {
+	display: flex;
+	align-items: center;
+	gap: var(--wpds-dimension-gap-xs);
+}
+
 .editor-rail-panel__content {
 	flex: 1;
 	min-height: 0;
