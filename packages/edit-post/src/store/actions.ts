@@ -7,24 +7,32 @@ import {
 import deprecated from '@wordpress/deprecated';
 import { addAction } from '@wordpress/hooks';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Post, Updatable } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { __ } from '@wordpress/i18n';
 import { getMetaBoxContainer } from '../utils/meta-boxes';
 import { unlock } from '../lock-unlock';
+import type {
+	EditPostThunkArgs,
+	InterfaceStore,
+	MetaBoxesPerLocation,
+} from './types';
 
-const { interfaceStore } = unlock( editorPrivateApis );
+const { interfaceStore } = unlock< { interfaceStore: InterfaceStore } >(
+	editorPrivateApis
+);
 
 /**
  * Returns an action object used in signalling that the user opened an editor sidebar.
  *
- * @param {?string} name Sidebar name to be opened.
+ * @param name Sidebar name to be opened.
  */
 export const openGeneralSidebar =
-	( name ) =>
-	( { registry } ) => {
+	( name: string | null ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		registry
 			.dispatch( interfaceStore )
-			.enableComplementaryArea( 'core', name );
+			.enableComplementaryArea( 'core', name! );
 	};
 
 /**
@@ -32,7 +40,7 @@ export const openGeneralSidebar =
  */
 export const closeGeneralSidebar =
 	() =>
-	( { registry } ) =>
+	( { registry }: EditPostThunkArgs ) =>
 		registry.dispatch( interfaceStore ).disableComplementaryArea( 'core' );
 
 /**
@@ -41,13 +49,13 @@ export const closeGeneralSidebar =
  * @deprecated since WP 6.3 use `core/interface` store's action with the same name instead.
  *
  *
- * @param {string} name A string that uniquely identifies the modal.
+ * @param      name A string that uniquely identifies the modal.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const openModal =
-	( name ) =>
-	( { registry } ) => {
+	( name: string ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "select( 'core/edit-post' ).openModal( name )", {
 			since: '6.3',
 			alternative: "select( 'core/interface').openModal( name )",
@@ -60,11 +68,11 @@ export const openModal =
  *
  * @deprecated since WP 6.3 use `core/interface` store's action with the same name instead.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const closeModal =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "select( 'core/edit-post' ).closeModal()", {
 			since: '6.3',
 			alternative: "select( 'core/interface').closeModal()",
@@ -77,11 +85,11 @@ export const closeModal =
  * sidebar.
  * @deprecated
  *
- * @return {Object} Action object
+ * @return Action object
  */
 export const openPublishSidebar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).openPublishSidebar", {
 			since: '6.6',
 			alternative: "dispatch( 'core/editor').openPublishSidebar",
@@ -94,11 +102,11 @@ export const openPublishSidebar =
  * publish sidebar.
  * @deprecated
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const closePublishSidebar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).closePublishSidebar", {
 			since: '6.6',
 			alternative: "dispatch( 'core/editor').closePublishSidebar",
@@ -110,11 +118,11 @@ export const closePublishSidebar =
  * Returns an action object used in signalling that the user toggles the publish sidebar.
  * @deprecated
  *
- * @return {Object} Action object
+ * @return Action object
  */
 export const togglePublishSidebar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).togglePublishSidebar", {
 			since: '6.6',
 			alternative: "dispatch( 'core/editor').togglePublishSidebar",
@@ -127,13 +135,13 @@ export const togglePublishSidebar =
  *
  * @deprecated
  *
- * @param {string} panelName A string that identifies the panel to enable or disable.
+ * @param panelName A string that identifies the panel to enable or disable.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const toggleEditorPanelEnabled =
-	( panelName ) =>
-	( { registry } ) => {
+	( panelName: string ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).toggleEditorPanelEnabled", {
 			since: '6.5',
 			alternative: "dispatch( 'core/editor').toggleEditorPanelEnabled",
@@ -146,11 +154,11 @@ export const toggleEditorPanelEnabled =
  *
  * @deprecated
  *
- * @param {string} panelName A string that identifies the panel to open or close.
+ * @param panelName A string that identifies the panel to open or close.
  */
 export const toggleEditorPanelOpened =
-	( panelName ) =>
-	( { registry } ) => {
+	( panelName: string ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).toggleEditorPanelOpened", {
 			since: '6.5',
 			alternative: "dispatch( 'core/editor').toggleEditorPanelOpened",
@@ -163,13 +171,13 @@ export const toggleEditorPanelOpened =
  *
  * @deprecated
  *
- * @param {string} panelName A string that identifies the panel to remove.
+ * @param panelName A string that identifies the panel to remove.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const removeEditorPanel =
-	( panelName ) =>
-	( { registry } ) => {
+	( panelName: string ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).removeEditorPanel", {
 			since: '6.5',
 			alternative: "dispatch( 'core/editor').removeEditorPanel",
@@ -180,11 +188,11 @@ export const removeEditorPanel =
 /**
  * Triggers an action used to toggle a feature flag.
  *
- * @param {string} feature Feature name.
+ * @param feature Feature name.
  */
 export const toggleFeature =
-	( feature ) =>
-	( { registry } ) =>
+	( feature: string ) =>
+	( { registry }: EditPostThunkArgs ) =>
 		registry
 			.dispatch( preferencesStore )
 			.toggle( 'core/edit-post', feature );
@@ -194,11 +202,11 @@ export const toggleFeature =
  *
  * @deprecated
  *
- * @param {string} mode The editor mode.
+ * @param mode The editor mode.
  */
 export const switchEditorMode =
-	( mode ) =>
-	( { registry } ) => {
+	( mode: string ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).switchEditorMode", {
 			since: '6.6',
 			alternative: "dispatch( 'core/editor').switchEditorMode",
@@ -209,11 +217,11 @@ export const switchEditorMode =
 /**
  * Triggers an action object used to toggle a plugin name flag.
  *
- * @param {string} pluginName Plugin name.
+ * @param pluginName Plugin name.
  */
 export const togglePinnedPluginItem =
-	( pluginName ) =>
-	( { registry } ) => {
+	( pluginName: string ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		const isPinned = registry
 			.select( interfaceStore )
 			.isItemPinned( 'core', pluginName );
@@ -239,31 +247,33 @@ export function updatePreferredStyleVariations() {
 /**
  * Update the provided block types to be visible.
  *
- * @param {string[]} blockNames Names of block types to show.
+ * @param blockNames Names of block types to show.
  */
 export const showBlockTypes =
-	( blockNames ) =>
-	( { registry } ) => {
+	( blockNames: string[] ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		unlock( registry.dispatch( editorStore ) ).showBlockTypes( blockNames );
 	};
 
 /**
  * Update the provided block types to be hidden.
  *
- * @param {string[]} blockNames Names of block types to hide.
+ * @param blockNames Names of block types to hide.
  */
 export const hideBlockTypes =
-	( blockNames ) =>
-	( { registry } ) => {
+	( blockNames: string[] ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		unlock( registry.dispatch( editorStore ) ).hideBlockTypes( blockNames );
 	};
 
 /**
  * Stores info about which Meta boxes are available in which location.
  *
- * @param {Object} metaBoxesPerLocation Meta boxes per location.
+ * @param metaBoxesPerLocation Meta boxes per location.
  */
-export function setAvailableMetaBoxesPerLocation( metaBoxesPerLocation ) {
+export function setAvailableMetaBoxesPerLocation(
+	metaBoxesPerLocation: MetaBoxesPerLocation
+) {
 	return {
 		type: 'SET_META_BOXES_PER_LOCATIONS',
 		metaBoxesPerLocation,
@@ -275,7 +285,7 @@ export function setAvailableMetaBoxesPerLocation( metaBoxesPerLocation ) {
  */
 export const requestMetaBoxUpdates =
 	() =>
-	async ( { registry, select, dispatch } ) => {
+	async ( { registry, select, dispatch }: EditPostThunkArgs ) => {
 		dispatch( {
 			type: 'REQUEST_META_BOX_UPDATES',
 		} );
@@ -287,11 +297,11 @@ export const requestMetaBoxUpdates =
 
 		// We gather the base form data.
 		const baseFormData = new window.FormData(
-			document.querySelector( '.metabox-base-form' )
+			document.querySelector( '.metabox-base-form' )!
 		);
 
-		const postId = baseFormData.get( 'post_ID' );
-		const postType = baseFormData.get( 'post_type' );
+		const postId = baseFormData.get( 'post_ID' ) as string;
+		const postType = baseFormData.get( 'post_type' ) as string;
 
 		// Additional data needed for backward compatibility.
 		// If we do not provide this data, the post will be overridden with the default values.
@@ -299,7 +309,11 @@ export const requestMetaBoxUpdates =
 		// We need to retrieve the post that the base form data is referring to.
 		const post = registry
 			.select( coreStore )
-			.getEditedEntityRecord( 'postType', postType, postId );
+			.getEditedEntityRecord(
+				'postType',
+				postType,
+				postId
+			) as Updatable< Post >;
 		const additionalData = [
 			post.comment_status
 				? [ 'comment_status', post.comment_status ]
@@ -307,7 +321,7 @@ export const requestMetaBoxUpdates =
 			post.ping_status ? [ 'ping_status', post.ping_status ] : false,
 			post.sticky ? [ 'sticky', post.sticky ] : false,
 			post.author ? [ 'post_author', post.author ] : false,
-		].filter( Boolean );
+		].filter( Boolean ) as Array< [ string, string | number | boolean ] >;
 
 		// We gather all the metaboxes locations.
 		const activeMetaBoxLocations = select.getActiveMetaBoxLocations();
@@ -315,7 +329,9 @@ export const requestMetaBoxUpdates =
 			baseFormData,
 			...activeMetaBoxLocations.map(
 				( location ) =>
-					new window.FormData( getMetaBoxContainer( location ) )
+					new window.FormData(
+						getMetaBoxContainer( location ) as HTMLFormElement
+					)
 			),
 		];
 
@@ -327,7 +343,7 @@ export const requestMetaBoxUpdates =
 			return memo;
 		}, new window.FormData() );
 		additionalData.forEach( ( [ key, value ] ) =>
-			formData.append( key, value )
+			formData.append( key, value as string )
 		);
 
 		try {
@@ -347,7 +363,7 @@ export const requestMetaBoxUpdates =
 /**
  * Returns an action object used to signal a successful meta box update.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export function metaBoxUpdatesSuccess() {
 	return {
@@ -358,7 +374,7 @@ export function metaBoxUpdatesSuccess() {
 /**
  * Returns an action object used to signal a failed meta box update.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export function metaBoxUpdatesFailure() {
 	return {
@@ -371,11 +387,11 @@ export function metaBoxUpdatesFailure() {
  *
  * @deprecated
  *
- * @param {string} deviceType
+ * @param deviceType
  */
 export const __experimentalSetPreviewDeviceType =
-	( deviceType ) =>
-	( { registry } ) => {
+	( deviceType: string ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated(
 			"dispatch( 'core/edit-post' ).__experimentalSetPreviewDeviceType",
 			{
@@ -392,11 +408,11 @@ export const __experimentalSetPreviewDeviceType =
  *
  * @deprecated
  *
- * @param {boolean|Object} value Whether the inserter should be opened (true) or closed (false).
+ * @param value Whether the inserter should be opened (true) or closed (false).
  */
 export const setIsInserterOpened =
-	( value ) =>
-	( { registry } ) => {
+	( value: boolean | object ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).setIsInserterOpened", {
 			since: '6.5',
 			alternative: "dispatch( 'core/editor').setIsInserterOpened",
@@ -409,11 +425,11 @@ export const setIsInserterOpened =
  *
  * @deprecated
  *
- * @param {boolean} isOpen A boolean representing whether the list view should be opened or closed.
+ * @param isOpen A boolean representing whether the list view should be opened or closed.
  */
 export const setIsListViewOpened =
-	( isOpen ) =>
-	( { registry } ) => {
+	( isOpen: boolean ) =>
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).setIsListViewOpened", {
 			since: '6.5',
 			alternative: "dispatch( 'core/editor').setIsListViewOpened",
@@ -453,7 +469,7 @@ let metaBoxesInitialized = false;
  */
 export const initializeMetaBoxes =
 	() =>
-	( { registry, select, dispatch } ) => {
+	( { registry, select, dispatch }: EditPostThunkArgs ) => {
 		const isEditorReady = registry
 			.select( editorStore )
 			.__unstableIsEditorReady();
@@ -497,7 +513,7 @@ export const initializeMetaBoxes =
  */
 export const toggleDistractionFree =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditPostThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-post' ).toggleDistractionFree", {
 			since: '6.6',
 			alternative: "dispatch( 'core/editor').toggleDistractionFree",
@@ -510,7 +526,7 @@ export const toggleDistractionFree =
  */
 export const toggleFullscreenMode =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditPostThunkArgs ) => {
 		const isFullscreen = registry
 			.select( preferencesStore )
 			.get( 'core/edit-post', 'fullscreenMode' );

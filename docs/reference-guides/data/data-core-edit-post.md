@@ -348,7 +348,7 @@ Returns an action object signalling that the user closed a modal.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### closePublishSidebar
 
@@ -358,7 +358,7 @@ Returns an action object used in signalling that the user closed the publish sid
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### hideBlockTypes
 
@@ -378,7 +378,7 @@ Returns an action object used to signal a failed meta box update.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### metaBoxUpdatesSuccess
 
@@ -386,7 +386,7 @@ Returns an action object used to signal a successful meta box update.
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### openGeneralSidebar
 
@@ -394,7 +394,7 @@ Returns an action object used in signalling that the user opened an editor sideb
 
 _Parameters_
 
-- _name_ `?string`: Sidebar name to be opened.
+- _name_ `string | null`: Sidebar name to be opened.
 
 ### openModal
 
@@ -408,7 +408,7 @@ _Parameters_
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### openPublishSidebar
 
@@ -418,7 +418,7 @@ Returns an action object used in signalling that the user opened the publish sid
 
 _Returns_
 
-- `Object`: Action object
+- Action object
 
 ### removeEditorPanel
 
@@ -432,7 +432,7 @@ _Parameters_
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### requestMetaBoxUpdates
 
@@ -444,7 +444,7 @@ Stores info about which Meta boxes are available in which location.
 
 _Parameters_
 
-- _metaBoxesPerLocation_ `Object`: Meta boxes per location.
+- _metaBoxesPerLocation_ `MetaBoxesPerLocation`: Meta boxes per location.
 
 ### setIsEditingTemplate
 
@@ -460,7 +460,7 @@ Returns an action object used to open/close the inserter.
 
 _Parameters_
 
-- _value_ `boolean|Object`: Whether the inserter should be opened (true) or closed (false).
+- _value_ `boolean | object`: Whether the inserter should be opened (true) or closed (false).
 
 ### setIsListViewOpened
 
@@ -508,7 +508,7 @@ _Parameters_
 
 _Returns_
 
-- `Object`: Action object.
+- Action object.
 
 ### toggleEditorPanelOpened
 
@@ -548,7 +548,7 @@ Returns an action object used in signalling that the user toggles the publish si
 
 _Returns_
 
-- `Object`: Action object
+- Action object
 
 ### updatePreferredStyleVariations
 

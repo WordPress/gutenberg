@@ -1,4 +1,9 @@
-import type { ReduxStoreConfig, StoreDescriptor } from '@wordpress/data';
+import type {
+	DataRegistry,
+	ReduxStoreConfig,
+	StoreDescriptor,
+} from '@wordpress/data';
+import type * as selectors from './selectors';
 
 /**
  * A meta box registered for a location.
@@ -42,14 +47,21 @@ export type LegacyPanels = Record<
 >;
 
 /**
- * The part of the `core/interface` store that this store reads. The store
+ * The part of the `core/interface` store that this store uses. The store
  * reaches this package through the private APIs of `@wordpress/editor`, which
  * are not typed.
  */
 export type InterfaceStore = StoreDescriptor<
 	ReduxStoreConfig<
 		unknown,
-		Record< string, never >,
+		{
+			enableComplementaryArea: ( scope: string, area: string ) => unknown;
+			disableComplementaryArea: ( scope: string ) => unknown;
+			openModal: ( name: string ) => unknown;
+			closeModal: () => unknown;
+			pinItem: ( scope: string, item: string ) => unknown;
+			unpinItem: ( scope: string, item: string ) => unknown;
+		},
 		{
 			getActiveComplementaryArea: (
 				state: unknown,
@@ -64,3 +76,32 @@ export type InterfaceStore = StoreDescriptor<
 		}
 	>
 >;
+
+type CurriedSelectors< S > = {
+	[ K in keyof S ]: S[ K ] extends (
+		state: EditPostState,
+		...args: infer A
+	) => infer R
+		? ( ...args: A ) => R
+		: S[ K ] extends ( ...args: infer A ) => infer R
+			? ( ...args: A ) => R
+			: never;
+};
+
+export interface EditPostThunkArgs {
+	select: CurriedSelectors< typeof selectors >;
+	dispatch: ( ( action: EditPostAction ) => void ) &
+		Record< string, ( ...args: unknown[] ) => unknown >;
+	registry: DataRegistry;
+}
+
+declare global {
+	interface Window {
+		tinyMCE?: { triggerSave: () => void };
+		postboxes: {
+			page: string;
+			add_postbox_toggles: ( page: string | null ) => void;
+		};
+		_wpMetaBoxUrl: string;
+	}
+}

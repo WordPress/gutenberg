@@ -10,10 +10,13 @@ import {
 } from '@wordpress/editor';
 import { store as editPostStore } from '..';
 import { unlock } from '../../lock-unlock';
+import type { InterfaceStore } from '../types';
 
 vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 
-const { interfaceStore } = unlock( editorPrivateApis );
+const { interfaceStore } = unlock< { interfaceStore: InterfaceStore } >(
+	editorPrivateApis
+);
 
 function createRegistryWithStores() {
 	// Create a registry and register used stores.
@@ -31,7 +34,7 @@ function createRegistryWithStores() {
 }
 
 describe( 'actions', () => {
-	let registry;
+	let registry: ReturnType< typeof createRegistryWithStores >;
 	beforeEach( () => {
 		registry = createRegistryWithStores();
 	} );
@@ -44,9 +47,10 @@ describe( 'actions', () => {
 				.getActiveComplementaryArea( 'core' )
 		).toBe( 'test/sidebar' );
 
-		registry
-			.dispatch( editPostStore )
-			.closeGeneralSidebar( 'test/sidebar' );
+		registry.dispatch( editPostStore ).closeGeneralSidebar(
+			// @ts-expect-error `closeGeneralSidebar` takes no arguments.
+			'test/sidebar'
+		);
 		expect(
 			registry
 				.select( interfaceStore )
