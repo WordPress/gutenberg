@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Post editor: Return to the previous entity after deleting the one being edited, instead of staying on the deleted record ([#87123](https://github.com/WordPress/gutenberg/pull/87123)).
 -   Mirror the slide animation of the back button in distraction free mode in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
 
 ## 9.3.0 (2026-12-02)
