@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Preserve custom attributes when saving Custom HTML blocks in the widgets editor ([#84899](https://github.com/WordPress/gutenberg/pull/84899)).
+
 ## 17.3.0 (2026-12-02)
 
 ### New Features
