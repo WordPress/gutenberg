@@ -13,7 +13,7 @@ export const useHasBackButton = () => {
 
 const { Fill, Slot } = createSlotFill( slotName );
 
-const BackButton = Fill;
+const BackButton = Fill as typeof Fill & { Slot: typeof BackButtonSlot };
 const BackButtonSlot = () => {
 	const fills = useSlotFills( slotName );
 

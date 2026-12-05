@@ -20,7 +20,7 @@ const VIEW_CONFIG = {
 	fields: [ 'form' ],
 };
 
-function ratioToNumber( ratio ) {
+function ratioToNumber( ratio?: string | number ) {
 	if ( ratio === undefined || ratio === null ) {
 		return NaN;
 	}
@@ -37,7 +37,13 @@ function ratioToNumber( ratio ) {
 	return b ? a / b : a;
 }
 
-function aspectRatioPresetFromSettings( { name, ratio } = {} ) {
+function aspectRatioPresetFromSettings( {
+	name,
+	ratio,
+}: {
+	name?: string;
+	ratio?: string;
+} = {} ) {
 	const value = ratioToNumber( ratio );
 	if ( ! name || ! Number.isFinite( value ) || value <= 0 ) {
 		return null;
@@ -59,11 +65,16 @@ function aspectRatioPresetFromSettings( { name, ratio } = {} ) {
  * actually opens, so editor startup doesn't pay for them on every
  * page load.
  *
- * @return {Element|null} The MediaEditorModal component wired with attachment fields, or null when closed.
+ * @return The MediaEditorModal component wired with attachment fields, or null when closed.
  */
 export default function MediaEditorModalMount() {
 	const isOpen = useSelect(
-		( select ) => select( mediaEditorStore ).isOpen(),
+		( select ) =>
+			(
+				select( mediaEditorStore ) as unknown as {
+					isOpen: () => boolean;
+				}
+			 ).isOpen(),
 		[]
 	);
 	if ( ! isOpen ) {
@@ -100,7 +111,7 @@ function MediaEditorModalContent() {
 		];
 		const presets = candidateRatios
 			.map( aspectRatioPresetFromSettings )
-			.filter( Boolean );
+			.filter( Boolean ) as { label: string; value: number }[];
 
 		// Passing `undefined` lets the media editor use its fallback presets.
 		// Passing `[]` explicitly removes fixed presets when defaults are off.

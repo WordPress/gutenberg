@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { useDispatch } from '@wordpress/data';
 import { useRef, useCallback, useState, useEffect } from '@wordpress/element';
+import type { ReactNode } from 'react';
 import {
 	ResizableBox,
 	__unstableMotion as motion,
@@ -26,12 +27,16 @@ const HANDLE_STYLES_OVERRIDE = {
 /**
  * Checks if the current width is at the max width.
  *
- * @param {number} currentWidth   - The current width of the editor.
- * @param {number} containerWidth - The width of the container.
- * @param {number} tolerance      - The tolerance for the max width in pixels.
- * @return {boolean} - True if the current width is at the max width, false otherwise.
+ * @param currentWidth   - The current width of the editor.
+ * @param containerWidth - The width of the container.
+ * @param tolerance      - The tolerance for the max width in pixels.
+ * @return True if the current width is at the max width, false otherwise.
  */
-function isAtMaxWidth( currentWidth, containerWidth, tolerance = 0 ) {
+function isAtMaxWidth(
+	currentWidth: number,
+	containerWidth: number,
+	tolerance = 0
+) {
 	return containerWidth > 0 && currentWidth >= containerWidth - tolerance;
 }
 
@@ -41,6 +46,12 @@ function ResizableEditor( {
 	width = '100%',
 	height = '100%',
 	children,
+}: {
+	className?: string;
+	enableResizing?: boolean;
+	width?: string | number;
+	height?: string | number;
+	children?: ReactNode;
 } ) {
 	const [ isResizing, setIsResizing ] = useState( false );
 	const disableMotion = useReducedMotion();
@@ -55,9 +66,9 @@ function ResizableEditor( {
 		[ setPhysicalCanvasWidth ]
 	);
 
-	const resizableRef = useRef();
+	const resizableRef = useRef< HTMLElement | null | undefined >( undefined );
 	const resizeWidthBy = useCallback(
-		( deltaPixels ) => {
+		( deltaPixels: number ) => {
 			if ( resizableRef.current ) {
 				const _isAtMaxWidth = isAtMaxWidth(
 					resizableRef.current.offsetWidth + deltaPixels,
@@ -75,7 +86,7 @@ function ResizableEditor( {
 	);
 
 	const updateCanvasWidth = useCallback(
-		( element, isResizeEnd ) => {
+		( element: HTMLElement, isResizeEnd?: boolean ) => {
 			const currentWidth = element.offsetWidth;
 			const containerWidth = element.parentElement?.offsetWidth ?? 0;
 			setCanvasWidth(
@@ -90,6 +101,7 @@ function ResizableEditor( {
 	return (
 		<ResizableBox
 			as={ motion.div }
+			// @ts-expect-error `ResizableBox` forwards motion props to `motion.div`.
 			initial={ false }
 			animate={ { height } }
 			transition={ {

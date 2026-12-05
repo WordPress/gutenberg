@@ -5,6 +5,7 @@ import {
 } from '@wordpress/block-editor';
 import { useViewportMatch } from '@wordpress/compose';
 import { useCallback, useRef } from '@wordpress/element';
+import type { KeyboardEvent } from 'react';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { ESCAPE } from '@wordpress/keycodes';
 import { store as interfaceStore } from '@wordpress/interface';
@@ -54,7 +55,7 @@ export default function InserterSidebar() {
 	const { disableComplementaryArea } = useDispatch( interfaceStore );
 
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
-	const libraryRef = useRef();
+	const libraryRef = useRef< unknown >( undefined );
 
 	// When closing the inserter, focus should return to the toggle button.
 	const closeInserterSidebar = useCallback( () => {
@@ -63,7 +64,7 @@ export default function InserterSidebar() {
 	}, [ inserterSidebarToggleRef, setIsInserterOpened ] );
 
 	const closeOnEscape = useCallback(
-		( event ) => {
+		( event: KeyboardEvent ) => {
 			if ( event.keyCode === ESCAPE && ! event.defaultPrevented ) {
 				event.preventDefault();
 				closeInserterSidebar();

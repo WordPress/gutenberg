@@ -256,13 +256,13 @@ _Usage_
 
 _Parameters_
 
-- _props_ `Object`: The component props.
-- _props.title_ `string`: A title for the document, defaulting to the document or template title currently being edited.
-- _props.icon_ `IconType`: An icon for the document, no default. (A default icon indicating the document post type is no longer used.)
+- _props_ `{ title?: string; icon?: IconType; }`: The component props.
+- _props.title_ `{ title?: string; icon?: IconType; }`: A title for the document, defaulting to the document or template title currently being edited.
+- _props.icon_ `{ title?: string; icon?: IconType; }`: An icon for the document, no default. (A default icon indicating the document post type is no longer used.)
 
 _Returns_
 
-- `React.ReactNode`: The rendered DocumentBar component.
+- The rendered DocumentBar component.
 
 ### DocumentOutline
 
