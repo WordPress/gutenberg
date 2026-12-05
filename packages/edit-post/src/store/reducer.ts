@@ -1,16 +1,17 @@
 import { combineReducers } from '@wordpress/data';
+import type { EditPostAction, MetaBox, MetaBoxesPerLocation } from './types';
 
 /**
  * Reducer keeping track of the meta boxes isSaving state.
  * A "true" value means the meta boxes saving request is in-flight.
  *
  *
- * @param {boolean} state  Previous state.
- * @param {Object}  action Action Object.
+ * @param state  Previous state.
+ * @param action Action Object.
  *
- * @return {Object} Updated state.
+ * @return Updated state.
  */
-export function isSavingMetaBoxes( state = false, action ) {
+export function isSavingMetaBoxes( state = false, action: EditPostAction ) {
 	switch ( action.type ) {
 		case 'REQUEST_META_BOX_UPDATES':
 			return true;
@@ -22,7 +23,7 @@ export function isSavingMetaBoxes( state = false, action ) {
 	}
 }
 
-function mergeMetaboxes( metaboxes = [], newMetaboxes ) {
+function mergeMetaboxes( metaboxes: MetaBox[] = [], newMetaboxes: MetaBox[] ) {
 	const mergedMetaboxes = [ ...metaboxes ];
 	for ( const metabox of newMetaboxes ) {
 		const existing = mergedMetaboxes.findIndex(
@@ -43,12 +44,15 @@ function mergeMetaboxes( metaboxes = [], newMetaboxes ) {
 /**
  * Reducer keeping track of the meta boxes per location.
  *
- * @param {boolean} state  Previous state.
- * @param {Object}  action Action Object.
+ * @param state  Previous state.
+ * @param action Action Object.
  *
- * @return {Object} Updated state.
+ * @return Updated state.
  */
-export function metaBoxLocations( state = {}, action ) {
+export function metaBoxLocations(
+	state: MetaBoxesPerLocation = {},
+	action: EditPostAction
+) {
 	switch ( action.type ) {
 		case 'SET_META_BOXES_PER_LOCATIONS': {
 			const newState = { ...state };
@@ -70,12 +74,12 @@ export function metaBoxLocations( state = {}, action ) {
 /**
  * Reducer tracking whether meta boxes are initialized.
  *
- * @param {boolean} state
- * @param {Object}  action
+ * @param state
+ * @param action
  *
- * @return {boolean} Updated state.
+ * @return Updated state.
  */
-function metaBoxesInitialized( state = false, action ) {
+function metaBoxesInitialized( state = false, action: EditPostAction ) {
 	switch ( action.type ) {
 		case 'META_BOXES_INITIALIZED':
 			return true;
