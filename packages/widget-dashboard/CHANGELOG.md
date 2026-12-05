@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Reset to default now drops staged edits, so a consumer that resets to the layout it is already rendering no longer leaves uncommitted changes on screen for the next commit to publish ([#82953](https://github.com/WordPress/gutenberg/pull/82953)).
+
 ### Enhancements
 
 -   The widget toolbar and the widget tile in edit mode use the `--wpds-shadow-outer-xs` design token, so their shadow follows the background of the surrounding `ThemeProvider` ([#87894](https://github.com/WordPress/gutenberg/pull/87894)).
