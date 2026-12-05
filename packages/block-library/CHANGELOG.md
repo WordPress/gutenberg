@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Navigation Link: Add color support for text and background ([#83457](https://github.com/WordPress/gutenberg/pull/83457)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 
 ### Bug Fixes
