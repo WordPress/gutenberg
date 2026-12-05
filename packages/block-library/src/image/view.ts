@@ -377,6 +377,13 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// Cancels the cleanup of a previous close that hasn't run yet.
 				clearTimeout( closeCleanupTimer );
 
+				// Opens the dialog right away. If it were opened by a watch, which
+				// runs after the next paint, the content image would already be
+				// hidden in that frame while the dialog is not shown yet.
+				if ( overlayDialog && ! overlayDialog.open ) {
+					overlayDialog.showModal();
+				}
+
 				// Stores the positions of the scroll to fix it until the overlay is
 				// closed.
 				state.scrollTopReset = document.documentElement.scrollTop;
