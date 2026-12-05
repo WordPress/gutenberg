@@ -1,7 +1,15 @@
 import { mergeProps, useRender } from '@base-ui/react';
+import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
+import fullBleedStyles from '../utils/css/full-bleed.module.css';
 import styles from './style.module.css';
 import type { FullBleedProps } from './types';
+
+const FULL_BLEED_PROPS = {
+	// The shared class lets components that draw a frame of their own, such
+	// as `Item.Group`, drop that frame edge to edge in a card.
+	className: clsx( styles.fullbleed, fullBleedStyles.container ),
+};
 
 /**
  * A container that breaks out of the card's padding to span edge-to-edge.
@@ -33,10 +41,7 @@ export const FullBleed = forwardRef< HTMLDivElement, FullBleedProps >(
 			defaultTagName: 'div',
 			render,
 			ref,
-			props: mergeProps< 'div' >(
-				{ className: styles.fullbleed },
-				props
-			),
+			props: mergeProps< 'div' >( FULL_BLEED_PROPS, props ),
 		} );
 
 		return element;
