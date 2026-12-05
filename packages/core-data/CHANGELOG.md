@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Real-time collaboration: keep the HTML serialization of rich-text values read from the shared document, so syncing a local edit no longer serializes every rich-text value in the post again ([#85324](https://github.com/WordPress/gutenberg/pull/85324)).
+
 ### Bug Fixes
 
 -   `getEntityRecord`: Don't request the entity configs when no entity name is given, such as when a Cover block outside a post reads the featured image ([#87388](https://github.com/WordPress/gutenberg/pull/87388)).
