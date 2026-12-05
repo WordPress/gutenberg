@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";import{r as t,t as n}from"./useRenderElement-DnBcXoGB.js";function useRender(e){return t(e.defaultTagName??`div`,e,e)}function init_useRender(){return(init_useRender=e((()=>{n()})))()}export{useRender as n,init_useRender as t};
