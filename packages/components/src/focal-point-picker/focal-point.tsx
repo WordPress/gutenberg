@@ -1,12 +1,6 @@
-/**
- * Internal dependencies
- */
-import { PointerCircle } from './styles/focal-point-style';
-
-/**
- * External dependencies
- */
-import classnames from 'classnames';
+import clsx from 'clsx';
+import { PolymorphicElement } from '../utils/polymorphic-element';
+import styles from './style.module.scss';
 import type { FocalPointProps } from './types';
 import type { WordPressComponentProps } from '../context';
 
@@ -15,11 +9,18 @@ export default function FocalPoint( {
 	top = '50%',
 	...props
 }: WordPressComponentProps< FocalPointProps, 'div' > ) {
-	const classes = classnames(
-		'components-focal-point-picker__icon_container'
-	);
-
 	const style = { left, top };
 
-	return <PointerCircle { ...props } className={ classes } style={ style } />;
+	return (
+		<PolymorphicElement
+			as="div"
+			{ ...props }
+			className={ clsx(
+				styles.pointer,
+				'components-focal-point-picker__icon_container',
+				{ [ styles[ 'is-dragging' ] ]: props.isDragging }
+			) }
+			style={ style }
+		/>
+	);
 }

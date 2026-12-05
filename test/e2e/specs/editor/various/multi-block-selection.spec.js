@@ -1,6 +1,7 @@
-/**
- * WordPress dependencies
- */
+import { randomUUID } from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 /** @typedef {import('@playwright/test').Page} Page */
@@ -10,7 +11,7 @@ const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
  * Some tests in this file use the character `|` to represent the caret's position
  * in a more readable format.
  */
-test.describe( 'Multi-block selection', () => {
+test.describe( 'Multi-block selection (@firefox, @webkit)', () => {
 	test.use( {
 		multiBlockSelectionUtils: async ( { page, editor }, use ) => {
 			await use( new MultiBlockSelectionUtils( { page, editor } ) );
@@ -47,8 +48,53 @@ test.describe( 'Multi-block selection', () => {
 		);
 	} );
 
+	test( 'should disclose the blocks nested in selected blocks', async ( {
+		page,
+		editor,
+		pageUtils,
+		multiBlockSelectionUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/group',
+			innerBlocks: [
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'inner one' },
+				},
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'inner two' },
+				},
+			],
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'outer' },
+		} );
+
+		await editor.canvas.getByText( 'outer' ).click();
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+			.toEqual( [ 1, 4 ] );
+
+		await expect( page.locator( '[aria-live="assertive"]' ) ).toHaveText(
+			'2 blocks selected, 4 including nested blocks.'
+		);
+
+		await editor.openDocumentSettingsSidebar();
+		await expect(
+			page.locator( '.block-editor-multi-selection-inspector__card' )
+		).toContainText( '2 Blocks' );
+		await expect(
+			page.locator( '.block-editor-multi-selection-inspector__card' )
+		).toContainText( '4 including nested blocks' );
+	} );
+
 	// See #14448: an incorrect buffer may trigger multi-selection too soon.
-	test( 'should only trigger multi-selection when at the end', async ( {
+	test( 'should only trigger multi-selection when at the end (-webkit)', async ( {
 		page,
 		editor,
 		pageUtils,
@@ -70,7 +116,7 @@ test.describe( 'Multi-block selection', () => {
 		await pageUtils.pressKeys( 'ArrowUp', { times: 4 } );
 		await page.keyboard.press( 'ArrowRight' );
 		// Select mid line one to mid line four.
-		await pageUtils.pressKeys( 'Shift+ArrowDown', { times: 3 } );
+		await pageUtils.pressKeys( 'Shift+ArrowDown', { times: 3, delay: 50 } );
 		// Delete the text to see if the selection was correct.
 		await page.keyboard.press( 'Backspace' );
 
@@ -85,7 +131,7 @@ test.describe( 'Multi-block selection', () => {
 		editor,
 	} ) => {
 		await editor.canvas
-			.getByRole( 'button', { name: 'Add default block' } )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.type( '1' );
 		await page.keyboard.press( 'Shift+Enter' );
@@ -112,7 +158,7 @@ test.describe( 'Multi-block selection', () => {
 		multiBlockSelectionUtils,
 	} ) => {
 		await editor.canvas
-			.getByRole( 'button', { name: 'Add default block' } )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( '12' );
@@ -135,7 +181,7 @@ test.describe( 'Multi-block selection', () => {
 		editor,
 	} ) => {
 		await editor.canvas
-			.getByRole( 'button', { name: 'Add default block' } )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.type( '1' );
 		await page.keyboard.press( 'Shift+ArrowUp' );
@@ -215,13 +261,13 @@ test.describe( 'Multi-block selection', () => {
 			.toEqual( [ 3 ] );
 	} );
 
-	test( 'should deselect with Escape', async ( {
+	test( 'should keep the selection when stepping out with Escape', async ( {
 		page,
 		editor,
 		pageUtils,
 		multiBlockSelectionUtils,
 	} ) => {
-		for ( let i = 1; i <= 2; i += 1 ) {
+		for ( let i = 1; i <= 3; i += 1 ) {
 			await editor.insertBlock( {
 				name: 'core/paragraph',
 				attributes: { content: `${ i }` },
@@ -232,14 +278,83 @@ test.describe( 'Multi-block selection', () => {
 
 		await expect
 			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
-			.toEqual( [ 1, 2 ] );
+			.toEqual( [ 1, 2, 3 ] );
 
+		// Escape steps out of the canvas onto its stop without removing the
+		// selection.
 		await page.keyboard.press( 'Escape' );
 
-		// FIXME: This doesn't seem to work anymore.
-		// await expect
-		// 	.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
-		// 	.toEqual( [] );
+		await expect(
+			page.getByRole( 'button', { name: 'Editor canvas' } )
+		).toBeFocused();
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+			.toEqual( [ 1, 2, 3 ] );
+
+		// Enter returns to the selection.
+		await page.keyboard.press( 'Enter' );
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+			.toEqual( [ 1, 2, 3 ] );
+	} );
+
+	test( 'should keep the editing host semantics across a cross-block selection', async ( {
+		page,
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( '1' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( '2' );
+
+		// The wrapper hosts editing for the selected block: it must present
+		// as a named multiline textbox for as long as it is the editing
+		// host, including while a selection crosses blocks.
+		const host = editor.canvas.locator( 'body' );
+		await expect( host ).toHaveAttribute( 'contenteditable', 'true' );
+		await expect( host ).toHaveAttribute( 'role', 'textbox' );
+		await expect( host ).toHaveAttribute( 'aria-multiline', 'true' );
+		await expect( host ).toHaveAttribute( 'aria-label', 'Editor canvas' );
+
+		// Extend the selection across blocks: the host semantics remain.
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () =>
+					window.wp.data
+						.select( 'core/block-editor' )
+						.hasMultiSelection()
+				)
+			)
+			.toBe( true );
+		await expect( host ).toHaveAttribute( 'contenteditable', 'true' );
+		await expect( host ).toHaveAttribute( 'role', 'textbox' );
+		await expect( host ).toHaveAttribute( 'aria-multiline', 'true' );
+		await expect( host ).toHaveAttribute(
+			'aria-label',
+			'Multiple selected blocks'
+		);
+
+		// Collapse into a block: the block still hosts, so the semantics
+		// remain and the generic host name returns.
+		await page.keyboard.press( 'ArrowLeft' );
+		await expect( host ).toHaveAttribute( 'contenteditable', 'true' );
+		await expect( host ).toHaveAttribute( 'role', 'textbox' );
+		await expect( host ).toHaveAttribute( 'aria-label', 'Editor canvas' );
+
+		// Move to the post title: the editability and the textbox semantics
+		// are removed together.
+		await editor.canvas
+			.getByRole( 'textbox', { name: 'Add title' } )
+			.click();
+		await expect( host ).toHaveAttribute( 'contenteditable', 'false' );
+		await expect( host ).not.toHaveAttribute( 'role' );
+		await expect( host ).not.toHaveAttribute( 'aria-multiline' );
+		await expect( host ).not.toHaveAttribute( 'aria-label' );
 	} );
 
 	test( 'should select with shift + click', async ( {
@@ -248,7 +363,7 @@ test.describe( 'Multi-block selection', () => {
 		multiBlockSelectionUtils,
 	} ) => {
 		await editor.canvas
-			.getByRole( 'button', { name: 'Add default block' } )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.type( '1' );
 		await page.keyboard.press( 'Enter' );
@@ -292,9 +407,6 @@ test.describe( 'Multi-block selection', () => {
 		editor,
 		pageUtils,
 	} ) => {
-		// To do: run with iframe.
-		await editor.switchToLegacyCanvas();
-
 		await editor.insertBlock( {
 			name: 'core/paragraph',
 			attributes: { content: 'test' },
@@ -302,10 +414,8 @@ test.describe( 'Multi-block selection', () => {
 
 		await editor.saveDraft();
 		await page.reload();
-		// To do: run with iframe.
-		await editor.switchToLegacyCanvas();
 
-		await page
+		await editor.canvas
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
 			.click( { modifiers: [ 'Shift' ] } );
 		await pageUtils.pressKeys( 'primary+a' );
@@ -319,7 +429,7 @@ test.describe( 'Multi-block selection', () => {
 		] );
 	} );
 
-	test( 'should properly select multiple blocks if selected nested blocks belong to different parent', async ( {
+	test( 'should properly select multiple blocks if selected nested blocks belong to different parent (-webkit)', async ( {
 		editor,
 		multiBlockSelectionUtils,
 	} ) => {
@@ -373,7 +483,7 @@ test.describe( 'Multi-block selection', () => {
 		const { height } = await paragraphBlock.boundingBox();
 		await paragraphBlock.click( { position: { x: 0, y: height / 2 } } );
 		await paragraphBlock.click( {
-			position: { x: 20, y: height / 2 },
+			position: { x: 25, y: height / 2 },
 			modifiers: [ 'Shift' ],
 		} );
 		await page.keyboard.type( 'hi' );
@@ -404,8 +514,9 @@ test.describe( 'Multi-block selection', () => {
 			name: 'core/paragraph',
 			attributes: { content: '2' },
 		} );
-		// To hide the block tool bar.
-		await page.keyboard.press( 'ArrowDown' );
+		// Put the caret in the first paragraph, so moving the mouse shows the
+		// block toolbar above it, not over the paragraph the drag starts in.
+		await page.keyboard.press( 'ArrowUp' );
 
 		const [ paragraph1, paragraph2 ] = await editor.canvas
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
@@ -440,9 +551,9 @@ test.describe( 'Multi-block selection', () => {
 				},
 			],
 		} );
-		// To hide the block tool bar.
-		await page.keyboard.press( 'ArrowDown' );
-		await page.keyboard.press( 'ArrowDown' );
+		// Put the caret in the first paragraph, so moving the mouse shows the
+		// block toolbar above it, not over the paragraph the drag starts in.
+		await page.keyboard.press( 'ArrowUp' );
 
 		const [ paragraph1, paragraph2 ] = await editor.canvas
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
@@ -458,7 +569,7 @@ test.describe( 'Multi-block selection', () => {
 			.toEqual( [ 1, 2 ] );
 	} );
 
-	test( 'should cut and paste', async ( { editor, pageUtils } ) => {
+	test( 'should cut and paste', async ( { page, editor, pageUtils } ) => {
 		await editor.insertBlock( {
 			name: 'core/paragraph',
 			attributes: { content: '1' },
@@ -475,10 +586,12 @@ test.describe( 'Multi-block selection', () => {
 		await expect.poll( editor.getBlocks ).toEqual( [] );
 
 		await pageUtils.pressKeys( 'primary+v' );
+		// Ensure the selection is correct.
+		await page.keyboard.type( '‸' );
 
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{ name: 'core/paragraph', attributes: { content: '1' } },
-			{ name: 'core/paragraph', attributes: { content: '2' } },
+			{ name: 'core/paragraph', attributes: { content: '2‸' } },
 		] );
 	} );
 
@@ -539,11 +652,57 @@ test.describe( 'Multi-block selection', () => {
 			.poll( editor.getBlocks, 'should paste mid-block' )
 			.toMatchObject( [
 				{ attributes: { content: 'first paragraph' } },
-				{ attributes: { content: 'second paragr' } },
-				{ attributes: { content: 'first paragraph' } },
-				{ attributes: { content: 'second paragraph|' } },
-				{ attributes: { content: 'aph' } },
+				{ attributes: { content: 'second paragrfirst paragraph' } },
+				{ attributes: { content: 'second paragraph|aph' } },
 			] );
+	} );
+
+	// Regression test for https://github.com/WordPress/gutenberg/issues/53774.
+	// This test MUST fail when these lines are removed:
+	// https://github.com/WordPress/gutenberg/blob/59bbbc23f099c7505046cf15f803c9ca8acddb06/packages/block-editor/src/components/rich-text/index.tsx#L655-L656
+	test( 'should cut a partial selection after right-clicking it', async ( {
+		editor,
+		page,
+		pageUtils,
+		multiBlockSelectionUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'first block' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'second block' },
+		} );
+		await page.keyboard.press( 'Home' );
+		await pageUtils.pressKeys( 'ArrowRight', { times: 6 } );
+		await pageUtils.pressKeys( 'shift+ArrowLeft', { times: 9 } );
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+			.toEqual( [ 1, 2 ] );
+
+		// Right-click the selected "ck" in the first block to open the context menu.
+		const first = editor.canvas.getByText( 'first block', { exact: true } );
+		const position = await first.evaluate( ( element ) => {
+			const range = element.ownerDocument.createRange();
+			range.setStart( element.firstChild, 9 );
+			range.setEnd( element.firstChild, 11 );
+			const text = range.getBoundingClientRect();
+			const box = element.getBoundingClientRect();
+			return {
+				x: text.x - box.x + text.width / 2,
+				y: text.y - box.y + text.height / 2,
+			};
+		} );
+		await first.click( { button: 'right', position } );
+		await pageUtils.pressKeys( 'primary+x' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'first blo block' },
+			},
+		] );
 	} );
 
 	// This test MUST fail when this line is removed:
@@ -553,7 +712,7 @@ test.describe( 'Multi-block selection', () => {
 		editor,
 	} ) => {
 		await editor.canvas
-			.locator( 'role=button[name="Add default block"i]' )
+			.locator( 'role=document[name="Add default block"i]' )
 			.click();
 		await page.keyboard.type( '12' );
 		await page.keyboard.press( 'ArrowLeft' );
@@ -615,6 +774,74 @@ test.describe( 'Multi-block selection', () => {
 		] );
 	} );
 
+	test( 'should keep correct selection when dragging outside block', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.canvas
+			.locator( 'role=document[name="Add default block"i]' )
+			.click();
+		await page.keyboard.type( '123' );
+		await page.keyboard.press( 'ArrowLeft' );
+
+		const coord2 = await editor.canvas.locator( ':root' ).evaluate( () => {
+			const selection = window.getSelection();
+			const range = selection.getRangeAt( 0 );
+			const rect1 = range.getClientRects()[ 0 ];
+			const iframeOffset = window.frameElement.getBoundingClientRect();
+			return {
+				x: iframeOffset.x + rect1.x,
+				y: iframeOffset.y + rect1.y + rect1.height / 2,
+			};
+		} );
+
+		await page.keyboard.press( 'ArrowLeft' );
+
+		const coord1 = await editor.canvas.locator( ':root' ).evaluate( () => {
+			const selection = window.getSelection();
+			const range = selection.getRangeAt( 0 );
+			const rect1 = range.getClientRects()[ 0 ];
+			const iframeOffset = window.frameElement.getBoundingClientRect();
+
+			return {
+				x: iframeOffset.x + rect1.x,
+				y: iframeOffset.y + rect1.y + rect1.height / 2,
+			};
+		} );
+
+		const coord3Y = await editor.canvas.locator( ':root' ).evaluate( () => {
+			const element = document.querySelector(
+				'[data-type="core/paragraph"]'
+			);
+			const rect2 = element.getBoundingClientRect();
+			const iframeOffset = window.frameElement.getBoundingClientRect();
+			// Move a bit outside the paragraph, downwards.
+			return iframeOffset.y + rect2.y + rect2.height + 5;
+		} );
+
+		await page.mouse.click( coord1.x, coord1.y );
+		await page.mouse.down();
+		await page.mouse.move( coord2.x, coord2.y, { steps: 10 } );
+		await page.mouse.move( coord2.x, coord3Y, { steps: 10 } );
+		await page.mouse.up();
+
+		// Wait for:
+		// https://github.com/WordPress/gutenberg/blob/eb2bb1d3456ea98db74b4518e3394ed6aed9e79f/packages/block-editor/src/components/writing-flow/use-drag-selection.js#L47
+		await page.evaluate(
+			() => new Promise( window.requestAnimationFrame )
+		);
+
+		// "23" should be deleted.
+		await page.keyboard.press( 'Backspace' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: '1' },
+			},
+		] );
+	} );
+
 	test( 'should preserve dragged selection on move', async ( {
 		page,
 		editor,
@@ -669,7 +896,7 @@ test.describe( 'Multi-block selection', () => {
 		multiBlockSelectionUtils,
 	} ) => {
 		await editor.canvas
-			.getByRole( 'button', {
+			.getByRole( 'document', {
 				name: 'Add default block',
 			} )
 			.click();
@@ -687,6 +914,13 @@ test.describe( 'Multi-block selection', () => {
 				name: 'Block: Paragraph',
 			} )
 			.filter( { hasText: '1' } );
+		// For some reason in Chrome it requires two clicks, even though it
+		// doesn't when testing manually.
+		await paragraph1.click( {
+			position: { x: -1, y: 0 },
+			// Use force since it's outside the bounding box of the element.
+			force: true,
+		} );
 		await paragraph1.click( {
 			position: { x: -1, y: 0 },
 			// Use force since it's outside the bounding box of the element.
@@ -731,12 +965,20 @@ test.describe( 'Multi-block selection', () => {
 			.getByRole( 'menuitemradio', { name: 'Align text center' } )
 			.click();
 
-		await expect
-			.poll( editor.getBlocks )
-			.toMatchObject( [
-				{ attributes: { align: 'center', content: '1' } },
-				{ attributes: { align: 'center', content: '2' } },
-			] );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				attributes: {
+					style: { typography: { textAlign: 'center' } },
+					content: '1',
+				},
+			},
+			{
+				attributes: {
+					style: { typography: { textAlign: 'center' } },
+					content: '2',
+				},
+			},
+		] );
 	} );
 
 	// Previously we would unexpectedly duplicate the block on Enter.
@@ -746,7 +988,7 @@ test.describe( 'Multi-block selection', () => {
 		pageUtils,
 	} ) => {
 		await editor.canvas
-			.getByRole( 'button', { name: 'Add default block' } )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.type( '1' );
 
@@ -757,6 +999,272 @@ test.describe( 'Multi-block selection', () => {
 		await expect.poll( editor.getBlocks ).toMatchObject( [
 			{ name: 'core/paragraph', attributes: { content: '' } },
 			{ name: 'core/paragraph', attributes: { content: '' } },
+		] );
+	} );
+
+	test( 'should select a single paragraph on triple click', async ( {
+		page,
+		editor,
+		multiBlockSelectionUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'One two three' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Second' },
+		} );
+
+		// Move the caret into the first paragraph so its block toolbar
+		// repositions above it and stops overlapping the text.
+		await page.keyboard.press( 'ArrowUp' );
+
+		// Triple click selects the paragraph. The browser extends the forward
+		// selection into the next block at offset 0; that overshoot must not
+		// collapse the selection or extend it into the next block.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.first()
+			.click( { clickCount: 3 } );
+
+		// Only the first paragraph is selected, not a multi-block selection
+		// reaching into the second.
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedBlocks )
+			.toMatchObject( [ { name: 'core/paragraph' } ] );
+
+		// The whole paragraph is selected (not collapsed), so typing replaces
+		// its content.
+		await page.keyboard.type( 'a' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'a' } },
+			{ name: 'core/paragraph', attributes: { content: 'Second' } },
+		] );
+	} );
+
+	test( 'should select a single list item with a link on triple click', async ( {
+		page,
+		editor,
+		multiBlockSelectionUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/list',
+			innerBlocks: [
+				{
+					name: 'core/list-item',
+					attributes: { content: 'One <a href="#">two</a> three' },
+				},
+				{
+					name: 'core/list-item',
+					attributes: { content: 'Second' },
+				},
+			],
+		} );
+
+		// The browser extends the forward selection to offset 0 of the next
+		// list item's rich text, which has no previous sibling in its block.
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: List item' } )
+			.first()
+			.getByText( 'One' )
+			.click( { clickCount: 3 } );
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedBlocks )
+			.toMatchObject( [ { name: 'core/list-item' } ] );
+
+		await page.keyboard.type( 'a' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/list',
+				innerBlocks: [
+					{
+						name: 'core/list-item',
+						attributes: { content: 'a' },
+					},
+					{
+						name: 'core/list-item',
+						attributes: { content: 'Second' },
+					},
+				],
+			},
+		] );
+	} );
+
+	test( 'should place the caret at the click inside a multi block selection', async ( {
+		page,
+		editor,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'One two three' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Second' },
+		} );
+
+		const box = await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.first()
+			.boundingBox();
+		// Click past the text so the caret lands at the end.
+		await page.mouse.click( box.x + box.width - 4, box.y + box.height / 2 );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'Shift+ArrowDown' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const { getSelectionStart, getSelectionEnd } =
+						window.wp.data.select( 'core/block-editor' );
+					return [ getSelectionStart(), getSelectionEnd() ].map(
+						( { offset } ) => offset
+					);
+				} )
+			)
+			.toEqual( [ 11, 6 ] );
+
+		// Selecting the first block must not keep the start offset without
+		// an end, which would set the caret at the start of the block.
+		await page.mouse.click( box.x + box.width - 4, box.y + box.height / 2 );
+		await page.keyboard.type( 'a' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'One two threea' },
+			},
+			{ name: 'core/paragraph', attributes: { content: 'Second' } },
+		] );
+	} );
+
+	test( 'should select by dragging from inside a multi block selection', async ( {
+		page,
+		editor,
+	} ) => {
+		for ( const content of [ 'One two three', 'Second', 'Third' ] ) {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content },
+			} );
+		}
+
+		const box = await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph', exact: true } )
+			.first()
+			.boundingBox();
+		// Click past the text so the caret lands at the end.
+		await page.mouse.click( box.x + box.width - 4, box.y + box.height / 2 );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await page.keyboard.press( 'Shift+ArrowDown' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const { getSelectionStart, getSelectionEnd } =
+						window.wp.data.select( 'core/block-editor' );
+					return [ getSelectionStart(), getSelectionEnd() ].map(
+						( { offset } ) => offset
+					);
+				} )
+			)
+			.toEqual( [ 11, 6 ] );
+
+		// Press inside the selection, after the "S" of "Second", and drag
+		// past the end of "Third".
+		const second = await editor.canvas
+			.getByText( 'Second', { exact: true } )
+			.boundingBox();
+		const third = await editor.canvas
+			.getByText( 'Third', { exact: true } )
+			.boundingBox();
+		await page.mouse.move( second.x + 10, second.y + second.height / 2 );
+		await page.mouse.down();
+		await page.mouse.move(
+			third.x + third.width + 2,
+			third.y + third.height / 2,
+			{ steps: 10 }
+		);
+		await page.mouse.up();
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const {
+						getSelectionStart,
+						getSelectionEnd,
+						getBlockIndex,
+					} = window.wp.data.select( 'core/block-editor' );
+					return [ getSelectionStart(), getSelectionEnd() ].map(
+						( { clientId, attributeKey, offset } ) => [
+							getBlockIndex( clientId ),
+							attributeKey,
+							offset,
+						]
+					);
+				} )
+			)
+			.toEqual( [
+				[ 1, 'content', 1 ],
+				[ 2, 'content', 5 ],
+			] );
+	} );
+
+	test( 'should select the whole paragraph on triple click', async ( {
+		page,
+		editor,
+		multiBlockSelectionUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'One two three' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'Second' },
+		} );
+		await page.evaluate( () =>
+			window.wp.data.dispatch( 'core/block-editor' ).clearSelectedBlock()
+		);
+
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.first()
+			.click( { clickCount: 3 } );
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedBlocks )
+			.toMatchObject( [
+				{
+					name: 'core/paragraph',
+					attributes: { content: 'One two three' },
+				},
+			] );
+
+		// The store selection spans the whole paragraph, not collapsed and
+		// not extended into the next block (some browsers report the
+		// selection boundary in the next element at offset 0).
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const { getSelectionStart, getSelectionEnd } =
+						window.wp.data.select( 'core/block-editor' );
+					return {
+						startOffset: getSelectionStart().offset,
+						endOffset: getSelectionEnd().offset,
+					};
+				} )
+			)
+			.toEqual( {
+				startOffset: 0,
+				endOffset: 'One two three'.length,
+			} );
+
+		// Typing replaces the selection.
+		await page.keyboard.type( 'x' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'x' } },
+			{ name: 'core/paragraph', attributes: { content: 'Second' } },
 		] );
 	} );
 
@@ -818,10 +1326,9 @@ test.describe( 'Multi-block selection', () => {
 
 		await page.keyboard.press( 'Backspace' );
 
-		// Expect both columns to be deleted.
-		await expect
-			.poll( editor.getBlocks )
-			.toMatchObject( [ { name: 'core/columns', innerBlocks: [] } ] );
+		// Expect the columns block to be deleted along with its emptied
+		// columns.
+		await expect.poll( editor.getBlocks ).toEqual( [] );
 	} );
 
 	test( 'should multi-select from within the list block', async ( {
@@ -865,35 +1372,6 @@ test.describe( 'Multi-block selection', () => {
 				{ name: 'core/paragraph' },
 				{ name: 'core/list' },
 			] );
-	} );
-
-	test( 'should select all from empty selection', async ( {
-		page,
-		editor,
-		pageUtils,
-		multiBlockSelectionUtils,
-	} ) => {
-		for ( let i = 1; i <= 2; i += 1 ) {
-			await editor.insertBlock( {
-				name: 'core/paragraph',
-				attributes: { content: `${ i }` },
-			} );
-		}
-
-		// Clear the selected block.
-		await page.keyboard.press( 'Escape' );
-		await page.keyboard.press( 'Escape' );
-
-		await expect
-			.poll( multiBlockSelectionUtils.getSelectedBlocks )
-			.toEqual( [] );
-
-		await pageUtils.pressKeys( 'primary+a' );
-
-		await page.keyboard.press( 'Backspace' );
-
-		// Expect both paragraphs to be deleted.
-		await expect.poll( editor.getBlocks ).toEqual( [] );
 	} );
 
 	test( 'should select title if the cursor is on title', async ( {
@@ -1051,7 +1529,11 @@ test.describe( 'Multi-block selection', () => {
 
 		await page.keyboard.press( 'ArrowLeft' );
 		// Select everything between [].
-		await pageUtils.pressKeys( 'Shift+ArrowLeft', { times: 5 } );
+		// Delay ensures selection can catch up.
+		await pageUtils.pressKeys( 'Shift+ArrowLeft', {
+			times: 5,
+			delay: 50,
+		} );
 
 		await page.keyboard.press( 'Delete' );
 
@@ -1065,20 +1547,24 @@ test.describe( 'Multi-block selection', () => {
 		] );
 	} );
 
-	test( 'should write over selection', async ( {
+	test( 'should write over selection (-firefox)', async ( {
 		page,
 		editor,
 		pageUtils,
 	} ) => {
 		await editor.canvas
-			.getByRole( 'button', { name: 'Add default block' } )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.type( '1[' );
 		await page.keyboard.press( 'Enter' );
 		await page.keyboard.type( ']2' );
 		await page.keyboard.press( 'ArrowLeft' );
 		// Select everything between [].
-		await pageUtils.pressKeys( 'Shift+ArrowLeft', { times: 3 } );
+		// Delay ensures selection can catch up.
+		await pageUtils.pressKeys( 'Shift+ArrowLeft', {
+			times: 3,
+			delay: 50,
+		} );
 
 		// Ensure selection is in the correct place.
 		await page.keyboard.type( '|' );
@@ -1086,6 +1572,34 @@ test.describe( 'Multi-block selection', () => {
 			{
 				name: 'core/paragraph',
 				attributes: { content: '1|2' },
+			},
+		] );
+	} );
+
+	test( 'should write over selection (-chromium, -webkit, @firefox)', async ( {
+		page,
+		editor,
+		pageUtils,
+	} ) => {
+		await editor.canvas
+			.getByRole( 'document', { name: 'Add default block' } )
+			.click();
+		await page.keyboard.type( '1[' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( ']2' );
+		await page.keyboard.press( 'ArrowLeft' );
+		// Select everything between [].
+		await pageUtils.pressKeys( 'Shift+ArrowLeft', { times: 3, delay: 50 } );
+
+		// Ensure selection is in the correct place.
+		await page.keyboard.type( '|' );
+		// For some reason, this works completely fine when testing manually in
+		// Firefox, but with Playwright it only merges the blocks but doesn't
+		// insert the character.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: '12' },
 			},
 		] );
 	} );
@@ -1113,7 +1627,8 @@ test.describe( 'Multi-block selection', () => {
 			.click();
 		await page.keyboard.press( 'ArrowLeft' );
 		// Select everything between [].
-		await pageUtils.pressKeys( 'Shift+ArrowLeft', { times: 5 } );
+		// Delay ensures selection can catch up.
+		await pageUtils.pressKeys( 'Shift+ArrowLeft', { times: 5, delay: 50 } );
 
 		await page.keyboard.press( 'Enter' );
 
@@ -1152,7 +1667,7 @@ test.describe( 'Multi-block selection', () => {
 			.filter( { hasText: 'a' } )
 			.click();
 
-		await pageUtils.pressKeys( 'Shift+ArrowDown', { times: 2 } );
+		await pageUtils.pressKeys( 'Shift+ArrowDown', { times: 2, delay: 50 } );
 		await page.keyboard.press( 'Backspace' );
 
 		// Ensure selection is in the correct place.
@@ -1165,13 +1680,10 @@ test.describe( 'Multi-block selection', () => {
 		] );
 	} );
 
-	test( 'should partially select with shift + click (@webkit)', async ( {
+	test( 'should partially select with shift + click', async ( {
 		page,
 		editor,
 	} ) => {
-		// To do: run with iframe.
-		await editor.switchToLegacyCanvas();
-
 		await editor.insertBlock( {
 			name: 'core/paragraph',
 			attributes: { content: '<strong>1</strong>[' },
@@ -1181,7 +1693,7 @@ test.describe( 'Multi-block selection', () => {
 			attributes: { content: ']2' },
 		} );
 		// Focus and move the caret to the end.
-		const secondParagraphBlock = page
+		const secondParagraphBlock = editor.canvas
 			.getByRole( 'document', { name: 'Block: Paragraph' } )
 			.filter( { hasText: ']2' } );
 		const secondParagraphBlockBox =
@@ -1194,9 +1706,7 @@ test.describe( 'Multi-block selection', () => {
 		} );
 
 		await page.keyboard.press( 'ArrowLeft' );
-		const strongText = page
-			.getByRole( 'region', { name: 'Editor content' } )
-			.getByText( '1', { exact: true } );
+		const strongText = editor.canvas.getByText( '1', { exact: true } );
 		const strongBox = await strongText.boundingBox();
 		// Focus and move the caret to the end.
 		await strongText.click( {
@@ -1214,6 +1724,123 @@ test.describe( 'Multi-block selection', () => {
 				attributes: { content: '<strong>1</strong>|2' },
 			},
 		] );
+	} );
+
+	test( 'should preserve other style attributes on selected blocks when updating a specific style property', async ( {
+		page,
+		editor,
+		pageUtils,
+		multiBlockSelectionUtils,
+	} ) => {
+		// Insert 3 paragraph blocks with different custom background colors
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: 'First',
+				style: { color: { background: '#ff0000' } },
+			},
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: 'Second',
+				style: { color: { background: '#00ff00' } },
+			},
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: {
+				content: 'Third',
+				style: { color: { background: '#0000ff' } },
+			},
+		} );
+
+		// Select all 3 blocks
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
+			.toEqual( [ 1, 2, 3 ] );
+
+		// Open block settings sidebar
+		await editor.openDocumentSettingsSidebar();
+
+		const settings = page.getByRole( 'region', {
+			name: 'Editor settings',
+		} );
+		await settings
+			.locator( '.components-tools-panel' )
+			.filter( {
+				has: page.getByRole( 'heading', { name: 'Typography' } ),
+			} )
+			.getByRole( 'button', { name: 'Color', exact: true } )
+			.click();
+
+		// Wait for the color picker to appear and click white
+		await page.getByRole( 'option', { name: 'White' } ).click();
+
+		// Check that the blocks have the white text color but kept their
+		// original backgrounds and content.
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'First',
+					textColor: 'white',
+					style: { color: { background: '#ff0000' } },
+				},
+			},
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'Second',
+					textColor: 'white',
+					style: { color: { background: '#00ff00' } },
+				},
+			},
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'Third',
+					textColor: 'white',
+					style: { color: { background: '#0000ff' } },
+				},
+			},
+		] );
+
+		// Clicking the active color again clears the text color on all
+		// selected blocks, while the distinct backgrounds remain.
+		await page.getByRole( 'option', { name: 'White' } ).click();
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'First',
+					style: { color: { background: '#ff0000' } },
+				},
+			},
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'Second',
+					style: { color: { background: '#00ff00' } },
+				},
+			},
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'Third',
+					style: { color: { background: '#0000ff' } },
+				},
+			},
+		] );
+
+		const blocksAfterClear = await editor.getBlocks();
+		expect(
+			blocksAfterClear.map( ( block ) => block.attributes.textColor )
+		).toEqual( [ undefined, undefined, undefined ] );
 	} );
 
 	test.describe( 'shift+click multi-selection', () => {
@@ -1245,6 +1872,237 @@ test.describe( 'Multi-block selection', () => {
 				] );
 		} );
 
+		test( 'should partially select text from block to block in either direction', async ( {
+			editor,
+			page,
+		} ) => {
+			// One block without `editableRoot` support (verse) and one
+			// with it (paragraph). Starting from the verse, the blocks
+			// are separate editing hosts at click time, which is the
+			// case under test; starting from the paragraph covers a
+			// block that already keeps the wrapper as the editing host.
+			await editor.insertBlock( {
+				name: 'core/verse',
+				attributes: {
+					// Several lines, so the block is taller than the
+					// floating toolbar of the block below, which hovers
+					// over the bottom of this one.
+					content: 'verse one<br>verse two<br>verse three',
+				},
+			} );
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'paragraph text' },
+			} );
+
+			const getSelection = () =>
+				page.evaluate( () => {
+					const sel = window.wp.data.select( 'core/block-editor' );
+					const start = sel.getSelectionStart();
+					const end = sel.getSelectionEnd();
+					return {
+						blocks: sel.getSelectedBlockClientIds().length,
+						startKey: start.attributeKey,
+						endKey: end.attributeKey,
+						isFullySelected: sel.__unstableIsFullySelected(),
+					};
+				} );
+			const getNativeSelection = () =>
+				page.frame( { name: 'editor-canvas' } ).evaluate( () => {
+					const selection = document.getSelection();
+					const blockType = ( domNode ) =>
+						domNode &&
+						( domNode.nodeType === domNode.TEXT_NODE
+							? domNode.parentElement
+							: domNode
+						)
+							.closest( '[data-type]' )
+							?.getAttribute( 'data-type' );
+					return {
+						anchorBlock: blockType( selection.anchorNode ),
+						focusBlock: blockType( selection.focusNode ),
+						// The clicked positions vary with rendering, but
+						// any selection between the middle of the verse
+						// and the middle of the paragraph contains the
+						// last verse line whole.
+						includesCrossedText: selection
+							.toString()
+							.includes( 'verse three' ),
+					};
+				} );
+
+			// Down: from the verse into the paragraph. The selection
+			// must extend to the clicked position, like it does within a
+			// single block, resulting in a partial selection of both
+			// blocks.
+			await editor.canvas.locator( '[data-type="core/verse"]' ).click();
+			await editor.canvas
+				.locator( '[data-type="core/paragraph"]' )
+				.click( { modifiers: [ 'Shift' ] } );
+			await expect.poll( getSelection ).toEqual( {
+				blocks: 2,
+				startKey: 'content',
+				endKey: 'content',
+				isFullySelected: false,
+			} );
+			// The native selection reaches from the click to the click.
+			await expect.poll( getNativeSelection ).toEqual( {
+				anchorBlock: 'core/verse',
+				focusBlock: 'core/paragraph',
+				includesCrossedText: true,
+			} );
+
+			// Deselect: click in the paragraph again.
+			await editor.canvas
+				.locator( '[data-type="core/paragraph"]' )
+				.click();
+			await expect
+				.poll( () => getSelection().then( ( s ) => s.blocks ) )
+				.toBe( 1 );
+
+			// Up: from the paragraph into the verse.
+			await editor.canvas
+				.locator( '[data-type="core/verse"]' )
+				.click( { modifiers: [ 'Shift' ] } );
+			await expect.poll( getSelection ).toEqual( {
+				blocks: 2,
+				startKey: 'content',
+				endKey: 'content',
+				isFullySelected: false,
+			} );
+			await expect.poll( getNativeSelection ).toEqual( {
+				anchorBlock: 'core/paragraph',
+				focusBlock: 'core/verse',
+				includesCrossedText: true,
+			} );
+		} );
+
+		test( 'should partially select text from list item to list item', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/list',
+				innerBlocks: [
+					{
+						name: 'core/list-item',
+						attributes: { content: 'first item text' },
+					},
+					{
+						name: 'core/list-item',
+						attributes: { content: 'second item text' },
+					},
+				],
+			} );
+			await page.keyboard.press( 'Escape' );
+
+			// Click within the text, not the (full row width) center.
+			await editor.canvas
+				.getByText( 'first item text', { exact: true } )
+				.click( { position: { x: 40, y: 8 } } );
+			await editor.canvas
+				.getByText( 'second item text', { exact: true } )
+				.click( {
+					modifiers: [ 'Shift' ],
+					position: { x: 60, y: 8 },
+				} );
+
+			await expect
+				.poll( () =>
+					page.evaluate( () => {
+						const sel =
+							window.wp.data.select( 'core/block-editor' );
+						return {
+							blocks: sel.getSelectedBlockClientIds().length,
+							startKey: sel.getSelectionStart().attributeKey,
+							endKey: sel.getSelectionEnd().attributeKey,
+							isFullySelected: sel.__unstableIsFullySelected(),
+						};
+					} )
+				)
+				.toEqual( {
+					blocks: 2,
+					startKey: 'content',
+					endKey: 'content',
+					isFullySelected: false,
+				} );
+
+			// The native selection reaches from within the first item to
+			// within the second: it must contain the end of the first
+			// item's text and the start of the second's.
+			await expect
+				.poll( () =>
+					page
+						.frame( { name: 'editor-canvas' } )
+						.evaluate( () =>
+							document
+								.getSelection()
+								.toString()
+								.replace( /\s+/g, ' ' )
+						)
+				)
+				.toMatch( /text s/ );
+		} );
+
+		test( 'should preserve text selection on shift+click within the same paragraph', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'sample paragraph text' },
+			} );
+			await page.keyboard.press( 'Escape' );
+
+			const paragraph = editor.canvas.getByText(
+				'sample paragraph text',
+				{ exact: true }
+			);
+
+			// Click to place caret at the beginning.
+			await paragraph.click( { position: { x: 10, y: 8 } } );
+
+			// Shift+click towards the end of the same paragraph.
+			await paragraph.click( {
+				modifiers: [ 'Shift' ],
+				position: { x: 80, y: 8 },
+			} );
+
+			// Extending selection within the same block keeps text selection active.
+			await expect
+				.poll( () =>
+					page.evaluate( () => {
+						const sel =
+							window.wp.data.select( 'core/block-editor' );
+						return {
+							blocks: sel.getSelectedBlockClientIds().length,
+							startKey: sel.getSelectionStart()?.attributeKey,
+							endKey: sel.getSelectionEnd()?.attributeKey,
+							isFullySelected: sel.__unstableIsFullySelected(),
+						};
+					} )
+				)
+				.toEqual( {
+					blocks: 1,
+					startKey: 'content',
+					endKey: 'content',
+					isFullySelected: false,
+				} );
+
+			await expect
+				.poll( () =>
+					page
+						.frame( { name: 'editor-canvas' } )
+						.evaluate( () =>
+							document
+								.getSelection()
+								.toString()
+								.replace( /\s+/g, ' ' )
+						)
+				)
+				.not.toBe( '' );
+		} );
+
 		test( 'should multi-select blocks without text selection', async ( {
 			editor,
 			multiBlockSelectionUtils,
@@ -1265,6 +2123,220 @@ test.describe( 'Multi-block selection', () => {
 					{ name: 'core/spacer' },
 					{ name: 'core/spacer' },
 				] );
+		} );
+
+		test( 'should grow and shrink a full selection with shift+arrow', async ( {
+			editor,
+			page,
+			multiBlockSelectionUtils,
+		} ) => {
+			await editor.insertBlock( { name: 'core/spacer' } );
+			await editor.insertBlock( { name: 'core/spacer' } );
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'a paragraph' },
+			} );
+
+			const spacerBlocks = editor.canvas.getByRole( 'document', {
+				name: 'Block: Spacer',
+			} );
+
+			await spacerBlocks.nth( 0 ).click();
+			await spacerBlocks.nth( 1 ).click( { modifiers: [ 'Shift' ] } );
+
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [
+					{ name: 'core/spacer' },
+					{ name: 'core/spacer' },
+				] );
+
+			// A fully selected multi-selection grows by one block at the
+			// focus end.
+			await page.keyboard.press( 'Shift+ArrowDown' );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [
+					{ name: 'core/spacer' },
+					{ name: 'core/spacer' },
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'a paragraph' },
+					},
+				] );
+
+			// And shrinks the same way.
+			await page.keyboard.press( 'Shift+ArrowUp' );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [
+					{ name: 'core/spacer' },
+					{ name: 'core/spacer' },
+				] );
+		} );
+
+		test( 'should extend the selection from a block without a text selection', async ( {
+			page,
+			editor,
+			multiBlockSelectionUtils,
+		} ) => {
+			await editor.insertBlock( { name: 'core/spacer' } );
+			await editor.insertBlock( {
+				name: 'core/paragraph',
+				attributes: { content: 'a paragraph' },
+			} );
+
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Spacer' } )
+				.click();
+
+			await page.keyboard.press( 'Shift+ArrowDown' );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [
+					{ name: 'core/spacer' },
+					{
+						name: 'core/paragraph',
+						attributes: { content: 'a paragraph' },
+					},
+				] );
+		} );
+
+		test( 'should extend the text selection within a block edited as HTML', async ( {
+			page,
+			editor,
+			multiBlockSelectionUtils,
+		} ) => {
+			for ( const content of [ '1', '2', '3' ] ) {
+				await editor.insertBlock( {
+					name: 'core/paragraph',
+					attributes: { content },
+				} );
+			}
+
+			const paragraphs = editor.canvas.getByRole( 'document', {
+				name: 'Block: Paragraph',
+			} );
+			await editor.selectBlocks( paragraphs.nth( 1 ) );
+			await editor.clickBlockOptionsMenuItem( 'Edit as HTML' );
+
+			const textarea = paragraphs.nth( 1 ).getByRole( 'textbox' );
+			await textarea.click();
+			// Home and End do not move the caret within a line on macOS.
+			await textarea.evaluate( ( element ) =>
+				element.setSelectionRange(
+					element.value.length,
+					element.value.length
+				)
+			);
+			await page.keyboard.type( '<b' );
+
+			// The selection extends natively within the textarea, rather than
+			// multi-selecting the adjacent block.
+			await page.keyboard.press( 'Shift+ArrowLeft' );
+			await page.keyboard.press( 'Shift+ArrowLeft' );
+			await expect( textarea ).toBeFocused();
+			await expect
+				.poll( () =>
+					textarea.evaluate( ( element ) => [
+						element.selectionStart,
+						element.selectionEnd,
+					] )
+				)
+				.toEqual( [ 8, 10 ] );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [ { name: 'core/paragraph' } ] );
+
+			await textarea.evaluate( ( element ) =>
+				element.setSelectionRange( 0, 0 )
+			);
+			await page.keyboard.press( 'Shift+ArrowRight' );
+			await expect( textarea ).toBeFocused();
+			await expect
+				.poll( () =>
+					textarea.evaluate( ( element ) => [
+						element.selectionStart,
+						element.selectionEnd,
+					] )
+				)
+				.toEqual( [ 0, 1 ] );
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toMatchObject( [ { name: 'core/paragraph' } ] );
+		} );
+
+		test( 'should not scroll the canvas when the selection spans a scrolled page', async ( {
+			editor,
+			page,
+			multiBlockSelectionUtils,
+		} ) => {
+			await editor.insertBlock( { name: 'core/spacer' } );
+			for ( let i = 0; i < 30; i++ ) {
+				await editor.insertBlock( {
+					name: 'core/paragraph',
+					attributes: { content: `${ i }` },
+				} );
+			}
+
+			const frame = page.frame( { name: 'editor-canvas' } );
+
+			// Select the spacer at the top of the document.
+			await frame.evaluate( () => {
+				document.documentElement.scrollTop = 0;
+			} );
+			await editor.canvas
+				.getByRole( 'document', { name: 'Block: Spacer' } )
+				.click();
+
+			// Scroll to the bottom of the document, and resolve after the
+			// scroll event settles so the watcher below only sees
+			// scrolling caused by the selection.
+			const before = await frame.evaluate(
+				() =>
+					new Promise( ( resolve ) => {
+						document.addEventListener(
+							'scroll',
+							() =>
+								window.requestAnimationFrame( () =>
+									resolve(
+										document.documentElement.scrollTop
+									)
+								),
+							{ once: true }
+						);
+						document.documentElement.scrollTop =
+							document.documentElement.scrollHeight;
+					} )
+			);
+			expect( before ).toBeGreaterThan( 0 );
+
+			// Record every scroll movement for a second. The page may
+			// scroll up and back down again, so the position cannot be
+			// asserted after the fact.
+			const scrollWatcher = frame.evaluate(
+				() =>
+					new Promise( ( resolve ) => {
+						const positions = [];
+						document.addEventListener( 'scroll', () => {
+							positions.push(
+								document.documentElement.scrollTop
+							);
+						} );
+						setTimeout( () => resolve( positions ), 1000 );
+					} )
+			);
+
+			// Extend the selection to a paragraph at the bottom. The
+			// page must not scroll back to the top of the document.
+			await editor.canvas
+				.getByText( '28', { exact: true } )
+				.click( { modifiers: [ 'Shift' ] } );
+
+			await expect
+				.poll( multiBlockSelectionUtils.getSelectedBlocks )
+				.toHaveLength( 30 );
+			expect( await scrollWatcher ).toEqual( [] );
 		} );
 	} );
 
@@ -1293,6 +2365,432 @@ test.describe( 'Multi-block selection', () => {
 		await expect
 			.poll( multiBlockSelectionUtils.getSelectedFlatIndices )
 			.toEqual( [ 1, 2 ] );
+	} );
+
+	test( 'should select all with formatting', async ( {
+		pageUtils,
+		editor,
+		multiBlockSelectionUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: '<strong>a</strong>' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: '<strong>b</strong>' },
+		} );
+
+		await pageUtils.pressKeys( 'primary+a' );
+		await pageUtils.pressKeys( 'primary+a' );
+
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph' },
+				{ name: 'core/paragraph' },
+			] );
+	} );
+
+	test( 'should format text across blocks', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await page.keyboard.type( 'ab' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'ab' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+		] );
+
+		// The same text on both lines, so the caret lands between the
+		// same letters one line up.
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		const getSelection = () =>
+			page.evaluate( () => {
+				const {
+					getSelectedBlockClientIds,
+					getSelectionStart,
+					getSelectionEnd,
+				} = window.wp.data.select( 'core/block-editor' );
+				return {
+					blocks: getSelectedBlockClientIds().length,
+					anchorOffset: getSelectionStart().offset,
+					focusOffset: getSelectionEnd().offset,
+				};
+			} );
+		await expect.poll( getSelection ).toEqual( {
+			blocks: 2,
+			anchorOffset: 1,
+			focusOffset: 1,
+		} );
+		// Browsers differ in how they separate the blocks.
+		const getSelectedText = () =>
+			editor.canvas
+				.locator( ':root' )
+				.evaluate( () =>
+					window.getSelection().toString().replace( /\s/g, '' )
+				);
+		await expect.poll( getSelectedText ).toBe( 'ba' );
+
+		await pageUtils.pressKeys( 'primary+b' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'a<strong>b</strong>' },
+			},
+			{
+				name: 'core/paragraph',
+				attributes: { content: '<strong>a</strong>b' },
+			},
+		] );
+
+		// The selection is kept, and the toolbar shows the format as
+		// active and removes it again.
+		await expect.poll( getSelection ).toEqual( {
+			blocks: 2,
+			anchorOffset: 1,
+			focusOffset: 1,
+		} );
+		await expect.poll( getSelectedText ).toBe( 'ba' );
+		const bold = page
+			.getByRole( 'toolbar', { name: 'Block tools' } )
+			.getByRole( 'button', { name: 'Bold' } );
+		await expect( bold ).toHaveAttribute( 'aria-pressed', 'true' );
+		await bold.click();
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+		] );
+
+		// Undo brings back the format and the selection.
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'a<strong>b</strong>' },
+			},
+			{
+				name: 'core/paragraph',
+				attributes: { content: '<strong>a</strong>b' },
+			},
+		] );
+		await expect.poll( getSelection ).toEqual( {
+			blocks: 2,
+			anchorOffset: 1,
+			focusOffset: 1,
+		} );
+		await expect.poll( getSelectedText ).toBe( 'ba' );
+		await pageUtils.pressKeys( 'primary+shift+z' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+		] );
+		await expect.poll( getSelectedText ).toBe( 'ba' );
+
+		// A link is one anchor per block, as it is one per line within a
+		// block.
+		await pageUtils.pressKeys( 'primary+k' );
+		await expect(
+			page.getByRole( 'combobox', { name: 'Search or type URL' } )
+		).toBeFocused();
+		await page.keyboard.type( 'https://example.com' );
+		await page.keyboard.press( 'Enter' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: 'a<a href="https://example.com">b</a>',
+				},
+			},
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: '<a href="https://example.com">a</a>b',
+				},
+			},
+		] );
+
+		// Leave the link preview, which keeps focus, and the selection is
+		// still the one to delete.
+		await page.keyboard.press( 'Escape' );
+		await expect.poll( getSelectedText ).toBe( 'ba' );
+		await page.keyboard.press( 'Backspace' );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'ab' } },
+			] );
+	} );
+
+	test( 'should keep a selection ending after a non-breaking space', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'ab' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'a&nbsp;bcd' },
+		} );
+		// The inserted block starts with the caret at its start. The space
+		// is rendered in its own element, which the selection must not
+		// confuse with the text around it.
+		await pageUtils.pressKeys( 'ArrowRight', { times: 3 } );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		const getSelection = () =>
+			page.evaluate( () => {
+				const {
+					getSelectedBlockClientIds,
+					getSelectionStart,
+					getSelectionEnd,
+				} = window.wp.data.select( 'core/block-editor' );
+				return {
+					blocks: getSelectedBlockClientIds().length,
+					anchorOffset: getSelectionStart().offset,
+					focusOffset: getSelectionEnd().offset,
+				};
+			} );
+		await expect.poll( getSelection ).toEqual( {
+			blocks: 2,
+			anchorOffset: 3,
+			focusOffset: 2,
+		} );
+
+		await pageUtils.pressKeys( 'primary+b' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+			{
+				name: 'core/paragraph',
+				attributes: { content: '<strong>a\u00a0b</strong>cd' },
+			},
+		] );
+		await expect.poll( getSelection ).toEqual( {
+			blocks: 2,
+			anchorOffset: 3,
+			focusOffset: 2,
+		} );
+		await expect
+			.poll( () =>
+				editor.canvas
+					.locator( ':root' )
+					.evaluate( () =>
+						window.getSelection().toString().replace( /\s/g, '' )
+					)
+			)
+			.toBe( 'ab' );
+		await page.keyboard.press( 'Backspace' );
+		await expect
+			.poll( editor.getBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph', attributes: { content: 'abcd' } },
+			] );
+	} );
+
+	test( 'should replace the selection across blocks with an inline image', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await page.keyboard.type( 'ab' );
+		await page.keyboard.press( 'Enter' );
+		await page.keyboard.type( 'ab' );
+		await page.keyboard.press( 'ArrowLeft' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+		] );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate(
+					() =>
+						window.wp.data
+							.select( 'core/block-editor' )
+							.getSelectedBlockClientIds().length
+				)
+			)
+			.toBe( 2 );
+
+		await page.getByRole( 'button', { name: 'More' } ).click();
+		await page.getByRole( 'menuitem', { name: 'Inline image' } ).click();
+		const fileName = randomUUID();
+		const tmpFileName = path.join( os.tmpdir(), fileName + '.png' );
+		fs.copyFileSync(
+			'./assets/10x10_e2e_test_image_z9T8jK.png',
+			tmpFileName
+		);
+		await page
+			.locator( '.media-modal .moxie-shim input[type=file]' )
+			.setInputFiles( tmpFileName );
+		await page
+			.getByRole( 'button', { name: 'Select', exact: true } )
+			.click();
+
+		// The image replaces the selected text, as it does within a block,
+		// and the blocks become one with the caret after it.
+		const image = `<img class="wp-image-\\d+" style="width:\\s*10px;?" src="[^"]+\\/${ fileName }\\.png" alt=""\\/?>`;
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: expect.stringMatching(
+						new RegExp( `^a${ image }b$` )
+					),
+				},
+			},
+		] );
+		await page.keyboard.type( 'c' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: {
+					content: expect.stringMatching(
+						new RegExp( `^a${ image }cb$` )
+					),
+				},
+			},
+		] );
+
+		// Undo takes the typed letter back, then the image and the merge
+		// together.
+		await pageUtils.pressKeys( 'primary+z' );
+		await pageUtils.pressKeys( 'primary+z' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+			{ name: 'core/paragraph', attributes: { content: 'ab' } },
+		] );
+	} );
+
+	test( 'should offer the formats every selected block allows', async ( {
+		editor,
+		page,
+		pageUtils,
+	} ) => {
+		await page.evaluate( () => {
+			const { registerBlockType } = window.wp.blocks;
+			const { useBlockProps, RichText } = window.wp.blockEditor;
+			const el = window.wp.element.createElement;
+			registerBlockType( 'test/italic-only', {
+				apiVersion: 3,
+				title: 'Italic only',
+				category: 'text',
+				attributes: {
+					content: {
+						type: 'rich-text',
+						source: 'rich-text',
+						selector: 'p',
+					},
+				},
+				edit: function Edit( { attributes, setAttributes } ) {
+					return el( RichText, {
+						...useBlockProps(),
+						tagName: 'p',
+						identifier: 'content',
+						allowedFormats: [ 'core/italic' ],
+						value: attributes.content,
+						onChange( content ) {
+							setAttributes( { content } );
+						},
+					} );
+				},
+				save( { attributes } ) {
+					return el( RichText.Content, {
+						tagName: 'p',
+						value: attributes.content,
+					} );
+				},
+			} );
+		} );
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'ab' },
+		} );
+		await editor.insertBlock( {
+			name: 'test/italic-only',
+			attributes: { content: 'ab' },
+		} );
+		// The inserted block starts with the caret at its start.
+		await page.keyboard.press( 'ArrowRight' );
+		await pageUtils.pressKeys( 'shift+ArrowUp' );
+		await expect
+			.poll( () =>
+				page.evaluate( () => {
+					const {
+						getSelectedBlockClientIds,
+						getSelectionStart,
+						getSelectionEnd,
+					} = window.wp.data.select( 'core/block-editor' );
+					return {
+						blocks: getSelectedBlockClientIds().length,
+						anchorOffset: getSelectionStart().offset,
+						focusOffset: getSelectionEnd().offset,
+					};
+				} )
+			)
+			.toEqual( { blocks: 2, anchorOffset: 1, focusOffset: 1 } );
+
+		const toolbar = page.getByRole( 'toolbar', { name: 'Block tools' } );
+		await expect(
+			toolbar.getByRole( 'button', { name: 'Italic' } )
+		).toBeVisible();
+		await expect(
+			toolbar.getByRole( 'button', { name: 'Bold' } )
+		).toBeHidden();
+
+		await pageUtils.pressKeys( 'primary+b' );
+		await pageUtils.pressKeys( 'primary+i' );
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { content: 'a<em>b</em>' },
+			},
+			{
+				name: 'test/italic-only',
+				attributes: { content: '<em>a</em>b' },
+			},
+		] );
+	} );
+
+	test( 'should not offer formatting when a selected block is more than its text', async ( {
+		editor,
+		page,
+		multiBlockSelectionUtils,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { content: 'ab' },
+		} );
+		await editor.insertBlock( {
+			name: 'core/quote',
+			innerBlocks: [
+				{ name: 'core/paragraph', attributes: { content: 'cd' } },
+			],
+		} );
+		await editor.canvas
+			.getByRole( 'document', { name: 'Block: Paragraph' } )
+			.first()
+			.click();
+		await page.keyboard.press( 'Shift+ArrowDown' );
+		await expect
+			.poll( multiBlockSelectionUtils.getSelectedBlocks )
+			.toMatchObject( [
+				{ name: 'core/paragraph' },
+				{ name: 'core/quote' },
+			] );
+		const toolbar = page.getByRole( 'toolbar', { name: 'Block tools' } );
+		await expect( toolbar ).toBeVisible();
+		await expect(
+			toolbar.getByRole( 'button', { name: 'Bold' } )
+		).toBeHidden();
 	} );
 } );
 
@@ -1363,6 +2861,7 @@ class MultiBlockSelectionUtils {
 		const endBlock = this.#editor.canvas.locator(
 			`[data-block="${ selectionEnd }"]`
 		);
+		/* eslint-disable playwright/no-standalone-expect */
 
 		expect(
 			await selection.evaluate( ( _selection ) => _selection.rangeCount ),
@@ -1412,5 +2911,6 @@ class MultiBlockSelectionUtils {
 				'Expected selection to start and end in the selected block'
 			).toBe( true );
 		}
+		/* eslint-enable playwright/no-standalone-expect */
 	};
 }

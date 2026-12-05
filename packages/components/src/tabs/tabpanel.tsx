@@ -1,43 +1,42 @@
-/**
- * External dependencies
- */
-
-/**
- * WordPress dependencies
- */
-
+import { useStoreState, TabPanel as AriakitTabPanel } from '@ariakit/react';
+import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
-import type { TabPanelProps } from './types';
-import { TabPanel as StyledTabPanel } from './styles';
-
 import warning from '@wordpress/warning';
+import type { TabPanelProps } from './types';
+import styles from './style.module.scss';
 import { useTabsContext } from './context';
 import type { WordPressComponentProps } from '../context';
 
 export const TabPanel = forwardRef<
 	HTMLDivElement,
-	WordPressComponentProps< TabPanelProps, 'div', false >
->( function TabPanel( { children, id, focusable = true, ...otherProps }, ref ) {
+	Omit< WordPressComponentProps< TabPanelProps, 'div', false >, 'id' >
+>( function UnforwardedTabPanel(
+	{ children, tabId, focusable = true, className, ...otherProps },
+	ref
+) {
 	const context = useTabsContext();
+	const selectedId = useStoreState( context?.store, 'selectedId' );
 	if ( ! context ) {
 		warning( '`Tabs.TabPanel` must be wrapped in a `Tabs` component.' );
 		return null;
 	}
 	const { store, instanceId } = context;
+	const instancedTabId = `${ instanceId }-${ tabId }`;
 
 	return (
-		<StyledTabPanel
+		<AriakitTabPanel
 			ref={ ref }
 			store={ store }
-			id={ `${ instanceId }-${ id }-view` }
+			// For TabPanel, the id passed here is the id attribute of the DOM
+			// element.
+			// `tabId` is the id of the tab that controls this panel.
+			id={ `${ instancedTabId }-view` }
+			tabId={ instancedTabId }
 			focusable={ focusable }
 			{ ...otherProps }
+			className={ clsx( styles[ 'tab-panel' ], className ) }
 		>
-			{ children }
-		</StyledTabPanel>
+			{ selectedId === instancedTabId && children }
+		</AriakitTabPanel>
 	);
 } );

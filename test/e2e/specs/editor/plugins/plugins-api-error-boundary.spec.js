@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Plugins API Error Boundary', () => {
@@ -22,15 +19,16 @@ test.describe( 'Plugins API Error Boundary', () => {
 	} ) => {
 		let hasError = false;
 		page.on( 'console', ( msg ) => {
-			if ( msg.type() === 'error' && msg.text().includes( 'Whoops!' ) )
+			if ( msg.type() === 'error' && msg.text().includes( 'Whoops!' ) ) {
 				hasError = true;
+			}
 		} );
 
 		await admin.createNewPost();
 
 		expect( hasError ).toBe( true );
 		await expect(
-			page.locator( '.is-error .components-notice__content' )
+			page.locator( '.notices-inline-notices__notice.is-error' )
 		).toContainText(
 			'The "my-error-plugin" plugin has encountered an error and cannot be rendered.'
 		);

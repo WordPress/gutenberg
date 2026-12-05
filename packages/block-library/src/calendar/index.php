@@ -8,6 +8,11 @@
 /**
  * Renders the `core/calendar` block on server.
  *
+ * @since 5.2.0
+ *
+ * @global int $monthnum.
+ * @global int $year.
+ *
  * @param array $attributes The block attributes.
  *
  * @return string Returns the block content.
@@ -38,27 +43,22 @@ function render_block_core_calendar( $attributes ) {
 		}
 	}
 
-	$color_block_styles = array();
+	// Calendar applies only text and background colors, not gradients.
+	$color_attributes = array_intersect_key( $attributes, array_flip( array( 'textColor', 'backgroundColor' ) ) );
+	foreach ( array( 'text', 'background' ) as $feature ) {
+		if ( isset( $attributes['style']['color'][ $feature ] ) ) {
+			$color_attributes['style']['color'][ $feature ] = $attributes['style']['color'][ $feature ];
+		}
+	}
 
-	// Text color.
-	$preset_text_color          = array_key_exists( 'textColor', $attributes ) ? "var:preset|color|{$attributes['textColor']}" : null;
-	$custom_text_color          = $attributes['style']['color']['text'] ?? null;
-	$color_block_styles['text'] = $preset_text_color ? $preset_text_color : $custom_text_color;
-
-	// Background Color.
-	$preset_background_color          = array_key_exists( 'backgroundColor', $attributes ) ? "var:preset|color|{$attributes['backgroundColor']}" : null;
-	$custom_background_color          = $attributes['style']['color']['background'] ?? null;
-	$color_block_styles['background'] = $preset_background_color ? $preset_background_color : $custom_background_color;
-
-	// Generate color styles and classes.
-	$styles        = wp_style_engine_get_styles( array( 'color' => $color_block_styles ), array( 'convert_vars_to_classnames' => true ) );
-	$inline_styles = empty( $styles['css'] ) ? '' : sprintf( ' style="%s"', esc_attr( $styles['css'] ) );
-	$classnames    = empty( $styles['classnames'] ) ? '' : ' ' . esc_attr( $styles['classnames'] );
+	$styles        = wp_get_color_classes_and_styles( $color_attributes );
+	$inline_styles = empty( $styles['style'] ) ? '' : sprintf( ' style="%s"', esc_attr( $styles['style'] ) );
+	$classnames    = empty( $styles['class'] ) ? '' : ' ' . esc_attr( $styles['class'] );
 	if ( isset( $attributes['style']['elements']['link']['color']['text'] ) ) {
 		$classnames .= ' has-link-color';
 	}
 	// Apply color classes and styles to the calendar.
-	$calendar = str_replace( '<table', '<table' . $inline_styles, get_calendar( true, false ) );
+	$calendar = str_replace( '<table', '<table' . $inline_styles, get_calendar( array( 'display' => false ) ) );
 	$calendar = str_replace( 'class="wp-calendar-table', 'class="wp-calendar-table' . $classnames, $calendar );
 
 	$wrapper_attributes = get_block_wrapper_attributes();
@@ -76,6 +76,8 @@ function render_block_core_calendar( $attributes ) {
 
 /**
  * Registers the `core/calendar` block on server.
+ *
+ * @since 5.2.0
  */
 function register_block_core_calendar() {
 	register_block_type_from_metadata(
@@ -93,6 +95,8 @@ add_action( 'init', 'register_block_core_calendar' );
  *
  * Used to hide the calendar block when there are no published posts.
  * This compensates for a known Core bug: https://core.trac.wordpress.org/ticket/12016
+ *
+ * @since 5.9.0
  *
  * @return bool Has any published posts or not.
  */
@@ -117,6 +121,10 @@ function block_core_calendar_has_published_posts() {
  * Queries the database for any published post and saves
  * a flag whether any published post exists or not.
  *
+ * @since 5.9.0
+ *
+ * @global wpdb $wpdb WordPress database abstraction object.
+ *
  * @return bool Has any published posts or not.
  */
 function block_core_calendar_update_has_published_posts() {
@@ -132,6 +140,8 @@ if ( ! is_multisite() ) {
 	/**
 	 * Handler for updating the has published posts flag when a post is deleted.
 	 *
+	 * @since 5.9.0
+	 *
 	 * @param int $post_id Deleted post ID.
 	 */
 	function block_core_calendar_update_has_published_post_on_delete( $post_id ) {
@@ -146,6 +156,8 @@ if ( ! is_multisite() ) {
 
 	/**
 	 * Handler for updating the has published posts flag when a post status changes.
+	 *
+	 * @since 5.9.0
 	 *
 	 * @param string  $new_status The status the post is changing to.
 	 * @param string  $old_status The status the post is changing from.

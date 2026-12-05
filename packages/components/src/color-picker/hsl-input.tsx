@@ -1,79 +1,57 @@
-/**
- * External dependencies
- */
-import { colord } from 'colord';
-
-/**
- * Internal dependencies
- */
+import { __ } from '@wordpress/i18n';
+import type { HslaColor } from 'react-colorful';
 import { InputWithSlider } from './input-with-slider';
 import type { HslInputProps } from './types';
 
-export const HslInput = ( { color, onChange, enableAlpha }: HslInputProps ) => {
-	const { h, s, l, a } = color.toHsl();
+export const HslInput = ( { hsla, onChange, enableAlpha }: HslInputProps ) => {
+	const updateHSLAValue = ( partialNewValue: Partial< HslaColor > ) => {
+		onChange( {
+			...hsla,
+			...partialNewValue,
+		} );
+	};
 
 	return (
 		<>
 			<InputWithSlider
 				min={ 0 }
 				max={ 359 }
-				label="Hue"
+				label={ __( 'Hue (HSL H value)' ) }
 				abbreviation="H"
-				value={ h }
+				value={ hsla.h }
 				onChange={ ( nextH: number ) => {
-					onChange( colord( { h: nextH, s, l, a } ) );
+					updateHSLAValue( { h: nextH } );
 				} }
 			/>
 			<InputWithSlider
 				min={ 0 }
 				max={ 100 }
-				label="Saturation"
+				label={ __( 'Saturation' ) }
 				abbreviation="S"
-				value={ s }
+				value={ hsla.s }
 				onChange={ ( nextS: number ) => {
-					onChange(
-						colord( {
-							h,
-							s: nextS,
-							l,
-							a,
-						} )
-					);
+					updateHSLAValue( { s: nextS } );
 				} }
 			/>
 			<InputWithSlider
 				min={ 0 }
 				max={ 100 }
-				label="Lightness"
+				label={ __( 'Lightness' ) }
 				abbreviation="L"
-				value={ l }
+				value={ hsla.l }
 				onChange={ ( nextL: number ) => {
-					onChange(
-						colord( {
-							h,
-							s,
-							l: nextL,
-							a,
-						} )
-					);
+					updateHSLAValue( { l: nextL } );
 				} }
 			/>
 			{ enableAlpha && (
 				<InputWithSlider
 					min={ 0 }
 					max={ 100 }
-					label="Alpha"
+					label={ __( 'Alpha (HSL A value)' ) }
 					abbreviation="A"
-					value={ Math.trunc( 100 * a ) }
+					value={ Math.round( 100 * hsla.a ) }
 					onChange={ ( nextA: number ) => {
-						onChange(
-							colord( {
-								h,
-								s,
-								l,
-								a: nextA / 100,
-							} )
-						);
+						updateHSLAValue( { a: nextA / 100 } );
 					} }
 				/>
 			) }

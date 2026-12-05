@@ -1,21 +1,15 @@
-/**
- * WordPress dependencies
- */
-import { __ } from '@wordpress/i18n';
-
-/**
- * Internal dependencies
- */
+import { __, _x } from '@wordpress/i18n';
 import AuthorSelect from './author-select';
 import CategorySelect from './category-select';
+import OrderBySelect from './order-by-select';
 import FormTokenField from '../form-token-field';
 import RangeControl from '../range-control';
-import SelectControl from '../select-control';
 import { VStack } from '../v-stack';
 import type {
 	QueryControlsProps,
 	QueryControlsWithMultipleCategorySelectionProps,
 	QueryControlsWithSingleCategorySelectionProps,
+	OrderByOption,
 } from './types';
 
 const DEFAULT_MIN_ITEMS = 1;
@@ -34,13 +28,34 @@ function isMultipleCategorySelection(
 	return 'categorySuggestions' in props;
 }
 
+const defaultOrderByOptions: OrderByOption[] = [
+	{
+		label: __( 'Newest to oldest' ),
+		value: 'date/desc',
+	},
+	{
+		label: __( 'Oldest to newest' ),
+		value: 'date/asc',
+	},
+	{
+		/* translators: Label for ordering by title in ascending order. */
+		label: __( 'A → Z' ),
+		value: 'title/asc',
+	},
+	{
+		/* translators: Label for ordering by title in descending order. */
+		label: __( 'Z → A' ),
+		value: 'title/desc',
+	},
+];
+
 /**
  * Controls to query for posts.
  *
  * ```jsx
  * const MyQueryControls = () => (
  *   <QueryControls
- *     { ...{ maxItems, minItems, numberOfItems, order, orderBy } }
+ *     { ...{ maxItems, minItems, numberOfItems, order, orderBy, orderByOptions } }
  *     onOrderByChange={ ( newOrderBy ) => {
  *       updateQuery( { orderBy: newOrderBy } )
  *     }
@@ -60,12 +75,12 @@ function isMultipleCategorySelection(
  * ```
  */
 export function QueryControls( {
-	__next40pxDefaultSize = false,
 	authorList,
 	selectedAuthorId,
 	numberOfItems,
 	order,
 	orderBy,
+	orderByOptions = defaultOrderByOptions,
 	maxItems = DEFAULT_MAX_ITEMS,
 	minItems = DEFAULT_MIN_ITEMS,
 	onAuthorChange,
@@ -79,65 +94,26 @@ export function QueryControls( {
 	return (
 		<VStack spacing="4" className="components-query-controls">
 			{ [
-				onOrderChange && onOrderByChange && (
-					<SelectControl
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize={ __next40pxDefaultSize }
-						key="query-controls-order-select"
-						label={ __( 'Order by' ) }
-						value={ `${ orderBy }/${ order }` }
-						options={ [
-							{
-								label: __( 'Newest to oldest' ),
-								value: 'date/desc',
-							},
-							{
-								label: __( 'Oldest to newest' ),
-								value: 'date/asc',
-							},
-							{
-								/* translators: label for ordering posts by title in ascending order */
-								label: __( 'A → Z' ),
-								value: 'title/asc',
-							},
-							{
-								/* translators: label for ordering posts by title in descending order */
-								label: __( 'Z → A' ),
-								value: 'title/desc',
-							},
-						] }
-						onChange={ ( value ) => {
-							if ( typeof value !== 'string' ) {
-								return;
-							}
-
-							const [ newOrderBy, newOrder ] = value.split( '/' );
-							if ( newOrder !== order ) {
-								onOrderChange(
-									newOrder as NonNullable<
-										QueryControlsProps[ 'order' ]
-									>
-								);
-							}
-							if ( newOrderBy !== orderBy ) {
-								onOrderByChange(
-									newOrderBy as NonNullable<
-										QueryControlsProps[ 'orderBy' ]
-									>
-								);
-							}
-						} }
-					/>
-				),
+				onOrderChange &&
+					onOrderByChange &&
+					!! orderByOptions?.length && (
+						<OrderBySelect
+							key="query-controls-order-select"
+							order={ order }
+							orderBy={ orderBy }
+							orderByOptions={ orderByOptions }
+							onOrderChange={ onOrderChange }
+							onOrderByChange={ onOrderByChange }
+						/>
+					),
 				isSingleCategorySelection( props ) &&
 					props.categoriesList &&
 					props.onCategoryChange && (
 						<CategorySelect
-							__next40pxDefaultSize={ __next40pxDefaultSize }
 							key="query-controls-category-select"
 							categoriesList={ props.categoriesList }
 							label={ __( 'Category' ) }
-							noOptionLabel={ __( 'All' ) }
+							noOptionLabel={ _x( 'All', 'categories' ) }
 							selectedCategoryId={ props.selectedCategoryId }
 							onChange={ props.onCategoryChange }
 						/>
@@ -146,8 +122,6 @@ export function QueryControls( {
 					props.categorySuggestions &&
 					props.onCategoryChange && (
 						<FormTokenField
-							__next40pxDefaultSize={ __next40pxDefaultSize }
-							__nextHasNoMarginBottom
 							key="query-controls-categories-select"
 							label={ __( 'Categories' ) }
 							value={
@@ -157,7 +131,7 @@ export function QueryControls( {
 									// Keeping the fallback to `item.value` for legacy reasons,
 									// even if items of `selectedCategories` should not have a
 									// `value` property.
-									// @ts-expect-error
+									// @ts-expect-error `value` does not exist on `Category`.
 									value: item.name || item.value,
 								} ) )
 							}
@@ -170,19 +144,16 @@ export function QueryControls( {
 					),
 				onAuthorChange && (
 					<AuthorSelect
-						__next40pxDefaultSize={ __next40pxDefaultSize }
 						key="query-controls-author-select"
 						authorList={ authorList }
 						label={ __( 'Author' ) }
-						noOptionLabel={ __( 'All' ) }
+						noOptionLabel={ _x( 'All', 'authors' ) }
 						selectedAuthorId={ selectedAuthorId }
 						onChange={ onAuthorChange }
 					/>
 				),
 				onNumberOfItemsChange && (
 					<RangeControl
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize={ __next40pxDefaultSize }
 						key="query-controls-range-control"
 						label={ __( 'Number of items' ) }
 						value={ numberOfItems }

@@ -4,7 +4,7 @@ The [`@wordpress/scripts`](https://developer.wordpress.org/block-editor/referenc
 
 A JavaScript build step refers to the process of transforming, bundling, and optimizing JavaScript source code and related assets into a format suitable for production environments. These build steps often take modern JavaScript (ESNext and JSX) and convert it to a version compatible with most browsers. They can also bundle multiple files into one, minify the code to reduce file size and perform various other tasks to optimize the code.
 
-You will typically be working with ESNext and JSX when building for the Block Editor, and most examples in the Block Editor Handbook are written in these syntaxes. Learning how to set up a build step is essential. However, configuring the necessary tools like [webpack](https://webpack.js.org/), [Babel](https://babeljs.io/), and [ESLint](https://eslint.org/) can become complex. This is where `wp-scripts` comes in. 
+You will typically be working with ESNext and JSX when building for the Block Editor, and all examples in the Block Editor Handbook are written in these syntaxes. Learning how to set up a build step is essential. However, configuring the necessary tools like [webpack](https://webpack.js.org/), [Babel](https://babeljs.io/), and [ESLint](https://eslint.org/) can become complex. This is where `wp-scripts` comes in.
 
 Here are a few things that `wp-scripts` can do: 
 
@@ -123,9 +123,17 @@ To help developers improve the quality of their code, `wp-scripts` comes pre-con
 
 Regularly linting and formatting your code ensures it's functional, clear, and maintainable for yourself and other developers.
 
-### Running Tests
+### Running tests
 
-Beyond just writing code, verifying its functionality is crucial. `wp-scripts` includes [Jest](https://jestjs.io/), a JavaScript testing framework, and both end-to-end and unit testing scripts:
+`wp-scripts test-unit-js` runs your project's installed [Vitest](https://vitest.dev/) for unit tests. For a new test setup, install Vitest 5 and Vite 8 as development dependencies:
+
+```sh
+npm install --save-dev vitest@^5 vite@^8
+```
+
+If your project already uses Vite 7 or 8, keep it and install only `vitest@^5`.
+
+`wp-scripts` also provides [Playwright](https://playwright.dev/) for end-to-end tests. Add these commands to `package.json`:
 
 ```json
 {
@@ -136,7 +144,9 @@ Beyond just writing code, verifying its functionality is crucial. `wp-scripts` i
 }
 ```
 
-Unit tests validate individual units of code, such as functions, ensuring they work as intended, while end-to-end (E2E) tests evaluate the entire project by simulating real-world user scenarios to ensure all parts of the system work seamlessly together.
+Unit tests check individual functions or components. End-to-end tests check the application through user interactions.
+
+For Vitest configuration and examples, including DOM and browser tests, see the [consumer migration guide](https://github.com/WordPress/gutenberg/blob/HEAD/packages/scripts/docs/vitest-migration.md). Existing Jest projects can use `wp-scripts test-unit-jest` and follow [Keep an existing Jest suite](https://github.com/WordPress/gutenberg/blob/HEAD/packages/scripts/docs/vitest-migration.md#keep-an-existing-jest-suite) for the required dependencies and configuration.
 
 ### Advanced configurations 
 

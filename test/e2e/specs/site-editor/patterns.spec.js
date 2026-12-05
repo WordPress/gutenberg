@@ -1,10 +1,12 @@
-/**
- * WordPress dependencies
- */
 const {
 	test: base,
 	expect,
 } = require( '@wordpress/e2e-test-utils-playwright' );
+
+// Whether the run targets the extensible site editor (v2). Its Patterns page
+// is a single region with view tabs instead of the classic editor's
+// navigation-and-content split with a category sidebar.
+const isSiteEditorV2 = !! process.env.GUTENBERG_E2E_SITE_EDITOR_V2;
 
 /** @type {ReturnType<typeof base.extend<{patterns: Patterns}>>} */
 const test = base.extend( {
@@ -19,12 +21,16 @@ test.describe( 'Patterns', () => {
 		await requestUtils.deleteAllBlocks();
 	} );
 
-	test.afterAll( async ( { requestUtils } ) => {
-		await requestUtils.activateTheme( 'twentytwentyone' );
-	} );
-
 	test.afterEach( async ( { requestUtils } ) => {
 		await requestUtils.deleteAllBlocks();
+		await requestUtils.deleteAllUsers();
+		// Drop persisted view state (search and filters) so one test's
+		// filtering doesn't hide another test's fixtures.
+		await requestUtils.resetPreferences();
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.activateTheme( 'twentytwentyone' );
 	} );
 
 	test( 'create a new pattern', async ( {
@@ -33,46 +39,47 @@ test.describe( 'Patterns', () => {
 		admin,
 		patterns,
 	} ) => {
-		await admin.visitSiteEditor();
-
-		await patterns.navigation
-			.getByRole( 'button', { name: 'Patterns' } )
-			.click();
-
+		await admin.visitSiteEditor( { postType: 'wp_block' } );
 		await expect(
-			patterns.navigation.getByRole( 'heading', {
+			( isSiteEditorV2
+				? patterns.content
+				: patterns.navigation
+			).getByRole( 'heading', {
 				name: 'Patterns',
-				level: 1,
+				level: isSiteEditorV2 ? 2 : 1,
 			} )
 		).toBeVisible();
-		await expect( patterns.content ).toContainText( 'No patterns found.' );
+		await expect( patterns.content ).toContainText( 'No results' );
 
-		await patterns.navigation
-			.getByRole( 'button', { name: 'Create pattern' } )
+		await patterns.content
+			.getByRole( 'button', { name: 'add pattern' } )
 			.click();
 
-		const createPatternMenu = page.getByRole( 'menu', {
-			name: 'Create pattern',
-		} );
-		await expect(
-			createPatternMenu.getByRole( 'menuitem', {
-				name: 'Create pattern',
-			} )
-		).toBeFocused();
-		await createPatternMenu
-			.getByRole( 'menuitem', { name: 'Create pattern' } )
-			.click();
+		// The classic editor's button opens a menu offering a pattern or a
+		// template part; the extensible editor's opens the dialog directly.
+		if ( ! isSiteEditorV2 ) {
+			const addNewMenuItem = page
+				.getByRole( 'menu', {
+					name: 'add pattern',
+				} )
+				.getByRole( 'menuitem', {
+					name: 'add pattern',
+				} );
+			await expect(
+				page.getByRole( 'menu', { name: 'add pattern' } )
+			).toBeFocused();
+			await page.keyboard.press( 'ArrowDown' );
+			await expect( addNewMenuItem ).toBeFocused();
+			await addNewMenuItem.click();
+		}
 
 		const createPatternDialog = page.getByRole( 'dialog', {
-			name: 'Create pattern',
+			name: 'add pattern',
 		} );
 		await createPatternDialog
 			.getByRole( 'textbox', { name: 'Name' } )
 			.fill( 'My pattern' );
 		await page.keyboard.press( 'Enter' );
-		await expect(
-			createPatternDialog.getByRole( 'button', { name: 'Create' } )
-		).toBeDisabled();
 
 		await expect( page ).toHaveTitle( /^My pattern/ );
 		await expect(
@@ -82,7 +89,7 @@ test.describe( 'Patterns', () => {
 		).toBeVisible();
 
 		await editor.canvas
-			.getByRole( 'button', { name: 'Add default block' } )
+			.getByRole( 'document', { name: 'Add default block' } )
 			.click();
 		await page.keyboard.type( 'My pattern' );
 
@@ -90,47 +97,56 @@ test.describe( 'Patterns', () => {
 			.getByRole( 'region', { name: 'Editor top bar' } )
 			.getByRole( 'button', { name: 'Save' } )
 			.click();
-		await page
-			.getByRole( 'region', { name: 'Save panel' } )
-			.getByRole( 'button', { name: 'Save' } )
-			.click();
 		await expect(
 			page.getByRole( 'button', { name: 'Dismiss this notice' } )
-		).toContainText( 'Site updated' );
+		).toContainText( 'Pattern updated' );
 
-		await page.getByRole( 'button', { name: 'Open navigation' } ).click();
-		await patterns.navigation
-			.getByRole( 'button', { name: 'Back' } )
-			.click();
-		// TODO: await expect( page ).toHaveTitle( /^Patterns/ );
+		if ( isSiteEditorV2 ) {
+			await page
+				.getByRole( 'button', { name: 'Back', exact: true } )
+				.click();
 
-		await expect(
-			patterns.navigation.getByRole( 'button', {
-				name: 'All patterns',
-			} )
-		).toContainText( '1' );
-		await expect(
-			patterns.navigation.getByRole( 'button', {
-				name: 'My patterns',
-			} )
-		).toContainText( '1' );
-		await expect(
-			patterns.navigation.getByRole( 'button', {
-				name: 'Uncategorized',
-			} )
-		).toContainText( '1' );
+			// The extensible editor's Patterns page filters through view tabs
+			// without per-category counts.
+			await expect(
+				page.getByRole( 'tab', { name: 'All patterns' } )
+			).toBeVisible();
+			await expect(
+				page.getByRole( 'tab', { name: 'Site patterns' } )
+			).toBeVisible();
+		} else {
+			await page
+				.getByRole( 'button', { name: 'Open navigation' } )
+				.click();
 
+			await expect(
+				patterns.navigation.getByRole( 'button', {
+					name: 'All patterns',
+				} )
+			).toContainText( '1' );
+			await expect(
+				patterns.navigation.getByRole( 'button', {
+					name: 'Site patterns',
+				} )
+			).toContainText( '1' );
+			await expect(
+				patterns.navigation.getByRole( 'button', {
+					name: 'Uncategorized',
+				} )
+			).toContainText( '1' );
+
+			await expect(
+				patterns.content.getByRole( 'heading', {
+					name: 'All patterns',
+					level: 2,
+				} )
+			).toBeVisible();
+		}
+		await expect( patterns.item ).toHaveCount( 1 );
 		await expect(
-			patterns.content.getByRole( 'heading', {
-				name: 'All patterns',
-				level: 2,
+			patterns.itemsList.getByText( 'My pattern', {
+				exact: true,
 			} )
-		).toBeVisible();
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 1 );
-		await expect(
-			patterns.list
-				.getByRole( 'heading', { name: 'My pattern' } )
-				.getByRole( 'button', { name: 'My pattern', exact: true } )
 		).toBeVisible();
 	} );
 
@@ -138,6 +154,7 @@ test.describe( 'Patterns', () => {
 		admin,
 		requestUtils,
 		patterns,
+		page,
 	} ) => {
 		await Promise.all( [
 			requestUtils.createBlock( {
@@ -162,78 +179,151 @@ test.describe( 'Patterns', () => {
 			} ),
 		] );
 
-		await admin.visitSiteEditor( { path: '/patterns' } );
+		await admin.visitSiteEditor( { postType: 'wp_block' } );
 
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 3 );
+		await expect( patterns.item ).toHaveCount( 3 );
 
-		await patterns.content
-			.getByRole( 'searchbox', { name: 'Search patterns' } )
-			.fill( 'footer' );
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 2 );
+		const searchBox = patterns.content.getByRole( 'searchbox', {
+			name: 'Search',
+		} );
+		await searchBox.fill( 'footer' );
+		await expect( patterns.item ).toHaveCount( 2 );
 		expect(
-			await patterns.list
-				.getByRole( 'listitem' )
-				.getByRole( 'heading' )
-				.allInnerTexts()
+			// The title element: a button in the classic editor, a link in
+			// the extensible one, so target the title field wrapper.
+			// eslint-disable-next-line playwright/prefer-web-first-assertions -- toHaveText doesn't support expect.arrayContaining
+			await patterns.itemTitle.allInnerTexts()
 		).toEqual(
 			expect.arrayContaining( [ 'Unsynced footer', 'Synced footer' ] )
 		);
 
-		const searchBox = patterns.content.getByRole( 'searchbox', {
-			name: 'Search patterns',
-		} );
-
 		await searchBox.fill( 'no match' );
-		await expect( patterns.content ).toContainText( 'No patterns found.' );
+		await expect( patterns.content ).toContainText( 'No results' );
 
 		await patterns.content
-			.getByRole( 'button', { name: 'Reset search' } )
+			.getByRole( 'button', { name: 'Reset search', exact: true } )
 			.click();
 		await expect( searchBox ).toHaveValue( '' );
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 3 );
+		await expect( patterns.item ).toHaveCount( 3 );
 
-		const syncFilter = patterns.content.getByRole( 'radiogroup', {
-			name: 'Filter by sync status',
-		} );
-		await expect(
-			syncFilter.getByRole( 'radio', { name: 'All' } )
-		).toBeChecked();
-
-		await syncFilter
-			.getByRole( 'radio', { name: 'Synced', exact: true } )
+		await patterns.content
+			.getByRole( 'button', { name: 'Sync Status' } )
 			.click();
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 1 );
-		await expect( patterns.list.getByRole( 'listitem' ) ).toContainText(
-			'Synced footer'
-		);
+		await page.getByRole( 'option', { name: /^Synced/ } ).click();
 
-		await syncFilter.getByRole( 'radio', { name: 'Not synced' } ).click();
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 2 );
+		await expect( patterns.item ).toHaveCount( 1 );
+		await expect( patterns.item ).toContainText( 'Synced footer' );
+
+		await page.getByRole( 'option', { name: /^Not synced/ } ).click();
+		await expect( patterns.item ).toHaveCount( 2 );
 		expect(
-			await patterns.list
-				.getByRole( 'listitem' )
-				.getByRole( 'heading' )
-				.allInnerTexts()
+			// The title element: a button in the classic editor, a link in
+			// the extensible one, so target the title field wrapper.
+			// eslint-disable-next-line playwright/prefer-web-first-assertions -- toHaveText doesn't support expect.arrayContaining
+			await patterns.itemTitle.allInnerTexts()
 		).toEqual(
 			expect.arrayContaining( [ 'Unsynced header', 'Unsynced footer' ] )
 		);
 
 		await searchBox.fill( 'footer' );
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 1 );
-		await expect( patterns.list.getByRole( 'listitem' ) ).toContainText(
-			'Unsynced footer'
-		);
+		await expect( patterns.item ).toHaveCount( 1 );
+		await expect( patterns.item ).toContainText( 'Unsynced footer' );
+	} );
 
-		await syncFilter.getByRole( 'radio', { name: 'All' } ).click();
-		await expect( patterns.list.getByRole( 'listitem' ) ).toHaveCount( 2 );
-		expect(
-			await patterns.list
-				.getByRole( 'listitem' )
-				.getByRole( 'heading' )
-				.allInnerTexts()
-		).toEqual(
-			expect.arrayContaining( [ 'Unsynced footer', 'Synced footer' ] )
-		);
+	test( 'filter patterns by author', async ( {
+		admin,
+		requestUtils,
+		patterns,
+		page,
+	} ) => {
+		const editorUser = await requestUtils.createUser( {
+			username: 'patterneditor',
+			email: 'patterneditor@example.com',
+			password: 'patterneditorpassword',
+			roles: [ 'editor' ],
+		} );
+		await Promise.all( [
+			requestUtils.createBlock( {
+				title: 'Editor pattern',
+				status: 'publish',
+				content: `<!-- wp:paragraph -->\n<p>Editor pattern</p>\n<!-- /wp:paragraph -->`,
+				author: editorUser.id,
+			} ),
+			requestUtils.createBlock( {
+				title: 'Administrator pattern',
+				status: 'publish',
+				content: `<!-- wp:paragraph -->\n<p>Administrator pattern</p>\n<!-- /wp:paragraph -->`,
+			} ),
+		] );
+
+		await admin.visitSiteEditor( { postType: 'wp_block' } );
+		await expect( patterns.item ).toHaveCount( 2 );
+
+		await patterns.content
+			.getByRole( 'button', { name: 'Add filter' } )
+			.click();
+		await page.getByRole( 'menuitem', { name: 'Author' } ).click();
+		await page.getByRole( 'option', { name: 'patterneditor' } ).click();
+
+		await expect( patterns.item ).toHaveCount( 1 );
+		await expect( patterns.item ).toContainText( 'Editor pattern' );
+	} );
+
+	test( 'sort patterns', async ( {
+		admin,
+		requestUtils,
+		patterns,
+		page,
+	} ) => {
+		await Promise.all( [
+			requestUtils.createBlock( {
+				title: 'Animal',
+				status: 'publish',
+				content: `<!-- wp:paragraph -->\n<p>Animal</p>\n<!-- /wp:paragraph -->`,
+				wp_pattern_category: [],
+			} ),
+			requestUtils.createBlock( {
+				title: 'Berry',
+				status: 'publish',
+				content: `<!-- wp:paragraph -->\n<p>Berry</p>\n<!-- /wp:paragraph -->`,
+				wp_pattern_category: [],
+			} ),
+			requestUtils.createBlock( {
+				title: 'Starter',
+				status: 'publish',
+				content: `<!-- wp:paragraph -->\n<p>Starter</p>\n<!-- /wp:paragraph -->`,
+				wp_pattern_category: [],
+			} ),
+		] );
+
+		await admin.visitSiteEditor( { postType: 'wp_block' } );
+		await expect( patterns.item ).toHaveCount( 3 );
+
+		// Open view options and switch to descending sort.
+		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'radio', { name: 'Sort descending' } ).click();
+
+		// Close the view options.
+		await page.keyboard.press( 'Escape' );
+
+		await expect( patterns.itemTitle ).toHaveText( [
+			'Starter',
+			'Berry',
+			'Animal',
+		] );
+
+		// Open view options and switch back to ascending sort.
+		await page.getByRole( 'button', { name: 'View options' } ).click();
+		await page.getByRole( 'radio', { name: 'Sort ascending' } ).click();
+
+		// Close the view options.
+		await page.keyboard.press( 'Escape' );
+
+		await expect( patterns.itemTitle ).toHaveText( [
+			'Animal',
+			'Berry',
+			'Starter',
+		] );
 	} );
 } );
 
@@ -245,11 +335,15 @@ class Patterns {
 		this.#page = page;
 
 		this.content = this.#page.getByRole( 'region', {
-			name: 'Patterns content',
+			name: isSiteEditorV2 ? 'Patterns' : 'All patterns',
 		} );
 		this.navigation = this.#page.getByRole( 'region', {
 			name: 'Navigation',
 		} );
-		this.list = this.content.getByRole( 'list' );
+		this.itemsList = this.content.locator( '.dataviews-view-grid' );
+		this.item = this.itemsList.locator( '.dataviews-view-grid__card' );
+		this.itemTitle = this.itemsList.locator(
+			'.dataviews-view-grid__title-field'
+		);
 	}
 }

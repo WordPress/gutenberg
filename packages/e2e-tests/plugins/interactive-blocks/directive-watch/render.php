@@ -4,11 +4,9 @@
  *
  * @package gutenberg-test-interactive-blocks
  */
-
-gutenberg_enqueue_module( 'directive-watch-view' );
 ?>
 
-<div data-wp-interactive='{ "namespace": "directive-watch" }'>
+<div data-wp-interactive="directive-watch">
 	<div data-wp-show-mock="state.isOpen">
 		<input
 			data-testid="input"
@@ -30,6 +28,14 @@ gutenberg_enqueue_module( 'directive-watch-view' );
 	>
 		0
 	</div>
+
+	<div
+		data-testid="multiple watches"
+		data-wp-watch---one="callbacks.watch1"
+		data-wp-watch---two="callbacks.watch2"
+		data-wp-bind--data-watch-one="state.watch1"
+		data-wp-bind--data-watch-two="state.watch2"
+	></div>
 
 	<button data-testid="toggle" data-wp-on--click="actions.toggle">
 		Update

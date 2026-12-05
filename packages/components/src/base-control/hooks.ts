@@ -1,12 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { useInstanceId } from '@wordpress/compose';
-
-/**
- * Internal dependencies
- */
-import BaseControl from '.';
 import type { BaseControlProps } from './types';
 
 /**
@@ -22,14 +14,10 @@ export function useBaseControlProps(
 	const { help, id: preferredId, ...restProps } = props;
 
 	const uniqueId = useInstanceId(
-		BaseControl,
+		useBaseControlProps,
 		'wp-components-base-control',
 		preferredId
 	);
-
-	// ARIA descriptions can only contain plain text, so fall back to aria-details if not.
-	const helpPropName =
-		typeof help === 'string' ? 'aria-describedby' : 'aria-details';
 
 	return {
 		baseControlProps: {
@@ -39,7 +27,7 @@ export function useBaseControlProps(
 		},
 		controlProps: {
 			id: uniqueId,
-			...( !! help ? { [ helpPropName ]: `${ uniqueId }__help` } : {} ),
+			...( !! help ? { 'aria-describedby': `${ uniqueId }__help` } : {} ),
 		},
 	};
 }

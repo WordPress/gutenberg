@@ -1,21 +1,27 @@
-/**
- * External dependencies
- */
-import { RuleTester } from 'eslint';
-
-/**
- * Internal dependencies
- */
+import { describe, it } from 'vitest';
+import configureRuleTester from '../../test-utils/configure-rule-tester';
 import rule from '../i18n-no-placeholders-only';
 
+const RuleTester = configureRuleTester( { describe, it } );
+
 const ruleTester = new RuleTester( {
-	parserOptions: {
+	languageOptions: {
 		ecmaVersion: 6,
 	},
 } );
 
 ruleTester.run( 'i18n-no-placeholders-only', rule, {
 	valid: [
+		{
+			// A non-string argument must not crash the rule.
+			code: `__( 1 )`,
+		},
+		{
+			code: `__( '%%%s' )`,
+		},
+		{
+			code: `__( '% %' )`,
+		},
 		{
 			code: `__( 'Hello %s' )`,
 		},
@@ -27,6 +33,10 @@ ruleTester.run( 'i18n-no-placeholders-only', rule, {
 		},
 	],
 	invalid: [
+		{
+			code: `__( '%1$s%2$d' )`,
+			errors: [ { messageId: 'noPlaceholdersOnly' } ],
+		},
 		{
 			code: `__( '%s' )`,
 			errors: [ { messageId: 'noPlaceholdersOnly' } ],

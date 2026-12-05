@@ -12,7 +12,7 @@ You can use the functions documented on this page to register a block with JavaS
 
 -   **Type:** `Function`
 
-Every block starts by registering a new block type definition. To register, you use the `registerBlockType` function from the [`wp-blocks` package](/packages/blocks/README.md#registerBlockType). The function takes two arguments, a block `name` and a block configuration object.
+Every block starts by registering a new block type definition. To register, you use the `registerBlockType` function from the [`wp-blocks` package](/packages/blocks/README.md#registerblocktype). The function takes two arguments, a block `name` and a block configuration object.
 
 ### Block Name
 
@@ -29,7 +29,30 @@ _Note:_ A block name can only contain lowercase alphanumeric characters and dash
 
 _Note:_ This name is used on the comment delimiters as `<!-- wp:my-plugin/book -->`. Those blocks provided by core don't include a namespace when serialized.
 
-### Block Configuration
+#### Important: Choose Your Namespace Carefully
+
+Block names cannot be changed later without consequences. The block name is stored in the post content of every post using that block, so changing it requires editing all affected posts or running database scripts.
+
+#### Namespace Best Practices
+
+-   Use your actual plugin/theme name: `my-awesome-plugin/block-name`
+-   Avoid generic names like `editorial/`, `block/`, or `create-block/`
+-   Use the same namespace for all blocks in your plugin/theme
+-   Make it unique to prevent conflicts with other plugins
+
+```js
+// Good examples
+registerBlockType( 'my-company-blocks/hero', {} );
+registerBlockType( 'awesome-gallery-plugin/slideshow', {} );
+
+// Avoid these
+registerBlockType( 'create-block/example', {} ); // Too generic
+registerBlockType( 'block/content', {} ); // Too generic
+```
+
+_Note:_ `registerBlockCollection()` only works with blocks from a single namespace.
+
+### Block configuration
 
 -   **Type:** `Object` [ `{ key: value }` ]
 
@@ -98,7 +121,7 @@ icon: <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="no
 
 An object can also be passed as icon, in this case, icon, as specified above, should be included in the src property.
 
-Besides src the object can contain background and foreground colors, this colors will appear with the icon when they are applicable e.g.: in the inserter.
+Besides src the object can contain background and foreground colors, these colors will appear with the icon when they are applicable e.g.: in the inserter.
 
 ```js
 icon: {
@@ -149,7 +172,7 @@ styles: [
 ],
 ```
 
-Plugins and Themes can also register [custom block style](/docs/reference-guides/block-api/block-styles.md) for existing blocks.
+Plugins and Themes can also register [custom block styles](/docs/reference-guides/block-api/block-styles.md) for existing blocks.
 
 #### attributes (optional)
 
@@ -253,13 +276,14 @@ Transforms provide rules for what a block can be transformed from and what it ca
 #### parent (optional)
 
 -   **Type:** `Array`
+-   **Default:** `undefined`
 
-Blocks are able to be inserted into blocks that use [`InnerBlocks`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/inner-blocks/README.md) as nested content. Sometimes it is useful to restrict a block so that it is only available as a nested block. For example, you might want to allow an 'Add to Cart' block to only be available within a 'Product' block.
+Blocks are able to be inserted into blocks that use [`InnerBlocks`](https://github.com/WordPress/gutenberg/blob/HEAD/packages/block-editor/src/components/inner-blocks/README.md) as nested content. Sometimes it is useful to restrict a block so that it is only available in a specific location. For example, you might want to allow an 'Add to Cart' block to only be available within a 'Product' block.
 
-Setting `parent` lets a block require that it is only available when nested within the specified blocks.
+When `parent` is omitted, the block is not restricted by parent block type. Setting `parent` to an array of block names requires that the block is only available when nested directly inside one of the specified blocks.
 
 ```js
-// Only allow this block when it is nested in a Columns block
+// Only allow this block when it is nested directly in a Columns block
 parent: [ 'core/columns' ],
 ```
 
@@ -275,7 +299,19 @@ The `ancestor` property makes a block available inside the specified block types
 ancestor: [ 'core/columns' ],
 ```
 
-#### Block Hooks (optional)
+#### allowedBlocks (optional)
+
+-   **Type:** `Array`
+-   **Since**: `WordPress 6.5.0`
+
+Setting the `allowedBlocks` property will limit which block types can be nested as direct children of the block.
+
+```js
+// Only allow the Columns block to be nested as direct child of this block
+allowedBlocks: [ 'core/columns' ],
+```
+
+#### blockHooks (optional)
 
 -   **Type:** `Object`
 -   **Since**: `WordPress 6.4.0`
@@ -292,7 +328,7 @@ The key is the name of the block (`string`) to hook into, and the value is the p
 ```js
 {
 	blockHooks: {
-		'core/verse': 'before'
+		'core/verse': 'before',
 		'core/spacer': 'after',
 		'core/column': 'firstChild',
 		'core/group': 'lastChild',
@@ -300,11 +336,7 @@ The key is the name of the block (`string`) to hook into, and the value is the p
 }
 ```
 
-It’s crucial to emphasize that the Block Hooks feature is only designed to work with _static_ block-based templates, template parts, and patterns. For patterns, this includes those provided by the theme, from [Block Pattern Directory](https://wordpress.org/patterns/), or from calls to [`register_block_pattern`](https://developer.wordpress.org/reference/functions/register_block_pattern/).
-
-Block Hooks will not work with post content or patterns crafted by the user, such as synced patterns, or theme templates and template parts that have been modified by the user.
-
-## Block Collections
+## Block collections
 
 ## `registerBlockCollection`
 

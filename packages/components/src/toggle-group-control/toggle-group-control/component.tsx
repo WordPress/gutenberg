@@ -1,68 +1,70 @@
-/**
- * External dependencies
- */
+import clsx from 'clsx';
 import type { ForwardedRef } from 'react';
-// eslint-disable-next-line no-restricted-imports
-import { LayoutGroup } from 'framer-motion';
-
-/**
- * WordPress dependencies
- */
-import { useInstanceId } from '@wordpress/compose';
-import { __ } from '@wordpress/i18n';
-import { useMemo } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
+import { useState } from '@wordpress/element';
+import { useMergeRefs } from '@wordpress/compose';
+import { Tooltip } from '@wordpress/ui';
 import type { WordPressComponentProps } from '../../context';
 import { contextConnect, useContextSystem } from '../../context';
-import { useCx } from '../../utils/hooks';
-import BaseControl from '../../base-control';
+import BaseControl, { useBaseControlProps } from '../../base-control';
 import type { ToggleGroupControlProps } from '../types';
-import { VisualLabelWrapper } from './styles';
-import * as styles from './styles';
+import styles from './style.module.scss';
 import { ToggleGroupControlAsRadioGroup } from './as-radio-group';
 import { ToggleGroupControlAsButtonGroup } from './as-button-group';
+import { useTrackElementOffsetRect } from '../../utils/element-rect';
+import { useAnimatedOffsetRect } from '../../utils/hooks/use-animated-offset-rect';
 
 function UnconnectedToggleGroupControl(
 	props: WordPressComponentProps< ToggleGroupControlProps, 'div', false >,
 	forwardedRef: ForwardedRef< any >
 ) {
 	const {
-		__nextHasNoMarginBottom = false,
-		__next40pxDefaultSize = false,
+		// Prevent passing legacy props to internal component.
+		__nextHasNoMarginBottom: _,
+		size: _size,
+		__next40pxDefaultSize: _next40pxDefaultSize,
 		className,
 		isAdaptiveWidth = false,
 		isBlock = false,
 		isDeselectable = false,
+		disabled = false,
+		id,
 		label,
 		hideLabelFromVision = false,
 		help,
 		onChange,
-		size = 'default',
 		value,
 		children,
 		...otherProps
 	} = useContextSystem( props, 'ToggleGroupControl' );
 
-	const baseId = useInstanceId( ToggleGroupControl, 'toggle-group-control' );
+	const { baseControlProps, controlProps } = useBaseControlProps( {
+		id,
+		help,
+		label,
+		hideLabelFromVision,
+	} );
 
-	const cx = useCx();
+	const [ selectedElement, setSelectedElement ] = useState< HTMLElement >();
+	const [ controlElement, setControlElement ] = useState< HTMLElement >();
+	const refs = useMergeRefs( [ setControlElement, forwardedRef ] );
+	const selectedRect = useTrackElementOffsetRect(
+		value !== null && value !== undefined ? selectedElement : undefined
+	);
+	useAnimatedOffsetRect( controlElement, selectedRect, {
+		prefix: 'selected',
+		dataAttribute: 'indicator-animated',
+		transitionEndFilter: ( event ) => event.pseudoElement === '::before',
+		roundRect: false,
+	} );
 
-	const classes = useMemo(
-		() =>
-			cx(
-				styles.toggleGroupControl( {
-					isBlock,
-					isDeselectable,
-					size,
-					__next40pxDefaultSize,
-				} ),
-				isBlock && styles.block,
-				className
-			),
-		[ className, cx, isBlock, isDeselectable, size, __next40pxDefaultSize ]
+	const classes = clsx(
+		styles[ 'toggle-group-control' ],
+		{
+			[ styles[ 'is-block' ] ]: isBlock,
+			[ styles[ 'has-border' ] ]: isBlock && ! isDeselectable,
+			[ styles[ 'has-enclosing-borders' ] ]: ! isDeselectable,
+		},
+		className
 	);
 
 	const MainControl = isDeselectable
@@ -70,27 +72,25 @@ function UnconnectedToggleGroupControl(
 		: ToggleGroupControlAsRadioGroup;
 
 	return (
-		<BaseControl
-			help={ help }
-			__nextHasNoMarginBottom={ __nextHasNoMarginBottom }
-		>
-			{ ! hideLabelFromVision && (
-				<VisualLabelWrapper>
-					<BaseControl.VisualLabel>{ label }</BaseControl.VisualLabel>
-				</VisualLabelWrapper>
-			) }
-			<MainControl
-				{ ...otherProps }
-				className={ classes }
-				isAdaptiveWidth={ isAdaptiveWidth }
-				label={ label }
-				onChange={ onChange }
-				ref={ forwardedRef }
-				size={ size }
-				value={ value }
-			>
-				<LayoutGroup id={ baseId }>{ children }</LayoutGroup>
-			</MainControl>
+		<BaseControl { ...baseControlProps }>
+			<Tooltip.Provider>
+				<MainControl
+					{ ...otherProps }
+					{ ...controlProps }
+					setSelectedElement={ setSelectedElement }
+					className={ classes }
+					isAdaptiveWidth={ isAdaptiveWidth }
+					// `label` is used for `aria-label` on the inner control.
+					// This is separate from the visual label rendered by `BaseControl`.
+					label={ label }
+					onChange={ onChange }
+					ref={ refs }
+					value={ value }
+					disabled={ disabled }
+				>
+					{ children }
+				</MainControl>
+			</Tooltip.Provider>
 		</BaseControl>
 	);
 }
@@ -102,11 +102,10 @@ function UnconnectedToggleGroupControl(
  *
  * This component is intended for selecting a single persistent value from a set of options,
  * similar to a how a radio button group would work. If you simply want a toggle to switch between views,
- * use a `TabPanel` instead.
+ * use `Tabs` from `@wordpress/ui` instead.
  *
- * Only use this control when you know for sure the labels of items inside won't
- * wrap. For items with longer labels, you can consider a `SelectControl` or a
- * `CustomSelectControl` component instead.
+ * Only use this control when you know the labels won't wrap. For items with
+ * longer labels, consider `SelectControl` from `@wordpress/ui`.
  *
  * ```jsx
  * import {
@@ -116,7 +115,11 @@ function UnconnectedToggleGroupControl(
  *
  * function Example() {
  *   return (
- *     <ToggleGroupControl label="my label" value="vertical" isBlock>
+ *     <ToggleGroupControl
+ *       label="my label"
+ *       value="vertical"
+ *       isBlock
+ *     >
  *       <ToggleGroupControlOption value="horizontal" label="Horizontal" />
  *       <ToggleGroupControlOption value="vertical" label="Vertical" />
  *     </ToggleGroupControl>

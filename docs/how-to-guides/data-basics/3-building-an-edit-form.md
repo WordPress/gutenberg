@@ -2,7 +2,7 @@
 
 This part is about adding an *Edit* feature to our app. Here's a glimpse of what we're going to build:
 
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/form-finished.png)
+![](https://developer.wordpress.org/files/2026/06/form-finished.png)
 
 ### Step 1: Add an _Edit_ button
 
@@ -51,7 +51,7 @@ function PagesList( { hasResolved, pages } ) {
 
 The only change in `PagesList` is the additional column labeled _Actions_:
 
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/edit-button.png)
+![](https://developer.wordpress.org/files/2026/06/edit-button.png)
 
 ### Step 2: Display an _Edit_ form
 
@@ -112,7 +112,7 @@ function PageEditButton({ pageId }) {
 
 When you click the *Edit* button now, you should see the following modal:
 
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/form-scaffold.png)
+![](https://developer.wordpress.org/files/2026/06/form-scaffold.png)
 
 Great! We now have a basic user interface to work with.
 
@@ -120,7 +120,7 @@ Great! We now have a basic user interface to work with.
 
 We want the `EditPageForm` to display the title of the currently edited page. You may have noticed that it doesn't receive a `page` prop, only `pageId`. That's okay. Gutenberg Data allows us to easily access entity records from any component.
 
-In this case, we need to use the [`getEntityRecord`](/docs/reference-guides/data/data-core/#getentityrecord) selector. The list of records is already available thanks to the `getEntityRecords` call in `MyFirstApp`, so there won't even be any additional HTTP requests involved – we'll get the cached record right away.
+In this case, we need to use the [`getEntityRecord`](/docs/reference-guides/data/data-core.md#getentityrecord) selector. The list of records is already available thanks to the `getEntityRecords` call in `MyFirstApp`, so there won't even be any additional HTTP requests involved – we'll get the cached record right away.
 
 Here's how you can try it in your browser's dev tools:
 
@@ -150,7 +150,7 @@ function EditPageForm( { pageId, onCancel, onSaveFinished } ) {
 
 Now it should look like this:
 
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/form-populated.png)
+![](https://developer.wordpress.org/files/2026/06/form-populated.png)
 
 ### Step 4: Making the Page title field editable
 
@@ -215,7 +215,7 @@ As you can see, the `title` of an Entity Record is an object, but the `title` of
 
 This is no accident. Fields like `title`, `excerpt`, and `content` may contain [shortcodes](https://developer.wordpress.org/apis/handbook/shortcode/) or [dynamic blocks](/docs/how-to-guides/block-tutorial/creating-dynamic-blocks.md), which means they can only be rendered on the server. For such fields, the REST API exposes both the `raw` markup _and_ the `rendered` string. For example, in the block editor, `content.rendered` could used as a visual preview, and `content.raw` could be used to populate the code editor.
 
-So why is the `content` of an Edited Entity Record a string? Since Javascript is not be able to properly render arbitrary block markup, it stores only the `raw` markup without the `rendered` part. And since that's a string, the entire field becomes a string.
+So why is the `content` of an Edited Entity Record a string? Since JavaScript is not be able to properly render arbitrary block markup, it stores only the `raw` markup without the `rendered` part. And since that's a string, the entire field becomes a string.
 
 We can now update `EditPageForm` accordingly. We can access the actions using the [`useDispatch`](/packages/data/README.md#usedispatch) hook similarly to how we use `useSelect` to access selectors:
 
@@ -254,7 +254,7 @@ We added an `onChange` handler to keep track of edits via the `editEntityRecord`
 
 This is what it looks like now:
 
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/form-editable.png)
+![](https://developer.wordpress.org/files/2026/06/form-editable.png)
 
 ### Step 5: Saving the form data
 
@@ -384,7 +384,7 @@ function EditPageForm( { pageId, onCancel, onSaveFinished } ) {
 
 Once you refresh the page, open the form, change the title, and hit save, you should see the following error message:
 
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/form-error.png)
+![](https://developer.wordpress.org/files/2026/06/form-error.png)
 
 Fantastic! We can now **restore the previous version of `handleChange`** and move on to the next step.
 
@@ -445,8 +445,8 @@ Also, interrupting a *save* in progress is not supported by `@wordpress/data` so
 
 Here's what it looks like in action:
 
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/form-inactive.png)
-![](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/how-to-guides/data-basics/media/edit-form/form-spinner.png)
+![](https://developer.wordpress.org/files/2026/06/form-inactive.png)
+![](https://developer.wordpress.org/files/2026/06/form-spinner.png)
 
 ### Wiring it all together
 
@@ -539,5 +539,5 @@ function EditPageForm( { pageId, onCancel, onSaveFinished } ) {
 ## What's next?
 
 * **Previous part:** [Building a list of pages](/docs/how-to-guides/data-basics/2-building-a-list-of-pages.md)
-* **Next part:** Building a *New Page* form (coming soon)
+* **Next part:** [Building a Create Page form](/docs/how-to-guides/data-basics/4-building-a-create-page-form.md)
 * (optional) Review the [finished app](https://github.com/WordPress/block-development-examples/tree/trunk/plugins/data-basics-59c8f8) in the block-development-examples repository

@@ -1,3 +1,5 @@
+@use "@wordpress/base-styles/mixins" as *;
+
 :root {
 	@include reset;
 }
@@ -6,8 +8,8 @@ html,
 body {
 	margin: 0;
 	padding: 0;
-	font-family: $default-font;
-	font-size: $default-font-size;
+	font-family: var(--wpds-typography-font-family-body);
+	font-size: var(--wpds-typography-font-size-md);
 }
 
 a,

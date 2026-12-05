@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Search', () => {
@@ -9,15 +6,15 @@ test.describe( 'Search', () => {
 		await admin.createNewPost();
 	} );
 
-	test.afterAll( async ( { requestUtils } ) => {
-		await requestUtils.deleteAllMenus();
-	} );
-
 	test.afterEach( async ( { requestUtils } ) => {
 		await Promise.all( [
 			requestUtils.deleteAllPosts(),
 			requestUtils.deleteAllMenus(),
 		] );
+	} );
+
+	test.afterAll( async ( { requestUtils } ) => {
+		await requestUtils.deleteAllMenus();
 	} );
 
 	test( 'should auto-configure itself to sensible defaults when inserted into a Navigation block', async ( {
@@ -39,33 +36,19 @@ test.describe( 'Search', () => {
 			},
 		} );
 
-		const navBlockInserter = editor.canvas.getByRole( 'button', {
-			name: 'Add block',
-		} );
+		const navBlockInserter = editor.canvas
+			.getByRole( 'document', { name: 'Block: Navigation' } )
+			.getByRole( 'button', { name: 'Add page' } );
 		await navBlockInserter.click();
 
-		// Expect to see the block inserter.
-		await expect(
-			page.getByRole( 'searchbox', {
-				name: 'Search for blocks and patterns',
-			} )
-		).toBeFocused();
+		await page
+			.getByRole( 'button', { name: 'Add block' } )
+			.filter( { hasText: 'Add block' } )
+			.first()
+			.click();
 
-		// Search for the Search block.
-		await page.keyboard.type( 'Search' );
-
-		const blockResults = page.getByRole( 'listbox', {
-			name: 'Blocks',
-		} );
-
-		await expect( blockResults ).toBeVisible();
-
-		const searchBlockResult = blockResults.getByRole( 'option', {
-			name: 'Search',
-		} );
-
-		// Select the Search block.
-		await searchBlockResult.click();
+		// Click on the Search block option.
+		await page.getByRole( 'option', { name: 'Search' } ).click();
 
 		// Expect to see the Search block.
 		const searchBlock = editor.canvas.getByRole( 'document', {

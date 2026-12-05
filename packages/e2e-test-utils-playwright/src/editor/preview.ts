@@ -1,11 +1,4 @@
-/**
- * External dependencies
- */
 import type { Page } from '@playwright/test';
-
-/**
- * Internal dependencies
- */
 import type { Editor } from './index';
 
 /**
@@ -19,15 +12,15 @@ export async function openPreviewPage( this: Editor ): Promise< Page > {
 	const editorTopBar = this.page.locator(
 		'role=region[name="Editor top bar"i]'
 	);
-	const previewButton = editorTopBar.locator(
-		'role=button[name="Preview"i]'
-	);
+	const previewButton = editorTopBar.locator( 'role=button[name="View"i]' );
 
 	await previewButton.click();
 
 	const [ previewPage ] = await Promise.all( [
 		this.context.waitForEvent( 'page' ),
-		this.page.click( 'role=menuitem[name="Preview in new tab"i]' ),
+		this.page
+			.getByRole( 'menuitem', { name: 'Preview (opens in a new tab)' } )
+			.click(),
 	] );
 
 	return previewPage;

@@ -1,17 +1,6 @@
-/**
- * External dependencies
- */
-import classnames from 'classnames';
-
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
 import { forwardRef } from '@wordpress/element';
 import type { ForwardedRef } from 'react';
-
-/**
- * Internal dependencies
- */
 import type { PanelRowProps } from './types';
 
 function UnforwardedPanelRow(
@@ -20,7 +9,7 @@ function UnforwardedPanelRow(
 ) {
 	return (
 		<div
-			className={ classnames( 'components-panel__row', className ) }
+			className={ clsx( 'components-panel__row', className ) }
 			ref={ ref }
 		>
 			{ children }
@@ -33,5 +22,6 @@ function UnforwardedPanelRow(
  * It is a flex container with a top margin for spacing.
  */
 export const PanelRow = forwardRef( UnforwardedPanelRow );
+PanelRow.displayName = 'PanelRow';
 
 export default PanelRow;

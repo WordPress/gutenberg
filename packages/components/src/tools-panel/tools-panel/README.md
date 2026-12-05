@@ -1,9 +1,7 @@
 # ToolsPanel
 
-<div class="callout callout-alert">
-This feature is still experimental. “Experimental” means this is an early
-implementation subject to drastic and breaking changes.
-</div>
+<p class="callout callout-alert">This feature is still experimental. “Experimental” means this is an early
+implementation subject to drastic and breaking changes.</p>
 <br />
 These panels provide progressive discovery options for their children. For
 example the controls provided via block supports.
@@ -51,29 +49,15 @@ both columns.
 ## Usage
 
 ```jsx
-/**
- * External dependencies
- */
-import styled from '@emotion/styled';
-
-/**
- * WordPress dependencies
- */
 import {
-	__experimentalBoxControl as BoxControl,
+	BoxControl,
 	__experimentalToolsPanel as ToolsPanel,
 	__experimentalToolsPanelItem as ToolsPanelItem,
 	__experimentalUnitControl as UnitControl,
 } from '@wordpress/components';
+import { useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
-
-const PanelDescription = styled.div`
-	grid-column: span 2;
-`;
-
-const SingleColumnItem = styled( ToolsPanelItem )`
-	grid-column: span 1;
-`;
+import styles from './style.module.scss';
 
 export function DimensionPanel() {
 	const [ height, setHeight ] = useState();
@@ -90,34 +74,38 @@ export function DimensionPanel() {
 
 	return (
 		<ToolsPanel label={ __( 'Dimensions' ) } resetAll={ resetAll }>
-			<PanelDescription>
-				Select dimensions or spacing related settings from the
-				menu for additional controls.
-			</PanelDescription>
-			<SingleColumnItem
+			<div className={ styles[ 'panel-description' ] }>
+				Select dimensions or spacing related settings from the menu for
+				additional controls.
+			</div>
+			<ToolsPanelItem
+				className={ styles[ 'single-column-item' ] }
 				hasValue={ () => !! height }
 				label={ __( 'Height' ) }
 				onDeselect={ () => setHeight( undefined ) }
 				isShownByDefault
 			>
 				<UnitControl
+					__next40pxDefaultSize
 					label={ __( 'Height' ) }
 					onChange={ setHeight }
 					value={ height }
 				/>
-			</SingleColumnItem>
-			<SingleColumnItem
+			</ToolsPanelItem>
+			<ToolsPanelItem
+				className={ styles[ 'single-column-item' ] }
 				hasValue={ () => !! width }
 				label={ __( 'Width' ) }
 				onDeselect={ () => setWidth( undefined ) }
 				isShownByDefault
 			>
 				<UnitControl
+					__next40pxDefaultSize
 					label={ __( 'Width' ) }
 					onChange={ setWidth }
 					value={ width }
 				/>
-			</SingleColumnItem>
+			</ToolsPanelItem>
 			<ToolsPanelItem
 				hasValue={ () => !! padding }
 				label={ __( 'Padding' ) }
@@ -147,6 +135,18 @@ export function DimensionPanel() {
 }
 ```
 
+Add these styles to `style.module.scss`. The repeated selector keeps the single-column override above ToolsPanelItem's default full-width rule, regardless of stylesheet order.
+
+```scss
+.panel-description {
+	grid-column: span 2;
+}
+
+.single-column-item.single-column-item {
+	grid-column: span 1;
+}
+```
+
 ## Props
 
 ### `hasInnerWrapper`: `boolean`
@@ -154,8 +154,15 @@ export function DimensionPanel() {
 Flags that the items in this ToolsPanel will be contained within an inner
 wrapper element allowing the panel to lay them out accordingly.
 
-- Required: No
-- Default: `false`
+-   Required: No
+-   Default: `false`
+
+### `dropdownMenuProps`: `{}`
+
+The popover props to configure panel's `DropdownMenu`.
+
+-   Type: `DropdownMenuProps`
+-   Required: No
 
 ### `headingLevel`: `1 | 2 | 3 | 4 | 5 | 6 | '1' | '2' | '3' | '4' | '5' | '6'`
 
@@ -169,7 +176,7 @@ The heading level of the panel's header.
 Text to be displayed within the panel's header and as the `aria-label` for the
 panel's dropdown menu.
 
-- Required: Yes
+-   Required: Yes
 
 ### `panelId`: `string | null`
 
@@ -178,13 +185,13 @@ to restrict panel items. When a `panelId` is set, items can only register
 themselves if the `panelId` is explicitly `null` or the item's `panelId` matches
 exactly.
 
-- Required: No
+-   Required: No
 
 ### `resetAll`: `( filters?: ResetAllFilter[] ) => void`
 
 A function to call when the `Reset all` menu option is selected. As an argument, it receives an array containing the `resetAllFilter` callbacks of all the valid registered `ToolsPanelItems`.
 
-- Required: Yes
+-   Required: Yes
 
 ### `shouldRenderPlaceholderItems`: `boolean`
 
@@ -194,5 +201,5 @@ placeholder content (instead of `null`) when they are toggled off and hidden.
 Note that placeholder items won't apply the `className` that would be
 normally applied to a visible `ToolsPanelItem` via the `className` prop.
 
-- Required: No
-- Default: `false`
+-   Required: No
+-   Default: `false`

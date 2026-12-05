@@ -1,15 +1,22 @@
-/**
- * WordPress dependencies
- */
-import { store, directive } from '@wordpress/interactivity';
+import { store, privateApis } from '@wordpress/interactivity';
+
+const { directive } = privateApis(
+	'I acknowledge that using private APIs means my theme or plugin will inevitably break in the next version of WordPress.'
+);
 
 // Fake `data-wp-show-mock` directive to test when things are removed from the
 // DOM.  Replace with `data-wp-show` when it's ready.
 directive(
 	'show-mock',
 	( { directives: { 'show-mock': showMock }, element, evaluate } ) => {
-		const entry = showMock.find( ( { suffix } ) => suffix === 'default' );
-		if ( ! evaluate( entry ) ) return null;
+		const entry = showMock.find( ( { suffix } ) => suffix === null );
+		const result = evaluate( entry );
+		if ( ! result ) {
+			return null;
+		}
+		if ( typeof result === 'function' && ! result() ) {
+			return null;
+		}
 		return element;
 	}
 );
@@ -24,6 +31,8 @@ const { state } = store( 'directive-watch', {
 				? 'element is in the DOM'
 				: 'element is not in the DOM';
 		},
+		watch1: false,
+		watch2: false,
 	},
 	actions: {
 		toggle() {
@@ -48,6 +57,12 @@ const { state } = store( 'directive-watch', {
 		},
 		infiniteLoop: () => {
 			state.counter = state.counter + 1;
+		},
+		watch1: () => {
+			state.watch1 = true;
+		},
+		watch2: () => {
+			state.watch2 = true;
 		},
 	},
 } );

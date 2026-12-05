@@ -1,14 +1,9 @@
-/**
- * WordPress dependencies
- */
+import { useSelect } from '@wordpress/data';
 import deprecated from '@wordpress/deprecated';
-
-/**
- * Internal dependencies
- */
+import warning from '@wordpress/warning';
 import { store as coreStore } from '../';
 import { Status } from './constants';
-import useQuerySelect from './use-query-select';
+import { getResolutionStatus } from './utils';
 
 interface GlobalResourcePermissionsResolution {
 	/** Can the current user create new resources of this type? */
@@ -21,44 +16,61 @@ interface SpecificResourcePermissionsResolution {
 	canDelete: boolean;
 }
 interface ResolutionDetails {
-	/** Resolution status */
+	/**
+	 * Resolution status
+	 *
+	 * @deprecated Use the `canUser` selector with `useSelect` instead.
+	 */
 	status: Status;
 	/**
 	 * Is the data still being resolved?
+	 *
+	 * @deprecated Use the `canUser` selector with `useSelect` instead.
 	 */
 	isResolving: boolean;
+	/**
+	 * Is the data resolved by now?
+	 *
+	 * @deprecated Use the `canUser` selector with `useSelect` instead.
+	 */
+	hasResolved: boolean;
 }
 
-/**
- * Is the data resolved by now?
- */
-type HasResolved = boolean;
+type ResourcePermissionsResolution< IdType > = ResolutionDetails &
+	GlobalResourcePermissionsResolution &
+	( IdType extends void ? SpecificResourcePermissionsResolution : {} );
 
-type ResourcePermissionsResolution< IdType > = [
-	HasResolved,
-	ResolutionDetails &
-		GlobalResourcePermissionsResolution &
-		( IdType extends void ? SpecificResourcePermissionsResolution : {} ),
-];
+type EntityResource = { kind: string; name: string; id?: string | number };
+
+function useResourcePermissions< IdType = void >(
+	resource: string,
+	id?: IdType
+): ResourcePermissionsResolution< IdType >;
+
+function useResourcePermissions< IdType = void >(
+	resource: EntityResource,
+	id?: never
+): ResourcePermissionsResolution< IdType >;
 
 /**
  * Resolves resource permissions.
  *
+ * Note: New code should call the `canUser` selector with `useSelect` instead,
+ * checking only the actions it needs.
+ *
  * @since 6.1.0 Introduced in WordPress core.
  *
- * @param    resource The resource in question, e.g. media.
- * @param    id       ID of a specific resource entry, if needed, e.g. 10.
+ * @param    resource Entity resource to check. Accepts entity object `{ kind: 'postType', name: 'attachment', id: 1 }`
+ *                    or REST base as a string - `media`.
+ * @param    id       Optional ID of the resource to check, e.g. 10. Note: This argument is discouraged
+ *                    when using an entity object as a resource to check permissions and will be ignored.
  *
  * @example
  * ```js
  * import { useResourcePermissions } from '@wordpress/core-data';
  *
  * function PagesList() {
- *   const { canCreate, isResolving } = useResourcePermissions( 'pages' );
- *
- *   if ( isResolving ) {
- *     return 'Loading ...';
- *   }
+ *   const { canCreate } = useResourcePermissions( { kind: 'postType', name: 'page' } );
  *
  *   return (
  *     <div>
@@ -77,16 +89,11 @@ type ResourcePermissionsResolution< IdType > = [
  * import { useResourcePermissions } from '@wordpress/core-data';
  *
  * function Page({ pageId }) {
- *   const {
- *     canCreate,
- *     canUpdate,
- *     canDelete,
- *     isResolving
- *   } = useResourcePermissions( 'pages', pageId );
- *
- *   if ( isResolving ) {
- *     return 'Loading ...';
- *   }
+ *   const { canCreate, canUpdate, canDelete } = useResourcePermissions( {
+ *     kind: 'postType',
+ *     name: 'page',
+ *     id: pageId,
+ *   } );
  *
  *   return (
  *     <div>
@@ -103,22 +110,46 @@ type ResourcePermissionsResolution< IdType > = [
  * ```
  *
  * In the above example, when `PagesList` is rendered into an
- * application, the appropriate permissions and the resolution details will be retrieved from
+ * application, the appropriate permissions will be retrieved from
  * the store state using `canUser()`, or resolved if missing.
  *
- * @return Entity records data.
+ * @return Resource permissions.
  * @template IdType
  */
-export default function useResourcePermissions< IdType = void >(
-	resource: string,
+function useResourcePermissions< IdType = void >(
+	resource: string | EntityResource,
 	id?: IdType
 ): ResourcePermissionsResolution< IdType > {
-	return useQuerySelect(
-		( resolve ) => {
-			const { canUser } = resolve( coreStore );
-			const create = canUser( 'create', resource );
-			if ( ! id ) {
-				const read = canUser( 'read', resource );
+	// Serialize `resource` to a string that can be safely used as a React dep.
+	// We can't just pass `resource` as one of the deps, because if it is passed
+	// as an object literal, then it will be a different object on each call even
+	// if the values remain the same.
+	const isEntity = typeof resource === 'object';
+	const resourceAsString = isEntity ? JSON.stringify( resource ) : resource;
+
+	if ( isEntity && typeof id !== 'undefined' ) {
+		warning(
+			`When 'resource' is an entity object, passing 'id' as a separate argument isn't supported.`
+		);
+	}
+
+	return useSelect(
+		( select ) => {
+			const hasId = isEntity ? !! resource.id : !! id;
+			const { canUser, getResolutionState } = select( coreStore );
+			const check = ( ...args: Parameters< typeof canUser > ) => ( {
+				data: canUser( ...args ),
+				...getResolutionStatus(
+					getResolutionState( 'canUser', args )?.status
+				),
+			} );
+			const collectionResource = isEntity
+				? { kind: resource.kind, name: resource.name }
+				: resource;
+			const create = check( 'create', collectionResource );
+
+			if ( ! hasId ) {
+				const read = check( 'read', collectionResource );
 
 				const isResolving = create.isResolving || read.isResolving;
 				const hasResolved = create.hasResolved && read.hasResolved;
@@ -138,9 +169,10 @@ export default function useResourcePermissions< IdType = void >(
 				};
 			}
 
-			const read = canUser( 'read', resource, id );
-			const update = canUser( 'update', resource, id );
-			const _delete = canUser( 'delete', resource, id );
+			const recordId = id as string | number | undefined;
+			const read = check( 'read', resource, recordId );
+			const update = check( 'update', resource, recordId );
+			const _delete = check( 'delete', resource, recordId );
 			const isResolving =
 				read.isResolving ||
 				create.isResolving ||
@@ -168,11 +200,13 @@ export default function useResourcePermissions< IdType = void >(
 				canDelete: hasResolved && _delete.data,
 			};
 		},
-		[ resource, id ]
-	);
+		[ resourceAsString, id ]
+	) as ResourcePermissionsResolution< IdType >;
 }
 
-export function __experimentalUseResourcePermissions(
+export default useResourcePermissions;
+
+export function useDeprecatedResourcePermissions(
 	resource: string,
 	id?: unknown
 ) {

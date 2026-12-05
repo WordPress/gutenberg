@@ -8,6 +8,8 @@
 /**
  * Renders the `core/site-logo` block on the server.
  *
+ * @since 5.8.0
+ *
  * @param array $attributes The block attributes.
  *
  * @return string The render.
@@ -48,6 +50,25 @@ function render_block_core_site_logo( $attributes ) {
 		$custom_logo = $processor->get_updated_html();
 	}
 
+	// Border and shadow skip serialization on the wrapper so they can frame the image.
+	$image_attributes = wp_get_block_supports_classes_and_styles( $attributes, array( 'border', 'shadow' ) );
+	if ( ! empty( $image_attributes ) ) {
+		$processor = new WP_HTML_Tag_Processor( $custom_logo );
+		if ( $processor->next_tag( 'img' ) ) {
+			if ( ! empty( $image_attributes['class'] ) ) {
+				foreach ( explode( ' ', $image_attributes['class'] ) as $image_class ) {
+					$processor->add_class( $image_class );
+				}
+			}
+			if ( ! empty( $image_attributes['style'] ) ) {
+				$image_style = $processor->get_attribute( 'style' );
+				$image_style = is_string( $image_style ) && '' !== trim( $image_style ) ? rtrim( trim( $image_style ), ';' ) . ';' : '';
+				$processor->set_attribute( 'style', $image_style . $image_attributes['style'] );
+			}
+			$custom_logo = $processor->get_updated_html();
+		}
+	}
+
 	$classnames = array();
 	if ( empty( $attributes['width'] ) ) {
 		$classnames[] = 'is-default-size';
@@ -60,6 +81,8 @@ function render_block_core_site_logo( $attributes ) {
 
 /**
  * Register a core site setting for a site logo
+ *
+ * @since 5.8.0
  */
 function register_block_core_site_logo_setting() {
 	register_setting(
@@ -70,6 +93,7 @@ function register_block_core_site_logo_setting() {
 				'name' => 'site_logo',
 			),
 			'type'         => 'integer',
+			'label'        => __( 'Logo' ),
 			'description'  => __( 'Site logo.' ),
 		)
 	);
@@ -79,6 +103,8 @@ add_action( 'rest_api_init', 'register_block_core_site_logo_setting', 10 );
 
 /**
  * Register a core site setting for a site icon
+ *
+ * @since 5.9.0
  */
 function register_block_core_site_icon_setting() {
 	register_setting(
@@ -87,6 +113,7 @@ function register_block_core_site_icon_setting() {
 		array(
 			'show_in_rest' => true,
 			'type'         => 'integer',
+			'label'        => __( 'Icon' ),
 			'description'  => __( 'Site icon.' ),
 		)
 	);
@@ -96,6 +123,8 @@ add_action( 'rest_api_init', 'register_block_core_site_icon_setting', 10 );
 
 /**
  * Registers the `core/site-logo` block on the server.
+ *
+ * @since 5.8.0
  */
 function register_block_core_site_logo() {
 	register_block_type_from_metadata(
@@ -111,6 +140,8 @@ add_action( 'init', 'register_block_core_site_logo' );
 /**
  * Overrides the custom logo with a site logo, if the option is set.
  *
+ * @since 5.8.0
+ *
  * @param string $custom_logo The custom logo set by a theme.
  *
  * @return string The site logo if set.
@@ -125,7 +156,9 @@ add_filter( 'theme_mod_custom_logo', '_override_custom_logo_theme_mod' );
 /**
  * Updates the site_logo option when the custom_logo theme-mod gets updated.
  *
- * @param  mixed $value Attachment ID of the custom logo or an empty value.
+ * @since 5.8.0
+ *
+ * @param mixed $value Attachment ID of the custom logo or an empty value.
  * @return mixed
  */
 function _sync_custom_logo_to_site_logo( $value ) {
@@ -142,6 +175,10 @@ add_filter( 'pre_set_theme_mod_custom_logo', '_sync_custom_logo_to_site_logo' );
 
 /**
  * Deletes the site_logo when the custom_logo theme mod is removed.
+ *
+ * @since 5.8.0
+ *
+ * @global array $_ignore_site_logo_changes
  *
  * @param array $old_value Previous theme mod settings.
  * @param array $value     Updated theme mod settings.
@@ -161,6 +198,10 @@ function _delete_site_logo_on_remove_custom_logo( $old_value, $value ) {
 
 /**
  * Deletes the site logo when all theme mods are being removed.
+ *
+ * @since 5.8.0
+ *
+ * @global array $_ignore_site_logo_changes
  */
 function _delete_site_logo_on_remove_theme_mods() {
 	global $_ignore_site_logo_changes;
@@ -179,6 +220,8 @@ function _delete_site_logo_on_remove_theme_mods() {
  * Hooks `_delete_site_logo_on_remove_theme_mods` in `delete_option_theme_mods_$theme`.
  *
  * Runs on `setup_theme` to account for dynamically-switched themes in the Customizer.
+ *
+ * @since 5.8.0
  */
 function _delete_site_logo_on_remove_custom_logo_on_setup_theme() {
 	$theme = get_option( 'stylesheet' );
@@ -189,6 +232,10 @@ add_action( 'setup_theme', '_delete_site_logo_on_remove_custom_logo_on_setup_the
 
 /**
  * Removes the custom_logo theme-mod when the site_logo option gets deleted.
+ *
+ * @since 5.9.0
+ *
+ * @global array $_ignore_site_logo_changes
  */
 function _delete_custom_logo_on_remove_site_logo() {
 	global $_ignore_site_logo_changes;

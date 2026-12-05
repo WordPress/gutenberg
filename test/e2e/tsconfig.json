@@ -1,11 +1,12 @@
 {
-	"extends": "../../tsconfig.base.json",
+	"$schema": "https://json.schemastore.org/tsconfig.json",
+	"extends": "@wordpress/monorepo-tools/tsconfig/base.json",
 	"compilerOptions": {
+		"checkJs": false,
 		"noEmit": true,
-		"emitDeclarationOnly": false,
-		"allowJs": true,
-		"checkJs": false
+		"rootDir": ".",
+		"types": [ "node" ]
 	},
-	"include": [ "**/*" ],
+	"include": [ "." ],
 	"exclude": []
 }

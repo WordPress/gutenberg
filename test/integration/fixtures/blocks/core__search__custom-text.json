@@ -10,8 +10,7 @@
 			"buttonPosition": "button-outside",
 			"buttonUseIcon": false,
 			"query": {},
-			"buttonBehavior": "expand-searchfield",
-			"isSearchFieldHidden": false
+			"tagName": ""
 		},
 		"innerBlocks": []
 	}

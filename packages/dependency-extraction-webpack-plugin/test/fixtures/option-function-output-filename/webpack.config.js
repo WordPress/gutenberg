@@ -1,6 +1,3 @@
-/**
- * Internal dependencies
- */
 const DependencyExtractionWebpackPlugin = require( '../../..' );
 
 module.exports = {
@@ -8,6 +5,11 @@ module.exports = {
 		new DependencyExtractionWebpackPlugin( {
 			outputFilename( chunkData ) {
 				return `chunk--${ chunkData.chunk.name }--[name].asset.php`;
+			},
+			requestToExternalModule( request ) {
+				return (
+					request.startsWith( '@wordpress/' ) || request === 'lodash'
+				);
 			},
 		} ),
 	],

@@ -4,11 +4,9 @@
  *
  * @package gutenberg-test-interactive-blocks
  */
-
-gutenberg_enqueue_module( 'directive-init-view' );
 ?>
 
-<div data-wp-interactive='{ "namespace": "directive-init" }'>
+<div data-wp-interactive="directive-init">
 	<div
 		data-testid="single init"
 		data-wp-context='{"isReady":[false],"calls":[0]}'
@@ -21,8 +19,8 @@ gutenberg_enqueue_module( 'directive-init-view' );
 	<div
 		data-testid="multiple inits"
 		data-wp-context='{"isReady":[false,false],"calls":[0,0]}'
-		data-wp-init--one="actions.initOne"
-		data-wp-init--two="actions.initTwo"
+		data-wp-init---one="actions.initOne"
+		data-wp-init---two="actions.initTwo"
 	>
 		<p data-wp-text="state.isReady" data-testid="isReady">false,false</p>
 		<p data-wp-text="state.calls" data-testid="calls">0,0</p>

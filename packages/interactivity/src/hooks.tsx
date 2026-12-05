@@ -1,19 +1,51 @@
-/**
- * External dependencies
- */
-import { h, options, createContext, cloneElement } from 'preact';
+// eslint-disable-next-line @eslint-community/eslint-comments/disable-enable-pair
+/* eslint-disable react-hooks/exhaustive-deps */
+import {
+	h as createElement,
+	options,
+	createContext,
+	cloneElement,
+	type ComponentChildren,
+	type VNode,
+	type Context,
+} from 'preact';
 import { useRef, useCallback, useContext } from 'preact/hooks';
-import { deepSignal } from 'deepsignal';
-import type { VNode, Context, RefObject } from 'preact';
-
-/**
- * Internal dependencies
- */
-import { stores } from './store';
-interface DirectiveEntry {
-	value: string | Object;
+import { store, stores, universalUnlock } from './store';
+import {
+	warn,
+	isReservedKey,
+	getOwnProperty,
+	type SyncAwareFunction,
+} from './utils';
+import { getScope, setScope, resetScope, type Scope } from './scopes';
+import { PENDING_GETTER } from './proxies/state';
+import { getObjectFromProxy } from './proxies/registry';
+import { isDirectiveMap } from './vdom';
+export interface DirectiveEntry {
+	value: string | object;
 	namespace: string;
+	suffix: string | null;
+	uniqueId: string | null;
+}
+
+export interface NonDefaultSuffixDirectiveEntry extends DirectiveEntry {
 	suffix: string;
+}
+
+export interface DefaultSuffixDirectiveEntry extends DirectiveEntry {
+	suffix: null;
+}
+
+export function isNonDefaultDirectiveSuffix(
+	entry: DirectiveEntry
+): entry is NonDefaultSuffixDirectiveEntry {
+	return entry.suffix !== null;
+}
+
+export function isDefaultDirectiveSuffix(
+	entry: DirectiveEntry
+): entry is DefaultSuffixDirectiveEntry {
+	return entry.suffix === null;
 }
 
 type DirectiveEntries = Record< string, DirectiveEntry[] >;
@@ -26,11 +58,16 @@ interface DirectiveArgs {
 	/**
 	 * Props present in the current element.
 	 */
-	props: Object;
+	props: { children?: ComponentChildren };
 	/**
 	 * Virtual node representing the element.
 	 */
-	element: VNode;
+	element: VNode< {
+		class?: string;
+		style?: string | Record< string, string | number >;
+		content?: ComponentChildren;
+		dangerouslySetInnerHTML?: { __html: string };
+	} >;
 	/**
 	 * The inherited context.
 	 */
@@ -42,8 +79,8 @@ interface DirectiveArgs {
 	evaluate: Evaluate;
 }
 
-interface DirectiveCallback {
-	( args: DirectiveArgs ): VNode | void;
+export interface DirectiveCallback {
+	( args: DirectiveArgs ): VNode< any > | VNode< any >[] | null | void;
 }
 
 interface DirectiveOptions {
@@ -56,16 +93,8 @@ interface DirectiveOptions {
 	priority?: number;
 }
 
-interface Scope {
-	evaluate: Evaluate;
-	context: Context< any >;
-	ref: RefObject< HTMLElement >;
-	state: any;
-	props: any;
-}
-
-interface Evaluate {
-	( entry: DirectiveEntry, ...args: any[] ): any;
+export interface Evaluate {
+	( entry: DirectiveEntry ): any;
 }
 
 interface GetEvaluate {
@@ -87,98 +116,26 @@ interface DirectivesProps {
 }
 
 // Main context.
-const context = createContext< any >( {} );
+const context = createContext< any >( {
+	client: Object.create( null ),
+	server: Object.create( null ),
+} );
 
-// Wrap the element props to prevent modifications.
-const immutableMap = new WeakMap();
-const immutableError = () => {
-	throw new Error(
-		'Please use `data-wp-bind` to modify the attributes of an element.'
-	);
-};
-const immutableHandlers = {
-	get( target, key, receiver ) {
-		const value = Reflect.get( target, key, receiver );
-		return !! value && typeof value === 'object'
-			? deepImmutable( value )
-			: value;
-	},
-	set: immutableError,
-	deleteProperty: immutableError,
-};
-const deepImmutable = < T extends Object = {} >( target: T ): T => {
-	if ( ! immutableMap.has( target ) )
-		immutableMap.set( target, new Proxy( target, immutableHandlers ) );
-	return immutableMap.get( target );
-};
-
-// Store stacks for the current scope and the default namespaces and export APIs
-// to interact with them.
-const scopeStack: Scope[] = [];
-const namespaceStack: string[] = [];
+// WordPress Directives. Looked up by directive names from the markup, so they
+// have no prototype.
+const directiveCallbacks: Record< string, DirectiveCallback > =
+	Object.create( null );
+const directivePriorities: Record< string, number > = Object.create( null );
 
 /**
- * Retrieves the context inherited by the element evaluating a function from the
- * store. The returned value depends on the element and the namespace where the
- * function calling `getContext()` exists.
- *
- * @param namespace Store namespace. By default, the namespace where the calling
- *                  function exists is used.
- * @return The context content.
- */
-export const getContext = < T extends object >( namespace?: string ): T =>
-	getScope()?.context[ namespace || namespaceStack.slice( -1 )[ 0 ] ];
-
-/**
- * Retrieves a representation of the element where a function from the store
- * is being evalutated. Such representation is read-only, and contains a
- * reference to the DOM element, its props and a local reactive state.
- *
- * @return Element representation.
- */
-export const getElement = () => {
-	if ( ! getScope() ) {
-		throw Error(
-			'Cannot call `getElement()` outside getters and actions used by directives.'
-		);
-	}
-	const { ref, state, props } = getScope();
-	return Object.freeze( {
-		ref: ref.current,
-		state,
-		props: deepImmutable( props ),
-	} );
-};
-
-export const getScope = () => scopeStack.slice( -1 )[ 0 ];
-
-export const setScope = ( scope: Scope ) => {
-	scopeStack.push( scope );
-};
-export const resetScope = () => {
-	scopeStack.pop();
-};
-
-export const setNamespace = ( namespace: string ) => {
-	namespaceStack.push( namespace );
-};
-export const resetNamespace = () => {
-	namespaceStack.pop();
-};
-
-// WordPress Directives.
-const directiveCallbacks: Record< string, DirectiveCallback > = {};
-const directivePriorities: Record< string, number > = {};
-
-/**
- * Register a new directive type in the Interactivity API runtime.
+ * Registers a new directive type in the Interactivity API runtime.
  *
  * @example
  * ```js
  * directive(
  *   'alert', // Name without the `data-wp-` prefix.
  *   ( { directives: { alert }, element, evaluate } ) => {
- *     const defaultEntry = alert.find( entry => entry.suffix === 'default' );
+ *     const defaultEntry = alert.find( isDefaultDirectiveSuffix );
  *     element.props.onclick = () => { alert( evaluate( defaultEntry ) ); }
  *   }
  * )
@@ -192,17 +149,17 @@ const directivePriorities: Record< string, number > = {};
  * the `data-wp-alert` directive will have the `onclick` event handler, e.g.,
  *
  * ```html
- * <div data-wp-interactive='{ "namespace": "messages" }'>
+ * <div data-wp-interactive="messages">
  *   <button data-wp-alert="state.alert">Click me!</button>
  * </div>
  * ```
  * Note that, in the previous example, the directive callback gets the path
- * value (`state.alert`) from the directive entry with suffix `default`. A
+ * value (`state.alert`) from the directive entry with suffix `null`. A
  * custom suffix can also be specified by appending `--` to the directive
  * attribute, followed by the suffix, like in the following HTML snippet:
  *
  * ```html
- * <div data-wp-interactive='{ "namespace": "myblock" }'>
+ * <div data-wp-interactive="myblock">
  *   <button
  *     data-wp-color--text="state.text"
  *     data-wp-color--background="state.background"
@@ -217,7 +174,7 @@ const directivePriorities: Record< string, number > = {};
  * ```js
  * directive(
  *   'color', // Name without prefix and suffix.
- *   ( { directives: { color }, ref, evaluate } ) =>
+ *   ( { directives: { color: colors }, ref, evaluate } ) =>
  *     colors.forEach( ( color ) => {
  *       if ( color.suffix = 'text' ) {
  *         ref.style.setProperty(
@@ -251,20 +208,113 @@ export const directive = (
 	directivePriorities[ name ] = priority;
 };
 
-// Resolve the path to some property of the store object.
-const resolve = ( path, namespace ) => {
-	let current = {
-		...stores.get( namespace ),
-		context: getScope().context[ namespace ],
-	};
-	path.split( '.' ).forEach( ( p ) => ( current = current[ p ] ) );
-	return current;
+/*
+ * Checks whether `value`, read as `parent[ key ]`, is a method that `parent`
+ * inherits, such as `Array.prototype.push`. Store proxies return wrapped
+ * functions, so for a registered proxy the check reads its target.
+ */
+const isInheritedMethod = ( parent: any, key: string, value: unknown ) => {
+	if (
+		typeof value !== 'function' ||
+		parent === null ||
+		parent === undefined
+	) {
+		return false;
+	}
+	const obj = Object( parent );
+	const target = getObjectFromProxy( obj );
+	if ( target && Object.prototype.hasOwnProperty.call( target, key ) ) {
+		return false;
+	}
+	for (
+		let proto = Object.getPrototypeOf( target ?? obj );
+		proto !== null;
+		proto = Object.getPrototypeOf( proto )
+	) {
+		const descriptor = Object.getOwnPropertyDescriptor( proto, key );
+		if ( descriptor ) {
+			return target
+				? typeof descriptor.value === 'function'
+				: descriptor.value === value;
+		}
+	}
+	return false;
 };
 
-// Generate the evaluate function.
-const getEvaluate: GetEvaluate =
+// Resolve the path to some property of the store object.
+const resolve = ( path: string, namespace: string ) => {
+	if ( ! namespace ) {
+		warn(
+			`Namespace missing for "${ path }". The value for that path won't be resolved.`
+		);
+		return;
+	}
+	const pathParts = path.split( '.' );
+	// Paths and namespaces come from the markup.
+	if ( isReservedKey( namespace ) || pathParts.some( isReservedKey ) ) {
+		if ( globalThis.SCRIPT_DEBUG ) {
+			warn(
+				`The path "${ path }" in the "${ namespace }" namespace contains a reserved property name. The value for that path won't be resolved.`
+			);
+		}
+		return;
+	}
+	let resolvedStore = stores.get( namespace );
+	if ( typeof resolvedStore === 'undefined' ) {
+		resolvedStore = store(
+			namespace,
+			{},
+			{
+				lock: universalUnlock,
+			}
+		);
+	}
+	const current = {
+		...resolvedStore,
+		context: getOwnProperty( getScope().context, namespace ),
+	};
+
+	try {
+		let parent: any;
+		let value: any = current;
+		for ( const key of pathParts ) {
+			parent = value;
+			value = value[ key ];
+		}
+		if (
+			isInheritedMethod(
+				parent,
+				pathParts[ pathParts.length - 1 ],
+				value
+			)
+		) {
+			if ( globalThis.SCRIPT_DEBUG ) {
+				warn(
+					`The path "${ path }" in the "${ namespace }" namespace ends in an inherited method. The value for that path won't be resolved.`
+				);
+			}
+			return;
+		}
+		return value;
+	} catch ( e ) {
+		if ( e === PENDING_GETTER ) {
+			return PENDING_GETTER;
+		}
+	}
+};
+
+/**
+ * Creates an evaluator bound to a directive scope.
+ *
+ * Returned functions restore the caller's scope when the wrapped call throws.
+ *
+ * @param args       Arguments used to bind the evaluator to a scope.
+ * @param args.scope Scope used to resolve directive values.
+ * @return An evaluator for directive entries.
+ */
+export const getEvaluate: GetEvaluate =
 	( { scope } ) =>
-	( entry, ...args ) => {
+	( entry ) => {
 		let { value: path, namespace } = entry;
 		if ( typeof path !== 'string' ) {
 			throw new Error( 'The `value` prop should be a string path' );
@@ -274,9 +324,37 @@ const getEvaluate: GetEvaluate =
 			path[ 0 ] === '!' && !! ( path = path.slice( 1 ) );
 		setScope( scope );
 		const value = resolve( path, namespace );
-		const result = typeof value === 'function' ? value( ...args ) : value;
+		// Functions are returned without invoking them.
+		if ( typeof value === 'function' ) {
+			if ( hasNegationOperator ) {
+				warn(
+					`The value of "${ path }" is a function and cannot be negated. Please use derived state instead.`
+				);
+				resetScope();
+				return undefined;
+			}
+			// Reset scope before return and wrap the function so it will still run within the correct scope.
+			resetScope();
+			const wrappedFunction: Function = ( ...functionArgs: any[] ) => {
+				setScope( scope );
+				try {
+					return value( ...functionArgs );
+				} finally {
+					resetScope();
+				}
+			};
+			// Preserve the sync property from the original function
+			if ( value.sync ) {
+				const syncAwareFunction = wrappedFunction as SyncAwareFunction;
+				syncAwareFunction.sync = true;
+			}
+			return wrappedFunction;
+		}
+		const result = value;
 		resetScope();
-		return hasNegationOperator ? ! result : result;
+		return hasNegationOperator && value !== PENDING_GETTER
+			? ! result
+			: result;
 	};
 
 // Separate directives by priority. The resulting array contains objects
@@ -310,29 +388,29 @@ const Directives = ( {
 	// element ref, state and props.
 	const scope = useRef< Scope >( {} as Scope ).current;
 	scope.evaluate = useCallback( getEvaluate( { scope } ), [] );
-	scope.context = useContext( context );
+	const { client, server } = useContext( context );
+	scope.context = client;
+	scope.serverContext = server;
 	/* eslint-disable react-hooks/rules-of-hooks */
 	scope.ref = previousScope?.ref || useRef( null );
-	scope.state = previousScope?.state || useRef( deepSignal( {} ) ).current;
 	/* eslint-enable react-hooks/rules-of-hooks */
 
-	// Create a fresh copy of the vnode element and add the props to the scope.
+	// Create a fresh copy of the vnode element and add the props to the scope,
+	// named as attributes (HTML Attributes).
 	element = cloneElement( element, { ref: scope.ref } );
-	scope.props = element.props;
+	scope.attributes = element.props;
 
 	// Recursively render the wrapper for the next priority level.
 	const children =
-		nextPriorityLevels.length > 0 ? (
-			<Directives
-				directives={ directives }
-				priorityLevels={ nextPriorityLevels }
-				element={ element }
-				originalProps={ originalProps }
-				previousScope={ scope }
-			/>
-		) : (
-			element
-		);
+		nextPriorityLevels.length > 0
+			? createElement( Directives, {
+					directives,
+					priorityLevels: nextPriorityLevels,
+					element,
+					originalProps,
+					previousScope: scope,
+				} )
+			: element;
 
 	const props = { ...originalProps, children };
 	const directiveArgs = {
@@ -343,14 +421,20 @@ const Directives = ( {
 		evaluate: scope.evaluate,
 	};
 
+	// The element's scope is removed whether the callbacks return or throw, so
+	// a throwing directive leaves no scope on the stack.
 	setScope( scope );
-
-	for ( const directiveName of currentPriorityLevel ) {
-		const wrapper = directiveCallbacks[ directiveName ]?.( directiveArgs );
-		if ( wrapper !== undefined ) props.children = wrapper;
+	try {
+		for ( const directiveName of currentPriorityLevel ) {
+			const wrapper =
+				directiveCallbacks[ directiveName ]?.( directiveArgs );
+			if ( wrapper !== undefined ) {
+				props.children = wrapper;
+			}
+		}
+	} finally {
+		resetScope();
 	}
-
-	resetScope();
 
 	return props.children;
 };
@@ -358,13 +442,20 @@ const Directives = ( {
 // Preact Options Hook called each time a vnode is created.
 const old = options.vnode;
 options.vnode = ( vnode: VNode< any > ) => {
+	// Only maps built by `toVdom()` passed its directive name checks. Delete any
+	// other `__directives` value so Preact doesn't set it on the element.
+	if (
+		vnode.props.__directives &&
+		! isDirectiveMap( vnode.props.__directives )
+	) {
+		delete vnode.props.__directives;
+	}
 	if ( vnode.props.__directives ) {
 		const props = vnode.props;
 		const directives = props.__directives;
-		if ( directives.key )
-			vnode.key = directives.key.find(
-				( { suffix } ) => suffix === 'default'
-			).value;
+		if ( directives.key ) {
+			vnode.key = directives.key.find( isDefaultDirectiveSuffix ).value;
+		}
 		delete props.__directives;
 		const priorityLevels = getPriorityLevels( directives );
 		if ( priorityLevels.length > 0 ) {
@@ -373,12 +464,14 @@ options.vnode = ( vnode: VNode< any > ) => {
 				priorityLevels,
 				originalProps: props,
 				type: vnode.type,
-				element: h( vnode.type as any, props ),
+				element: createElement( vnode.type as any, props ),
 				top: true,
 			};
 			vnode.type = Directives;
 		}
 	}
 
-	if ( old ) old( vnode );
+	if ( old ) {
+		old( vnode );
+	}
 };

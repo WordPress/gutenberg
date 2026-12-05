@@ -1,11 +1,3 @@
-/**
- * External dependencies
- */
-const path = require( 'path' );
-
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.use( {
@@ -40,6 +32,76 @@ test.describe( 'Paragraph', () => {
 		expect( firstBlockTagName ).toBe( 'P' );
 	} );
 
+	test( 'should not show an empty toolbar group without alignment controls', async ( {
+		editor,
+		page,
+	} ) => {
+		// A theme without text or wide alignment leaves the toolbar's block
+		// group with nothing to show.
+		await page.evaluate( () => {
+			const { select, dispatch } = window.wp.data;
+			const { __experimentalFeatures: features } =
+				select( 'core/block-editor' ).getSettings();
+			dispatch( 'core/block-editor' ).updateSettings( {
+				alignWide: false,
+				__experimentalFeatures: {
+					...features,
+					layout: undefined,
+					typography: { ...features.typography, textAlign: false },
+				},
+			} );
+		} );
+		await editor.insertBlock( { name: 'core/paragraph' } );
+		await page.keyboard.type( 'Hello' );
+		await editor.showBlockToolbar();
+
+		const toolbar = page.getByRole( 'toolbar', { name: 'Block tools' } );
+		await expect(
+			toolbar.getByRole( 'button', { name: 'Paragraph' } )
+		).toBeVisible();
+		await expect(
+			toolbar.getByRole( 'button', { name: 'Align text' } )
+		).toBeHidden();
+		await expect(
+			toolbar.getByRole( 'button', { name: 'Align block' } )
+		).toBeHidden();
+		await expect(
+			toolbar.locator( '.components-toolbar-group:not(:has(button))' )
+		).toHaveCount( 0 );
+	} );
+
+	test( 'should type in an empty drop cap paragraph @webkit @firefox', async ( {
+		editor,
+		page,
+	} ) => {
+		await editor.insertBlock( {
+			name: 'core/paragraph',
+			attributes: { dropCap: true },
+		} );
+		await page.keyboard.type( 'a' );
+		await page.keyboard.type( 'bc' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { dropCap: true, content: 'abc' },
+			},
+		] );
+
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.press( 'Backspace' );
+		await page.keyboard.type( 'x' );
+		await page.keyboard.type( 'yz' );
+
+		await expect.poll( editor.getBlocks ).toMatchObject( [
+			{
+				name: 'core/paragraph',
+				attributes: { dropCap: true, content: 'xyz' },
+			},
+		] );
+	} );
+
 	test.describe( 'Empty paragraph', () => {
 		test.use( {
 			// Make the viewport large enough so that a scrollbar isn't displayed.
@@ -67,11 +129,7 @@ test.describe( 'Paragraph', () => {
 			await editor.insertBlock( { name: 'core/paragraph' } );
 
 			const testImageName = '10x10_e2e_test_image_z9T8jK.png';
-			const testImagePath = path.join(
-				__dirname,
-				'../../../assets',
-				testImageName
-			);
+			const testImagePath = `./assets/${ testImageName }`;
 
 			const { dragOver, drop } =
 				await pageUtils.dragFiles( testImagePath );
@@ -105,7 +163,11 @@ test.describe( 'Paragraph', () => {
 				attributes: { content: 'My Heading' },
 			} );
 			await editor.insertBlock( { name: 'core/paragraph' } );
-			await editor.canvas.locator( 'text=My Heading' ).focus();
+			// Select the heading by clicking it. Focusing it programmatically
+			// does not move focus when the empty paragraph is selected and its
+			// editable root wrapper holds focus (a nested editable element
+			// cannot take focus from an editing host ancestor).
+			await editor.canvas.locator( 'text=My Heading' ).click();
 			await editor.showBlockToolbar();
 
 			const dragHandle = page.locator(
@@ -179,9 +241,7 @@ test.describe( 'Paragraph', () => {
 				);
 				const heading = editor.canvas.locator( 'text=Heading' );
 
-				await draggingUtils.simulateDraggingHTML(
-					'<h2>Draggable</h2>'
-				);
+				await draggingUtils.simulateDraggingBlocks();
 
 				const firstBlockBox = await emptyParagraph.boundingBox();
 				const headingBox = await heading.boundingBox();
@@ -236,8 +296,9 @@ test.describe( 'Paragraph', () => {
 
 				{
 					// Dragging on the top half of the heading block.
+					// Make sure to target the top dropzone by dragging > 30px inside the block.
 					await draggingUtils.dragOver(
-						headingBox.x,
+						headingBox.x + 32,
 						headingBox.y + 1
 					);
 					await expect( draggingUtils.dropZone ).toBeVisible();
@@ -252,8 +313,9 @@ test.describe( 'Paragraph', () => {
 
 				{
 					// Dragging on the bottom half of the heading block.
+					// Make sure to target the bottom dropzone by dragging > 30px inside the block.
 					await draggingUtils.dragOver(
-						headingBox.x,
+						headingBox.x + 32,
 						headingBox.y + headingBox.height - 1
 					);
 					await expect( draggingUtils.dropZone ).toBeHidden();
@@ -267,6 +329,26 @@ test.describe( 'Paragraph', () => {
 								.then( ( { y, height } ) => y + height )
 						)
 						.toBeGreaterThan( headingBox.y + headingBox.height );
+				}
+
+				{
+					// Dragging on the right edge of the heading block.
+					// Targets the right hand dropzone.
+					await draggingUtils.dragOver(
+						headingBox.x + headingBox.width - 1,
+						headingBox.y + headingBox.height - 1
+					);
+					await expect( draggingUtils.dropZone ).toBeHidden();
+					await expect(
+						draggingUtils.insertionIndicator
+					).toBeVisible();
+					await expect
+						.poll( () =>
+							draggingUtils.insertionIndicator
+								.boundingBox()
+								.then( ( { x, width } ) => x + width )
+						)
+						.toBe( headingBox.x + headingBox.width );
 				}
 			} );
 
@@ -289,9 +371,7 @@ test.describe( 'Paragraph', () => {
 				);
 				const heading = editor.canvas.locator( 'text=Heading' );
 
-				await draggingUtils.simulateDraggingHTML(
-					'<h2>Draggable</h2>'
-				);
+				await draggingUtils.simulateDraggingBlocks();
 
 				const secondBlockBox = await emptyParagraph.boundingBox();
 				const headingBox = await heading.boundingBox();
@@ -299,7 +379,7 @@ test.describe( 'Paragraph', () => {
 				{
 					// Dragging on the top half of the heading block.
 					await draggingUtils.dragOver(
-						headingBox.x,
+						headingBox.x + 32,
 						headingBox.y + 1
 					);
 					await expect( draggingUtils.dropZone ).toBeHidden();
@@ -318,7 +398,7 @@ test.describe( 'Paragraph', () => {
 				{
 					// Dragging on the bottom half of the heading block.
 					await draggingUtils.dragOver(
-						headingBox.x,
+						headingBox.x + 32,
 						headingBox.y + headingBox.height - 1
 					);
 					await expect( draggingUtils.dropZone ).toBeVisible();
@@ -401,9 +481,7 @@ test.describe( 'Paragraph', () => {
 					.locator( '[data-type="core/paragraph"]' )
 					.nth( 1 );
 
-				await draggingUtils.simulateDraggingHTML(
-					'<h2>Draggable</h2>'
-				);
+				await draggingUtils.simulateDraggingBlocks();
 
 				const firstBlockBox = await firstEmptyParagraph.boundingBox();
 				const secondBlockBox = await secondEmptyParagraph.boundingBox();
@@ -519,43 +597,56 @@ class DraggingUtils {
 	}
 
 	async dragOver( x, y ) {
-		// Call the move function twice to make sure the `dragOver` event is sent.
-		// @see https://github.com/microsoft/playwright/issues/17153
+		// Playwright requires two moves before all browsers dispatch `dragover`.
+		// See: https://playwright.dev/docs/input#dragging-manually
 		for ( let i = 0; i < 2; i += 1 ) {
 			await this.page.mouse.move( x, y );
 		}
 	}
 
 	async simulateDraggingHTML( html ) {
+		await this.simulateDragging( 'text/html', html );
+	}
+
+	async simulateDraggingBlocks() {
+		await this.simulateDragging(
+			'wp-blocks',
+			JSON.stringify( { type: 'inserter', blocks: [] } )
+		);
+	}
+
+	async simulateDragging( type, data ) {
 		// Insert a dummy draggable element on the page to simulate dragging
-		// HTML from other places. The dummy element will get removed once the drag starts.
-		await this.page.evaluate( ( _html ) => {
-			const draggable = document.createElement( 'div' );
-			draggable.draggable = true;
-			draggable.style.width = '10px';
-			draggable.style.height = '10px';
-			// Position it at the top left corner for convenience.
-			draggable.style.position = 'fixed';
-			draggable.style.top = 0;
-			draggable.style.left = 0;
-			draggable.style.zIndex = 999999;
+		// from other places. The dummy element will get removed once the drag starts.
+		await this.page.evaluate(
+			( [ _type, _data ] ) => {
+				const draggable = document.createElement( 'div' );
+				draggable.draggable = true;
+				draggable.style.width = '10px';
+				draggable.style.height = '10px';
+				// Position it at the top left corner for convenience.
+				draggable.style.position = 'fixed';
+				draggable.style.top = 0;
+				draggable.style.left = 0;
+				draggable.style.zIndex = 999999;
 
-			draggable.addEventListener(
-				'dragstart',
-				( event ) => {
-					// Set the data transfer to some HTML on dragstart.
-					event.dataTransfer.setData( 'text/html', _html );
+				draggable.addEventListener(
+					'dragstart',
+					( event ) => {
+						event.dataTransfer.setData( _type, _data );
 
-					// Some browsers will cancel the drag if the source is immediately removed.
-					setTimeout( () => {
-						draggable.remove();
-					}, 0 );
-				},
-				{ once: true }
-			);
+						// Some browsers will cancel the drag if the source is immediately removed.
+						setTimeout( () => {
+							draggable.remove();
+						}, 0 );
+					},
+					{ once: true }
+				);
 
-			document.body.appendChild( draggable );
-		}, html );
+				document.body.appendChild( draggable );
+			},
+			[ type, data ]
+		);
 
 		// This is where the dummy draggable element is at.
 		await this.page.mouse.move( 0, 0 );

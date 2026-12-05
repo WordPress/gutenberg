@@ -1,11 +1,4 @@
-/**
- * External dependencies
- */
-import classnames from 'classnames';
-
-/**
- * Internal dependencies
- */
+import clsx from 'clsx';
 import type { OptionGroupProps } from './types';
 
 export function OptionGroup( {
@@ -22,7 +15,7 @@ export function OptionGroup( {
 		<div
 			{ ...additionalProps }
 			role={ role }
-			className={ classnames(
+			className={ clsx(
 				'components-circular-option-picker__option-group',
 				'components-circular-option-picker__swatches',
 				className

@@ -1,7 +1,5 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+const { openPostSummary, setPublishDate } = require( './post-summary/utils' );
 
 test.describe( 'Post visibility', () => {
 	[ 'large', 'small' ].forEach( ( viewport ) => {
@@ -15,15 +13,12 @@ test.describe( 'Post visibility', () => {
 
 			await admin.createNewPost();
 
-			await editor.openDocumentSettingsSidebar();
+			const summary = await openPostSummary( { editor, page } );
 
-			await page.click(
-				'role=button[name="Select visibility: Public"i]'
-			);
-
-			await page.click( 'role=radio[name="Private"i]' );
-
-			await page.click( 'role=button[name="OK"i]' );
+			await summary
+				.getByRole( 'button', { name: 'Edit Status' } )
+				.click();
+			await page.getByRole( 'radio', { name: 'Private' } ).click();
 
 			const currentStatus = await page.evaluate( () => {
 				return window.wp.data
@@ -32,41 +27,6 @@ test.describe( 'Post visibility', () => {
 			} );
 
 			expect( currentStatus ).toBe( 'private' );
-		} );
-
-		test( `can be canceled when the viewport is ${ viewport }`, async ( {
-			page,
-			pageUtils,
-			admin,
-			editor,
-		} ) => {
-			await pageUtils.setBrowserViewport( viewport );
-
-			await admin.createNewPost();
-
-			await editor.openDocumentSettingsSidebar();
-
-			const initialStatus = await page.evaluate( () => {
-				return window.wp.data
-					.select( 'core/editor' )
-					.getEditedPostAttribute( 'status' );
-			} );
-
-			await page.click(
-				'role=button[name="Select visibility: Public"i]'
-			);
-
-			await page.click( 'role=radio[name="Private"i]' );
-
-			await page.click( 'role=button[name="Cancel"i]' );
-
-			const currentStatus = await page.evaluate( () => {
-				return window.wp.data
-					.select( 'core/editor' )
-					.getEditedPostAttribute( 'status' );
-			} );
-
-			expect( initialStatus ).toBe( currentStatus );
 		} );
 	} );
 
@@ -79,22 +39,32 @@ test.describe( 'Post visibility', () => {
 
 		// Enter a title for this post.
 		await editor.canvas
-			.locator( 'role=textbox[name="Add title"i]' )
-			.type( 'Title' );
+			.getByRole( 'textbox', { name: 'Add title' } )
+			.fill( 'Title' );
 
-		await editor.openDocumentSettingsSidebar();
+		const summary = await openPostSummary( { editor, page } );
 
-		// Set a publish date for the next month.
-		await page.click( 'role=button[name="Change date: Immediately"i]' );
+		// Set a publish date for the next year.
+		await summary.getByRole( 'button', { name: 'Edit Date' } ).click();
+		const nextYear = new Date().getFullYear() + 1;
+		await setPublishDate( page, {
+			year: nextYear,
+			month: 3,
+			day: 15,
+			hours: 10,
+			minutes: 0,
+		} );
+		await page.keyboard.press( 'Escape' );
 
-		await page.click( 'role=button[name="View next month"i]' );
-		await page.click( 'role=application[name="Calendar"] >> text=15' );
-
-		await page.click( 'role=button[name="Select visibility: Public"i]' );
-
-		await page.click( 'role=radio[name="Private"i]' );
-
-		await page.click( 'role=button[name="OK"i]' );
+		await summary.getByRole( 'button', { name: 'Edit Status' } ).click();
+		await page.getByRole( 'radio', { name: 'Private' } ).click();
+		await page
+			.getByRole( 'region', { name: 'Editor top bar' } )
+			.getByRole( 'button', {
+				name: 'Save',
+				exact: true,
+			} )
+			.click();
 
 		const currentStatus = await page.evaluate( () => {
 			return window.wp.data

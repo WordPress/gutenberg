@@ -1,108 +1,112 @@
-/**
- * External dependencies
- */
-import classnames from 'classnames';
-
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
+import type { ForwardedRef } from 'react';
 import { useInstanceId, useMergeRefs } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
-import { Icon, search, closeSmall } from '@wordpress/icons';
+import { search, closeSmall } from '@wordpress/icons';
 import { forwardRef, useRef } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
+import deprecated from '@wordpress/deprecated';
 import Button from '../button';
-import BaseControl from '../base-control';
+import InputControl from '../input-control';
+import Icon from '../icon';
+import { InputControlPrefixWrapper } from '../input-control/input-prefix-wrapper';
+import { InputControlSuffixWrapper } from '../input-control/input-suffix-wrapper';
 import type { WordPressComponentProps } from '../context/wordpress-component';
-import type { SearchControlProps } from './types';
-import type { ForwardedRef } from 'react';
+import type { SearchControlProps, SuffixItemProps } from './types';
+import styles from './style.module.scss';
 
-function UnforwardedSearchControl(
-	{
-		__nextHasNoMarginBottom,
-		__next40pxDefaultSize = false,
-		className,
-		onChange,
-		onKeyDown,
-		value,
-		label,
-		placeholder = __( 'Search' ),
-		hideLabelFromVision = true,
-		help,
-		onClose,
-		size = 'default',
-		...restProps
-	}: WordPressComponentProps< SearchControlProps, 'input', false >,
-	forwardedRef: ForwardedRef< HTMLInputElement >
-) {
-	const searchRef = useRef< HTMLInputElement >();
-	const instanceId = useInstanceId( SearchControl );
-	const id = `components-search-control-${ instanceId }`;
+function SuffixItem( { searchRef, onChange, onClose }: SuffixItemProps ) {
+	if ( onClose ) {
+		deprecated( '`onClose` prop in wp.components.SearchControl', {
+			since: '6.8',
+		} );
+	}
 
-	const renderRightButton = () => {
-		if ( onClose ) {
-			return (
-				<Button
-					__next40pxDefaultSize={ __next40pxDefaultSize }
-					icon={ closeSmall }
-					label={ __( 'Close search' ) }
-					onClick={ onClose }
-					size={ size }
-				/>
-			);
-		}
-
-		if ( !! value ) {
-			return (
-				<Button
-					__next40pxDefaultSize={ __next40pxDefaultSize }
-					icon={ closeSmall }
-					label={ __( 'Reset search' ) }
-					onClick={ () => {
-						onChange( '' );
-						searchRef.current?.focus();
-					} }
-					size={ size }
-				/>
-			);
-		}
-
-		return <Icon icon={ search } />;
+	const onReset = () => {
+		onChange( '' );
+		searchRef.current?.focus();
 	};
 
 	return (
-		<BaseControl
-			__nextHasNoMarginBottom={ __nextHasNoMarginBottom }
-			label={ label }
-			id={ id }
+		<InputControlSuffixWrapper variant="control">
+			<Button
+				size="small"
+				icon={ closeSmall }
+				label={ onClose ? __( 'Close search' ) : __( 'Reset search' ) }
+				onClick={ onClose ?? onReset }
+			/>
+		</InputControlSuffixWrapper>
+	);
+}
+
+function UnforwardedSearchControl(
+	{
+		// Prevent passing legacy props to internal component.
+		__nextHasNoMarginBottom: _,
+		__next40pxDefaultSize: _next40pxDefaultSize,
+		className,
+		onChange,
+		value,
+		label = __( 'Search' ),
+		placeholder = __( 'Search' ),
+		hideLabelFromVision = true,
+		onClose,
+		size = 'default',
+		...restProps
+	}: Omit<
+		WordPressComponentProps< SearchControlProps, 'input', false >,
+		// TODO: Background styling currently doesn't support a disabled state. Needs design work.
+		'disabled'
+	>,
+	forwardedRef: ForwardedRef< HTMLInputElement >
+) {
+	// @ts-expect-error The `disabled` prop is not yet supported in the SearchControl component.
+	// Work with the design team (@WordPress/gutenberg-design) if you need this feature.
+	const { disabled, ...filteredRestProps } = restProps;
+
+	const searchRef = useRef< HTMLInputElement >( null );
+	const instanceId = useInstanceId(
+		SearchControl,
+		'components-search-control'
+	);
+	const hasSuffix = !! onClose || !! value;
+
+	return (
+		<InputControl
+			id={ instanceId }
 			hideLabelFromVision={ hideLabelFromVision }
-			help={ help }
-			className={ classnames( className, 'components-search-control', {
-				'is-next-40px-default-size': __next40pxDefaultSize,
-				'is-size-compact': size === 'compact',
-			} ) }
-		>
-			<div className="components-search-control__input-wrapper">
-				<input
-					{ ...restProps }
-					ref={ useMergeRefs( [ searchRef, forwardedRef ] ) }
-					className="components-search-control__input"
-					id={ id }
-					type="search"
-					placeholder={ placeholder }
-					onChange={ ( event ) => onChange( event.target.value ) }
-					onKeyDown={ onKeyDown }
-					autoComplete="off"
-					value={ value || '' }
-				/>
-				<div className="components-search-control__icon">
-					{ renderRightButton() }
-				</div>
-			</div>
-		</BaseControl>
+			label={ label }
+			ref={ useMergeRefs( [ searchRef, forwardedRef ] ) }
+			type="search"
+			size={ size }
+			className={ clsx(
+				styles.input,
+				'components-search-control',
+				className
+			) }
+			onChange={ ( nextValue?: string ) => onChange( nextValue ?? '' ) }
+			autoComplete="off"
+			placeholder={ placeholder }
+			value={ value ?? '' }
+			prefix={
+				<InputControlPrefixWrapper variant="icon">
+					<Icon
+						className={ styles.icon }
+						icon={ search }
+						fill="currentColor"
+					/>
+				</InputControlPrefixWrapper>
+			}
+			suffix={
+				hasSuffix && (
+					<SuffixItem
+						searchRef={ searchRef }
+						onChange={ onChange }
+						onClose={ onClose }
+					/>
+				)
+			}
+			{ ...filteredRestProps }
+		/>
 	);
 }
 
@@ -126,5 +130,6 @@ function UnforwardedSearchControl(
  * ```
  */
 export const SearchControl = forwardRef( UnforwardedSearchControl );
+SearchControl.displayName = 'SearchControl';
 
 export default SearchControl;

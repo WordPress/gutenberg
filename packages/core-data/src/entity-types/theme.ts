@@ -1,12 +1,9 @@
-/**
- * Internal dependencies
- */
 import type { Context, PostFormat, RenderedText, OmitNevers } from './helpers';
-
 import type { BaseEntityRecords as _BaseEntityRecords } from './base-entity-records';
 
 declare module './base-entity-records' {
 	export namespace BaseEntityRecords {
+		/* eslint-disable-next-line @typescript-eslint/no-unused-vars */
 		export interface Theme< C extends Context > {
 			/**
 			 * The theme's stylesheet. This uniquely identifies the theme.
@@ -86,6 +83,14 @@ declare module './base-entity-records' {
 			 */
 			'automatic-feed-links': boolean;
 			/**
+			 * Whether a theme uses block-based template parts.
+			 */
+			'block-template-parts': boolean;
+			/**
+			 * Whether a theme uses block-based templates.
+			 */
+			'block-templates': boolean;
+			/**
 			 * Whether border settings are enabled.
 			 */
 			border: boolean;
@@ -129,6 +134,10 @@ declare module './base-entity-records' {
 			 * Custom font sizes if defined by the theme.
 			 */
 			'editor-font-sizes': boolean | FontSize[];
+			/**
+			 * Custom spacing sizes if defined by the theme.
+			 */
+			'editor-spacing-sizes': boolean | SpacingSize[];
 			/**
 			 * Custom gradient presets if defined by the theme.
 			 */
@@ -207,6 +216,12 @@ declare module './base-entity-records' {
 		}
 
 		export interface FontSize {
+			name: string;
+			size: number;
+			slug: string;
+		}
+
+		export interface SpacingSize {
 			name: string;
 			size: number;
 			slug: string;

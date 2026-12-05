@@ -1,23 +1,12 @@
-/**
- * External dependencies
- */
-import classnames from 'classnames';
-
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
 import { useContext } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import ToolbarButton from '../toolbar-button';
 import ToolbarGroupContainer from './toolbar-group-container';
 import ToolbarGroupCollapsed from './toolbar-group-collapsed';
 import ToolbarContext from '../toolbar-context';
 import type { ToolbarGroupProps, ToolbarGroupControls } from './types';
 
-function isNestedArray< T = any >( arr: T[] | T[][] ): arr is T[][] {
+function isNestedArray< T >( arr: T | T[] ): arr is T[] {
 	return Array.isArray( arr ) && Array.isArray( arr[ 0 ] );
 }
 
@@ -67,7 +56,7 @@ function ToolbarGroup( {
 		return null;
 	}
 
-	const finalClassName = classnames(
+	const finalClassName = clsx(
 		// Unfortunately, there's legacy code referencing to `.components-toolbar`
 		// So we can't get rid of it
 		accessibleToolbarState
@@ -78,7 +67,7 @@ function ToolbarGroup( {
 
 	// Normalize controls to nested array of objects (sets of controls)
 	let controlSets: ToolbarGroupControls[][];
-	if ( isNestedArray( controls ) ) {
+	if ( isNestedArray< ToolbarGroupControls[] >( controls ) ) {
 		controlSets = controls;
 	} else {
 		controlSets = [ controls ];

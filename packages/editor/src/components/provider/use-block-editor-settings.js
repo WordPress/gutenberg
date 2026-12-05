@@ -1,42 +1,97 @@
-/**
- * WordPress dependencies
- */
-import { Platform, useMemo, useCallback } from '@wordpress/element';
+import { useMemo, useCallback } from '@wordpress/element';
 import { useDispatch, useSelect } from '@wordpress/data';
 import {
 	store as coreStore,
 	__experimentalFetchLinkSuggestions as fetchLinkSuggestions,
 	__experimentalFetchUrlData as fetchUrlData,
+	privateApis as coreDataPrivateApis,
 } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
+import { store as preferencesStore } from '@wordpress/preferences';
+import { useViewportMatch } from '@wordpress/compose';
+import { store as blocksStore } from '@wordpress/blocks';
+import {
+	privateApis,
+	store as blockEditorStore,
+} from '@wordpress/block-editor';
+import { privateApis as mediaEditorPrivateApis } from '@wordpress/media-editor';
+import getInserterMediaCategories from '../media-categories';
+import { mediaUpload } from '../../utils';
+import mediaUploadOnSuccess from '../../utils/media-upload/on-success';
+import { default as mediaSideload } from '../../utils/media-sideload';
+import { default as mediaSideloadFromUrl } from '../../utils/media-sideload-from-url';
+import { default as mediaFinalize } from '../../utils/media-finalize';
+import { default as mediaDelete } from '../../utils/media-delete';
+import { store as editorStore } from '../../store';
+import { unlock } from '../../lock-unlock';
+import { useGlobalStyles } from '../global-styles';
+
+const { store: mediaEditorStore } = unlock( mediaEditorPrivateApis );
+
+const EMPTY_OBJECT = {};
 
 /**
- * Internal dependencies
+ * The synced patterns the inserter offers: every pattern the user can read.
+ *
+ * They load in the `view` context. The `edit` context only includes the
+ * patterns the user can edit, and an author can still use an administrator's
+ * pattern. Every pattern the user can edit, they can also read.
+ *
+ * @param {(store: Object) => Object} select Registry select.
+ * @return {Object[]|null|undefined} Pattern records, undefined while loading,
+ *                                    or null if the request failed.
  */
-import inserterMediaCategories from '../media-categories';
-import { mediaUpload } from '../../utils';
-import { store as editorStore } from '../../store';
+function __experimentalReusableBlocksSelect( select ) {
+	const { RECEIVE_INTERMEDIATE_RESULTS } = unlock( coreDataPrivateApis );
+	const { getEntityRecords, hasFinishedResolution } = select( coreStore );
+	const query = {
+		per_page: -1,
+		context: 'view',
+		[ RECEIVE_INTERMEDIATE_RESULTS ]: true,
+	};
+	const records = getEntityRecords( 'postType', 'wp_block', query );
+	if ( records ) {
+		return records;
+	}
+	return hasFinishedResolution( 'getEntityRecords', [
+		'postType',
+		'wp_block',
+		query,
+	] )
+		? null
+		: undefined;
+}
 
-const EMPTY_BLOCKS_LIST = [];
+function __experimentalUserPatternCategoriesSelect( select ) {
+	return select( coreStore ).getUserPatternCategories();
+}
+
+function currentUserIdSelect( select ) {
+	return select( coreStore ).getCurrentUser()?.id;
+}
 
 const BLOCK_EDITOR_SETTINGS = [
+	'__experimentalBlockBindingsSupportedAttributes',
 	'__experimentalBlockDirectory',
 	'__experimentalDiscussionSettings',
 	'__experimentalFeatures',
 	'__experimentalGlobalStylesBaseStyles',
-	'__experimentalPreferredStyleVariations',
-	'__experimentalSetIsInserterOpened',
-	'__unstableGalleryWithImageBlocks',
+	'allImageSizes',
 	'alignWide',
-	'allowedBlockTypes',
+	'blockStatesEditingEnabled',
 	'blockInspectorTabs',
+	'maxUploadFileSize',
 	'allowedMimeTypes',
 	'bodyPlaceholder',
+	'canEditCSS',
 	'canLockBlocks',
+	'canUpdateBlockBindings',
 	'capabilities',
 	'clearBlockSelection',
 	'codeEditingEnabled',
 	'colors',
+	'disableContentOnlyForTemplateParts',
+	'disableContentOnlyForUnsyncedPatterns',
 	'disableCustomColors',
 	'disableCustomFontSizes',
 	'disableCustomSpacingSizes',
@@ -46,23 +101,18 @@ const BLOCK_EDITOR_SETTINGS = [
 	'enableCustomSpacing',
 	'enableCustomUnits',
 	'enableOpenverseMediaCategory',
-	'focusMode',
-	'distractionFree',
 	'fontSizes',
 	'gradients',
 	'generateAnchors',
-	'hasFixedToolbar',
-	'hasInlineToolbar',
-	'isDistractionFree',
+	'onNavigateToEntityRecord',
 	'imageDefaultSize',
 	'imageDimensions',
 	'imageEditing',
 	'imageSizes',
+	'isPreviewMode',
 	'isRTL',
-	'keepCaretInsideBlock',
 	'locale',
 	'maxWidth',
-	'onUpdateDefaultBlockStyles',
 	'postContentAttributes',
 	'postsPerPage',
 	'readOnly',
@@ -71,66 +121,182 @@ const BLOCK_EDITOR_SETTINGS = [
 	'supportsLayout',
 	'widgetTypesToHideFromLegacyWidgetBlock',
 	'__unstableHasCustomAppender',
-	'__unstableIsPreviewMode',
 	'__unstableResolvedAssets',
 	'__unstableIsBlockBasedTheme',
-	'__experimentalArchiveTitleTypeLabel',
-	'__experimentalArchiveTitleNameLabel',
 ];
+
+const {
+	globalStylesDataKey,
+	globalStylesLinksDataKey,
+	selectBlockPatternsKey,
+	reusableBlocksSelectKey,
+	currentUserIdSelectKey,
+	userPatternCategoriesSelectKey,
+	sectionRootClientIdKey,
+	mediaEditKey,
+	getMediaSelectKey,
+	isIsolatedEditorKey,
+	deviceTypeKey,
+	isNavigationOverlayContextKey,
+	isNavigationPostEditorKey,
+	mediaUploadOnSuccessKey,
+	mediaSideloadFromUrlKey,
+	openMediaEditorModalKey,
+} = unlock( privateApis );
 
 /**
  * React hook used to compute the block editor settings to use for the post editor.
  *
- * @param {Object} settings EditorProvider settings prop.
- * @param {string} postType Editor root level post type.
- * @param {string} postId   Editor root level post ID.
+ * @param {Object} settings      EditorProvider settings prop.
+ * @param {string} postType      Editor root level post type.
+ * @param {string} postId        Editor root level post ID.
+ * @param {string} renderingMode Editor rendering mode.
  *
  * @return {Object} Block Editor Settings.
  */
-function useBlockEditorSettings( settings, postType, postId ) {
+function useBlockEditorSettings( settings, postType, postId, renderingMode ) {
+	const isLargeViewport = useViewportMatch( 'medium' );
 	const {
-		reusableBlocks,
+		allImageSizes,
+		bigImageSizeThreshold,
+		imageStripMeta,
+		imageMaxBitDepth,
+		generateAnimatedImageSubsizes,
+		allowRightClickOverrides,
+		blockTypes,
+		focusMode,
+		hasFixedToolbar,
+		isDistractionFree,
+		keepCaretInsideBlock,
 		hasUploadPermissions,
+		hiddenBlockTypes,
 		canUseUnfilteredHTML,
 		userCanCreatePages,
 		pageOnFront,
 		pageForPosts,
-		userPatternCategories,
+		restBlockPatternCategories,
+		sectionRootClientId,
+		deviceType,
+		isNavigationOverlayContext,
+		isRevisionsMode,
+		viewablePostTypeLabel,
+		currentPostId,
 	} = useSelect(
 		( select ) => {
-			const isWeb = Platform.OS === 'web';
 			const {
 				canUser,
 				getRawEntityRecord,
 				getEntityRecord,
-				getUserPatternCategories,
-				getEntityRecords,
+				getBlockPatternCategories,
+				getPostType,
 			} = select( coreStore );
-
-			const siteSettings = canUser( 'read', 'settings' )
+			const { get } = select( preferencesStore );
+			const { getBlockTypes } = select( blocksStore );
+			const { getCurrentPostId, getCurrentPostType } =
+				select( editorStore );
+			const { getDeviceType, isRevisionsMode: _isRevisionsMode } = unlock(
+				select( editorStore )
+			);
+			const { getBlocksByName, getBlockAttributes } =
+				select( blockEditorStore );
+			const siteSettings = canUser( 'read', {
+				kind: 'root',
+				name: 'site',
+			} )
 				? getEntityRecord( 'root', 'site' )
 				: undefined;
 
+			// Fetch image sizes from REST API index for client-side media processing.
+			const baseData = getEntityRecord( 'root', '__unstableBase' );
+
+			// The attached-images category follows the post being edited, not the
+			// root-level entity in `postType`/`postId`. With "Show template" on,
+			// the root becomes the template (wp_template), but media still attaches
+			// to the page being edited.
+			//
+			// Guard on a truthy slug: `getPostType()` with no slug resolves the
+			// whole `/wp/v2/types` collection rather than the single, already
+			// fetched record for the current type.
+			const currentPostType = getCurrentPostType();
+			const postTypeObject = currentPostType
+				? getPostType( currentPostType )
+				: undefined;
+
+			function getSectionRootBlock() {
+				if ( renderingMode === 'template-locked' ) {
+					return getBlocksByName( 'core/post-content' )?.[ 0 ] ?? '';
+				}
+
+				return (
+					getBlocksByName( 'core/group' ).find(
+						( clientId ) =>
+							getBlockAttributes( clientId )?.tagName === 'main'
+					) ?? ''
+				);
+			}
+
 			return {
+				allImageSizes: baseData?.image_sizes,
+				bigImageSizeThreshold: baseData?.image_size_threshold,
+				imageStripMeta: baseData?.image_strip_meta,
+				imageMaxBitDepth: baseData?.image_max_bit_depth,
+				generateAnimatedImageSubsizes:
+					baseData?.generate_animated_image_subsizes,
+				allowRightClickOverrides: get(
+					'core',
+					'allowRightClickOverrides'
+				),
+				blockTypes: getBlockTypes(),
 				canUseUnfilteredHTML: getRawEntityRecord(
 					'postType',
 					postType,
 					postId
 				)?._links?.hasOwnProperty( 'wp:action-unfiltered-html' ),
-				reusableBlocks: isWeb
-					? getEntityRecords( 'postType', 'wp_block', {
-							per_page: -1,
-					  } )
-					: EMPTY_BLOCKS_LIST, // Reusable blocks are fetched in the native version of this hook.
-				hasUploadPermissions: canUser( 'create', 'media' ) ?? true,
-				userCanCreatePages: canUser( 'create', 'pages' ),
+				focusMode: get( 'core', 'focusMode' ),
+				hasFixedToolbar:
+					get( 'core', 'fixedToolbar' ) || ! isLargeViewport,
+				hiddenBlockTypes: get( 'core', 'hiddenBlockTypes' ),
+				isDistractionFree: get( 'core', 'distractionFree' ),
+				keepCaretInsideBlock: get( 'core', 'keepCaretInsideBlock' ),
+				hasUploadPermissions:
+					canUser( 'create', {
+						kind: 'postType',
+						name: 'attachment',
+					} ) ?? true,
+				userCanCreatePages: canUser( 'create', {
+					kind: 'postType',
+					name: 'page',
+				} ),
 				pageOnFront: siteSettings?.page_on_front,
 				pageForPosts: siteSettings?.page_for_posts,
-				userPatternCategories: getUserPatternCategories(),
+				// The post type's singular name, but only for real, front-end
+				// rendered content (`viewable`). Empty for synced patterns,
+				// navigation and templates, which gates the attached-images
+				// category off for them and words its copy for everything else.
+				viewablePostTypeLabel: postTypeObject?.viewable
+					? postTypeObject?.labels?.singular_name
+					: undefined,
+				currentPostId: getCurrentPostId(),
+				restBlockPatternCategories: getBlockPatternCategories(),
+				sectionRootClientId: getSectionRootBlock(),
+				deviceType: getDeviceType(),
+				isNavigationOverlayContext:
+					postType === 'wp_template_part' && postId
+						? getEntityRecord(
+								'postType',
+								'wp_template_part',
+								postId
+							)?.area === 'navigation-overlay'
+						: false,
+				isRevisionsMode: _isRevisionsMode(),
 			};
 		},
-		[ postType, postId ]
+		[ postType, postId, isLargeViewport, renderingMode ]
 	);
+
+	const { merged: mergedGlobalStyles } = useGlobalStyles();
+	const globalStylesData = mergedGlobalStyles.styles ?? EMPTY_OBJECT;
+	const globalStylesLinksData = mergedGlobalStyles._links ?? EMPTY_OBJECT;
 
 	const settingsBlockPatterns =
 		settings.__experimentalAdditionalBlockPatterns ?? // WP 6.0
@@ -139,33 +305,18 @@ function useBlockEditorSettings( settings, postType, postId ) {
 		settings.__experimentalAdditionalBlockPatternCategories ?? // WP 6.0
 		settings.__experimentalBlockPatternCategories; // WP 5.9
 
-	const { restBlockPatterns, restBlockPatternCategories } = useSelect(
-		( select ) => ( {
-			restBlockPatterns: select( coreStore ).getBlockPatterns(),
-			restBlockPatternCategories:
-				select( coreStore ).getBlockPatternCategories(),
-		} ),
-		[]
-	);
-
 	const blockPatterns = useMemo(
 		() =>
-			[
-				...( settingsBlockPatterns || [] ),
-				...( restBlockPatterns || [] ),
-			]
-				.filter(
-					( x, index, arr ) =>
-						index === arr.findIndex( ( y ) => x.name === y.name )
-				)
-				.filter( ( { postTypes } ) => {
+			[ ...( settingsBlockPatterns || [] ) ].filter(
+				( { postTypes } ) => {
 					return (
 						! postTypes ||
 						( Array.isArray( postTypes ) &&
 							postTypes.includes( postType ) )
 					);
-				} ),
-		[ settingsBlockPatterns, restBlockPatterns, postType ]
+				}
+			),
+		[ settingsBlockPatterns, postType ]
 	);
 
 	const blockPatternCategories = useMemo(
@@ -180,9 +331,10 @@ function useBlockEditorSettings( settings, postType, postId ) {
 		[ settingsBlockPatternCategories, restBlockPatternCategories ]
 	);
 
-	const { undo } = useDispatch( editorStore );
-
+	const { undo, setIsInserterOpened } = useDispatch( editorStore );
+	const { editMediaEntity } = unlock( useDispatch( coreStore ) );
 	const { saveEntityRecord } = useDispatch( coreStore );
+	const { openMediaEditorModal } = useDispatch( mediaEditorStore );
 
 	/**
 	 * Creates a Post entity.
@@ -205,18 +357,94 @@ function useBlockEditorSettings( settings, postType, postId ) {
 		[ saveEntityRecord, userCanCreatePages ]
 	);
 
-	return useMemo(
-		() => ( {
+	const allowedBlockTypes = useMemo( () => {
+		// Omit hidden block types if exists and non-empty.
+		if ( hiddenBlockTypes && hiddenBlockTypes.length > 0 ) {
+			// Defer to passed setting for `allowedBlockTypes` if provided as
+			// anything other than `true` (where `true` is equivalent to allow
+			// all block types).
+			const defaultAllowedBlockTypes =
+				true === settings.allowedBlockTypes
+					? blockTypes.map( ( { name } ) => name )
+					: settings.allowedBlockTypes || [];
+
+			return defaultAllowedBlockTypes.filter(
+				( type ) => ! hiddenBlockTypes.includes( type )
+			);
+		}
+
+		return settings.allowedBlockTypes;
+	}, [ settings.allowedBlockTypes, hiddenBlockTypes, blockTypes ] );
+
+	// The "Attachments" media category depends on the edited post and its post
+	// type label (which gates whether it's offered and words its copy), so the
+	// categories are derived rather than being a static list.
+	const inserterMediaCategories = useMemo(
+		() =>
+			getInserterMediaCategories( currentPostId, viewablePostTypeLabel ),
+		[ currentPostId, viewablePostTypeLabel ]
+	);
+
+	return useMemo( () => {
+		const blockEditorSettings = {
 			...Object.fromEntries(
 				Object.entries( settings ).filter( ( [ key ] ) =>
 					BLOCK_EDITOR_SETTINGS.includes( key )
 				)
 			),
+			[ globalStylesDataKey ]: globalStylesData,
+			[ globalStylesLinksDataKey ]: globalStylesLinksData,
+			allImageSizes,
+			bigImageSizeThreshold,
+			imageStripMeta,
+			imageMaxBitDepth,
+			generateAnimatedImageSubsizes,
+			allowedBlockTypes,
+			allowRightClickOverrides,
+			focusMode,
+			hasFixedToolbar,
+			isDistractionFree,
+			keepCaretInsideBlock,
+			[ getMediaSelectKey ]: ( select, attachmentId ) => {
+				return select( coreStore ).getEntityRecord(
+					'postType',
+					'attachment',
+					attachmentId
+				);
+			},
+			[ mediaEditKey ]: hasUploadPermissions
+				? editMediaEntity
+				: undefined,
+			[ openMediaEditorModalKey ]: ( {
+				id,
+				onUpdate,
+				onUndo,
+				onClose,
+			} ) => openMediaEditorModal( { id, onUpdate, onUndo, onClose } ),
 			mediaUpload: hasUploadPermissions ? mediaUpload : undefined,
-			__experimentalReusableBlocks: reusableBlocks,
+			[ mediaUploadOnSuccessKey ]: hasUploadPermissions
+				? mediaUploadOnSuccess
+				: undefined,
+			mediaSideload: hasUploadPermissions ? mediaSideload : undefined,
+			[ mediaSideloadFromUrlKey ]: hasUploadPermissions
+				? mediaSideloadFromUrl
+				: undefined,
+			mediaFinalize: hasUploadPermissions ? mediaFinalize : undefined,
+			mediaDelete: hasUploadPermissions ? mediaDelete : undefined,
 			__experimentalBlockPatterns: blockPatterns,
+			[ selectBlockPatternsKey ]: ( select ) => {
+				const { hasFinishedResolution, getBlockPatternsForPostType } =
+					unlock( select( coreStore ) );
+				const patterns = getBlockPatternsForPostType( postType );
+				return hasFinishedResolution( 'getBlockPatterns' )
+					? patterns
+					: undefined;
+			},
+			[ reusableBlocksSelectKey ]: __experimentalReusableBlocksSelect,
+			[ currentUserIdSelectKey ]: currentUserIdSelect,
+			[ userPatternCategoriesSelectKey ]:
+				__experimentalUserPatternCategoriesSelect,
 			__experimentalBlockPatternCategories: blockPatternCategories,
-			__experimentalUserPatternCategories: userPatternCategories,
 			__experimentalFetchLinkSuggestions: ( search, searchOptions ) =>
 				fetchLinkSuggestions( search, searchOptions, settings ),
 			inserterMediaCategories,
@@ -228,7 +456,7 @@ function useBlockEditorSettings( settings, postType, postId ) {
 			__experimentalUndo: undo,
 			// Check whether we want all site editor frames to have outlines
 			// including the navigation / pattern / parts editors.
-			outlineMode: postType === 'wp_template',
+			outlineMode: ! isDistractionFree && postType === 'wp_template',
 			// Check these two properties: they were not present in the site editor.
 			__experimentalCreatePageEntity: createPageEntity,
 			__experimentalUserCanCreatePages: userCanCreatePages,
@@ -241,23 +469,65 @@ function useBlockEditorSettings( settings, postType, postId ) {
 				postType === 'wp_navigation'
 					? [ [ 'core/navigation', {}, [] ] ]
 					: settings.template,
-		} ),
-		[
-			settings,
-			hasUploadPermissions,
-			reusableBlocks,
-			userPatternCategories,
-			blockPatterns,
-			blockPatternCategories,
-			canUseUnfilteredHTML,
-			undo,
-			createPageEntity,
-			userCanCreatePages,
-			pageOnFront,
-			pageForPosts,
-			postType,
-		]
-	);
+			__experimentalSetIsInserterOpened: setIsInserterOpened,
+			[ sectionRootClientIdKey ]: sectionRootClientId,
+			// When editing template parts, patterns, or navigation directly,
+			// we're in an isolated editing context (focused on that entity alone).
+			[ isIsolatedEditorKey ]: [
+				'wp_template_part',
+				'wp_block',
+				'wp_navigation',
+			].includes( postType ),
+			[ isNavigationPostEditorKey ]: postType === 'wp_navigation',
+			// When in template-locked mode (e.g., "Show Template" in the post editor),
+			// don't treat template parts as contentOnly sections.
+			disableContentOnlyForTemplateParts:
+				renderingMode === 'template-locked' ||
+				settings.disableContentOnlyForTemplateParts,
+			...( deviceType ? { [ deviceTypeKey ]: deviceType } : {} ),
+			[ isNavigationOverlayContextKey ]: isNavigationOverlayContext,
+		};
+
+		if ( isRevisionsMode ) {
+			blockEditorSettings.isPreviewMode = true;
+		}
+
+		return blockEditorSettings;
+	}, [
+		isRevisionsMode,
+		allowedBlockTypes,
+		allowRightClickOverrides,
+		focusMode,
+		hasFixedToolbar,
+		isDistractionFree,
+		keepCaretInsideBlock,
+		settings,
+		hasUploadPermissions,
+		blockPatterns,
+		blockPatternCategories,
+		inserterMediaCategories,
+		canUseUnfilteredHTML,
+		undo,
+		createPageEntity,
+		userCanCreatePages,
+		pageOnFront,
+		pageForPosts,
+		postType,
+		setIsInserterOpened,
+		sectionRootClientId,
+		globalStylesData,
+		globalStylesLinksData,
+		renderingMode,
+		editMediaEntity,
+		openMediaEditorModal,
+		deviceType,
+		allImageSizes,
+		bigImageSizeThreshold,
+		imageStripMeta,
+		imageMaxBitDepth,
+		generateAnimatedImageSubsizes,
+		isNavigationOverlayContext,
+	] );
 }
 
 export default useBlockEditorSettings;

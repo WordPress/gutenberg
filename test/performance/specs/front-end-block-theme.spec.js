@@ -1,8 +1,4 @@
-/* eslint-disable playwright/no-conditional-in-test, playwright/expect-expect */
-
-/**
- * WordPress dependencies
- */
+/* eslint-disable playwright/expect-expect */
 import { test, Metrics } from '@wordpress/e2e-test-utils-playwright';
 
 const results = {
@@ -52,9 +48,16 @@ test.describe( 'Front End Performance', () => {
 				results.largestContentfulPaint.push( lcp );
 				results.timeToFirstByte.push( ttfb );
 				results.lcpMinusTtfb.push( lcp - ttfb );
+
+				const serverTiming = await metrics.getServerTiming();
+
+				for ( const [ key, value ] of Object.entries( serverTiming ) ) {
+					results[ key ] ??= [];
+					results[ key ].push( value );
+				}
 			}
 		} );
 	}
 } );
 
-/* eslint-enable playwright/no-conditional-in-test, playwright/expect-expect */
+/* eslint-enable playwright/expect-expect */

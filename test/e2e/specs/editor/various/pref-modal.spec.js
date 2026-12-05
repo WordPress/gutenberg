@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Preferences modal', () => {
@@ -9,31 +6,34 @@ test.describe( 'Preferences modal', () => {
 	} );
 
 	test.describe( 'Preferences modal adaps to viewport', () => {
-		test( 'Enable pre-publish flow is visible on desktop ', async ( {
+		test( 'Enable pre-publish checks is visible on desktop', async ( {
 			page,
 		} ) => {
-			await page.click(
-				'role=region[name="Editor top bar"i] >> role=button[name="Options"i]'
-			);
-			await page.click( 'role=menuitem[name="Preferences"i]' );
+			await page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Options' } )
+				.click();
+			await page.getByRole( 'menuitem', { name: 'Preferences' } ).click();
 
 			const prePublishToggle = page.locator(
-				'role=checkbox[name="Enable pre-publish flow"i]'
+				'role=checkbox[name="Enable pre-publish checks"i]'
 			);
 
 			await expect( prePublishToggle ).toBeVisible();
 		} );
 	} );
+
 	test.describe( 'Preferences modal adaps to viewport', () => {
-		test( 'Enable pre-publish flow is not visible on mobile ', async ( {
+		test( 'Enable pre-publish checks is not visible on mobile', async ( {
 			page,
 		} ) => {
 			await page.setViewportSize( { width: 500, height: 800 } );
 
-			await page.click(
-				'role=region[name="Editor top bar"i] >> role=button[name="Options"i]'
-			);
-			await page.click( 'role=menuitem[name="Preferences"i]' );
+			await page
+				.getByRole( 'region', { name: 'Editor top bar' } )
+				.getByRole( 'button', { name: 'Options' } )
+				.click();
+			await page.getByRole( 'menuitem', { name: 'Preferences' } ).click();
 
 			const generalButton = page.locator(
 				'role=button[name="General"i]'
@@ -44,7 +44,7 @@ test.describe( 'Preferences modal', () => {
 			);
 
 			const prePublishToggle = page.locator(
-				'role=checkbox[name="Enable pre-publish flow"i]'
+				'role=checkbox[name="Enable pre-publish checks"i]'
 			);
 
 			await expect( generalButton ).toBeVisible();

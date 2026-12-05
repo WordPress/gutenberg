@@ -8,6 +8,10 @@
 /**
  * Renders the 'core/legacy-widget' block.
  *
+ * @since 5.8.0
+ *
+ * @global WP_Widget_Factory $wp_widget_factory.
+ *
  * @param array $attributes The block attributes.
  *
  * @return string Rendered block.
@@ -33,8 +37,13 @@ function render_block_core_legacy_widget( $attributes ) {
 	}
 
 	if ( isset( $attributes['instance']['encoded'], $attributes['instance']['hash'] ) ) {
-		$serialized_instance = base64_decode( $attributes['instance']['encoded'] );
-		if ( ! hash_equals( wp_hash( $serialized_instance ), (string) $attributes['instance']['hash'] ) ) {
+		$encoded = $attributes['instance']['encoded'];
+		$hash    = $attributes['instance']['hash'];
+		if ( ! is_string( $encoded ) || ! is_string( $hash ) ) {
+			return '';
+		}
+		$serialized_instance = base64_decode( $encoded, true );
+		if ( false === $serialized_instance || ! hash_equals( wp_hash( $serialized_instance ), $hash ) ) {
 			return '';
 		}
 		$instance = unserialize( $serialized_instance );
@@ -54,6 +63,8 @@ function render_block_core_legacy_widget( $attributes ) {
 
 /**
  * Registers the 'core/legacy-widget' block.
+ *
+ * @since 5.8.0
  */
 function register_block_core_legacy_widget() {
 	register_block_type_from_metadata(
@@ -70,6 +81,8 @@ add_action( 'init', 'register_block_core_legacy_widget' );
  * Intercepts any request with legacy-widget-preview in the query param and, if
  * set, renders a page containing a preview of the requested Legacy Widget
  * block.
+ *
+ * @since 5.8.0
  */
 function handle_legacy_widget_preview_iframe() {
 	if ( empty( $_GET['legacy-widget-preview'] ) ) {

@@ -1,16 +1,6 @@
-/**
- * External dependencies
- */
-import classnames from 'classnames';
-
-/**
- * WordPress dependencies
- */
+import clsx from 'clsx';
 import { menu } from '@wordpress/icons';
-
-/**
- * Internal dependencies
- */
+import { useEffect, useState } from '@wordpress/element';
 import { contextConnectWithoutRef, useContextSystem } from '../context';
 import Button from '../button';
 import Dropdown from '../dropdown';
@@ -30,10 +20,7 @@ function mergeProps<
 	};
 
 	if ( props.className && defaultProps.className ) {
-		mergedProps.className = classnames(
-			props.className,
-			defaultProps.className
-		);
+		mergedProps.className = clsx( props.className, defaultProps.className );
 	}
 
 	return mergedProps;
@@ -67,6 +54,12 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
 		dropdownMenuProps,
 		'DropdownMenu'
 	);
+	const [ focusFirstItem, setFocusFirstItem ] = useState( true );
+	useEffect( () => {
+		if ( open === false ) {
+			setFocusFirstItem( true );
+		}
+	}, [ open ] );
 
 	if ( ! controls?.length && ! isFunction( children ) ) {
 		return null;
@@ -92,19 +85,47 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
 		},
 		popoverProps
 	);
+	const onPopoverFocusCapture = (
+		event: React.FocusEvent< HTMLDivElement >
+	) => {
+		popoverProps?.onFocusCapture?.( event );
+
+		// A consumer's focus handler may already have moved focus elsewhere.
+		if (
+			! focusFirstItem &&
+			popoverProps?.focusOnMount === undefined &&
+			event.target === event.currentTarget &&
+			event.currentTarget.ownerDocument.activeElement ===
+				event.currentTarget
+		) {
+			// Keep pointer-opened menus focused without highlighting an item.
+			event.currentTarget
+				.querySelector< HTMLElement >( '[role="menu"]' )
+				?.focus( { preventScroll: true } );
+		}
+	};
 
 	return (
 		<Dropdown
 			className={ className }
-			popoverProps={ mergedPopoverProps }
+			popoverProps={ {
+				...mergedPopoverProps,
+				focusOnMount:
+					popoverProps?.focusOnMount ??
+					( focusFirstItem ? 'firstElement' : true ),
+				onFocusCapture: onPopoverFocusCapture,
+			} }
 			renderToggle={ ( { isOpen, onToggle } ) => {
 				const openOnArrowDown = ( event: React.KeyboardEvent ) => {
-					if ( disableOpenOnArrowDown ) {
+					// A toggle disabled with `accessibleWhenDisabled` can still be
+					// focused, and `Button` only blocks its mouse events.
+					if ( disableOpenOnArrowDown || toggleProps?.disabled ) {
 						return;
 					}
 
 					if ( ! isOpen && event.code === 'ArrowDown' ) {
 						event.preventDefault();
+						setFocusFirstItem( true );
 						onToggle();
 					}
 				};
@@ -113,12 +134,9 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
 
 				const mergedToggleProps = mergeProps(
 					{
-						className: classnames(
-							'components-dropdown-menu__toggle',
-							{
-								'is-opened': isOpen,
-							}
-						),
+						className: clsx( 'components-dropdown-menu__toggle', {
+							'is-opened': isOpen,
+						} ),
 					},
 					restToggleProps
 				);
@@ -129,6 +147,16 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
 						icon={ icon }
 						onClick={
 							( ( event ) => {
+								if ( ! isOpen ) {
+									const nativeEvent = event.nativeEvent;
+									// Assistive technology can send trusted clicks with
+									// nonzero detail and an empty pointer type.
+									setFocusFirstItem(
+										event.detail === 0 ||
+											( 'pointerType' in nativeEvent &&
+												nativeEvent.pointerType === '' )
+									);
+								}
 								onToggle();
 								if ( mergedToggleProps.onClick ) {
 									mergedToggleProps.onClick( event );
@@ -157,32 +185,38 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
 				const mergedMenuProps = mergeProps(
 					{
 						'aria-label': label,
-						className: classnames(
-							'components-dropdown-menu__menu',
-							{ 'no-icons': noIcons }
-						),
+						className: clsx( 'components-dropdown-menu__menu', {
+							'no-icons': noIcons,
+						} ),
 					},
 					menuProps
 				);
 
 				return (
-					<NavigableMenu { ...mergedMenuProps } role="menu">
+					<NavigableMenu
+						{ ...mergedMenuProps }
+						role="menu"
+						tabIndex={ mergedMenuProps.tabIndex ?? -1 }
+					>
 						{ isFunction( children ) ? children( props ) : null }
 						{ controlSets?.flatMap( ( controlSet, indexOfSet ) =>
 							controlSet.map( ( control, indexOfControl ) => (
 								<Button
+									size="compact"
 									key={ [
 										indexOfSet,
 										indexOfControl,
 									].join() }
-									onClick={ ( event ) => {
+									onClick={ (
+										event: React.MouseEvent< HTMLButtonElement >
+									) => {
 										event.stopPropagation();
 										props.onClose();
 										if ( control.onClick ) {
 											control.onClick();
 										}
 									} }
-									className={ classnames(
+									className={ clsx(
 										'components-dropdown-menu__menu-item',
 										{
 											'has-separator':
@@ -194,6 +228,13 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
 									) }
 									icon={ control.icon }
 									label={ control.label }
+									onMouseMove={ (
+										event: React.MouseEvent< HTMLButtonElement >
+									) =>
+										event.currentTarget.focus( {
+											preventScroll: true,
+										} )
+									}
 									aria-checked={
 										control.role === 'menuitemcheckbox' ||
 										control.role === 'menuitemradio'
@@ -206,6 +247,7 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
 											? control.role
 											: 'menuitem'
 									}
+									accessibleWhenDisabled
 									disabled={ control.isDisabled }
 								>
 									{ control.title }
@@ -228,6 +270,9 @@ function UnconnectedDropdownMenu( dropdownMenuProps: DropdownMenuProps ) {
  * MenuItemsChoice, or MenuGroup) in a compact way. It appears in a Popover
  * after the user has interacted with an element (a button or icon) or when
  * they perform a specific action.
+ *
+ * When building for the Gutenberg repo, use `Menu` from `@wordpress/ui` instead.
+ * Otherwise, continue using `DropdownMenu` for now.
  *
  * Render a Dropdown Menu with a set of controls:
  *

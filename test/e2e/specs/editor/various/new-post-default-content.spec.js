@@ -1,7 +1,5 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
+const { openPostSummary } = require( './post-summary/utils' );
 
 test.describe( 'new editor filtered state', () => {
 	test.beforeAll( async ( { requestUtils } ) => {
@@ -22,9 +20,7 @@ test.describe( 'new editor filtered state', () => {
 	} );
 
 	test( 'should respect default content', async ( { editor, page } ) => {
-		await editor.openDocumentSettingsSidebar();
-		await page.click( 'role=button[name="Excerpt"i]' );
-
+		const summary = await openPostSummary( { editor, page } );
 		// Assert they match what the plugin set.
 		await expect(
 			editor.canvas.locator( 'role=textbox[name="Add title"i]' )
@@ -32,8 +28,9 @@ test.describe( 'new editor filtered state', () => {
 		await expect
 			.poll( editor.getEditedPostContent )
 			.toBe( 'My default content' );
+		await summary.getByRole( 'button', { name: 'Edit Excerpt' } ).click();
 		await expect(
-			page.locator( 'role=textbox[name="Write an excerpt (optional)"i]' )
-		).toHaveText( 'My default excerpt' );
+			page.getByRole( 'textbox', { name: 'Excerpt' } )
+		).toHaveValue( 'My default excerpt' );
 	} );
 } );

@@ -1,11 +1,4 @@
-/**
- * WordPress dependencies
- */
 import { useRef, forwardRef } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
 import { useRovingTabIndexContext } from './roving-tab-index-context';
 import type { RovingTabIndexItemProps } from './types';
 
@@ -14,11 +7,15 @@ export const RovingTabIndexItem = forwardRef(
 		{ children, as: Component, ...props }: RovingTabIndexItemProps,
 		forwardedRef: React.ForwardedRef< any >
 	) {
-		const localRef = useRef< any >();
+		const localRef = useRef< any >( null );
 		const ref = forwardedRef || localRef;
-		// @ts-expect-error - We actually want to throw an error if this is undefined.
-		const { lastFocusedElement, setLastFocusedElement } =
-			useRovingTabIndexContext();
+		const context = useRovingTabIndexContext();
+		if ( ! context ) {
+			throw new Error(
+				'TreeGridItem can only be rendered inside a TreeGrid component.'
+			);
+		}
+		const { lastFocusedElement, setLastFocusedElement } = context;
 		let tabIndex;
 
 		if ( lastFocusedElement ) {
@@ -41,10 +38,13 @@ export const RovingTabIndexItem = forwardRef(
 			return children( allProps );
 		}
 
-		if ( ! Component ) return null;
+		if ( ! Component ) {
+			return null;
+		}
 
 		return <Component { ...allProps }>{ children }</Component>;
 	}
 );
+RovingTabIndexItem.displayName = 'RovingTabIndexItem';
 
 export default RovingTabIndexItem;

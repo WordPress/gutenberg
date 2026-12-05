@@ -1,14 +1,28 @@
-/**
- * External dependencies
- */
-import styled from '@emotion/styled';
-import type { RefAttributes } from 'react';
+import { forwardRef } from '@wordpress/element';
+import type { WordPressComponentProps } from '../context';
+import { PolymorphicElement } from '../utils/polymorphic-element';
 
-/**
- * Internal dependencies
- */
-import type { WordPressComponent } from '../context/wordpress-component';
-import type { ViewProps } from './types';
+type ViewProps< T extends React.ElementType > = WordPressComponentProps<
+	{},
+	T
+> & {
+	/**
+	 * Legacy Emotion prop accepted as a no-op by `View` so it does not leak to
+	 * the rendered element.
+	 *
+	 * @deprecated This prop no longer has any effect.
+	 * @ignore
+	 */
+	css?: unknown;
+};
+
+function UnforwardedView< T extends React.ElementType = 'div' >(
+	{ css, ...restProps }: ViewProps< T >,
+	ref: React.ForwardedRef< any >
+) {
+	void css;
+	return <PolymorphicElement ref={ ref } { ...restProps } />;
+}
 
 /**
  * `View` is a core component that renders everything in the library.
@@ -26,13 +40,8 @@ import type { ViewProps } from './types';
  * }
  * ```
  */
-export const View: WordPressComponent<
-	'div',
-	ViewProps & RefAttributes< any >,
-	true
-> = styled.div``;
-
-View.selector = '.components-view';
-View.displayName = 'View';
+export const View = Object.assign( forwardRef( UnforwardedView ), {
+	selector: '.components-view',
+} );
 
 export default View;

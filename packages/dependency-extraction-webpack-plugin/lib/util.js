@@ -1,16 +1,28 @@
 const WORDPRESS_NAMESPACE = '@wordpress/';
 const BUNDLED_PACKAGES = [
-	'@wordpress/icons',
-	'@wordpress/interface',
-	'@wordpress/undo-manager',
-	'@wordpress/sync',
+	'@wordpress/admin-ui',
 	'@wordpress/dataviews',
+	'@wordpress/dataviews/wp',
+	'@wordpress/fields',
+	'@wordpress/global-styles-engine',
+	'@wordpress/global-styles-ui',
+	'@wordpress/grid',
+	'@wordpress/icons',
+	'@wordpress/image-editor',
+	'@wordpress/interface',
+	'@wordpress/kebab-case',
+	'@wordpress/react-inert-value',
+	'@wordpress/style-runtime',
+	'@wordpress/sync',
+	'@wordpress/ui',
+	'@wordpress/undo-manager',
+	'@wordpress/views',
 ];
 
 /**
  * Default request to global transformation
  *
- * Transform @wordpress dependencies:
+ * Transform `@wordpress/*` dependencies:
  * - request `@wordpress/api-fetch` becomes `[ 'wp', 'apiFetch' ]`
  * - request `@wordpress/i18n` becomes `[ 'wp', 'i18n' ]`
  *
@@ -37,7 +49,12 @@ function defaultRequestToExternal( request ) {
 			return 'React';
 
 		case 'react-dom':
+		case 'react-dom/client':
 			return 'ReactDOM';
+
+		case 'react/jsx-runtime':
+		case 'react/jsx-dev-runtime':
+			return 'ReactJSXRuntime';
 	}
 
 	if ( request.includes( 'react-refresh/runtime' ) ) {
@@ -57,9 +74,43 @@ function defaultRequestToExternal( request ) {
 }
 
 /**
+ * Default request to external module transformation
+ *
+ * Currently only `@wordpress/interactivity`, `@wordpress/interactivity-router`,
+ * and `@wordpress/a11y` are supported. Each maps to its own script module ID,
+ * without an externals type, so each import of it takes its kind from the
+ * plugin's externals type.
+ *
+ * Do not use the boolean shorthand here, it's only handled for the
+ * `requestToExternalModule` option.
+ *
+ * @param {string} request Module request (the module name in `import from`) to be transformed
+ * @return {string|undefined} The resulting external definition.
+ *   - Return `undefined` to ignore the request (do not externalize).
+ *   - Return `string` to map the request to an external.
+ * @throws {Error} When the request is a WordPress script, which script modules can't import.
+ */
+function defaultRequestToExternalModule( request ) {
+	switch ( request ) {
+		case '@wordpress/interactivity':
+		case '@wordpress/interactivity-router':
+		case '@wordpress/a11y':
+			return request;
+	}
+
+	const isWordPressScript = Boolean( defaultRequestToExternal( request ) );
+
+	if ( isWordPressScript ) {
+		throw new Error(
+			`Attempted to use WordPress script in a module: ${ request }, which is not supported yet.`
+		);
+	}
+}
+
+/**
  * Default request to WordPress script handle transformation
  *
- * Transform @wordpress dependencies:
+ * Transform `@wordpress/*` dependencies:
  * - request `@wordpress/i18n` becomes `wp-i18n`
  * - request `@wordpress/escape-html` becomes `wp-escape-html`
  *
@@ -70,10 +121,16 @@ function defaultRequestToExternal( request ) {
 function defaultRequestToHandle( request ) {
 	switch ( request ) {
 		case '@babel/runtime/regenerator':
-			return 'wp-polyfill';
+			return 'regenerator-runtime';
 
 		case 'lodash-es':
 			return 'lodash';
+
+		case 'react-dom/client':
+			return 'react-dom';
+
+		case 'react/jsx-runtime':
+			return 'react-jsx-runtime';
 	}
 
 	if ( request.includes( 'react-refresh/runtime' ) ) {
@@ -101,5 +158,6 @@ function camelCaseDash( string ) {
 module.exports = {
 	camelCaseDash,
 	defaultRequestToExternal,
+	defaultRequestToExternalModule,
 	defaultRequestToHandle,
 };

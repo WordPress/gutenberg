@@ -1,13 +1,7 @@
-/**
- * External dependencies
- */
-import classnames from 'classnames';
-
-/**
- * Internal dependencies
- */
-import { Mark, MarkLabel } from './styles/range-control-styles';
-
+import clsx from 'clsx';
+import { isRTL } from '@wordpress/i18n';
+import { PolymorphicElement } from '../utils/polymorphic-element';
+import styles from './style.module.scss';
 import type { RangeMarkProps } from './types';
 import type { WordPressComponentProps } from '../context';
 
@@ -22,34 +16,39 @@ export default function RangeMark(
 		...otherProps
 	} = props;
 
-	const classes = classnames(
+	const classes = clsx(
 		'components-range-control__mark',
+		styles.mark,
 		isFilled && 'is-filled',
 		className
 	);
-	const labelClasses = classnames(
+	const labelClasses = clsx(
 		'components-range-control__mark-label',
+		styles[ 'mark-label' ],
+		{
+			[ styles[ 'is-filled' ] ]: isFilled,
+			[ styles[ 'is-rtl' ] ]: isRTL(),
+		},
 		isFilled && 'is-filled'
 	);
 
 	return (
 		<>
-			<Mark
+			<PolymorphicElement
+				as="span"
 				{ ...otherProps }
 				aria-hidden="true"
 				className={ classes }
-				isFilled={ isFilled }
 				style={ style }
 			/>
 			{ label && (
-				<MarkLabel
+				<span
 					aria-hidden="true"
 					className={ labelClasses }
-					isFilled={ isFilled }
 					style={ style }
 				>
 					{ label }
-				</MarkLabel>
+				</span>
 			) }
 		</>
 	);

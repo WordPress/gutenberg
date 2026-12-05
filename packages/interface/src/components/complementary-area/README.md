@@ -77,20 +77,19 @@ A className passed to the panel that contains the contents of the sidebar.
 -   Required: No
 -   Default: `null`
 
+### render
+
+An element that replaces the default `div` container of the complementary area. Its `className` and `style` are merged with the container's own, so it can be used, for example, to add a class name to the container: `render={ <div className="my-sidebar" /> }`.
+
+-   Type: `Element`
+-   Required: No
+
 ### scope
 
-The scope of the complementary area e.g: "core/edit-post", "core/edit-site", "myplugin/custom-screen-a",
+The scope of the complementary area e.g: "core", "myplugin/custom-screen-a",
 
 -   Type: `String`
 -   Required: Yes
-
-### smallScreenTitle
-
-In small screens, the complementary area may take up the entire screen.
-`smallScreenTitle` allows displaying a title above the complementary area, so the user is more aware of what the area refers to.
-
--   Type: `String`
--   Required: No
 
 ### title
 
@@ -114,7 +113,7 @@ A slot that renders the currently active ComplementaryArea.
 
 ### scope
 
-The scope of the complementary area e.g: "core/edit-post", "core/edit-site", "myplugin/custom-screen-a",
+The scope of the complementary area e.g: "core", "myplugin/custom-screen-a",
 
 -   Type: `String`
 -   Required: Yes

@@ -1,30 +1,19 @@
-/**
- * External dependencies
- */
-import type { ForwardedRef } from 'react';
-
-/**
- * WordPress dependencies
- */
+import type { CSSProperties, ForwardedRef } from 'react';
+import clsx from 'clsx';
 import { useInstanceId } from '@wordpress/compose';
-import { forwardRef, useMemo } from '@wordpress/element';
-
-/**
- * Internal dependencies
- */
+import { useMemo } from '@wordpress/element';
 import Backdrop from './backdrop';
 import Label from './label';
-import {
-	Container,
-	Root,
-	Prefix,
-	Suffix,
-	getSizeConfig,
-} from './styles/input-control-styles';
+import styles from './style.module.scss';
+import { Flex } from '../flex';
 import type { InputBaseProps, LabelPosition } from './types';
 import type { WordPressComponentProps } from '../context';
-import { ContextSystemProvider } from '../context';
-import { useDeprecated36pxDefaultSizeProp } from '../utils/use-deprecated-props';
+import {
+	ContextSystemProvider,
+	contextConnect,
+	useContextSystem,
+} from '../context';
+import type { FlexDirection } from '../flex/types';
 
 function useUniqueId( idProp?: string ) {
 	const instanceId = useInstanceId( InputBase );
@@ -36,7 +25,7 @@ function useUniqueId( idProp?: string ) {
 // Adapter to map props for the new ui/flex component.
 function getUIFlexProps( labelPosition?: LabelPosition ) {
 	const props: {
-		direction?: string;
+		direction?: FlexDirection;
 		gap?: number;
 		justify?: string;
 		expanded?: boolean;
@@ -60,12 +49,11 @@ function getUIFlexProps( labelPosition?: LabelPosition ) {
 	return props;
 }
 
-export function InputBase(
+function InputBase(
 	props: WordPressComponentProps< InputBaseProps, 'div' >,
 	ref: ForwardedRef< HTMLDivElement >
 ) {
 	const {
-		__next40pxDefaultSize,
 		__unstableInputWidth,
 		children,
 		className,
@@ -73,41 +61,60 @@ export function InputBase(
 		hideLabelFromVision = false,
 		labelPosition,
 		id: idProp,
-		isFocused = false,
+		isBorderless = false,
 		label,
 		prefix,
 		size = 'default',
 		suffix,
 		...restProps
-	} = useDeprecated36pxDefaultSizeProp(
-		props,
-		'wp.components.InputBase',
-		'6.4'
-	);
+	} = useContextSystem( props, 'InputBase' );
 
 	const id = useUniqueId( idProp );
-	const hideLabel = hideLabelFromVision || ! label;
 
-	const { paddingLeft, paddingRight } = getSizeConfig( {
-		inputSize: size,
-		__next40pxDefaultSize,
-	} );
 	const prefixSuffixContextValue = useMemo( () => {
 		return {
-			InputControlPrefixWrapper: { paddingLeft },
-			InputControlSuffixWrapper: { paddingRight },
+			InputControlPrefixWrapper: { size },
+			InputControlSuffixWrapper: { size },
 		};
-	}, [ paddingLeft, paddingRight ] );
+	}, [ size ] );
+
+	const normalizedWidth =
+		typeof __unstableInputWidth === 'string'
+			? __unstableInputWidth.trim().toLowerCase()
+			: undefined;
+	const widthKeyword =
+		normalizedWidth &&
+		[ 'inherit', 'initial', 'revert', 'revert-layer', 'unset' ].includes(
+			normalizedWidth
+		)
+			? normalizedWidth
+			: undefined;
+	const hasWidth = !! __unstableInputWidth;
+	const hasCustomWidth =
+		hasWidth && labelPosition !== 'side' && labelPosition !== 'edge';
+	// The previous flex shorthand ignored numeric widths and CSS-wide keywords.
+	const hasEdgeWidth =
+		labelPosition === 'edge' &&
+		typeof __unstableInputWidth === 'string' &&
+		hasWidth &&
+		! widthKeyword;
+	const cssWidth =
+		typeof __unstableInputWidth === 'number'
+			? `${ __unstableInputWidth }px`
+			: __unstableInputWidth;
+	const containerStyle = {
+		'--_wp-components-input-control-width':
+			( hasCustomWidth && ! widthKeyword ) || hasEdgeWidth
+				? cssWidth
+				: undefined,
+	} as CSSProperties;
 
 	return (
-		// @ts-expect-error The `direction` prop from Flex (FlexDirection) conflicts with legacy SVGAttributes `direction` (string) that come from React intrinsic prop definitions.
-		<Root
+		<Flex
 			{ ...restProps }
 			{ ...getUIFlexProps( labelPosition ) }
-			className={ className }
+			className={ clsx( styles.root, className ) }
 			gap={ 2 }
-			isFocused={ isFocused }
-			labelPosition={ labelPosition }
 			ref={ ref }
 		>
 			<Label
@@ -118,30 +125,55 @@ export function InputBase(
 			>
 				{ label }
 			</Label>
-			<Container
-				__unstableInputWidth={ __unstableInputWidth }
-				className="components-input-control__container"
-				disabled={ disabled }
-				hideLabel={ hideLabel }
-				labelPosition={ labelPosition }
+			<div
+				{ ...{ disabled } }
+				className={ clsx(
+					'components-input-control__container',
+					styles.container,
+					{
+						[ styles[ 'is-disabled' ] ]: disabled,
+						[ styles[ 'full-width' ] ]: ! hasWidth,
+						[ styles[ 'custom-width' ] ]:
+							hasCustomWidth && ! widthKeyword,
+						[ styles[ 'edge-width' ] ]: hasEdgeWidth,
+					},
+					hasCustomWidth &&
+						widthKeyword &&
+						styles[ `width-${ widthKeyword }` ]
+				) }
+				style={ containerStyle }
 			>
 				<ContextSystemProvider value={ prefixSuffixContextValue }>
 					{ prefix && (
-						<Prefix className="components-input-control__prefix">
+						<span
+							className={ clsx(
+								'components-input-control__prefix',
+								styles.prefix
+							) }
+						>
 							{ prefix }
-						</Prefix>
+						</span>
 					) }
 					{ children }
 					{ suffix && (
-						<Suffix className="components-input-control__suffix">
+						<span
+							className={ clsx(
+								'components-input-control__suffix',
+								styles.suffix
+							) }
+						>
 							{ suffix }
-						</Suffix>
+						</span>
 					) }
 				</ContextSystemProvider>
-				<Backdrop disabled={ disabled } isFocused={ isFocused } />
-			</Container>
-		</Root>
+				<Backdrop disabled={ disabled } isBorderless={ isBorderless } />
+			</div>
+		</Flex>
 	);
 }
 
-export default forwardRef( InputBase );
+/**
+ * `InputBase` is an internal component used to style the standard borders for an input,
+ * as well as handle the layout for prefix/suffix elements.
+ */
+export default contextConnect( InputBase, 'InputBase' );

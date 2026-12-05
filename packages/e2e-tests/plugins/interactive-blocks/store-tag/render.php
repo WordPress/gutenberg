@@ -3,28 +3,27 @@
  * HTML for testing the hydration of the serialized store.
  *
  * @package gutenberg-test-interactive-blocks
+ *
  * @phpcs:disable VariableAnalysis.CodeAnalysis.VariableAnalysis.UndefinedVariable
  */
-
-gutenberg_enqueue_module( 'store-tag-view' );
 
 // These variables simulates SSR.
 $test_store_tag_counter = 'ok' === $attributes['condition'] ? 3 : 0;
 $test_store_tag_double  = $test_store_tag_counter * 2;
 ?>
 
-<div data-wp-interactive='{ "namespace": "store-tag" }'>
+<div data-wp-interactive="store-tag">
 	<div>
 		Counter:
 		<span
-			data-wp-bind--children="state.counter.value"
+			data-wp-text="state.counter.value"
 			data-testid="counter value"
 			><?php echo $test_store_tag_counter; ?></span
 		>
 		<br />
 		Double:
 		<span
-			data-wp-bind--children="state.counter.double"
+			data-wp-text="state.counter.double"
 			data-testid="counter double"
 			><?php echo $test_store_tag_double; ?></span
 		>
@@ -36,7 +35,7 @@ $test_store_tag_double  = $test_store_tag_counter * 2;
 			+1
 		</button>
 		<span
-			data-wp-bind--children="state.counter.clicks"
+			data-wp-text="state.counter.clicks"
 			data-testid="counter clicks"
 			>0</span
 		>
@@ -48,7 +47,7 @@ $test_store_tag_double  = $test_store_tag_counter * 2;
 if ( 'missing' !== $attributes['condition'] ) {
 
 	if ( 'ok' === $attributes['condition'] ) {
-		$test_store_tag_json = '{ "store-tag": { "counter": { "value": 3 } } }';
+		$test_store_tag_json = '{ "state": { "store-tag": { "counter": { "value": 3 } } } }';
 	}
 
 	if ( 'corrupted-json' === $attributes['condition'] ) {
@@ -60,7 +59,7 @@ if ( 'missing' !== $attributes['condition'] ) {
 	}
 
 	echo <<<HTML
-	<script type="application/json" id="wp-interactivity-initial-state">
+	<script type="application/json" id="wp-script-module-data-@wordpress/interactivity">
 		$test_store_tag_json
 	</script>
 HTML;

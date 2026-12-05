@@ -2,6 +2,219 @@
 
 ## Unreleased
 
+## 11.3.0 (2026-12-02)
+
+### Bug Fixes
+
+-   `coreDataStore`: Type the `core/data` store descriptor with its runtime selectors and actions, allowing selectors such as `hasFinishedResolution` to accept `storeName` without casts ([#87190](https://github.com/WordPress/gutenberg/pull/87190)).
+-   `plugins.persistence`: Allow calling `createPersistenceInterface` and registering the plugin without options ([#87060](https://github.com/WordPress/gutenberg/pull/87060)).
+
+## 11.2.0 (2026-11-18)
+
+### Bug Fixes
+
+-   `Resolver`: Accept `NormalizedResolver` in the resolver types ([#86847](https://github.com/WordPress/gutenberg/pull/86847)).
+
+## 11.1.0 (2026-11-04)
+
+### Bug Fixes
+
+-   `invalidateResolution`: Make `args` optional in the types, since a selector without arguments is invalidated without them ([#85254](https://github.com/WordPress/gutenberg/pull/85254)).
+
+### Internal
+
+-   `withDispatch`: Accept action creators with typed arguments in the `mapDispatchToProps` types ([#84950](https://github.com/WordPress/gutenberg/pull/84950)).
+-   Add the `ActionCreatorWithCustomDispatchSignature` type, which lets a generic action creator keep its type parameters through `dispatch` ([#85070](https://github.com/WordPress/gutenberg/pull/85070)).
+
+## 11.0.0 (2026-10-20)
+
+### Breaking Changes
+
+-   Raise the minimum required Node.js version to `>=22.13.0`, for stable `require(esm)` support ([#84313](https://github.com/WordPress/gutenberg/pull/84313)).
+
+## 10.57.0 (2026-10-07)
+
+### Bug Fixes
+
+-   Declare `react-dom` and `@types/react-dom` as peer dependencies, forwarding the peers of `@wordpress/element`, so strict package managers such as Yarn PnP can resolve them ([#83765](https://github.com/WordPress/gutenberg/pull/83765)).
+
+## 10.56.0 (2026-09-23)
+
+### Enhancements
+
+-   Optimized store listener registration and execution ([#82842](https://github.com/WordPress/gutenberg/pull/82842)).
+-   Resolvers can define `getResolutionArgs` to derive the resolution arguments from the selector arguments, letting several selector calls share a single resolution ([#82638](https://github.com/WordPress/gutenberg/pull/82638)).
+-   Stabilize the `__unstableNormalizeArgs` selector property as `normalizeArgs`. The old name still works ([#83067](https://github.com/WordPress/gutenberg/pull/83067)).
+-   Optimized `registry.subscribe` behavior when the subscribed store doesn't yet exist ([#83346](https://github.com/WordPress/gutenberg/pull/83346)).
+-   `useSelect`: async-mode subscribers share a single store subscription per store and are notified at idle time instead of inside the dispatch ([#82821](https://github.com/WordPress/gutenberg/pull/82821)).
+
+## 10.55.0 (2026-09-10)
+
+### Internal
+
+-   Remove unused dependency `use-memo-one` ([#82103](https://github.com/WordPress/gutenberg/pull/82103)).
+
+## 10.54.0 (2026-08-26)
+
+## 10.53.0 (2026-08-12)
+
+
+## 10.52.0 (2026-07-29)
+
+## 10.51.0 (2026-07-14)
+
+### Enhancements
+
+-   Widen React peer dependency ranges to `^18 || ^19` to support both React 18 and React 19 environments ([#80024](https://github.com/WordPress/gutenberg/pull/80024)).
+
+## 10.50.0 (2026-07-01)
+
+## 10.49.0 (2026-06-24)
+
+## 10.48.1 (2026-06-16)
+
+## 10.48.0 (2026-06-10)
+
+### Code Quality
+
+-   Add missing `@types/react` dependency. [#78882](https://github.com/WordPress/gutenberg/pull/78882).
+
+## 10.47.0 (2026-05-27)
+
+## 10.46.0 (2026-05-14)
+
+## 10.45.0 (2026-04-29)
+
+### New Features
+
+-   Export `keyedReducer` higher-order reducer helper, consolidating duplicated copies previously maintained in `@wordpress/core-data` and `@wordpress/notices` ([#77364](https://github.com/WordPress/gutenberg/pull/77364)).
+
+## 10.44.0 (2026-04-15)
+
+## 10.43.0 (2026-04-01)
+
+## 10.42.0 (2026-03-18)
+
+## 10.41.0 (2026-03-04)
+
+## 10.40.0 (2026-02-18)
+
+## 10.39.0 (2026-01-29)
+
+## 10.38.0 (2026-01-16)
+
+## 10.36.0 (2025-11-26)
+
+## 10.35.0 (2025-11-12)
+
+## 10.34.0 (2025-10-29)
+
+## 10.33.0 (2025-10-17)
+
+## 10.32.0 (2025-10-01)
+
+## 10.31.0 (2025-09-17)
+
+## 10.30.0 (2025-09-03)
+
+## 10.29.0 (2025-08-20)
+
+## 10.28.0 (2025-08-07)
+
+## 10.27.0 (2025-07-23)
+
+## 10.26.0 (2025-06-25)
+
+### Bug Fixes
+
+-   Add support for private selectors to `resolveSelect` and `suspendSelect` ([#52036](https://github.com/WordPress/gutenberg/pull/52036)).
+
+## 10.25.0 (2025-06-04)
+
+## 10.24.0 (2025-05-22)
+
+## 10.23.0 (2025-05-07)
+
+## 10.22.0 (2025-04-11)
+
+## 10.21.0 (2025-03-27)
+
+## 10.20.0 (2025-03-13)
+
+## 10.19.0 (2025-02-28)
+
+## 10.18.0 (2025-02-12)
+
+## 10.17.0 (2025-01-29)
+
+## 10.16.0 (2025-01-15)
+
+## 10.15.0 (2025-01-02)
+
+## 10.14.0 (2024-12-11)
+
+## 10.13.0 (2024-11-27)
+
+### Enhancements
+
+-   Upgrade `redux` dependency to `^5.0.1` ([#66966](https://github.com/WordPress/gutenberg/pull/66966))
+
+## 10.12.0 (2024-11-16)
+
+## 10.11.0 (2024-10-30)
+
+## 10.10.0 (2024-10-16)
+
+## 10.9.0 (2024-10-03)
+
+## 10.8.0 (2024-09-19)
+
+## 10.7.0 (2024-09-05)
+
+## 10.6.0 (2024-08-21)
+
+## 10.5.0 (2024-08-07)
+
+## 10.4.0 (2024-07-24)
+
+## 10.3.0 (2024-07-10)
+
+## 10.2.0 (2024-06-26)
+
+## 10.1.0 (2024-06-15)
+
+## 10.0.0 (2024-05-31)
+
+### Breaking Changes
+
+-   Increase the minimum required Node.js version to v18.12.0 matching long-term support releases ([#31270](https://github.com/WordPress/gutenberg/pull/61930)). Learn more about [Node.js releases](https://nodejs.org/en/about/previous-releases).
+
+## 9.28.0 (2024-05-16)
+
+## 9.27.0 (2024-05-02)
+
+## 9.26.0 (2024-04-19)
+
+-   Add new `createSelector` function for creating memoized store selectors ([#60370](https://github.com/WordPress/gutenberg/pull/60370)).
+
+## 9.25.0 (2024-04-03)
+
+## 9.24.0 (2024-03-21)
+
+-   Deprecate the `getIsResolved` meta-selector ([#59679](https://github.com/WordPress/gutenberg/pull/59679)).
+
+## 9.23.0 (2024-03-06)
+
+## 9.22.0 (2024-02-21)
+
+## 9.21.0 (2024-02-09)
+
+## 9.20.0 (2024-01-24)
+
+## 9.19.0 (2024-01-10)
+
+## 9.18.0 (2023-12-13)
+
 ## 9.17.0 (2023-11-29)
 
 ## 9.16.0 (2023-11-16)
@@ -12,15 +225,15 @@
 
 ## 9.13.1 (2023-10-12)
 
-### Bug Fix
+### Bug Fixes
 
--  Fix `combineReducers()` types ([#55321](https://github.com/WordPress/gutenberg/pull/55321)).
+-   Fix `combineReducers()` types ([#55321](https://github.com/WordPress/gutenberg/pull/55321)).
 
 ## 9.13.0 (2023-10-05)
 
 ### Enhancements
 
--  Change implementation of `combineReducers` so that it doesn't use `eval` internally, and can run with a CSP policy that doesn't allow `unsafe-eval` ([#54606](https://github.com/WordPress/gutenberg/pull/54606)).
+-   Change implementation of `combineReducers` so that it doesn't use `eval` internally, and can run with a CSP policy that doesn't allow `unsafe-eval` ([#54606](https://github.com/WordPress/gutenberg/pull/54606)).
 
 ## 9.12.0 (2023-09-20)
 
@@ -30,11 +243,11 @@
 
 ### Enhancements
 
--  Warn if the `useSelect` hook returns different values when called with the same state and parameters ([#53666](https://github.com/WordPress/gutenberg/pull/53666)).
+-   Warn if the `useSelect` hook returns different values when called with the same state and parameters ([#53666](https://github.com/WordPress/gutenberg/pull/53666)).
 
 ## 9.9.0 (2023-08-10)
 
-### Bug Fix
+### Bug Fixes
 
 -   Update the type definitions for dispatched actions by accounting for Promisified return values and thunks. Previously, a dispatched action's return type was the same as the return type of the original action creator, which did not account for how dispatch works internally. (Plain actions get wrapped in a Promise, and thunk actions ultimately resolve to the innermost function's return type).
 -   Update the type definition for dispatch() to handle string store descriptors correctly.
@@ -101,7 +314,7 @@
 
 – Add TypeScript types to the built package (via "types": "build-types" in the package.json)
 
-### Bug Fix
+### Bug Fixes
 
 -   Packages: Replace `is-plain-obj` with `is-plain-object` ([#43511](https://github.com/WordPress/gutenberg/pull/43511)).
 
@@ -143,13 +356,13 @@
 
 ## 6.2.1 (2022-02-10)
 
-### Bug Fix
+### Bug Fixes
 
 -   Removed unused `memize` dependency ([#38388](https://github.com/WordPress/gutenberg/pull/38388)).
 
 ## 6.2.0 (2022-01-27)
 
-### Bug Fix
+### Bug Fixes
 
 -   Corrected expect type of action creators and selectors in Redux store configuration type
 -   Move `redux` to regular dependencies and update it to version `^4.1.2`.
@@ -169,7 +382,7 @@
 
 ## 6.0.0 (2021-07-29)
 
-### Breaking Change
+### Breaking Changes
 
 -   Upgraded React components to work with v17.0 ([#29118](https://github.com/WordPress/gutenberg/pull/29118)). There are no new features in React v17.0 as explained in the [blog post](https://reactjs.org/blog/2020/10/20/react-v17.html).
 
@@ -214,7 +427,7 @@
 
 ## 4.6.0 (2019-06-12)
 
-### New Feature
+### New Features
 
 -   Expose `useSelect` hook for usage in functional components. ([#15737](https://github.com/WordPress/gutenberg/pull/15737))
 -   Expose `useDispatch` hook for usage in functional components. ([#15896](https://github.com/WordPress/gutenberg/pull/15896))
@@ -226,7 +439,7 @@
 
 ## 4.5.0 (2019-05-21)
 
-### Bug Fix
+### Bug Fixes
 
 -   Restore functionality of action-generators returning a Promise. Clarify intent and behaviour for `dispatch` behaviour. Dispatch actions now always
     return a promise ([#14830](https://github.com/WordPress/gutenberg/pull/14830)
@@ -243,7 +456,7 @@
 -   Introduce new `invalidateResolutionForStore` dispatch action for signalling to invalidate the resolution cache for an entire given store.
 -   Introduce new `invalidateResolutionForStoreSelector` dispatch action for signalling to invalidate the resolution cache for a store selector (and all variations of arguments on that selector).
 
-### Bug Fix
+### Bug Fixes
 
 -   Resolves issue in the persistence plugin where passing `persist` as an array of reducer keys would wrongly replace state values for the unpersisted reducer keys.
 -   Restores a behavior in the persistence plugin where a default state provided as an object will be deeply merged as a base for the persisted value. This allows for a developer to include additional new keys in a persisted value default in future iterations of their store.
@@ -256,7 +469,7 @@
 
 ## 4.1.0 (2018-12-12)
 
-### New Feature
+### New Features
 
 -   `withDispatch`'s `mapDispatchToProps` function takes the `registry` object as the 3rd param ([#11851](https://github.com/WordPress/gutenberg/pull/11851)).
 -   `withSelect`'s `mapSelectToProps` function takes the `registry` object as the 3rd param ([#11851](https://github.com/WordPress/gutenberg/pull/11851)).
@@ -272,7 +485,7 @@
 -   `registry.registerActions` has been removed. Use `registry.registerStore` instead.
 -   `registry.registerResolvers` has been removed. Use `registry.registerStore` instead.
 
-### Bug Fix
+### Bug Fixes
 
 -   Resolve an issue where `withSelect`'s `mapSelectToProps` would not be rerun if the wrapped component had incurred a store change during its mount lifecycle.
 
@@ -315,7 +528,7 @@
 
 -   Adding support for using controls in resolvers using the controls plugin.
 
-### Polish
+### Internal
 
 -   Updated `redux` dependency to the latest version.
 
@@ -329,7 +542,7 @@
 
 ## 2.0.0 (2018-09-05)
 
-### Breaking Change
+### Breaking Changes
 
 -   The `withRehdyration` function is removed. Use the persistence plugin instead.
 -   The `loadAndPersist` function is removed. Use the persistence plugin instead.

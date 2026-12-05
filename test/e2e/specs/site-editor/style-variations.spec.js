@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.use( {
@@ -14,6 +11,9 @@ test.describe( 'Global styles variations', () => {
 		await requestUtils.activateTheme(
 			'gutenberg-test-themes/style-variations'
 		);
+		// Ensure a clean slate so the "Default" variation is detected as active,
+		// independent of any global styles a prior spec saved for this theme.
+		await requestUtils.resetThemeGlobalStyles();
 		await requestUtils.deleteAllTemplates( 'wp_template' );
 		await requestUtils.deleteAllTemplates( 'wp_template_part' );
 	} );
@@ -33,22 +33,19 @@ test.describe( 'Global styles variations', () => {
 		admin,
 		page,
 		siteEditorStyleVariations,
-		editor,
 	} ) => {
 		await admin.visitSiteEditor( {
 			postId: 'gutenberg-test-themes/style-variations//index',
 			postType: 'wp_template',
+			canvas: 'edit',
 		} );
-		await editor.canvas.locator( 'body' ).click();
 
 		await siteEditorStyleVariations.browseStyles();
 
 		// TODO: instead of locating these elements by class,
 		//  we could update the source code to group them in a <section> or other container,
 		//  then add `aria-labelledby` and `aria-describedby` etc to provide accessible information,
-		const variations = page.locator(
-			'.edit-site-global-styles-variations_item'
-		);
+		const variations = page.locator( '.global-styles-ui-variations_item' );
 
 		await expect( variations ).toHaveCount( 3 );
 
@@ -70,87 +67,83 @@ test.describe( 'Global styles variations', () => {
 		admin,
 		page,
 		siteEditorStyleVariations,
-		editor,
 	} ) => {
 		await admin.visitSiteEditor( {
 			postId: 'gutenberg-test-themes/style-variations//index',
 			postType: 'wp_template',
+			canvas: 'edit',
 		} );
-		await editor.canvas.locator( 'body' ).click();
 		await siteEditorStyleVariations.browseStyles();
-		await page.click( 'role=button[name="pink"i]' );
-		await page.click(
-			'role=button[name="Navigate to the previous view"i]'
-		);
-		await page.click( 'role=button[name="Colors styles"i]' );
+		await page.getByRole( 'button', { name: 'pink' } ).click();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
+		await page.getByRole( 'button', { name: 'Background styles' } ).click();
 
 		await expect(
 			page.locator(
-				'role=button[name="Color Background styles"i] >> .component-color-indicator'
+				'role=button[name="Color"i] >> .component-color-indicator'
 			)
 		).toHaveCSS( 'background', /rgb\(202, 105, 211\)/ );
 
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
+		await page.getByRole( 'button', { name: 'Typography' } ).click();
+		await page.getByRole( 'button', { name: 'Text', exact: true } ).click();
+
 		await expect(
 			page.locator(
-				'role=button[name="Color Text styles"i] >> .component-color-indicator'
+				'role=button[name="Color"i] >> .component-color-indicator'
 			)
 		).toHaveCSS( 'background', /rgb\(74, 7, 74\)/ );
 
-		await page.click(
-			'role=button[name="Navigate to the previous view"i]'
-		);
-		await page.click( 'role=button[name="Typography styles"i]' );
-		await page.click( 'role=button[name="Typography Text styles"i]' );
-
 		await expect(
-			page.locator( 'css=.components-font-size-picker__header__hint' )
-		).toHaveText( 'Medium' );
+			page.locator( 'role=radio[name="Medium"i]' )
+		).toHaveAttribute( 'aria-checked', 'true' );
 	} );
 
 	test( 'should apply custom colors and font sizes in a variation', async ( {
 		admin,
 		page,
 		siteEditorStyleVariations,
-		editor,
 	} ) => {
 		await admin.visitSiteEditor( {
 			postId: 'gutenberg-test-themes/style-variations//index',
 			postType: 'wp_template',
+			canvas: 'edit',
 		} );
-		await editor.canvas.locator( 'body' ).click();
 		await siteEditorStyleVariations.browseStyles();
-		await page.click( 'role=button[name="yellow"i]' );
-		await page.click(
-			'role=button[name="Navigate to the previous view"i]'
-		);
-		await page.click( 'role=button[name="Colors styles"i]' );
+		await page.getByRole( 'button', { name: 'yellow' } ).click();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
+		await page.getByRole( 'button', { name: 'Background styles' } ).click();
 
 		await expect(
 			page.locator(
-				'role=button[name="Color Background styles"i] >> .component-color-indicator'
+				'role=button[name="Color"i] >> .component-color-indicator'
 			)
 		).toHaveCSS( 'background', /rgb\(255, 239, 11\)/ );
 
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
+		await page.getByRole( 'button', { name: 'Typography' } ).click();
+		await page.getByRole( 'button', { name: 'Text', exact: true } ).click();
+
 		await expect(
 			page.locator(
-				'role=button[name="Color Text styles"i] >> .component-color-indicator'
+				'role=button[name="Color"i] >> .component-color-indicator'
 			)
 		).toHaveCSS( 'background', /rgb\(25, 25, 17\)/ );
 
-		await page.click(
-			'role=button[name="Navigate to the previous view"i]'
-		);
-		await page.click( 'role=button[name="Typography styles"i]' );
-		await page.click( 'role=button[name="Typography Text styles"i]' );
-
-		// TODO: to avoid use classnames to locate these elements,
-		//  we could provide accessible attributes to the source code in packages/components/src/font-size-picker/index.js.
 		await expect(
-			page.locator( 'css=.components-font-size-picker__header__hint' )
-		).toHaveText( 'Custom' );
-
-		await expect(
-			page.locator( 'role=spinbutton[name="Custom"i]' )
+			page.locator( 'role=spinbutton[name="Font size"i]' )
 		).toHaveValue( '15' );
 	} );
 
@@ -158,31 +151,31 @@ test.describe( 'Global styles variations', () => {
 		admin,
 		page,
 		siteEditorStyleVariations,
-		editor,
 	} ) => {
 		await admin.visitSiteEditor( {
 			postId: 'gutenberg-test-themes/style-variations//index',
 			postType: 'wp_template',
+			canvas: 'edit',
 		} );
-		await editor.canvas.locator( 'body' ).click();
 		await siteEditorStyleVariations.browseStyles();
-		await page.click( 'role=button[name="pink"i]' );
-		await page.click(
-			'role=button[name="Navigate to the previous view"i]'
-		);
-		await page.click( 'role=button[name="Colors styles"i]' );
-		await page.click( 'role=button[name="Color palettes"i]' );
+		await page.getByRole( 'button', { name: 'pink' } ).click();
+		await page
+			.getByRole( 'region', { name: 'Editor settings' } )
+			.getByRole( 'button', { name: 'Back', exact: true } )
+			.click();
+		await page.getByRole( 'button', { name: 'Colors' } ).click();
+		await page.getByRole( 'button', { name: 'Edit palette' } ).click();
 
 		await expect(
-			page.locator( 'role=option[name="Color: Foreground"i]' )
+			page.locator( 'role=button[name="Foreground"i]' )
 		).toHaveCSS( 'background-color', 'rgb(74, 7, 74)' );
 
 		await expect(
-			page.locator( 'role=option[name="Color: Background"i]' )
+			page.locator( 'role=button[name="Background"i]' )
 		).toHaveCSS( 'background-color', 'rgb(202, 105, 211)' );
 
 		await expect(
-			page.locator( 'role=option[name="Color: Awesome pink"i]' )
+			page.locator( 'role=button[name="Awesome pink"i]' )
 		).toHaveCSS( 'background-color', 'rgba(204, 0, 255, 0.77)' );
 	} );
 
@@ -195,10 +188,10 @@ test.describe( 'Global styles variations', () => {
 		await admin.visitSiteEditor( {
 			postId: 'gutenberg-test-themes/style-variations//index',
 			postType: 'wp_template',
+			canvas: 'edit',
 		} );
-		await editor.canvas.locator( 'body' ).click();
 		await siteEditorStyleVariations.browseStyles();
-		await page.click( 'role=button[name="yellow"i]' );
+		await page.getByRole( 'button', { name: 'yellow' } ).click();
 
 		const paragraph = editor.canvas.locator(
 			'text="My awesome paragraph"'
@@ -219,7 +212,9 @@ class SiteEditorStyleVariations {
 	}
 
 	async browseStyles() {
-		await this.page.click( 'role=button[name="Styles"i]' );
-		await this.page.click( 'role=button[name="Browse styles"i]' );
+		await this.page.getByRole( 'button', { name: 'Styles' } ).click();
+		await this.page
+			.getByRole( 'button', { name: 'Browse styles' } )
+			.click();
 	}
 }

@@ -1,6 +1,3 @@
-/**
- * Internal dependencies
- */
 const DependencyExtractionWebpackPlugin = require( '../../..' );
 
 module.exports = {
@@ -8,7 +5,15 @@ module.exports = {
 		a: './a',
 		b: './b',
 	},
-	plugins: [ new DependencyExtractionWebpackPlugin() ],
+	plugins: [
+		new DependencyExtractionWebpackPlugin( {
+			requestToExternalModule( request ) {
+				return (
+					request.startsWith( '@wordpress/' ) || request === 'lodash'
+				);
+			},
+		} ),
+	],
 	optimization: {
 		runtimeChunk: 'single',
 	},

@@ -8,6 +8,8 @@
 /**
  * Renders the `core/comment-reply-link` block on the server.
  *
+ * @since 6.0.0
+ *
  * @param array    $attributes Block attributes.
  * @param string   $content    Block default content.
  * @param WP_Block $block      Block instance.
@@ -48,7 +50,7 @@ function render_block_core_comment_reply_link( $attributes, $content, $block ) {
 
 	// Render nothing if the generated reply link is empty.
 	if ( empty( $comment_reply_link ) ) {
-		return;
+		return '';
 	}
 
 	$classes = array();
@@ -70,6 +72,8 @@ function render_block_core_comment_reply_link( $attributes, $content, $block ) {
 
 /**
  * Registers the `core/comment-reply-link` block on the server.
+ *
+ * @since 6.0.0
  */
 function register_block_core_comment_reply_link() {
 	register_block_type_from_metadata(

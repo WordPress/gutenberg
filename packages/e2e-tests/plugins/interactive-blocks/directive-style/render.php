@@ -4,11 +4,9 @@
  *
  * @package gutenberg-test-interactive-blocks
  */
-
-gutenberg_enqueue_module( 'directive-style-view' );
 ?>
 
-<div data-wp-interactive='{ "namespace": "directive-style" }'>
+<div data-wp-interactive="directive-style">
 	<button
 		data-wp-on--click="actions.toggleColor"
 		data-testid="toggle color"
@@ -90,5 +88,15 @@ gutenberg_enqueue_module( 'directive-style-view' );
 		>
 			Toggle context
 		</button>
+	</div>
+
+	<div data-wp-style----var="state.color">
+		<span style="color: var(--var);" data-testid="can use CSS variables">
+			Uses CSS variables
+		</span>
+	</div>
+
+	<div data-wp-style--color---unique-id="state.color" data-testid="ignores unique-ids">
+		Ignores unique-ids
 	</div>
 </div>

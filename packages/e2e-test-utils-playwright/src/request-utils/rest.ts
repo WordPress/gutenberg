@@ -1,14 +1,7 @@
-/**
- * External dependencies
- */
 import * as fs from 'fs/promises';
 import { dirname } from 'path';
+import { expect } from '@playwright/test';
 import type { APIRequestContext } from '@playwright/test';
-
-/**
- * Internal dependencies
- */
-import { WP_BASE_URL } from '../config';
 import type { RequestUtils, StorageState } from './index';
 
 function splitRequestsToChunks( requests: BatchRequest[], chunkSize: number ) {
@@ -21,10 +14,10 @@ function splitRequestsToChunks( requests: BatchRequest[], chunkSize: number ) {
 	return cache;
 }
 
-async function getAPIRootURL( request: APIRequestContext ) {
+async function getAPIRootURL( request: APIRequestContext, baseURL?: string ) {
 	// Discover the API root url using link header.
 	// See https://developer.wordpress.org/rest-api/using-the-rest-api/discovery/#link-header
-	const response = await request.head( WP_BASE_URL );
+	const response = await request.head( baseURL! );
 	const links = response.headers().link;
 	const restLink = links?.match( /<([^>]+)>; rel="https:\/\/api\.w\.org\/"/ );
 
@@ -39,10 +32,32 @@ async function getAPIRootURL( request: APIRequestContext ) {
 }
 
 async function setupRest( this: RequestUtils ): Promise< StorageState > {
-	const [ nonce, rootURL ] = await Promise.all( [
-		this.login(),
-		getAPIRootURL( this.request ),
-	] );
+	let nonce = '';
+	let rootURL = '';
+
+	// Poll until the REST API is discovered.
+	// See https://github.com/WordPress/gutenberg/issues/61627
+	await expect
+		.poll(
+			async () => {
+				try {
+					[ nonce, rootURL ] = await Promise.all( [
+						this.login(),
+						getAPIRootURL( this.request, this.baseURL ),
+					] );
+				} catch ( error ) {
+					// Prints the error if the timeout is reached.
+					return error;
+				}
+
+				return !! ( nonce && rootURL );
+			},
+			{
+				message: 'Failed to setup REST API.',
+				timeout: 60_000, // 1 minute.
+			}
+		)
+		.toBe( true );
 
 	const { cookies } = await this.request.storageState();
 

@@ -6,10 +6,6 @@ ContrastChecker also accounts for font sizes.
 
 A notice will be rendered if the color combination of text and background colors are low.
 
-## Table of contents
-
-1. [Development guidelines](#development-guidelines)
-
 ## Developer guidelines
 
 ### Usage
@@ -70,6 +66,15 @@ Whether the text is large (approximately `24px` or higher).
 #### textColor
 
 The text color to check the contrast of the background against.
+
+-   Type: `String`
+-   Required: No
+
+#### messageOverride
+
+Custom warning message to display (and announce) instead of the default
+contrast guidance when the color combination has insufficient contrast. Useful
+for providing panel-specific, more concise copy.
 
 -   Type: `String`
 -   Required: No

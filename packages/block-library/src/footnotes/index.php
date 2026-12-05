@@ -23,13 +23,13 @@ function render_block_core_footnotes( $attributes, $content, $block ) {
 	}
 
 	if ( post_password_required( $block->context['postId'] ) ) {
-		return;
+		return '';
 	}
 
 	$footnotes = get_post_meta( $block->context['postId'], 'footnotes', true );
 
 	if ( ! $footnotes ) {
-		return;
+		return '';
 	}
 
 	$footnotes = json_decode( $footnotes, true );
@@ -44,15 +44,27 @@ function render_block_core_footnotes( $attributes, $content, $block ) {
 	$block_content = '';
 
 	foreach ( $footnotes as $footnote ) {
+		// The meta is a string that something else may have written, so an
+		// item can be something other than a footnote. Skip it.
+		if ( ! is_array( $footnote ) || ! is_string( $footnote['id'] ?? null ) || '' === $footnote['id'] ) {
+			continue;
+		}
+
+		$footnote_content = isset( $footnote['content'] ) && is_string( $footnote['content'] ) ? $footnote['content'] : '';
+
 		// Translators: %d: Integer representing the number of return links on the page.
 		$aria_label     = sprintf( __( 'Jump to footnote reference %1$d' ), $footnote_index );
 		$block_content .= sprintf(
 			'<li id="%1$s">%2$s <a href="#%1$s-link" aria-label="%3$s">↩︎</a></li>',
-			$footnote['id'],
-			$footnote['content'],
-			$aria_label
+			esc_attr( $footnote['id'] ),
+			wp_kses_post( $footnote_content ),
+			esc_attr( $aria_label )
 		);
 		++$footnote_index;
+	}
+
+	if ( '' === $block_content ) {
+		return '';
 	}
 
 	return sprintf(
@@ -68,18 +80,6 @@ function render_block_core_footnotes( $attributes, $content, $block ) {
  * @since 6.3.0
  */
 function register_block_core_footnotes() {
-	foreach ( array( 'post', 'page' ) as $post_type ) {
-		register_post_meta(
-			$post_type,
-			'footnotes',
-			array(
-				'show_in_rest'      => true,
-				'single'            => true,
-				'type'              => 'string',
-				'revisions_enabled' => true,
-			)
-		);
-	}
 	register_block_type_from_metadata(
 		__DIR__ . '/footnotes',
 		array(
@@ -88,6 +88,41 @@ function register_block_core_footnotes() {
 	);
 }
 add_action( 'init', 'register_block_core_footnotes' );
+
+
+/**
+ * Registers the footnotes meta field required for footnotes to work.
+ *
+ * @since 6.5.0
+ */
+function register_block_core_footnotes_post_meta() {
+	$post_types = get_post_types( array( 'show_in_rest' => true ) );
+	foreach ( $post_types as $post_type ) {
+		// Only register the meta field if the post type supports the editor, custom fields, and revisions.
+		if (
+			post_type_supports( $post_type, 'editor' ) &&
+			post_type_supports( $post_type, 'custom-fields' ) &&
+			post_type_supports( $post_type, 'revisions' )
+		) {
+			register_post_meta(
+				$post_type,
+				'footnotes',
+				array(
+					'show_in_rest'      => true,
+					'single'            => true,
+					'type'              => 'string',
+					'revisions_enabled' => true,
+				)
+			);
+		}
+	}
+}
+
+/*
+ * Most post types are registered at priority 10, so use priority 20 here in
+ * order to catch them.
+*/
+add_action( 'init', 'register_block_core_footnotes_post_meta', 20 );
 
 /**
  * Adds the footnotes field to the revisions display.

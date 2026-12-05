@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 
 test.describe( 'Post-type locking', () => {
@@ -19,14 +16,6 @@ test.describe( 'Post-type locking', () => {
 	test.describe( 'template_lock all', () => {
 		test.beforeEach( async ( { admin } ) => {
 			await admin.createNewPost( { postType: 'locked-all-post' } );
-		} );
-
-		test( 'should disable the inserter', async ( { page } ) => {
-			await expect(
-				page
-					.getByRole( 'toolbar', { name: 'Document tools' } )
-					.getByRole( 'button', { name: 'Toggle block inserter' } )
-			).toBeDisabled();
 		} );
 
 		test( 'should not allow blocks to be removed', async ( {
@@ -58,7 +47,8 @@ test.describe( 'Post-type locking', () => {
 					name: 'Empty block',
 				} )
 				.first()
-				.click();
+				.fill( 'p1' );
+			await editor.showBlockToolbar();
 
 			await expect(
 				page
@@ -99,7 +89,7 @@ test.describe( 'Post-type locking', () => {
 				.click();
 
 			await page.keyboard.type( 'First line' );
-			await page.keyboard.press( 'Enter' );
+			await pageUtils.pressKeys( 'shift+Enter' );
 			await page.keyboard.type( 'Second line' );
 			await pageUtils.pressKeys( 'shift+Enter' );
 			await page.keyboard.type( 'Third line' );
@@ -123,7 +113,7 @@ test.describe( 'Post-type locking', () => {
 			] );
 		} );
 
-		test( 'should show invalid template notice if the blocks do not match the templte', async ( {
+		test( 'should show invalid template notice if the blocks do not match the template', async ( {
 			page,
 			pageUtils,
 		} ) => {
@@ -140,51 +130,16 @@ test.describe( 'Post-type locking', () => {
 			await pageUtils.pressKeys( 'secondary+M' );
 
 			await expect(
-				page.locator(
-					'.editor-template-validation-notice .components-notice__content'
-				)
+				page.locator( '.editor-template-validation-notice' )
 			).toContainText(
 				'The content of your post doesn’t match the template assigned to your post type.'
 			);
-		} );
-
-		test( 'should not allow blocks to be inserted in inner blocks', async ( {
-			editor,
-			page,
-		} ) => {
-			await editor.canvas
-				.getByRole( 'button', {
-					name: 'Two columns; equal split',
-				} )
-				.click();
-
-			await expect(
-				page
-					.getByRole( 'document', {
-						name: 'Block: Column (1 of 2)',
-					} )
-					.getByRole( 'button', { name: 'Add block' } )
-			).toBeHidden();
-
-			await expect(
-				page
-					.getByRole( 'toolbar', { name: 'Document tools' } )
-					.getByRole( 'button', { name: 'Toggle block inserter' } )
-			).toBeDisabled();
 		} );
 	} );
 
 	test.describe( 'template_lock insert', () => {
 		test.beforeEach( async ( { admin } ) => {
 			await admin.createNewPost( { postType: 'locked-insert-post' } );
-		} );
-
-		test( 'should disable the inserter', async ( { page } ) => {
-			await expect(
-				page
-					.getByRole( 'toolbar', { name: 'Document tools' } )
-					.getByRole( 'button', { name: 'Toggle block inserter' } )
-			).toBeDisabled();
 		} );
 
 		test( 'should not allow blocks to be removed', async ( {
@@ -207,18 +162,15 @@ test.describe( 'Post-type locking', () => {
 			).toBeHidden();
 		} );
 
-		test( 'should allow blocks to be moved', async ( { editor, page } ) => {
+		test( 'should allow blocks to be moved', async ( { editor } ) => {
 			await editor.canvas
 				.getByRole( 'document', {
 					name: 'Empty block',
 				} )
 				.first()
-				.click();
+				.fill( 'p1' );
 
-			await page
-				.getByRole( 'toolbar', { name: 'Block tools' } )
-				.getByRole( 'button', { name: 'Move up' } )
-				.click();
+			await editor.clickBlockToolbarButton( 'Move up' );
 
 			await expect.poll( editor.getBlocks ).toMatchObject( [
 				{
@@ -249,7 +201,10 @@ test.describe( 'Post-type locking', () => {
 			await expect(
 				page
 					.getByRole( 'toolbar', { name: 'Document tools' } )
-					.getByRole( 'button', { name: 'Toggle block inserter' } )
+					.getByRole( 'button', {
+						name: 'Block Inserter',
+						exact: true,
+					} )
 			).toBeEnabled();
 
 			await editor.insertBlock( { name: 'core/list' } );
@@ -286,18 +241,15 @@ test.describe( 'Post-type locking', () => {
 			] );
 		} );
 
-		test( 'should allow blocks to be moved', async ( { editor, page } ) => {
+		test( 'should allow blocks to be moved', async ( { editor } ) => {
 			await editor.canvas
 				.getByRole( 'document', {
 					name: 'Empty block',
 				} )
 				.first()
-				.click();
+				.fill( 'p1' );
 
-			await page
-				.getByRole( 'toolbar', { name: 'Block tools' } )
-				.getByRole( 'button', { name: 'Move up' } )
-				.click();
+			await editor.clickBlockToolbarButton( 'Move up' );
 
 			await expect.poll( editor.getBlocks ).toMatchObject( [
 				{
@@ -342,18 +294,15 @@ test.describe( 'Post-type locking', () => {
 			] );
 		} );
 
-		test( 'should allow blocks to be moved', async ( { editor, page } ) => {
+		test( 'should allow blocks to be moved', async ( { editor } ) => {
 			await editor.canvas
 				.getByRole( 'document', {
 					name: 'Empty block',
 				} )
 				.last()
-				.click();
+				.fill( 'p1' );
 
-			await page
-				.getByRole( 'toolbar', { name: 'Block tools' } )
-				.getByRole( 'button', { name: 'Move up' } )
-				.click();
+			await editor.clickBlockToolbarButton( 'Move up' );
 
 			await expect.poll( editor.getBlocks ).toMatchObject( [
 				{
@@ -367,6 +316,48 @@ test.describe( 'Post-type locking', () => {
 						},
 					],
 				},
+			] );
+		} );
+
+		test( 'should allow blocks to be switched to other types', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.canvas
+				.getByRole( 'document', {
+					name: 'Empty block',
+				} )
+				.first()
+				.fill( 'p1' );
+
+			const blockSwitcher = page
+				.getByRole( 'toolbar', { name: 'Block tools' } )
+				.getByRole( 'button', { name: 'Paragraph', exact: true } );
+
+			// Verify the block switcher exists.
+			await expect( blockSwitcher ).toHaveAttribute(
+				'aria-haspopup',
+				'true'
+			);
+
+			// Verify the correct block transforms appear.
+			await blockSwitcher.click();
+			await expect(
+				page
+					.getByRole( 'menu', { name: 'Paragraph', exact: true } )
+					.getByRole( 'menuitem' )
+			).toHaveText( [
+				'Heading',
+				'List',
+				'Quote',
+				'Buttons',
+				'Code',
+				'Columns',
+				'Details',
+				'Group',
+				'Preformatted',
+				'Pullquote',
+				'Poetry',
 			] );
 		} );
 	} );
@@ -405,7 +396,8 @@ test.describe( 'Post-type locking', () => {
 					name: 'Empty block',
 				} )
 				.last()
-				.click();
+				.fill( 'p1' );
+			await editor.showBlockToolbar();
 
 			await expect(
 				page
@@ -449,7 +441,8 @@ test.describe( 'Post-type locking', () => {
 					name: 'Empty block',
 				} )
 				.last()
-				.click();
+				.fill( 'p1' );
+			await editor.showBlockToolbar();
 
 			await expect(
 				page

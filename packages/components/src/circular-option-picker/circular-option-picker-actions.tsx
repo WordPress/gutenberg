@@ -1,11 +1,4 @@
-/**
- * External dependencies
- */
-import classnames from 'classnames';
-
-/**
- * Internal dependencies
- */
+import clsx from 'clsx';
 import Button from '../button';
 import Dropdown from '../dropdown';
 import type { DropdownLinkActionProps } from './types';
@@ -20,7 +13,7 @@ export function DropdownLinkAction( {
 }: DropdownLinkActionProps ) {
 	return (
 		<Dropdown
-			className={ classnames(
+			className={ clsx(
 				'components-circular-option-picker__dropdown-link-action',
 				className
 			) }
@@ -47,7 +40,8 @@ export function ButtonAction( {
 }: WordPressComponentProps< ButtonAsButtonProps, 'button', false > ) {
 	return (
 		<Button
-			className={ classnames(
+			__next40pxDefaultSize
+			className={ clsx(
 				'components-circular-option-picker__clear',
 				className
 			) }

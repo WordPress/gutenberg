@@ -1,189 +1,75 @@
-/**
- * External dependencies
- */
-import removeAccents from 'remove-accents';
-import { noCase } from 'change-case';
-
-/**
- * Internal dependencies
- */
+import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
+import { unlock } from '../../lock-unlock';
 import {
+	TEMPLATE_PART_ALL_AREAS_CATEGORY,
 	PATTERN_DEFAULT_CATEGORY,
 	PATTERN_USER_CATEGORY,
 	PATTERN_TYPES,
+	TEMPLATE_PART_POST_TYPE,
 } from '../../utils/constants';
 
-// Default search helpers.
-const defaultGetName = ( item ) => item.name || '';
-const defaultGetTitle = ( item ) => item.title;
-const defaultGetDescription = ( item ) => item.description || '';
-const defaultGetKeywords = ( item ) => item.keywords || [];
-const defaultHasCategory = () => false;
+const { SEARCH_RANK, searchItems: searchAndRankItems } = unlock(
+	blockEditorPrivateApis
+);
 
-/**
- * Extracts words from an input string.
- *
- * @param {string} input The input string.
- *
- * @return {Array} Words, extracted from the input string.
- */
-function extractWords( input = '' ) {
-	return noCase( input, {
-		splitRegexp: [
-			/([\p{Ll}\p{Lo}\p{N}])([\p{Lu}\p{Lt}])/gu, // One lowercase or digit, followed by one uppercase.
-			/([\p{Lu}\p{Lt}])([\p{Lu}\p{Lt}][\p{Ll}\p{Lo}])/gu, // One uppercase followed by one uppercase and one lowercase.
-		],
-		stripRegexp: /(\p{C}|\p{P}|\p{S})+/giu, // Anything that's not a punctuation, symbol or control/format character.
-	} )
-		.split( ' ' )
-		.filter( Boolean );
-}
+const getName = ( item ) => {
+	if ( item.type === PATTERN_TYPES.user ) {
+		return item.slug;
+	}
 
-/**
- * Sanitizes the search input string.
- *
- * @param {string} input The search input to normalize.
- *
- * @return {string} The normalized search input.
- */
-function normalizeSearchInput( input = '' ) {
-	// Disregard diacritics.
-	//  Input: "média"
-	input = removeAccents( input );
+	if ( item.type === TEMPLATE_PART_POST_TYPE ) {
+		return '';
+	}
 
-	// Accommodate leading slash, matching autocomplete expectations.
-	//  Input: "/media"
-	input = input.replace( /^\//, '' );
-
-	// Lowercase.
-	//  Input: "MEDIA"
-	input = input.toLowerCase();
-
-	return input;
-}
-
-/**
- * Converts the search term into a list of normalized terms.
- *
- * @param {string} input The search term to normalize.
- *
- * @return {string[]} The normalized list of search terms.
- */
-export const getNormalizedSearchTerms = ( input = '' ) => {
-	return extractWords( normalizeSearchInput( input ) );
+	return item.name;
 };
 
-const removeMatchingTerms = ( unmatchedTerms, unprocessedTerms ) => {
-	return unmatchedTerms.filter(
-		( term ) =>
-			! getNormalizedSearchTerms( unprocessedTerms ).some(
-				( unprocessedTerm ) => unprocessedTerm.includes( term )
-			)
-	);
+const getTitle = ( item ) => {
+	if ( typeof item.title === 'string' ) {
+		return item.title;
+	}
+
+	return item.title?.rendered || item.title?.raw;
 };
 
+const getDescription = ( item ) => {
+	if ( item.type === PATTERN_TYPES.user ) {
+		return item.excerpt?.raw;
+	}
+
+	return item.description;
+};
+
+const PATTERN_FIELDS = [
+	{ get: getTitle },
+	{ get: getName, maxRank: SEARCH_RANK.WORD_STARTS_WITH },
+	{ get: ( item ) => item.keywords, maxRank: SEARCH_RANK.WORD_STARTS_WITH },
+	{ get: getDescription, maxRank: SEARCH_RANK.CONTAINS },
+];
+
 /**
- * Filters an item list given a search term.
+ * Filters a pattern list by category, then ranks what is left by a search term.
  *
- * @param {Array}  items       Item list
+ * @param {Array}  items       Item list.
  * @param {string} searchInput Search input.
- * @param {Object} config      Search Config.
+ * @param {Object} config      Category config.
  *
  * @return {Array} Filtered item list.
  */
 export const searchItems = ( items = [], searchInput = '', config = {} ) => {
-	const normalizedSearchTerms = getNormalizedSearchTerms( searchInput );
-	// Filter patterns by category: the default category indicates that all patterns will be shown.
-	const onlyFilterByCategory =
-		config.categoryId !== PATTERN_DEFAULT_CATEGORY &&
-		! normalizedSearchTerms.length;
-	const searchRankConfig = { ...config, onlyFilterByCategory };
+	const { categoryId, hasCategory = () => false } = config;
 
-	// If we aren't filtering on search terms, matching on category is satisfactory.
-	// If we are, then we need more than a category match.
-	const threshold = onlyFilterByCategory ? 0 : 1;
-
-	const rankedItems = items
-		.map( ( item ) => {
-			return [
-				item,
-				getItemSearchRank( item, searchInput, searchRankConfig ),
-			];
-		} )
-		.filter( ( [ , rank ] ) => rank > threshold );
-
-	// If we didn't have terms to search on, there's no point sorting.
-	if ( normalizedSearchTerms.length === 0 ) {
-		return rankedItems.map( ( [ item ] ) => item );
-	}
-
-	rankedItems.sort( ( [ , rank1 ], [ , rank2 ] ) => rank2 - rank1 );
-	return rankedItems.map( ( [ item ] ) => item );
-};
-
-/**
- * Get the search rank for a given item and a specific search term.
- * The better the match, the higher the rank.
- * If the rank equals 0, it should be excluded from the results.
- *
- * @param {Object} item       Item to filter.
- * @param {string} searchTerm Search term.
- * @param {Object} config     Search Config.
- *
- * @return {number} Search Rank.
- */
-function getItemSearchRank( item, searchTerm, config ) {
-	const {
-		categoryId,
-		getName = defaultGetName,
-		getTitle = defaultGetTitle,
-		getDescription = defaultGetDescription,
-		getKeywords = defaultGetKeywords,
-		hasCategory = defaultHasCategory,
-		onlyFilterByCategory,
-	} = config;
-
-	let rank =
+	// Category membership decides whether an item is eligible at all, so it is
+	// a filter rather than part of the rank.
+	const filter = ( item ) =>
 		categoryId === PATTERN_DEFAULT_CATEGORY ||
+		categoryId === TEMPLATE_PART_ALL_AREAS_CATEGORY ||
 		( categoryId === PATTERN_USER_CATEGORY &&
 			item.type === PATTERN_TYPES.user ) ||
-		hasCategory( item, categoryId )
-			? 1
-			: 0;
+		hasCategory( item, categoryId );
 
-	// If an item doesn't belong to the current category or we don't have
-	// search terms to filter by, return the initial rank value.
-	if ( ! rank || onlyFilterByCategory ) {
-		return rank;
-	}
-
-	const name = getName( item );
-	const title = getTitle( item );
-	const description = getDescription( item );
-	const keywords = getKeywords( item );
-
-	const normalizedSearchInput = normalizeSearchInput( searchTerm );
-	const normalizedTitle = normalizeSearchInput( title );
-
-	// Prefers exact matches
-	// Then prefers if the beginning of the title matches the search term
-	// name, keywords, description matches come later.
-	if ( normalizedSearchInput === normalizedTitle ) {
-		rank += 30;
-	} else if ( normalizedTitle.startsWith( normalizedSearchInput ) ) {
-		rank += 20;
-	} else {
-		const terms = [ name, title, description, ...keywords ].join( ' ' );
-		const normalizedSearchTerms = extractWords( normalizedSearchInput );
-		const unmatchedTerms = removeMatchingTerms(
-			normalizedSearchTerms,
-			terms
-		);
-
-		if ( unmatchedTerms.length === 0 ) {
-			rank += 10;
-		}
-	}
-
-	return rank;
-}
+	return searchAndRankItems( items, searchInput, {
+		fields: PATTERN_FIELDS,
+		filter,
+	} );
+};

@@ -1,6 +1,3 @@
-/**
- * WordPress dependencies
- */
 import { store, getContext } from '@wordpress/interactivity';
 
 const { state } = store( 'directive-on', {
@@ -25,6 +22,18 @@ const { state } = store( 'directive-on', {
 		customEventHandler: () => {
 			const context = getContext();
 			context.customEvents += 1;
+		},
+		setClicked: () => {
+			const context = getContext();
+			context.clicked = true;
+		},
+		countClick: () => {
+			const context = getContext();
+			context.clickCount += 1;
+		},
+		toggle: () => {
+			const context = getContext();
+			context.isOpen = ! context.isOpen;
 		},
 	},
 } );

@@ -12,6 +12,11 @@
 				{
 					"name": "Font family name"
 				}
+			],
+			"textShadowPresets": [
+				{
+					"name": "Text shadow name"
+				}
 			]
 		},
 		"color": {
@@ -38,6 +43,32 @@
 				}
 			]
 		},
+		"dimensions": {
+			"aspectRatios": [
+				{
+					"name": "Aspect ratio name"
+				}
+			],
+			"dimensionSizes": [
+				{
+					"name": "Dimension size name"
+				}
+			]
+		},
+		"shadow": {
+			"presets": [
+				{
+					"name": "Shadow name"
+				}
+			]
+		},
+		"border": {
+			"radiusSizes": [
+				{
+					"name": "Border radius size name"
+				}
+			]
+		},
 		"blocks": {
 			"*": {
 				"typography": {
@@ -49,6 +80,11 @@
 					"fontFamilies": [
 						{
 							"name": "Font family name"
+						}
+					],
+					"textShadowPresets": [
+						{
+							"name": "Text shadow name"
 						}
 					]
 				},
@@ -62,12 +98,36 @@
 						{
 							"name": "Gradient name"
 						}
+					],
+					"duotone": [
+						{
+							"name": "Duotone name"
+						}
+					]
+				},
+				"dimensions": {
+					"aspectRatios": [
+						{
+							"name": "Aspect ratio name"
+						}
+					],
+					"dimensionSizes": [
+						{
+							"name": "Dimension size name"
+						}
 					]
 				},
 				"spacing": {
 					"spacingSizes": [
 						{
 							"name": "Space size name"
+						}
+					]
+				},
+				"border": {
+					"radiusSizes": [
+						{
+							"name": "Border radius size name"
 						}
 					]
 				}

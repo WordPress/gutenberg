@@ -10,8 +10,8 @@
 	const el = wp.element.createElement;
 	const __ = wp.i18n.__;
 	const registerPlugin = wp.plugins.registerPlugin;
-	const PluginSidebar = wp.editPost.PluginSidebar;
-	const PluginSidebarMoreMenuItem = wp.editPost.PluginSidebarMoreMenuItem;
+	const PluginSidebar = wp.editor.PluginSidebar;
+	const PluginSidebarMoreMenuItem = wp.editor.PluginSidebarMoreMenuItem;
 
 	function SidebarContents() {
 		const postTitle = useSelect( ( select ) =>
@@ -87,5 +87,23 @@
 	registerPlugin( 'my-sidebar-plugin', {
 		icon: 'text',
 		render: MySidebarPlugin,
+	} );
+
+	// A pinnable sidebar without a PluginSidebarMoreMenuItem of its own, so the
+	// only More Menu item for it is the one PluginSidebar injects.
+	function MyInjectedItemSidebarPlugin() {
+		return el(
+			PluginSidebar,
+			{
+				name: 'injected-item-sidebar',
+				title: __( 'Injected menu item' ),
+			},
+			el( PanelBody, {}, __( 'Injected menu item content' ) )
+		);
+	}
+
+	registerPlugin( 'my-injected-item-sidebar-plugin', {
+		icon: 'text',
+		render: MyInjectedItemSidebarPlugin,
 	} );
 } )();
