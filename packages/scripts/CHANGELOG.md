@@ -7,6 +7,7 @@
 ### Bug Fixes
 
 -   `check-licenses`: Accept the `PSF-2.0` license outside GPL-2.0-only mode, as `Python-2.0` already is. `argparse` 3, which Stylelint 18 depends on through `cosmiconfig` 10 and `js-yaml` 5, uses it ([#87151](https://github.com/WordPress/gutenberg/pull/87151)).
+-   `--blocks-manifest`: Wait for the manifest to be written before the compilation ends, and report a failure to generate it as a compilation error, so `build` no longer exits 0 with a missing or stale manifest ([#87194](https://github.com/WordPress/gutenberg/pull/87194)).
 
 ### Internal
 
