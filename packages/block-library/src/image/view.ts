@@ -918,12 +918,6 @@ const { state, actions, callbacks } = store< LightboxStore >(
 					verticalPadding = 80;
 				}
 
-				// Leave room for the caption and keep the inset consistent
-				// when navigating a gallery.
-				const imageSafeArea = 24;
-				horizontalPadding += imageSafeArea * 2;
-				verticalPadding += imageSafeArea * 2;
-
 				// Leave room below the image for a one-line caption, so a short
 				// caption doesn't make the caption layer scroll. The real panel is
 				// hidden until a caption is set, so it measures a hidden copy that
