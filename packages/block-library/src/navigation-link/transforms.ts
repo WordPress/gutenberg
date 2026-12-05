@@ -1,6 +1,8 @@
 import { createBlock } from '@wordpress/blocks';
 import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import type { NavigationLinkAttributes } from './types';
+import type { ButtonAttributes } from '../button/types';
+import type { ButtonsAttributes } from '../buttons/types';
 
 const transforms = {
 	from: [
@@ -49,8 +51,23 @@ const transforms = {
 		{
 			type: 'block',
 			blocks: [ 'core/buttons' ],
-			transform: () => {
-				return createBlock( 'core/navigation-link' );
+			transform: (
+				_attributes: ButtonsAttributes,
+				innerBlocks: Block< ButtonAttributes >[]
+			) => {
+				if ( ! innerBlocks.length ) {
+					return createBlock( 'core/navigation-link' );
+				}
+				return innerBlocks.map(
+					( { attributes: { text, url, rel, title, linkTarget } } ) =>
+						createBlock( 'core/navigation-link', {
+							label: text?.toString(),
+							url,
+							rel,
+							title,
+							opensInNewTab: linkTarget === '_blank',
+						} )
+				);
 			},
 		},
 	],
