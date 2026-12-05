@@ -44,6 +44,12 @@
 		outline-offset: -1px;
 	}
 
+	// Without a selected tab, the indicator has no size, but forced colors
+	// mode would still draw its outline as a dot.
+	&:not(:has([aria-selected="true"]))::before {
+		content: none;
+	}
+
 	/* Using a large value to avoid antialiasing rounding issues
 			when scaling in the transform, see: https://stackoverflow.com/a/52159123 */
 	--antialiasing-factor: 100;
