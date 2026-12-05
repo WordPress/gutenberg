@@ -203,20 +203,6 @@
 	}
 }
 
-// Hides the page scrollbar while the lightbox is open, so it doesn't appear
-// next to the caption's scrollbar. Only its colors change, so the page keeps
-// its layout and the zoom animation keeps its positions. `view.ts` adds the
-// class when the lightbox opens and removes it after the close animation.
-.has-lightbox-open {
-	scrollbar-color: transparent transparent;
-	// The overlay doesn't cover the scrollbar, so it shows the root background.
-	background-color: var(--wp--lightbox-background-color, #fff);
-
-	.wp-lightbox-overlay {
-		scrollbar-color: auto;
-	}
-}
-
 .wp-lightbox-overlay {
 	position: fixed;
 	top: 0;

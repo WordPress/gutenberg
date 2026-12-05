@@ -49,41 +49,6 @@ let inertElements: Element[] = [];
 let closeCleanupTimer: ReturnType< typeof setTimeout > | undefined;
 
 /**
- * Class added to the root element while the lightbox is open.
- */
-const PAGE_SCROLLBAR_HIDDEN_CLASS = 'has-lightbox-open';
-
-/**
- * Hides the page scrollbar while the lightbox is open, so it doesn't appear
- * next to the caption's scrollbar.
- *
- * The styles paint the scrollbar's space with the scrim color, which a classic
- * theme's page background may not match.
- */
-function hidePageScrollbar() {
-	const root = document.documentElement;
-	const scrim = document.querySelector< HTMLElement >(
-		'.wp-lightbox-overlay .scrim'
-	);
-	if ( scrim?.style.backgroundColor ) {
-		root.style.setProperty(
-			'--wp--lightbox-background-color',
-			scrim.style.backgroundColor
-		);
-	}
-	root.classList.add( PAGE_SCROLLBAR_HIDDEN_CLASS );
-}
-
-/**
- * Shows the page scrollbar again once the lightbox has closed.
- */
-function showPageScrollbar() {
-	const root = document.documentElement;
-	root.classList.remove( PAGE_SCROLLBAR_HIDDEN_CLASS );
-	root.style.removeProperty( '--wp--lightbox-background-color' );
-}
-
-/**
  * Per-gesture state for the in-progress horizontal drag on the lightbox.
  *
  * `direction` is null until the gesture exceeds a small disambiguation
@@ -231,6 +196,36 @@ async function waitForImage( img: HTMLImageElement | null ): Promise< void > {
 	} catch {
 		// Fades the image in regardless.
 	}
+}
+
+/**
+ * Measures the height that the caption panel needs for one line of caption.
+ *
+ * The panel may not be rendered yet, so it reads the styles instead of the
+ * panel's height.
+ *
+ * @return The height in pixels, or 0 if the panel isn't found.
+ */
+function getCaptionLineSpace(): number {
+	const panel = document.querySelector< HTMLElement >(
+		'.wp-lightbox-overlay .wp-lightbox-caption-panel'
+	);
+	const caption = panel?.querySelector( '.wp-lightbox-caption' );
+	if ( ! panel || ! caption ) {
+		return 0;
+	}
+	const panelStyle = window.getComputedStyle( panel );
+	const { lineHeight, fontSize } = window.getComputedStyle( caption );
+	// An element that isn't rendered can report a unitless line height.
+	const lineHeightPx = lineHeight.endsWith( 'px' )
+		? parseFloat( lineHeight )
+		: parseFloat( fontSize ) * ( parseFloat( lineHeight ) || 1.2 );
+	// Rounds up so subpixel heights can't leave the panel a fraction short.
+	return Math.ceil(
+		parseFloat( panelStyle.paddingTop ) +
+			lineHeightPx +
+			parseFloat( panelStyle.paddingBottom )
+	);
 }
 
 /**
@@ -456,8 +451,6 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				state.selectedGalleryId = galleryId || null;
 				state.overlayEnabled = true;
 
-				hidePageScrollbar();
-
 				// Computes the styles of the overlay for the animation.
 				callbacks.setOverlayStyles();
 			},
@@ -481,8 +474,6 @@ const { state, actions, callbacks } = store< LightboxStore >(
 						// Resets the selected image and gallery ids.
 						state.selectedImageId = null;
 						state.selectedGalleryId = null;
-
-						showPageScrollbar();
 					}, 450 );
 				}
 			},
@@ -962,6 +953,18 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				const imageSafeArea = 24;
 				horizontalPadding += imageSafeArea * 2;
 				verticalPadding += imageSafeArea * 2;
+
+				// Leave room below the image for one line of the caption with the
+				// panel's padding, so a short caption doesn't make the caption
+				// layer scroll. The image is centered, so the room is kept on
+				// both sides.
+				const captionSpace = getCaptionLineSpace();
+				if ( state.selectedImage!.caption && captionSpace ) {
+					verticalPadding = Math.max(
+						verticalPadding,
+						captionSpace * 2
+					);
+				}
 
 				const targetMaxWidth = Math.min(
 					window.innerWidth - horizontalPadding,
