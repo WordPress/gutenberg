@@ -126,9 +126,11 @@ function useGlobalStylesUserConfig() {
 	const setConfig = useCallback(
 		/**
 		 * Set the global styles config.
-		 * @param callbackOrObject If the callbackOrObject is a function, pass the current config to the callback so the consumer can merge values.
-		 *                         Otherwise, overwrite the current config with the incoming object.
-		 * @param options          Options for editEntityRecord Core selector.
+		 * @param callbackOrObject   If the callbackOrObject is a function, pass the current config to the callback so the consumer can merge values.
+		 *                           Otherwise, overwrite the current config with the incoming object.
+		 * @param options            Options for editEntityRecord Core selector.
+		 * @param options.undoIgnore Whether to ignore the edit in undo history.
+		 * @param options.isCached   Whether the edit is cached.
 		 */
 		(
 			callbackOrObject:
@@ -136,7 +138,7 @@ function useGlobalStylesUserConfig() {
 				| ( (
 						currentConfig: GlobalStylesConfig
 				  ) => GlobalStylesConfig ),
-			options: Record< string, unknown > = {}
+			options: { undoIgnore?: boolean; isCached?: boolean } = {}
 		) => {
 			const record = getEditedEntityRecord(
 				'root',

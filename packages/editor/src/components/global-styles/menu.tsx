@@ -4,6 +4,7 @@ import { __ } from '@wordpress/i18n';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { moreVertical } from '@wordpress/icons';
 import { store as coreStore } from '@wordpress/core-data';
+import type { GlobalStylesConfig } from '@wordpress/global-styles-engine';
 import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
@@ -45,7 +46,7 @@ export function GlobalStylesActionMenu( {
 		const globalStylesId = __experimentalGetCurrentGlobalStylesId();
 		const globalStyles = globalStylesId
 			? ( getEntityRecord( 'root', 'globalStyles', globalStylesId ) as
-					{ _links?: Record< string, unknown > } | undefined )
+					GlobalStylesConfig | undefined )
 			: undefined;
 
 		return {

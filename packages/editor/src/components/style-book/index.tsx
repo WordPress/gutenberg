@@ -55,7 +55,6 @@ import type {
 	CategoryExamples,
 	ColorOrigin,
 	Duotone,
-	MultiOriginPalettes,
 	StyleBookCategory,
 } from './types';
 
@@ -294,10 +293,7 @@ function StyleBook(
 	const textColor = useStyle( 'color.text' );
 	const backgroundColor = useStyle( 'color.background' );
 	const colors = useMultiOriginPalettes();
-	const examples = useMemo(
-		() => getExamples( colors as unknown as MultiOriginPalettes ),
-		[ colors ]
-	);
+	const examples = useMemo( () => getExamples( colors ), [ colors ] );
 	const tabs = useMemo(
 		() =>
 			getTopLevelStyleBookCategories().filter( ( category ) =>
@@ -500,7 +496,7 @@ export const StyleBookPreview = ( {
 	};
 
 	const colors = useMultiOriginPalettes();
-	const examples = getExamples( colors as unknown as MultiOriginPalettes );
+	const examples = getExamples( colors );
 	const examplesForSinglePageUse = getExamplesForSinglePageUse( examples );
 
 	let previewCategory: string | null = null;
@@ -548,10 +544,7 @@ export const StyleBookPreview = ( {
 			};
 		}
 
-		return getExamplesByCategory(
-			categoryDefinition as StyleBookCategory,
-			examples
-		);
+		return getExamplesByCategory( categoryDefinition, examples );
 	}, [ categoryDefinition, examples, previewCategory ] );
 
 	const displayedExamples = useMemo( () => {
@@ -608,7 +601,7 @@ export const StyleBookPreview = ( {
 			<BlockEditorProvider settings={ settings }>
 				<GlobalStylesRenderer disableRootPadding />
 				<StyleBookBody
-					examples={ displayedExamples! }
+					examples={ displayedExamples }
 					settings={ settings }
 					goTo={ goTo }
 					isSelected={ ! isStatic ? isSelected : undefined }
@@ -629,7 +622,7 @@ export const StyleBookBody = ( {
 	goTo,
 }: {
 	category?: string;
-	examples: {
+	examples?: {
 		examples?: ExtendedBlockExample[];
 		subcategories?: CategoryExamples[];
 	};
@@ -727,7 +720,7 @@ const Examples = memo(
 		onSelect,
 	}: {
 		className: string;
-		filteredExamples: {
+		filteredExamples?: {
 			examples?: ExtendedBlockExample[];
 			subcategories?: CategoryExamples[];
 		};
