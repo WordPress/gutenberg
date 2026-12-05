@@ -70,13 +70,16 @@ await pageUtils.pressKeys( 'primary+a' );
 
 Playwright utilities for interacting with the WordPress REST API.
 
-Create a request utils instance.
+Create a request utils instance. Any Playwright [`APIRequest.newContext()`](https://playwright.dev/docs/api/class-apirequest#api-request-new-context) options other than `storageState` (such as `extraHTTPHeaders`, `httpCredentials`, or `ignoreHTTPSErrors`) can also be passed through:
 
 ```js
 const requestUtils = await RequestUtils.setup( {
 	user: {
 		username: 'admin',
 		password: 'password',
+	},
+	extraHTTPHeaders: {
+		'X-Custom-Header': 'value',
 	},
 } );
 ```
