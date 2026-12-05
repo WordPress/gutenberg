@@ -145,6 +145,37 @@ class Render_Block_Navigation_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * @covers WP_Navigation_Block_Renderer::get_inner_blocks
+	 */
+	public function test_inner_blocks_filter_receives_attributes_and_block() {
+		$parsed_blocks = parse_blocks(
+			'<!-- wp:navigation {"ariaLabel":"Header menu"} --><!-- wp:navigation-link {"label":"Example","url":"https://example.com"} /--><!-- /wp:navigation -->'
+		);
+		$block         = new WP_Block( $parsed_blocks[0] );
+		$attributes    = array( 'ariaLabel' => 'Header menu' );
+		$received      = array( array(), null );
+
+		$callback = function ( $inner_blocks, $filter_attributes, $filter_block ) use ( &$received ) {
+			$received = array( $filter_attributes, $filter_block );
+			return $inner_blocks;
+		};
+		add_filter( 'block_core_navigation_render_inner_blocks', $callback, 10, 3 );
+
+		$method = new ReflectionMethod( WP_Navigation_Block_Renderer::class, 'get_inner_blocks' );
+		$method->setAccessible( true );
+
+		try {
+			$inner_blocks = $method->invoke( null, $attributes, $block );
+		} finally {
+			remove_filter( 'block_core_navigation_render_inner_blocks', $callback, 10 );
+		}
+
+		$this->assertInstanceOf( WP_Block_List::class, $inner_blocks );
+		$this->assertSame( $attributes, $received[0] );
+		$this->assertSame( $block, $received[1] );
+	}
+
+	/**
 	 * @covers ::block_core_navigation_set_overlay_image_fetch_priority
 	 */
 	public function test_block_core_navigation_set_overlay_image_fetch_priority_adds_low_priority() {

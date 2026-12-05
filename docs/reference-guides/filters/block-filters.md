@@ -197,6 +197,27 @@ function example_add_custom_class_to_paragraph_block( $block_content, $block ) {
 add_filter( 'render_block_core/paragraph', 'example_add_custom_class_to_paragraph_block', 10, 2 );
 ```
 
+### `block_core_navigation_render_inner_blocks`
+
+Filters the inner blocks used to render a Navigation block. The callback receives three parameters:
+
+- `$inner_blocks` (`WP_Block_List`): The navigation inner blocks.
+- `$attributes` (`array`): The Navigation block attributes, including the navigation menu `ref` when one is selected.
+- `$block` (`WP_Block`): The parsed Navigation block instance.
+
+The following example hides the Navigation block labeled "Member menu" from logged-out visitors. The label lets the same callback target one menu without depending on its database ID.
+
+```php
+function example_hide_member_navigation_for_logged_out_users( $inner_blocks, $attributes ) {
+	if ( is_user_logged_in() || 'Member menu' !== ( $attributes['ariaLabel'] ?? '' ) ) {
+		return $inner_blocks;
+	}
+
+	return new WP_Block_List( array(), $attributes );
+}
+add_filter( 'block_core_navigation_render_inner_blocks', 'example_hide_member_navigation_for_logged_out_users', 10, 2 );
+```
+
 ## Editor
 
 The following JavaScript filters are available to change the behavior of blocks while editing in the Editor.
