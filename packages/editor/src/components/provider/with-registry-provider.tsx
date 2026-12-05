@@ -1,10 +1,17 @@
 import { useState } from '@wordpress/element';
+import type { ComponentType } from 'react';
 import { useRegistry, createRegistry, RegistryProvider } from '@wordpress/data';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { storeConfig as blockEditorStoreConfig } from '@wordpress/block-editor';
 import { storeConfig } from '../../store';
 
-function getSubRegistry( subRegistries, registry, useSubRegistry ) {
+type Registry = ReturnType< typeof useRegistry >;
+
+function getSubRegistry(
+	subRegistries: WeakMap< Registry, Registry >,
+	registry: Registry,
+	useSubRegistry: boolean
+) {
 	if ( ! useSubRegistry ) {
 		return registry;
 	}
@@ -24,10 +31,17 @@ function getSubRegistry( subRegistries, registry, useSubRegistry ) {
 }
 
 const withRegistryProvider = createHigherOrderComponent(
-	( WrappedComponent ) =>
-		( { useSubRegistry = true, ...props } ) => {
+	( WrappedComponent: ComponentType< { registry: Registry } > ) =>
+		( {
+			useSubRegistry = true,
+			...props
+		}: {
+			useSubRegistry?: boolean;
+		} ) => {
 			const registry = useRegistry();
-			const [ subRegistries ] = useState( () => new WeakMap() );
+			const [ subRegistries ] = useState(
+				() => new WeakMap< Registry, Registry >()
+			);
 			const subRegistry = getSubRegistry(
 				subRegistries,
 				registry,
@@ -45,6 +59,8 @@ const withRegistryProvider = createHigherOrderComponent(
 			);
 		},
 	'withRegistryProvider'
-);
+) as < P extends object >(
+	WrappedComponent: ComponentType< P >
+) => ComponentType< P & { useSubRegistry?: boolean } >;
 
 export default withRegistryProvider;
