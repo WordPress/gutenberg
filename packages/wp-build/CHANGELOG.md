@@ -11,6 +11,7 @@
 ### Bug Fixes
 
 -   Keep `translators:` comments next to their `__()`, `_x()`, `_n()` and `_nx()` calls in the transpiled and unminified output, so `wp i18n make-pot` extracts them from the built files ([#87189](https://github.com/WordPress/gutenberg/pull/87189)).
+-   When the root `package.json` has no `version`, use a content hash of the build as the version in `build/constants.php` instead of a comma ([#86778](https://github.com/WordPress/gutenberg/pull/86778)).
 
 ### Internal
 
