@@ -526,7 +526,6 @@ export const ExperimentalEditorProvider = withRegistryProvider(
 										<DisableNonPageContentBlocks />
 									) }
 									{ type === 'wp_navigation' && (
-										// @ts-expect-error Bug: NavigationBlockEditingMode returns void instead of null.
 										<NavigationBlockEditingMode />
 									) }
 									<EditorKeyboardShortcutsRegister />
