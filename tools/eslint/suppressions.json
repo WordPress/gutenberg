@@ -2836,7 +2836,7 @@
 	},
 	"packages/edit-site/src/components/sidebar-navigation-screen/index.jsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 3
+			"count": 1
 		},
 		"gutenberg/use-typescript": {
 			"count": 1

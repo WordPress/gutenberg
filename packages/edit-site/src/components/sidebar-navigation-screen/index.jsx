@@ -1,8 +1,4 @@
-import {
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { __experimentalHeading as Heading } from '@wordpress/components';
 import { Badge, Stack } from '@wordpress/ui';
 import { decodeEntities } from '@wordpress/html-entities';
 import { isRTL, __, sprintf } from '@wordpress/i18n';
@@ -57,14 +53,13 @@ export default function SidebarNavigationScreen( {
 
 	return (
 		<>
-			<VStack
+			<Stack
+				direction="column"
 				className="edit-site-sidebar-navigation-screen__main"
-				spacing={ 0 }
-				justify="flex-start"
 			>
-				<HStack
-					spacing={ 3 }
-					alignment="flex-start"
+				<Stack
+					gap="md"
+					align="flex-start"
 					className="edit-site-sidebar-navigation-screen__title-icon"
 				>
 					{ ! isRoot && (
@@ -99,7 +94,7 @@ export default function SidebarNavigationScreen( {
 							{ actions }
 						</div>
 					) }
-				</HStack>
+				</Stack>
 				<div className="edit-site-sidebar-navigation-screen__content">
 					{ /* A row Stack gives the badge a block-level box of its
 					     own: left inline, its vertical padding would overlap
@@ -122,7 +117,7 @@ export default function SidebarNavigationScreen( {
 					) }
 					{ content }
 				</div>
-			</VStack>
+			</Stack>
 			{ footer && (
 				<footer className="edit-site-sidebar-navigation-screen__footer">
 					{ footer }
