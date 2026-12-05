@@ -22,7 +22,12 @@ import {
 } from '@wordpress/block-editor';
 import { upload, media } from '@wordpress/icons';
 import { useSelect } from '@wordpress/data';
-import { useState, useRef, useEffect } from '@wordpress/element';
+import {
+	createInterpolateElement,
+	useState,
+	useRef,
+	useEffect,
+} from '@wordpress/element';
 import { getFilename } from '@wordpress/url';
 import type { ChangeEvent } from 'react';
 import type {
@@ -115,7 +120,11 @@ function SingleTrackEditor( {
 				{ __( 'Edit track' ) }
 			</span>
 			<span>
-				{ __( 'File' ) }: <b>{ fileName }</b>
+				{ createInterpolateElement(
+					/* translators: <Filename /> is the name of the text track file. */
+					__( 'File: <Filename />' ),
+					{ Filename: <b>{ fileName }</b> }
+				) }
 			</span>
 			<Grid columns={ 2 } gap={ 4 }>
 				<TextControl
