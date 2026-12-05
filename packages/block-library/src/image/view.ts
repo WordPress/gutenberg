@@ -199,22 +199,6 @@ async function waitForImage( img: HTMLImageElement | null ): Promise< void > {
 }
 
 /**
- * Measures the height that the caption panel needs for one line of caption.
- *
- * The real panel is hidden until a caption is set, so it measures a hidden
- * copy that holds one line.
- *
- * @return The height in pixels, or 0 if the copy isn't found.
- */
-function getCaptionLineSpace(): number {
-	const measure = document.querySelector< HTMLElement >(
-		'.wp-lightbox-overlay .wp-lightbox-caption-measure'
-	);
-	// Rounds up so subpixel heights can't leave the panel a fraction short.
-	return measure ? Math.ceil( measure.getBoundingClientRect().height ) : 0;
-}
-
-/**
  * Finds tabbable caption links and lightbox buttons.
  *
  * @param overlay The lightbox dialog.
@@ -940,12 +924,19 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				horizontalPadding += imageSafeArea * 2;
 				verticalPadding += imageSafeArea * 2;
 
-				// Leave room below the image for one line of the caption with the
-				// panel's padding, so a short caption doesn't make the caption
-				// layer scroll. The image is centered, so the room is kept on
+				// Leave room below the image for a one-line caption, so a short
+				// caption doesn't make the caption layer scroll. The real panel is
+				// hidden until a caption is set, so it measures a hidden copy that
+				// holds one line. The image is centered, so the room is kept on
 				// both sides.
-				const captionSpace = getCaptionLineSpace();
-				if ( state.selectedImage!.caption && captionSpace ) {
+				const captionMeasure = document.querySelector< HTMLElement >(
+					'.wp-lightbox-overlay .wp-lightbox-caption-measure'
+				);
+				if ( state.selectedImage!.caption && captionMeasure ) {
+					// Rounds up so subpixel heights can't leave the panel short.
+					const captionSpace = Math.ceil(
+						captionMeasure.getBoundingClientRect().height
+					);
 					verticalPadding = Math.max(
 						verticalPadding,
 						captionSpace * 2
