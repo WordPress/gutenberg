@@ -1,0 +1,318 @@
+import { Markdown, Meta } from '@storybook/addon-docs/blocks';
+import * as ButtonStories from './index.story';
+
+<Meta of={ ButtonStories } name="Migration Guide" />
+
+# Button migration guide
+
+Migrate from [`Button`](?path=/docs/components-button--docs) in `@wordpress/components` to one of these components in `@wordpress/ui`:
+
+-   [`Button`](?path=/docs/design-system-components-button--docs) for an action with a text label, with or without an icon.
+-   [`IconButton`](?path=/docs/design-system-components-iconbutton--docs) for an action with only an icon.
+-   [`Link`](?path=/docs/design-system-components-link--docs) for navigation, when the legacy button has an `href`.
+-   [`ButtonLink`](?path=/docs/design-system-components-buttonlink--docs) for navigation that must look like a button.
+
+See the [Button usage guidelines](?path=/docs/design-system-components-button-usage-guidelines--docs) to choose between them.
+
+`Button`, `IconButton`, and `ButtonLink` from `@wordpress/ui` are not yet recommended for use alongside components from `@wordpress/components`.
+
+## Basic migration
+
+Before:
+
+```jsx
+import { Button } from '@wordpress/components';
+
+<Button __next40pxDefaultSize variant="primary" onClick={ onSave }>
+	Save
+</Button>;
+```
+
+After:
+
+```jsx
+import { Button } from '@wordpress/ui';
+
+<Button onClick={ onSave }>Save</Button>;
+```
+
+## Variants
+
+The new `Button` sets its style with two props: `variant` for the visual treatment, and `tone` for the color. The defaults are `variant="solid"` and `tone="brand"`.
+
+<Markdown>{ `
+| Legacy \`variant\` | New props | Notes |
+| --- | --- | --- |
+| \`primary\` | \`variant="solid"\` | The default. You can omit both props. |
+| \`secondary\` | \`variant="outline"\` | |
+| \`tertiary\` | \`variant="minimal"\` | |
+| None | \`variant="minimal" tone="neutral"\` | Most legacy icon buttons in toolbars and panels use no variant. |
+| \`link\` with \`href\` | \`Link\` | See [Links](#links). |
+| \`link\` without \`href\` | A \`Button\` variant | See [Buttons that look like links](#buttons-that-look-like-links). |
+` }</Markdown>
+
+The deprecated boolean props `isPrimary`, `isSecondary`, `isTertiary`, and `isLink` map in the same way as their `variant` values.
+
+### Buttons that look like links
+
+There is no link-styled button. A button that looks like a link makes it unclear whether the control does an action or goes to a different page. Users also expect a link and a button to work differently with the keyboard.
+
+-   If the control goes to a different page, use `Link` with an `href`.
+-   If the control does an action, use `Button` with a variant from the table above.
+
+### Destructive actions
+
+There is no replacement for `isDestructive`. The new `Button` has no destructive color.
+
+Follow the [Destructive Actions pattern](?path=/docs/design-system-patterns-destructive-actions--docs). A button that starts a destructive action uses the standard button colors. Only the confirm button for an action that cannot be undone uses a destructive color. [`AlertDialog`](?path=/docs/design-system-components-alertdialog--docs) with `intent="irreversible"` applies this color to its confirm button.
+
+## Sizes
+
+<Markdown>{ `
+| Legacy | New \`size\` | Height |
+| --- | --- | --- |
+| \`__next40pxDefaultSize\` | \`default\` | 40px |
+| No size props | \`default\` | 40px. The new \`Button\` has no 36px size. |
+| \`size="compact"\` | \`compact\` | 32px |
+| \`size="small"\` or \`isSmall\` | \`small\` | 24px |
+` }</Markdown>
+
+Remove `__next40pxDefaultSize`. The new `Button` always uses the 40px default height.
+
+The new `small` size uses the same font size as the other sizes. The legacy `small` size uses a smaller font size of 11px.
+
+## Icons
+
+### Icon with text
+
+Replace the `icon` prop with a `Button.Icon` child. To show the icon after the text, put `Button.Icon` after the text. This replaces `iconPosition="right"`.
+
+Before:
+
+```jsx
+import { Button } from '@wordpress/components';
+import { plus } from '@wordpress/icons';
+
+<Button __next40pxDefaultSize variant="secondary" icon={ plus }>
+	Add item
+</Button>;
+```
+
+After:
+
+```jsx
+import { Button } from '@wordpress/ui';
+import { plus } from '@wordpress/icons';
+
+<Button variant="outline">
+	<Button.Icon icon={ plus } />
+	Add item
+</Button>;
+```
+
+`Button.Icon` always uses the same icon size. There is no replacement for `iconSize`.
+
+### Icon only
+
+Use `IconButton` for a button with only an icon. The `label` prop is required. `IconButton` always shows `label` in a tooltip and uses it as the accessible name.
+
+Before:
+
+```jsx
+import { Button } from '@wordpress/components';
+import { closeSmall } from '@wordpress/icons';
+
+<Button
+	size="compact"
+	icon={ closeSmall }
+	label="Close"
+	onClick={ onClose }
+/>;
+```
+
+After:
+
+```jsx
+import { IconButton } from '@wordpress/ui';
+import { closeSmall } from '@wordpress/icons';
+
+<IconButton
+	variant="minimal"
+	tone="neutral"
+	size="compact"
+	icon={ closeSmall }
+	label="Close"
+	onClick={ onClose }
+/>;
+```
+
+`IconButton` uses `variant="solid"` and `tone="brand"` by default, the same as `Button`. Most legacy icon buttons have no variant, so they need `variant="minimal" tone="neutral"`.
+
+When you render a group of `IconButton` components, such as in a toolbar, wrap them in `Tooltip.Provider`. This makes the tooltip delay apply to the group.
+
+## Tooltips
+
+### Tooltip position
+
+Replace `tooltipPosition` with the `positioner` prop of `IconButton`:
+
+```jsx
+import { IconButton, Tooltip } from '@wordpress/ui';
+
+<IconButton
+	icon={ cog }
+	label="Settings"
+	positioner={ <Tooltip.Positioner side="bottom" /> }
+/>;
+```
+
+### Tooltip on a text button
+
+`Button` has no `showTooltip` prop. A visible text label usually makes a tooltip unnecessary. If the tooltip gives more information, compose `Button` with `Tooltip`:
+
+```jsx
+import { Button, Tooltip } from '@wordpress/ui';
+
+<Tooltip.Root>
+	<Tooltip.Trigger render={ <Button variant="outline" /> }>
+		Preview
+	</Tooltip.Trigger>
+	<Tooltip.Popup>Preview in a new tab</Tooltip.Popup>
+</Tooltip.Root>;
+```
+
+### Keyboard shortcuts
+
+The legacy `shortcut` prop accepts a string or an object with `display` and `ariaLabel`. The `IconButton` `shortcut` prop accepts an object with three values. Make them with the helpers from `@wordpress/keycodes`:
+
+```jsx
+import {
+	ariaKeyShortcut,
+	displayShortcut,
+	shortcutAriaLabel,
+} from '@wordpress/keycodes';
+import { IconButton } from '@wordpress/ui';
+
+<IconButton
+	icon={ undo }
+	label="Undo"
+	shortcut={ {
+		displayShortcut: displayShortcut.primary( 'z' ),
+		ariaKeyShortcut: ariaKeyShortcut.primary( 'z' ),
+		label: shortcutAriaLabel.primary( 'z' ),
+	} }
+/>;
+```
+
+`IconButton` also sets `aria-keyshortcuts` and adds the shortcut to the accessible description. The shortcut is for display only: you must still register the keyboard shortcut.
+
+## States
+
+### Pressed
+
+Replace `isPressed` with `aria-pressed`. Use `aria-pressed` only with `variant="minimal" tone="neutral"`.
+
+### Busy
+
+Replace `isBusy` with `loading`. The behavior is different:
+
+-   A loading button shows a spinner in place of its content. The button keeps its size and its accessible name. The legacy busy button shows stripes behind its content.
+-   A loading button is disabled by default, so it ignores clicks. The legacy busy button stays clickable unless you also set `disabled`. To keep a loading button clickable, set `disabled={ false }`.
+-   A loading button stays focusable, and it announces "Loading" to screen readers. To change the announcement, use `loadingAnnouncement`.
+
+Before:
+
+```jsx
+import { Button } from '@wordpress/components';
+
+<Button
+	__next40pxDefaultSize
+	variant="primary"
+	isBusy={ isSaving }
+	disabled={ isSaving }
+	accessibleWhenDisabled
+	onClick={ onSave }
+>
+	Save
+</Button>;
+```
+
+After:
+
+```jsx
+import { Button } from '@wordpress/ui';
+
+<Button loading={ isSaving } onClick={ onSave }>
+	Save
+</Button>;
+```
+
+### Disabled
+
+A disabled button stays focusable by default. This is the same as `accessibleWhenDisabled` in the legacy component, so you can remove `accessibleWhenDisabled`.
+
+A legacy button with `disabled` and without `accessibleWhenDisabled` is removed from the tab order. The new `Button` keeps it in the tab order. Keep it focusable when possible. If it must not be focusable, set `focusableWhenDisabled={ false }`.
+
+## Links
+
+A legacy `Button` with `href` renders an `a` element. The new `Button` always renders a `button` element. For navigation, use `Link`, or use `ButtonLink` if the link must look like a button.
+
+Before:
+
+```jsx
+import { Button } from '@wordpress/components';
+
+<Button __next40pxDefaultSize variant="secondary" href={ url } target="_blank">
+	View site
+</Button>;
+```
+
+After:
+
+```jsx
+import { ButtonLink } from '@wordpress/ui';
+
+<ButtonLink variant="outline" href={ url } openInNewTab>
+	View site
+</ButtonLink>;
+```
+
+Replace `target="_blank"` with `openInNewTab`. It adds an icon and text for screen readers to tell users that the link opens in a new tab.
+
+The legacy `Button` renders a `button` element when it has both `href` and `disabled`. `ButtonLink` and `Link` have no disabled state. If the link is not available, do not render it, or render a disabled `Button`.
+
+## Text and labels
+
+<Markdown>{ `
+| Legacy prop | Replacement | Notes |
+| --- | --- | --- |
+| \`text\` | \`children\` | |
+| \`label\` on a text button | \`aria-label\` | Usually not needed. The visible text is the accessible name. |
+| \`label\` on an icon button | \`IconButton\` \`label\` | |
+| \`description\` | \`aria-describedby\` | See the example below. |
+` }</Markdown>
+
+The new `Button` has no `description` prop. Render the description with `VisuallyHidden` and refer to it with `aria-describedby`:
+
+```jsx
+import { useId } from '@wordpress/element';
+import { Button, VisuallyHidden } from '@wordpress/ui';
+
+function PublishButton() {
+	const descriptionId = useId();
+	return (
+		<>
+			<Button aria-describedby={ descriptionId }>Publish</Button>
+			<VisuallyHidden id={ descriptionId }>
+				Publish the post and make it visible to everyone.
+			</VisuallyHidden>
+		</>
+	);
+}
+```
+
+## Refs and styles
+
+`Button` and `IconButton` forward refs to an `HTMLButtonElement`. `ButtonLink` and `Link` forward refs to an `HTMLAnchorElement`. The legacy `Button` forwards a ref to either element, so update the ref types.
+
+The new components do not use the `.components-button` class or its modifier classes, such as `.is-primary`, `.has-icon`, and `.is-pressed`. Update custom styles that use these selectors. Add a `className` to the new component, and select that class instead.
