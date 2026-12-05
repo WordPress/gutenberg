@@ -18,6 +18,7 @@ import NotesMoreMenuGroup from './notes-more-menu-group';
 import ToolsMoreMenuGroup from './tools-more-menu-group';
 import ViewMoreMenuGroup from './view-more-menu-group';
 import { store as editorStore } from '../../store';
+import { isSafari } from '../global-keyboard-shortcuts/register-shortcuts';
 
 export default function MoreMenu( {
 	isRevisionMode = false,
@@ -105,7 +106,9 @@ export default function MoreMenu( {
 							messageDeactivated={ __(
 								'Distraction free mode deactivated.'
 							) }
-							shortcut={ keyboardShortcut.primaryShift( '\\' ) }
+							shortcut={ keyboardShortcut[
+								isSafari ? 'secondary' : 'primaryShift'
+							]( '\\' ) }
 						/>
 						<MoreMenuPreferenceItem
 							scope="core"
