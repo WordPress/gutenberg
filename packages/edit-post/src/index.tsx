@@ -17,9 +17,11 @@ import {
 	registerCoreBlockBindingsSources,
 } from '@wordpress/editor';
 import { store as coreDataStore } from '@wordpress/core-data';
+import type { Post } from '@wordpress/core-data';
 import apiFetch from '@wordpress/api-fetch';
 import Layout from './components/layout';
 import { unlock } from './lock-unlock';
+import type { EditPostSettings } from './components/layout/types';
 
 const { BackButton: __experimentalMainDashboardButton } =
 	unlock( editorPrivateApis );
@@ -31,23 +33,23 @@ const { enablePreloadMultiUse, clearPreloadedData } = unlock(
 /**
  * Initializes and returns an instance of Editor.
  *
- * @param {string}  id           Unique identifier for editor instance.
- * @param {string}  postType     Post type of the post to edit.
- * @param {Object}  postId       ID of the post to edit.
- * @param {?Object} settings     Editor settings object.
- * @param {Object}  initialEdits Programmatic edits to apply initially, to be
- *                               considered as non-user-initiated (bypass for
- *                               unsaved changes prompt).
+ * @param id           Unique identifier for editor instance.
+ * @param postType     Post type of the post to edit.
+ * @param postId       ID of the post to edit.
+ * @param settings     Editor settings object.
+ * @param initialEdits Programmatic edits to apply initially, to be
+ *                     considered as non-user-initiated (bypass for
+ *                     unsaved changes prompt).
  */
 export function initializeEditor(
-	id,
-	postType,
-	postId,
-	settings,
-	initialEdits
+	id: string,
+	postType: string,
+	postId: number,
+	settings: EditPostSettings,
+	initialEdits: Record< string, unknown >
 ) {
 	const target = document.getElementById( id );
-	const root = createRoot( target );
+	const root = createRoot( target! );
 
 	dispatch( preferencesStore ).setDefaults( 'core/edit-post', {
 		fullscreenMode: true,
@@ -89,7 +91,7 @@ export function initializeEditor(
 	registerLegacyWidgetBlock( { inserter: false } );
 	registerWidgetGroupBlock( { inserter: false } );
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks();
+		__experimentalRegisterExperimentalCoreBlocks!();
 	}
 
 	// Show a console log warning if the browser is not in Standards rendering mode.
@@ -121,7 +123,7 @@ export function initializeEditor(
 		// preload entries (if any) were never served.
 		clearPreloadedData();
 		if ( postType && postId ) {
-			const post = select( coreDataStore ).getEntityRecord(
+			const post = select( coreDataStore ).getEntityRecord< Post >(
 				'postType',
 				postType,
 				postId
@@ -155,11 +157,11 @@ export function initializeEditor(
  * derived from phase-1 state (post slug → template, current global
  * styles id → record + canUser).
  *
- * @param {string} postType Current post type.
- * @param {number} postId   Current post id.
- * @return {Promise<void>}  Resolves when the kickoff resolvers settle.
+ * @param postType Current post type.
+ * @param postId   Current post id.
+ * @return Resolves when the kickoff resolvers settle.
  */
-async function preloadResolutions( postType, postId ) {
+async function preloadResolutions( postType: string, postId: number ) {
 	const core = resolveSelect( coreDataStore );
 	const coreSelect = select( coreDataStore );
 
@@ -257,7 +259,7 @@ async function preloadResolutions( postType, postId ) {
 		}
 
 		if ( postType && postId ) {
-			const post = coreSelect.getEntityRecord(
+			const post = coreSelect.getEntityRecord< Post >(
 				'postType',
 				postType,
 				postId

@@ -35,9 +35,9 @@ _Parameters_
 
 - _id_ `string`: Unique identifier for editor instance.
 - _postType_ `string`: Post type of the post to edit.
-- _postId_ `Object`: ID of the post to edit.
-- _settings_ `?Object`: Editor settings object.
-- _initialEdits_ `Object`: Programmatic edits to apply initially, to be considered as non-user-initiated (bypass for unsaved changes prompt).
+- _postId_ `number`: ID of the post to edit.
+- _settings_ `EditPostSettings`: Editor settings object.
+- _initialEdits_ `Record< string, unknown >`: Programmatic edits to apply initially, to be considered as non-user-initiated (bypass for unsaved changes prompt).
 
 ### PluginBlockSettingsMenuItem
 
