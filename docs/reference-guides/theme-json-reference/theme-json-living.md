@@ -87,7 +87,9 @@ Settings related to borders.
 | radius | Allow users to set custom border radius. | `boolean` | `false` |
 | style | Allow users to set custom border styles. | `boolean` | `false` |
 | width | Allow users to set custom border widths. | `boolean` | `false` |
+| customWidth | Allow users to set custom border width values. | `boolean` | `true` |
 | radiusSizes | Border radius size presets for the border radius selector. | `[ { name, slug, size } ]` |  |
+| widthSizes | Border width size presets for the border width selector. | `[ { name, slug, size } ]` |  |
 
 ---
 
