@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `ComplementaryArea`: Accept `header={ false }` to render the area without a header, for content that brings its own heading and close button ([#63184](https://github.com/WordPress/gutenberg/pull/63184)).
+
 ### Bug Fixes
 
 -   InterfaceSkeleton: Slide the secondary sidebar in from the right edge in RTL languages, instead of jumping onto the canvas first ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).

@@ -34,7 +34,7 @@ Identifier of the complementary area. The string is saved on the store and allow
 
 ### header
 
-In cases where a custom header is desirable, the prop could be used. It can contain the contents that should be drawn on the header.
+In cases where a custom header is desirable, the prop could be used. It can contain the contents that should be drawn on the header. Pass `false` to render no header, for content that brings its own heading and close button.
 
 -   Type: `Element`
 -   Required: No

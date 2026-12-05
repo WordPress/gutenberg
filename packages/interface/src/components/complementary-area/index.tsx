@@ -332,43 +332,47 @@ function ComplementaryArea( {
 				id={ identifier.replace( '/', ':' ) }
 				render={ render }
 			>
-				<ComplementaryAreaHeader
-					className={ headerClassName }
-					toggleButtonProps={ {
-						label: closeLabel,
-						size: 'compact',
-						shortcut: toggleShortcut,
-						scope,
-						identifier,
-					} }
-				>
-					{ header || (
-						<>
-							<h2 className="interface-complementary-area-header__title">
-								{ title }
-							</h2>
-							{ isPinnable && ! isMobileViewport && (
-								<Button
-									className="interface-complementary-area__pin-unpin-item"
-									icon={ isPinned ? starFilled : starEmpty }
-									label={
-										isPinned
-											? __( 'Unpin from toolbar' )
-											: __( 'Pin to toolbar' )
-									}
-									onClick={ () =>
-										( isPinned ? unpinItem : pinItem )(
-											scope,
-											identifier
-										)
-									}
-									isPressed={ isPinned }
-									size="compact"
-								/>
-							) }
-						</>
-					) }
-				</ComplementaryAreaHeader>
+				{ header !== false && (
+					<ComplementaryAreaHeader
+						className={ headerClassName }
+						toggleButtonProps={ {
+							label: closeLabel,
+							size: 'compact',
+							shortcut: toggleShortcut,
+							scope,
+							identifier,
+						} }
+					>
+						{ header || (
+							<>
+								<h2 className="interface-complementary-area-header__title">
+									{ title }
+								</h2>
+								{ isPinnable && ! isMobileViewport && (
+									<Button
+										className="interface-complementary-area__pin-unpin-item"
+										icon={
+											isPinned ? starFilled : starEmpty
+										}
+										label={
+											isPinned
+												? __( 'Unpin from toolbar' )
+												: __( 'Pin to toolbar' )
+										}
+										onClick={ () =>
+											( isPinned ? unpinItem : pinItem )(
+												scope,
+												identifier
+											)
+										}
+										isPressed={ isPinned }
+										size="compact"
+									/>
+								) }
+							</>
+						) }
+					</ComplementaryAreaHeader>
+				) }
 				<Panel className={ panelClassName }>{ children }</Panel>
 			</ComplementaryAreaFill>
 		</>

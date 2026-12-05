@@ -55,4 +55,9 @@
 	scrollbar-gutter: auto;
 	// Contain the panel content's stacking so the focus ring paints above it.
 	isolation: isolate;
+
+	// Panels for the tabs that aren't selected stay in the DOM, hidden.
+	&[hidden] {
+		display: none;
+	}
 }

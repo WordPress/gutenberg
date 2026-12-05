@@ -47,7 +47,9 @@ export type ComplementaryAreaProps = {
 	 */
 	identifier?: string;
 	/**
-	 * A custom header, replacing the default title and pin button.
+	 * A custom header, replacing the default title and pin button. Pass
+	 * `false` to render no header, for content that brings its own heading
+	 * and close button.
 	 */
 	header?: ReactNode;
 	/**
