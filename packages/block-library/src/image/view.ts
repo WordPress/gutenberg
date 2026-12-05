@@ -201,31 +201,17 @@ async function waitForImage( img: HTMLImageElement | null ): Promise< void > {
 /**
  * Measures the height that the caption panel needs for one line of caption.
  *
- * The panel may not be rendered yet, so it reads the styles instead of the
- * panel's height.
+ * The real panel is hidden until a caption is set, so it measures a hidden
+ * copy that holds one line.
  *
- * @return The height in pixels, or 0 if the panel isn't found.
+ * @return The height in pixels, or 0 if the copy isn't found.
  */
 function getCaptionLineSpace(): number {
-	const panel = document.querySelector< HTMLElement >(
-		'.wp-lightbox-overlay .wp-lightbox-caption-panel'
+	const measure = document.querySelector< HTMLElement >(
+		'.wp-lightbox-overlay .wp-lightbox-caption-measure'
 	);
-	const caption = panel?.querySelector( '.wp-lightbox-caption' );
-	if ( ! panel || ! caption ) {
-		return 0;
-	}
-	const panelStyle = window.getComputedStyle( panel );
-	const { lineHeight, fontSize } = window.getComputedStyle( caption );
-	// An element that isn't rendered can report a unitless line height.
-	const lineHeightPx = lineHeight.endsWith( 'px' )
-		? parseFloat( lineHeight )
-		: parseFloat( fontSize ) * ( parseFloat( lineHeight ) || 1.2 );
 	// Rounds up so subpixel heights can't leave the panel a fraction short.
-	return Math.ceil(
-		parseFloat( panelStyle.paddingTop ) +
-			lineHeightPx +
-			parseFloat( panelStyle.paddingBottom )
-	);
+	return measure ? Math.ceil( measure.getBoundingClientRect().height ) : 0;
 }
 
 /**

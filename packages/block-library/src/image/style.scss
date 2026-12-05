@@ -402,6 +402,16 @@
 		pointer-events: auto;
 	}
 
+	// A hidden copy of the panel with one line, which `view.ts` measures to
+	// leave room for a short caption below the image.
+	.wp-lightbox-caption-measure {
+		position: absolute;
+		top: 0;
+		inset-inline: 0;
+		visibility: hidden;
+		pointer-events: none;
+	}
+
 	.wp-lightbox-caption {
 		margin: 0 auto;
 		// Cap the theme's content width at 90vw.
