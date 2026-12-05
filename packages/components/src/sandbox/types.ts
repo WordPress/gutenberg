@@ -32,6 +32,20 @@ export type SandBoxProps = {
 	 */
 	allowForms?: boolean;
 	/**
+	 * Whether to keep `width`, `height`, `min-height` and `max-height` values
+	 * set in viewport units, such as `50vh`, in the content.
+	 *
+	 * By default these values are removed. The iframe grows to fit its
+	 * content, and viewport units are relative to the iframe, so content
+	 * sized with them would make the iframe grow without end.
+	 *
+	 * Only enable this when the iframe's height is set by its container,
+	 * for example with CSS, so that it doesn't follow its content.
+	 *
+	 * @default false
+	 */
+	preserveViewportUnits?: boolean;
+	/**
 	 * The HTML to render in the body of the iframe document.
 	 *
 	 * @default ''

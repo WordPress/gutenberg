@@ -28,7 +28,7 @@ type SandBoxContentProps = Omit< SandBoxProps, 'allowSameOrigin' >;
 export const VIEWPORT_UNIT_VALUE_REGEX =
 	/^\d*\.?\d+(?:vw|vh|svw|lvw|dvw|svh|lvh|dvh|vi|svi|lvi|dvi|vb|svb|lvb|dvb|vmin|svmin|lvmin|dvmin|vmax|svmax|lvmax|dvmax)$/;
 
-const observeAndResizeJS = function () {
+const observeAndResizeJS = function ( preserveViewportUnits: boolean ) {
 	const { MutationObserver } = window;
 
 	if ( ! MutationObserver || ! window.parent ) {
@@ -93,25 +93,31 @@ const observeAndResizeJS = function () {
 			}
 		}
 
-		Array.prototype.forEach.call(
-			document.querySelectorAll( '[style]' ),
-			removeViewportStyles
-		);
-		Array.prototype.forEach.call(
-			document.styleSheets,
-			function ( stylesheet ) {
-				let rules;
-				try {
-					rules = stylesheet.cssRules || stylesheet.rules;
-				} catch {
-					// Reading `cssRules` throws a SecurityError for a
-					// cross-origin stylesheet (e.g. a remote <link> in the
-					// user's HTML). Skip those rather than aborting the setup.
-					return;
+		// An iframe whose height is set by its container can't grow with its
+		// content, so viewport units there resolve to a stable size and are
+		// kept.
+		if ( ! preserveViewportUnits ) {
+			Array.prototype.forEach.call(
+				document.querySelectorAll( '[style]' ),
+				removeViewportStyles
+			);
+			Array.prototype.forEach.call(
+				document.styleSheets,
+				function ( stylesheet ) {
+					let rules;
+					try {
+						rules = stylesheet.cssRules || stylesheet.rules;
+					} catch {
+						// Reading `cssRules` throws a SecurityError for a
+						// cross-origin stylesheet (e.g. a remote <link> in the
+						// user's HTML). Skip those rather than aborting the
+						// setup.
+						return;
+					}
+					Array.prototype.forEach.call( rules, removeViewportStyles );
 				}
-				Array.prototype.forEach.call( rules, removeViewportStyles );
-			}
-		);
+			);
+		}
 
 		body.style.position = 'absolute';
 		body.style.width = '100%';
@@ -179,13 +185,15 @@ const style = `
  * Exported for tests.
  *
  * @param props
- * @param props.html    User-supplied HTML for the iframe body.
- * @param props.title   Document title.
- * @param props.type    Optional class name for the `<html>`/`<body>` elements.
- * @param props.styles  CSS rule strings, injected as `<style>` tags in the head.
- * @param props.scripts External script URLs, injected as `<script src>` in the
- *                      body (embeds expect their scripts there).
- * @param props.lang    Language for the `<html lang>` attribute.
+ * @param props.html                  User-supplied HTML for the iframe body.
+ * @param props.title                 Document title.
+ * @param props.type                  Optional class name for the `<html>`/`<body>` elements.
+ * @param props.styles                CSS rule strings, injected as `<style>` tags in the head.
+ * @param props.scripts               External script URLs, injected as `<script src>` in the
+ *                                    body (embeds expect their scripts there).
+ * @param props.lang                  Language for the `<html lang>` attribute.
+ * @param props.preserveViewportUnits Whether to keep viewport-unit sizes in
+ *                                    the content instead of removing them.
  * @return The full `<!DOCTYPE html>…` document string.
  */
 export function buildSandBoxDocument( {
@@ -195,6 +203,7 @@ export function buildSandBoxDocument( {
 	styles,
 	scripts,
 	lang,
+	preserveViewportUnits = false,
 }: {
 	html: string;
 	title: string;
@@ -202,6 +211,7 @@ export function buildSandBoxDocument( {
 	styles: string[];
 	scripts: string[];
 	lang: string;
+	preserveViewportUnits?: boolean;
 } ): string {
 	const htmlDoc = (
 		<html lang={ lang } className={ type }>
@@ -217,7 +227,9 @@ export function buildSandBoxDocument( {
 				<script
 					type="text/javascript"
 					dangerouslySetInnerHTML={ {
-						__html: `(${ observeAndResizeJS.toString() })();`,
+						__html: `(${ observeAndResizeJS.toString() })(${ JSON.stringify(
+							preserveViewportUnits
+						) });`,
 					} }
 				/>
 			</head>
@@ -258,6 +270,7 @@ function IsolatedSandBox( {
 	tabIndex,
 	allowPopups = false,
 	allowForms = false,
+	preserveViewportUnits = false,
 }: SandBoxContentProps ) {
 	const ref = useRef< HTMLIFrameElement >( null );
 	const [ width, setWidth ] = useState( 0 );
@@ -280,8 +293,9 @@ function IsolatedSandBox( {
 				// rule forbids DOM globals in the render body. `lang` rarely
 				// changes after load, so leaving it out of the deps is fine.
 				lang: document.documentElement.lang,
+				preserveViewportUnits,
 			} ),
-		[ html, title, type, styles, scripts ]
+		[ html, title, type, styles, scripts, preserveViewportUnits ]
 	);
 
 	useEffect( () => {
@@ -385,6 +399,7 @@ function SameOriginSandBox( {
 	tabIndex,
 	allowPopups = false,
 	allowForms = false,
+	preserveViewportUnits = false,
 }: SandBoxContentProps ) {
 	const ref = useRef< HTMLIFrameElement >( null );
 	const [ width, setWidth ] = useState( 0 );
@@ -456,6 +471,7 @@ function SameOriginSandBox( {
 				styles,
 				scripts,
 				lang: ownerDocument.documentElement.lang,
+				preserveViewportUnits,
 			} )
 		);
 		contentDocument.close();
@@ -520,7 +536,7 @@ function SameOriginSandBox( {
 
 	useEffect( () => {
 		trySandBox( true );
-	}, [ html, type, trySandBox ] );
+	}, [ html, type, preserveViewportUnits, trySandBox ] );
 
 	return (
 		<iframe

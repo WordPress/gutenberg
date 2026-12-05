@@ -48,6 +48,9 @@ export default function HTMLEditPreview( {
 				styles={ styles as string[] }
 				title={ __( 'Custom HTML Preview' ) }
 				tabIndex={ -1 }
+				// The preview's height is set by its pane in the modal, so
+				// content sized with viewport units can't make it grow.
+				preserveViewportUnits
 			/>
 			{ /*
 				An overlay is added when the block is not selected in order to register click events.

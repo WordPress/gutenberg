@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { render } from 'vitest-browser-react';
 import { screen, waitFor } from '@testing-library/react';
 import SandBox from '..';
@@ -57,4 +57,44 @@ it( 'restores current content and metadata when a same-origin iframe moves', asy
 		parent.append( iframe );
 		target.remove();
 	}
+} );
+
+describe( 'viewport units', () => {
+	// A 20px box, then a box sized by a stylesheet rule in viewport units. The
+	// iframe's height attribute follows the content height measured inside it.
+	const html =
+		'<style>.stage { min-height: 50vh; }</style><div style="height: 20px"></div><div class="stage"></div>';
+
+	// Fix the iframe's height with CSS, as the Custom HTML block's preview
+	// pane does, so 50vh is half of 300px.
+	const FixedHeightSandBox = ( props: {
+		preserveViewportUnits?: boolean;
+	} ) => (
+		<>
+			<style>{ '.fixed-height iframe { height: 300px; }' }</style>
+			<div className="fixed-height">
+				<SandBox html={ html } title="Viewport units" { ...props } />
+			</div>
+		</>
+	);
+
+	it( 'removes sizes in viewport units by default', async () => {
+		await render( <FixedHeightSandBox /> );
+		const iframe =
+			screen.getByTitle< HTMLIFrameElement >( 'Viewport units' );
+
+		await waitFor( () =>
+			expect( iframe ).toHaveAttribute( 'height', '20' )
+		);
+	} );
+
+	it( 'keeps sizes in viewport units with preserveViewportUnits', async () => {
+		await render( <FixedHeightSandBox preserveViewportUnits /> );
+		const iframe =
+			screen.getByTitle< HTMLIFrameElement >( 'Viewport units' );
+
+		await waitFor( () =>
+			expect( iframe ).toHaveAttribute( 'height', '170' )
+		);
+	} );
 } );
