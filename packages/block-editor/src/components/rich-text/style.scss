@@ -10,13 +10,13 @@
 		width: auto;
 		min-width: auto;
 		margin-bottom: $grid-unit-10;
-		box-shadow: none;
-		outline: none;
-		border-radius: var(--wpds-border-radius-sm);
 	}
 
-	.components-toolbar {
-		border-radius: var(--wpds-border-radius-sm);
+	// The popover content paints the surface. Keep the toolbar flat, since
+	// the content's `overflow` would clip its shadow.
+	.components-accessible-toolbar {
+		border: none;
+		box-shadow: none;
 	}
 
 	.components-toolbar-group {
