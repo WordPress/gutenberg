@@ -1993,42 +1993,6 @@
 			"count": 1
 		}
 	},
-	"packages/edit-post/src/components/browser-url/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/components/browser-url/test/index.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/components/browser-url/use-classic-revision-redirect.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/components/editor-initialization/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/components/editor-initialization/listener-hooks.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-post/src/components/editor-initialization/test/listener-hooks.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/edit-post/src/components/init-pattern-modal/index.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 2
