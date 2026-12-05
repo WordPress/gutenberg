@@ -24,6 +24,7 @@
 	// With less room, for example a long title in a short window, the whole
 	// screen scrolls instead.
 	height: 0;
+	min-height: $grid-unit-50 * 4;
 	overflow-y: auto;
 	@include custom-scrollbars-on-hover(transparent, $gray-700);
 	scrollbar-gutter: stable;
@@ -33,11 +34,6 @@
 	padding: var(--wpds-dimension-gap-sm) calc(var(--wpds-dimension-gap-lg) + #{$grid-unit-15}) var(--wpds-dimension-gap-lg);
 	// Leave room for the focus ring of an item scrolled into view.
 	scroll-padding-block: calc(2 * var(--wpds-border-width-focus));
-
-	// Bump the specificity above the `min-height: 0` that VStack sets.
-	&#{&} {
-		min-height: $grid-unit-50 * 4;
-	}
 
 	.components-text {
 		color: var(--wpds-color-foreground-content-neutral);
@@ -53,14 +49,14 @@
 }
 
 .edit-site-sidebar-navigation-screen__title-icon {
-	// Keep the full title in view, letting only the content shrink.
-	flex-shrink: 0;
 	padding-top: $grid-unit-40;
 	padding-bottom: var(--wpds-dimension-gap-sm);
 }
 
 .edit-site-sidebar-navigation-screen__title {
 	flex-grow: 1;
+	// Let a long word wrap instead of widening the title row.
+	min-width: 0;
 	overflow-wrap: break-word;
 
 	&#{&},
