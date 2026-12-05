@@ -377,10 +377,8 @@ const { state, actions, callbacks } = store< LightboxStore >(
 				// Cancels the cleanup of a previous close that hasn't run yet.
 				clearTimeout( closeCleanupTimer );
 
-				// Opens the dialog as a modal, which puts it in the top layer and
-				// makes the rest of the page inert. It is opened right away: a watch
-				// runs after the next paint, so the content image would already be
-				// hidden in that frame while the dialog is not shown yet.
+				// Opens the dialog here rather than in a watch, which runs after the
+				// next paint and would make the content image flicker.
 				if ( overlayDialog && ! overlayDialog.open ) {
 					overlayDialog.showModal();
 				}
