@@ -255,8 +255,6 @@ export default {
 
 function useBlockProps( {
 	name,
-	height,
-	minHeight,
 	style,
 }: {
 	name: string;
@@ -296,15 +294,11 @@ function useBlockProps( {
 		// To ensure the aspect ratio does not get overridden by `minHeight` or `height` unset any existing rule.
 		inlineStyleOverrides.minHeight = 'unset';
 		inlineStyleOverrides.height = 'unset';
-	} else if (
-		minHeight ||
-		style?.dimensions?.minHeight ||
-		height ||
-		style?.dimensions?.height
-	) {
-		// To ensure height properties do not get overridden by `aspectRatio` unset any existing rule.
-		inlineStyleOverrides.aspectRatio = 'unset';
 	}
+	// Do not emit `aspect-ratio: unset` when only height or min-height is set.
+	// That inline override blocked theme CSS from applying an aspect ratio on
+	// blocks that never chose one in the editor. Global Styles still unset the
+	// ratio on the front end when they actually set one.
 
 	return { className, style: inlineStyleOverrides };
 }

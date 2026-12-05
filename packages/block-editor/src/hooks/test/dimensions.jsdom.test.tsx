@@ -191,4 +191,23 @@ describe( 'useBlockProps', () => {
 			style: {},
 		} );
 	} );
+
+	it( 'does not unset aspect ratio when only min height is set', () => {
+		registerDimensionsBlock();
+
+		expect(
+			dimensions.useBlockProps( {
+				name: blockName,
+				minHeight: '300px',
+				style: {
+					dimensions: {
+						minHeight: '300px',
+					},
+				},
+			} )
+		).toEqual( {
+			className: '',
+			style: {},
+		} );
+	} );
 } );
