@@ -26,7 +26,7 @@ export default function useClassicRevisionRedirect() {
 	const hasClassicRevisionScreen = ! [
 		'wp_template',
 		'wp_template_part',
-	].includes( postType );
+	].includes( postType! );
 
 	useEffect( () => {
 		if (

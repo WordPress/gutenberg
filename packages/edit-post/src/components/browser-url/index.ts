@@ -14,13 +14,16 @@ const URL_WRITE_DEBOUNCE_MS = 300;
 /**
  * Returns the Post's Edit URL.
  *
- * @param {number}  postId     Post ID.
- * @param {?number} revisionId Revision being previewed, if any.
+ * @param postId     Post ID.
+ * @param revisionId Revision being previewed, if any.
  *
- * @return {string} Post edit URL.
+ * @return Post edit URL.
  */
-export function getPostEditURL( postId, revisionId ) {
-	const args = { post: postId, action: 'edit' };
+export function getPostEditURL( postId: number, revisionId?: number | null ) {
+	const args: Record< string, string | number > = {
+		post: postId,
+		action: 'edit',
+	};
 	if ( revisionId ) {
 		args.revision = revisionId;
 	}
@@ -45,14 +48,14 @@ export default function BrowserURL() {
 		const post = getCurrentPost();
 		let { id, status, type } = post;
 		const isTemplate = [ 'wp_template', 'wp_template_part' ].includes(
-			type
+			type!
 		);
 		if ( isTemplate ) {
 			id = post.wp_id;
 		}
 
 		return {
-			postId: id,
+			postId: id as number | undefined,
 			postStatus: status,
 			// `post.php` rejects templates because `show_ui` is false. Adding
 			// their revision ID to this URL would create a dead link.
@@ -61,8 +64,8 @@ export default function BrowserURL() {
 	}, [] );
 	const { openRevision } = unlock( useDispatch( editorStore ) );
 
-	const lastURLWriteTimeRef = useRef( null );
-	const lastPostIdRef = useRef( null );
+	const lastURLWriteTimeRef = useRef< number | null >( null );
+	const lastPostIdRef = useRef< number | null >( null );
 
 	useEffect( () => {
 		if ( ! postId ) {
