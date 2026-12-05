@@ -10,6 +10,7 @@
 
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
 -   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
+-   `Editor`: Don't announce that an item doesn't exist when it was deleted while open, such as moved to the trash, so screen readers hear the notice of the deletion instead ([#87868](https://github.com/WordPress/gutenberg/pull/87868)).
 
 ### Internal
 
