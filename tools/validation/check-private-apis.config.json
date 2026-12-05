@@ -97,11 +97,6 @@
 			"via": "packages/core-data/src/index.ts"
 		},
 		{
-			"comment": "The package's own private cross-package API usage, tracked file-by-file by the private-apis lint suppressions. Remove when the package stops using private APIs.",
-			"package": "views",
-			"via": "packages/views/src/lock-unlock.ts"
-		},
-		{
 			"comment": "Depends on @wordpress/commands, whose store and private surface use private APIs. Remove when commands no longer does or the dependency is dropped.",
 			"package": "widget-dashboard",
 			"via": "packages/commands/src/index.ts"
