@@ -2,12 +2,20 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
+
 ### Bug Fixes
 
 -   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
--   Upload progress snackbar: Draw the spinner in the snackbar's white text color. Before, it was gray and hard to see on the dark snackbar ([#87818](https://github.com/WordPress/gutenberg/pull/87818)).
 -   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
+-   Document Bar: Don't report the document as not found while its request is running ([#88055](https://github.com/WordPress/gutenberg/pull/88055)).
 -   `PostTitle`: Preserve literal Markdown characters when pasting text into the post title ([#85365](https://github.com/WordPress/gutenberg/pull/85365)).
+
+### Internal
+
+-   Remove the internal components of the old post summary, which the DataForm-based inspector replaced ([#87902](https://github.com/WordPress/gutenberg/pull/87902)).
 
 ## 16.3.0 (2026-12-02)
 

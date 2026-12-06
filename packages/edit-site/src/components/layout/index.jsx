@@ -21,7 +21,7 @@ import {
 	privateApis as editorPrivateApis,
 } from '@wordpress/editor';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
-import { ThemeProvider } from '@wordpress/theme';
+import { DEFAULT_THEME_SETTINGS, ThemeProvider } from '@wordpress/theme';
 import { PluginArea } from '@wordpress/plugins';
 import { SnackbarNotices, store as noticesStore } from '@wordpress/notices';
 import { useDispatch, useSelect } from '@wordpress/data';
@@ -42,7 +42,9 @@ const { useStyle, UploadProgressSnackbar } = unlock( editorPrivateApis );
 
 const ANIMATION_DURATION = 0.3;
 // Reset to the default background color.
-const CONTENT_COLOR = { background: '#fcfcfc' };
+const CONTENT_COLOR = {
+	background: DEFAULT_THEME_SETTINGS.color.background,
+};
 
 function Layout() {
 	const { query, name: routeKey, areas, widths } = useLocation();
@@ -55,12 +57,6 @@ function Layout() {
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const showCanvas =
 		!! areas.preview && ( ! isMobileViewport || canvas === 'edit' );
-	// On mobile, one area fills the screen. Unless it's the canvas or
-	// `mobileContent`, it has the admin background.
-	const isMobileAdminBackground =
-		isMobileViewport &&
-		! showCanvas &&
-		! ( canvas !== 'edit' && areas.mobileContent );
 	const mobileToggleRef = useRef();
 	const sidebarRegionRef = useRef();
 	const navigateRegionsProps = useNavigateRegions();
@@ -163,22 +159,10 @@ function Layout() {
 					) }
 
 					{ /*
-					 * Snackbars take the colors and shadow strength of the area
-					 * they usually float over: the content, or a full-screen
-					 * mobile area with the admin background, such as the sidebar.
-					 *
-					 * Known limit: snackbars are fixed to the viewport, so on
-					 * desktop they can float over the admin background instead,
-					 * for example on narrow screens, with a narrowed preview, or
-					 * on routes without content. Their focus ring is then tuned
-					 * for light content and has low contrast. Snackbars need a
-					 * focus ring that doesn't depend on what is behind them.
+					 * Snackbars take the content colors, like tooltips and
+					 * popovers, which render in the root provider.
 					 */ }
-					<ThemeProvider
-						color={
-							isMobileAdminBackground ? undefined : CONTENT_COLOR
-						}
-					>
+					<ThemeProvider color={ CONTENT_COLOR }>
 						<SnackbarNotices className="edit-site-layout__snackbar" />
 					</ThemeProvider>
 					<UploadProgressSnackbar />

@@ -54,10 +54,7 @@ export type ColorOrigin = {
 };
 
 export type MultiOriginPalettes = {
-	disableCustomColors: boolean;
-	disableCustomGradients: boolean;
-	hasColorsOrGradients: boolean;
-	colors: Omit< ColorOrigin, 'gradients' | 'duotones' >;
-	duotones: Omit< ColorOrigin, 'colors' | 'gradients' >;
-	gradients: Omit< ColorOrigin, 'colors' | 'duotones' >;
+	colors?: ColorOrigin[];
+	duotones?: ColorOrigin[];
+	gradients?: ColorOrigin[];
 };
