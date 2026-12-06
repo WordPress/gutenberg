@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Media & Text: Add aspect ratio support for the media, set on the block or through Global Styles ([#68568](https://github.com/WordPress/gutenberg/pull/68568)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 
 ### Bug Fixes
