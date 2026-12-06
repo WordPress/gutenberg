@@ -1,3 +1,6 @@
+import type { SidebarNavigationItemProps } from '../sidebar-navigation-item/types';
+import type { SidebarNavigationScreenProps } from '../sidebar-navigation-screen/types';
+
 export interface LeafMoreMenuProps {
 	clientId: string;
 	updateExpansion: ( action: { type: string; clientIds: string[] } ) => void;
@@ -17,3 +20,19 @@ export interface NavigationItemAttributes {
 export interface NavigationMenuContentProps {
 	rootClientId: string;
 }
+
+export interface SidebarNavigationScreenNavigationMenusProps {
+	backPath?: SidebarNavigationScreenProps[ 'backPath' ];
+}
+
+export interface SidebarNavigationScreenWrapperProps extends Pick<
+	SidebarNavigationScreenProps,
+	'actions' | 'description' | 'backPath'
+> {
+	children?: SidebarNavigationScreenProps[ 'content' ];
+	title?: SidebarNavigationScreenProps[ 'title' ];
+}
+
+export type NavMenuItemProps = SidebarNavigationItemProps & {
+	postId: number;
+};

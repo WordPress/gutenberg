@@ -1,5 +1,6 @@
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { useEntityRecords, store as coreStore } from '@wordpress/core-data';
+import type { Navigation } from '@wordpress/core-data';
 import { useSelect } from '@wordpress/data';
 import { decodeEntities } from '@wordpress/html-entities';
 import {
@@ -14,12 +15,17 @@ import SingleNavigationMenu from '../sidebar-navigation-screen-navigation-menu/s
 import useNavigationMenuHandlers from '../sidebar-navigation-screen-navigation-menu/use-navigation-menu-handlers';
 import { unlock } from '../../lock-unlock';
 import { NAVIGATION_POST_TYPE } from '../../utils/constants';
+import type {
+	NavMenuItemProps,
+	SidebarNavigationScreenNavigationMenusProps,
+	SidebarNavigationScreenWrapperProps,
+} from './types';
 
 // Copied from packages/block-library/src/navigation/edit/navigation-menu-selector.jsx.
-function buildMenuLabel( title, id, status ) {
+function buildMenuLabel( title: string, id: number, status: string ) {
 	if ( ! title ) {
 		/* translators: %s: the index of the menu in the list of menus. */
-		return sprintf( __( '(no title %s)' ), id );
+		return sprintf( __( '(no title %s)' ), String( id ) );
 	}
 
 	if ( status === 'publish' ) {
@@ -34,12 +40,14 @@ function buildMenuLabel( title, id, status ) {
 	);
 }
 
-export default function SidebarNavigationScreenNavigationMenus( { backPath } ) {
+export default function SidebarNavigationScreenNavigationMenus( {
+	backPath,
+}: SidebarNavigationScreenNavigationMenusProps ) {
 	const {
 		records: navigationMenus,
 		isResolving: isResolvingNavigationMenus,
 		hasResolved: hasResolvedNavigationMenus,
-	} = useEntityRecords(
+	} = useEntityRecords< Navigation >(
 		'postType',
 		NAVIGATION_POST_TYPE,
 		PRELOADED_NAVIGATION_MENUS_QUERY
@@ -51,7 +59,9 @@ export default function SidebarNavigationScreenNavigationMenus( { backPath } ) {
 	const { getNavigationFallbackId } = unlock( useSelect( coreStore ) );
 	const isCreatingNavigationFallback = useSelect(
 		( select ) =>
-			select( coreStore ).isResolving( 'getNavigationFallbackId' ),
+			unlock( select( coreStore ) ).isResolving(
+				'getNavigationFallbackId'
+			),
 		[]
 	);
 
@@ -130,7 +140,7 @@ export function SidebarNavigationScreenWrapper( {
 	title,
 	description,
 	backPath,
-} ) {
+}: SidebarNavigationScreenWrapperProps ) {
 	return (
 		<SidebarNavigationScreen
 			title={ title || __( 'Navigation' ) }
@@ -147,7 +157,7 @@ export function SidebarNavigationScreenWrapper( {
 	);
 }
 
-const NavMenuItem = ( { postId, ...props } ) => {
+const NavMenuItem = ( { postId, ...props }: NavMenuItemProps ) => {
 	return (
 		<SidebarNavigationItem
 			to={ `/wp_navigation/${ postId }` }
