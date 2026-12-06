@@ -1,7 +1,11 @@
 import { __experimentalConfirmDialog as ConfirmDialog } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import type { DeleteConfirmDialogProps } from './types';
 
-export default function DeleteConfirmDialog( { onClose, onConfirm } ) {
+export default function DeleteConfirmDialog( {
+	onClose,
+	onConfirm,
+}: DeleteConfirmDialogProps ) {
 	return (
 		<ConfirmDialog
 			isOpen

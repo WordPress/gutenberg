@@ -2,10 +2,14 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { decodeEntities } from '@wordpress/html-entities';
 
 // Copied from packages/block-library/src/navigation/edit/navigation-menu-selector.jsx.
-export default function buildNavigationLabel( title, id, status ) {
+export default function buildNavigationLabel(
+	title: { rendered?: string } | undefined,
+	id: number,
+	status: string
+) {
 	if ( ! title?.rendered ) {
 		/* translators: %s: the index of the menu in the list of menus. */
-		return sprintf( __( '(no title %s)' ), id );
+		return sprintf( __( '(no title %s)' ), String( id ) );
 	}
 
 	if ( status === 'publish' ) {
