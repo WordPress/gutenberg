@@ -11,7 +11,10 @@ import { unlock } from '../../lock-unlock';
 
 const { getTemplateInfo } = unlock( coreDataPrivateApis );
 
-function useEditorTitle( postType, postId ) {
+function useEditorTitle(
+	postType: string,
+	postId: string | number | undefined
+) {
 	const { title, isLoaded } = useSelect(
 		( select ) => {
 			const {

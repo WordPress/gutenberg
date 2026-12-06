@@ -4,7 +4,7 @@ import { store as editorStore } from '@wordpress/editor';
 import { useLayoutEffect } from '@wordpress/element';
 import { DEFAULT_DEVICE_TYPE } from '../block-editor/viewport';
 
-export function useAdaptEditorToCanvas( canvas ) {
+export function useAdaptEditorToCanvas( canvas: string ) {
 	const { clearSelectedBlock } = useDispatch( blockEditorStore );
 	const {
 		editPost,

@@ -12,7 +12,11 @@ const { useHistory, useLocation } = unlock( routerPrivateApis );
  */
 const URL_WRITE_DEBOUNCE_MS = 300;
 
-export default function useRevisionsURLSync( enabled, postType, postId ) {
+export default function useRevisionsURLSync(
+	enabled: boolean,
+	postType: string,
+	postId: string | number | undefined
+) {
 	const location = useLocation();
 	const history = useHistory();
 	const { currentPostType, currentPostId, currentRevisionId } = useSelect(
@@ -38,8 +42,8 @@ export default function useRevisionsURLSync( enabled, postType, postId ) {
 	// The route can change before the editor store. Wait until both point to the
 	// same entity so a revision from the previous entity is not copied into the
 	// new URL.
-	const handledEntityKeyRef = useRef( null );
-	const lastURLWriteTimeRef = useRef( null );
+	const handledEntityKeyRef = useRef< string | null >( null );
+	const lastURLWriteTimeRef = useRef< number | null >( null );
 	useEffect( () => {
 		if ( ! enabled ) {
 			handledEntityKeyRef.current = null;
@@ -113,7 +117,7 @@ export default function useRevisionsURLSync( enabled, postType, postId ) {
 			}
 		};
 		if (
-			Date.now() - lastURLWriteTimeRef.current >=
+			Date.now() - lastURLWriteTimeRef.current! >=
 			URL_WRITE_DEBOUNCE_MS
 		) {
 			write();
