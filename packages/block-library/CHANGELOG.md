@@ -5,6 +5,7 @@
 ### Enhancements
 
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
+-   Media & Text: Add caption and Enlarge on click (lightbox) options for the media side, matching the Image block ([#81055](https://github.com/WordPress/gutenberg/pull/81055)).
 
 ### Bug Fixes
 
