@@ -218,7 +218,7 @@ export default function useClipboardHandler() {
 				return { type: 'none' };
 			}
 
-			const blocks = files.length
+			let blocks = files.length
 				? getBlocksFromFiles( files )
 				: pasteHandler( { HTML: html, plainText, mode } );
 
@@ -227,17 +227,16 @@ export default function useClipboardHandler() {
 				return { type: 'native' };
 			}
 
-			if ( isFullySelected ) {
-				return { type: 'replace', blocks };
-			}
+			const [ firstSelectedClientId ] = selectedBlockClientIds;
 
 			// If a block doesn't support splitting, let rich text paste
-			// inline.
+			// inline unless the selection already spans whole blocks.
 			if (
+				! isFullySelected &&
 				! isMultiSelection &&
 				! hasBlockSupport(
 					// The selected block has a name.
-					getBlockName( selectedBlockClientIds[ 0 ] )!,
+					getBlockName( firstSelectedClientId )!,
 					'splitting',
 					false
 				) &&
@@ -246,14 +245,25 @@ export default function useClipboardHandler() {
 				return { type: 'native' };
 			}
 
-			// Pasting over an entirely selected block replaces it, the
-			// equivalent of pasting into an empty block.
-			if ( isEntireBlockSelected ) {
-				return { type: 'replace', blocks };
+			const rootClientId = getBlockRootClientId( firstSelectedClientId );
+
+			// Keep the allowed top-level blocks in mixed clipboard content.
+			// Nested blocks may need the parent-specific transforms below.
+			if ( ! rootClientId ) {
+				const allowedBlocks = blocks.filter( ( block ) =>
+					canInsertBlockType( block.name, rootClientId )
+				);
+				// Keep the existing fallback if nothing can be inserted.
+				if ( allowedBlocks.length ) {
+					blocks = allowedBlocks;
+				}
 			}
 
-			const [ firstSelectedClientId ] = selectedBlockClientIds;
-			const rootClientId = getBlockRootClientId( firstSelectedClientId );
+			// Pasting over an entirely selected block replaces it, the
+			// equivalent of pasting into an empty block.
+			if ( isFullySelected || isEntireBlockSelected ) {
+				return { type: 'replace', blocks };
+			}
 
 			const newBlocks: Block[] = [];
 
