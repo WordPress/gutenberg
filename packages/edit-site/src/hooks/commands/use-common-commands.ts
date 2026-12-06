@@ -3,6 +3,7 @@ import { useDispatch, useSelect } from '@wordpress/data';
 import { __, isRTL } from '@wordpress/i18n';
 import { rotateLeft, rotateRight, help, backup } from '@wordpress/icons';
 import { useCommandLoader } from '@wordpress/commands';
+import type { CommandConfig } from '@wordpress/commands';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as coreStore } from '@wordpress/core-data';
@@ -28,7 +29,7 @@ const getGlobalStylesToggleWelcomeGuideCommands = () =>
 			return select( coreStore ).getCurrentTheme().is_block_theme;
 		}, [] );
 
-		const commands = useMemo( () => {
+		const commands = useMemo< CommandConfig[] >( () => {
 			if ( ! isBlockBasedTheme ) {
 				return [];
 			}
@@ -73,7 +74,7 @@ const getGlobalStylesResetCommands = () =>
 			( Object.keys( user?.styles ?? {} ).length > 0 ||
 				Object.keys( user?.settings ?? {} ).length > 0 );
 
-		const commands = useMemo( () => {
+		const commands = useMemo< CommandConfig[] >( () => {
 			if ( ! canReset ) {
 				return [];
 			}
@@ -115,7 +116,7 @@ const getGlobalStylesOpenRevisionsCommands = () =>
 			return !! globalStyles?._links?.[ 'version-history' ]?.[ 0 ]?.count;
 		}, [] );
 
-		const commands = useMemo( () => {
+		const commands = useMemo< CommandConfig[] >( () => {
 			if ( ! hasRevisions ) {
 				return [];
 			}

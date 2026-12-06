@@ -14,7 +14,7 @@ const shortcutName = 'core/edit-site/save';
 /**
  * Register the save keyboard shortcut in view mode.
  *
- * @return {null} Returns null.
+ * @return Returns null.
  */
 export default function SaveKeyboardShortcut() {
 	const { __experimentalGetDirtyEntityRecords, isSavingEntityRecord } =
