@@ -14,14 +14,15 @@ export default [
 					isRepeated: false,
 					dimRatio: 100,
 					backgroundType: 'image',
-					minHeight: 66,
-					minHeightUnit: 'vh',
 					customGradient:
 						'linear-gradient(90deg,rgb(35,74,20) 50%,rgb(225,137,116) 50%)',
 					isDark: false,
 					tagName: 'div',
 					align: 'full',
 					style: {
+						dimensions: {
+							minHeight: '66vh',
+						},
 						spacing: {
 							padding: {
 								top: '5vw',
@@ -77,7 +78,8 @@ export default [
 								name: 'core/image',
 								isValid: true,
 								attributes: {
-									url: 'https://pd.w.org/2022/03/3866241b433db4ee2.96648572.jpeg',
+									// Served from `storybook/static`.
+									url: 'landscape.svg',
 									alt: '',
 									caption: '',
 									sizeSlug: 'large',
@@ -90,7 +92,7 @@ export default [
 								},
 								innerBlocks: [],
 								originalContent:
-									'<figure class="wp-block-image size-large is-style-default"><img src="https://pd.w.org/2022/03/3866241b433db4ee2.96648572.jpeg" alt="" /></figure>',
+									'<figure class="wp-block-image size-large is-style-default"><img src="landscape.svg" alt="" /></figure>',
 								validationIssues: [],
 							},
 							{
@@ -112,12 +114,12 @@ export default [
 								name: 'core/heading',
 								isValid: true,
 								attributes: {
-									textAlign: 'center',
 									content: 'Etcetera',
 									level: 2,
 									align: 'wide',
 									style: {
 										typography: {
+											textAlign: 'center',
 											fontSize: '50px',
 											fontStyle: 'normal',
 											fontWeight: '400',
@@ -367,11 +369,11 @@ export default [
 										name: 'core/paragraph',
 										isValid: true,
 										attributes: {
-											align: 'right',
 											content: "Let<br>'EM<br>Roll",
 											dropCap: false,
 											style: {
 												typography: {
+													textAlign: 'right',
 													fontSize: '148px',
 													textTransform: 'uppercase',
 													fontStyle: 'normal',
@@ -393,11 +395,11 @@ export default [
 										name: 'core/paragraph',
 										isValid: true,
 										attributes: {
-											align: 'right',
 											content: 'Big<br>John<br>Patton',
 											dropCap: false,
 											style: {
 												typography: {
+													textAlign: 'right',
 													fontSize: '148px',
 													textTransform: 'uppercase',
 													fontStyle: 'normal',
@@ -672,14 +674,15 @@ export default [
 					dimRatio: 100,
 					customOverlayColor: '#ffb43c',
 					backgroundType: 'image',
-					minHeight: 66,
-					minHeightUnit: 'vh',
 					isDark: false,
 					useFeaturedImage: false,
 					tagName: 'div',
 					align: 'full',
 					textColor: 'black',
 					style: {
+						dimensions: {
+							minHeight: '66vh',
+						},
 						spacing: {
 							padding: {
 								top: '48px',
@@ -719,12 +722,12 @@ export default [
 								name: 'core/paragraph',
 								isValid: true,
 								attributes: {
-									align: 'left',
 									content:
 										'<mark style="color:#a65a00" class="has-inline-color">✴︎</mark> Walk',
 									dropCap: false,
 									style: {
 										typography: {
+											textAlign: 'left',
 											fontSize: '148px',
 											textTransform: 'uppercase',
 											fontStyle: 'normal',
@@ -746,11 +749,11 @@ export default [
 								name: 'core/paragraph',
 								isValid: true,
 								attributes: {
-									align: 'right',
 									content: 'In the',
 									dropCap: false,
 									style: {
 										typography: {
+											textAlign: 'right',
 											fontSize: '148px',
 											textTransform: 'uppercase',
 											fontStyle: 'normal',
@@ -772,11 +775,11 @@ export default [
 								name: 'core/paragraph',
 								isValid: true,
 								attributes: {
-									align: 'left',
 									content: 'Park',
 									dropCap: false,
 									style: {
 										typography: {
+											textAlign: 'left',
 											fontSize: '148px',
 											textTransform: 'uppercase',
 											fontStyle: 'normal',
@@ -798,11 +801,11 @@ export default [
 								name: 'core/paragraph',
 								isValid: true,
 								attributes: {
-									align: 'center',
 									content: '—01.03',
 									dropCap: false,
 									style: {
 										typography: {
+											textAlign: 'center',
 											fontSize: '140px',
 											textTransform: 'uppercase',
 											fontStyle: 'italic',
