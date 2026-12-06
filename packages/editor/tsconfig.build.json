@@ -2,8 +2,11 @@
 	"$schema": "https://json.schemastore.org/tsconfig.json",
 	"extends": "@wordpress/monorepo-tools/tsconfig/base.json",
 	"compilerOptions": {
-		"types": [ "style-imports", "react-css-custom-properties" ],
-		"checkJs": false
+		"types": [
+			"gutenberg-env",
+			"style-imports",
+			"react-css-custom-properties"
+		]
 	},
 	"references": [
 		{ "path": "../a11y/tsconfig.build.json" },
@@ -42,6 +45,7 @@
 		{ "path": "../private-apis/tsconfig.build.json" },
 		{ "path": "../rich-text/tsconfig.build.json" },
 		{ "path": "../server-side-render/tsconfig.build.json" },
+		{ "path": "../style-runtime/tsconfig.build.json" },
 		{ "path": "../theme/tsconfig.build.json" },
 		{ "path": "../ui/tsconfig.build.json" },
 		{ "path": "../url/tsconfig.build.json" },

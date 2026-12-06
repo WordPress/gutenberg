@@ -25,7 +25,8 @@ import {
 import { getImageDimensions } from '../get-image-dimensions';
 import { CLIENT_SIDE_SUPPORTED_MIME_TYPES, HEIC_MIME_TYPES } from './constants';
 import { StubFile } from '../stub-file';
-import { ErrorCode, UploadError } from '../upload-error';
+import { ErrorCode, UploadError, isStorageLimitError } from '../upload-error';
+import { getIncompleteUploadMessage } from '../error-messages';
 import { debug, measure } from './utils/debug-logger';
 import {
 	vipsResizeImage,
@@ -49,6 +50,7 @@ import type {
 	AddAction,
 	AdditionalData,
 	AddOperationsAction,
+	AddWarningAction,
 	Attachment,
 	BatchId,
 	CacheBlobUrlAction,
@@ -1900,11 +1902,29 @@ export function generateThumbnails( id: QueueItemId ) {
 					// Check if the image actually exceeds the threshold.
 					// Only create a scaled version for images larger than the threshold,
 					// matching WordPress core's wp_create_image_subsizes() behavior.
-					const bitmap = await createImageBitmap( thumbnailSource );
-					const needsScaling =
-						bitmap.width > bigImageSizeThreshold ||
-						bitmap.height > bigImageSizeThreshold;
-					bitmap.close();
+					//
+					// Some browsers cannot decode every image that the wasm-vips
+					// pipeline above was able to decode (e.g. certain JPEGs), which
+					// makes createImageBitmap() reject. Treat that as "no scaling
+					// needed" rather than letting the rejection bubble up and skip
+					// finishOperation() below, which would otherwise leave the item
+					// stuck in THUMBNAIL_GENERATION and cause it to be reprocessed
+					// (and its sub-sizes re-queued) indefinitely.
+					let needsScaling = false;
+					try {
+						const bitmap =
+							await createImageBitmap( thumbnailSource );
+						needsScaling =
+							bitmap.width > bigImageSizeThreshold ||
+							bitmap.height > bigImageSizeThreshold;
+						bitmap.close();
+					} catch ( err ) {
+						// eslint-disable-next-line no-console
+						console.warn(
+							'Could not determine whether the image exceeds the big image size threshold; skipping the scaled version.',
+							err
+						);
+					}
 
 					if ( needsScaling ) {
 						// Rename sourceFile to match the server attachment filename.
@@ -2020,6 +2040,26 @@ export function finalizeItem( id: QueueItemId ) {
 				);
 				return;
 			}
+		}
+
+		// The attachment is kept, but a file it should have is missing.
+		// Nothing else reports that: the item's own callbacks see a success.
+		if ( item.subSizeError ) {
+			const code = isStorageLimitError( item.subSizeError )
+				? ErrorCode.STORAGE_LIMIT_REACHED
+				: ErrorCode.GENERAL;
+			dispatch< AddWarningAction >( {
+				type: Type.AddWarning,
+				warning: {
+					id,
+					code,
+					// A HEIC upload's source file is the converted JPEG.
+					message: getIncompleteUploadMessage(
+						code,
+						( item.originalHeicFile ?? item.sourceFile ).name
+					),
+				},
+			} );
 		}
 
 		dispatch.finishOperation( id, updates );

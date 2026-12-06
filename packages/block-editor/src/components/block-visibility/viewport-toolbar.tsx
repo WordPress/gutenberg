@@ -1,34 +1,24 @@
 import { __ } from '@wordpress/i18n';
 import { ToolbarButton, ToolbarGroup } from '@wordpress/components';
-import { useRef, useEffect } from '@wordpress/element';
+import { useState } from '@wordpress/element';
 import { seen, unseen } from '@wordpress/icons';
-import { hasBlockSupport } from '@wordpress/blocks';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as blockEditorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import { useSettings } from '../use-settings';
-import type { TreeBlock } from '../../store/types';
 import type { BlockVisibilityClientIdsProps } from './types';
 
 export default function BlockVisibilityViewportToolbar( {
 	clientIds,
 }: BlockVisibilityClientIdsProps ) {
-	const hasBlockVisibilityButtonShownRef = useRef( false );
 	const [ blockVisibility ] = useSettings( 'blockVisibility.allowEditing' );
-	const { canToggleBlockVisibility, areBlocksHiddenAnywhere } = useSelect(
+	const { canEditVisibility, areBlocksHiddenAnywhere } = useSelect(
 		( select ) => {
-			const { getBlocksByClientId, getBlockName, isBlockHiddenAnywhere } =
-				unlock( select( blockEditorStore ) );
-			const _blocks = getBlocksByClientId( clientIds );
+			const { canEditBlocksVisibility, isBlockHiddenAnywhere } = unlock(
+				select( blockEditorStore )
+			);
 			return {
-				canToggleBlockVisibility: _blocks.every(
-					( { clientId }: TreeBlock ) =>
-						hasBlockSupport(
-							getBlockName( clientId ),
-							'visibility',
-							true
-						)
-				),
+				canEditVisibility: canEditBlocksVisibility( clientIds ),
 				areBlocksHiddenAnywhere: clientIds?.every( ( clientId ) =>
 					isBlockHiddenAnywhere( clientId )
 				),
@@ -38,28 +28,21 @@ export default function BlockVisibilityViewportToolbar( {
 		[ clientIds ]
 	);
 	const blockEditorDispatch = useDispatch( blockEditorStore );
+	const [ hasButtonShown, setHasButtonShown ] = useState(
+		areBlocksHiddenAnywhere
+	);
 
-	/*
-	 * If the block visibility button has been shown, we don't want to
-	 * remove it from the toolbar until the toolbar is rendered again
-	 * without it. Removing it beforehand can cause focus loss issues.
-	 * It needs to return focus from whence it came, and to do that,
-	 * we need to leave the button in the toolbar.
-	 */
-	useEffect( () => {
-		if ( areBlocksHiddenAnywhere ) {
-			hasBlockVisibilityButtonShownRef.current = true;
-		}
-	}, [ areBlocksHiddenAnywhere ] );
+	// Once shown, keep the button until the toolbar remounts. Removing it
+	// early would lose the focus the modal needs to return to it.
+	if ( areBlocksHiddenAnywhere && ! hasButtonShown ) {
+		setHasButtonShown( true );
+	}
 
 	if ( blockVisibility === false ) {
 		return null;
 	}
 
-	if (
-		! areBlocksHiddenAnywhere &&
-		! hasBlockVisibilityButtonShownRef.current
-	) {
+	if ( ! hasButtonShown ) {
 		return null;
 	}
 
@@ -68,7 +51,7 @@ export default function BlockVisibilityViewportToolbar( {
 	return (
 		<ToolbarGroup className="block-editor-block-visibility-toolbar">
 			<ToolbarButton
-				disabled={ ! canToggleBlockVisibility }
+				disabled={ ! canEditVisibility }
 				icon={ areBlocksHiddenAnywhere ? unseen : seen }
 				label={
 					areBlocksHiddenAnywhere ? __( 'Hidden' ) : __( 'Visible' )

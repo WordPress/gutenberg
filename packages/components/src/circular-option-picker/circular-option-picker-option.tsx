@@ -1,7 +1,7 @@
 import clsx from 'clsx';
 import type { ForwardedRef } from 'react';
-import { useInstanceId } from '@wordpress/compose';
-import { forwardRef, useContext, useEffect } from '@wordpress/element';
+import { useInstanceId, useIsomorphicLayoutEffect } from '@wordpress/compose';
+import { forwardRef, useContext } from '@wordpress/element';
 import { Icon, check } from '@wordpress/icons';
 import { CircularOptionPickerContext } from './circular-option-picker-context';
 import Button from '../button';
@@ -44,12 +44,11 @@ function UnforwardedOptionAsOption(
 
 	const { setActiveId, activeId } = useContext( CircularOptionPickerContext );
 
-	useEffect( () => {
+	// Make the selected option the initial active item. A layout effect runs
+	// before `Composite` falls back to its first item.
+	useIsomorphicLayoutEffect( () => {
 		if ( isSelected && ! activeId ) {
-			// The setTimeout call is necessary to make sure that this update
-			// doesn't get overridden by `Composite`'s internal logic, which picks
-			// an initial active item if one is not specifically set.
-			window.setTimeout( () => setActiveId?.( id ), 0 );
+			setActiveId?.( id );
 		}
 	}, [ isSelected, setActiveId, activeId, id ] );
 

@@ -6,6 +6,12 @@
 	min-width: 300px;
 }
 
+.block-editor-block-switcher__transforms__menugroup .components-menu-item__button:focus:not([aria-disabled="true"]) .block-editor-block-icon.has-colors {
+	// Override inline icon colors to match the highlighted transform item.
+	color: inherit !important;
+	background-color: transparent !important;
+}
+
 .block-editor-block-switcher__popover-preview-container {
 	left: 0;
 	position: absolute;
@@ -20,9 +26,13 @@
 
 	.components-popover__content {
 		width: 300px;
+		// Hard-coded high-contrast stroke that matches the block toolbar. Update it
+		// with the block toolbar design, see
+		// https://github.com/WordPress/gutenberg/issues/67426 and
+		// https://github.com/WordPress/gutenberg/pull/84567.
 		border: $border-width solid $gray-900;
 		background: $white;
-		border-radius: $radius-medium;
+		border-radius: var(--wpds-border-radius-md);
 		outline: none;
 		box-shadow: none;
 		overflow: auto;
@@ -55,7 +65,7 @@
 
 		.block-editor-block-switcher__preview-patterns-container-list__item {
 			height: 100%;
-			border-radius: $radius-small;
+			border-radius: var(--wpds-border-radius-sm);
 			position: relative;
 			border: $border-width solid transparent;
 
