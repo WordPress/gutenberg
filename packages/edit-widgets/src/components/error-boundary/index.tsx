@@ -4,6 +4,15 @@ import { __, _x } from '@wordpress/i18n';
 import { Card, CollapsibleCard, Notice, Stack, Text } from '@wordpress/ui';
 import { useCopyToClipboard } from '@wordpress/compose';
 import { doAction } from '@wordpress/hooks';
+import type { ErrorInfo } from 'react';
+import type {
+	CaughtError,
+	CopyButtonProps,
+	ErrorBoundaryProps,
+	ErrorBoundaryState,
+	ErrorReportProps,
+	ErrorSection,
+} from './types';
 
 function getErrorNotice() {
 	return {
@@ -15,11 +24,11 @@ function getErrorNotice() {
 }
 
 // A boundary catches whatever was thrown, which is not always an `Error`.
-function getErrorName( error ) {
+function getErrorName( error: CaughtError ) {
 	return ( error instanceof Error && error.name ) || 'Error';
 }
 
-function getErrorMessage( error ) {
+function getErrorMessage( error: CaughtError ) {
 	if ( typeof error === 'string' && error ) {
 		return error;
 	}
@@ -34,8 +43,11 @@ function getErrorMessage( error ) {
 // The sections of the report, shared by the copied Markdown and the details
 // panel so that the two cannot drift apart. Deliberately untranslated: both
 // are developer-facing, and the report is pasted into a bug report.
-function getErrorSections( error, componentStack ) {
-	const sections = [
+function getErrorSections(
+	error: CaughtError,
+	componentStack: ErrorReportProps[ 'componentStack' ]
+) {
+	const sections: ErrorSection[] = [
 		{ label: getErrorName( error ), content: getErrorMessage( error ) },
 	];
 
@@ -66,7 +78,10 @@ function getErrorSections( error, componentStack ) {
 
 // Markdown, so the report stays readable as plain text and renders when pasted
 // into a bug report.
-function getErrorReport( error, componentStack ) {
+function getErrorReport(
+	error: CaughtError,
+	componentStack: ErrorReportProps[ 'componentStack' ]
+) {
 	const sections = getErrorSections( error, componentStack ).map(
 		( { label, content, preformatted } ) =>
 			`**${ label }**\n\n${
@@ -77,7 +92,11 @@ function getErrorReport( error, componentStack ) {
 	return [ '### Error report', ...sections ].join( '\n\n' );
 }
 
-function CopyButton( { text, children, variant = 'outline' } ) {
+function CopyButton( {
+	text,
+	children,
+	variant = 'outline',
+}: CopyButtonProps ) {
 	const ref = useCopyToClipboard( text );
 	return (
 		<Notice.ActionButton variant={ variant } ref={ ref }>
@@ -86,7 +105,7 @@ function CopyButton( { text, children, variant = 'outline' } ) {
 	);
 }
 
-function ErrorReport( { error, componentStack } ) {
+function ErrorReport( { error, componentStack }: ErrorReportProps ) {
 	return (
 		<Stack
 			className="edit-widgets-error-boundary__report"
@@ -107,7 +126,7 @@ function ErrorReport( { error, componentStack } ) {
 	);
 }
 
-function ErrorDetails( { error, componentStack } ) {
+function ErrorDetails( { error, componentStack }: ErrorReportProps ) {
 	return (
 		<CollapsibleCard.Root className="edit-widgets-error-boundary__details">
 			<CollapsibleCard.Header>
@@ -123,8 +142,11 @@ function ErrorDetails( { error, componentStack } ) {
 	);
 }
 
-export default class ErrorBoundary extends Component {
-	constructor( ...args ) {
+export default class ErrorBoundary extends Component<
+	ErrorBoundaryProps,
+	ErrorBoundaryState
+> {
+	constructor( ...args: [ ErrorBoundaryProps ] ) {
 		super( ...args );
 
 		this.state = {
@@ -133,14 +155,14 @@ export default class ErrorBoundary extends Component {
 		};
 	}
 
-	componentDidCatch( error, errorInfo ) {
+	componentDidCatch( error: Error, errorInfo: ErrorInfo ) {
 		const { title, description } = getErrorNotice();
 		speak( `${ title }. ${ description }`, 'assertive' );
 		this.setState( { componentStack: errorInfo?.componentStack } );
 		doAction( 'editor.ErrorBoundary.errorLogged', error, errorInfo );
 	}
 
-	static getDerivedStateFromError( error ) {
+	static getDerivedStateFromError( error: CaughtError ) {
 		return { error };
 	}
 

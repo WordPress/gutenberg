@@ -4,6 +4,7 @@ import { __, sprintf, _n } from '@wordpress/i18n';
 import { createInterpolateElement } from '@wordpress/element';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as editWidgetsStore } from '../../store';
+import type { WelcomeGuideImageProps } from './types';
 
 export default function WelcomeGuide() {
 	const isActive = useSelect(
@@ -19,7 +20,10 @@ export default function WelcomeGuide() {
 
 	const widgetAreas = useSelect(
 		( select ) =>
-			select( editWidgetsStore ).getWidgetAreas( { per_page: -1 } ),
+			select( editWidgetsStore ).getWidgetAreas(
+				// @ts-expect-error `getWidgetAreas` takes no arguments, but they are part of the key its resolver runs under.
+				{ per_page: -1 }
+			),
 		[]
 	);
 
@@ -31,7 +35,7 @@ export default function WelcomeGuide() {
 		( widgetArea ) =>
 			widgetArea.id === 'wp_inactive_widgets' ||
 			widgetArea.widgets.every( ( widgetId ) =>
-				widgetId.startsWith( 'block-' )
+				( widgetId as string ).startsWith( 'block-' )
 			)
 	);
 
@@ -71,7 +75,7 @@ export default function WelcomeGuide() {
 												'Your theme provides %s different “block” areas for you to add and edit content. Try adding a search bar, social icons, or other types of blocks here and see how they’ll look on your site.',
 												numWidgetAreas
 											),
-											numWidgetAreas
+											String( numWidgetAreas )
 										) }
 									</p>
 								</>
@@ -173,6 +177,7 @@ export default function WelcomeGuide() {
 									),
 									{
 										a: (
+											// @ts-expect-error `createInterpolateElement` fills in the children.
 											<ExternalLink
 												href={ __(
 													'https://wordpress.org/documentation/article/wordpress-block-editor/'
@@ -190,7 +195,10 @@ export default function WelcomeGuide() {
 	);
 }
 
-function WelcomeGuideImage( { nonAnimatedSrc, animatedSrc } ) {
+function WelcomeGuideImage( {
+	nonAnimatedSrc,
+	animatedSrc,
+}: WelcomeGuideImageProps ) {
 	return (
 		<picture className="edit-widgets-welcome-guide__image">
 			<source
