@@ -206,8 +206,7 @@ const CommentsList = ( {
 		{ comments &&
 			comments.map( ( { commentId, ...comment }, index ) => (
 				<BlockContextProvider
-					// @ts-expect-error Bug: `commentId` is destructured out above, so this is always `undefined`.
-					key={ comment.commentId || index }
+					key={ commentId || index }
 					value={ {
 						// If the commentId is negative it means that this comment is a
 						// "placeholder" and that the block is most likely being used in the
