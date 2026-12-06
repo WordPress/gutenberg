@@ -376,7 +376,9 @@ const getPriorityLevels: GetPriorityLevels = ( directives ) => {
 };
 
 // Component that wraps each priority level of directives of an element.
-const Directives = ( {
+// Exported so `render.ts` can rebuild it on the splice path (it re-renders
+// its `element` prop through the directive chain when that vnode is replaced).
+export const Directives = ( {
 	directives,
 	priorityLevels: [ currentPriorityLevel, ...nextPriorityLevels ],
 	element,
