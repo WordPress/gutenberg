@@ -118,13 +118,11 @@ export default function DocumentBar( props: {
 			documentTitle: _document.title,
 			isNotFound:
 				! _document &&
-				! isResolvingSelector(
-					'getEditedEntityRecord',
+				! isResolvingSelector( 'getEditedEntityRecord', [
 					'postType',
-					// @ts-expect-error Bug: `isResolving` expects an args array as the second argument.
 					_postType,
-					_postId
-				),
+					_postId,
+				] ),
 			templateTitle: _templateInfo.title,
 			onNavigateToPreviousEntityRecord:
 				getEditorSettings().onNavigateToPreviousEntityRecord,
