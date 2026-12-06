@@ -44,11 +44,11 @@ Returns the edited post's context object.
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 
 _Returns_
 
-- `Object`: Page.
+- `Record< string, unknown > | undefined`: Page.
 
 ### getEditedPostId
 
@@ -58,11 +58,11 @@ Returns the ID of the currently edited template or template part.
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 
 _Returns_
 
-- `?string`: Post ID.
+- `string | undefined`: Post ID.
 
 ### getEditedPostType
 
@@ -72,11 +72,11 @@ Returns the current edited post type (wp_template or wp_template_part).
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 
 _Returns_
 
-- `?TemplateType`: Template type.
+- `string | undefined`: Template type.
 
 ### getEditorMode
 
@@ -106,11 +106,11 @@ Returns the current page object.
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 
 _Returns_
 
-- `Object`: Page.
+- `Pick< EditedPost, 'context' >`: Page.
 
 ### getReusableBlocks
 
@@ -130,11 +130,11 @@ Returns the site editor settings.
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 
 _Returns_
 
-- `Object`: Settings.
+- `Record< string, unknown >`: Settings.
 
 ### hasPageContentFocus
 
@@ -154,12 +154,12 @@ Returns whether the given feature is enabled or not.
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 - _featureName_ `string`: Feature slug.
 
 _Returns_
 
-- `boolean`: Is active.
+- Is active.
 
 ### isInserterOpened
 
@@ -203,7 +203,7 @@ _Related_
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 
 _Returns_
 
@@ -215,7 +215,7 @@ Returns the current opened/closed state of the save panel.
 
 _Parameters_
 
-- _state_ `Object`: Global application state.
+- _state_ `EditSiteState`: Global application state.
 
 _Returns_
 

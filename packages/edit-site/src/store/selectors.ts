@@ -4,25 +4,25 @@ import deprecated from '@wordpress/deprecated';
 import { store as preferencesStore } from '@wordpress/preferences';
 import { store as editorStore } from '@wordpress/editor';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { DataRegistry } from '@wordpress/data';
+import type { Block } from '@wordpress/blocks';
+import type { WpTemplatePart } from '@wordpress/core-data';
 import { unlock } from '../lock-unlock';
 import { TEMPLATE_PART_POST_TYPE } from '../utils/constants';
 import getFilteredTemplatePartBlocks from '../utils/get-filtered-template-parts';
-
-/**
- * @typedef {'template'|'template_type'} TemplateType Template type.
- */
+import type { EditedPost, EditSiteState } from './types';
 
 /**
  * Returns whether the given feature is enabled or not.
  *
  * @deprecated
- * @param {Object} state       Global application state.
- * @param {string} featureName Feature slug.
+ * @param state       Global application state.
+ * @param featureName Feature slug.
  *
- * @return {boolean} Is active.
+ * @return Is active.
  */
 export const isFeatureActive = createRegistrySelector(
-	( select ) => ( _, featureName ) => {
+	( select ) => ( _: EditSiteState, featureName: string ) => {
 		deprecated( `select( 'core/edit-site' ).isFeatureActive`, {
 			since: '6.0',
 			alternative: `select( 'core/preferences' ).get`,
@@ -100,11 +100,11 @@ export const getReusableBlocks = createRegistrySelector( ( select ) => () => {
 /**
  * Returns the site editor settings.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} Settings.
+ * @return Settings.
  */
-export function getSettings( state ) {
+export function getSettings( state: EditSiteState ): Record< string, unknown > {
 	// It is important that we don't inject anything into these settings locally.
 	// The reason for this is that we have an effect in place that calls setSettings based on the previous value of getSettings.
 	// If we add computed settings here, we'll be adding these computed settings to the state which is very unexpected.
@@ -125,11 +125,11 @@ export function getHomeTemplateId() {
  * Returns the current edited post type (wp_template or wp_template_part).
  *
  * @deprecated
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {?TemplateType} Template type.
+ * @return Template type.
  */
-export function getEditedPostType( state ) {
+export function getEditedPostType( state: EditSiteState ): string | undefined {
 	deprecated( "select( 'core/edit-site' ).getEditedPostType", {
 		since: '6.8',
 		alternative: "select( 'core/editor' ).getCurrentPostType",
@@ -141,11 +141,11 @@ export function getEditedPostType( state ) {
  * Returns the ID of the currently edited template or template part.
  *
  * @deprecated
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {?string} Post ID.
+ * @return Post ID.
  */
-export function getEditedPostId( state ) {
+export function getEditedPostId( state: EditSiteState ): string | undefined {
 	deprecated( "select( 'core/edit-site' ).getEditedPostId", {
 		since: '6.8',
 		alternative: "select( 'core/editor' ).getCurrentPostId",
@@ -157,11 +157,13 @@ export function getEditedPostId( state ) {
  * Returns the edited post's context object.
  *
  * @deprecated
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} Page.
+ * @return Page.
  */
-export function getEditedPostContext( state ) {
+export function getEditedPostContext(
+	state: EditSiteState
+): Record< string, unknown > | undefined {
 	deprecated( "select( 'core/edit-site' ).getEditedPostContext", {
 		since: '6.8',
 	} );
@@ -173,11 +175,11 @@ export function getEditedPostContext( state ) {
  * Returns the current page object.
  *
  * @deprecated
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} Page.
+ * @return Page.
  */
-export function getPage( state ) {
+export function getPage( state: EditSiteState ): Pick< EditedPost, 'context' > {
 	deprecated( "select( 'core/edit-site' ).getPage", {
 		since: '6.8',
 	} );
@@ -242,25 +244,27 @@ export const isListViewOpened = createRegistrySelector( ( select ) => () => {
 /**
  * Returns the current opened/closed state of the save panel.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} True if the save panel should be open; false if closed.
+ * @return True if the save panel should be open; false if closed.
  */
-export function isSaveViewOpened( state ) {
+export function isSaveViewOpened( state: EditSiteState ): boolean {
 	return state.saveViewPanel;
 }
 
-function getBlocksAndTemplateParts( select ) {
-	const templateParts = select( coreDataStore ).getEntityRecords(
-		'postType',
-		TEMPLATE_PART_POST_TYPE,
-		{ per_page: -1 }
-	);
+function getBlocksAndTemplateParts(
+	select: DataRegistry[ 'select' ]
+): [ Block[], WpTemplatePart[] | null ] {
+	const templateParts = select(
+		coreDataStore
+	).getEntityRecords< WpTemplatePart >( 'postType', TEMPLATE_PART_POST_TYPE, {
+		per_page: -1,
+	} );
 
 	const { getBlocksByName, getBlocksByClientId } = select( blockEditorStore );
 
 	const clientIds = getBlocksByName( 'core/template-part' );
-	const blocks = getBlocksByClientId( clientIds );
+	const blocks = getBlocksByClientId( clientIds ) as Block[];
 	return [ blocks, templateParts ];
 }
 
@@ -341,11 +345,11 @@ export function isNavigationOpened() {
  *
  * @see setPage
  * @deprecated
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether or not the editor has a page loaded into it.
+ * @return Whether or not the editor has a page loaded into it.
  */
-export function isPage( state ) {
+export function isPage( state: EditSiteState ): boolean {
 	deprecated( "select( 'core/edit-site' ).isPage", {
 		since: '6.8',
 		alternative: "select( 'core/editor' ).getCurrentPostType",
@@ -359,9 +363,9 @@ export function isPage( state ) {
  *
  * @deprecated
  *
- * @return {boolean} Whether or not focus is on editing page content.
+ * @return Whether or not focus is on editing page content.
  */
-export function hasPageContentFocus() {
+export function hasPageContentFocus(): boolean {
 	deprecated( `select( 'core/edit-site' ).hasPageContentFocus`, {
 		since: '6.5',
 	} );
