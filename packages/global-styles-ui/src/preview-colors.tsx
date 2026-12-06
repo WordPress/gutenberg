@@ -43,7 +43,7 @@ const StylesPreviewColors = ( {
 					} }
 				>
 					<HStack
-						className="global-styles-ui-preview-colors"
+						className="global-styles-ui-preview__colors"
 						spacing={ 0 }
 						justify="center"
 						style={ {
