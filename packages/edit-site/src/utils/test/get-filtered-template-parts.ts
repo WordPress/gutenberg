@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Block } from '@wordpress/blocks';
+import type { WpTemplatePart } from '@wordpress/core-data';
 import getFilteredTemplatePartBlocks from '../get-filtered-template-parts';
 
 const NESTED_BLOCKS = [
@@ -117,8 +119,8 @@ const TEMPLATE_PARTS = [
 describe( 'getFilteredTemplatePartBlocks', () => {
 	it( 'returns a flattened list of filtered template parts preserving a depth-first order', () => {
 		const flattenedFilteredTemplateParts = getFilteredTemplatePartBlocks(
-			NESTED_BLOCKS,
-			TEMPLATE_PARTS
+			NESTED_BLOCKS as unknown as Block[],
+			TEMPLATE_PARTS as WpTemplatePart[]
 		);
 		expect( flattenedFilteredTemplateParts ).toEqual( FLATTENED_BLOCKS );
 	} );

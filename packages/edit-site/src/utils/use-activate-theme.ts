@@ -13,7 +13,7 @@ const { useHistory, useLocation } = unlock( routerPrivateApis );
 /**
  * This should be refactored to use the REST API, once the REST API can activate themes.
  *
- * @return {Function} A function that activates the theme.
+ * @return A function that activates the theme.
  */
 export function useActivateTheme() {
 	const history = useHistory();
@@ -27,8 +27,10 @@ export function useActivateTheme() {
 				currentlyPreviewingTheme() +
 				'&_wpnonce=' +
 				window.WP_BLOCK_THEME_ACTIVATE_NONCE;
+			// @ts-expect-error `startResolution` expects the selector arguments as a second argument.
 			startResolution( 'activateTheme' );
 			await window.fetch( activationURL );
+			// @ts-expect-error `finishResolution` expects the selector arguments as a second argument.
 			finishResolution( 'activateTheme' );
 			// Remove the wp_theme_preview query param: we've finished activating
 			// the queue and are switching to normal Site Editor.

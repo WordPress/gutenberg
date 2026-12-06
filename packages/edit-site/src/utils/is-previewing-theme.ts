@@ -5,9 +5,11 @@ export function isPreviewingTheme() {
 }
 
 /**
- * @return {ReturnType<typeof getQueryArg> | null} Currently previewing theme.
+ * @return Currently previewing theme.
  */
-export function currentlyPreviewingTheme() {
+export function currentlyPreviewingTheme(): ReturnType<
+	typeof getQueryArg
+> | null {
 	if ( isPreviewingTheme() ) {
 		return getQueryArg( window.location.href, 'wp_theme_preview' );
 	}
