@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   PHP-only blocks: Render the editor preview with all the block context the block uses, not only the post ID ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
+-   PHP-only blocks: Render the editor preview with all the block context the block uses, not only the post ID ([#88129](https://github.com/WordPress/gutenberg/pull/88129)).
 
 ### Bug Fixes
 
