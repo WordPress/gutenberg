@@ -1,4 +1,4 @@
-import type { SiteData } from './types';
+import type { LoadedSiteData, SiteData } from './types';
 
 /**
  * Check if the current theme data has been loaded from the REST API.
@@ -6,7 +6,9 @@ import type { SiteData } from './types';
  * @param siteData - The site data provided by the site editor route area resolvers.
  * @return True if the theme data is available, false otherwise.
  */
-export function isThemeDataLoaded( siteData: SiteData ) {
+export function isThemeDataLoaded(
+	siteData: SiteData
+): siteData is LoadedSiteData {
 	return (
 		siteData.currentTheme !== undefined && siteData.currentTheme !== null
 	);

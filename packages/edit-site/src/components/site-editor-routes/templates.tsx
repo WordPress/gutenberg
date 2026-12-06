@@ -5,10 +5,12 @@ import Editor from '../editor';
 import SidebarNavigationScreenTemplatesBrowse from '../sidebar-navigation-screen-templates-browse';
 import SidebarNavigationScreenUnsupported from '../sidebar-navigation-screen-unsupported';
 import PageTemplates from '../page-templates';
+import type { ViewListItem } from '../sidebar-dataviews/types';
 import { unlock } from '../../lock-unlock';
 import { isThemeDataLoaded } from './utils';
+import type { RouteAreaProps } from './types';
 
-async function isTemplateListView( query ) {
+async function isTemplateListView( query: RouteAreaProps[ 'query' ] ) {
 	const { activeView = 'active' } = query;
 	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
 		'postType',
@@ -16,7 +18,8 @@ async function isTemplateListView( query ) {
 	);
 	const defaultView = config?.default_view;
 	const activeViewOverrides =
-		config?.view_list?.find( ( v ) => v.slug === activeView )?.view ?? {};
+		config?.view_list?.find( ( v: ViewListItem ) => v.slug === activeView )
+			?.view ?? {};
 	const view = await loadView( {
 		kind: 'postType',
 		name: 'wp_template',
@@ -31,7 +34,7 @@ export const templatesRoute = {
 	name: 'templates',
 	path: '/template',
 	areas: {
-		sidebar( { siteData } ) {
+		sidebar( { siteData }: RouteAreaProps ) {
 			if ( ! isThemeDataLoaded( siteData ) ) {
 				return null;
 			}
@@ -41,14 +44,14 @@ export const templatesRoute = {
 				<SidebarNavigationScreenUnsupported />
 			);
 		},
-		content( { siteData } ) {
+		content( { siteData }: RouteAreaProps ) {
 			const isBlockTheme = siteData.currentTheme?.is_block_theme;
 			if ( ! isBlockTheme ) {
 				return undefined;
 			}
 			return <PageTemplates />;
 		},
-		async preview( { query, siteData } ) {
+		async preview( { query, siteData }: RouteAreaProps ) {
 			const isBlockTheme = siteData.currentTheme?.is_block_theme;
 			if ( ! isBlockTheme ) {
 				return undefined;
@@ -56,7 +59,7 @@ export const templatesRoute = {
 			const isListView = await isTemplateListView( query );
 			return isListView ? <Editor /> : undefined;
 		},
-		mobileSidebar( { siteData } ) {
+		mobileSidebar( { siteData }: RouteAreaProps ) {
 			if ( ! isThemeDataLoaded( siteData ) ) {
 				return <></>;
 			}
@@ -65,7 +68,7 @@ export const templatesRoute = {
 			}
 			return undefined;
 		},
-		mobileContent( { siteData } ) {
+		mobileContent( { siteData }: RouteAreaProps ) {
 			const isBlockTheme = siteData.currentTheme?.is_block_theme;
 			if ( ! isBlockTheme ) {
 				return undefined;
@@ -74,7 +77,7 @@ export const templatesRoute = {
 		},
 	},
 	widths: {
-		async content( { query } ) {
+		async content( { query }: RouteAreaProps ) {
 			const isListView = await isTemplateListView( query );
 			return isListView ? 380 : undefined;
 		},

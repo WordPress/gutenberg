@@ -5,18 +5,21 @@ import Editor from '../editor';
 import { unlock } from '../../lock-unlock';
 import SidebarNavigationScreenGlobalStyles from '../sidebar-navigation-screen-global-styles';
 import SidebarGlobalStyles from '../sidebar-global-styles';
+import type { RouteAreaProps } from './types';
 
 const { useLocation, useHistory } = unlock( routerPrivateApis );
 const { StyleBookPreview, useGlobalStyles } = unlock( editorPrivateApis );
 
-function StyleBookPreviewArea( { siteData } ) {
+function StyleBookPreviewArea( {
+	siteData,
+}: Pick< RouteAreaProps, 'siteData' > ) {
 	const { path, query } = useLocation();
 	const history = useHistory();
 	const { user: userConfig } = useGlobalStyles();
 
 	// Get section from URL query params
 	const section = query.section ?? '/';
-	const onChangeSection = ( updatedSection ) => {
+	const onChangeSection = ( updatedSection: string ) => {
 		history.navigate(
 			addQueryArgs( path, {
 				section: updatedSection,
@@ -35,7 +38,7 @@ function StyleBookPreviewArea( { siteData } ) {
 	);
 }
 
-function StylesPreviewArea( { siteData } ) {
+function StylesPreviewArea( { siteData }: Pick< RouteAreaProps, 'siteData' > ) {
 	const { query } = useLocation();
 
 	if ( query.preview === 'stylebook' ) {
@@ -50,8 +53,13 @@ export const stylesRoute = {
 	path: '/styles',
 	areas: {
 		content: <SidebarGlobalStyles />,
-		sidebar: <SidebarNavigationScreenGlobalStyles backPath="/" />,
-		preview: ( { siteData } ) => (
+		sidebar: (
+			<SidebarNavigationScreenGlobalStyles
+				// @ts-expect-error Bug: `SidebarNavigationScreenGlobalStyles` takes no props.
+				backPath="/"
+			/>
+		),
+		preview: ( { siteData }: RouteAreaProps ) => (
 			<StylesPreviewArea siteData={ siteData } />
 		),
 		mobileContent: <SidebarGlobalStyles />,
