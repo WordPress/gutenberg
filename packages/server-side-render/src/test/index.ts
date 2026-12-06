@@ -74,6 +74,32 @@ describe( 'rendererPath', () => {
 		);
 	} );
 
+	test( 'should include the block context as JSON', () => {
+		const path = rendererPath(
+			'core/test-block',
+			null,
+			{},
+			{ postId: 1, showLabel: false }
+		);
+
+		expect( path ).toBe(
+			'/wp/v2/block-renderer/core/test-block?context=edit&block_context=%7B%22postId%22%3A1%2C%22showLabel%22%3Afalse%7D'
+		);
+		expect(
+			JSON.parse(
+				new URLSearchParams( path.split( '?' )[ 1 ] ).get(
+					'block_context'
+				)!
+			)
+		).toEqual( { postId: 1, showLabel: false } );
+	} );
+
+	test( 'should not include the block context when there is none', () => {
+		expect( rendererPath( 'core/test-block', null, {}, null ) ).toBe(
+			'/wp/v2/block-renderer/core/test-block?context=edit'
+		);
+	} );
+
 	test( 'Should remove attributes and style properties applied by the block supports', () => {
 		expect(
 			removeBlockSupportAttributes( {

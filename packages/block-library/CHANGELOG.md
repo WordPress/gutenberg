@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   PHP-only blocks: Render the editor preview with all the block context the block uses, not only the post ID ([#PR_NUMBER](https://github.com/WordPress/gutenberg/pull/PR_NUMBER)).
+
 ### Bug Fixes
 
 -   Avatar: Output nothing when there's no avatar to show, such as when avatars are turned off or for pingbacks, instead of an empty link or wrapper ([#87128](https://github.com/WordPress/gutenberg/pull/87128)).
