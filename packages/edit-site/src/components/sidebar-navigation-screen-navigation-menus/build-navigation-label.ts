@@ -9,7 +9,7 @@ export default function buildNavigationLabel(
 ) {
 	if ( ! title?.rendered ) {
 		/* translators: %s: the index of the menu in the list of menus. */
-		return sprintf( __( '(no title %s)' ), id as unknown as string );
+		return sprintf( __( '(no title %s)' ), String( id ) );
 	}
 
 	if ( status === 'publish' ) {
