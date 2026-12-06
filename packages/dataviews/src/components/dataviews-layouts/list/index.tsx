@@ -149,6 +149,7 @@ function ListItem< Item >( {
 	const itemRef = useRef< HTMLDivElement >( null );
 	const labelId = `${ idPrefix }-label`;
 	const descriptionId = `${ idPrefix }-description`;
+	const descriptionFieldId = `${ idPrefix }-description-field`;
 
 	const registry = useRegistry();
 	const [ isHovered, setIsHovered ] = useState( false );
@@ -300,7 +301,11 @@ function ListItem< Item >( {
 						id={ generateItemWrapperCompositeId( idPrefix ) }
 						aria-pressed={ isSelected }
 						aria-labelledby={ labelId }
-						aria-describedby={ descriptionId }
+						aria-describedby={
+							renderDescription
+								? `${ descriptionFieldId } ${ descriptionId }`
+								: descriptionId
+						}
 						className="dataviews-view-list__item"
 						{ ...selectionProps }
 					/>
@@ -328,7 +333,10 @@ function ListItem< Item >( {
 							{ usedActions }
 						</Stack>
 						{ renderDescription && (
-							<div className="dataviews-view-list__field">
+							<div
+								className="dataviews-view-list__field"
+								id={ descriptionFieldId }
+							>
 								<descriptionField.render
 									item={ item }
 									field={ descriptionField }
