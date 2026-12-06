@@ -15,7 +15,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { debounce } from '@wordpress/compose';
 import { useState, useMemo } from '@wordpress/element';
-import { SelectControl } from '@wordpress/ui';
+import { SelectControl, SwitchControl } from '@wordpress/ui';
 import OrderControl from './order-control';
 import AuthorControl from './author-control';
 import ParentControl from './parent-control';
@@ -51,6 +51,7 @@ export default function QueryInspectorControls(
 		clientId,
 		setQuery,
 		isSingular,
+		canMatchPostType,
 		shouldExcludeCurrentPost,
 	} = props;
 	const { query } = attributes;
@@ -70,6 +71,7 @@ export default function QueryInspectorControls(
 		parents,
 		format,
 		excludeCurrent,
+		matchCurrentPostType,
 	} = query;
 	const allowedControls = useAllowedControls( attributes );
 	const showSticky = postType === 'post';
@@ -149,6 +151,9 @@ export default function QueryInspectorControls(
 	const showInheritControl = isControlAllowed( allowedControls, 'inherit' );
 	const showPostTypeControl =
 		! inherit && isControlAllowed( allowedControls, 'postType' );
+	// Keep the toggle once it is on, so it can always be turned off.
+	const showMatchCurrentPostTypeControl =
+		showPostTypeControl && ( canMatchPostType || matchCurrentPostType );
 	const postTypeItems = addUnavailableItem(
 		postTypesSelectOptions,
 		postType
@@ -258,6 +263,7 @@ export default function QueryInspectorControls(
 							orderBy: 'date',
 							sticky: '',
 							inherit: true,
+							matchCurrentPostType: undefined,
 						} );
 					} }
 					dropdownMenuProps={ dropdownMenuProps }
@@ -354,6 +360,31 @@ export default function QueryInspectorControls(
 									) }
 								</ToggleGroupControl>
 							) }
+						</ToolsPanelItem>
+					) }
+
+					{ showMatchCurrentPostTypeControl && (
+						<ToolsPanelItem
+							hasValue={ () => !! matchCurrentPostType }
+							label={ __( 'Use current post type' ) }
+							onDeselect={ () =>
+								setQuery( { matchCurrentPostType: undefined } )
+							}
+							isShownByDefault
+						>
+							<SwitchControl
+								label={ __( 'Use current post type' ) }
+								description={ __(
+									'Match the post type of the content being viewed. Otherwise, use the post type selected above.'
+								) }
+								checked={ !! matchCurrentPostType }
+								onCheckedChange={ ( value ) =>
+									setQuery( {
+										matchCurrentPostType:
+											value || undefined,
+									} )
+								}
+							/>
 						</ToolsPanelItem>
 					) }
 
@@ -548,13 +579,20 @@ export default function QueryInspectorControls(
 						>
 							<ToggleControl
 								label={ __( 'Exclude current' ) }
-								help={ sprintf(
-									/* translators: %s: the post type singular name */
-									__(
-										'Exclude the current %s from the query.'
-									),
-									postTypeSingularName!
-								) }
+								help={
+									// The saved post type may not be the one queried.
+									matchCurrentPostType
+										? __(
+												'Exclude the content being viewed from the query.'
+											)
+										: sprintf(
+												/* translators: %s: the post type singular name */
+												__(
+													'Exclude the current %s from the query.'
+												),
+												postTypeSingularName!
+											)
+								}
 								checked={ !! excludeCurrent }
 								onChange={ ( value ) => {
 									setQuery( {
