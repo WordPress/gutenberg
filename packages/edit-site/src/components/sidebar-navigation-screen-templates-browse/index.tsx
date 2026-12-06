@@ -1,8 +1,11 @@
 import { __ } from '@wordpress/i18n';
 import SidebarNavigationScreen from '../sidebar-navigation-screen';
 import DataviewsTemplatesSidebarContent from './content';
+import type { SidebarNavigationScreenProps } from '../sidebar-navigation-screen/types';
 
-export default function SidebarNavigationScreenTemplatesBrowse( { backPath } ) {
+export default function SidebarNavigationScreenTemplatesBrowse( {
+	backPath,
+}: Pick< SidebarNavigationScreenProps, 'backPath' > ) {
 	return (
 		<SidebarNavigationScreen
 			title={ __( 'Templates' ) }

@@ -11,6 +11,7 @@ import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import { seen } from '@wordpress/icons';
 import { store as editSiteStore } from '../../store';
 import { unlock } from '../../lock-unlock';
+import type { GlobalStylesPageActionsProps, Section } from './types';
 
 const { GlobalStylesUIWrapper, GlobalStylesActionMenu } =
 	unlock( editorPrivateApis );
@@ -28,7 +29,7 @@ const GlobalStylesPageActions = ( {
 	setIsStyleBookOpened,
 	path,
 	onChangeSection,
-} ) => {
+}: GlobalStylesPageActionsProps ) => {
 	const history = useHistory();
 
 	return (
@@ -58,12 +59,12 @@ const GlobalStylesPageActions = ( {
 /**
  * Hook to deal with navigation and location state.
  *
- * @return {Array}  The current section and a function to update it.
+ * @return The current section and a function to update it.
  */
 export const useSection = () => {
 	const { path, query } = useLocation();
 	const history = useHistory();
-	return useMemo( () => {
+	return useMemo< Section >( () => {
 		return [
 			query.section ?? '/',
 			( updatedSection ) => {
