@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { proposalsFromPendingNotes } from '../post-field-proposal-hydration';
+import { getSuggestionNote } from '../suggestion-store';
 
 // The editor store pulls in `@wordpress/viewport`, which reads
 // `window.matchMedia` while loading.
@@ -43,7 +44,10 @@ const op = ( attribute: string, before: any, after: any, key?: string ) => ( {
 } );
 
 const hydrate = ( notes: any[] ) =>
-	proposalsFromPendingNotes( notes, { postId: POST_ID, userId: USER_ID } );
+	proposalsFromPendingNotes(
+		notes.map( ( record ) => getSuggestionNote( record )! ),
+		{ postId: POST_ID, userId: USER_ID }
+	);
 
 describe( 'proposalsFromPendingNotes', () => {
 	it( "restores the user's pending post field notes, with their note", () => {

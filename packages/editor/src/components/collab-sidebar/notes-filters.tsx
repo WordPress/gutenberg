@@ -13,8 +13,8 @@ import {
 	APPLIED,
 	REJECTED,
 	getDecision,
-	getSuggestionStatus,
 } from '../suggestion-mode/suggestion-status';
+import { getSuggestionNote } from '../suggestion-mode/suggestion-store';
 
 const NOTE_STATUS_FILTERS = [ 'all', 'hold', 'approved' ] as const;
 const SUGGESTION_STATUS_FILTERS = [ 'accepted', 'rejected' ] as const;
@@ -32,7 +32,7 @@ type Note = {
 	id: number;
 	author_name: string;
 	status: string;
-	meta?: { _wp_suggestion?: string; _wp_suggestion_status?: string };
+	meta?: Record< string, unknown >;
 	content: { rendered: string };
 	reply?: Note[];
 };
@@ -52,9 +52,10 @@ function matchesStatus( thread: Note, status: NoteStatusFilter ) {
 	}
 	if ( status === 'accepted' || status === 'rejected' ) {
 		// A decision counts before the post is saved, as the card shows it.
+		const note = getSuggestionNote( thread );
 		return (
-			!! thread.meta?._wp_suggestion &&
-			getDecision( getSuggestionStatus( thread ) ) ===
+			!! note?.isSuggestion &&
+			getDecision( note.status ) ===
 				( status === 'accepted' ? APPLIED : REJECTED )
 		);
 	}

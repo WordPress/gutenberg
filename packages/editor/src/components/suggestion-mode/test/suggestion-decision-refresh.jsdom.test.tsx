@@ -8,6 +8,7 @@ import { RegistryProvider, createRegistry } from '@wordpress/data';
 import SuggestionDecisionRefresh, {
 	hasProvisionalDecision,
 } from '../suggestion-decision-refresh';
+import { getSuggestionNote } from '../suggestion-store';
 
 // The editor store pulls in `@wordpress/viewport`, which reads
 // `window.matchMedia` while loading.
@@ -80,23 +81,27 @@ function setup( {
 }
 
 describe( 'hasProvisionalDecision', () => {
+	const notesOf = ( ...records: any[] ) =>
+		records.map( ( record ) => getSuggestionNote( record )! );
+
 	it( 'is true only when a note awaits a save', () => {
 		expect(
-			hasProvisionalDecision( [ note( 1, 'applied-unsaved' ) ] )
+			hasProvisionalDecision( notesOf( note( 1, 'applied-unsaved' ) ) )
 		).toBe( true );
 		expect(
-			hasProvisionalDecision( [
-				note( 1 ),
-				note( 2, 'rejected-unsaved' ),
-			] )
+			hasProvisionalDecision(
+				notesOf( note( 1 ), note( 2, 'rejected-unsaved' ) )
+			)
 		).toBe( true );
 		expect(
-			hasProvisionalDecision( [
-				note( 1 ),
-				note( 2, 'pending' ),
-				note( 3, 'applied' ),
-				note( 4, 'outdated' ),
-			] )
+			hasProvisionalDecision(
+				notesOf(
+					note( 1 ),
+					note( 2, 'pending' ),
+					note( 3, 'applied' ),
+					note( 4, 'outdated' )
+				)
+			)
 		).toBe( false );
 		expect( hasProvisionalDecision( null ) ).toBe( false );
 	} );

@@ -20,7 +20,7 @@ import {
 	findSuggestionRange,
 	useAnnotateSuggestions,
 } from '../inline-suggestions';
-import { parseSuggestionPayload } from './operations';
+import { getSuggestionNote } from './suggestion-store';
 import { useNoteThreads } from '../collab-sidebar/hooks';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
@@ -58,7 +58,7 @@ export function suggestionAnnotations(
 		if ( thread.status !== 'hold' || ! thread.blockClientId ) {
 			continue;
 		}
-		const payload = parseSuggestionPayload( thread.meta?._wp_suggestion );
+		const payload = getSuggestionNote( thread )?.payload;
 		const op = payload?.operations?.find(
 			( candidate ) =>
 				candidate.type === 'inline-suggestion' && candidate.attribute

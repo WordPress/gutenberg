@@ -6,7 +6,7 @@ import {
 } from '@wordpress/block-editor';
 import { getSuggestionMarkerSelector } from '../inline-suggestions';
 import { useNoteThreads } from '../collab-sidebar/hooks';
-import { parseSuggestionPayload } from './operations';
+import { getSuggestionNote } from './suggestion-store';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 
@@ -75,7 +75,7 @@ export default function RevealSelectedSuggestion() {
 		const match = unresolvedNotes?.find(
 			( candidate ) => String( candidate.id ) === String( selectedNoteId )
 		);
-		const payload = parseSuggestionPayload( match?.meta?._wp_suggestion );
+		const payload = getSuggestionNote( match )?.payload;
 		const hasInline = payload?.operations?.some(
 			( op ) => op.type === 'inline-suggestion'
 		);

@@ -7,14 +7,10 @@ import { create } from '@wordpress/rich-text';
 import { __ } from '@wordpress/i18n';
 import { useSuggestionSession } from './suggestion-session';
 import useAbandonedNoteCleanup from './use-abandoned-note-cleanup';
-import {
-	INLINE_OP_TYPE,
-	findInlineOp,
-	parseSuggestionPayload,
-} from './operations';
+import { INLINE_OP_TYPE, findInlineOp } from './operations';
 import { useSuggestionsProvider } from './provider';
 import { isBlockOwnedByCurrentPost } from './block-ownership';
-import { getSuggestionStatus, isPendingStatus } from './suggestion-status';
+import { useSuggestionStore } from './suggestion-store';
 import {
 	SUGGESTION_TYPE_FORMAT,
 	applyFormatPlan,
@@ -25,7 +21,6 @@ import {
 import type { FormatPlan } from '../inline-suggestions/reconcile-format';
 import { contentKey } from './suggestion-content-reconciler';
 import { readLiveInlineSelection } from './keyboard-target';
-import { getNoteThreadsQuery } from '../collab-sidebar/hooks';
 import { store as editorStore } from '../../store';
 
 /**
@@ -72,6 +67,7 @@ export default function SuggestionFormatKeyboard() {
 	const { getBlockAttributes } = useSelect( blockEditorStore );
 	const { createNotice } = useDispatch( noticesStore );
 	const registry = useRegistry();
+	const store = useSuggestionStore();
 	const {
 		registerFormatHandler,
 		requestInterceptorBypass,
@@ -115,23 +111,9 @@ export default function SuggestionFormatKeyboard() {
 	 * resolve; deleting someone's reply cannot be undone. Fail closed.
 	 */
 	const mayHaveReplies = useCallback(
-		( commentId: number | string ) => {
-			const threads = registry
-				.select( coreStore )
-				.getEntityRecords(
-					'root',
-					'comment',
-					getNoteThreadsQuery( postId as number )
-				);
-			if ( ! threads ) {
-				return true;
-			}
-			return threads.some(
-				( thread: any ) =>
-					String( thread.parent ) === String( commentId )
-			);
-		},
-		[ registry, postId ]
+		( commentId: number | string ) =>
+			store.hasLoadedReplies( postId as number, commentId ) ?? true,
+		[ store, postId ]
 	);
 
 	/*
@@ -212,9 +194,7 @@ export default function SuggestionFormatKeyboard() {
 			 * list's argument shape, not this one — and would turn an offline
 			 * blip into a dropped edit.
 			 */
-			let comment: any = registry
-				.select( coreStore )
-				.getEntityRecord( 'root', 'comment', Number( commentId ) );
+			let note = store.getSuggestion( Number( commentId ) );
 			/*
 			 * Absent is not the same as resolved-and-gone. The thread list is
 			 * fetched asynchronously, so a toggle over a marker on a
@@ -223,19 +203,14 @@ export default function SuggestionFormatKeyboard() {
 			 * edit. Resolve once, only on that path, which leaves the common
 			 * case reading from the cache as before.
 			 */
-			if ( comment === undefined ) {
-				comment = await registry
-					.resolveSelect( coreStore )
-					.getEntityRecord( 'root', 'comment', Number( commentId ) );
+			if ( note === undefined ) {
+				note = await store.resolveSuggestion( Number( commentId ) );
 				if ( stale() ) {
 					notifyDropped();
 					return;
 				}
 			}
-			const existing: any = findInlineOp(
-				parseSuggestionPayload( comment?.meta?._wp_suggestion )
-					?.operations
-			);
+			const existing: any = findInlineOp( note?.payload?.operations );
 			/*
 			 * The note has to still be the pending format suggestion the marker
 			 * claims it is. A peer accepting or rejecting it mid-toggle (a
@@ -243,8 +218,7 @@ export default function SuggestionFormatKeyboard() {
 			 * cleared, so revising the note would fight that resolution.
 			 */
 			if (
-				comment?.status !== 'hold' ||
-				! isPendingStatus( getSuggestionStatus( comment ) ) ||
+				! note?.awaitingDecision ||
 				existing?.suggestionType !== SUGGESTION_TYPE_FORMAT
 			) {
 				notifyDropped();
@@ -328,7 +302,7 @@ export default function SuggestionFormatKeyboard() {
 			}
 		},
 		[
-			registry,
+			store,
 			getBlockAttributes,
 			mayHaveReplies,
 			updateSuggestion,
