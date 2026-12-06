@@ -113,7 +113,8 @@ export interface CoverBlockControlsProps {
 	currentSettings: CurrentCoverSettings;
 	toggleUseFeaturedImage: () => void;
 	onClearMedia: () => void;
-	onOpenEmbedUrlInput: () => void;
+	/** Leave undefined to hide the "Embed video from URL" item. */
+	onOpenEmbedUrlInput?: () => void;
 	onEditMedia: () => void;
 	editMediaButtonRef: RefObject< HTMLButtonElement | null >;
 	showEditMediaButton: boolean;
@@ -133,7 +134,8 @@ export interface CoverInspectorControlsProps {
 	toggleUseFeaturedImage: () => void;
 	updateDimRatio: ( dimRatio?: number ) => void;
 	onClearMedia: () => void;
-	onOpenEmbedUrlInput: () => void;
+	/** Leave undefined to hide the "Embed video from URL" item. */
+	onOpenEmbedUrlInput?: () => void;
 	featuredImage?: CoverMedia | null;
 	isSelected: boolean;
 }

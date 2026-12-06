@@ -23,7 +23,6 @@ import { getFilename } from '@wordpress/url';
 import { Link } from '@wordpress/ui';
 import { link } from '@wordpress/icons';
 import { ALLOWED_MEDIA_TYPES, mediaPosition } from '../shared';
-import { getAllowedVideoProviders } from '../embed-video-utils';
 import { unlock } from '../../lock-unlock';
 import { useToolsPanelDropdownMenuProps } from '../../utils/hooks';
 import { DEFAULT_MEDIA_SIZE_SLUG } from '../constants';
@@ -64,7 +63,6 @@ export default function CoverInspectorControls( {
 		alt,
 		tagName,
 		poster,
-		allowedVideoProviders,
 	} = attributes;
 	const {
 		isVideoBackground,
@@ -75,8 +73,6 @@ export default function CoverInspectorControls( {
 	} = currentSettings;
 
 	const sizeSlug = attributes.sizeSlug || DEFAULT_MEDIA_SIZE_SLUG;
-	const hasAllowedVideoProviders =
-		getAllowedVideoProviders( allowedVideoProviders ).length > 0;
 
 	const { gradientValue, setGradient } = __experimentalUseGradient();
 	const { imageSizes, hasSelectedStyleState } = useSelect(
@@ -206,7 +202,7 @@ export default function CoverInspectorControls( {
 						emptyLabel={ __( 'Add media' ) }
 					>
 						{ ( { onClose } ) =>
-							hasAllowedVideoProviders ? (
+							onOpenEmbedUrlInput ? (
 								<MenuItem
 									icon={ link }
 									onClick={ () => {

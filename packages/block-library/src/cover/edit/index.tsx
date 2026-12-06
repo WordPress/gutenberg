@@ -543,6 +543,12 @@ function CoverEdit( {
 
 	// Shared by the toolbar and the inspector, which both offer the embed.
 	const [ isEmbedUrlInputOpen, setIsEmbedUrlInputOpen ] = useState( false );
+	const filteredVideoProviders = getAllowedVideoProviders(
+		allowedVideoProviders
+	);
+	const openEmbedUrlInput = filteredVideoProviders.length
+		? () => setIsEmbedUrlInputOpen( true )
+		: undefined;
 
 	const isUploadingMedia = isTemporaryMedia( id, url );
 
@@ -789,7 +795,7 @@ function CoverEdit( {
 			attributes={ attributes }
 			setAttributes={ setAttributes }
 			onSelectMedia={ onSelectMedia }
-			onOpenEmbedUrlInput={ () => setIsEmbedUrlInputOpen( true ) }
+			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			currentSettings={ currentSettings }
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			onClearMedia={ onClearMedia }
@@ -814,7 +820,7 @@ function CoverEdit( {
 			toggleUseFeaturedImage={ toggleUseFeaturedImage }
 			updateDimRatio={ onUpdateDimRatio }
 			onClearMedia={ onClearMedia }
-			onOpenEmbedUrlInput={ () => setIsEmbedUrlInputOpen( true ) }
+			onOpenEmbedUrlInput={ openEmbedUrlInput }
 			featuredImage={ media }
 			isSelected={ isSelected }
 		/>
@@ -825,9 +831,7 @@ function CoverEdit( {
 			onSubmit={ onSelectEmbedUrl }
 			onClose={ () => setIsEmbedUrlInputOpen( false ) }
 			initialUrl={ isEmbedVideoBackground ? url : '' }
-			allowedVideoProviders={ getAllowedVideoProviders(
-				allowedVideoProviders
-			) }
+			allowedVideoProviders={ filteredVideoProviders }
 		/>
 	);
 

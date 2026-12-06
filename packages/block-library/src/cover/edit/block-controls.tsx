@@ -12,7 +12,6 @@ import { MenuItem, ToolbarButton } from '@wordpress/components';
 import { crop, link } from '@wordpress/icons';
 import { ALLOWED_MEDIA_TYPES } from '../shared';
 import { unlock } from '../../lock-unlock';
-import { getAllowedVideoProviders } from '../embed-video-utils';
 import type { CoverBlockControlsProps } from '../types';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
@@ -33,17 +32,8 @@ export default function CoverBlockControls( {
 	isEditMediaDisabled,
 	blockEditingMode,
 }: CoverBlockControlsProps ) {
-	const {
-		contentPosition,
-		id,
-		useFeaturedImage,
-		style,
-		allowedVideoProviders,
-	} = attributes;
+	const { contentPosition, id, useFeaturedImage, style } = attributes;
 	const { hasInnerBlocks, url } = currentSettings;
-
-	const hasAllowedVideoProviders =
-		getAllowedVideoProviders( allowedVideoProviders ).length > 0;
 
 	const [ isMinHeightEnabled ] = useSettings( 'dimensions.minHeight' ) as [
 		boolean,
@@ -125,7 +115,7 @@ export default function CoverBlockControls( {
 					variant="toolbar"
 				>
 					{ ( { onClose } ) =>
-						hasAllowedVideoProviders ? (
+						onOpenEmbedUrlInput ? (
 							<MenuItem
 								icon={ link }
 								onClick={ () => {
