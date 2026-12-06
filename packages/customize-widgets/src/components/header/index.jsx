@@ -39,6 +39,7 @@ function Header( {
 			>
 				<NavigableToolbar
 					className="customize-widgets-header-toolbar"
+					variant="unstyled"
 					aria-label={ __( 'Document tools' ) }
 				>
 					<ToolbarItem
