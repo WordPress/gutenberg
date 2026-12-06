@@ -481,13 +481,14 @@ function PushChangesToGlobalStylesControl( {
 	setAttributes: ( attrs: Record< string, unknown > ) => void;
 	context: Record< string, unknown >;
 } ) {
-	const { user: userConfig, setUser: setUserConfig } = useGlobalStyles() as {
-		user: GlobalStylesConfig;
-		setUser: (
-			config: GlobalStylesConfig,
-			options?: { undoIgnore?: boolean }
-		) => void;
-	};
+	const { user: userConfig, setUser: setUserConfig } =
+		useGlobalStyles() as unknown as {
+			user: GlobalStylesConfig;
+			setUser: (
+				config: GlobalStylesConfig,
+				options?: { undoIgnore?: boolean }
+			) => void;
+		};
 
 	const rows = useChangesToPush( name, attributes, userConfig );
 
