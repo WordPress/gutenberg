@@ -124,11 +124,9 @@ module.exports = async function loadConfig(
 		customConfigPath,
 		testsEnvironment: config.testsEnvironment !== false,
 		detectedLocalConfig,
-		// Without a local config, the directory itself is mapped when it is
-		// a WordPress installation, a plugin, or a theme.
 		detectedDirectoryType: detectedLocalConfig
 			? null
-			: await detectDirectoryType( configDirectoryPath ),
+			: await getUsedDirectoryType( configDirectoryPath ),
 		lifecycleScripts: config.lifecycleScripts,
 		env: config.env,
 	};
@@ -179,6 +177,25 @@ function getConfigVariant( configFilePath ) {
 	}
 
 	return variant.replace( /[^a-zA-Z0-9._]+/g, '-' ).replace( /^-+|-+$/g, '' );
+}
+
+/**
+ * Without a local config, the directory itself is mapped when it is a WordPress
+ * installation, a plugin, or a theme. Gets which of those it is used as.
+ *
+ * @param {string} configDirectoryPath The directory wp-env was started in.
+ *
+ * @return {Promise<'core'|'plugin'|'theme'|null>} What the directory is used as, or null if it is not used.
+ */
+async function getUsedDirectoryType( configDirectoryPath ) {
+	const type = await detectDirectoryType( configDirectoryPath );
+
+	// The environment variable takes the place of a detected WordPress installation.
+	if ( type === 'core' && process.env.WP_ENV_CORE ) {
+		return null;
+	}
+
+	return type;
 }
 
 /**

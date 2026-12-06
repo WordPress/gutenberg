@@ -95,6 +95,7 @@ describe( 'Config Integration', () => {
 	afterEach( () => {
 		delete process.env.WP_ENV_HOME;
 		delete process.env.WP_ENV_PORT;
+		delete process.env.WP_ENV_CORE;
 		delete process.env.WP_ENV_MYSQL_PORT;
 		delete process.env.WP_ENV_TESTS_PORT;
 		delete process.env.WP_ENV_TESTS_MYSQL_PORT;
@@ -124,6 +125,17 @@ describe( 'Config Integration', () => {
 		expect( config.detectedLocalConfig ).toBe( false );
 		expect( config.detectedDirectoryType ).toBe( 'plugin' );
 		expect( config.env.development.pluginSources ).toHaveLength( 1 );
+	} );
+
+	it( 'should not report a WordPress installation that WP_ENV_CORE takes the place of', async () => {
+		stat.mockRejectedValue( { code: 'ENOENT' } );
+		detectDirectoryType.mockResolvedValue( 'core' );
+		process.env.WP_ENV_CORE = 'WordPress/WordPress#trunk';
+
+		const config = await loadConfig( '/test/gutenberg' );
+
+		expect( config.detectedDirectoryType ).toBe( null );
+		expect( config.env.development.coreSource.type ).toBe( 'git' );
 	} );
 
 	it( 'should not report a detected directory type when there is a configuration file', async () => {
