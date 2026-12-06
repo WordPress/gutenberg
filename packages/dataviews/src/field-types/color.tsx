@@ -31,7 +31,7 @@ function render( { item, field }: DataViewRenderFieldProps< any > ) {
 	return (
 		<div style={ { display: 'flex', alignItems: 'center', gap: '8px' } }>
 			<div
-				className="dataviews-color-field__swatch"
+				className="dataviews-field-types__color-swatch"
 				style={ { backgroundColor: value } }
 			/>
 			<span>{ value }</span>
