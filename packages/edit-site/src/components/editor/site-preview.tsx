@@ -32,10 +32,7 @@ export default function SitePreview() {
 				// Make interactive elements unclickable.
 				const document = ( event.target as HTMLIFrameElement )
 					.contentDocument;
-				const focusableElements = focus.focusable.find(
-					// @ts-expect-error `find` is typed to take an element; a document works as well.
-					document
-				);
+				const focusableElements = focus.focusable.find( document! );
 				focusableElements.forEach( ( element ) => {
 					element.style.pointerEvents = 'none';
 					element.tabIndex = -1;
