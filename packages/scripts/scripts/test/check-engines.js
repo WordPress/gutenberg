@@ -3,7 +3,6 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rimrafSync } from 'rimraf';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 const currentDirectory = path.dirname( fileURLToPath( import.meta.url ) );
@@ -30,7 +29,12 @@ describe( 'check-engines script', () => {
 	} );
 
 	afterEach( () => {
-		rimrafSync( workingDirectory );
+		fs.rmSync( workingDirectory, {
+			recursive: true,
+			force: true,
+			maxRetries: 10,
+			retryDelay: 100,
+		} );
 	} );
 
 	it( 'passes when only the node engine is declared', () => {
