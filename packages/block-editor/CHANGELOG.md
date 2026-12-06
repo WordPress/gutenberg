@@ -19,6 +19,7 @@
 -   Edit as HTML: Keep the block HTML visible when the block has a text gradient ([#86370](https://github.com/WordPress/gutenberg/pull/86370)).
 -   Stop forwarding `pointerdown`, `mousedown`, and `click` from the editor canvas iframe to the parent document, where they closed plugin popups on their own clicks ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
 -   Inner block controllers rendering the same entity, such as two Navigation blocks on the same menu, two Post Content blocks, or two Template Parts on the same slug, no longer move the selection into each other, lose keystrokes, or split typing in one of them into an undo level per character ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
+-   Block List: Render the ancestors of the selected block synchronously, so that an inner block controller holding the caret, such as a Template Part, no longer misses an undo of its typing ([#87910](https://github.com/WordPress/gutenberg/pull/87910)).
 -   Block drag chip: Keep the symbol that shows the blocks can't be dropped visible in forced-colors mode ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 
 ## 20.2.0 (2026-12-02)
