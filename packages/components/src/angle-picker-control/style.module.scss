@@ -43,4 +43,8 @@
 	position: absolute;
 	width: 6px;
 	height: 6px;
+
+	@media ( forced-colors: active ) {
+		background: Highlight;
+	}
 }
