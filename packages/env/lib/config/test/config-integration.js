@@ -115,6 +115,26 @@ describe( 'Config Integration', () => {
 		expect( config ).toMatchSnapshot();
 	} );
 
+	it( 'should report what the directory was detected as when there is no configuration file', async () => {
+		stat.mockRejectedValue( { code: 'ENOENT' } );
+		detectDirectoryType.mockResolvedValue( 'plugin' );
+
+		const config = await loadConfig( '/test/gutenberg' );
+
+		expect( config.detectedLocalConfig ).toBe( false );
+		expect( config.detectedDirectoryType ).toBe( 'plugin' );
+		expect( config.env.development.pluginSources ).toHaveLength( 1 );
+	} );
+
+	it( 'should not report a detected directory type when there is a configuration file', async () => {
+		detectDirectoryType.mockResolvedValue( 'plugin' );
+
+		const config = await loadConfig( '/test/gutenberg' );
+
+		expect( config.detectedLocalConfig ).toBe( true );
+		expect( config.detectedDirectoryType ).toBe( null );
+	} );
+
 	it( 'should load local configuration file', async () => {
 		readFile.mockImplementation( async ( fileName ) => {
 			if ( fileName === '/test/gutenberg/.wp-env.json' ) {

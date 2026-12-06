@@ -87,10 +87,21 @@ module.exports = async function start( {
 	}
 
 	if ( ! config.detectedLocalConfig ) {
-		const { configDirectoryPath } = config;
-		spinner.warn(
-			`Warning: could not find a .wp-env.json configuration file and could not determine if '${ configDirectoryPath }' is a WordPress installation, a plugin, or a theme.`
-		);
+		const { configDirectoryPath, detectedDirectoryType } = config;
+		const usedAs = {
+			core: 'the WordPress installation',
+			plugin: 'a plugin',
+			theme: 'a theme',
+		}[ detectedDirectoryType ];
+		if ( usedAs ) {
+			spinner.info(
+				`Could not find a .wp-env.json configuration file, so '${ configDirectoryPath }' is used as ${ usedAs }.`
+			);
+		} else {
+			spinner.warn(
+				`Warning: could not find a .wp-env.json configuration file and could not determine if '${ configDirectoryPath }' is a WordPress installation, a plugin, or a theme.`
+			);
+		}
 		spinner.start();
 	}
 
