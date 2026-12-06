@@ -237,6 +237,10 @@ async function createArchive(): Promise< void > {
 			cwd: REPO_ROOT,
 			onlyFiles: true,
 			dot,
+			// Source maps are for local development and are quite large. They
+			// are also not used in the wordpress-develop sync nor the make-pot
+			// string extraction (which uses the unminified `.js`).
+			ignore: [ '**/*.map' ],
 		} );
 
 		if ( ! files.length ) {
@@ -251,6 +255,22 @@ async function createArchive(): Promise< void > {
 				continue;
 			}
 			seen.add( file );
+
+			if ( file.endsWith( '.js' ) ) {
+				const content = fs.readFileSync(
+					path.join( REPO_ROOT, file ),
+					'utf8'
+				);
+				// Remove the sourcemap comment, since the zip omits the maps.
+				const stripped = content.replace(
+					/\/\/# sourceMappingURL=\S+\s*$/,
+					''
+				);
+				if ( stripped !== content ) {
+					zip.addFile( file, Buffer.from( stripped ) );
+					continue;
+				}
+			}
 
 			const directory = path.dirname( file );
 			zip.addLocalFile(
