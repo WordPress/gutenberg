@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `isValidAttributeName` now rejects empty names, C0 control characters (including tab, line feed, form feed and carriage return) and plane-final noncharacters such as U+FFFE, as the HTML specification requires.
+-   `isValidAttributeName` now rejects empty names, C0 control characters (including tab, line feed, form feed and carriage return) and plane-final noncharacters such as U+FFFE, as the HTML specification requires ([#88099](https://github.com/WordPress/gutenberg/pull/88099)).
 
 ## 4.3.0 (2026-12-02)
 
