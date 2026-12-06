@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   Text color / Highlight: Show the format indicator swatch colors in forced colors mode instead of an empty circle ([#88044](https://github.com/WordPress/gutenberg/issues/88044)).
+-   Text color / Highlight: Show the format indicator swatch colors in forced colors mode instead of an empty circle ([#88122](https://github.com/WordPress/gutenberg/pull/88122)).
 
 ## 6.3.0 (2026-12-02)
 
