@@ -160,7 +160,20 @@ function getAnchor(
 	);
 }
 
-const DEFAULT_SETTINGS = {
+/**
+ * The properties of a format type's settings that `useAnchor` reads. A full
+ * `FormatType` can be passed, but only these properties are needed.
+ */
+type UseAnchorSettings = Pick< FormatType, 'tagName' > &
+	Partial< Pick< FormatType, 'className' > > & {
+		/**
+		 * Whether the format is active. A change in this value updates the
+		 * anchor, e.g. when a link is created or a color is removed.
+		 */
+		isActive?: boolean;
+	};
+
+const DEFAULT_SETTINGS: UseAnchorSettings = {
 	tagName: '',
 	className: '',
 };
@@ -173,7 +186,9 @@ const DEFAULT_SETTINGS = {
  *
  * @param obj                        Named parameters.
  * @param obj.editableContentElement The element containing the editable content.
- * @param obj.settings               The format type's settings.
+ * @param obj.settings               The format type's settings, or only its
+ *                                   `tagName` and `className`, with an optional
+ *                                   `isActive` flag.
  * @return                           The active element or selection range.
  */
 export function useAnchor( {
@@ -181,19 +196,10 @@ export function useAnchor( {
 	settings,
 }: {
 	editableContentElement: HTMLElement | null;
-	settings?: FormatType;
+	settings?: UseAnchorSettings;
 } ): Element | VirtualAnchorElement | undefined | null {
 	const { tagName, className } = settings ?? DEFAULT_SETTINGS;
-
-	// `isActive` is not a property of `FormatType`, but it has made its way into
-	// `settings` in certain cases (see `core/link` format). Avoid making this
-	// exception "public" in the function signature: tell TS how to look for it
-	// dynamically.
-	const isActive = !! (
-		settings &&
-		'isActive' in settings &&
-		settings.isActive
-	);
+	const isActive = !! settings?.isActive;
 
 	const [ anchor, setAnchor ] = useState( () =>
 		getAnchor( editableContentElement, tagName, className ?? '' )
