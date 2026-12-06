@@ -1,5 +1,13 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	onTestFinished,
+	test,
+	vi,
+} from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import {
 	cleanup as cleanupBrowser,
 	render as renderBrowser,
@@ -8,6 +16,8 @@ import { screen, act, within, waitFor } from '@testing-library/react';
 import {
 	createBlock,
 	getBlockTypes,
+	parse,
+	serialize,
 	unregisterBlockType,
 } from '@wordpress/blocks';
 import type { Block } from '@wordpress/blocks';
@@ -22,6 +32,7 @@ import {
 	privateApis as blockEditorPrivateApis,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
+import type { MediaUploadOptions } from '@wordpress/block-editor';
 import {
 	initializeEditor,
 	selectBlock,
@@ -643,6 +654,100 @@ describe( 'Cover block', () => {
 	} );
 
 	describe( 'isDark settings', () => {
+		// Each local WebM contains only solid 32×32 frames, with no audio.
+		test.each( [
+			{
+				color: 'black',
+				url: new URL( './fixtures/black.webm', import.meta.url ).href,
+				contrastClass: 'is-dark-theme',
+			},
+			{
+				color: 'white',
+				url: new URL( './fixtures/white.webm', import.meta.url ).href,
+				contrastClass: 'is-light',
+			},
+		] )(
+			'uses contrasting text when selecting a $color background video',
+			async ( { color, url, contrastClass } ) => {
+				onTestFinished( async () => {
+					await cleanupBrowser();
+					getBlockTypes().forEach( ( { name } ) =>
+						unregisterBlockType( name )
+					);
+					select( richTextStore )
+						.getFormatTypes()
+						.forEach( ( { name } ) =>
+							unregisterFormatType( name )
+						);
+				} );
+				const response = await fetch( url );
+				expect( response.ok ).toBe( true );
+				const file = new File(
+					[ await response.blob() ],
+					`${ color }.webm`,
+					{ type: 'video/webm' }
+				);
+				const settings = {
+					...defaultSettings,
+					mediaUpload( { onFileChange }: MediaUploadOptions ) {
+						onFileChange?.( [ { id: 1, type: 'video', url } ] );
+					},
+				};
+				const block = createBlock( 'core/cover' );
+				function TestEditor() {
+					const [ blocks, setBlocks ] = useState( [ block ] );
+					return createElement(
+						BlockEditorProvider,
+						{
+							value: blocks,
+							onInput: setBlocks,
+							onChange: setBlocks,
+							useSubRegistry: false,
+							settings,
+						},
+						createElement( BlockCanvas, {
+							height: '100%',
+							shouldIframe: false,
+						} )
+					);
+				}
+				await renderBrowser( createElement( TestEditor ) );
+
+				const cover = page.getByLabelText( 'Block: Cover' );
+				await cover
+					.getByTestId( 'form-file-upload-input' )
+					.upload( file );
+
+				await expect
+					.poll( () => {
+						// The muted background video has no UI controls or label.
+						// eslint-disable-next-line testing-library/no-node-access
+						const video = cover.element().querySelector( 'video' );
+						return (
+							video?.currentSrc === url &&
+							video.videoWidth === 32 &&
+							video.readyState >=
+								HTMLMediaElement.HAVE_CURRENT_DATA
+						);
+					} )
+					.toBe( true );
+				await expect.element( cover ).toHaveClass( contrastClass );
+				const savedMarkup = serialize(
+					select( blockEditorStore ).getBlocks()
+				);
+				const [ savedCover ] = parse( savedMarkup );
+				expect( savedCover ).toMatchObject( {
+					name: 'core/cover',
+					isValid: true,
+					attributes: {
+						backgroundType: 'video',
+						isDark: contrastClass === 'is-dark-theme',
+						url,
+					},
+				} );
+			}
+		);
+
 		test( 'should toggle is-light class if background changed from light to dark', async () => {
 			await setup();
 			const colorPicker = screen.getByRole( 'button', {
