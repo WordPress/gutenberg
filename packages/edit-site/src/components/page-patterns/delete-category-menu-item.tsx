@@ -60,10 +60,13 @@ export default function DeleteCategoryMenuItem( {
 				`/pattern?categoryId=${ PATTERN_DEFAULT_CATEGORY }`
 			);
 		} catch ( error ) {
+			const { message, code } = error as {
+				message?: string;
+				code?: string;
+			};
 			const errorMessage =
-				( error as { message?: string } ).message &&
-				( error as { code?: string } ).code !== 'unknown_error'
-					? ( error as { message: string } ).message
+				message && code !== 'unknown_error'
+					? message
 					: __(
 							'An error occurred while deleting the pattern category.'
 						);
