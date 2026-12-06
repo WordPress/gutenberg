@@ -59,8 +59,7 @@ export default function SidebarNavigationScreenNavigationMenus( {
 	const { getNavigationFallbackId } = unlock( useSelect( coreStore ) );
 	const isCreatingNavigationFallback = useSelect(
 		( select ) =>
-			select( coreStore ).isResolving(
-				// @ts-expect-error `getNavigationFallbackId` is a private selector, which the type of `isResolving` does not list.
+			unlock( select( coreStore ) ).isResolving(
 				'getNavigationFallbackId'
 			),
 		[]
