@@ -5,20 +5,27 @@ import { useMemo, useCallback } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { blockMeta, post, archive } from '@wordpress/icons';
 import { safeDecodeURI } from '@wordpress/url';
+import type { Taxonomy, WpTemplate } from '@wordpress/core-data';
 import { TEMPLATE_POST_TYPE } from '../../utils/constants';
+import type {
+	EntitiesInfo,
+	IHasNameAndId,
+	OnClickMenuItem,
+	PublicPostType,
+	TemplateMenuItem,
+} from './types';
 
 const EMPTY_OBJECT = {};
 
-/**
- * @typedef IHasNameAndId
- * @property {string|number} id   The entity's id.
- * @property {string}        name The entity's name.
- */
-
-const getValueFromObjectPath = ( object, path ) => {
-	let value = object;
+const getValueFromObjectPath = (
+	object: Record< string, unknown >,
+	path: string
+) => {
+	let value: unknown = object;
 	path.split( '.' ).forEach( ( fieldName ) => {
-		value = value?.[ fieldName ];
+		value = ( value as Record< string, unknown > | undefined )?.[
+			fieldName
+		];
 	} );
 	return value;
 };
@@ -29,11 +36,11 @@ const getValueFromObjectPath = ( object, path ) => {
  * 200 characters, respecing Unicode char boundary. On the other hand, the server
  * doesn't detect urlencoded octet boundary and can possibly construct slugs that
  * are not valid urlencoded strings.
- * @param {string} prefix The prefix to add to the slug.
- * @param {string} slug   The slug to add the prefix to.
- * @return {string} The slug with the prefix.
+ * @param prefix The prefix to add to the slug.
+ * @param slug   The slug to add the prefix to.
+ * @return The slug with the prefix.
  */
-function prefixSlug( prefix, slug ) {
+function prefixSlug( prefix: string, slug: string ) {
 	return `${ prefix }-${ safeDecodeURI( slug ) }`;
 }
 
@@ -42,27 +49,26 @@ function prefixSlug( prefix, slug ) {
  * provided path, in order to handle all entities in the same
  * fashion(implementing`IHasNameAndId` interface).
  *
- * @param {Object[]} entities The array of entities.
- * @param {string}   path     The path to map a `name` property from the entity.
- * @return {IHasNameAndId[]} An array of entities that now implement the `IHasNameAndId` interface.
+ * @param entities The array of entities.
+ * @param path     The path to map a `name` property from the entity.
+ * @return An array of entities that now implement the `IHasNameAndId` interface.
  */
-export const mapToIHasNameAndId = ( entities, path ) => {
+export const mapToIHasNameAndId = (
+	entities: ( Record< string, unknown > & Pick< IHasNameAndId, 'id' > )[],
+	path: string
+): IHasNameAndId[] => {
 	return ( entities || [] ).map( ( entity ) => ( {
 		...entity,
-		name: decodeEntities( getValueFromObjectPath( entity, path ) ),
+		name: decodeEntities(
+			getValueFromObjectPath( entity, path ) as string
+		),
 	} ) );
 };
-
-/**
- * @typedef {Object} EntitiesInfo
- * @property {boolean}  hasEntities         If an entity has available records(posts, terms, etc..).
- * @property {number[]} existingEntitiesIds An array of the existing entities ids.
- */
 
 export const useExistingTemplates = () => {
 	return useSelect(
 		( select ) =>
-			select( coreStore ).getEntityRecords(
+			select( coreStore ).getEntityRecords< WpTemplate >(
 				'postType',
 				TEMPLATE_POST_TYPE,
 				{
@@ -73,7 +79,7 @@ export const useExistingTemplates = () => {
 	);
 };
 
-export const useDefaultTemplateTypes = () => {
+export const useDefaultTemplateTypes = (): TemplateMenuItem[] => {
 	return useSelect(
 		( select ) =>
 			select( coreStore ).getCurrentTheme()?.default_template_types || [],
@@ -83,7 +89,9 @@ export const useDefaultTemplateTypes = () => {
 
 const usePublicPostTypes = () => {
 	const postTypes = useSelect(
-		( select ) => select( coreStore ).getPostTypes( { per_page: -1 } ),
+		( select ) =>
+			select( coreStore ).getPostTypes( { per_page: -1 } ) as
+				PublicPostType[] | null,
 		[]
 	);
 	return useMemo( () => {
@@ -128,18 +136,21 @@ export function usePostTypeArchiveMenuItems() {
 	// occurs, we need to add slug.
 	const postTypeLabels = useMemo(
 		() =>
-			publicPostTypes?.reduce( ( accumulator, { labels } ) => {
-				const singularName = labels.singular_name.toLowerCase();
-				accumulator[ singularName ] =
-					( accumulator[ singularName ] || 0 ) + 1;
-				return accumulator;
-			}, {} ),
+			publicPostTypes?.reduce(
+				( accumulator, { labels } ) => {
+					const singularName = labels.singular_name.toLowerCase();
+					accumulator[ singularName ] =
+						( accumulator[ singularName ] || 0 ) + 1;
+					return accumulator;
+				},
+				{} as Record< string, number >
+			),
 		[ publicPostTypes ]
 	);
 	const needsUniqueIdentifier = useCallback(
-		( { labels, slug } ) => {
+		( { labels, slug }: PublicPostType ) => {
 			const singularName = labels.singular_name.toLowerCase();
-			return postTypeLabels[ singularName ] > 1 && singularName !== slug;
+			return postTypeLabels![ singularName ] > 1 && singularName !== slug;
 		},
 		[ postTypeLabels ]
 	);
@@ -195,7 +206,7 @@ export function usePostTypeArchiveMenuItems() {
 	);
 }
 
-export const usePostTypeMenuItems = ( onClickMenuItem ) => {
+export const usePostTypeMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 	const publicPostTypes = usePublicPostTypes();
 	const existingTemplates = useExistingTemplates();
 	const defaultTemplateTypes = useDefaultTemplateTypes();
@@ -203,22 +214,25 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 	// occurs, we need to add slug.
 	const templateLabels = useMemo(
 		() =>
-			publicPostTypes?.reduce( ( accumulator, { labels } ) => {
-				const templateName = (
-					labels.template_name || labels.singular_name
-				).toLowerCase();
-				accumulator[ templateName ] =
-					( accumulator[ templateName ] || 0 ) + 1;
-				return accumulator;
-			}, {} ),
+			publicPostTypes?.reduce(
+				( accumulator, { labels } ) => {
+					const templateName = (
+						labels.template_name || labels.singular_name
+					).toLowerCase();
+					accumulator[ templateName ] =
+						( accumulator[ templateName ] || 0 ) + 1;
+					return accumulator;
+				},
+				{} as Record< string, number >
+			),
 		[ publicPostTypes ]
 	);
 	const needsUniqueIdentifier = useCallback(
-		( { labels, slug } ) => {
+		( { labels, slug }: PublicPostType ) => {
 			const templateName = (
 				labels.template_name || labels.singular_name
 			).toLowerCase();
-			return templateLabels[ templateName ] > 1 && templateName !== slug;
+			return templateLabels![ templateName ] > 1 && templateName !== slug;
 		},
 		[ templateLabels ]
 	);
@@ -226,14 +240,17 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 	// `page`is a special case in template hierarchy.
 	const templatePrefixes = useMemo(
 		() =>
-			publicPostTypes?.reduce( ( accumulator, { slug } ) => {
-				let suffix = slug;
-				if ( slug !== 'page' ) {
-					suffix = `single-${ suffix }`;
-				}
-				accumulator[ slug ] = suffix;
-				return accumulator;
-			}, {} ),
+			publicPostTypes?.reduce(
+				( accumulator, { slug } ) => {
+					let suffix = slug;
+					if ( slug !== 'page' ) {
+						suffix = `single-${ suffix }`;
+					}
+					accumulator[ slug ] = suffix;
+					return accumulator;
+				},
+				{} as Record< string, string >
+			),
 		[ publicPostTypes ]
 	);
 	const postTypesInfo = useEntitiesInfo( 'postType', templatePrefixes );
@@ -246,7 +263,7 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 			// We need to check if the general template is part of the
 			// defaultTemplateTypes. If it is, just use that info and
 			// augment it with the specific template functionality.
-			const generalTemplateSlug = templatePrefixes[ slug ];
+			const generalTemplateSlug = templatePrefixes![ slug ];
 			const defaultTemplateType = defaultTemplateTypes?.find(
 				( { slug: _slug } ) => _slug === generalTemplateSlug
 			);
@@ -278,10 +295,10 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 							slug
 						);
 			}
-			const menuItem = defaultTemplateType
+			const menuItem: TemplateMenuItem = defaultTemplateType
 				? {
 						...defaultTemplateType,
-						templatePrefix: templatePrefixes[ slug ],
+						templatePrefix: templatePrefixes![ slug ],
 					}
 				: {
 						slug: generalTemplateSlug,
@@ -299,12 +316,12 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 							icon.startsWith( 'dashicons-' )
 								? icon.slice( 10 )
 								: post,
-						templatePrefix: templatePrefixes[ slug ],
+						templatePrefix: templatePrefixes![ slug ],
 					};
 			const hasEntities = postTypesInfo?.[ slug ]?.hasEntities;
 			// We have a different template creation flow only if they have entities.
 			if ( hasEntities ) {
-				menuItem.onClick = ( template ) => {
+				menuItem.onClick = ( template: TemplateMenuItem ) => {
 					onClickMenuItem( {
 						type: 'postType',
 						slug,
@@ -321,13 +338,13 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 							},
 							getSpecificTemplate: ( suggestion ) => {
 								const templateSlug = prefixSlug(
-									templatePrefixes[ slug ],
+									templatePrefixes![ slug ],
 									suggestion.slug
 								);
 								return {
 									title: templateSlug,
 									slug: templateSlug,
-									templatePrefix: templatePrefixes[ slug ],
+									templatePrefix: templatePrefixes![ slug ],
 								};
 							},
 						},
@@ -344,7 +361,7 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 			}
 			return accumulator;
 		},
-		[]
+		[] as TemplateMenuItem[]
 	);
 	// Split menu items into two groups: one for the default post types
 	// and one for the rest.
@@ -360,31 +377,37 @@ export const usePostTypeMenuItems = ( onClickMenuItem ) => {
 					accumulator[ key ].push( postType );
 					return accumulator;
 				},
-				{ defaultPostTypesMenuItems: [], postTypesMenuItems: [] }
+				{
+					defaultPostTypesMenuItems: [],
+					postTypesMenuItems: [],
+				} as Record< string, TemplateMenuItem[] >
 			),
 		[ menuItems ]
 	);
 	return postTypesMenuItems;
 };
 
-export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
+export const useTaxonomiesMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 	const publicTaxonomies = usePublicTaxonomies();
 	const existingTemplates = useExistingTemplates();
 	const defaultTemplateTypes = useDefaultTemplateTypes();
 	// `category` and `post_tag` are special cases in template hierarchy.
 	const templatePrefixes = useMemo(
 		() =>
-			publicTaxonomies?.reduce( ( accumulator, { slug } ) => {
-				let suffix = slug;
-				if ( ! [ 'category', 'post_tag' ].includes( slug ) ) {
-					suffix = `taxonomy-${ suffix }`;
-				}
-				if ( slug === 'post_tag' ) {
-					suffix = `tag`;
-				}
-				accumulator[ slug ] = suffix;
-				return accumulator;
-			}, {} ),
+			publicTaxonomies?.reduce(
+				( accumulator, { slug } ) => {
+					let suffix = slug;
+					if ( ! [ 'category', 'post_tag' ].includes( slug ) ) {
+						suffix = `taxonomy-${ suffix }`;
+					}
+					if ( slug === 'post_tag' ) {
+						suffix = `tag`;
+					}
+					accumulator[ slug ] = suffix;
+					return accumulator;
+				},
+				{} as Record< string, string >
+			),
 		[ publicTaxonomies ]
 	);
 	// We need to keep track of naming conflicts. If a conflict
@@ -398,16 +421,19 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 				( accumulator[ templateName ] || 0 ) + 1;
 			return accumulator;
 		},
-		{}
+		{} as Record< string, number >
 	);
-	const needsUniqueIdentifier = ( labels, slug ) => {
+	const needsUniqueIdentifier = (
+		labels: Taxonomy[ 'labels' ],
+		slug: string
+	) => {
 		if ( [ 'category', 'post_tag' ].includes( slug ) ) {
 			return false;
 		}
 		const templateName = (
 			labels.template_name || labels.singular_name
 		).toLowerCase();
-		return taxonomyLabels[ templateName ] > 1 && templateName !== slug;
+		return taxonomyLabels![ templateName ] > 1 && templateName !== slug;
 	};
 	const taxonomiesInfo = useEntitiesInfo( 'taxonomy', templatePrefixes );
 	const existingTemplateSlugs = ( existingTemplates || [] ).map(
@@ -419,7 +445,7 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 			// We need to check if the general template is part of the
 			// defaultTemplateTypes. If it is, just use that info and
 			// augment it with the specific template functionality.
-			const generalTemplateSlug = templatePrefixes[ slug ];
+			const generalTemplateSlug = templatePrefixes![ slug ];
 			const defaultTemplateType = defaultTemplateTypes?.find(
 				( { slug: _slug } ) => _slug === generalTemplateSlug
 			);
@@ -445,10 +471,10 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 							slug
 						);
 			}
-			const menuItem = defaultTemplateType
+			const menuItem: TemplateMenuItem = defaultTemplateType
 				? {
 						...defaultTemplateType,
-						templatePrefix: templatePrefixes[ slug ],
+						templatePrefix: templatePrefixes![ slug ],
 					}
 				: {
 						slug: generalTemplateSlug,
@@ -459,12 +485,12 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 							labels.singular_name
 						),
 						icon: blockMeta,
-						templatePrefix: templatePrefixes[ slug ],
+						templatePrefix: templatePrefixes![ slug ],
 					};
 			const hasEntities = taxonomiesInfo?.[ slug ]?.hasEntities;
 			// We have a different template creation flow only if they have entities.
 			if ( hasEntities ) {
-				menuItem.onClick = ( template ) => {
+				menuItem.onClick = ( template: TemplateMenuItem ) => {
 					onClickMenuItem( {
 						type: 'taxonomy',
 						slug,
@@ -480,13 +506,13 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 							},
 							getSpecificTemplate: ( suggestion ) => {
 								const templateSlug = prefixSlug(
-									templatePrefixes[ slug ],
+									templatePrefixes![ slug ],
 									suggestion.slug
 								);
 								return {
 									title: templateSlug,
 									slug: templateSlug,
-									templatePrefix: templatePrefixes[ slug ],
+									templatePrefix: templatePrefixes![ slug ],
 								};
 							},
 						},
@@ -503,7 +529,7 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 			}
 			return accumulator;
 		},
-		[]
+		[] as TemplateMenuItem[]
 	);
 	// Split menu items into two groups: one for the default taxonomies
 	// and one for the rest.
@@ -519,7 +545,10 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 					accumulator[ key ].push( taxonomy );
 					return accumulator;
 				},
-				{ defaultTaxonomiesMenuItems: [], taxonomiesMenuItems: [] }
+				{
+					defaultTaxonomiesMenuItems: [],
+					taxonomiesMenuItems: [],
+				} as Record< string, TemplateMenuItem[] >
 			),
 		[ menuItems ]
 	);
@@ -528,7 +557,9 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem ) => {
 
 const USE_AUTHOR_MENU_ITEM_TEMPLATE_PREFIX = { user: 'author' };
 const USE_AUTHOR_MENU_ITEM_QUERY_PARAMETERS = { user: { who: 'authors' } };
-export function useAuthorMenuItem( onClickMenuItem ) {
+export function useAuthorMenuItem(
+	onClickMenuItem: OnClickMenuItem
+): TemplateMenuItem | void {
 	const existingTemplates = useExistingTemplates();
 	const defaultTemplateTypes = useDefaultTemplateTypes();
 	const authorInfo = useEntitiesInfo(
@@ -553,7 +584,7 @@ export function useAuthorMenuItem( onClickMenuItem ) {
 	);
 	if ( authorInfo.user?.hasEntities ) {
 		authorMenuItem = { ...authorMenuItem, templatePrefix: 'author' };
-		authorMenuItem.onClick = ( template ) => {
+		authorMenuItem.onClick = ( template: TemplateMenuItem ) => {
 			onClickMenuItem( {
 				type: 'root',
 				slug: 'user',
@@ -605,10 +636,12 @@ export function useAuthorMenuItem( onClickMenuItem ) {
  *
  * Note: We append the `-` to the given template prefix in this function for our checks.
  *
- * @param {Record<string,string>} templatePrefixes An object with the entity's slug as key and the template prefix as value.
- * @return {Record<string,string[]>} An object with the entity's slug as key and an array with the existing template slugs as value.
+ * @param templatePrefixes An object with the entity's slug as key and the template prefix as value.
+ * @return An object with the entity's slug as key and an array with the existing template slugs as value.
  */
-const useExistingTemplateSlugs = ( templatePrefixes ) => {
+const useExistingTemplateSlugs = (
+	templatePrefixes: Record< string, string > | undefined
+) => {
 	const existingTemplates = useExistingTemplates();
 	const existingSlugs = useMemo( () => {
 		return Object.entries( templatePrefixes || {} ).reduce(
@@ -625,14 +658,14 @@ const useExistingTemplateSlugs = ( templatePrefixes ) => {
 						}
 						return _accumulator;
 					},
-					[]
+					[] as string[]
 				);
 				if ( slugsWithTemplates.length ) {
 					accumulator[ slug ] = slugsWithTemplates;
 				}
 				return accumulator;
 			},
-			{}
+			{} as Record< string, string[] >
 		);
 	}, [ templatePrefixes, existingTemplates ] );
 	return existingSlugs;
@@ -642,15 +675,15 @@ const useExistingTemplateSlugs = ( templatePrefixes ) => {
  * Helper hook that finds the existing records with an associated template,
  * as they need to be excluded from the template suggestions.
  *
- * @param {string}                entityName                The entity's name.
- * @param {Record<string,string>} templatePrefixes          An object with the entity's slug as key and the template prefix as value.
- * @param {Record<string,Object>} additionalQueryParameters An object with the entity's slug as key and additional query parameters as value.
- * @return {Record<string,EntitiesInfo>} An object with the entity's slug as key and the existing records as value.
+ * @param entityName                The entity's name.
+ * @param templatePrefixes          An object with the entity's slug as key and the template prefix as value.
+ * @param additionalQueryParameters An object with the entity's slug as key and additional query parameters as value.
+ * @return An object with the entity's slug as key and the existing records as value.
  */
 const useTemplatesToExclude = (
-	entityName,
-	templatePrefixes,
-	additionalQueryParameters = {}
+	entityName: string,
+	templatePrefixes: Record< string, string > | undefined,
+	additionalQueryParameters: Record< string, object > = {}
 ) => {
 	const slugsToExcludePerEntity =
 		useExistingTemplateSlugs( templatePrefixes );
@@ -667,11 +700,13 @@ const useTemplatesToExclude = (
 						...additionalQueryParameters[ slug ],
 					} );
 					if ( entitiesWithTemplates?.length ) {
-						accumulator[ slug ] = entitiesWithTemplates;
+						accumulator[ slug ] = entitiesWithTemplates as {
+							id: number;
+						}[];
 					}
 					return accumulator;
 				},
-				{}
+				{} as Record< string, { id: number }[] >
 			);
 		},
 		[ slugsToExcludePerEntity ]
@@ -689,15 +724,15 @@ const useTemplatesToExclude = (
  * First we need to find the existing records with an associated template,
  * to query afterwards for any remaining record, by excluding them.
  *
- * @param {string}                entityName                The entity's name.
- * @param {Record<string,string>} templatePrefixes          An object with the entity's slug as key and the template prefix as value.
- * @param {Record<string,Object>} additionalQueryParameters An object with the entity's slug as key and additional query parameters as value.
- * @return {Record<string,EntitiesInfo>} An object with the entity's slug as key and the EntitiesInfo as value.
+ * @param entityName                The entity's name.
+ * @param templatePrefixes          An object with the entity's slug as key and the template prefix as value.
+ * @param additionalQueryParameters An object with the entity's slug as key and additional query parameters as value.
+ * @return An object with the entity's slug as key and the EntitiesInfo as value.
  */
 const useEntitiesInfo = (
-	entityName,
-	templatePrefixes,
-	additionalQueryParameters = EMPTY_OBJECT
+	entityName: string,
+	templatePrefixes: Record< string, string > | undefined,
+	additionalQueryParameters: Record< string, object > = EMPTY_OBJECT
 ) => {
 	const recordsToExcludePerEntity = useTemplatesToExclude(
 		entityName,
@@ -727,7 +762,7 @@ const useEntitiesInfo = (
 						records === null || records.length > 0;
 					return accumulator;
 				},
-				{}
+				{} as Record< string, boolean >
 			);
 		},
 		[
@@ -750,7 +785,7 @@ const useEntitiesInfo = (
 				};
 				return accumulator;
 			},
-			{}
+			{} as Record< string, EntitiesInfo >
 		);
 	}, [ templatePrefixes, recordsToExcludePerEntity, entitiesHasRecords ] );
 	return entitiesInfo;
