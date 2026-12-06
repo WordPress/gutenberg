@@ -457,6 +457,11 @@ function MoreMenu( { actions = [], item }: MoreMenuProps ) {
 											disabled={
 												isSaving || action.disabled
 											}
+											aria-haspopup={
+												'RenderModal' in action
+													? 'dialog'
+													: undefined
+											}
 											onClick={ () => {
 												closeMenu();
 												if ( 'RenderModal' in action ) {

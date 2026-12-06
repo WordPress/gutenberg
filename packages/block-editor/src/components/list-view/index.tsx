@@ -419,7 +419,13 @@ function ListViewComponent(
 				</ListViewContext.Provider>
 			</TreeGrid>
 			{ showContentPopover && (
-				<ListViewContentPopover listViewRef={ elementRef } />
+				// The popover opens on a click, so it reads the selection and
+				// its open state at once. In async mode it would wait for an
+				// idle callback, which Chrome can hold back until the mouse
+				// next moves.
+				<AsyncModeProvider value={ false }>
+					<ListViewContentPopover listViewRef={ elementRef } />
+				</AsyncModeProvider>
 			) }
 		</AsyncModeProvider>
 	);
