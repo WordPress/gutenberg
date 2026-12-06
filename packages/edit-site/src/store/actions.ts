@@ -13,16 +13,19 @@ import {
 	NAVIGATION_POST_TYPE,
 } from '../utils/constants';
 import { unlock } from '../lock-unlock';
+import type { EditSiteThunkArgs, InterfaceStore } from './types';
 
-const { interfaceStore } = unlock( editorPrivateApis );
+const { interfaceStore } = unlock< { interfaceStore: InterfaceStore } >(
+	editorPrivateApis
+);
 
 /**
  * Dispatches an action that toggles a feature flag.
  *
- * @param {string} featureName Feature name.
+ * @param featureName Feature name.
  */
-export function toggleFeature( featureName ) {
-	return function ( { registry } ) {
+export function toggleFeature( featureName: string ) {
+	return function ( { registry }: EditSiteThunkArgs ) {
 		deprecated(
 			"dispatch( 'core/edit-site' ).toggleFeature( featureName )",
 			{
@@ -43,13 +46,13 @@ export function toggleFeature( featureName ) {
  *
  * @deprecated
  *
- * @param {string} deviceType
+ * @param deviceType
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export const __experimentalSetPreviewDeviceType =
-	( deviceType ) =>
-	( { registry } ) => {
+	( deviceType: string ) =>
+	( { registry }: EditSiteThunkArgs ) => {
 		deprecated(
 			"dispatch( 'core/edit-site' ).__experimentalSetPreviewDeviceType",
 			{
@@ -64,7 +67,7 @@ export const __experimentalSetPreviewDeviceType =
 /**
  * Action that sets a template, optionally fetching it from REST API.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export function setTemplate() {
 	deprecated( "dispatch( 'core/edit-site' ).setTemplate", {
@@ -81,15 +84,15 @@ export function setTemplate() {
 /**
  * Action that adds a new template and sets it as the current template.
  *
- * @param {Object} template The template.
+ * @param template The template.
  *
  * @deprecated
  *
- * @return {Object} Action object used to set the current template.
+ * @return Action object used to set the current template.
  */
 export const addTemplate =
-	( template ) =>
-	async ( { dispatch, registry } ) => {
+	( template: Record< string, unknown > ) =>
+	async ( { dispatch, registry }: EditSiteThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-site' ).addTemplate", {
 			since: '6.5',
 			version: '6.8',
@@ -106,8 +109,8 @@ export const addTemplate =
 				.editEntityRecord(
 					'postType',
 					TEMPLATE_POST_TYPE,
-					newTemplate.id,
-					{ blocks: parse( template.content ) },
+					newTemplate!.id as string,
+					{ blocks: parse( template.content as string ) },
 					{ undoIgnore: true }
 				);
 		}
@@ -115,18 +118,18 @@ export const addTemplate =
 		dispatch( {
 			type: 'SET_EDITED_POST',
 			postType: TEMPLATE_POST_TYPE,
-			id: newTemplate.id,
+			id: newTemplate!.id as string,
 		} );
 	};
 
 /**
  * Action that removes a template.
  *
- * @param {Object} template The template object.
+ * @param template The template object.
  */
 export const removeTemplate =
-	( template ) =>
-	( { registry } ) => {
+	( template: object ) =>
+	( { registry }: EditSiteThunkArgs ) => {
 		return unlock( registry.dispatch( editorStore ) ).removeTemplates( [
 			template,
 		] );
@@ -136,11 +139,11 @@ export const removeTemplate =
  * Action that sets a template part.
  *
  * @deprecated
- * @param {string} templatePartId The template part ID.
+ * @param templatePartId The template part ID.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setTemplatePart( templatePartId ) {
+export function setTemplatePart( templatePartId: string ) {
 	deprecated( "dispatch( 'core/edit-site' ).setTemplatePart", {
 		since: '6.8',
 	} );
@@ -156,11 +159,11 @@ export function setTemplatePart( templatePartId ) {
  * Action that sets a navigation menu.
  *
  * @deprecated
- * @param {string} navigationMenuId The Navigation Menu Post ID.
+ * @param navigationMenuId The Navigation Menu Post ID.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setNavigationMenu( navigationMenuId ) {
+export function setNavigationMenu( navigationMenuId: string ) {
 	deprecated( "dispatch( 'core/edit-site' ).setNavigationMenu", {
 		since: '6.8',
 	} );
@@ -176,13 +179,17 @@ export function setNavigationMenu( navigationMenuId ) {
  * Action that sets an edited entity.
  *
  * @deprecated
- * @param {string} postType The entity's post type.
- * @param {string} postId   The entity's ID.
- * @param {Object} context  The entity's context.
+ * @param postType The entity's post type.
+ * @param postId   The entity's ID.
+ * @param context  The entity's context.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setEditedEntity( postType, postId, context ) {
+export function setEditedEntity(
+	postType: string,
+	postId: string,
+	context: Record< string, unknown >
+) {
 	return {
 		type: 'SET_EDITED_POST',
 		postType,
@@ -209,11 +216,11 @@ export function setHomeTemplateId() {
  * Set's the current block editor context.
  *
  * @deprecated
- * @param {Object} context The context object.
+ * @param context The context object.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setEditedPostContext( context ) {
+export function setEditedPostContext( context: Record< string, unknown > ) {
 	deprecated( "dispatch( 'core/edit-site' ).setEditedPostContext", {
 		since: '6.8',
 	} );
@@ -229,7 +236,7 @@ export function setEditedPostContext( context ) {
  *
  * @deprecated
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export function setPage() {
 	deprecated( "dispatch( 'core/edit-site' ).setPage", {
@@ -246,7 +253,7 @@ export function setPage() {
  *
  * @deprecated
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
 export function setNavigationPanelActiveMenu() {
 	deprecated( "dispatch( 'core/edit-site' ).setNavigationPanelActiveMenu", {
@@ -290,11 +297,11 @@ export function setIsNavigationPanelOpened() {
  *
  * @deprecated
  *
- * @param {boolean|Object} value Whether the inserter should be opened (true) or closed (false).
+ * @param value Whether the inserter should be opened (true) or closed (false).
  */
 export const setIsInserterOpened =
-	( value ) =>
-	( { registry } ) => {
+	( value: boolean | object ) =>
+	( { registry }: EditSiteThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-site' ).setIsInserterOpened", {
 			since: '6.5',
 			alternative: "dispatch( 'core/editor').setIsInserterOpened",
@@ -307,11 +314,11 @@ export const setIsInserterOpened =
  *
  * @deprecated
  *
- * @param {boolean} isOpen A boolean representing whether the list view should be opened or closed.
+ * @param isOpen A boolean representing whether the list view should be opened or closed.
  */
 export const setIsListViewOpened =
-	( isOpen ) =>
-	( { registry } ) => {
+	( isOpen: boolean ) =>
+	( { registry }: EditSiteThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-site' ).setIsListViewOpened", {
 			since: '6.5',
 			alternative: "dispatch( 'core/editor').setIsListViewOpened",
@@ -322,11 +329,11 @@ export const setIsListViewOpened =
 /**
  * Returns an action object used to update the settings.
  *
- * @param {Object} settings New settings.
+ * @param settings New settings.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function updateSettings( settings ) {
+export function updateSettings( settings: Record< string, unknown > ) {
 	return {
 		type: 'UPDATE_SETTINGS',
 		settings,
@@ -336,10 +343,10 @@ export function updateSettings( settings ) {
 /**
  * Sets whether the save view panel should be open.
  *
- * @param {boolean} isOpen If true, opens the save view. If false, closes it.
- *                         It does not toggle the state, but sets it directly.
+ * @param isOpen If true, opens the save view. If false, closes it.
+ *               It does not toggle the state, but sets it directly.
  */
-export function setIsSaveViewOpened( isOpen ) {
+export function setIsSaveViewOpened( isOpen: boolean ) {
 	return {
 		type: 'SET_IS_SAVE_VIEW_OPENED',
 		isOpen,
@@ -349,14 +356,14 @@ export function setIsSaveViewOpened( isOpen ) {
 /**
  * Reverts a template to its original theme-provided file.
  *
- * @param {Object}  template            The template to revert.
- * @param {Object}  [options]
- * @param {boolean} [options.allowUndo] Whether to allow the user to undo
- *                                      reverting the template. Default true.
+ * @param template            The template to revert.
+ * @param [options]
+ * @param [options.allowUndo] Whether to allow the user to undo
+ *                            reverting the template. Default true.
  */
 export const revertTemplate =
-	( template, options ) =>
-	( { registry } ) => {
+	( template: object, options?: { allowUndo?: boolean } ) =>
+	( { registry }: EditSiteThunkArgs ) => {
 		return unlock( registry.dispatch( editorStore ) ).revertTemplate(
 			template,
 			options
@@ -366,14 +373,14 @@ export const revertTemplate =
 /**
  * Action that opens an editor sidebar.
  *
- * @param {?string} name Sidebar name to be opened.
+ * @param name Sidebar name to be opened.
  */
 export const openGeneralSidebar =
-	( name ) =>
-	( { registry } ) => {
+	( name: string | null ) =>
+	( { registry }: EditSiteThunkArgs ) => {
 		registry
 			.dispatch( interfaceStore )
-			.enableComplementaryArea( 'core', name );
+			.enableComplementaryArea( 'core', name! );
 	};
 
 /**
@@ -381,7 +388,7 @@ export const openGeneralSidebar =
  */
 export const closeGeneralSidebar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditSiteThunkArgs ) => {
 		registry.dispatch( interfaceStore ).disableComplementaryArea( 'core' );
 	};
 
@@ -390,11 +397,11 @@ export const closeGeneralSidebar =
  *
  * @deprecated
  *
- * @param {string} mode The editor mode.
+ * @param mode The editor mode.
  */
 export const switchEditorMode =
-	( mode ) =>
-	( { registry } ) => {
+	( mode: string ) =>
+	( { registry }: EditSiteThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-site' ).switchEditorMode", {
 			since: '6.6',
 			alternative: "dispatch( 'core/editor').switchEditorMode",
@@ -405,13 +412,13 @@ export const switchEditorMode =
 /**
  * Sets whether or not the editor allows only page content to be edited.
  *
- * @param {boolean} hasPageContentFocus True to allow only page content to be
- *                                      edited, false to allow template to be
- *                                      edited.
+ * @param hasPageContentFocus True to allow only page content to be
+ *                            edited, false to allow template to be
+ *                            edited.
  */
 export const setHasPageContentFocus =
-	( hasPageContentFocus ) =>
-	( { dispatch, registry } ) => {
+	( hasPageContentFocus: boolean ) =>
+	( { dispatch, registry }: EditSiteThunkArgs ) => {
 		deprecated( `dispatch( 'core/edit-site' ).setHasPageContentFocus`, {
 			since: '6.5',
 		} );
@@ -434,7 +441,7 @@ export const setHasPageContentFocus =
  */
 export const toggleDistractionFree =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditSiteThunkArgs ) => {
 		deprecated( "dispatch( 'core/edit-site' ).toggleDistractionFree", {
 			since: '6.6',
 			alternative: "dispatch( 'core/editor').toggleDistractionFree",
