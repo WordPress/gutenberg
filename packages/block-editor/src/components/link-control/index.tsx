@@ -655,18 +655,19 @@ function LinkControl( {
 							}
 						/>
 						{ isEntity && helpTextId && (
-							<Text
-								variant="body-sm"
-								render={ <p /> }
-								id={ helpTextId }
-								className="block-editor-link-control__help"
-							>
-								{ sprintf(
-									/* translators: %s: entity type (e.g., page, post) */
-									__( 'Synced with the selected %s.' ),
-									internalControlValue?.type || 'item'
-								) }
-							</Text>
+							<div className="block-editor-link-control__help">
+								<Text
+									variant="body-sm"
+									render={ <p /> }
+									id={ helpTextId }
+								>
+									{ sprintf(
+										/* translators: %s: entity type (e.g., page, post) */
+										__( 'Synced with the selected %s.' ),
+										internalControlValue?.type || 'item'
+									) }
+								</Text>
+							</div>
 						) }
 					</div>
 					{ errorMessage && (
