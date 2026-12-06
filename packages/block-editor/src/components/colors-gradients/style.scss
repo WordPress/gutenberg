@@ -159,6 +159,16 @@ $swatch-gap: 12px;
 
 	.component-color-indicator {
 		flex-shrink: 0;
+
+		// The color is the content of the indicator, so preserve it in forced
+		// colors mode. Also keep the edge visible when the color matches the
+		// background, and draw the empty state with system colors. An indicator
+		// with a color sets its own inline background, which overrides this one.
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background: Canvas linear-gradient(-45deg, transparent 48%, CanvasText 48%, CanvasText 52%, transparent 52%);
+			box-shadow: inset 0 0 0 $border-width CanvasText;
+		}
 	}
 }
 
