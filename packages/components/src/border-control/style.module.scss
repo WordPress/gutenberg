@@ -64,6 +64,18 @@
 		height: $grid-unit-20;
 		width: $grid-unit-20;
 		background: linear-gradient(-45deg, transparent 48%, rgb(0 0 0 / 20%) 48%, rgb(0 0 0 / 20%) 52%, transparent 52%);
+
+		/*
+		 * The color is the content of the indicator, so preserve it in forced
+		 * colors mode. Also keep the edge visible when the color matches the
+		 * background, and draw the empty state with a system color. An
+		 * indicator with a color sets its own inline background.
+		 */
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			background: linear-gradient(-45deg, transparent 48%, CanvasText 48%, CanvasText 52%, transparent 52%);
+			box-shadow: inset 0 0 0 $border-width CanvasText;
+		}
 	}
 }
 
