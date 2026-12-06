@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Fix `wp-env` wrongly detecting that it is offline, by checking access to WordPress.org with `dns.lookup` instead of `dns.resolve` ([#85522](https://github.com/WordPress/gutenberg/pull/85522)).
+
+## 12.3.0 (2026-12-02)
+
+### Bug Fixes
+
+-   `wp-env reset` and `wp-env clean` now report a failed database reset or WordPress configuration and exit with a non-zero code instead of reporting success ([#84495](https://github.com/WordPress/gutenberg/pull/84495)).
+
+### Internal
+
+-   Update `vitest` development dependency to 5.1.1 ([#87254](https://github.com/WordPress/gutenberg/pull/87254)).
+-   Update `js-yaml` dependency from 3.15.2 to 5.5.0. The generated `docker-compose.yml` now quotes every string value; Docker Compose reads it the same way ([#87533](https://github.com/WordPress/gutenberg/pull/87533)).
+
+## 12.2.0 (2026-11-18)
+
+### Bug Fixes
+
+-   Stop `wp-env start` from downloading the phpMyAdmin image when phpMyAdmin is not enabled, by only defining the `phpmyadmin` and `tests-phpmyadmin` Docker services for the environments that enable it ([#86574](https://github.com/WordPress/gutenberg/pull/86574)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.1.0 ([#86509](https://github.com/WordPress/gutenberg/pull/86509)).
+
+## 12.1.0 (2026-11-04)
+
 ### New Features
 
 -   Add an experimental `php` runtime that serves WordPress with the installed PHP's built-in web server and a SQLite database, without Docker ([#85512](https://github.com/WordPress/gutenberg/pull/85512), [#85574](https://github.com/WordPress/gutenberg/pull/85574)).
@@ -9,6 +36,10 @@
 ### Bug Fixes
 
 -   Point the `bullseye-security` apt sources of the bullseye-based WordPress images (PHP 7.3, 7.4, and 8.0) at `archive.debian.org` instead of dropping them, so the images keep receiving Debian security updates ([#85469](https://github.com/WordPress/gutenberg/pull/85469)).
+
+### Internal
+
+-   Update the Vitest development dependency to 5.0.5 ([#86173](https://github.com/WordPress/gutenberg/pull/86173)).
 
 ## 12.0.0 (2026-10-20)
 
@@ -566,10 +597,10 @@
 ### New Features
 
 -   URLs for ZIP files are now supported as core, plugin, and theme sources.
--   The `.wp-env.json` coniguration file now accepts a `config` object for setting `wp-config.php` values.
+-   The `.wp-env.json` configuration file now accepts a `config` object for setting `wp-config.php` values.
 -   A `.wp-env.override.json` configuration file can now be used to override fields from `.wp-env.json`.
 -   You may now override the directory in which `wp-env` creates generated files with the `WP_ENV_HOME` environment variable. The default directory is `~/.wp-env/` (or `~/wp-env/` on Linux).
--   The `.wp-env.json` coniguration file now accepts `port` and `testsPort` options which can be used to set the ports on which the docker instance is mounted.
+-   The `.wp-env.json` configuration file now accepts `port` and `testsPort` options which can be used to set the ports on which the docker instance is mounted.
 
 ## 1.0.0 (2020-02-10)
 

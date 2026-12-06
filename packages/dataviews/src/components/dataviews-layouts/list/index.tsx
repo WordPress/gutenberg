@@ -32,6 +32,7 @@ import type {
 import getDataByGroup from '../utils/get-data-by-group';
 import useSelectionProps from '../utils/use-selection-props';
 import type { SelectionProps } from '../utils/use-selection-props';
+import getActionLabel from '../../../utils/get-action-label';
 
 interface ListViewItemProps< Item > {
 	view: ViewListType;
@@ -78,10 +79,7 @@ function PrimaryActionGridCell< Item >( {
 		primaryAction.id
 	);
 
-	const label =
-		typeof primaryAction.label === 'string'
-			? primaryAction.label
-			: primaryAction.label( [ item ] );
+	const label = getActionLabel( primaryAction, [ item ] );
 
 	return 'RenderModal' in primaryAction ? (
 		<div role="gridcell" key={ primaryAction.id }>
@@ -93,6 +91,7 @@ function PrimaryActionGridCell< Item >( {
 						accessibleWhenDisabled
 						text={ label }
 						size="small"
+						aria-haspopup="dialog"
 						onClick={ () => setIsModalOpen( true ) }
 					/>
 				}
@@ -150,6 +149,7 @@ function ListItem< Item >( {
 	const itemRef = useRef< HTMLDivElement >( null );
 	const labelId = `${ idPrefix }-label`;
 	const descriptionId = `${ idPrefix }-description`;
+	const descriptionFieldId = `${ idPrefix }-description-field`;
 
 	const registry = useRegistry();
 	const [ isHovered, setIsHovered ] = useState( false );
@@ -301,7 +301,11 @@ function ListItem< Item >( {
 						id={ generateItemWrapperCompositeId( idPrefix ) }
 						aria-pressed={ isSelected }
 						aria-labelledby={ labelId }
-						aria-describedby={ descriptionId }
+						aria-describedby={
+							renderDescription
+								? `${ descriptionFieldId } ${ descriptionId }`
+								: descriptionId
+						}
 						className="dataviews-view-list__item"
 						{ ...selectionProps }
 					/>
@@ -329,7 +333,10 @@ function ListItem< Item >( {
 							{ usedActions }
 						</Stack>
 						{ renderDescription && (
-							<div className="dataviews-view-list__field">
+							<div
+								className="dataviews-view-list__field"
+								id={ descriptionFieldId }
+							>
 								<descriptionField.render
 									item={ item }
 									field={ descriptionField }
@@ -417,12 +424,21 @@ export default function ViewList< Item >( props: ViewListProps< Item > ) {
 
 	const isActiveCompositeItem = useCallback(
 		( item: Item, idToCheck: string ) => {
-			// All composite items use the same prefix in their IDs.
-			return idToCheck.startsWith(
-				generateCompositeItemIdPrefix( item )
+			// Compare against the exact composite item IDs of the row. A
+			// prefix check would also match other rows whose ID starts with
+			// this row's ID (e.g. `1` and `12`).
+			const idPrefix = generateCompositeItemIdPrefix( item );
+			return (
+				idToCheck === generateItemWrapperCompositeId( idPrefix ) ||
+				idToCheck === generateDropdownTriggerCompositeId( idPrefix ) ||
+				actions.some(
+					( action ) =>
+						idToCheck ===
+						generatePrimaryActionCompositeId( idPrefix, action.id )
+				)
 			);
 		},
-		[ generateCompositeItemIdPrefix ]
+		[ actions, generateCompositeItemIdPrefix ]
 	);
 
 	// Controlled state for the active composite item.

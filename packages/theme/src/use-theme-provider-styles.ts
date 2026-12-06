@@ -11,6 +11,7 @@ import {
 import memoize from 'memize';
 import { useMemo, useContext } from '@wordpress/element';
 import { ThemeContext } from './context.ts';
+import { DEFAULT_THEME_SETTINGS } from './default-theme-settings.ts';
 import colorTokens from './prebuilt/ts/color-tokens.ts';
 import {
 	buildBgRamp,
@@ -18,7 +19,9 @@ import {
 	DEFAULT_SEED_COLORS,
 	type RampResult,
 } from './color-ramps/index.ts';
-import { getColorString } from './color-ramps/lib/color-utils.ts';
+import { getColorString, getContrast } from './color-ramps/lib/color-utils.ts';
+import { MINIMUM_TEXT_CONTRAST } from './semantic-color-contrast-pairs.ts';
+import { shadowTokensCSS } from './shadow.ts';
 import { DEFAULT_RAMPS } from './color-ramps/lib/default-ramps.ts';
 import type { ThemeProviderProps } from './types.ts';
 import {
@@ -50,10 +53,13 @@ function getAccentRamp(
 	seed: string,
 	bgRamp: RampResult
 ): RampResult {
-	return bgRamp === DEFAULT_RAMPS.background &&
+	if (
+		bgRamp === DEFAULT_RAMPS.background &&
 		seed === DEFAULT_SEED_COLORS[ rampName ]
-		? DEFAULT_RAMPS[ rampName ]
-		: getCachedAccentRamp( seed, bgRamp );
+	) {
+		return DEFAULT_RAMPS[ rampName ];
+	}
+	return getCachedAccentRamp( rampName, seed, bgRamp );
 }
 
 const legacyWpComponentsOverridesCSS: Entry[] = [
@@ -174,20 +180,35 @@ function colorTokensCSS(
 
 function generateStyles( {
 	primary,
+	surface,
 	colorEntries,
 }: {
 	primary: string;
+	surface: string;
 	colorEntries: Entry[];
 } ): CSSProperties {
-	return Object.fromEntries(
+	const styles = Object.fromEntries(
 		[
 			// Semantic color tokens
 			colorEntries,
+			// Shadow tokens, whose shadow opacity follows the surface they fall on
+			shadowTokensCSS( surface ),
 			// Legacy overrides
 			legacyWpAdminThemeOverridesCSS( primary ),
 			legacyWpComponentsOverridesCSS,
 		].flat()
 	);
+	// The legacy accent keeps the seed even when the semantic brand fill moves.
+	// Prefer white: the darker legacy accent states only increase its contrast.
+	const accent = styles[ '--wp-admin-theme-color' ];
+	const onFill = styles[ '--wpds-color-foreground-interactive-brand-strong' ];
+	if ( getContrast( accent, onFill ) < MINIMUM_TEXT_CONTRAST ) {
+		styles[ '--wp-components-color-accent-inverted' ] =
+			getContrast( accent, '#fff' ) >= MINIMUM_TEXT_CONTRAST
+				? '#fff'
+				: '#000';
+	}
+	return styles;
 }
 
 function generateThemeProviderColors(
@@ -222,6 +243,9 @@ function generateThemeProviderColors(
 	return {
 		styles: generateStyles( {
 			primary: seeds.primary,
+			// The ramp can move the neutral surface color away from the seed,
+			// so scale the shadows for that color.
+			surface: bgRamp.ramp.surface2,
 			colorEntries,
 		} ),
 		warnings: collectThemeProviderColorWarnings(
@@ -269,7 +293,9 @@ export function useThemeProviderStyles( {
 		: undefined;
 	const cursorControl = cursor?.control ?? inheritedSettings.cursor?.control;
 	const cornerRadiusPreset =
-		cornerRadius ?? inheritedSettings.cornerRadius ?? 'subtle';
+		cornerRadius ??
+		inheritedSettings.cornerRadius ??
+		DEFAULT_THEME_SETTINGS.cornerRadius;
 
 	const resolvedSettings = useMemo(
 		() => ( {
