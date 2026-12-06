@@ -6,14 +6,17 @@ import { privateApis as routerPrivateApis } from '@wordpress/router';
 import RenameModal from './rename-modal';
 import DeleteConfirmDialog from './delete-confirm-dialog';
 import { unlock } from '../../lock-unlock';
+import type { ScreenNavigationMoreMenuProps } from './types';
 
 const { useHistory } = unlock( routerPrivateApis );
 
 const POPOVER_PROPS = {
 	position: 'bottom right',
-};
+} as const;
 
-export default function ScreenNavigationMoreMenu( props ) {
+export default function ScreenNavigationMoreMenu(
+	props: ScreenNavigationMoreMenuProps
+) {
 	const { onDelete, onSave, onDuplicate, menuTitle, menuId } = props;
 
 	const [ renameModalOpen, setRenameModalOpen ] = useState( false );

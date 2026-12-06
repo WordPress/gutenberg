@@ -9,8 +9,9 @@ import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library
 const POPOVER_PROPS = {
 	className: 'block-editor-block-settings-menu__popover',
 	placement: 'bottom-start',
-};
+} as const;
 import { unlock } from '../../lock-unlock';
+import type { LeafMoreMenuProps, NavigationItemAttributes } from './types';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
 const { AddSubmenuItem } = unlock( blockLibraryPrivateApis );
@@ -19,7 +20,7 @@ export default function LeafMoreMenu( {
 	updateExpansion,
 	setInsertedBlockClientId,
 	...props
-} ) {
+}: LeafMoreMenuProps ) {
 	const history = useHistory();
 	const { path } = useLocation();
 	const { clientId } = props;
@@ -29,13 +30,13 @@ export default function LeafMoreMenu( {
 	const removeLabel = sprintf(
 		/* translators: %s: block name */
 		__( 'Remove %s' ),
-		BlockTitle( { clientId, maximumLength: 25 } )
+		BlockTitle( { clientId, maximumLength: 25 } )!
 	);
 
 	const goToLabel = sprintf(
 		/* translators: %s: block name */
 		__( 'Go to %s' ),
-		BlockTitle( { clientId, maximumLength: 25 } )
+		BlockTitle( { clientId, maximumLength: 25 } )!
 	);
 
 	const { rootClientId, blockName, attributes } = useSelect(
@@ -46,7 +47,9 @@ export default function LeafMoreMenu( {
 			return {
 				rootClientId: getBlockRootClientId( clientId ),
 				blockName: getBlockName( clientId ),
-				attributes: getBlockAttributes( clientId ),
+				attributes: getBlockAttributes(
+					clientId
+				) as NavigationItemAttributes,
 			};
 		},
 		[ clientId ]

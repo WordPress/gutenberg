@@ -9,6 +9,7 @@ import { store as coreStore } from '@wordpress/core-data';
 import { privateApis as blockLibraryPrivateApis } from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
 import LeafMoreMenu from './leaf-more-menu';
+import type { NavigationMenuContentProps } from './types';
 
 const { PrivateListView } = unlock( blockEditorPrivateApis );
 const { NavigationLinkUI } = unlock( blockLibraryPrivateApis );
@@ -25,7 +26,7 @@ const ALLOWED_BLOCK_NAMES = [
 	'core/site-title',
 ];
 
-function SidebarNavigationLinkUI( props ) {
+function SidebarNavigationLinkUI( props: object ) {
 	return (
 		<NavigationLinkUI
 			{ ...props }
@@ -50,7 +51,9 @@ const PAGES_QUERY = [
 	},
 ];
 
-export default function NavigationMenuContent( { rootClientId } ) {
+export default function NavigationMenuContent( {
+	rootClientId,
+}: NavigationMenuContentProps ) {
 	const { listViewRootClientId, isLoading, hasChildren } = useSelect(
 		( select ) => {
 			const {

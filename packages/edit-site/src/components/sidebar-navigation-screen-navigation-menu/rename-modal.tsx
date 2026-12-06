@@ -7,10 +7,16 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useState } from '@wordpress/element';
+import type { MouseEvent } from 'react';
+import type { RenameModalProps } from './types';
 
-const notEmptyString = ( testString ) => testString?.trim()?.length > 0;
+const notEmptyString = ( testString: string ) => testString?.trim()?.length > 0;
 
-export default function RenameModal( { menuTitle, onClose, onSave } ) {
+export default function RenameModal( {
+	menuTitle,
+	onClose,
+	onSave,
+}: RenameModalProps ) {
 	const [ editedMenuTitle, setEditedMenuTitle ] = useState( menuTitle );
 
 	const titleHasChanged = editedMenuTitle !== menuTitle;
@@ -48,7 +54,9 @@ export default function RenameModal( { menuTitle, onClose, onSave } ) {
 							disabled={ ! isEditedMenuTitleValid }
 							variant="primary"
 							type="submit"
-							onClick={ ( e ) => {
+							onClick={ (
+								e: MouseEvent< HTMLButtonElement >
+							) => {
 								e.preventDefault();
 
 								if ( ! isEditedMenuTitleValid ) {
