@@ -1,9 +1,9 @@
 import { renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { registerBlockType, unregisterBlockType } from '@wordpress/blocks';
-import type { BlockConfiguration } from '@wordpress/blocks';
+import type { Block, BlockConfiguration } from '@wordpress/blocks';
 import type { PanelStyle } from '../../components/global-styles/types';
-import color from '../color';
+import color, { addTransforms } from '../color';
 
 vi.mock(
 	import( '../../components/use-settings' ),
@@ -285,4 +285,67 @@ describe( 'color addSaveProps', () => {
 			)
 		).toEqual( [ 'className' ] );
 	} );
+} );
+
+describe( 'color addTransforms', () => {
+	function makeBlock( name: string, attributes: Record< string, unknown > ) {
+		return {
+			clientId: name,
+			name,
+			isValid: true,
+			attributes,
+			innerBlocks: [],
+		} as unknown as Block;
+	}
+
+	beforeEach( () => {
+		registerWithSkip();
+	} );
+
+	afterEach( () => {
+		unregisterBlockType( BLOCK_NAME );
+	} );
+
+	it( 'copies a gradient from the source block', () => {
+		const result = makeBlock( BLOCK_NAME, {} );
+		const source = [ makeBlock( 'test/source', { gradient: 'vivid' } ) ];
+
+		expect(
+			addTransforms( result, source, 0, [ result ] ).attributes
+		).toEqual( { gradient: 'vivid' } );
+	} );
+
+	it.each( [
+		[ 'a named background color', { backgroundColor: 'accent' } ],
+		[ 'a custom background color', { style: colorValue } ],
+	] )(
+		'does not copy a gradient onto a block that has %s',
+		( _label, attributes ) => {
+			const result = makeBlock( BLOCK_NAME, attributes );
+			const source = [
+				makeBlock( 'test/source', { gradient: 'vivid' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( attributes );
+		}
+	);
+
+	it.each( [
+		[ 'a named gradient', { gradient: 'vivid' } ],
+		[ 'a custom gradient', { style: colorGradientValue } ],
+	] )(
+		'does not copy a background color onto a block that has %s',
+		( _label, attributes ) => {
+			const result = makeBlock( BLOCK_NAME, attributes );
+			const source = [
+				makeBlock( 'test/source', { backgroundColor: 'accent' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( attributes );
+		}
+	);
 } );

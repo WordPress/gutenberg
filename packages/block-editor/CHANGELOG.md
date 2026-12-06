@@ -13,6 +13,7 @@
 
 ### Bug Fixes
 
+-   Color block support: A block transform no longer copies a gradient onto a block that already has a background color, or a background color onto a block that already has a gradient. Before, a Cover block with a gradient that was changed to the Group block inside it gave that Group both colors ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
 -   Inserter: The pattern category panel slides out from behind the inserter, instead of over the category list or, in right-to-left languages, from its outer edge ([#87914](https://github.com/WordPress/gutenberg/pull/87914)).
 -   List View: Open the content popover on the first click on an item, without waiting for the browser to go idle ([#87924](https://github.com/WordPress/gutenberg/pull/87924)).
 -   List View: Pasting a file without upload permissions no longer replaces the focused block ([#87852](https://github.com/WordPress/gutenberg/pull/87852)).

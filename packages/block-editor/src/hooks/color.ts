@@ -321,6 +321,21 @@ const MIGRATION_PATHS = {
 	gradient: [ [ 'gradient' ], [ 'style', 'color', 'gradient' ] ],
 };
 
+/**
+ * Copies the color attributes of the source blocks to a transformed block.
+ *
+ * A background color and a gradient are one background setting: the color
+ * panel clears one when the other is set. So when the transform already gave
+ * the block one of them, the other is not copied from the source. Otherwise
+ * the block would get both, for example when a Cover block with a gradient is
+ * changed to the Group block inside it, which has its own background color.
+ *
+ * @param result  The transformed block.
+ * @param source  The original blocks.
+ * @param index   Index of the transformed block in the results.
+ * @param results All the blocks that resulted from the transformation.
+ * @return The transformed block with the copied color attributes.
+ */
 export function addTransforms(
 	result: Block,
 	source: Block[],
@@ -328,11 +343,20 @@ export function addTransforms(
 	results: Block[]
 ) {
 	const destinationBlockType = result.name;
+	const attributes = result.attributes as ColorAttributes | undefined;
+	const hasBackgroundColor = !! (
+		attributes?.backgroundColor || attributes?.style?.color?.background
+	);
+	const hasGradient = !! (
+		attributes?.gradient || attributes?.style?.color?.gradient
+	);
 	const activeSupports = {
 		linkColor: hasLinkColorSupport( destinationBlockType ),
 		textColor: hasTextColorSupport( destinationBlockType ),
-		backgroundColor: hasBackgroundColorSupport( destinationBlockType ),
-		gradient: hasGradientSupport( destinationBlockType ),
+		backgroundColor:
+			! hasGradient && hasBackgroundColorSupport( destinationBlockType ),
+		gradient:
+			! hasBackgroundColor && hasGradientSupport( destinationBlockType ),
 	};
 	return transformStyles(
 		activeSupports,
