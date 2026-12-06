@@ -23,4 +23,14 @@ $panelPadding: $grid-unit-20;
 	flex-shrink: 0;
 	width: $grid-unit-30;
 	height: $grid-unit-30;
+
+	// The color is the content of this indicator, so preserve it in forced
+	// colors mode. Also keep the edge visible when the color matches the
+	// background.
+	.component-color-indicator {
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			box-shadow: inset 0 0 0 $border-width CanvasText;
+		}
+	}
 }
