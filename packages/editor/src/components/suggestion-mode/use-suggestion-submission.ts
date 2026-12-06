@@ -85,18 +85,14 @@ export function useSuggestionSubmission() {
 		async ( commentId: number | string ) => {
 			const resolve = registry.resolveSelect( coreStore ) as any;
 			let currentUserId = getCurrentUser?.()?.id ?? null;
-			let note = store.getNote( commentId );
+			let note = store.getSuggestion( commentId );
 			try {
 				if ( currentUserId === null ) {
 					currentUserId =
 						( await resolve.getCurrentUser() )?.id ?? null;
 				}
 				if ( ! note ) {
-					note = await resolve.getEntityRecord(
-						'root',
-						'comment',
-						commentId
-					);
+					note = await store.resolveSuggestion( commentId );
 				}
 			} catch {
 				note = null;
@@ -105,9 +101,9 @@ export function useSuggestionSubmission() {
 				currentUserId === null ||
 				! postId ||
 				! note ||
-				note.type !== 'note' ||
-				Number( note.author ) !== Number( currentUserId ) ||
-				Number( note.post ) !== Number( postId )
+				! note.isNote ||
+				note.authorId !== Number( currentUserId ) ||
+				note.postId !== Number( postId )
 			) {
 				throw new Error(
 					__(

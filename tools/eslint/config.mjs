@@ -937,6 +937,60 @@ export default dedupePlugins( [
 		},
 	},
 
+	// Override: Editor src — suggestion notes go through `SuggestionStore`.
+	// Only the store reads or writes the comment entity for a suggestion or
+	// names its meta, so another backend can replace it.
+	{
+		files: [ 'packages/editor/src/**' ],
+		ignores: [
+			'packages/editor/src/components/suggestion-mode/suggestion-store.ts',
+			'**/test/**',
+		],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...restrictedSyntax,
+				{
+					selector:
+						':matches(Identifier[name=/^_wp_suggestion/],Literal[value=/^_wp_suggestion/],TemplateElement[value.cooked=/^_wp_suggestion/])',
+					message:
+						'Read and write suggestion meta through `SuggestionStore` (suggestion-mode/suggestion-store.ts).',
+				},
+			],
+		},
+	},
+	{
+		files: [
+			'packages/editor/src/components/suggestion-mode/**',
+			'packages/editor/src/components/collab-sidebar/**',
+		],
+		ignores: [
+			'packages/editor/src/components/suggestion-mode/suggestion-store.ts',
+			// The notes sidebar's own reads and writes of notes.
+			'packages/editor/src/components/collab-sidebar/hooks.js',
+			'packages/editor/src/components/collab-sidebar/reactions/**',
+			'**/test/**',
+		],
+		rules: {
+			'no-restricted-syntax': [
+				'error',
+				...restrictedSyntax,
+				{
+					selector:
+						':matches(Identifier[name=/^_wp_suggestion/],Literal[value=/^_wp_suggestion/],TemplateElement[value.cooked=/^_wp_suggestion/])',
+					message:
+						'Read and write suggestion meta through `SuggestionStore` (suggestion-mode/suggestion-store.ts).',
+				},
+				{
+					selector:
+						":matches(CallExpression[arguments.0.value='root'][arguments.1.value='comment'],ArrayExpression[elements.0.value='root'][elements.1.value='comment'],Literal[value=/\\/wp\\/v2\\/comments/],TemplateElement[value.cooked=/\\/wp\\/v2\\/comments/])",
+					message:
+						'Read and write suggestion notes through `SuggestionStore` (suggestion-mode/suggestion-store.ts).',
+				},
+			],
+		},
+	},
+
 	// Override: Tests and Storybook — allow literal `id` attributes.
 	// Later than the components re-spread of `restrictedSyntax`. Ignore
 	// Playwright specs; `**/test/**` would replace their `$`/`$$` list.
