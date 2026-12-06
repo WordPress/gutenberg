@@ -273,7 +273,7 @@ jobs:
                   IS_WORDPRESS_CORE: ${{ ! matrix.IS_GUTENBERG_PLUGIN }}
 
             # When using archive: false to upload an artifact, the file name is used and the name input is ignored.
-            # This ensures unique artifiact names for `IS_GUTENBERG_PLUGIN` and `IS_WORDPRESS_CORE`.
+            # This ensures unique artifact names for `IS_GUTENBERG_PLUGIN` and `IS_WORDPRESS_CORE`.
             - name: Rename Zip file for wordpress-develop
               if: ${{ ! matrix.IS_GUTENBERG_PLUGIN }}
               run: mv gutenberg.zip gutenberg-wordpress-develop.zip
@@ -469,10 +469,10 @@ jobs:
                   github.event.inputs.version == 'stable' ||
                   contains( needs.bump-version.outputs.old_version, 'rc' )
               env:
-                  RELEAD_BRANCH_COMMIT: ${{ needs.bump-version.outputs.release_branch_commit }}
+                  RELEASE_BRANCH_COMMIT: ${{ needs.bump-version.outputs.release_branch_commit }}
                   RELEASE_BRANCH: ${{ needs.bump-version.outputs.release_branch }}
               run: |
-                  git revert --no-edit "$RELEAD_BRANCH_COMMIT"
+                  git revert --no-edit "$RELEASE_BRANCH_COMMIT"
                   git push --set-upstream origin "$RELEASE_BRANCH"
 
             - name: Delete release branch if it was only just created for the RC

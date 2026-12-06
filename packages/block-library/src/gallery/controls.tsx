@@ -21,6 +21,7 @@ import {
 	isGalleryFlexLayout,
 } from './shared';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import { addUnavailableItem } from '../utils/add-unavailable-item';
 import {
 	getUpdatedLinkTargetSettings,
 	getImageSizeAttributes,
@@ -165,9 +166,34 @@ export default function GalleryControls( {
 		...( themeOptions || [] ),
 	];
 
+	const viewportStyle = isViewportStyleState
+		? getViewportGalleryStyle( attributes.style, viewport )
+		: {};
+	// Normalized so a Gallery with no aspect ratio and one explicitly set to
+	// Original compare equal, and a viewport override matching either is
+	// dropped rather than stored.
+	const baseAspectRatio = aspectRatio || 'auto';
+	const hasViewportAspectRatio =
+		isViewportStyleState &&
+		Object.hasOwn( viewportStyle, 'aspectRatio' ) &&
+		typeof viewportStyle.aspectRatio === 'string' &&
+		!! viewportStyle.aspectRatio;
+	const activeAspectRatio = hasViewportAspectRatio
+		? viewportStyle.aspectRatio
+		: baseAspectRatio;
+	// A saved ratio the theme no longer offers, such as after a theme switch,
+	// is listed as unavailable and keeps the control shown.
+	const aspectRatioItems = addUnavailableItem(
+		aspectRatioOptions,
+		activeAspectRatio
+	);
+
 	// Hide aspect ratio for multi-selection because it doesn't work across multiple blocks.
+	// A viewport override keeps the control shown even when Original is the
+	// only item, so the override can still be reset.
 	const canSetAspectRatio =
-		! multiGallerySelection && aspectRatioOptions.length > 1;
+		! multiGallerySelection &&
+		( aspectRatioItems.length > 1 || hasViewportAspectRatio );
 
 	// Columns and crop to fit are Flex-only, so a Gallery in another layout has
 	// viewport settings to show only when aspect ratios are available. Without
@@ -177,15 +203,8 @@ export default function GalleryControls( {
 		return null;
 	}
 
-	const viewportStyle = isViewportStyleState
-		? getViewportGalleryStyle( attributes.style, viewport )
-		: {};
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
-	// Normalized so a Gallery with no aspect ratio and one explicitly set to
-	// Original compare equal, and a viewport override matching either is
-	// dropped rather than stored.
-	const baseAspectRatio = aspectRatio || 'auto';
 	const hasViewportColumns =
 		isViewportStyleState &&
 		Object.hasOwn( viewportStyle, 'columns' ) &&
@@ -194,20 +213,12 @@ export default function GalleryControls( {
 		isViewportStyleState &&
 		Object.hasOwn( viewportStyle, 'imageCrop' ) &&
 		typeof viewportStyle.imageCrop === 'boolean';
-	const hasViewportAspectRatio =
-		isViewportStyleState &&
-		Object.hasOwn( viewportStyle, 'aspectRatio' ) &&
-		typeof viewportStyle.aspectRatio === 'string' &&
-		!! viewportStyle.aspectRatio;
 	const activeColumns = hasViewportColumns
 		? viewportStyle.columns
 		: baseColumns;
 	const activeImageCrop = hasViewportImageCrop
 		? viewportStyle.imageCrop
 		: baseImageCrop;
-	const activeAspectRatio = hasViewportAspectRatio
-		? viewportStyle.aspectRatio
-		: baseAspectRatio;
 
 	const currentOrder =
 		appliedSort &&
@@ -260,6 +271,7 @@ export default function GalleryControls( {
 	);
 	const canSetResolution =
 		! multiGallerySelection && imageSizeOptions.length > 0;
+	const imageSizeItems = addUnavailableItem( imageSizeOptions, sizeSlug );
 
 	function selectRandomOrder() {
 		setAttributes( { randomOrder: true } );
@@ -553,11 +565,11 @@ export default function GalleryControls( {
 							'Select the size of the source images.'
 						) }
 						value={
-							imageSizeOptions.find(
+							imageSizeItems.find(
 								( item ) => item.value === sizeSlug
-							) ?? imageSizeOptions[ 0 ]
+							) ?? null
 						}
-						items={ imageSizeOptions }
+						items={ imageSizeItems }
 						onValueChange={ ( item ) => {
 							if ( item && item.value !== sizeSlug ) {
 								updateImagesSize( item.value as string );
@@ -604,22 +616,23 @@ export default function GalleryControls( {
 							'Set a consistent aspect ratio for all images in the gallery.'
 						) }
 						value={
-							aspectRatioOptions.find(
+							aspectRatioItems.find(
 								( item ) => item.value === activeAspectRatio
-							) ?? aspectRatioOptions[ 0 ]
+							) ?? null
 						}
-						items={ aspectRatioOptions }
+						items={ aspectRatioItems }
 						onValueChange={ ( item ) => {
 							if ( item && item.value !== activeAspectRatio ) {
 								setAspectRatio( item.value as string );
 							}
 						} }
 					>
-						{ aspectRatioOptions.map( ( item, index ) => (
+						{ aspectRatioItems.map( ( item, index ) => (
 							<SelectControl.Item
 								key={ `${ item.value }-${ index }` }
 								value={ item }
 								label={ item.label }
+								disabled={ item.disabled }
 							>
 								<SelectControl.ItemLabel>
 									{ item.label }
