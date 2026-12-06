@@ -20,8 +20,8 @@ import {
 	findInlineOp,
 	findPostAttributeOps,
 	findStructuralOp,
-	parseSuggestionPayload,
 } from './operations';
+import { getSuggestionNote } from './suggestion-store';
 import {
 	SUGGESTION_CLASS_PROBE,
 	SUGGESTION_ID_ATTRIBUTE,
@@ -60,7 +60,7 @@ export interface AnchorIndex {
  * content (no payload, or a post-field suggestion such as the title).
  */
 export function describeAnchor( note: any ): SuggestionAnchor | null {
-	const payload = parseSuggestionPayload( note?.meta?._wp_suggestion );
+	const payload = getSuggestionNote( note )?.payload;
 	if ( ! payload ) {
 		return null;
 	}

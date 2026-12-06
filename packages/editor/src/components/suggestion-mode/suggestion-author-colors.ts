@@ -10,7 +10,7 @@ import {
 } from '../inline-suggestions';
 import { getAvatarBorderColor } from '../collab-sidebar/utils/display';
 import { useNoteThreads } from '../collab-sidebar/hooks';
-import { parseSuggestionPayload } from './operations';
+import { getSuggestionNote } from './suggestion-store';
 import { store as editorStore } from '../../store';
 
 /**
@@ -23,7 +23,7 @@ import { store as editorStore } from '../../store';
 function getInlineSuggestionAuthors( threads?: any[] ): Map< number, string > {
 	const authors = new Map< number, string >();
 	for ( const thread of threads ?? [] ) {
-		const payload = parseSuggestionPayload( thread?.meta?._wp_suggestion );
+		const payload = getSuggestionNote( thread )?.payload;
 		const hasInline = payload?.operations?.some(
 			( op ) => op.type === 'inline-suggestion'
 		);

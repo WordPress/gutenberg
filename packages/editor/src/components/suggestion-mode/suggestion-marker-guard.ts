@@ -25,6 +25,7 @@ import { toRichTextRecord } from '../inline-suggestions/rich-text-record';
 import { store as editorStore } from '../../store';
 import { getBlockTreeVersion } from './block-tree-version';
 import { useSuggestionSession } from './suggestion-session';
+import { useSuggestionStore } from './suggestion-store';
 
 /**
  * Invisible component that guards every rich-text attribute in the editor.
@@ -35,6 +36,7 @@ import { useSuggestionSession } from './suggestion-session';
  */
 export default function SuggestionMarkerGuard() {
 	const registry = useRegistry();
+	const store = useSuggestionStore();
 	const { requestInterceptorBypass } = useSuggestionSession();
 
 	useEffect( () => {
@@ -45,17 +47,8 @@ export default function SuggestionMarkerGuard() {
 		// Values already checked, including the guard's own corrections.
 		const checked = new WeakSet< RichTextData >();
 
-		const isPending = ( id: string ) => {
-			const note: any = registry
-				.select( coreStore )
-				?.getEntityRecord?.( 'root', 'comment', Number( id ) );
-			const lifecycle = note?.meta?._wp_suggestion_status;
-			return (
-				!! note &&
-				note.status === 'hold' &&
-				( ! lifecycle || lifecycle === 'pending' )
-			);
-		};
+		const isPending = ( id: string ) =>
+			!! store.getSuggestion( Number( id ) )?.awaitingDecision;
 
 		// Slots holding an id whose note is still being looked up, with the
 		// value they held before it arrived, to check again once it is.
@@ -70,35 +63,15 @@ export default function SuggestionMarkerGuard() {
 		 * before its note.
 		 */
 		const isForeign = ( id: string ) => {
-			const core: any = registry.select( coreStore );
-			if ( ! core?.getEntityRecord ) {
-				return false;
-			}
-			const args = [ 'root', 'comment', Number( id ) ];
-			const note =
-				core.__experimentalGetEntityRecordNoResolver( ...args ) ??
-				core.getEntityRecord( ...args );
-			if ( note ) {
-				const postId = registry
-					.select( editorStore )
-					.getCurrentPostId();
-				return (
-					( note.post !== undefined && note.post !== postId ) ||
-					( note.type !== undefined && note.type !== 'note' )
-				);
-			}
-			if ( ! core.hasFinishedResolution( 'getEntityRecord', args ) ) {
+			const foreign = store.isForeignNote(
+				id,
+				registry.select( editorStore )?.getCurrentPostId()
+			);
+			if ( foreign === undefined ) {
 				lookingUp = true;
 				return false;
 			}
-			const error: any = core.getResolutionError?.(
-				'getEntityRecord',
-				args
-			);
-			return (
-				error?.code === 'rest_comment_invalid_id' ||
-				error?.data?.status === 404
-			);
+			return foreign;
 		};
 
 		const userId = () => {
@@ -183,7 +156,7 @@ export default function SuggestionMarkerGuard() {
 			unsubscribeBlocks();
 			unsubscribeCore();
 		};
-	}, [ registry, requestInterceptorBypass ] );
+	}, [ registry, store, requestInterceptorBypass ] );
 
 	return null;
 }

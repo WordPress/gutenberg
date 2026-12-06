@@ -47,6 +47,11 @@ import {
 import { focusNoteThread } from './utils/dom';
 import { getThreadLayout } from './utils/layout';
 import { isOpenPostFieldSuggestion } from './utils/post-field-suggestion';
+import { getNoteThreadsQuery } from './utils/note-threads-query';
+import {
+	getSuggestionNote,
+	useSuggestionStore,
+} from '../suggestion-mode/suggestion-store';
 
 const { cleanEmptyObject } = unlock( blockEditorPrivateApis );
 
@@ -56,24 +61,6 @@ const EMPTY_ARRAY = [];
  * Unsent note drafts, keyed by block client ID for new notes and note ID for replies.
  */
 export const NoteDraftsContext = createContext();
-
-/**
- * Query that loads every note thread on a post, replies included. Exported so
- * code outside the sidebar can read the same cached list synchronously with
- * `select( coreStore ).getEntityRecords()` — a queried list is only found under
- * the exact query it was fetched with.
- *
- * @param {number} postId Post id.
- * @return {Object} Query arguments for the `root`/`comment` entity.
- */
-export function getNoteThreadsQuery( postId ) {
-	return {
-		post: postId,
-		type: 'note',
-		status: 'all',
-		per_page: -1,
-	};
-}
 
 export function useNoteThreads( postId ) {
 	const queryArgs = getNoteThreadsQuery( postId );
@@ -258,6 +245,7 @@ export function useNoteThreads( postId ) {
 export function useNoteActions() {
 	const { createNotice } = useDispatch( noticesStore );
 	const { saveEntityRecord, deleteEntityRecord } = useDispatch( coreStore );
+	const suggestionStore = useSuggestionStore();
 	const { getCurrentPostId } = useSelect( editorStore );
 	const {
 		getBlockAttributes,
@@ -491,21 +479,19 @@ export function useNoteActions() {
 				// First, update the thread status. Reopening a suggestion also
 				// puts its decision back to pending, or it would still read as
 				// decided and offer no Accept or Reject.
-				await saveEntityRecord(
-					'root',
-					'comment',
-					{
-						id,
-						status,
-						...( status === 'hold' &&
-							note.meta?._wp_suggestion && {
-								meta: { _wp_suggestion_status: 'pending' },
-							} ),
-					},
-					{
-						throwOnError: true,
-					}
-				);
+				if (
+					status === 'hold' &&
+					getSuggestionNote( note )?.isSuggestion
+				) {
+					await suggestionStore.reopenNote( id );
+				} else {
+					await saveEntityRecord(
+						'root',
+						'comment',
+						{ id, status },
+						{ throwOnError: true }
+					);
+				}
 
 				// Then create a new note with the metadata.
 				const newNoteData = {

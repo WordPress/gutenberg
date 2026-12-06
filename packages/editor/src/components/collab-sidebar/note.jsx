@@ -20,6 +20,7 @@ import SuggestionActions, {
 } from './suggestion-actions';
 import { NoteReactions } from './reactions/note-reactions';
 import { isSuggestionModeEnabled } from '../suggestion-mode/gate';
+import { getSuggestionNote } from '../suggestion-mode/suggestion-store';
 
 function NoteActionsMenu( { items, buttonRef } ) {
 	return (
@@ -90,7 +91,7 @@ export function Note( {
 	// Suggestion threads expose their own Accept/Reject affordance in the
 	// header; the generic "Resolve" button would duplicate that action with
 	// a confusingly similar checkmark icon, so hide it for suggestion notes.
-	const hasSuggestionPayload = !! note?.meta?._wp_suggestion;
+	const hasSuggestionPayload = !! getSuggestionNote( note )?.isSuggestion;
 	const suggestionDecision = useSuggestionDecision(
 		hasSuggestionPayload ? note : null
 	);
