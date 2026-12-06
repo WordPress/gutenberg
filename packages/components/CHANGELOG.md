@@ -13,6 +13,7 @@
 
 ### Bug Fixes
 
+-   `BorderBoxControl`: Keep the split border controls and their preview on the correct physical side in RTL ([#88063](https://github.com/WordPress/gutenberg/pull/88063)).
 -   `Snackbar`: Draw the focus ring inside the snackbar, so it keeps its contrast over any background ([#87996](https://github.com/WordPress/gutenberg/pull/87996)).
 -   `ResizableBox`: Fix handles of a nested `ResizableBox` showing even when `showHandle` is `false` ([#87952](https://github.com/WordPress/gutenberg/pull/87952)).
 -   `Autocomplete`: Open the suggestions popover below the text by default, instead of above it ([#87893](https://github.com/WordPress/gutenberg/pull/87893)).

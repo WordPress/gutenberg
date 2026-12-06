@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { isRTL } from '@wordpress/i18n';
 import styles from '../style.module.scss';
 import type { WordPressComponentProps } from '../../context';
 import { useContextSystem } from '../../context';
@@ -27,6 +28,8 @@ export function useBorderBoxControlVisualizer(
 		'BorderBoxControlVisualizer'
 	);
 
+	const rtl = isRTL();
+
 	return {
 		...otherProps,
 		className: clsx( styles.visualizer, className ),
@@ -36,11 +39,12 @@ export function useBorderBoxControlVisualizer(
 				borderBoxStyleWithFallback( value?.top ),
 			'--wp-components-border-box-visualizer-bottom':
 				borderBoxStyleWithFallback( value?.bottom ),
-			// Logical properties map left/right to inline start/end for RTL.
+			// Border values are physical sides, but the CSS uses logical properties,
+			// so swap left and right in RTL to keep each border on its own side.
 			'--wp-components-border-box-visualizer-start':
-				borderBoxStyleWithFallback( value?.left ),
+				borderBoxStyleWithFallback( rtl ? value?.right : value?.left ),
 			'--wp-components-border-box-visualizer-end':
-				borderBoxStyleWithFallback( value?.right ),
+				borderBoxStyleWithFallback( rtl ? value?.left : value?.right ),
 		},
 		value,
 	};
