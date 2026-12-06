@@ -14,6 +14,7 @@ import { unlock } from '../../lock-unlock';
 import { useActivateTheme } from '../../utils/use-activate-theme';
 import { useActualCurrentTheme } from '../../utils/use-actual-current-theme';
 import { isPreviewingTheme } from '../../utils/is-previewing-theme';
+import type { EntitiesSavedStatesProps } from './types';
 
 const { useLocation } = unlock( routerPrivateApis );
 const {
@@ -26,7 +27,7 @@ const EntitiesSavedStatesForPreview = ( {
 	onClose,
 	renderDialog,
 	variant,
-} ) => {
+}: EntitiesSavedStatesProps ) => {
 	const isDirtyProps = useEntitiesSavedStatesIsDirty();
 	let activateSaveLabel, successNoticeContent;
 	if ( isDirtyProps.isDirty ) {
@@ -79,7 +80,11 @@ const EntitiesSavedStatesForPreview = ( {
 	);
 };
 
-const _EntitiesSavedStates = ( { onClose, renderDialog, variant } ) => {
+const _EntitiesSavedStates = ( {
+	onClose,
+	renderDialog,
+	variant,
+}: EntitiesSavedStatesProps ) => {
 	if ( isPreviewingTheme() ) {
 		return (
 			<EntitiesSavedStatesForPreview
@@ -108,7 +113,10 @@ export default function SavePanel() {
 			isResolving,
 		} = select( coreStore );
 		const dirtyEntityRecords = __experimentalGetDirtyEntityRecords();
-		const isActivatingTheme = isResolving( 'activateTheme' );
+		const isActivatingTheme = isResolving(
+			// @ts-expect-error `activateTheme` is not a selector; `useActivateTheme` tracks the activation under this name.
+			'activateTheme'
+		);
 		const { isSaveViewOpened } = unlock( select( editSiteStore ) );
 
 		// The currently selected entity to display.

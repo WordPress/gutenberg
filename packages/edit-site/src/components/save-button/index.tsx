@@ -13,6 +13,7 @@ import {
 	isPreviewingTheme,
 } from '../../utils/is-previewing-theme';
 import { unlock } from '../../lock-unlock';
+import type { DirtyEntityRecord, SaveButtonProps } from './types';
 
 const { useLocation } = unlock( routerPrivateApis );
 const { useEntitiesSavedStatesIsDirty } = unlock( coreDataPrivateApis );
@@ -25,7 +26,7 @@ export default function SaveButton( {
 	icon,
 	size,
 	__next40pxDefaultSize = false,
-} ) {
+}: SaveButtonProps ) {
 	const { params } = useLocation();
 	const { setIsSaveViewOpened } = useDispatch( editSiteStore );
 	const { saveDirtyEntities } = unlock( useDispatch( coreStore ) );
@@ -34,11 +35,14 @@ export default function SaveButton( {
 		( select ) => {
 			const { isSavingEntityRecord, isResolving } = select( coreStore );
 			const { isSaveViewOpened } = select( editSiteStore );
-			const isActivatingTheme = isResolving( 'activateTheme' );
+			const isActivatingTheme = isResolving(
+				// @ts-expect-error `activateTheme` is not a selector; `useActivateTheme` tracks the activation under this name.
+				'activateTheme'
+			);
 			const currentlyPreviewingThemeId = currentlyPreviewingTheme();
 			return {
 				isSaving:
-					dirtyEntityRecords.some( ( record ) =>
+					dirtyEntityRecords.some( ( record: DirtyEntityRecord ) =>
 						isSavingEntityRecord(
 							record.kind,
 							record.name,
@@ -49,15 +53,16 @@ export default function SaveButton( {
 				// Do not call `getTheme` with null, it will cause a request to
 				// the server.
 				previewingThemeName: currentlyPreviewingThemeId
-					? select( coreStore ).getTheme( currentlyPreviewingThemeId )
-							?.name?.rendered
+					? select( coreStore ).getTheme(
+							currentlyPreviewingThemeId as string
+						)?.name?.rendered
 					: undefined,
 			};
 		},
 		[ dirtyEntityRecords ]
 	);
 	const hasDirtyEntities = !! dirtyEntityRecords.length;
-	let isOnlyCurrentEntityDirty;
+	let isOnlyCurrentEntityDirty: boolean | undefined;
 	// Check if the current entity is the only entity with changes.
 	// We have some extra logic for `wp_global_styles` for now, that
 	// is used in navigation sidebar.
@@ -79,7 +84,7 @@ export default function SaveButton( {
 				return sprintf(
 					/* translators: %s: The name of theme to be activated. */
 					__( 'Activating %s' ),
-					previewingThemeName
+					previewingThemeName!
 				);
 			} else if ( disabled ) {
 				return __( 'Saved' );
@@ -87,13 +92,13 @@ export default function SaveButton( {
 				return sprintf(
 					/* translators: %s: The name of theme to be activated. */
 					__( 'Activate %s & Save' ),
-					previewingThemeName
+					previewingThemeName!
 				);
 			}
 			return sprintf(
 				/* translators: %s: The name of theme to be activated. */
 				__( 'Activate %s' ),
-				previewingThemeName
+				previewingThemeName!
 			);
 		}
 		if ( isSaving ) {
@@ -121,7 +126,7 @@ export default function SaveButton( {
 		: () => setIsSaveViewOpened( true );
 	return (
 		<Button
-			variant={ variant }
+			variant={ variant as NonNullable< SaveButtonProps[ 'variant' ] > }
 			className={ className }
 			aria-disabled={ disabled }
 			aria-expanded={ isSaveViewOpen }
