@@ -20,12 +20,13 @@ export const settings: BlockModule< MissingAttributes >[ 'settings' ] = {
 				: undefined;
 
 			if ( originalBlockType ) {
-				// @ts-expect-error Bug: BlockType has `title` directly, not `settings.title`.
-				return originalBlockType.settings.title || originalName;
+				return originalBlockType.title || originalName;
 			}
 
 			return '';
 		}
+
+		return undefined;
 	},
 	edit,
 	save,

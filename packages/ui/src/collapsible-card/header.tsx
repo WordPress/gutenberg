@@ -44,7 +44,8 @@ import type { HeaderProps } from './types';
  * - Keep it short. When the header receives focus, a screen reader may
  *   announce both its name and its description.
  *
- * Use the header to say what the section is, and optionally its state.
+ * Use the header to say what the section is, and optionally what state it is
+ * in or what it is for.
  * Place everything else, including links and full-bleed media, in
  * `CollapsibleCard.Content`.
  */
