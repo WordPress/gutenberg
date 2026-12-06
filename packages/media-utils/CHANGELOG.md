@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Media upload modal: Apply media type restrictions to the file picker ([#86085](https://github.com/WordPress/gutenberg/pull/86085)).
+
 ## 6.3.0 (2026-12-02)
 
 ### Bug Fixes
