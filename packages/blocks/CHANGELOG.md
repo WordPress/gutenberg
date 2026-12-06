@@ -4,7 +4,7 @@
 
 ### Bug Fixes
 
--   `switchToBlockType`: Always pass the original blocks to the `blocks.switchToBlockType.transformedBlock` filter as an array, also when the function gets a single block object. Before, a block changed this way (for example a heading changed to a paragraph with Backspace) lost its color, font size, CSS class and metadata.
+-   `switchToBlockType`: Always pass the original blocks to the `blocks.switchToBlockType.transformedBlock` filter as an array, also when the function gets a single block object. Before, a block changed this way (for example a heading changed to a paragraph with Backspace) lost its color, font size, CSS class and metadata ([#88112](https://github.com/WordPress/gutenberg/pull/88112)).
 
 ## 17.3.0 (2026-12-02)
 
