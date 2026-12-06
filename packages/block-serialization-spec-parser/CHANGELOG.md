@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Ship TypeScript type declarations, so the `@types/wordpress__block-serialization-spec-parser` package is no longer needed.
+
 ## 6.3.0 (2026-12-02)
 
 ## 6.2.0 (2026-11-18)
