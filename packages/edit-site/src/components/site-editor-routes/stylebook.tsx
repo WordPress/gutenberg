@@ -4,6 +4,7 @@ import SidebarNavigationScreen from '../sidebar-navigation-screen';
 import SidebarNavigationScreenUnsupported from '../sidebar-navigation-screen-unsupported';
 import { unlock } from '../../lock-unlock';
 import { isClassicThemeWithStyleBookSupport, isThemeDataLoaded } from './utils';
+import type { RouteAreaProps } from './types';
 
 const { StyleBookPreview } = unlock( editorPrivateApis );
 
@@ -11,7 +12,7 @@ export const stylebookRoute = {
 	name: 'stylebook',
 	path: '/stylebook',
 	areas: {
-		sidebar( { siteData } ) {
+		sidebar( { siteData }: RouteAreaProps ) {
 			if ( ! isThemeDataLoaded( siteData ) ) {
 				return null;
 			}
@@ -27,7 +28,7 @@ export const stylebookRoute = {
 				<SidebarNavigationScreenUnsupported />
 			);
 		},
-		preview( { siteData } ) {
+		preview( { siteData }: RouteAreaProps ) {
 			return isClassicThemeWithStyleBookSupport( siteData ) ? (
 				<StyleBookPreview
 					isStatic
@@ -35,7 +36,7 @@ export const stylebookRoute = {
 				/>
 			) : undefined;
 		},
-		mobileContent( { siteData } ) {
+		mobileContent( { siteData }: RouteAreaProps ) {
 			return isClassicThemeWithStyleBookSupport( siteData ) ? (
 				<StyleBookPreview
 					isStatic

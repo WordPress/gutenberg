@@ -2,9 +2,10 @@ import Editor from '../editor';
 import SidebarNavigationScreenTemplatesBrowse from '../sidebar-navigation-screen-templates-browse';
 import SidebarNavigationScreenUnsupported from '../sidebar-navigation-screen-unsupported';
 import { isThemeDataLoaded } from './utils';
+import type { RouteAreaProps } from './types';
 
 const areas = {
-	sidebar( { siteData } ) {
+	sidebar( { siteData }: RouteAreaProps ) {
 		if ( ! isThemeDataLoaded( siteData ) ) {
 			return null;
 		}
@@ -15,7 +16,7 @@ const areas = {
 		);
 	},
 	// Also rendered on mobile, where this route is only reached at canvas=edit.
-	preview( { siteData } ) {
+	preview( { siteData }: RouteAreaProps ) {
 		if ( ! isThemeDataLoaded( siteData ) ) {
 			return null;
 		}
