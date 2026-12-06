@@ -9,7 +9,6 @@ import type { Taxonomy, WpTemplate } from '@wordpress/core-data';
 import { TEMPLATE_POST_TYPE } from '../../utils/constants';
 import type {
 	EntitiesInfo,
-	IHasNameAndId,
 	OnClickMenuItem,
 	PublicPostType,
 	TemplateMenuItem,
@@ -17,10 +16,7 @@ import type {
 
 const EMPTY_OBJECT = {};
 
-const getValueFromObjectPath = (
-	object: Record< string, unknown >,
-	path: string
-) => {
+const getValueFromObjectPath = ( object: object, path: string ) => {
 	let value: unknown = object;
 	path.split( '.' ).forEach( ( fieldName ) => {
 		value = ( value as Record< string, unknown > | undefined )?.[
@@ -53,10 +49,10 @@ function prefixSlug( prefix: string, slug: string ) {
  * @param path     The path to map a `name` property from the entity.
  * @return An array of entities that now implement the `IHasNameAndId` interface.
  */
-export const mapToIHasNameAndId = (
-	entities: ( Record< string, unknown > & Pick< IHasNameAndId, 'id' > )[],
+export const mapToIHasNameAndId = < T extends object >(
+	entities: T[],
 	path: string
-): IHasNameAndId[] => {
+) => {
 	return ( entities || [] ).map( ( entity ) => ( {
 		...entity,
 		name: decodeEntities(
