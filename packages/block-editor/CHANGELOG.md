@@ -21,6 +21,10 @@
 -   Inner block controllers rendering the same entity, such as two Navigation blocks on the same menu, two Post Content blocks, or two Template Parts on the same slug, no longer move the selection into each other, lose keystrokes, or split typing in one of them into an undo level per character ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
 -   Block drag chip: Keep the symbol that shows the blocks can't be dropped visible in forced-colors mode ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 
+### Internal
+
+-   MediaReplaceFlow: Use `Text` from `@wordpress/ui` for the "Current media URL:" label ([#85284](https://github.com/WordPress/gutenberg/pull/85284)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
@@ -157,7 +161,6 @@
 
 ### Internal
 
--   MediaReplaceFlow: Use `Text` from `@wordpress/ui` for the "Current media URL:" label ([#85284](https://github.com/WordPress/gutenberg/pull/85284)).
 -   Convert the utils tests and standalone leaf components to TypeScript ([#84950](https://github.com/WordPress/gutenberg/pull/84950)).
 -   Convert the block toolbar, switcher, mover, preview and settings menu to TypeScript ([#84981](https://github.com/WordPress/gutenberg/pull/84981)).
 -   Convert the grid item tools, ChildLayoutControl and the layout hooks to TypeScript ([#84985](https://github.com/WordPress/gutenberg/pull/84985)).
