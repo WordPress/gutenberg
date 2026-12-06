@@ -241,5 +241,95 @@ describe( 'templates', () => {
 				style: { dimensions: { minHeight: '100vh' } },
 			} );
 		} );
+
+		it( 'should migrate the legacy text alignment', () => {
+			registerBlockType( 'core/paragraph', {
+				apiVersion: 3,
+				attributes: {
+					content: { type: 'string' },
+					style: { type: 'object' },
+				},
+				save: noop,
+				category: 'text',
+				title: 'paragraph block',
+			} );
+
+			const [ block ] = synchronizeBlocksWithTemplate( [], [
+				[ 'core/paragraph', { content: 'Hello', textAlign: 'center' } ],
+			] as TemplateItem[] );
+
+			expect( block!.attributes ).toEqual( {
+				content: 'Hello',
+				style: { typography: { textAlign: 'center' } },
+			} );
+		} );
+
+		it( 'should migrate the legacy Button width and border radius', () => {
+			registerBlockType( 'core/button', {
+				apiVersion: 3,
+				attributes: {
+					text: { type: 'string' },
+					style: { type: 'object' },
+				},
+				save: noop,
+				category: 'design',
+				title: 'button block',
+			} );
+
+			const [ block ] = synchronizeBlocksWithTemplate( [], [
+				[
+					'core/button',
+					{ text: 'Click', width: 50, borderRadius: 10 },
+				],
+			] as TemplateItem[] );
+
+			expect( block!.attributes ).toEqual( {
+				text: 'Click',
+				style: {
+					dimensions: { width: '50%' },
+					border: { radius: '10px' },
+				},
+			} );
+		} );
+
+		it( 'should migrate the legacy Buttons flex layout', () => {
+			registerBlockType( 'core/buttons', {
+				apiVersion: 3,
+				attributes: {
+					layout: { type: 'object' },
+				},
+				save: noop,
+				category: 'design',
+				title: 'buttons block',
+			} );
+
+			const [ block ] = synchronizeBlocksWithTemplate( [], [
+				[ 'core/buttons', { contentJustification: 'center' } ],
+			] as TemplateItem[] );
+
+			expect( block!.attributes ).toEqual( {
+				layout: { type: 'flex', justifyContent: 'center' },
+			} );
+		} );
+
+		it( 'should migrate the legacy Latest Posts layout', () => {
+			registerBlockType( 'core/latest-posts', {
+				apiVersion: 3,
+				attributes: {
+					layout: { type: 'object' },
+				},
+				save: noop,
+				category: 'widgets',
+				title: 'latest posts block',
+			} );
+
+			const [ block ] = synchronizeBlocksWithTemplate( [], [
+				[ 'core/latest-posts', { postLayout: 'grid', columns: 3 } ],
+			] as TemplateItem[] );
+
+			expect( block!.attributes ).toEqual( {
+				layout: { type: 'grid', columnCount: 3 },
+			} );
+		} );
 	} );
 } );
