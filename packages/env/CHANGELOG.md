@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Enhancements
+
+-   `wp-env start` says whether the directory is used as a plugin, a theme, or the WordPress installation when there is no `.wp-env.json`, instead of warning that it could not tell ([#88131](https://github.com/WordPress/gutenberg/pull/88131)).
+
 ### Bug Fixes
 
 -   Fix `wp-env` wrongly detecting that it is offline, by checking access to WordPress.org with `dns.lookup` instead of `dns.resolve` ([#85522](https://github.com/WordPress/gutenberg/pull/85522)).
