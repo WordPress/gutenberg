@@ -4,10 +4,14 @@ import { __ } from '@wordpress/i18n';
 import { privateApis as patternsPrivateApis } from '@wordpress/patterns';
 import usePatternCategories from '../sidebar-navigation-screen-patterns/use-pattern-categories';
 import { unlock } from '../../lock-unlock';
+import type { CategoryMenuItemProps } from './types';
 
 const { RenamePatternCategoryModal } = unlock( patternsPrivateApis );
 
-export default function RenameCategoryMenuItem( { category, onClose } ) {
+export default function RenameCategoryMenuItem( {
+	category,
+	onClose,
+}: CategoryMenuItemProps ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 
 	return (
@@ -28,7 +32,7 @@ export default function RenameCategoryMenuItem( { category, onClose } ) {
 	);
 }
 
-function RenameModal( { category, onClose } ) {
+function RenameModal( { category, onClose }: CategoryMenuItemProps ) {
 	// User created pattern categories have their properties updated when
 	// retrieved via `getUserPatternCategories`. The rename modal expects an
 	// object that will match the pattern category entity.

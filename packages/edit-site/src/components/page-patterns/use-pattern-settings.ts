@@ -59,7 +59,7 @@ export default function usePatternSettings() {
 
 		// Preserve non-global styles from settings.styles (e.g., editor styles from add_editor_style)
 		const nonGlobalStyles = ( styles ?? [] ).filter(
-			( style ) => ! style.isGlobalStyles
+			( style: { isGlobalStyles?: boolean } ) => ! style.isGlobalStyles
 		);
 
 		return {

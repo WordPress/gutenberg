@@ -1,6 +1,8 @@
 import { parse } from '@wordpress/blocks';
 import { useSelect, createSelector } from '@wordpress/data';
+import type { SelectFunction } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { TemplatePartArea, WpTemplatePart } from '@wordpress/core-data';
 import { useMemo } from '@wordpress/element';
 import { filterOutDuplicatesByName } from './utils';
 import {
@@ -13,11 +15,16 @@ import {
 import { unlock } from '../../lock-unlock';
 import { searchItems } from './search-items';
 import { store as editSiteStore } from '../../store';
+import type {
+	PatternItem,
+	PatternPermissions,
+	UsePatternsOptions,
+} from './types';
 
-const EMPTY_PATTERN_LIST = [];
+const EMPTY_PATTERN_LIST: PatternItem[] = [];
 
 const selectTemplateParts = createSelector(
-	( select, categoryId, search = '' ) => {
+	( select: SelectFunction, categoryId?: string, search = '' ) => {
 		const {
 			getEntityRecords,
 			getCurrentTheme,
@@ -26,17 +33,25 @@ const selectTemplateParts = createSelector(
 
 		const query = { per_page: -1 };
 		const templateParts =
-			getEntityRecords( 'postType', TEMPLATE_PART_POST_TYPE, query ) ??
-			EMPTY_PATTERN_LIST;
+			getEntityRecords< WpTemplatePart >(
+				'postType',
+				TEMPLATE_PART_POST_TYPE,
+				query
+			) ?? EMPTY_PATTERN_LIST;
 
 		// In the case where a custom template part area has been removed we need
 		// the current list of areas to cross check against so orphaned template
 		// parts can be treated as uncategorized.
 		const knownAreas = getCurrentTheme()?.default_template_part_areas || [];
 
-		const templatePartAreas = knownAreas.map( ( area ) => area.area );
+		const templatePartAreas = knownAreas.map(
+			( area: TemplatePartArea ) => area.area
+		);
 
-		const templatePartHasCategory = ( item, category ) => {
+		const templatePartHasCategory = (
+			item: PatternItem,
+			category?: string
+		) => {
 			if ( category !== TEMPLATE_PART_AREA_DEFAULT_CATEGORY ) {
 				return item.area === category;
 			}
@@ -78,7 +93,7 @@ const selectTemplateParts = createSelector(
 );
 
 const selectThemePatterns = createSelector(
-	( select ) => {
+	( select: SelectFunction ) => {
 		const { getSettings } = unlock( select( editSiteStore ) );
 		const { isResolving: isResolvingSelector } = select( coreStore );
 		const settings = getSettings();
@@ -119,7 +134,12 @@ const selectThemePatterns = createSelector(
 );
 
 const selectPatterns = createSelector(
-	( select, categoryId, syncStatus, search = '' ) => {
+	(
+		select: SelectFunction,
+		categoryId?: string,
+		syncStatus?: string,
+		search = ''
+	) => {
 		const {
 			patterns: themePatterns,
 			isResolving: isResolvingThemePatterns,
@@ -158,7 +178,7 @@ const selectPatterns = createSelector(
 								)?.slug === currentCategory
 						);
 					}
-					return item.categories?.includes( currentCategory );
+					return item.categories?.includes( currentCategory! );
 				},
 			} );
 		} else {
@@ -192,7 +212,7 @@ const selectPatterns = createSelector(
 );
 
 const selectUserPatterns = createSelector(
-	( select, syncStatus, search = '' ) => {
+	( select: SelectFunction, syncStatus?: string, search = '' ) => {
 		const {
 			getEntityRecords,
 			isResolving: isResolvingSelector,
@@ -251,7 +271,7 @@ const selectUserPatterns = createSelector(
 	]
 );
 
-export function useAugmentPatternsWithPermissions( patterns ) {
+export function useAugmentPatternsWithPermissions( patterns?: PatternItem[] ) {
 	const idsAndTypes = useMemo(
 		() =>
 			patterns
@@ -266,9 +286,9 @@ export function useAugmentPatternsWithPermissions( patterns ) {
 				select( coreStore )
 			);
 			return idsAndTypes.reduce( ( acc, [ type, id ] ) => {
-				acc[ id ] = getEntityRecordPermissions( 'postType', type, id );
+				acc[ id! ] = getEntityRecordPermissions( 'postType', type, id );
 				return acc;
-			}, {} );
+			}, {} as PatternPermissions );
 		},
 		[ idsAndTypes ]
 	);
@@ -277,16 +297,16 @@ export function useAugmentPatternsWithPermissions( patterns ) {
 		() =>
 			patterns?.map( ( record ) => ( {
 				...record,
-				permissions: permissions?.[ record.id ] ?? {},
+				permissions: permissions?.[ record.id! ] ?? {},
 			} ) ) ?? [],
 		[ patterns, permissions ]
 	);
 }
 
 export const usePatterns = (
-	postType,
-	categoryId,
-	{ search = '', syncStatus } = {}
+	postType: string,
+	categoryId?: string,
+	{ search = '', syncStatus }: UsePatternsOptions = {}
 ) => {
 	return useSelect(
 		( select ) => {

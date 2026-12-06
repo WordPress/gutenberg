@@ -6,8 +6,12 @@ import RenameCategoryMenuItem from './rename-category-menu-item';
 import DeleteCategoryMenuItem from './delete-category-menu-item';
 import usePatternCategories from '../sidebar-navigation-screen-patterns/use-pattern-categories';
 import { PATTERN_TYPES } from '../../utils/constants';
+import type { PatternsActionsProps } from './types';
 
-export default function PatternsActions( { categoryId, type } ) {
+export default function PatternsActions( {
+	categoryId,
+	type,
+}: PatternsActionsProps ) {
 	const { patternCategories } = usePatternCategories();
 	let patternCategory;
 	if ( type === PATTERN_TYPES.user && !! categoryId ) {
