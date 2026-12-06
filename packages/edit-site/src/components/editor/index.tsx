@@ -35,11 +35,17 @@ import {
 	useSyncDeprecatedEntityIntoState,
 } from './use-resolve-edited-entity';
 import SitePreview from './site-preview';
+import type {
+	ActionPerformedItem,
+	BackButtonFillProps,
+	EditorLocation,
+	EditSiteEditorProps,
+} from './types';
 
 const { Editor, BackButton } = unlock( editorPrivateApis );
 const { useHistory, useLocation } = unlock( routerPrivateApis );
 
-function getListPathForPostType( postType ) {
+function getListPathForPostType( postType: string ) {
 	switch ( postType ) {
 		case 'navigation':
 			return '/navigation';
@@ -57,7 +63,11 @@ function getListPathForPostType( postType ) {
 	throw 'Unknown post type';
 }
 
-function getNavigationPath( location, postType, showStylebook ) {
+function getNavigationPath(
+	location: EditorLocation,
+	postType: string,
+	showStylebook: boolean
+) {
 	const { path, name } = location;
 	if (
 		[
@@ -83,7 +93,7 @@ export default function EditSiteEditor( {
 	// canvas shows the template around whatever it is rendering, and the
 	// controls for switching it are not offered.
 	renderingMode,
-} ) {
+}: EditSiteEditorProps ) {
 	const location = useLocation();
 	const history = useHistory();
 	const { canvas = 'view' } = location.query;
@@ -139,7 +149,7 @@ export default function EditSiteEditor( {
 
 	const { createSuccessNotice } = useDispatch( noticesStore );
 	const onActionPerformed = useCallback(
-		( actionId, items ) => {
+		( actionId: string, items: ActionPerformedItem[] ) => {
 			switch ( actionId ) {
 				case 'move-to-trash':
 				case 'permanently-delete':
@@ -232,7 +242,7 @@ export default function EditSiteEditor( {
 				>
 					{ isEditMode && (
 						<BackButton>
-							{ ( { length } ) =>
+							{ ( { length }: BackButtonFillProps ) =>
 								length <= 1 && (
 									<Button
 										size="compact"

@@ -11,6 +11,7 @@ import {
 	NAVIGATION_POST_TYPE,
 	PATTERN_TYPES,
 } from '../../utils/constants';
+import type { EditedEntity } from './types';
 
 const { useLocation } = unlock( routerPrivateApis );
 
@@ -24,7 +25,7 @@ const postTypesWithoutParentTemplate = [
 
 const authorizedPostTypes = [ 'page', 'post' ];
 
-function getPostType( name ) {
+function getPostType( name: string ) {
 	let postType;
 	if ( name === 'navigation-item' ) {
 		postType = NAVIGATION_POST_TYPE;
@@ -48,7 +49,7 @@ export function useResolveEditedEntity() {
 	const { hasEntityRecord } = useSelect( coreDataStore );
 	const { name, params = {}, query } = useLocation();
 	const { postId = query?.postId } = params; // Fallback to query param for postId for list view routes.
-	const postType = getPostType( name, postId ) ?? query?.postType;
+	const postType = getPostType( name ) ?? query?.postType;
 	// Extract selectedBlock from URL for selection restoration on navigation back.
 	const { selectedBlock } = query;
 
@@ -184,7 +185,7 @@ export function useSyncDeprecatedEntityIntoState( {
 	postId,
 	context,
 	isReady,
-} ) {
+}: EditedEntity ) {
 	const { setEditedEntity } = useDispatch( editSiteStore );
 
 	useEffect( () => {
@@ -196,7 +197,7 @@ export function useSyncDeprecatedEntityIntoState( {
 			// `id.includes`. It would be way more complex to keep passing the
 			// template slug, while also being incorrect, so the easiest
 			// solution is to cast the postId to a string.
-			setEditedEntity( postType, String( postId ), context );
+			setEditedEntity( postType!, String( postId ), context! );
 		}
 	}, [ isReady, postType, postId, context, setEditedEntity ] );
 }

@@ -2041,23 +2041,7 @@
 			"count": 1
 		}
 	},
-	"packages/edit-site/src/components/block-editor/use-site-editor-settings.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/editor/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/editor/use-resolve-edited-entity.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/edit-site/src/components/editor/use-resolve-edited-entity.ts": {
 		"react-hooks/refs": {
 			"count": 2
 		}
