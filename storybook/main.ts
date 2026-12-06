@@ -32,6 +32,7 @@ const stories = [
 	'../packages/dataviews/src/**/stories/*.story.@(tsx|mdx)',
 	'../packages/fields/src/**/stories/*.story.@(tsx|mdx)',
 	'../packages/image-cropper/src/**/stories/*.story.@(tsx|mdx)',
+	'../packages/image-editor/src/**/stories/*.story.@(tsx|mdx)',
 	'../packages/media-editor/src/**/stories/*.story.@(tsx|mdx)',
 	'../packages/media-fields/src/**/stories/*.story.@(tsx|mdx)',
 	'../packages/theme/src/**/stories/*.mdx',
@@ -266,36 +267,7 @@ const config: StorybookConfig = {
 				postcss: {
 					// Vite bundles its own PostCSS, creating a deep
 					// type incompatibility with the top-level PostCSS.
-					plugins: [
-						dsTokenFallbacks as any,
-						{
-							// `postcss-modules` turns CSS composed from another module into a
-							// string before it prepends it to the current stylesheet. Parsing
-							// that string discards the declarations' source metadata, which
-							// makes Vite warn even when no asset resolution is needed.
-							// Remove this fallback once the upstream fix is released and
-							// composed CSS with relative assets still resolves correctly:
-							// https://github.com/madyankin/postcss-modules/pull/173
-							postcssPlugin:
-								'supply-composed-css-module-source-fallback',
-							OnceExit( root ) {
-								root.walkDecls( ( declaration ) => {
-									const requiresSourceForAssetResolution =
-										/(?:url|image-set)\(/i.test(
-											declaration.value
-										);
-
-									// The fallback file is unsafe when Vite uses it to resolve assets.
-									if (
-										! declaration.source?.input.file &&
-										! requiresSourceForAssetResolution
-									) {
-										declaration.source = root.source;
-									}
-								} );
-							},
-						},
-					],
+					plugins: [ dsTokenFallbacks as any ],
 				},
 			},
 		} satisfies InlineConfig );

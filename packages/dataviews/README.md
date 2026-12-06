@@ -532,6 +532,8 @@ These are the CSS Custom Properties that can be used to tweak the appearance of 
 
 `--wp-dataviews-color-background`: sets the background color.
 
+Focus rings and other design system colors are generated for the default background, and can lose contrast against a different one. To change the background, prefer wrapping `DataViews` in a [`ThemeProvider`](https://github.com/WordPress/gutenberg/tree/HEAD/packages/theme#theme-provider) from `@wordpress/theme` with your color as `color.background` (a fully opaque hex, `rgb()`/`rgba()` or named color), and leave this property unset: `DataViews` then uses the surfaces the provider generates, and the provider adjusts the focus ring color to target at least 3:1 contrast against them. If you set this property instead, check that the focus ring color, `--wpds-color-stroke-focus`, has at least 3:1 contrast against your background.
+
 ### Composition modes
 
 The `DataViews` component supports two composition modes:
@@ -2253,7 +2255,7 @@ For example:
 -   `type`: `panel`. Required.
 -   `labelPosition`: one of `side`, `top`, or `none`. Optional. `side` by default.
 -   `editVisibility`: one of `always`, or `on-hover`. Optional. `on-hover` by default.
--   `showPlaceholderIfEmpty`: boolean. Optional. `false` by default. Whether the summary shows the field's `placeholder` instead of its `render` output when the field's value is `undefined`, `null`, or an empty string.
+-   `showPlaceholderIfEmpty`: boolean. Optional. `false` by default. Whether the summary shows the field's `placeholder` instead of its `render` output when the field's value is `undefined`, `null`, or an empty string, or when the `render` output is empty, like for an id matching no record.
 -   `openAs`: one of `dropdown`, `modal`. Optional. `dropdown` by default.
 -   `summary`: Summary field configuration. Optional. Specifies which field(s) to display in the panel header. Can be:
     -   A string (single field ID)
@@ -2288,6 +2290,10 @@ For example:
     -   An array of strings (multiple field IDs)
     -   An array of objects for per-field visibility control `[{ id: string, visibility: 'always' | 'when-collapsed' }]`
 -   `isCollapsible`: boolean. Optional. `true` by default. Specifies whether the card can be collapsed.
+-   `headingLevel`: `1 | 2 | 3 | 4 | 5 | 6`. Optional. Renders the card's title as a heading of that level, so the card contributes to the document outline. For a collapsible card, the header that toggles the card is exposed as a heading of that level. Pick the level that fits the surrounding page. Without it, the title isn't a heading.
+-   `descriptionVisibility`: `'when-open' | 'always'`. Optional. `'when-open'` by default. Specifies when the card's `description` is visible:
+    -   `'when-open'`: At the top of the card's content, so only while the card is open. Use it for text about how to fill in the card's fields.
+    -   `'always'`: In the card's header, below the title, whether the card is open or collapsed. Use it for short text about what the card is for, which helps people find the right card without opening each one. In a collapsible card, the header is the button that toggles the card and the description becomes that button's description, so keep it to a line of plain text without links. Put longer explanations and links at the top of the card's content instead.
 
 Cards can be collapsed while visible, so you can control when summary fields appear:
 
