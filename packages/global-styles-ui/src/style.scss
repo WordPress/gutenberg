@@ -172,6 +172,16 @@
 	> :where(:not(:first-child)) {
 		margin-inline-start: calc(-1 * variables.$grid-unit);
 	}
+
+	// The colors are the content of the preview, so preserve them in forced
+	// colors mode. Also keep the edge visible when a color matches the
+	// background.
+	.component-color-indicator {
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			box-shadow: inset 0 0 0 variables.$border-width CanvasText;
+		}
+	}
 }
 
 .global-styles-ui__shadows-panel__options-container,
