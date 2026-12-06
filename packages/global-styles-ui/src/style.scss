@@ -16,6 +16,12 @@
 	}
 }
 
+.global-styles-ui-preview-colors {
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+	}
+}
+
 .global-styles-ui-typography-preview {
 	display: flex;
 	align-items: center;
