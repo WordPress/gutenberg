@@ -612,7 +612,32 @@ useSuggestionsProvider() → {
 }
 ```
 
-The current implementation keeps the note writes of the submission and decision hooks in `SuggestionStore` (`suggestion-store.ts`), which uses comment meta. It is not yet the only way to a note: the note collector, the format keyboard and the marker guard write the comment entity directly, and about thirty reads of `_wp_suggestion` across the editor package take the comment record as it is. A CRDT-backed implementation would have to move those behind the store before it could replace it (see [Moving storage to Yjs attribution](#moving-storage-to-yjs-attribution)).
+The provider sits on `SuggestionStore` (`suggestion-store.ts`), the only way to a suggestion note. The submission and decision hooks write through it, and every other module that needs a note asks it too: the note collector, the format keyboard, the marker guard, auto-save, the store interceptor, the review UI and the sidebar filters.
+
+```text
+SuggestionStore
+  createNote( postId, payload )                            → Promise<comment>
+  updateNote( commentId, payload )                         → Promise<comment>
+  trashNote( commentId )                                   → Promise<void>
+  setProvisionalDecision( commentId, decision, payload? )  → Promise<comment>
+  reopenNote( commentId )                                  → Promise<comment>
+  getSuggestion( commentId )                               → SuggestionNote | undefined
+  resolveSuggestion( commentId )                           → Promise<SuggestionNote | undefined>
+  isForeignNote( commentId, postId )                       → boolean | undefined
+  getPostSuggestions( postId )                             → SuggestionNote[] | null
+  hasLoadedReplies( postId, commentId )                    → boolean | undefined
+  fetchServerState( postId, commentId )                    → Promise<{ awaitingDecision, replied } | null>
+  invalidatePostSuggestions( postId )                      → void
+
+getSuggestionNote( record ) → SuggestionNote
+```
+
+- **Reads return a `SuggestionNote`**, never the comment record: the parsed payload, the status, whether the note awaits a decision (open and `pending`), whether it carries a suggestion at all, and the note's id, post, author and parent. `getSuggestionNote` reads a thread the notes sidebar already loaded the same way. A record gives the same `SuggestionNote` each time, and an unchanged payload keeps its parsed object, so selectors can return either.
+- **`undefined` means not loaded.** `getSuggestion` starts a fetch, and `resolveSuggestion` waits for it. `isForeignNote` and `hasLoadedReplies` answer `undefined` until they know, and their callers take the cautious answer meanwhile: a marker is kept, and a note is treated as having replies.
+- **`reopenNote` covers both ways back**: from a decision an undo walked back, and from the trash when a redo brings a withdrawn suggestion's anchor back.
+- **`fetchServerState` skips the loaded copy.** The note collector asks it before trashing a withdrawn note, since a reply written in another session never reaches this one's list.
+
+The comment-meta implementation keeps the payload in `_wp_suggestion` and the status in `_wp_suggestion_status`. It is the only code in the editor package that names either meta key, calls the comment entity for a suggestion, or requests `/wp/v2/comments`. A lint rule holds that line: `no-restricted-syntax` in `tools/eslint/config.mjs` fails on a `_wp_suggestion` key anywhere else in `packages/editor/src`, and on a `'root', 'comment'` entity call or a comments path in `suggestion-mode/` and `collab-sidebar/`. The notes sidebar's own reads and writes of notes (`collab-sidebar/hooks.js`, `collab-sidebar/reactions/`) are exempt; reopening a suggestion from the sidebar still goes through `reopenNote`. Tests are exempt too, since their fixtures are comment records.
 
 ## Accept / Reject
 
@@ -878,7 +903,7 @@ Suggestions are stored in comment meta. The design keeps two boundaries so that 
 
 Each boundary swaps one thing:
 
-- **`SuggestionStore`** (`suggestion-store.ts`) is the note writes of the submission and decision hooks. The remaining direct reads and writes of the comment entity (see [Provider Interface](#provider-interface)) have to move behind it first. A Yjs-backed store would then sit beside the comment-meta one, and `useSuggestionsProvider` would keep its interface: create writes attributed changes to the document, and accept and reject resolve them there, then record the outcome in comment meta.
+- **`SuggestionStore`** (`suggestion-store.ts`) is every read and write of a suggestion note (see [Provider Interface](#provider-interface)), and the lint rule keeps it that way. Its callers get parsed payloads and statuses, not comment records, so a Yjs-backed store can implement the same interface beside the comment-meta one, and `useSuggestionsProvider` stays as it is: create writes attributed changes to the document, and accept and reject resolve them there, then record the outcome in comment meta. The one comment-shaped input left is `getSuggestionNote`, which reads a thread the notes sidebar loaded; a second backend needs its own reader for those threads.
 - **`findMarkerRange`** (`inline-markers/`) is the only place an inline marker's offsets are resolved. With attribution, the range would come from the document and not from a scan for the marker's id.
 
 The review UI consumes operations, not storage details, so it would not change. Comment meta would stay too: a session without real-time collaboration still needs server-side persistence, so the comment-meta store becomes the fallback and is not retired.
@@ -889,7 +914,7 @@ These are non-obvious details worth knowing when reading the code:
 
 - **RichTextData / wrapper-vs-primitive comparison**: text-valued block attributes (notably `core/paragraph`'s `content`) are wrapped in `RichTextData` objects whose payload sits in private class fields. Plain `Object.keys()` reflection returns empty arrays for these wrappers, so a deep structural comparison would consider every wrapper "different from itself" after a JSON round-trip. The provider's `isAttributeEqual` and the interceptor's `shallowAttributeEquals` detect the wrapper-vs-primitive case and fall back to `String(a) === String(b)`. Without this, every suggestion would be flagged stale or trigger an apparent attribute conflict on apply.
 - **`DEEP_MERGE_KEYS` (object-valued attributes)**: the proposal helpers do a one-level-deep merge only for keys in `DEEP_MERGE_KEYS`, which today is just `metadata`. The system keys (`noteId`, `suggestion`) are stripped from a proposed `metadata`, so the proposed copy is partial and must merge. Every other attribute, `style` included, is replaced wholesale, matching core `setAttributes` semantics: a style reset sends a style object without the cleared fields, and a merge would resurrect them. Add a key only when a proposal holds a partial copy of it.
-- **Comment status vs. suggestion status**: a note comment's WP status (`hold` / `approved`) tracks whether the discussion is open or resolved. `_wp_suggestion_status` is a parallel axis tracking the suggestion lifecycle (see [Decision lifecycle](#decision-lifecycle)). A provisional decision keeps the comment `hold`, so `hold` alone does not mean "awaiting a decision": readers check the status too (`suggestion-status.ts`).
+- **Comment status vs. suggestion status**: a note comment's WP status (`hold` / `approved`) tracks whether the discussion is open or resolved. `_wp_suggestion_status` is a parallel axis tracking the suggestion lifecycle (see [Decision lifecycle](#decision-lifecycle)). A provisional decision keeps the comment `hold`, so `hold` alone does not mean "awaiting a decision": readers ask the store's `awaitingDecision`, which checks both (`suggestion-store.ts`).
 - **Payload size limit**: both the client (`PAYLOAD_MAX_BYTES` in `operations/payload.ts`) and the server (`GUTENBERG_SUGGESTION_PAYLOAD_MAX_BYTES` in `block-suggestions.php`) cap payloads at 64 KB. The client check rejects oversized payloads before they leave the browser; the REST controller is the authoritative gate. The server measures the payload both as sent and as stored, since KSES encodes some characters (a bare `&` becomes `&amp;`); a filtered payload is re-encoded with slashes and non-ASCII characters unescaped, like the editor sends it, so filtering does not grow it otherwise. The meta `sanitize_callback` rejects (rather than truncates) oversized values because mid-string truncation produces invalid JSON that `parseSuggestionPayload` would silently drop.
 
 ## Known Limitations
