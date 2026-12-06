@@ -407,21 +407,20 @@ function block_core_image_print_lightbox_overlay() {
 	}
 
 	echo <<<HTML
-		<div
+		<dialog
 			class="wp-lightbox-overlay zoom"
 			aria-label="{$dialog_label}"
 			data-wp-interactive="core/image"
 			data-wp-router-region='{ "id": "core/image-overlay", "attachTo": "body" }'
 			data-wp-key="wp-lightbox-overlay"
 			data-wp-context='{}'
-			data-wp-bind--role="state.roleAttribute"
 			data-wp-bind--aria-label="state.ariaLabel"
-			data-wp-bind--aria-modal="state.ariaModal"
 			data-wp-class--active="state.overlayEnabled"
 			data-wp-class--show-closing-animation="state.overlayOpened"
 			data-wp-watch---focus="callbacks.setOverlayFocus"
-			data-wp-watch---inert="callbacks.setInertElements"
 			data-wp-on--keydown="actions.handleKeydown"
+			data-wp-on--cancel="actions.handleCancel"
+			data-wp-on--close="actions.handleClose"
 			data-wp-on--touchstart="actions.handleTouchStart"
 			data-wp-on--touchmove="actions.handleTouchMove"
 			data-wp-on--touchend="actions.handleTouchEnd"
@@ -472,7 +471,7 @@ function block_core_image_print_lightbox_overlay() {
 				</button>
 				<div data-wp-text="state.ariaLabel" aria-live="polite" aria-atomic="true" class="screen-reader-text"></div>
 				<div class="scrim" style="background-color: {$background_color}" aria-hidden="true" data-wp-on--click="actions.hideLightbox"></div>
-		</div>
+		</dialog>
 HTML;
 }
 

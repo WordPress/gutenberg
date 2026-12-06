@@ -1428,6 +1428,51 @@ test.describe( 'Image - lightbox', () => {
 			await expect( enlargeButton ).toBeFocused();
 		} );
 
+		// Regression test for https://github.com/WordPress/gutenberg/issues/87229.
+		test( 'should keep the focus out of the page and close with Escape wherever the focus is', async ( {
+			editor,
+			page,
+		} ) => {
+			await editor.setContent( `<!-- wp:image {"id":${ uploadedMedia.id },"sizeSlug":"full","linkDestination":"none","lightbox":{"enabled":true}} -->
+			<figure class="wp-block-image size-full"><img src="${ uploadedMedia.source_url }" alt="" class="wp-image-${ uploadedMedia.id }"/></figure>
+			<!-- /wp:image -->
+			<!-- wp:image {"id":${ uploadedMedia.id },"sizeSlug":"full","linkDestination":"none","lightbox":{"enabled":true}} -->
+			<figure class="wp-block-image size-full"><img src="${ uploadedMedia.source_url }" alt="" class="wp-image-${ uploadedMedia.id }"/></figure>
+			<!-- /wp:image --> ` );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const enlargeButton = page
+				.getByRole( 'button', { name: 'Enlarge', exact: true } )
+				.first();
+			const overlay = page.locator( '.wp-lightbox-overlay' );
+
+			await enlargeButton.focus();
+			await page.keyboard.press( 'Enter' );
+			await expect( overlay ).toHaveClass( /active/ );
+
+			// The focus can move to the browser UI (the document body here), but
+			// never to an element on the page behind the overlay.
+			const isFocusOutOfPage = () =>
+				overlay.evaluate(
+					( element ) =>
+						element.contains( document.activeElement ) ||
+						document.activeElement === document.body
+				);
+			for ( const key of [ 'Shift+Tab', 'Tab', 'Tab', 'Tab', 'Tab' ] ) {
+				await page.keyboard.press( key );
+				expect( await isFocusOutOfPage() ).toBe( true );
+			}
+
+			// Escape closes the lightbox even when the focus is not in it.
+			await page.evaluate( () => document.activeElement.blur() );
+			await page.keyboard.press( 'Escape' );
+			await expect( overlay ).not.toHaveClass( /active/ );
+			await expect( overlay ).toHaveJSProperty( 'open', false );
+			await expect( enlargeButton ).toBeFocused();
+		} );
+
 		test.describe( 'Overlay not a direct child of body', () => {
 			test.beforeAll( async ( { requestUtils } ) => {
 				await requestUtils.activatePlugin(
@@ -1441,7 +1486,7 @@ test.describe( 'Image - lightbox', () => {
 				);
 			} );
 
-			test( 'should make only the rest of the page inert and restore it on close', async ( {
+			test( 'should open as a modal and leave the inert state of the page untouched', async ( {
 				editor,
 				page,
 			} ) => {
@@ -1452,10 +1497,6 @@ test.describe( 'Image - lightbox', () => {
 				const postId = await editor.publishPost();
 				await page.goto( `/?p=${ postId }` );
 
-				const wrapper = page.locator( '#site-wrap' );
-				const pageContent = page.locator(
-					'#site-wrap > :has(.wp-lightbox-container)'
-				);
 				const overlay = page.locator(
 					'#site-wrap > .wp-lightbox-overlay'
 				);
@@ -1472,12 +1513,21 @@ test.describe( 'Image - lightbox', () => {
 
 				await page.locator( '.wp-lightbox-container img' ).click();
 				await expect( overlay ).toHaveClass( /active/ );
-				await expect( wrapper ).not.toHaveAttribute( 'inert' );
-				await expect( pageContent ).toHaveAttribute( 'inert' );
+				// The dialog is modal, so the browser makes the rest of the page
+				// inert, even though the overlay is inside a wrapper.
+				await expect( overlay ).toHaveJSProperty( 'open', true );
+				expect(
+					await overlay.evaluate( ( element ) =>
+						element.matches( ':modal' )
+					)
+				).toBe( true );
+				await expect(
+					page.locator( '#site-wrap' )
+				).not.toHaveAttribute( 'inert' );
 
 				await overlay.getByRole( 'button', { name: 'Close' } ).click();
 				await expect( overlay ).not.toHaveClass( /active/ );
-				await expect( pageContent ).not.toHaveAttribute( 'inert' );
+				await expect( overlay ).toHaveJSProperty( 'open', false );
 				await expect( page.locator( '#theme-inert' ) ).toHaveAttribute(
 					'inert'
 				);
