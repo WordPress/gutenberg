@@ -12,6 +12,7 @@ import {
 import { useResolvedStyle } from '../components/global-styles/inherited-value-context';
 import { MarginVisualizer, PaddingVisualizer } from './spacing-visualizer';
 import { store as blockEditorStore } from '../store';
+import { globalStylesDataKey } from '../store/private-keys';
 import { unlock } from '../lock-unlock';
 import { cleanEmptyObject, shouldSkipSerialization } from './utils';
 import {
@@ -255,6 +256,8 @@ export default {
 
 function useBlockProps( {
 	name,
+	height,
+	minHeight,
 	style,
 }: {
 	name: string;
@@ -262,6 +265,24 @@ function useBlockProps( {
 	minHeight?: string;
 	style?: PanelStyle;
 } ) {
+	// Global Styles live on editor settings. Reading them here keeps the editor
+	// wrapper in step with the front end, which unsets a global aspect ratio
+	// when the block sets its own height.
+	const globalAspectRatio = useSelect(
+		( select ) => {
+			const globalStyles = (
+				select( blockEditorStore ).getSettings() as {
+					[ globalStylesDataKey ]?: {
+						blocks?: Record< string, PanelStyle >;
+					};
+				}
+			 )[ globalStylesDataKey ];
+
+			return globalStyles?.blocks?.[ name ]?.dimensions?.aspectRatio;
+		},
+		[ name ]
+	);
+
 	if (
 		! hasDimensionsSupport( name, 'aspectRatio' ) ||
 		shouldSkipSerialization( name, DIMENSIONS_SUPPORT_KEY, 'aspectRatio' )
@@ -290,15 +311,24 @@ function useBlockProps( {
 	// that is set should be intentional and should override any existing height properties. The Cover block
 	// and dimensions controls have logic that will manually clear the aspect ratio if height properties
 	// are set.
+	const hasLocalHeight = Boolean(
+		minHeight ||
+		style?.dimensions?.minHeight ||
+		height ||
+		style?.dimensions?.height
+	);
+
 	if ( hasExplicitAspectRatio ) {
 		// To ensure the aspect ratio does not get overridden by `minHeight` or `height` unset any existing rule.
 		inlineStyleOverrides.minHeight = 'unset';
 		inlineStyleOverrides.height = 'unset';
+	} else if ( hasLocalHeight && isExplicitAspectRatio( globalAspectRatio ) ) {
+		// A Global Styles aspect ratio would otherwise keep sizing the editor
+		// wrapper. The front end unsets that ratio so the local height wins.
+		// Skip the unset when Global Styles never set a ratio, so theme CSS can
+		// still apply one.
+		inlineStyleOverrides.aspectRatio = 'unset';
 	}
-	// Do not emit `aspect-ratio: unset` when only height or min-height is set.
-	// That inline override blocked theme CSS from applying an aspect ratio on
-	// blocks that never chose one in the editor. Global Styles still unset the
-	// ratio on the front end when they actually set one.
 
 	return { className, style: inlineStyleOverrides };
 }

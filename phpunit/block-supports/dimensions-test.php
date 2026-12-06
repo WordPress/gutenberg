@@ -433,4 +433,73 @@ class WP_Block_Supports_Dimensions_Test extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'aspect-ratio:unset', $actual );
 		$this->assertStringNotContainsString( 'aspect-ratio: unset', $actual );
 	}
+
+	/**
+	 * A Global Styles aspect ratio is cleared when the block sets a minimum height.
+	 *
+	 * The local height has to win in the rendered markup. Without the unset, a
+	 * square global ratio sizes the wrapper from its width instead.
+	 */
+	public function test_min_height_unsets_global_aspect_ratio() {
+		$this->test_block_name = 'test/min-height-unsets-global-aspect-ratio';
+		register_block_type(
+			$this->test_block_name,
+			array(
+				'api_version' => 3,
+				'attributes'  => array(
+					'style' => array(
+						'type' => 'object',
+					),
+				),
+				'supports'    => array(
+					'dimensions' => array(
+						'aspectRatio' => true,
+						'minHeight'   => true,
+					),
+				),
+			)
+		);
+
+		$block_name = $this->test_block_name;
+		$filter     = static function ( $theme_json ) use ( $block_name ) {
+			return $theme_json->update_with(
+				array(
+					'version' => WP_Theme_JSON_Gutenberg::LATEST_SCHEMA,
+					'styles'  => array(
+						'blocks' => array(
+							$block_name => array(
+								'dimensions' => array(
+									'aspectRatio' => '1/1',
+								),
+							),
+						),
+					),
+				)
+			);
+		};
+
+		add_filter( 'wp_theme_json_data_theme', $filter );
+		WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+
+		try {
+			$actual = gutenberg_render_dimensions_support(
+				'<div class="wp-block-test" style="min-height:180px">Hello</div>',
+				array(
+					'blockName' => $block_name,
+					'attrs'     => array(
+						'style' => array(
+							'dimensions' => array(
+								'minHeight' => '180px',
+							),
+						),
+					),
+				)
+			);
+		} finally {
+			remove_filter( 'wp_theme_json_data_theme', $filter );
+			WP_Theme_JSON_Resolver_Gutenberg::clean_cached_data();
+		}
+
+		$this->assertStringContainsString( 'aspect-ratio:unset', $actual );
+	}
 }
