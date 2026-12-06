@@ -100,6 +100,19 @@ async function createAndSelectBlock() {
 	return view;
 }
 
+/**
+ * Adds media to the Cover placeholder through its "Insert from URL" popover.
+ *
+ * @param url The media URL to insert.
+ */
+async function insertFromURL( url: string ) {
+	await userEvent.click(
+		screen.getByRole( 'button', { name: 'Insert from URL' } )
+	);
+	await userEvent.type( screen.getByRole( 'textbox', { name: 'URL' } ), url );
+	await userEvent.click( screen.getByRole( 'button', { name: 'Apply' } ) );
+}
+
 async function openStylesTabIfAvailable() {
 	const stylesTab = screen.queryByRole( 'tab', {
 		name: 'Styles',
@@ -128,10 +141,53 @@ describe( 'Cover block', () => {
 			await setup();
 
 			expect(
-				within( screen.getByLabelText( 'Block: Cover' ) ).getByText(
-					'To edit this block, you need permission to upload media.'
+				within( screen.getByLabelText( 'Block: Cover' ) ).getByRole(
+					'button',
+					{ name: 'Insert from URL' }
 				)
 			).toBeInTheDocument();
+		} );
+
+		describe( 'Insert from URL', () => {
+			// Skip sampling the background colour, which would load the URL.
+			beforeEach( () => {
+				vi.mocked( getMediaColor ).mockResolvedValue( undefined );
+			} );
+
+			test( 'sets an image background from a URL inserted in the placeholder', async () => {
+				await setup();
+
+				await insertFromURL( 'https://example.com/photo.jpg' );
+
+				const cover = screen.getByLabelText( 'Block: Cover' );
+				await waitFor( () =>
+					expect( cover ).toHaveAttribute(
+						'data-url',
+						'https://example.com/photo.jpg'
+					)
+				);
+				expect(
+					within( cover ).getByRole( 'presentation' )
+				).toHaveAttribute( 'src', 'https://example.com/photo.jpg' );
+			} );
+
+			test( 'sets a video background from a URL inserted in the placeholder', async () => {
+				await setup();
+
+				await insertFromURL( 'https://example.com/clip.mp4' );
+
+				const cover = screen.getByLabelText( 'Block: Cover' );
+				await waitFor( () =>
+					expect( cover ).toHaveAttribute(
+						'data-url',
+						'https://example.com/clip.mp4'
+					)
+				);
+				expect(
+					// eslint-disable-next-line testing-library/no-node-access
+					cover.querySelector( '.wp-block-cover__video-background' )
+				).toHaveAttribute( 'src', 'https://example.com/clip.mp4' );
+			} );
 		} );
 
 		test( 'can set overlay color using color picker on block placeholder', async () => {
@@ -254,6 +310,38 @@ describe( 'Cover block', () => {
 			);
 
 			expect( cover ).toHaveClass( 'is-position-top-left' );
+		} );
+
+		test( 'replaces the background media with a URL from the replace flow', async () => {
+			vi.mocked( getMediaColor ).mockResolvedValue( undefined );
+			await setup( {
+				url: 'http://localhost/my-image.jpg',
+				backgroundType: 'image',
+			} );
+
+			await selectBlock( 'Block: Cover' );
+
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Replace' } )
+			);
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Edit link' } )
+			);
+
+			const urlInput = screen.getByRole( 'combobox', {
+				name: 'Paste or type URL',
+			} );
+			await userEvent.clear( urlInput );
+			await userEvent.type( urlInput, 'https://example.com/photo.png' );
+			await userEvent.click(
+				screen.getByRole( 'button', { name: 'Apply' } )
+			);
+
+			await waitFor( () =>
+				expect(
+					screen.getByLabelText( 'Block: Cover' )
+				).toHaveAttribute( 'data-url', 'https://example.com/photo.png' )
+			);
 		} );
 
 		test( 'clears media when clear media button clicked', async () => {
