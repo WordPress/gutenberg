@@ -974,5 +974,84 @@ test.describe( 'Tabs', () => {
 			).toHaveAttribute( 'aria-selected', 'true' );
 			await expect( target ).toBeInViewport();
 		} );
+
+		test( 'keeps duplicate anchored tabs blocks independent on the front end', async ( {
+			editor,
+			page,
+		} ) => {
+			const tabsBlock = {
+				name: 'core/tabs',
+				attributes: { anchor: 'faq' },
+				innerBlocks: [
+					{ name: 'core/tab-list' },
+					{
+						name: 'core/tab-panels',
+						innerBlocks: [
+							{
+								name: 'core/tab-panel',
+								attributes: { label: 'Tab 1' },
+								innerBlocks: [
+									{
+										name: 'core/paragraph',
+										attributes: { content: 'Panel 1' },
+									},
+								],
+							},
+							{
+								name: 'core/tab-panel',
+								attributes: { label: 'Tab 2' },
+								innerBlocks: [
+									{
+										name: 'core/paragraph',
+										attributes: { content: 'Panel 2' },
+									},
+								],
+							},
+						],
+					},
+				],
+			};
+
+			await editor.insertBlock( tabsBlock );
+			await editor.insertBlock( tabsBlock );
+
+			const postId = await editor.publishPost();
+			await page.goto( `/?p=${ postId }` );
+
+			const wrappers = page.locator( '.wp-block-tabs' );
+			await expect( wrappers ).toHaveCount( 2 );
+
+			const contexts = await wrappers.evaluateAll( ( elements ) =>
+				elements.map( ( element ) =>
+					JSON.parse( element.getAttribute( 'data-wp-context' ) )
+				)
+			);
+			expect( contexts[ 0 ].tabsId ).toBe( 'faq' );
+			expect( contexts[ 1 ].tabsId ).not.toBe( contexts[ 0 ].tabsId );
+
+			const panelIds = await page
+				.locator( '.wp-block-tab-panel' )
+				.evaluateAll( ( elements ) => elements.map( ( el ) => el.id ) );
+			const tabIds = await page
+				.getByRole( 'tab' )
+				.evaluateAll( ( elements ) => elements.map( ( el ) => el.id ) );
+			expect( new Set( panelIds ).size ).toBe( panelIds.length );
+			expect( new Set( tabIds ).size ).toBe( tabIds.length );
+
+			const secondBlock = wrappers.nth( 1 );
+			await secondBlock.getByRole( 'tab', { name: 'Tab 2' } ).click();
+			await expect(
+				secondBlock.getByRole( 'tab', { name: 'Tab 2' } )
+			).toHaveAttribute( 'aria-selected', 'true' );
+			await expect(
+				secondBlock.getByRole( 'tab', { name: 'Tab 1' } )
+			).toHaveAttribute( 'aria-selected', 'false' );
+			await expect(
+				secondBlock.locator( '.wp-block-tab-panel' ).nth( 1 )
+			).toBeVisible();
+			await expect(
+				wrappers.nth( 0 ).getByRole( 'tab', { name: 'Tab 1' } )
+			).toHaveAttribute( 'aria-selected', 'true' );
+		} );
 	} );
 } );

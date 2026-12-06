@@ -16,6 +16,7 @@ export interface TabActions {
 export interface TabsStoreContext {
 	tabsId: string;
 	activeTabIndex: number;
+	tabsList?: string[];
 }
 
 export interface TabsStoreState {
