@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `test-e2e`: Find tests in the project's `specs` folder when no Playwright config is provided ([#87484](https://github.com/WordPress/gutenberg/pull/87484)).
+
 ## 37.3.0 (2026-12-02)
 
 ### Bug Fixes
