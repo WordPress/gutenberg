@@ -45,6 +45,7 @@ import SuggestionStoreInterceptor, {
 	stableSiblingSet,
 	pairReplacedBlocks,
 } from '../store-interceptor';
+import { getSuggestionNote } from '../suggestion-store';
 import {
 	SuggestionSessionProvider,
 	useSuggestionSession,
@@ -2415,8 +2416,8 @@ describe( 'SuggestionStoreInterceptor (integration)', () => {
 describe( 'isAcceptedSuggestionChange', () => {
 	function makeCoreSelect( comments: Record< string, any > ) {
 		return {
-			getEntityRecord: ( _kind: any, _name: any, id: any ) =>
-				comments[ String( id ) ] ?? null,
+			getSuggestion: ( id: any ) =>
+				getSuggestionNote( comments[ String( id ) ] ?? null ),
 		};
 	}
 
@@ -2575,15 +2576,16 @@ describe( 'isAcceptedSuggestionChange', () => {
 describe( 'isAppliedRemoval', () => {
 	const removed = { metadata: { noteId: [ 7 ] } };
 	const coreSelect = ( status: string ) => ( {
-		getEntityRecord: () => ( {
-			meta: {
-				_wp_suggestion_status: status,
-				_wp_suggestion: JSON.stringify( {
-					schemaVersion: 2,
-					operations: [ { type: 'block-remove' } ],
-				} ),
-			},
-		} ),
+		getSuggestion: () =>
+			getSuggestionNote( {
+				meta: {
+					_wp_suggestion_status: status,
+					_wp_suggestion: JSON.stringify( {
+						schemaVersion: 2,
+						operations: [ { type: 'block-remove' } ],
+					} ),
+				},
+			} ),
 	} );
 
 	it.each( [ 'applied', 'applied-unsaved' ] )(
