@@ -159,7 +159,7 @@ _Parameters_
 
 _Returns_
 
-- Is active.
+- `boolean`: Is active.
 
 ### isInserterOpened
 

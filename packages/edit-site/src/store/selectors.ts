@@ -22,17 +22,18 @@ import type { EditedPost, EditSiteState } from './types';
  * @return Is active.
  */
 export const isFeatureActive = createRegistrySelector(
-	( select ) => ( _: EditSiteState, featureName: string ) => {
-		deprecated( `select( 'core/edit-site' ).isFeatureActive`, {
-			since: '6.0',
-			alternative: `select( 'core/preferences' ).get`,
-		} );
+	( select ) =>
+		( _: EditSiteState, featureName: string ): boolean => {
+			deprecated( `select( 'core/edit-site' ).isFeatureActive`, {
+				since: '6.0',
+				alternative: `select( 'core/preferences' ).get`,
+			} );
 
-		return !! select( preferencesStore ).get(
-			'core/edit-site',
-			featureName
-		);
-	}
+			return !! select( preferencesStore ).get(
+				'core/edit-site',
+				featureName
+			);
+		}
 );
 
 /**
