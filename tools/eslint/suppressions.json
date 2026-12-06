@@ -904,9 +904,6 @@
 		},
 		"no-restricted-syntax": {
 			"count": 8
-		},
-		"react-hooks/immutability": {
-			"count": 3
 		}
 	},
 	"packages/block-library/src/navigation/edit/menu-inspector-controls.tsx": {
