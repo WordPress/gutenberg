@@ -452,6 +452,9 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 			const { dragOver, drop } =
 				await pageUtils.dragFiles( testImagePath );
 
+			const columnsBlock = editor.canvas.getByRole( 'document', {
+				name: 'Block: Columns',
+			} );
 			const columnAppender = editor.canvas
 				.getByRole( 'document', {
 					name: 'Block: Column',
@@ -460,6 +463,11 @@ test.describe( 'Draggable block (@firefox, @webkit)', () => {
 					name: 'Add block',
 					includeHidden: true,
 				} );
+
+			// Enter the visible parent first so the file drag reveals the
+			// inactive empty column's appender before measuring its position.
+			await dragOver( columnsBlock );
+			await expect( columnAppender ).toBeVisible();
 
 			const accent = await getThemeColor( columnAppender );
 			expect( accent ).not.toBe( 'rgba(0, 0, 0, 0)' );
