@@ -2781,11 +2781,6 @@
 			"count": 1
 		}
 	},
-	"packages/edit-site/src/store/selectors.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-widgets/src/blocks/widget-area/edit/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
