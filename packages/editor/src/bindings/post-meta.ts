@@ -64,10 +64,12 @@ function getValue( {
 	select,
 	context,
 	args,
+	isForCopy,
 }: {
 	select: BindingSelect;
 	context?: PostMetaContext;
 	args: { key: string };
+	isForCopy?: boolean;
 } ) {
 	const metaFields = getPostMetaFields( select, context );
 	const metaField = metaFields.find(
@@ -76,13 +78,15 @@ function getValue( {
 
 	// If the meta field was not found, it's either protected, inaccessible, or simply doesn't exist.
 	if ( ! metaField ) {
-		return args.key;
+		return isForCopy ? undefined : args.key;
 	}
 
 	// Without a postId, we cannot look up a meta value.
 	if ( ! context?.postId ) {
 		// Return the default value for the meta field if available.
-		return metaField.default || metaField.label || args.key;
+		return isForCopy
+			? undefined
+			: metaField.default || metaField.label || args.key;
 	}
 
 	const { getEditedEntityRecord } = select( coreDataStore );
@@ -91,30 +95,40 @@ function getValue( {
 			'postType',
 			context?.postType!,
 			context?.postId
-		) as { meta?: Record< string, unknown > }
-	 ).meta;
+		) as { meta?: Record< string, unknown > } | undefined
+	 )?.meta;
 
-	return entityMetaValues?.[ args.key ] ?? metaField?.label ?? args.key;
+	const value = entityMetaValues?.[ args.key ];
+	return isForCopy
+		? ( value ?? undefined )
+		: ( value ?? metaField.label ?? args.key );
 }
 
 const postMeta = {
 	name: 'core/post-meta',
+	supportsCopy: true,
 	getValues( {
 		select,
 		context,
 		bindings,
+		isForCopy,
 	}: {
 		select: BindingSelect;
 		context?: PostMetaContext;
 		bindings: Record< string, BindingEntry< { key: string } > >;
+		isForCopy?: boolean;
 	} ) {
 		const newValues: Record< string, unknown > = {};
 		for ( const [ attributeName, binding ] of Object.entries( bindings ) ) {
-			newValues[ attributeName ] = getValue( {
+			const value = getValue( {
 				select,
 				context,
 				args: binding.args,
+				isForCopy,
 			} );
+			if ( ! isForCopy || value !== undefined ) {
+				newValues[ attributeName ] = value;
+			}
 		}
 		return newValues;
 	},
