@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Revisions: Rename the Meta panel to Fields and show title and excerpt changes alongside post meta ([#81281](https://github.com/WordPress/gutenberg/pull/81281)).
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 
 ### Bug Fixes
