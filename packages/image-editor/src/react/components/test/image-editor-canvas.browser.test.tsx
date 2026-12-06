@@ -137,6 +137,13 @@ describe( 'ImageEditorCanvas', () => {
 		expect(
 			await screen.findByTestId( PREVIEW_RECT_TEST_ID )
 		).toBeInTheDocument();
+		// Positioned by the stylesheet, not inline: a class that does not
+		// match it leaves the outline unstyled and in the normal flow,
+		// where its inline left and top do nothing.
+		expect(
+			getComputedStyle( screen.getByTestId( PREVIEW_RECT_TEST_ID ) )
+				.position
+		).toBe( 'absolute' );
 		// The crop area the state holds is hidden while the preview stands
 		// in for it, so the two are never both on screen.
 		expect(
