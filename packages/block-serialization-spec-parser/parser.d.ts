@@ -29,7 +29,17 @@ export interface Location {
 	end: { offset: number; line: number; column: number };
 }
 
-export type Expectation = Record< string, unknown > & { type: string };
+export type Expectation =
+	| { type: 'literal'; text: string; ignoreCase: boolean }
+	| {
+			type: 'class';
+			parts: Array< string | [ string, string ] >;
+			inverted: boolean;
+			ignoreCase: boolean;
+	  }
+	| { type: 'any' }
+	| { type: 'end' }
+	| { type: 'other'; description: string };
 
 export class SyntaxError extends Error {
 	constructor(
