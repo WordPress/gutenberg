@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Color variations and palettes: Preserve palette swatch colors in forced-colors mode ([#88108](https://github.com/WordPress/gutenberg/pull/88108)).
+
 ## 2.3.0 (2026-12-02)
 
 ### Enhancements
