@@ -10,12 +10,18 @@ import {
 } from '@wordpress/patterns';
 import { store as noticesStore } from '@wordpress/notices';
 import { store as coreStore } from '@wordpress/core-data';
+import type { RefObject } from 'react';
 import { unlock } from '../../lock-unlock';
 import {
 	PATTERN_TYPES,
 	PATTERN_DEFAULT_CATEGORY,
 	TEMPLATE_PART_POST_TYPE,
 } from '../../utils/constants';
+import type {
+	CreatedPattern,
+	CreatedTemplatePart,
+	PatternCategoryTerm,
+} from './types';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
 const { CreatePatternModal, CreateTemplatePartModal, useAddPatternCategory } =
@@ -31,7 +37,7 @@ export default function AddNewPattern() {
 	const { createPatternFromFile } = unlock( useDispatch( patternsStore ) );
 	const { createSuccessNotice, createErrorNotice } =
 		useDispatch( noticesStore );
-	const patternUploadInputRef = useRef();
+	const patternUploadInputRef = useRef< HTMLInputElement >( undefined );
 	const {
 		isBlockBasedTheme,
 		addNewPatternLabel,
@@ -58,14 +64,14 @@ export default function AddNewPattern() {
 		};
 	}, [] );
 
-	function handleCreatePattern( { pattern } ) {
+	function handleCreatePattern( { pattern }: CreatedPattern ) {
 		setShowPatternModal( false );
 		history.navigate(
 			`/${ PATTERN_TYPES.user }/${ pattern.id }?canvas=edit`
 		);
 	}
 
-	function handleCreateTemplatePart( templatePart ) {
+	function handleCreateTemplatePart( templatePart: CreatedTemplatePart ) {
 		setShowTemplatePartModal( false );
 		history.navigate(
 			`/${ TEMPLATE_PART_POST_TYPE }/${ templatePart.id }?canvas=edit`
@@ -82,7 +88,7 @@ export default function AddNewPattern() {
 		controls.push( {
 			icon: symbol,
 			onClick: () => setShowPatternModal( true ),
-			title: addNewPatternLabel,
+			title: addNewPatternLabel!,
 		} );
 	}
 
@@ -90,7 +96,7 @@ export default function AddNewPattern() {
 		controls.push( {
 			icon: symbolFilled,
 			onClick: () => setShowTemplatePartModal( true ),
-			title: addNewTemplatePartLabel,
+			title: addNewTemplatePartLabel!,
 		} );
 	}
 
@@ -98,7 +104,7 @@ export default function AddNewPattern() {
 		controls.push( {
 			icon: upload,
 			onClick: () => {
-				patternUploadInputRef.current.click();
+				patternUploadInputRef.current!.click();
 			},
 			title: __( 'Import pattern from JSON' ),
 		} );
@@ -144,7 +150,7 @@ export default function AddNewPattern() {
 				type="file"
 				accept=".json"
 				hidden
-				ref={ patternUploadInputRef }
+				ref={ patternUploadInputRef as RefObject< HTMLInputElement > }
 				onChange={ async ( event ) => {
 					const file = event.target.files?.[ 0 ];
 					if ( ! file ) {
@@ -162,12 +168,13 @@ export default function AddNewPattern() {
 							 * Iterator.prototype.find() is not yet widely supported.
 							 * Convert to array to use the Array.prototype.find method.
 							 */
-							const currentCategory = Array.from(
-								categoryMap.values()
-							).find(
-								( term ) =>
-									term.name === location.query.categoryId
-							);
+							const currentCategory =
+								Array.from< PatternCategoryTerm >(
+									categoryMap.values()
+								).find(
+									( term ) =>
+										term.name === location.query.categoryId
+								);
 							if ( currentCategory ) {
 								currentCategoryId =
 									currentCategory.id ||
@@ -207,7 +214,7 @@ export default function AddNewPattern() {
 							}
 						);
 					} catch ( err ) {
-						createErrorNotice( err.message, {
+						createErrorNotice( ( err as Error ).message, {
 							type: 'snackbar',
 							id: 'import-pattern-error',
 						} );
