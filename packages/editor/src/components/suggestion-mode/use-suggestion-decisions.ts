@@ -31,14 +31,13 @@ import {
 	findBlockByNoteId,
 	findPostAttributeOps,
 	findStructuralOp,
-	parseSuggestionPayload,
 	planStructuralApply,
 	planStructuralReject,
 } from './operations';
 import type { BlockPlan, PlanStep, SuggestionPayload } from './operations';
 import { withDecisionInFlight } from './decision-state';
 import { useSuggestionStore } from './suggestion-store';
-import { getSuggestionStatus, isPendingStatus } from './suggestion-status';
+import { PENDING, isPendingStatus } from './suggestion-status';
 import type { SuggestionDecision } from './suggestion-status';
 
 /**
@@ -642,14 +641,12 @@ export function useSuggestionDecisions() {
 						continue;
 					}
 					seen.add( String( noteId ) );
-					const comment: any = store.getNote( noteId );
+					const partner = store.getSuggestion( noteId );
 					// Decided already, saved or not, or outdated.
-					if ( ! isPendingStatus( getSuggestionStatus( comment ) ) ) {
+					if ( ! isPendingStatus( partner?.status ?? PENDING ) ) {
 						continue;
 					}
-					const partnerPayload = parseSuggestionPayload(
-						comment?.meta?._wp_suggestion
-					);
+					const partnerPayload = partner?.payload ?? null;
 					if (
 						findStructuralOp( partnerPayload?.operations )
 							?.groupId !== groupId

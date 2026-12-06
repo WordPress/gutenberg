@@ -79,7 +79,6 @@ export type { SuggestionMarker };
 import { STORE_NAME, EDITOR_INTENT_SUGGEST } from '../../store/constants';
 import {
 	blockExcerpt,
-	parseSuggestionPayload,
 	planStructuralReject,
 	structuralOpFromMarker,
 } from './operations';
@@ -92,7 +91,11 @@ import { createRevertGuard } from '../attribute-suggestions/revert-guard';
 import { unlock } from '../../lock-unlock';
 import { getBlockTreeVersion } from './block-tree-version';
 import { createPostOwnershipCheck } from './block-ownership';
-import { APPLIED, getDecision, getSuggestionStatus } from './suggestion-status';
+import { APPLIED, PENDING, getDecision } from './suggestion-status';
+import { createCommentMetaSuggestionStore } from './suggestion-store';
+import type { SuggestionStore } from './suggestion-store';
+
+type SuggestionLookup = Pick< SuggestionStore, 'getSuggestion' >;
 
 const BLOCK_EDITOR_STORE_NAME = 'core/block-editor';
 
@@ -454,19 +457,18 @@ function stripSystemMetadata(
  * through the sync layer, which undoes the apply on the accepter's screen
  * a moment after they clicked.
  *
- * @param coreSelect        Selectors for the core-data store, or `null`
- *                          when the store isn't registered (e.g. unit tests).
+ * @param notes             The suggestion store's note lookup, or `null`.
  * @param currentAttributes Block attributes after the mutation.
  * @param delta             Output of `diffAttributes`.
  * @param delta.changed     Changed attribute values keyed by attribute.
  * @return True when every changed key matches a suggestion's `after`.
  */
 function isAcceptedSuggestionChange(
-	coreSelect: any,
+	notes: SuggestionLookup | null,
 	currentAttributes: Record< string, any > | null | undefined,
 	delta: { changed: Record< string, any > }
 ): boolean {
-	if ( ! coreSelect?.getEntityRecord ) {
+	if ( ! notes ) {
 		return false;
 	}
 	const noteIds = readNoteIds( currentAttributes?.metadata );
@@ -480,8 +482,7 @@ function isAcceptedSuggestionChange(
 
 	const matched = new Set< string >();
 	for ( const noteId of noteIds ) {
-		const comment = coreSelect.getEntityRecord( 'root', 'comment', noteId );
-		const payload = parseSuggestionPayload( comment?.meta?._wp_suggestion );
+		const payload = notes.getSuggestion( noteId )?.payload;
 		if ( ! payload ) {
 			continue;
 		}
@@ -520,26 +521,24 @@ function isAcceptedSuggestionChange(
  * the block, and the note reaches collaborators through sync. The decision
  * counts whether or not the post has been saved since (`applied-unsaved`).
  *
- * @param coreSelect Selectors for the core-data store, or `null` when the
- *                   store isn't registered (e.g. unit tests).
+ * @param notes      The suggestion store's note lookup, or `null`.
  * @param attributes The removed block's last known attributes.
  * @return True when a linked note records its removal as applied.
  */
 export function isAppliedRemoval(
-	coreSelect: any,
+	notes: SuggestionLookup | null,
 	attributes: Record< string, any > | null | undefined
 ): boolean {
-	if ( ! coreSelect?.getEntityRecord ) {
+	if ( ! notes ) {
 		return false;
 	}
 	return readNoteIds( attributes?.metadata ).some( ( noteId ) => {
-		const comment = coreSelect.getEntityRecord( 'root', 'comment', noteId );
+		const note = notes.getSuggestion( noteId );
 		// Saved or not: a peer's accept syncs before the post is saved.
-		if ( getDecision( getSuggestionStatus( comment ) ) !== APPLIED ) {
+		if ( getDecision( note?.status ?? PENDING ) !== APPLIED ) {
 			return false;
 		}
-		const payload = parseSuggestionPayload( comment?.meta?._wp_suggestion );
-		return !! payload?.operations.some(
+		return !! note?.payload?.operations.some(
 			( op ) => op.type === 'block-remove'
 		);
 	} );
@@ -1236,9 +1235,9 @@ export default function SuggestionStoreInterceptor() {
 			return undefined;
 		}
 
-		// `coreStore` may be unregistered in unit tests; the helper that
-		// reads suggestion comments handles a `null` selector defensively.
-		const coreSelect = registry.select( coreStore );
+		// `coreStore` may be unregistered in unit tests; the store reads
+		// it defensively.
+		const suggestionNotes = createCommentMetaSuggestionStore( registry );
 
 		// A block deferred in a previous Suggest session is seeded into the
 		// snapshot below like any other pre-existing block, so stale entries
@@ -1859,7 +1858,11 @@ export default function SuggestionStoreInterceptor() {
 				// reverts the apply, and the revert round-trips back through
 				// the sync layer, undoing the apply on the accepter's screen.
 				if (
-					isAcceptedSuggestionChange( coreSelect, current, delta )
+					isAcceptedSuggestionChange(
+						suggestionNotes,
+						current,
+						delta
+					)
 				) {
 					snapshot.set( clientId, current );
 					continue;
@@ -2319,7 +2322,7 @@ export default function SuggestionStoreInterceptor() {
 							clientId,
 							currentUserId
 						) ||
-						isAppliedRemoval( coreSelect, trackedAttributes )
+						isAppliedRemoval( suggestionNotes, trackedAttributes )
 					) {
 						snapshot.delete( clientId );
 						onClearStructuralCapture( clientId );
