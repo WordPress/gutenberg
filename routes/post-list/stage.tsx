@@ -435,10 +435,11 @@ function PostListView( {
 				) }
 			/>
 			{ searchParams.quickEdit &&
-				! isResolving &&
 				selection.length > 0 &&
 				view.type !== LAYOUT_LIST && (
 					<QuickEditModal
+						// Give each selection its own modal, with its own draft.
+						key={ `${ postType }:${ selection.join( ',' ) }` }
 						postType={ postType }
 						postId={ selection }
 						closeModal={ closeQuickEditModal }

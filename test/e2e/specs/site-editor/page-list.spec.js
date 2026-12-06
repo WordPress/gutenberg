@@ -1,6 +1,12 @@
 const { test, expect } = require( '@wordpress/e2e-test-utils-playwright' );
 const { setPublishDate } = require( '../editor/various/post-summary/utils' );
 
+// A save updates the page with PUT, which the REST API client can send as a
+// POST that overrides its method.
+const isSaveRequest = ( request ) =>
+	request.method() === 'PUT' ||
+	request.headers()[ 'x-http-method-override' ] === 'PUT';
+
 const createPages = async ( requestUtils ) => {
 	await requestUtils.createPage( {
 		title: 'Privacy Policy',
@@ -398,6 +404,11 @@ test.describe( 'Page List', () => {
 			await expect(
 				page.locator( '.dataviews-action-modal__quick-edit' )
 			).toBeHidden();
+			await expect(
+				page
+					.locator( '.components-snackbar' )
+					.filter( { hasText: 'Changes saved.' } )
+			).toBeVisible();
 
 			// Find the Privacy Policy row and verify updated values
 			const row = page.getByRole( 'row', { name: /Privacy Policy/ } );
@@ -411,6 +422,158 @@ test.describe( 'Page List', () => {
 			// Reset the page to its original state
 			await requestUtils.deleteAllPages();
 			await createPages( requestUtils );
+		} );
+
+		test( 'should not save a field that was changed back', async ( {
+			page,
+		} ) => {
+			const saves = [];
+			page.on( 'request', ( request ) => {
+				if ( isSaveRequest( request ) ) {
+					saves.push( request.url() );
+				}
+			} );
+
+			await fields.discussion.performEdit( page );
+			await page.getByLabel( 'Closed', { exact: true } ).check();
+			await page.getByRole( 'button', { name: 'Done' } ).click();
+
+			await expect(
+				page.locator( '.dataviews-action-modal__quick-edit' )
+			).toBeHidden();
+			await expect( page.locator( '.components-snackbar' ) ).toHaveCount(
+				0
+			);
+			expect( saves ).toEqual( [] );
+		} );
+
+		test( 'should keep the edits and show an error when saving fails', async ( {
+			page,
+		} ) => {
+			// Hold the save until the test lets it fail.
+			let failSave;
+			const saveCanFail = new Promise( ( resolve ) => {
+				failSave = resolve;
+			} );
+			await page.route(
+				( url ) =>
+					/\/wp\/v2\/pages\/\d+$/.test(
+						url.searchParams.get( 'rest_route' ) ?? url.pathname
+					),
+				async ( route ) => {
+					if ( ! isSaveRequest( route.request() ) ) {
+						await route.continue();
+						return;
+					}
+					await saveCanFail;
+					await route.fulfill( {
+						status: 403,
+						contentType: 'application/json',
+						body: JSON.stringify( {
+							code: 'rest_cannot_edit',
+							message:
+								'Sorry, you are not allowed to edit this post.',
+						} ),
+					} );
+				}
+			);
+
+			await fields.discussion.performEdit( page );
+			const doneButton = page.getByRole( 'button', { name: 'Done' } );
+			await doneButton.click();
+			// Done can't send the changes again while they are saving, and
+			// Escape can't close the modal.
+			await expect( doneButton ).toBeDisabled();
+			const modal = page.locator( '.dataviews-action-modal__quick-edit' );
+			await page.keyboard.press( 'Escape' );
+			await expect( page.getByRole( 'alertdialog' ) ).toHaveCount( 0 );
+			await expect( modal ).toBeVisible();
+			failSave();
+
+			// The modal stays open with the edit and explains the failure.
+			await expect( modal ).toContainText(
+				"Changes couldn't be saved: Sorry, you are not allowed to edit this post."
+			);
+			await fields.discussion.assertEditedState( page );
+			await expect( page.locator( '.components-snackbar' ) ).toHaveCount(
+				0
+			);
+
+			// Escape asks before discarding the edit, and Enter keeps it.
+			await page.keyboard.press( 'Escape' );
+			const confirmation = page.getByRole( 'alertdialog', {
+				name: 'Discard unsaved changes?',
+			} );
+			await expect(
+				confirmation.getByRole( 'button', { name: 'Keep editing' } )
+			).toBeFocused();
+			await page.keyboard.press( 'Enter' );
+			await expect( confirmation ).toBeHidden();
+			await expect( modal ).toContainText(
+				"Changes couldn't be saved: Sorry, you are not allowed to edit this post."
+			);
+
+			// Cancel discards the edit that failed to save.
+			await modal.getByRole( 'button', { name: 'Cancel' } ).click();
+			await expect( modal ).toBeHidden();
+			// Nothing from the failed save is left to be saved later.
+			expect(
+				await page.evaluate(
+					() =>
+						window.wp.data
+							.select( 'core' )
+							.__experimentalGetDirtyEntityRecords().length
+				)
+			).toBe( 0 );
+			await page
+				.getByRole( 'row', { name: /Privacy Policy/ } )
+				.filter( {
+					has: page.getByRole( 'cell', { name: 'Published' } ),
+				} )
+				.getByRole( 'button', { name: 'Quick edit' } )
+				.click();
+			await fields.discussion.assertInitialState( page );
+		} );
+
+		test( 'should show why the server rejected a field', async ( {
+			page,
+		} ) => {
+			await page.route(
+				( url ) =>
+					/\/wp\/v2\/pages\/\d+$/.test(
+						url.searchParams.get( 'rest_route' ) ?? url.pathname
+					),
+				async ( route ) => {
+					if ( ! isSaveRequest( route.request() ) ) {
+						await route.continue();
+						return;
+					}
+					await route.fulfill( {
+						status: 400,
+						contentType: 'application/json',
+						body: JSON.stringify( {
+							code: 'rest_invalid_param',
+							message: 'Invalid parameter(s): comment_status',
+							data: {
+								status: 400,
+								params: {
+									comment_status:
+										'comment_status is not one of open and closed.',
+								},
+							},
+						} ),
+					} );
+				}
+			);
+
+			await fields.discussion.performEdit( page );
+			await page.getByRole( 'button', { name: 'Done' } ).click();
+
+			await expect(
+				page.locator( '.dataviews-action-modal__quick-edit' )
+			).toContainText(
+				"Changes couldn't be saved: comment_status is not one of open and closed."
+			);
 		} );
 
 		// TODO: Wrap up this test once https://github.com/WordPress/gutenberg/pull/67584 is merged
@@ -567,6 +730,115 @@ test.describe( 'Page List', () => {
 	} );
 
 	test.describe( 'Bulk Quick Edit', () => {
+		test( 'lists the items that failed to save and retries only them', async ( {
+			admin,
+			page,
+			requestUtils,
+		} ) => {
+			// A title with an entity, which the list shows decoded.
+			const { id: failedId } = await requestUtils.createPage( {
+				title: 'Research &amp; Development',
+				status: 'publish',
+			} );
+			await admin.visitSiteEditor( { postType: 'page' } );
+
+			// Fail that page's first save, and note which pages each save
+			// sends.
+			let hasFailed = false;
+			const savedIds = [];
+			await page.route(
+				( url ) =>
+					/\/wp\/v2\/pages\/\d+$/.test(
+						url.searchParams.get( 'rest_route' ) ?? url.pathname
+					),
+				async ( route ) => {
+					const request = route.request();
+					if ( ! isSaveRequest( request ) ) {
+						await route.continue();
+						return;
+					}
+					const url = new URL( request.url() );
+					const id = Number(
+						( url.searchParams.get( 'rest_route' ) ?? url.pathname )
+							.split( '/' )
+							.pop()
+					);
+					if ( id !== failedId || hasFailed ) {
+						savedIds.push( id );
+						await route.continue();
+						return;
+					}
+					hasFailed = true;
+					await route.fulfill( {
+						status: 500,
+						contentType: 'application/json',
+						body: JSON.stringify( {
+							code: 'rest_failed',
+							message: 'The request failed.',
+						} ),
+					} );
+				}
+			);
+
+			await page.getByRole( 'button', { name: 'Layout' } ).click();
+			await page.getByRole( 'menuitemradio', { name: 'Table' } ).click();
+			for ( const title of [ 'Research & Development', 'Sample Page' ] ) {
+				const checkbox = page.getByRole( 'checkbox', {
+					name: `Select ${ title }`,
+				} );
+				await checkbox.click();
+				// The extensible site editor keeps the selection in the URL,
+				// so the checkbox only flips once the route has re-rendered.
+				await expect( checkbox ).toBeChecked();
+			}
+			await page
+				.getByRole( 'button', { name: 'Bulk edit', exact: true } )
+				.click();
+
+			const modal = page.locator( '.dataviews-action-modal__quick-edit' );
+			await modal.getByRole( 'button', { name: 'Edit Status' } ).click();
+			await page.getByRole( 'radio', { name: 'Pending Review' } ).check();
+			await page.keyboard.press( 'Escape' );
+			await modal.getByRole( 'button', { name: 'Done' } ).click();
+
+			// One notice says what saved and lists the page that didn't, by
+			// the title the list shows.
+			await expect( modal ).toContainText(
+				"Changes saved to 1 item. Changes couldn't be saved to 1 item:"
+			);
+			await expect( modal.getByRole( 'listitem' ) ).toHaveText(
+				'Research & Development: The request failed.'
+			);
+
+			// Done saves only the page that failed, which succeeds this time.
+			const savedBeforeRetry = savedIds.length;
+			await modal.getByRole( 'button', { name: 'Done' } ).click();
+			await expect( modal ).toBeHidden();
+			const snackbars = page.locator( '.components-snackbar' );
+			await expect( snackbars ).toHaveCount( 1 );
+			await expect( snackbars ).toHaveText( 'Changes saved.' );
+			expect( savedIds.slice( savedBeforeRetry ) ).toEqual( [
+				failedId,
+			] );
+			const pages = await requestUtils.rest( {
+				path: '/wp/v2/pages',
+				params: { status: 'any', context: 'edit' },
+			} );
+			expect(
+				Object.fromEntries(
+					pages.map( ( { title, status } ) => [ title.raw, status ] )
+				)
+			).toEqual( {
+				'Research &amp; Development': 'pending',
+				'Sample Page': 'pending',
+				'Privacy Policy': 'publish',
+			} );
+
+			// Reset the pages that saved.
+			await requestUtils.deleteAllPages();
+			await createPages( requestUtils );
+		} );
+
 		test( 'keeps bulk-editable fields accessible after table sorting', async ( {
 			page,
 		} ) => {
