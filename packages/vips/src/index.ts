@@ -1066,6 +1066,56 @@ export async function getUltraHdrInfo(
 }
 
 /**
+ * Applies an EXIF orientation transform (2–8) to a libvips image.
+ *
+ * @param img         Image to transform.
+ * @param orientation EXIF orientation value (1–8).
+ * @return Transformed image, or the original image for orientation 1 / unknown.
+ */
+function applyExifOrientation<
+	T extends {
+		flipHor: () => T;
+		flipVer: () => T;
+		rot90: () => T;
+		rot180: () => T;
+		rot270: () => T;
+	},
+>( img: T, orientation: number ): T {
+	// Apply transformation based on EXIF orientation.
+	// See: https://exiftool.org/TagNames/EXIF.html#:~:text=0x0112,Orientation
+	switch ( orientation ) {
+		case 2:
+			// Flipped horizontally
+			return img.flipHor();
+		case 3:
+			// Rotated 180°
+			return img.rot180();
+		case 4:
+			// Flipped vertically
+			return img.flipVer();
+		case 5:
+			// Mirrored horizontally and rotated 270° CW (transpose).
+			// The mirror is applied before the rotation, matching the
+			// EXIF spec; the operand order matters for orientations 5/7.
+			return img.flipHor().rot270();
+		case 6:
+			// Rotated 90° CW
+			return img.rot90();
+		case 7:
+			// Mirrored horizontally and rotated 90° CW (transverse).
+			// The mirror is applied before the rotation, matching the
+			// EXIF spec; the operand order matters for orientations 5/7.
+			return img.flipHor().rot90();
+		case 8:
+			// Rotated 90° CCW
+			return img.rot270();
+		default:
+			// case 1 and default: no transformation needed
+			return img;
+	}
+}
+
+/**
  * Rotates an image based on EXIF orientation value.
  *
  * EXIF orientation values:
@@ -1118,46 +1168,32 @@ export async function rotateImage(
 			}
 		};
 
-		// Read this off the source, before the transforms below replace
+		// Read these off the source, before the transforms below replace
 		// `image` with their result.
 		const isPalette = isPaletteImage( image );
+		const gainmap = (
+			image as unknown as {
+				gainmap?: typeof image;
+			}
+		 ).gainmap;
 
-		// Apply transformation based on EXIF orientation.
-		// See: https://exiftool.org/TagNames/EXIF.html#:~:text=0x0112,Orientation
-		switch ( orientation ) {
-			case 2:
-				// Flipped horizontally
-				image = image.flipHor();
-				break;
-			case 3:
-				// Rotated 180°
-				image = image.rot180();
-				break;
-			case 4:
-				// Flipped vertically
-				image = image.flipVer();
-				break;
-			case 5:
-				// Mirrored horizontally and rotated 270° CW (transpose).
-				// The mirror is applied before the rotation, matching the
-				// EXIF spec; the operand order matters for orientations 5/7.
-				image = image.flipHor().rot270();
-				break;
-			case 6:
-				// Rotated 90° CW
-				image = image.rot90();
-				break;
-			case 7:
-				// Mirrored horizontally and rotated 90° CW (transverse).
-				// The mirror is applied before the rotation, matching the
-				// EXIF spec; the operand order matters for orientations 5/7.
-				image = image.flipHor().rot90();
-				break;
-			case 8:
-				// Rotated 90° CCW
-				image = image.rot270();
-				break;
-			// case 1 and default: no transformation needed
+		image = applyExifOrientation( image, orientation );
+
+		// For UltraHDR sources, also transform the attached gain map to match
+		// the rotated/flipped base image. libvips pixel operations do not
+		// transform attached gain maps automatically. See:
+		// https://www.libvips.org/API/current/uhdr.html#a-la-carte-processing
+		if ( gainmap && orientation >= 2 && orientation <= 8 ) {
+			const rotatedGainmap = applyExifOrientation( gainmap, orientation );
+			const imageWithMeta = image as unknown as {
+				copy?: () => typeof image;
+				setImage?: ( name: string, value: typeof image ) => void;
+			};
+			if ( imageWithMeta.copy && imageWithMeta.setImage ) {
+				// setImage mutates, so produce a unique copy first.
+				image = imageWithMeta.copy();
+				imageWithMeta.setImage.call( image, 'gainmap', rotatedGainmap );
+			}
 		}
 
 		// The pixels have now been physically rotated, so strip the EXIF
