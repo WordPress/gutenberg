@@ -13,6 +13,7 @@ import { useViewConfig } from '@wordpress/views';
 import { addQueryArgs } from '@wordpress/url';
 import { unlock } from '../../lock-unlock';
 import SidebarNavigationItem from '../sidebar-navigation-item';
+import type { DataViewsSidebarContentProps, ViewListItem } from './types';
 
 const { useLocation } = unlock( routerPrivateApis );
 
@@ -27,14 +28,14 @@ const SLUG_TO_ICON = {
 	private: notAllowed,
 	trash,
 };
-const defaultResolveIcon = ( view ) => {
-	return SLUG_TO_ICON[ view.slug ];
+const defaultResolveIcon = ( view: ViewListItem ) => {
+	return SLUG_TO_ICON[ view.slug as keyof typeof SLUG_TO_ICON ];
 };
 
 export default function DataViewsSidebarContent( {
 	postType,
 	resolveIcon = defaultResolveIcon,
-} ) {
+}: DataViewsSidebarContentProps ) {
 	const {
 		path,
 		query: { activeView = 'all' },
