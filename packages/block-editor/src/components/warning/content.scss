@@ -6,18 +6,18 @@
 	align-items: center;
 	display: flex;
 	flex-wrap: wrap;
-	font-family: $default-font;
+	font-family: var(--wpds-typography-font-family-body);
 	padding: 1em;
 
 	// Block UI appearance.
 	border: $border-width solid $gray-900;
-	border-radius: $radius-small;
+	border-radius: var(--wpds-border-radius-sm);
 	background-color: $white;
 
 	.block-editor-warning__message {
 		line-height: $default-line-height;
-		font-family: $default-font;
-		font-size: $default-font-size;
+		font-family: var(--wpds-typography-font-family-body);
+		font-size: var(--wpds-typography-font-size-md);
 		color: $gray-900;
 		margin: 0;
 	}
@@ -32,7 +32,7 @@
 		flex-direction: row;
 		justify-content: space-between;
 		flex-wrap: wrap;
-		align-items: baseline;
+		align-items: center;
 		width: 100%;
 		gap: $grid-unit-15;
 	}
