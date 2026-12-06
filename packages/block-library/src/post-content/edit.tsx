@@ -32,6 +32,7 @@ function ReadOnlyContent( {
 	userCanEdit,
 	postType,
 	postId,
+	showTeaser,
 	tagName: TagName = 'div',
 }: {
 	parentLayout?: Record< string, unknown >;
@@ -39,6 +40,7 @@ function ReadOnlyContent( {
 	userCanEdit: boolean;
 	postType?: string;
 	postId?: number;
+	showTeaser?: boolean;
 	tagName?: TagNameType;
 } ) {
 	const [ , , content ] = useEntityProp<
@@ -47,8 +49,18 @@ function ReadOnlyContent( {
 	>( 'postType', postType!, 'content', postId );
 	const blockProps = useBlockProps( { className: layoutClassNames } );
 	const blocks = useMemo( () => {
-		return content?.raw ? parse( content.raw ) : [];
-	}, [ content?.raw ] );
+		const postBlocks = content?.raw ? parse( content.raw ) : [];
+		if ( ! showTeaser ) {
+			return postBlocks;
+		}
+		// Keep the More divider visible while previewing the post teaser.
+		const moreIndex = postBlocks.findIndex(
+			( block ) => block.name === 'core/more'
+		);
+		return moreIndex === -1
+			? postBlocks
+			: postBlocks.slice( 0, moreIndex + 1 );
+	}, [ content?.raw, showTeaser ] );
 	const blockPreviewProps = useBlockPreview( {
 		blocks,
 		props: blockProps,
@@ -157,7 +169,7 @@ function Content( props: {
 	tagName?: TagNameType;
 } ) {
 	const {
-		context: { queryId, postType, postId } = {},
+		context: { queryId, postType, postId, templateSlug } = {},
 		layoutClassNames,
 		tagName,
 	} = props;
@@ -178,6 +190,10 @@ function Content( props: {
 			userCanEdit={ userCanEdit }
 			postType={ postType }
 			postId={ postId }
+			showTeaser={
+				isDescendentOfQueryLoop &&
+				( templateSlug === 'index' || templateSlug === 'home' )
+			}
 			tagName={ tagName }
 		/>
 	);
