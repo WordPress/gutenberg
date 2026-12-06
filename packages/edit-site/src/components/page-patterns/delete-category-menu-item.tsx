@@ -11,10 +11,14 @@ import { store as noticesStore } from '@wordpress/notices';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { unlock } from '../../lock-unlock';
 import { PATTERN_TYPES, PATTERN_DEFAULT_CATEGORY } from '../../utils/constants';
+import type { CategoryMenuItemProps } from './types';
 
 const { useHistory } = unlock( routerPrivateApis );
 
-export default function DeleteCategoryMenuItem( { category, onClose } ) {
+export default function DeleteCategoryMenuItem( {
+	category,
+	onClose,
+}: CategoryMenuItemProps ) {
 	const [ isModalOpen, setIsModalOpen ] = useState( false );
 	const history = useHistory();
 
@@ -28,7 +32,7 @@ export default function DeleteCategoryMenuItem( { category, onClose } ) {
 			await deleteEntityRecord(
 				'taxonomy',
 				'wp_pattern_category',
-				category.id,
+				category.id!,
 				{ force: true },
 				{ throwOnError: true }
 			);
@@ -57,8 +61,9 @@ export default function DeleteCategoryMenuItem( { category, onClose } ) {
 			);
 		} catch ( error ) {
 			const errorMessage =
-				error.message && error.code !== 'unknown_error'
-					? error.message
+				( error as { message?: string } ).message &&
+				( error as { code?: string } ).code !== 'unknown_error'
+					? ( error as { message: string } ).message
 					: __(
 							'An error occurred while deleting the pattern category.'
 						);

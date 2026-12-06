@@ -5,10 +5,11 @@ import { parse } from '@wordpress/blocks';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { TEMPLATE_PART_POST_TYPE } from '../../utils/constants';
 import { unlock } from '../../lock-unlock';
+import type { PreviewFieldProps } from './types';
 
 const { useStyle } = unlock( editorPrivateApis );
 
-function PreviewField( { item } ) {
+function PreviewField( { item }: PreviewFieldProps ) {
 	const descriptionId = useId();
 	const description = item.description || item?.excerpt?.raw;
 	const isTemplatePart = item.type === TEMPLATE_PART_POST_TYPE;
