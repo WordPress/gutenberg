@@ -82,6 +82,24 @@ describe( 'isValidAttributeName', () => {
 		expect( result ).toBe( false );
 	} );
 
+	it.each( [
+		[ 'tab', 'bad\tname' ],
+		[ 'line feed', 'bad\nname' ],
+		[ 'form feed', 'bad\fname' ],
+		[ 'carriage return', 'bad\rname' ],
+		[ 'null', 'bad\u0000name' ],
+		[ 'other C0 control', 'bad\u0001name' ],
+	] )(
+		'should return false for attribute with a C0 control (%s)',
+		( _label, name ) => {
+			expect( isValidAttributeName( name ) ).toBe( false );
+		}
+	);
+
+	it( 'should return false for an empty attribute name', () => {
+		expect( isValidAttributeName( '' ) ).toBe( false );
+	} );
+
 	it( 'should return false for attribute with non-permitted characters', () => {
 		const result = isValidAttributeName( 'bad"' );
 
@@ -92,6 +110,20 @@ describe( 'isValidAttributeName', () => {
 		const result = isValidAttributeName( 'bad\uFDD0' );
 
 		expect( result ).toBe( false );
+	} );
+
+	it.each( [ '\uFFFE', '\uFFFF', '\u{1FFFE}', '\u{10FFFF}' ] )(
+		'should return false for attribute with plane-final noncharacter %#',
+		( noncharacter ) => {
+			expect( isValidAttributeName( `bad${ noncharacter }` ) ).toBe(
+				false
+			);
+		}
+	);
+
+	it( 'should return true for valid non-ASCII attribute names', () => {
+		expect( isValidAttributeName( 'data-café' ) ).toBe( true );
+		expect( isValidAttributeName( 'data-\u{1F600}' ) ).toBe( true );
 	} );
 
 	it( 'should return true for valid attribute name', () => {

@@ -7,10 +7,17 @@ import __unstableEscapeGreaterThan from './escape-greater';
  * U+0020 SPACE, U+0022 ("), U+0027 ('), U+003E (>), U+002F (/), U+003D (=),
  * and noncharacters."
  *
+ * Controls are U+0000–U+001F and U+007F–U+009F, which covers the tab, line
+ * feed, form feed and carriage return that HTML treats as whitespace between
+ * attributes. Noncharacters are U+FDD0–U+FDEF and the last two code points of
+ * every plane (U+FFFE, U+FFFF, U+1FFFE, U+1FFFF, …).
+ *
  * @see https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
+ * @see https://infra.spec.whatwg.org/#control
+ * @see https://infra.spec.whatwg.org/#noncharacter
  */
 const REGEXP_INVALID_ATTRIBUTE_NAME: RegExp =
-	/[\u007F-\u009F "'>/="\uFDD0-\uFDEF]/;
+	/[\p{Cc} "'>/=\p{Noncharacter_Code_Point}]/u;
 
 /**
  * Returns a string with ampersands escaped. Note that this is an imperfect
@@ -118,5 +125,5 @@ export function escapeEditableHTML( value: string ): string {
  * @return Whether attribute is valid.
  */
 export function isValidAttributeName( name: string ): boolean {
-	return ! REGEXP_INVALID_ATTRIBUTE_NAME.test( name );
+	return name.length > 0 && ! REGEXP_INVALID_ATTRIBUTE_NAME.test( name );
 }
