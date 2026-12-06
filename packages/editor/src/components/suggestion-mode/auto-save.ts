@@ -43,13 +43,13 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import { useCallback, useEffect, useRef } from '@wordpress/element';
 import { useEvent } from '@wordpress/compose';
-import { getSuggestionStatus, isPendingStatus } from './suggestion-status';
+import { useSuggestionStore } from './suggestion-store';
+import type { SuggestionNote, SuggestionStore } from './suggestion-store';
 import { useSuggestionSession } from './suggestion-session';
 import type { StructuralCapture } from './suggestion-session';
 import {
 	operationsFromMarker,
 	postOperationsFromProposal,
-	parseSuggestionPayload,
 	findStructuralOp,
 	findInlineOp,
 	structuralOpFromMarker,
@@ -191,25 +191,24 @@ interface Tracked {
  * decision is checked too: its payload is the reviewer's evidence and is
  * never rewritten.
  *
- * @param note          The core-data comment record, if resolved.
+ * @param note          The note, if resolved.
  * @param postId        The current post id.
  * @param currentUserId The current user id, or null while unresolved, when
  *                      nobody's note is actionable.
  * @return Whether auto-save may update or trash the note.
  */
 function isActionableNote(
-	note: any,
+	note: SuggestionNote | null | undefined,
 	postId: number | undefined,
 	currentUserId: number | null
 ): boolean {
 	return (
 		!! note &&
-		note.status === 'hold' &&
-		isPendingStatus( getSuggestionStatus( note ) ) &&
-		note.type === 'note' &&
-		Number( note.post ) === Number( postId ) &&
+		note.awaitingDecision &&
+		note.isNote &&
+		note.postId === Number( postId ) &&
 		currentUserId !== null &&
-		Number( note.author ) === currentUserId
+		note.authorId === currentUserId
 	);
 }
 
@@ -218,7 +217,7 @@ function isActionableNote(
  * create is best-effort, and a reload keeps `metadata.noteId`. Resolve the
  * block's pending note of the same shape so a second one is never opened.
  *
- * @param coreSelect    Core-data selectors.
+ * @param store         The suggestion store.
  * @param metadata      Block metadata.
  * @param hasStructural Whether the marker is a structural one.
  * @param postId        The current post id.
@@ -226,22 +225,18 @@ function isActionableNote(
  * @return The linked pending note id, or null.
  */
 function findLinkedPendingNote(
-	coreSelect: any,
+	store: SuggestionStore,
 	metadata: any,
 	hasStructural: boolean,
 	postId: number | undefined,
 	currentUserId: number | null
 ): number | null {
 	for ( const noteId of getNoteIdsFromMetadata( metadata ) ) {
-		const note: any = coreSelect.getEntityRecord(
-			'root',
-			'comment',
-			noteId
-		);
+		const note = store.getSuggestion( noteId );
 		if ( ! isActionableNote( note, postId, currentUserId ) ) {
 			continue;
 		}
-		const payload = parseSuggestionPayload( note.meta?._wp_suggestion );
+		const payload = note!.payload;
 		if ( ! payload || findInlineOp( payload.operations ) ) {
 			continue;
 		}
@@ -265,6 +260,7 @@ export default function SuggestionAutoSave() {
 	const { createSuggestion, updateSuggestion, deleteSuggestion } =
 		useSuggestionsProvider();
 	const registry = useRegistry();
+	const store = useSuggestionStore();
 
 	const { isSuggestMode, treeVersion, currentUserId, proposals } = useSelect(
 		( select ) => ( {
@@ -425,7 +421,7 @@ export default function SuggestionAutoSave() {
 				const hinted = marker
 					? ( marker.commentId ??
 						findLinkedPendingNote(
-							coreSelect,
+							store,
 							metadata,
 							marker.type !== 'pending-attributes',
 							postId,
@@ -433,11 +429,7 @@ export default function SuggestionAutoSave() {
 						) )
 					: proposalNoteId;
 				if ( hinted ) {
-					const record = coreSelect.getEntityRecord(
-						'root',
-						'comment',
-						hinted
-					);
+					const record = store.getSuggestion( hinted );
 					if ( record === undefined ) {
 						return;
 					}
@@ -449,9 +441,7 @@ export default function SuggestionAutoSave() {
 						 * without this every pending note of ours would be
 						 * rewritten on load.
 						 */
-						const payload = parseSuggestionPayload(
-							record.meta?._wp_suggestion
-						);
+						const payload = record!.payload;
 						if (
 							payload &&
 							fingerprintOperations( payload.operations ) ===
@@ -469,16 +459,8 @@ export default function SuggestionAutoSave() {
 			// mid-session, saved or not. Treat a decided link as none so the
 			// next save creates a fresh note that coexists with that one.
 			if ( commentId ) {
-				const linked: any = coreSelect.getEntityRecord(
-					'root',
-					'comment',
-					commentId
-				);
-				if (
-					linked &&
-					( linked.status !== 'hold' ||
-						! isPendingStatus( getSuggestionStatus( linked ) ) )
-				) {
+				const linked = store.getSuggestion( commentId );
+				if ( linked && ! linked.awaitingDecision ) {
 					commentId = null;
 					writeCommentId( clientId, null );
 				}
@@ -491,8 +473,7 @@ export default function SuggestionAutoSave() {
 				 * move's note is the collector's to withdraw and restore.
 				 */
 				const linkedType = findStructuralOp(
-					parseSuggestionPayload( linked?.meta?._wp_suggestion )
-						?.operations
+					linked?.payload?.operations
 				)?.type;
 				const nextType = findStructuralOp( operations )?.type;
 				if (
@@ -546,6 +527,7 @@ export default function SuggestionAutoSave() {
 		},
 		[
 			registry,
+			store,
 			readBlock,
 			writeCommentId,
 			getStructuralCaptures,
