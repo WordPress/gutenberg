@@ -21,6 +21,10 @@
 -   Inner block controllers rendering the same entity, such as two Navigation blocks on the same menu, two Post Content blocks, or two Template Parts on the same slug, no longer move the selection into each other, lose keystrokes, or split typing in one of them into an undo level per character ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
 -   Block drag chip: Keep the symbol that shows the blocks can't be dropped visible in forced-colors mode ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
 
+### Internal
+
+-   LinkControl: Use `Text` from `@wordpress/ui` for the "Synced with the selected %s." help ([#85283](https://github.com/WordPress/gutenberg/pull/85283)).
+
 ## 20.2.0 (2026-12-02)
 
 ### New Features
