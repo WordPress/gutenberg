@@ -3,9 +3,11 @@ import type { ReactNode } from 'react';
 import {
 	InspectorControls,
 	useBlockProps,
+	store as blockEditorStore,
 	__experimentalUseBorderProps as useBorderProps,
 	__experimentalGetShadowClassesAndStyles as getShadowClassesAndStyles,
 } from '@wordpress/block-editor';
+import type { BlockStyle, BlockStyleState } from '@wordpress/block-editor';
 import type { BlockEditProps } from '@wordpress/blocks';
 import {
 	RangeControl,
@@ -21,9 +23,75 @@ import { __, isRTL } from '@wordpress/i18n';
 import { Link, Text } from '@wordpress/ui';
 import { addQueryArgs, removeQueryArgs } from '@wordpress/url';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
+import {
+	getStateDimensions,
+	resetStateDimensions,
+	setStateDimensions,
+} from '../utils/style-state';
 import { useCommentAvatar, useUserAvatar } from './hooks';
 import UserControl from './user-control';
 import type { AvatarAttributes, AvatarBlockContext, AvatarData } from './types';
+
+/**
+ * Returns the active avatar size value in pixels.
+ *
+ * @param attributes            Avatar block attributes.
+ * @param selectedStyleState    Currently selected block style state.
+ * @param hasSelectedStyleState Whether a block style state is active.
+ * @return Active size in pixels.
+ */
+function getActiveAvatarSize(
+	attributes: AvatarAttributes,
+	selectedStyleState: BlockStyleState | undefined,
+	hasSelectedStyleState: boolean | undefined
+): number {
+	if ( hasSelectedStyleState ) {
+		const width = getStateDimensions(
+			attributes?.style as BlockStyle | undefined,
+			selectedStyleState
+		)?.width;
+		if ( typeof width === 'string' ) {
+			const parsed = parseInt( width, 10 );
+			if ( ! Number.isNaN( parsed ) ) {
+				return parsed;
+			}
+		}
+	}
+
+	return attributes?.size ?? 96;
+}
+
+/**
+ * Returns updated block attributes after changing the avatar size.
+ *
+ * @param attributes            Avatar block attributes.
+ * @param selectedStyleState    Currently selected block style state.
+ * @param hasSelectedStyleState Whether a block style state is active.
+ * @param newSize               Selected image size in pixels.
+ * @return Attributes to set on the block.
+ */
+function getUpdatedAvatarSizeAttributes(
+	attributes: AvatarAttributes,
+	selectedStyleState: BlockStyleState | undefined,
+	hasSelectedStyleState: boolean | undefined,
+	newSize: number | null | undefined
+): Partial< AvatarAttributes > {
+	if ( ! hasSelectedStyleState ) {
+		return { size: newSize ?? 96 };
+	}
+
+	const dimension = newSize ? `${ newSize }px` : undefined;
+	return {
+		style: setStateDimensions(
+			attributes?.style as BlockStyle | undefined,
+			selectedStyleState,
+			{
+				width: dimension,
+				height: dimension,
+			}
+		),
+	};
+}
 
 /**
  * Returns the help text explaining where avatars come from, with a link to the
@@ -59,11 +127,13 @@ function useAvatarHelpText() {
 /**
  * Renders the inspector controls for the `core/avatar` block.
  *
- * @param props               React props.
- * @param props.setAttributes Callback for updating block attributes.
- * @param props.avatar        Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the `minSize` and `maxSize` bounds of the size control.
- * @param props.attributes    Block attributes: `size`, `isLink`, `linkTarget` and `userId`.
- * @param props.selectUser    Whether to render the user selection control.
+ * @param props                       React props.
+ * @param props.setAttributes         Callback for updating block attributes.
+ * @param props.avatar                Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the `minSize` and `maxSize` bounds of the size control.
+ * @param props.attributes            Block attributes: `size`, `isLink`, `linkTarget` and `userId`.
+ * @param props.selectUser            Whether to render the user selection control.
+ * @param props.selectedStyleState    Currently selected block style state.
+ * @param props.hasSelectedStyleState Whether a block style state is active.
  *
  * @return React element.
  */
@@ -72,19 +142,46 @@ const AvatarInspectorControls = ( {
 	avatar,
 	attributes,
 	selectUser,
+	selectedStyleState,
+	hasSelectedStyleState,
 }: {
 	setAttributes: ( attrs: Partial< AvatarAttributes > ) => void;
 	avatar: AvatarData;
 	attributes: AvatarAttributes;
 	selectUser: boolean;
+	selectedStyleState?: BlockStyleState;
+	hasSelectedStyleState?: boolean;
 } ) => {
 	const dropdownMenuProps = useToolsPanelDropdownMenuProps();
 	const helpText = useAvatarHelpText();
+	const activeSize = getActiveAvatarSize(
+		attributes,
+		selectedStyleState,
+		hasSelectedStyleState
+	);
+
+	const resetAvatarSize = () =>
+		hasSelectedStyleState
+			? {
+					style: resetStateDimensions(
+						attributes?.style as BlockStyle | undefined,
+						selectedStyleState,
+						[ 'width', 'height' ]
+					),
+				}
+			: { size: 96 };
+
 	return (
-		<InspectorControls>
+		<InspectorControls
+			group={ hasSelectedStyleState ? 'style-state' : 'default' }
+		>
 			<ToolsPanel
 				label={ __( 'Settings' ) }
 				resetAll={ () => {
+					if ( hasSelectedStyleState ) {
+						setAttributes( resetAvatarSize() );
+						return;
+					}
 					setAttributes( {
 						size: 96,
 						isLink: false,
@@ -94,7 +191,7 @@ const AvatarInspectorControls = ( {
 				} }
 				dropdownMenuProps={ dropdownMenuProps }
 			>
-				{ helpText && (
+				{ ! hasSelectedStyleState && helpText && (
 					<Text className="wp-block-avatar__help-text">
 						{ helpText }
 					</Text>
@@ -102,74 +199,105 @@ const AvatarInspectorControls = ( {
 				<ToolsPanelItem
 					label={ __( 'Image size' ) }
 					isShownByDefault
-					hasValue={ () => attributes?.size !== 96 }
-					onDeselect={ () => setAttributes( { size: 96 } ) }
+					hasValue={ () => {
+						if ( hasSelectedStyleState ) {
+							const stateDimensions = getStateDimensions(
+								attributes?.style as BlockStyle | undefined,
+								selectedStyleState
+							);
+							return !! (
+								stateDimensions?.width ||
+								stateDimensions?.height
+							);
+						}
+						return attributes?.size !== 96;
+					} }
+					onDeselect={ () => setAttributes( resetAvatarSize() ) }
 				>
 					<RangeControl
 						label={ __( 'Image size' ) }
 						onChange={ ( newSize ) =>
-							setAttributes( {
-								size: newSize,
-							} )
+							setAttributes(
+								getUpdatedAvatarSizeAttributes(
+									attributes,
+									selectedStyleState,
+									hasSelectedStyleState,
+									newSize
+								)
+							)
 						}
 						min={ avatar.minSize }
 						max={ avatar.maxSize }
-						initialPosition={ attributes?.size }
-						value={ attributes?.size }
+						initialPosition={ activeSize }
+						value={ activeSize }
 					/>
 				</ToolsPanelItem>
-				<ToolsPanelItem
-					label={ __( 'Link to user profile' ) }
-					isShownByDefault
-					hasValue={ () => attributes?.isLink }
-					onDeselect={ () => setAttributes( { isLink: false } ) }
-				>
-					<ToggleControl
-						label={ __( 'Link to user profile' ) }
-						onChange={ () =>
-							setAttributes( { isLink: ! attributes.isLink } )
-						}
-						checked={ attributes.isLink }
-					/>
-				</ToolsPanelItem>
-				{ attributes.isLink && (
-					<ToolsPanelItem
-						label={ __( 'Open in new tab' ) }
-						isShownByDefault
-						hasValue={ () => attributes?.linkTarget !== '_self' }
-						onDeselect={ () =>
-							setAttributes( { linkTarget: '_self' } )
-						}
-					>
-						<ToggleControl
-							label={ __( 'Open in new tab' ) }
-							onChange={ ( value ) =>
-								setAttributes( {
-									linkTarget: value ? '_blank' : '_self',
-								} )
+				{ ! hasSelectedStyleState && (
+					<>
+						<ToolsPanelItem
+							label={ __( 'Link to user profile' ) }
+							isShownByDefault
+							hasValue={ () => attributes?.isLink }
+							onDeselect={ () =>
+								setAttributes( { isLink: false } )
 							}
-							checked={ attributes.linkTarget === '_blank' }
-						/>
-					</ToolsPanelItem>
-				) }
-				{ selectUser && (
-					<ToolsPanelItem
-						label={ __( 'User' ) }
-						isShownByDefault
-						hasValue={ () => !! attributes?.userId }
-						onDeselect={ () =>
-							setAttributes( { userId: undefined } )
-						}
-					>
-						<UserControl
-							value={ attributes?.userId }
-							onChange={ ( value ) => {
-								setAttributes( {
-									userId: value,
-								} );
-							} }
-						/>
-					</ToolsPanelItem>
+						>
+							<ToggleControl
+								label={ __( 'Link to user profile' ) }
+								onChange={ () =>
+									setAttributes( {
+										isLink: ! attributes.isLink,
+									} )
+								}
+								checked={ attributes.isLink }
+							/>
+						</ToolsPanelItem>
+						{ attributes.isLink && (
+							<ToolsPanelItem
+								label={ __( 'Open in new tab' ) }
+								isShownByDefault
+								hasValue={ () =>
+									attributes?.linkTarget !== '_self'
+								}
+								onDeselect={ () =>
+									setAttributes( { linkTarget: '_self' } )
+								}
+							>
+								<ToggleControl
+									label={ __( 'Open in new tab' ) }
+									onChange={ ( value ) =>
+										setAttributes( {
+											linkTarget: value
+												? '_blank'
+												: '_self',
+										} )
+									}
+									checked={
+										attributes.linkTarget === '_blank'
+									}
+								/>
+							</ToolsPanelItem>
+						) }
+						{ selectUser && (
+							<ToolsPanelItem
+								label={ __( 'User' ) }
+								isShownByDefault
+								hasValue={ () => !! attributes?.userId }
+								onDeselect={ () =>
+									setAttributes( { userId: undefined } )
+								}
+							>
+								<UserControl
+									value={ attributes?.userId }
+									onChange={ ( value ) => {
+										setAttributes( {
+											userId: value,
+										} );
+									} }
+								/>
+							</ToolsPanelItem>
+						) }
+					</>
 				) }
 			</ToolsPanel>
 		</InspectorControls>
@@ -210,12 +338,14 @@ const AvatarLinkWrapper = ( {
  * Renders the avatar image inside a `ResizableBox` so its size can be adjusted
  * by dragging. Resizing keeps the aspect ratio and updates the `size` attribute.
  *
- * @param props               React props.
- * @param props.setAttributes Callback for updating block attributes.
- * @param props.attributes    Block attributes: `size` and `isLink`, plus the border and shadow support values applied to the image.
- * @param props.avatar        Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the image `src` and `alt` and the `minSize` and `maxSize` resize bounds.
- * @param props.blockProps    Props returned by `useBlockProps`, applied to the wrapper element.
- * @param props.isSelected    Whether the block is selected. Resize handles are only shown when it is.
+ * @param props                       React props.
+ * @param props.setAttributes         Callback for updating block attributes.
+ * @param props.attributes            Block attributes: `size` and `isLink`, plus the border and shadow support values applied to the image.
+ * @param props.avatar                Avatar data returned by `useCommentAvatar` or `useUserAvatar`, with the image `src` and `alt` and the `minSize` and `maxSize` resize bounds.
+ * @param props.blockProps            Props returned by `useBlockProps`, applied to the wrapper element.
+ * @param props.isSelected            Whether the block is selected. Resize handles are only shown when it is.
+ * @param props.selectedStyleState    Currently selected block style state.
+ * @param props.hasSelectedStyleState Whether a block style state is active.
  *
  * @return React element.
  */
@@ -225,20 +355,29 @@ const ResizableAvatar = ( {
 	avatar,
 	blockProps,
 	isSelected,
+	selectedStyleState,
+	hasSelectedStyleState,
 }: {
 	setAttributes: ( attrs: Partial< AvatarAttributes > ) => void;
 	attributes: AvatarAttributes;
 	avatar: AvatarData;
 	blockProps: Record< string, unknown >;
 	isSelected: boolean;
+	selectedStyleState?: BlockStyleState;
+	hasSelectedStyleState?: boolean;
 } ) => {
 	const borderProps = useBorderProps( attributes );
 	const shadowProps = getShadowClassesAndStyles( attributes );
+	const activeSize = getActiveAvatarSize(
+		attributes,
+		selectedStyleState,
+		hasSelectedStyleState
+	);
 	const doubledSizedSrc = addQueryArgs(
 		// @ts-expect-error `removeQueryArgs` takes the keys as rest arguments; the array works only because `delete` stringifies it.
 		removeQueryArgs( avatar?.src, [ 's' ] ),
 		{
-			s: attributes?.size * 2,
+			s: activeSize * 2,
 		}
 	);
 	return (
@@ -246,20 +385,25 @@ const ResizableAvatar = ( {
 			<AvatarLinkWrapper isLink={ attributes.isLink }>
 				<ResizableBox
 					size={ {
-						width: attributes.size,
-						height: attributes.size,
+						width: activeSize,
+						height: activeSize,
 					} }
 					showHandle={ isSelected }
 					onResizeStop={ ( event, direction, elt, delta ) => {
-						setAttributes( {
-							size: parseInt(
-								String(
-									attributes.size +
-										( delta.height || delta.width )
-								),
-								10
-							),
-						} );
+						setAttributes(
+							getUpdatedAvatarSizeAttributes(
+								attributes,
+								selectedStyleState,
+								hasSelectedStyleState,
+								parseInt(
+									String(
+										activeSize +
+											( delta.height || delta.width )
+									),
+									10
+								)
+							)
+						);
 					} }
 					lockAspectRatio
 					enable={ {
@@ -276,7 +420,7 @@ const ResizableAvatar = ( {
 						alt={ avatar.alt }
 						className={ clsx(
 							'avatar',
-							'avatar-' + attributes.size,
+							'avatar-' + activeSize,
 							'photo',
 							'wp-block-avatar__image',
 							borderProps.className
@@ -297,11 +441,13 @@ const ResizableAvatar = ( {
  * `commentId` context. The user selection control is not offered here because
  * the author is determined by the comment.
  *
- * @param props               React props.
- * @param props.attributes    Block attributes.
- * @param props.context       Inherited context, from which the comment ID is read.
- * @param props.setAttributes Callback for updating block attributes.
- * @param props.isSelected    Whether the block is selected.
+ * @param props                       React props.
+ * @param props.attributes            Block attributes.
+ * @param props.context               Inherited context, from which the comment ID is read.
+ * @param props.setAttributes         Callback for updating block attributes.
+ * @param props.isSelected            Whether the block is selected.
+ * @param props.selectedStyleState    Currently selected block style state.
+ * @param props.hasSelectedStyleState Whether a block style state is active.
  *
  * @return React element.
  */
@@ -310,7 +456,13 @@ const CommentEdit = ( {
 	context,
 	setAttributes,
 	isSelected,
-}: BlockEditProps< AvatarAttributes > & { context: AvatarBlockContext } ) => {
+	selectedStyleState,
+	hasSelectedStyleState,
+}: BlockEditProps< AvatarAttributes > & {
+	context: AvatarBlockContext;
+	selectedStyleState?: BlockStyleState;
+	hasSelectedStyleState?: boolean;
+} ) => {
 	const { commentId } = context;
 	const blockProps = useBlockProps();
 	const avatar = useCommentAvatar( { commentId } );
@@ -321,6 +473,8 @@ const CommentEdit = ( {
 				setAttributes={ setAttributes }
 				attributes={ attributes }
 				selectUser={ false }
+				selectedStyleState={ selectedStyleState }
+				hasSelectedStyleState={ hasSelectedStyleState }
 			/>
 			<ResizableAvatar
 				attributes={ attributes }
@@ -328,6 +482,8 @@ const CommentEdit = ( {
 				blockProps={ blockProps }
 				isSelected={ isSelected }
 				setAttributes={ setAttributes }
+				selectedStyleState={ selectedStyleState }
+				hasSelectedStyleState={ hasSelectedStyleState }
 			/>
 		</>
 	);
@@ -338,11 +494,13 @@ const CommentEdit = ( {
  * attribute when set, and otherwise from the author of the post identified by
  * the `postType` and `postId` context.
  *
- * @param props               React props.
- * @param props.attributes    Block attributes, from which the `userId` is read.
- * @param props.context       Inherited context, from which the post type and post ID are read.
- * @param props.setAttributes Callback for updating block attributes.
- * @param props.isSelected    Whether the block is selected.
+ * @param props                       React props.
+ * @param props.attributes            Block attributes, from which the `userId` is read.
+ * @param props.context               Inherited context, from which the post type and post ID are read.
+ * @param props.setAttributes         Callback for updating block attributes.
+ * @param props.isSelected            Whether the block is selected.
+ * @param props.selectedStyleState    Currently selected block style state.
+ * @param props.hasSelectedStyleState Whether a block style state is active.
  *
  * @return React element.
  */
@@ -351,7 +509,13 @@ const UserEdit = ( {
 	context,
 	setAttributes,
 	isSelected,
-}: BlockEditProps< AvatarAttributes > & { context: AvatarBlockContext } ) => {
+	selectedStyleState,
+	hasSelectedStyleState,
+}: BlockEditProps< AvatarAttributes > & {
+	context: AvatarBlockContext;
+	selectedStyleState?: BlockStyleState;
+	hasSelectedStyleState?: boolean;
+} ) => {
 	const { postId, postType } = context;
 	const avatar = useUserAvatar( {
 		userId: attributes?.userId,
@@ -366,6 +530,8 @@ const UserEdit = ( {
 				attributes={ attributes }
 				avatar={ avatar }
 				setAttributes={ setAttributes }
+				selectedStyleState={ selectedStyleState }
+				hasSelectedStyleState={ hasSelectedStyleState }
 			/>
 
 			<ResizableAvatar
@@ -374,6 +540,8 @@ const UserEdit = ( {
 				blockProps={ blockProps }
 				isSelected={ isSelected }
 				setAttributes={ setAttributes }
+				selectedStyleState={ selectedStyleState }
+				hasSelectedStyleState={ hasSelectedStyleState }
 			/>
 		</>
 	);
@@ -398,9 +566,27 @@ const UserEdit = ( {
 export default function Edit(
 	props: BlockEditProps< AvatarAttributes > & { context: AvatarBlockContext }
 ) {
+	const { clientId } = props;
+	const { selectedStyleState, hasSelectedStyleState } = useSelect(
+		( select ) => {
+			const { getSelectedBlockStyleState, hasSelectedBlockStyleState } =
+				select( blockEditorStore );
+			return {
+				selectedStyleState: getSelectedBlockStyleState( clientId ),
+				hasSelectedStyleState: hasSelectedBlockStyleState( clientId ),
+			};
+		},
+		[ clientId ]
+	);
+
+	const editProps = {
+		...props,
+		selectedStyleState,
+		hasSelectedStyleState,
+	};
 	// Don't show the Comment Edit controls if we have a comment ID set, or if we're in the Site Editor (where it is `null`).
 	if ( props?.context?.commentId || props?.context?.commentId === null ) {
-		return <CommentEdit { ...props } />;
+		return <CommentEdit { ...editProps } />;
 	}
-	return <UserEdit { ...props } />;
+	return <UserEdit { ...editProps } />;
 }
