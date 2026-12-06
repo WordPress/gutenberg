@@ -62,6 +62,16 @@
 		overflow-y: auto;
 		padding-top: $grid-unit-20;
 
+		.dataviews-action-modal__quick-edit-notice {
+			margin: 0 $grid-unit-30 $grid-unit-20;
+
+			ul {
+				margin: $grid-unit-05 0 0;
+				padding-inline-start: $grid-unit-20;
+				list-style: disc;
+			}
+		}
+
 		.dataforms-layouts__wrapper {
 			flex: 1;
 			padding: 0 $grid-unit-30 $grid-unit-05; // Horizontal + bottom space for focus ring
