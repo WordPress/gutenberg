@@ -7,23 +7,28 @@ import { useMemo } from '@wordpress/element';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { privateApis as editPatternsPrivateApis } from '@wordpress/patterns';
 import { store as preferencesStore } from '@wordpress/preferences';
+import type { Settings } from '@wordpress/core-data';
 import KeyboardShortcuts from '../keyboard-shortcuts';
 import { buildWidgetAreasPostId, KIND, POST_TYPE } from '../../store/utils';
 import useLastSelectedWidgetArea from '../../hooks/use-last-selected-widget-area';
 import { store as editWidgetsStore } from '../../store';
 import { ALLOW_REUSABLE_BLOCKS } from '../../constants';
 import { unlock } from '../../lock-unlock';
+import type {
+	MediaUploadArgs,
+	WidgetAreasBlockEditorProviderProps,
+} from './types';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { PatternsMenuItems } = unlock( editPatternsPrivateApis );
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: never[] = [];
 
 export default function WidgetAreasBlockEditorProvider( {
 	blockEditorSettings,
 	children,
 	...props
-} ) {
+}: WidgetAreasBlockEditorProviderProps ) {
 	const isLargeViewport = useViewportMatch( 'medium' );
 	const {
 		hasUploadPermissions,
@@ -39,7 +44,7 @@ export default function WidgetAreasBlockEditorProvider( {
 			kind: 'root',
 			name: 'site',
 		} )
-			? getEntityRecord( 'root', 'site' )
+			? getEntityRecord< Settings >( 'root', 'site' )
 			: undefined;
 		return {
 			hasUploadPermissions:
@@ -67,10 +72,13 @@ export default function WidgetAreasBlockEditorProvider( {
 	const settings = useMemo( () => {
 		let mediaUploadBlockEditor;
 		if ( hasUploadPermissions ) {
-			mediaUploadBlockEditor = ( { onError, ...argumentsObject } ) => {
+			mediaUploadBlockEditor = ( {
+				onError,
+				...argumentsObject
+			}: MediaUploadArgs ) => {
 				uploadMedia( {
 					wpAllowedMimeTypes: blockEditorSettings.allowedMimeTypes,
-					onError: ( { message } ) => onError( message ),
+					onError: ( { message } ) => onError!( message ),
 					...argumentsObject,
 				} );
 			};

@@ -24,6 +24,7 @@ import './filters';
 import * as widgetArea from './blocks/widget-area';
 import Layout from './components/layout';
 import { ALLOW_REUSABLE_BLOCKS } from './constants';
+import type { EditWidgetsSettings } from './components/layout/types';
 
 const disabledBlocks = [
 	'core/more',
@@ -35,12 +36,12 @@ const disabledBlocks = [
 /**
  * Initializes the block editor in the widgets screen.
  *
- * @param {string} id       ID of the root element to render the screen in.
- * @param {Object} settings Block editor settings.
+ * @param id       ID of the root element to render the screen in.
+ * @param settings Block editor settings.
  */
-export function initializeEditor( id, settings ) {
+export function initializeEditor( id: string, settings: EditWidgetsSettings ) {
 	const target = document.getElementById( id );
-	const root = createRoot( target );
+	const root = createRoot( target! );
 
 	const coreBlocks = __experimentalGetCoreBlocks().filter( ( block ) => {
 		return ! (
@@ -64,14 +65,16 @@ export function initializeEditor( id, settings ) {
 	registerCoreBlocks( coreBlocks );
 	registerLegacyWidgetBlock();
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks();
+		__experimentalRegisterExperimentalCoreBlocks!();
 	}
 	registerLegacyWidgetVariations( settings );
 	registerBlock( widgetArea );
 	registerWidgetGroupBlock();
 
-	settings.__experimentalFetchLinkSuggestions = ( search, searchOptions ) =>
-		fetchLinkSuggestions( search, searchOptions, settings );
+	settings.__experimentalFetchLinkSuggestions = (
+		search: string,
+		searchOptions: Record< string, unknown >
+	) => fetchLinkSuggestions( search, searchOptions, settings );
 
 	// As we are unregistering `core/freeform` to avoid the Classic block, we must
 	// replace it with something as the default freeform content handler. Failure to
@@ -103,9 +106,9 @@ export function reinitializeEditor() {
 /**
  * Function to register an individual block.
  *
- * @param {Object} block The block to be registered.
+ * @param block The block to be registered.
  */
-const registerBlock = ( block ) => {
+const registerBlock = ( block: typeof widgetArea ) => {
 	if ( ! block ) {
 		return;
 	}

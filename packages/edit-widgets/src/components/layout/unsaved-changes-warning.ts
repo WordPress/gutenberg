@@ -8,7 +8,7 @@ import { store as editWidgetsStore } from '../../store';
  * This is a duplicate of the component implemented in the editor package.
  * Duplicated here as edit-widgets doesn't depend on editor.
  *
- * @return {Component} The component.
+ * @return The component.
  */
 export default function UnsavedChangesWarning() {
 	const isDirty = useSelect( ( select ) => {
@@ -22,9 +22,9 @@ export default function UnsavedChangesWarning() {
 		/**
 		 * Warns the user if there are unsaved changes before leaving the editor.
 		 *
-		 * @param {BeforeUnloadEvent} event `beforeunload` event.
+		 * @param event `beforeunload` event.
 		 */
-		const warnIfUnsavedChanges = ( event ) => {
+		const warnIfUnsavedChanges = ( event: BeforeUnloadEvent ) => {
 			if ( isDirty ) {
 				event.preventDefault();
 				// Chrome before 119 ignores `preventDefault()`.

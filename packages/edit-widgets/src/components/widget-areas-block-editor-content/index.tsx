@@ -9,13 +9,15 @@ import {
 import { useViewportMatch } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { useMemo, useRef } from '@wordpress/element';
+import type { RefObject } from '@wordpress/element';
 import { store as preferencesStore } from '@wordpress/preferences';
 import Notices from '../notices';
 import KeyboardShortcuts from '../keyboard-shortcuts';
+import type { LayoutProps } from '../layout/types';
 
 export default function WidgetAreasBlockEditorContent( {
 	blockEditorSettings,
-} ) {
+}: LayoutProps ) {
 	const hasThemeStyles = useSelect(
 		( select ) =>
 			!! select( preferencesStore ).get(
@@ -25,7 +27,9 @@ export default function WidgetAreasBlockEditorContent( {
 		[]
 	);
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const contentRef = useRef();
+	const contentRef = useRef< HTMLDivElement >(
+		undefined
+	) as RefObject< HTMLDivElement >;
 
 	const styles = useMemo( () => {
 		return hasThemeStyles ? blockEditorSettings.styles : [];
