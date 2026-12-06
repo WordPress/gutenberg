@@ -10,17 +10,30 @@
 }
 
 .edit-site-sidebar-navigation-screen__main {
-	// Ensure the sidebar is always at least as tall as the viewport.
-	// This allows the footer section to be sticky at the bottom of the viewport.
+	// Fill the sidebar height, keeping the footer at the bottom, and let the
+	// content area scroll in the remaining space.
 	flex-grow: 1;
-	margin-bottom: var(--wpds-dimension-gap-lg);
-	&.has-footer {
-		margin-bottom: 0;
-	}
 }
 
+// Only the content scrolls, below the title. If the whole screen scrolled
+// under a sticky title, the title could hide the focused item.
 .edit-site-sidebar-navigation-screen__content {
-	padding: 0 var(--wpds-dimension-gap-lg);
+	flex-grow: 1;
+	// A zero height leaves the content out of the screen's minimum height,
+	// so the screen shrinks down to the title plus the minimum height below.
+	// With less room, for example a long title in a short window, the whole
+	// screen scrolls instead.
+	height: 0;
+	min-height: $grid-unit-50 * 4;
+	overflow-y: auto;
+	@include custom-scrollbars-on-hover(transparent, $gray-700);
+	scrollbar-gutter: stable;
+	// Reach the edges of the sidebar, so that the scrollbar sits there and
+	// the scroll container doesn't clip focus rings.
+	margin-inline: -$grid-unit-15;
+	padding: var(--wpds-dimension-gap-sm) calc(var(--wpds-dimension-gap-lg) + #{$grid-unit-15}) var(--wpds-dimension-gap-lg);
+	// Leave room for the focus ring of an item scrolled into view.
+	scroll-padding-block: calc(2 * var(--wpds-border-width-focus));
 
 	.components-text {
 		color: var(--wpds-color-foreground-content-neutral);
@@ -36,18 +49,14 @@
 }
 
 .edit-site-sidebar-navigation-screen__title-icon {
-	position: sticky;
-	top: 0;
-	background: var(--wpds-color-background-surface-neutral-weak);
 	padding-top: $grid-unit-40;
-	margin-bottom: var(--wpds-dimension-gap-sm);
 	padding-bottom: var(--wpds-dimension-gap-sm);
-	// Title needs to appear above other UI in the section content.
-	z-index: 1;
 }
 
 .edit-site-sidebar-navigation-screen__title {
 	flex-grow: 1;
+	// Let a long word wrap instead of widening the title row.
+	min-width: 0;
 	overflow-wrap: break-word;
 
 	&#{&},
@@ -97,12 +106,8 @@
 }
 
 .edit-site-sidebar-navigation-screen__footer {
-	position: sticky;
-	bottom: 0;
-	background-color: var(--wpds-color-background-surface-neutral-weak);
 	gap: 0;
 	padding: var(--wpds-dimension-gap-sm) var(--wpds-dimension-gap-lg);
-	margin: var(--wpds-dimension-gap-lg) 0 0;
 	border-top: 1px solid var(--wpds-color-stroke-surface-neutral);
 
 	.edit-site-sidebar-navigation-screen-details-footer {
