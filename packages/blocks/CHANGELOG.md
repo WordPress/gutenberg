@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   `pasteHandler`: Add a `convertMarkdown` option to preserve literal Markdown while retaining paragraph boundaries ([#85365](https://github.com/WordPress/gutenberg/pull/85365)).
+
 ## 17.3.0 (2026-12-02)
 
 ### New Features
