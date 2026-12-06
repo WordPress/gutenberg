@@ -8,22 +8,22 @@
  */
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useRef } from '@wordpress/element';
-import { store as coreStore } from '@wordpress/core-data';
 import { STORE_NAME } from '../../store/constants';
 import { hasNotesSupport } from './gate';
-import { getNoteThreadsQuery } from '../collab-sidebar/hooks';
-import { getSuggestionStatus, isProvisionalStatus } from './suggestion-status';
+import { isProvisionalStatus } from './suggestion-status';
+import { useSuggestionStore } from './suggestion-store';
+import type { SuggestionNote } from './suggestion-store';
 
 /**
  * Whether any of the notes carries a decision a post save can make final.
  *
- * @param notes Note records, as core-data returns them.
+ * @param notes The post's notes.
  * @return True when a note is provisional.
  */
-export function hasProvisionalDecision( notes: any[] | null | undefined ) {
-	return !! notes?.some( ( note ) =>
-		isProvisionalStatus( getSuggestionStatus( note ) )
-	);
+export function hasProvisionalDecision(
+	notes: SuggestionNote[] | null | undefined
+) {
+	return !! notes?.some( ( note ) => isProvisionalStatus( note.status ) );
 }
 
 /**
@@ -34,6 +34,7 @@ export function hasProvisionalDecision( notes: any[] | null | undefined ) {
  */
 export default function SuggestionDecisionRefresh() {
 	const registry = useRegistry();
+	const store = useSuggestionStore();
 	const { isSaving, postId, supportsNotes } = useSelect( ( select ) => {
 		const editor = select( STORE_NAME ) as any;
 		return {
@@ -62,17 +63,10 @@ export default function SuggestionDecisionRefresh() {
 		) {
 			return;
 		}
-		const args = [ 'root', 'comment', getNoteThreadsQuery( postId ) ];
-		const notes = ( registry.select( coreStore ) as any ).getEntityRecords(
-			...args
-		);
-		if ( hasProvisionalDecision( notes ) ) {
-			( registry.dispatch( coreStore ) as any ).invalidateResolution(
-				'getEntityRecords',
-				args
-			);
+		if ( hasProvisionalDecision( store.getPostSuggestions( postId ) ) ) {
+			store.invalidatePostSuggestions( postId );
 		}
-	}, [ isSaving, postId, supportsNotes, registry ] );
+	}, [ isSaving, postId, supportsNotes, registry, store ] );
 
 	return null;
 }

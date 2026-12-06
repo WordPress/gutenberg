@@ -1,5 +1,6 @@
 import { __ } from '@wordpress/i18n';
 import { Notice } from '@wordpress/ui';
+import { getSuggestionNote } from '../suggestion-mode/suggestion-store';
 
 /**
  * Whether the last save had to leave a note's proposals in the post content,
@@ -10,7 +11,7 @@ import { Notice } from '@wordpress/ui';
  * @return Whether the proposals stayed in the post content.
  */
 export function isExtractionSkipped( thread: any ): boolean {
-	return thread?.meta?._wp_suggestion_extraction_skipped === true;
+	return !! getSuggestionNote( thread )?.extractionSkipped;
 }
 
 /**
