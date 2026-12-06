@@ -49,12 +49,7 @@ export function useResolveEditedEntity() {
 	const { hasEntityRecord } = useSelect( coreDataStore );
 	const { name, params = {}, query } = useLocation();
 	const { postId = query?.postId } = params; // Fallback to query param for postId for list view routes.
-	const postType =
-		getPostType(
-			name,
-			// @ts-expect-error Bug: `getPostType` takes only the name of the route.
-			postId
-		) ?? query?.postType;
+	const postType = getPostType( name ) ?? query?.postType;
 	// Extract selectedBlock from URL for selection restoration on navigation back.
 	const { selectedBlock } = query;
 
