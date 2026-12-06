@@ -26,7 +26,7 @@ function DuotoneControl( {
 	let toolbarIcon;
 	if ( value === 'unset' ) {
 		toolbarIcon = (
-			<ColorIndicator className="block-editor-duotone-control__unset-indicator" />
+			<ColorIndicator className="block-editor-duotone-control__unset-indicator block-editor-duotone-control__toolbar-unset-indicator" />
 		);
 	} else if ( value ) {
 		toolbarIcon = (
