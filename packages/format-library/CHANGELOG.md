@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Bug Fixes
+
+-   Text color: Show the text color and highlight color indicators in forced colors mode instead of an empty space ([#88124](https://github.com/WordPress/gutenberg/pull/88124)).
+
 ## 6.3.0 (2026-12-02)
 
 ## 6.2.0 (2026-11-18)
