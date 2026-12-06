@@ -1,5 +1,6 @@
 import type { Flip, ImageEditorState, NormalizedRect } from './core/types';
 import { getRotatedBBox } from './core/camera';
+import { getCropPixelRect } from './core/crop-geometry';
 
 /**
  * How the image loaded in `state.image` is edited: the flip, rotation and
@@ -68,10 +69,8 @@ export function snapToWholeNumber( value: number ): number {
  * beneath a fixed stencil. Two conversions are needed to reach the frame
  * the crop applies against:
  *
- *   1. Express the stencil rect in snap-AABB **pixels**:
- *      Image screen-normalized top-left with zoom/pan is
- *      `(0.5 + pan - zoom/2)`; the stencil's pixel footprint is the
- *      inverse of that transform applied to `cropRect`.
+ *   1. Express the stencil rect in snap-AABB **pixels**, which
+ *      `getCropPixelRect` does.
  *
  *   2. Translate from snap-AABB coords to full-AABB coords. Both AABBs
  *      share the source-image center, so the conversion is a pure
@@ -102,7 +101,7 @@ export function getImageEdit( state: ImageEditorState ): ImageEdit | null {
 		width: image.naturalWidth,
 		height: image.naturalHeight,
 	};
-	const { cropRect, pan, zoom, flip } = state;
+	const { flip } = state;
 	const hasFlipH = flip.horizontal;
 	const hasFlipV = flip.vertical;
 
@@ -131,15 +130,13 @@ export function getImageEdit( state: ImageEditorState ): ImageEdit | null {
 		state.rotation
 	);
 
-	// Stencil rect in snap-AABB pixels. Inverts `createExportCamera`'s
-	// pan/zoom composition to recover the pixel rectangle the stencil
-	// framed in that frame.
-	const imgLeft = 0.5 + pan.x - zoom / 2;
-	const imgTop = 0.5 + pan.y - zoom / 2;
-	const snapX = ( ( cropRect.x - imgLeft ) / zoom ) * snapW;
-	const snapY = ( ( cropRect.y - imgTop ) / zoom ) * snapH;
-	const widthPx = ( cropRect.width / zoom ) * snapW;
-	const heightPx = ( cropRect.height / zoom ) * snapH;
+	// Stencil rect in snap-AABB pixels.
+	const {
+		left: snapX,
+		top: snapY,
+		width: widthPx,
+		height: heightPx,
+	} = getCropPixelRect( state, imageSize );
 
 	// Translate to the full AABB (both centered on source).
 	const offsetX = ( fullW - snapW ) / 2;
