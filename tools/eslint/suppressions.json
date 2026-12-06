@@ -2018,15 +2018,9 @@
 			"count": 3
 		}
 	},
-	"packages/edit-site/src/components/add-new-template/add-custom-generic-template-modal-content.jsx": {
+	"packages/edit-site/src/components/add-new-template/add-custom-generic-template-modal-content.tsx": {
 		"@wordpress/use-recommended-components": {
 			"count": 3
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/add-new-template/add-custom-template-modal-content.jsx": {
@@ -2048,11 +2042,6 @@
 			"count": 1
 		},
 		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/add-new-template/utils.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
