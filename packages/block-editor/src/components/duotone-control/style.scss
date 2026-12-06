@@ -30,6 +30,17 @@ $swatch-columns: math.floor(math.div($popover-width + $swatch-gap - 2 * $popover
 	}
 }
 
+.block-editor-duotone-control__swatch {
+	display: inline-flex;
+
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+		border-radius: $radius-round;
+		outline: $border-width solid CanvasText;
+		outline-offset: -$border-width;
+	}
+}
+
 .block-editor-duotone-control__unset-indicator {
 	// Show a diagonal line (crossed out) for empty swatches.
 	background: linear-gradient(-45deg, transparent 48%, $gray-300 48%, $gray-300 52%, transparent 52%);

@@ -29,7 +29,11 @@ function DuotoneControl( {
 			<ColorIndicator className="block-editor-duotone-control__unset-indicator" />
 		);
 	} else if ( value ) {
-		toolbarIcon = <DuotoneSwatch values={ value } />;
+		toolbarIcon = (
+			<span className="block-editor-duotone-control__swatch">
+				<DuotoneSwatch values={ value } />
+			</span>
+		);
 	} else {
 		toolbarIcon = <Icon icon={ filter } />;
 	}
