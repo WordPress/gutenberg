@@ -55,6 +55,7 @@ function DocumentTools() {
 				ref={ inserterSidebarToggleRef }
 				as={ Button }
 				className="edit-widgets-header-toolbar__inserter-toggle"
+				// @ts-expect-error ToolbarItem forwards props to the `as` component.
 				variant="primary"
 				isPressed={ isInserterOpen }
 				onMouseDown={ ( event ) => {
@@ -77,6 +78,7 @@ function DocumentTools() {
 					<ToolbarItem
 						as={ Button }
 						className="edit-widgets-header-toolbar__list-view-toggle"
+						// @ts-expect-error ToolbarItem forwards props to the `as` component.
 						icon={ listView }
 						isPressed={ isListViewOpen }
 						/* translators: button label text should, if possible, be under 16 characters. */

@@ -5,8 +5,12 @@ import { redo as redoIcon, undo as undoIcon } from '@wordpress/icons';
 import { displayShortcut, isAppleOS } from '@wordpress/keycodes';
 import { store as coreStore } from '@wordpress/core-data';
 import { forwardRef } from '@wordpress/element';
+import type { ForwardedRef } from 'react';
 
-function RedoButton( props, ref ) {
+function RedoButton(
+	props: Record< string, unknown >,
+	ref: ForwardedRef< HTMLButtonElement >
+) {
 	const shortcut = isAppleOS()
 		? displayShortcut.primaryShift( 'z' )
 		: displayShortcut.primary( 'y' );

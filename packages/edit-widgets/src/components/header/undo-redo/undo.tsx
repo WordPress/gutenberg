@@ -5,8 +5,12 @@ import { undo as undoIcon, redo as redoIcon } from '@wordpress/icons';
 import { displayShortcut } from '@wordpress/keycodes';
 import { store as coreStore } from '@wordpress/core-data';
 import { forwardRef } from '@wordpress/element';
+import type { ForwardedRef } from 'react';
 
-function UndoButton( props, ref ) {
+function UndoButton(
+	props: Record< string, unknown >,
+	ref: ForwardedRef< HTMLButtonElement >
+) {
 	const hasUndo = useSelect(
 		( select ) => select( coreStore ).hasUndo(),
 		[]

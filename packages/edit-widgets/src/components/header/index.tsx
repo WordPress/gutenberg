@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { BlockToolbar } from '@wordpress/block-editor';
 import { useSelect } from '@wordpress/data';
 import { useRef } from '@wordpress/element';
+import type { RefObject } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Popover as WCPopover } from '@wordpress/components';
 import { PinnedItems } from '@wordpress/interface';
@@ -14,7 +15,7 @@ import MoreMenu from '../more-menu';
 
 function Header() {
 	const isLargeViewport = useViewportMatch( 'medium' );
-	const blockToolbarRef = useRef();
+	const blockToolbarRef = useRef< HTMLDivElement >( undefined );
 	const { hasFixedToolbar, showIconLabels } = useSelect(
 		( select ) => ( {
 			hasFixedToolbar: !! select( preferencesStore ).get(
@@ -57,7 +58,9 @@ function Header() {
 								<BlockToolbar hideDragHandle />
 							</div>
 							<WCPopover.Slot
-								ref={ blockToolbarRef }
+								ref={
+									blockToolbarRef as RefObject< HTMLDivElement >
+								}
 								name="block-toolbar"
 							/>
 						</>
