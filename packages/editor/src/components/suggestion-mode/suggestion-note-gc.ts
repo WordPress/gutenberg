@@ -44,13 +44,11 @@
  * not in the thread list this session loaded: the reply that has to stop a
  * collection is typically one a colleague wrote after the editor opened.
  */
-import apiFetch from '@wordpress/api-fetch';
 import { useDispatch, useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useRef, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { __ } from '@wordpress/i18n';
-import { addQueryArgs } from '@wordpress/url';
 import { store as blockEditorStore } from '@wordpress/block-editor';
 import {
 	describeAnchor,
@@ -71,15 +69,10 @@ import {
 	rememberResolvedSuggestion,
 	takeWithdrawnAnchor,
 } from './decision-state';
-import {
-	PENDING,
-	getDecision,
-	getProvisionalStatus,
-	getSuggestionStatus,
-	isPendingStatus,
-} from './suggestion-status';
+import { getDecision } from './suggestion-status';
+import { getSuggestionNote, useSuggestionStore } from './suggestion-store';
 import { store as editorStore } from '../../store';
-import { getNoteThreadsQuery, useNoteThreads } from '../collab-sidebar/hooks';
+import { useNoteThreads } from '../collab-sidebar/hooks';
 
 /*
  * Grace period between observing an anchor's disappearance and trashing the
@@ -115,7 +108,7 @@ export default function SuggestionNoteGC() {
 			( select( coreStore ) as any ).getCurrentUser()?.id ?? null,
 		[]
 	);
-	const { saveEntityRecord } = useDispatch( coreStore );
+	const store = useSuggestionStore();
 	const { createNotice } = useDispatch( noticesStore );
 	const registry = useRegistry();
 
@@ -138,20 +131,18 @@ export default function SuggestionNoteGC() {
 	const resolvedNotes: Array< { note: any; anchor: SuggestionAnchor } > = [];
 	const resolvedIds = getSuggestionsResolvedThisSession( registry );
 	for ( const note of notes ?? [] ) {
-		if ( note.parent !== 0 ) {
+		const suggestion = getSuggestionNote( note )!;
+		if ( suggestion.parentId !== 0 ) {
 			continue;
 		}
 		const anchor = describeAnchor( note );
 		if ( ! anchor ) {
 			continue;
 		}
-		if (
-			note.status === 'hold' &&
-			isPendingStatus( getSuggestionStatus( note ) )
-		) {
+		if ( suggestion.awaitingDecision ) {
 			const own =
 				currentUserId !== null &&
-				Number( note.author ) === Number( currentUserId );
+				suggestion.authorId === Number( currentUserId );
 			if ( own || getReopenedDecision( registry, note.id ) ) {
 				suggestionNotes.push( { note, anchor, own } );
 			}
@@ -297,35 +288,8 @@ export default function SuggestionNoteGC() {
 		 *
 		 * Resolves to `null` when the answer is unknown - a request that failed.
 		 */
-		const fetchServerState = async ( noteId: number | string ) => {
-			try {
-				const [ record, replies ]: any[] = await Promise.all( [
-					apiFetch( {
-						path: addQueryArgs( `/wp/v2/comments/${ noteId }`, {
-							context: 'edit',
-							_fields: 'status,meta',
-						} ),
-					} ),
-					apiFetch( {
-						path: addQueryArgs( '/wp/v2/comments', {
-							...getNoteThreadsQuery( postId as number ),
-							parent: noteId,
-							// Existence is the whole question.
-							per_page: 1,
-							_fields: 'id',
-						} ),
-					} ),
-				] );
-				return {
-					pending:
-						record?.status === 'hold' &&
-						isPendingStatus( getSuggestionStatus( record ) ),
-					replied: replies.length > 0,
-				};
-			} catch {
-				return null;
-			}
-		};
+		const fetchServerState = ( noteId: number | string ) =>
+			store.fetchServerState( postId as number, noteId );
 
 		/*
 		 * Whether the withdrawal still stands. Probed before the reply fetch and
@@ -343,14 +307,7 @@ export default function SuggestionNoteGC() {
 			if ( isSuggestionDecisionInFlight( registry, note.id ) ) {
 				return false;
 			}
-			const record: any = registry
-				.select( coreStore )
-				.getEntityRecord( 'root', 'comment', note.id );
-			return (
-				!! record &&
-				record.status === 'hold' &&
-				isPendingStatus( getSuggestionStatus( record ) )
-			);
+			return !! store.getSuggestion( note.id )?.awaitingDecision;
 		};
 
 		const collect = async (
@@ -379,7 +336,7 @@ export default function SuggestionNoteGC() {
 				return;
 			}
 			// Decided or outdated elsewhere: the anchor left with the decision.
-			if ( ! server.pending ) {
+			if ( ! server.awaitingDecision ) {
 				return;
 			}
 			const { replied } = server;
@@ -393,14 +350,7 @@ export default function SuggestionNoteGC() {
 				 * Drop the stale list so the sidebar can show what the snackbar
 				 * is talking about.
 				 */
-				( registry.dispatch( coreStore ) as any ).invalidateResolution(
-					'getEntityRecords',
-					[
-						'root',
-						'comment',
-						getNoteThreadsQuery( postId as number ),
-					]
-				);
+				store.invalidatePostSuggestions( postId as number );
 				createNotice(
 					'info',
 					__(
@@ -410,12 +360,8 @@ export default function SuggestionNoteGC() {
 				);
 				return;
 			}
-			saveEntityRecord(
-				'root',
-				'comment',
-				{ id: note.id, status: 'trash' },
-				{ throwOnError: true }
-			)
+			store
+				.trashNote( note.id )
 				.then( () => {
 					seenRef.current.delete( String( note.id ) );
 					/*
@@ -483,20 +429,9 @@ export default function SuggestionNoteGC() {
 					getSuggestionDecisionState( registry );
 				decisionsInFlight.add( idKey );
 				forgetReopenedDecision( registry, idKey );
-				saveEntityRecord(
-					'root',
-					'comment',
-					{
-						id: note.id,
-						// Provisional again: only a post save makes it final.
-						status: 'hold',
-						meta: {
-							_wp_suggestion_status:
-								getProvisionalStatus( decision ),
-						},
-					},
-					{ throwOnError: true }
-				)
+				// Provisional again: only a post save makes it final.
+				store
+					.setProvisionalDecision( note.id, decision )
 					.then( () => {
 						seenRef.current.delete( idKey );
 						rememberResolvedSuggestion( registry, idKey );
@@ -533,16 +468,7 @@ export default function SuggestionNoteGC() {
 			}
 			trashedRef.current.delete( idKey );
 			setTrashedVersion( ( version ) => version + 1 );
-			saveEntityRecord(
-				'root',
-				'comment',
-				{
-					id: info.note.id,
-					status: 'hold',
-					meta: { _wp_suggestion_status: PENDING },
-				},
-				{ throwOnError: true }
-			).catch( () => {
+			store.reopenNote( info.note.id ).catch( () => {
 				// Restore failed; put it back so a later pass retries.
 				trashedRef.current.set( idKey, info );
 			} );
@@ -568,26 +494,11 @@ export default function SuggestionNoteGC() {
 			 * further back can withdraw it before the reopen below lands.
 			 */
 			seenRef.current.add( String( note.id ) );
-			const decision = getDecision( getSuggestionStatus( note ) );
+			const decision = getDecision( getSuggestionNote( note )!.status );
 			if ( decision ) {
 				rememberReopenedDecision( registry, note.id, decision );
 			}
-			saveEntityRecord(
-				'root',
-				'comment',
-				{
-					id: note.id,
-					status: 'hold',
-					/*
-					 * `pending` rather than clearing the meta: the registered
-					 * enum rejects the empty string, and readers treat
-					 * `pending` and absent meta the same - awaiting a
-					 * decision.
-					 */
-					meta: { _wp_suggestion_status: PENDING },
-				},
-				{ throwOnError: true }
-			).catch( () => {
+			store.reopenNote( note.id ).catch( () => {
 				// Reopen failed; leave it recorded so a later pass retries.
 				forgetReopenedDecision( registry, note.id );
 				rememberResolvedSuggestion( registry, note.id );

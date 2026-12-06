@@ -11,14 +11,14 @@
  */
 import { useRegistry, useSelect } from '@wordpress/data';
 import { useEffect, useRef } from '@wordpress/element';
-import { store as coreStore } from '@wordpress/core-data';
 import { STORE_NAME } from '../../store/constants';
 import { getPostFieldProposalId } from '../../store/suggest-post-edits';
 import { unlock } from '../../lock-unlock';
 import { hasNotesSupport } from './gate';
-import { getNoteThreadsQuery } from '../collab-sidebar/hooks';
-import { findPostAttributeOps, parseSuggestionPayload } from './operations';
+import { findPostAttributeOps } from './operations';
 import type { PostFieldProposal } from './operations';
+import { useSuggestionStore } from './suggestion-store';
+import type { SuggestionNote } from './suggestion-store';
 
 /**
  * The proposals the current user's pending post-level notes hold, keyed by
@@ -27,7 +27,7 @@ import type { PostFieldProposal } from './operations';
  * When two notes hold the same field (left over from before re-edits
  * updated the note), the newest wins. Pure.
  *
- * @param notes          Note records, as core-data returns them.
+ * @param notes          The post's notes.
  * @param options        Options.
  * @param options.postId The current post id.
  * @param options.userId The current user id.
@@ -35,24 +35,22 @@ import type { PostFieldProposal } from './operations';
  *         value the note holds (`noteValue`).
  */
 export function proposalsFromPendingNotes(
-	notes: any[] | null | undefined,
+	notes: SuggestionNote[] | null | undefined,
 	{ postId, userId }: { postId: number; userId: number }
 ): Record< string, PostFieldProposal > {
 	const proposals: Record< string, PostFieldProposal > = {};
 	for ( const note of notes ?? [] ) {
 		if (
 			! note ||
-			note.type !== 'note' ||
-			note.status !== 'hold' ||
-			Number( note.parent ?? 0 ) !== 0 ||
-			Number( note.post ) !== Number( postId ) ||
-			Number( note.author ) !== Number( userId )
+			! note.isNote ||
+			! note.isOpen ||
+			note.parentId !== 0 ||
+			note.postId !== Number( postId ) ||
+			note.authorId !== Number( userId )
 		) {
 			continue;
 		}
-		const operations =
-			parseSuggestionPayload( note.meta?._wp_suggestion )?.operations ??
-			[];
+		const operations = note.payload?.operations ?? [];
 		const postOps = findPostAttributeOps( operations );
 		if ( postOps.length !== 1 || operations.length !== 1 ) {
 			continue;
@@ -66,7 +64,7 @@ export function proposalsFromPendingNotes(
 			continue;
 		}
 		const id = getPostFieldProposalId( op.attribute, key );
-		const commentId = Number( note.id );
+		const commentId = note.id;
 		if ( ( proposals[ id ]?.commentId ?? 0 ) > commentId ) {
 			continue;
 		}
@@ -91,22 +89,22 @@ export function proposalsFromPendingNotes(
  */
 export function useHydratePostFieldProposals( currentUserId: number | null ) {
 	const registry = useRegistry();
-	const { postId, notes } = useSelect( ( select ) => {
-		const _postId = ( select( STORE_NAME ) as any ).getCurrentPostId();
-		return {
-			postId: _postId,
-			// A template's id is a string, and a post type without notes
-			// (a synced pattern) refuses the request.
-			notes:
-				typeof _postId === 'number' && hasNotesSupport( select )
-					? ( select( coreStore ) as any ).getEntityRecords(
-							'root',
-							'comment',
-							getNoteThreadsQuery( _postId )
-						)
-					: null,
-		};
-	}, [] );
+	const store = useSuggestionStore();
+	const { postId, notes } = useSelect(
+		( select ) => {
+			const _postId = ( select( STORE_NAME ) as any ).getCurrentPostId();
+			return {
+				postId: _postId,
+				// A template's id is a string, and a post type without notes
+				// (a synced pattern) refuses the request.
+				notes:
+					typeof _postId === 'number' && hasNotesSupport( select )
+						? store.getPostSuggestions( _postId )
+						: null,
+			};
+		},
+		[ store ]
+	);
 
 	const hydratedRef = useRef< { postId: unknown; noteIds: Set< number > } >( {
 		postId: undefined,

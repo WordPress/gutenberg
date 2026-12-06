@@ -1,19 +1,5 @@
-import {
-	findPostAttributeOps,
-	parseSuggestionPayload,
-} from '../../suggestion-mode/operations';
-import {
-	getSuggestionStatus,
-	isPendingStatus,
-} from '../../suggestion-mode/suggestion-status';
-
-interface NoteThread {
-	status?: string;
-	meta?: {
-		_wp_suggestion?: string | null;
-		_wp_suggestion_status?: string;
-	};
-}
+import { findPostAttributeOps } from '../../suggestion-mode/operations';
+import { getSuggestionNote } from '../../suggestion-mode/suggestion-store';
 
 /**
  * Whether a note is an undecided suggestion on a post field (the title, the
@@ -22,14 +8,11 @@ interface NoteThread {
  * @param thread Root note thread.
  * @return True for an open post field suggestion.
  */
-export function isOpenPostFieldSuggestion( thread: NoteThread ): boolean {
+export function isOpenPostFieldSuggestion( thread: any ): boolean {
+	const note = getSuggestionNote( thread );
 	// A decided suggestion stays `hold` until the post is saved.
-	if (
-		thread.status !== 'hold' ||
-		! isPendingStatus( getSuggestionStatus( thread ) )
-	) {
+	if ( ! note?.awaitingDecision ) {
 		return false;
 	}
-	const payload = parseSuggestionPayload( thread.meta?._wp_suggestion );
-	return findPostAttributeOps( payload?.operations ).length > 0;
+	return findPostAttributeOps( note.payload?.operations ).length > 0;
 }

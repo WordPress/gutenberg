@@ -14,7 +14,6 @@ import {
 	findGroupId,
 	findPostAttributeOps,
 	hasAttributeConflict,
-	parseSuggestionPayload,
 	useSuggestionsProvider,
 } from '../suggestion-mode';
 import SuggestionSummary from '../suggestion-mode/suggestion-summary';
@@ -32,12 +31,16 @@ import {
 import {
 	APPLIED,
 	OUTDATED,
+	PENDING,
 	REJECTED,
 	getDecision,
-	getSuggestionStatus,
 	isPendingStatus,
 	isProvisionalStatus,
 } from '../suggestion-mode/suggestion-status';
+import {
+	getSuggestionNote,
+	useSuggestionStore,
+} from '../suggestion-mode/suggestion-store';
 import {
 	SUGGESTION_TYPE_ADDITION,
 	SUGGESTION_TYPE_DELETION,
@@ -120,10 +123,9 @@ type SuggestionPresentation =
  * @return Controls, or null if the thread has no payload.
  */
 export function useSuggestionDecision( thread: any ) {
-	const payload = useMemo(
-		() => parseSuggestionPayload( thread?.meta?._wp_suggestion ),
-		[ thread?.meta?._wp_suggestion ]
-	);
+	const store = useSuggestionStore();
+	const note = getSuggestionNote( thread );
+	const payload = note?.payload ?? null;
 	const anchorPresent = useSuggestionAnchorPresent( thread );
 	const [ isAnchorSettledMissing, setIsAnchorSettledMissing ] =
 		useState( false );
@@ -169,9 +171,6 @@ export function useSuggestionDecision( thread: any ) {
 			}
 			// A block suggestion sharing its block with other authors'.
 			if ( ! inlineOp ) {
-				const { getEntityRecord: getRecord } = select(
-					coreStore
-				) as any;
 				const blockLines = blockSuggestionContextLines( {
 					markers: readSuggestionMarkers(
 						select( blockEditorStore ).getBlockAttributes(
@@ -180,11 +179,9 @@ export function useSuggestionDecision( thread: any ) {
 					),
 					noteId: String( thread.id ),
 					nameOf: ( noteId ) =>
-						getRecord( 'root', 'comment', Number( noteId ) )
-							?.author_name || undefined,
-					isResolved: ! isPendingStatus(
-						getSuggestionStatus( thread )
-					),
+						store.getSuggestion( Number( noteId ) )?.authorName ||
+						undefined,
+					isResolved: ! isPendingStatus( note?.status ?? PENDING ),
 				} );
 				return blockLines.length ? blockLines : EMPTY_LINES;
 			}
@@ -193,9 +190,7 @@ export function useSuggestionDecision( thread: any ) {
 			)?.[ inlineOp.attribute ];
 			const relations = suggestionRelations( value, thread.id );
 			// Decided at all, provisionally or for good.
-			const isDecided = ! isPendingStatus(
-				getSuggestionStatus( thread )
-			);
+			const isDecided = ! isPendingStatus( note?.status ?? PENDING );
 			const canEmpty =
 				relations.children.length > 0 &&
 				( inlineOp.suggestionType === SUGGESTION_TYPE_ADDITION ||
@@ -207,21 +202,20 @@ export function useSuggestionDecision( thread: any ) {
 						decision: 'reject',
 					} ).length
 				: 0;
-			const { getEntityRecord } = select( coreStore ) as any;
 			const lines = suggestionContextLines( {
 				relations,
 				emptiedCount,
 				nameOf: ( noteId ) =>
-					getEntityRecord( 'root', 'comment', Number( noteId ) )
-						?.author_name || undefined,
+					store.getSuggestion( Number( noteId ) )?.authorName ||
+					undefined,
 				isResolved: isDecided,
 			} );
 			return lines.length ? lines : EMPTY_LINES;
 		},
-		[ payload, thread ]
+		[ payload, thread, note, store ]
 	);
 
-	const decidedBy = Number( thread?.meta?._wp_suggestion_decided_by ) || 0;
+	const decidedBy = note?.decidedBy ?? 0;
 	const { blockExists, hasConflict, postFieldProposed, deciderName } =
 		useSelect(
 			( select ) => {
@@ -298,7 +292,7 @@ export function useSuggestionDecision( thread: any ) {
 		return null;
 	}
 
-	const suggestionStatus = getSuggestionStatus( thread );
+	const suggestionStatus = note?.status ?? PENDING;
 	const decision = getDecision( suggestionStatus );
 	/*
 	 * Whether the post still carries the suggestion, so a decision on it did

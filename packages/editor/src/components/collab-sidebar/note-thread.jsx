@@ -40,10 +40,8 @@ import {
 } from './utils/dom';
 import { store as editorStore } from '../../store';
 import { unlock } from '../../lock-unlock';
-import {
-	findPostAttributeOps,
-	parseSuggestionPayload,
-} from '../suggestion-mode/operations';
+import { findPostAttributeOps } from '../suggestion-mode/operations';
+import { getSuggestionNote } from '../suggestion-mode/suggestion-store';
 import { getPostFieldName } from '../suggestion-mode/post-field-labels';
 import { useTaxonomyNames } from '../suggestion-mode/use-taxonomy-names';
 import { usePostTitleElement } from '../post-title/title-element';
@@ -107,11 +105,9 @@ export function NoteThread( {
 	const taxonomyNames = useTaxonomyNames();
 	// A post field suggestion (the title, the excerpt...) has no block by
 	// design; it is not an orphan.
-	const suggestionPayload = note.meta?._wp_suggestion;
+	const suggestionPayload = getSuggestionNote( note )?.payload;
 	const postFieldName = useMemo( () => {
-		const [ op ] = findPostAttributeOps(
-			parseSuggestionPayload( suggestionPayload )?.operations
-		);
+		const [ op ] = findPostAttributeOps( suggestionPayload?.operations );
 		return op ? getPostFieldName( op, taxonomyNames ) : null;
 	}, [ suggestionPayload, taxonomyNames ] );
 	const isPostSuggestion = postFieldName !== null;

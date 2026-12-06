@@ -49,7 +49,6 @@ import {
 	findInlineOp,
 	findPostAttributeOps,
 	findStructuralOp,
-	parseSuggestionPayload,
 	planStructuralApply,
 	planStructuralReject,
 } from './operations';
@@ -57,11 +56,7 @@ import type { BlockPlan, PlanStep, SuggestionPayload } from './operations';
 import { withDecisionInFlight } from './decision-state';
 import { snapshotDecidedPayload } from './decision-snapshot';
 import { useSuggestionStore } from './suggestion-store';
-import {
-	getSuggestionStatus,
-	isFinalStatus,
-	isPendingStatus,
-} from './suggestion-status';
+import { PENDING, isFinalStatus, isPendingStatus } from './suggestion-status';
 import type { SuggestionDecision } from './suggestion-status';
 
 /**
@@ -312,18 +307,16 @@ export function useSuggestionDecisions() {
 			try {
 				// The server keeps the payload of a note with a final
 				// status as it is, so deciding one again records nothing.
-				const note = store.getNote( commentId );
+				const note = store.getSuggestion( commentId );
 				await store.setProvisionalDecision(
 					commentId,
 					decision,
-					isFinalStatus( getSuggestionStatus( note ) )
+					isFinalStatus( note?.status ?? PENDING )
 						? null
 						: snapshotDecidedPayload(
 								registry.select( blockEditorStore ),
 								commentId,
-								parseSuggestionPayload(
-									note?.meta?._wp_suggestion
-								)
+								note?.payload ?? null
 							)
 				);
 			} catch ( error: any ) {
@@ -375,9 +368,7 @@ export function useSuggestionDecisions() {
 				return rebased;
 			}
 			const live = findInlineOp(
-				parseSuggestionPayload(
-					store.getNote( commentId )?.meta?._wp_suggestion
-				)?.operations
+				store.getSuggestion( commentId )?.payload?.operations
 			);
 			return typeof live?.beforeHTML === 'string'
 				? live.beforeHTML
@@ -398,9 +389,7 @@ export function useSuggestionDecisions() {
 				return revised;
 			}
 			const op = findInlineOp(
-				parseSuggestionPayload(
-					store.getNote( Number( formatId ) )?.meta?._wp_suggestion
-				)?.operations
+				store.getSuggestion( Number( formatId ) )?.payload?.operations
 			);
 			if ( op?.suggestionType !== 'format' ) {
 				return null;
@@ -424,9 +413,7 @@ export function useSuggestionDecisions() {
 	const reviseFormatNote = useCallback(
 		( formatId: string, revise: ( op: any ) => any ) => {
 			const noteId = Number( formatId );
-			const formatPayload = parseSuggestionPayload(
-				store.getNote( noteId )?.meta?._wp_suggestion
-			);
+			const formatPayload = store.getSuggestion( noteId )?.payload;
 			if ( ! formatPayload ) {
 				return;
 			}
@@ -1059,14 +1046,12 @@ export function useSuggestionDecisions() {
 						continue;
 					}
 					seen.add( String( noteId ) );
-					const comment: any = store.getNote( noteId );
+					const partner = store.getSuggestion( noteId );
 					// Decided already, saved or not, or outdated.
-					if ( ! isPendingStatus( getSuggestionStatus( comment ) ) ) {
+					if ( ! isPendingStatus( partner?.status ?? PENDING ) ) {
 						continue;
 					}
-					const partnerPayload = parseSuggestionPayload(
-						comment?.meta?._wp_suggestion
-					);
+					const partnerPayload = partner?.payload ?? null;
 					if (
 						findGroupId( partnerPayload?.operations ) !== groupId
 					) {
