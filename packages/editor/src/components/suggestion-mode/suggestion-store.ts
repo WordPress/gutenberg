@@ -6,17 +6,70 @@
  * The comment-meta store keeps each suggestion as a `note` comment on the
  * post, with the payload serialized to the `_wp_suggestion` meta and the
  * reviewer's decision in `_wp_suggestion_status`. It reads and writes through
- * core-data only: no block tree access, no notices. It only ever writes a
- * provisional decision: the server makes it final when the post is saved.
+ * core-data, except for the one question that has to skip the loaded copy
+ * (`fetchServerState`): no block tree access, no notices. It only ever writes
+ * a provisional decision: the server makes it final when the post is saved.
+ *
+ * Nothing else in the editor reads the comment entity for a suggestion or
+ * touches the meta; a lint rule holds the line.
  */
+import apiFetch from '@wordpress/api-fetch';
 import { useMemo } from '@wordpress/element';
 import { useRegistry } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { __ } from '@wordpress/i18n';
-import { PAYLOAD_MAX_BYTES, payloadByteLength } from './operations';
+import { addQueryArgs } from '@wordpress/url';
+import {
+	PAYLOAD_MAX_BYTES,
+	parseSuggestionPayload,
+	payloadByteLength,
+} from './operations';
 import type { SuggestionPayload } from './operations';
-import { PENDING, getProvisionalStatus } from './suggestion-status';
-import type { SuggestionDecision } from './suggestion-status';
+import {
+	APPLIED,
+	APPLIED_UNSAVED,
+	OUTDATED,
+	PENDING,
+	REJECTED,
+	REJECTED_UNSAVED,
+	getProvisionalStatus,
+	isPendingStatus,
+} from './suggestion-status';
+import type { SuggestionDecision, SuggestionStatus } from './suggestion-status';
+import { getNoteThreadsQuery } from '../collab-sidebar/utils/note-threads-query';
+
+/**
+ * A suggestion note as the rest of the editor sees it: the payload parsed,
+ * the status read, and nothing of how either is stored.
+ */
+export interface SuggestionNote {
+	id: number;
+	postId: number;
+	authorId: number;
+	authorName: string;
+	/** The thread it replies to, or 0 for a thread. */
+	parentId: number;
+	/** Whether the comment is a note. */
+	isNote: boolean;
+	/** Whether the discussion is open, decided or not. */
+	isOpen: boolean;
+	/** Whether the note carries a suggestion, even one this editor can't read. */
+	isSuggestion: boolean;
+	status: SuggestionStatus;
+	/** Open and pending. */
+	awaitingDecision: boolean;
+	payload: SuggestionPayload | null;
+	/** The user who decided it, or 0. */
+	decidedBy: number;
+	/** Whether the last save left its proposals in the post content. */
+	extractionSkipped: boolean;
+}
+
+/** A note as the server has it now. */
+export interface SuggestionServerState {
+	awaitingDecision: boolean;
+	replied: boolean;
+}
 
 export interface SuggestionStore {
 	/**
@@ -65,20 +118,170 @@ export interface SuggestionStore {
 		payload?: SuggestionPayload | null
 	) => Promise< any >;
 	/**
-	 * Put a note back to awaiting a decision.
+	 * Put a note back to awaiting a decision, from a decision or from the
+	 * trash.
 	 *
 	 * @param commentId Comment id.
 	 * @return The saved comment record.
 	 */
 	reopenNote: ( commentId: number | string ) => Promise< any >;
 	/**
-	 * The note as currently loaded, if it is.
+	 * The note as loaded, starting a fetch when it is not.
 	 *
 	 * @param commentId Comment id.
-	 * @return The comment record, or undefined.
+	 * @return The note, or undefined while it is not loaded.
 	 */
-	getNote: ( commentId: number | string ) => any;
+	getSuggestion: (
+		commentId: number | string
+	) => SuggestionNote | null | undefined;
+	/**
+	 * The note, fetched when it is not loaded.
+	 *
+	 * @param commentId Comment id.
+	 * @return The note, or undefined when there is none.
+	 */
+	resolveSuggestion: (
+		commentId: number | string
+	) => Promise< SuggestionNote | null | undefined >;
+	/**
+	 * Whether an id names a note on another post, or no comment at all.
+	 *
+	 * @param commentId Comment id.
+	 * @param postId    The current post id.
+	 * @return True or false, or undefined while the lookup has not answered.
+	 */
+	isForeignNote: (
+		commentId: number | string,
+		postId: unknown
+	) => boolean | undefined;
+	/**
+	 * Every note on a post, as loaded with the notes sidebar's list.
+	 *
+	 * @param postId Post id.
+	 * @return The notes, or null while the list is not loaded.
+	 */
+	getPostSuggestions: ( postId: number ) => SuggestionNote[] | null;
+	/**
+	 * Whether the loaded notes include a reply to a note.
+	 *
+	 * @param postId    Post id.
+	 * @param commentId Comment id.
+	 * @return True or false, or undefined while the list is not loaded.
+	 */
+	hasLoadedReplies: (
+		postId: number,
+		commentId: number | string
+	) => boolean | undefined;
+	/**
+	 * Ask the server whether a note still awaits a decision and whether
+	 * anyone has replied to it, bypassing what is loaded.
+	 *
+	 * @param postId    Post id.
+	 * @param commentId Comment id.
+	 * @return The state, or null when the request failed.
+	 */
+	fetchServerState: (
+		postId: number,
+		commentId: number | string
+	) => Promise< SuggestionServerState | null >;
+	/**
+	 * Drop the loaded notes of a post, so they are fetched again.
+	 *
+	 * @param postId Post id.
+	 */
+	invalidatePostSuggestions: ( postId: number ) => void;
 }
+
+const STATUSES = new Set< string >( [
+	PENDING,
+	APPLIED_UNSAVED,
+	REJECTED_UNSAVED,
+	APPLIED,
+	REJECTED,
+	OUTDATED,
+] );
+
+/**
+ * A note's status. Absent meta, and a value this client does not know, read
+ * as pending: offering the decision again is the safe display.
+ *
+ * @param record Note comment record.
+ * @return The status.
+ */
+function readStatus( record: any ): SuggestionStatus {
+	const status = record?.meta?._wp_suggestion_status;
+	return STATUSES.has( status ) ? status : PENDING;
+}
+
+/*
+ * The last payload parsed per note, so a record that comes back with the
+ * same payload keeps the same object.
+ */
+const parsedPayloads = new Map<
+	number,
+	{ raw: unknown; payload: SuggestionPayload | null }
+>();
+
+function readPayload( record: any ): SuggestionPayload | null {
+	const raw = record?.meta?._wp_suggestion;
+	const id = Number( record?.id );
+	if ( ! Number.isFinite( id ) ) {
+		return parseSuggestionPayload( raw );
+	}
+	const cached = parsedPayloads.get( id );
+	if ( cached && cached.raw === raw ) {
+		return cached.payload;
+	}
+	const payload = parseSuggestionPayload( raw );
+	parsedPayloads.set( id, { raw, payload } );
+	return payload;
+}
+
+const views = new WeakMap< object, SuggestionNote >();
+
+/**
+ * Read a note comment record, such as a thread the notes sidebar loaded, as
+ * a suggestion note. The same record gives the same object.
+ *
+ * @param record Note comment record.
+ * @return The note, or the record itself when it is null or undefined.
+ */
+export function getSuggestionNote(
+	record: any
+): SuggestionNote | null | undefined {
+	if ( record === null || record === undefined ) {
+		return record;
+	}
+	let view = views.get( record );
+	if ( ! view ) {
+		const status = readStatus( record );
+		const isOpen = record.status === 'hold';
+		view = {
+			id: Number( record.id ),
+			postId: Number( record.post ),
+			authorId: Number( record.author ),
+			authorName: record.author_name ?? '',
+			parentId: Number( record.parent ?? 0 ),
+			isNote: record.type === 'note',
+			isOpen,
+			isSuggestion: !! record.meta?._wp_suggestion,
+			status,
+			awaitingDecision: isOpen && isPendingStatus( status ),
+			payload: readPayload( record ),
+			decidedBy: Number( record.meta?._wp_suggestion_decided_by ) || 0,
+			extractionSkipped:
+				record.meta?._wp_suggestion_extraction_skipped === true,
+		};
+		views.set( record, view );
+	}
+	return view;
+}
+
+/*
+ * One list per loaded list, so a selector that returns it returns the same
+ * array until the list changes.
+ */
+const lists = new WeakMap< object, SuggestionNote[] >();
 
 /**
  * Refuse a payload the REST controller would reject, before the request
@@ -108,7 +311,7 @@ export function createCommentMetaSuggestionStore(
 				throwOnError: true,
 			} );
 
-	return {
+	const store: SuggestionStore = {
 		async createNote( postId, payload ) {
 			assertPayloadFits( payload );
 			return await save( {
@@ -158,16 +361,131 @@ export function createCommentMetaSuggestionStore(
 			return await save( {
 				id: commentId,
 				status: 'hold',
+				/*
+				 * `pending` rather than clearing the meta: the registered enum
+				 * rejects the empty string, and readers treat `pending` and
+				 * absent meta the same - awaiting a decision.
+				 */
 				meta: { _wp_suggestion_status: PENDING },
 			} );
 		},
 
-		getNote( commentId ) {
-			return registry
+		getSuggestion( commentId ) {
+			// Defensive: core-data is not registered in every registry.
+			return getSuggestionNote(
+				( registry.select( coreStore ) as any )?.getEntityRecord?.(
+					'root',
+					'comment',
+					commentId
+				)
+			);
+		},
+
+		async resolveSuggestion( commentId ) {
+			return getSuggestionNote(
+				await registry
+					.resolveSelect( coreStore )
+					.getEntityRecord( 'root', 'comment', commentId )
+			);
+		},
+
+		isForeignNote( commentId, postId ) {
+			const core: any = registry.select( coreStore );
+			if ( ! core?.getEntityRecord ) {
+				return false;
+			}
+			const args = [ 'root', 'comment', Number( commentId ) ];
+			const note =
+				core.__experimentalGetEntityRecordNoResolver( ...args ) ??
+				core.getEntityRecord( ...args );
+			if ( note ) {
+				return (
+					( note.post !== undefined && note.post !== postId ) ||
+					( note.type !== undefined && note.type !== 'note' )
+				);
+			}
+			if ( ! core.hasFinishedResolution( 'getEntityRecord', args ) ) {
+				return undefined;
+			}
+			const error: any = core.getResolutionError?.(
+				'getEntityRecord',
+				args
+			);
+			return (
+				error?.code === 'rest_comment_invalid_id' ||
+				error?.data?.status === 404
+			);
+		},
+
+		getPostSuggestions( postId ) {
+			const records: any[] | null | undefined = registry
 				.select( coreStore )
-				.getEntityRecord( 'root', 'comment', commentId );
+				.getEntityRecords(
+					'root',
+					'comment',
+					getNoteThreadsQuery( postId )
+				);
+			if ( ! records ) {
+				return null;
+			}
+			let list = lists.get( records );
+			if ( ! list ) {
+				list = records.map( ( record ) =>
+					getSuggestionNote( record )!
+				);
+				lists.set( records, list );
+			}
+			return list;
+		},
+
+		hasLoadedReplies( postId, commentId ) {
+			const notes = store.getPostSuggestions( postId );
+			if ( ! notes ) {
+				return undefined;
+			}
+			return notes.some(
+				( note ) => String( note.parentId ) === String( commentId )
+			);
+		},
+
+		async fetchServerState( postId, commentId ) {
+			try {
+				const [ record, replies ]: any[] = await Promise.all( [
+					apiFetch( {
+						path: addQueryArgs( `/wp/v2/comments/${ commentId }`, {
+							context: 'edit',
+							_fields: 'status,meta',
+						} ),
+					} ),
+					apiFetch( {
+						path: addQueryArgs( '/wp/v2/comments', {
+							...getNoteThreadsQuery( postId ),
+							parent: commentId,
+							// Existence is the whole question.
+							per_page: 1,
+							_fields: 'id',
+						} ),
+					} ),
+				] );
+				return {
+					awaitingDecision:
+						record?.status === 'hold' &&
+						isPendingStatus( readStatus( record ) ),
+					replied: replies.length > 0,
+				};
+			} catch {
+				return null;
+			}
+		},
+
+		invalidatePostSuggestions( postId ) {
+			( registry.dispatch( coreStore ) as any ).invalidateResolution(
+				'getEntityRecords',
+				[ 'root', 'comment', getNoteThreadsQuery( postId ) ]
+			);
 		},
 	};
+	return store;
 }
 
 /**

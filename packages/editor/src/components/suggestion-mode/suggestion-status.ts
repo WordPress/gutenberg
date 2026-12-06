@@ -1,6 +1,7 @@
 /**
- * The values of a suggestion note's `_wp_suggestion_status` meta. Keep in
- * sync with the enum registered in `gutenberg_register_suggestion_meta()`.
+ * The statuses a suggestion note can have. The comment-meta store keeps them
+ * in the `_wp_suggestion_status` meta: keep in sync with the enum registered
+ * in `gutenberg_register_suggestion_meta()`.
  *
  * A decision is provisional until the post is saved: the editor writes
  * `applied-unsaved` / `rejected-unsaved` and keeps the note open (`hold`), and
@@ -27,27 +28,6 @@ export type SuggestionStatus =
 
 /** The two decisions a reviewer can make. */
 export type SuggestionDecision = typeof APPLIED | typeof REJECTED;
-
-const STATUSES = new Set< string >( [
-	PENDING,
-	APPLIED_UNSAVED,
-	REJECTED_UNSAVED,
-	APPLIED,
-	REJECTED,
-	OUTDATED,
-] );
-
-/**
- * A note's status. Absent meta, and a value this client does not know, read
- * as pending: offering the decision again is the safe display.
- *
- * @param note Note comment record.
- * @return The status.
- */
-export function getSuggestionStatus( note: any ): SuggestionStatus {
-	const status = note?.meta?._wp_suggestion_status;
-	return STATUSES.has( status ) ? status : PENDING;
-}
 
 /**
  * Whether the status awaits a decision.

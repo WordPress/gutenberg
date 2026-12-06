@@ -8,6 +8,7 @@ import { getAvatarBorderColor } from './utils/display';
 import { getTextAttributeKey } from './utils/rich-text';
 import { getBlockLevelClientIds } from './utils/note-anchor';
 import { getNoteMarkerSelector } from './utils/dom';
+import { getSuggestionNote } from '../suggestion-mode/suggestion-store';
 
 // Hex alpha (~25%) for the note tint, kept low to preserve text contrast.
 const TINT_ALPHA = '40';
@@ -88,7 +89,7 @@ export function buildBlockHighlightCss(
 	const rules = [];
 	const highlightedBlocks = new Set();
 	const anchors = ( threads ?? [] ).flatMap( ( thread ) =>
-		thread?.id && ! thread.meta?._wp_suggestion
+		thread?.id && ! getSuggestionNote( thread )?.isSuggestion
 			? getBlockLevelClientIds(
 					thread.id,
 					thread.blockClientIds,
