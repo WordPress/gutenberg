@@ -7,4 +7,5 @@ export interface PostContentBlockContext {
 	postId?: number;
 	postType?: string;
 	queryId?: number;
+	templateSlug?: string;
 }
