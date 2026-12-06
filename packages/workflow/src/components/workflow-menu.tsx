@@ -14,7 +14,7 @@ import type { Ability } from '@wordpress/abilities';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import type { AbilityRunResult } from './types';
 import { getErrorMessage } from '../utils/get-error-message';
-import './workflow-menu.scss';
+import styles from './workflow-menu.module.scss';
 
 /**
  * Constants
@@ -157,14 +157,14 @@ function WorkflowPalette( { onClose }: { onClose: () => void } ) {
 
 	return (
 		<Modal
-			className="workflows-workflow-menu"
-			overlayClassName="workflows-workflow-menu__overlay"
+			className={ styles.modal }
+			overlayClassName={ styles.overlay }
 			onRequestClose={ abilityOutput ? goBack : onClose }
 			__experimentalHideHeader
 			contentLabel={ __( 'Workflow palette' ) }
 		>
 			<div
-				className="workflows-workflow-menu__container"
+				className={ styles.container }
 				onKeyDown={ withIgnoreIMEEvents( onContainerKeyDown ) }
 				ref={ containerRef }
 				//  Tab index and role are needed here to escape the output mode.
@@ -172,16 +172,16 @@ function WorkflowPalette( { onClose }: { onClose: () => void } ) {
 				role="presentation"
 			>
 				{ abilityOutput ? (
-					<div className="workflows-workflow-menu__output">
-						<div className="workflows-workflow-menu__output-header">
+					<div className={ styles.output }>
+						<div className={ styles[ 'output-header' ] }>
 							<h3>{ abilityOutput.label }</h3>
 							{ abilityOutput.description && (
-								<p className="workflows-workflow-menu__output-hint">
+								<p className={ styles[ 'output-hint' ] }>
 									{ abilityOutput.description }
 								</p>
 							) }
 						</div>
-						<div className="workflows-workflow-menu__output-content">
+						<div className={ styles[ 'output-content' ] }>
 							{ abilityOutput.success ? (
 								<pre>
 									{ JSON.stringify(
@@ -191,7 +191,7 @@ function WorkflowPalette( { onClose }: { onClose: () => void } ) {
 									) }
 								</pre>
 							) : (
-								<div className="workflows-workflow-menu__output-error">
+								<div className={ styles[ 'output-error' ] }>
 									<p>{ abilityOutput.error }</p>
 								</div>
 							) }
@@ -212,7 +212,7 @@ function WorkflowPalette( { onClose }: { onClose: () => void } ) {
 							ref={ inputRef }
 							placeholder={ inputLabel }
 							aria-label={ inputLabel }
-							className="workflows-workflow-menu__input"
+							className={ styles.input }
 							render={
 								<Input
 									prefix={
@@ -233,28 +233,34 @@ function WorkflowPalette( { onClose }: { onClose: () => void } ) {
 								/>
 							}
 						/>
-						<Autocomplete.Status className="workflows-workflow-menu__executing">
+						<Autocomplete.Status className={ styles.executing }>
 							{ isExecuting ? __( 'Executing ability…' ) : null }
 						</Autocomplete.Status>
-						<Autocomplete.Empty className="workflows-workflow-menu__empty">
+						<Autocomplete.Empty className={ styles.empty }>
 							{ showEmpty ? __( 'No results found.' ) : null }
 						</Autocomplete.Empty>
 						<Autocomplete.List
-							className="workflows-workflow-menu__list"
+							className={ styles.list }
 							aria-label={ __( 'Workflow suggestions' ) }
 						>
-							<Autocomplete.ListBody className="workflows-workflow-menu__list-body">
+							<Autocomplete.ListBody
+								className={ styles[ 'list-body' ] }
+							>
 								<Autocomplete.Collection>
 									{ ( item ) => (
 										<Autocomplete.Item
 											key={ item.name }
 											value={ item }
-											className="workflows-workflow-menu__item"
+											className={ styles.item }
 											onClick={ () =>
 												handleExecuteAbility( item )
 											}
 										>
-											<Autocomplete.ItemLabel className="workflows-workflow-menu__item-label">
+											<Autocomplete.ItemLabel
+												className={
+													styles[ 'item-label' ]
+												}
+											>
 												<TextHighlight
 													text={ item.label }
 													highlight={ search }
