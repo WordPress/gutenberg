@@ -39,19 +39,19 @@ _Parameters_
 1.  When you only care about registering the block when file gets imported:
 
     ```js
-    import '@wordpress/block-library/build-module/verse/init';
+    import '@wordpress/block-library/build-module/verse/init.mjs';
     ```
 
 2.  When you want to use the reference to the block after it gets automatically registered:
 
     ```js
-    import verseBlock from '@wordpress/block-library/build-module/verse/init';
+    import verseBlock from '@wordpress/block-library/build-module/verse/init.mjs';
     ```
 
 3.  When you need a full control over when the block gets registered:
 
     ```js
-    import { init } from '@wordpress/block-library/build-module/verse';
+    import { init } from '@wordpress/block-library/build-module/verse/index.mjs';
 
     const verseBlock = init();
     ```
