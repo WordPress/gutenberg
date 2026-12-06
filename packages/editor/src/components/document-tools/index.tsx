@@ -69,8 +69,6 @@ function DocumentTools( {
 	};
 
 	const isWideViewport = useViewportMatch( 'wide' );
-	// Undo and redo aren't rendered below this, so they stay out of the roving tabindex.
-	const isMediumViewport = useViewportMatch( 'medium' );
 
 	/* translators: accessibility text for the editor toolbar */
 	const toolbarAriaLabel = __( 'Document tools' );
@@ -124,28 +122,20 @@ function DocumentTools( {
 				) }
 				{ ( isWideViewport || ! showIconLabels ) && (
 					<>
-						{ isMediumViewport && (
-							<>
-								<ToolbarItem
-									as={ EditorHistoryUndo }
-									// @ts-expect-error ToolbarItem forwards props to the `as` component.
-									showTooltip={ ! showIconLabels }
-									variant={
-										showIconLabels ? 'tertiary' : undefined
-									}
-									size="compact"
-								/>
-								<ToolbarItem
-									as={ EditorHistoryRedo }
-									// @ts-expect-error ToolbarItem forwards props to the `as` component.
-									showTooltip={ ! showIconLabels }
-									variant={
-										showIconLabels ? 'tertiary' : undefined
-									}
-									size="compact"
-								/>
-							</>
-						) }
+						<ToolbarItem
+							as={ EditorHistoryUndo }
+							// @ts-expect-error ToolbarItem forwards props to the `as` component.
+							showTooltip={ ! showIconLabels }
+							variant={ showIconLabels ? 'tertiary' : undefined }
+							size="compact"
+						/>
+						<ToolbarItem
+							as={ EditorHistoryRedo }
+							// @ts-expect-error ToolbarItem forwards props to the `as` component.
+							showTooltip={ ! showIconLabels }
+							variant={ showIconLabels ? 'tertiary' : undefined }
+							size="compact"
+						/>
 						{ ! isDistractionFree && (
 							<ToolbarButton
 								className="editor-document-tools__document-overview-toggle"
