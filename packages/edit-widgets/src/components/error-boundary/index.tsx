@@ -124,8 +124,8 @@ function ErrorDetails( { error, componentStack } ) {
 }
 
 export default class ErrorBoundary extends Component {
-	constructor() {
-		super( ...arguments );
+	constructor( ...args ) {
+		super( ...args );
 
 		this.state = {
 			error: null,

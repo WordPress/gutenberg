@@ -2088,22 +2088,6 @@
 			"count": 2
 		}
 	},
-	"packages/edit-widgets/src/components/error-boundary/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/error-boundary/test/error-boundary.jsdom.test.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
 	"packages/edit-widgets/src/components/header/document-tools/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2136,40 +2120,6 @@
 			"count": 1
 		}
 	},
-	"packages/edit-widgets/src/components/keyboard-shortcut-help-modal/config.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/keyboard-shortcut-help-modal/dynamic-shortcut.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/keyboard-shortcut-help-modal/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/keyboard-shortcut-help-modal/shortcut.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/keyboard-shortcuts/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-widgets/src/components/layout/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2188,30 +2138,6 @@
 	},
 	"packages/edit-widgets/src/components/layout/unsaved-changes-warning.js": {
 		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/more-menu/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/notices/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/components/save-button/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
@@ -2258,14 +2184,8 @@
 			"count": 1
 		}
 	},
-	"packages/edit-widgets/src/components/welcome-guide/index.jsx": {
+	"packages/edit-widgets/src/components/welcome-guide/index.tsx": {
 		"@wordpress/use-recommended-components": {
-			"count": 1
-		},
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
 			"count": 1
 		}
 	},
