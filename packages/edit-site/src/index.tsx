@@ -19,12 +19,15 @@ import App from './components/app';
 /**
  * Initializes the site editor screen.
  *
- * @param {string} id       ID of the root element to render the screen in.
- * @param {Object} settings Editor settings.
+ * @param id       ID of the root element to render the screen in.
+ * @param settings Editor settings.
  */
-export function initializeEditor( id, settings ) {
+export function initializeEditor(
+	id: string,
+	settings: Record< string, unknown >
+) {
 	const target = document.getElementById( id );
-	const root = createRoot( target );
+	const root = createRoot( target! );
 
 	dispatch( blocksStore ).reapplyBlockTypeFilters();
 	const coreBlocks = __experimentalGetCoreBlocks().filter(
@@ -36,7 +39,7 @@ export function initializeEditor( id, settings ) {
 	registerLegacyWidgetBlock( { inserter: false } );
 	registerWidgetGroupBlock( { inserter: false } );
 	if ( globalThis.IS_GUTENBERG_PLUGIN ) {
-		__experimentalRegisterExperimentalCoreBlocks();
+		__experimentalRegisterExperimentalCoreBlocks!();
 	}
 
 	// We dispatch actions and update the store synchronously before rendering

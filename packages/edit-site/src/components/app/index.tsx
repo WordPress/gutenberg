@@ -12,6 +12,7 @@ import {
 	currentlyPreviewingTheme,
 	isPreviewingTheme,
 } from '../../utils/is-previewing-theme';
+import type { RouteLocation } from './types';
 
 const { RouterProvider } = unlock( routerPrivateApis );
 
@@ -33,7 +34,7 @@ export default function App() {
 		};
 	}, [] );
 
-	const beforeNavigate = useCallback( ( { path, query } ) => {
+	const beforeNavigate = useCallback( ( { path, query }: RouteLocation ) => {
 		if ( ! isPreviewingTheme() ) {
 			return { path, query };
 		}
