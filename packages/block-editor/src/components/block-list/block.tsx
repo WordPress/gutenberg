@@ -9,7 +9,6 @@ import {
 	getDefaultBlockName,
 	isUnmodifiedBlock,
 	isReusableBlock,
-	getBlockDefaultClassName,
 	hasBlockSupport,
 	createBlock,
 	store as blocksStore,
@@ -786,12 +785,10 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 				isValid,
 				themeSupportsLayout: supportsLayout,
 				index: getBlockIndex( clientId ),
+				blockApiVersion: blockType?.apiVersion || 1,
 				isReusable: isReusableBlock( blockType ),
 				className: hasLightBlockWrapper
 					? attributes.className
-					: undefined,
-				defaultClassName: hasLightBlockWrapper
-					? getBlockDefaultClassName( blockName )
 					: undefined,
 				blockTitle: blockType?.title,
 				bindableAttributes,
@@ -866,7 +863,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 						'__experimentalExposeControlsToChildren',
 						false
 					) && hasSelectedInnerBlock( clientId ),
-				blockApiVersion: blockType?.apiVersion || 1,
 				blockTitle: match?.title || blockType?.title,
 				isSubtreeDisabled:
 					blockEditingMode === 'disabled' &&
@@ -961,7 +957,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		className,
-		defaultClassName,
 		originalBlockClientId,
 		bindableAttributes,
 		blockBindingsSources,
@@ -1002,7 +997,6 @@ function BlockListBlockProvider( props: BlockListBlockProviderProps ) {
 		isEditingDisabled,
 		hasEditableOutline,
 		isEditingContentOnlySection,
-		defaultClassName,
 		mayDisplayControls,
 		mayDisplayParentControls,
 		originalBlockClientId,
