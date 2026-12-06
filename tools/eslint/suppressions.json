@@ -2088,32 +2088,6 @@
 			"count": 2
 		}
 	},
-	"packages/edit-widgets/src/blocks/widget-area/edit/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/blocks/widget-area/edit/inner-blocks.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/blocks/widget-area/edit/use-is-dragging-within.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/blocks/widget-area/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-widgets/src/components/error-boundary/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2308,34 +2282,6 @@
 			"count": 1
 		},
 		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/filters/index.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/filters/move-to-widget-area.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/filters/replace-media-upload.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/hooks/use-last-selected-widget-area.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-widgets/src/hooks/use-widget-library-insertion-point.js": {
-		"gutenberg/use-typescript": {
 			"count": 1
 		}
 	},
