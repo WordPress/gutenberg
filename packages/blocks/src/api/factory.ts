@@ -647,14 +647,16 @@ export function switchToBlockType(
 		 * many-to-many, not one-to-one.
 		 *
 		 * @param transformedBlock The transformed block.
-		 * @param blocks           Original blocks transformed.
+		 * @param blocks           Original blocks transformed. Always an array,
+		 *                         also when `switchToBlockType()` was given
+		 *                         a single block object.
 		 * @param index            Index of the transformed block on the array of results.
 		 * @param results          An array all the blocks that resulted from the transformation.
 		 */
 		return applyFilters(
 			'blocks.switchToBlockType.transformedBlock',
 			result,
-			blocks,
+			blocksArray,
 			index,
 			results
 		);

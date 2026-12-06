@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import deepFreeze from 'deep-freeze';
+import { addFilter, removeFilter } from '@wordpress/hooks';
 import type { Block, BlockTransform } from '../../types';
 import '../../store';
 import {
@@ -2292,6 +2293,114 @@ describe( 'block factory', () => {
 			expect( transformedBlocks ).toHaveLength( 1 );
 			expect( convertSpy.mock.calls ).toHaveLength( 1 );
 			expect( transformSpy.mock.calls ).toHaveLength( 0 );
+		} );
+
+		describe( 'blocks.switchToBlockType.transformedBlock filter', () => {
+			const FILTER_NAMESPACE = 'test/factory/keep-class-name';
+
+			beforeEach( () => {
+				registerBlockType( 'core/updated-text-block', {
+					...defaultBlockSettings,
+					attributes: {
+						value: { type: 'string' },
+						className: { type: 'string' },
+					},
+				} );
+				registerBlockType( 'core/text-block', {
+					...defaultBlockSettings,
+					attributes: {
+						value: { type: 'string' },
+						className: { type: 'string' },
+					},
+					transforms: {
+						to: [
+							partial< BlockTransform >( {
+								type: 'block',
+								blocks: [ 'core/updated-text-block' ],
+								// @ts-expect-error The fixture types attributes narrower than Record< string, unknown >.
+								transform: ( { value }: { value: string } ) =>
+									createBlock( 'core/updated-text-block', {
+										value,
+									} ),
+							} ),
+						],
+					},
+				} );
+
+				// Reads the source blocks the way the core block supports
+				// callbacks do: as an array, by the index of the result.
+				addFilter(
+					'blocks.switchToBlockType.transformedBlock',
+					FILTER_NAMESPACE,
+					( ( result: Block, source: Block[], index: number ) => {
+						const className =
+							source[ index ]?.attributes?.className;
+						return className
+							? {
+									...result,
+									attributes: {
+										...result.attributes,
+										className,
+									},
+								}
+							: result;
+					} ) as ( ...args: unknown[] ) => unknown
+				);
+			} );
+
+			afterEach( () => {
+				removeFilter(
+					'blocks.switchToBlockType.transformedBlock',
+					FILTER_NAMESPACE
+				);
+			} );
+
+			it( 'should pass the original blocks as an array when given one block object', () => {
+				const filterSpy = vi.fn( ( ...args: unknown[] ) => args[ 0 ] );
+				addFilter(
+					'blocks.switchToBlockType.transformedBlock',
+					'test/factory/spy',
+					filterSpy
+				);
+
+				const block = createBlock( 'core/text-block', {
+					value: 'ribs',
+				} );
+				switchToBlockType( block, 'core/updated-text-block' );
+
+				removeFilter(
+					'blocks.switchToBlockType.transformedBlock',
+					'test/factory/spy'
+				);
+
+				expect( filterSpy ).toHaveBeenCalledTimes( 1 );
+				expect( filterSpy.mock.calls[ 0 ][ 1 ] ).toEqual( [ block ] );
+			} );
+
+			it( 'should give the same result for one block object and a one-item array', () => {
+				const make = () =>
+					createBlock( 'core/text-block', {
+						value: 'ribs',
+						className: 'extra',
+					} );
+
+				const fromObject = switchToBlockType(
+					make(),
+					'core/updated-text-block'
+				);
+				const fromArray = switchToBlockType(
+					[ make() ],
+					'core/updated-text-block'
+				);
+
+				expect( fromArray![ 0 ].attributes ).toEqual( {
+					value: 'ribs',
+					className: 'extra',
+				} );
+				expect( fromObject![ 0 ].attributes ).toEqual(
+					fromArray![ 0 ].attributes
+				);
+			} );
 		} );
 	} );
 
