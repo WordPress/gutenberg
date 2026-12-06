@@ -6,11 +6,13 @@ import Editor from '../editor';
 import SidebarNavigationScreen from '../sidebar-navigation-screen';
 import SidebarNavigationScreenUnsupported from '../sidebar-navigation-screen-unsupported';
 import DataViewsSidebarContent from '../sidebar-dataviews';
+import type { ViewListItem } from '../sidebar-dataviews/types';
 import PostList from '../post-list';
 import { unlock } from '../../lock-unlock';
 import { isThemeDataLoaded } from './utils';
+import type { RouteAreaProps } from './types';
 
-async function isListView( query ) {
+async function isListView( query: RouteAreaProps[ 'query' ] ) {
 	const { activeView = 'all' } = query;
 	const config = await unlock( resolveSelect( coreStore ) ).getViewConfig(
 		'postType',
@@ -18,7 +20,9 @@ async function isListView( query ) {
 	);
 	const defaultView = config?.default_view;
 	const defaultLayouts = config?.default_layouts;
-	const viewEntry = config?.view_list?.find( ( v ) => v.slug === activeView );
+	const viewEntry = config?.view_list?.find(
+		( v: ViewListItem ) => v.slug === activeView
+	);
 	const view = await loadView( {
 		kind: 'postType',
 		name: 'page',
@@ -34,7 +38,7 @@ export const pagesRoute = {
 	name: 'pages',
 	path: '/page',
 	areas: {
-		sidebar( { siteData } ) {
+		sidebar( { siteData }: RouteAreaProps ) {
 			if ( ! isThemeDataLoaded( siteData ) ) {
 				return null;
 			}
@@ -51,11 +55,11 @@ export const pagesRoute = {
 				<SidebarNavigationScreenUnsupported />
 			);
 		},
-		content( { siteData } ) {
+		content( { siteData }: RouteAreaProps ) {
 			const isBlockTheme = siteData.currentTheme?.is_block_theme;
 			return isBlockTheme ? <PostList postType="page" /> : undefined;
 		},
-		async preview( { query, siteData } ) {
+		async preview( { query, siteData }: RouteAreaProps ) {
 			const isBlockTheme = siteData.currentTheme?.is_block_theme;
 			if ( ! isBlockTheme ) {
 				return undefined;
@@ -63,7 +67,7 @@ export const pagesRoute = {
 			const isList = await isListView( query );
 			return isList ? <Editor /> : undefined;
 		},
-		mobileSidebar( { siteData } ) {
+		mobileSidebar( { siteData }: RouteAreaProps ) {
 			if ( ! isThemeDataLoaded( siteData ) ) {
 				return <></>;
 			}
@@ -71,13 +75,13 @@ export const pagesRoute = {
 				<SidebarNavigationScreenUnsupported />
 			);
 		},
-		mobileContent( { siteData } ) {
+		mobileContent( { siteData }: RouteAreaProps ) {
 			const isBlockTheme = siteData.currentTheme?.is_block_theme;
 			return isBlockTheme ? <PostList postType="page" /> : undefined;
 		},
 	},
 	widths: {
-		async content( { query } ) {
+		async content( { query }: RouteAreaProps ) {
 			const isList = await isListView( query );
 			return isList ? 380 : undefined;
 		},

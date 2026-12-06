@@ -4,12 +4,13 @@ import DataViewsSidebarContent from '../sidebar-dataviews';
 import SidebarNavigationScreen from '../sidebar-navigation-screen';
 import SidebarNavigationScreenUnsupported from '../sidebar-navigation-screen-unsupported';
 import { isThemeDataLoaded } from './utils';
+import type { RouteAreaProps } from './types';
 
 export const pageItemRoute = {
 	name: 'page-item',
 	path: '/page/:postId',
 	areas: {
-		sidebar( { siteData } ) {
+		sidebar( { siteData }: RouteAreaProps ) {
 			if ( ! isThemeDataLoaded( siteData ) ) {
 				return null;
 			}
@@ -24,7 +25,7 @@ export const pageItemRoute = {
 			);
 		},
 		// Also rendered on mobile, where this route is only reached at canvas=edit.
-		preview( { siteData } ) {
+		preview( { siteData }: RouteAreaProps ) {
 			if ( ! isThemeDataLoaded( siteData ) ) {
 				return null;
 			}
