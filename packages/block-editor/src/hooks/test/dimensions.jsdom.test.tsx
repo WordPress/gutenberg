@@ -171,7 +171,6 @@ describe( 'useBlockProps', () => {
 		const { result } = renderHook( () =>
 			dimensions.useBlockProps( {
 				name: blockName,
-				clientId: 'dimensions-client',
 				style: {
 					dimensions: {
 						aspectRatio: '16/9',
@@ -195,7 +194,6 @@ describe( 'useBlockProps', () => {
 		const { result } = renderHook( () =>
 			dimensions.useBlockProps( {
 				name: blockName,
-				clientId: 'dimensions-client',
 				style: {
 					dimensions: {
 						aspectRatio: 'auto',
@@ -216,7 +214,6 @@ describe( 'useBlockProps', () => {
 		const { result } = renderHook( () =>
 			dimensions.useBlockProps( {
 				name: blockName,
-				clientId: 'dimensions-client',
 				minHeight: '300px',
 				style: {
 					dimensions: {
@@ -255,7 +252,6 @@ describe( 'useBlockProps', () => {
 		const { result } = renderHook( () =>
 			dimensions.useBlockProps( {
 				name: blockName,
-				clientId: 'dimensions-client',
 				minHeight: '180px',
 				style: {
 					dimensions: {
