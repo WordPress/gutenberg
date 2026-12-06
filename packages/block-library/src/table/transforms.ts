@@ -2,6 +2,7 @@ import { createBlock } from '@wordpress/blocks';
 import type { BlockConfiguration } from '@wordpress/blocks';
 import { normalizeRowColSpan } from './utils';
 import type {
+	TableAttributes,
 	TableCell,
 	TableCellTag,
 	TablePasteSchemaArgs,
@@ -29,9 +30,15 @@ const tableContentPasteSchema = ( {
 	},
 } );
 
-const tablePasteSchema = ( args: TablePasteSchemaArgs ) => ( {
-	table: {
+const tablePasteSchema = (
+	args: TablePasteSchemaArgs & { isPaste?: boolean }
+) => {
+	const { phrasingContentSchema, isPaste } = args;
+	const table = {
 		children: {
+			caption: {
+				children: phrasingContentSchema,
+			},
 			thead: {
 				allowEmpty: true,
 				children: tableContentPasteSchema( args ),
@@ -45,19 +52,75 @@ const tablePasteSchema = ( args: TablePasteSchemaArgs ) => ( {
 				children: tableContentPasteSchema( args ),
 			},
 		},
-	},
-} );
+	};
+
+	return {
+		table,
+		// Raw tables already match the transform without a figure wrapper.
+		...( isPaste && {
+			figure: {
+				require: [ 'table' ],
+				children: {
+					table,
+					figcaption: {
+						children: phrasingContentSchema,
+					},
+				},
+			},
+		} ),
+	};
+};
+
+function isTable( node: Element ): boolean {
+	if ( node.nodeName === 'TABLE' ) {
+		return true;
+	}
+
+	return (
+		node.nodeName === 'FIGURE' &&
+		node.querySelectorAll( 'table' ).length === 1 &&
+		node.querySelectorAll( 'figcaption' ).length <= 1 &&
+		! (
+			node.querySelector( 'figcaption' ) &&
+			node.querySelector( 'table > caption' )
+		) &&
+		Array.from( node.childNodes ).every(
+			( child ) =>
+				child.nodeName === 'TABLE' ||
+				child.nodeName === 'FIGCAPTION' ||
+				( child.nodeName === 'FIGURE' &&
+					isTable( child as Element ) ) ||
+				( child.nodeType === child.TEXT_NODE &&
+					! child.textContent!.trim() )
+		)
+	);
+}
 
 const transforms: BlockConfiguration[ 'transforms' ] = {
 	from: [
 		{
 			type: 'raw',
-			selector: 'table',
+			isMatch: isTable,
 			schema: tablePasteSchema,
 			transform: ( node ) => {
-				const attributes = Array.from( node.children ).reduce(
+				const table = (
+					node.nodeName === 'TABLE'
+						? node
+						: node.querySelector( 'table' )
+				) as HTMLTableElement;
+				const figureCaption =
+					node.nodeName === 'FIGURE'
+						? Array.from(
+								node.querySelectorAll( 'figcaption' )
+							).find( ( element ) => ! table.contains( element ) )
+						: null;
+				const caption = figureCaption || table.caption;
+				const attributes = Array.from( table.children ).reduce(
 					( sectionAcc, section ) => {
-						if ( ! section.children.length ) {
+						if (
+							section.nodeName === 'CAPTION' ||
+							! section.children.length
+						) {
 							return sectionAcc;
 						}
 
@@ -115,7 +178,9 @@ const transforms: BlockConfiguration[ 'transforms' ] = {
 						sectionAcc[ sectionName ] = sectionAttributes;
 						return sectionAcc;
 					},
-					{} as Partial< Record< TableSectionName, TableRow[] > >
+					{
+						caption: caption?.innerHTML,
+					} as Partial< TableAttributes >
 				);
 
 				return createBlock( 'core/table', attributes );
