@@ -1,0 +1,12 @@
+.dataviews-field-types__color-swatch {
+	width: 16px;
+	height: 16px;
+	border-radius: 50%;
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	flex-shrink: 0;
+
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+		border-color: CanvasText;
+	}
+}
