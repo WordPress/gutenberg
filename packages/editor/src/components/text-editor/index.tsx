@@ -25,7 +25,7 @@ export default function TextEditor( {
 
 	const titleRef = useRef< { focus: () => void } >( null );
 	useEffect( () => {
-		if ( autoFocus ) {
+		if ( ! autoFocus ) {
 			return;
 		}
 		titleRef?.current?.focus();
