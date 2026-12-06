@@ -17,7 +17,6 @@ const deprecateSlot = ( name ) => {
 	} );
 };
 
-/* eslint-disable jsdoc/require-param */
 /**
  * @see PluginMoreMenuItem in `@wordpress/editor` package.
  */
@@ -50,4 +49,3 @@ export function PluginSidebarMoreMenuItem( props ) {
 	deprecateSlot( 'PluginSidebarMoreMenuItem' );
 	return <EditorPluginSidebarMoreMenuItem { ...props } />;
 }
-/* eslint-enable jsdoc/require-param */
