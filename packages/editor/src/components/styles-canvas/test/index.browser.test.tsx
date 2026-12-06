@@ -11,17 +11,24 @@ import '../style.scss';
 import '../../style-book/style.scss';
 
 const revisionState = vi.hoisted( () => ( { isLoading: false } ) );
+const mockGlobalStyles = vi.hoisted( () => () => ( {
+	base: {},
+	merged: {},
+	user: { settings: {}, styles: {}, _links: {} },
+	setUser: vi.fn(),
+	isReady: true,
+} ) );
 
 vi.mock( import( '@wordpress/data' ), { spy: true } );
 vi.mock( import( '../../resizable-editor' ), () => ( {
-	default: ( { children }: { children: ReactNode } ) => <>{ children }</>,
+	default: ( { children }: { children?: ReactNode } ) => <>{ children }</>,
 } ) );
 vi.mock( import( '../../global-styles' ), () => ( {
 	useStyle: () => undefined,
-	useGlobalStyles: () => ( { base: {}, user: {} } ),
+	useGlobalStyles: mockGlobalStyles,
 } ) );
 vi.mock( import( '../../global-styles/hooks' ), () => ( {
-	useGlobalStyles: () => ( { base: {}, user: {} } ),
+	useGlobalStyles: mockGlobalStyles,
 } ) );
 vi.mock( import( '../../../hooks/use-global-styles-output' ), () => ( {
 	useGlobalStylesOutputWithConfig: () => [ [] ],
