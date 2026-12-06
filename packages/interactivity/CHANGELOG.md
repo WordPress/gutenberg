@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add `renderHTML()`, which renders an HTML string relative to a container and hydrates its directives as part of an interactive island ([#81462](https://github.com/WordPress/gutenberg/pull/81462)).
+
 ## 8.3.0 (2026-12-02)
 
 ## 8.2.0 (2026-11-18)
