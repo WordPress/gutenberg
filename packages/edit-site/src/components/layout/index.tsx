@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import type { RefObject } from 'react';
 import { NavigableRegion, getAdminThemeColors } from '@wordpress/admin-ui';
 import {
 	__unstableMotion as motion,
@@ -57,8 +58,8 @@ function Layout() {
 	const isMobileViewport = useViewportMatch( 'medium', '<' );
 	const showCanvas =
 		!! areas.preview && ( ! isMobileViewport || canvas === 'edit' );
-	const mobileToggleRef = useRef();
-	const sidebarRegionRef = useRef();
+	const mobileToggleRef = useRef< HTMLElement >( undefined );
+	const sidebarRegionRef = useRef< HTMLElement >( undefined );
 	const navigateRegionsProps = useNavigateRegions();
 	const disableMotion = useReducedMotion();
 	const [ canvasResizer, canvasSize ] = useResizeObserver();
@@ -115,7 +116,7 @@ function Layout() {
 					*/ }
 					{ ( ! isMobileViewport || ! hasMobileAreas ) && (
 						<NavigableRegion
-							ref={ sidebarRegionRef }
+							ref={ sidebarRegionRef as RefObject< HTMLElement > }
 							ariaLabel={ __( 'Navigation' ) }
 							className="edit-site-layout__sidebar-region"
 						>
@@ -250,7 +251,9 @@ function Layout() {
 												isResizableFrameOversized,
 										}
 									) }
-									ref={ animationRef }
+									ref={
+										animationRef as RefObject< HTMLDivElement >
+									}
 								>
 									<ErrorBoundary>
 										<ResizableFrame
@@ -260,7 +263,7 @@ function Layout() {
 												width:
 													canvasSize.width -
 													24 /* $canvas-padding */,
-												height: canvasSize.height,
+												height: canvasSize.height!,
 											} }
 											isOversized={
 												isResizableFrameOversized
@@ -291,10 +294,12 @@ function Layout() {
 	);
 }
 
-export default function LayoutWithGlobalStylesProvider( props ) {
+export default function LayoutWithGlobalStylesProvider(
+	props: Record< string, never >
+) {
 	const themeColors = useMemo( getAdminThemeColors, [] );
 	const { createErrorNotice } = useDispatch( noticesStore );
-	function onPluginAreaError( name ) {
+	function onPluginAreaError( name: string ) {
 		createErrorNotice(
 			sprintf(
 				/* translators: %s: plugin name */
