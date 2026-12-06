@@ -9,7 +9,11 @@ import {
 } from 'vitest';
 import timezoneMock from 'timezone-mock';
 import { getSettings, setSettings, type DateSettings } from '@wordpress/date';
-import { inputToDate, getDaysInMonth } from '../utils';
+import {
+	inputToDate,
+	getDaysInMonth,
+	startOfDayInConfiguredTimezone,
+} from '../utils';
 
 describe( 'getDaysInMonth', () => {
 	it( 'should return the number of days in the month', () => {
@@ -90,7 +94,7 @@ describe( 'inputToDate', () => {
 				expect( result.getUTCSeconds() ).toBe( 45 );
 			} );
 
-			it( 'should parse date-only strings as midnight UTC', () => {
+			it( 'should parse date-only strings as midnight in the site timezone (UTC)', () => {
 				const result = inputToDate( '2025-03-15' );
 
 				expect( result.getUTCFullYear() ).toBe( 2025 );
@@ -149,6 +153,16 @@ describe( 'inputToDate', () => {
 					'2025-03-10T04:00:00.000Z'
 				);
 			} );
+
+			it( 'should interpret a date-only string as midnight in the site timezone', () => {
+				const result = inputToDate( '2025-03-15' );
+				expect( result.toISOString() ).toBe(
+					'2025-03-15T04:00:00.000Z'
+				);
+				expect( startOfDayInConfiguredTimezone( result ) ).toEqual(
+					new Date( 2025, 2, 15 )
+				);
+			} );
 		} );
 	} );
 
@@ -171,6 +185,12 @@ describe( 'inputToDate', () => {
 				expectedHour: 18,
 				expectedMinute: 0,
 				description: '-HH:MM offset',
+			},
+			{
+				input: '2025-11-01T10:00:00.123+05:30',
+				expectedHour: 4,
+				expectedMinute: 30,
+				description: 'milliseconds and +HH:MM offset',
 			},
 			// There's a few other valid formats in ISO-8601 (HHMM, HH, etc.),
 			// but those aren't included in the ECMAScript specification, which
