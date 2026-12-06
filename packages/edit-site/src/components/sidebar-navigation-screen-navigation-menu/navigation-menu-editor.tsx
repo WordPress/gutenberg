@@ -6,10 +6,13 @@ import { __experimentalFetchLinkSuggestions as fetchLinkSuggestions } from '@wor
 import { unlock } from '../../lock-unlock';
 import { store as editSiteStore } from '../../store';
 import NavigationMenuContent from '../sidebar-navigation-screen-navigation-menus/navigation-menu-content';
+import type { NavigationMenuEditorProps } from './types';
 
 const noop = () => {};
 
-export default function NavigationMenuEditor( { navigationMenuId } ) {
+export default function NavigationMenuEditor( {
+	navigationMenuId,
+}: NavigationMenuEditorProps ) {
 	const { storedSettings } = useSelect( ( select ) => {
 		const { getSettings } = unlock( select( editSiteStore ) );
 
@@ -21,8 +24,10 @@ export default function NavigationMenuEditor( { navigationMenuId } ) {
 	const settings = useMemo( () => {
 		return {
 			...storedSettings,
-			__experimentalFetchLinkSuggestions: ( search, searchOptions ) =>
-				fetchLinkSuggestions( search, searchOptions, storedSettings ),
+			__experimentalFetchLinkSuggestions: (
+				search: string,
+				searchOptions: Record< string, unknown >
+			) => fetchLinkSuggestions( search, searchOptions, storedSettings ),
 		};
 	}, [ storedSettings ] );
 

@@ -1,4 +1,5 @@
 import { useEntityRecord, store as coreStore } from '@wordpress/core-data';
+import type { Navigation } from '@wordpress/core-data';
 import { Spinner as WCSpinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useSelect } from '@wordpress/data';
@@ -7,21 +8,24 @@ import { SidebarNavigationScreenWrapper } from '../sidebar-navigation-screen-nav
 import SingleNavigationMenu from './single-navigation-menu';
 import useNavigationMenuHandlers from './use-navigation-menu-handlers';
 import { unlock } from '../../lock-unlock';
+import type {
+	NavigationMenuEdits,
+	SidebarNavigationScreenNavigationMenuProps,
+} from './types';
 
 const { useLocation } = unlock( routerPrivateApis );
 
 export const postType = `wp_navigation`;
 
-export default function SidebarNavigationScreenNavigationMenu( { backPath } ) {
+export default function SidebarNavigationScreenNavigationMenu( {
+	backPath,
+}: SidebarNavigationScreenNavigationMenuProps ) {
 	const {
 		params: { postId },
 	} = useLocation();
 
-	const { record: navigationMenu, isResolving } = useEntityRecord(
-		'postType',
-		postType,
-		postId
-	);
+	const { record: navigationMenu, isResolving } =
+		useEntityRecord< Navigation >( 'postType', postType, postId );
 
 	const { isSaving, isDeleting } = useSelect(
 		( select ) => {
@@ -46,7 +50,8 @@ export default function SidebarNavigationScreenNavigationMenu( { backPath } ) {
 		useNavigationMenuHandlers();
 
 	const _handleDelete = () => handleDelete( navigationMenu );
-	const _handleSave = ( edits ) => handleSave( navigationMenu, edits );
+	const _handleSave = ( edits: NavigationMenuEdits ) =>
+		handleSave( navigationMenu, edits );
 	const _handleDuplicate = () => handleDuplicate( navigationMenu );
 
 	if ( isLoading ) {
