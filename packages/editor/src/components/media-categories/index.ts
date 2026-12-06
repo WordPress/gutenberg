@@ -406,7 +406,7 @@ const getAttachedImagesCategory = (
 		},
 	} );
 
-const inserterMediaCategories: InserterMediaCategory[] = [
+const coreMediaCategories: InserterMediaCategory[] = [
 	createCoreMediaCategory( {
 		name: 'images',
 		labels: {
@@ -434,7 +434,34 @@ const inserterMediaCategories: InserterMediaCategory[] = [
 		mediaType: 'audio',
 		getQuery: ( query ) => ( { ...query, media_type: 'audio' } ),
 	} ),
-	// Documents, archives and other non-media files, inserted as File blocks.
+];
+
+// Documents, archives and other non-media files, inserted as File blocks.
+const FILE_MEDIA_TYPES = [ 'application', 'text' ];
+
+/**
+ * Returns the file media types the site allows uploading. The REST API rejects
+ * a `media_type` that isn't one of them, so the "Files" category must only
+ * request those.
+ *
+ * @param [allowedMimeTypes] MIME types the site allows uploading, keyed by extension.
+ * @return The allowed file media types.
+ */
+const getAllowedFileMediaTypes = (
+	allowedMimeTypes?: Record< string, string > | null
+): string[] => {
+	if ( ! allowedMimeTypes ) {
+		return FILE_MEDIA_TYPES;
+	}
+	const mimeTypes = Object.values( allowedMimeTypes );
+	return FILE_MEDIA_TYPES.filter( ( mediaType ) =>
+		mimeTypes.some( ( mimeType ) =>
+			mimeType.startsWith( `${ mediaType }/` )
+		)
+	);
+};
+
+const getFilesCategory = ( mediaTypes: string[] ): InserterMediaCategory =>
 	createCoreMediaCategory( {
 		name: 'files',
 		labels: {
@@ -444,9 +471,11 @@ const inserterMediaCategories: InserterMediaCategory[] = [
 		mediaType: 'file',
 		getQuery: ( query ) => ( {
 			...query,
-			media_type: [ 'application', 'text' ],
+			media_type: mediaTypes,
 		} ),
-	} ),
+	} );
+
+const externalMediaCategories: InserterMediaCategory[] = [
 	{
 		name: 'openverse',
 		labels: {
@@ -514,13 +543,23 @@ const inserterMediaCategories: InserterMediaCategory[] = [
  *
  * @param postId                  The current post id.
  * @param [viewablePostTypeLabel] Singular label of the post type, set only when it is front-end viewable (post, page, public CPT).
+ * @param [allowedMimeTypes]      MIME types the site allows uploading, keyed by extension.
  * @return The inserter media categories.
  */
 export default function getInserterMediaCategories(
 	postId: number | string,
-	viewablePostTypeLabel?: string | null
+	viewablePostTypeLabel?: string | null,
+	allowedMimeTypes?: Record< string, string > | null
 ): InserterMediaCategory[] {
 	const currentPostId = normalizePostId( postId );
+	const fileMediaTypes = getAllowedFileMediaTypes( allowedMimeTypes );
+	const inserterMediaCategories = [
+		...coreMediaCategories,
+		...( fileMediaTypes.length
+			? [ getFilesCategory( fileMediaTypes ) ]
+			: [] ),
+		...externalMediaCategories,
+	];
 
 	// A falsy label means either a non-viewable post type (synced pattern,
 	// navigation, template) or that the record hasn't resolved yet — in both
