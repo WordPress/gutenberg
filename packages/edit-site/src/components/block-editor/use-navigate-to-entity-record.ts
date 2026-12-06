@@ -6,13 +6,14 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as editorStore } from '@wordpress/editor';
 import { unlock } from '../../lock-unlock';
 import { isValidViewport } from './viewport';
+import type { NavigateToEntityRecordParams } from './types';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
 
 /**
  * Hook to handle navigation to entity records.
  *
- * @return {Function} Function to navigate to an entity record.
+ * @return Function to navigate to an entity record.
  */
 export default function useNavigateToEntityRecord() {
 	const history = useHistory();
@@ -21,7 +22,7 @@ export default function useNavigateToEntityRecord() {
 	const registry = useRegistry();
 
 	const onNavigateToEntityRecord = useCallback(
-		( params ) => {
+		( params: NavigateToEntityRecordParams ) => {
 			// Read entity selection (already has external IDs from onChangeSelection)
 			const currentPostType = registry
 				.select( editorStore )
@@ -33,8 +34,8 @@ export default function useNavigateToEntityRecord() {
 				.select( coreStore )
 				.getEntityRecordEdits(
 					'postType',
-					currentPostType,
-					currentPostId
+					currentPostType!,
+					currentPostId!
 				);
 			const externalClientId =
 				entityEdits?.selection?.selectionStart?.clientId;
@@ -61,7 +62,11 @@ export default function useNavigateToEntityRecord() {
 				isValidViewport( requestedViewport );
 
 			// Navigate to the new entity record
-			const queryArgs = {
+			const queryArgs: {
+				canvas: string;
+				focusMode: boolean;
+				viewport?: string;
+			} = {
 				canvas: 'edit',
 				focusMode: true,
 			};

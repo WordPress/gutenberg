@@ -6,6 +6,7 @@ import { __ } from '@wordpress/i18n';
 import { store as editorStore } from '@wordpress/editor';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { addQueryArgs } from '@wordpress/url';
+import type { KeyboardEvent, MouseEvent } from 'react';
 import { unlock } from '../../lock-unlock';
 
 const { useLocation, useHistory } = unlock( routerPrivateApis );
@@ -38,7 +39,7 @@ export default function useEditorIframeProps() {
 		tabIndex: 0,
 		onFocus: () => setIsFocused( true ),
 		onBlur: () => setIsFocused( false ),
-		onKeyDown: ( event ) => {
+		onKeyDown: ( event: KeyboardEvent< HTMLIFrameElement > ) => {
 			const { keyCode } = event;
 			if (
 				( keyCode === ENTER || keyCode === SPACE ) &&
@@ -54,7 +55,7 @@ export default function useEditorIframeProps() {
 			history.navigate( addQueryArgs( path, { canvas: 'edit' } ), {
 				transition: 'canvas-mode-edit-transition',
 			} ),
-		onClickCapture: ( event ) => {
+		onClickCapture: ( event: MouseEvent< HTMLIFrameElement > ) => {
 			if ( currentPostIsTrashed ) {
 				event.preventDefault();
 				event.stopPropagation();

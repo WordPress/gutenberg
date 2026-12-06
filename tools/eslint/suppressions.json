@@ -2076,22 +2076,7 @@
 			"count": 1
 		}
 	},
-	"packages/edit-site/src/components/block-editor/use-editor-iframe-props.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/block-editor/use-navigate-to-entity-record.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/block-editor/use-site-editor-settings.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/block-editor/viewport.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		}
@@ -2109,35 +2094,12 @@
 			"count": 1
 		}
 	},
-	"packages/edit-site/src/components/editor/site-preview.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/editor/use-adapt-editor-to-canvas.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/editor/use-editor-title.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/editor/use-resolve-edited-entity.js": {
 		"gutenberg/use-typescript": {
 			"count": 1
 		},
 		"react-hooks/refs": {
 			"count": 2
-		}
-	},
-	"packages/edit-site/src/components/editor/use-revisions-url-sync.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/layout/index.jsx": {
