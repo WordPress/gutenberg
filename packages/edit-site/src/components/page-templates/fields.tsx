@@ -8,10 +8,11 @@ import {
 } from '@wordpress/editor';
 import usePatternSettings from '../page-patterns/use-pattern-settings';
 import { unlock } from '../../lock-unlock';
+import type { PreviewFieldProps } from './types';
 
 const { useStyle } = unlock( editorPrivateApis );
 
-function PreviewField( { item } ) {
+function PreviewField( { item }: PreviewFieldProps ) {
 	const settings = usePatternSettings();
 	const backgroundColor = useStyle( 'color.background' ) ?? 'white';
 	const blocks = useMemo( () => {

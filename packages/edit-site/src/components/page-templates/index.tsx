@@ -2,7 +2,9 @@ import { Page } from '@wordpress/admin-ui';
 import { __ } from '@wordpress/i18n';
 import { useState, useMemo, useCallback } from '@wordpress/element';
 import { privateApis as corePrivateApis } from '@wordpress/core-data';
+import type { WpTemplate } from '@wordpress/core-data';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
+import type { View } from '@wordpress/dataviews';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { addQueryArgs } from '@wordpress/url';
@@ -42,7 +44,7 @@ export default function PageTemplates() {
 		kind: 'postType',
 		name: TEMPLATE_POST_TYPE,
 		slug: 'default',
-		defaultView,
+		defaultView: defaultView as View,
 		activeViewOverrides,
 		defaultLayouts,
 		queryParams: {
@@ -66,7 +68,7 @@ export default function PageTemplates() {
 		} );
 	const history = useHistory();
 	const onChangeSelection = useCallback(
-		( items ) => {
+		( items: string[] ) => {
 			setSelection( items );
 			if ( view?.type === 'list' ) {
 				history.navigate(
@@ -85,11 +87,11 @@ export default function PageTemplates() {
 	}, [ postFields ] );
 
 	const { data, paginationInfo } = useMemo( () => {
-		return filterSortAndPaginate( records, view, fields );
+		return filterSortAndPaginate< WpTemplate >( records, view, fields );
 	}, [ records, view, fields ] );
 
 	const onActionPerformed = useCallback(
-		( actionId, items ) => {
+		( actionId: string, items: WpTemplate[] ) => {
 			// Clear the selection when the selected template is deleted, so
 			// that the preview doesn't try to load a template that is gone.
 			if (
