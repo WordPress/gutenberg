@@ -11,6 +11,7 @@ import { store as editSiteStore } from '../../store';
 import { unlock } from '../../lock-unlock';
 import useNavigateToEntityRecord from './use-navigate-to-entity-record';
 import { FOCUSABLE_ENTITIES } from '../../utils/constants';
+import type { EditorStyle } from './types';
 
 const { useLocation, useHistory } = unlock( routerPrivateApis );
 const { useGlobalStyles } = unlock( editorPrivateApis );
@@ -66,9 +67,9 @@ export function useSpecificEditorSettings() {
 
 	const defaultEditorSettings = useMemo( () => {
 		// Preserve non-global styles from settings.styles (e.g., editor styles from add_editor_style)
-		const nonGlobalStyles = ( settings?.styles ?? [] ).filter(
-			( style ) => ! style.isGlobalStyles
-		);
+		const nonGlobalStyles = (
+			( settings?.styles ?? [] ) as EditorStyle[]
+		 ).filter( ( style ) => ! style.isGlobalStyles );
 
 		return {
 			...settings,
