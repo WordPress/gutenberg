@@ -5901,6 +5901,81 @@
 			"count": 1
 		}
 	},
+	"tools/build-scripts/build.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/clean.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/dev.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/packages/build-vendors.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/packages/check-build-type-declaration-files.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/packages/check-esm-package-types-helpers.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/packages/check-esm-package-types.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/packages/codemod-react-legacy-element.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/packages/generate-worker-placeholders.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/packages/resolve-trace-source-maps.cjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/process.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/test/check-esm-package-types.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/test/process-windows.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/test/process.test.js": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
+	"tools/build-scripts/typecheck.mjs": {
+		"gutenberg/use-typescript": {
+			"count": 1
+		}
+	},
 	"tools/monorepo/wpds/generate-admin-scheme-tokens.mjs": {
 		"gutenberg/use-typescript": {
 			"count": 1
