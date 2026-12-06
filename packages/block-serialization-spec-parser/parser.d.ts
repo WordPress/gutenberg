@@ -29,8 +29,20 @@ export interface Location {
 	end: { offset: number; line: number; column: number };
 }
 
+export type Expectation = Record< string, unknown > & { type: string };
+
 export class SyntaxError extends Error {
-	expected: Array< Record< string, unknown > > | null;
+	constructor(
+		message: string,
+		expected: Array< Expectation > | null,
+		found: string | null,
+		location: Location
+	);
+	static buildMessage(
+		expected: Array< Expectation >,
+		found: string | null
+	): string;
+	expected: Array< Expectation > | null;
 	found: string | null;
 	location: Location;
 	name: 'SyntaxError';
