@@ -139,6 +139,7 @@ const PostTitle = forwardRef< { focus: () => void } >( ( _, forwardedRef ) => {
 		const content = pasteHandler( {
 			HTML: html,
 			plainText,
+			convertMarkdown: false,
 		} );
 
 		event.preventDefault();
