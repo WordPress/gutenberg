@@ -9,7 +9,7 @@ import {
 import { TEMPLATE_POST_TYPE } from '../../utils/constants';
 import DataViewsSidebarContent from '../sidebar-dataviews';
 import type { ViewListItem } from '../sidebar-dataviews/types';
-import type { TemplateWithSource } from './types';
+import type { AuthorSourceMap, TemplateWithSource } from './types';
 
 const SOURCE_TO_ICON = {
 	user: commentAuthorAvatar,
@@ -18,7 +18,7 @@ const SOURCE_TO_ICON = {
 	site: globe,
 };
 export default function DataviewsTemplatesSidebarContent() {
-	const authorSourceMap = useSelect( ( select ): Record< string, string > => {
+	const authorSourceMap = useSelect( ( select ): AuthorSourceMap => {
 		const templates = select(
 			coreStore
 		).getEntityRecords< TemplateWithSource >(
@@ -29,7 +29,7 @@ export default function DataviewsTemplatesSidebarContent() {
 		if ( ! templates ) {
 			return {};
 		}
-		const map: Record< string, string > = {};
+		const map: AuthorSourceMap = {};
 		for ( const template of templates ) {
 			if (
 				template.author_text &&
@@ -44,9 +44,7 @@ export default function DataviewsTemplatesSidebarContent() {
 
 	const resolveIcon = ( view: ViewListItem ) => {
 		const source = authorSourceMap[ view.slug ];
-		return (
-			SOURCE_TO_ICON[ source as keyof typeof SOURCE_TO_ICON ] ?? layout
-		);
+		return SOURCE_TO_ICON[ source ] ?? layout;
 	};
 
 	return (
