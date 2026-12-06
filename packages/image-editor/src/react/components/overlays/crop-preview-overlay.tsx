@@ -34,7 +34,7 @@ export function CropPreviewOverlay( {
 
 	return (
 		<div
-			className="wp-media-editor-image-editor__preview-rect"
+			className="wp-image-editor__preview-rect"
 			data-testid="crop-preview-rect"
 			style={ { left, top, width, height } }
 		/>
