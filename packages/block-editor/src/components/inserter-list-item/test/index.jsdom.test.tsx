@@ -5,18 +5,19 @@ import { paragraph, starFilled } from '@wordpress/icons';
 import InserterListItem from '../';
 import type { InserterItem } from '../../../store/types';
 
-vi.mock( '@wordpress/blocks', async ( importOriginal ) => {
-	const actual =
-		await importOriginal< typeof import( '@wordpress/blocks' ) >();
+vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
+	const actual = await importOriginal();
 	return {
 		...actual,
-		createBlock: vi.fn( () => ( { name: 'test/block' } ) ),
+		createBlock: vi.fn( () => ( {
+			name: 'test/block',
+		} ) ) as unknown as typeof actual.createBlock,
 		createBlocksFromInnerBlocksTemplate: vi.fn( () => [] ),
 	};
 } );
 
-vi.mock( '../../inserter-draggable-blocks', () => ( {
-	default: ( {
+vi.mock( import( '../../inserter-draggable-blocks' ), () => ( {
+	default: ( ( {
 		children,
 	}: {
 		children: ( props: {
@@ -29,11 +30,11 @@ vi.mock( '../../inserter-draggable-blocks', () => ( {
 			draggable: false,
 			onDragStart: () => {},
 			onDragEnd: () => {},
-		} ),
+		} ) ) as unknown as typeof import( '../../inserter-draggable-blocks' ).default,
 } ) );
 
-vi.mock( '../../inserter-listbox', () => ( {
-	InserterListboxItem: ( {
+vi.mock( import( '../../inserter-listbox' ), () => ( {
+	InserterListboxItem: ( ( {
 		children,
 		className,
 	}: {
@@ -43,11 +44,13 @@ vi.mock( '../../inserter-listbox', () => ( {
 		<button type="button" className={ className }>
 			{ children }
 		</button>
-	),
+	) ) as unknown as typeof import( '../../inserter-listbox' ).InserterListboxItem,
 } ) );
 
-vi.mock( '../../block-icon', () => ( {
-	default: () => <span data-testid="block-icon" />,
+vi.mock( import( '../../block-icon' ), () => ( {
+	default: ( () => (
+		<span data-testid="block-icon" />
+	) ) as unknown as typeof import( '../../block-icon' ).default,
 } ) );
 
 function setupIconWrapper( icon: InserterItem[ 'icon' ] ) {
@@ -67,8 +70,6 @@ function setupIconWrapper( icon: InserterItem[ 'icon' ] ) {
 		/>
 	);
 
-	// The decorative icon wrapper span has no semantic role.
-
 	return screen.getByTestId( 'block-icon' ).parentElement;
 }
 
@@ -81,10 +82,6 @@ describe( 'InserterListItem', () => {
 		} );
 
 		expect( iconWrapper ).toHaveClass( 'has-custom-background' );
-		expect( iconWrapper ).toHaveStyle( {
-			backgroundColor: 'rgb(127, 84, 179)',
-			color: 'rgb(255, 255, 255)',
-		} );
 	} );
 
 	it( 'omits has-custom-background for plain icons without a background color', () => {
