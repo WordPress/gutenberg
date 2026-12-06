@@ -16,15 +16,22 @@ import { useDebouncedInput } from '@wordpress/compose';
 import { focus } from '@wordpress/dom';
 import { safeDecodeURI } from '@wordpress/url';
 import { mapToIHasNameAndId } from './utils';
+import type {
+	AddCustomTemplateModalContentProps,
+	EntityForSuggestions,
+	Suggestion,
+	SuggestionListItemProps,
+	SuggestionListProps,
+} from './types';
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: Suggestion[] = [];
 
 function SuggestionListItem( {
 	suggestion,
 	search,
 	onSelect,
 	entityForSuggestions,
-} ) {
+}: SuggestionListItemProps ) {
 	const baseCssClass =
 		'edit-site-custom-template-modal__suggestions_list__list-item';
 	return (
@@ -68,7 +75,10 @@ function SuggestionListItem( {
 	);
 }
 
-function useSearchSuggestions( entityForSuggestions, search ) {
+function useSearchSuggestions(
+	entityForSuggestions: EntityForSuggestions,
+	search: string
+) {
 	const { config } = entityForSuggestions;
 	const query = useMemo(
 		() => ( {
@@ -76,12 +86,15 @@ function useSearchSuggestions( entityForSuggestions, search ) {
 			context: 'view',
 			search,
 			per_page: search ? 20 : 10,
-			...config.queryArgs( search ),
+			...config.queryArgs(
+				// @ts-expect-error Bug: `queryArgs` destructures `search` from its argument, and receives the search string itself.
+				search
+			),
 		} ),
 		[ search, config ]
 	);
 	const { records: searchResults, hasResolved: searchHasResolved } =
-		useEntityRecords(
+		useEntityRecords< Suggestion >(
 			entityForSuggestions.type,
 			entityForSuggestions.slug,
 			query
@@ -108,7 +121,10 @@ function useSearchSuggestions( entityForSuggestions, search ) {
 	return suggestions;
 }
 
-function SuggestionList( { entityForSuggestions, onSelect } ) {
+function SuggestionList( {
+	entityForSuggestions,
+	onSelect,
+}: SuggestionListProps ) {
 	const [ search, setSearch, debouncedSearch ] = useDebouncedInput();
 	const suggestions = useSearchSuggestions(
 		entityForSuggestions,
@@ -164,7 +180,7 @@ function AddCustomTemplateModalContent( {
 	entityForSuggestions,
 	onBack,
 	containerRef,
-} ) {
+}: AddCustomTemplateModalContentProps ) {
 	const [ showSearchEntities, setShowSearchEntities ] = useState(
 		entityForSuggestions.hasGeneralTemplate
 	);

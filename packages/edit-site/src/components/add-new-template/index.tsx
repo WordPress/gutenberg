@@ -34,6 +34,7 @@ import { __, sprintf } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { focus } from '@wordpress/dom';
+import type { WpTemplate } from '@wordpress/core-data';
 import { TEMPLATE_POST_TYPE } from '../../utils/constants';
 import AddCustomTemplateModalContent from './add-custom-template-modal-content';
 import {
@@ -46,6 +47,13 @@ import {
 } from './utils';
 import AddCustomGenericTemplateModalContent from './add-custom-generic-template-modal-content';
 import { unlock } from '../../lock-unlock';
+import type {
+	EntityForSuggestions,
+	NewTemplateModalProps,
+	TemplateListItemProps,
+	TemplateMenuItem,
+	TemplateToCreate,
+} from './types';
 
 const { useHistory } = unlock( routerPrivateApis );
 
@@ -81,7 +89,13 @@ const TEMPLATE_ICONS = {
 	attachment: media,
 };
 
-function TemplateListItem( { title, className, description, icon, onClick } ) {
+function TemplateListItem( {
+	title,
+	className,
+	description,
+	icon,
+	onClick,
+}: TemplateListItemProps ) {
 	return (
 		<Button
 			__next40pxDefaultSize
@@ -121,11 +135,13 @@ const modalContentMap = {
 	customGenericTemplate: 3,
 };
 
-function NewTemplateModal( { onClose } ) {
+function NewTemplateModal( { onClose }: NewTemplateModalProps ) {
 	const [ modalContent, setModalContent ] = useState(
 		modalContentMap.templatesList
 	);
-	const [ entityForSuggestions, setEntityForSuggestions ] = useState( {} );
+	const [ entityForSuggestions, setEntityForSuggestions ] = useState(
+		{} as EntityForSuggestions
+	);
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const missingTemplates = useMissingTemplates( setEntityForSuggestions, () =>
 		setModalContent( modalContentMap.customTemplate )
@@ -134,7 +150,7 @@ function NewTemplateModal( { onClose } ) {
 	const { saveEntityRecord } = useDispatch( coreStore );
 	const { createErrorNotice, createSuccessNotice } =
 		useDispatch( noticesStore );
-	const containerRef = useRef( null );
+	const containerRef = useRef< HTMLDivElement >( null );
 
 	useEffect( () => {
 		// Focus the first focusable element when component mounts or UI changes
@@ -150,14 +166,17 @@ function NewTemplateModal( { onClose } ) {
 		}
 	}, [ modalContent ] );
 
-	async function createTemplate( template, isWPSuggestion = true ) {
+	async function createTemplate(
+		template: TemplateToCreate,
+		isWPSuggestion = true
+	) {
 		if ( isSubmitting ) {
 			return;
 		}
 		setIsSubmitting( true );
 		try {
 			const { title, description, slug } = template;
-			const newTemplate = await saveEntityRecord(
+			const newTemplate = ( await saveEntityRecord(
 				'postType',
 				TEMPLATE_POST_TYPE,
 				{
@@ -170,7 +189,7 @@ function NewTemplateModal( { onClose } ) {
 					is_wp_suggestion: isWPSuggestion,
 				},
 				{ throwOnError: true }
-			);
+			) ) as WpTemplate;
 
 			// Navigate to the created template editor.
 			history.navigate(
@@ -190,8 +209,9 @@ function NewTemplateModal( { onClose } ) {
 			);
 		} catch ( error ) {
 			const errorMessage =
-				error.message && error.code !== 'unknown_error'
-					? error.message
+				( error as { message?: string } ).message &&
+				( error as { code?: string } ).code !== 'unknown_error'
+					? ( error as { message: string } ).message
 					: __( 'An error occurred while creating the template.' );
 
 			createErrorNotice( errorMessage, {
@@ -206,7 +226,7 @@ function NewTemplateModal( { onClose } ) {
 		setModalContent( modalContentMap.templatesList );
 	};
 
-	let modalTitle = __( 'Add template' );
+	let modalTitle: string = __( 'Add template' );
 	if ( modalContent === modalContentMap.customTemplate ) {
 		modalTitle = sprintf(
 			// translators: %s: Name of the post type e.g: "Post".
@@ -255,7 +275,11 @@ function NewTemplateModal( { onClose } ) {
 								title={ title }
 								className="edit-site-add-new-template__template-button"
 								description={ description }
-								icon={ TEMPLATE_ICONS[ slug ] || layout }
+								icon={
+									TEMPLATE_ICONS[
+										slug as keyof typeof TEMPLATE_ICONS
+									] || layout
+								}
 								onClick={ () =>
 									onClick
 										? onClick( template )
@@ -334,7 +358,10 @@ function NewTemplate() {
 	);
 }
 
-function useMissingTemplates( setEntityForSuggestions, onClick ) {
+function useMissingTemplates(
+	setEntityForSuggestions: ( entity: EntityForSuggestions ) => void,
+	onClick?: () => void
+) {
 	const existingTemplates = useExistingTemplates();
 	const defaultTemplateTypes = useDefaultTemplateTypes();
 	const existingTemplateSlugs = ( existingTemplates || [] ).map(
@@ -345,7 +372,7 @@ function useMissingTemplates( setEntityForSuggestions, onClick ) {
 			DEFAULT_TEMPLATE_SLUGS.includes( template.slug ) &&
 			! existingTemplateSlugs.includes( template.slug )
 	);
-	const onClickMenuItem = ( _entityForSuggestions ) => {
+	const onClickMenuItem = ( _entityForSuggestions: EntityForSuggestions ) => {
 		onClick?.();
 		setEntityForSuggestions( _entityForSuggestions );
 	};
@@ -389,7 +416,7 @@ function useMissingTemplates( setEntityForSuggestions, onClick ) {
 			DEFAULT_TEMPLATE_SLUGS.indexOf( template2.slug )
 		);
 	} );
-	const missingTemplates = [
+	const missingTemplates: TemplateMenuItem[] = [
 		...enhancedMissingDefaultTemplateTypes,
 		...usePostTypeArchiveMenuItems(),
 		...postTypesMenuItems,
