@@ -11,6 +11,7 @@
 ### Bug Fixes
 
 -   Keep `translators:` comments next to their `__()`, `_x()`, `_n()` and `_nx()` calls in the transpiled and unminified output, so `wp i18n make-pot` extracts them from the built files ([#87189](https://github.com/WordPress/gutenberg/pull/87189)).
+-   Format the generated style, script and script module registries (`build/styles/registry.php`, `build/scripts/registry.php` and `build/modules/registry.php`) to follow the WordPress Coding Standards: align the `=>` operators and add spaces inside non-empty `array()` literals, so WordPress Core can copy them without PHPCS errors ([#86766](https://github.com/WordPress/gutenberg/pull/86766)).
 
 ### Internal
 
