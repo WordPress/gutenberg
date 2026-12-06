@@ -1,21 +1,22 @@
 import { useState, useEffect } from '@wordpress/element';
-
-/** @typedef {import('@wordpress/element').RefObject} RefObject */
+import type { RefObject } from '@wordpress/element';
 
 /**
  * A React hook to determine if it's dragging within the target element.
  *
- * @param {RefObject<HTMLElement>} elementRef The target elementRef object.
+ * @param elementRef The target elementRef object.
  *
- * @return {boolean} Is dragging within the target element.
+ * @return Is dragging within the target element.
  */
-const useIsDraggingWithin = ( elementRef ) => {
+const useIsDraggingWithin = (
+	elementRef: RefObject< HTMLElement | undefined >
+) => {
 	const [ isDraggingWithin, setIsDraggingWithin ] = useState( false );
 
 	useEffect( () => {
-		const { ownerDocument } = elementRef.current;
+		const { ownerDocument } = elementRef.current!;
 
-		function handleDragStart( event ) {
+		function handleDragStart( event: DragEvent ) {
 			// Check the first time when the dragging starts.
 			handleDragEnter( event );
 		}
@@ -25,9 +26,9 @@ const useIsDraggingWithin = ( elementRef ) => {
 			setIsDraggingWithin( false );
 		}
 
-		function handleDragEnter( event ) {
+		function handleDragEnter( event: DragEvent ) {
 			// Check if the current target is inside the item element.
-			if ( elementRef.current.contains( event.target ) ) {
+			if ( elementRef.current!.contains( event.target as Node ) ) {
 				setIsDraggingWithin( true );
 			} else {
 				setIsDraggingWithin( false );
