@@ -4,7 +4,7 @@
 
 ### Enhancements
 
--   Add TypeScript types for single-block imports from `build-module`, such as `@wordpress/block-library/build-module/image/index.mjs`, by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
+-   Add TypeScript types for single-block imports from `build-module` by mapping each `.mjs` file to its declaration in `build-types` ([#88084](https://github.com/WordPress/gutenberg/pull/88084)).
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
 
 ### Bug Fixes
