@@ -3,6 +3,7 @@ import type { ObservableMap } from '@wordpress/compose';
 import type { Block } from '@wordpress/blocks';
 import type { DataRegistry } from '@wordpress/data';
 import type { BlockEventHandlers } from '../writing-flow/types';
+import type { SelectionReconciler } from './selection-reconciler';
 import type {
 	BlockSelection,
 	InitialPosition,
@@ -49,6 +50,11 @@ export interface BlockSelectionState {
 export interface SelectionContextValue {
 	getSelection: () => BlockSelectionState | undefined;
 	onChangeSelection: ( selection: BlockSelectionState ) => void;
+	/**
+	 * The canvas's selection reconciler, which restores a recorded
+	 * selection once all inner block controllers have synced.
+	 */
+	reconciler: SelectionReconciler;
 }
 
 /**
