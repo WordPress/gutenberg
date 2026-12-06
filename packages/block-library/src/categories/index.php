@@ -40,6 +40,8 @@ function render_block_core_categories( $attributes, $content, $block ) {
 		$args['parent'] = 0;
 	}
 
+	$list_style_type = '';
+
 	if ( ! empty( $attributes['displayAsDropdown'] ) ) {
 		$id                       = 'wp-block-categories-' . $block_id;
 		$args['id']               = $id;
@@ -73,10 +75,11 @@ function render_block_core_categories( $attributes, $content, $block ) {
 	} else {
 		$args['show_option_none'] = $taxonomy->labels->no_terms;
 
-		$label_text     = '';
-		$wrapper_markup = '<ul %1$s>%2$s</ul>';
-		$items_markup   = wp_list_categories( $args );
-		$type           = 'list';
+		$label_text      = '';
+		$wrapper_markup  = '<ul %1$s>%2$s</ul>';
+		$items_markup    = wp_list_categories( $args );
+		$type            = 'list';
+		$list_style_type = $attributes['listStyleType'];
 
 		if ( ! empty( $block->context['enhancedPagination'] ) ) {
 			$p = new WP_HTML_Tag_Processor( $items_markup );
@@ -87,7 +90,11 @@ function render_block_core_categories( $attributes, $content, $block ) {
 		}
 	}
 
-	$wrapper_attributes = get_block_wrapper_attributes( array( 'class' => "wp-block-categories-{$type} wp-block-categories-taxonomy-{$attributes['taxonomy']}" ) );
+	$attribute_array = array( 'class' => "wp-block-categories-{$type} wp-block-categories-taxonomy-{$attributes['taxonomy']}" );
+	if ( in_array( $list_style_type, array( 'none', 'disc', 'circle', 'square' ), true ) ) {
+		$attribute_array['style'] = "list-style-type: {$list_style_type}";
+	}
+	$wrapper_attributes = get_block_wrapper_attributes( $attribute_array );
 
 	return sprintf(
 		$wrapper_markup,
