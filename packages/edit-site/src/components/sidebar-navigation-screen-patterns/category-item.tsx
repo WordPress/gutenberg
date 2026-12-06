@@ -1,4 +1,5 @@
 import SidebarNavigationItem from '../sidebar-navigation-item';
+import type { CategoryItemProps } from './types';
 
 export default function CategoryItem( {
 	count,
@@ -7,7 +8,7 @@ export default function CategoryItem( {
 	isActive,
 	label,
 	type,
-} ) {
+}: CategoryItemProps ) {
 	if ( ! count ) {
 		return;
 	}

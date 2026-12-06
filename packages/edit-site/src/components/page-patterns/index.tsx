@@ -3,7 +3,9 @@ import { __ } from '@wordpress/i18n';
 import { useMemo } from '@wordpress/element';
 import { privateApis as blockEditorPrivateApis } from '@wordpress/block-editor';
 import { DataViews, filterSortAndPaginate } from '@wordpress/dataviews';
+import type { View } from '@wordpress/dataviews';
 import { store as coreStore } from '@wordpress/core-data';
+import type { TemplatePartArea } from '@wordpress/core-data';
 import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { useView, useViewConfig } from '@wordpress/views';
@@ -21,15 +23,16 @@ import PatternsActions from './actions';
 import { useEditPostAction } from '../dataviews-actions';
 import { previewField } from './fields';
 import usePatternCategories from '../sidebar-navigation-screen-patterns/use-pattern-categories';
+import type { PatternItem } from './types';
 
 const { ExperimentalBlockEditorProvider } = unlock( blockEditorPrivateApis );
 const { usePostActions, usePostFields } = unlock( editorPrivateApis );
 const { useLocation, useHistory } = unlock( routerPrivateApis );
 
-const EMPTY_ARRAY = [];
+const EMPTY_ARRAY: PatternItem[] = [];
 const VIEW_CONFIG_FIELDS = [ 'default_view', 'default_layouts' ];
 
-function usePagePatternsHeader( type, categoryId ) {
+function usePagePatternsHeader( type: string, categoryId: string ) {
 	const { patternCategories } = usePatternCategories();
 	const templatePartAreas = useSelect(
 		( select ) =>
@@ -40,7 +43,7 @@ function usePagePatternsHeader( type, categoryId ) {
 	let title, description, patternCategory;
 	if ( type === TEMPLATE_PART_POST_TYPE ) {
 		const templatePartArea = templatePartAreas.find(
-			( area ) => area.area === categoryId
+			( area: TemplatePartArea ) => area.area === categoryId
 		);
 		title = templatePartArea?.label || __( 'All Template Parts' );
 		description =
@@ -72,7 +75,7 @@ export default function DataviewsPatterns() {
 		kind: 'postType',
 		name: postType,
 		slug: 'default',
-		defaultView,
+		defaultView: defaultView as View,
 		defaultLayouts,
 		queryParams: {
 			page: query.pageNumber,
@@ -161,7 +164,7 @@ export default function DataviewsPatterns() {
 					fields={ fields }
 					actions={ actions }
 					data={ dataWithPermissions || EMPTY_ARRAY }
-					getItemId={ ( item ) => item.name ?? item.id }
+					getItemId={ ( item ) => ( item.name ?? item.id ) as string }
 					isLoading={ isResolving }
 					isItemClickable={ ( item ) =>
 						item.type !== PATTERN_TYPES.theme

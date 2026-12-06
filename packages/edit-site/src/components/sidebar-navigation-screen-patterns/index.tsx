@@ -19,6 +19,10 @@ import {
 import usePatternCategories from './use-pattern-categories';
 import useTemplatePartAreas from './use-template-part-areas';
 import { unlock } from '../../lock-unlock';
+import type {
+	CategoriesGroupProps,
+	SidebarNavigationScreenPatternsProps,
+} from './types';
 
 const VIEW_CONFIG_FIELDS = [ 'view_list' ];
 
@@ -32,7 +36,7 @@ function CategoriesGroup( {
 	patternCounts,
 	currentCategory,
 	currentType,
-} ) {
+}: CategoriesGroupProps ) {
 	return (
 		<ItemGroup className="edit-site-sidebar-navigation-screen-patterns__group">
 			{ templatePartViews?.map( ( view ) => (
@@ -72,7 +76,9 @@ function CategoriesGroup( {
 	);
 }
 
-export default function SidebarNavigationScreenPatterns( { backPath } ) {
+export default function SidebarNavigationScreenPatterns( {
+	backPath,
+}: SidebarNavigationScreenPatternsProps ) {
 	const {
 		query: { postType = 'wp_block', categoryId },
 	} = useLocation();
@@ -96,7 +102,9 @@ export default function SidebarNavigationScreenPatterns( { backPath } ) {
 	const { templatePartAreas, isLoading, hasTemplateParts } =
 		useTemplatePartAreas();
 	const templatePartCounts = useMemo( () => {
-		const counts = { [ TEMPLATE_PART_ALL_AREAS_CATEGORY ]: 0 };
+		const counts: Record< string, number > = {
+			[ TEMPLATE_PART_ALL_AREAS_CATEGORY ]: 0,
+		};
 		Object.entries( templatePartAreas ).forEach(
 			( [ area, { templateParts } ] ) => {
 				const count = templateParts?.length || 0;
@@ -108,7 +116,7 @@ export default function SidebarNavigationScreenPatterns( { backPath } ) {
 	}, [ templatePartAreas ] );
 	const { patternCategories } = usePatternCategories();
 	const patternCounts = useMemo( () => {
-		const counts = {};
+		const counts: Record< string, number > = {};
 		patternCategories.forEach( ( cat ) => {
 			counts[ cat.name ] = cat.count;
 		} );

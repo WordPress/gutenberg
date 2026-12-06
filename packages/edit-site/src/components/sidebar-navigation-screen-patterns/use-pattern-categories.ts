@@ -3,12 +3,14 @@ import { __ } from '@wordpress/i18n';
 import useDefaultPatternCategories from './use-default-pattern-categories';
 import useThemePatterns from './use-theme-patterns';
 import usePatterns from '../page-patterns/use-patterns';
+import type { UserPatternsResult } from '../page-patterns/types';
 import {
 	PATTERN_TYPES,
 	PATTERN_DEFAULT_CATEGORY,
 	PATTERN_USER_CATEGORY,
 	TEMPLATE_PART_AREA_DEFAULT_CATEGORY,
 } from '../../utils/constants';
+import type { PatternCategory } from './types';
 
 export default function usePatternCategories() {
 	const defaultCategories = useDefaultPatternCategories();
@@ -18,11 +20,11 @@ export default function usePatternCategories() {
 	} );
 	const themePatterns = useThemePatterns();
 	const { patterns: userPatterns, categories: userPatternCategories } =
-		usePatterns( PATTERN_TYPES.user );
+		usePatterns( PATTERN_TYPES.user ) as UserPatternsResult;
 
 	const patternCategories = useMemo( () => {
-		const categoryMap = {};
-		const categoriesWithCounts = [];
+		const categoryMap: Record< string, PatternCategory > = {};
+		const categoriesWithCounts: PatternCategory[] = [];
 
 		// Create a map for easier counting of patterns in categories.
 		defaultCategories.forEach( ( category ) => {
@@ -38,7 +40,7 @@ export default function usePatternCategories() {
 
 		// Update the category counts to reflect theme registered patterns.
 		themePatterns.forEach( ( pattern ) => {
-			pattern.categories?.forEach( ( category ) => {
+			pattern.categories?.forEach( ( category: string ) => {
 				if ( categoryMap[ category ] ) {
 					categoryMap[ category ].count += 1;
 				}
@@ -55,8 +57,8 @@ export default function usePatternCategories() {
 				const category = userPatternCategories.find(
 					( cat ) => cat.id === catId
 				)?.name;
-				if ( categoryMap[ category ] ) {
-					categoryMap[ category ].count += 1;
+				if ( categoryMap[ category! ] ) {
+					categoryMap[ category! ].count += 1;
 				}
 			} );
 			// If the pattern has no categories, add it to uncategorized.
