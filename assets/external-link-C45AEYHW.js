@@ -1,0 +1,9 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";import{b as t,x as n}from"./iframe-mMOxmzWc.js";import{t as r}from"./jsx-runtime-tVL-isdW.js";import{n as i,t as a}from"./react-CDawPWGA.js";import{n as o,o as s,t as c}from"./build-module-CKsR5-74.js";function UnforwardedExternalLink(e,n){let{href:r,children:i,className:a,...c}=e,u=t(`components-external-link`,a),d=!!r?.startsWith(`#`),onClickHandler=t=>{d&&t.preventDefault(),e.onClick&&e.onClick(t)};return(0,l.jsxs)(`a`,{...c,className:u,href:r,onClick:onClickHandler,target:`_blank`,ref:n,children:[(0,l.jsx)(`span`,{className:`components-external-link__contents`,children:i}),(0,l.jsx)(`span`,{className:t(`components-external-link__icon`,`wp-exclude-emoji`),"aria-label":o(`(opens in a new tab)`),children:s()?`↖`:`↗`})]})}var l,u;function init_external_link(){return(init_external_link=e((()=>{n(),c(),i(),l=r(),u=(0,a.forwardRef)(UnforwardedExternalLink),u.displayName=`ExternalLink`;try{u.__docgenInfo={description:`Link to an external resource.
+
+\`\`\`jsx
+import { ExternalLink } from '@wordpress/components';
+
+const MyExternalLink = () => (
+  <ExternalLink href="https://wordpress.org">WordPress.org</ExternalLink>
+);
+\`\`\``,displayName:`ExternalLink`,filePath:`/home/runner/work/gutenberg/gutenberg/packages/components/src/external-link/index.tsx`,methods:[],props:{children:{defaultValue:null,declarations:[{fileName:`gutenberg/packages/components/src/external-link/types.ts`,name:`TypeLiteral`}],description:`The content to be displayed within the link.`,name:`children`,required:!0,tags:{},type:{name:`ReactNode`}},href:{defaultValue:null,declarations:[{fileName:`gutenberg/packages/components/src/external-link/types.ts`,name:`TypeLiteral`}],description:`The URL of the external resource.`,name:`href`,required:!0,tags:{},type:{name:`string`}}},tags:{}}}catch{}})))()}export{init_external_link as n,u as t};

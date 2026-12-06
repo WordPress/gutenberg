@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";import{t}from"./react-Dn-mZIlW.js";var n;function init_react(){return(init_react=e((()=>{n=t()})))()}export{init_react as n,n as t};

@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";import{l as t,u as n}from"./DialogTitle-pkavpK1J.js";function AlertDialogRoot(e){return n(`alert-dialog`,e)}function init_AlertDialogRoot(){return(init_AlertDialogRoot=e((()=>{t()})))()}export{init_AlertDialogRoot as n,AlertDialogRoot as t};

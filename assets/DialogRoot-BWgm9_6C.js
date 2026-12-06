@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";import{h as t,p as n}from"./DirectionProvider-BauPZQxr.js";import{l as r,u as i}from"./DialogTitle-pkavpK1J.js";var a;function init_DialogRoot(){return(init_DialogRoot=e((()=>{t(),r(),a=n(function DialogRoot(e){return i(`dialog`,e)})})))()}export{init_DialogRoot as n,a as t};

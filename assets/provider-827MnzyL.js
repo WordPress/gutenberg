@@ -1,0 +1,1 @@
+import{n as e}from"./rolldown-runtime-DDVpxlJp.js";import{t}from"./jsx-runtime-tVL-isdW.js";import{n,t as r}from"./TooltipProvider-JsLE2KLa.js";function Provider({...e}){return(0,i.jsx)(r,{...e})}var i;function init_provider(){return(init_provider=e((()=>{n(),i=t()})))()}export{init_provider as n,Provider as t};
