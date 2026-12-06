@@ -7,12 +7,17 @@ import {
 	__experimentalHStack as HStack,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
+import type { FormEvent, RefObject } from 'react';
+import type { AddCustomGenericTemplateModalContentProps } from './types';
 
-function AddCustomGenericTemplateModalContent( { createTemplate, onBack } ) {
+function AddCustomGenericTemplateModalContent( {
+	createTemplate,
+	onBack,
+}: AddCustomGenericTemplateModalContentProps ) {
 	const [ title, setTitle ] = useState( '' );
 	const defaultTitle = __( 'Custom Template' );
 	const [ isBusy, setIsBusy ] = useState( false );
-	const inputRef = useRef();
+	const inputRef = useRef< HTMLInputElement >( undefined );
 
 	// Set focus to the name input when the component mounts
 	useEffect( () => {
@@ -21,7 +26,7 @@ function AddCustomGenericTemplateModalContent( { createTemplate, onBack } ) {
 		}
 	}, [] );
 
-	async function onCreateTemplate( event ) {
+	async function onCreateTemplate( event: FormEvent< HTMLFormElement > ) {
 		event.preventDefault();
 		if ( isBusy ) {
 			return;
@@ -53,7 +58,7 @@ function AddCustomGenericTemplateModalContent( { createTemplate, onBack } ) {
 					onChange={ setTitle }
 					placeholder={ defaultTitle }
 					disabled={ isBusy }
-					ref={ inputRef }
+					ref={ inputRef as RefObject< HTMLInputElement > }
 					help={ __(
 						// eslint-disable-next-line no-restricted-syntax -- 'sidebar' is a common web design term for layouts
 						'Describe the template, e.g. "Post with sidebar". A custom template can be manually applied to any post or page.'
