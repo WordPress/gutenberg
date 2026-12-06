@@ -356,10 +356,10 @@ export function setIsSaveViewOpened( isOpen: boolean ) {
 /**
  * Reverts a template to its original theme-provided file.
  *
- * @param template            The template to revert.
- * @param [options]
- * @param [options.allowUndo] Whether to allow the user to undo
- *                            reverting the template. Default true.
+ * @param           template            The template to revert.
+ * @param           [options]
+ * @param {boolean} [options.allowUndo] Whether to allow the user to undo
+ *                                      reverting the template. Default true.
  */
 export const revertTemplate =
 	( template: object, options?: { allowUndo?: boolean } ) =>

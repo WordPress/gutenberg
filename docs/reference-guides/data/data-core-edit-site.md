@@ -275,7 +275,7 @@ _Parameters_
 
 - _template_ `object`: The template to revert.
 - _options_ `[{ allowUndo?: boolean; }]`:
-- _options.allowUndo_ `[{ allowUndo?: boolean; }]`: Whether to allow the user to undo reverting the template. Default true.
+- _options.allowUndo_ `[boolean]`: Whether to allow the user to undo reverting the template. Default true.
 
 ### setEditedEntity
 
