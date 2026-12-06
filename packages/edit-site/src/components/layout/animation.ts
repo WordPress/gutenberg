@@ -1,7 +1,8 @@
 import { Controller, easings } from '@react-spring/web';
 import { useLayoutEffect, useMemo, useRef } from '@wordpress/element';
+import type { MovingAnimationOptions } from './types';
 
-function getAbsolutePosition( element ) {
+function getAbsolutePosition( element: HTMLElement ) {
 	return {
 		top: element.offsetTop,
 		left: element.offsetLeft,
@@ -21,18 +22,21 @@ const ANIMATION_DURATION = 400;
  *  - It uses the "resetAnimation" flag to reset the animation
  *    from the beginning in order to animate to the new destination point.
  *
- * @param {Object} $1                          Options
- * @param {*}      $1.triggerAnimationOnChange Variable used to trigger the animation if it changes.
+ * @param $1                          Options
+ * @param $1.triggerAnimationOnChange Variable used to trigger the animation if it changes.
  */
-function useMovingAnimation( { triggerAnimationOnChange } ) {
-	const ref = useRef();
+function useMovingAnimation( {
+	triggerAnimationOnChange,
+}: MovingAnimationOptions ) {
+	const ref = useRef< HTMLDivElement >( undefined );
 
 	// Whenever the trigger changes, we need to take a snapshot of the current
 	// position of the block to use it as a destination point for the animation.
 	const { previous, prevRect } = useMemo(
 		() => ( {
 			previous: ref.current && getAbsolutePosition( ref.current ),
-			prevRect: ref.current && ref.current.getBoundingClientRect(),
+			prevRect: ( ref.current &&
+				ref.current.getBoundingClientRect() ) as DOMRect,
 		} ),
 		[ triggerAnimationOnChange ]
 	);
@@ -72,18 +76,21 @@ function useMovingAnimation( { triggerAnimationOnChange } ) {
 				height = Math.round( height );
 				const finishedMoving = x === 0 && y === 0;
 				ref.current.style.transformOrigin = 'center center';
-				ref.current.style.transform = finishedMoving
-					? null // Set to `null` to explicitly remove the transform.
-					: `translate3d(${ x }px,${ y }px,0)`;
-				ref.current.style.width = finishedMoving
-					? null
-					: `${ width }px`;
-				ref.current.style.height = finishedMoving
-					? null
-					: `${ height }px`;
+				ref.current.style.transform = (
+					finishedMoving
+						? null // Set to `null` to explicitly remove the transform.
+						: `translate3d(${ x }px,${ y }px,0)`
+				) as string;
+				ref.current.style.width = (
+					finishedMoving ? null : `${ width }px`
+				) as string;
+				ref.current.style.height = (
+					finishedMoving ? null : `${ height }px`
+				) as string;
 			},
 		} );
 
+		// @ts-expect-error Bug: `undefined` is not a valid value, so this does not reset the transform.
 		ref.current.style.transform = undefined;
 		const destination = ref.current.getBoundingClientRect();
 

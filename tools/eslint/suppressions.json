@@ -2140,16 +2140,6 @@
 			"count": 1
 		}
 	},
-	"packages/edit-site/src/components/layout/animation.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
-	"packages/edit-site/src/components/layout/hooks.js": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		}
-	},
 	"packages/edit-site/src/components/layout/index.jsx": {
 		"gutenberg/use-typescript": {
 			"count": 1
@@ -2239,15 +2229,9 @@
 			"count": 1
 		}
 	},
-	"packages/edit-site/src/components/resizable-frame/index.jsx": {
-		"gutenberg/use-typescript": {
-			"count": 1
-		},
+	"packages/edit-site/src/components/resizable-frame/index.tsx": {
 		"react-hooks/refs": {
 			"count": 4
-		},
-		"react/jsx-filename-extension": {
-			"count": 1
 		}
 	},
 	"packages/edit-site/src/components/save-button/index.jsx": {
