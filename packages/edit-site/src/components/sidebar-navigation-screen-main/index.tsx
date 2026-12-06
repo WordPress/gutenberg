@@ -12,8 +12,14 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import SidebarNavigationScreen from '../sidebar-navigation-screen';
 import SidebarNavigationItem from '../sidebar-navigation-item';
+import type {
+	MainSidebarNavigationContentProps,
+	SidebarNavigationScreenMainProps,
+} from './types';
 
-export function MainSidebarNavigationContent( { isBlockBasedTheme = true } ) {
+export function MainSidebarNavigationContent( {
+	isBlockBasedTheme = true,
+}: MainSidebarNavigationContentProps ) {
 	return (
 		<ItemGroup className="edit-site-sidebar-navigation-screen-main">
 			<SidebarNavigationItem
@@ -77,7 +83,9 @@ export function MainSidebarNavigationContent( { isBlockBasedTheme = true } ) {
 	);
 }
 
-export default function SidebarNavigationScreenMain( { customDescription } ) {
+export default function SidebarNavigationScreenMain( {
+	customDescription,
+}: SidebarNavigationScreenMainProps ) {
 	const isBlockBasedTheme = useSelect(
 		( select ) => select( coreStore ).getCurrentTheme()?.is_block_theme,
 		[]

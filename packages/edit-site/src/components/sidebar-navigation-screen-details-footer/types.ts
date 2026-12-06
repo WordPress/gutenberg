@@ -7,8 +7,10 @@ export interface RecordWithRevisionLinks {
 	};
 }
 
-export type SidebarNavigationScreenDetailsFooterProps =
-	SidebarNavigationItemProps & {
-		record?: RecordWithRevisionLinks;
-		revisionsCount?: number;
-	};
+export type SidebarNavigationScreenDetailsFooterProps = Omit<
+	SidebarNavigationItemProps,
+	'children'
+> & {
+	record?: RecordWithRevisionLinks;
+	revisionsCount?: number;
+};

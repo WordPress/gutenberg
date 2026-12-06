@@ -17,6 +17,7 @@ import { unlock } from '../../lock-unlock';
 import SidebarButton from '../sidebar-button';
 import { currentlyPreviewingTheme } from '../../utils/is-previewing-theme';
 import { SidebarNavigationContext } from '../sidebar';
+import type { SidebarNavigationScreenProps } from './types';
 
 const { useHistory, useLocation } = unlock( routerPrivateApis );
 
@@ -28,7 +29,7 @@ export default function SidebarNavigationScreen( {
 	footer,
 	description,
 	backPath: backPathProp,
-} ) {
+}: SidebarNavigationScreenProps ) {
 	const { dashboardLink, dashboardLinkText, previewingThemeName } = useSelect(
 		( select ) => {
 			const { getSettings } = unlock( select( editSiteStore ) );
@@ -42,7 +43,7 @@ export default function SidebarNavigationScreen( {
 				previewingThemeName: currentlyPreviewingThemeId
 					? decodeEntities(
 							select( coreStore ).getTheme(
-								currentlyPreviewingThemeId
+								currentlyPreviewingThemeId as string
 							)?.name?.rendered ?? ''
 						)
 					: undefined,

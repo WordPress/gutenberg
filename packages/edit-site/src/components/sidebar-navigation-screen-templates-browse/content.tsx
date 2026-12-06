@@ -8,6 +8,8 @@ import {
 } from '@wordpress/icons';
 import { TEMPLATE_POST_TYPE } from '../../utils/constants';
 import DataViewsSidebarContent from '../sidebar-dataviews';
+import type { ViewListItem } from '../sidebar-dataviews/types';
+import type { TemplateWithSource } from './types';
 
 const SOURCE_TO_ICON = {
 	user: commentAuthorAvatar,
@@ -16,8 +18,10 @@ const SOURCE_TO_ICON = {
 	site: globe,
 };
 export default function DataviewsTemplatesSidebarContent() {
-	const authorSourceMap = useSelect( ( select ) => {
-		const templates = select( coreStore ).getEntityRecords(
+	const authorSourceMap = useSelect( ( select ): Record< string, string > => {
+		const templates = select(
+			coreStore
+		).getEntityRecords< TemplateWithSource >(
 			'postType',
 			TEMPLATE_POST_TYPE,
 			{ per_page: -1 }
@@ -25,7 +29,7 @@ export default function DataviewsTemplatesSidebarContent() {
 		if ( ! templates ) {
 			return {};
 		}
-		const map = {};
+		const map: Record< string, string > = {};
 		for ( const template of templates ) {
 			if (
 				template.author_text &&
@@ -38,9 +42,11 @@ export default function DataviewsTemplatesSidebarContent() {
 		return map;
 	}, [] );
 
-	const resolveIcon = ( view ) => {
+	const resolveIcon = ( view: ViewListItem ) => {
 		const source = authorSourceMap[ view.slug ];
-		return SOURCE_TO_ICON[ source ] ?? layout;
+		return (
+			SOURCE_TO_ICON[ source as keyof typeof SOURCE_TO_ICON ] ?? layout
+		);
 	};
 
 	return (
