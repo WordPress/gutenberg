@@ -26,6 +26,7 @@ interface PreviewWrapperProps {
 	label?: string;
 	isFocused?: boolean;
 	withHoverView?: boolean;
+	className?: string;
 }
 
 function PreviewWrapper( {
@@ -33,6 +34,7 @@ function PreviewWrapper( {
 	label,
 	isFocused,
 	withHoverView,
+	className,
 }: PreviewWrapperProps ) {
 	const [ backgroundColor = 'white' ] =
 		useStyle< string >( 'color.background' );
@@ -113,6 +115,7 @@ function PreviewWrapper( {
 					tabIndex={ -1 }
 				>
 					<motion.div
+						className={ className }
 						style={ {
 							height: normalizedHeight * ratio,
 							width: '100%',
