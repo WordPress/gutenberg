@@ -96,7 +96,7 @@ export function getAttributeChanges(
 	// An update contains only modified attributes at the shallow level. Unmodified
 	// attributes are left out of the comparison.
 	//
-	// Without this, ommitted properties in attributeUpdates would look like removals.
+	// Without this, omitted properties in attributeUpdates would look like removals.
 	const previousAttributes = Object.fromEntries(
 		Object.keys( attributeUpdates ).map( ( key ) => [
 			key,

@@ -1,5 +1,4 @@
 @use "@wordpress/base-styles/variables" as *;
-@use "@wordpress/base-styles/colors" as *;
 
 .block-editor-block-draggable-chip-wrapper {
 	position: absolute;
@@ -9,14 +8,18 @@
 }
 
 .block-editor-block-draggable-chip {
-	background-color: $gray-900;
-	border-radius: $radius-small;
-	box-shadow: $elevation-small;
-	color: $white;
+	background-color: var(--wpds-color-background-surface-neutral-strong);
+	border: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral);
+	border-radius: var(--wpds-border-radius-sm);
+	box-shadow: var(--wpds-shadow-outer-sm);
+	// Keep the border inside the height, so the chip stays centered on the
+	// pointer.
+	box-sizing: border-box;
+	color: var(--wpds-color-foreground-content-neutral);
 	cursor: grabbing;
 	display: inline-flex;
 	height: $block-toolbar-height;
-	padding: 0 ( $grid-unit-15 + $border-width );
+	padding: 0 $grid-unit-15;
 	position: relative;
 	user-select: none;
 	width: max-content;
@@ -45,8 +48,8 @@
 	}
 
 	.components-flex__item {
-		font-family: $default-font;
-		font-size: $default-font-size;
+		font-family: var(--wpds-typography-font-family-body);
+		font-size: var(--wpds-typography-font-size-md);
 	}
 }
 
@@ -69,19 +72,24 @@
 	.block-editor-block-draggable-chip__disabled-icon {
 		width: $grid-unit-50 * 0.5;
 		height: $grid-unit-50 * 0.5;
-		box-shadow: inset 0 0 0 1.5px $white;
+		box-shadow: inset 0 0 0 1.5px currentColor;
 		border-radius: 50%;
 		display: inline-block;
 		padding: 0;
-		background: transparent linear-gradient(-45deg, transparent 47.5%, $white 47.5%, $white 52.5%, transparent 52.5%);
+		background: transparent linear-gradient(-45deg, transparent 47.5%, currentColor 47.5%, currentColor 52.5%, transparent 52.5%);
 
+		// Forced-colors mode strips the `box-shadow` and the gradient that
+		// draw the symbol. Keep them, in the system text color.
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			color: CanvasText;
+		}
 	}
 }
 
 .block-draggable-invalid-drag-token {
 	.block-editor-block-draggable-chip__disabled.block-editor-block-draggable-chip__disabled {
-		background-color: $gray-700;
+		background-color: var(--wpds-color-background-surface-neutral-strong);
 		opacity: 1;
-		box-shadow: $elevation-small;
 	}
 }
