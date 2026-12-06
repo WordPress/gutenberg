@@ -53,12 +53,7 @@ export const stylesRoute = {
 	path: '/styles',
 	areas: {
 		content: <SidebarGlobalStyles />,
-		sidebar: (
-			<SidebarNavigationScreenGlobalStyles
-				// @ts-expect-error Bug: `SidebarNavigationScreenGlobalStyles` takes no props.
-				backPath="/"
-			/>
-		),
+		sidebar: <SidebarNavigationScreenGlobalStyles />,
 		preview: ( { siteData }: RouteAreaProps ) => (
 			<StylesPreviewArea siteData={ siteData } />
 		),
