@@ -18,34 +18,63 @@ const SCALE_MAX = 5;
  */
 const LAYER_OPACITY_MAX = 0.25;
 
-type ShadowLayer = { offsetY: number; blur: number; opacity: number };
+/**
+ * A shadow layer. Outer layers are black, and their opacity is scaled for the
+ * background. An inset layer is a white highlight, which isn't scaled.
+ */
+type ShadowLayer = {
+	inset?: boolean;
+	offsetY: number;
+	blur: number;
+	spread?: number;
+	opacity: number;
+};
 
 /**
- * Each shadow level is four black layers, with their opacity on a white
- * background. Keep in sync with `tokens/shadow.json`, which holds the default
- * values (tested in `test/shadow.test.ts`).
+ * Layers that draw the edge of a raised surface, in place of a stroke: a white
+ * highlight along the top edge, a hairline ring around the surface, and a
+ * short contact shadow under it. Every level starts with them.
+ *
+ * The highlight shows on dark surfaces and fades out on light ones, where
+ * the ring and the shadow do the work. The ring and the contact shadow are
+ * sharp, so the per-layer cap for the soft layers doesn't apply to them.
+ */
+export const SHADOW_EDGE: ShadowLayer[] = [
+	{ inset: true, offsetY: 1, blur: 0, opacity: 0.08 },
+	{ offsetY: 0, blur: 0, spread: 0.5, opacity: 0.12 },
+	{ offsetY: 1, blur: 1, opacity: 0.06 },
+];
+
+/**
+ * Each shadow level is `SHADOW_EDGE` followed by four soft black layers, with
+ * their opacity on a white background. Keep in sync with `tokens/shadow.json`,
+ * which holds the default values (tested in `test/shadow.test.ts`).
  */
 export const SHADOW_LEVELS: Record< 'xs' | 'sm' | 'md' | 'lg', ShadowLayer[] > =
 	{
 		xs: [
+			...SHADOW_EDGE,
 			{ offsetY: 1, blur: 1, opacity: 0.03 },
 			{ offsetY: 1, blur: 2, opacity: 0.02 },
 			{ offsetY: 3, blur: 3, opacity: 0.02 },
 			{ offsetY: 4, blur: 4, opacity: 0.01 },
 		],
 		sm: [
+			...SHADOW_EDGE,
 			{ offsetY: 1, blur: 2, opacity: 0.05 },
 			{ offsetY: 2, blur: 3, opacity: 0.04 },
 			{ offsetY: 6, blur: 6, opacity: 0.03 },
 			{ offsetY: 8, blur: 8, opacity: 0.02 },
 		],
 		md: [
+			...SHADOW_EDGE,
 			{ offsetY: 2, blur: 3, opacity: 0.05 },
 			{ offsetY: 4, blur: 5, opacity: 0.04 },
 			{ offsetY: 12, blur: 12, opacity: 0.03 },
 			{ offsetY: 16, blur: 16, opacity: 0.02 },
 		],
 		lg: [
+			...SHADOW_EDGE,
 			{ offsetY: 5, blur: 15, opacity: 0.08 },
 			{ offsetY: 15, blur: 27, opacity: 0.07 },
 			{ offsetY: 30, blur: 36, opacity: 0.04 },
@@ -138,12 +167,26 @@ export function shadowTokensCSS( background: string ): [ string, string ][] {
 	return Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
 		`--wpds-shadow-outer-${ level }`,
 		layers
-			.map(
-				( { offsetY, blur, opacity } ) =>
-					`0px ${ offsetY }px ${ blur }px #000000${ toHexAlpha(
-						Math.min( opacity * scale, LAYER_OPACITY_MAX )
-					) }`
-			)
+			.map( ( layer ) => {
+				const { inset, offsetY, blur, spread = 0, opacity } = layer;
+				// Like the token build, leave out trailing zero lengths.
+				const lengths = [ 0, offsetY, blur, spread ];
+				while ( lengths.length > 2 && lengths.at( -1 ) === 0 ) {
+					lengths.pop();
+				}
+				const length = lengths
+					.map( ( value ) => `${ value }px` )
+					.join( ' ' );
+				if ( inset ) {
+					return `inset ${ length } #ffffff${ toHexAlpha( opacity ) }`;
+				}
+				const max = SHADOW_EDGE.includes( layer )
+					? 1
+					: LAYER_OPACITY_MAX;
+				return `${ length } #000000${ toHexAlpha(
+					Math.min( opacity * scale, max )
+				) }`;
+			} )
 			.join( ', ' ),
 	] );
 }
