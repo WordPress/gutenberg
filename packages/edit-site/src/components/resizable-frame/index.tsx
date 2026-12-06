@@ -11,7 +11,13 @@ import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
 import { addQueryArgs } from '@wordpress/url';
 import { Tooltip } from '@wordpress/ui';
+import type { ComponentRef, KeyboardEvent } from 'react';
 import { unlock } from '../../lock-unlock';
+import type {
+	FrameSize,
+	ResizableBoxProps,
+	ResizableFrameProps,
+} from './types';
 
 const { useLocation, useHistory } = unlock( routerPrivateApis );
 
@@ -41,8 +47,8 @@ const SNAP_TO_EDIT_CANVAS_MODE_THRESHOLD = 200;
 // Default size for the `frameSize` state.
 const INITIAL_FRAME_SIZE = { width: '100%', height: '100%' };
 
-function calculateNewHeight( width, initialAspectRatio ) {
-	const lerp = ( a, b, amount ) => {
+function calculateNewHeight( width: number, initialAspectRatio: number ) {
+	const lerp = ( a: number, b: number, amount: number ) => {
 		return a + ( b - a ) * amount;
 	};
 
@@ -75,23 +81,23 @@ function ResizableFrame( {
 	setIsOversized,
 	isReady,
 	children,
-	/** The default (unresized) width/height of the frame, based on the space available in the viewport. */
 	defaultSize,
 	innerContentStyle,
-} ) {
+}: ResizableFrameProps ) {
 	const history = useHistory();
 	const { path, query } = useLocation();
 	const { canvas = 'view' } = query;
 	const disableMotion = useReducedMotion();
-	const [ frameSize, setFrameSize ] = useState( INITIAL_FRAME_SIZE );
+	const [ frameSize, setFrameSize ] =
+		useState< FrameSize >( INITIAL_FRAME_SIZE );
 	// The width of the resizable frame when a new resize gesture starts.
-	const [ startingWidth, setStartingWidth ] = useState();
+	const [ startingWidth, setStartingWidth ] = useState< number >();
 	const [ isResizing, setIsResizing ] = useState( false );
 	const [ shouldShowHandle, setShouldShowHandle ] = useState( false );
 	const [ resizeRatio, setResizeRatio ] = useState( 1 );
 
 	const FRAME_TRANSITION = { type: 'tween', duration: isResizing ? 0 : 0.5 };
-	const frameRef = useRef( null );
+	const frameRef = useRef< ComponentRef< typeof ResizableBox > >( null );
 	const resizableHandleHelpId = useInstanceId(
 		ResizableFrame,
 		'edit-site-resizable-frame-handle-help'
@@ -102,7 +108,11 @@ function ResizableFrame( {
 		return getCurrentTheme()?.is_block_theme;
 	}, [] );
 
-	const handleResizeStart = ( _event, _direction, ref ) => {
+	const handleResizeStart: ResizableBoxProps[ 'onResizeStart' ] = (
+		_event,
+		_direction,
+		ref
+	) => {
 		// Remember the starting width so we don't have to get `ref.offsetWidth` on
 		// every resize event thereafter, which will cause layout thrashing.
 		setStartingWidth( ref.offsetWidth );
@@ -110,20 +120,25 @@ function ResizableFrame( {
 	};
 
 	// Calculate the frame size based on the window width as its resized.
-	const handleResize = ( _event, _direction, ref, delta ) => {
+	const handleResize: ResizableBoxProps[ 'onResize' ] = (
+		_event,
+		_direction,
+		ref,
+		delta
+	) => {
 		const normalizedDelta = delta.width / resizeRatio;
 		const deltaAbs = Math.abs( normalizedDelta );
 		const maxDoubledDelta =
 			delta.width < 0 // is shrinking
 				? deltaAbs
-				: ( defaultSize.width - startingWidth ) / 2;
+				: ( defaultSize.width - startingWidth! ) / 2;
 		const deltaToDouble = Math.min( deltaAbs, maxDoubledDelta );
 		const doubleSegment = deltaAbs === 0 ? 0 : deltaToDouble / deltaAbs;
 		const singleSegment = 1 - doubleSegment;
 
 		setResizeRatio( singleSegment + doubleSegment * 2 );
 
-		const updatedWidth = startingWidth + delta.width;
+		const updatedWidth = startingWidth! + delta.width;
 
 		setIsOversized( updatedWidth > defaultSize.width );
 
@@ -137,7 +152,11 @@ function ResizableFrame( {
 		} );
 	};
 
-	const handleResizeStop = ( _event, _direction, ref ) => {
+	const handleResizeStop: ResizableBoxProps[ 'onResizeStop' ] = (
+		_event,
+		_direction,
+		ref
+	) => {
 		setIsResizing( false );
 
 		if ( ! isOversized ) {
@@ -170,7 +189,9 @@ function ResizableFrame( {
 	};
 
 	// Handle resize by arrow keys
-	const handleResizableHandleKeyDown = ( event ) => {
+	const handleResizableHandleKeyDown = (
+		event: KeyboardEvent< HTMLButtonElement >
+	) => {
 		if ( ! [ 'ArrowLeft', 'ArrowRight' ].includes( event.key ) ) {
 			return;
 		}
@@ -185,7 +206,7 @@ function ResizableFrame( {
 		const newWidth = Math.min(
 			Math.max(
 				FRAME_MIN_WIDTH,
-				frameRef.current.resizable.offsetWidth + delta
+				frameRef.current!.resizable!.offsetWidth + delta
 			),
 			defaultSize.width
 		);
@@ -235,10 +256,11 @@ function ResizableFrame( {
 		<ResizableBox
 			as={ motion.div }
 			ref={ frameRef }
+			// @ts-expect-error `ResizableBox` forwards motion props to `motion.div`.
 			initial={ false }
 			variants={ frameAnimationVariants }
 			animate={ isFullWidth ? 'fullWidth' : 'default' }
-			onAnimationComplete={ ( definition ) => {
+			onAnimationComplete={ ( definition: unknown ) => {
 				if ( definition === 'fullWidth' ) {
 					setFrameSize( { width: '100%', height: '100%' } );
 				}

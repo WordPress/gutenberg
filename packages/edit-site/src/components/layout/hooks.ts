@@ -12,12 +12,12 @@ const MAX_PAUSE_TIME = 100;
  * for at least MAX_PAUSE_TIME ms), or after MAX_LOADING_TIME as a fallback
  * to prevent failed requests from blocking the editor indefinitely.
  *
- * @return {Promise<void>} Resolves when loading is considered complete.
+ * @return Resolves when loading is considered complete.
  */
-function waitWhileSiteEditorLoading() {
-	let pauseTimeout;
+function waitWhileSiteEditorLoading(): [ Promise< void >, () => void ] {
+	let pauseTimeout: ReturnType< typeof setTimeout > | undefined;
 
-	const { promise, resolve } = Promise.withResolvers();
+	const { promise, resolve } = Promise.withResolvers< void >();
 
 	function finish() {
 		unsubscribe();
