@@ -4,10 +4,11 @@ import { privateApis as editorPrivateApis } from '@wordpress/editor';
 import { __ } from '@wordpress/i18n';
 import { Progress } from '@wordpress/ui';
 import { unlock } from '../../lock-unlock';
+import type { CanvasLoaderProps } from './types';
 
 const { useStyle } = unlock( editorPrivateApis );
 
-export default function CanvasLoader( { id } ) {
+export default function CanvasLoader( { id }: CanvasLoaderProps ) {
 	const textColor = useStyle( 'color.text' );
 	const { elapsed, total } = useSelect( ( select ) => {
 		const selectorsByStatus = select( coreStore ).countSelectorsByStatus();

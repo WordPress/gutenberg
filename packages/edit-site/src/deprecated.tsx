@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import {
 	PluginMoreMenuItem as EditorPluginMoreMenuItem,
 	PluginSidebar as EditorPluginSidebar,
@@ -10,18 +11,19 @@ const isSiteEditor = getPath( window.location.href )?.includes(
 	'site-editor.php'
 );
 
-const deprecateSlot = ( name ) => {
+const deprecateSlot = ( name: string ) => {
 	deprecated( `wp.editPost.${ name }`, {
 		since: '6.6',
 		alternative: `wp.editor.${ name }`,
 	} );
 };
 
-/* eslint-disable jsdoc/require-param */
 /**
  * @see PluginMoreMenuItem in `@wordpress/editor` package.
  */
-export function PluginMoreMenuItem( props ) {
+export function PluginMoreMenuItem(
+	props: ComponentProps< typeof EditorPluginMoreMenuItem >
+) {
 	if ( ! isSiteEditor ) {
 		return null;
 	}
@@ -32,7 +34,9 @@ export function PluginMoreMenuItem( props ) {
 /**
  * @see PluginSidebar in `@wordpress/editor` package.
  */
-export function PluginSidebar( props ) {
+export function PluginSidebar(
+	props: ComponentProps< typeof EditorPluginSidebar >
+) {
 	if ( ! isSiteEditor ) {
 		return null;
 	}
@@ -43,11 +47,12 @@ export function PluginSidebar( props ) {
 /**
  * @see PluginSidebarMoreMenuItem in `@wordpress/editor` package.
  */
-export function PluginSidebarMoreMenuItem( props ) {
+export function PluginSidebarMoreMenuItem(
+	props: ComponentProps< typeof EditorPluginSidebarMoreMenuItem >
+) {
 	if ( ! isSiteEditor ) {
 		return null;
 	}
 	deprecateSlot( 'PluginSidebarMoreMenuItem' );
 	return <EditorPluginSidebarMoreMenuItem { ...props } />;
 }
-/* eslint-enable jsdoc/require-param */

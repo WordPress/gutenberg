@@ -1,6 +1,7 @@
 import { useEffect, useRef } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Settings } from '@wordpress/core-data';
 import { __, sprintf } from '@wordpress/i18n';
 import { speak } from '@wordpress/a11y';
 import { decodeEntities } from '@wordpress/html-entities';
@@ -9,11 +10,12 @@ import { unlock } from '../../lock-unlock';
 
 const { useLocation } = unlock( routerPrivateApis );
 
-export default function useTitle( title ) {
+export default function useTitle( title: string | false | undefined ) {
 	const location = useLocation();
 	const siteTitle = useSelect(
 		( select ) =>
-			select( coreStore ).getEntityRecord( 'root', 'site' )?.title,
+			select( coreStore ).getEntityRecord< Settings >( 'root', 'site' )
+				?.title,
 		[]
 	);
 	const isInitialLocationRef = useRef( true );

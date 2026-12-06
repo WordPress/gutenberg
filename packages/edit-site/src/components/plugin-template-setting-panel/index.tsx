@@ -5,10 +5,13 @@ import { store as editorStore } from '@wordpress/editor';
 import { useSelect } from '@wordpress/data';
 import { createSlotFill } from '@wordpress/components';
 import deprecated from '@wordpress/deprecated';
+import type { PluginTemplateSettingPanelProps } from './types';
 
 const { Fill, Slot } = createSlotFill( 'PluginTemplateSettingPanel' );
 
-const PluginTemplateSettingPanel = ( { children } ) => {
+const PluginTemplateSettingPanel = ( {
+	children,
+}: PluginTemplateSettingPanelProps ) => {
 	deprecated( 'wp.editSite.PluginTemplateSettingPanel', {
 		since: '6.6',
 		version: '6.8',
@@ -45,6 +48,6 @@ PluginTemplateSettingPanel.Slot = Slot;
  *	);
  * ```
  *
- * @return {Component} The component to be rendered.
+ * @return The component to be rendered.
  */
 export default PluginTemplateSettingPanel;
