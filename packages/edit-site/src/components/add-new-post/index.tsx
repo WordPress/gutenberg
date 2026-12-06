@@ -12,8 +12,15 @@ import { store as coreStore } from '@wordpress/core-data';
 import { store as noticesStore } from '@wordpress/notices';
 import { decodeEntities } from '@wordpress/html-entities';
 import { serialize, synchronizeBlocksWithTemplate } from '@wordpress/blocks';
+import type { Post } from '@wordpress/core-data';
+import type { FormEvent } from 'react';
+import type { AddNewPostModalProps, PostTypeWithTemplate } from './types';
 
-export default function AddNewPostModal( { postType, onSave, onClose } ) {
+export default function AddNewPostModal( {
+	postType,
+	onSave,
+	onClose,
+}: AddNewPostModalProps ) {
 	const labels = useSelect(
 		( select ) => select( coreStore ).getPostType( postType )?.labels,
 		[ postType ]
@@ -26,7 +33,7 @@ export default function AddNewPostModal( { postType, onSave, onClose } ) {
 		useDispatch( noticesStore );
 	const { resolveSelect } = useRegistry();
 
-	async function createPost( event ) {
+	async function createPost( event: FormEvent< HTMLFormElement > ) {
 		event.preventDefault();
 
 		if ( isCreatingPost ) {
@@ -34,9 +41,10 @@ export default function AddNewPostModal( { postType, onSave, onClose } ) {
 		}
 		setIsCreatingPost( true );
 		try {
-			const postTypeObject =
-				await resolveSelect( coreStore ).getPostType( postType );
-			const newPage = await saveEntityRecord(
+			const postTypeObject = ( await resolveSelect(
+				coreStore
+			).getPostType( postType ) ) as PostTypeWithTemplate;
+			const newPage = ( await saveEntityRecord(
 				'postType',
 				postType,
 				{
@@ -55,7 +63,7 @@ export default function AddNewPostModal( { postType, onSave, onClose } ) {
 							: undefined,
 				},
 				{ throwOnError: true }
-			);
+			) ) as Post;
 
 			onSave( newPage );
 
@@ -70,8 +78,9 @@ export default function AddNewPostModal( { postType, onSave, onClose } ) {
 			);
 		} catch ( error ) {
 			const errorMessage =
-				error.message && error.code !== 'unknown_error'
-					? error.message
+				( error as { message?: string } ).message &&
+				( error as { code?: string } ).code !== 'unknown_error'
+					? ( error as { message: string } ).message
 					: __( 'An error occurred while creating the item.' );
 
 			createErrorNotice( errorMessage, {
@@ -86,7 +95,7 @@ export default function AddNewPostModal( { postType, onSave, onClose } ) {
 		<Modal
 			title={
 				// translators: %s: post type singular_name label e.g: "Page".
-				sprintf( __( 'Draft new: %s' ), labels?.singular_name )
+				sprintf( __( 'Draft new: %s' ), labels?.singular_name! )
 			}
 			onRequestClose={ onClose }
 			focusOnMount="firstContentElement"
