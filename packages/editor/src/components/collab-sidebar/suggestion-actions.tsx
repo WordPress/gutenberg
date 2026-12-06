@@ -13,15 +13,15 @@ import { check, closeSmall } from '@wordpress/icons';
 import {
 	findStructuralOp,
 	hasAttributeConflict,
-	parseSuggestionPayload,
 	useSuggestionsProvider,
 } from '../suggestion-mode';
 import SuggestionSummary from '../suggestion-mode/suggestion-summary';
 import {
+	PENDING,
 	REJECTED,
 	getDecision,
-	getSuggestionStatus,
 } from '../suggestion-mode/suggestion-status';
+import { getSuggestionNote } from '../suggestion-mode/suggestion-store';
 import {
 	findSuggestionText,
 	stripSuggestionMarkers,
@@ -88,10 +88,8 @@ function readBlockText(
  * @return Controls, or null if the thread has no payload.
  */
 export function useSuggestionDecision( thread: any ) {
-	const payload = useMemo(
-		() => parseSuggestionPayload( thread?.meta?._wp_suggestion ),
-		[ thread?.meta?._wp_suggestion ]
-	);
+	const note = getSuggestionNote( thread );
+	const payload = note?.payload ?? null;
 	const { applySuggestion, rejectSuggestion } = useSuggestionsProvider();
 	const [ busy, setBusy ] = useState( false );
 	const [ showStaleDialog, setShowStaleDialog ] = useState( false );
@@ -128,7 +126,7 @@ export function useSuggestionDecision( thread: any ) {
 		return null;
 	}
 
-	const suggestionStatus = getSuggestionStatus( thread );
+	const suggestionStatus = note?.status ?? PENDING;
 	const decision = getDecision( suggestionStatus );
 	// Decided, whether or not the post has been saved since.
 	const isResolved = decision !== null;
