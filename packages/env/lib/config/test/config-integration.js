@@ -7,20 +7,6 @@ const mkdir = vi.fn();
 const writeFile = vi.fn();
 const existsSync = vi.fn();
 const lookupDns = vi.fn();
-const gotPath = require.resolve( 'got' );
-const originalGot = require( gotPath );
-const got = vi.fn( ( url ) => ( {
-	json: () => {
-		if ( url === 'https://api.wordpress.org/core/stable-check/1.0/' ) {
-			return Promise.resolve( {
-				'1.0': 'insecure',
-				'99.1.1': 'outdated',
-				'100.0.0': 'latest',
-				'100.0.1': 'fancy',
-			} );
-		}
-	},
-} ) );
 const detectDirectoryTypePath = require.resolve( '../detect-directory-type' );
 const originalDetectDirectoryType = require( detectDirectoryTypePath );
 const detectDirectoryType = vi.fn();
@@ -60,7 +46,6 @@ try {
 	require.cache.dns = {
 		exports: { promises: { lookup: lookupDns } },
 	};
-	require.cache[ gotPath ].exports = got;
 	require.cache[ detectDirectoryTypePath ].exports = detectDirectoryType;
 	loadConfig = require( loadConfigPath );
 } finally {
@@ -71,7 +56,6 @@ try {
 			delete require.cache[ modulePath ];
 		}
 	}
-	require.cache[ gotPath ].exports = originalGot;
 	require.cache[ detectDirectoryTypePath ].exports =
 		originalDetectDirectoryType;
 }
@@ -79,6 +63,15 @@ const md5 = require( '../../md5' );
 
 describe( 'Config Integration', () => {
 	beforeEach( () => {
+		vi.stubGlobal(
+			'fetch',
+			vi.fn().mockResolvedValue( {
+				ok: true,
+				status: 200,
+				headers: new Headers(),
+				json: async () => ( { '100.0.0': 'latest' } ),
+			} )
+		);
 		readFile.mockReset().mockRejectedValue( { code: 'ENOENT' } );
 		stat.mockReset().mockResolvedValue( true );
 		mkdir.mockReset().mockResolvedValue();
@@ -93,6 +86,7 @@ describe( 'Config Integration', () => {
 	} );
 
 	afterEach( () => {
+		vi.unstubAllGlobals();
 		delete process.env.WP_ENV_HOME;
 		delete process.env.WP_ENV_PORT;
 		delete process.env.WP_ENV_MYSQL_PORT;
