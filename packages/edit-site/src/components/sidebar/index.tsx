@@ -7,17 +7,33 @@ import {
 	useLayoutEffect,
 } from '@wordpress/element';
 import { focus } from '@wordpress/dom';
+import type { RefObject } from 'react';
+import type {
+	NavigationDirection,
+	NavigationState,
+	SidebarContentProps,
+	SidebarContentWrapperProps,
+	SidebarNavigation,
+	SidebarNavigationProviderProps,
+} from './types';
 
-export const SidebarNavigationContext = createContext( () => {} );
+export const SidebarNavigationContext = createContext< SidebarNavigation >(
+	// @ts-expect-error Bug: The default value is a function, and consumers read `get` and `navigate` from it.
+	() => {}
+);
 SidebarNavigationContext.displayName = 'SidebarNavigationContext';
 
 // Focus a sidebar element after a navigation. The element to focus is either
 // specified by `focusSelector` (when navigating back) or it is the first
 // tabbable element (usually the "Back" button).
-function focusSidebarElement( el, direction, focusSelector ) {
+function focusSidebarElement(
+	el: HTMLElement,
+	direction: NavigationDirection,
+	focusSelector: string | null
+) {
 	let elementToFocus;
 	if ( direction === 'back' && focusSelector ) {
-		elementToFocus = el.querySelector( focusSelector );
+		elementToFocus = el.querySelector< HTMLElement >( focusSelector );
 	}
 	if ( direction !== null && ! elementToFocus ) {
 		const [ firstTabbable ] = focus.tabbable.find( el );
@@ -29,7 +45,7 @@ function focusSidebarElement( el, direction, focusSelector ) {
 // Navigation state that is updated when navigating back or forward. Helps us
 // manage the animations and also focus.
 function createNavState() {
-	let state = {
+	let state: NavigationState = {
 		direction: null,
 		focusSelector: null,
 	};
@@ -38,7 +54,10 @@ function createNavState() {
 		get() {
 			return state;
 		},
-		navigate( direction, focusSelector = null ) {
+		navigate(
+			direction: NavigationDirection,
+			focusSelector: string | null = null
+		) {
 			state = {
 				direction,
 				focusSelector:
@@ -50,14 +69,18 @@ function createNavState() {
 	};
 }
 
-function SidebarContentWrapper( { children, shouldAnimate } ) {
+function SidebarContentWrapper( {
+	children,
+	shouldAnimate,
+}: SidebarContentWrapperProps ) {
 	const navState = useContext( SidebarNavigationContext );
-	const wrapperRef = useRef();
-	const [ navAnimation, setNavAnimation ] = useState( null );
+	const wrapperRef = useRef< HTMLDivElement >( undefined );
+	const [ navAnimation, setNavAnimation ] =
+		useState< NavigationDirection >( null );
 
 	useLayoutEffect( () => {
 		const { direction, focusSelector } = navState.get();
-		focusSidebarElement( wrapperRef.current, direction, focusSelector );
+		focusSidebarElement( wrapperRef.current!, direction, focusSelector );
 		setNavAnimation( direction );
 	}, [ navState ] );
 
@@ -76,13 +99,18 @@ function SidebarContentWrapper( { children, shouldAnimate } ) {
 	);
 
 	return (
-		<div ref={ wrapperRef } className={ wrapperCls }>
+		<div
+			ref={ wrapperRef as RefObject< HTMLDivElement > }
+			className={ wrapperCls }
+		>
 			{ children }
 		</div>
 	);
 }
 
-export function SidebarNavigationProvider( { children } ) {
+export function SidebarNavigationProvider( {
+	children,
+}: SidebarNavigationProviderProps ) {
 	const [ navState ] = useState( createNavState );
 
 	return (
@@ -92,7 +120,11 @@ export function SidebarNavigationProvider( { children } ) {
 	);
 }
 
-export function SidebarContent( { routeKey, shouldAnimate, children } ) {
+export function SidebarContent( {
+	routeKey,
+	shouldAnimate,
+	children,
+}: SidebarContentProps ) {
 	return (
 		<div className="edit-site-sidebar__content">
 			<SidebarContentWrapper

@@ -5,15 +5,17 @@ import { isRTL } from '@wordpress/i18n';
 import { chevronRightSmall, chevronLeftSmall, Icon } from '@wordpress/icons';
 import { privateApis as routerPrivateApis } from '@wordpress/router';
 import { useContext } from '@wordpress/element';
+import type { MouseEvent } from 'react';
 import { unlock } from '../../lock-unlock';
 import { SidebarNavigationContext } from '../sidebar';
+import type { SidebarNavigationItemProps } from './types';
 
 const { useHistory, useLink, useLocation } = unlock( routerPrivateApis );
 
 export default function SidebarNavigationItem( {
 	isHidden = false,
 	...props
-} ) {
+}: SidebarNavigationItemProps ) {
 	if ( isHidden ) {
 		return null;
 	}
@@ -32,7 +34,7 @@ function SidebarNavigationItemContent( {
 	activeOnRouteName,
 	children,
 	...props
-} ) {
+}: Omit< SidebarNavigationItemProps, 'isHidden' > ) {
 	const history = useHistory();
 	const linkProps = useLink( to );
 	const { name } = useLocation();
@@ -40,7 +42,7 @@ function SidebarNavigationItemContent( {
 
 	const isActive = activeOnRouteName && name === activeOnRouteName;
 	// If there is no custom click handler, create one that navigates to `params`.
-	function handleClick( e ) {
+	function handleClick( e: MouseEvent< HTMLDivElement > ) {
 		if ( onClick ) {
 			onClick( e );
 			navigate( 'forward' );

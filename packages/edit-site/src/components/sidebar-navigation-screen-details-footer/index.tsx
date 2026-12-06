@@ -3,19 +3,21 @@ import { addQueryArgs } from '@wordpress/url';
 import { __experimentalItemGroup as ItemGroup } from '@wordpress/components';
 import { backup } from '@wordpress/icons';
 import SidebarNavigationItem from '../sidebar-navigation-item';
+import type { SidebarNavigationItemProps } from '../sidebar-navigation-item/types';
+import type { SidebarNavigationScreenDetailsFooterProps } from './types';
 
 export default function SidebarNavigationScreenDetailsFooter( {
 	record,
 	revisionsCount,
 	...otherProps
-} ) {
+}: SidebarNavigationScreenDetailsFooterProps ) {
 	/*
 	 * There might be other items in the future,
 	 * but for now it's just modified date.
 	 * Later we might render a list of items and isolate
 	 * the following logic.
 	 */
-	const hrefProps = {};
+	const hrefProps: Pick< SidebarNavigationItemProps, 'href' | 'as' > = {};
 	const lastRevisionId =
 		record?._links?.[ 'predecessor-version' ]?.[ 0 ]?.id ?? null;
 
@@ -34,7 +36,7 @@ export default function SidebarNavigationScreenDetailsFooter( {
 	 */
 	if ( lastRevisionId && revisionsCount > 1 ) {
 		hrefProps.href = addQueryArgs( 'revision.php', {
-			revision: record?._links[ 'predecessor-version' ][ 0 ].id,
+			revision: record?._links![ 'predecessor-version' ]![ 0 ].id,
 		} );
 		hrefProps.as = 'a';
 	}

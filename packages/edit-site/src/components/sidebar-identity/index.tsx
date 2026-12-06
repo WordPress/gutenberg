@@ -2,7 +2,9 @@ import { Page } from '@wordpress/admin-ui';
 import { __, _x } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as coreStore } from '@wordpress/core-data';
+import type { Settings } from '@wordpress/core-data';
 import { DataForm } from '@wordpress/dataviews';
+import type { Field } from '@wordpress/dataviews';
 import { decodeEntities } from '@wordpress/html-entities';
 import { privateApis as mediaUtilsPrivateApis } from '@wordpress/media-utils';
 import { useViewConfig } from '@wordpress/views';
@@ -14,7 +16,7 @@ const { MediaEdit } = unlock( mediaUtilsPrivateApis );
 // view configuration alone.
 const VIEW_CONFIG_FIELDS = [ 'form' ];
 
-const fields = [
+const fields: Field< Settings >[] = [
 	{
 		id: 'title',
 		type: 'text',
@@ -64,7 +66,10 @@ const fields = [
 export default function SidebarIdentity() {
 	const data = useSelect(
 		( select ) =>
-			select( coreStore ).getEditedEntityRecord( 'root', 'site' ),
+			select( coreStore ).getEditedEntityRecord(
+				'root',
+				'site'
+			) as Settings,
 		[]
 	);
 	const { editEntityRecord } = useDispatch( coreStore );
@@ -74,7 +79,7 @@ export default function SidebarIdentity() {
 		fields: VIEW_CONFIG_FIELDS,
 	} );
 
-	const onChange = ( edits ) => {
+	const onChange = ( edits: Partial< Settings > ) => {
 		editEntityRecord( 'root', 'site', undefined, edits );
 	};
 
