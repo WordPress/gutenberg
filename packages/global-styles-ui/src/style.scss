@@ -16,6 +16,13 @@
 	}
 }
 
+// Opt out the background too, so the text and swatches on it keep their contrast.
+.global-styles-ui-preview__styles {
+	@media (forced-colors: active) {
+		forced-color-adjust: none;
+	}
+}
+
 .global-styles-ui-typography-preview {
 	display: flex;
 	align-items: center;
