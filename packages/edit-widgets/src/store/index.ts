@@ -12,8 +12,6 @@ import { unlock } from '../lock-unlock';
  * Block editor data store configuration.
  *
  * @see https://github.com/WordPress/gutenberg/blob/HEAD/packages/data/README.md#register
- *
- * @type {Object}
  */
 const storeConfig = {
 	reducer,
@@ -26,8 +24,6 @@ const storeConfig = {
  * Store definition for the edit widgets namespace.
  *
  * @see https://github.com/WordPress/gutenberg/blob/HEAD/packages/data/README.md#createReduxStore
- *
- * @type {Object}
  */
 export const store = createReduxStore( STORE_NAME, storeConfig );
 register( store );

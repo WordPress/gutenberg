@@ -4,6 +4,8 @@ import { store as interfaceStore } from '@wordpress/interface';
 import { getWidgetIdFromBlock } from '@wordpress/widgets';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
+import type { BatchRequest, Sidebar, Widget } from '@wordpress/core-data';
 import { transformBlockToWidget } from './transformers';
 import {
 	buildWidgetAreaPostId,
@@ -14,18 +16,19 @@ import {
 	WIDGET_AREA_ENTITY_TYPE,
 } from './utils';
 import { STORE_NAME as editWidgetsStoreName } from './constants';
+import type { EditWidgetsThunkArgs, InsertionPoint, StubPost } from './types';
 
 /**
  * Persists a stub post with given ID to core data store. The post is meant to be in-memory only and
  * shouldn't be saved via the API.
  *
- * @param {string} id     Post ID.
- * @param {Array}  blocks Blocks the post should consist of.
- * @return {Object} The post object.
+ * @param id     Post ID.
+ * @param blocks Blocks the post should consist of.
+ * @return The post object.
  */
 export const persistStubPost =
-	( id, blocks ) =>
-	( { registry } ) => {
+	( id: string, blocks: Block[] ) =>
+	( { registry }: EditWidgetsThunkArgs ) => {
 		const stubPost = createStubPost( id, blocks );
 		registry
 			.dispatch( coreStore )
@@ -45,11 +48,11 @@ export const persistStubPost =
  *
  * Creates a snackbar notice on either success or error.
  *
- * @return {Function} An action creator.
+ * @return An action creator.
  */
 export const saveEditedWidgetAreas =
 	() =>
-	async ( { select, dispatch, registry } ) => {
+	async ( { select, dispatch, registry }: EditWidgetsThunkArgs ) => {
 		const editedWidgetAreas = select.getEditedWidgetAreas();
 		if ( ! editedWidgetAreas?.length ) {
 			return;
@@ -63,8 +66,11 @@ export const saveEditedWidgetAreas =
 				} );
 		} catch ( e ) {
 			registry.dispatch( noticesStore ).createErrorNotice(
-				/* translators: %s: The error message. */
-				sprintf( __( 'There was an error. %s' ), e.message ),
+				sprintf(
+					/* translators: %s: The error message. */
+					__( 'There was an error. %s' ),
+					( e as Error ).message
+				),
 				{
 					type: 'snackbar',
 				}
@@ -76,26 +82,25 @@ export const saveEditedWidgetAreas =
  * Converts all the blocks from specified widget areas into widgets,
  * and submits a batch request to save everything at once.
  *
- * @param {Object[]} widgetAreas Widget areas to save.
- * @return {Function} An action creator.
+ * @param widgetAreas Widget areas to save.
+ * @return An action creator.
  */
 export const saveWidgetAreas =
-	( widgetAreas ) =>
-	async ( { dispatch, registry } ) => {
+	( widgetAreas: Sidebar[] ) =>
+	async ( { dispatch, registry }: EditWidgetsThunkArgs ) => {
 		try {
 			for ( const widgetArea of widgetAreas ) {
 				await dispatch.saveWidgetArea( widgetArea.id );
 			}
 		} finally {
 			// saveEditedEntityRecord resets the resolution status, let's fix it manually.
-			await registry
-				.dispatch( coreStore )
-				.finishResolution(
-					'getEntityRecord',
-					KIND,
-					WIDGET_AREA_ENTITY_TYPE,
-					buildWidgetAreasQuery()
-				);
+			await registry.dispatch( coreStore ).finishResolution(
+				'getEntityRecord',
+				KIND,
+				// @ts-expect-error Bug: `finishResolution` takes the selector arguments as a single array, so the intended resolution is not marked as finished.
+				WIDGET_AREA_ENTITY_TYPE,
+				buildWidgetAreasQuery()
+			);
 		}
 	};
 
@@ -103,12 +108,12 @@ export const saveWidgetAreas =
  * Converts all the blocks from a widget area specified by ID into widgets,
  * and submits a batch request to save everything at once.
  *
- * @param {string} widgetAreaId ID of the widget area to process.
- * @return {Function} An action creator.
+ * @param widgetAreaId ID of the widget area to process.
+ * @return An action creator.
  */
 export const saveWidgetArea =
-	( widgetAreaId ) =>
-	async ( { select, registry } ) => {
+	( widgetAreaId: string ) =>
+	async ( { select, registry }: EditWidgetsThunkArgs ) => {
 		const widgets = select.getWidgets();
 
 		const post = registry
@@ -117,7 +122,7 @@ export const saveWidgetArea =
 				KIND,
 				POST_TYPE,
 				buildWidgetAreaPostId( widgetAreaId )
-			);
+			) as unknown as StubPost;
 
 		// Get all widgets from this area
 		const areaWidgets = Object.values( widgets ).filter(
@@ -128,7 +133,7 @@ export const saveWidgetArea =
 		// Why? We filter out the widgets with duplicate IDs to prevent adding more than one instance of a widget
 		// implemented using a function. WordPress doesn't support having more than one instance of these, if you try to
 		// save multiple instances of these in different sidebars you will run into undefined behaviors.
-		const usedReferenceWidgets = [];
+		const usedReferenceWidgets: unknown[] = [];
 		const widgetsBlocks = post.blocks.filter( ( block ) => {
 			const { id } = block.attributes;
 
@@ -153,7 +158,7 @@ export const saveWidgetArea =
 		}
 
 		const batchMeta = [];
-		const batchTasks = [];
+		const batchTasks: BatchRequest[] = [];
 		const sidebarWidgetsIds = [];
 		const claimedWidgetIds = new Set();
 		for ( let i = 0; i < widgetsBlocks.length; i++ ) {
@@ -181,7 +186,7 @@ export const saveWidgetArea =
 				}
 			}
 
-			const oldWidget = widgets[ widgetId ];
+			const oldWidget = widgets[ widgetId! ];
 			const widget = transformBlockToWidget( block, oldWidget );
 
 			// We'll replace the null widgetId after save, but we track it here
@@ -238,9 +243,9 @@ export const saveWidgetArea =
 			);
 		}
 
-		const records = await registry
+		const records = ( await registry
 			.dispatch( coreStore )
-			.__experimentalBatch( batchTasks );
+			.__experimentalBatch( batchTasks ) ) as Widget[];
 		const preservedRecords = records.filter(
 			( record ) => ! record.hasOwnProperty( 'deleted' )
 		);
@@ -308,12 +313,12 @@ export const saveWidgetArea =
 /**
  * Sets the clientId stored for a particular widgetId.
  *
- * @param {number} clientId Client id.
- * @param {number} widgetId Widget id.
+ * @param clientId Client id.
+ * @param widgetId Widget id.
  *
- * @return {Object} Action.
+ * @return Action.
  */
-export function setWidgetIdForClientId( clientId, widgetId ) {
+export function setWidgetIdForClientId( clientId: number, widgetId: number ) {
 	return {
 		type: 'SET_WIDGET_ID_FOR_CLIENT_ID',
 		clientId,
@@ -324,11 +329,13 @@ export function setWidgetIdForClientId( clientId, widgetId ) {
 /**
  * Sets the open state of all the widget areas.
  *
- * @param {Object} widgetAreasOpenState The open states of all the widget areas.
+ * @param widgetAreasOpenState The open states of all the widget areas.
  *
- * @return {Object} Action.
+ * @return Action.
  */
-export function setWidgetAreasOpenState( widgetAreasOpenState ) {
+export function setWidgetAreasOpenState(
+	widgetAreasOpenState: Record< string, boolean >
+) {
 	return {
 		type: 'SET_WIDGET_AREAS_OPEN_STATE',
 		widgetAreasOpenState,
@@ -338,12 +345,12 @@ export function setWidgetAreasOpenState( widgetAreasOpenState ) {
 /**
  * Sets the open state of the widget area.
  *
- * @param {string}  clientId The clientId of the widget area.
- * @param {boolean} isOpen   Whether the widget area should be opened.
+ * @param clientId The clientId of the widget area.
+ * @param isOpen   Whether the widget area should be opened.
  *
- * @return {Object} Action.
+ * @return Action.
  */
-export function setIsWidgetAreaOpen( clientId, isOpen ) {
+export function setIsWidgetAreaOpen( clientId: string, isOpen: boolean ) {
 	return {
 		type: 'SET_IS_WIDGET_AREA_OPEN',
 		clientId,
@@ -354,16 +361,16 @@ export function setIsWidgetAreaOpen( clientId, isOpen ) {
 /**
  * Returns an action object used to open/close the inserter.
  *
- * @param {boolean|Object} value                Whether the inserter should be
- *                                              opened (true) or closed (false).
- *                                              To specify an insertion point,
- *                                              use an object.
- * @param {string}         value.rootClientId   The root client ID to insert at.
- * @param {number}         value.insertionIndex The index to insert at.
+ * @param          value                Whether the inserter should be
+ *                                      opened (true) or closed (false).
+ *                                      To specify an insertion point,
+ *                                      use an object.
+ * @param {string} value.rootClientId   The root client ID to insert at.
+ * @param {number} value.insertionIndex The index to insert at.
  *
- * @return {Object} Action object.
+ * @return Action object.
  */
-export function setIsInserterOpened( value ) {
+export function setIsInserterOpened( value: boolean | InsertionPoint ) {
 	return {
 		type: 'SET_IS_INSERTER_OPENED',
 		value,
@@ -373,10 +380,10 @@ export function setIsInserterOpened( value ) {
 /**
  * Returns an action object used to open/close the list view.
  *
- * @param {boolean} isOpen A boolean representing whether the list view should be opened or closed.
- * @return {Object} Action object.
+ * @param isOpen A boolean representing whether the list view should be opened or closed.
+ * @return Action object.
  */
-export function setIsListViewOpened( isOpen ) {
+export function setIsListViewOpened( isOpen: boolean ) {
 	return {
 		type: 'SET_IS_LIST_VIEW_OPENED',
 		isOpen,
@@ -386,11 +393,11 @@ export function setIsListViewOpened( isOpen ) {
 /**
  * Returns an action object signalling that the user closed the sidebar.
  *
- * @return {Object} Action creator.
+ * @return Action creator.
  */
 export const closeGeneralSidebar =
 	() =>
-	( { registry } ) => {
+	( { registry }: EditWidgetsThunkArgs ) => {
 		registry
 			.dispatch( interfaceStore )
 			.disableComplementaryArea( editWidgetsStoreName );
@@ -399,12 +406,12 @@ export const closeGeneralSidebar =
 /**
  * Action that handles moving a block between widget areas
  *
- * @param {string} clientId     The clientId of the block to move.
- * @param {string} widgetAreaId The id of the widget area to move the block to.
+ * @param clientId     The clientId of the block to move.
+ * @param widgetAreaId The id of the widget area to move the block to.
  */
 export const moveBlockToWidgetArea =
-	( clientId, widgetAreaId ) =>
-	async ( { dispatch, select, registry } ) => {
+	( clientId: string, widgetAreaId: string ) =>
+	async ( { dispatch, select, registry }: EditWidgetsThunkArgs ) => {
 		const sourceRootClientId = registry
 			.select( blockEditorStore )
 			.getBlockRootClientId( clientId );
@@ -416,7 +423,7 @@ export const moveBlockToWidgetArea =
 		const destinationWidgetAreaBlock = widgetAreas.find(
 			( { attributes } ) => attributes.id === widgetAreaId
 		);
-		const destinationRootClientId = destinationWidgetAreaBlock.clientId;
+		const destinationRootClientId = destinationWidgetAreaBlock!.clientId;
 
 		// Get the index for moving to the end of the destination widget area.
 		const destinationInnerBlocksClientIds = registry
@@ -447,7 +454,7 @@ export const moveBlockToWidgetArea =
 /**
  * Returns an action object used to signal that widget saving is unlocked.
  *
- * @param {string} lockName The lock name.
+ * @param lockName The lock name.
  *
  * @example
  * ```js
@@ -464,9 +471,9 @@ export const moveBlockToWidgetArea =
  * };
  * ```
  *
- * @return {Object} Action object
+ * @return Action object
  */
-export function unlockWidgetSaving( lockName ) {
+export function unlockWidgetSaving( lockName: string ) {
 	return {
 		type: 'UNLOCK_WIDGET_SAVING',
 		lockName,
@@ -476,7 +483,7 @@ export function unlockWidgetSaving( lockName ) {
 /**
  * Returns an action object used to signal that widget saving is locked.
  *
- * @param {string} lockName The lock name.
+ * @param lockName The lock name.
  *
  * @example
  * ```js
@@ -493,9 +500,9 @@ export function unlockWidgetSaving( lockName ) {
  * };
  * ```
  *
- * @return {Object} Action object
+ * @return Action object
  */
-export function lockWidgetSaving( lockName ) {
+export function lockWidgetSaving( lockName: string ) {
 	return {
 		type: 'LOCK_WIDGET_SAVING',
 		lockName,

@@ -2,6 +2,8 @@ import { createSelector, createRegistrySelector } from '@wordpress/data';
 import { getWidgetIdFromBlock } from '@wordpress/widgets';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as blockEditorStore } from '@wordpress/block-editor';
+import type { Block } from '@wordpress/blocks';
+import type { Sidebar, Widget } from '@wordpress/core-data';
 import {
 	buildWidgetsQuery,
 	buildWidgetAreasQuery,
@@ -11,8 +13,7 @@ import {
 	WIDGET_AREA_ENTITY_TYPE,
 } from './utils';
 import { STORE_NAME as editWidgetsStoreName } from './constants';
-
-/** @typedef {import('@wordpress/blocks').Block} Block */
+import type { EditWidgetsState, InsertionPoint, StubPost } from './types';
 
 const EMPTY_INSERTION_POINT = {
 	rootClientId: undefined,
@@ -27,7 +28,7 @@ const EMPTY_INSERTION_POINT = {
 export const getWidgets = createRegistrySelector( ( select ) =>
 	createSelector(
 		() => {
-			const widgets = select( coreStore ).getEntityRecords(
+			const widgets = select( coreStore ).getEntityRecords< Widget >(
 				'root',
 				'widget',
 				buildWidgetsQuery()
@@ -40,7 +41,7 @@ export const getWidgets = createRegistrySelector( ( select ) =>
 						...allWidgets,
 						[ widget.id ]: widget,
 					} ),
-					{}
+					{} as Record< string, Widget >
 				) ?? {}
 			);
 		},
@@ -62,7 +63,7 @@ export const getWidgets = createRegistrySelector( ( select ) =>
  * @return {Object} API widget data for a particular widget ID.
  */
 export const getWidget = createRegistrySelector(
-	( select ) => ( state, id ) => {
+	( select ) => ( state: EditWidgetsState, id: number ) => {
 		const widgets = select( editWidgetsStoreName ).getWidgets();
 		return widgets[ id ];
 	}
@@ -89,14 +90,14 @@ export const getWidgetAreas = createRegistrySelector( ( select ) => () => {
  * @return {Object} Containing widget area.
  */
 export const getWidgetAreaForWidgetId = createRegistrySelector(
-	( select ) => ( state, widgetId ) => {
+	( select ) => ( state: EditWidgetsState, widgetId: string ) => {
 		const widgetAreas = select( editWidgetsStoreName ).getWidgetAreas();
-		return widgetAreas.find( ( widgetArea ) => {
+		return widgetAreas.find( ( widgetArea: Sidebar ) => {
 			const post = select( coreStore ).getEditedEntityRecord(
 				KIND,
 				POST_TYPE,
 				buildWidgetAreaPostId( widgetArea.id )
-			);
+			) as unknown as StubPost;
 			const blockWidgetIds = post.blocks.map( ( block ) =>
 				getWidgetIdFromBlock( block )
 			);
@@ -111,10 +112,9 @@ export const getWidgetAreaForWidgetId = createRegistrySelector(
  * @param {string} clientId The client id of a block in a widget area.
  *
  * @return {Block | null} The widget area block.
- * @type {(state: Record<string, unknown>, clientId: string) => Block | null}
  */
 export const getParentWidgetAreaBlock = createRegistrySelector(
-	( select ) => ( state, clientId ) => {
+	( select ) => ( state: EditWidgetsState, clientId: string ) => {
 		const { getBlock, getBlockName, getBlockParents } =
 			select( blockEditorStore );
 		const blockParents = getBlockParents( clientId );
@@ -122,7 +122,7 @@ export const getParentWidgetAreaBlock = createRegistrySelector(
 			( parentClientId ) =>
 				getBlockName( parentClientId ) === 'core/widget-area'
 		);
-		return getBlock( widgetAreaClientId );
+		return getBlock( widgetAreaClientId! ) as Block | null;
 	}
 );
 
@@ -132,25 +132,25 @@ export const getParentWidgetAreaBlock = createRegistrySelector(
  * @return {Object[]} List of edited widget area entity records.
  */
 export const getEditedWidgetAreas = createRegistrySelector(
-	( select ) => ( state, ids ) => {
+	( select ) => ( state: EditWidgetsState, ids?: string[] ) => {
 		let widgetAreas = select( editWidgetsStoreName ).getWidgetAreas();
 		if ( ! widgetAreas ) {
 			return [];
 		}
 		if ( ids ) {
-			widgetAreas = widgetAreas.filter( ( { id } ) =>
+			widgetAreas = widgetAreas.filter( ( { id }: Sidebar ) =>
 				ids.includes( id )
 			);
 		}
 		return widgetAreas
-			.filter( ( { id } ) =>
+			.filter( ( { id }: Sidebar ) =>
 				select( coreStore ).hasEditsForEntityRecord(
 					KIND,
 					POST_TYPE,
 					buildWidgetAreaPostId( id )
 				)
 			)
-			.map( ( { id } ) =>
+			.map( ( { id }: Sidebar ) =>
 				select( coreStore ).getEditedEntityRecord(
 					KIND,
 					WIDGET_AREA_ENTITY_TYPE,
@@ -168,7 +168,10 @@ export const getEditedWidgetAreas = createRegistrySelector(
  */
 export const getReferenceWidgetBlocks = createRegistrySelector(
 	( select ) =>
-		( state, referenceWidgetName = null ) => {
+		(
+			state: EditWidgetsState,
+			referenceWidgetName: string | null = null
+		) => {
 			const results = [];
 			const widgetAreas = select( editWidgetsStoreName ).getWidgetAreas();
 			for ( const _widgetArea of widgetAreas ) {
@@ -176,7 +179,7 @@ export const getReferenceWidgetBlocks = createRegistrySelector(
 					KIND,
 					POST_TYPE,
 					buildWidgetAreaPostId( _widgetArea.id )
-				);
+				) as unknown as StubPost;
 				for ( const block of post.blocks ) {
 					if (
 						block.name === 'core/legacy-widget' &&
@@ -200,7 +203,7 @@ export const getReferenceWidgetBlocks = createRegistrySelector(
 export const isSavingWidgetAreas = createRegistrySelector( ( select ) => () => {
 	const widgetAreasIds = select( editWidgetsStoreName )
 		.getWidgetAreas()
-		?.map( ( { id } ) => id );
+		?.map( ( { id }: Sidebar ) => id );
 	if ( ! widgetAreasIds ) {
 		return false;
 	}
@@ -237,12 +240,15 @@ export const isSavingWidgetAreas = createRegistrySelector( ( select ) => () => {
 /**
  * Gets whether the widget area is opened.
  *
- * @param {Array}  state    The open state of the widget areas.
- * @param {string} clientId The clientId of the widget area.
+ * @param state    The open state of the widget areas.
+ * @param clientId The clientId of the widget area.
  *
- * @return {boolean} True if the widget area is open.
+ * @return True if the widget area is open.
  */
-export const getIsWidgetAreaOpen = ( state, clientId ) => {
+export const getIsWidgetAreaOpen = (
+	state: EditWidgetsState,
+	clientId: string
+): boolean => {
 	const { widgetAreasOpenState } = state;
 	return !! widgetAreasOpenState[ clientId ];
 };
@@ -250,22 +256,24 @@ export const getIsWidgetAreaOpen = ( state, clientId ) => {
 /**
  * Returns true if the inserter is opened.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the inserter is opened.
+ * @return Whether the inserter is opened.
  */
-export function isInserterOpened( state ) {
+export function isInserterOpened( state: EditWidgetsState ): boolean {
 	return !! state.blockInserterPanel;
 }
 
 /**
  * Get the insertion point for the inserter.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {Object} The root client ID and index to insert at.
+ * @return The root client ID and index to insert at.
  */
-export function __experimentalGetInsertionPoint( state ) {
+export function __experimentalGetInsertionPoint(
+	state: EditWidgetsState
+): InsertionPoint {
 	if ( typeof state.blockInserterPanel === 'boolean' ) {
 		return EMPTY_INSERTION_POINT;
 	}
@@ -276,13 +284,13 @@ export function __experimentalGetInsertionPoint( state ) {
 /**
  * Returns true if a block can be inserted into a widget area.
  *
- * @param {Array}  state     The open state of the widget areas.
- * @param {string} blockName The name of the block being inserted.
+ * @param state     The open state of the widget areas.
+ * @param blockName The name of the block being inserted.
  *
- * @return {boolean} True if the block can be inserted in a widget area.
+ * @return True if the block can be inserted in a widget area.
  */
 export const canInsertBlockInWidgetArea = createRegistrySelector(
-	( select ) => ( state, blockName ) => {
+	( select ) => ( state: EditWidgetsState, blockName: string ) => {
 		// Widget areas are always top-level blocks, which getBlocks will return.
 		const widgetAreas = select( blockEditorStore ).getBlocks();
 
@@ -304,18 +312,18 @@ export const canInsertBlockInWidgetArea = createRegistrySelector(
 /**
  * Returns true if the list view is opened.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
- * @return {boolean} Whether the list view is opened.
+ * @return Whether the list view is opened.
  */
-export function isListViewOpened( state ) {
+export function isListViewOpened( state: EditWidgetsState ): boolean {
 	return state.listViewPanel;
 }
 
 /**
  * Returns whether widget saving is locked.
  *
- * @param {Object} state Global application state.
+ * @param state Global application state.
  *
  * @example
  * ```jsx
@@ -337,8 +345,8 @@ export function isListViewOpened( state ) {
  * };
  * ```
  *
- * @return {boolean} Is locked.
+ * @return Is locked.
  */
-export function isWidgetSavingLocked( state ) {
+export function isWidgetSavingLocked( state: EditWidgetsState ): boolean {
 	return Object.keys( state.widgetSavingLock ).length > 0;
 }

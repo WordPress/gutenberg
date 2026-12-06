@@ -1,14 +1,15 @@
 import { combineReducers } from '@wordpress/data';
+import type { EditWidgetsAction } from './types';
 
 /**
  * Controls the open state of the widget areas.
  *
- * @param {Object} state  Redux state.
- * @param {Object} action Redux action.
+ * @param state  Redux state.
+ * @param action Redux action.
  *
- * @return {Array} Updated state.
+ * @return Updated state.
  */
-export function widgetAreasOpenState( state = {}, action ) {
+export function widgetAreasOpenState( state = {}, action: EditWidgetsAction ) {
 	const { type } = action;
 	switch ( type ) {
 		case 'SET_WIDGET_AREAS_OPEN_STATE': {
@@ -33,10 +34,10 @@ export function widgetAreasOpenState( state = {}, action ) {
  * Note: this reducer interacts with the list view panel reducer
  * to make sure that only one of the two panels is open at the same time.
  *
- * @param {Object} state  Current state.
- * @param {Object} action Dispatched action.
+ * @param state  Current state.
+ * @param action Dispatched action.
  */
-export function blockInserterPanel( state = false, action ) {
+export function blockInserterPanel( state = false, action: EditWidgetsAction ) {
 	switch ( action.type ) {
 		case 'SET_IS_LIST_VIEW_OPENED':
 			return action.isOpen ? false : state;
@@ -52,10 +53,10 @@ export function blockInserterPanel( state = false, action ) {
  * Note: this reducer interacts with the inserter panel reducer
  * to make sure that only one of the two panels is open at the same time.
  *
- * @param {Object} state  Current state.
- * @param {Object} action Dispatched action.
+ * @param state  Current state.
+ * @param action Dispatched action.
  */
-export function listViewPanel( state = false, action ) {
+export function listViewPanel( state = false, action: EditWidgetsAction ) {
 	switch ( action.type ) {
 		case 'SET_IS_INSERTER_OPENED':
 			return action.value ? false : state;
@@ -69,8 +70,8 @@ export function listViewPanel( state = false, action ) {
  * This reducer does nothing aside initializing a ref to the list view toggle.
  * We will have a unique ref per "editor" instance.
  *
- * @param {Object} state
- * @return {Object} Reference to the list view toggle button.
+ * @param state
+ * @return Reference to the list view toggle button.
  */
 export function listViewToggleRef( state = { current: null } ) {
 	return state;
@@ -80,8 +81,8 @@ export function listViewToggleRef( state = { current: null } ) {
  * This reducer does nothing aside initializing a ref to the inserter sidebar toggle.
  * We will have a unique ref per "editor" instance.
  *
- * @param {Object} state
- * @return {Object} Reference to the inserter sidebar toggle button.
+ * @param state
+ * @return Reference to the inserter sidebar toggle button.
  */
 export function inserterSidebarToggleRef( state = { current: null } ) {
 	return state;
@@ -92,12 +93,15 @@ export function inserterSidebarToggleRef( state = { current: null } ) {
  *
  * When widget saving is locked, the widget cannot be updated.
  *
- * @param {Object} state  Current state.
- * @param {Object} action Dispatched action.
+ * @param state  Current state.
+ * @param action Dispatched action.
  *
- * @return {Object} Updated state.
+ * @return Updated state.
  */
-export function widgetSavingLock( state = {}, action ) {
+export function widgetSavingLock(
+	state: Record< string, boolean > = {},
+	action: EditWidgetsAction
+) {
 	switch ( action.type ) {
 		case 'LOCK_WIDGET_SAVING':
 			return { ...state, [ action.lockName ]: true };

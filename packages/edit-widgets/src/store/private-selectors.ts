@@ -1,7 +1,9 @@
-export function getListViewToggleRef( state ) {
+import type { EditWidgetsState } from './types';
+
+export function getListViewToggleRef( state: EditWidgetsState ) {
 	return state.listViewToggleRef;
 }
 
-export function getInserterSidebarToggleRef( state ) {
+export function getInserterSidebarToggleRef( state: EditWidgetsState ) {
 	return state.inserterSidebarToggleRef;
 }
