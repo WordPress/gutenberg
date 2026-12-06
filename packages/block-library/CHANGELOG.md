@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New Features
+
+-   Add the experimental Template Slot block, which marks where other templates appear inside a template, for the templates inside templates experiment ([#87819](https://github.com/WordPress/gutenberg/pull/87819)).
+
 ### Enhancements
 
 -   Tab List: Add font style support ([#87824](https://github.com/WordPress/gutenberg/pull/87824)).
