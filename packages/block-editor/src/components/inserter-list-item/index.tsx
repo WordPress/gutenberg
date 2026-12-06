@@ -26,6 +26,7 @@ function InserterListItem( {
 	const isDraggingRef = useRef( false );
 	// A plain icon has no colors, so these read `undefined`.
 	const icon = item.icon as BlockTypeIconDescriptor | undefined;
+	const hasCustomBackground = !! icon?.background;
 	const itemIconStyle = icon
 		? {
 				backgroundColor: icon.background,
@@ -123,7 +124,13 @@ function InserterListItem( {
 						{ ...props }
 					>
 						<span
-							className="block-editor-block-types-list__item-icon"
+							className={ clsx(
+								'block-editor-block-types-list__item-icon',
+								{
+									'has-custom-background':
+										hasCustomBackground,
+								}
+							) }
 							style={ itemIconStyle }
 						>
 							<BlockIcon icon={ item.icon } showColors />

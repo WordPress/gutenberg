@@ -88,6 +88,15 @@
 		transition: all 0.05s ease-in-out;
 	}
 
+	// Preserve custom block icon colors in forced colors mode, and keep the
+	// tile edge visible when the background matches the canvas.
+	&.has-custom-background {
+		@media (forced-colors: active) {
+			forced-color-adjust: none;
+			box-shadow: inset 0 0 0 $border-width CanvasText;
+		}
+	}
+
 	.block-editor-block-icon {
 		margin-left: auto;
 		margin-right: auto;
