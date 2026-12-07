@@ -60,6 +60,7 @@
 		},
 		"__experimentalOnEnter": true,
 		"__experimentalOnMerge": true,
+		"__experimentalExposeControlsToChildren": true,
 		"typography": {
 			"fontSize": true,
 			"lineHeight": true,

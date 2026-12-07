@@ -182,6 +182,12 @@ export interface CaptionProps {
 	placeholder?: string;
 	label?: string;
 	showToolbarButton?: boolean;
+	/**
+	 * Whether the toolbar button is also shown in the toolbars of the block's
+	 * own inner blocks. The block must support
+	 * `__experimentalExposeControlsToChildren` for this to have any effect.
+	 */
+	shareWithChildBlocks?: boolean;
 	excludeElementClassName?: boolean;
 	className?: string;
 	readOnly?: boolean;
