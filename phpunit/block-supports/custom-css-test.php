@@ -28,6 +28,9 @@ class WP_Block_Supports_Custom_CSS_Test extends WP_UnitTestCase {
 		global $wp_styles;
 		$wp_styles = null;
 
+		// Rendering blocks with layout adds rules to the static Style Engine store.
+		WP_Style_Engine_CSS_Rules_Store_Gutenberg::remove_all_stores();
+
 		parent::tear_down();
 	}
 
