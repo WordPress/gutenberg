@@ -121,7 +121,7 @@ wp.data.dispatch( 'core/media-editor' ).openMediaEditorModal( {
 } );
 ```
 
-The modal loads the fields registered on the server for attachments itself. Their JavaScript parts come from script modules, which the page has to declare as dependencies of a script it enqueues so that WordPress prints the import map for them. See `_wp_add_entity_field_modules_to_editor_script()`, which does that for the editor script, and `lib/experimental/media-editor/media-library-grid.php` for a page that does it for `wp-media-editor`.
+The modal loads the fields registered on the server for attachments itself. Their JavaScript parts come from script modules, which the page has to declare as dependencies of a script it enqueues so that WordPress prints the import map for them. See `_wp_add_entity_field_modules_to_editor_script()`, which does that for the editor script, and `lib/experimental/media-editor/media-library-grid.php` for a page that does it on a stub handle and loads `wp-media-editor` itself on first use, since the script and its dependencies are large next to a page that does not otherwise use them.
 
 The store and the modal's components are private APIs for now; the shape above is the one planned for a public API.
 
