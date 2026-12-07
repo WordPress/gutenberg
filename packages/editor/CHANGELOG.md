@@ -4,19 +4,22 @@
 
 ### New Features
 
+-   Add a session-scoped editor intent (`edit`, `suggest`), with a private `setEditorIntent` action and `getEditorIntent` selector - the intent API stays private while Suggest mode is experimental. It is surfaced as a button in the editor top bar that names the current mode, and as an Edit / Suggest menu in the editor options, for post types that support notes, and announced on change with a snackbar. Keyboard shortcuts follow the Google Docs convention: Ctrl+Alt+Shift+Z (Edit) and +X (Suggest) on Windows, ⌘⌥⇧Z/X on macOS ([#80427](https://github.com/WordPress/gutenberg/pull/80427)).
 -   Add a session-scoped editor intent (`edit`, `suggest`), with a private `setEditorIntent` action and `getEditorIntent` selector - the intent API stays private while Suggestion mode is experimental. It is surfaced as a button in the editor top bar that names the current mode, and as an Editing / Suggesting menu in the editor options, for post types that support notes, and announced on change with a snackbar. Keyboard shortcuts follow the Google Docs convention: Ctrl+Alt+Shift+Z (Edit) and +X (Suggest) on Windows, ⌘⌥⇧Z/X on macOS ([#80427](https://github.com/WordPress/gutenberg/pull/80427)).
 -   Added a suggestion-overlay subsystem that powers the `suggest` intent. When active, an `editor.BlockEdit` filter diverts `setAttributes` into a proposal on the block's `metadata.suggestion` marker; the block renders with the proposal merged on top of its real attributes, which stay at the baseline. Pending proposals auto-save as a note comment with a `_wp_suggestion` meta payload (`schemaVersion`, `blockName`, `baseRevision`, `operations`) after a short idle window, and subsequent edits on the same block update the existing note rather than creating a new one. Blocks with a pending suggestion are marked with a green bracket/outline, and the notes sidebar shows a Docs-style 'Add / Delete / Format' summary with checkmark-and-close icon buttons to accept or reject ([#80428](https://github.com/WordPress/gutenberg/pull/80428)).
 -   Suggestion mode: let suggestions overlap the way they do in Google Docs. Another reviewer can type, delete or change formatting inside or across a pending suggestion: suggestions of one kind stack as nested markers (oldest outermost), each formatting suggestion records only what it changes as a per-suggestion `delta`, and other authors' removals and attribute changes on a suggested block nest on its marker with their own notes. Accepting and rejecting in any order ends at the same text, and a suggestion a decision leaves with nothing to change is marked outdated. Splitting a block inside someone else's suggestion and moving a block someone else already suggested moving are still declined ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
 -   Suggestion mode: keep overlapping suggestions consistent under real-time collaboration. Markers merged from peers are put in canonical order, and repeated, garbled, empty and foreign markers are dropped, with one peer writing each correction so the peers converge ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
 -   Suggestion mode: the notes sidebar filter can show only accepted or only rejected suggestions ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
--   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).
 
 ### Enhancements
 
--   Code editor: Use the design system focus ring on the title and content fields, and remove the title's doubled focus ring ([#85468](https://github.com/WordPress/gutenberg/pull/85468)).
+-   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 
 ### Bug Fixes
 
+-   Mirror the slide animations of the header back button and the document bar in RTL languages ([#86553](https://github.com/WordPress/gutenberg/pull/86553)).
+-   Collaborators overlay: Stop the pulse on a collaborator's caret and avatar after jumping to them when reduced motion is on, and restore the white inner ring on the outline of a block a collaborator selects ([#87862](https://github.com/WordPress/gutenberg/pull/87862)).
+-   Document Bar: Don't report the document as not found while its request is running ([#88055](https://github.com/WordPress/gutenberg/pull/88055)).
 -   Suggestion mode: show an accepted or rejected suggestion as final once the post is saved. The notes sidebar kept reading "Save the post to keep this decision." after the save until the editor was reloaded or the note list happened to be fetched again ([#87438](https://github.com/WordPress/gutenberg/pull/87438)).
 -   Suggestion mode: formatting in an image caption, a quote citation or any other rich text attribute is suggested inline, as it is in a paragraph. It was refused with the overlapping suggestion notice when the attribute already held a suggestion, and otherwise became a whole-attribute proposal that hid suggestions typed afterwards ([#87439](https://github.com/WordPress/gutenberg/pull/87439)).
 -   Suggestion mode: a suggestion card no longer offers Edit, and formatting text you suggested adding opens a formatting suggestion of its own, so the text and its formatting are accepted or rejected separately ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
@@ -34,6 +37,25 @@
 -   Suggestion mode: keep a review decision and its note together through undo. Accepting or rejecting a suggestion changes block content and resolves the note, but only the content half is in the undo stack, so undo put the marker back on a note that stayed resolved - a marked-up run with no Accept/Reject on it and no way to clear it. Undoing a decision made in this session now reopens its note along with the marker, restoring the suggestion's lifecycle meta to `pending` ([#81669](https://github.com/WordPress/gutenberg/pull/81669), [#81963](https://github.com/WordPress/gutenberg/pull/81963)).
 -   Suggestion mode: extend a format suggestion on a second toggle instead of opening a second one. Toggling a further format over a run that already carries the suggester's own pending `format` marker recorded a suggestion whose before and after were both empty - unreviewable and unapplyable - and made every marker in the block disappear. The existing suggestion is now revised in place, a toggle that restores the original run retracts it rather than storing a note that proposes nothing, and a note that has replies is revised rather than withdrawn ([#81665](https://github.com/WordPress/gutenberg/pull/81665)).
 -   Suggestion mode: refuse post status changes while suggesting. `editPost` drops the `status` field in the `suggest` intent, the status control and the summary panel show the status without offering to change it, and the publish button is disabled there when its click would change the status, rather than dropping the status edit and saving the post anyway; a plain save of a published or scheduled post stays available so the suggestion markers can be persisted. A status edit that travels with a companion field - the `password` that visibility changes carry, the `date` that scheduling carries - is refused whole rather than half-applied, a status repeated at the value it already holds is not announced as a refusal, and a status staged before the intent changed is discarded on the way in. The refusal is announced and shown in a snackbar ([#81664](https://github.com/WordPress/gutenberg/pull/81664)).
+
+### Internal
+
+-   Remove the internal components of the old post summary, which the DataForm-based inspector replaced ([#87902](https://github.com/WordPress/gutenberg/pull/87902)).
+
+## 16.3.0 (2026-12-02)
+
+### New Features
+
+-   Inserter: Add a Files tab to the media library in the Media tab, which lists documents and other non-media files and inserts them as File blocks ([#84082](https://github.com/WordPress/gutenberg/pull/84082)).
+
+### Enhancements
+
+-   Code editor: Use the design system focus ring on the title and content fields, and remove the title's doubled focus ring ([#85468](https://github.com/WordPress/gutenberg/pull/85468)).
+-   Use theme colors for the editor header, document bar, save status, publish panel, document outline, and list view sidebar ([#87426](https://github.com/WordPress/gutenberg/pull/87426)).
+
+### Bug Fixes
+
+-   `DocumentOutline`: Flag the first heading when it skips a level, such as an H3 straight after the title ([#87632](https://github.com/WordPress/gutenberg/pull/87632)).
 -   Warn when an image uploads without all of its sizes, for example when a multisite site is out of storage space ([#86834](https://github.com/WordPress/gutenberg/pull/86834)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep the form to add a term usable after creating a term fails, instead of ignoring every later attempt ([#87498](https://github.com/WordPress/gutenberg/pull/87498)).
 -   `PostTaxonomiesHierarchicalTermSelector`: Keep categories checked while a new one is being created, and match category names containing HTML entities when searching or adding ([#87517](https://github.com/WordPress/gutenberg/pull/87517)).
@@ -42,6 +64,7 @@
 -   Undo: Clicking below the content of an empty post no longer creates an undo level or marks the post as having unsaved changes ([#87340](https://github.com/WordPress/gutenberg/pull/87340)).
 -   `PageAttributesPanel`: Hide parent controls for non-hierarchical post types ([#85679](https://github.com/WordPress/gutenberg/pull/85679)).
 -   Hide the decorative author avatar in the revisions timeline from assistive technologies, as the name of the author is next to it ([#87222](https://github.com/WordPress/gutenberg/pull/87222)).
+-   `EditorProvider`: Use the `post-only` rendering mode for templates, template parts, patterns and navigation menus with no template named around them, whatever mode the caller names, so the site editor no longer keeps the mode and the template of the last page on Home, Styles and Identity ([#87170](https://github.com/WordPress/gutenberg/pull/87170)).
 -   `PostTaxonomiesFlatTermSelector`, `PostTaxonomiesHierarchicalTermSelector`: Prevent saving the post while a new term is being created, so the term isn't left out of the saved post ([#87321](https://github.com/WordPress/gutenberg/pull/87321)).
 -   `DocumentOutline`: Show the post title when the editor canvas is iframed or the template is shown, and focus it on click ([#87280](https://github.com/WordPress/gutenberg/pull/87280)).
 -   `PluginMoreMenuItem`, `PluginSidebarMoreMenuItem`: Make SVG icons without their own fill follow the text color again, so they no longer stay black on a highlighted item ([#87399](https://github.com/WordPress/gutenberg/pull/87399)).
