@@ -7,6 +7,7 @@ import { __, _x, isRTL } from '@wordpress/i18n';
 import { plus, undo as undoIcon, redo as redoIcon } from '@wordpress/icons';
 import Inserter from '../inserter';
 import MoreMenu from '../more-menu';
+import type { HeaderProps } from './types';
 
 function Header( {
 	sidebar,
@@ -14,7 +15,7 @@ function Header( {
 	isInserterOpened,
 	setIsInserterOpened,
 	isFixedToolbarActive,
-} ) {
+}: HeaderProps ) {
 	const [ [ hasUndo, hasRedo ], setUndoRedo ] = useState( [
 		sidebar.hasUndo(),
 		sidebar.hasRedo(),
@@ -44,6 +45,7 @@ function Header( {
 				>
 					<ToolbarItem
 						as={ Button }
+						// @ts-expect-error ToolbarItem forwards props to the `as` component.
 						icon={ ! isRTL() ? undoIcon : redoIcon }
 						/* translators: button label text should, if possible, be under 16 characters. */
 						label={ __( 'Undo' ) }
@@ -58,6 +60,7 @@ function Header( {
 					/>
 					<ToolbarItem
 						as={ Button }
+						// @ts-expect-error ToolbarItem forwards props to the `as` component.
 						icon={ ! isRTL() ? redoIcon : undoIcon }
 						/* translators: button label text should, if possible, be under 16 characters. */
 						label={ __( 'Redo' ) }
@@ -74,6 +77,7 @@ function Header( {
 					<ToolbarItem
 						as={ Button }
 						className="customize-widgets-header-toolbar__inserter-toggle"
+						// @ts-expect-error ToolbarItem forwards props to the `as` component.
 						isPressed={ isInserterOpened }
 						variant="primary"
 						icon={ plus }

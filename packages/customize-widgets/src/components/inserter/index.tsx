@@ -5,8 +5,9 @@ import { useInstanceId } from '@wordpress/compose';
 import { useSelect } from '@wordpress/data';
 import { closeSmall } from '@wordpress/icons';
 import { store as customizeWidgetsStore } from '../../store';
+import type { InserterProps } from './types';
 
-function Inserter( { setIsOpened } ) {
+function Inserter( { setIsOpened }: InserterProps ) {
 	const inserterTitleId = useInstanceId(
 		Inserter,
 		'customize-widget-layout__inserter-panel-title'

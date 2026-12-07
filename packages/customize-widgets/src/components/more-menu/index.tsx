@@ -10,6 +10,7 @@ import {
 	// eslint-disable-next-line @wordpress/use-recommended-components
 	Menu,
 } from '@wordpress/ui';
+import type { RefObject } from 'react';
 import KeyboardShortcutHelpModal from '../keyboard-shortcut-help-modal';
 import MoreMenuPreferenceItem from './more-menu-preference-item';
 
@@ -29,7 +30,7 @@ export default function MoreMenu() {
 	const { toggle } = useDispatch( preferencesStore );
 
 	const [ isMenuOpen, setIsMenuOpen ] = useState( false );
-	const menuTriggerRef = useRef();
+	const menuTriggerRef = useRef< HTMLButtonElement >( undefined );
 
 	/*
 	 * Close the menu when the preview is clicked. The preview is an iframe, so
@@ -47,7 +48,7 @@ export default function MoreMenu() {
 			return;
 		}
 		function closeOnFocusInIframe() {
-			if ( ownerDocument.activeElement?.tagName === 'IFRAME' ) {
+			if ( ownerDocument!.activeElement?.tagName === 'IFRAME' ) {
 				setIsMenuOpen( false );
 			}
 		}
@@ -65,7 +66,7 @@ export default function MoreMenu() {
 				onOpenChange={ setIsMenuOpen }
 			>
 				<Menu.Trigger
-					ref={ menuTriggerRef }
+					ref={ menuTriggerRef as RefObject< HTMLButtonElement > }
 					render={
 						<Button
 							size="compact"
