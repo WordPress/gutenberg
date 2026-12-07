@@ -88,7 +88,7 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 
 		$this->assertSame( 'Edit template', $node->title );
 		$this->assertStringContainsString( 'site-editor.php', $node->href );
-		$this->assertStringContainsString( 'p=' . rawurlencode( '/wp_template/block-theme//front-page' ), $node->href );
+		$this->assertStringContainsString( 'p=/wp_template/block-theme//front-page', $node->href );
 		$this->assertStringContainsString( 'canvas=edit', $node->href );
 	}
 
