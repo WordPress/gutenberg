@@ -70,6 +70,9 @@ describe( 'latest WordPress version', () => {
 		await vi.runAllTimersAsync();
 		expect( await result ).toBe( '6.9' );
 		expect( fetch ).toHaveBeenCalledTimes( 3 );
+		expect( fetch ).toHaveBeenCalledWith(
+			'https://api.wordpress.org/core/stable-check/1.0/'
+		);
 		expect( setCache ).toHaveBeenCalledWith(
 			'latestWordPressVersion',
 			'6.9',
