@@ -143,6 +143,10 @@ export function useAdvancedCropControls( {
 			if ( ! next ) {
 				return;
 			}
+			// Setting the crop and settling it are two changes to the
+			// state but one to the person. `onEditEnd` closes this, so
+			// one Undo takes back both.
+			beginGesture();
 			setCropRect(
 				cropPixelRectToNormalizedRect( next, state, imageSize )
 			);
@@ -150,6 +154,7 @@ export function useAdvancedCropControls( {
 		},
 		[
 			getEditedRect,
+			beginGesture,
 			setCropRect,
 			state,
 			imageSize,
@@ -160,8 +165,9 @@ export function useAdvancedCropControls( {
 
 	const onEditEnd = useCallback( () => {
 		settleCrop();
+		endGesture();
 		onPlacementControlInteraction?.();
-	}, [ settleCrop, onPlacementControlInteraction ] );
+	}, [ settleCrop, endGesture, onPlacementControlInteraction ] );
 
 	const onFineRotationEdit = useCallback(
 		( value: number ) => {

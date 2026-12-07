@@ -211,6 +211,29 @@ describe( 'useAdvancedCropControls', () => {
 		expect( mockSettleCrop ).toHaveBeenCalledTimes( 1 );
 	} );
 
+	it( 'sets the crop and settles it inside one gesture, so one Undo takes back both', () => {
+		const { result } = renderHook( () =>
+			useAdvancedCropControls( { freeformCrop: true } )
+		);
+
+		const controls = result.current;
+		if ( ! controls.isReady ) {
+			throw new Error( 'expected controls to be ready' );
+		}
+		act( () => controls.onEdit( 'width', 300 ) );
+		act( () => controls.onEditEnd() );
+
+		const order = [
+			mockBeginGesture,
+			mockSetCropRect,
+			mockSettleCrop,
+			mockEndGesture,
+		].map( ( mock ) => mock.mock.invocationCallOrder[ 0 ] );
+		expect( order ).toEqual( [ ...order ].sort( ( a, b ) => a - b ) );
+		expect( mockBeginGesture ).toHaveBeenCalledTimes( 1 );
+		expect( mockEndGesture ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'applies fine rotation', () => {
 		const { result } = renderHook( () =>
 			useAdvancedCropControls( { freeformCrop: true } )
