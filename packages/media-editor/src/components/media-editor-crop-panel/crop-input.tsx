@@ -21,6 +21,8 @@ export interface CropInputProps {
 	onPreview?: ( value: number | null ) => void;
 	onSessionStart?: () => void;
 	onSessionEnd?: () => void;
+	/** See `resyncKey` on `useDeferredCommit`. */
+	resyncKey?: unknown;
 }
 
 const PX_SUFFIX = <InputControlSuffixWrapper>px</InputControlSuffixWrapper>;
@@ -49,6 +51,7 @@ export default function CropInput( props: CropInputProps ) {
 		onPreview,
 		onSessionStart,
 		onSessionEnd,
+		resyncKey,
 	} = props;
 	const handlers = useDeferredCommit( {
 		value,
@@ -59,6 +62,7 @@ export default function CropInput( props: CropInputProps ) {
 		onPreview,
 		onSessionStart,
 		onSessionEnd,
+		resyncKey,
 	} );
 
 	return (

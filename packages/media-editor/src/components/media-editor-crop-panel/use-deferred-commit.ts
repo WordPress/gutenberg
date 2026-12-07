@@ -32,6 +32,13 @@ export interface UseDeferredCommitArgs {
 	 * edit session.
 	 */
 	onSessionEnd?: () => void;
+	/**
+	 * Changes whenever what is being edited changes by any means, such as
+	 * an undo. A draft that is only being previewed is dropped when it
+	 * does, even if this field's own value came out the same, because the
+	 * draft was typed against something that is no longer there.
+	 */
+	resyncKey?: unknown;
 }
 
 export interface UseDeferredCommitReturn {
@@ -71,6 +78,7 @@ export interface UseDeferredCommitReturn {
  * @param args.onPreview
  * @param args.onSessionStart
  * @param args.onSessionEnd
+ * @param args.resyncKey
  * @return Spreadable handlers + display value for a number input.
  */
 export function useDeferredCommit( {
@@ -82,6 +90,7 @@ export function useDeferredCommit( {
 	onPreview,
 	onSessionStart,
 	onSessionEnd,
+	resyncKey,
 }: UseDeferredCommitArgs ): UseDeferredCommitReturn {
 	const [ focused, setFocused ] = useState( false );
 	const [ draft, setDraft ] = useState( '' );
@@ -95,6 +104,12 @@ export function useDeferredCommit( {
 	// Tracks whether `onSessionEnd` has already fired for the current focus
 	// session, so Enter/Escape and the subsequent blur do not double-fire.
 	const sessionEndedRef = useRef( true );
+	// Set when Escape cancels a draft the field's range does not allow.
+	// The number control then tidies that draft up as it loses focus and
+	// reports the result as a change, which would bring the cancelled
+	// value back. Cleared on the next focus.
+	const wasCancelledRef = useRef( false );
+	const resyncKeyRef = useRef( resyncKey );
 	const bounds = getInputBounds( value, range, commitStep );
 
 	useEffect( () => {
@@ -121,10 +136,13 @@ export function useDeferredCommit( {
 	// Live-commit mode keeps the typed draft because there, the draft IS the
 	// commit and external state changes during focus are deliberately ignored.
 	useEffect( () => {
+		const hasResyncKeyChanged = resyncKeyRef.current !== resyncKey;
+		resyncKeyRef.current = resyncKey;
 		if (
 			commitOnChange ||
 			! focused ||
-			bounds.value === initialValueRef.current
+			( ! hasResyncKeyChanged &&
+				bounds.value === initialValueRef.current )
 		) {
 			return;
 		}
@@ -134,6 +152,23 @@ export function useDeferredCommit( {
 		draftRef.current = String( bounds.value );
 		setDraft( String( bounds.value ) );
 		onPreviewRef.current?.( null );
+	}, [ bounds.value, commitOnChange, focused, resyncKey ] );
+
+	// Live mode remembers the value it last committed so the same value is
+	// not committed twice. If the value then changes by other means, such
+	// as an undo, that memory is wrong: typing the same value again has to
+	// commit it. The draft on screen is no longer the person's latest word
+	// either, so leaving the field must not put it back.
+	useEffect( () => {
+		if (
+			commitOnChange &&
+			focused &&
+			lastCommittedDraftValueRef.current !== null &&
+			bounds.value !== lastCommittedDraftValueRef.current
+		) {
+			lastCommittedDraftValueRef.current = null;
+			hasUserEditedDraftRef.current = false;
+		}
 	}, [ bounds.value, commitOnChange, focused ] );
 
 	const endSession = () => {
@@ -200,6 +235,7 @@ export function useDeferredCommit( {
 		lastCommittedDraftValueRef.current = null;
 		hasUserEditedDraftRef.current = false;
 		sessionEndedRef.current = false;
+		wasCancelledRef.current = false;
 		setFocused( true );
 		draftRef.current = String( bounds.value );
 		setDraft( String( bounds.value ) );
@@ -207,6 +243,9 @@ export function useDeferredCommit( {
 	};
 
 	const onChange = ( nextValue: string | undefined ) => {
+		if ( wasCancelledRef.current ) {
+			return;
+		}
 		const nextDraft = nextValue ?? '';
 		if ( nextDraft !== draftRef.current ) {
 			hasUserEditedDraftRef.current = true;
@@ -249,6 +288,7 @@ export function useDeferredCommit( {
 			// Escape cancels this field's draft. Left to bubble, the same
 			// key press would also ask the editor to close.
 			event.stopPropagation();
+			wasCancelledRef.current = true;
 			skipBlurCommitRef.current = true;
 			setFocused( false );
 			if ( lastCommittedDraftValueRef.current !== null ) {
