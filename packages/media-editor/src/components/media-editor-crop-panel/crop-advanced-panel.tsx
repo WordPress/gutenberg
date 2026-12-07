@@ -4,7 +4,7 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { useCropGestureHandlers } from '../../hooks/use-crop-gesture-handlers';
+import { CROP_CONTROL_ATTR } from '../../hooks/use-crop-gesture-handlers';
 import CropInput from './crop-input';
 import { useAdvancedCropControls } from './use-advanced-crop-controls';
 
@@ -28,7 +28,6 @@ export default function CropAdvancedPanel( {
 		freeformCrop,
 		onPlacementControlInteraction,
 	} );
-	const gestureHandlers = useCropGestureHandlers( { commitOnKeyUp: false } );
 
 	if ( ! controls.isReady ) {
 		return null;
@@ -52,11 +51,16 @@ export default function CropAdvancedPanel( {
 			initialOpen={ false }
 			className="media-editor-crop-advanced-panel"
 		>
+			{ /*
+			 * Marked as a crop control so the editor's undo shortcut works
+			 * from these fields. It does not take the gesture handlers the
+			 * other crop controls use: each field here groups its own
+			 * changes, and those handlers close whichever gesture is open.
+			 */ }
 			<Stack
 				direction="column"
 				gap="sm"
-				role="presentation"
-				{ ...gestureHandlers }
+				{ ...{ [ CROP_CONTROL_ATTR ]: true } }
 			>
 				<CropInput
 					label={ __( 'Fine rotation' ) }
