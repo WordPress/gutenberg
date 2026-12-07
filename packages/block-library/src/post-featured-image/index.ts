@@ -18,6 +18,6 @@ export const init = () =>
 	initBlock( {
 		name,
 		metadata:
-			metadata as unknown as BlockModule< PostFeaturedImageAttributes >[ 'metadata' ],
+			metadata as BlockModule< PostFeaturedImageAttributes >[ 'metadata' ],
 		settings,
 	} );

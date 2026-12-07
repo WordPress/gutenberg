@@ -41,6 +41,6 @@ export const settings: BlockModule[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata: metadata as unknown as BlockModule[ 'metadata' ],
+		metadata,
 		settings,
 	} );
