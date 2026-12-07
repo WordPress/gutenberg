@@ -29,6 +29,8 @@ class Tests_Admin_Bar_Edit_Front_Page_Template extends WP_UnitTestCase {
 	private static $editor_id;
 
 	public static function wpSetUpBeforeClass( WP_UnitTest_Factory $factory ) {
+		require_once ABSPATH . WPINC . '/class-wp-admin-bar.php';
+
 		self::$admin_id  = $factory->user->create( array( 'role' => 'administrator' ) );
 		self::$editor_id = $factory->user->create( array( 'role' => 'editor' ) );
 
