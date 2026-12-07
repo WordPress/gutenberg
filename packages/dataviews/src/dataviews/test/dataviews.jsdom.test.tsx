@@ -1718,6 +1718,22 @@ describe( 'DataViews component', () => {
 			}
 		} );
 
+		it( 'includes the description field in the description of an item', async () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'list',
+						titleField: 'title',
+						descriptionField: 'order',
+						fields: [ 'author' ],
+					} }
+				/>
+			);
+			expect(
+				await screen.findByRole( 'button', { name: 'Hello World' } )
+			).toHaveAccessibleDescription( /^1\s+Author\s*Jane$/ );
+		} );
+
 		it( 'should render actions dropdown if actions are supported and passed in for each list item', async () => {
 			render(
 				<DataViewWrapper

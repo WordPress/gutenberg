@@ -598,6 +598,7 @@ export default function LatestPostsEdit( {
 					per_page: postsToShow,
 					_embed: 'author,wp:featuredmedia',
 					ignore_sticky: true,
+					excerpt_length: MAX_EXCERPT_LENGTH + 1,
 				} ).filter( ( [ , value ] ) => typeof value !== 'undefined' )
 			);
 
