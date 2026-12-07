@@ -20,6 +20,8 @@
 -   Stop forwarding `pointerdown`, `mousedown`, and `click` from the editor canvas iframe to the parent document, where they closed plugin popups on their own clicks ([#87851](https://github.com/WordPress/gutenberg/pull/87851)).
 -   Inner block controllers rendering the same entity, such as two Navigation blocks on the same menu, two Post Content blocks, or two Template Parts on the same slug, no longer move the selection into each other, lose keystrokes, or split typing in one of them into an undo level per character ([#82706](https://github.com/WordPress/gutenberg/pull/82706)).
 -   Block drag chip: Keep the symbol that shows the blocks can't be dropped visible in forced-colors mode ([#87863](https://github.com/WordPress/gutenberg/pull/87863)).
+-   Suggestion mode: Paint the screen-reader announcements that bracket an inline suggestion marker, so its state reaches assistive technology rather than being carried by color and text decoration alone ([#81663](https://github.com/WordPress/gutenberg/pull/81663)).
+-   Suggestion mode: show both authors on an addition nested in another author's addition: the inner run takes its author's color as a background and drops its underline below the outer author's ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
 
 ## 20.2.0 (2026-12-02)
 
@@ -40,8 +42,6 @@
 
 ### Bug Fixes
 
--   Suggestion mode: Paint the screen-reader announcements that bracket an inline suggestion marker, so its state reaches assistive technology rather than being carried by color and text decoration alone ([#81663](https://github.com/WordPress/gutenberg/pull/81663)).
--   Suggestion mode: show both authors on an addition nested in another author's addition: the inner run takes its author's color as a background and drops its underline below the outer author's ([#80433](https://github.com/WordPress/gutenberg/pull/80433)).
 -   Iframe: Don't scroll the editor canvas when clicking a fragment link, such as `#`, in editable text ([#87844](https://github.com/WordPress/gutenberg/pull/87844)).
 -   `ImageSizeControl`, `ResolutionTool`: When the saved image size isn't one of the options, show it as a disabled "(unavailable)" option instead of the first size ([#87754](https://github.com/WordPress/gutenberg/pull/87754)).
 -   `resetBlocks`: Keep the selection on an inner block that still exists in the new blocks, instead of clearing it ([#87554](https://github.com/WordPress/gutenberg/pull/87554)).
