@@ -141,7 +141,13 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 	if ( decompress ) {
 		streams.push( decompress() );
 	}
-	await pipeline( ...streams, fs.createWriteStream( zipName ) );
+	try {
+		await pipeline( ...streams, fs.createWriteStream( zipName ) );
+	} catch ( error ) {
+		throw new Error( `Download failed: ${ new URL( source.url ).host }`, {
+			cause: error,
+		} );
+	}
 	onProgress( 1 );
 
 	log( 'Extracting to temporary directory.' );
