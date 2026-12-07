@@ -1,46 +1,29 @@
 import { createRoot, StrictMode } from '@wordpress/element';
 import { useSelect } from '@wordpress/data';
 import { SnackbarNotices } from '@wordpress/notices';
-import type { AspectRatioPreset } from '../../state/aspect-ratio-presets';
 import MediaEditorModal from '../media-editor-modal';
 import { store as mediaEditorStore } from '../../store';
-
-interface MediaEditorModalMountProps {
-	/**
-	 * Fixed aspect-ratio presets for image cropping. Free and Original are
-	 * always provided by the media editor.
-	 */
-	aspectRatioPresets?: AspectRatioPreset[];
-	/**
-	 * Whether to render a snackbar list for the notices the modal leaves
-	 * behind when it closes, such as "Image edited." with its Undo action.
-	 * Hosts with a snackbar list of their own, like the block editor, leave
-	 * this off.
-	 */
-	withNotices?: boolean;
-}
 
 /**
  * Renders the media editor modal once it is opened through the
  * `core/media-editor` store. Until then it only subscribes to `isOpen`, so
- * a page mounting it pays nothing for the modal while it is closed.
+ * the page pays nothing for the modal while it is closed. The snackbar list
+ * shows the notices the modal leaves behind when it closes, such as
+ * "Image edited." with its Undo action, on pages without a list of their own.
+ *
+ * The block editor has a mount of its own, in packages/editor, which passes
+ * the aspect-ratio presets from theme.json and relies on the editor's snackbar
+ * list. If it moves to this one, both become props here.
  */
-export function MediaEditorModalMount( {
-	aspectRatioPresets,
-	withNotices = false,
-}: MediaEditorModalMountProps ) {
+function MediaEditorModalMount() {
 	const isOpen = useSelect(
 		( select ) => select( mediaEditorStore ).isOpen(),
 		[]
 	);
 	return (
 		<>
-			{ isOpen && (
-				<MediaEditorModal aspectRatioPresets={ aspectRatioPresets } />
-			) }
-			{ withNotices && (
-				<SnackbarNotices className="media-editor-modal-mount__snackbar" />
-			) }
+			{ isOpen && <MediaEditorModal /> }
+			<SnackbarNotices className="media-editor-modal-mount__snackbar" />
 		</>
 	);
 }
@@ -62,7 +45,7 @@ export function initializeMediaEditorModal() {
 	document.body.appendChild( mountNode );
 	createRoot( mountNode ).render(
 		<StrictMode>
-			<MediaEditorModalMount withNotices />
+			<MediaEditorModalMount />
 		</StrictMode>
 	);
 }
