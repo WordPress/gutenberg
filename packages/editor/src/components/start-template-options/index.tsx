@@ -155,8 +155,6 @@ function StartModal( {
 		<Modal
 			className="editor-start-template-options__modal"
 			title={ __( 'Choose a pattern' ) }
-			// @ts-expect-error Bug: `Modal` has no `closeLabel` prop, it is `closeButtonLabel`.
-			closeLabel={ __( 'Cancel' ) }
 			focusOnMount="firstElement"
 			onRequestClose={ onClose }
 			isFullScreen
