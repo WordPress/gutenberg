@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from '@wordpress/element';
 import {
+	applyImageEdit,
 	fineRotation,
 	getImageEdit,
 	getOutputSize,
@@ -221,8 +222,12 @@ export function useAdvancedCropControls( {
 	freeformCrop,
 	onPlacementControlInteraction,
 }: UseAdvancedCropControlsArgs ): AdvancedCropControlsState {
-	const { imageEditor, applyImageEdit, beginGesture, endGesture } =
-		useMediaEditor();
+	const {
+		imageEditor,
+		applyImageEdit: applyToSession,
+		beginGesture,
+		endGesture,
+	} = useMediaEditor();
 	const { state, setRotation } = imageEditor;
 	const { aspectRatio } = state;
 	const setCropPreview = useSetCropPreview();
@@ -240,50 +245,60 @@ export function useAdvancedCropControls( {
 		[ geometry, aspectRatio, freeformCrop ]
 	);
 
+	// The edit that typing `value` into `field` asks for. The editor may
+	// still fit its crop: under a fine rotation the corners of the rotated
+	// image are empty, and a crop typed into one is moved inside.
+	const getEdit = useCallback(
+		( field: CropField, value: number ): ImageEdit | null =>
+			geometry && ranges
+				? {
+						flip: geometry.edit.flip,
+						rotation: geometry.edit.rotation,
+						crop: toEditCrop(
+							editCrop(
+								geometry,
+								ranges,
+								field,
+								value,
+								aspectRatio
+							),
+							geometry.imageSize
+						),
+					}
+				: null,
+		[ geometry, ranges, aspectRatio ]
+	);
+
 	const onPreview = useCallback(
 		( field: CropField, value: number | null ) => {
-			if ( ! geometry || ! ranges || value === null ) {
+			const edit = value === null ? null : getEdit( field, value );
+			// Preview what applying the edit gives, by applying it to a
+			// copy: the session applies it with this same function, so
+			// the preview cannot show a crop the commit then moves.
+			const result = edit && applyImageEdit( state, edit );
+			if ( ! result || ! ( 'state' in result ) ) {
 				setCropPreview( null );
 				return;
 			}
-			setCropPreview(
-				toEditCrop(
-					editCrop( geometry, ranges, field, value, aspectRatio ),
-					geometry.imageSize
-				)
-			);
+			setCropPreview( getImageEdit( result.state )?.crop ?? WHOLE_IMAGE );
 			onPlacementControlInteraction?.();
 		},
-		[
-			geometry,
-			ranges,
-			aspectRatio,
-			setCropPreview,
-			onPlacementControlInteraction,
-		]
+		[ getEdit, state, setCropPreview, onPlacementControlInteraction ]
 	);
 
 	const onEdit = useCallback(
 		( field: CropField, value: number ) => {
 			setCropPreview( null );
-			if ( ! geometry || ! ranges ) {
+			const edit = getEdit( field, value );
+			if ( ! edit ) {
 				return;
 			}
-			applyImageEdit( {
-				flip: geometry.edit.flip,
-				rotation: geometry.edit.rotation,
-				crop: toEditCrop(
-					editCrop( geometry, ranges, field, value, aspectRatio ),
-					geometry.imageSize
-				),
-			} );
+			applyToSession( edit );
 			onPlacementControlInteraction?.();
 		},
 		[
-			geometry,
-			ranges,
-			aspectRatio,
-			applyImageEdit,
+			getEdit,
+			applyToSession,
 			setCropPreview,
 			onPlacementControlInteraction,
 		]

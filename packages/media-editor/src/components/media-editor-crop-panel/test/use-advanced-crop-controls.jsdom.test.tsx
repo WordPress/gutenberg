@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
-import { getOutputSize } from '@wordpress/image-editor';
+import { getImageEdit, getOutputSize } from '@wordpress/image-editor';
 import type { ReactNode } from 'react';
 import { useAdvancedCropControls } from '../use-advanced-crop-controls';
 import { MediaEditorStateProvider, useMediaEditor } from '../../../state';
@@ -148,17 +148,38 @@ describe( 'useAdvancedCropControls', () => {
 
 		act( () => ready().onPreview( 'width', 600 ) );
 
-		expect( result.current.preview ).toEqual( {
-			x: 0,
-			y: 0,
-			width: 0.6,
-			height: 1,
-		} );
+		const { preview } = result.current;
+		expect( preview?.x ).toBeCloseTo( 0 );
+		expect( preview?.y ).toBeCloseTo( 0 );
+		expect( preview?.width ).toBeCloseTo( 0.6 );
+		expect( preview?.height ).toBeCloseTo( 1 );
 		expect( session().imageEditor.state ).toBe( before );
 
 		act( () => ready().onPreview( 'width', null ) );
 
 		expect( result.current.preview ).toBeNull();
+	} );
+
+	// Turned 30 degrees, the corners of the rotated image's bounding box
+	// are empty, so a crop typed against a corner has to be moved inside.
+	// The preview has to show where it ends up, not where it was typed.
+	it( 'previews the crop that applying the value produces under a fine rotation', () => {
+		const { result, ready, session } = setup();
+		act( () => session().imageEditor.setRotation( 30 ) );
+		const typed = ready().rect.left;
+		expect( typed ).toBeGreaterThan( 1 );
+
+		act( () => ready().onPreview( 'left', 0 ) );
+		const preview = result.current.preview;
+		act( () => ready().onEdit( 'left', 0 ) );
+
+		const applied = getImageEdit( session().imageEditor.state )?.crop;
+		// The editor moved it: it did not land on the 0 that was typed.
+		expect( applied?.x ).toBeGreaterThan( 0.01 );
+		expect( preview?.x ).toBeCloseTo( applied?.x ?? NaN, 6 );
+		expect( preview?.y ).toBeCloseTo( applied?.y ?? NaN, 6 );
+		expect( preview?.width ).toBeCloseTo( applied?.width ?? NaN, 6 );
+		expect( preview?.height ).toBeCloseTo( applied?.height ?? NaN, 6 );
 	} );
 
 	// A crop within a thousandth of the whole image is saved as no crop.
