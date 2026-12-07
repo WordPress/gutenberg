@@ -1,12 +1,18 @@
-import { expect, it, vi } from 'vitest';
+import { beforeEach, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createElement, useState } from '@wordpress/element';
 import FontFamilyControl from '..';
 
+const mockUseSettings = vi.fn< () => unknown[] >();
+
 vi.mock( import( '../../use-settings' ), () => ( {
-	useSettings: () => [ [] ],
+	useSettings: () => mockUseSettings(),
 } ) );
+
+beforeEach( () => {
+	mockUseSettings.mockReturnValue( [ {} ] );
+} );
 
 it( 'keeps Default selected when resetting the font family to an empty string', async () => {
 	const user = userEvent.setup();
@@ -86,4 +92,44 @@ it( 'keeps the selected font hint visible and exposes it as an accessible descri
 		'aria-hidden',
 		'true'
 	);
+} );
+
+it( 'merges default, theme, and custom font families from settings when fontFamilies prop is omitted', async () => {
+	const user = userEvent.setup();
+	const onChange = vi.fn();
+	mockUseSettings.mockReturnValue( [
+		{
+			default: [ { name: 'System', fontFamily: 'system-ui' } ],
+			theme: [ { name: 'Serif', fontFamily: 'serif' } ],
+			custom: [ { name: 'Custom Sans', fontFamily: '"Custom Sans"' } ],
+		},
+	] );
+
+	render( createElement( FontFamilyControl, { onChange } ) );
+
+	const trigger = screen.getByRole( 'combobox', { name: 'Font' } );
+	await user.click( trigger );
+
+	const options = await screen.findAllByRole( 'option' );
+	expect( options.map( ( option ) => option.textContent ) ).toEqual( [
+		'Default',
+		'System',
+		'Serif',
+		'Custom Sans',
+	] );
+
+	await user.click( options[ 3 ] );
+	expect( onChange ).toHaveBeenCalledWith( '"Custom Sans"' );
+} );
+
+it( 'returns null when settings fontFamilies is undefined or has no presets', () => {
+	mockUseSettings.mockReturnValueOnce( [ undefined ] );
+	const { container, rerender } = render(
+		createElement( FontFamilyControl, { onChange: vi.fn() } )
+	);
+	expect( container ).toBeEmptyDOMElement();
+
+	mockUseSettings.mockReturnValueOnce( [ { theme: [] } ] );
+	rerender( createElement( FontFamilyControl, { onChange: vi.fn() } ) );
+	expect( container ).toBeEmptyDOMElement();
 } );

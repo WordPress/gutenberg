@@ -37,10 +37,14 @@ export default function FontFamilyControl( {
 	__nextHasNoMarginBottom: _nextHasNoMarginBottom,
 	...props
 }: FontFamilyControlProps ) {
-	const [ blockLevelFontFamilies ] = useSettings( 'typography.fontFamilies' );
+	const [ blockLevelFontFamilies ] = useSettings(
+		'typography.fontFamilies'
+	) as [ Record< string, FontFamilyPreset[] > | undefined ];
 	if ( ! fontFamilies ) {
-		// The setting lists the font family presets.
-		fontFamilies = blockLevelFontFamilies as FontFamilyPreset[] | undefined;
+		// The setting lists font family presets keyed by origin.
+		fontFamilies = ( [ 'default', 'theme', 'custom' ] as const ).flatMap(
+			( key ) => blockLevelFontFamilies?.[ key ] ?? []
+		);
 	}
 
 	if ( ! fontFamilies || fontFamilies.length === 0 ) {
