@@ -1,7 +1,6 @@
 @use "sass:math";
 @use "@wordpress/base-styles/mixins" as *;
 @use "@wordpress/base-styles/variables" as *;
-@use "../image/caption-overlay" as *;
 
 // Import styles for rendering the static content of deprecated gallery versions.
 @use "./deprecated.scss" as *;
@@ -135,7 +134,7 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 	--wp--gallery-caption-position: overlay;
 }
 
-@container style(--wp--image-caption-position: outside) or (style(--wp--image-caption-position: default) and style(--wp--gallery-caption-position: outside)) {
+@container style(--wp--image-caption-position: outside) {
 	.wp-block-gallery.has-nested-images.is-layout-flex figure.wp-block-image:has(> figcaption) {
 		// Size the media from its aspect ratio when an in-flow caption adds to the row height.
 		> * {
@@ -145,17 +144,6 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 
 		> :where(a, div, figcaption) {
 			flex: none;
-		}
-	}
-}
-
-@container style(--wp--gallery-caption-position: overlay) and style(--wp--image-caption-position: default) {
-	.wp-block-gallery.has-nested-images figure.wp-block-image {
-		@include image-caption-overlay();
-
-		&:where(.is-layout-flex *) > figcaption {
-			flex-grow: 1;
-			flex-basis: 100%;
 		}
 	}
 }
