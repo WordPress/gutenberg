@@ -1,8 +1,10 @@
 import { createReduxStore, register } from '@wordpress/data';
+import type { ReduxStoreConfig } from '@wordpress/data';
 import reducer from './reducer';
 import * as selectors from './selectors';
 import * as actions from './actions';
 import * as resolvers from './resolvers';
+import type { BlockDirectoryState } from './types';
 
 /**
  * Module Constants
@@ -14,7 +16,11 @@ const STORE_NAME = 'core/block-directory';
  *
  * @see https://github.com/WordPress/gutenberg/blob/HEAD/packages/data/README.md#registerStore
  */
-export const storeConfig = {
+export const storeConfig: ReduxStoreConfig<
+	BlockDirectoryState,
+	typeof actions,
+	typeof selectors
+> = {
 	reducer,
 	selectors,
 	actions,
