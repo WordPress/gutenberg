@@ -4,6 +4,7 @@
 
 ### Bug Fixes
 
+-   Blocks & Elements: Keep the search field and filter button inside the screen when the page has no `border-box` reset ([#88138](https://github.com/WordPress/gutenberg/pull/88138)).
 -   Color variations and palettes: Preserve palette swatch colors in forced-colors mode ([#88108](https://github.com/WordPress/gutenberg/pull/88108)).
 
 ## 2.3.0 (2026-12-02)
