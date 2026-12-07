@@ -251,38 +251,90 @@ if ( 'rejected' in result ) {
 const file = await exportImage( result.state, { type: 'image/jpeg' } );
 ```
 
-## Show a Crop Before Committing It
+## Preview a Proposed Crop
 
-A control that sets the crop from typed numbers can show where the crop would land before the person commits the value. Describe the crop the way `ImageEdit.crop` does, as fractions of the rotated image, and pass it to the canvas as `previewCrop`. The canvas draws the dimming, the grid and an outline there and holds the real crop area still. Commit it with `applyImageEdit`, keeping the flip and rotation the state already has:
+Show where a crop would land before it is applied: one worked out from typed numbers, one a preset would give, or one suggested by other code. Pass it to the canvas as `previewCrop` and the canvas draws its dimming, grid and an outline there, and hides the crop area's own outline and handles.
+
+The canvas draws the rectangle it is given and does nothing else with it, so three things are yours:
+
+-   **Fit it first.** `applyImageEdit` can move or reshape a crop: to keep it inside a rotated image, or on a locked ratio. Build the state the crop would give, and preview the crop that state holds. Preview the raw rectangle instead and it can jump when it is applied.
+-   **Apply it.** A preview changes nothing. Store the state you built.
+-   **Clear it.** Pass `null` once it is applied, and whenever the state changes some other way, because the proposal was worked out against the old state.
 
 ```tsx
+import { useState } from '@wordpress/element';
 import {
 	ImageEditorCanvas,
 	applyImageEdit,
+	createImageEditorState,
 	getImageEdit,
+	useImageEditor,
+	type ImageEditorState,
+	type NormalizedRect,
 } from '@wordpress/image-editor';
 
-// The left half of the image, typed but not committed yet.
-const draft = { x: 0, y: 0, width: 0.5, height: 1 };
+// `getImageEdit` leaves out a crop that covers the whole image.
+const WHOLE_IMAGE = { x: 0, y: 0, width: 1, height: 1 };
 
-<ImageEditorCanvas
-	src={ src }
-	controller={ controller }
-	previewCrop={ draft }
-/>;
+function ImageEditorWithProposal( { src }: { src: string } ) {
+	const [ state, setState ] = useState( () => createImageEditorState() );
+	// The state the proposed crop would give. Previewing and applying
+	// both read it, so they cannot differ.
+	const [ proposed, setProposed ] = useState< ImageEditorState | null >(
+		null
+	);
 
-function commit() {
-	const result = applyImageEdit( state, {
-		...getImageEdit( state ),
-		crop: draft,
+	const controller = useImageEditor( {
+		state,
+		onChange: ( next ) => {
+			setProposed( null );
+			setState( next );
+		},
 	} );
-	if ( 'state' in result ) {
-		setState( result.state );
-	}
+
+	// `crop` is in fractions of the rotated image, as in `ImageEdit`.
+	const propose = ( crop: NormalizedRect ) => {
+		const result = applyImageEdit( state, {
+			...getImageEdit( state ),
+			crop,
+		} );
+		setProposed( 'state' in result ? result.state : null );
+	};
+
+	return (
+		<>
+			<button
+				onClick={ () =>
+					propose( { x: 0, y: 0, width: 0.5, height: 1 } )
+				}
+			>
+				Left half
+			</button>
+			<button
+				disabled={ ! proposed }
+				onClick={ () => {
+					if ( proposed ) {
+						setState( proposed );
+						setProposed( null );
+					}
+				} }
+			>
+				Apply
+			</button>
+			<ImageEditorCanvas
+				src={ src }
+				controller={ controller }
+				previewCrop={
+					proposed &&
+					( getImageEdit( proposed )?.crop ?? WHOLE_IMAGE )
+				}
+			/>
+		</>
+	);
 }
 ```
 
-`getOutputSize( state )` gives the current crop in pixels. Pass `null` as `previewCrop` to go back to showing the crop in the state.
+A preview is drawn, not announced: a screen reader hears nothing when one appears. Give the control that proposes the crop its own text, such as the size the crop would have from `getOutputSize( proposed )`.
 
 ## Accessibility Notes
 

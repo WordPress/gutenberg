@@ -84,13 +84,13 @@ export interface ImageEditorCanvasProps {
 	 */
 	freeformCrop?: boolean;
 	/**
-	 * A crop to show instead of the one in the state, while a control
-	 * elsewhere is being edited and its value has not been committed yet.
-	 * It is described the way `ImageEdit.crop` is: fractions of the rotated
-	 * image. The dimming, the grid and an outline follow it, and the crop
-	 * area's own handles are held still, so it reads as the crop having
-	 * moved rather than as a second thing drawn over it. Pass `null` or
-	 * leave it out to show the crop in the state.
+	 * A proposed crop to show instead of the one in the state, in
+	 * fractions of the rotated image as in `ImageEdit.crop`. The dimming,
+	 * the grid and an outline are drawn there, and the crop area's own
+	 * outline and handles are hidden, so it reads as the crop having moved
+	 * rather than as a second thing drawn over it. The canvas only draws
+	 * it: it does not fit it to the image, apply it or clear it. Pass
+	 * `null` or leave it out to show the crop in the state.
 	 */
 	previewCrop?: NormalizedRect | null;
 	/** Focus the crop area when it mounts. Defaults to `false`. */
@@ -133,7 +133,7 @@ export interface ImageEditorCanvasProps {
  * @param root0.showDimming    Show dimming overlay outside crop.
  * @param root0.showDimensions Show live dimensions tooltip during resize.
  * @param root0.freeformCrop   Enable resize handles.
- * @param root0.previewCrop    An uncommitted crop to show instead.
+ * @param root0.previewCrop    A proposed crop to show instead.
  * @param root0.focusOnMount   Focus the crop area on mount.
  * @param root0.disabled       Ignore all crop interaction.
  * @param root0.onImageLoaded  Image load callback.

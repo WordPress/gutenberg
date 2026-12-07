@@ -106,7 +106,7 @@ The interactive editing surface. It fills its parent, which must have a defined 
 -   `showDimming`: dim the image outside the crop area. Defaults to `true`.
 -   `showDimensions`: show the crop size in pixels while resizing. Defaults to `true`.
 -   `freeformCrop`: show resize handles so the crop area can be resized and moved. Defaults to `true`. When `false`, the crop area is fixed and centred, and the image pans and zooms under it.
--   `previewCrop`: a crop to show instead of the one in the state, while a control elsewhere is being edited and its value has not been committed. It is described the way `ImageEdit.crop` is: fractions of the rotated image. The dimming, the grid and an outline follow it and the crop area's handles are held still. Commit it with `applyImageEdit`.
+-   `previewCrop`: a proposed crop to show instead of the one in the state, in fractions of the rotated image as in `ImageEdit.crop`. The dimming, the grid and an outline are drawn there, and the crop area's own outline and handles are hidden. The canvas only draws it: it does not fit it to the image, apply it or clear it. Pass `null`, or leave it out, to show the crop in the state. See [Preview a Proposed Crop](/packages/image-editor/docs/recipes.md#preview-a-proposed-crop).
 -   `focusOnMount`: focus the crop area when it mounts. Defaults to `false`.
 -   `disabled`: ignore all crop interaction, for example while saving, so the edit cannot change after saving starts. A gesture already in progress is cancelled. Defaults to `false`.
 -   `onImageLoaded( size )`: called with the image's natural size when the image loads.

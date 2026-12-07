@@ -4,7 +4,7 @@
 
 ### New Features
 
--   `ImageEditorCanvas` takes `previewCrop`, a crop to show instead of the one in the state while a control elsewhere is being edited. It is described the way `ImageEdit.crop` is ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
+-   `ImageEditorCanvas` takes `previewCrop`, a proposed crop to show instead of the one in the state, described the way `ImageEdit.crop` is ([#78187](https://github.com/WordPress/gutenberg/pull/78187)).
 
 ### Internal
 
