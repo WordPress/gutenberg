@@ -3,7 +3,7 @@ import { useEffect, useState } from '@wordpress/element';
 import { store as coreStore } from '@wordpress/core-data';
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { layout } from '@wordpress/icons';
+import { home, layout } from '@wordpress/icons';
 import { privateApis as routePrivateApis } from '@wordpress/route';
 import { unlock } from '@wordpress/routes-lock-unlock';
 import { store as bootStore } from '@wordpress/boot';
@@ -36,6 +36,12 @@ interface TemplateRecord {
 	title?: { rendered?: string; raw?: string };
 }
 
+/*
+ * While the homepage shows the latest posts, WordPress draws it with the
+ * first of these templates that exists.
+ */
+const HOMEPAGE_TEMPLATE_SLUGS = [ 'front-page', 'home', 'index' ];
+
 const titleOf = ( record: TemplateRecord ) =>
 	decodeEntities( record.title?.rendered || record.title?.raw || '' ) ||
 	record.slug;
@@ -58,10 +64,14 @@ export function TemplatesView() {
 	useEffect( () => setPendingPath( null ), [ pathname ] );
 	const currentPath = decodePath( pendingPath ?? pathname );
 
-	const { supportsTemplates, records, hasResolved } = useSelect(
-		( select ) => {
-			const { getCurrentTheme, getEntityRecords, hasFinishedResolution } =
-				select( coreStore );
+	const { supportsTemplates, records, hasResolved, showsLatestPosts } =
+		useSelect( ( select ) => {
+			const {
+				getCurrentTheme,
+				getEntityRecord,
+				getEntityRecords,
+				hasFinishedResolution,
+			} = select( coreStore );
 			const theme = getCurrentTheme();
 			return {
 				// Block themes, and classic themes that opt in.
@@ -78,10 +88,13 @@ export function TemplatesView() {
 					TEMPLATE_POST_TYPE,
 					TEMPLATES_QUERY,
 				] ),
+				showsLatestPosts:
+					(
+						getEntityRecord( 'root', '__unstableBase' ) as
+							{ show_on_front?: string } | undefined
+					 )?.show_on_front === 'posts',
 			};
-		},
-		[]
-	);
+		}, [] );
 
 	if ( supportsTemplates === false ) {
 		return (
@@ -106,6 +119,12 @@ export function TemplatesView() {
 	const linkTo = ( id: string ) =>
 		registry.select( bootStore ).getEntityLink( TEMPLATE_POST_TYPE, id ) ??
 		`/types/${ TEMPLATE_POST_TYPE }/edit/${ encodeURIComponent( id ) }`;
+
+	const homepageTemplateId = showsLatestPosts
+		? HOMEPAGE_TEMPLATE_SLUGS.map( ( slug ) =>
+				records?.find( ( record ) => record.slug === slug )
+			).find( Boolean )?.id
+		: undefined;
 
 	const query = normalize( search.trim() );
 	const rows = ( records ?? [] )
@@ -140,11 +159,13 @@ export function TemplatesView() {
 			<ul className={ styles.list } aria-label={ __( 'Templates' ) }>
 				{ rows.map( ( { record, title } ) => {
 					const to = linkTo( record.id );
+					const isHomepage = record.id === homepageTemplateId;
 					return (
 						<Row
 							key={ record.id }
-							icon={ layout }
+							icon={ isHomepage ? home : layout }
 							title={ title }
+							meta={ isHomepage ? __( 'Homepage' ) : undefined }
 							isCurrent={ currentPath === decodePath( to ) }
 							to={ to }
 							onSelect={ setPendingPath }
