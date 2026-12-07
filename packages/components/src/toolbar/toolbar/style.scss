@@ -26,22 +26,25 @@
 
 	&[aria-orientation="vertical"] {
 		// Reset once, then round the top and bottom corners, so a single
-		// group that is both first and last keeps all four.
-		> .components-toolbar-group,
-		> .components-toolbar {
-			&:first-child,
-			&:last-child {
-				border-radius: 0;
-			}
+		// group that is both first and last keeps all four. `unstyled` has
+		// no surface, so its groups keep square corners.
+		&:not(.is-unstyled) {
+			> .components-toolbar-group,
+			> .components-toolbar {
+				&:first-child,
+				&:last-child {
+					border-radius: 0;
+				}
 
-			&:first-child {
-				border-start-start-radius: var(--wpds-border-radius-md);
-				border-start-end-radius: var(--wpds-border-radius-md);
-			}
+				&:first-child {
+					border-start-start-radius: var(--wpds-border-radius-md);
+					border-start-end-radius: var(--wpds-border-radius-md);
+				}
 
-			&:last-child {
-				border-end-start-radius: var(--wpds-border-radius-md);
-				border-end-end-radius: var(--wpds-border-radius-md);
+				&:last-child {
+					border-end-start-radius: var(--wpds-border-radius-md);
+					border-end-end-radius: var(--wpds-border-radius-md);
+				}
 			}
 		}
 
