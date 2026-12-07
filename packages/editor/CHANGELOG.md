@@ -4,6 +4,7 @@
 
 ### Enhancements
 
+-   Don't ask for confirmation before editing the Front Page template from the homepage, since it can't affect other content ([#88196](https://github.com/WordPress/gutenberg/pull/88196)).
 -   Post summary Actions menu: Add `aria-haspopup="dialog"` to the actions that open a modal, such as Trash ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
 
 ### Bug Fixes
