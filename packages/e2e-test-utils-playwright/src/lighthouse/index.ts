@@ -1,5 +1,13 @@
+import { pathToFileURL } from 'node:url';
 import type { Page } from '@playwright/test';
-import lighthouse from 'lighthouse/core/index.cjs';
+
+type LighthouseRunner = (
+	url: string,
+	flags: { port: number },
+	config: object
+) => Promise<
+	{ lhr: { audits: Record< string, { numericValue?: number } > } } | undefined
+>;
 
 type LighthouseConstructorProps = {
 	page: Page;
@@ -21,7 +29,25 @@ export class Lighthouse {
 	 * Runs several Lighthouse audits in a separate browser window and returns
 	 * the summary.
 	 */
-	async getReport() {
+	async getReport(): Promise< Record< string, number > > {
+		let lighthousePath: string;
+		try {
+			lighthousePath = require.resolve( 'lighthouse/core/index.cjs' );
+		} catch ( error ) {
+			if (
+				( error as NodeJS.ErrnoException ).code !== 'MODULE_NOT_FOUND'
+			) {
+				throw error;
+			}
+			throw new Error(
+				'Lighthouse is required to generate a report. Run npm install --save-dev lighthouse@^13.4.1 in your test project.',
+				{ cause: error }
+			);
+		}
+
+		const { default: lighthouse }: { default: LighthouseRunner } =
+			await import( pathToFileURL( lighthousePath ).href );
+
 		// From https://github.com/GoogleChrome/lighthouse/blob/36cac182a6c637b1671c57326d7c0241633d0076/core/config/default-config.js#L381-L446
 		const audits = {
 			'largest-contentful-paint': 'LCP',

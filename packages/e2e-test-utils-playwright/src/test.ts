@@ -1,8 +1,9 @@
 // Playwright fixtures use `use()` which is not a React hook.
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import * as path from 'path';
 import { test as base, expect, chromium } from '@playwright/test';
 import type { ConsoleMessage } from '@playwright/test';
-import getPort from 'get-port';
 import {
 	Admin,
 	Editor,
@@ -190,14 +191,43 @@ const test = base.extend<
 	// will share the same instance with the same port.
 	lighthousePort: [
 		async ( {}, use ) => {
-			const port = await getPort();
-			const browser = await chromium.launch( {
-				args: [ `--remote-debugging-port=${ port }` ],
-			} );
-
-			await use( port );
-
-			await browser.close();
+			const profileDir = await mkdtemp(
+				path.join( tmpdir(), 'wp-lighthouse-' )
+			);
+			try {
+				// Chromium binds an available port and writes it to the profile.
+				const context = await chromium.launchPersistentContext(
+					profileDir,
+					{
+						args: [ '--remote-debugging-port=0' ],
+					}
+				);
+				try {
+					const endpoint = await readFile(
+						path.join( profileDir, 'DevToolsActivePort' ),
+						'utf8'
+					);
+					const port = Number( endpoint.split( '\n', 1 )[ 0 ] );
+					if (
+						! Number.isInteger( port ) ||
+						port < 1 ||
+						port > 65535
+					) {
+						throw new Error(
+							'Chromium reported an invalid debugging port for Lighthouse.'
+						);
+					}
+					await use( port );
+				} finally {
+					await context.close();
+				}
+			} finally {
+				await rm( profileDir, {
+					recursive: true,
+					force: true,
+					maxRetries: 3,
+				} );
+			}
 		},
 		{ scope: 'worker' },
 	],

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking Changes
+
+-   Install the optional `lighthouse` peer dependency in your test project to use the `Lighthouse` class or the `lighthouse` fixture.
+
 ## 3.4.0 (2026-12-02)
 
 ### Internal
