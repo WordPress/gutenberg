@@ -42,6 +42,7 @@ test.describe( 'Post view link (@firefox, @webkit)', () => {
 			viewLink.click(),
 		] );
 		expect( page.context().pages() ).toHaveLength( 2 );
+		await expect( viewTab ).toHaveURL( postLink );
 
 		// The permalink in the sidebar comes from another copy of the helper,
 		// in `@wordpress/core-fields`, and has to name the same window.
@@ -59,5 +60,6 @@ test.describe( 'Post view link (@firefox, @webkit)', () => {
 				.click(),
 		] );
 		expect( page.context().pages() ).toHaveLength( 2 );
+		await expect( viewTab ).toHaveURL( postLink );
 	} );
 } );

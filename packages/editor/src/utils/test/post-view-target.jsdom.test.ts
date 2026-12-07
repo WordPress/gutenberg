@@ -25,7 +25,8 @@ describe( 'getPostViewTarget', () => {
 
 	// A named target gets no implicit `noopener`, so a cross-origin page could
 	// navigate the editor tab through `window.opener`. Plugins can filter the
-	// permalink to any URL, so fall back to `_blank`, which implies `noopener`.
+	// permalink to any URL, so fall back to `_blank`. The browser adds
+	// `noopener` to a `_blank` link; a `window.open()` call has to ask for it.
 	it( 'falls back to a new tab for another origin', () => {
 		expect( getPostViewTarget( 1234, 'https://example.com/hello/' ) ).toBe(
 			'_blank'
