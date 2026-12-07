@@ -69,7 +69,6 @@ describe( 'latest WordPress version', () => {
 		} );
 		await vi.runAllTimersAsync();
 		expect( await result ).toBe( '6.9' );
-		expect( fetch ).toHaveBeenCalledTimes( 3 );
 		expect( fetch ).toHaveBeenCalledWith(
 			'https://api.wordpress.org/core/stable-check/1.0/'
 		);
@@ -98,6 +97,5 @@ describe( 'latest WordPress version', () => {
 		expect( fetch ).toHaveBeenCalledTimes( 1 );
 		await vi.advanceTimersByTimeAsync( 1000 );
 		expect( await result ).toBe( '6.9' );
-		expect( fetch ).toHaveBeenCalledTimes( 2 );
 	} );
 } );

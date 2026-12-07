@@ -34,7 +34,6 @@ beforeAll( async () => {
 			} );
 			response.end();
 		} else if ( request.url === '/plugin.zip' ) {
-			response.writeHead( 200, { 'content-length': data.length } );
 			response.end( data );
 		} else {
 			response.writeHead( 404, { 'content-type': 'text/html' } );
