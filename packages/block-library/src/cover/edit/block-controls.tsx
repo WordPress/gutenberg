@@ -10,7 +10,7 @@ import {
 import { __ } from '@wordpress/i18n';
 import { MenuItem, ToolbarButton } from '@wordpress/components';
 import { crop, link } from '@wordpress/icons';
-import { ALLOWED_MEDIA_TYPES } from '../shared';
+import { ALLOWED_MEDIA_TYPES, isExplicitAspectRatio } from '../shared';
 import { unlock } from '../../lock-unlock';
 import type { CoverBlockControlsProps } from '../types';
 
@@ -41,7 +41,8 @@ export default function CoverBlockControls( {
 	const minHeight = style?.dimensions?.minHeight;
 	const [ prevMinHeight, setPrevMinHeight ] = useState( minHeight );
 	const isMinFullHeight =
-		minHeight === FULL_HEIGHT && ! style?.dimensions?.aspectRatio;
+		minHeight === FULL_HEIGHT &&
+		! isExplicitAspectRatio( style?.dimensions?.aspectRatio );
 	const isContentOnlyMode = blockEditingMode === 'contentOnly';
 
 	const setMinHeight = ( nextMinHeight?: string ) =>

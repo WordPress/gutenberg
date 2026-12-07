@@ -45,6 +45,7 @@ import {
 	EMBED_VIDEO_BACKGROUND_TYPE,
 	dimRatioToClass,
 	isContentPositionCenter,
+	isExplicitAspectRatio,
 	getPositionClassName,
 	mediaPosition,
 } from '../shared';
@@ -885,7 +886,7 @@ function CoverEdit( {
 			setMinHeight( newMinHeight );
 		},
 		// Hide the resize handle if an aspect ratio is set, as the aspect ratio takes precedence.
-		showHandle: ! style?.dimensions?.aspectRatio,
+		showHandle: ! isExplicitAspectRatio( style?.dimensions?.aspectRatio ),
 		size: resizableBoxDimensions,
 		width,
 	};

@@ -23,6 +23,7 @@ type ResizeCallbacks = {
 	onResizeStart: ( height: number ) => void;
 	onResize: ( height: number ) => void;
 	onResizeStop: ( height: number ) => void;
+	showHandle: boolean;
 };
 
 const resize = vi.hoisted( () => ( {
@@ -51,7 +52,11 @@ const {
 	ExperimentalBlockEditorProvider: BlockEditorProvider,
 } = unlock( blockEditorPrivateApis );
 
-async function setup( minHeightUnit: string | undefined, minHeight = 10 ) {
+async function setup(
+	minHeightUnit: string | undefined,
+	minHeight = 10,
+	aspectRatio?: string
+) {
 	const block = createBlock( 'core/cover', {
 		overlayColor: 'black',
 		style: {
@@ -60,6 +65,7 @@ async function setup( minHeightUnit: string | undefined, minHeight = 10 ) {
 					? `${ minHeight }${ minHeightUnit }`
 					: undefined,
 				minWidth: '50px',
+				aspectRatio,
 			},
 		},
 	} );
@@ -231,6 +237,18 @@ describe( 'Cover resize units', () => {
 			expect( getAttributes() ).toMatchObject( {
 				style: { dimensions: { minHeight: '400px' } },
 			} );
+		}
+	);
+
+	test.each( [
+		[ undefined, true ],
+		[ 'auto', true ],
+		[ '16/9', false ],
+	] )(
+		'shows the resize handle when the aspect ratio is %s: %s',
+		async ( aspectRatio, showHandle ) => {
+			await setup( 'px', 10, aspectRatio );
+			expect( getResizeCallbacks().showHandle ).toBe( showHandle );
 		}
 	);
 } );
