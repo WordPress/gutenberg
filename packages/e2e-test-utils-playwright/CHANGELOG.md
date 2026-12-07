@@ -4,7 +4,7 @@
 
 ### Breaking Changes
 
--   Install the optional `lighthouse` peer dependency in your test project to use the `Lighthouse` class or the `lighthouse` fixture.
+-   Install the optional `lighthouse` peer dependency in your test project to use the `Lighthouse` class or the `lighthouse` fixture ([#88211](https://github.com/WordPress/gutenberg/pull/88211)).
 
 ## 3.4.0 (2026-12-02)
 
