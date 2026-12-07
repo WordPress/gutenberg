@@ -10,11 +10,16 @@ import BlockRatings from '../block-ratings';
 import DownloadableBlockIcon from '../downloadable-block-icon';
 import DownloadableBlockNotice from '../downloadable-block-notice';
 import { store as blockDirectoryStore } from '../../store';
+import type { DownloadableBlock } from '../../store/types';
+import type {
+	DownloadableBlockListItemProps,
+	DownloadableBlockStatus,
+} from './types';
 
 // Return the appropriate block item label, given the block data and status.
 function getDownloadableBlockLabel(
-	{ title, rating, ratingCount },
-	{ hasNotice, isInstalled, isInstalling }
+	{ title, rating, ratingCount }: DownloadableBlock,
+	{ hasNotice, isInstalled, isInstalling }: DownloadableBlockStatus
 ) {
 	const stars = Math.round( rating / 0.5 ) * 0.5;
 
@@ -59,12 +64,15 @@ function getDownloadableBlockLabel(
 			ratingCount
 		),
 		decodeEntities( title ),
-		stars,
-		ratingCount
+		String( stars ),
+		String( ratingCount )
 	);
 }
 
-function DownloadableBlockListItem( { item, onClick } ) {
+function DownloadableBlockListItem( {
+	item,
+	onClick,
+}: DownloadableBlockListItemProps ) {
 	const { author, description, icon, rating, title } = item;
 	// getBlockType returns a block object if this block exists, or null if not.
 	const isInstalled = !! getBlockType( item.name );
@@ -117,10 +125,7 @@ function DownloadableBlockListItem( { item, onClick } ) {
 						role="option"
 					>
 						<div className="block-directory-downloadable-block-list-item__icon">
-							<DownloadableBlockIcon
-								icon={ icon }
-								title={ title }
-							/>
+							<DownloadableBlockIcon icon={ icon } />
 							{ isInstalling ? (
 								<span className="block-directory-downloadable-block-list-item__spinner">
 									<WCSpinner />
