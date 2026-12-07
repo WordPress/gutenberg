@@ -125,7 +125,7 @@ export function AutocompleterUI( {
 	const [ a11yCompatTarget, setA11yCompatTarget ] =
 		useState< HTMLElement | null >( null );
 	const debouncedSpeak = useDebounce( speak, 500 );
-	const onClickOutside = useEvent( reset );
+	const onInteractOutside = useEvent( reset );
 	const onItemsChange = useEvent( ( nextItems: KeyedOption[] ) => {
 		onChangeOptions( nextItems );
 		debouncedSpeak(
@@ -157,7 +157,7 @@ export function AutocompleterUI( {
 				event: MouseEvent | TouchEvent | FocusEvent
 			) => {
 				if ( ! node.contains( event.target as Node ) ) {
-					onClickOutside( event );
+					onInteractOutside( event );
 				}
 			};
 			ownerDocument.addEventListener( 'mousedown', listener );
