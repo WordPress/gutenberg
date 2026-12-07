@@ -89,8 +89,7 @@
 		},
 		"captionPosition": {
 			"type": "string",
-			"enum": [ "overlay", "outside" ],
-			"default": "overlay"
+			"enum": [ "overlay", "outside" ]
 		},
 		"imageCrop": {
 			"type": "boolean",

@@ -204,6 +204,7 @@ export default function GalleryControls( {
 
 	const baseColumns = isValidGalleryColumns( columns ) ? columns : undefined;
 	const baseImageCrop = typeof imageCrop === 'boolean' ? imageCrop : true;
+	// Use the implicit Overlay position for display and viewport comparisons.
 	const baseCaptionPosition =
 		captionPosition === 'outside' ? 'outside' : 'overlay';
 	const viewportCaptionPosition = isValidGalleryCaptionPosition(
@@ -451,7 +452,7 @@ export default function GalleryControls( {
 
 		setAttributes( {
 			navigationButtonType: 'icon',
-			captionPosition: 'overlay',
+			captionPosition: undefined,
 			...( ! multiGallerySelection && { randomOrder: false } ),
 			...( isFlexLayout && {
 				columns: undefined,
@@ -683,18 +684,17 @@ export default function GalleryControls( {
 						: baseCaptionPosition === 'outside'
 				}
 				onDeselect={ () =>
-					setGallerySettings( {
-						captionPosition: isViewportStyleState
-							? undefined
-							: 'overlay',
-					} )
+					setGallerySettings( { captionPosition: undefined } )
 				}
 			>
 				<ToggleGroupControl
 					label={ __( 'Image caption position' ) }
 					value={ activeCaptionPosition }
 					onChange={ ( value ) => {
-						if ( isValidGalleryCaptionPosition( value ) ) {
+						if (
+							isValidGalleryCaptionPosition( value ) &&
+							value !== activeCaptionPosition
+						) {
 							setGallerySettings( {
 								captionPosition: value,
 							} );
