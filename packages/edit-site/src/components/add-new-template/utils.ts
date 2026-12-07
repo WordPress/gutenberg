@@ -40,6 +40,18 @@ function prefixSlug( prefix: string, slug: string ) {
 	return `${ prefix }-${ safeDecodeURI( slug ) }`;
 }
 
+function hasPositiveSearchTerm( search?: string ) {
+	const trimmed = search?.trim();
+	if ( ! trimmed || trimmed === '0' ) {
+		return false;
+	}
+	const terms = trimmed.match( /".*?(?:"|$)|\S+/g ) ?? [];
+	return terms.some( ( term ) => {
+		const normalized = term.replace( /^["']+|["']+$/g, '' );
+		return normalized.length > 0 && ! normalized.startsWith( '-' );
+	} );
+}
+
 /**
  * Helper util to map records to add a `name` prop from a
  * provided path, in order to handle all entities in the same
@@ -324,13 +336,10 @@ export const usePostTypeMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 						config: {
 							recordNamePath: 'title.rendered',
 							queryArgs: ( { search } ) => {
-								const hasSearch = Boolean(
-									search?.trim() && search.trim() !== '0'
-								);
 								return {
 									_fields: 'id,title,slug,link',
 									order: 'desc',
-									orderby: hasSearch
+									orderby: hasPositiveSearchTerm( search )
 										? 'relevance'
 										: 'modified',
 									exclude:

@@ -42,6 +42,18 @@ function prefixSlug( prefix: string, slug: string ): string {
 	return `${ prefix }-${ safeDecodeURI( slug ) }`;
 }
 
+function hasPositiveSearchTerm( search?: string ) {
+	const trimmed = search?.trim();
+	if ( ! trimmed || trimmed === '0' ) {
+		return false;
+	}
+	const terms = trimmed.match( /".*?(?:"|$)|\S+/g ) ?? [];
+	return terms.some( ( term ) => {
+		const normalized = term.replace( /^["']+|["']+$/g, '' );
+		return normalized.length > 0 && ! normalized.startsWith( '-' );
+	} );
+}
+
 /**
  * Helper util to map records to add a `name` prop from a
  * provided path, in order to handle all entities in the same
@@ -325,7 +337,10 @@ export const usePostTypeMenuItems = (
 							queryArgs: ( { search }: any ) => {
 								return {
 									_fields: 'id,title,slug,link',
-									orderBy: search ? 'relevance' : 'modified',
+									order: 'desc',
+									orderby: hasPositiveSearchTerm( search )
+										? 'relevance'
+										: 'modified',
 									exclude:
 										postTypesInfo[ slug ]
 											.existingEntitiesIds,
@@ -484,7 +499,8 @@ export const useTaxonomiesMenuItems = (
 							queryArgs: ( { search }: any ) => {
 								return {
 									_fields: 'id,name,slug,link',
-									orderBy: search ? 'name' : 'count',
+									order: search ? 'asc' : 'desc',
+									orderby: search ? 'name' : 'count',
 									exclude:
 										taxonomiesInfo[ slug ]
 											.existingEntitiesIds,
@@ -574,10 +590,10 @@ export function useAuthorMenuItem( onClickMenuItem: ( entity: any ) => void ) {
 				type: 'root',
 				slug: 'user',
 				config: {
-					queryArgs: ( { search }: any ) => {
+					queryArgs: () => {
 						return {
 							_fields: 'id,name,slug,link',
-							orderBy: search ? 'name' : 'registered_date',
+							orderby: 'name',
 							exclude: authorInfo.user.existingEntitiesIds,
 							who: 'authors',
 						};
