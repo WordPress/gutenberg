@@ -6,22 +6,22 @@ import { Stack } from '@wordpress/ui';
 import { useEditTemplate } from './use-edit-template';
 
 /**
- * A button that opens the template of the post being edited in the template
- * editor. Renders nothing when the template can't be opened.
+ * A link-style button that opens the template of the post being edited in
+ * the template editor. Renders nothing when the template can't be opened.
  */
 export function EditTemplateButton() {
 	const { canEditTemplate, editTemplate } = useEditTemplate();
 	if ( ! canEditTemplate ) {
 		return null;
 	}
+	// Wrapped so the link keeps its natural width instead of stretching
+	// across the column.
 	return (
-		<Button
-			__next40pxDefaultSize
-			variant="secondary"
-			onClick={ editTemplate }
-		>
-			{ __( 'Edit template' ) }
-		</Button>
+		<div>
+			<Button variant="link" onClick={ editTemplate }>
+				{ __( 'Edit template' ) }
+			</Button>
+		</div>
 	);
 }
 
