@@ -139,7 +139,7 @@ function render_block_core_breadcrumbs( $attributes, $content, $block ) {
 		}
 
 		// Add parent post title if applicable.
-		if ( $parent_post && is_post_type_viewable( $parent_post->post_type ) ) {
+		if ( $parent_post && is_post_type_viewable( $parent_post->post_type ) && ( is_post_publicly_viewable( $parent_post ) || current_user_can( 'read_post', $parent_post->ID ) ) ) {
 			$breadcrumb_items[] = array(
 				'label'      => block_core_breadcrumbs_get_post_title( $parent_post ),
 				'url'        => get_permalink( $parent_post ),

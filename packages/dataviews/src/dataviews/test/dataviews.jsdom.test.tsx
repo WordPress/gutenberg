@@ -1188,6 +1188,55 @@ describe( 'DataViews component', () => {
 			expect( onClickItem ).not.toHaveBeenCalled();
 		} );
 
+		it( 'disables the checkbox of items with no eligible bulk action', async () => {
+			const user = userEvent.setup();
+			render(
+				<DataViewWrapper
+					view={ {
+						...DEFAULT_VIEW,
+						fields: [ 'author' ],
+						titleField: 'title',
+					} }
+					actions={ [
+						{
+							id: 'delete',
+							label: 'Delete',
+							supportsBulk: true,
+							// The second item is not selectable.
+							isEligible: ( item: Data ) => item.id !== 2,
+							callback: vi.fn(),
+						},
+					] }
+				/>
+			);
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 0 ].title }`,
+				} )
+			).not.toHaveAttribute( 'data-disabled' );
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 1 ].title }`,
+				} )
+			).toHaveAttribute( 'data-disabled' );
+
+			act( () =>
+				screen
+					.getByRole( 'checkbox', {
+						name: `Select ${ data[ 0 ].title }`,
+					} )
+					.focus()
+			);
+			// Tab skips the second row's checkbox.
+			await user.tab();
+			await user.tab();
+			expect(
+				screen.getByRole( 'checkbox', {
+					name: `Select ${ data[ 2 ].title }`,
+				} )
+			).toHaveFocus();
+		} );
+
 		it( 'passes only eligible items to a bulk action callback', async () => {
 			const restore = vi.fn();
 			render(
@@ -1617,14 +1666,12 @@ describe( 'DataViews component', () => {
 			) =>
 				render(
 					<DataViewWrapper
-						view={
-							{
-								type: 'grid',
-								mediaField: 'image',
-								layout,
-								...view,
-							} as unknown as View
-						}
+						view={ {
+							type: 'grid',
+							mediaField: 'image',
+							layout,
+							...view,
+						} }
 						{ ...props }
 					/>
 				);
@@ -1714,6 +1761,22 @@ describe( 'DataViews component', () => {
 					( await screen.findAllByText( item.title ) )[ 0 ]
 				).toBeInTheDocument();
 			}
+		} );
+
+		it( 'includes the description field in the description of an item', async () => {
+			render(
+				<DataViewWrapper
+					view={ {
+						type: 'list',
+						titleField: 'title',
+						descriptionField: 'order',
+						fields: [ 'author' ],
+					} }
+				/>
+			);
+			expect(
+				await screen.findByRole( 'button', { name: 'Hello World' } )
+			).toHaveAccessibleDescription( /^1\s+Author\s*Jane$/ );
 		} );
 
 		it( 'should render actions dropdown if actions are supported and passed in for each list item', async () => {

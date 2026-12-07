@@ -48,6 +48,6 @@ export const init = () =>
 	initBlock( {
 		name,
 		metadata:
-			metadata as unknown as BlockModule< SocialLinksBlockAttributes >[ 'metadata' ],
+			metadata as BlockModule< SocialLinksBlockAttributes >[ 'metadata' ],
 		settings,
 	} );

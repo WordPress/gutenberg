@@ -121,7 +121,7 @@ const v4: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 				text: true,
 			},
 		},
-	} as unknown as BlockDeprecation<
+	} as BlockDeprecation<
 		QuoteAttributes,
 		DeprecatedQuoteAttributes
 	>[ 'supports' ],
@@ -179,7 +179,7 @@ const v3: BlockDeprecation< QuoteAttributes, DeprecatedQuoteAttributes > = {
 				fontAppearance: true,
 			},
 		},
-	} as unknown as BlockDeprecation<
+	} as BlockDeprecation<
 		QuoteAttributes,
 		DeprecatedQuoteAttributes
 	>[ 'supports' ],

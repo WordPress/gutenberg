@@ -16,7 +16,6 @@ import {
 	store as richTextStore,
 	unregisterFormatType,
 } from '@wordpress/rich-text';
-// @ts-expect-error Block Library does not provide public types yet.
 import { registerCoreBlocks } from '@wordpress/block-library';
 import { unlock } from '../../lock-unlock';
 

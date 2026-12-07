@@ -226,6 +226,25 @@ test.describe( 'Query block', () => {
 				},
 			] );
 		} );
+
+		test( 'shows a saved sort order that Order by does not offer as unavailable', async ( {
+			page,
+		} ) => {
+			await page.evaluate( () => {
+				const { getBlocks } =
+					window.wp.data.select( 'core/block-editor' );
+				const block = getBlocks()[ 0 ];
+				window.wp.data
+					.dispatch( 'core/block-editor' )
+					.updateBlockAttributes( block.clientId, {
+						query: { ...block.attributes.query, orderBy: 'rand' },
+					} );
+			} );
+
+			await expect(
+				page.getByRole( 'combobox', { name: 'Order by', exact: true } )
+			).toContainText( 'rand/desc (unavailable)' );
+		} );
 	} );
 
 	test.describe( 'Post Template block movers', () => {
