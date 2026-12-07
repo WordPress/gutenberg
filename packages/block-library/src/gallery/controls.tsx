@@ -15,11 +15,7 @@ import { __, _x, sprintf } from '@wordpress/i18n';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
 import type { Block } from '@wordpress/blocks';
-import {
-	defaultColumnsNumber,
-	getAspectRatioAttributes,
-	isGalleryFlexLayout,
-} from './shared';
+import { defaultColumnsNumber, getAspectRatioAttributes } from './shared';
 import { useToolsPanelDropdownMenuProps } from '../utils/hooks';
 import { addUnavailableItem } from '../utils/add-unavailable-item';
 import {
@@ -109,6 +105,7 @@ export default function GalleryControls( {
 	appliedSort,
 	setAppliedSort,
 	multiGallerySelection,
+	showFlexLayoutControls,
 }: GalleryControlsProps ) {
 	const {
 		navigationButtonType,
@@ -120,10 +117,8 @@ export default function GalleryControls( {
 		linkTo,
 		sizeSlug,
 		aspectRatio,
-		layout,
 	} = attributes;
 	const isDynamic = !! attributes.dynamicContent;
-	const isFlexLayout = isGalleryFlexLayout( layout );
 	const isViewportStyleState = !! viewport;
 
 	const [ lightboxSetting, defaultRatios, themeRatios, showDefaultRatios ] =
@@ -260,15 +255,6 @@ export default function GalleryControls( {
 		hasLightboxImages = innerBlockImages.some(
 			( block ) => block.attributes.lightbox?.enabled
 		);
-	}
-
-	// Keep the existing Settings panel availability for multi-selection.
-	if (
-		multiGallerySelection &&
-		! isFlexLayout &&
-		! ( lightboxSetting?.allowEditing && hasLightboxImages )
-	) {
-		return null;
 	}
 
 	const canSortImages = hasSortableImages( innerBlockImages, mediaById );
@@ -442,8 +428,10 @@ export default function GalleryControls( {
 	function resetAll() {
 		if ( isViewportStyleState ) {
 			setGallerySettings( {
-				columns: undefined,
-				imageCrop: undefined,
+				...( showFlexLayoutControls && {
+					columns: undefined,
+					imageCrop: undefined,
+				} ),
 				captionPosition: undefined,
 				...( ! multiGallerySelection && { aspectRatio: undefined } ),
 			} );
@@ -454,7 +442,7 @@ export default function GalleryControls( {
 			navigationButtonType: 'icon',
 			captionPosition: undefined,
 			...( ! multiGallerySelection && { randomOrder: false } ),
-			...( isFlexLayout && {
+			...( showFlexLayoutControls && {
 				columns: undefined,
 				imageCrop: true,
 			} ),
@@ -490,7 +478,7 @@ export default function GalleryControls( {
 			resetAll={ resetAll }
 			dropdownMenuProps={ dropdownMenuProps }
 		>
-			{ isFlexLayout && displayedImageCount > 1 && (
+			{ showFlexLayoutControls && displayedImageCount > 1 && (
 				<ToolsPanelItem
 					isShownByDefault
 					label={ __( 'Columns' ) }
@@ -653,7 +641,7 @@ export default function GalleryControls( {
 					</SelectControl>
 				</ToolsPanelItem>
 			) }
-			{ isFlexLayout && (
+			{ showFlexLayoutControls && (
 				<ToolsPanelItem
 					isShownByDefault
 					label={ __( 'Crop images to fit' ) }

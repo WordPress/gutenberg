@@ -145,32 +145,45 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 	const { createSuccessNotice, createErrorNotice } =
 		useDispatch( noticesStore );
 
-	const { innerBlockImages, multiGallerySelection, selectedStyleState } =
-		useSelect(
-			( select ) => {
-				const {
-					getBlockName,
-					getMultiSelectedBlockClientIds,
-					getBlocks: _getBlocks,
-					getSelectedBlockStyleState,
-				} = select( blockEditorStore );
-				const multiSelectedClientIds = getMultiSelectedBlockClientIds();
+	const {
+		innerBlockImages,
+		multiGallerySelection,
+		showFlexLayoutControls,
+		selectedStyleState,
+	} = useSelect(
+		( select ) => {
+			const {
+				getBlockAttributes,
+				getBlockName,
+				getMultiSelectedBlockClientIds,
+				getBlocks: _getBlocks,
+				getSelectedBlockStyleState,
+			} = select( blockEditorStore );
+			const multiSelectedClientIds = getMultiSelectedBlockClientIds();
+			const isMultiGallerySelection =
+				multiSelectedClientIds.length > 0 &&
+				multiSelectedClientIds.every(
+					( id ) => getBlockName( id ) === 'core/gallery'
+				);
 
-				return {
-					innerBlockImages: _getBlocks(
-						clientId
-					) as Block< GalleryImageBlockAttributes >[],
-					multiGallerySelection:
-						multiSelectedClientIds.length &&
-						multiSelectedClientIds.every(
-							( _clientId ) =>
-								getBlockName( _clientId ) === 'core/gallery'
-						),
-					selectedStyleState: getSelectedBlockStyleState( clientId ),
-				};
-			},
-			[ clientId ]
-		);
+			return {
+				innerBlockImages: _getBlocks(
+					clientId
+				) as Block< GalleryImageBlockAttributes >[],
+				multiGallerySelection: isMultiGallerySelection,
+				showFlexLayoutControls:
+					isFlexLayout &&
+					( ! isMultiGallerySelection ||
+						multiSelectedClientIds.every( ( id ) =>
+							isGalleryFlexLayout(
+								getBlockAttributes( id )?.layout
+							)
+						) ),
+				selectedStyleState: getSelectedBlockStyleState( clientId ),
+			};
+		},
+		[ clientId, isFlexLayout ]
+	);
 	const isViewportStyleState =
 		selectedStyleState?.viewport &&
 		selectedStyleState.viewport !== 'default';
@@ -478,6 +491,7 @@ export default function GalleryEdit( props: GalleryEditProps ) {
 					appliedSort={ appliedSort }
 					setAppliedSort={ setAppliedSort }
 					multiGallerySelection={ multiGallerySelection }
+					showFlexLayoutControls={ showFlexLayoutControls }
 				/>
 			</InspectorControls>
 			{ ! multiGallerySelection && (

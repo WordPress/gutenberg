@@ -193,6 +193,7 @@ export interface GalleryControlsProps {
 	appliedSort: AppliedSort | null;
 	setAppliedSort: ( sort: AppliedSort | null ) => void;
 	multiGallerySelection?: boolean | number;
+	showFlexLayoutControls: boolean;
 }
 
 export interface UseDynamicGalleryOptions {
