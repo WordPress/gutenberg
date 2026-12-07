@@ -1,11 +1,16 @@
 import { __ } from '@wordpress/i18n';
 import { useDispatch, useSelect, useRegistry } from '@wordpress/data';
 import { store as coreDataStore } from '@wordpress/core-data';
-import { DataForm, type Field, type Form } from '@wordpress/dataviews';
+import {
+	DataForm,
+	type DataFormControlProps,
+	type Field,
+	type Form,
+} from '@wordpress/dataviews';
 import { Notice, Stack } from '@wordpress/ui';
 import { useMemo } from '@wordpress/element';
 import { useViewConfig } from '@wordpress/views';
-import type { FunctionComponent, ReactNode } from 'react';
+import type { ComponentType, FunctionComponent, ReactNode } from 'react';
 import PostCardPanel from '../post-card-panel';
 import PluginPostStatusInfo from '../plugin-post-status-info';
 import PostPanelSection from '../post-panel-section';
@@ -14,7 +19,29 @@ import PostTrash from '../post-trash';
 import { usePostTemplatePanelMode } from '../post-template/hooks';
 import { useFields } from '../../dataviews/fields-loader';
 import revisionsField from '../../dataviews/fields/revisions';
+import TemplateFieldEdit from './template-field-edit';
 import readingSettingsField from '../../dataviews/fields/reading-settings';
+
+/**
+ * Adds an "Edit template" button to the control of the template field. The
+ * field stays enabled so the button can be reached when the template can't be
+ * switched; the control itself still disables switching in that case.
+ *
+ * @param field The template field.
+ * @return The template field with the button.
+ */
+function withEditTemplateButton< Item >( field: Field< Item > ): Field< Item > {
+	const TemplateEdit = field.Edit as ComponentType<
+		DataFormControlProps< Item >
+	>;
+	return {
+		...field,
+		isDisabled: false,
+		Edit: ( props: DataFormControlProps< Item > ) => (
+			<TemplateFieldEdit { ...props } TemplateEdit={ TemplateEdit } />
+		),
+	};
+}
 
 const EMPTY_FORM: Form = { layout: { type: 'panel' }, fields: [] };
 const VIEW_CONFIG_FIELDS = [ 'form' ];
@@ -240,6 +267,14 @@ export default function DataFormPostSummary( {
 	);
 
 	const templatePanelMode = usePostTemplatePanelMode();
+	const canEditTemplate = useSelect(
+		( select ) =>
+			!! select( coreDataStore ).canUser( 'create', {
+				kind: 'postType',
+				name: 'wp_template',
+			} ),
+		[]
+	);
 
 	const entityRecords = useSelect(
 		( select ) => {
@@ -341,6 +376,16 @@ export default function DataFormPostSummary( {
 								render: () => __( 'Default template' ),
 							};
 						}
+						// In block themes, offer to edit the template from the field,
+						// including on the homepage and posts page, where the
+						// template can't be switched but can still be edited.
+						if (
+							templatePanelMode === 'block-theme' &&
+							canEditTemplate &&
+							typeof field.Edit === 'function'
+						) {
+							return withEditTemplateButton( field );
+						}
 						return field;
 					}
 					return field;
@@ -367,6 +412,7 @@ export default function DataFormPostSummary( {
 		[
 			_fields,
 			templatePanelMode,
+			canEditTemplate,
 			availableTemplates,
 			fieldNamespaces,
 			postType,
