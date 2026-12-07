@@ -68,6 +68,8 @@
 }
 
 .global-styles-ui-block-types-filter {
+	// The HStack sets `width: 100%`, so include the padding in that width.
+	box-sizing: border-box;
 	margin-bottom: variables.$grid-unit-20;
 	padding: 0 variables.$grid-unit-20;
 }
