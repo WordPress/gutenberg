@@ -6,9 +6,9 @@ import type { DownloadableBlock } from '../../store/types';
  * The attributes of the `core/missing` block.
  */
 export interface MissingAttributes extends Record< string, unknown > {
-	originalName?: string;
-	originalUndelimitedContent?: string;
-	originalContent?: string;
+	originalName: string;
+	originalUndelimitedContent: string;
+	originalContent: string;
 }
 
 export type MissingEditProps = BlockEditProps< MissingAttributes >;

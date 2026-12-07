@@ -50,7 +50,7 @@ const ModifiedWarning = ( {
 	const convertToHTML = () => {
 		replaceBlock(
 			props.clientId,
-			createBlock( 'core/html', {}, [], [ originalUndelimitedContent! ] )
+			createBlock( 'core/html', {}, [], [ originalUndelimitedContent ] )
 		);
 	};
 
@@ -76,7 +76,7 @@ const ModifiedWarning = ( {
 		__(
 			'Your site doesn’t include support for the %s block. You can try installing the block or remove it entirely.'
 		),
-		originalBlock.title || originalName!
+		originalBlock.title || originalName
 	);
 	const actions = [
 		<InstallButton
@@ -93,7 +93,7 @@ const ModifiedWarning = ( {
 			__(
 				'Your site doesn’t include support for the %s block. You can try installing the block, convert it to a Custom HTML block, or remove it entirely.'
 			),
-			originalBlock.title || originalName!
+			originalBlock.title || originalName
 		);
 		actions.push(
 			<Button
@@ -110,7 +110,7 @@ const ModifiedWarning = ( {
 	return (
 		<div { ...useBlockProps() }>
 			<Warning actions={ actions }>{ messageHTML }</Warning>
-			<RawHTML>{ originalUndelimitedContent! }</RawHTML>
+			<RawHTML>{ originalUndelimitedContent }</RawHTML>
 		</div>
 	);
 };

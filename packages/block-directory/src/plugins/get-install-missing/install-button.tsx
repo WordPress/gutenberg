@@ -26,7 +26,7 @@ export default function InstallButton( {
 					if ( success ) {
 						const blockType = getBlockType( block.name );
 						const [ originalBlock ] = parse(
-							attributes.originalContent!
+							attributes.originalContent
 						);
 						if ( originalBlock && blockType ) {
 							replaceBlock(
