@@ -320,6 +320,30 @@ describe( 'CropAdvancedPanel', () => {
 		expect( mockSetRotation ).toHaveBeenCalledWith( 30 );
 	} );
 
+	it( 'keeps one gesture open for as long as fine rotation has focus', () => {
+		vi.useFakeTimers();
+		render( <CropAdvancedPanel freeformCrop /> );
+
+		fireEvent.click( screen.getByRole( 'button', { name: 'Advanced' } ) );
+		const rotationInput = screen.getByLabelText( 'Fine rotation angle' );
+		fireEvent.focus( rotationInput );
+		fireEvent.keyDown( rotationInput, { key: '5' } );
+		fireEvent.change( rotationInput, { target: { value: '5' } } );
+		fireEvent.keyUp( rotationInput, { key: '5' } );
+		// A pause to think, then a click inside the field: neither ends
+		// the edit, so neither may close the gesture.
+		vi.advanceTimersByTime( 1000 );
+		fireEvent.pointerDown( rotationInput );
+		fireEvent.pointerUp( rotationInput );
+
+		expect( mockBeginGesture ).toHaveBeenCalledTimes( 1 );
+		expect( mockEndGesture ).not.toHaveBeenCalled();
+
+		fireEvent.blur( rotationInput );
+
+		expect( mockEndGesture ).toHaveBeenCalledTimes( 1 );
+	} );
+
 	it( 'disables every field while the edit is saving', () => {
 		render( <CropAdvancedPanel freeformCrop disabled /> );
 
