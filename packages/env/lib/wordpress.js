@@ -141,6 +141,12 @@ async function getLatestWordPressVersion( options ) {
 			}
 		} catch ( error ) {
 			response = undefined;
+			if ( error instanceof SyntaxError ) {
+				throw new Error(
+					'WordPress version request failed: invalid response',
+					{ cause: error }
+				);
+			}
 			if (
 				isLastAttempt ||
 				! RETRY_ERROR_CODES.includes( error.code ?? error.cause?.code )
