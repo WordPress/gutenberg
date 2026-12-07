@@ -1,13 +1,15 @@
 import { serialize, parse, createBlock } from '@wordpress/blocks';
 import { addWidgetIdToBlock } from '@wordpress/widgets';
+import type { Block } from '@wordpress/blocks';
+import type { SidebarWidget } from './types';
 
 /**
  * Convert settingId to widgetId.
  *
- * @param {string} settingId The setting id.
- * @return {string} The widget id.
+ * @param settingId The setting id.
+ * @return The widget id.
  */
-export function settingIdToWidgetId( settingId ) {
+export function settingIdToWidgetId( settingId: string ) {
 	const matches = settingId.match( /^widget_(.+)(?:\[(\d+)\])$/ );
 
 	if ( matches ) {
@@ -23,11 +25,14 @@ export function settingIdToWidgetId( settingId ) {
 /**
  * Transform a block to a customizable widget.
  *
- * @param {WPBlock} block          The block to be transformed from.
- * @param {Object}  existingWidget The widget to be extended from.
- * @return {Object} The transformed widget.
+ * @param block          The block to be transformed from.
+ * @param existingWidget The widget to be extended from.
+ * @return The transformed widget.
  */
-export function blockToWidget( block, existingWidget = null ) {
+export function blockToWidget(
+	block: Block,
+	existingWidget: SidebarWidget | null = null
+) {
 	let widget;
 
 	const isValidLegacyWidgetBlock =
@@ -41,7 +46,8 @@ export function blockToWidget( block, existingWidget = null ) {
 				id: block.attributes.id,
 			};
 		} else {
-			const { encoded, hash, raw, ...rest } = block.attributes.instance;
+			const { encoded, hash, raw, ...rest } = block.attributes
+				.instance as Record< string, unknown >;
 
 			// Widget that extends WP_Widget.
 			widget = {
@@ -81,14 +87,19 @@ export function blockToWidget( block, existingWidget = null ) {
 /**
  * Transform a widget to a block.
  *
- * @param {Object} widget          The widget to be transformed from.
- * @param {string} widget.id       The widget id.
- * @param {string} widget.idBase   The id base of the widget.
- * @param {number} widget.number   The number/index of the widget.
- * @param {Object} widget.instance The instance of the widget.
- * @return {WPBlock} The transformed block.
+ * @param widget          The widget to be transformed from.
+ * @param widget.id       The widget id.
+ * @param widget.idBase   The id base of the widget.
+ * @param widget.number   The number/index of the widget.
+ * @param widget.instance The instance of the widget.
+ * @return The transformed block.
  */
-export function widgetToBlock( { id, idBase, number, instance } ) {
+export function widgetToBlock( {
+	id,
+	idBase,
+	number,
+	instance,
+}: SidebarWidget ): Block {
 	let block;
 
 	const {
@@ -99,7 +110,7 @@ export function widgetToBlock( { id, idBase, number, instance } ) {
 	} = instance;
 
 	if ( idBase === 'block' ) {
-		const parsedBlocks = parse( raw.content ?? '', {
+		const parsedBlocks = parse( raw!.content ?? '', {
 			__unstableSkipAutop: true,
 		} );
 		block = parsedBlocks.length
