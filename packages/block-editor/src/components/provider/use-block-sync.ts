@@ -15,6 +15,25 @@ import type {
 const noop = () => {};
 
 /**
+ * Takes focus from the editable field that has it, looking into the editor
+ * canvas when it is an iframe. A field with focus reports its own caret as
+ * the selection whenever its text changes, as an undo changes the text of
+ * every copy, so it would take back a selection moved to another controller
+ * before that controller's field could take focus.
+ */
+function blurFocusedField() {
+	let element: Element | null | undefined =
+		globalThis.document?.activeElement;
+	while ( element?.tagName === 'IFRAME' ) {
+		element = ( element as HTMLIFrameElement ).contentDocument
+			?.activeElement;
+	}
+	if ( ( element as HTMLElement | null )?.isContentEditable ) {
+		( element as HTMLElement ).blur();
+	}
+}
+
+/**
  * Clones a block and its inner blocks, building a bidirectional mapping
  * between external (original) and internal (cloned) client IDs.
  *
@@ -195,7 +214,8 @@ export default function useBlockSync( {
 	onInput = noop,
 }: UseBlockSyncProps ) {
 	const registry = useRegistry();
-	const { getSelection, onChangeSelection } = useContext( SelectionContext );
+	const { getSelection, onChangeSelection, editHistory } =
+		useContext( SelectionContext );
 
 	const {
 		resetBlocks,
@@ -219,6 +239,9 @@ export default function useBlockSync( {
 		outgoing: Block[][];
 	} >( { incoming: null, outgoing: [] } );
 	const subscribedRef = useRef( false );
+	// The value this controller's blocks have now, in external IDs: the last
+	// one it took or sent out.
+	const valueRef = useRef< Block[] | undefined >( controlledBlocks );
 
 	// Mapping between external (original) and internal (cloned) client IDs.
 	// This allows stable external IDs while using unique internal IDs.
@@ -346,6 +369,81 @@ export default function useBlockSync( {
 					getBlockName( holderId ) === blockName
 			)
 		);
+	};
+
+	// Records where the selection was when this controller's blocks had a
+	// value, if it was in this controller. A selected block that is gone was
+	// removed by the edit this controller just sent out, so it was here too.
+	const recordEditSelection = (
+		value: Block[] | undefined,
+		selection: BlockSelectionState
+	) => {
+		const startClientId = selection.selectionStart?.clientId;
+		if ( ! clientId || ! value || ! startClientId ) {
+			return;
+		}
+		if (
+			getBlockName( startClientId ) &&
+			! idMappingRef.current.internalToExternal.has( startClientId )
+		) {
+			return;
+		}
+		editHistory.set( value, {
+			clientId,
+			selection: restoreSelectionIds( selection, idMappingRef.current ),
+		} );
+	};
+
+	// Restores a selection recorded with an edit this controller made, when
+	// an undo or a redo gives it back the value of that edit. The selection
+	// goes back to this copy even when the caret has since moved to another
+	// copy of the same blocks or to another controller. Returns whether this
+	// controller can show the recorded selection.
+	const restoreEditSelection = ( selection: BlockSelectionState ) => {
+		const { externalToInternal } = idMappingRef.current;
+		const startClientId = selection.selectionStart?.clientId;
+		if ( ! startClientId || ! externalToInternal.has( startClientId ) ) {
+			return false;
+		}
+		const toInternal = ( sel?: BlockSelection ) =>
+			sel?.clientId
+				? {
+						...sel,
+						clientId:
+							externalToInternal.get( sel.clientId ) ??
+							sel.clientId,
+					}
+				: sel;
+		const currentStartClientId = getSelectionStart()?.clientId;
+		const isHeldHere =
+			!! currentStartClientId &&
+			( idMappingRef.current.internalToExternal.has(
+				currentStartClientId
+			) ||
+				getBlockParents( currentStartClientId ).includes(
+					clientId as string
+				) );
+		// Focus has to follow a selection moved into this controller: the
+		// field that has focus gives it up, and a position makes the block
+		// the selection moves to take it.
+		if ( ! isHeldHere ) {
+			blurFocusedField();
+		}
+		appliedSelectionRef.current = getSelection() ?? null;
+		isRestoringSelectionRef.current = true;
+		try {
+			resetSelection(
+				toInternal( selection.selectionStart )!,
+				// The store accepts an unset selection end.
+				toInternal( selection.selectionEnd ) as BlockSelection,
+				isHeldHere
+					? selection.initialPosition
+					: ( selection.initialPosition ?? 0 )
+			);
+		} finally {
+			isRestoringSelectionRef.current = false;
+		}
+		return true;
 	};
 
 	// Whether the controlled value has the same structure as the clones
@@ -525,6 +623,7 @@ export default function useBlockSync( {
 				controlledBlocks as Block[]
 			);
 		const storeMatch = getBlocks( clientId ) === controlledBlocks;
+		valueRef.current = controlledBlocks;
 
 		if ( isOutgoing ) {
 			// Skip block reset if the value matches expected outbound sync
@@ -547,6 +646,29 @@ export default function useBlockSync( {
 			// subsequent renders.
 			pendingChangesRef.current.outgoing = [];
 			setControlledBlocks();
+
+			// An undo or a redo gives an inner block controller back a value
+			// one of the controllers sent out or replaced, by reference. The
+			// controller that made that edit shows its selection again; any
+			// other copy of the same blocks leaves the selection to it. A
+			// copy that only mirrors another copy's keystroke a render late
+			// gets a value that copy sent, so it never pulls the caret back.
+			// A copy that has since left the canvas leaves the selection to
+			// the copies that remain.
+			const recorded =
+				clientId && controlledBlocks
+					? editHistory.get( controlledBlocks )
+					: undefined;
+			if ( recorded?.clientId === clientId ) {
+				if ( restoreEditSelection( recorded.selection ) ) {
+					return;
+				}
+			} else if (
+				recorded &&
+				areInnerBlocksControlled( recorded.clientId )
+			) {
+				return;
+			}
 
 			// An edit made in another block rendering this same entity
 			// arrives here as an external change too, but that one must not
@@ -607,6 +729,10 @@ export default function useBlockSync( {
 				pendingChangesRef.current.incoming = null;
 				isPersistent = newIsPersistent;
 				blockHistoryMode = newBlockHistoryMode;
+				// A change from outside can move the selection with it,
+				// as when a controller re-clones. That is not an edit.
+				prevSelectionStart = getSelectionStart();
+				prevSelectionEnd = getSelectionEnd();
 				return;
 			}
 
@@ -622,6 +748,8 @@ export default function useBlockSync( {
 			const blocksChanged = areBlocksDifferent || didPersistenceChange;
 
 			// Check if selection changed.
+			const oldSelectionStart = prevSelectionStart;
+			const oldSelectionEnd = prevSelectionEnd;
 			const newSelectionStart = getSelectionStart();
 			const newSelectionEnd = getSelectionEnd();
 			const selectionChanged =
@@ -665,6 +793,16 @@ export default function useBlockSync( {
 						pendingChangesRef.current.outgoing.push(
 							blocksForParent
 						);
+
+						// Record where the selection was before and after
+						// this edit, so that an undo or a redo of it takes
+						// the selection back to this controller.
+						recordEditSelection( valueRef.current, {
+							selectionStart: oldSelectionStart,
+							selectionEnd: oldSelectionEnd,
+						} );
+						recordEditSelection( blocksForParent, selectionInfo );
+						valueRef.current = blocksForParent;
 
 						const updateParent = isPersistent
 							? onChangeRef.current
