@@ -125,7 +125,10 @@ function DropdownMenuItemTrigger( {
 				)
 			: label;
 	return (
-		<Menu.Item onClick={ onClick }>
+		<Menu.Item
+			onClick={ onClick }
+			aria-haspopup={ 'RenderModal' in action ? 'dialog' : undefined }
+		>
 			<Menu.ItemLabel>{ menuLabel }</Menu.ItemLabel>
 		</Menu.Item>
 	);
