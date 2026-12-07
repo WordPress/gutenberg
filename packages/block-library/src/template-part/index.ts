@@ -8,12 +8,13 @@ import { addFilter } from '@wordpress/hooks';
 import { decodeEntities } from '@wordpress/html-entities';
 import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
-import metadata from './block.json';
+import blockJson from './block.json';
 import edit from './edit';
 import { enhanceTemplatePartVariations } from './variations';
 import type { TemplatePartAttributes } from './types';
 
-const { name } = metadata;
+const metadata: BlockModule< TemplatePartAttributes >[ 'metadata' ] = blockJson;
+const { name } = blockJson;
 export { metadata, name };
 
 export const settings: BlockModule< TemplatePartAttributes >[ 'settings' ] = {

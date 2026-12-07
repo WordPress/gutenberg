@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Sidebar } from '@wordpress/core-data';
 import { saveWidgetArea, saveWidgetAreas } from '../actions';
+import { buildWidgetAreasQuery, KIND, WIDGET_AREA_ENTITY_TYPE } from '../utils';
 import type { EditWidgetsThunkArgs } from '../types';
 
 // Only the store descriptors are imported from these packages; stub them so
@@ -78,6 +79,7 @@ describe( 'saveWidgetAreas', () => {
 		const saveSidebar = vi.fn( ( kind, name, id ) =>
 			id === 'sidebar-1' ? firstSidebarSave.promise : Promise.resolve()
 		);
+		const finishResolution = vi.fn();
 		const registry = {
 			select: () => ( {
 				getEditedEntityRecord: () => ( { blocks: [] } ),
@@ -85,7 +87,7 @@ describe( 'saveWidgetAreas', () => {
 			dispatch: () => ( {
 				__experimentalBatch: async () => [],
 				editEntityRecord: vi.fn(),
-				finishResolution: vi.fn(),
+				finishResolution,
 				receiveEntityRecords: vi.fn(),
 				saveEditedEntityRecord: saveSidebar,
 			} ),
@@ -117,6 +119,11 @@ describe( 'saveWidgetAreas', () => {
 		expect( saveSidebar.mock.calls.map( ( [ , , id ] ) => id ) ).toEqual( [
 			'sidebar-1',
 			'sidebar-2',
+		] );
+		expect( finishResolution ).toHaveBeenCalledWith( 'getEntityRecords', [
+			KIND,
+			WIDGET_AREA_ENTITY_TYPE,
+			buildWidgetAreasQuery(),
 		] );
 	} );
 } );
