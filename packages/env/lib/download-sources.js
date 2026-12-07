@@ -2,12 +2,19 @@
 const fs = require( 'fs' );
 const path = require( 'path' );
 const util = require( 'util' );
+const zlib = require( 'zlib' );
 const pipeline = util.promisify( require( 'stream' ).pipeline );
 const { Transform } = require( 'stream' );
 const AdmZip = require( 'adm-zip' );
 const { simpleGit } = require( 'simple-git' );
 const { rimraf } = require( 'rimraf' );
 const { requestURL } = require( './fetch' );
+
+const DECOMPRESSORS = new Map( [
+	[ 'gzip', zlib.createGunzip ],
+	[ 'deflate', zlib.createInflate ],
+	[ 'br', zlib.createBrotliDecompress ],
+] );
 
 /**
  * @typedef {import('./config').WPSource} WPSource
@@ -126,7 +133,15 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 			callback( null, chunk );
 		},
 	} );
-	await pipeline( response, progress, fs.createWriteStream( zipName ) );
+	const streams = [ response, progress ];
+	// Undo a Content-Encoding the server applied to the ZIP.
+	const decompress = DECOMPRESSORS.get(
+		response.headers[ 'content-encoding' ]
+	);
+	if ( decompress ) {
+		streams.push( decompress() );
+	}
+	await pipeline( ...streams, fs.createWriteStream( zipName ) );
 	onProgress( 1 );
 
 	log( 'Extracting to temporary directory.' );
