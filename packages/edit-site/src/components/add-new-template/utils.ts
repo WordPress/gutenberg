@@ -45,7 +45,7 @@ function hasPositiveSearchTerm( search?: string ) {
 	if ( ! trimmed || trimmed === '0' ) {
 		return false;
 	}
-	const terms = trimmed.match( /".*?(?:"|$)|\S+/g ) ?? [];
+	const terms = trimmed.match( /".*?(?:"|$)|[^\s",+]+/g ) ?? [];
 	return terms.some( ( term ) => {
 		const normalized = term.replace( /^["']+|["']+$/g, '' );
 		return normalized.length > 0 && ! normalized.startsWith( '-' );
