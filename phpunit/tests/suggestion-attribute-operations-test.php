@@ -833,9 +833,56 @@ class Tests_Suggestion_Attribute_Operations extends WP_Test_REST_TestCase {
 			'markup in a URL key'        => array( $op( '{"background":{"backgroundImage":{"u<x-y>rl":"javascript:alert(1)"}}}' ) ),
 			'a null in a URL key'        => array( $op( '{"background":{"backgroundImage":{"ur\u0000l":"a.png\');color:red;x:url(\'"}}}' ) ),
 			'two keys that become one'   => array( $op( '{"css":null,"c<x-y>ss":"color:red"}' ) ),
-			'an entity in a css key'     => array( $op( '{"c&#115;s":"color:red"}' ) ),
-			'a hex entity in a css key'  => array( $op( '{":hover":{"c&#x73;s":"color:red"}}' ) ),
 		);
+	}
+
+	/**
+	 * A key spelled with a character reference. KSES decoded it before
+	 * WordPress r65901, so the key only read as `css` once stored; it now
+	 * stays escaped. Either way a `css` key must not reach storage.
+	 *
+	 * @return array<string, array{0: string}>
+	 */
+	public function data_keys_with_character_references(): array {
+		$op = static function ( string $after ): string {
+			return '{"schemaVersion":2,"blockName":"' . self::GROUP . '","baseRevision":null,"operations":[{"type":"attribute-set","attribute":"style","before":null,"after":' . $after . '}]}';
+		};
+		return array(
+			'an entity in a css key'    => array( $op( '{"c&#115;s":"color:red"}' ) ),
+			'a hex entity in a css key' => array( $op( '{":hover":{"c&#x73;s":"color:red"}}' ) ),
+		);
+	}
+
+	/**
+	 * @dataProvider data_keys_with_character_references
+	 *
+	 * @param string $payload Payload JSON.
+	 */
+	public function test_rest_never_stores_a_referenced_key_as_css( string $payload ): void {
+		$response = $this->send( $payload );
+		if ( $response->is_error() ) {
+			$this->assertErrorResponse( 'rest_invalid_suggestion', $response, 400 );
+			return;
+		}
+		$data = $response->get_data();
+		$this->assertIsArray( $data );
+		$this->assertIsInt( $data['id'] );
+		$stored = get_comment_meta( $data['id'], '_wp_suggestion', true );
+		$this->assertIsString( $stored );
+		$this->assertStringNotContainsString( '"css"', $stored );
+	}
+
+	/**
+	 * @dataProvider data_keys_with_character_references
+	 *
+	 * @param string $payload Payload JSON.
+	 */
+	public function test_meta_update_outside_rest_never_stores_a_referenced_key_as_css( string $payload ): void {
+		$note_id = $this->create_note();
+		update_comment_meta( $note_id, '_wp_suggestion', wp_slash( $payload ) );
+		$stored = get_comment_meta( $note_id, '_wp_suggestion', true );
+		$this->assertIsString( $stored );
+		$this->assertStringNotContainsString( '"css"', $stored );
 	}
 
 	/**
