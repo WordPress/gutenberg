@@ -412,71 +412,24 @@ describe( 'useDeferredCommit', () => {
 		expect( onCommit ).not.toHaveBeenCalled();
 	} );
 
-	it( 'fires onSessionStart on focus and onSessionEnd on blur', () => {
-		const onSessionStart = vi.fn();
-		const onSessionEnd = vi.fn();
-		const { result } = renderHook( () =>
-			useDeferredCommit( {
-				value: 100,
-				range: RANGE,
-				commitStep: 1,
-				onCommit: vi.fn(),
-				onSessionStart,
-				onSessionEnd,
-			} )
-		);
-
-		act( () => result.current.onFocus() );
-		expect( onSessionStart ).toHaveBeenCalledTimes( 1 );
-		expect( onSessionEnd ).not.toHaveBeenCalled();
-
-		act( () => result.current.onChange( '250' ) );
-		expect( onSessionStart ).toHaveBeenCalledTimes( 1 );
-		expect( onSessionEnd ).not.toHaveBeenCalled();
-
-		act( () => result.current.onBlur() );
-		expect( onSessionEnd ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it.each( [ 'Enter', 'Escape' ] as const )(
-		'fires onSessionEnd exactly once on %s (not again from the resulting blur)',
-		( key ) => {
-			const onSessionEnd = vi.fn();
-			const { result } = renderHook( () =>
-				useDeferredCommit( {
-					value: 100,
-					range: RANGE,
-					commitStep: 1,
-					onCommit: vi.fn(),
-					onSessionEnd,
-				} )
-			);
-
-			act( () => result.current.onFocus() );
-			act( () => result.current.onChange( '250' ) );
-			act( () => result.current.onKeyDown( fakeKeyboardEvent( key ) ) );
-			act( () => result.current.onBlur() );
-
-			expect( onSessionEnd ).toHaveBeenCalledTimes( 1 );
-		}
-	);
-
-	it( 'ends an active session on unmount', () => {
-		const onSessionEnd = vi.fn();
+	it( 'takes its preview with it when removed in the middle of an edit', () => {
+		const onPreview = vi.fn();
 		const { result, unmount } = renderHook( () =>
 			useDeferredCommit( {
 				value: 100,
 				range: RANGE,
 				commitStep: 1,
+				commitOnChange: false,
 				onCommit: vi.fn(),
-				onSessionEnd,
+				onPreview,
 			} )
 		);
 
 		act( () => result.current.onFocus() );
 		act( () => result.current.onChange( '250' ) );
+		expect( onPreview ).toHaveBeenLastCalledWith( 250 );
 		unmount();
 
-		expect( onSessionEnd ).toHaveBeenCalledTimes( 1 );
+		expect( onPreview ).toHaveBeenLastCalledWith( null );
 	} );
 } );

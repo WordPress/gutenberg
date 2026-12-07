@@ -51,16 +51,6 @@ export type AdvancedCropControlsState =
 			fineRotation: AdvancedFineRotationConfig;
 			onPreview: ( field: CropField, value: number | null ) => void;
 			onEdit: ( field: CropField, value: number ) => void;
-			/**
-			 * Pass to live numeric controls' `onSessionStart` so the focused
-			 * edit session opens one undo boundary.
-			 */
-			onSessionStart: () => void;
-			/**
-			 * Pass to live numeric controls' `onSessionEnd` so the focused
-			 * edit session closes one undo boundary.
-			 */
-			onSessionEnd: () => void;
 	  };
 
 export interface UseAdvancedCropControlsArgs {
@@ -69,12 +59,6 @@ export interface UseAdvancedCropControlsArgs {
 }
 
 const WHOLE_IMAGE: NormalizedRect = { x: 0, y: 0, width: 1, height: 1 };
-
-// The Fine rotation field keeps one gesture open for as long as it has
-// focus. Naming its owner lets the ruler or the canvas start their own
-// gesture on a press, before the field has lost focus, without the field's
-// blur then closing theirs.
-const FIELD_SESSION = Symbol( 'advanced crop field' );
 
 /** The smallest crop, in pixels, that `applyImageEdit` takes. */
 const MIN_CROP_PIXELS = 1;
@@ -233,12 +217,7 @@ export function useAdvancedCropControls( {
 	freeformCrop,
 	onPlacementControlInteraction,
 }: UseAdvancedCropControlsArgs ): AdvancedCropControlsState {
-	const {
-		imageEditor,
-		applyImageEdit: applyToSession,
-		beginGesture,
-		endGesture,
-	} = useMediaEditor();
+	const { imageEditor, applyImageEdit: applyToSession } = useMediaEditor();
 	const { state, setRotation, maxRotationOffset } = imageEditor;
 	const { aspectRatio } = state;
 	const setCropPreview = useSetCropPreview();
@@ -348,15 +327,6 @@ export function useAdvancedCropControls( {
 		]
 	);
 
-	const onSessionStart = useCallback(
-		() => beginGesture( FIELD_SESSION ),
-		[ beginGesture ]
-	);
-	const onSessionEnd = useCallback(
-		() => endGesture( FIELD_SESSION ),
-		[ endGesture ]
-	);
-
 	if ( ! geometry || ! ranges ) {
 		return { isReady: false };
 	}
@@ -368,8 +338,6 @@ export function useAdvancedCropControls( {
 		ranges,
 		onPreview,
 		onEdit,
-		onSessionStart,
-		onSessionEnd,
 		fineRotation: {
 			offset: fineRotationOffset,
 			range: makeRange( -maxRotationOffset, maxRotationOffset ),

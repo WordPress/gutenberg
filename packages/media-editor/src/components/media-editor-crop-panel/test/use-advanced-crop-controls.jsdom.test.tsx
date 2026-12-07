@@ -205,16 +205,4 @@ describe( 'useAdvancedCropControls', () => {
 		expect( session().imageEditor.state.rotation ).toBe( 44.99 );
 		expect( ready().fineRotation.offset ).toBe( 45 );
 	} );
-
-	it( 'groups everything between session start and end into one undo step', () => {
-		const { ready, session } = setup();
-
-		act( () => ready().onSessionStart() );
-		act( () => ready().fineRotation.onEdit( 5 ) );
-		act( () => ready().fineRotation.onEdit( 10 ) );
-		act( () => ready().onSessionEnd() );
-		act( () => session().undo() );
-
-		expect( session().imageEditor.state.rotation ).toBe( 0 );
-	} );
 } );

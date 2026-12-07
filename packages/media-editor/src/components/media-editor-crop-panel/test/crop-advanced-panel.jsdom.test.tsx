@@ -202,24 +202,22 @@ describe( 'CropAdvancedPanel', () => {
 		expect( editor().rotation ).toBe( 30 );
 	} );
 
-	it( 'takes back everything typed into fine rotation in one visit with one Undo', () => {
-		vi.useFakeTimers();
+	// A typed control, not a dragged one: nothing groups its changes.
+	it( 'gives each fine rotation value that is applied its own undo entry', () => {
 		setup();
 		const rotation = screen.getByLabelText( 'Fine rotation angle' );
 		fireEvent.focus( rotation );
 		type( rotation, '5' );
-		// A pause to think, then a click inside the field: neither ends
-		// the visit.
-		act( () => vi.advanceTimersByTime( 1000 ) );
-		fireEvent.pointerDown( rotation );
-		fireEvent.pointerUp( rotation );
 		type( rotation, '10' );
 		fireEvent.blur( rotation );
 		expect( editor().rotation ).toBe( 10 );
 
 		click( 'Undo' );
+		expect( editor().rotation ).toBe( 5 );
 
+		click( 'Undo' );
 		expect( editor().rotation ).toBe( 0 );
+		expect( editor().hasUndo ).toBe( false );
 	} );
 
 	it( 'cancels a draft on Escape without the key press reaching the editor', () => {
