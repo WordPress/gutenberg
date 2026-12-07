@@ -9,7 +9,7 @@ import { getShadowScale } from '../shadow';
  * Each level with example components.
  */
 const LEVELS: { token: string; usage: string }[] = [
-	{ token: '--wpds-shadow-outer-xs', usage: 'Content frame, switch thumb' },
+	{ token: '--wpds-shadow-outer-xs', usage: 'Content frame, widget tile' },
 	{ token: '--wpds-shadow-outer-sm', usage: 'Tooltip' },
 	{ token: '--wpds-shadow-outer-md', usage: 'Popover, menu' },
 	{ token: '--wpds-shadow-outer-lg', usage: 'Dialog, drawer' },

@@ -2656,7 +2656,7 @@ export const tokens = /** @type {const} */ ( {
 	},
 	'--wpds-shadow-outer-xs': {
 		$description:
-			'Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb.',
+			'Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles.',
 		$type: 'shadow',
 		group: 'shadow',
 		fallback:

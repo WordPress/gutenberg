@@ -368,12 +368,12 @@ The semantic token set is role-based, not a complete matrix of every property, t
 
 ### Shadow
 
-| Variable name            | Description                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `--wpds-shadow-outer-xs` | Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb. |
-| `--wpds-shadow-outer-sm` | Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.       |
-| `--wpds-shadow-outer-md` | Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.                          |
-| `--wpds-shadow-outer-lg` | Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.                          |
+| Variable name            | Description                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `--wpds-shadow-outer-xs` | Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles. |
+| `--wpds-shadow-outer-sm` | Outer shadow for small transient surfaces that don't interrupt the user, such as tooltips and snackbars.     |
+| `--wpds-shadow-outer-md` | Outer shadow for floating surfaces anchored to a trigger, such as popovers and menus.                        |
+| `--wpds-shadow-outer-lg` | Outer shadow for surfaces that sit above the whole page, such as dialogs and drawers.                        |
 
 ### Motion
 

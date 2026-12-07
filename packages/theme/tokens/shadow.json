@@ -143,7 +143,7 @@
 						}
 					}
 				],
-				"$description": "Outer shadow for surfaces raised slightly above their surroundings, such as content frames and a switch thumb."
+				"$description": "Outer shadow for surfaces raised slightly above their surroundings, such as content frames and widget tiles."
 			},
 			"sm": {
 				"$value": [
