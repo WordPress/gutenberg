@@ -41,18 +41,34 @@ function prefixSlug( prefix: string, slug: string ) {
 }
 
 /**
- * Mirrors `WP_Query::parse_search()` so relevance ordering is only requested
- * when WordPress retains at least one non-excluded search term.
+ * Mirrors WordPress REST `sanitize_text_field()` + `WP_Query::parse_search()` so
+ * relevance ordering is only requested when WordPress retains at least one
+ * non-excluded search term.
  *
  * @param search Search input string.
  * @return Whether the search yields at least one positive term.
  */
 export function hasPositiveSearchTerm( search?: string ) {
-	const trimmed = search?.trim();
-	if ( ! trimmed || trimmed === '0' ) {
+	let sanitized = search ?? '';
+	if ( sanitized.includes( '<' ) ) {
+		sanitized = sanitized
+			.replace( /<[^>]*?(?:(?=<)|>|$)/g, ( match ) =>
+				match.includes( '>' ) ? match : match.replace( /</g, '&lt;' )
+			)
+			.replace( /<(script|style)[^>]*?>[\s\S]*?<\/\1>/gi, '' )
+			.replace( /<[^>]*>/g, '' );
+	}
+	sanitized = sanitized
+		.replace( /[\r\n\t ]+/g, ' ' )
+		.replace( /^ +| +$/g, '' );
+	while ( /%[a-f0-9]{2}/i.test( sanitized ) ) {
+		sanitized = sanitized.replace( /%[a-f0-9]{2}/gi, '' );
+	}
+	sanitized = sanitized.replace( / +/g, ' ' ).replace( /^ +| +$/g, '' );
+	if ( ! sanitized || sanitized === '0' ) {
 		return false;
 	}
-	const rawTerms = trimmed.match( /".*?(?:"|$)|[^\s",+]+/g ) ?? [];
+	const rawTerms = sanitized.match( /".*?(?:"|$)|[^\t ",+]+/g ) ?? [];
 	const checked = rawTerms
 		.map( ( term ) =>
 			/^".+"$/.test( term )
@@ -61,7 +77,7 @@ export function hasPositiveSearchTerm( search?: string ) {
 		)
 		.filter( ( term ) => term.length > 0 && ! /^[a-z-]$/i.test( term ) );
 	const searchTerms =
-		checked.length === 0 || checked.length > 9 ? [ trimmed ] : checked;
+		checked.length === 0 || checked.length > 9 ? [ sanitized ] : checked;
 	return searchTerms.some( ( term ) => ! term.startsWith( '-' ) );
 }
 
