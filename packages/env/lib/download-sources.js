@@ -11,8 +11,8 @@ const { rimraf } = require( 'rimraf' );
 const { requestURL } = require( './fetch' );
 
 const DECOMPRESSORS = new Map( [
-	[ 'gzip', zlib.createGunzip ],
-	[ 'deflate', zlib.createInflate ],
+	[ 'gzip', zlib.createUnzip ],
+	[ 'deflate', zlib.createUnzip ],
 	[ 'br', zlib.createBrotliDecompress ],
 ] );
 
@@ -136,7 +136,7 @@ async function downloadZipSource( source, { onProgress, spinner, debug } ) {
 	const streams = [ response, progress ];
 	// Undo a Content-Encoding the server applied to the ZIP.
 	const decompress = DECOMPRESSORS.get(
-		response.headers[ 'content-encoding' ]
+		response.headers[ 'content-encoding' ]?.trim().toLowerCase()
 	);
 	if ( decompress ) {
 		streams.push( decompress() );
