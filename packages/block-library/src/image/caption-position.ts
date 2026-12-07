@@ -13,11 +13,23 @@ export function getImageCaptionViewportStyle(
 		: {};
 }
 
-export function getImageCaptionViewportStyles(
+export function getImageCaptionPositionStyles( position: unknown ) {
+	if ( ! isValidImageCaptionPosition( position ) ) {
+		return undefined;
+	}
+
+	// Keep these declarations in sync with block_core_image_get_caption_position_styles().
+	return {
+		'--wp--image-caption-position': position,
+		...( position === 'overlay' && { position: 'relative' as const } ),
+	};
+}
+
+export function getImageCaptionViewportCSS(
+	selector: string,
 	style: BlockStyle | undefined,
 	mediaQueries: Record< string, string >
 ) {
-	const classes: string[] = [];
 	let css = '';
 
 	for ( const [ viewport, mediaQuery ] of Object.entries( mediaQueries ) ) {
@@ -25,15 +37,17 @@ export function getImageCaptionViewportStyles(
 			style,
 			viewport
 		);
-		if ( ! isValidImageCaptionPosition( captionPosition ) ) {
+		const declarations = getImageCaptionPositionStyles( captionPosition );
+		if ( ! declarations ) {
 			continue;
 		}
-		const name = viewport.slice( 1 );
-		classes.push(
-			`wp-block-image--caption-${ name }-${ captionPosition }`
-		);
-		css += `${ mediaQuery }{:root{--wp--image-caption-viewport:${ name };}}`;
+		// Only the caption setting needs to override its inline value.
+		const caption = declarations[ '--wp--image-caption-position' ];
+		const positionCSS = declarations.position
+			? `position:${ declarations.position };`
+			: '';
+		css += `${ mediaQuery }{${ selector }{--wp--image-caption-position:${ caption } !important;${ positionCSS }}}`;
 	}
 
-	return { classes, css };
+	return css;
 }

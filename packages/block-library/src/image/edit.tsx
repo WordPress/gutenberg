@@ -27,8 +27,10 @@ import {
 } from '@wordpress/global-styles-engine';
 import type { ReactNode } from 'react';
 import { useUploadMediaFromBlobURL } from '../utils/hooks';
-import { isValidImageCaptionPosition } from '../utils/image-caption-position';
-import { getImageCaptionViewportStyles } from './caption-position';
+import {
+	getImageCaptionPositionStyles,
+	getImageCaptionViewportCSS,
+} from './caption-position';
 import Image from './image';
 import { getDefaultLinkDestination, isValidFileType } from './utils';
 import { useMaxWidthObserver } from './use-max-width-observer';
@@ -358,34 +360,28 @@ export function ImageEdit( {
 	const [ viewportSettings ] = useSettings( 'viewport' ) as [
 		GlobalStylesSettings[ 'viewport' ],
 	];
-	const { classes: viewportCaptionClasses, css: viewportCaptionCSS } =
-		getImageCaptionViewportStyles(
+	useStyleOverride( {
+		css: getImageCaptionViewportCSS(
+			`figure[data-block="${ clientId }"]`,
 			attributes.style,
 			getViewportMediaQueries( viewportSettings )
-		);
-	useStyleOverride( { css: viewportCaptionCSS } );
+		),
+	} );
 
-	const classes = clsx(
-		className,
-		isValidImageCaptionPosition( captionPosition ) &&
-			`wp-block-image--caption-${ captionPosition }`,
-		viewportCaptionClasses,
-		{
-			'wp-block-image--caption-responsive':
-				!! viewportCaptionClasses.length,
-			'is-transient': !! temporaryURL || isSideloading,
-			'is-resized': !! width || !! height,
-			[ `size-${ sizeSlug }` ]: sizeSlug,
-			'has-custom-border':
-				!! borderProps.className ||
-				( borderProps.style &&
-					Object.keys( borderProps.style ).length > 0 ),
-		}
-	);
+	const classes = clsx( className, {
+		'is-transient': !! temporaryURL || isSideloading,
+		'is-resized': !! width || !! height,
+		[ `size-${ sizeSlug }` ]: sizeSlug,
+		'has-custom-border':
+			!! borderProps.className ||
+			( borderProps.style &&
+				Object.keys( borderProps.style ).length > 0 ),
+	} );
 
 	const blockProps = useBlockProps( {
 		ref: containerRef,
 		className: classes,
+		style: getImageCaptionPositionStyles( captionPosition ),
 	} );
 
 	// Much of this description is duplicated from MediaPlaceholder.

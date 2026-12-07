@@ -6,6 +6,94 @@
  */
 
 /**
+ * Returns the CSS declarations for a valid Image caption position.
+ *
+ * @since 7.2.0
+ *
+ * @param mixed $position The caption position.
+ * @return array The CSS declarations.
+ */
+function block_core_image_get_caption_position_styles( $position ) {
+	if ( 'overlay' !== $position && 'outside' !== $position ) {
+		return array();
+	}
+
+	$declarations = array( '--wp--image-caption-position' => $position );
+	if ( 'overlay' === $position ) {
+		$declarations['position'] = 'relative';
+	}
+	return $declarations;
+}
+
+/**
+ * Applies the Image's caption position at render time.
+ *
+ * @since 7.2.0
+ *
+ * @param array  $attributes The block attributes.
+ * @param string $content    The rendered Image block.
+ * @return string The Image block with its caption position styles.
+ */
+function block_core_image_render_caption_position( $attributes, $content ) {
+	$base_styles     = block_core_image_get_caption_position_styles( $attributes['captionPosition'] ?? null );
+	$style           = $attributes['style'] ?? null;
+	$viewport_styles = array();
+	if ( is_array( $style ) && ( isset( $style['@mobile'] ) || isset( $style['@tablet'] ) ) ) {
+		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
+		$media_queries     = array();
+		if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
+			$media_queries = wp_get_viewport_media_queries( $viewport_settings );
+		} elseif ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
+			$media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
+		}
+
+		foreach ( $media_queries as $viewport => $media_query ) {
+			$viewport_style = $style[ $viewport ] ?? null;
+			$position       = is_array( $viewport_style ) ? ( $viewport_style['captionPosition'] ?? null ) : null;
+			$declarations   = block_core_image_get_caption_position_styles( $position );
+			if ( $declarations ) {
+				$viewport_styles[ $media_query ] = $declarations;
+			}
+		}
+	}
+
+	if ( ! $base_styles && ! $viewport_styles ) {
+		return $content;
+	}
+
+	$processor = new WP_HTML_Tag_Processor( $content );
+	if ( ! $processor->next_tag( 'FIGURE' ) ) {
+		return $content;
+	}
+
+	if ( $base_styles ) {
+		$declarations = new WP_Style_Engine_CSS_Declarations( $base_styles );
+		$inline_style = $processor->get_attribute( 'style' );
+		$processor->set_attribute(
+			'style',
+			$declarations->get_declarations_string() . ( is_string( $inline_style ) ? $inline_style : '' )
+		);
+	}
+
+	if ( $viewport_styles ) {
+		$style_id = wp_unique_id( 'image-caption-' );
+		$processor->set_attribute( 'data-image-caption-id', $style_id );
+		$rules = array();
+		foreach ( $viewport_styles as $media_query => $declarations ) {
+			$declarations['--wp--image-caption-position'] .= ' !important';
+			$rules[] = array(
+				'selector'     => "figure[data-image-caption-id=\"{$style_id}\"]",
+				'declarations' => $declarations,
+				'rules_group'  => $media_query,
+			);
+		}
+		wp_style_engine_get_stylesheet_from_css_rules( $rules, array( 'context' => 'block-supports' ) );
+	}
+
+	return $processor->get_updated_html();
+}
+
+/**
  * Renders the `core/image` block on the server.
  *
  * @since 5.9.0
@@ -19,54 +107,6 @@
 function render_block_core_image( $attributes, $content, $block ) {
 	if ( false === stripos( $content, '<img' ) ) {
 		return '';
-	}
-
-	// An unset position uses the surrounding Gallery's styles or the Image default.
-	$caption_position = $attributes['captionPosition'] ?? null;
-	$style            = $attributes['style'] ?? null;
-	$caption_classes  = array();
-	$viewport_styles  = array();
-	if ( 'overlay' === $caption_position || 'outside' === $caption_position ) {
-		$caption_classes[] = "wp-block-image--caption-{$caption_position}";
-	}
-	if ( is_array( $style ) && ( isset( $style['@mobile'] ) || isset( $style['@tablet'] ) ) ) {
-		$viewport_settings = wp_get_global_settings( array( 'viewport' ) );
-		$media_queries     = array();
-		if ( function_exists( 'wp_get_viewport_media_queries' ) ) {
-			$media_queries = wp_get_viewport_media_queries( $viewport_settings );
-		} elseif ( defined( 'IS_GUTENBERG_PLUGIN' ) && IS_GUTENBERG_PLUGIN ) {
-			$media_queries = gutenberg_get_viewport_media_queries( $viewport_settings );
-		}
-
-		foreach ( $media_queries as $viewport => $media_query ) {
-			$viewport_style = $style[ $viewport ] ?? null;
-			$position       = is_array( $viewport_style ) ? ( $viewport_style['captionPosition'] ?? null ) : null;
-			if ( 'overlay' !== $position && 'outside' !== $position ) {
-				continue;
-			}
-			$name              = substr( $viewport, 1 );
-			$caption_classes[] = "wp-block-image--caption-{$name}-{$position}";
-			$viewport_styles[] = array(
-				'selector'     => ':root',
-				'declarations' => array( '--wp--image-caption-viewport' => $name ),
-				'rules_group'  => $media_query,
-			);
-		}
-	}
-	if ( $viewport_styles ) {
-		$caption_classes[] = 'wp-block-image--caption-responsive';
-	}
-	if ( $caption_classes ) {
-		$figure_processor = new WP_HTML_Tag_Processor( $content );
-		if ( $figure_processor->next_tag( 'FIGURE' ) ) {
-			foreach ( $caption_classes as $caption_class ) {
-				$figure_processor->add_class( $caption_class );
-			}
-			$content = $figure_processor->get_updated_html();
-			if ( $viewport_styles ) {
-				wp_style_engine_get_stylesheet_from_css_rules( $viewport_styles, array( 'context' => 'block-supports' ) );
-			}
-		}
 	}
 
 	$processor = new class( $content ) extends WP_HTML_Tag_Processor {
@@ -174,9 +214,9 @@ function render_block_core_image( $attributes, $content, $block ) {
 
 	$output = $processor->get_updated_html();
 	if ( ! empty( $figcaption_span ) ) {
-		return substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
+		$output = substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
 	}
-	return $output;
+	return block_core_image_render_caption_position( $attributes, $output );
 }
 
 /**

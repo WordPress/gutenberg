@@ -145,19 +145,18 @@
 	margin: 0;
 }
 
-:where(:root) {
-	--wp--image-caption-viewport: default;
+:where(figure.wp-block-image, .wp-block-image > figure) {
+	--wp--image-caption-position: default;
 }
 
-figure {
-	@include image-caption-position(overlay) {
-		position: relative;
-		@include image-caption-overlay();
+// Keep the overlay attached to the image when another Grid item makes the row taller.
+:where(.is-layout-grid > figure.wp-block-image:has(> figcaption)) {
+	align-self: start;
+}
 
-		// Keep the overlay within the image when the figure has no prescribed width.
-		:where(&:has(> figcaption):not(.alignwide, .alignfull, [data-align="wide"] > *, [data-align="full"] > *)) {
-			width: fit-content;
-		}
+@container style(--wp--image-caption-position: overlay) {
+	:is(figure.wp-block-image, .wp-block-image > figure) {
+		@include image-caption-overlay();
 	}
 }
 
