@@ -32,9 +32,10 @@ function block_core_image_get_caption_position_styles( $position ) {
  *
  * @param array  $attributes The block attributes.
  * @param string $content    The rendered Image block.
+ * @param bool   $fit_width  Whether the figure can shrink to the overlay image width.
  * @return string The Image block with its caption position styles.
  */
-function block_core_image_render_caption_position( $attributes, $content ) {
+function block_core_image_render_caption_position( $attributes, $content, $fit_width ) {
 	$base_styles     = block_core_image_get_caption_position_styles( $attributes['captionPosition'] ?? null );
 	$style           = $attributes['style'] ?? null;
 	$viewport_styles = array();
@@ -65,6 +66,11 @@ function block_core_image_render_caption_position( $attributes, $content ) {
 	if ( ! $processor->next_tag( 'FIGURE' ) ) {
 		return $content;
 	}
+	$fit_width = $fit_width && ! $processor->has_class( 'has-custom-border' ) && ! $processor->has_class( 'is-style-rounded' );
+
+	if ( $fit_width && isset( $base_styles['position'] ) ) {
+		$base_styles['width'] = 'fit-content';
+	}
 
 	if ( $base_styles ) {
 		$declarations = new WP_Style_Engine_CSS_Declarations( $base_styles );
@@ -81,6 +87,11 @@ function block_core_image_render_caption_position( $attributes, $content ) {
 		$rules = array();
 		foreach ( $viewport_styles as $media_query => $declarations ) {
 			$declarations['--wp--image-caption-position'] .= ' !important';
+			if ( $fit_width && isset( $declarations['position'] ) ) {
+				$declarations['width'] = 'fit-content !important';
+			} elseif ( isset( $base_styles['width'] ) ) {
+				$declarations['width'] = 'auto !important';
+			}
 			$rules[] = array(
 				'selector'     => "figure[data-image-caption-id=\"{$style_id}\"]",
 				'declarations' => $declarations,
@@ -216,7 +227,10 @@ function render_block_core_image( $attributes, $content, $block ) {
 	if ( ! empty( $figcaption_span ) ) {
 		$output = substr( $output, 0, $figcaption_span->start ) . substr( $output, $figcaption_span->start + $figcaption_span->length );
 	}
-	return block_core_image_render_caption_position( $attributes, $output );
+	// Gallery items and wide or full alignments get their width from the layout.
+	$fit_width = ! isset( $block->context['imageCrop'] ) && ! in_array( $attributes['align'] ?? null, array( 'wide', 'full' ), true );
+
+	return block_core_image_render_caption_position( $attributes, $output, $fit_width );
 }
 
 /**

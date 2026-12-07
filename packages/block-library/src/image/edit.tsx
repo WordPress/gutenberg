@@ -360,11 +360,27 @@ export function ImageEdit( {
 	const [ viewportSettings ] = useSettings( 'viewport' ) as [
 		GlobalStylesSettings[ 'viewport' ],
 	];
+	const hasCustomBorder =
+		!! borderProps.className || Object.keys( borderProps.style ).length > 0;
+	const isCaptionForcedOutside =
+		hasCustomBorder ||
+		( typeof attributes.className === 'string' &&
+			attributes.className
+				.split( /\s+/ )
+				.includes( 'is-style-rounded' ) );
+	// Gallery items and wide or full alignments get their width from the layout.
+	const fitCaptionWidth =
+		! isCaptionForcedOutside &&
+		context.imageCrop === undefined &&
+		align !== 'wide' &&
+		align !== 'full';
 	useStyleOverride( {
 		css: getImageCaptionViewportCSS(
 			`figure[data-block="${ clientId }"]`,
 			attributes.style,
-			getViewportMediaQueries( viewportSettings )
+			getViewportMediaQueries( viewportSettings ),
+			captionPosition,
+			fitCaptionWidth
 		),
 	} );
 
@@ -372,16 +388,16 @@ export function ImageEdit( {
 		'is-transient': !! temporaryURL || isSideloading,
 		'is-resized': !! width || !! height,
 		[ `size-${ sizeSlug }` ]: sizeSlug,
-		'has-custom-border':
-			!! borderProps.className ||
-			( borderProps.style &&
-				Object.keys( borderProps.style ).length > 0 ),
+		'has-custom-border': hasCustomBorder,
 	} );
 
 	const blockProps = useBlockProps( {
 		ref: containerRef,
 		className: classes,
-		style: getImageCaptionPositionStyles( captionPosition ),
+		style: getImageCaptionPositionStyles(
+			captionPosition,
+			fitCaptionWidth
+		),
 	} );
 
 	// Much of this description is duplicated from MediaPlaceholder.
@@ -470,6 +486,7 @@ export function ImageEdit( {
 				<Image
 					temporaryURL={ temporaryURL }
 					isSideloading={ isSideloading }
+					isCaptionForcedOutside={ isCaptionForcedOutside }
 					attributes={ attributes }
 					setAttributes={ setAttributes }
 					isSingleSelected={ isSingleSelected }

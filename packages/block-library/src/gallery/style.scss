@@ -157,27 +157,6 @@ figure.wp-block-gallery.has-nested-images:where(.is-layout-flex) {
 			flex-grow: 1;
 			flex-basis: 100%;
 		}
-
-		&.is-style-rounded,
-		&.has-custom-border {
-			> div,
-			> a {
-				flex: 1 1 auto;
-			}
-
-			> figcaption {
-				flex: initial;
-				background: none;
-				color: inherit;
-				margin: 0;
-				padding: 10px 10px 9px;
-				position: relative;
-				text-shadow: none;
-			}
-			&::before {
-				content: none;
-			}
-		}
 	}
 }
 

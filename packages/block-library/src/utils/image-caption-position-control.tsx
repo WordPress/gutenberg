@@ -12,15 +12,18 @@ export function ImageCaptionPositionControl( {
 	value,
 	onChange,
 	help,
+	disabled,
 }: {
 	value?: ImageCaptionPosition;
 	onChange: ( value: ImageCaptionPosition ) => void;
 	help?: string;
+	disabled?: boolean;
 } ) {
 	return (
 		<ToggleGroupControl
 			label={ __( 'Image caption position' ) }
 			value={ value ?? '' }
+			disabled={ disabled }
 			onChange={ ( nextValue ) => {
 				if ( isValidImageCaptionPosition( nextValue ) ) {
 					onChange( nextValue );

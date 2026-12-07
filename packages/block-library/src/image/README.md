@@ -111,3 +111,5 @@ This is a [**hybrid block**](https://developer.wordpress.org/block-editor/gettin
 ## Caption position
 
 Standalone Image blocks show captions outside the image by default. An Image inside a Gallery inherits the Gallery’s caption position, including viewport overrides. Set `captionPosition` on an Image to override the Gallery, or set it inside a viewport style such as `style['@mobile']` to override the position only at that viewport. Resetting a viewport override restores the Image’s base setting or the Gallery’s position for that viewport.
+
+Images with a custom border or the Rounded block style display their captions outside the image.

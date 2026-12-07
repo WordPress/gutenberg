@@ -13,40 +13,53 @@ export function getImageCaptionViewportStyle(
 		: {};
 }
 
-export function getImageCaptionPositionStyles( position: unknown ) {
+export function getImageCaptionPositionStyles(
+	position: unknown,
+	fitWidth: boolean
+) {
 	if ( ! isValidImageCaptionPosition( position ) ) {
 		return undefined;
 	}
 
-	// Keep these declarations in sync with block_core_image_get_caption_position_styles().
+	// Keep these declarations in sync with block_core_image_render_caption_position().
 	return {
 		'--wp--image-caption-position': position,
-		...( position === 'overlay' && { position: 'relative' as const } ),
+		...( position === 'overlay' && {
+			position: 'relative' as const,
+			...( fitWidth && { width: 'fit-content' } ),
+		} ),
 	};
 }
 
 export function getImageCaptionViewportCSS(
 	selector: string,
 	style: BlockStyle | undefined,
-	mediaQueries: Record< string, string >
+	mediaQueries: Record< string, string >,
+	basePosition: unknown,
+	fitWidth: boolean
 ) {
 	let css = '';
+	const hasInlineWidth = fitWidth && basePosition === 'overlay';
 
 	for ( const [ viewport, mediaQuery ] of Object.entries( mediaQueries ) ) {
 		const { captionPosition } = getImageCaptionViewportStyle(
 			style,
 			viewport
 		);
-		const declarations = getImageCaptionPositionStyles( captionPosition );
+		const declarations = getImageCaptionPositionStyles(
+			captionPosition,
+			fitWidth
+		);
 		if ( ! declarations ) {
 			continue;
 		}
-		// Only the caption setting needs to override its inline value.
 		const caption = declarations[ '--wp--image-caption-position' ];
 		const positionCSS = declarations.position
 			? `position:${ declarations.position };`
 			: '';
-		css += `${ mediaQuery }{${ selector }{--wp--image-caption-position:${ caption } !important;${ positionCSS }}}`;
+		const width = declarations.width ?? ( hasInlineWidth ? 'auto' : '' );
+		const widthCSS = width ? `width:${ width } !important;` : '';
+		css += `${ mediaQuery }{${ selector }{--wp--image-caption-position:${ caption } !important;${ positionCSS }${ widthCSS }}}`;
 	}
 
 	return css;
