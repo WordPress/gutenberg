@@ -272,6 +272,9 @@ export function useDeferredCommit( {
 			event.currentTarget.blur();
 		} else if ( event.key === 'Escape' ) {
 			event.preventDefault();
+			// Escape cancels this field's draft. Left to bubble, the same
+			// key press would also ask the editor to close.
+			event.stopPropagation();
 			skipBlurCommitRef.current = true;
 			setFocused( false );
 			if ( lastCommittedDraftValueRef.current !== null ) {
