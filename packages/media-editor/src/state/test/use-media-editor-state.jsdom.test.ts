@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { act, renderHook } from '@testing-library/react';
+import { getImageEdit, getOutputSize } from '@wordpress/image-editor';
 import { useMediaEditorState } from '../use-media-editor-state';
 
 // The canvas refits the crop through this. It is on the controller, but
@@ -85,6 +86,71 @@ describe( 'useMediaEditorState', () => {
 			expect( result.current.isDirty ).toBe( true );
 			expect( result.current.imageEditor.isDirty ).toBe( false );
 			expect( result.current.hasOutputEdits ).toBe( false );
+		} );
+	} );
+
+	describe( 'applyImageEdit', () => {
+		it( 'sets and settles a crop as one undo entry', () => {
+			const { result } = setupHook();
+			const before = result.current.imageEditor.state;
+
+			act( () =>
+				result.current.applyImageEdit( {
+					crop: { x: 0.25, y: 0, width: 0.5, height: 1 },
+				} )
+			);
+
+			const { state } = result.current.imageEditor;
+			expect( getOutputSize( state ) ).toEqual( {
+				width: 600,
+				height: 600,
+			} );
+			// Settled: the crop is centred and fills the view's height.
+			expect( state.cropRect.y ).toBeCloseTo( 0 );
+			expect( state.cropRect.height ).toBeCloseTo( 1 );
+			expect( state.cropRect.x ).toBeCloseTo( 0.25 );
+			expect( result.current.hasOutputEdits ).toBe( true );
+
+			act( () => result.current.undo() );
+
+			expect( result.current.imageEditor.state ).toEqual( before );
+			expect( result.current.hasUndo ).toBe( false );
+		} );
+
+		it( 'keeps a locked ratio and its preset', () => {
+			const { result } = setupHook();
+			act( () => result.current.setAspectRatioValue( '1' ) );
+
+			act( () =>
+				result.current.applyImageEdit( {
+					crop: { x: 0, y: 0, width: 0.25, height: 0.5 },
+				} )
+			);
+
+			const { state } = result.current.imageEditor;
+			expect( state.aspectRatio ).toBe( 1 );
+			expect( result.current.cropOptions.aspectRatioValue ).toBe( '1' );
+			expect( getOutputSize( state ) ).toEqual( {
+				width: 300,
+				height: 300,
+			} );
+		} );
+
+		it( 'changes nothing when the edit is not one the editor can apply', () => {
+			const { result } = setupHook();
+			const before = result.current.imageEditor.state;
+
+			act( () =>
+				result.current.applyImageEdit( {
+					crop: { x: 0, y: 0, width: Number.NaN, height: 1 },
+				} )
+			);
+
+			expect( result.current.imageEditor.state ).toBe( before );
+			expect( getImageEdit( result.current.imageEditor.state ) ).toEqual(
+				{}
+			);
+			expect( result.current.hasUndo ).toBe( false );
 		} );
 	} );
 

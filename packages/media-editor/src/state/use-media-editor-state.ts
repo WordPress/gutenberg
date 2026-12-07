@@ -6,8 +6,10 @@ import {
 	useState,
 } from '@wordpress/element';
 import {
+	applyImageEdit as buildImageEditorState,
 	createImageEditorState,
 	useImageEditor,
+	type ImageEdit,
 	type ImageEditorController,
 	type ImageEditorState,
 } from '@wordpress/image-editor';
@@ -91,6 +93,13 @@ export interface MediaEditorSession {
 	cropOptions: CropOptionsSlice;
 	/** Set the aspect-ratio preset and reshape the crop in one undo entry. */
 	setAspectRatioValue: ( presetKey: string ) => void;
+	/**
+	 * Replace the flip, rotation and crop with `edit`, as one undo entry.
+	 * The crop is fitted to the image and to a locked ratio, then settled
+	 * in the view, the way `applyImageEdit` from `@wordpress/image-editor`
+	 * does it. An edit that function rejects changes nothing.
+	 */
+	applyImageEdit: ( edit: ImageEdit ) => void;
 	/**
 	 * Put every slice back to its starting state in one undo entry:
 	 * default crop and crop options, no edits. Keeps the image.
@@ -337,6 +346,22 @@ export function useMediaEditorState(): MediaEditorSession {
 		[ asOneUndoEntry, dispatchWithHistory, imageEditorController ]
 	);
 
+	const applyImageEdit = useCallback(
+		( edit: ImageEdit ) => {
+			const result = buildImageEditorState(
+				stateRef.current.imageEditor,
+				edit
+			);
+			if ( 'state' in result ) {
+				dispatchWithHistory( {
+					type: 'SET_IMAGE_EDITOR',
+					payload: result.state,
+				} );
+			}
+		},
+		[ dispatchWithHistory ]
+	);
+
 	const reset = useCallback( () => {
 		dispatchWithHistory( { type: 'RESET' } );
 	}, [ dispatchWithHistory ] );
@@ -391,6 +416,7 @@ export function useMediaEditorState(): MediaEditorSession {
 			imageEditor,
 			cropOptions: state.cropOptions,
 			setAspectRatioValue,
+			applyImageEdit,
 			edits: state.edits,
 			setEdit,
 			setSourceImage,
@@ -417,6 +443,7 @@ export function useMediaEditorState(): MediaEditorSession {
 			imageEditor,
 			state.cropOptions,
 			setAspectRatioValue,
+			applyImageEdit,
 			state.edits,
 			setEdit,
 			setSourceImage,
