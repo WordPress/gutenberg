@@ -127,7 +127,7 @@ function Editor( {
 	// Remember the item once it has loaded, to tell an item deleted while it's
 	// open from one that doesn't exist.
 	const postKey = `${ postType }:${ postId }`;
-	const [ loadedPostKey, setLoadedPostKey ] = useState();
+	const [ loadedPostKey, setLoadedPostKey ] = useState< string >();
 	if ( post && loadedPostKey !== postKey ) {
 		setLoadedPostKey( postKey );
 	} else if ( ! post && loadedPostKey && loadedPostKey !== postKey ) {
