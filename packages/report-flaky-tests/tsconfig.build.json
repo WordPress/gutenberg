@@ -4,7 +4,8 @@
 	"compilerOptions": {
 		// The action runs straight from these sources on Node's type stripping,
 		// which resolves relative imports by their real `.ts` extension.
-		"allowImportingTsExtensions": true
+		"allowImportingTsExtensions": true,
+		"types": [ "node" ]
 	},
 	"exclude": [
 		"**/benchmark",

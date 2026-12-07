@@ -46,11 +46,6 @@ async function mockFlakyTestsArtifact() {
 		await import( '../__fixtures__/should copy only partial selection of text blocks.json' ).then(
 			( json ) => json.default
 		);
-	const jestFlakyTest =
-		await import( '../__fixtures__/Should insert new template part on creation.json' ).then(
-			( json ) => json.default
-		);
-
 	mockInputs();
 
 	// Replacing the cwd for the test for consistent snapshot results.
@@ -59,19 +54,10 @@ async function mockFlakyTestsArtifact() {
 		process.cwd()
 	);
 
-	mockReaddir.mockImplementationOnce( () =>
-		Promise.resolve( [
-			`${ playwrightFlakyTest.title }.json`,
-			`${ jestFlakyTest.title }.json`,
-		] )
-	);
-	mockReadFile
-		.mockImplementationOnce( () =>
-			Promise.resolve( JSON.stringify( playwrightFlakyTest ) )
-		)
-		.mockImplementationOnce( () =>
-			Promise.resolve( JSON.stringify( jestFlakyTest ) )
-		);
+	mockReaddir.mockResolvedValueOnce( [
+		`${ playwrightFlakyTest.title }.json`,
+	] );
+	mockReadFile.mockResolvedValueOnce( JSON.stringify( playwrightFlakyTest ) );
 }
 
 describe( 'Report flaky tests', () => {
@@ -87,6 +73,19 @@ describe( 'Report flaky tests', () => {
 		expect( mockWriteFile ).toHaveBeenCalledTimes( 1 );
 		expect( mockWriteFile.mock.calls[ 0 ][ 0 ] ).toBe( 'pr-meta/body.md' );
 		expect( mockWriteFile.mock.calls[ 0 ][ 1 ] ).toMatchSnapshot();
+	} );
+
+	it( 'should fail when an artifact uses an unsupported runner', async () => {
+		mockInputs();
+		mockReaddir.mockResolvedValueOnce( [ 'legacy.json' ] );
+		mockReadFile.mockResolvedValueOnce(
+			JSON.stringify( { runner: 'jest-circus' } )
+		);
+
+		await expect( run() ).rejects.toThrow(
+			'Expected a Playwright flaky test report in legacy.json.'
+		);
+		expect( mockWriteFile ).not.toHaveBeenCalled();
 	} );
 
 	it( 'should write nothing when there are no flaky tests', async () => {

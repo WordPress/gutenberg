@@ -1,6 +1,6 @@
 # Report Flaky Tests
 
-A GitHub action to render a report of flaky E2E tests as markdown.
+A GitHub action to render a Markdown report from Playwright flaky-test artifacts.
 
 It writes the report to the file named by its `output-path` input, and writes nothing when no test was flaky. Posting is the caller's job: in this repository `tools/pr-meta` puts it in the single automation comment on the pull request.
 
