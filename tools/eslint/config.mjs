@@ -970,7 +970,7 @@ export default dedupePlugins( [
 		ignores: [
 			'packages/editor/src/components/suggestion-mode/suggestion-store.ts',
 			// The notes sidebar's own reads and writes of notes.
-			'packages/editor/src/components/collab-sidebar/hooks.js',
+			'packages/editor/src/components/collab-sidebar/hooks.ts',
 			'packages/editor/src/components/collab-sidebar/reactions/**',
 			'**/test/**',
 		],
