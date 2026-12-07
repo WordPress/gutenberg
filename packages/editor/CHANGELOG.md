@@ -4,7 +4,7 @@
 
 ### Breaking Changes
 
--   The media editor stylesheet is no longer embedded in the editor stylesheet. In WordPress it comes with the new `wp-media-editor` style handle, which the `wp-editor` style depends on. Applications importing `@wordpress/editor/build-style/style.css` directly must now also include `@wordpress/media-editor/build-style/style.css`.
+-   The media editor stylesheet is no longer embedded in the editor stylesheet. In WordPress it comes with the new `wp-media-editor` style handle, which the `wp-editor` style depends on. Applications importing `@wordpress/editor/build-style/style.css` directly must now also include `@wordpress/media-editor/build-style/style.css` ([#88142](https://github.com/WordPress/gutenberg/pull/88142)).
 
 ### Enhancements
 

@@ -4,14 +4,14 @@
 
 ### New Features
 
--   The package is now a WordPress script, `wp-media-editor`, with a stylesheet of the same handle, so pages outside the block editor can load the media editor on its own.
--   `initializeMediaEditorModal()` mounts the media editor modal, and a snackbar list for its notices, on a page without a React tree of its own, such as a wp-admin screen.
+-   The package is now a WordPress script, `wp-media-editor`, with a stylesheet of the same handle, so pages outside the block editor can load the media editor on its own ([#88142](https://github.com/WordPress/gutenberg/pull/88142)).
+-   `initializeMediaEditorModal()` mounts the media editor modal, and a snackbar list for its notices, on a page without a React tree of its own, such as a wp-admin screen ([#88142](https://github.com/WordPress/gutenberg/pull/88142)).
 
 ### Enhancements
 
 -   `MediaEditor.MoreMenu`: Add `aria-haspopup="dialog"` to the menu items of actions that open a modal (`RenderModal`) ([#87870](https://github.com/WordPress/gutenberg/pull/87870)).
--   `openMediaEditorModal` accepts a `defaultPanel`, the sidebar panel the modal opens on.
--   `MediaEditorModal` loads the attachment fields and form registered on the server itself when the host passes none.
+-   `openMediaEditorModal` accepts a `defaultPanel`, the sidebar panel the modal opens on ([#88142](https://github.com/WordPress/gutenberg/pull/88142)).
+-   `MediaEditorModal` loads the attachment fields and form registered on the server itself when the host passes none ([#88142](https://github.com/WordPress/gutenberg/pull/88142)).
 
 ## 0.24.0 (2026-12-02)
 
