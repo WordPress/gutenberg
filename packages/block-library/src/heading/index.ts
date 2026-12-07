@@ -9,7 +9,7 @@ import initBlock from '../utils/init-block';
 import type { BlockModule } from '../utils/types';
 import deprecated from './deprecated';
 import edit from './edit';
-import metadata from './block.json';
+import blockJson from './block.json';
 import save from './save';
 import transforms from './transforms';
 import variations from './variations';
@@ -18,7 +18,8 @@ import type { HeadingAttributes } from './types';
 
 const { editableRootKey } = unlock( blocksPrivateApis );
 
-const { name } = metadata;
+const metadata = blockJson as BlockModule< HeadingAttributes >[ 'metadata' ];
+const { name } = blockJson;
 
 export { metadata, name };
 
@@ -88,8 +89,7 @@ export const settings: BlockModule< HeadingAttributes >[ 'settings' ] = {
 export const init = () => {
 	const block = initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< HeadingAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
 

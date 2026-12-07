@@ -16,6 +16,9 @@
 	max-width: var(--wpds-dimension-surface-width-lg);
 	box-sizing: border-box;
 	cursor: var(--wpds-cursor-control);
+	// `anywhere` also lowers the min-content width, so a long word, such as
+	// a filename, wraps instead of widening the snackbar and the page.
+	overflow-wrap: anywhere;
 
 	// Re-enable pointer events, which are disabled by the
 	// .components-snackbar-list styles.
@@ -27,6 +30,10 @@
 
 	&:focus {
 		@include outset-ring__focus();
+		// The snackbar floats over whatever is behind it, so a ring drawn
+		// outside can't rely on that background for contrast. Draw it inside,
+		// with the usual gap from the border, so it only touches the surface.
+		outline-offset: calc(-1 * (var(--wpds-border-width-xs) + 2 * var(--wpds-border-width-focus)));
 	}
 
 	&.components-snackbar-explicit-dismiss {
