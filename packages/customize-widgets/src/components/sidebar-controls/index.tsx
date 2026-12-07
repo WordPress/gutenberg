@@ -1,13 +1,19 @@
 import { createContext, useMemo, useContext } from '@wordpress/element';
+import type {
+	SidebarControlsContextValue,
+	SidebarControlsProps,
+} from './types';
 
-export const SidebarControlsContext = createContext();
+export const SidebarControlsContext = createContext<
+	SidebarControlsContextValue | undefined
+>( undefined );
 SidebarControlsContext.displayName = 'SidebarControlsContext';
 
 export default function SidebarControls( {
 	sidebarControls,
 	activeSidebarControl,
 	children,
-} ) {
+}: SidebarControlsProps ) {
 	const context = useMemo(
 		() => ( {
 			sidebarControls,
@@ -24,13 +30,13 @@ export default function SidebarControls( {
 }
 
 export function useSidebarControls() {
-	const { sidebarControls } = useContext( SidebarControlsContext );
+	const { sidebarControls } = useContext( SidebarControlsContext )!;
 
 	return sidebarControls;
 }
 
 export function useActiveSidebarControl() {
-	const { activeSidebarControl } = useContext( SidebarControlsContext );
+	const { activeSidebarControl } = useContext( SidebarControlsContext )!;
 
 	return activeSidebarControl;
 }

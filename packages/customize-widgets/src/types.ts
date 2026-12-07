@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 import type { __unstableEditorStyles as EditorStyles } from '@wordpress/block-editor';
+import type SidebarAdapter from './components/sidebar-block-editor/sidebar-adapter';
 
 /**
  * The instance of a widget, as the Customizer keeps it in the setting of the
@@ -137,18 +138,28 @@ export interface CustomizeWindow {
  * The Customizer control of a sidebar, as far as the components use it.
  */
 export interface SidebarControl {
+	id: string;
+	/**
+	 * The jQuery collection with the element of the control.
+	 */
+	container: ArrayLike< HTMLElement >;
 	/**
 	 * The setting of the sidebar, which holds the IDs of its widgets.
 	 */
-	setting: {
-		get: () => string[];
-	};
+	setting: CustomizeSetting< string[] >;
 	/**
 	 * The Customizer section of the sidebar.
 	 */
 	sectionInstance: {
 		expand: ( options: { completeCallback: () => void } ) => void;
 	};
+	sidebarAdapter: SidebarAdapter;
+	inserter: InserterOuterSection;
+	inspector: InspectorSection;
+	/**
+	 * Subscribes to the section of the sidebar being expanded or collapsed.
+	 */
+	subscribe: ( callback: ( expanded: boolean ) => void ) => () => void;
 }
 
 /**
@@ -173,6 +184,7 @@ export interface InspectorSection {
 	 * The jQuery collection with the content element of the section.
 	 */
 	contentContainer: ArrayLike< HTMLElement >;
+	expanded: () => boolean;
 	open: ( options: { returnFocusWhenClose: HTMLElement | null } ) => void;
 }
 
