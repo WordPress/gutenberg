@@ -1,13 +1,15 @@
 import { __ } from '@wordpress/i18n';
 import getInspectorSection from './inspector-section';
+import type { CustomizeWindow, ExpandArgs } from '../types';
+import type { InspectorSectionInstance } from './types';
 
-const getInspectorSectionId = ( sidebarId ) =>
+const getInspectorSectionId = ( sidebarId: string ) =>
 	`widgets-inspector-${ sidebarId }`;
 
 export default function getSidebarSection() {
 	const {
 		wp: { customize },
-	} = window;
+	} = window as unknown as CustomizeWindow;
 
 	const reduceMotionMediaQuery = window.matchMedia(
 		'(prefers-reduced-motion: reduce)'
@@ -18,6 +20,8 @@ export default function getSidebarSection() {
 	} );
 
 	return class SidebarSection extends customize.Section {
+		declare inspector: InspectorSectionInstance;
+
 		ready() {
 			const InspectorSection = getInspectorSection();
 			this.inspector = new InspectorSection(
@@ -40,9 +44,9 @@ export default function getSidebarSection() {
 		hasSubSectionOpened() {
 			return this.inspector.expanded();
 		}
-		onChangeExpanded( expanded, _args ) {
+		onChangeExpanded( expanded: boolean, _args: ExpandArgs ) {
 			const controls = this.controls();
-			const args = {
+			const args: ExpandArgs = {
 				..._args,
 				completeCallback() {
 					controls.forEach( ( control ) => {
@@ -72,7 +76,7 @@ export default function getSidebarSection() {
 
 				const handleTransitionEnd = () => {
 					this.contentContainer.removeClass( 'busy' );
-					args.completeCallback();
+					args.completeCallback!();
 				};
 
 				if ( isReducedMotion ) {

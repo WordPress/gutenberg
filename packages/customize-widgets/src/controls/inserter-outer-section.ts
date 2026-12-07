@@ -2,18 +2,19 @@ import { ESCAPE, withIgnoreIMEEvents } from '@wordpress/keycodes';
 import { focus } from '@wordpress/dom';
 import { dispatch } from '@wordpress/data';
 import { store as customizeWidgetsStore } from '../store';
+import type { CustomizeSection, CustomizeWindow, ExpandArgs } from '../types';
 
 export default function getInserterOuterSection() {
 	const {
 		wp: { customize },
-	} = window;
+	} = window as unknown as CustomizeWindow;
 
 	const OuterSection = customize.OuterSection;
 	// Override the OuterSection class to handle multiple outer sections.
 	// It closes all the other outer sections whenever one is opened.
 	// The result is that at most one outer section can be opened at the same time.
 	customize.OuterSection = class extends OuterSection {
-		onChangeExpanded( expanded, args ) {
+		onChangeExpanded( expanded: boolean, args: ExpandArgs ) {
 			if ( expanded ) {
 				customize.section.each( ( section ) => {
 					if (
@@ -34,7 +35,12 @@ export default function getInserterOuterSection() {
 	customize.sectionConstructor.outer = customize.OuterSection;
 
 	return class InserterOuterSection extends customize.OuterSection {
-		constructor( ...args ) {
+		declare activeElementBeforeExpanded: HTMLElement | null;
+		declare isFromInternalAction: boolean;
+
+		constructor(
+			...args: ConstructorParameters< typeof CustomizeSection >
+		) {
 			super( ...args );
 
 			// This is necessary since we're creating a new class which is not identical to the original OuterSection.
@@ -44,7 +50,7 @@ export default function getInserterOuterSection() {
 			this.activeElementBeforeExpanded = null;
 
 			const ownerWindow =
-				this.contentContainer[ 0 ].ownerDocument.defaultView;
+				this.contentContainer[ 0 ].ownerDocument.defaultView!;
 
 			// Handle closing the inserter when pressing the Escape key.
 			ownerWindow.addEventListener(
@@ -85,8 +91,8 @@ export default function getInserterOuterSection() {
 		open() {
 			if ( ! this.expanded() ) {
 				const contentContainer = this.contentContainer[ 0 ];
-				this.activeElementBeforeExpanded =
-					contentContainer.ownerDocument.activeElement;
+				this.activeElementBeforeExpanded = contentContainer
+					.ownerDocument.activeElement as HTMLElement | null;
 
 				this.isFromInternalAction = true;
 
@@ -113,7 +119,7 @@ export default function getInserterOuterSection() {
 				this.isFromInternalAction = true;
 
 				this.collapse( {
-					completeCallback() {
+					completeCallback( this: InserterOuterSection ) {
 						// Return back the focus when closing the inserter.
 						// Only do this if the active element which triggers the action is inside the inserter,
 						// (the close button for instance). In that case the focus will be lost.

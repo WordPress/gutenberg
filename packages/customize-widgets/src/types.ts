@@ -83,6 +83,82 @@ export interface WidgetModelAttributes {
 }
 
 /**
+ * A jQuery collection, limited to the methods used here.
+ */
+export interface JQueryCollection extends ArrayLike< HTMLElement > {
+	addClass: ( className: string | string[] ) => JQueryCollection;
+	removeClass: ( className: string ) => JQueryCollection;
+	closest: ( selector: string ) => JQueryCollection;
+	one: ( events: string, handler: () => void ) => JQueryCollection;
+}
+
+/**
+ * The options of `expand()` and `collapse()` of a Customizer section, which
+ * `onChangeExpanded()` receives as its arguments.
+ */
+export interface ExpandArgs {
+	unchanged?: boolean;
+	manualTransition?: boolean;
+	allowMultiple?: boolean;
+	completeCallback?: () => void;
+}
+
+/**
+ * The options that a Customizer section is created with.
+ */
+export interface CustomizeSectionOptions {
+	title?: string;
+	customizeAction?: string;
+}
+
+/**
+ * A section of the Customizer (`wp.customize.Section`), limited to the
+ * members used here.
+ */
+export declare class CustomizeSection {
+	constructor( id: string, options: CustomizeSectionOptions );
+	id: string;
+	params: {
+		title: string;
+		type: string;
+	};
+	contentContainer: JQueryCollection;
+	expanded: {
+		(): boolean;
+		bind: ( callback: () => void ) => void;
+	};
+	active: {
+		callbacks: {
+			fireWith: ( context: unknown, args: [ boolean, boolean ] ) => void;
+		};
+	};
+	controls(): CustomizeControl[];
+	expand( options?: ExpandArgs ): void;
+	collapse( options?: ExpandArgs ): void;
+	onChangeExpanded( expanded: boolean, args: ExpandArgs ): void;
+	isContextuallyActive(): boolean;
+	ready(): void;
+}
+
+/**
+ * A control of the Customizer (`wp.customize.Control`), limited to the
+ * members used here.
+ */
+export declare class CustomizeControl {
+	constructor( id: string, options: unknown );
+	id: string;
+	params: {
+		label: string;
+		description: string;
+	};
+	container: JQueryCollection;
+	setting: CustomizeSetting< string[] >;
+	section(): string;
+	ready(): void;
+	onChangeSectionExpanded?( expanded: boolean, args: ExpandArgs ): void;
+}
+
+/**
  * The Customizer API (`wp.customize`), as far as this package uses it.
  */
 export interface CustomizeAPI {
@@ -113,6 +189,15 @@ export interface CustomizeAPI {
 			) => void;
 		};
 	};
+	Section: typeof CustomizeSection;
+	OuterSection: typeof CustomizeSection;
+	Control: typeof CustomizeControl;
+	section: {
+		( id: string ): CustomizeSection;
+		add: ( section: CustomizeSection ) => void;
+		each: ( callback: ( section: CustomizeSection ) => void ) => void;
+	};
+	sectionConstructor: Record< string, typeof CustomizeSection >;
 	Widgets: {
 		availableWidgets: {
 			findWhere: ( attributes: {
