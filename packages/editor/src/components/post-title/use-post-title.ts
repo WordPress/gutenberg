@@ -63,7 +63,7 @@ export default function usePostTitle() {
 		proposedTitle !== undefined && proposedTitle !== titleProposal.baseline;
 
 	const setTitle = useCallback(
-		( newTitle ) => {
+		( newTitle: string ) => {
 			// `editPost` holds the title as a proposal while suggesting.
 			if ( isSuggesting ) {
 				editPost( { title: newTitle } );

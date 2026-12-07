@@ -11,7 +11,7 @@ import {
 } from '../../../store/constants';
 import { unlock } from '../../../lock-unlock';
 
-function setEditorIntent( intent ) {
+function setEditorIntent( intent: string ) {
 	unlock( dispatch( editorStore ) ).setEditorIntent( intent );
 }
 

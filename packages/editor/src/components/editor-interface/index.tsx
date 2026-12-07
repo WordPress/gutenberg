@@ -213,7 +213,7 @@ export default function EditorInterface( {
 	 * active element means the swap came from somewhere still focused (a
 	 * menu, the header) and taking focus away from it would be worse.
 	 */
-	const skeletonRef = useRef();
+	const skeletonRef = useRef< HTMLDivElement >( null );
 	const previousModeRef = useRef( mode );
 
 	/*
@@ -230,9 +230,9 @@ export default function EditorInterface( {
 	 */
 	const hadFocusRef = useRef( false );
 	useEffect( () => {
-		const handleFocusIn = ( event ) => {
+		const handleFocusIn = ( event: FocusEvent ) => {
 			hadFocusRef.current = !! skeletonRef.current?.contains(
-				event.target
+				event.target as Node | null
 			);
 		};
 		document.addEventListener( 'focusin', handleFocusIn, true );
@@ -247,12 +247,14 @@ export default function EditorInterface( {
 			return;
 		}
 		const { activeElement, body } =
-			skeletonRef.current?.ownerDocument ?? {};
+			skeletonRef.current?.ownerDocument ?? ( {} as Partial< Document > );
 		if ( activeElement && activeElement !== body ) {
 			return;
 		}
 		skeletonRef.current
-			?.querySelector( '.interface-interface-skeleton__content' )
+			?.querySelector< HTMLElement >(
+				'.interface-interface-skeleton__content'
+			)
 			?.focus();
 	}, [ mode ] );
 

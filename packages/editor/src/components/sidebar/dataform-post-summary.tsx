@@ -470,7 +470,9 @@ export default function DataFormPostSummary( {
 			isSuggesting &&
 			SUGGEST_LOCKED_POST_FIELDS.some(
 				( key ) =>
-					key in baseEdits && baseEdits[ key ] !== record?.[ key ]
+					key in baseEdits &&
+					baseEdits[ key ] !==
+						( record as Record< string, unknown > | undefined )?.[ key ]
 			)
 		) {
 			return;

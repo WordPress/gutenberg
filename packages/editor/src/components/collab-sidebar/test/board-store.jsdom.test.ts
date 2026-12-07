@@ -87,7 +87,7 @@ describe( 'createBoardStore', () => {
 		const root = document.createElement( 'div' );
 		root.className = 'is-root-container';
 		document.body.append( title, root );
-		title.getBoundingClientRect = () => ( { top: 40 } );
+		title.getBoundingClientRect = () => ( { top: 40 } ) as DOMRect;
 		const floatingEl = document.createElement( 'div' );
 
 		const unsubscribe = store.subscribe( () => {} );
