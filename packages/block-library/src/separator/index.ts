@@ -29,7 +29,6 @@ export const settings: BlockModule< SeparatorAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< SeparatorAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< SeparatorAttributes >[ 'metadata' ],
 		settings,
 	} );

@@ -995,9 +995,7 @@ describe( 'updateAttributes', () => {
 			updateAttributes(
 				updatedValue,
 				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
+				blockAttributes as Parameters< typeof updateAttributes >[ 2 ]
 			);
 
 			expect( setAttributes ).toHaveBeenCalledWith(
@@ -1027,9 +1025,7 @@ describe( 'updateAttributes', () => {
 			updateAttributes(
 				updatedValue,
 				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
+				blockAttributes as Parameters< typeof updateAttributes >[ 2 ]
 			);
 
 			expect( setAttributes ).toHaveBeenCalledWith(
@@ -1056,9 +1052,7 @@ describe( 'updateAttributes', () => {
 			updateAttributes(
 				updatedValue,
 				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
+				blockAttributes as Parameters< typeof updateAttributes >[ 2 ]
 			);
 
 			// When only label is changed, ID should not be included in the attributes
@@ -1086,9 +1080,7 @@ describe( 'updateAttributes', () => {
 			updateAttributes(
 				updatedValue,
 				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
+				blockAttributes as Parameters< typeof updateAttributes >[ 2 ]
 			);
 
 			// When only opensInNewTab is changed, ID should not be included in the attributes
@@ -1115,9 +1107,7 @@ describe( 'updateAttributes', () => {
 			updateAttributes(
 				updatedValue,
 				setAttributes,
-				blockAttributes as unknown as Parameters<
-					typeof updateAttributes
-				>[ 2 ]
+				blockAttributes as Parameters< typeof updateAttributes >[ 2 ]
 			);
 
 			expect( setAttributes ).toHaveBeenCalledWith(

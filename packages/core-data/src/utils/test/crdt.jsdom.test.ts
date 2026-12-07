@@ -68,7 +68,7 @@ vi.mock( import( '@wordpress/blocks' ), async ( importOriginal ) => {
 		getBlockType: ( ( name: string ) =>
 			blockTypes.find(
 				( blockType ) => blockType.name === name
-			) ) as unknown as typeof import( '@wordpress/blocks' ).getBlockType,
+			) ) as typeof import( '@wordpress/blocks' ).getBlockType,
 		getUnregisteredTypeHandlerName: () => 'core/missing',
 		// Mocked so tests can control what the Code Editor sync path "parses"
 		// from raw content without needing real block-type registration.
@@ -665,7 +665,7 @@ describe( 'crdt', () => {
 					blocksForSerialization
 						.map( ( b ) => b.attributes.content )
 						.join( '' ),
-			} as unknown as PostChanges;
+			} as PostChanges;
 
 			applyPostChangesToCRDTDoc( doc, changes, defaultSyncedProperties );
 
@@ -677,7 +677,7 @@ describe( 'crdt', () => {
 				categories: [ 1, 2, 3 ],
 				genre: [ 10, 20 ], // should be ignored
 				tags: [ 4, 5 ],
-			} as unknown as PostChanges;
+			} as PostChanges;
 
 			applyPostChangesToCRDTDoc( doc, changes, defaultSyncedProperties );
 
@@ -744,7 +744,7 @@ describe( 'crdt', () => {
 
 			const editedRecord = {
 				status: 'draft',
-			} as unknown as Post;
+			} as Post;
 
 			const changes = getPostChangesFromCRDTDoc(
 				doc,
@@ -763,7 +763,7 @@ describe( 'crdt', () => {
 				status: 'draft',
 				date: null,
 				modified: '2025-01-01',
-			} as unknown as Post;
+			} as Post;
 
 			const changesWithEmptyDate = getPostChangesFromCRDTDoc(
 				doc,
@@ -792,7 +792,7 @@ describe( 'crdt', () => {
 				status: 'draft',
 				date: '2025-01-01', // matches modified
 				modified: '2025-01-01',
-			} as unknown as Post;
+			} as Post;
 
 			const changesWithEmptyDate = getPostChangesFromCRDTDoc(
 				doc,
@@ -935,7 +935,7 @@ describe( 'crdt', () => {
 
 			const editedRecord = {
 				content: { raw: 'Old content', rendered: 'Old content' },
-			} as unknown as Post;
+			} as Post;
 
 			const changes = getPostChangesFromCRDTDoc(
 				doc,
@@ -951,7 +951,7 @@ describe( 'crdt', () => {
 
 			const editedRecord = {
 				content: { raw: 'Same content', rendered: 'Same content' },
-			} as unknown as Post;
+			} as Post;
 
 			const changes = getPostChangesFromCRDTDoc(
 				doc,

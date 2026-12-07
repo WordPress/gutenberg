@@ -146,7 +146,7 @@ function createSyncManager(
 			synced.delete( `${ kind }/${ name }/${ recordId }` );
 			levels.delete( `${ kind }/${ name }/${ recordId }` );
 		},
-	} as unknown as FakeSyncManager;
+	} as FakeSyncManager;
 }
 
 function createRecord(

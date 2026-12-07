@@ -53,7 +53,7 @@ vi.mock( import( '@wordpress/core-data' ), async () => {
 		store: {
 			name: 'core',
 		},
-	} as unknown as typeof import( '@wordpress/core-data' );
+	} as typeof import( '@wordpress/core-data' );
 } );
 
 const mockUseEntityRecordsWithPermissions = unlock( coreDataPrivateApis )
@@ -400,7 +400,7 @@ describe( 'MediaUploadModal', () => {
 			// A template's entity ID is a slug rather than a post ID, and media
 			// can't be uploaded to one.
 			renderModal( {
-				postId: 'twentytwentyfive//index' as unknown as number,
+				postId: 'twentytwentyfive//index' as number,
 				postType: 'wp_template',
 			} );
 

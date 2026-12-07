@@ -173,9 +173,7 @@ describe( 'renderToCanvas', () => {
 			( tag: string ) => {
 				if ( tag === 'canvas' ) {
 					canvasCount++;
-					return createMockCanvas(
-						mockCtx
-					) as unknown as HTMLElement;
+					return createMockCanvas( mockCtx ) as HTMLElement;
 				}
 				return document.createElement( tag );
 			}
@@ -236,7 +234,7 @@ describe( 'renderToCanvas', () => {
 					// Alternate between flip and no-flip contexts.
 					const ctx =
 						canvasCountRef.value === 1 ? mockCtxNoFlip : mockCtx;
-					return createMockCanvas( ctx ) as unknown as HTMLElement;
+					return createMockCanvas( ctx ) as HTMLElement;
 				}
 				return document.createElement( tag );
 			}
@@ -278,7 +276,7 @@ describe( 'renderToCanvas', () => {
 						canvasCountRef.value === 1
 							? mockCtxNormal
 							: mockCtxRotated;
-					return createMockCanvas( ctx ) as unknown as HTMLElement;
+					return createMockCanvas( ctx ) as HTMLElement;
 				}
 				return document.createElement( tag );
 			}
@@ -426,7 +424,7 @@ describe( 'exportCroppedImage', () => {
 							callback( mockBlob );
 						}
 					);
-					return canvas as unknown as HTMLElement;
+					return canvas as HTMLElement;
 				}
 				return document.createElement( tag );
 			}
@@ -573,9 +571,7 @@ describe( 'renderToCanvas — export matrix verification', () => {
 		vi.spyOn( document, 'createElement' ).mockImplementation(
 			( tag: string ) => {
 				if ( tag === 'canvas' ) {
-					return createMockCanvas(
-						mockCtx
-					) as unknown as HTMLElement;
+					return createMockCanvas( mockCtx ) as HTMLElement;
 				}
 				return document.createElement( tag );
 			}
@@ -843,7 +839,7 @@ describe( 'applyToCanvas — export matrix verification', () => {
 							canvasHeights.push( v );
 						},
 					} );
-					return canvas as unknown as HTMLElement;
+					return canvas as HTMLElement;
 				}
 				return document.createElement( tag );
 			}

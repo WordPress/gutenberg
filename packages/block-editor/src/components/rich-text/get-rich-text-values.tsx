@@ -50,7 +50,7 @@ function addValuesForElement(
 			return addValuesForElements( props.children, values, innerBlocks );
 		case RawHTML:
 			return;
-		case ( InnerBlocks as unknown as InnerBlocksWithContent ).Content:
+		case ( InnerBlocks as InnerBlocksWithContent ).Content:
 			return addValuesForBlocks( values, innerBlocks );
 		case Content:
 			values.push( props.value );
@@ -97,9 +97,8 @@ function addValuesForElements(
 function addValuesForBlocks( values: Values, blocks: Block[] ) {
 	for ( let i = 0; i < blocks.length; i++ ) {
 		const { name, attributes, innerBlocks } = blocks[ i ];
-		const InnerBlocksContent = (
-			InnerBlocks as unknown as InnerBlocksWithContent
-		 ).Content;
+		const InnerBlocksContent = ( InnerBlocks as InnerBlocksWithContent )
+			.Content;
 		const saveElement = getSaveElement(
 			name,
 			attributes,

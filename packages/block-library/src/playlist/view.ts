@@ -136,7 +136,7 @@ function initPlayer(
 					}
 					// loadTrack() preserves the previous explicit seekLabel option.
 					updateSeekControlLabel(
-						existing.instance as unknown as Parameters<
+						existing.instance as Parameters<
 							typeof updateSeekControlLabel
 						>[ 0 ],
 						track.title || ref.dataset.labelSeek
@@ -208,8 +208,7 @@ function initPlayer(
 	// Store state for cleanup, including instance for loadTrack reuse.
 	const nextState: PlaylistPlayerEntry = {
 		url: track.url!,
-		instance:
-			player.instance as unknown as PlaylistPlayerEntry[ 'instance' ],
+		instance: player.instance as PlaylistPlayerEntry[ 'instance' ],
 		container: player.container,
 		destroy,
 	};

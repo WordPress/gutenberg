@@ -50,7 +50,6 @@ export const settings: BlockModule< MediaTextAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< MediaTextAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< MediaTextAttributes >[ 'metadata' ],
 		settings,
 	} );

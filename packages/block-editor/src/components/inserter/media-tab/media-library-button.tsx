@@ -5,7 +5,7 @@ import MediaUploadCheck from '../../media-upload/check';
 // `media-upload` exports a placeholder behind `withFilters`, so its real
 // props arrive from whatever replaces it and TypeScript infers none.
 // TODO: drop this once the component declares its own props.
-const MediaUpload = UntypedMediaUpload as unknown as React.ComponentType< {
+const MediaUpload = UntypedMediaUpload as React.ComponentType< {
 	multiple?: boolean | string;
 	onSelect?: ( media: unknown ) => void;
 	allowedTypes?: string[];

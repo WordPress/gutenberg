@@ -31,16 +31,14 @@ interface CommandsSelectors {
 function CommandsProbe( { names }: { names: string[] } ) {
 	const context = useSelect(
 		( select ) =>
-			(
-				select( commandsStore ) as unknown as CommandsSelectors
-			 ).getContext(),
+			( select( commandsStore ) as CommandsSelectors ).getContext(),
 		[]
 	);
 	const contextualCommands = useSelect(
 		( select ) =>
-			(
-				select( commandsStore ) as unknown as CommandsSelectors
-			 ).getCommands( true ),
+			( select( commandsStore ) as CommandsSelectors ).getCommands(
+				true
+			),
 		[]
 	);
 

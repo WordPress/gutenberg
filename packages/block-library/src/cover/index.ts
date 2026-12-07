@@ -54,7 +54,6 @@ export const settings: BlockModule< CoverAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< CoverAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< CoverAttributes >[ 'metadata' ],
 		settings,
 	} );

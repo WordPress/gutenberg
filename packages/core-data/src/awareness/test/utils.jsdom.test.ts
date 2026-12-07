@@ -145,7 +145,7 @@ describe( 'Awareness Utils', () => {
 			const collaboratorInfo2 = {
 				...createCollaboratorInfo(),
 				extraKey: 'extra',
-			} as unknown as CollaboratorInfo;
+			} as CollaboratorInfo;
 			expect(
 				areCollaboratorInfosEqual(
 					collaboratorInfo1,

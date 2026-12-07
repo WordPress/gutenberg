@@ -26,7 +26,7 @@ function getSubRegistry(
 const withRegistryProvider = createHigherOrderComponent(
 	( WrappedComponent ) =>
 		( { useSubRegistry = true, ...props } ) => {
-			const registry = useRegistry() as unknown as WPDataRegistry;
+			const registry = useRegistry() as WPDataRegistry;
 			const [ subRegistries ] = useState<
 				WeakMap< WPDataRegistry, WPDataRegistry >
 			>( () => new WeakMap() );

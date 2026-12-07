@@ -97,4 +97,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockType< PullQuoteAttributes >[ 'transforms' ];
+export default transforms as BlockType< PullQuoteAttributes >[ 'transforms' ];

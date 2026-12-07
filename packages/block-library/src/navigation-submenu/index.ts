@@ -23,7 +23,7 @@ export const settings: BlockModule< NavigationSubmenuAttributes >[ 'settings' ] 
 				return page;
 			}
 			return addSubmenu;
-		} ) as unknown as BlockConfiguration< NavigationSubmenuAttributes >[ 'icon' ],
+		} ) as BlockConfiguration< NavigationSubmenuAttributes >[ 'icon' ],
 		__experimentalLabel( attributes, { context } ) {
 			const { label } = attributes;
 

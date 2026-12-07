@@ -310,10 +310,8 @@ describe( 'feature-detection', () => {
 		} );
 
 		it( 'returns true when both createImageBitmap and OffscreenCanvas are available', () => {
-			global.createImageBitmap =
-				vi.fn() as unknown as typeof createImageBitmap;
-			global.OffscreenCanvas =
-				vi.fn() as unknown as typeof OffscreenCanvas;
+			global.createImageBitmap = vi.fn() as typeof createImageBitmap;
+			global.OffscreenCanvas = vi.fn() as typeof OffscreenCanvas;
 
 			expect( isHeicCanvasSupported() ).toBe( true );
 		} );
@@ -321,15 +319,13 @@ describe( 'feature-detection', () => {
 		it( 'returns false when createImageBitmap is unavailable', () => {
 			// @ts-expect-error The test removes a typed browser capability.
 			delete global.createImageBitmap;
-			global.OffscreenCanvas =
-				vi.fn() as unknown as typeof OffscreenCanvas;
+			global.OffscreenCanvas = vi.fn() as typeof OffscreenCanvas;
 
 			expect( isHeicCanvasSupported() ).toBe( false );
 		} );
 
 		it( 'returns false when OffscreenCanvas is unavailable', () => {
-			global.createImageBitmap =
-				vi.fn() as unknown as typeof createImageBitmap;
+			global.createImageBitmap = vi.fn() as typeof createImageBitmap;
 			// @ts-expect-error The test removes a typed browser capability.
 			delete global.OffscreenCanvas;
 

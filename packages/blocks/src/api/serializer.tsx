@@ -74,7 +74,7 @@ export function getBlockProps(
 	props: Record< string, unknown > = {}
 ): Record< string, unknown > {
 	const { blockType, attributes } = blockPropsProvider;
-	return ( getBlockProps as unknown as { skipFilters?: boolean } ).skipFilters
+	return ( getBlockProps as { skipFilters?: boolean } ).skipFilters
 		? props
 		: ( applyFilters(
 				'blocks.getSaveContent.extraProps',

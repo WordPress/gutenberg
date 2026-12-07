@@ -7,7 +7,7 @@ import {
 } from '../wp-compat-overlay-slot';
 import { useEnableWpCompatOverlaySlot } from '../use-enable-wp-compat-overlay-slot';
 
-const internalWindow = window as unknown as {
+const internalWindow = window as {
 	__wpUiCompatOverlaySlotEnabled?: boolean;
 };
 

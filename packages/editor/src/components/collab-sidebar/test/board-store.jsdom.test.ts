@@ -51,7 +51,7 @@ describe( 'createBoardStore', () => {
 		observers = [];
 		vi.mocked( getScrollContainer ).mockReturnValue( {
 			scrollTop: 0,
-		} as unknown as Element );
+		} as Element );
 		vi.stubGlobal( 'ResizeObserver', FakeResizeObserver );
 	} );
 

@@ -14,7 +14,7 @@ vi.mock(
 	() =>
 		( {
 			store: { name: 'core' },
-		} ) as unknown as typeof import( '@wordpress/core-data' )
+		} ) as typeof import( '@wordpress/core-data' )
 );
 
 vi.mock(
@@ -22,7 +22,7 @@ vi.mock(
 	() =>
 		( {
 			store: { name: 'core/editor' },
-		} ) as unknown as typeof import( '../../store' )
+		} ) as typeof import( '../../store' )
 );
 
 const mockLockPostSaving = vi.fn();

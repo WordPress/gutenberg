@@ -73,4 +73,4 @@ const transforms = {
 	],
 };
 
-export default transforms as unknown as BlockType< CodeAttributes >[ 'transforms' ];
+export default transforms as BlockType< CodeAttributes >[ 'transforms' ];

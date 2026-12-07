@@ -83,7 +83,6 @@ export const settings: BlockModule< GroupAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< GroupAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< GroupAttributes >[ 'metadata' ],
 		settings,
 	} );

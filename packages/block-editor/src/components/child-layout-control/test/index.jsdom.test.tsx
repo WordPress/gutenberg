@@ -30,12 +30,12 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 				getBlockOrder: () => [],
 			};
 		}
-	) as unknown as typeof useSelect,
+	) as typeof useSelect,
 	// Only the actions the control dispatches.
 	useDispatch: ( () => ( {
 		__unstableMarkNextChangeAsNotPersistent: vi.fn(),
 		moveBlocksToPosition: vi.fn(),
-	} ) ) as unknown as typeof useDispatch,
+	} ) ) as typeof useDispatch,
 } ) );
 
 describe( 'ChildLayoutControl', () => {

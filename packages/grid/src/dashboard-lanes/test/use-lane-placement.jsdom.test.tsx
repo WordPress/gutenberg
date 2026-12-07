@@ -44,8 +44,8 @@ class MockResizeObserver {
 	}
 	fire( entries: Entry[] ) {
 		this.callback(
-			entries as unknown as ResizeObserverEntry[],
-			this as unknown as ResizeObserver
+			entries as ResizeObserverEntry[],
+			this as ResizeObserver
 		);
 	}
 }
@@ -57,18 +57,18 @@ let originalRaf: typeof requestAnimationFrame;
 function installMockObserver() {
 	originalResizeObserver = globalThis.ResizeObserver;
 	MockResizeObserver.reset();
-	( globalThis as unknown as { ResizeObserver: unknown } ).ResizeObserver =
+	( globalThis as { ResizeObserver: unknown } ).ResizeObserver =
 		MockResizeObserver;
 }
 
 function restoreObserver() {
-	( globalThis as unknown as { ResizeObserver: unknown } ).ResizeObserver =
+	( globalThis as { ResizeObserver: unknown } ).ResizeObserver =
 		originalResizeObserver;
 }
 
 function setNativeSupport( supported: boolean ) {
 	if ( typeof CSS === 'undefined' ) {
-		( globalThis as unknown as { CSS: unknown } ).CSS = {
+		( globalThis as { CSS: unknown } ).CSS = {
 			supports: () => supported,
 		};
 		return;

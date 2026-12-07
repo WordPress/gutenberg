@@ -109,7 +109,7 @@ function AuthorCombobox( {
 			options={
 				authorOptions as unknown as { value: string; label: string }[]
 			}
-			value={ value?.id as unknown as string | undefined }
+			value={ value?.id as string | undefined }
 			onFilterValueChange={ debounce(
 				setFilterValue as ( ...args: unknown[] ) => void,
 				300

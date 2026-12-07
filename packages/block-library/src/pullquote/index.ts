@@ -34,7 +34,6 @@ export const settings: BlockModule< PullQuoteAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< PullQuoteAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< PullQuoteAttributes >[ 'metadata' ],
 		settings,
 	} );

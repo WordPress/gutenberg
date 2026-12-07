@@ -18,12 +18,11 @@ export const settings = {
 	edit,
 	save,
 	deprecated,
-} as unknown as BlockModule< SpacerAttributes >[ 'settings' ];
+} as BlockModule< SpacerAttributes >[ 'settings' ];
 
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< SpacerAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< SpacerAttributes >[ 'metadata' ],
 		settings,
 	} );

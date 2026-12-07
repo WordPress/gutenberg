@@ -203,9 +203,7 @@ describe( 'withSelect', () => {
 			} ) );
 			DataBoundComponent = compose( [
 				withSelect(
-					mapSelectToProps as unknown as Parameters<
-						typeof withSelect
-					>[ 0 ]
+					mapSelectToProps as Parameters< typeof withSelect >[ 0 ]
 				),
 				withDispatch( mapDispatchToProps ),
 			] )( OriginalComponent ) as ComponentType;

@@ -24,7 +24,7 @@ const receiveEntityRecords = vi.fn();
 describe( 'receiveFinalizedAttachment', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		( dispatch as unknown as Mock ).mockReturnValue( {
+		( dispatch as Mock ).mockReturnValue( {
 			receiveEntityRecords,
 			__unstableAcquireStoreLock: vi.fn(),
 			__unstableReleaseStoreLock: vi.fn(),
@@ -92,7 +92,7 @@ describe( 'receiveFinalizedAttachment', () => {
 describe( 'consumeFinalizedAttachment', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
-		( dispatch as unknown as Mock ).mockReturnValue( {
+		( dispatch as Mock ).mockReturnValue( {
 			receiveEntityRecords,
 			__unstableAcquireStoreLock: vi.fn(),
 			__unstableReleaseStoreLock: vi.fn(),

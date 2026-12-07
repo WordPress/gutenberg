@@ -1625,7 +1625,7 @@ describe( 'DataViews component', () => {
 								mediaField: 'image',
 								layout,
 								...view,
-							} as unknown as View
+							} as View
 						}
 						{ ...props }
 					/>

@@ -12,13 +12,13 @@ import paragraphMetadata from '../../paragraph/block.json';
 describe( 'List transforms', () => {
 	it( 'keeps the first anchor when Paragraphs become a List', () => {
 		registerBlockType(
-			metadata as unknown as BlockConfiguration,
-			settings as unknown as Partial< BlockConfiguration >
+			metadata as BlockConfiguration,
+			settings as Partial< BlockConfiguration >
 		);
-		registerBlockType( listItemMetadata as unknown as BlockConfiguration, {
+		registerBlockType( listItemMetadata as BlockConfiguration, {
 			edit: () => null,
 		} );
-		registerBlockType( paragraphMetadata as unknown as BlockConfiguration, {
+		registerBlockType( paragraphMetadata as BlockConfiguration, {
 			edit: () => null,
 		} );
 

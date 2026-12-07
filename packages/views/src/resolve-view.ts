@@ -244,7 +244,7 @@ export function resolveView( args: ResolveViewArgs ): View {
 
 	// The layers are resolved as plain objects: `View` requires a `type`, which
 	// only the layers taken together are guaranteed to provide.
-	return view as unknown as View;
+	return view as View;
 }
 
 /**

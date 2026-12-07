@@ -23,7 +23,7 @@ vi.mock(
 			createBlobURL: vi.fn( () => 'blob:foo' ),
 			isBlobURL: vi.fn( ( str: string ) => str.startsWith( 'blob:' ) ),
 			revokeBlobURL: vi.fn(),
-		} ) as unknown as typeof import( '@wordpress/blob' )
+		} ) as typeof import( '@wordpress/blob' )
 );
 
 vi.mock(
@@ -42,7 +42,7 @@ vi.mock(
 			vipsHasTransparency: vi.fn( () => Promise.resolve( false ) ),
 			vipsConvertImageFormat: vi.fn(),
 			terminateVipsWorker: vi.fn(),
-		} ) as unknown as typeof import( '../utils' )
+		} ) as typeof import( '../utils' )
 );
 
 /*
@@ -1975,7 +1975,7 @@ describe( 'actions', () => {
 					height,
 					close: mockBitmapClose,
 				} )
-			) as unknown as typeof global.createImageBitmap;
+			) as typeof global.createImageBitmap;
 		}
 
 		/**

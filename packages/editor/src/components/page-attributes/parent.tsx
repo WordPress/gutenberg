@@ -219,7 +219,7 @@ export function PageAttributesParent() {
 			className="editor-page-attributes__parent"
 			label={ __( 'Parent' ) }
 			help={ __( 'Choose a parent page.' ) }
-			value={ parentPostId as unknown as string | undefined }
+			value={ parentPostId as string | undefined }
 			options={
 				parentOptions as unknown as {
 					value: string;

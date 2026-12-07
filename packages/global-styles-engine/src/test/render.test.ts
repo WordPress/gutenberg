@@ -442,7 +442,7 @@ describe( 'global styles renderer', () => {
 					styles: {
 						elements: { textInput: textInputStyles },
 					},
-				} as unknown as GlobalStylesConfig ),
+				} as GlobalStylesConfig ),
 				{},
 				false,
 				false,
@@ -788,7 +788,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -836,7 +836,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -943,7 +943,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -981,7 +981,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1021,7 +1021,7 @@ describe( 'global styles renderer', () => {
 						styles: {
 							blocks: { 'core/paragraph': paragraphStyles },
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					blockSelectors,
 					false,
 					false,
@@ -1079,7 +1079,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{
 						'core/search': {
 							selector: '.wp-block-search',
@@ -1140,7 +1140,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{ 'core/button': { selector: '.wp-block-button' } },
 					false,
 					false,
@@ -1174,7 +1174,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{
 						'core/group': {
 							selector: '.wp-block-group',
@@ -1213,7 +1213,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{
 						'core/group': {
 							selector: '.wp-block-group',
@@ -1252,7 +1252,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{ 'core/button': { selector: '.wp-block-button' } },
 					false,
 					false,
@@ -1282,7 +1282,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					{ 'core/button': { selector: '.wp-block-button' } },
 					false,
 					false,
@@ -1342,7 +1342,7 @@ describe( 'global styles renderer', () => {
 								},
 							},
 						},
-					} as unknown as GlobalStylesConfig ),
+					} as GlobalStylesConfig ),
 					blockSelectors,
 					false,
 					false,
@@ -1457,7 +1457,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -1498,7 +1498,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1580,7 +1580,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1631,7 +1631,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1667,7 +1667,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -1711,7 +1711,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1758,7 +1758,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1805,7 +1805,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1852,7 +1852,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1898,7 +1898,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1938,7 +1938,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -1982,7 +1982,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -2027,7 +2027,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/heading': {
@@ -2073,7 +2073,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -2107,7 +2107,7 @@ describe( 'global styles renderer', () => {
 							'core/heading': { transform: { rotate } },
 						},
 					},
-				} as unknown as GlobalStylesConfig;
+				} as GlobalStylesConfig;
 
 				const result = transformToStyles(
 					Object.freeze( tree ),
@@ -2148,7 +2148,7 @@ describe( 'global styles renderer', () => {
 							},
 						},
 					},
-				} as unknown as GlobalStylesConfig;
+				} as GlobalStylesConfig;
 
 				const blockSelectors = {
 					'core/heading': {
@@ -2195,7 +2195,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/heading': {
@@ -2231,7 +2231,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/heading': { selector: '.wp-block-heading' },
@@ -2269,7 +2269,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -2314,7 +2314,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -2364,7 +2364,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const result = transformToStyles(
 				Object.freeze( tree ),
@@ -2398,7 +2398,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -2440,7 +2440,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -2489,7 +2489,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -2532,7 +2532,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {
@@ -2585,7 +2585,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/group': {
@@ -3146,7 +3146,7 @@ describe( 'global styles renderer', () => {
 						},
 					},
 				},
-			} as unknown as GlobalStylesConfig;
+			} as GlobalStylesConfig;
 
 			const blockSelectors = {
 				'core/button': {

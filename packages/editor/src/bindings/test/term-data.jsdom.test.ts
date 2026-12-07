@@ -81,7 +81,7 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as unknown as BindingSelect;
+				} ) as BindingSelect;
 
 				it( 'should return entity field values when they exist, fall back to field label, and to field name for unknown fields', () => {
 					const values = termDataBindings.getValues( {
@@ -144,7 +144,7 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as unknown as BindingSelect;
+				} ) as BindingSelect;
 
 				const termData = {
 					id: 456,
@@ -242,7 +242,7 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as unknown as BindingSelect;
+				} ) as BindingSelect;
 
 				const values = termDataBindings.getValues( {
 					select,
@@ -295,7 +295,7 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as unknown as BindingSelect;
+				} ) as BindingSelect;
 
 				const values = termDataBindings.getValues( {
 					select,
@@ -334,7 +334,7 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as unknown as BindingSelect;
+				} ) as BindingSelect;
 				const fields = termDataBindings.getFieldsList( { select } );
 
 				expect( fields ).toEqual( termDataFields );
@@ -355,7 +355,7 @@ describe( 'term-data bindings', () => {
 						};
 					}
 					return undefined;
-				} ) as unknown as BindingSelect;
+				} ) as BindingSelect;
 				const fields = termDataBindings.getFieldsList( { select } );
 
 				expect( fields ).toEqual( [] );
@@ -377,7 +377,7 @@ describe( 'term-data bindings', () => {
 					};
 				}
 				return undefined;
-			} ) as unknown as BindingSelect;
+			} ) as BindingSelect;
 
 			it( 'should return the list of available term data fields when taxonomy and termId are provided by context', () => {
 				const fields = termDataBindings.getFieldsList( {

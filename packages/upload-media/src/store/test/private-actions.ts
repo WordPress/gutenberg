@@ -643,7 +643,7 @@ describe( 'private actions', () => {
 		}
 
 		// jsdom has no WebCodecs, so the tests add and remove its constructors.
-		const globals = global as unknown as Record< string, unknown >;
+		const globals = global as Record< string, unknown >;
 
 		beforeEach( () => {
 			globals.ImageDecoder = function () {};

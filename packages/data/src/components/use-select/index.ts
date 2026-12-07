@@ -125,9 +125,9 @@ function subscribeDeferred(
 }
 
 function Store( registry: DataRegistry, suspense: boolean ) {
-	const select = ( suspense
-		? registry.suspendSelect
-		: registry.select ) as unknown as SelectFunction;
+	const select = (
+		suspense ? registry.suspendSelect : registry.select
+	) as SelectFunction;
 	const queueContext = {};
 	let lastMapSelect: MapSelect | undefined;
 	let lastMapResult: unknown;

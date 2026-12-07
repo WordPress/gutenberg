@@ -25,7 +25,7 @@ vi.mock( import( '@wordpress/data' ), async ( importOriginal ) => ( {
 	...( await importOriginal() ),
 	// A stub returning an empty object, which `useSelect`'s overloads don't
 	// describe.
-	useSelect: ( () => ( {} ) ) as unknown as typeof useSelect,
+	useSelect: ( () => ( {} ) ) as typeof useSelect,
 } ) );
 
 describe( 'utils', () => {

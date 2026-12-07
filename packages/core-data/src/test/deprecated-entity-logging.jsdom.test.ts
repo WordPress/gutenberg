@@ -266,7 +266,7 @@ describe( 'Deprecated entity logging', () => {
 					// Dispatch the action.
 					// The test calls each listed selector by its name.
 					(
-						registry.select( coreDataStore ) as unknown as Record<
+						registry.select( coreDataStore ) as Record<
 							string,
 							( ...selectorArgs: Array< unknown > ) => unknown
 						>
@@ -275,7 +275,7 @@ describe( 'Deprecated entity logging', () => {
 					// Dispatch the action.
 					// The test calls each listed action by its name.
 					(
-						registry.dispatch( coreDataStore ) as unknown as Record<
+						registry.dispatch( coreDataStore ) as Record<
 							string,
 							( ...actionArgs: Array< unknown > ) => unknown
 						>

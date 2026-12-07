@@ -104,7 +104,7 @@ const deprecated: BlockDeprecation<
 				},
 			},
 			layout: true,
-		} as unknown as BlockDeprecation< GroupAttributes >[ 'supports' ],
+		} as BlockDeprecation< GroupAttributes >[ 'supports' ],
 		save( { attributes: { tagName } } ) {
 			const Tag = tagName as 'div';
 			return (

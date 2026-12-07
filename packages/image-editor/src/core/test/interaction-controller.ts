@@ -66,7 +66,7 @@ function createPointerEvent(
 		pointerId: 1,
 		preventDefault: vi.fn(),
 		...overrides,
-	} as unknown as PointerEvent;
+	} as PointerEvent;
 }
 
 /**
@@ -123,7 +123,7 @@ function createWheelEvent(
 		clientX: 0,
 		clientY: 0,
 		...overrides,
-	} as unknown as WheelEvent;
+	} as WheelEvent;
 }
 
 /**
@@ -141,7 +141,7 @@ function createKeyboardEvent(
 		key,
 		preventDefault: vi.fn(),
 		...overrides,
-	} as unknown as KeyboardEvent;
+	} as KeyboardEvent;
 }
 
 /**
@@ -159,7 +159,7 @@ function createTouchEvent(
 		preventDefault: vi.fn(),
 		touches,
 		...overrides,
-	} as unknown as TouchEvent;
+	} as TouchEvent;
 }
 
 /**

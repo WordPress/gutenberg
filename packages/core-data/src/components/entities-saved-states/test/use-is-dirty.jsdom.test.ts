@@ -12,7 +12,7 @@ vi.mock( import( '@wordpress/data' ), () => {
 
 beforeEach( () => {
 	// The mocked `useSelect` runs the map function with a stubbed `select`.
-	( useSelect as unknown as Mock ).mockImplementation(
+	( useSelect as Mock ).mockImplementation(
 		( fn: ( select: () => unknown ) => unknown ) => {
 			const select = () => {
 				return {

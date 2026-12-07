@@ -37,7 +37,7 @@ vi.mock( import( '@wordpress/warning' ), async ( importOriginal ) => {
 	return {
 		...original,
 		default: vi.fn(),
-	} as unknown as typeof original;
+	} as typeof original;
 } );
 
 const mockedWarning = vi.mocked( warning );

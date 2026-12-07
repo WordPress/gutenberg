@@ -1052,11 +1052,11 @@ const deprecated: BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v11 as unknown as BlockDeprecation<
+	v11 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
-	v10 as unknown as BlockDeprecation<
+	v10 as BlockDeprecation<
 		ButtonDeprecatedAttributes,
 		ButtonDeprecatedAttributes
 	>,
@@ -1806,4 +1806,4 @@ const deprecated: BlockDeprecation<
 	},
 ];
 
-export default deprecated as unknown as BlockDeprecation< ButtonAttributes >[];
+export default deprecated as BlockDeprecation< ButtonAttributes >[];

@@ -20,6 +20,6 @@ export const init = () =>
 	initBlock( {
 		name,
 		metadata:
-			metadata as unknown as BlockModule< LatestPostsAttributes >[ 'metadata' ],
+			metadata as BlockModule< LatestPostsAttributes >[ 'metadata' ],
 		settings,
 	} );

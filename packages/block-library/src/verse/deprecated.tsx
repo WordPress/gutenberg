@@ -58,7 +58,7 @@ const v2: BlockDeprecation< VerseAttributes > = {
 		spacing: {
 			padding: true,
 		},
-	} as unknown as BlockDeprecation< VerseAttributes >[ 'supports' ],
+	} as BlockDeprecation< VerseAttributes >[ 'supports' ],
 	save( { attributes } ) {
 		const { textAlign, content } = attributes;
 
@@ -133,7 +133,7 @@ const v3: BlockDeprecation< VerseAttributes > = {
 		interactivity: {
 			clientNavigation: true,
 		},
-	} as unknown as BlockDeprecation< VerseAttributes >[ 'supports' ],
+	} as BlockDeprecation< VerseAttributes >[ 'supports' ],
 	save( { attributes } ) {
 		const { textAlign, content } = attributes;
 

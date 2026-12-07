@@ -44,7 +44,6 @@ export const settings: BlockModule< GalleryAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< GalleryAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< GalleryAttributes >[ 'metadata' ],
 		settings,
 	} );

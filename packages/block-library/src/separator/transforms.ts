@@ -45,6 +45,6 @@ const transforms = {
 			},
 		},
 	],
-} as unknown as BlockType< SeparatorAttributes >[ 'transforms' ];
+} as BlockType< SeparatorAttributes >[ 'transforms' ];
 
 export default transforms;

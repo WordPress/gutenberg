@@ -82,7 +82,7 @@ vi.mock( import( '../../../lock-unlock' ), () => {
 			mockRegistered.savePostId = postId;
 			mockRegistered.save = cb;
 		},
-	} ) ) as unknown as Unlock;
+	} ) ) as Unlock;
 
 	return { unlock };
 } );

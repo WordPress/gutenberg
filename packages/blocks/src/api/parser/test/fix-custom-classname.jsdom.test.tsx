@@ -28,7 +28,7 @@ describe( 'Fix custom className', () => {
 				supports: {
 					customClassName: false,
 				},
-			} as unknown as BlockType,
+			} as BlockType,
 			'<div class="bar baz"></div>'
 		);
 

@@ -84,9 +84,7 @@ describe( 'main-thread', () => {
 			const remote = wrap( worker as unknown as Worker );
 
 			expect(
-				( remote as unknown as Record< symbol, unknown > )[
-					WORKER_SYMBOL
-				]
+				( remote as Record< symbol, unknown > )[ WORKER_SYMBOL ]
 			).toBe( worker );
 		} );
 

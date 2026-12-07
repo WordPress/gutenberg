@@ -122,10 +122,9 @@ vi.doMock( import( 'mediabunny' ), async ( importOriginal ) => {
 		} as unknown as typeof original.Output,
 		BufferTarget: class {
 			buffer: ArrayBuffer | null = null;
-		} as unknown as typeof original.BufferTarget,
-		Mp4OutputFormat: class {} as unknown as typeof original.Mp4OutputFormat,
-		WebMOutputFormat:
-			class {} as unknown as typeof original.WebMOutputFormat,
+		} as typeof original.BufferTarget,
+		Mp4OutputFormat: class {} as typeof original.Mp4OutputFormat,
+		WebMOutputFormat: class {} as typeof original.WebMOutputFormat,
 		VideoSampleSource: class {
 			constructor( opts: Record< string, unknown > ) {
 				mockVideoSampleSourceOpts.push( opts );
@@ -150,9 +149,8 @@ vi.doMock( import( 'mediabunny' ), async ( importOriginal ) => {
 				this.closed = true;
 			}
 		} as unknown as typeof original.VideoSample,
-		QUALITY_HIGH: 'quality-high' as unknown as typeof original.QUALITY_HIGH,
-		canEncodeVideo:
-			mockCanEncodeVideo as unknown as typeof original.canEncodeVideo,
+		QUALITY_HIGH: 'quality-high' as typeof original.QUALITY_HIGH,
+		canEncodeVideo: mockCanEncodeVideo as typeof original.canEncodeVideo,
 	};
 } );
 

@@ -57,7 +57,7 @@ export const settings: BlockModule< NavigationLinkAttributes >[ 'settings' ] = {
 	},
 
 	deprecated:
-		deprecated as unknown as BlockConfiguration< NavigationLinkAttributes >[ 'deprecated' ],
+		deprecated as BlockConfiguration< NavigationLinkAttributes >[ 'deprecated' ],
 	transforms,
 	variations,
 };

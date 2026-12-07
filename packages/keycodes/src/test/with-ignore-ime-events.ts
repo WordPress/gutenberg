@@ -7,7 +7,7 @@ function nativeEvent( {
 	isComposing = false,
 	keyCode = 13,
 }: { isComposing?: boolean; keyCode?: number } = {} ) {
-	return { isComposing, keyCode } as unknown as KeyboardEvent;
+	return { isComposing, keyCode } as KeyboardEvent;
 }
 
 // Builds a React-shaped synthetic event, which reads `isComposing` from its
@@ -19,7 +19,7 @@ function reactEvent( {
 	return {
 		keyCode,
 		nativeEvent: { isComposing },
-	} as unknown as React.KeyboardEvent;
+	} as React.KeyboardEvent;
 }
 
 describe( 'withIgnoreIMEEvents', () => {

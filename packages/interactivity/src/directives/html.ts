@@ -302,12 +302,12 @@ directive(
 			}
 			try {
 				// DOM typings do not yet accept native TrustedHTML values.
-				node.innerHTML = resolvedValue as unknown as string;
+				node.innerHTML = resolvedValue as string;
 				writeRecord.current = { applied: key };
 			} catch ( error ) {
 				// A rejected token empties the element using the policy-free empty
 				// TrustedHTML value. Do not retry until the value changes.
-				node.innerHTML = emptyHTML as unknown as string;
+				node.innerHTML = emptyHTML as string;
 				if ( globalThis.SCRIPT_DEBUG ) {
 					warn(
 						`data-wp-html: the browser rejected this HTML value, so the element was emptied. ${ error }`
@@ -330,7 +330,7 @@ directive(
 
 		if ( active ) {
 			preactHtml.current ??= {
-				__html: emptyHTML as unknown as string,
+				__html: emptyHTML as string,
 			};
 			element.props.dangerouslySetInnerHTML = preactHtml.current;
 			element.props.children = undefined;

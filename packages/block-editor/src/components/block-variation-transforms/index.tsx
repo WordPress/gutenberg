@@ -220,8 +220,8 @@ function BlockVariationTransforms( {
 			if ( variation.icon ) {
 				variationIcons.add(
 					// A variation icon is a descriptor or the icon itself.
-					( variation.icon as unknown as BlockTypeIconDescriptor )
-						?.src || variation.icon
+					( variation.icon as BlockTypeIconDescriptor )?.src ||
+						variation.icon
 				);
 			}
 		} );

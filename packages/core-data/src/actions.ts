@@ -437,7 +437,7 @@ export const editEntityRecord =
 			kind,
 			name,
 			recordId
-		) as unknown as Record< string, unknown >;
+		) as Record< string, unknown >;
 
 		// Some fields are merged with the existing value instead of replaced.
 		// See `mergedEdits` definition on the entity config.

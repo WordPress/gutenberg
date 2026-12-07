@@ -14,6 +14,6 @@ const transforms = {
 			},
 		},
 	],
-} as unknown as BlockType< SpacerAttributes >[ 'transforms' ];
+} as BlockType< SpacerAttributes >[ 'transforms' ];
 
 export default transforms;
