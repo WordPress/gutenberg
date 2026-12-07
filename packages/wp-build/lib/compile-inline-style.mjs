@@ -53,15 +53,15 @@ function createScopedNameGenerator( plugins ) {
  * Compile CSS into the JavaScript module emitted by wp-build.
  *
  * @param {Object}  options
- * @param {boolean} [options.cssModules=false]         Whether to emit CSS Module exports.
- * @param {boolean} [options.minify=true]              Whether to minify the CSS.
- * @param {boolean} [options.exportRegistration=false] Whether a CSS module exports a `registerStyles` function, in place of registering its styles on import.
+ * @param {boolean} [options.cssModules=false]      Whether to emit CSS Module exports.
+ * @param {boolean} [options.minify=true]           Whether to minify the CSS.
+ * @param {boolean} [options.registerOnImport=true] Whether a CSS module registers its styles on import. If not, it exports a `registerStyles` function that registers them.
  * @return {Function} Transform of compiled CSS into a JavaScript module.
  */
 export function compileInlineStyle( {
 	cssModules = false,
 	minify = true,
-	exportRegistration = false,
+	registerOnImport = true,
 } = {} ) {
 	/**
 	 * @param {string} cssText  CSS source to compile.
@@ -119,9 +119,9 @@ export function compileInlineStyle( {
 		let cssModule = cssModules
 			? `import { registerStyle } from '@wordpress/style-runtime';
 ${
-	exportRegistration
-		? `export function registerStyles() {\n${ registration }}\n`
-		: registration
+	registerOnImport
+		? registration
+		: `export function registerStyles() {\n${ registration }}\n`
 }`
 			: `if (typeof document !== 'undefined' && (${ shouldInjectStyle }) && !document.head.querySelector("style[data-wp-hash='${ hash }']")) {
 	const style = document.createElement("style");

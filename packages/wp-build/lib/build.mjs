@@ -262,14 +262,14 @@ function sassPlugin( { filter, transform, ...sassOptions } ) {
 /**
  * Create style bundling plugins with the given working directory.
  *
- * @param {string}  workingDir                            - The directory where we're working (for NodePackageImporter).
+ * @param {string}  workingDir                           - The directory where we're working (for NodePackageImporter).
  * @param {Object}  [options]
- * @param {boolean} [options.exportCssModuleRegistration] - Whether CSS modules export a `registerStyles` function, in place of registering their styles on import.
+ * @param {boolean} [options.registerCssModulesOnImport] - Whether CSS modules register their styles on import. If not, they export a `registerStyles` function that registers them.
  * @return {import('rolldown').Plugin[]} Array of Rolldown plugins for handling CSS/SCSS.
  */
 function createStyleBundlingPlugins(
 	workingDir,
-	{ exportCssModuleRegistration = false } = {}
+	{ registerCssModulesOnImport = true } = {}
 ) {
 	const sassOptions = getSassOptions( workingDir );
 	return [
@@ -279,7 +279,7 @@ function createStyleBundlingPlugins(
 			filter: CSS_MODULE_PATTERN,
 			transform: compileInlineStyle( {
 				cssModules: true,
-				exportRegistration: exportCssModuleRegistration,
+				registerOnImport: registerCssModulesOnImport,
 			} ),
 			...sassOptions,
 		} ),
@@ -1383,7 +1383,7 @@ export default styles;
 		// CSS modules import @wordpress/style-runtime in generated JS. Resolve
 		// that alias before externalizing imports so the runtime is bundled.
 		...createStyleBundlingPlugins( packageDir, {
-			exportCssModuleRegistration: true,
+			registerCssModulesOnImport: false,
 		} ),
 		externalizeJsImportsPlugin,
 	].filter( Boolean );
