@@ -324,9 +324,15 @@ export const usePostTypeMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 						config: {
 							recordNamePath: 'title.rendered',
 							queryArgs: ( { search } ) => {
+								const hasSearch = Boolean(
+									search?.trim() && search.trim() !== '0'
+								);
 								return {
 									_fields: 'id,title,slug,link',
-									orderby: search ? 'relevance' : 'modified',
+									order: 'desc',
+									orderby: hasSearch
+										? 'relevance'
+										: 'modified',
 									exclude:
 										postTypesInfo[ slug ]
 											.existingEntitiesIds,
@@ -494,6 +500,7 @@ export const useTaxonomiesMenuItems = ( onClickMenuItem: OnClickMenuItem ) => {
 							queryArgs: ( { search } ) => {
 								return {
 									_fields: 'id,name,slug,link',
+									order: search ? 'asc' : 'desc',
 									orderby: search ? 'name' : 'count',
 									exclude:
 										taxonomiesInfo[ slug ]
@@ -585,10 +592,10 @@ export function useAuthorMenuItem(
 				type: 'root',
 				slug: 'user',
 				config: {
-					queryArgs: ( { search } ) => {
+					queryArgs: () => {
 						return {
 							_fields: 'id,name,slug,link',
-							orderby: search ? 'name' : 'registered_date',
+							orderby: 'name',
 							exclude: authorInfo.user.existingEntitiesIds,
 							who: 'authors',
 						};
