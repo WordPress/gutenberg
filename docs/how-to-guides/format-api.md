@@ -222,16 +222,17 @@ import '@wordpress/format-library';
 import domReady from '@wordpress/dom-ready';
 import { BlockControls } from '@wordpress/block-editor';
 import { ToolbarButton } from '@wordpress/components';
+import { select } from '@wordpress/data';
 import {
-	getFormatType,
 	registerFormatType,
 	unregisterFormatType,
 	toggleFormat,
+	store as richTextStore,
 } from '@wordpress/rich-text';
 
 domReady( () => {
 	const name = 'core/underline';
-	const settings = getFormatType( name );
+	const settings = select( richTextStore ).getFormatType( name );
 
 	if ( ! settings ) {
 		return;
