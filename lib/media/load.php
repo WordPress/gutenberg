@@ -284,7 +284,8 @@ add_action( 'delete_attachment', 'gutenberg_delete_heic_companion_file' );
 
 // ── Tier 2: Full client-side processing (VIPS/WASM) ─────────────────
 // Everything below requires cross-origin isolation (Document-Isolation-Policy)
-// and SharedArrayBuffer support, which is only available in Chromium 137+.
+// and SharedArrayBuffer support: Chromium 137+, and WebKit builds that honor
+// Document-Isolation-Policy.
 
 /**
  * Filters the list of rewrite rules formatted for output to an .htaccess file.
@@ -322,11 +323,48 @@ function gutenberg_get_chromium_major_version(): ?int {
 }
 
 /**
+ * Returns whether the current request's User-Agent is a WebKit browser.
+ *
+ * Matches Safari and other browsers built on WebKit, such as every browser
+ * on iOS, but not Chromium browsers, whose User-Agent also names AppleWebKit.
+ *
+ * @return bool Whether the browser is WebKit-based.
+ */
+function gutenberg_is_webkit_browser(): bool {
+	if ( empty( $_SERVER['HTTP_USER_AGENT'] ) || ! is_string( $_SERVER['HTTP_USER_AGENT'] ) ) {
+		return false;
+	}
+	$user_agent = $_SERVER['HTTP_USER_AGENT'];
+
+	return str_contains( $user_agent, 'AppleWebKit/' ) && ! str_contains( $user_agent, 'Chrome/' );
+}
+
+/**
+ * Returns whether the current request's browser may support Document-Isolation-Policy.
+ *
+ * WebKit browsers match with no version check: WebKit only honors the
+ * header when site isolation is on, which the User-Agent does not reveal.
+ * A browser that ignores the header has no SharedArrayBuffer, so the
+ * editor falls back to server-side processing.
+ *
+ * @return bool Whether to send the Document-Isolation-Policy header.
+ */
+function gutenberg_is_document_isolation_policy_supported(): bool {
+	$chromium_version = gutenberg_get_chromium_major_version();
+
+	if ( null !== $chromium_version ) {
+		return $chromium_version >= 137;
+	}
+
+	return gutenberg_is_webkit_browser();
+}
+
+/**
  * Enables cross-origin isolation in the block editor.
  *
  * Required for enabling SharedArrayBuffer for WebAssembly-based
  * media processing in the editor. Uses Document-Isolation-Policy
- * on supported browsers (Chromium 137+).
+ * on supported browsers (Chromium 137+ and WebKit).
  */
 function gutenberg_set_up_cross_origin_isolation() {
 	// Re-check the filter at action time, since other plugins (loaded after Gutenberg)
@@ -398,8 +436,6 @@ remove_action( 'load-widgets.php', 'wp_set_up_cross_origin_isolation' );
  * @return bool Whether the header was sent.
  */
 function gutenberg_send_document_isolation_policy_header(): bool {
-	$chromium_version = gutenberg_get_chromium_major_version();
-
 	/**
 	 * Filters whether to use Document-Isolation-Policy for cross-origin isolation.
 	 *
@@ -413,7 +449,7 @@ function gutenberg_send_document_isolation_policy_header(): bool {
 	 */
 	$use_dip = apply_filters(
 		'gutenberg_use_document_isolation_policy',
-		null !== $chromium_version && $chromium_version >= 137
+		gutenberg_is_document_isolation_policy_supported()
 	);
 
 	if ( ! $use_dip ) {
