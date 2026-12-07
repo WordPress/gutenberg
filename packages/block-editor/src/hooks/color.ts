@@ -329,6 +329,7 @@ const MIGRATION_PATHS = {
  * the block one of them, the other is not copied from the source. Otherwise
  * the block would get both, for example when a Cover block with a gradient is
  * changed to the Group block inside it, which has its own background color.
+ * An attribute counts only when the block supports that color feature.
  *
  * @param result  The transformed block.
  * @param source  The original blocks.
@@ -344,19 +345,24 @@ export function addTransforms(
 ) {
 	const destinationBlockType = result.name;
 	const attributes = result.attributes as ColorAttributes | undefined;
-	const hasBackgroundColor = !! (
-		attributes?.backgroundColor || attributes?.style?.color?.background
-	);
-	const hasGradient = !! (
-		attributes?.gradient || attributes?.style?.color?.gradient
-	);
+	const supportsBackgroundColor =
+		!! hasBackgroundColorSupport( destinationBlockType );
+	const supportsGradient = hasGradientSupport( destinationBlockType );
+	// A block without the support can use the attribute name for its own
+	// value, such as a `gradient` boolean, so only a supported value counts.
+	const hasBackgroundColor =
+		supportsBackgroundColor &&
+		!! (
+			attributes?.backgroundColor || attributes?.style?.color?.background
+		);
+	const hasGradient =
+		supportsGradient &&
+		!! ( attributes?.gradient || attributes?.style?.color?.gradient );
 	const activeSupports = {
 		linkColor: hasLinkColorSupport( destinationBlockType ),
 		textColor: hasTextColorSupport( destinationBlockType ),
-		backgroundColor:
-			! hasGradient && hasBackgroundColorSupport( destinationBlockType ),
-		gradient:
-			! hasBackgroundColor && hasGradientSupport( destinationBlockType ),
+		backgroundColor: supportsBackgroundColor && ! hasGradient,
+		gradient: supportsGradient && ! hasBackgroundColor,
 	};
 	return transformStyles(
 		activeSupports,

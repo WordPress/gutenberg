@@ -348,4 +348,59 @@ describe( 'color addTransforms', () => {
 			).toEqual( attributes );
 		}
 	);
+
+	describe( 'for a block that uses a color attribute name for its own value', () => {
+		const OWN_BLOCK_NAME = 'test/color-own-attribute';
+
+		function registerOwn(
+			colorSupport: Record< string, boolean >,
+			attributes: Record< string, { type: string } >
+		) {
+			// The test block needs no edit.
+			registerBlockType( OWN_BLOCK_NAME, {
+				apiVersion: 3,
+				title: 'Test block',
+				category: 'design',
+				save: () => null,
+				attributes,
+				supports: { color: colorSupport },
+			} as unknown as BlockConfiguration );
+		}
+
+		afterEach( () => {
+			unregisterBlockType( OWN_BLOCK_NAME );
+		} );
+
+		it( 'copies a background color when the block has no gradient support', () => {
+			registerOwn(
+				{ background: true, text: true },
+				{ gradient: { type: 'boolean' } }
+			);
+			const result = makeBlock( OWN_BLOCK_NAME, { gradient: true } );
+			const source = [
+				makeBlock( 'test/source', { backgroundColor: 'accent' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( { gradient: true, backgroundColor: 'accent' } );
+		} );
+
+		it( 'copies a gradient when the block has no background color support', () => {
+			registerOwn(
+				{ background: false, gradients: true },
+				{ backgroundColor: { type: 'string' } }
+			);
+			const result = makeBlock( OWN_BLOCK_NAME, {
+				backgroundColor: 'own-value',
+			} );
+			const source = [
+				makeBlock( 'test/source', { gradient: 'vivid' } ),
+			];
+
+			expect(
+				addTransforms( result, source, 0, [ result ] ).attributes
+			).toEqual( { backgroundColor: 'own-value', gradient: 'vivid' } );
+		} );
+	} );
 } );
