@@ -16,6 +16,11 @@
 			font-size: var(--wpds-typography-font-size-sm);
 			line-height: 1.4; /* TODO: use DS token for line height */
 			color: var(--wpds-color-foreground-content-neutral);
+			/*
+			 * The shadow token draws the edge. The border is transparent, so it
+			 * only shows in forced-colors mode, which draws it in `CanvasText`.
+			 */
+			border: var(--wpds-border-width-xs) solid transparent;
 			box-shadow: var(--wpds-shadow-outer-sm);
 			/*
 			 * `--available-width` comes from the positioner and leaves out the
@@ -25,16 +30,6 @@
 			 */
 			max-width: min(var(--available-width), var(--wpds-dimension-surface-width-xs));
 			overflow-wrap: anywhere;
-		}
-
-		/*
-		 * The shadow token draws the edge, with no border. Forced-colors mode
-		 * removes shadows, so draw a border there instead.
-		 */
-		@media (forced-colors: active) {
-			.popup {
-				border: var(--wpds-border-width-xs) solid CanvasText;
-			}
 		}
 	}
 }

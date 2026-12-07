@@ -48,7 +48,7 @@ The variables below are the SCSS tokens for elevation and border radius. New UI 
 
 ### Elevation tokens
 
-Each value is meant to be used as a `box-shadow`. Each variable has a matching `--wpds-shadow-outer-*` token in `@wordpress/theme`. The token has the same value with the default background seed, and `ThemeProvider` strengthens it for darker ones. Prefer the token in new code.
+Each value is meant to be used as a `box-shadow`. Each variable has a matching `--wpds-shadow-outer-*` token in `@wordpress/theme`. With the default background seed, the token has the same layers, and also draws the edge of the surface: a 1px ring and a contact shadow, in place of a stroke. `ThemeProvider` strengthens it for darker seeds. Prefer the token in new code, and drop the surface's stroke when you switch to it.
 
 | Variable             | Design token             | Value                                                                                                                               |
 | -------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |

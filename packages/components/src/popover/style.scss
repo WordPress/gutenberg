@@ -132,10 +132,10 @@ $shadow-popover-border-top-only: 0 calc(var(--wpds-border-width-xs) * -1) 0 0 va
 }
 
 .components-popover__triangle-border {
+	// Stroke colors are the same as the .components-popover__content's outline
 	fill: transparent;
 	stroke-width: var(--wpds-border-width-xs);
-	// Like the content's edge, the arrow's outline only shows in forced colors.
-	stroke: transparent;
+	stroke: var(--wpds-color-stroke-surface-neutral);
 
 	@media (forced-colors: active) {
 		.components-popover:not(.is-unstyled) & {

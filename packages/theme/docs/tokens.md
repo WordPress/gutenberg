@@ -168,15 +168,16 @@ The interactive state of the element. The default (no modifier) is the idle stat
 
 Use an outer shadow token to raise a surface above the content beneath it. Choose the level by the kind of surface:
 
-| Surface                                | Examples                    | Shadow                   |
-| -------------------------------------- | --------------------------- | ------------------------ |
-| Raised slightly above its surroundings | Content frame, switch thumb | `--wpds-shadow-outer-xs` |
-| Small transient surface                | Tooltip, snackbar           | `--wpds-shadow-outer-sm` |
-| Floating surface anchored to a trigger | Popover, menu, select list  | `--wpds-shadow-outer-md` |
-| Surface above the whole page           | Dialog, drawer              | `--wpds-shadow-outer-lg` |
+| Surface                                | Examples                   | Shadow                   |
+| -------------------------------------- | -------------------------- | ------------------------ |
+| Raised slightly above its surroundings | Content frame, widget tile | `--wpds-shadow-outer-xs` |
+| Small transient surface                | Tooltip, snackbar          | `--wpds-shadow-outer-sm` |
+| Floating surface anchored to a trigger | Popover, menu, select list | `--wpds-shadow-outer-md` |
+| Surface above the whole page           | Dialog, drawer             | `--wpds-shadow-outer-lg` |
 
-- Every shadow token draws the edge of the surface: a white highlight along the top edge, a hairline ring, and a short contact shadow. The highlight shows on dark surfaces and fades out on light ones. Don't add a visible stroke to a surface that uses a shadow token.
-- Forced-colors mode removes box shadows. In that mode, draw a border or outline in `CanvasText` so the edge of the surface stays visible.
+- Every shadow token draws the edge of the surface: a 1px ring around it and a short contact shadow under it. The ring is black on light backgrounds and white on dark ones. Don't add a visible stroke to a surface that uses a shadow token, or the edge doubles up.
+- A control that already has a border as its edge, such as a switch thumb, doesn't need a shadow token's edge. Give it a static shadow instead.
+- Forced-colors mode removes box shadows. Give the surface a transparent border or outline: forced-colors mode draws it in `CanvasText`, so the edge of the surface stays visible, and the surface keeps its size.
 - The shadow tokens assume that the area behind the surface uses its `ThemeProvider`'s `--wpds-color-background-surface-neutral`. See [Shadows](https://github.com/WordPress/gutenberg/blob/trunk/packages/theme/README.md#shadows) for layouts where it doesn't.
 
 ## Intentional omissions

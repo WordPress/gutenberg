@@ -4,6 +4,9 @@
 .components-tooltip {
 	background: var(--wpds-color-background-surface-neutral-strong);
 	font-family: var(--wpds-typography-font-family-body);
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: var(--wpds-border-width-xs) solid transparent;
 	border-radius: var(--wpds-border-radius-md);
 	color: var(--wpds-color-foreground-content-neutral);
 	text-align: center;
@@ -12,12 +15,6 @@
 	padding: $grid-unit-05 $grid-unit-10;
 	z-index: z-index(".components-tooltip");
 	box-shadow: var(--wpds-shadow-outer-sm);
-
-	// The shadow token draws the edge. Forced-colors mode removes shadows, so
-	// draw a border there instead.
-	@media (forced-colors: active) {
-		border: var(--wpds-border-width-xs) solid CanvasText;
-	}
 }
 
 .components-tooltip__shortcut {

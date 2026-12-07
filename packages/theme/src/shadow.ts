@@ -19,30 +19,44 @@ const SCALE_MAX = 5;
 const LAYER_OPACITY_MAX = 0.25;
 
 /**
- * A shadow layer. Outer layers are black, and their opacity is scaled for the
- * background. An inset layer is a white highlight, which isn't scaled.
+ * Opacity of the white ring that replaces the black one on dark backgrounds.
+ * It isn't scaled.
+ */
+const RING_OPACITY_DARK = 0.1;
+
+/**
+ * Backgrounds darker than this CIELAB lightness (L*) get the white ring. On
+ * them, a black ring barely shows against the page.
+ */
+const RING_LIGHTNESS_MAX = 50;
+
+/**
+ * A black shadow layer, with its opacity on a white background.
  */
 type ShadowLayer = {
-	inset?: boolean;
 	offsetY: number;
 	blur: number;
 	spread?: number;
 	opacity: number;
+	/**
+	 * A sharp layer draws the edge, so it isn't held to `LAYER_OPACITY_MAX`,
+	 * which only stops the soft layers from turning into a dark band.
+	 */
+	sharp?: boolean;
+	/**
+	 * The ring around the surface, which turns white on dark backgrounds.
+	 */
+	ring?: boolean;
 };
 
 /**
- * Layers that draw the edge of a raised surface, in place of a stroke: a white
- * highlight along the top edge, a hairline ring around the surface, and a
- * short contact shadow under it. Every level starts with them.
- *
- * The highlight shows on dark surfaces and fades out on light ones, where
- * the ring and the shadow do the work. The ring and the contact shadow are
- * sharp, so the per-layer cap for the soft layers doesn't apply to them.
+ * Layers that draw the edge of a raised surface, in place of a stroke: a 1px
+ * ring around it and a short contact shadow under it. Every level starts with
+ * them.
  */
 export const SHADOW_EDGE: ShadowLayer[] = [
-	{ inset: true, offsetY: 1, blur: 0, opacity: 0.08 },
-	{ offsetY: 0, blur: 0, spread: 0.5, opacity: 0.12 },
-	{ offsetY: 1, blur: 1, opacity: 0.06 },
+	{ offsetY: 0, blur: 0, spread: 1, opacity: 0.08, sharp: true, ring: true },
+	{ offsetY: 1, blur: 1, opacity: 0.06, sharp: true },
 ];
 
 /**
@@ -158,17 +172,26 @@ const toHexAlpha = ( opacity: number ) =>
  * Get the `--wpds-shadow-outer-*` custom properties for a background color, in
  * the same format as the static design tokens stylesheet.
  *
+ * Every black layer's opacity is scaled for the background. On a dark
+ * background, the ring turns white, since a black one barely shows there.
+ *
  * @param background An sRGB-parseable background color.
  * @return Custom property name and value pairs.
  */
 export function shadowTokensCSS( background: string ): [ string, string ][] {
 	const scale = getShadowScale( background );
+	ColorSpace.register( sRGB );
+	const isDark =
+		lightness(
+			to( background, sRGB ).coords.map( ( channel ) =>
+				Math.min( Math.max( channel ?? 0, 0 ), 1 )
+			)
+		) < RING_LIGHTNESS_MAX;
 
 	return Object.entries( SHADOW_LEVELS ).map( ( [ level, layers ] ) => [
 		`--wpds-shadow-outer-${ level }`,
 		layers
-			.map( ( layer ) => {
-				const { inset, offsetY, blur, spread = 0, opacity } = layer;
+			.map( ( { offsetY, blur, spread = 0, opacity, sharp, ring } ) => {
 				// Like the token build, leave out trailing zero lengths.
 				const lengths = [ 0, offsetY, blur, spread ];
 				while ( lengths.length > 2 && lengths.at( -1 ) === 0 ) {
@@ -177,12 +200,12 @@ export function shadowTokensCSS( background: string ): [ string, string ][] {
 				const length = lengths
 					.map( ( value ) => `${ value }px` )
 					.join( ' ' );
-				if ( inset ) {
-					return `inset ${ length } #ffffff${ toHexAlpha( opacity ) }`;
+				if ( ring && isDark ) {
+					return `${ length } #ffffff${ toHexAlpha(
+						RING_OPACITY_DARK
+					) }`;
 				}
-				const max = SHADOW_EDGE.includes( layer )
-					? 1
-					: LAYER_OPACITY_MAX;
+				const max = sharp ? 1 : LAYER_OPACITY_MAX;
 				return `${ length } #000000${ toHexAlpha(
 					Math.min( opacity * scale, max )
 				) }`;

@@ -30,6 +30,11 @@
 			padding: var(--wp-ui-menu-popup-padding);
 			scroll-padding: var(--wp-ui-menu-popup-padding);
 			border-radius: var(--wpds-border-radius-md);
+			/*
+			 * The shadow token draws the edge. The border is transparent, so it
+			 * only shows in forced-colors mode, which draws it in `CanvasText`.
+			 */
+			border: var(--wpds-border-width-xs) solid transparent;
 			box-shadow: var(--wpds-shadow-outer-md);
 			background-color: var(--wpds-color-background-surface-neutral-strong);
 			outline: none;
@@ -115,16 +120,6 @@
 			line-height: var(--wpds-typography-line-height-xs);
 			color: var(--wpds-color-foreground-content-neutral-weak);
 			text-transform: uppercase;
-		}
-
-		/*
-		 * The shadow token draws the edge, with no border. Forced-colors mode
-		 * removes shadows, so draw a border there instead.
-		 */
-		@media (forced-colors: active) {
-			.popup {
-				border: var(--wpds-border-width-xs) solid CanvasText;
-			}
 		}
 
 		.separator {

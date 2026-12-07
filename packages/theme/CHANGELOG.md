@@ -2,13 +2,13 @@
 
 ## Unreleased
 
-### Enhancements
-
--   The `--wpds-shadow-outer-*` tokens now draw the edge of a raised surface, so it doesn't need a stroke: a white highlight along the top edge, a 0.5px ring, and a 1px contact shadow ([#87843](https://github.com/WordPress/gutenberg/issues/87843)).
-
 ### New Features
 
 -   Add `DEFAULT_THEME_SETTINGS`, the values that `ThemeProvider` uses for the settings that are neither set nor inherited. Pass a value from it to reset that setting in a nested provider ([#87915](https://github.com/WordPress/gutenberg/pull/87915)).
+
+### Enhancements
+
+-   The `--wpds-shadow-outer-*` tokens now draw the edge of a raised surface: a 1px ring, black on light backgrounds and white on dark ones, and a 1px contact shadow. A surface that uses a token no longer needs a stroke, and one that keeps its stroke shows a double edge ([#88013](https://github.com/WordPress/gutenberg/pull/88013)).
 
 ## 5.1.0 (2026-12-02)
 

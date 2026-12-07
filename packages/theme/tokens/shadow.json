@@ -7,7 +7,7 @@
 					{
 						"color": {
 							"colorSpace": "srgb",
-							"components": [ 1, 1, 1 ],
+							"components": [ 0, 0, 0 ],
 							"alpha": 0.08
 						},
 						"offsetX": {
@@ -15,39 +15,15 @@
 							"unit": "px"
 						},
 						"offsetY": {
+							"value": 0,
+							"unit": "px"
+						},
+						"blur": {
+							"value": 0,
+							"unit": "px"
+						},
+						"spread": {
 							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						},
-						"inset": true
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.12
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0.5,
 							"unit": "px"
 						}
 					},
@@ -174,7 +150,7 @@
 					{
 						"color": {
 							"colorSpace": "srgb",
-							"components": [ 1, 1, 1 ],
+							"components": [ 0, 0, 0 ],
 							"alpha": 0.08
 						},
 						"offsetX": {
@@ -182,39 +158,15 @@
 							"unit": "px"
 						},
 						"offsetY": {
+							"value": 0,
+							"unit": "px"
+						},
+						"blur": {
+							"value": 0,
+							"unit": "px"
+						},
+						"spread": {
 							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						},
-						"inset": true
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.12
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0.5,
 							"unit": "px"
 						}
 					},
@@ -341,7 +293,7 @@
 					{
 						"color": {
 							"colorSpace": "srgb",
-							"components": [ 1, 1, 1 ],
+							"components": [ 0, 0, 0 ],
 							"alpha": 0.08
 						},
 						"offsetX": {
@@ -349,39 +301,15 @@
 							"unit": "px"
 						},
 						"offsetY": {
+							"value": 0,
+							"unit": "px"
+						},
+						"blur": {
+							"value": 0,
+							"unit": "px"
+						},
+						"spread": {
 							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						},
-						"inset": true
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.12
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0.5,
 							"unit": "px"
 						}
 					},
@@ -508,7 +436,7 @@
 					{
 						"color": {
 							"colorSpace": "srgb",
-							"components": [ 1, 1, 1 ],
+							"components": [ 0, 0, 0 ],
 							"alpha": 0.08
 						},
 						"offsetX": {
@@ -516,39 +444,15 @@
 							"unit": "px"
 						},
 						"offsetY": {
+							"value": 0,
+							"unit": "px"
+						},
+						"blur": {
+							"value": 0,
+							"unit": "px"
+						},
+						"spread": {
 							"value": 1,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0,
-							"unit": "px"
-						},
-						"inset": true
-					},
-					{
-						"color": {
-							"colorSpace": "srgb",
-							"components": [ 0, 0, 0 ],
-							"alpha": 0.12
-						},
-						"offsetX": {
-							"value": 0,
-							"unit": "px"
-						},
-						"offsetY": {
-							"value": 0,
-							"unit": "px"
-						},
-						"blur": {
-							"value": 0,
-							"unit": "px"
-						},
-						"spread": {
-							"value": 0.5,
 							"unit": "px"
 						}
 					},

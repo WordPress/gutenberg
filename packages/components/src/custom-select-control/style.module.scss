@@ -75,6 +75,9 @@ $sizes: (default, 40px, 12px), (small, 24px, 8px);
 	flex-direction: column;
 	background-color: $components-color-background;
 	border-radius: var(--wpds-border-radius-sm);
+	// The shadow token draws the edge. The border is transparent, so it only
+	// shows in forced-colors mode, which draws it in `CanvasText`.
+	border: var(--wpds-border-width-xs) solid transparent;
 	box-shadow: var(--wpds-shadow-outer-md);
 	/* z-index(".components-popover") */
 	z-index: 1000000;
@@ -96,12 +99,6 @@ $sizes: (default, 40px, 12px), (small, 24px, 8px);
 	&[data-focus-visible] {
 		// The outline will be on the trigger, rather than the popover.
 		outline: none;
-	}
-
-	// The shadow token draws the edge. Forced-colors mode removes shadows, so
-	// draw a border there instead.
-	@media (forced-colors: active) {
-		border: var(--wpds-border-width-xs) solid CanvasText;
 	}
 }
 
