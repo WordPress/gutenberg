@@ -65,15 +65,14 @@ describe( 'Config Integration', () => {
 	beforeEach( () => {
 		vi.stubGlobal(
 			'fetch',
-			vi.fn().mockResolvedValue( {
-				ok: true,
-				json: async () => ( {
+			vi.fn( async () =>
+				Response.json( {
 					'1.0': 'insecure',
 					'99.1.1': 'outdated',
 					'100.0.0': 'latest',
 					'100.0.1': 'fancy',
-				} ),
-			} )
+				} )
+			)
 		);
 		readFile.mockReset().mockRejectedValue( { code: 'ENOENT' } );
 		stat.mockReset().mockResolvedValue( true );
