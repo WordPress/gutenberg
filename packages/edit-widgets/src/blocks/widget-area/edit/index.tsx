@@ -7,16 +7,17 @@ import {
 	PanelBody,
 } from '@wordpress/components';
 import { useBlockProps } from '@wordpress/block-editor';
+import type { BlockEditProps } from '@wordpress/blocks';
+import type { RefObject } from '@wordpress/element';
 import WidgetAreaInnerBlocks from './inner-blocks';
 import { store as editWidgetsStore } from '../../../store';
 import useIsDraggingWithin from './use-is-dragging-within';
-
-/** @typedef {import('@wordpress/element').RefObject} RefObject */
+import type { WidgetAreaAttributes } from '../types';
 
 export default function WidgetAreaEdit( {
 	clientId,
 	attributes: { id, name },
-} ) {
+}: BlockEditProps< WidgetAreaAttributes > ) {
 	const isOpen = useSelect(
 		( select ) =>
 			select( editWidgetsStore ).getIsWidgetAreaOpen( clientId ),
@@ -24,9 +25,9 @@ export default function WidgetAreaEdit( {
 	);
 	const { setIsWidgetAreaOpen } = useDispatch( editWidgetsStore );
 
-	const wrapper = useRef();
+	const wrapper = useRef< HTMLDivElement >( undefined );
 	const setOpen = useCallback(
-		( openState ) => setIsWidgetAreaOpen( clientId, openState ),
+		( openState: boolean ) => setIsWidgetAreaOpen( clientId, openState ),
 		[ clientId ]
 	);
 	const isDragging = useIsDragging( wrapper );
@@ -51,7 +52,7 @@ export default function WidgetAreaEdit( {
 
 	return (
 		<div { ...blockProps }>
-			<Panel ref={ wrapper }>
+			<Panel ref={ wrapper as RefObject< HTMLDivElement > }>
 				<PanelBody
 					title={ name }
 					opened={ isOpen }
@@ -87,15 +88,15 @@ export default function WidgetAreaEdit( {
 /**
  * A React hook to determine if dragging is active.
  *
- * @param {RefObject<HTMLElement>} elementRef The target elementRef object.
+ * @param elementRef The target elementRef object.
  *
- * @return {boolean} Is dragging within the entire document.
+ * @return Is dragging within the entire document.
  */
-const useIsDragging = ( elementRef ) => {
+const useIsDragging = ( elementRef: RefObject< HTMLElement | undefined > ) => {
 	const [ isDragging, setIsDragging ] = useState( false );
 
 	useEffect( () => {
-		const { ownerDocument } = elementRef.current;
+		const { ownerDocument } = elementRef.current!;
 
 		function handleDragStart() {
 			setIsDragging( true );

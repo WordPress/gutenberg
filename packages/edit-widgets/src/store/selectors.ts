@@ -76,7 +76,7 @@ export const getWidget = createRegistrySelector(
  */
 export const getWidgetAreas = createRegistrySelector( ( select ) => () => {
 	const query = buildWidgetAreasQuery();
-	return select( coreStore ).getEntityRecords(
+	return select( coreStore ).getEntityRecords< Sidebar >(
 		KIND,
 		WIDGET_AREA_ENTITY_TYPE,
 		query

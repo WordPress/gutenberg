@@ -3,12 +3,13 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as widgetsEditorStore } from '../store';
 import { buildWidgetAreasPostId, KIND, POST_TYPE } from '../store/utils';
+import type { StubPost } from '../store/types';
 
 /**
  * A react hook that returns the client id of the last widget area to have
  * been selected, or to have a selected block within it.
  *
- * @return {string} clientId of the widget area last selected.
+ * @return clientId of the widget area last selected.
  */
 const useLastSelectedWidgetArea = () =>
 	useSelect( ( select ) => {
@@ -22,8 +23,9 @@ const useLastSelectedWidgetArea = () =>
 		}
 
 		const { getParentWidgetAreaBlock } = select( widgetsEditorStore );
-		const widgetAreaBlock =
-			getParentWidgetAreaBlock( selectionEndClientId );
+		const widgetAreaBlock = getParentWidgetAreaBlock(
+			selectionEndClientId!
+		);
 		const widgetAreaBlockClientId = widgetAreaBlock?.clientId;
 
 		if ( widgetAreaBlockClientId ) {
@@ -37,7 +39,7 @@ const useLastSelectedWidgetArea = () =>
 			KIND,
 			POST_TYPE,
 			buildWidgetAreasPostId()
-		);
+		) as StubPost | undefined;
 		return widgetAreasPost?.blocks[ 0 ]?.clientId;
 	}, [] );
 

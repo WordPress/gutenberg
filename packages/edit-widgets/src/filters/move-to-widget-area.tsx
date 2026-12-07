@@ -23,7 +23,8 @@ const withMoveToWidgetAreaToolbarItem = createHigherOrderComponent(
 
 					return {
 						widgetAreas: selectors.getWidgetAreas(),
-						currentWidgetAreaId: widgetAreaBlock?.attributes?.id,
+						currentWidgetAreaId: widgetAreaBlock?.attributes?.id as
+							string | undefined,
 						canInsertBlockInWidgetArea:
 							selectors.canInsertBlockInWidgetArea( blockName ),
 					};
@@ -32,7 +33,7 @@ const withMoveToWidgetAreaToolbarItem = createHigherOrderComponent(
 			);
 
 		const { moveBlockToWidgetArea } = useDispatch( editWidgetsStore );
-		const hasMultipleWidgetAreas = widgetAreas?.length > 1;
+		const hasMultipleWidgetAreas = widgetAreas?.length! > 1;
 		const isMoveToWidgetAreaVisible =
 			blockName !== 'core/widget-area' &&
 			hasMultipleWidgetAreas &&
@@ -44,7 +45,7 @@ const withMoveToWidgetAreaToolbarItem = createHigherOrderComponent(
 				{ isMoveToWidgetAreaVisible && (
 					<BlockControls>
 						<MoveToWidgetArea
-							widgetAreas={ widgetAreas }
+							widgetAreas={ widgetAreas! }
 							currentWidgetAreaId={ currentWidgetAreaId }
 							onSelect={ ( widgetAreaId ) => {
 								moveBlockToWidgetArea(

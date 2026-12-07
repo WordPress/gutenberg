@@ -3,6 +3,7 @@ import { store as blockEditorStore } from '@wordpress/block-editor';
 import { store as coreStore } from '@wordpress/core-data';
 import { store as editWidgetsStore } from '../store';
 import { buildWidgetAreasPostId, KIND, POST_TYPE } from '../store/utils';
+import type { StubPost } from '../store/types';
 
 const useWidgetLibraryInsertionPoint = () => {
 	const firstRootId = useSelect( ( select ) => {
@@ -12,7 +13,7 @@ const useWidgetLibraryInsertionPoint = () => {
 			KIND,
 			POST_TYPE,
 			buildWidgetAreasPostId()
-		);
+		) as StubPost | undefined;
 		return widgetAreasPost?.blocks[ 0 ]?.clientId;
 	}, [] );
 
@@ -35,7 +36,7 @@ const useWidgetLibraryInsertionPoint = () => {
 			}
 
 			const clientId = getBlockSelectionEnd() || firstRootId;
-			const rootClientId = getBlockRootClientId( clientId );
+			const rootClientId = getBlockRootClientId( clientId! );
 
 			// If the selected block is at the root level, it's a widget area and
 			// blocks can't be inserted here. Return this block as the root and the
@@ -49,7 +50,7 @@ const useWidgetLibraryInsertionPoint = () => {
 
 			return {
 				rootClientId,
-				insertionIndex: getBlockIndex( clientId ) + 1,
+				insertionIndex: getBlockIndex( clientId! ) + 1,
 			};
 		},
 		[ firstRootId ]
