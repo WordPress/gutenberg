@@ -1928,7 +1928,7 @@ class WP_Test_REST_Comments_Controller_Gutenberg extends WP_Test_REST_TestCase {
 	 * WordPress 7.2 sanitizes `status` to an array, so the default must still
 	 * pass the check for users who cannot edit posts.
 	 *
-	 * @see https://core.trac.wordpress.org/changeset/64494
+	 * @link https://core.trac.wordpress.org/changeset/64494
 	 *
 	 * @dataProvider data_get_items_status_without_edit_posts
 	 *
