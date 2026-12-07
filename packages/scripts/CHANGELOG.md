@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove the `url-loader` dependency from the default webpack configuration.
+
 ## 38.0.0 (2026-12-16)
 
 ### Breaking Changes
