@@ -134,7 +134,7 @@ function getInvalidResponseDetails( status = 0, redirected = false ): string {
 	}
 	if ( status >= 502 && status <= 504 ) {
 		return __(
-			'Your site didn’t respond in time. Wait a moment, then try again.'
+			'Your site is unavailable right now. Wait a moment, then try again.'
 		);
 	}
 	return __( 'Your site sent back a response the editor couldn’t read.' );

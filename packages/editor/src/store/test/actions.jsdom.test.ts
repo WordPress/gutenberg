@@ -455,7 +455,7 @@ describe( 'Post actions', () => {
 					message: 'The response is not a valid JSON response.',
 					data: { status: 502 },
 				},
-				'Error code 502. Your site didn’t respond in time. Wait a moment, then try again.',
+				'Error code 502. Your site is unavailable right now. Wait a moment, then try again.',
 			],
 			[
 				'explains a successful response that is not JSON',

@@ -138,7 +138,7 @@ test.describe( 'Autosave failure notice', () => {
 			'HTML error page',
 			'bad-gateway',
 			withDetails(
-				'Error code 502. Your site didn’t respond in time. Wait a moment, then try again.'
+				'Error code 502. Your site is unavailable right now. Wait a moment, then try again.'
 			),
 		],
 		[
