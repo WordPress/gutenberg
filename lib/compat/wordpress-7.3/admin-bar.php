@@ -6,27 +6,55 @@
  */
 
 /**
+ * Records which posts a Post Content block rendered during this request.
+ *
+ * The admin bar is drawn after the block template, so by then this list says
+ * whether the template showed a given post's content. It counts Post Content
+ * blocks wherever they sit, including inside patterns, synced patterns and
+ * template parts, which a search of the template's own markup would miss.
+ *
+ * @param string   $block_content The rendered block content.
+ * @param array    $parsed_block  The parsed block.
+ * @param WP_Block $block         The block instance.
+ * @return string The rendered block content, unchanged.
+ */
+function gutenberg_admin_bar_record_post_content( $block_content, $parsed_block, $block ) {
+	global $gutenberg_rendered_post_content_ids;
+
+	if ( $block instanceof WP_Block && isset( $block->context['postId'] ) ) {
+		if ( ! is_array( $gutenberg_rendered_post_content_ids ) ) {
+			$gutenberg_rendered_post_content_ids = array();
+		}
+		$gutenberg_rendered_post_content_ids[ (int) $block->context['postId'] ] = true;
+	}
+
+	return $block_content;
+}
+add_filter( 'render_block_core/post-content', 'gutenberg_admin_bar_record_post_content', 10, 3 );
+
+/**
  * Points the admin bar's "Edit Page" link at the Front Page template when the
  * homepage is a static page whose content that template doesn't show.
  *
  * In a block theme the template hierarchy always uses the Front Page template
- * for the homepage when one exists. If that template has no Post Content
- * block, the page chosen in Reading settings never appears on the homepage,
- * so editing it can't change what visitors see. The link then opens the
- * template in the Site Editor instead. Its "Edit Page" label is kept.
+ * for the homepage when one exists. If that template doesn't render the
+ * page's content, the page chosen in Reading settings never appears on the
+ * homepage, so editing it can't change what visitors see. The link then
+ * opens the template in the Site Editor instead. Its "Edit Page" label is
+ * kept.
  *
  * Only users who can edit templates get the new link; everyone else keeps
  * the default one.
  *
  * @see https://github.com/WordPress/gutenberg/issues/66109
  *
- * @global string $_wp_current_template_id      The ID of the block template used to render the current page.
- * @global string $_wp_current_template_content The content of that block template.
+ * @global string $_wp_current_template_id             The ID of the block template used to render the current page.
+ * @global array  $gutenberg_rendered_post_content_ids Post IDs whose content a Post Content block rendered, as keys.
  *
  * @param WP_Admin_Bar $wp_admin_bar The WP_Admin_Bar instance.
  */
 function gutenberg_admin_bar_edit_front_page_template( WP_Admin_Bar $wp_admin_bar ): void {
-	global $_wp_current_template_id, $_wp_current_template_content;
+	global $_wp_current_template_id, $gutenberg_rendered_post_content_ids;
 
 	if (
 		is_admin() ||
@@ -49,8 +77,9 @@ function gutenberg_admin_bar_edit_front_page_template( WP_Admin_Bar $wp_admin_ba
 		return;
 	}
 
-	// When the template shows the page content, editing the page is right.
-	if ( is_string( $_wp_current_template_content ) && has_block( 'core/post-content', $_wp_current_template_content ) ) {
+	// When the template showed the page's content, editing the page is right.
+	$page_id = (int) get_queried_object_id();
+	if ( is_array( $gutenberg_rendered_post_content_ids ) && isset( $gutenberg_rendered_post_content_ids[ $page_id ] ) ) {
 		return;
 	}
 
