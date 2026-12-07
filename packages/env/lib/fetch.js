@@ -86,7 +86,10 @@ async function requestURL( input ) {
 		if ( url.origin !== origin ) {
 			authorization = undefined;
 		}
-		const headers = authorization ? { authorization } : {};
+		const headers = { 'user-agent': 'wp-env' };
+		if ( authorization ) {
+			headers.authorization = authorization;
+		}
 		const { host } = url;
 		const response = await new Promise( ( resolve, reject ) => {
 			protocol

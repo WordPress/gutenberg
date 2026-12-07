@@ -69,7 +69,12 @@ describe( 'Config Integration', () => {
 				ok: true,
 				status: 200,
 				headers: new Headers(),
-				json: async () => ( { '100.0.0': 'latest' } ),
+				json: async () => ( {
+					'1.0': 'insecure',
+					'99.1.1': 'outdated',
+					'100.0.0': 'latest',
+					'100.0.1': 'fancy',
+				} ),
 			} )
 		);
 		readFile.mockReset().mockRejectedValue( { code: 'ENOENT' } );

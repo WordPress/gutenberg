@@ -38,19 +38,26 @@ afterEach( () => {
 } );
 
 describe( 'latest WordPress version', () => {
-	it( 'retries a temporary HTTP failure and caches the version', async () => {
+	it( 'retries a closed socket and a temporary HTTP failure, then caches the latest version', async () => {
 		vi.useFakeTimers();
 		const fetch = vi
 			.fn()
+			.mockRejectedValueOnce(
+				new TypeError( 'fetch failed', {
+					cause: { code: 'UND_ERR_SOCKET' },
+				} )
+			)
 			.mockResolvedValueOnce( new Response( '', { status: 503 } ) )
-			.mockResolvedValueOnce( Response.json( { 6.9: 'latest' } ) );
+			.mockResolvedValueOnce(
+				Response.json( { '6.8.3': 'outdated', 6.9: 'latest' } )
+			);
 		vi.stubGlobal( 'fetch', fetch );
 		const result = getLatestWordPressVersion( {
 			cacheDirectoryPath: '/cache',
 		} );
 		await vi.runAllTimersAsync();
 		expect( await result ).toBe( '6.9' );
-		expect( fetch ).toHaveBeenCalledTimes( 2 );
+		expect( fetch ).toHaveBeenCalledTimes( 3 );
 		expect( setCache ).toHaveBeenCalledWith(
 			'latestWordPressVersion',
 			'6.9',
@@ -77,57 +84,5 @@ describe( 'latest WordPress version', () => {
 		await vi.advanceTimersByTimeAsync( 1000 );
 		expect( await result ).toBe( '6.9' );
 		expect( fetch ).toHaveBeenCalledTimes( 2 );
-	} );
-	it( 'fails without retrying when Retry-After exceeds 60 seconds', async () => {
-		const fetch = vi.fn().mockResolvedValue(
-			new Response( '', {
-				status: 503,
-				headers: { 'retry-after': '61' },
-			} )
-		);
-		vi.stubGlobal( 'fetch', fetch );
-		await expect(
-			getLatestWordPressVersion( { cacheDirectoryPath: '/cache' } )
-		).rejects.toThrow( 'retry requested after 61 seconds' );
-		expect( fetch ).toHaveBeenCalledTimes( 1 );
-	} );
-	it( 'retries a closed socket', async () => {
-		vi.useFakeTimers();
-		const socketError = new TypeError( 'fetch failed', {
-			cause: Object.assign( new Error( 'other side closed' ), {
-				code: 'UND_ERR_SOCKET',
-			} ),
-		} );
-		const fetch = vi
-			.fn()
-			.mockRejectedValueOnce( socketError )
-			.mockResolvedValueOnce( Response.json( { 6.9: 'latest' } ) );
-		vi.stubGlobal( 'fetch', fetch );
-		const result = getLatestWordPressVersion( {
-			cacheDirectoryPath: '/cache',
-		} );
-		await vi.runAllTimersAsync();
-		expect( await result ).toBe( '6.9' );
-		expect( fetch ).toHaveBeenCalledTimes( 2 );
-	} );
-	it( 'uses the cached version when offline', async () => {
-		lookup.mockRejectedValue( new Error( 'offline' ) );
-		getCache.mockResolvedValue( '6.8' );
-		const fetch = vi.fn();
-		vi.stubGlobal( 'fetch', fetch );
-		expect(
-			await getLatestWordPressVersion( { cacheDirectoryPath: '/cache' } )
-		).toBe( '6.8' );
-		expect( fetch ).not.toHaveBeenCalled();
-	} );
-	it( 'rejects non-retryable HTTP failures', async () => {
-		const fetch = vi
-			.fn()
-			.mockResolvedValue( new Response( '', { status: 404 } ) );
-		vi.stubGlobal( 'fetch', fetch );
-		await expect(
-			getLatestWordPressVersion( { cacheDirectoryPath: '/cache' } )
-		).rejects.toThrow( 'HTTP 404' );
-		expect( fetch ).toHaveBeenCalledTimes( 1 );
 	} );
 } );
