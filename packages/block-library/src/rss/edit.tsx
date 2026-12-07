@@ -4,6 +4,7 @@ import {
 	InspectorControls,
 	useBlockProps,
 	getTypographyClassesAndStyles,
+	useStyleOverride,
 } from '@wordpress/block-editor';
 import {
 	Button as WCButton,
@@ -32,10 +33,15 @@ import type { RSSAttributes } from './types';
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;
 
+type TypographyAttributes = Parameters<
+	typeof getTypographyClassesAndStyles
+>[ 0 ];
+
 export default function RSSEdit( {
 	attributes,
 	setAttributes,
 	name,
+	clientId,
 }: BlockEditProps< RSSAttributes > ) {
 	const [ isEditing, setIsEditing ] = useState( ! attributes.feedURL );
 
@@ -88,21 +94,27 @@ export default function RSSEdit( {
 		block: name,
 	} );
 
+	// Text decoration skips serialization so it can target the title links
+	// with a scoped rule, matching the frontend.
+	const textDecoration = getTypographyClassesAndStyles( {
+		style: attributes.style,
+	} as TypographyAttributes ).style.textDecoration as string | undefined;
+	const titleLinkClassName = textDecoration
+		? `wp-block-rss-${ clientId }`
+		: undefined;
+	useStyleOverride( {
+		css: titleLinkClassName
+			? `.${ titleLinkClassName } :where(.wp-block-rss__item-title) a { text-decoration: ${ textDecoration }; }`
+			: '',
+	} );
+
 	const disabledRef = useDisabled();
-	const blockProps = useBlockProps( { ref: isEditing ? null : disabledRef } );
+	const blockProps = useBlockProps( {
+		ref: isEditing ? null : disabledRef,
+		className: titleLinkClassName,
+	} );
 
 	const label = __( 'RSS URL' );
-
-	// Text decoration skips serialization so it can target the title links, as on the frontend.
-	const { textDecoration } =
-		getTypographyClassesAndStyles( attributes ).style;
-	const getTitleLinkStyle = textDecoration
-		? ( { name: tagName, parent } ) =>
-				tagName === 'a' &&
-				parent?.attribs?.class === 'wp-block-rss__item-title'
-					? { textDecoration }
-					: undefined
-		: undefined;
 
 	if ( isEditing ) {
 		return (
@@ -339,11 +351,7 @@ export default function RSSEdit( {
 				</div>
 			) }
 			{ status === 'success' && (
-				<HtmlRenderer
-					wrapperProps={ blockProps }
-					html={ content }
-					getStyle={ getTitleLinkStyle }
-				/>
+				<HtmlRenderer wrapperProps={ blockProps } html={ content } />
 			) }
 		</>
 	);
