@@ -38,11 +38,11 @@ function getSiteKey( siteUrl: string | undefined ): string {
  * @return The window name to reuse, or `_blank`.
  */
 export function getPostViewTarget(
-	postId: number | string | undefined,
-	url: string | undefined,
+	postId: number | string | null | undefined,
+	url: string | null | undefined,
 	siteUrl?: string
 ): string {
-	if ( postId === undefined || ! url ) {
+	if ( postId === undefined || postId === null || ! url ) {
 		return '_blank';
 	}
 

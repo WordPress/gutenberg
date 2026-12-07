@@ -12,8 +12,8 @@ import { getPostViewTarget } from './post-view-target';
  * @return The window name to reuse, or `_blank`.
  */
 export default function usePostViewTarget(
-	postId: number | string | undefined,
-	url: string | undefined
+	postId: number | string | null | undefined,
+	url: string | null | undefined
 ): string {
 	const siteUrl = useSelect(
 		( select ) =>

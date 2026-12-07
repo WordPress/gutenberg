@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Internal
+
+-   Remove the `make-dir` dependency ([#87970](https://github.com/WordPress/gutenberg/pull/87970)).
+
 ## 5.3.0 (2026-12-02)
 
 ### New Features

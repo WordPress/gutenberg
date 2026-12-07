@@ -71,11 +71,9 @@ export default function UserControl( {
 			help={ __(
 				'Select the avatar user to display, if it is blank it will use the post/page author.'
 			) }
-			value={ value as unknown as string | undefined }
+			value={ value as string | undefined }
 			onChange={
-				onChange as unknown as (
-					value: string | null | undefined
-				) => void
+				onChange as ( value: string | null | undefined ) => void
 			}
 			options={ options as unknown as { value: string; label: string }[] }
 			onFilterValueChange={ debounce(

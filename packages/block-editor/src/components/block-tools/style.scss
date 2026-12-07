@@ -301,3 +301,11 @@
 .block-editor-block-tools--is-dragging > .popover-slot {
 	display: none;
 }
+
+// Clip the grid overlay to the editor canvas it covers.
+.block-editor-block-tools__grid-visualizer {
+	position: absolute;
+	inset: 0;
+	overflow: clip;
+	pointer-events: none;
+}
