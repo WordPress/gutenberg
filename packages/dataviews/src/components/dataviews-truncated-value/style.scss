@@ -15,10 +15,18 @@
 	overflow-wrap: break-word;
 }
 
-.dataviews-truncated-value__text:not(.is-expanded) {
-	display: -webkit-box;
-	-webkit-box-orient: vertical;
-	-webkit-line-clamp: 3;
-	line-clamp: 3;
-	overflow: hidden;
+.dataviews-truncated-value__text {
+	// Keep the text as wide as the value, not as wide as its longest word, so
+	// a value with no break points (a hash, a long file name) wraps inside the
+	// column instead of running into the next one.
+	align-self: stretch;
+
+	&:not(.is-expanded) {
+		display: -webkit-box;
+		-webkit-box-orient: vertical;
+		-webkit-line-clamp: 3;
+		line-clamp: 3;
+		overflow: hidden;
+	}
 }
+

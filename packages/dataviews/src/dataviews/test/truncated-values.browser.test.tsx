@@ -18,18 +18,39 @@ afterEach( async () => {
 	await page.viewport( initialViewport.width, initialViewport.height );
 } );
 
-type Item = { id: string; title: string; summary: string; note: string };
+type Item = {
+	id: string;
+	title: string;
+	summary: string;
+	note: string;
+	file: string;
+};
 
 const LONG_TEXT = 'A long value that does not fit in its column. '.repeat( 8 );
+// A value with no break points, like a hash or a long file name.
+const UNBROKEN_TEXT = 'a_long_file_name_with_no_spaces_'.repeat( 12 );
 
 const data: Item[] = [
-	{ id: '1', title: 'First', summary: LONG_TEXT, note: LONG_TEXT },
-	{ id: '2', title: 'Second', summary: 'Short', note: 'Short' },
+	{
+		id: '1',
+		title: 'First',
+		summary: LONG_TEXT,
+		note: LONG_TEXT,
+		file: UNBROKEN_TEXT,
+	},
+	{
+		id: '2',
+		title: 'Second',
+		summary: 'Short',
+		note: 'Short',
+		file: 'short.txt',
+	},
 ];
 
 const fields: Field< Item >[] = [
 	{ id: 'title', label: 'Title', type: 'text' },
 	{ id: 'summary', label: 'Summary', type: 'text' },
+	{ id: 'file', label: 'File', type: 'text' },
 	{
 		id: 'note',
 		label: 'Note',
@@ -76,6 +97,25 @@ function getToggle( cell: HTMLElement ) {
 	);
 }
 
+function expectClampedInColumn( column: number ) {
+	const text = getCell( 0, column ).querySelector< HTMLElement >(
+		'.dataviews-truncated-value__text'
+	)!;
+	const wrapper = text.closest< HTMLElement >(
+		'.dataviews-view-table__cell-content-wrapper'
+	)!;
+
+	expect( text.scrollHeight ).toBeGreaterThan( text.clientHeight );
+	const lineHeight = parseFloat( getComputedStyle( text ).lineHeight );
+	expect( Math.round( text.clientHeight / lineHeight ) ).toBe( 3 );
+	// Nothing spills past the cell into the next column.
+	expect( wrapper.scrollWidth ).toBe( wrapper.clientWidth );
+	expect( text.scrollWidth ).toBe( text.clientWidth );
+	expect( text.getBoundingClientRect().right ).toBeLessThanOrEqual(
+		getCell( 0, column + 1 ).getBoundingClientRect().left
+	);
+}
+
 describe( 'DataViews table truncated values', () => {
 	it( 'clamps a long value to a few lines inside its column', async () => {
 		await renderTable( { fields: [ 'summary', 'title' ] } );
@@ -98,6 +138,14 @@ describe( 'DataViews table truncated values', () => {
 		);
 
 		// A value that fits has no button.
+		expect( getToggle( getCell( 1, 0 ) ) ).toBeNull();
+	} );
+
+	it( 'wraps and clamps a long value with no break points', async () => {
+		await renderTable( { fields: [ 'file', 'title' ] } );
+
+		await expect.poll( () => getToggle( getCell( 0, 0 ) ) ).not.toBeNull();
+		expectClampedInColumn( 0 );
 		expect( getToggle( getCell( 1, 0 ) ) ).toBeNull();
 	} );
 
