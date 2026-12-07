@@ -7,17 +7,24 @@ import {
 	useMemo,
 } from '@wordpress/element';
 import { settingIdToWidgetId } from '../../utils';
+import type { FocusControlContextValue, FocusControlProps } from './types';
 
-const FocusControlContext = createContext();
+const FocusControlContext = createContext<
+	FocusControlContextValue | undefined
+>( undefined );
 FocusControlContext.displayName = 'FocusControlContext';
 
-export default function FocusControl( { api, sidebarControls, children } ) {
+export default function FocusControl( {
+	api,
+	sidebarControls,
+	children,
+}: FocusControlProps ) {
 	const [ focusedWidgetIdRef, setFocusedWidgetIdRef ] = useState( {
-		current: null,
+		current: null as string | null,
 	} );
 
 	const focusWidget = useCallback(
-		( widgetId ) => {
+		( widgetId: string ) => {
 			for ( const sidebarControl of sidebarControls ) {
 				const widgets = sidebarControl.setting.get();
 
@@ -40,7 +47,7 @@ export default function FocusControl( { api, sidebarControls, children } ) {
 	);
 
 	useEffect( () => {
-		function handleFocus( settingId ) {
+		function handleFocus( settingId: string ) {
 			const widgetId = settingIdToWidgetId( settingId );
 
 			focusWidget( widgetId );
@@ -69,7 +76,7 @@ export default function FocusControl( { api, sidebarControls, children } ) {
 		};
 	}, [ api, focusWidget ] );
 
-	const context = useMemo(
+	const context = useMemo< FocusControlContextValue >(
 		() => [ focusedWidgetIdRef, focusWidget ],
 		[ focusedWidgetIdRef, focusWidget ]
 	);

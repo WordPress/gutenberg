@@ -39,3 +39,41 @@ export interface SidebarWidget {
 	 */
 	rendered?: unknown;
 }
+
+/**
+ * The Customizer API (`wp.customize`), as far as this package uses it.
+ */
+export interface CustomizeAPI {
+	previewer: {
+		bind: ( id: string, callback: () => void ) => void;
+		unbind: ( id: string, callback: () => void ) => void;
+		preview: {
+			bind: (
+				id: string,
+				callback: ( settingId: string ) => void
+			) => void;
+			unbind: (
+				id: string,
+				callback: ( settingId: string ) => void
+			) => void;
+		};
+	};
+}
+
+/**
+ * The Customizer control of a sidebar, as far as the components use it.
+ */
+export interface SidebarControl {
+	/**
+	 * The setting of the sidebar, which holds the IDs of its widgets.
+	 */
+	setting: {
+		get: () => string[];
+	};
+	/**
+	 * The Customizer section of the sidebar.
+	 */
+	sectionInstance: {
+		expand: ( options: { completeCallback: () => void } ) => void;
+	};
+}
