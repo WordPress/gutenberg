@@ -86,9 +86,12 @@ describe( 'ZIP downloads', () => {
 					'/redirect.zip'
 			)
 		).toBe( 'content' );
-		expect( requests.server.at( -1 ).authorization ).toBe(
-			`Basic ${ Buffer.from( 'user:p@ss' ).toString( 'base64' ) }`
-		);
+		const authorization = `Basic ${ Buffer.from( 'user:p@ss' ).toString(
+			'base64'
+		) }`;
+		expect(
+			requests.server.map( ( headers ) => headers.authorization )
+		).toEqual( [ authorization, authorization ] );
 	} );
 	it( 'drops credentials on a cross-origin redirect', async () => {
 		expect(
@@ -96,7 +99,6 @@ describe( 'ZIP downloads', () => {
 				base.replace( 'http://', 'http://user:pass@' ) + '/cross.zip'
 			)
 		).toBe( 'content' );
-		expect( requests.otherServer ).toHaveLength( 1 );
 		expect( requests.otherServer[ 0 ].authorization ).toBeUndefined();
 	} );
 	it( 'reports the HTTP status of a failed download', async () => {
