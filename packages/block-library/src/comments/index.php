@@ -33,6 +33,18 @@ function render_block_core_comments( $attributes, $content, $block ) {
 	}
 
 	$post_id = $block->context['postId'];
+
+	/*
+	 * Don't render anything for a password-protected post until its password has
+	 * been provided. This matches the front-end behavior of classic themes, where
+	 * `comments_template()` returns early for such posts, and it prevents an empty
+	 * wrapper and static inner blocks (such as the "Comments" heading) from being
+	 * left behind when comments are open but protected.
+	 */
+	if ( post_password_required( $post_id ) ) {
+		return '';
+	}
+
 	// Return early if there are no comments and comments are closed.
 	if ( ! comments_open( $post_id ) && (int) get_comments_number( $post_id ) === 0 ) {
 		return '';
