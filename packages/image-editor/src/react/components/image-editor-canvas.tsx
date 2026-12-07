@@ -18,6 +18,7 @@ import type {
 } from '../hooks/use-image-editor';
 import { getImageFit, getRotatedBBox, getViewScale } from '../../core/camera';
 import { getImageCropBounds } from '../../core/containment';
+import { getCropRectForEditCrop } from '../../core/edit-crop';
 import { getOutputSize } from '../../get-output-size';
 import {
 	MAX_VIEW_SCALE,
@@ -83,14 +84,15 @@ export interface ImageEditorCanvasProps {
 	 */
 	freeformCrop?: boolean;
 	/**
-	 * A crop area to show instead of the one in the state, while a control
+	 * A crop to show instead of the one in the state, while a control
 	 * elsewhere is being edited and its value has not been committed yet.
-	 * The dimming, the grid and an outline follow it, and the crop area's
-	 * own handles are held still, so it reads as the crop having moved
-	 * rather than as a second thing drawn over it. Pass `null` or leave it
-	 * out to show the crop in the state.
+	 * It is described the way `ImageEdit.crop` is: fractions of the rotated
+	 * image. The dimming, the grid and an outline follow it, and the crop
+	 * area's own handles are held still, so it reads as the crop having
+	 * moved rather than as a second thing drawn over it. Pass `null` or
+	 * leave it out to show the crop in the state.
 	 */
-	previewCropRect?: NormalizedRect | null;
+	previewCrop?: NormalizedRect | null;
 	/** Focus the crop area when it mounts. Defaults to `false`. */
 	focusOnMount?: boolean;
 	/**
@@ -124,22 +126,22 @@ export interface ImageEditorCanvasProps {
  * The component fills its parent container (100% width and height).
  * Wrap it in a sized container to control its dimensions.
  *
- * @param root0                 Component props implementing ImageEditorCanvasProps.
- * @param root0.src             Image source URL.
- * @param root0.controller      The controller from `useImageEditor`.
- * @param root0.showGrid        Grid overlay mode: false | true | 'interactive'.
- * @param root0.showDimming     Show dimming overlay outside crop.
- * @param root0.showDimensions  Show live dimensions tooltip during resize.
- * @param root0.freeformCrop    Enable resize handles.
- * @param root0.previewCropRect An uncommitted crop area to show instead.
- * @param root0.focusOnMount    Focus the crop area on mount.
- * @param root0.disabled        Ignore all crop interaction.
- * @param root0.onImageLoaded   Image load callback.
- * @param root0.onImageError    Image error callback.
- * @param root0.onGestureStart  Gesture boundary start.
- * @param root0.onGestureEnd    Gesture boundary end.
- * @param root0.className       Additional CSS class.
- * @param ref                   Forwarded ref for the container div.
+ * @param root0                Component props implementing ImageEditorCanvasProps.
+ * @param root0.src            Image source URL.
+ * @param root0.controller     The controller from `useImageEditor`.
+ * @param root0.showGrid       Grid overlay mode: false | true | 'interactive'.
+ * @param root0.showDimming    Show dimming overlay outside crop.
+ * @param root0.showDimensions Show live dimensions tooltip during resize.
+ * @param root0.freeformCrop   Enable resize handles.
+ * @param root0.previewCrop    An uncommitted crop to show instead.
+ * @param root0.focusOnMount   Focus the crop area on mount.
+ * @param root0.disabled       Ignore all crop interaction.
+ * @param root0.onImageLoaded  Image load callback.
+ * @param root0.onImageError   Image error callback.
+ * @param root0.onGestureStart Gesture boundary start.
+ * @param root0.onGestureEnd   Gesture boundary end.
+ * @param root0.className      Additional CSS class.
+ * @param ref                  Forwarded ref for the container div.
  */
 function ImageEditorCanvasInner(
 	{
@@ -149,7 +151,7 @@ function ImageEditorCanvasInner(
 		showDimming = true,
 		showDimensions = true,
 		freeformCrop = true,
-		previewCropRect = null,
+		previewCrop = null,
 		focusOnMount = false,
 		disabled = false,
 		onImageLoaded,
@@ -172,6 +174,13 @@ function ImageEditorCanvasInner(
 	} = controller;
 	// The controller owns the locked ratio (`setAspectRatio`).
 	const { aspectRatio } = state;
+	// The preview arrives as fractions of the rotated image; the overlays
+	// draw in the frame the state's own crop area is in.
+	const previewCropRect = useMemo(
+		() =>
+			previewCrop ? getCropRectForEditCrop( state, previewCrop ) : null,
+		[ previewCrop, state ]
+	);
 	const {
 		viewport: viewportState,
 		setViewportPan,

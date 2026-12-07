@@ -109,7 +109,6 @@ describe( 'useDeferredCommit', () => {
 
 	it( 'commits deferred preview drafts on blur', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const onPreview = vi.fn();
 		const { result } = renderHook( () =>
 			useDeferredCommit( {
@@ -118,7 +117,6 @@ describe( 'useDeferredCommit', () => {
 				commitStep: 1,
 				commitOnChange: false,
 				onCommit,
-				onCommitEnd,
 				onPreview,
 			} )
 		);
@@ -129,7 +127,6 @@ describe( 'useDeferredCommit', () => {
 
 		expect( onCommit ).toHaveBeenCalledWith( 250 );
 		expect( onPreview ).toHaveBeenLastCalledWith( null );
-		expect( onCommitEnd ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'clears deferred previews on Escape without committing', () => {
@@ -227,16 +224,14 @@ describe( 'useDeferredCommit', () => {
 		expect( onCommit ).not.toHaveBeenCalled();
 	} );
 
-	it( 'clamps and finalises on blur', () => {
+	it( 'clamps on blur', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const { result } = renderHook( () =>
 			useDeferredCommit( {
 				value: 100,
 				range: RANGE,
 				commitStep: 1,
 				onCommit,
-				onCommitEnd,
 			} )
 		);
 
@@ -245,44 +240,16 @@ describe( 'useDeferredCommit', () => {
 		act( () => result.current.onBlur() );
 
 		expect( onCommit ).toHaveBeenCalledWith( 500 );
-		expect( onCommitEnd ).toHaveBeenCalledTimes( 1 );
-	} );
-
-	it( 'does not fire onCommitEnd until the user blurs or presses Enter', () => {
-		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
-		const { result } = renderHook( () =>
-			useDeferredCommit( {
-				value: 100,
-				range: RANGE,
-				commitStep: 1,
-				onCommit,
-				onCommitEnd,
-			} )
-		);
-
-		act( () => result.current.onFocus() );
-		act( () => result.current.onChange( '250' ) );
-		act( () => result.current.onChange( '300' ) );
-		act( () => result.current.onChange( '350' ) );
-
-		// Live commits fire as the user types, but the completion signal
-		// waits for an explicit boundary (blur or Enter) so session cleanup
-		// and final history flushing still happen once.
-		expect( onCommit ).toHaveBeenCalledTimes( 3 );
-		expect( onCommitEnd ).not.toHaveBeenCalled();
 	} );
 
 	it( 'leaves out-of-range drafts editable until blur', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const { result } = renderHook( () =>
 			useDeferredCommit( {
 				value: 100,
 				range: RANGE,
 				commitStep: 1,
 				onCommit,
-				onCommitEnd,
 			} )
 		);
 
@@ -293,24 +260,20 @@ describe( 'useDeferredCommit', () => {
 		// completion explicitly.
 		expect( result.current.value ).toBe( '9999' );
 		expect( onCommit ).not.toHaveBeenCalled();
-		expect( onCommitEnd ).not.toHaveBeenCalled();
 
 		act( () => result.current.onBlur() );
 
 		expect( onCommit ).toHaveBeenLastCalledWith( 500 );
-		expect( onCommitEnd ).toHaveBeenCalledTimes( 1 );
 	} );
 
-	it( 'commits + finalises on Enter', () => {
+	it( 'commits on Enter', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const { result } = renderHook( () =>
 			useDeferredCommit( {
 				value: 100,
 				range: RANGE,
 				commitStep: 1,
 				onCommit,
-				onCommitEnd,
 			} )
 		);
 
@@ -319,19 +282,16 @@ describe( 'useDeferredCommit', () => {
 		act( () => result.current.onKeyDown( fakeKeyboardEvent( 'Enter' ) ) );
 
 		expect( onCommit ).toHaveBeenLastCalledWith( 250 );
-		expect( onCommitEnd ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'commits the latest draft when change and blur happen before a rerender', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const { result } = renderHook( () =>
 			useDeferredCommit( {
 				value: 100,
 				range: RANGE,
 				commitStep: 1,
 				onCommit,
-				onCommitEnd,
 			} )
 		);
 
@@ -345,19 +305,16 @@ describe( 'useDeferredCommit', () => {
 
 		expect( onCommit ).toHaveBeenCalledTimes( 1 );
 		expect( onCommit ).toHaveBeenLastCalledWith( 250 );
-		expect( onCommitEnd ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'rolls back to the focus-time value on Escape', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const { result } = renderHook( () =>
 			useDeferredCommit( {
 				value: 100,
 				range: RANGE,
 				commitStep: 1,
 				onCommit,
-				onCommitEnd,
 			} )
 		);
 
@@ -368,7 +325,6 @@ describe( 'useDeferredCommit', () => {
 		act( () => result.current.onKeyDown( fakeKeyboardEvent( 'Escape' ) ) );
 
 		expect( onCommit ).toHaveBeenLastCalledWith( 100 );
-		expect( onCommitEnd ).toHaveBeenCalledTimes( 1 );
 	} );
 
 	it( 'keeps the typed draft when external state changes during focus', () => {
@@ -414,7 +370,6 @@ describe( 'useDeferredCommit', () => {
 
 	it( 'displays the latest external value once the user blurs', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const { result, rerender } = renderHook(
 			( { value }: { value: number } ) =>
 				useDeferredCommit( {
@@ -422,7 +377,6 @@ describe( 'useDeferredCommit', () => {
 					range: RANGE,
 					commitStep: 1,
 					onCommit,
-					onCommitEnd,
 				} ),
 			{ initialProps: { value: 100 } }
 		);
@@ -435,12 +389,10 @@ describe( 'useDeferredCommit', () => {
 
 		expect( result.current.value ).toBe( '200' );
 		expect( onCommit ).not.toHaveBeenCalled();
-		expect( onCommitEnd ).not.toHaveBeenCalled();
 	} );
 
 	it( 'does not commit the focus-time value on Enter when only external state changed', () => {
 		const onCommit = vi.fn();
-		const onCommitEnd = vi.fn();
 		const { result, rerender } = renderHook(
 			( { value }: { value: number } ) =>
 				useDeferredCommit( {
@@ -448,7 +400,6 @@ describe( 'useDeferredCommit', () => {
 					range: RANGE,
 					commitStep: 1,
 					onCommit,
-					onCommitEnd,
 				} ),
 			{ initialProps: { value: 100 } }
 		);
@@ -459,7 +410,6 @@ describe( 'useDeferredCommit', () => {
 
 		expect( result.current.value ).toBe( '200' );
 		expect( onCommit ).not.toHaveBeenCalled();
-		expect( onCommitEnd ).not.toHaveBeenCalled();
 	} );
 
 	it( 'fires onSessionStart on focus and onSessionEnd on blur', () => {
@@ -511,8 +461,7 @@ describe( 'useDeferredCommit', () => {
 		}
 	);
 
-	it( 'ends an active session before flushing a pending live commit on unmount', () => {
-		const onCommitEnd = vi.fn();
+	it( 'ends an active session on unmount', () => {
 		const onSessionEnd = vi.fn();
 		const { result, unmount } = renderHook( () =>
 			useDeferredCommit( {
@@ -520,7 +469,6 @@ describe( 'useDeferredCommit', () => {
 				range: RANGE,
 				commitStep: 1,
 				onCommit: vi.fn(),
-				onCommitEnd,
 				onSessionEnd,
 			} )
 		);
@@ -529,10 +477,6 @@ describe( 'useDeferredCommit', () => {
 		act( () => result.current.onChange( '250' ) );
 		unmount();
 
-		expect( onCommitEnd ).toHaveBeenCalledTimes( 1 );
 		expect( onSessionEnd ).toHaveBeenCalledTimes( 1 );
-		expect( onSessionEnd.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
-			onCommitEnd.mock.invocationCallOrder[ 0 ]
-		);
 	} );
 } );

@@ -17,7 +17,6 @@ export interface CropInputProps {
 	commitStep?: number;
 	suffix?: React.ReactNode;
 	onCommit: ( value: number ) => void;
-	onCommitEnd?: () => void;
 	commitOnChange?: boolean;
 	onPreview?: ( value: number | null ) => void;
 	onSessionStart?: () => void;
@@ -46,7 +45,6 @@ export default function CropInput( props: CropInputProps ) {
 		commitStep = step,
 		suffix = PX_SUFFIX,
 		onCommit,
-		onCommitEnd,
 		commitOnChange,
 		onPreview,
 		onSessionStart,
@@ -57,7 +55,6 @@ export default function CropInput( props: CropInputProps ) {
 		range,
 		commitStep,
 		onCommit,
-		onCommitEnd,
 		commitOnChange,
 		onPreview,
 		onSessionStart,

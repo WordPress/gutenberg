@@ -10,7 +10,6 @@ export interface UseDeferredCommitArgs {
 	range: CropInputRange;
 	commitStep: number;
 	onCommit: ( value: number ) => void;
-	onCommitEnd?: () => void;
 	/**
 	 * Whether valid drafts should be committed on every change. Disable for
 	 * controls that show a draft preview and commit only on blur/Enter.
@@ -28,8 +27,8 @@ export interface UseDeferredCommitArgs {
 	 */
 	onSessionStart?: () => void;
 	/**
-	 * Called on blur, Enter, or Escape before `onCommitEnd`, even if the
-	 * user did not change anything. Pair with `onSessionStart` to bound an
+	 * Called on blur, Enter, or Escape, even if the user did not change
+	 * anything. Pair with `onSessionStart` to bound an
 	 * edit session.
 	 */
 	onSessionEnd?: () => void;
@@ -60,15 +59,14 @@ export interface UseDeferredCommitReturn {
  * are resync'd by the effect below when the crop changes underneath.)
  *
  * On blur or Enter, a user-edited numeric draft is clamped to the current
- * bounds and committed, the session ends, and `onCommitEnd` (typically
- * `settleCrop`) fires once. Escape restores the value captured on focus.
+ * bounds and committed, and the session ends. Escape restores the value
+ * captured on focus.
  *
  * @param args                Hook arguments.
  * @param args.value
  * @param args.range
  * @param args.commitStep
  * @param args.onCommit
- * @param args.onCommitEnd
  * @param args.commitOnChange
  * @param args.onPreview
  * @param args.onSessionStart
@@ -80,7 +78,6 @@ export function useDeferredCommit( {
 	range,
 	commitStep,
 	onCommit,
-	onCommitEnd,
 	commitOnChange = true,
 	onPreview,
 	onSessionStart,
@@ -92,9 +89,7 @@ export function useDeferredCommit( {
 	const skipBlurCommitRef = useRef( false );
 	const initialValueRef = useRef( value );
 	const lastCommittedDraftValueRef = useRef< number | null >( null );
-	const hasPendingCommitEndRef = useRef( false );
 	const hasUserEditedDraftRef = useRef( false );
-	const onCommitEndRef = useRef( onCommitEnd );
 	const onPreviewRef = useRef( onPreview );
 	const onSessionEndRef = useRef( onSessionEnd );
 	// Tracks whether `onSessionEnd` has already fired for the current focus
@@ -103,10 +98,9 @@ export function useDeferredCommit( {
 	const bounds = getInputBounds( value, range, commitStep );
 
 	useEffect( () => {
-		onCommitEndRef.current = onCommitEnd;
 		onPreviewRef.current = onPreview;
 		onSessionEndRef.current = onSessionEnd;
-	}, [ onCommitEnd, onPreview, onSessionEnd ] );
+	}, [ onPreview, onSessionEnd ] );
 
 	useEffect( () => {
 		return () => {
@@ -116,10 +110,6 @@ export function useDeferredCommit( {
 			sessionEndedRef.current = true;
 			onPreviewRef.current?.( null );
 			onSessionEndRef.current?.();
-			if ( hasPendingCommitEndRef.current ) {
-				onCommitEndRef.current?.();
-				hasPendingCommitEndRef.current = false;
-			}
 		};
 	}, [] );
 
@@ -140,7 +130,6 @@ export function useDeferredCommit( {
 		}
 		initialValueRef.current = bounds.value;
 		lastCommittedDraftValueRef.current = null;
-		hasPendingCommitEndRef.current = false;
 		hasUserEditedDraftRef.current = false;
 		draftRef.current = String( bounds.value );
 		setDraft( String( bounds.value ) );
@@ -153,13 +142,6 @@ export function useDeferredCommit( {
 		}
 		sessionEndedRef.current = true;
 		onSessionEndRef.current?.();
-	};
-
-	const runCommitEnd = () => {
-		if ( hasPendingCommitEndRef.current ) {
-			onCommitEndRef.current?.();
-			hasPendingCommitEndRef.current = false;
-		}
 	};
 
 	const commitValue = (
@@ -182,7 +164,6 @@ export function useDeferredCommit( {
 		}
 		if ( lastCommittedDraftValueRef.current !== commitValueCandidate ) {
 			onCommit( commitValueCandidate );
-			hasPendingCommitEndRef.current = true;
 		}
 		lastCommittedDraftValueRef.current = commitValueCandidate;
 		return true;
@@ -190,8 +171,7 @@ export function useDeferredCommit( {
 
 	// Lightweight twin of `commitValue` — runs the same parse + step snap
 	// but only notifies the consumer; the hook's commit bookkeeping
-	// (lastCommittedDraftValueRef, hasPendingCommitEndRef) stays untouched
-	// until blur/Enter.
+	// (lastCommittedDraftValueRef) stays untouched until blur/Enter.
 	const previewValue = ( nextValue: string ) => {
 		const previewValueCandidate = getInputCommitValue(
 			nextValue,
@@ -218,7 +198,6 @@ export function useDeferredCommit( {
 	const onFocus = () => {
 		initialValueRef.current = bounds.value;
 		lastCommittedDraftValueRef.current = null;
-		hasPendingCommitEndRef.current = false;
 		hasUserEditedDraftRef.current = false;
 		sessionEndedRef.current = false;
 		setFocused( true );
@@ -251,11 +230,7 @@ export function useDeferredCommit( {
 			}
 		}
 		skipBlurCommitRef.current = false;
-		// Session end before commit end: `onCommitEnd` typically calls
-		// `settleCrop`, and the media editor's gesture boundary should be
-		// closed first so the session flushes as one undo entry.
 		endSession();
-		runCommitEnd();
 	};
 
 	const onKeyDown = ( event: React.KeyboardEvent< HTMLInputElement > ) => {
@@ -268,7 +243,6 @@ export function useDeferredCommit( {
 				onPreview?.( null );
 			}
 			endSession();
-			runCommitEnd();
 			event.currentTarget.blur();
 		} else if ( event.key === 'Escape' ) {
 			event.preventDefault();
@@ -279,14 +253,12 @@ export function useDeferredCommit( {
 			setFocused( false );
 			if ( lastCommittedDraftValueRef.current !== null ) {
 				onCommit( initialValueRef.current );
-				hasPendingCommitEndRef.current = true;
 				lastCommittedDraftValueRef.current = null;
 			}
 			if ( ! commitOnChange ) {
 				onPreview?.( null );
 			}
 			endSession();
-			runCommitEnd();
 			event.currentTarget.blur();
 		}
 	};
