@@ -73,7 +73,6 @@ export const settings: BlockModule< QueryAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< QueryAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< QueryAttributes >[ 'metadata' ],
 		settings,
 	} );

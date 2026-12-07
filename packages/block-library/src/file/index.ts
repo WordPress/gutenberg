@@ -24,7 +24,7 @@ export const settings: BlockModule< FileAttributes >[ 'settings' ] = {
 		},
 	},
 	transforms,
-	deprecated: deprecated as unknown as BlockDeprecation< FileAttributes >[],
+	deprecated: deprecated as BlockDeprecation< FileAttributes >[],
 	edit,
 	save,
 	variations: variations as BlockVariation< FileAttributes >[],

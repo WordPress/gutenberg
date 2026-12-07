@@ -25,7 +25,6 @@ export const settings: BlockModule< SearchAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata:
-			metadata as unknown as BlockModule< SearchAttributes >[ 'metadata' ],
+		metadata: metadata as BlockModule< SearchAttributes >[ 'metadata' ],
 		settings,
 	} );

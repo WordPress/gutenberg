@@ -15,7 +15,7 @@ export const settings: BlockModule< TableOfContentsAttributes >[ 'settings' ] =
 	{
 		icon,
 		deprecated:
-			deprecated as unknown as BlockDeprecation< TableOfContentsAttributes >[],
+			deprecated as BlockDeprecation< TableOfContentsAttributes >[],
 		edit,
 		example: {},
 	};

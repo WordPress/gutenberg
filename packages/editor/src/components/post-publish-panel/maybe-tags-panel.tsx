@@ -28,10 +28,7 @@ const TagsPanel = () => {
 	];
 
 	return (
-		<PanelBody
-			initialOpen={ false }
-			title={ panelBodyTitle as unknown as string }
-		>
+		<PanelBody initialOpen={ false } title={ panelBodyTitle }>
 			<p>
 				{ sprintf(
 					// translators: %s is the taxonomy name (e.g., "Tags").

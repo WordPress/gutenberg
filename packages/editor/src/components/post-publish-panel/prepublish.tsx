@@ -114,33 +114,29 @@ function PostPublishPanelPrepublish( { children }: { children?: ReactNode } ) {
 				<>
 					<PanelBody
 						initialOpen={ false }
-						title={
-							[
-								__( 'Visibility:' ),
-								<span
-									className="editor-post-publish-panel__link"
-									key="label"
-								>
-									<PostVisibilityLabel />
-								</span>,
-							] as unknown as string
-						}
+						title={ [
+							__( 'Visibility:' ),
+							<span
+								className="editor-post-publish-panel__link"
+								key="label"
+							>
+								<PostVisibilityLabel />
+							</span>,
+						] }
 					>
 						<PrivatePostVisibility showPopoverHeader={ false } />
 					</PanelBody>
 					<PanelBody
 						initialOpen={ false }
-						title={
-							[
-								__( 'Publish:' ),
-								<span
-									className="editor-post-publish-panel__link"
-									key="label"
-								>
-									<PostScheduleLabel />
-								</span>,
-							] as unknown as string
-						}
+						title={ [
+							__( 'Publish:' ),
+							<span
+								className="editor-post-publish-panel__link"
+								key="label"
+							>
+								<PostScheduleLabel />
+							</span>,
+						] }
 					>
 						<PrivatePostSchedule
 							showPopoverHeader={ false }
