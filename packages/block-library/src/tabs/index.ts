@@ -65,6 +65,6 @@ export const settings: BlockModule< TabsAttributes >[ 'settings' ] = {
 export const init = () =>
 	initBlock( {
 		name,
-		metadata: metadata as BlockModule< TabsAttributes >[ 'metadata' ],
+		metadata,
 		settings,
 	} );
