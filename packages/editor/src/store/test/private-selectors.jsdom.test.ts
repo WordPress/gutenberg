@@ -272,7 +272,9 @@ describe( 'getCodeEditorUnavailableReason', () => {
 				editorIntent: 'edit',
 			} as unknown as EditorState )
 		).toBeNull();
-		expect( getCodeEditorUnavailableReason( {} as unknown as EditorState ) ).toBeNull();
+		expect(
+			getCodeEditorUnavailableReason( {} as unknown as EditorState )
+		).toBeNull();
 	} );
 
 	it( 'returns a reason in the suggest intent', () => {
