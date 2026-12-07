@@ -7,7 +7,7 @@ vi.hoisted( () => globalThis.wpVitest.mockMatchMedia() );
 describe( 'getFullPostScheduleLabel', () => {
 	it( 'should show a date', () => {
 		const label = getFullPostScheduleLabel( '2022-04-28T15:30:00' );
-		expect( label ).toBe( 'April 28, 2022 3:30\xa0pm UTC+0' ); // Unused, for backwards compatibility.
+		expect( label ).toBe( 'April 28, 2022 3:30 pm UTC+0' ); // Unused, for backwards compatibility.
 	} );
 
 	it( "should show site's timezone abbr", () => {
@@ -28,7 +28,7 @@ describe( 'getFullPostScheduleLabel', () => {
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
 
-		expect( label ).toBe( 'April 28, 2022 3:30\xa0pm AEST' );
+		expect( label ).toBe( 'April 28, 2022 3:30 pm AEST' );
 	} );
 
 	it( "should show site's timezone offset", () => {
@@ -44,7 +44,27 @@ describe( 'getFullPostScheduleLabel', () => {
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
 
-		expect( label ).toBe( 'April 28, 2022 3:30\xa0pm UTC+10' );
+		expect( label ).toBe( 'April 28, 2022 3:30 pm UTC+10' );
+	} );
+
+	it( "should use the site's custom date and time formats", () => {
+		const settings = getSettings();
+
+		setSettings( {
+			...settings,
+			formats: {
+				...settings.formats,
+				date: 'j F Y',
+				time: 'H:i',
+			},
+		} );
+
+		const label = getFullPostScheduleLabel( '2022-04-28T15:30:00' );
+
+		// Reset date settings before potential failure of the expectation.
+		setSettings( settings );
+
+		expect( label ).toBe( '28 April 2022 15:30 UTC+0' );
 	} );
 } );
 
@@ -68,7 +88,7 @@ describe( 'getPostScheduleLabel', () => {
 		);
 
 		const label = getPostScheduleLabel( '2022-04-28T15:30:00', { now } );
-		expect( label ).toBe( 'April 28, 2022 3:30\xa0pm UTC+0' );
+		expect( label ).toBe( 'April 28, 2022 3:30 pm UTC+0' );
 	} );
 
 	it( "should show today if date is same day as now and user timezone equals site's timezone", () => {
@@ -89,7 +109,7 @@ describe( 'getPostScheduleLabel', () => {
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
 
-		expect( label ).toBe( 'Today at 3:30\xa0pm' );
+		expect( label ).toBe( 'Today at 3:30 pm' );
 	} );
 
 	it( "should show tomorrow if date is same day as now + 1 day and user timezone equals site's timezone", () => {
@@ -110,10 +130,10 @@ describe( 'getPostScheduleLabel', () => {
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
 
-		expect( label ).toBe( 'Tomorrow at 3:30\xa0pm' );
+		expect( label ).toBe( 'Tomorrow at 3:30 pm' );
 	} );
 
-	it( "should hide year if date is same year as now and user timezone equals site's timezone", () => {
+	it( "should show full date and time if date is same year as now and user timezone equals site's timezone", () => {
 		const settings = getSettings();
 
 		setSettings( {
@@ -131,7 +151,7 @@ describe( 'getPostScheduleLabel', () => {
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
 
-		expect( label ).toBe( 'December 25 3:30\xa0pm' );
+		expect( label ).toBe( 'December 25, 2022 3:30 pm' );
 	} );
 
 	it( "should show year if date is not same year as now and user timezone equals site's timezone", () => {
@@ -152,6 +172,46 @@ describe( 'getPostScheduleLabel', () => {
 		// Reset date settings before potential failure of the expectation.
 		setSettings( settings );
 
-		expect( label ).toBe( 'April 28, 2023 3:30\xa0pm' );
+		expect( label ).toBe( 'April 28, 2023 3:30 pm' );
+	} );
+
+	it( "should use the site's custom date and time formats", () => {
+		const settings = getSettings();
+
+		setSettings( {
+			...settings,
+			formats: {
+				...settings.formats,
+				date: 'j F Y',
+				time: 'H:i',
+			},
+			timezone: { ...settings.timezone, offset: 10 },
+		} );
+
+		const now = new Date( '2022-04-28T03:00:00.000Z' );
+		vi.spyOn( now, 'getTimezoneOffset' ).mockImplementation(
+			() => 10 * -60 // UTC+10
+		);
+
+		const todayLabel = getPostScheduleLabel( '2022-04-28T15:30:00', {
+			now,
+		} );
+		const tomorrowLabel = getPostScheduleLabel( '2022-04-29T15:30:00', {
+			now,
+		} );
+		const sameYearLabel = getPostScheduleLabel( '2022-12-25T15:30:00', {
+			now,
+		} );
+		const nextYearLabel = getPostScheduleLabel( '2023-04-28T15:30:00', {
+			now,
+		} );
+
+		// Reset date settings before potential failure of the expectations.
+		setSettings( settings );
+
+		expect( todayLabel ).toBe( 'Today at 15:30' );
+		expect( tomorrowLabel ).toBe( 'Tomorrow at 15:30' );
+		expect( sameYearLabel ).toBe( '25 December 2022 15:30' );
+		expect( nextYearLabel ).toBe( '28 April 2023 15:30' );
 	} );
 } );
