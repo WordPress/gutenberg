@@ -286,6 +286,51 @@ describe( 'useMediaEditorState', () => {
 			expect( result.current.imageEditor.state.rotation ).toBe( 0 );
 		} );
 
+		// A field holds a gesture for as long as it has focus. Pressing on
+		// another control starts that control's gesture before the field
+		// loses focus, and the field's blur must not then close it.
+		it( 'gives a second control its own gesture when the first is still open', () => {
+			const { result } = setupHook();
+			const field = Symbol( 'field' );
+
+			act( () => {
+				result.current.beginGesture( field );
+				result.current.imageEditor.setRotation( 5 );
+				// Press on a slider, then the field loses focus.
+				result.current.beginGesture();
+				result.current.endGesture( field );
+				result.current.imageEditor.setRotation( 10 );
+				result.current.imageEditor.setRotation( 15 );
+				result.current.imageEditor.setRotation( 20 );
+				result.current.endGesture();
+			} );
+			expect( result.current.imageEditor.state.rotation ).toBe( 20 );
+
+			act( () => result.current.undo() );
+			expect( result.current.imageEditor.state.rotation ).toBe( 5 );
+
+			act( () => result.current.undo() );
+			expect( result.current.imageEditor.state.rotation ).toBe( 0 );
+			expect( result.current.hasUndo ).toBe( false );
+		} );
+
+		it( 'does not let a control close a gesture another one owns', () => {
+			const { result } = setupHook();
+			const field = Symbol( 'field' );
+
+			act( () => {
+				result.current.beginGesture( field );
+				result.current.imageEditor.setRotation( 5 );
+				// A stray end from somewhere else.
+				result.current.endGesture();
+				result.current.imageEditor.setRotation( 10 );
+				result.current.endGesture( field );
+			} );
+			act( () => result.current.undo() );
+
+			expect( result.current.imageEditor.state.rotation ).toBe( 0 );
+		} );
+
 		it( 'does not record a gesture that returns to its starting state', () => {
 			const { result } = setupHook();
 
