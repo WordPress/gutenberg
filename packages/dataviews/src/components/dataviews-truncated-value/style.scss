@@ -1,3 +1,5 @@
+@use "@wordpress/base-styles/mixins" as *;
+
 .dataviews-truncated-value {
 	display: flex;
 	flex-direction: column;
@@ -30,3 +32,25 @@
 	}
 }
 
+// A plain button rather than a `Button` component: it reads as a link in the
+// neutral color of the cell, so it keeps its contrast on selected rows.
+.dataviews-truncated-value__toggle {
+	padding: 0;
+	margin: 0;
+	border: none;
+	border-radius: var(--wpds-border-radius-sm);
+	background: none;
+	font: inherit;
+	color: var(--wpds-color-foreground-interactive-neutral);
+	text-decoration: underline;
+	text-align: start;
+	cursor: var(--wpds-cursor-control);
+
+	&:hover {
+		color: var(--wpds-color-foreground-interactive-neutral-active);
+	}
+
+	&:focus-visible {
+		@include outset-ring__focus();
+	}
+}

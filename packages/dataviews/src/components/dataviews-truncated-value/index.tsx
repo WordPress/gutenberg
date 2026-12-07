@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
-import { Button } from '@wordpress/components';
 import { useIsomorphicLayoutEffect } from '@wordpress/compose';
 import { createContext, useContext, useId, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -80,15 +79,15 @@ export default function TruncatedValue( { children }: TruncatedValueProps ) {
 				{ children }
 			</div>
 			{ ( isClamped || isExpanded ) && (
-				<Button
+				<button
+					type="button"
 					className="dataviews-truncated-value__toggle"
-					variant="link"
 					aria-expanded={ isExpanded }
 					aria-controls={ id }
 					onClick={ () => setIsExpanded( ! isExpanded ) }
 				>
 					{ isExpanded ? __( 'Show less' ) : __( 'Show more' ) }
-				</Button>
+				</button>
 			) }
 		</div>
 	);
