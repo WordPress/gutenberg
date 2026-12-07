@@ -33,7 +33,6 @@ afterEach( () => {
 	} else {
 		delete require.cache[ cachePath ];
 	}
-	vi.unstubAllGlobals();
 	vi.useRealTimers();
 } );
 

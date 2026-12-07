@@ -88,7 +88,6 @@ describe( 'Config Integration', () => {
 	} );
 
 	afterEach( () => {
-		vi.unstubAllGlobals();
 		delete process.env.WP_ENV_HOME;
 		delete process.env.WP_ENV_PORT;
 		delete process.env.WP_ENV_MYSQL_PORT;
