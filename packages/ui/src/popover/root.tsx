@@ -1,5 +1,7 @@
 import { Popover as _Popover } from '@base-ui/react/popover';
 import type { RootProps } from './types';
+import { DirectionProvider } from '../utils/direction-provider';
+import { useCloseOnFrameFocus } from '../utils/use-close-on-frame-focus';
 
 /**
  * An accessible popup anchored to a trigger element.
@@ -38,7 +40,16 @@ import type { RootProps } from './types';
  * ```
  */
 function Root( props: RootProps ) {
-	return <_Popover.Root { ...props } />;
+	const frameFocusProps = useCloseOnFrameFocus<
+		_Popover.Root.Actions,
+		_Popover.Root.ChangeEventDetails
+	>( props );
+
+	return (
+		<DirectionProvider>
+			<_Popover.Root { ...props } { ...frameFocusProps } />
+		</DirectionProvider>
+	);
 }
 
 export { Root };

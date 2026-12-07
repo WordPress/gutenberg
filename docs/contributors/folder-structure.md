@@ -9,23 +9,23 @@ The following snippet explains how the Gutenberg repository is structured omitti
     ├── CONTRIBUTING.md
     │
     ├── .editorconfig
-    ├── eslint.config.cjs
-    ├── eslint.config.strict.cjs
+    ├── eslint.config.mjs
     ├── .jshintignore
-    ├── .prettierrc.js
+    ├── prettier.config.mjs
     ├── .stylelintignore
     ├── .stylelintrc.js
     ├── .markdownlintignore
     ├── .npmpackagejsonlintrc.json
     ├── phpcs.xml.dist
+    ├── phpstan.neon.dist
+    ├── phpstan-strict.neon.dist
     │   Dot files and config files used to configure the various linting tools
     │   used in the repository (PHP, JS, styles...).
     │
     ├── .browserslistrc
-    ├── babel.config.js
     ├── jsconfig.json
     ├── tsconfig.json
-    ├── tsconfig.base.json
+    ├── tsconfig.build.json
     ├── webpack.config.js
     │   Transpilation and bundling Config files.
     │
@@ -53,14 +53,11 @@ The following snippet explains how the Gutenberg repository is structured omitti
     ├── gutenberg.php
     │   Entry point of the Gutenberg plugin.
     │
-    ├── post-content.php
-    │   Demo post content used on the Gutenberg plugin to showcase the editor.
-    │
     ├── .github/*
     │   Config of the different GitHub features (issues and PR templates, CI, owners).
     │
-    ├── tools/api-docs
-    │   Tool/script used to generate the API Docs.
+    ├── tools/docs
+    │   Tools for generating Gutenberg documentation (manifest generator, API docs, block library list, component docs, theme reference).
     │
     ├── tools/build-scripts
     │   Build orchestration scripts for the Gutenberg monorepo (@wordpress/build-scripts).
@@ -68,17 +65,8 @@ The following snippet explains how the Gutenberg repository is structured omitti
     ├── tools/release
     │   CLI tool used to perform the Gutenberg plugin release and the npm releases as well.
     │
-    ├── docs/tool
-    │   Tool used to generate the Block editor handbook's markdown pages.
-    │
     ├── docs/*.md
     │   Set of documentation pages composing the [Block editor handbook](https://developer.wordpress.org/block-editor/).
-    │
-    ├── platform-docs
-    │   Documentation website targeted to non WordPress developers
-    │   using Gutenberg in their own applications.
-    │   Deployed on [https://wordpress.org/gutenberg-framework/](https://wordpress.org/gutenberg-framework/).
-    │
     │
     ├── lib
     │   PHP Source code of the Gutenberg plugin.
@@ -139,6 +127,9 @@ The following snippet explains how the Gutenberg repository is structured omitti
     │
     ├── tools/eslint
     │   Configuration files for the ESLint linter.
+    │
+    ├── tools/phpstan
+    │   Configuration files for the PHPStan analysis, and the script that reports its results in CI.
     │
     ├── tools/webpack
     │   Configuration files for the webpack build.

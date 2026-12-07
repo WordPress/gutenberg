@@ -168,7 +168,7 @@ This mechanism was [introduced in WordPress 5.8](https://make.wordpress.org/core
 
 This is the general data flow:
 
-![Data flow of Global Styles](https://raw.githubusercontent.com/WordPress/gutenberg/HEAD/docs/explanations/architecture/assets/global-styles-input-output.png)
+![Data flow of Global Styles](https://developer.wordpress.org/files/2026/06/global-styles-input-output.png)
 
 The process of generating the stylesheet has, in essence, three steps:
 
@@ -542,6 +542,8 @@ The current semantic class names that can be output by the Layout block support 
 -   `is-content-justification-center`: When a block explicitly sets `justifyContent` to `center`.
 -   `is-content-justification-right`: When a block explicitly sets `justifyContent` to `right`.
 -   `is-content-justification-space-between`: When a block explicitly sets `justifyContent` to `space-between`.
+-   `is-content-justification-space-around`: When a block explicitly sets `justifyContent` to `space-around`.
+-   `is-content-justification-space-evenly`: When a block explicitly sets `justifyContent` to `space-evenly`.
 -   `is-nowrap`: When a block explicitly sets `flexWrap` to `nowrap`.
 
 ### Opting out of generated layout styles

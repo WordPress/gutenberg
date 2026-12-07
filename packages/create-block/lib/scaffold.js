@@ -1,12 +1,5 @@
-/**
- * External dependencies
- */
 const { join } = require( 'path' );
 const { pascalCase, snakeCase } = require( 'change-case' );
-
-/**
- * Internal dependencies
- */
 const initBlock = require( './init-block' );
 const initPackageJSON = require( './init-package-json' );
 const initWPScripts = require( './init-wp-scripts' );
@@ -47,6 +40,7 @@ module.exports = async (
 		testedUpTo,
 		wpScripts,
 		wpEnv,
+		typescript,
 		npmDependencies,
 		npmDevDependencies,
 		customScripts,
@@ -96,8 +90,12 @@ module.exports = async (
 		testedUpTo,
 		wpScripts,
 		wpEnv,
+		typescript: !! typescript,
 		npmDependencies,
-		npmDevDependencies,
+		// First, so a version that the template pins wins.
+		npmDevDependencies: typescript
+			? [ 'typescript', '@types/react', ...( npmDevDependencies ?? [] ) ]
+			: npmDevDependencies,
 		customScripts,
 		folderName: folderName.replace( /\$slug/g, slug ),
 		editorScript,
@@ -121,6 +119,8 @@ module.exports = async (
 		namespacePascalCase: pascalCase( transformedValues.namespace ),
 		slugSnakeCase: snakeCase( transformedValues.slug ),
 		slugPascalCase: pascalCase( transformedValues.slug ),
+		jsExt: transformedValues.typescript ? 'ts' : 'js',
+		jsxExt: transformedValues.typescript ? 'tsx' : 'jsx',
 		...variantVars,
 	};
 
@@ -248,6 +248,11 @@ module.exports = async (
 		info( '' );
 		code( '  $ npm run lint:js' );
 		info( '    Lints JavaScript files.' );
+		if ( view.typescript ) {
+			info( '' );
+			code( '  $ npm run typecheck' );
+			info( '    Checks TypeScript types.' );
+		}
 		info( '' );
 		code( '  $ npm run plugin-zip' );
 		info( '    Creates a zip file for a WordPress plugin.' );
@@ -269,7 +274,7 @@ module.exports = async (
 		info( '' );
 		info( 'You can start WordPress with:' );
 		info( '' );
-		code( '  $ npx wp-env start' );
+		code( '  $ npm run env start' );
 	}
 	info( '' );
 	info( 'Code is Poetry' );
