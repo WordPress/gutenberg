@@ -969,12 +969,6 @@ export type CSSDirection = 'top' | 'right' | 'bottom' | 'left';
 export type BlockAlignment = 'left' | 'center' | 'right' | 'wide' | 'full';
 
 /**
- * The controls of a block support shown by default in the block inspector,
- * keyed by feature.
- */
-type SupportDefaultControls = Record< string, boolean >;
-
-/**
  * Skips the serialization of a block support's styles to HTML markup: `true`
  * for every feature, or a list of features.
  */
@@ -1010,7 +1004,7 @@ export type BlockDimensions = {
 	/**
 	 * The controls shown by default in the block inspector, keyed by feature.
 	 */
-	__experimentalDefaultControls?: SupportDefaultControls;
+	__experimentalDefaultControls?: Record< string, boolean >;
 
 	/**
 	 * CSS selector to apply the styles to, instead of the block wrapper.
@@ -1125,7 +1119,7 @@ export interface ColorProps {
 	/**
 	 * The controls shown by default in the block inspector, keyed by feature.
 	 */
-	__experimentalDefaultControls?: SupportDefaultControls;
+	__experimentalDefaultControls?: Record< string, boolean >;
 
 	/**
 	 * CSS selector to apply the color styles to, instead of the block wrapper.
@@ -1233,7 +1227,7 @@ export interface TypographyProps {
 	/**
 	 * The controls shown by default in the block inspector, keyed by feature.
 	 */
-	__experimentalDefaultControls?: SupportDefaultControls;
+	__experimentalDefaultControls?: Record< string, boolean >;
 
 	/**
 	 * CSS selector to apply the styles to, instead of the block wrapper.
@@ -1289,7 +1283,7 @@ export interface SpacingProps {
 	/**
 	 * The controls shown by default in the block inspector, keyed by feature.
 	 */
-	__experimentalDefaultControls?: SupportDefaultControls;
+	__experimentalDefaultControls?: Record< string, boolean >;
 
 	/**
 	 * CSS selector to apply the styles to, instead of the block wrapper.
@@ -1393,7 +1387,7 @@ export interface BlockSupports {
 		/**
 		 * The controls shown by default in the block inspector, keyed by feature.
 		 */
-		__experimentalDefaultControls?: SupportDefaultControls;
+		__experimentalDefaultControls?: Record< string, boolean >;
 		/**
 		 * CSS selector to apply the styles to, instead of the block wrapper.
 		 */
@@ -1428,7 +1422,7 @@ export interface BlockSupports {
 		/**
 		 * The controls shown by default in the block inspector, keyed by feature.
 		 */
-		__experimentalDefaultControls?: SupportDefaultControls;
+		__experimentalDefaultControls?: Record< string, boolean >;
 		/**
 		 * CSS selector to apply the styles to, instead of the block wrapper.
 		 */
@@ -1701,7 +1695,7 @@ export interface BlockSupports {
 		/**
 		 * The controls shown by default in the block inspector, keyed by feature.
 		 */
-		__experimentalDefaultControls?: SupportDefaultControls;
+		__experimentalDefaultControls?: Record< string, boolean >;
 		/**
 		 * Whether to skip the serialization to HTML markup: `true` for every
 		 * feature, or a list of features.
