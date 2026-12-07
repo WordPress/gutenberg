@@ -197,7 +197,7 @@ const UnforwardedPopover = (
 	if ( isAlternate !== undefined ) {
 		deprecated( '`isAlternate` prop in wp.components.Popover', {
 			since: '6.2',
-			hint: 'The popover always uses the default style.',
+			hint: 'It no longer has any effect.',
 		} );
 	}
 	if ( variant === 'toolbar' ) {

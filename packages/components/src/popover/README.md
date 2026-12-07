@@ -170,7 +170,7 @@ Used to customize the header text shown when the popover is toggled to fullscree
 
 ### `isAlternate`: `boolean`
 
-_Note: this prop is deprecated and has no effect. The popover always uses the default style._
+_Note: this prop is deprecated and has no effect._
 
 -   Required: No
 

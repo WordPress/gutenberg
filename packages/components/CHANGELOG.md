@@ -14,7 +14,7 @@
 
 ### Deprecations
 
--   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop and the `isAlternate` prop. Both are now no-ops, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, always use the default surface. The popover no longer adds the `is-alternate` class, and its high-contrast styles are removed ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
+-   `Popover`: Deprecate the `'toolbar'` value of the `variant` prop. It is now a no-op, so popovers, including those of `Dropdown`, `DropdownMenu`, and `Menu`, use the default surface instead. The already deprecated `isAlternate` prop is now a no-op too. The popover no longer adds the `is-alternate` class, and its high-contrast styles are removed ([#84567](https://github.com/WordPress/gutenberg/pull/84567)).
 
 ### Bug Fixes
 
