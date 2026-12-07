@@ -1,6 +1,6 @@
 'use strict';
-const fs = require( 'fs' );
-const path = require( 'path' );
+const fs = require( 'node:fs/promises' );
+const path = require( 'node:path' );
 const { v2: dockerCompose } = require( 'docker-compose' );
 const { readWordPressVersion } = require( '../../wordpress' );
 
@@ -276,7 +276,7 @@ function areCoreSourcesDifferent( coreSource1, coreSource2 ) {
  * @param {string} toPath   Destination path.
  */
 async function copyCoreFiles( fromPath, toPath ) {
-	const stat = await fs.promises.lstat( fromPath );
+	const stat = await fs.lstat( fromPath );
 	const name = path.basename( fromPath );
 	if (
 		stat.isSymbolicLink() ||
@@ -287,8 +287,8 @@ async function copyCoreFiles( fromPath, toPath ) {
 	}
 
 	if ( stat.isDirectory() ) {
-		await fs.promises.mkdir( toPath, { recursive: true } );
-		const entries = await fs.promises.readdir( fromPath );
+		await fs.mkdir( toPath, { recursive: true } );
+		const entries = await fs.readdir( fromPath );
 		for ( const entry of entries ) {
 			await copyCoreFiles(
 				path.join( fromPath, entry ),
@@ -296,8 +296,8 @@ async function copyCoreFiles( fromPath, toPath ) {
 			);
 		}
 	} else if ( stat.isFile() ) {
-		const contents = await fs.promises.readFile( fromPath );
-		await fs.promises.writeFile( toPath, contents );
+		const contents = await fs.readFile( fromPath );
+		await fs.writeFile( toPath, contents );
 	} else {
 		throw new Error( `stats invalid: ${ fromPath }` );
 	}
