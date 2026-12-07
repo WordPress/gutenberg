@@ -13,6 +13,7 @@ import { store as editorStore } from '../../store';
 import PostTrash from '../post-trash';
 import { usePostTemplatePanelMode } from '../post-template/hooks';
 import { withEditTemplateButton } from '../post-template/with-edit-template-button';
+import { useEditTemplate } from '../post-template/use-edit-template';
 import { useFields } from '../../dataviews/fields-loader';
 import revisionsField from '../../dataviews/fields/revisions';
 import readingSettingsField from '../../dataviews/fields/reading-settings';
@@ -241,6 +242,7 @@ export default function DataFormPostSummary( {
 	);
 
 	const templatePanelMode = usePostTemplatePanelMode();
+	const { canEditTemplate } = useEditTemplate();
 
 	const entityRecords = useSelect(
 		( select ) => {
@@ -351,6 +353,12 @@ export default function DataFormPostSummary( {
 							return {
 								...field,
 								Edit: withEditTemplateButton( field.Edit ),
+								// On the homepage and the posts page the template
+								// can't be switched, which disables the field. Keep
+								// it enabled when the template can be opened, so
+								// the button is reachable there too. The picker
+								// inside stays disabled.
+								...( canEditTemplate && { isDisabled: false } ),
 							};
 						}
 						return field;
@@ -379,6 +387,7 @@ export default function DataFormPostSummary( {
 		[
 			_fields,
 			templatePanelMode,
+			canEditTemplate,
 			availableTemplates,
 			fieldNamespaces,
 			postType,
